@@ -108,7 +108,8 @@ the latter.
 
 - `API_OATHKEEPER_URL` (default `http://oathkeeper-proxy.default:4455`), used
   for outgoing service-token exchange. `API_SERVICE_ACCOUNT_TOKEN_PATH`
-  defaults to the projected credential at `/var/run/secrets/tokens/token`. A
+  defaults to the projected credential at `/var/run/secrets/tokens/token`.
+  Surrounding whitespace is trimmed; blank after trimming fails startup. A
   non-empty value must be an HTTP(S) base URL without credentials, query or
   fragment; trailing slashes are removed. Required when Flipt is enabled;
   empty is allowed when Flipt is disabled.

@@ -158,12 +158,12 @@ describe("Table", () => {
 });
 
 describe("HeatmapChart", () => {
-  it("renders the requested year as the original month-by-weekday SVG calendar", () => {
+  it("renders the requested year as the original month-by-weekday calendar", () => {
     const { container } = render(<HeatmapChart {...heatmapProps} />);
 
     const svg = container.querySelector<SVGSVGElement>("svg.paper-heatmap");
     expect(svg).toBeInstanceOf(SVGSVGElement);
-    const labels = Array.from(container.querySelectorAll("text"), (label) => label.textContent);
+    const labels = Array.from(container.querySelectorAll(".paper-heatmap__axis-label"), (label) => label.textContent);
     expect(labels).toEqual(expect.arrayContaining([
       "Jan", "Feb", "Mar", "Apr", "May", "Jun",
       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -258,7 +258,7 @@ describe("Phase 3 data-display catalogue contracts", () => {
     const svg = container.querySelector<SVGSVGElement>("svg.paper-heatmap");
     expect(svg).toBeInstanceOf(SVGSVGElement);
     expect(calendarCells(svg!)).toHaveLength(53 * 7);
-    const labels = Array.from(container.querySelectorAll("text"), (label) => label.textContent);
+    const labels = Array.from(container.querySelectorAll(".paper-heatmap__axis-label"), (label) => label.textContent);
     expect(labels).toEqual(expect.arrayContaining(["Jan", "Dec"]));
   });
 

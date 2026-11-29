@@ -202,8 +202,8 @@ const heatmapSections = completeSections({
   whenToUse: { heading: "When to use", content: ["Use HeatmapChart to show the rhythm, gaps, and points-per-day intensity of dated activity across one calendar year."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use it for exact record comparison, multiple unrelated series, negative-versus-positive direction, or trends that need a continuous axis."] },
   choosingBetween: { heading: "Choosing between", content: ["Use Table for exact multi-field records, a line chart for continuous trends, and HeatmapChart for a familiar contribution-calendar overview of daily activity."] },
-  anatomy: { heading: "Anatomy", content: ["Sparse weekday labels and month labels frame a full year of 10 by 10 pixel cells separated by 3 pixel gaps. An SVG tooltip layer stays above every cell, and a legend below the calendar names each intensity band."] },
-  recommendedExample: { heading: "Recommended example", content: ["Hover, touch, or Tab to a populated date to inspect its full date and points. At a narrow width, scroll the chart horizontally. Compare with Year without activity to see why empty data also needs explanatory text."] },
+  anatomy: { heading: "Anatomy", content: ["Sparse weekday labels and month labels frame a full year of 10 by 10 pixel cells separated by 3 pixel gaps. An SVG tooltip layer stays above every cell, and a legend below the calendar names each intensity band. The calendar keeps a readable width inside a scroll region named after the year."] },
+  recommendedExample: { heading: "Recommended example", content: ["Hover, touch, or Tab to a populated date to inspect its full date and points. At a narrow width, scroll the chart horizontally; the weekday labels stay pinned. Compare with Year without activity to see why empty data also needs explanatory text."] },
   variants: { heading: "Variants", content: ["The calendar geometry is intentionally fixed. Zero activity uses the neutral cell color, while positive values occupy four theme-aware bands with fixed bounds: under 30, 30, 100 and 300 points per day, so a record day never recolours earlier activity."] },
   statesAndAdaptation: { heading: "States and adaptation", content: ["Days without a record count as zero. Cells outside the requested year remain transparent, and an all-zero year stays on the neutral baseline."] },
   behavior: { heading: "Behavior", content: ["HeatmapChart maps ISO dates into week and weekday positions, uses the last repeated date value, bins positive activity by its one-decimal value, links days with activity when getHref is supplied, and reveals supplied copy on hover, touch, or keyboard focus."] },
@@ -369,7 +369,9 @@ export const tableAndHeatmapChartDocuments = [
     },
     accessibility: {
       requirements: ["Provide tooltip text for meaningful activity so its exact date and value are exposed alongside the visual intensity."],
-      keyboard: ["Tab reaches cells with tooltip content or a link; focus reveals the same tooltip shown by hover and touch."],
+      keyboard: [
+        "Tab focuses the chart's scroll region, then cells with tooltip content or a link; focus reveals the same tooltip shown by hover and touch.",
+      ],
       knownConstraints: ["The compact annual overview supplements rather than replaces an exact activity log."],
     },
     api: {
@@ -414,6 +416,11 @@ export const tableAndHeatmapChartDocuments = [
     "name": "getHref",
     "type": "(date: string) => string",
     "description": "Links each day with activity, given its YYYY-MM-DD date."
+  },
+  {
+    "name": "scrolls",
+    "type": "boolean",
+    "description": "Set when a parent region scrolls the chart sideways and leaves `pt-6` above it for first-row tooltips; otherwise the chart renders its own scroll region."
   }
 ],
       cssClasses: ["paper-heatmap", "paper-heatmap__*"],

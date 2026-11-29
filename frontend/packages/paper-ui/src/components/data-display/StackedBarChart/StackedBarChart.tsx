@@ -5,9 +5,13 @@ import { tv } from "../../../foundations/variants";
 const chart = tv({
   slots: {
     root: "paper-stacked-bar-chart grid min-w-0 gap-2",
-    plot: "paper-stacked-bar-chart__plot block h-auto w-full overflow-visible",
+    drawing: "paper-stacked-bar-chart__drawing grid pt-2",
+    row: "flex items-start",
+    gutter: "relative w-10 flex-none self-stretch",
+    plot: "paper-stacked-bar-chart__plot block h-auto min-w-0 flex-1 overflow-visible",
+    dates: "relative h-5 ms-10",
     grid: "stroke-rule-subtle stroke-hairline",
-    axis: "paper-stacked-bar-chart__axis fill-muted font-body text-2xs tabular-nums",
+    axis: "paper-stacked-bar-chart__axis absolute whitespace-nowrap font-body text-2xs leading-none text-muted tabular-nums",
     day: "paper-stacked-bar-chart__day",
     total: "paper-stacked-bar-chart__total fill-none stroke-ink stroke-ring",
     hover: "fill-transparent",
@@ -59,24 +63,22 @@ interface Slot {
   readonly running: number;
 }
 
+/** The plot's viewBox. Axis labels are HTML around it, so they keep their size while the plot scales. */
 interface Geometry {
   readonly name: "desktop" | "phone";
   readonly width: number;
   readonly height: number;
-  readonly left: number;
-  readonly right: number;
   readonly dayStep: number;
   readonly monthStep: number;
 }
 
-const TOP = 8;
-const BOTTOM = 20;
 /** In viewBox units: a two-week range keeps its full bars, and a lone first day stays one bar wide. */
 const MAX_BAR_WIDTH = 48;
 const GEOMETRIES: readonly Geometry[] = [
-  { name: "desktop", width: 960, height: 230, left: 40, right: 44, dayStep: 3, monthStep: 1 },
-  { name: "phone", width: 340, height: 180, left: 32, right: 34, dayStep: 7, monthStep: 2 },
+  { name: "desktop", width: 880, height: 200, dayStep: 3, monthStep: 1 },
+  { name: "phone", width: 280, height: 150, dayStep: 7, monthStep: 2 },
 ];
+const percent = (value: number, whole: number) => `${((100 * value) / whole).toFixed(2)}%`;
 
 const STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 
@@ -174,92 +176,100 @@ function Drawing({
   readonly scale: { readonly points: number; readonly total: number };
   readonly runningTotal: boolean;
 }) {
-  const { width, height, left, dayStep, monthStep } = geometry;
-  const right = runningTotal ? geometry.right : 8;
-  const plotWidth = width - left - right;
-  const plotHeight = height - TOP - BOTTOM;
-  const slotWidth = plotWidth / Math.max(days.length, 1);
+  const { width, height, dayStep, monthStep } = geometry;
+  const slotWidth = width / Math.max(days.length, 1);
   // A short range, such as a contest's first day, keeps bars bar-shaped instead of filling the plot.
   const barWidth = Math.min(Math.max(slotWidth * 0.76, 0.8), MAX_BAR_WIDTH);
-  const bottom = TOP + plotHeight;
-  const y = (value: number, max: number) => bottom - (plotHeight * value) / max;
+  const y = (value: number, max: number) => height - (height * value) / max;
   const short = days.length <= 45;
   const path = days
-    .map((day, index) => `${index ? "L" : "M"}${(left + (index + 0.5) * slotWidth).toFixed(2)},${y(day.running, scale.total).toFixed(2)}`)
+    .map((day, index) => `${index ? "L" : "M"}${((index + 0.5) * slotWidth).toFixed(2)},${y(day.running, scale.total).toFixed(2)}`)
     .join("");
+  const fractions = [0, 0.5, 1];
 
   return (
-    <svg
-      className={slots.plot({
-        className: `paper-stacked-bar-chart__plot--${geometry.name} ${geometry.name === "desktop" ? "max-tablet:hidden" : "tablet:hidden"}`,
+    <div
+      className={slots.drawing({
+        className: `paper-stacked-bar-chart__drawing--${geometry.name} ${geometry.name === "desktop" ? "max-tablet:hidden" : "tablet:hidden"}`,
       })}
-      viewBox={`0 0 ${width} ${height}`}
     >
-      {[0, 0.5, 1].map((fraction) => {
-        const lineY = bottom - plotHeight * fraction;
-        return (
-          <g key={fraction}>
-            <line className={slots.grid()} x1={left} x2={width - right} y1={lineY} y2={lineY} />
-            <text
-              className={slots.axis({ className: "paper-stacked-bar-chart__axis--points" })}
-              x={left - 4}
-              y={lineY + 3}
-              textAnchor="end"
+      <div className={slots.row()}>
+        <div className={slots.gutter()}>
+          {fractions.map((fraction) => (
+            <span
+              key={fraction}
+              className={slots.axis({ className: "paper-stacked-bar-chart__axis--points end-1 -translate-y-1/2" })}
+              style={{ top: percent(height - height * fraction, height) }}
             >
               {number.format(scale.points * fraction)}
-            </text>
-            {runningTotal ? (
-              <text className={slots.axis({ className: "paper-stacked-bar-chart__axis--total" })} x={width - right + 4} y={lineY + 3}>
-                {thousands(scale.total * fraction)}
-              </text>
-            ) : null}
-          </g>
-        );
-      })}
-      {days.map((day, index) => {
-        const x = left + index * slotWidth;
-        let stackTop = bottom;
-        return (
-          <g key={index} className={slots.day()}>
-            <title>{dayTitle(day, series, runningTotal)}</title>
-            <rect className={slots.hover()} x={x} y={TOP} width={slotWidth} height={plotHeight} />
-            {series.map((item) => {
-              const value = day.values[item.id] ?? 0;
-              if (value <= 0) return null;
-              const barHeight = (plotHeight * value) / scale.points;
-              stackTop -= barHeight;
-              return (
-                <rect
-                  key={item.id}
-                  data-series={item.id}
-                  x={(x + (slotWidth - barWidth) / 2).toFixed(2)}
-                  y={stackTop.toFixed(2)}
-                  width={barWidth.toFixed(2)}
-                  height={barHeight.toFixed(2)}
-                  style={{ fill: item.color }}
-                />
-              );
-            })}
-          </g>
-        );
-      })}
-      {runningTotal ? <path className={slots.total()} d={path} /> : null}
-      {days.map((day, index) => {
-        const tick = short
-          ? index % dayStep === 0
-          : day.date.day === 1 && (day.date.month - 1) % monthStep === 0;
-        if (!tick) return null;
-        return (
-          <text
-            key={index}
-            className={slots.axis({ className: "paper-stacked-bar-chart__axis--date" })}
-            x={left + index * slotWidth}
-            y={height - 5}
-          >
-            {day.date.toFormat(short ? "d LLL" : "LLL", { locale: "en-GB" })}
-          </text>
-        );
-      })}
-    </svg>
+            </span>
+          ))}
+        </div>
+        <svg className={slots.plot({ className: `paper-stacked-bar-chart__plot--${geometry.name}` })} viewBox={`0 0 ${width} ${height}`}>
+          {fractions.map((fraction) => {
+            const lineY = height - height * fraction;
+            return <line key={fraction} className={slots.grid()} x1={0} x2={width} y1={lineY} y2={lineY} vectorEffect="non-scaling-stroke" />;
+          })}
+          {days.map((day, index) => {
+            const x = index * slotWidth;
+            let stackTop = height;
+            return (
+              <g key={index} className={slots.day()}>
+                <title>{dayTitle(day, series, runningTotal)}</title>
+                <rect className={slots.hover()} x={x} y={0} width={slotWidth} height={height} />
+                {series.map((item) => {
+                  const value = day.values[item.id] ?? 0;
+                  if (value <= 0) return null;
+                  const barHeight = (height * value) / scale.points;
+                  stackTop -= barHeight;
+                  return (
+                    <rect
+                      key={item.id}
+                      data-series={item.id}
+                      x={(x + (slotWidth - barWidth) / 2).toFixed(2)}
+                      y={stackTop.toFixed(2)}
+                      width={barWidth.toFixed(2)}
+                      height={barHeight.toFixed(2)}
+                      style={{ fill: item.color }}
+                    />
+                  );
+                })}
+              </g>
+            );
+          })}
+          {runningTotal ? <path className={slots.total()} d={path} vectorEffect="non-scaling-stroke" /> : null}
+        </svg>
+        <div className={slots.gutter({ className: runningTotal ? undefined : "w-2" })}>
+          {runningTotal
+            ? fractions.map((fraction) => (
+                <span
+                  key={fraction}
+                  className={slots.axis({ className: "paper-stacked-bar-chart__axis--total start-1 -translate-y-1/2" })}
+                  style={{ top: percent(height - height * fraction, height) }}
+                >
+                  {thousands(scale.total * fraction)}
+                </span>
+              ))
+            : null}
+        </div>
+      </div>
+      <div className={slots.dates({ className: runningTotal ? "me-10" : "me-2" })}>
+        {days.map((day, index) => {
+          const tick = short
+            ? index % dayStep === 0
+            : day.date.day === 1 && (day.date.month - 1) % monthStep === 0;
+          if (!tick) return null;
+          return (
+            <span
+              key={index}
+              className={slots.axis({ className: "paper-stacked-bar-chart__axis--date top-1" })}
+              style={{ left: percent(index * slotWidth, width) }}
+            >
+              {day.date.toFormat(short ? "d LLL" : "LLL", { locale: "en-GB" })}
+            </span>
+          );
+        })}
+      </div>
+    </div>
   );
 }

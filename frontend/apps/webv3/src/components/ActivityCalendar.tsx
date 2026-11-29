@@ -43,7 +43,7 @@ export function ActivityCalendar({ userId, year, today, activity, labelledBy, su
 
 function HeatmapScroll({ latest, labelledBy, children }: { latest: boolean; labelledBy: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  // oxlint-disable-next-line paper/no-effect -- Synchronize chart scrolling and SVG labels with measured DOM; cleanup removes observers and listeners.
+  // oxlint-disable-next-line paper/no-effect -- Synchronize chart scrolling and month labels with measured DOM; cleanup removes observers and listeners.
   useEffect(() => {
     const scroller = ref.current
     if (!scroller) return
@@ -53,7 +53,7 @@ function HeatmapScroll({ latest, labelledBy, children }: { latest: boolean; labe
       const scrolls = scroller.scrollWidth - scroller.clientWidth > 2
       const start = (scroller.querySelector('.paper-heatmap__weekdays')?.getBoundingClientRect().right ?? 0) - 4
       const end = scroller.getBoundingClientRect().right + 1
-      for (const label of scroller.querySelectorAll<SVGTextElement>('svg.paper-heatmap text')) {
+      for (const label of scroller.querySelectorAll<HTMLElement>('.paper-heatmap__month')) {
         const { left, right } = label.getBoundingClientRect()
         label.style.visibility = scrolls && (left < start || right > end) ? 'hidden' : ''
       }

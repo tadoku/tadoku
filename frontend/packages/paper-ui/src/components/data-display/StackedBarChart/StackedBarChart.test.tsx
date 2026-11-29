@@ -23,8 +23,9 @@ const props: StackedBarChartProps = {
 };
 
 const desktop = (container: HTMLElement) =>
-  container.querySelector<SVGSVGElement>(".paper-stacked-bar-chart__plot--desktop")!;
-const titles = (svg: SVGSVGElement) => Array.from(svg.querySelectorAll(".paper-stacked-bar-chart__day > title"), (title) => title.textContent);
+  container.querySelector<HTMLElement>(".paper-stacked-bar-chart__drawing--desktop")!;
+const titles = (drawing: HTMLElement) =>
+  Array.from(drawing.querySelectorAll(".paper-stacked-bar-chart__day > title"), (title) => title.textContent);
 
 describe("StackedBarChart", () => {
   it("is one image named and described for assistive technology", () => {
@@ -68,7 +69,7 @@ describe("StackedBarChart", () => {
       <StackedBarChart {...props} start="2026-09-02" end="2026-09-02" days={[{ date: "2026-09-02", values: { reading: 40 } }]} />,
     );
 
-    const svg = desktop(container);
+    const svg = desktop(container).querySelector("svg")!;
     const bar = svg.querySelector<SVGRectElement>("rect[data-series]")!;
     const plotWidth = svg.viewBox.baseVal.width;
     const width = Number(bar.getAttribute("width"));

@@ -1,14 +1,14 @@
-import Example40 from "./examples/navigation.pagination.entries";
-import Example40Source from "./examples/navigation.pagination.entries.tsx?raw";
-import Example38 from "./examples/navigation.tabbar.contests";
-import Example38Source from "./examples/navigation.tabbar.contests.tsx?raw";
-import Example39 from "./examples/navigation.vertical-tabbar.profile";
-import Example39Source from "./examples/navigation.vertical-tabbar.profile.tsx?raw";
+import NavigationPaginationEntries from "./examples/navigation.pagination.entries";
+import NavigationPaginationEntriesSource from "./examples/navigation.pagination.entries.tsx?raw";
+import NavigationTabbarContests from "./examples/navigation.tabbar.contests";
+import NavigationTabbarContestsSource from "./examples/navigation.tabbar.contests.tsx?raw";
+import NavigationVerticalTabbarProfile from "./examples/navigation.vertical-tabbar.profile";
+import NavigationVerticalTabbarProfileSource from "./examples/navigation.vertical-tabbar.profile.tsx?raw";
 import { defineCatalogFixture } from "./schema";
-import type { NavigationDocSpec } from "./phase-three-navigation";
+import type { NavigationDocSpec } from "./navigation";
 
 export const viewNavigationFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "navigation.tabbar.contests",
   "name": "Contest views",
   "description": "Choose a linked view and observe its current rail. On Phone, scroll the list without hiding destinations.",
@@ -45,9 +45,9 @@ export const viewNavigationFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example38Source, render: () => <Example38 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: NavigationTabbarContestsSource, render: () => <NavigationTabbarContests /> }),
+  defineCatalogFixture({
   "id": "navigation.vertical-tabbar.profile",
   "name": "Profile views",
   "description": "Choose peer destinations within a bounded navigation column. Parent layout supplies its width.",
@@ -85,9 +85,9 @@ export const viewNavigationFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example39Source, render: () => <Example39 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: NavigationVerticalTabbarProfileSource, render: () => <NavigationVerticalTabbarProfile /> }),
+  defineCatalogFixture({
   "id": "navigation.pagination.entries",
   "name": "Reading-entry pages",
   "description": "Move the controlled result page; compare the middle-page window with the single-page boundary.",
@@ -124,8 +124,8 @@ export const viewNavigationFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example40Source, render: () => <Example40 /> })
+  "deterministic": true,
+  code: NavigationPaginationEntriesSource, render: () => <NavigationPaginationEntries /> })
 ] as const;
 
 export const viewNavigationSpecs: readonly NavigationDocSpec[] = [

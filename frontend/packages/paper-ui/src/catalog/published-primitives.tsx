@@ -1,8 +1,8 @@
 import { type ReactNode } from "react";
-import Example48 from "./examples/drawer.filters";
-import Example48Source from "./examples/drawer.filters.tsx?raw";
-import Example47 from "./examples/tabs.content";
-import Example47Source from "./examples/tabs.content.tsx?raw";
+import DrawerFilters from "./examples/drawer.filters";
+import DrawerFiltersSource from "./examples/drawer.filters.tsx?raw";
+import TabsContent from "./examples/tabs.content";
+import TabsContentSource from "./examples/tabs.content.tsx?raw";
 import {
 COMPONENT_PAGE_SECTION_KEYS,
 defineCatalogDocument,
@@ -62,8 +62,8 @@ function fixture(
 }
 
 export const publishedPrimitiveFixtures = [
-  fixture({ id: "tabs.content", name: "Reading log views", description: "Compare automatic horizontal selection with a controlled vertical list that waits for Enter or Space.", tags: ["tabs", "keyboard", "controlled"], code: Example47Source, render: () => <Example47 /> }),
-  fixture({ id: "drawer.filters", name: "Reading-entry filters", description: "Apply a real language filter, cancel without saving, and compare end/start placement and optional footer.", tags: ["drawer", "keyboard", "controlled"], code: Example48Source, render: () => <Example48 /> }),
+  fixture({ id: "tabs.content", name: "Reading log views", description: "Compare automatic horizontal selection with a controlled vertical list that waits for Enter or Space.", tags: ["tabs", "keyboard", "controlled"], code: TabsContentSource, render: () => <TabsContent /> }),
+  fixture({ id: "drawer.filters", name: "Reading-entry filters", description: "Apply a real language filter, cancel without saving, and compare end/start placement and optional footer.", tags: ["drawer", "keyboard", "controlled"], code: DrawerFiltersSource, render: () => <DrawerFilters /> }),
 ] as const;
 
 const tabsSections: RequiredComponentSections = {

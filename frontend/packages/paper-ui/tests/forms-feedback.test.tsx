@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { phaseThreeFormsFeedbackFixtures } from "../src/catalog/phase-three-forms-feedback";
+import { formsFeedbackFixtures } from "../src/catalog/forms-feedback";
 import {
   Button,
   ButtonGroup,
@@ -16,7 +16,7 @@ import {
 
 describe("form usage examples", () => {
   it.each(["textarea.reading-notes", "select.language", "radio-select.viewport", "radio-group.format", "amount.progress", "autocomplete.language", "multi-autocomplete.languages", "tags.entry"])("demonstrates required validation in %s.empty", async (id) => {
-    const fixture = phaseThreeFormsFeedbackFixtures.find((entry) => entry.id === `${id}.empty`);
+    const fixture = formsFeedbackFixtures.find((entry) => entry.id === `${id}.empty`);
     const user = userEvent.setup();
     render(<>{fixture!.render()}</>);
     await user.click(screen.getByRole("button", { name: "Save entry" }));
@@ -25,7 +25,7 @@ describe("form usage examples", () => {
   });
 
   it("saves the submitted values and resets the example", async () => {
-    const fixture = phaseThreeFormsFeedbackFixtures.find((entry) => entry.id === "textarea.reading-notes.empty");
+    const fixture = formsFeedbackFixtures.find((entry) => entry.id === "textarea.reading-notes.empty");
     const user = userEvent.setup();
     render(<>{fixture!.render()}</>);
     const input = screen.getByRole("textbox", { name: /Reading notes/u });

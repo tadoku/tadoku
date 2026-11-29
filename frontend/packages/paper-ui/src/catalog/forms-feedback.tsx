@@ -142,7 +142,7 @@ function document(spec: DocSpec): CatalogDocument {
   });
 }
 
-export const phaseThreeFormsFeedbackFixtures = [
+export const formsFeedbackFixtures = [
   ...toggleSelectFixtures,
   ...textAreaFixtures,
   ...selectFixtures,
@@ -179,4 +179,4 @@ const specs: readonly DocSpec[] = [
   toastSpec,
 ];
 
-export const phaseThreeFormsFeedbackDocuments = specs.map(document);
+export const formsFeedbackDocuments = specs.map(document);

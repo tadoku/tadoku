@@ -1,9 +1,9 @@
-import Example10 from "./examples/action-menu.recommended";
-import Example10Source from "./examples/action-menu.recommended.tsx?raw";
-import Example9 from "./examples/modal.composable-search";
-import Example9Source from "./examples/modal.composable-search.tsx?raw";
-import Example8 from "./examples/modal.recommended";
-import Example8Source from "./examples/modal.recommended.tsx?raw";
+import ActionMenuRecommended from "./examples/action-menu.recommended";
+import ActionMenuRecommendedSource from "./examples/action-menu.recommended.tsx?raw";
+import ModalComposableSearch from "./examples/modal.composable-search";
+import ModalComposableSearchSource from "./examples/modal.composable-search.tsx?raw";
+import ModalRecommended from "./examples/modal.recommended";
+import ModalRecommendedSource from "./examples/modal.recommended.tsx?raw";
 import {
 COMPONENT_PAGE_SECTION_KEYS,
 defineCatalogDocument,
@@ -13,8 +13,6 @@ type ComponentCategory,
 type ComponentDocumentationSections,
 type RequiredComponentSectionKey,
 } from "./schema";
-import { buttonDocument, buttonFixtures } from "./button";
-import { inputDocument, inputFixtures } from "./input";
 
 const REVIEW_DATE = "2026-09-05";
 const PACKAGE_VERSION = "0.1.0";
@@ -71,9 +69,7 @@ function componentDocument(options: ComponentDocumentOptions): CatalogDocument {
   });
 }
 
-export const phaseTwoFixtures = [
-  ...buttonFixtures,
-  ...inputFixtures,
+export const modalAndActionMenuFixtures = [
   defineCatalogFixture({
   "id": "modal.recommended",
   "name": "Confirm log deletion",
@@ -112,7 +108,7 @@ export const phaseTwoFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example8Source, render: () => <Example8 />
+    code: ModalRecommendedSource, render: () => <ModalRecommended />
   }),
   defineCatalogFixture({
   "id": "modal.composable-search",
@@ -154,7 +150,7 @@ export const phaseTwoFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example9Source, render: () => <Example9 />
+    code: ModalComposableSearchSource, render: () => <ModalComposableSearch />
   }),
   defineCatalogFixture({
   "id": "action-menu.recommended",
@@ -195,13 +191,11 @@ export const phaseTwoFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example10Source, render: () => <Example10 />
+    code: ActionMenuRecommendedSource, render: () => <ActionMenuRecommended />
   })
 ] as const;
 
-export const phaseTwoDocuments = [
-  buttonDocument,
-  inputDocument,
+export const modalAndActionMenuDocuments = [
   componentDocument({
     id: "component.modal",
     route: "/components/overlays/modal",

@@ -2,35 +2,35 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   legacyStyleguideRedirects,
-  phaseThreeContentFixtures,
-  phaseThreeExperimentDocuments,
-  phaseThreeFoundationDocuments,
-  phaseThreeGovernanceDocuments,
-  phaseThreePatternDocuments,
-} from "../src/catalog/phase-three-content";
+  loggingFixtures,
+  loggingExperimentDocuments,
+  foundationDocuments,
+  governanceDocuments,
+  loggingPatternDocuments,
+} from "../src/catalog/foundations-logging-governance";
 
 describe("Phase 3 foundation and product content", () => {
   it("covers every canonical foundation from its Paper source", () => {
-    expect(phaseThreeFoundationDocuments).toHaveLength(10);
-    expect(phaseThreeFoundationDocuments.map((document) => document.route)).toEqual(
+    expect(foundationDocuments).toHaveLength(10);
+    expect(foundationDocuments.map((document) => document.route)).toEqual(
       expect.arrayContaining([
         "/foundations/color",
         "/foundations/iconography",
         "/foundations/brand",
       ]),
     );
-    expect(phaseThreeFoundationDocuments.every((document) =>
+    expect(foundationDocuments.every((document) =>
       document.guidance.content.every((paragraph) => !paragraph.includes("initial catalogue stub")),
     )).toBe(true);
   });
 
   it("keeps the logging product pattern separate from its experiment", () => {
-    expect(phaseThreePatternDocuments[0]).toMatchObject({
+    expect(loggingPatternDocuments[0]).toMatchObject({
       kind: "pattern",
       lifecycle: "Stable",
       route: "/patterns/logging",
     });
-    expect(phaseThreeExperimentDocuments[0]).toMatchObject({
+    expect(loggingExperimentDocuments[0]).toMatchObject({
       kind: "experiment",
       lifecycle: "Experimental",
       route: "/experiments/logging-v2",
@@ -38,13 +38,13 @@ describe("Phase 3 foundation and product content", () => {
   });
 
   it("renders both deterministic product fixtures without a router", () => {
-    for (const fixture of phaseThreeContentFixtures) {
+    for (const fixture of loggingFixtures) {
       expect(renderToString(<>{fixture.render()}</>)).toContain("paper-");
     }
   });
 
   it("records lifecycle, deprecation, review, and design history guidance", () => {
-    const content = phaseThreeGovernanceDocuments
+    const content = governanceDocuments
       .flatMap((document) => document.guidance.content)
       .join(" ");
     expect(content).toMatch(/lifecycle|Experimental/u);

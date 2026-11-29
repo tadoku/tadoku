@@ -1,11 +1,11 @@
-import Example44 from "./examples/heatmap-chart.empty";
-import Example44Source from "./examples/heatmap-chart.empty.tsx?raw";
-import Example43 from "./examples/heatmap-chart.reading-activity";
-import Example43Source from "./examples/heatmap-chart.reading-activity.tsx?raw";
-import Example42 from "./examples/table.empty";
-import Example42Source from "./examples/table.empty.tsx?raw";
-import Example41 from "./examples/table.reading-log";
-import Example41Source from "./examples/table.reading-log.tsx?raw";
+import HeatmapChartEmpty from "./examples/heatmap-chart.empty";
+import HeatmapChartEmptySource from "./examples/heatmap-chart.empty.tsx?raw";
+import HeatmapChartReadingActivity from "./examples/heatmap-chart.reading-activity";
+import HeatmapChartReadingActivitySource from "./examples/heatmap-chart.reading-activity.tsx?raw";
+import TableEmpty from "./examples/table.empty";
+import TableEmptySource from "./examples/table.empty.tsx?raw";
+import TableReadingLog from "./examples/table.reading-log";
+import TableReadingLogSource from "./examples/table.reading-log.tsx?raw";
 import {
 COMPONENT_PAGE_SECTION_KEYS,
 defineCatalogDocument,
@@ -17,8 +17,8 @@ type RequiredComponentSections,
 
 const REVIEW_DATE = "2026-09-05";
 const PACKAGE_VERSION = "0.1.0";
-export const phaseThreeDataLayoutFixtures = [
-  defineCatalogFixture({ ...{
+export const tableAndHeatmapChartFixtures = [
+  defineCatalogFixture({
   "id": "table.reading-log",
   "name": "Reading log table",
   "description": "A responsive reading log with native column and row headers.",
@@ -56,9 +56,9 @@ export const phaseThreeDataLayoutFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example41Source, render: () => <Example41 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: TableReadingLogSource, render: () => <TableReadingLog /> }),
+  defineCatalogFixture({
   "id": "table.empty",
   "name": "Empty reading log",
   "description": "An empty table keeps its caption, headers, and explicit state message.",
@@ -95,9 +95,9 @@ export const phaseThreeDataLayoutFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example42Source, render: () => <Example42 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: TableEmptySource, render: () => <TableEmpty /> }),
+  defineCatalogFixture({
   "id": "heatmap-chart.reading-activity",
   "name": "2023 annual reading activity",
   "description": "A full-year calendar of daily activity using the original compact week-by-week geometry.",
@@ -135,9 +135,9 @@ export const phaseThreeDataLayoutFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example43Source, render: () => <Example43 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: HeatmapChartReadingActivitySource, render: () => <HeatmapChartReadingActivity /> }),
+  defineCatalogFixture({
   "id": "heatmap-chart.empty",
   "name": "Year without activity",
   "description": "Missing dates use the zero-activity baseline; provide an explicit explanation alongside the chart.",
@@ -173,8 +173,8 @@ export const phaseThreeDataLayoutFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example44Source, render: () => <Example44 /> })
+  "deterministic": true,
+  code: HeatmapChartEmptySource, render: () => <HeatmapChartEmpty /> })
 ] as const;
 
 function completeSections(values: RequiredComponentSections): ComponentDocumentationSections { return { required: values, pageSections: COMPONENT_PAGE_SECTION_KEYS }; }
@@ -247,7 +247,7 @@ function componentDocument(
   });
 }
 
-export const phaseThreeDataLayoutDocuments = [
+export const tableAndHeatmapChartDocuments = [
   componentDocument({
     id: "component.table",
     route: "/components/data-display/table",

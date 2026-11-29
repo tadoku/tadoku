@@ -5,7 +5,7 @@ import { usePaperForm, Button, type TagsInputProps } from '../src';
 
 import { describe, expect, it, vi } from "vitest";
 
-import { phaseThreeFormsFeedbackFixtures } from "../src/catalog/phase-three-forms-feedback";
+import { formsFeedbackFixtures } from "../src/catalog/forms-feedback";
 
 function TagsForm({
   initialTags = [],
@@ -27,7 +27,7 @@ function TagsForm({
 describe("TagsInput creation and selection", () => {
   it("demonstrates saving a custom tag in the published styleguide example", async () => {
     const user = userEvent.setup();
-    const example = phaseThreeFormsFeedbackFixtures.find(fixture => fixture.id === "tags.entry")!;
+    const example = formsFeedbackFixtures.find(fixture => fixture.id === "tags.entry")!;
     render(<>{example.render()}</>);
     await user.type(screen.getByRole("combobox", { name: /Tags/ }), "book club{Enter}");
     expect(screen.queryByText("Entry saved")).not.toBeInTheDocument();

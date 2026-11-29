@@ -104,7 +104,7 @@ function navigationDocument(spec: NavigationDocSpec): CatalogDocument {
   });
 }
 
-export const phaseThreeNavigationFixtures = [
+export const navigationFixtures = [
   ...siteNavigationFixtures,
   ...viewNavigationFixtures,
 ] as const;
@@ -114,4 +114,4 @@ const specs: readonly NavigationDocSpec[] = [
   ...viewNavigationSpecs,
 ];
 
-export const phaseThreeNavigationDocuments = specs.map(navigationDocument);
+export const navigationDocuments = specs.map(navigationDocument);

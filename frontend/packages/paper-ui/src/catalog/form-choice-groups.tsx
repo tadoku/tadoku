@@ -1,13 +1,13 @@
-import Example19 from "./examples/radio-group.format";
-import Example20 from "./examples/radio-group.format.empty";
-import Example20Source from "./examples/radio-group.format.empty.tsx?raw";
-import Example19Source from "./examples/radio-group.format.tsx?raw";
-import Example29 from "./examples/radio-select.native";
-import Example29Source from "./examples/radio-select.native.tsx?raw";
-import Example17 from "./examples/radio-select.viewport";
-import Example18 from "./examples/radio-select.viewport.empty";
-import Example18Source from "./examples/radio-select.viewport.empty.tsx?raw";
-import Example17Source from "./examples/radio-select.viewport.tsx?raw";
+import RadioGroupFormat from "./examples/radio-group.format";
+import RadioGroupFormatEmpty from "./examples/radio-group.format.empty";
+import RadioGroupFormatEmptySource from "./examples/radio-group.format.empty.tsx?raw";
+import RadioGroupFormatSource from "./examples/radio-group.format.tsx?raw";
+import RadioSelectNative from "./examples/radio-select.native";
+import RadioSelectNativeSource from "./examples/radio-select.native.tsx?raw";
+import RadioSelectViewport from "./examples/radio-select.viewport";
+import RadioSelectViewportEmpty from "./examples/radio-select.viewport.empty";
+import RadioSelectViewportEmptySource from "./examples/radio-select.viewport.empty.tsx?raw";
+import RadioSelectViewportSource from "./examples/radio-select.viewport.tsx?raw";
 import ToggleModifiersExample from "./examples/toggle-select.modifiers";
 import ToggleModifiersSource from "./examples/toggle-select.modifiers.tsx?raw";
 import EmptyToggleModifiersExample from "./examples/toggle-select.modifiers.empty";
@@ -113,7 +113,7 @@ export const toggleSelectSpec: DocSpec = {
 };
 
 export const radioSelectFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "radio-select.viewport",
   "name": "Preview size",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -150,9 +150,9 @@ export const radioSelectFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example17Source, render: () => <Example17 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: RadioSelectViewportSource, render: () => <RadioSelectViewport /> }),
+  defineCatalogFixture({
   "id": "radio-select.viewport.empty",
   "name": "Preview size — empty and validation",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -190,12 +190,12 @@ export const radioSelectFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example18Source, render: () => <Example18 /> }),
+  "deterministic": true,
+  code: RadioSelectViewportEmptySource, render: () => <RadioSelectViewportEmpty /> }),
 ] as const;
 
 export const radioSelectNativeFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "radio-select.native",
   "name": "Native radio presentation",
   "description": "Compare default radios with the segmented example, including a disabled option.",
@@ -232,14 +232,14 @@ export const radioSelectNativeFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example29Source, render: () => <Example29 /> }),
+  "deterministic": true,
+  code: RadioSelectNativeSource, render: () => <RadioSelectNative /> }),
 ] as const;
 
 export const radioSelectSpec: DocSpec = { id: "component.radio-select", route: "/components/forms/radio-select", name: "RadioSelect", category: "forms", summary: "Shows concise mutually exclusive options as native radios, with an optional connected segmented presentation.", fixtureId: "radio-select.viewport", sourcePath: "src/components/forms/choice-controls.tsx", react: ["RadioSelect"], types: ["RadioSelectProps", "RadioSelectVariant", "Option"], when: "Use for two to four short choices that benefit from remaining visible; use segmented for compact peer choices such as preview sizes.", avoid: "Use Select for longer sets, RadioGroup when each choice needs description copy, and Button when activation does not select a form value.", choose: "Default exposes familiar radio controls; segmented visually connects short peers without changing their native semantics.", variants: "Default presents inline native radios. Segmented presents the same inputs as a connected quiet-surface group with an accent edge and check for the selected value.", states: "Both variants cover selected, unselected, focus-visible, disabled, and invalid states in light, dark, comfortable, compact, narrow, and forced-color settings.", behavior: "Arrow keys move within the native same-name radio set and Space selects. Segmented remains a form control and never exposes button or aria-pressed semantics.", content: "Use two to four parallel, concise nouns such as Phone, Tablet, and Desktop; require and initialize one value when the decision cannot be empty.", accessibility: "A fieldset and legend name the group while each label names its native radio. The segmented check and accent edge reinforce selection without replacing checked state.", migration: 'Preserve submitted option values and replace button-like viewport selectors with variant="segmented" rather than recreating toggle-button semantics.', pageSections: ["usage", "examples", "variantsAndStates", "behavior", "contentGuidance", "accessibility"] };
 
 export const radioGroupFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "radio-group.format",
   "name": "Reading format",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -276,9 +276,9 @@ export const radioGroupFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example19Source, render: () => <Example19 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: RadioGroupFormatSource, render: () => <RadioGroupFormat /> }),
+  defineCatalogFixture({
   "id": "radio-group.format.empty",
   "name": "Reading format — empty and validation",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -316,8 +316,8 @@ export const radioGroupFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example20Source, render: () => <Example20 /> }),
+  "deterministic": true,
+  code: RadioGroupFormatEmptySource, render: () => <RadioGroupFormatEmpty /> }),
 ] as const;
 
 export const radioGroupSpec: DocSpec = { id: "component.radio-group", route: "/components/forms/radio-group", name: "RadioGroup", category: "forms", summary: "Presents mutually exclusive choices that each require supporting description.", fixtureId: "radio-group.format", sourcePath: "src/components/forms/choice-controls.tsx", react: ["RadioGroup"], types: ["RadioGroupProps", "RadioGroupOption"], when: "Use when each mutually exclusive choice needs a label and explanatory description.", avoid: "Use RadioSelect for terse choices and Checkbox for independent choices.", choose: "Choose the smallest radio presentation that gives users enough context to decide.", behavior: "Native radio focus and arrow-key selection work without a custom composite widget.", accessibility: "Use a legend for the decision, preserve disabled semantics, and never rely on the selected border alone.", migration: "Remove Headless UI RadioGroup imports; Paper uses native radios and TanStack Form." };

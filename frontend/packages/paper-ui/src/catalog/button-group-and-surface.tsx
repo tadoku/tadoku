@@ -1,7 +1,7 @@
-import Example30 from "./examples/button-group.entry-actions";
-import Example30Source from "./examples/button-group.entry-actions.tsx?raw";
-import Example34 from "./examples/surface.summary";
-import Example34Source from "./examples/surface.summary.tsx?raw";
+import ButtonGroupEntryActions from "./examples/button-group.entry-actions";
+import ButtonGroupEntryActionsSource from "./examples/button-group.entry-actions.tsx?raw";
+import SurfaceSummary from "./examples/surface.summary";
+import SurfaceSummarySource from "./examples/surface.summary.tsx?raw";
 import { defineCatalogFixture } from "./schema";
 import type { ComponentDetails, DocSpec } from "./forms-feedback-spec";
 
@@ -32,7 +32,7 @@ export const buttonGroupAndSurfaceCommonMistakes: Record<string, string> = {
 };
 
 export const buttonGroupFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "button-group.entry-actions",
   "name": "Entry actions",
   "description": "Run the actions and inspect their visible result.",
@@ -70,14 +70,14 @@ export const buttonGroupFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example30Source, render: () => <Example30 /> }),
+  "deterministic": true,
+  code: ButtonGroupEntryActionsSource, render: () => <ButtonGroupEntryActions /> }),
 ] as const;
 
 export const buttonGroupSpec: DocSpec = { id: "component.button-group", route: "/components/actions/button-group", name: "ButtonGroup", category: "actions", summary: "Keeps related visible actions together without changing link or button semantics.", fixtureId: "button-group.entry-actions", sourcePath: "src/components/feedback/feedback.tsx", react: ["ButtonGroup"], types: ["ButtonGroupProps", "ButtonGroupAction"], when: "Use for a small, stable set of related actions that should remain visible.", avoid: "Use ActionMenu when the set is contextual or too large for the available width.", choose: "ButtonGroup prioritizes visibility; ActionMenu prioritizes compact contextual access.", behavior: "Each entry remains a real anchor or button and the wrapper contributes only a labelled group.", accessibility: "Preserve native roles, express disabled links with aria-disabled plus blocked activation, and label the group.", migration: "Replace responsive Next Link coupling with router-neutral href or onSelect actions." };
 
 export const surfaceFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "surface.summary",
   "name": "Elevation and accent comparison",
   "description": "Compare the supported presentations with consistent reading-log content.",
@@ -113,8 +113,8 @@ export const surfaceFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example34Source, render: () => <Example34 /> })
+  "deterministic": true,
+  code: SurfaceSummarySource, render: () => <SurfaceSummary /> })
 ] as const;
 
 export const surfaceSpec: DocSpec = { id: "component.surface", route: "/components/data-display/surface", name: "Surface", category: "data-display", summary: "Composes flat, floating, or showcase content with optional Paper accent rail.", fixtureId: "surface.summary", sourcePath: "src/components/feedback/feedback.tsx", react: ["Surface", "surfaceClassName"], types: ["SurfaceProps"], css: ["paper-surface-card", "paper-elevation-*"], when: "Use to group related content when a semantic article, section, or neutral container also needs Paper surface treatment.", avoid: "Do not wrap every block in a card or use elevation as decoration without hierarchy.", choose: "Flat separates with rules; floating marks transient or interactive content; showcase is reserved for strong demonstrations.", behavior: "Surface adds no interaction and preserves the semantics selected with the as prop.", accessibility: "Choose article or section only when the content merits that landmark; elevation cannot replace headings.", migration: "Replace copied card and shadow classes with the shared recipe or Surface." };

@@ -1,14 +1,14 @@
-import Example37 from "./examples/navigation.breadcrumb.contest";
-import Example37Source from "./examples/navigation.breadcrumb.contest.tsx?raw";
-import Example35 from "./examples/navigation.navbar.primary";
-import Example35Source from "./examples/navigation.navbar.primary.tsx?raw";
-import Example36 from "./examples/navigation.sidebar.admin";
-import Example36Source from "./examples/navigation.sidebar.admin.tsx?raw";
+import NavigationBreadcrumbContest from "./examples/navigation.breadcrumb.contest";
+import NavigationBreadcrumbContestSource from "./examples/navigation.breadcrumb.contest.tsx?raw";
+import NavigationNavbarPrimary from "./examples/navigation.navbar.primary";
+import NavigationNavbarPrimarySource from "./examples/navigation.navbar.primary.tsx?raw";
+import NavigationSidebarAdmin from "./examples/navigation.sidebar.admin";
+import NavigationSidebarAdminSource from "./examples/navigation.sidebar.admin.tsx?raw";
 import { defineCatalogFixture } from "./schema";
-import type { NavigationDocSpec } from "./phase-three-navigation";
+import type { NavigationDocSpec } from "./navigation";
 
 export const siteNavigationFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "navigation.navbar.primary",
   "name": "Primary Tadoku navigation",
   "description": "Choose a destination, open Guides, or switch to Phone and open Menu. Your profile appears at the bottom of the mobile menu. A second bar demonstrates loading.",
@@ -45,9 +45,9 @@ export const siteNavigationFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example35Source, render: () => <Example35 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: NavigationNavbarPrimarySource, render: () => <NavigationNavbarPrimary /> }),
+  defineCatalogFixture({
   "id": "navigation.sidebar.admin",
   "name": "Admin sidebar",
   "description": "Switch current destination within grouped links; Background jobs demonstrates an explained unavailable destination.",
@@ -84,9 +84,9 @@ export const siteNavigationFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example36Source, render: () => <Example36 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: NavigationSidebarAdminSource, render: () => <NavigationSidebarAdmin /> }),
+  defineCatalogFixture({
   "id": "navigation.breadcrumb.contest",
   "name": "Contest breadcrumb",
   "description": "A four-level trail collapses to parent and current location below 48rem. The current page is plain text.",
@@ -123,8 +123,8 @@ export const siteNavigationFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example37Source, render: () => <Example37 /> }),
+  "deterministic": true,
+  code: NavigationBreadcrumbContestSource, render: () => <NavigationBreadcrumbContest /> }),
 ] as const;
 
 export const siteNavigationSpecs: readonly NavigationDocSpec[] = [

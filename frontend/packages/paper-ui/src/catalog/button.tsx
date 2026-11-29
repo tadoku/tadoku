@@ -1,13 +1,13 @@
-import Example4 from "./examples/button.classes";
-import Example4Source from "./examples/button.classes.tsx?raw";
-import Example3 from "./examples/button.icons-disabled";
-import Example3Source from "./examples/button.icons-disabled.tsx?raw";
-import Example1 from "./examples/button.loading";
-import Example1Source from "./examples/button.loading.tsx?raw";
-import Example2 from "./examples/button.narrow";
-import Example2Source from "./examples/button.narrow.tsx?raw";
-import Example0 from "./examples/button.variants";
-import Example0Source from "./examples/button.variants.tsx?raw";
+import ButtonClasses from "./examples/button.classes";
+import ButtonClassesSource from "./examples/button.classes.tsx?raw";
+import ButtonIconsDisabled from "./examples/button.icons-disabled";
+import ButtonIconsDisabledSource from "./examples/button.icons-disabled.tsx?raw";
+import ButtonLoading from "./examples/button.loading";
+import ButtonLoadingSource from "./examples/button.loading.tsx?raw";
+import ButtonNarrow from "./examples/button.narrow";
+import ButtonNarrowSource from "./examples/button.narrow.tsx?raw";
+import ButtonVariants from "./examples/button.variants";
+import ButtonVariantsSource from "./examples/button.variants.tsx?raw";
 import { defineCatalogDocument, defineCatalogFixture } from "./schema";
 
 export const buttonFixtures = [
@@ -49,7 +49,7 @@ export const buttonFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example0Source, render: () => <Example0 />
+    code: ButtonVariantsSource, render: () => <ButtonVariants />
   }),
   defineCatalogFixture({
   "id": "button.loading",
@@ -89,7 +89,7 @@ export const buttonFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example1Source, render: () => <Example1 />
+    code: ButtonLoadingSource, render: () => <ButtonLoading />
   }),
   defineCatalogFixture({
   "id": "button.narrow",
@@ -130,7 +130,7 @@ export const buttonFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example2Source, render: () => <Example2 />
+    code: ButtonNarrowSource, render: () => <ButtonNarrow />
   }),
   defineCatalogFixture({
   "id": "button.icons-disabled",
@@ -170,7 +170,7 @@ export const buttonFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example3Source, render: () => <Example3 />
+    code: ButtonIconsDisabledSource, render: () => <ButtonIconsDisabled />
   }),
   defineCatalogFixture({
   "id": "button.classes",
@@ -210,7 +210,7 @@ export const buttonFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example4Source, render: () => <Example4 />
+    code: ButtonClassesSource, render: () => <ButtonClasses />
   }),
 ] as const;
 

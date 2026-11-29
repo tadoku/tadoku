@@ -1,9 +1,9 @@
-import Example32 from "./examples/flash.statuses";
-import Example32Source from "./examples/flash.statuses.tsx?raw";
-import Example33 from "./examples/loading.entries";
-import Example33Source from "./examples/loading.entries.tsx?raw";
-import Example31 from "./examples/toast.entry-saved";
-import Example31Source from "./examples/toast.entry-saved.tsx?raw";
+import FlashStatuses from "./examples/flash.statuses";
+import FlashStatusesSource from "./examples/flash.statuses.tsx?raw";
+import LoadingEntries from "./examples/loading.entries";
+import LoadingEntriesSource from "./examples/loading.entries.tsx?raw";
+import ToastEntrySaved from "./examples/toast.entry-saved";
+import ToastEntrySavedSource from "./examples/toast.entry-saved.tsx?raw";
 import { defineCatalogFixture } from "./schema";
 import type { ComponentDetails, DocSpec } from "./forms-feedback-spec";
 
@@ -41,7 +41,7 @@ export const feedbackCommonMistakes: Record<string, string> = {
 };
 
 export const flashFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "flash.statuses",
   "name": "Feedback statuses",
   "description": "Compare the supported presentations with consistent reading-log content.",
@@ -77,14 +77,14 @@ export const flashFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example32Source, render: () => <Example32 /> }),
+  "deterministic": true,
+  code: FlashStatusesSource, render: () => <FlashStatuses /> }),
 ] as const;
 
 export const flashSpec: DocSpec = { id: "component.flash", route: "/components/feedback/flash", name: "Flash", category: "feedback", summary: "Places persistent contextual feedback beside the content it describes.", fixtureId: "flash.statuses", sourcePath: "src/components/feedback/feedback.tsx", react: ["Flash"], types: ["FlashProps", "FlashVariant"], when: "Use for page or section feedback that should remain until the context changes, such as a saved result, a contest warning, or a failed page-level operation.", avoid: "Use Toast for brief asynchronous confirmation and an inline field error when the user must repair one value. Do not put required recovery only in a Flash that may disappear with its surrounding content.", choose: "Flash stays beside the content it explains. Toast is transient and global; field errors identify a specific control and its recovery.", variants: "Information covers neutral context, success confirms a completed outcome, and warning calls for review before proceeding. Danger is reserved for an urgent failure and changes the live-region role from status to alert.", states: "Setting visible=false removes the message from the document. Actions are caller-owned links or buttons, so their label, disabled state, and navigation behavior must remain explicit.", behavior: "Danger feedback is announced as an alert; information, success, and warning use a polite status announcement. Changing visible to false unmounts the message instead of merely hiding it.", content: "Write the title as the outcome or issue, then use the body for consequence and recovery. Keep any action label specific\u2014Review fields or Try again instead of OK.", accessibility: "Pair the colored edge with a title and message text, because color does not name the status. Provide actions as real links or buttons and reserve danger for messages that warrant an interrupting alert.", migration: "Map error to danger, remove Next Link ownership, and pass any action as router-owned React content.", pageSections: ["usage", "examples", "variantsAndStates", "behavior", "contentGuidance", "accessibility"] };
 
 export const loadingFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "loading.entries",
   "name": "Loading sizes and visible context",
   "description": "Compare the supported presentations with consistent reading-log content.",
@@ -120,14 +120,14 @@ export const loadingFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example33Source, render: () => <Example33 /> }),
+  "deterministic": true,
+  code: LoadingEntriesSource, render: () => <LoadingEntries /> }),
 ] as const;
 
 export const loadingSpec: DocSpec = { id: "component.loading", route: "/components/feedback/loading", name: "Loading", category: "feedback", summary: "Communicates indeterminate progress with a named, reduced-motion-safe status.", fixtureId: "loading.entries", sourcePath: "src/components/feedback/feedback.tsx", react: ["Loading"], types: ["LoadingProps"], when: "Use while a bounded region is waiting and no meaningful progress value exists.", avoid: "Use native progress for measurable work and retain existing content when optimistic updates are safer.", choose: "Loading indicates indeterminate work; Button loading prevents repeat action while keeping its name.", behavior: "The status label is available to assistive technology and animation stops under reduced motion.", accessibility: "Supply a label that names what is loading and do not rely on spinner motion alone.", migration: "Replace legacy Loading and remove application-owned spinner SVGs." };
 
 export const toastFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "toast.entry-saved",
   "name": "Toast variants",
   "description": "Run the actions and inspect their visible result.",
@@ -164,8 +164,8 @@ export const toastFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example31Source, render: () => <Example31 /> }),
+  "deterministic": true,
+  code: ToastEntrySavedSource, render: () => <ToastEntrySaved /> }),
 ] as const;
 
 export const toastSpec: DocSpec = { id: "component.toast", route: "/components/feedback/toast", name: "Toast", category: "feedback", summary: "Queues brief asynchronous notifications with polite/urgent priority and explicit dismissal.", fixtureId: "toast.entry-saved", sourcePath: "src/components/feedback/feedback.tsx", react: ["ToastProvider", "useToast", "ToastContainer"], types: ["ToastProviderProps"], when: "Use for brief confirmation or failure that is not tied to one visible field or section.", avoid: "Use Flash for persistent contextual feedback and never put required recovery only in an expiring toast.", choose: "Toast is transient global feedback; Flash remains in context until it is no longer relevant.", behavior: "Base UI owns queueing, live announcements, timeout pause, swipe, and stacking behind the Paper provider.", accessibility: "Let the title name the outcome, because the rail colour does not. Keep a visible dismiss action and repeat critical recovery in context.", migration: "Replace react-toastify setup with ToastProvider and useToast; ToastContainer remains a migration alias." };

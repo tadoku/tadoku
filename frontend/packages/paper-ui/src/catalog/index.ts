@@ -48,13 +48,13 @@ export {
 } from "./registry";
 export { validateCatalogFixture, validateCatalogRegistry } from "./validation";
 export {
-  phaseThreeNavigationDocuments,
-  phaseThreeNavigationFixtures,
-} from "./phase-three-navigation";
+  navigationDocuments,
+  navigationFixtures,
+} from "./navigation";
 export {
-  phaseThreeDataLayoutDocuments,
-  phaseThreeDataLayoutFixtures,
-} from "./phase-three-data-layout";
+  tableAndHeatmapChartDocuments,
+  tableAndHeatmapChartFixtures,
+} from "./table-and-heatmap-chart";
 export {
   publishedPrimitiveDocuments,
   publishedPrimitiveFixtures,

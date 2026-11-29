@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { phaseTwoFixtures } from '../src/catalog/phase-two';
+import { catalogRegistry } from '../src/catalog/registry';
 
 function example(id: string) {
-  const fixture = phaseTwoFixtures.find((item) => item.id === id)!;
+  const fixture = catalogRegistry.fixtures.find((item) => item.id === id)!;
   return render(<>{fixture.render()}</>);
 }
 

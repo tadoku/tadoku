@@ -1,19 +1,19 @@
-import Example21 from "./examples/amount.progress";
-import Example22 from "./examples/amount.progress.empty";
-import Example22Source from "./examples/amount.progress.empty.tsx?raw";
-import Example21Source from "./examples/amount.progress.tsx?raw";
-import Example15 from "./examples/checkbox.public-entry";
-import Example16 from "./examples/checkbox.public-entry.empty";
-import Example16Source from "./examples/checkbox.public-entry.empty.tsx?raw";
-import Example15Source from "./examples/checkbox.public-entry.tsx?raw";
-import Example13 from "./examples/select.language";
-import Example14 from "./examples/select.language.empty";
-import Example14Source from "./examples/select.language.empty.tsx?raw";
-import Example13Source from "./examples/select.language.tsx?raw";
-import Example11 from "./examples/textarea.reading-notes";
-import Example12 from "./examples/textarea.reading-notes.empty";
-import Example12Source from "./examples/textarea.reading-notes.empty.tsx?raw";
-import Example11Source from "./examples/textarea.reading-notes.tsx?raw";
+import AmountProgress from "./examples/amount.progress";
+import AmountProgressEmpty from "./examples/amount.progress.empty";
+import AmountProgressEmptySource from "./examples/amount.progress.empty.tsx?raw";
+import AmountProgressSource from "./examples/amount.progress.tsx?raw";
+import CheckboxPublicEntry from "./examples/checkbox.public-entry";
+import CheckboxPublicEntryEmpty from "./examples/checkbox.public-entry.empty";
+import CheckboxPublicEntryEmptySource from "./examples/checkbox.public-entry.empty.tsx?raw";
+import CheckboxPublicEntrySource from "./examples/checkbox.public-entry.tsx?raw";
+import SelectLanguage from "./examples/select.language";
+import SelectLanguageEmpty from "./examples/select.language.empty";
+import SelectLanguageEmptySource from "./examples/select.language.empty.tsx?raw";
+import SelectLanguageSource from "./examples/select.language.tsx?raw";
+import TextareaReadingNotes from "./examples/textarea.reading-notes";
+import TextareaReadingNotesEmpty from "./examples/textarea.reading-notes.empty";
+import TextareaReadingNotesEmptySource from "./examples/textarea.reading-notes.empty.tsx?raw";
+import TextareaReadingNotesSource from "./examples/textarea.reading-notes.tsx?raw";
 import { defineCatalogFixture } from "./schema";
 import {
   disabledProp,
@@ -68,7 +68,7 @@ export const formFieldCommonMistakes: Record<string, string> = {
 };
 
 export const textAreaFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "textarea.reading-notes",
   "name": "Reading notes",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -105,9 +105,9 @@ export const textAreaFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example11Source, render: () => <Example11 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: TextareaReadingNotesSource, render: () => <TextareaReadingNotes /> }),
+  defineCatalogFixture({
   "id": "textarea.reading-notes.empty",
   "name": "Reading notes — empty and validation",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -145,14 +145,14 @@ export const textAreaFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example12Source, render: () => <Example12 /> }),
+  "deterministic": true,
+  code: TextareaReadingNotesEmptySource, render: () => <TextareaReadingNotesEmpty /> }),
 ] as const;
 
 export const textAreaSpec: DocSpec = { id: "component.textarea", route: "/components/forms/textarea", name: "TextArea", category: "forms", summary: "Collects multiline text with the same deterministic field anatomy as Input.", fixtureId: "textarea.reading-notes", sourcePath: "src/components/forms/controls.tsx", react: ["TextArea"], types: ["TextAreaProps"], css: ["paper-textarea"], when: "Use for prose, notes, and other values that genuinely need multiple lines.", avoid: "Use Input for short single-line values and do not resize away the user's editing space.", choose: "Choose TextArea over Input by content length, not by visual preference.", behavior: "Native text editing, Tab focus, and TanStack Form validation remain intact.", accessibility: "Associate the persistent label, hint, and recoverable error with the native textarea.", migration: "Replace legacy TextArea while retaining the existing field name and TanStack validators." };
 
 export const selectFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "select.language",
   "name": "Language select",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -188,9 +188,9 @@ export const selectFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example13Source, render: () => <Example13 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: SelectLanguageSource, render: () => <SelectLanguage /> }),
+  defineCatalogFixture({
   "id": "select.language.empty",
   "name": "Language select — empty and validation",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -227,14 +227,14 @@ export const selectFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example14Source, render: () => <Example14 /> }),
+  "deterministic": true,
+  code: SelectLanguageEmptySource, render: () => <SelectLanguageEmpty /> }),
 ] as const;
 
 export const selectSpec: DocSpec = { id: "component.select", route: "/components/forms/select", name: "Select", category: "forms", summary: "Uses the native platform picker for a known set of concise choices.", fixtureId: "select.language", sourcePath: "src/components/forms/controls.tsx", react: ["Select"], types: ["SelectProps", "Option", "OptionGroup"], when: "Use when one value must be chosen from a stable, reasonably short option set.", avoid: "Use Autocomplete for long searchable collections and RadioSelect when every choice should remain visible.", choose: "Prefer native Select unless a documented requirement needs composite listbox behavior.", behavior: "Platform keyboard, touch, and form submission behavior is preserved.", accessibility: "Provide a visible label and meaningful option labels; disabled options remain programmatically unavailable.", migration: "Map legacy values and groups directly without copying global select selectors." };
 
 export const checkboxFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "checkbox.public-entry",
   "name": "Public entry",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -271,9 +271,9 @@ export const checkboxFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example15Source, render: () => <Example15 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: CheckboxPublicEntrySource, render: () => <CheckboxPublicEntry /> }),
+  defineCatalogFixture({
   "id": "checkbox.public-entry.empty",
   "name": "Public entry — unchecked",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -311,14 +311,14 @@ export const checkboxFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example16Source, render: () => <Example16 /> }),
+  "deterministic": true,
+  code: CheckboxPublicEntryEmptySource, render: () => <CheckboxPublicEntryEmpty /> }),
 ] as const;
 
 export const checkboxSpec: DocSpec = { id: "component.checkbox", route: "/components/forms/checkbox", name: "Checkbox", category: "forms", summary: "Captures an independent boolean choice with native semantics.", fixtureId: "checkbox.public-entry", sourcePath: "src/components/forms/controls.tsx", react: ["Checkbox"], types: ["CheckboxProps"], when: "Use for an independent yes/no setting or acknowledgement.", avoid: "Use radio choices when exactly one option in a set must be selected.", choose: "A checkbox toggles one proposition; a radio group chooses among mutually exclusive propositions.", behavior: "Space toggles the focused native checkbox and TanStack Form owns its boolean value.", accessibility: "Put the consequence in the visible label or hint and retain the native checkbox input.", migration: "Replace legacy Checkbox without converting it into a custom switch role." };
 
 export const amountWithUnitFixtures = [
-  defineCatalogFixture({ ...{
+  defineCatalogFixture({
   "id": "amount.progress",
   "name": "Progress with unit",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -354,9 +354,9 @@ export const amountWithUnitFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example21Source, render: () => <Example21 /> }),
-  defineCatalogFixture({ ...{
+  "deterministic": true,
+  code: AmountProgressSource, render: () => <AmountProgress /> }),
+  defineCatalogFixture({
   "id": "amount.progress.empty",
   "name": "Progress with unit — empty and validation",
   "description": "Edit, save, reset, and inspect the current form values.",
@@ -393,8 +393,8 @@ export const amountWithUnitFixtures = [
       "height": 800
     }
   ],
-  "deterministic": true
-}, code: Example22Source, render: () => <Example22 /> }),
+  "deterministic": true,
+  code: AmountProgressEmptySource, render: () => <AmountProgressEmpty /> }),
 ] as const;
 
 export const amountWithUnitSpec: DocSpec = { id: "component.amount-with-unit", route: "/components/forms/amount-with-unit", name: "AmountWithUnit", category: "forms", summary: "Groups a numeric amount with the unit that gives it meaning.", fixtureId: "amount.progress", sourcePath: "src/components/forms/AmountWithUnit.tsx", react: ["AmountWithUnit"], types: ["AmountWithUnitProps", "Option"], when: "Use when a numeric value is invalid or ambiguous without one unit from a short set.", avoid: "Use Input alone when the unit is fixed and can be stated in the label.", choose: "Keep the unit fixed in content when users cannot change it; otherwise group amount and native Select.", behavior: "The amount and unit submit as nameValue and nameUnit for legacy-compatible migration.", accessibility: "Name the amount visibly and provide a generated accessible name for the unit picker.", migration: "Retain the legacy paired field names while replacing its implicit layout and error selectors." };

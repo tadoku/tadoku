@@ -1,9 +1,9 @@
-import Example7 from "./examples/input.error";
-import Example7Source from "./examples/input.error.tsx?raw";
-import Example5 from "./examples/input.recommended";
-import Example5Source from "./examples/input.recommended.tsx?raw";
-import Example6 from "./examples/input.states";
-import Example6Source from "./examples/input.states.tsx?raw";
+import InputError from "./examples/input.error";
+import InputErrorSource from "./examples/input.error.tsx?raw";
+import InputRecommended from "./examples/input.recommended";
+import InputRecommendedSource from "./examples/input.recommended.tsx?raw";
+import InputStates from "./examples/input.states";
+import InputStatesSource from "./examples/input.states.tsx?raw";
 import { defineCatalogDocument, defineCatalogFixture } from "./schema";
 
 export const inputFixtures = [
@@ -46,7 +46,7 @@ export const inputFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example5Source, render: () => <Example5 />
+    code: InputRecommendedSource, render: () => <InputRecommended />
   }),
   defineCatalogFixture({
   "id": "input.states",
@@ -86,7 +86,7 @@ export const inputFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example6Source, render: () => <Example6 />
+    code: InputStatesSource, render: () => <InputStates />
   }),
   defineCatalogFixture({
   "id": "input.error",
@@ -126,7 +126,7 @@ export const inputFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example7Source, render: () => <Example7 />
+    code: InputErrorSource, render: () => <InputError />
   }),
 ] as const;
 

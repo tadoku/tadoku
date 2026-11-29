@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
-import { phaseThreeContentFixtures } from "../src/catalog/phase-three-content";
+import { loggingFixtures } from "../src/catalog/foundations-logging-governance";
 
 it("reviews entered reading and returns to editing without losing it", async () => {
   const user = userEvent.setup();
-  render(<>{phaseThreeContentFixtures[1].render()}</>);
+  render(<>{loggingFixtures[1].render()}</>);
   await user.clear(screen.getByRole("spinbutton", { name: "Pages" }));
   await user.type(screen.getByRole("spinbutton", { name: "Pages" }), "72");
   await user.click(screen.getByRole("button", { name: "Review entry" }));

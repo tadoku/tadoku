@@ -77,8 +77,9 @@ export function LayoutSpecimen() {
       <p>
         Paper fields fill their parent. Use <code>w-full max-w-form-wide</code>{' '}
         on a form and <code>grid gap-4 sm:grid-cols-2</code> on a related pair
-        of fields. A field outside that pair spans the same total width. Use a
-        smaller column for short values; controls should not impose an unrelated
+        of fields. A field outside that pair spans the same total width. Give a
+        field for a short value, such as a count or an amount with its unit,{' '}
+        <code>max-w-field-short</code>; controls should not impose an unrelated
         maximum width.
       </p>
       <p>

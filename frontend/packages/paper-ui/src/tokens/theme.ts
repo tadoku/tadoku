@@ -233,6 +233,8 @@ const container = {
   heatmap: '44rem',
   'heatmap-legend': 'min(100%, calc(100vw - 5rem))',
   'nav-demo': '22rem',
+  /** A field for a short value, such as a count or an amount with its unit. */
+  'field-short': '16rem',
   form: '32rem',
   'form-wide': '42rem',
   'panel-narrow': '36rem',

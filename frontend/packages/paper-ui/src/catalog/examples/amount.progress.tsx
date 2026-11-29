@@ -23,17 +23,19 @@ export default function Example() {
               }}
             >
               {field => (
-                <field.AmountWithUnit
-                  label="Progress"
-                  hint="Enter a positive amount; choose pages or minutes."
-                  min={1}
-                  required
-                  units={[
-                    { value: 'pages', label: 'pages' },
-                    { value: 'minutes', label: 'minutes' },
-                  ]}
-                  unitField={unitField}
-                />
+                <div className="max-w-field-short">
+                  <field.AmountWithUnit
+                    label="Progress"
+                    hint="Enter a positive amount; choose pages or minutes."
+                    min={1}
+                    required
+                    units={[
+                      { value: 'pages', label: 'pages' },
+                      { value: 'minutes', label: 'minutes' },
+                    ]}
+                    unitField={unitField}
+                  />
+                </div>
               )}
             </methods.AppField>
           )}

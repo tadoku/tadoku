@@ -22,6 +22,8 @@ export type {
   CatalogFixture,
   CatalogFixtureViewport,
   CatalogGuidance,
+  CatalogGuide,
+  CatalogGuideBlock,
   CatalogKind,
   CatalogLifecycle,
   CatalogMigration,

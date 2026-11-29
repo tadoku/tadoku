@@ -147,6 +147,27 @@ export interface ComponentDocumentationSections {
   readonly pageSections: readonly ComponentPageSectionKey[];
 }
 
+/** One block of a document's long-form guide, rendered in order. */
+export type CatalogGuideBlock =
+  | { readonly kind: "paragraph"; readonly text: string }
+  | { readonly kind: "heading"; readonly text: string }
+  | {
+      readonly kind: "steps";
+      readonly steps: readonly { readonly title: string; readonly text: string }[];
+    }
+  | {
+      readonly kind: "table";
+      readonly caption: string;
+      readonly columns: readonly string[];
+      readonly rows: readonly (readonly string[])[];
+    }
+  | { readonly kind: "code"; readonly label: string; readonly language: string; readonly code: string };
+
+export interface CatalogGuide {
+  readonly heading: string;
+  readonly blocks: readonly CatalogGuideBlock[];
+}
+
 export interface CatalogDocument {
   readonly id: string;
   readonly route: string;
@@ -172,6 +193,8 @@ export interface CatalogDocument {
   readonly behaviorTestIds: readonly string[];
   /** Component pages store the ordered instructional contract here. */
   readonly sections?: ComponentDocumentationSections;
+  /** Long-form guidance for pattern, experiment and governance pages. Text may use `code` and [links](https://…). */
+  readonly guide?: CatalogGuide;
 }
 
 export interface CatalogFixtureViewport {

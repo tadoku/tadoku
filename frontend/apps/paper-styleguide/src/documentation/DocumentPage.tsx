@@ -7,7 +7,7 @@ import {
 import { CatalogText } from './CatalogText'
 import { ComponentWorkbench } from './ComponentWorkbench'
 import { FoundationSpecimen } from './FoundationSpecimen'
-import { GovernanceGuide } from './FoundationGuide'
+import { DocumentGuide } from './FoundationGuide'
 import { ItemList } from './ItemList'
 import { type OutlineItem, TableOfContents } from './TableOfContents'
 import { accentRail, cn, focusRing, StatusTag, typography } from 'paper-ui'
@@ -426,7 +426,7 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
         ) : null}
         <GuidanceSection document={document} />
         <AccessibilitySection document={document} />
-        <GovernanceGuide document={document} />
+        <DocumentGuide document={document} />
         <ContractSection document={document} />
         <MetadataSection document={document} />
         <DocumentFooter document={document} />

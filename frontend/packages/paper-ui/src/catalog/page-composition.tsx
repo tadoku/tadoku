@@ -97,5 +97,24 @@ export const pageCompositionPatternDocuments = [
     migration: { legacy: ["paper-playground standings and activity-log filters", "the collapsible filter panel of selects"], notes: ["Move each filter into one FilterMenu beside the section heading, keep the selection in the address, and replace the text summary with removable chips."] },
     changelog: [{ date: REVIEW_DATE, note: "Documented from the `paper-playground` standings and activity-log filters." }, { date: "2026-11-10", note: "Replaced the collapsible panel with FilterMenu and removable chips." }],
     behaviorTestIds: ["pattern.filter-bar.narrow", "pattern.filter-bar.clear"],
+    guide: {
+      heading: "Compose the filter bar",
+      blocks: [
+        {
+          kind: "table",
+          caption: "Parts in reading order",
+          columns: ["Part", "Paper controls", "Screen responsibility"],
+          rows: [
+            ["Filters", "FilterMenu in the actions of the heading of the section it filters. A menu on desktop, a full-screen sheet on phones.", "The selection in URL search parameters, each value’s points under the other filters, and resetting pagination when a filter changes."],
+            ["Applied values", "AppliedFilters `variant=\"removable\"` with the result count, such as 83 logs of 127.", "Derive chips and count from the same selection; return focus to Filters when the last chip or Clear all removes the group."],
+            ["Results", "The screen’s list or Table.", "Filtering: values within a filter are or, filters are and. Filtering never changes a rank."],
+            ["No matches", "EmptyState with `variant=\"plain\"` and a Clear filters action.", "Reached when removing a value leaves a combination nothing matches, or from an address with stale filters."],
+          ],
+        },
+        { kind: "heading", text: "States the screen can reach" },
+        { kind: "paragraph", text: "Without filters, the Filters button beside the heading is the only trace. With filters, the button reads Filters (n) on the selected look and the chips sit under the heading. Choices apply as they are ticked. Clear all resets every filter and returns focus to Filters." },
+        { kind: "paragraph", text: "Filters narrow one view; tabs switch between views. When a screen has only one or two filters with one value each, keep the fields visible beside the list with a Clear filters button instead." },
+      ],
+    },
   }),
 ] as const;

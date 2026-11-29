@@ -1,4 +1,4 @@
-import { defineCatalogDocument, type CatalogDocument } from "./schema";
+import { defineCatalogDocument, type CatalogDocument, type CatalogGuide } from "./schema";
 
 export const REVIEW_DATE = "2026-09-05";
 export const PACKAGE_VERSION = "0.1.0";
@@ -15,6 +15,7 @@ interface GuidanceDocumentOptions {
   readonly content: readonly string[];
   readonly requirements: readonly string[];
   readonly publicContract: readonly string[];
+  readonly guide?: CatalogGuide;
 }
 
 export function guidanceDocument(options: GuidanceDocumentOptions): CatalogDocument {

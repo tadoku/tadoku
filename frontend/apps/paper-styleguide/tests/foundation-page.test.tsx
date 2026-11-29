@@ -252,3 +252,18 @@ it('shows one semantic color per reference row', () => {
   const colors = screen.getByRole('table', { name: 'Semantic color reference' })
   expect(within(colors).getAllByRole('row')).toHaveLength(38)
 })
+
+it('renders a governance guide from the catalogue, with its links and code', () => {
+  const changelog = catalogRegistry.documents.find(
+    document => document.id === 'governance.changelog',
+  )!
+  render(<DocumentPage document={changelog} />)
+
+  expect(
+    screen.getByRole('link', { name: 'Package commit history' }),
+  ).toHaveAttribute(
+    'href',
+    'https://github.com/tadoku/tadoku/commits/main/frontend/packages/paper-ui',
+  )
+  expect(screen.getByText('0.1.0', { selector: 'code' })).toBeInTheDocument()
+})

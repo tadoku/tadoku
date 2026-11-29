@@ -34,8 +34,8 @@ attaches the application routes to the platform Envoy Gateway.
 ## Request paths
 
 ```text
-browser → ingress-nginx → Envoy → webv2 / webv3 / authv2
-                             → Oathkeeper → Envoy → Tadoku API
+browser → Talos Envoy edge → shared dev gateway → webv2 / webv3 / authv2
+                                               → Oathkeeper → Envoy → Tadoku API
 ```
 
 - **Browser API calls** go to `/api/internal/<domain>/…` on the main host.

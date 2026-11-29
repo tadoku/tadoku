@@ -42,7 +42,6 @@ function checkAuthv2({ root, report }, docs) {
   assert.equal(route.spec.rules[0].backendRefs[0].name, 'tadoku-cli-authv2')
   assert.equal(service.metadata.namespace, namespace)
   assert.equal(find('Backend', 'tadoku-cli-authv2').spec.endpoints[0].fqdn.hostname, `${service.metadata.name}.${service.metadata.namespace}.svc.cluster.local`)
-  assert.deepEqual(find('Ingress', 'tadoku-auth').spec.tls[0].hosts, ['account.tadoku.dev.lab'])
   assert.ok(find('HTTPRoute', 'tadoku-cli-proxy-base').spec.hostnames.includes('account.tadoku.dev.lab'))
   const config = Y.parse(fs.readFileSync(path.join(root, '.dev/config.yaml'), 'utf8'))
   assert.ok(config.publicHosts.includes('account.tadoku.dev.lab'))

@@ -17,7 +17,6 @@ resources:
   - frontend-webv3
   - frontend-authv2
   - routing
-  - ingress.yaml
 configMapGenerator:
   - name: frontend-runtime
     namespace: tdk-dev-frontend-webv2

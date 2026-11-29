@@ -173,7 +173,7 @@ function proveFrontends({ evidence, prefix, containers, report, run }, docs) {
             await result.arrayBuffer();
           }
           console.log(JSON.stringify({runtime, assets: assets.length}));
-          const host = new URL(runtime[proof.app === 'frontend-admin' ? 'adminUrl' : 'homeUrl']).host;
+          const host = new URL(runtime.homeUrl).host;
           const branchApi = proof.publicApi.replace('://', '://' + proof.branch + '.');
           for (const [requestHost, headers, browserApi] of [[host, {}, proof.publicApi], [proof.branch + '.' + host, {'X-Dev-Branch': proof.branch}, branchApi]]) {
             observed = [];

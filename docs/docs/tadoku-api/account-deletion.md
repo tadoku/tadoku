@@ -1,6 +1,6 @@
 ---
 title: Account deletion
-description: How a user requests their own account deletion and an administrator files one from the admin app, how filing locks the account and the worker's account.delete.v1 job removes its data, what a deletion keeps, the account-then-user lock order, and how to follow and replay a deletion.
+description: How a user requests their own account deletion and an administrator files one from Webv3's admin Users page, how filing locks the account and the worker's account.delete.v1 job removes its data, what a deletion keeps, the account-then-user lock order, and how to follow and replay a deletion.
 ---
 
 # Account deletion
@@ -12,7 +12,7 @@ A deletion has two transactions: filing locks the account at once, and the
 worker deletes its data later. Users request their own deletion with
 `POST /identity/settings/account-deletion`; see
 [Self-service requests](#self-service-requests). Administrators file from the
-admin app, which calls `POST /profile/users/{id}/account-deletion`; see
+Users page of [Webv3's admin](../frontend/webv3-admin.md), which calls `POST /profile/users/{id}/account-deletion`; see
 [File a deletion](#file-a-deletion).
 
 ## Filing
@@ -150,7 +150,7 @@ owner. Administrators delete:
 A deletion cannot be undone. Only a database backup holds the earlier rows; see
 [Database recovery](../operations/identity-recovery.md#database-recovery).
 
-In the admin app or Webv3's `/admin`, open **Users**, search for the account, open its row's
+In Webv3's `/admin`, open **Users**, search for the account, open its row's
 actions menu and choose **Delete account**. The action is disabled for an
 administrator until the role is removed. The dialog asks for:
 

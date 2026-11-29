@@ -5,10 +5,10 @@ description: How to install dev-cli and run, open, verify and clean up your bran
 
 # Development environment
 
-Read this when you want to run your branch of webv2, webv3, authv2, admin, Tadoku API or its worker
+Read this when you want to run your branch of webv2, webv3, authv2, Tadoku API or its worker
 on the shared development cluster, or check that a change works there.
 
-dev-cli deploys live branch overlays of webv2, webv3, authv2, admin, Tadoku API and its
+dev-cli deploys live branch overlays of webv2, webv3, authv2, Tadoku API and its
 worker to the `homelab-talos-dev` Kubernetes cluster. Argo CD keeps a shared
 base of every service running there even when no developer has a loop running;
 see [Development base](../operations/development-base.md). There is no local
@@ -26,8 +26,8 @@ commands.
 | Setting | Value |
 | --- | --- |
 | Kubernetes context | `homelab-talos-dev` |
-| Hosts | `tadoku.dev.lab`, `next.tadoku.dev.lab`, `account.tadoku.dev.lab`, `admin.tadoku.dev.lab` |
-| Branch hosts | `<route>.tadoku.dev.lab`, `<route>.next.tadoku.dev.lab`, `<route>.account.tadoku.dev.lab`, `<route>.admin.tadoku.dev.lab` |
+| Hosts | `tadoku.dev.lab`, `next.tadoku.dev.lab`, `account.tadoku.dev.lab` |
+| Branch hosts | `<route>.tadoku.dev.lab`, `<route>.next.tadoku.dev.lab`, `<route>.account.tadoku.dev.lab` |
 | Certificate issuer | `lab-ca-acme` |
 | Overlay image registry | `registry.dev.lab/tadoku-dev-cli` |
 | Overlay TTL | 8 hours |
@@ -96,7 +96,7 @@ dev up --owner alice
 Keep this terminal running.
 
 - Frontend sources sync into pnpm-managed dev servers with hot module
-  replacement (HMR). Webv2 and admin use Next.js; Webv3 and authv2 use Node22
+  replacement (HMR). Webv2 uses Next.js; Webv3 and authv2 use Node22
   and Vite, with a `paper-ui` build watcher.
 - Go edits rebuild the affected Bazel binary and restart it in the same pod.
   A failed compilation keeps the last working process running.
@@ -120,8 +120,8 @@ dev-cli asks Bazel which deployables changed relative to the merge base with
 `origin/main`, including uncommitted edits. It starts overlays only for those;
 every other service keeps using the base.
 
-- Admin-only edits select only admin. Shared `packages/ui` edits select
-  webv2 and admin. Webv3-only edits select Webv3;
+- Webv2-only and shared `packages/ui` edits select only webv2. Webv3-only
+  edits select Webv3;
   authv2-only edits select authv2. Shared `packages/paper-ui` edits select both.
 - Unknown paths conservatively select every deployable.
 - `--base <ref>` changes the comparison ref.
@@ -135,7 +135,7 @@ every other service keeps using the base.
 A frontend-only overlay reads and writes its branch tenant through the base
 API. Add `--service tadoku-api` when you need to run changed API code, rather
 than to isolate frontend writes. Branch-host links select the same route across
-apps, including API writes initiated by authv2 or admin.
+apps, including API writes initiated by authv2 or Webv3's `/admin`.
 
 Token-reflector is base-only. Paper styleguide has no live overlay; run it
 locally with `cd frontend && pnpm paper-styleguide`.
@@ -162,7 +162,7 @@ dev status --owner alice
 dev url --owner alice '/'
 dev url --owner alice --host next.tadoku.dev.lab '/'
 dev url --owner alice --host account.tadoku.dev.lab '/login'
-dev url --owner alice --host admin.tadoku.dev.lab '/'
+dev url --owner alice --host next.tadoku.dev.lab '/admin'
 dev logs --owner alice tadoku-api
 dev logs --owner alice tadoku-worker
 ```
@@ -170,12 +170,13 @@ dev logs --owner alice tadoku-worker
 Flags come before positional paths and service names.
 
 Open the printed branch-host link, including for deep links. One link keeps
-navigation across app, account and admin on the same branch. Each branch has
+navigation across app, Webv3, account and Webv3's `/admin` on the same branch. Each branch has
 its own origin, so two owners can use one browser profile without selection
 leaking across tabs. A printed link does not create an overlay or prove readiness.
 
 - Base URLs are `https://tadoku.dev.lab`, `https://next.tadoku.dev.lab`,
-  `https://account.tadoku.dev.lab` (authv2) and `https://admin.tadoku.dev.lab`.
+  and `https://account.tadoku.dev.lab` (authv2). Administration is
+  `https://next.tadoku.dev.lab/admin`.
 - Each service independently uses its healthy overlay or the base fallback.
 - Accounts and sessions belong to a tenant. Sign in on the branch host to get
   that branch tenant's session; see
@@ -209,7 +210,7 @@ writes, verify `X-Dev-Selected` and the persisted tenant as well.
 ### How requests reach your overlay
 
 ```text
-browser → ingress-nginx → Envoy → webv2 / webv3 / authv2 / admin
+browser → ingress-nginx → Envoy → webv2 / webv3 / authv2
                              → Oathkeeper → Envoy → Tadoku API
 ```
 

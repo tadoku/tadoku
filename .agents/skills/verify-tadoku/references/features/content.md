@@ -31,9 +31,9 @@ The homepage reads its branch's official contest and standings through the match
 branch API gateway. Check in the server
 HTML and after hydration that the main navigation (Home, Leaderboard, Contests,
 Blog, Guide) and the footer (Webv2's destinations plus GitHub, Discord and Twitter)
-stay on the `next.` host, and that Log in, Sign up and the account menu's Account
-settings and Admin open `<route>.account.tadoku.dev.lab` and
-`<route>.admin.tadoku.dev.lab`. Active CMS announcements appear above each page;
+stay on the `next.` host, that the account menu's Admin opens `/admin` on it,
+and that Log in, Sign up and Account settings open
+`<route>.account.tadoku.dev.lab`. Active CMS announcements appear above each page;
 dismiss one, reload and confirm it stays hidden. `/contests` must answer 308 to
 `/contests/official`. Compare two branch hosts in one browser profile to detect
 selection leaks; do not change shared identities or credentials.
@@ -51,9 +51,8 @@ Check the unavailable-data state and `/healthz` when its configured API fails.
 The container smoke suite proves runtime URL overrides and concurrent Host isolation
 with synthetic read-only data; live ingress, tenant selection and login require
 separate development verification. Production canonical `next.tadoku.app` uses
-`account.tadoku.app` and `admin.tadoku.app`, while `<route>.next.preview.tadoku.app`
-uses the matching `<route>.account.preview.tadoku.app` and
-`<route>.admin.preview.tadoku.app` hosts.
+`account.tadoku.app`, while `<route>.next.preview.tadoku.app` uses the matching
+`<route>.account.preview.tadoku.app` host.
 
 ## Traps
 

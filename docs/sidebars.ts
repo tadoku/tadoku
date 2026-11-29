@@ -92,7 +92,6 @@ const sidebars: SidebarsConfig = {
         'frontend/webv3',
         'frontend/webv3-leaderboards',
         'frontend/authv2',
-        'frontend/admin',
         'frontend/paper-styleguide',
         'frontend/paper-playground',
         'frontend/styleguide',

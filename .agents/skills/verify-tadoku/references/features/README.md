@@ -3,8 +3,8 @@
 Tadoku lets language learners log activities, track progress and participate in
 contests and leaderboards. The legacy main site is `webv2`; Webv3 on the `next.`
 host serves every Webv2 product page natively at the same paths, plus a local goal
-page, and links only the account and admin hosts outside itself; `authv2` handles accounts and
-`admin` manages content and moderation. They use the Tadoku API backend.
+page, and links only the account host outside itself; `authv2` handles accounts and
+Webv3's `/admin` manages content and moderation. They use the Tadoku API backend.
 
 Start with [the verification skill](../../SKILL.md) for environment selection and
 safety; [Development environment](../../../../../docs/docs/develop/environment.md)
@@ -27,8 +27,8 @@ Never use production `tadoku.app` for these checks.
 
 ## Fixtures and test boundaries
 
-“Main”, “account” and “admin” host below mean `tadoku.dev.lab`,
-`account.tadoku.dev.lab` and `admin.tadoku.dev.lab`. Use the shared synthetic
+“Main”, “Webv3” and “account” host below mean `tadoku.dev.lab`,
+`next.tadoku.dev.lab` and `account.tadoku.dev.lab`. Use the shared synthetic
 accounts Dev Reader and Dev Admin from the
 [fixture accounts](../../../../../docs/docs/develop/development-data.md#seed-data). Their
 `@tadoku.app` email strings are **not** test destination hosts. Don't change their
@@ -36,7 +36,7 @@ credentials/profile/roles for an unrelated test.
 
 The automatic `tenant` hook creates native v2 accounts using those fixture UUIDs and populates branch-local
 data in `tadoku/<route>`. Frontend-only branches use the base API with that
-selected tenant. Use branch-host links for authv2 or admin API writes and
+selected tenant. Use branch-host links for authv2 or Webv3 admin API writes and
 check the API response's `X-Dev-Selected`.
 Missing base fixtures require authorized setup. Branch accounts keep the base
 fixture UUIDs, names and documented password, with independent credentials and

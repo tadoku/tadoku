@@ -12,7 +12,7 @@ Source: `frontend/apps/webv2`. Development host: `tadoku.dev.lab`.
 
 ## Scope
 
-webv2 covers logging, official and user-created contests (including registration and contest leaderboards), latest, yearly and all-time leaderboards, user profiles, the blog, and CMS pages. CMS copy is edited in [admin](admin.md), not in this app.
+webv2 covers logging, official and user-created contests (including registration and contest leaderboards), latest, yearly and all-time leaderboards, user profiles, the blog, and CMS pages. CMS copy is edited in [Webv3's admin](webv3-admin.md), not in this app.
 
 ## Logging
 

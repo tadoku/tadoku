@@ -15,7 +15,6 @@ Read this when you start frontend work and need to find the right application, p
 | [webv2](webv2.md) | Main site: logs, contests, leaderboards, profiles, blog and CMS pages | Next.js 13 | `ui` (legacy) |
 | [webv3](webv3.md) | Main site's successor, served on `next.tadoku.app` to accounts in the flagged release until it takes over `tadoku.app` | TanStack Start, Router, Query and Form | `paper-ui` (Paper) |
 | [authv2](authv2.md) | Account app: login, registration, recovery and Settings | TanStack Start, Router, Query and Form | `paper-ui` (Paper) |
-| [admin](admin.md) | Administration: CMS content, users and languages, being ported to [Webv3's `/admin`](webv3-admin.md) | Next.js 13 | `ui` (legacy) |
 | [paper-styleguide](paper-styleguide.md) | Catalogue for `paper-ui` | Vite, React Router | `paper-ui` (Paper) |
 | [paper-playground](paper-playground.md) | Unpublished Paper application study with sample data | Vite, React Router | `paper-ui` (Paper) |
 | [styleguide](styleguide.md) | Reference for the `ui` components | Next.js 13 | `ui` (legacy) |
@@ -31,7 +30,7 @@ Always use pnpm, never npm. From `frontend/`:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm webv2                     # also webv3, authv2, admin, styleguide, paper-styleguide, paper-playground
+pnpm webv2                     # also webv3, authv2, styleguide, paper-styleguide, paper-playground
 pnpm --filter <app> lint
 pnpm --filter <app> test       # when the app defines it
 pnpm build                     # runs build in every workspace package that defines it
@@ -40,7 +39,7 @@ pnpm check:paper-boundaries
 
 The Next.js apps have no typecheck script, so use `pnpm --filter <app> exec tsc --noEmit`. The Paper apps have `pnpm --filter <app> typecheck`. Each application page lists its own commands.
 
-To run webv2, webv3, authv2 or admin against the shared development backend, use dev-cli as described in [Development environment](../develop/environment.md).
+To run webv2, webv3 or authv2 against the shared development backend, use dev-cli as described in [Development environment](../develop/environment.md).
 
 ## Conventions
 

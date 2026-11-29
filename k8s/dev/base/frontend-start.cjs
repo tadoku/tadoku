@@ -13,8 +13,7 @@ const config = JSON.parse(readFileSync(path.join(dir, '.next/required-server-fil
 config.publicRuntimeConfig = {
   ...config.publicRuntimeConfig,
   homeUrl: 'https://tadoku.dev.lab',
-  // Webv2 links to Webv3's admin; the legacy admin keeps its own host, which its branch hosts derive from.
-  adminUrl: dir === '/app/apps/admin' ? 'https://admin.tadoku.dev.lab' : 'https://next.tadoku.dev.lab/admin',
+  adminUrl: 'https://next.tadoku.dev.lab/admin',
   apiEndpoint: 'https://tadoku.dev.lab/api/internal',
   cookieDomain: '.tadoku.dev.lab',
   cookieSecure: true,

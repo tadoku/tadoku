@@ -1,6 +1,6 @@
 # Supported development acceptance (development cluster only)
 
-Scope: webv2, webv3, authv2, admin, tadoku-api and tadoku-worker. Token-reflector is base-only.
+Scope: webv2, webv3, authv2, tadoku-api and tadoku-worker. Token-reflector is base-only.
 Paper styleguide is deferred; its local pnpm workflow is independent.
 
 Use dev-cli v0.9.0 or newer and only the `homelab-talos-dev` context. Record
@@ -11,23 +11,23 @@ sanitized output with the PR report. Do not include credentials or cookies.
 ## Failure modes and gates
 
 1. Bazel discovery must not select unrelated apps: query reverse dependencies
-   for an admin-only file and shared `packages/ui` code. Expect admin only,
-   and webv2 and admin respectively.
+   for a webv2-only file and shared `packages/ui` code. Expect webv2 only for
+   both.
    A Webv3 file selects only Webv3; an authv2 file selects only authv2. Shared
    `packages/paper-ui` files select both. Each Paper overlay must use Node22,
    port 3000 and the Paper build watcher, running its own Vite server.
 2. Render `kubectl --context homelab-talos-dev kustomize k8s/dev/base`. Validate with
-   kubeconform. Account/admin ingress must use Envoy and retain TLS and
+   kubeconform. Account ingress must use Envoy and retain TLS and
    hostnames.
 3. Base: use a fresh browser profile to log in through account.tadoku.dev.lab
-   with a synthetic development account, follow its return URL, and load admin.
+   with a synthetic development account, follow its return URL, and load Webv3's `/admin`.
    Reject attempted requests to production Tadoku hosts.
 4. From a fresh branch with a source-only change, run `dev doctor`, then
    `dev up --owner <unique-owner>`. Confirm only the affected app starts.
-   Open `dev url --host account.tadoku.dev.lab /login` or the admin equivalent.
+   Open `dev url --host account.tadoku.dev.lab /login`.
    Verify selected backend headers with no selection cookies, and a base host
    still seeing base. Open both owners’ branch hosts in one profile; each must
-   select its own backend. Admin must call the matching branch app API host.
+   select its own backend. Webv3's `/admin` must call the matching branch app API host.
    Keep real authentication: no mocked auth or bypass.
 5. Change a visible application string again while the same loop runs. Verify
    browser HMR without navigation/state loss and unchanged Pod UID/image.
@@ -177,7 +177,7 @@ its report and the live commands, database owner/marker/version, persisted log,
 refusal output and cleanup scans outside Git with the PR evidence.
 
 Branch selection comes from the branch hostname. Open the links printed by
-`dev up`; no selection cookie is needed for app, account or admin. Check
+`dev up`; no selection cookie is needed for app, Webv3 or account. Check
 `X-Dev-Selected` on actual API responses and verify two owners in one profile.
 After down, require 404 and no owned Ingress, Certificate or TLS Secret.
 Run browsers with Lab CA trust; note any TLS verification bypass separately.

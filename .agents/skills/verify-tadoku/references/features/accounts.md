@@ -37,7 +37,7 @@ Don't mock CSRF, fabricate JWTs or bypass the UI login when claiming a browser E
 
 ## Identity entry point
 
-Webv2 and admin read `GET /identity/session`, including as guests. Check that
+Webv2 and Webv3 read `GET /identity/session`, including as guests. Check that
 login, registration and settings links open authv2 on the same branch, and that
 logout posts to `POST /identity/logout` before access to protected pages is
 removed. No frontend clears identity cookies when an unrelated API returns 401.
@@ -90,7 +90,7 @@ Follow the ordered gates in
 production read-only baseline, actual-merge development image provenance, isolated
 native-v2 callback GET and invalid POST 400 with physical-database evidence, then
 canonical browser/SSR smoke with the same retained v1 sessions. Require live
-webv2/admin builds from the merge commit before browser proof. Confirm
+webv2/Webv3 builds from the merge commit before browser proof. Confirm
 signed-in server-rendered document content before hydration as well as the real
 Reader/Admin interactions; API curls and hydrated navigation alone are partial
 proof. Revoke the retained pair publicly only after every smoke gate passes and
@@ -219,7 +219,7 @@ Anonymous HTML shows Log in with path and search; hydration adds the fragment.
 Sign in through authv2 on the sibling account host, confirm the exact return and
 display name, reload, then open the account menu: a learner sees Profile,
 Account settings (authv2 `/settings` returning to the page) and Log out, and an
-administrator also sees Admin on the branch admin host. Log out from the menu and
+administrator also sees Admin, opening `/admin` on the same host. Log out from the menu and
 verify home is anonymous, the
 tenant's `tadoku_session_<tenant>` cookie is cleared and `GET /identity/session`
 on the branch API returns no account for the old cookie. Check a foreign-origin

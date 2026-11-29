@@ -19,7 +19,7 @@ target for its Unicode regular expressions.
 
 ## Legacy applications
 
-webv2, admin and styleguide use the `ui` package. Never write custom
+webv2 and styleguide use the `ui` package. Never write custom
 button or form styles:
 
 - Buttons use `className="btn"` with the variants `primary`, `secondary`,
@@ -93,8 +93,7 @@ the complete current location before sending an anonymous visitor to login.
 The shared auth route helpers encode `return_to` so queries and fragments remain
 part of the original destination. Registration uses the same protected-page hook.
 
-Login, registration and settings links always open authv2. Webv2 and admin
-read `GET /identity/session` on every page request, including guests, and
+Login, registration and settings links always open authv2. Webv2 reads `GET /identity/session` on every page request, including guests, and
 logout uses `POST /identity/logout`. `frontend/packages/ui/identity.ts` calls
 both through the generated client; the API owns cookies. SSR forwards Cookie
 and X-Dev-Branch to the private API endpoint, and responses use

@@ -35,7 +35,7 @@ frontend, gateway and API path: no mocked API, injected identity or auth bypass.
   A frontend-only branch uses the base API with its branch tenant; require an
   overlay `X-Dev-Backend` only when verifying changed API code. Confirm the
   persisted tenant when proving isolation. Use the matching branch app API host for authv2
-  or admin writes as well as the branch frontend hostname.
+  or Webv3 admin writes as well as the branch frontend hostname.
 - Accounts belong to your branch tenant. Use its fixture accounts or
   disposable accounts you own without changing canonical credentials or roles.
   Change only your tenant's roles and Flipt namespace.

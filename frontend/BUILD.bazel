@@ -20,11 +20,6 @@ frontend_dev(
 )
 
 frontend_dev(
-    name = "admin",
-    host = "admin.tadoku.dev.lab",
-)
-
-frontend_dev(
     name = "authv2",
     host = "account.tadoku.dev.lab",
     namespace = "tdk-dev-frontend-auth",

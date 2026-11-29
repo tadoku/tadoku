@@ -427,8 +427,8 @@ export const buttonDocument = defineCatalogDocument({
       },
     },
     "pageSections": [
-      "usage",
       "examples",
+      "usage",
       "variantsAndStates",
       "behavior",
       "contentGuidance",

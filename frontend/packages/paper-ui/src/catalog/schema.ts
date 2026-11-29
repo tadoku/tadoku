@@ -56,8 +56,8 @@ export const REQUIRED_COMPONENT_SECTION_KEYS = [
  * authors opt into only the topics whose copy is useful on the page.
  */
 export const COMPONENT_PAGE_SECTION_KEYS = [
-  "usage",
   "examples",
+  "usage",
   "variantsAndStates",
   "behavior",
   "contentGuidance",

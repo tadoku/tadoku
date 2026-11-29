@@ -24,8 +24,8 @@ const componentDocuments = catalogRegistry.documents.filter(
   document => document.kind === 'component',
 )
 const acceptedPageSections = new Set([
-  'usage',
   'examples',
+  'usage',
   'variantsAndStates',
   'behavior',
   'contentGuidance',
@@ -51,8 +51,8 @@ describe('Stable component documentation', () => {
         .getAllByRole('link')
         .map(link => link.textContent),
     ).toEqual([
-      'Usage',
       'Examples',
+      'Usage',
       'Variants and states',
       'Behavior',
       'Content guidance',

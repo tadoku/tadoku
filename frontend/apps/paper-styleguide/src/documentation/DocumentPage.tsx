@@ -170,11 +170,15 @@ function ExamplesSection({
   return (
     <section id="examples" className={wideDocumentSection}>
       <h2 className={typography({ role: 'section' })}>Examples</h2>
-      <SectionParagraphs
-        section={document.sections?.required.recommendedExample}
-      />
-      <SectionParagraphs section={document.sections?.required.implementation} />
       <ComponentWorkbench document={document} fixtures={fixtures} />
+      <div className="mt-6 max-w-docs-section [&>p]:mb-4 [&>p]:mt-0">
+        <SectionParagraphs
+          section={document.sections?.required.recommendedExample}
+        />
+        <SectionParagraphs
+          section={document.sections?.required.implementation}
+        />
+      </div>
     </section>
   )
 }
@@ -379,9 +383,9 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
   const outline = FOUNDATION_OUTLINE.filter(item => item.id !== 'specimen')
   const generalOutline = fixture
     ? [
-        ...outline.slice(0, 3),
+        ...outline.slice(0, 1),
         { id: 'preview', label: 'Preview canvas' },
-        ...outline.slice(3),
+        ...outline.slice(1),
       ]
     : outline
   const outlineWithUsage = [...generalOutline, { id: 'usage', label: 'Usage' }]
@@ -392,13 +396,13 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
         <div id="overview">
           <Hero document={document} />
         </div>
-        <GuidanceSection document={document} />
-        <AccessibilitySection document={document} />
         {fixture ? (
           <div id="preview" className={wideDocumentSection}>
             <ComponentWorkbench document={document} fixtures={[fixture]} />
           </div>
         ) : null}
+        <GuidanceSection document={document} />
+        <AccessibilitySection document={document} />
         <GovernanceGuide document={document} />
         <ContractSection document={document} />
         <MetadataSection document={document} />

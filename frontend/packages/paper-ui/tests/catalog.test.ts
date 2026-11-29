@@ -24,7 +24,7 @@ function requiredSections(): ComponentDocumentationSections {
         { heading: `Heading for ${key}`, content: [`Content for ${key}.`] },
       ]),
     ) as unknown as ComponentDocumentationSections["required"],
-    pageSections: ["usage", "examples", "behavior", "accessibility"],
+    pageSections: ["examples", "usage", "behavior", "accessibility"],
   };
 }
 

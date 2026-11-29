@@ -83,7 +83,7 @@ function sections(spec: DocSpec): ComponentDocumentationSections {
   };
   return {
     required,
-    pageSections: spec.pageSections ?? ["usage", "examples", "variantsAndStates", "behavior", "contentGuidance", "accessibility"],
+    pageSections: spec.pageSections ?? ["examples", "usage", "variantsAndStates", "behavior", "contentGuidance", "accessibility"],
   };
 }
 

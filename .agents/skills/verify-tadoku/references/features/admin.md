@@ -10,6 +10,11 @@ Platform/moderation routes are `/languages` and `/users`. User row action menus
 contain Ban/Unban User for non-admin users and Delete account, disabled for
 administrators.
 
+Webv3 also serves ported admin pages at `/admin` on the main host, in the same
+tenant; see [Webv3 admin](../../../../../docs/docs/frontend/webv3-admin.md). Its
+sidebar lists only the ported areas. To check a ported page, open it on both
+hosts in one administrator context and compare what each shows and saves.
+
 ## Verify
 
 - First select **both admin and main host links** in the same context and prove

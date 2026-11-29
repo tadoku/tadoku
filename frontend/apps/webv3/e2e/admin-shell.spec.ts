@@ -1,0 +1,129 @@
+import type { Page } from '@playwright/test'
+import { serverFunctionId } from '../server-function-id.mjs'
+import { admin, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
+
+/** The headers TanStack Start's client sends with every server function call. */
+const clientHeaders = { 'x-tsr-serverFn': 'true', accept: 'application/x-tss-framed, application/x-ndjson, application/json' }
+
+/** Every admin server function, by source file and variable. Add each one here when it is written. */
+const adminServerFunctions = [
+  ['src/lib/admin-users.ts', 'getUserCount'],
+] as const
+
+/** An admin page has hydrated once the account menu, server-rendered as a disclosure, becomes a menu button. */
+const adminHydrated = (page: Page) =>
+  expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 15_000 })
+
+const adminSections = (page: Page) => page.getByRole('navigation', { name: 'Admin sections' })
+
+test('a visitor who is not signed in is sent to log in and back', async ({ request }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  // Read the redirect without following it: in the container check the login host is production's account site.
+  const response = await request.get('/admin', { maxRedirects: 0 })
+  expect(response.status()).toBe(307)
+  const login = new URL(response.headers().location)
+  expect(login.pathname).toBe('/login')
+  const returnTo = new URL(login.searchParams.get('return_to')!)
+  expect(returnTo.host + returnTo.pathname).toBe(`${new URL(webv3!).host}/admin`)
+})
+
+test('an account that is not an administrator gets the site’s not-found page', async ({ readerContext }) => {
+  test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
+  const page = await readerContext.newPage()
+  for (const path of ['/admin', '/admin/users', '/admin/no-such-page']) {
+    const response = await page.goto(path)
+    expect(response?.status(), path).toBe(404)
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' }), path).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Main navigation' }), path).toBeAttached()
+    await expect(adminSections(page), path).toHaveCount(0)
+  }
+})
+
+test('admin server functions refuse every caller but an administrator', async ({ page, request, readerContext, adminContext }) => {
+  test.skip(!webv3 || !reader.email || !admin.email, 'Set development fixture credentials')
+  // A client navigation to the leaderboard calls a server function without input, which gives this build's payload
+  // encoding for one; admin server functions without input take the same payload.
+  await page.goto('/')
+  await hydrated(page)
+  const call = page.waitForRequest(each => each.url().includes('/_serverFn/') && each.method() === 'GET')
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Leaderboard', exact: true }).first().click()
+  const sample = new URL((await call).url())
+
+  for (const [file, variable] of adminServerFunctions) {
+    const call = (context: { get: typeof request.get }, id: string) => {
+      const url = new URL(`/_serverFn/${id}`, webv3)
+      url.search = sample.search
+      return context.get(url.toString(), { headers: clientHeaders })
+    }
+    // A build knows the function by its hash; the development server by its encoded source location. Use the one
+    // this server knows, which never answers 409.
+    const candidates = [
+      serverFunctionId(file, variable),
+      Buffer.from(JSON.stringify({ file: `/${file}?tss-serverfn-split`, export: `${variable}_createServerFn_handler` }))
+        .toString('base64url'),
+    ]
+    const known = []
+    for (const id of candidates) if ((await call(adminContext.request, id)).status() !== 409) known.push(id)
+    expect(known, `${variable} is known to this server`).toHaveLength(1)
+
+    expect((await call(adminContext.request, known[0])).status(), `${variable} as Dev Admin`).toBe(200)
+    expect((await call(request, known[0])).status(), `${variable} without a session`).toBe(403)
+    expect((await call(readerContext.request, known[0])).status(), `${variable} as Dev Reader`).toBe(403)
+  }
+})
+
+test('an administrator gets the admin frame, with the sections in a drawer on a phone', async ({ adminContext }) => {
+  test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  const response = await page.goto('/admin')
+  expect(response?.status()).toBe(200)
+  await adminHydrated(page)
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('term').filter({ hasText: 'Accounts' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0)
+  await expect(page.getByRole('contentinfo')).toHaveCount(0)
+  await expect(adminSections(page).getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page')
+
+  // The content column spans the window beside the sidebar instead of the site's centred frame.
+  const main = await page.getByRole('main').boundingBox()
+  expect(main!.x + main!.width).toBeGreaterThan(1280 - 2)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(adminSections(page)).toBeHidden()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 390px').toBe(true)
+  await page.getByRole('button', { name: 'Sections', exact: true }).click()
+  const drawer = page.getByRole('dialog', { name: 'Admin' })
+  await expect(drawer.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
+  await drawer.getByRole('link', { name: 'Back to Tadoku', exact: true }).click()
+  await expect(page).toHaveURL(`${webv3}/`)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('admin pages close once the session belongs to an account that is not an administrator', async ({ browser, adminCookies, readerCookies }) => {
+  test.skip(!webv3 || !admin.email || !reader.email, 'Set development fixture credentials')
+  const context = await browser.newContext({ baseURL: webv3 })
+  await context.addCookies(adminCookies)
+  const page = await context.newPage()
+  const notFound = page.getByRole('heading', { level: 1, name: 'Page not found' })
+
+  // A client navigation back into the admin pages reads the viewer afresh instead of trusting the cached role.
+  await page.goto('/admin')
+  await adminHydrated(page)
+  await context.addCookies(readerCookies)
+  await page.getByRole('link', { name: 'Back to Tadoku', exact: true }).click()
+  await expect(page).toHaveURL(`${webv3}/`)
+  await page.goBack()
+  await expect(page).toHaveURL(`${webv3}/admin`)
+  await expect(notFound).toBeVisible({ timeout: 15_000 })
+  await expect(adminSections(page)).toHaveCount(0)
+
+  // An open admin page closes when coming back to the tab refreshes the viewer.
+  await context.addCookies(adminCookies)
+  await page.goto('/admin')
+  await adminHydrated(page)
+  await context.addCookies(readerCookies)
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(notFound).toBeVisible({ timeout: 15_000 })
+  await expect(adminSections(page)).toHaveCount(0)
+  await context.close()
+})

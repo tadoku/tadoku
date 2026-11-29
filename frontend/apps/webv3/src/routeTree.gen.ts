@@ -10,8 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SiteRouteRouteImport } from './routes/_site/route'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteLogoutRouteImport } from './routes/_site/logout'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as SiteBlogSplatRouteImport } from './routes/_site/blog/$'
 import { Route as SiteContestsIndexRouteImport } from './routes/_site/contests/index'
 import { Route as SiteContestsNewRouteImport } from './routes/_site/contests/new'
@@ -41,6 +43,11 @@ const SiteRouteRoute = SiteRouteRouteImport.update({
   id: '/_site',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SiteIndexRoute = SiteIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -50,6 +57,11 @@ const SiteLogoutRoute = SiteLogoutRouteImport.update({
   id: '/logout',
   path: '/logout',
   getParentRoute: () => SiteRouteRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const SiteBlogSplatRoute = SiteBlogSplatRouteImport.update({
   id: '/blog/$',
@@ -186,7 +198,9 @@ const SiteContestsIdProfileUserIdSplatRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
   '/logout': typeof SiteLogoutRoute
+  '/admin/': typeof AdminIndexRoute
   '/blog/$': typeof SiteBlogSplatRoute
   '/contests/new': typeof SiteContestsNewRoute
   '/logs/$logId': typeof SiteLogsLogIdRoute
@@ -215,6 +229,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/logout': typeof SiteLogoutRoute
   '/': typeof SiteIndexRoute
+  '/admin': typeof AdminIndexRoute
   '/blog/$': typeof SiteBlogSplatRoute
   '/contests/new': typeof SiteContestsNewRoute
   '/logs/$logId': typeof SiteLogsLogIdRoute
@@ -243,8 +258,10 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_site': typeof SiteRouteRouteWithChildren
+  '/admin': typeof AdminRouteRouteWithChildren
   '/_site/logout': typeof SiteLogoutRoute
   '/_site/': typeof SiteIndexRoute
+  '/admin/': typeof AdminIndexRoute
   '/_site/blog/$': typeof SiteBlogSplatRoute
   '/_site/contests/new': typeof SiteContestsNewRoute
   '/_site/logs/$logId': typeof SiteLogsLogIdRoute
@@ -274,7 +291,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/logout'
+    | '/admin/'
     | '/blog/$'
     | '/contests/new'
     | '/logs/$logId'
@@ -303,6 +322,7 @@ export interface FileRouteTypes {
   to:
     | '/logout'
     | '/'
+    | '/admin'
     | '/blog/$'
     | '/contests/new'
     | '/logs/$logId'
@@ -330,8 +350,10 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_site'
+    | '/admin'
     | '/_site/logout'
     | '/_site/'
+    | '/admin/'
     | '/_site/blog/$'
     | '/_site/contests/new'
     | '/_site/logs/$logId'
@@ -360,6 +382,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   SiteRouteRoute: typeof SiteRouteRouteWithChildren
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -369,6 +392,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof SiteRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_site/': {
@@ -384,6 +414,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/logout'
       preLoaderRoute: typeof SiteLogoutRouteImport
       parentRoute: typeof SiteRouteRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/_site/blog/$': {
       id: '/_site/blog/$'
@@ -620,8 +657,21 @@ const SiteRouteRouteWithChildren = SiteRouteRoute._addFileChildren(
   SiteRouteRouteChildren,
 )
 
+interface AdminRouteRouteChildren {
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   SiteRouteRoute: SiteRouteRouteWithChildren,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

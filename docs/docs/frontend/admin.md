@@ -10,11 +10,14 @@ Read this when you change the administration app at https://admin.tadoku.app.
 
 Source: `frontend/apps/admin`. Development host: `admin.tadoku.dev.lab`.
 
+Its areas are being ported to [Webv3's `/admin`](webv3-admin.md). Both run side by side until
+every area is ported, so keep this app working and deployed.
+
 ## Scope
 
 - The dashboard (`pages/index.tsx`) shows the latest official contest, leaderboards and the total user count.
 - The CMS (`pages/pages/`, `pages/posts/`, `pages/announcements/`) manages pages, blog posts and announcements per namespace. It includes a CodeMirror editor, version history, and previews sanitised with DOMPurify and rehype-sanitize. CMS copy, such as the Contact and About pages, is changed here rather than in code.
-- Users (`pages/users.tsx`) can be listed, banned or unbanned, and granted or denied per-user feature access.
+- Users (`pages/users.tsx`) can be listed, banned or unbanned.
   A row's actions menu also files an account deletion through `app/users/DeleteAccountDialog.tsx`, which requires the
   account's email address and a reason and is disabled for administrators; see
   [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion).

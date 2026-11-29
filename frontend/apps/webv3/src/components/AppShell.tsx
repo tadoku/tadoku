@@ -1,28 +1,31 @@
-import { rootRouteId, useHydrated, useLoaderData, useNavigate, useRouterState } from '@tanstack/react-router'
-import { ActionMenu, Button, EmptyState, Navbar, SiteFooter, SkipLink, adoptStoredTheme, appFrame, buttonClassName, cn, navbarStyles, surface, type NavbarItem } from 'paper-ui'
+import { rootRouteId, useLoaderData, useRouterState } from '@tanstack/react-router'
+import { Button, EmptyState, Navbar, SiteFooter, SkipLink, adoptStoredTheme, appFrame, buttonClassName, navbarStyles, type NavbarItem } from 'paper-ui'
 import mark from 'paper-ui/assets/brand/cut-meter.svg?url'
 import reversedMark from 'paper-ui/assets/brand/cut-meter-reversed.svg?url'
 import wordmark from 'paper-ui/assets/brand/wordmark-accent.svg?url'
 import reversedWordmark from 'paper-ui/assets/brand/wordmark-reversed.svg?url'
 import { Fragment, useEffect, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowRightStartOnRectangleIcon,
-  Cog6ToothIcon,
-  ShieldCheckIcon,
-  UserIcon,
-  iconClassName,
-} from 'paper-ui/icons'
 import { DiscordIcon, GitHubIcon, TwitterIcon } from './BrandIcons'
 import { useAccountUrls, viewerQueryOptions, type Viewer } from '../lib/session'
 import { useLinks } from '../lib/links'
 import { Announcements } from './Announcements'
 import { Avatar } from './Avatar'
+import { AccountMenu, LogoutForm, logoutFormId, useAccountLinks, type SignedIn } from './AccountMenu'
 import { AppLink, renderLink } from './router-link'
 
 const discordUrl = 'https://discord.gg/AsC9vZs2Ex'
 const frame = appFrame()
-const logoutFormId = 'app-logout'
+
+/** The header's mark and wordmark, in the theme's colours. */
+export function HeaderBrand() {
+  return <>
+    <img className="block h-auto w-brand-mark dark:hidden" src={mark} width="40" height="40" alt="" />
+    <img className="block h-auto w-brand-mark hidden dark:block" src={reversedMark} width="40" height="40" alt="" />
+    <img className="block h-auto w-brand dark:hidden" src={wordmark} width="158" height="29" alt="Tadoku" />
+    <img className="block h-auto w-brand hidden dark:block" src={reversedWordmark} width="158" height="29" alt="Tadoku" />
+  </>
+}
 
 /** The live region `router.tsx` fills with the page title after each client navigation. */
 export const routeAnnouncerId = 'route-announcer'
@@ -50,12 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className={frame.header()}>
         <Navbar
           contained
-          brand={<>
-            <img className="block h-auto w-brand-mark dark:hidden" src={mark} width="40" height="40" alt="" />
-            <img className="block h-auto w-brand-mark hidden dark:block" src={reversedMark} width="40" height="40" alt="" />
-            <img className="block h-auto w-brand dark:hidden" src={wordmark} width="158" height="29" alt="Tadoku" />
-            <img className="block h-auto w-brand hidden dark:block" src={reversedWordmark} width="158" height="29" alt="Tadoku" />
-          </>}
+          brand={<HeaderBrand />}
           brandHref="/"
           navigation={navigation}
           isLoading={navigating}
@@ -66,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           classNames={{ brand: 'shrink-0', actions: 'min-w-0' }}
           mobileFooter={viewer?.status === 'signed-in' ? closeMenu => <MobileAccount viewer={viewer} closeMenu={closeMenu} /> : undefined}
         />
-        {viewer && 'userId' in viewer ? <form id={logoutFormId} method="post" action="/logout" hidden /> : null}
+        <LogoutForm viewer={viewer} />
       </header>
       <p id={routeAnnouncerId} role="status" className="sr-only" />
       <main id="main-content" className={frame.content()} tabIndex={-1} aria-busy={navigating}>
@@ -121,24 +119,6 @@ function Suspended() {
   )
 }
 
-type SignedIn = Extract<Viewer, { status: 'signed-in' }>
-
-/** The account's destinations, in Webv2's order: profile, admin for administrators, then account settings. */
-function useAccountLinks(viewer: SignedIn) {
-  const links = useLinks()
-  const { adminUrl } = useLoaderData({ from: rootRouteId })
-  const { settings } = useAccountUrls()
-  return [
-    { id: 'profile', label: 'Profile', href: links.profile(viewer.userId), icon: <UserIcon className={iconClassName('compact')} /> },
-    ...(viewer.role === 'admin'
-      ? [{ id: 'admin', label: 'Admin', href: adminUrl, icon: <ShieldCheckIcon className={iconClassName('compact')} /> }]
-      : []),
-    { id: 'settings', label: 'Account settings', href: settings, icon: <Cog6ToothIcon className={iconClassName('compact')} /> },
-  ]
-}
-
-const logOut = () => (document.getElementById(logoutFormId) as HTMLFormElement).requestSubmit()
-
 function AccountActions({ viewer }: { viewer: Viewer | undefined }) {
   const { login, register } = useAccountUrls()
   const links = useLinks()
@@ -156,64 +136,10 @@ function AccountActions({ viewer }: { viewer: Viewer | undefined }) {
       </>
     case 'signed-in':
       return <>
-        <AccountMenu viewer={viewer} />
+        <AccountMenu viewer={viewer} className="max-lg:hidden" />
         <AppLink href={links.logs} className={buttonClassName({ className: 'shrink-0 whitespace-nowrap' })}>Log activity</AppLink>
       </>
   }
-}
-
-function AccountMenu({ viewer }: { viewer: SignedIn }) {
-  const hydrated = useHydrated()
-  return (
-    <span className="flex max-lg:hidden">
-      {hydrated ? <AccountMenuOpen viewer={viewer} /> : <AccountMenuFallback viewer={viewer} />}
-    </span>
-  )
-}
-
-/** The account menu in server HTML: a disclosure that opens without JavaScript, until the page hydrates. */
-function AccountMenuFallback({ viewer }: { viewer: SignedIn }) {
-  return (
-    <details className="group/account-disclosure relative">
-      <summary
-        className={buttonClassName({ variant: 'link', className: 'group/account-trigger w-target min-h-target min-w-target shrink-0 list-none p-0 no-underline [&::-webkit-details-marker]:hidden' })}
-        aria-label={viewer.displayName}
-        title={viewer.displayName}
-      >
-        <span className="grid size-8 place-items-center" aria-hidden="true"><Avatar userId={viewer.userId} name={viewer.displayName} size="nav" className="group-hover/account-trigger:border-rule-strong group-open/account-disclosure:border-rule-strong" /></span>
-      </summary>
-      <div className={cn(surface({ tone: 'overlay', elevation: 'floating' }), 'absolute end-0 top-full z-menu grid min-w-menu py-1.4')}>
-        {useAccountLinks(viewer).map(link => <a key={link.id} className="flex min-h-control w-full cursor-pointer items-center gap-inline border-0 bg-transparent px-field-x py-field-y text-start text-ink no-underline hover:bg-neutral-hover" href={link.href}>{link.label}</a>)}
-        <button type="submit" form={logoutFormId} className="flex min-h-control w-full cursor-pointer items-center gap-inline border-0 bg-transparent px-field-x py-field-y text-start text-ink no-underline hover:bg-neutral-hover">Log out</button>
-      </div>
-    </details>
-  )
-}
-
-/** The account menu once it can open: the account's pages, then Log out. */
-function AccountMenuOpen({ viewer }: { viewer: SignedIn }) {
-  const navigate = useNavigate()
-  const items = useAccountLinks(viewer).map(link => ({
-    id: link.id,
-    label: link.label,
-    icon: link.icon,
-    onSelect: () => link.href.startsWith('/') ? void navigate({ to: link.href }) : location.assign(link.href),
-  }))
-  return (
-    <ActionMenu
-      label={viewer.displayName}
-      heading={viewer.displayName}
-      trigger={
-        <button type="button" className={buttonClassName({ variant: 'link', className: 'group/account-trigger w-target min-h-target min-w-target shrink-0 p-0 no-underline' })}>
-          <Avatar userId={viewer.userId} name={viewer.displayName} size="nav" className="group-hover/account-trigger:border-rule-strong group-data-popup-open/account-trigger:border-rule-strong" />
-        </button>
-      }
-      items={[
-        ...items,
-        { id: 'logout', label: 'Log out', icon: <ArrowRightStartOnRectangleIcon className={iconClassName('compact')} />, onSelect: logOut },
-      ]}
-    />
-  )
 }
 
 function MobileAccount({ viewer, closeMenu }: { viewer: SignedIn; closeMenu: () => void }) {

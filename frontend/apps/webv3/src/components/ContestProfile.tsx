@@ -14,9 +14,6 @@ import { ContestLogs } from './ContestUpdates'
 import { ProfileAppliedFilters, ProfileFilterMenu } from './ContestProfileFilters'
 import { renderLink } from './router-link'
 import { PageActions } from './PageActions'
-import { pageActionsHeader } from './page-actions-styles'
-import { muted, workspace } from './standings-styles'
-
 type Found = Extract<Profile, { status: 'found' }>
 type Summary = ContestSummary
 
@@ -61,7 +58,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
         renderLink={renderLink}
         title={name}
         lead={`${rank ? `${place(rank)} · ` : ''}${scoreFormat.format(total)} ${pointsUnit(total)} in ${contest.title}`}
-        classNames={pageActionsHeader}
+        classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }}
         actions={<PageActions label="Profile actions" primary={[{ id: 'profile', label: 'View profile', href: links.profile(userId) }]} />}
       />
       <section className="mt-8" aria-labelledby="contest-profile-activity">
@@ -86,8 +83,8 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
           onChange={change}
           onEmptied={() => menu.current?.focus()}
         />
-        {!summary.data ? <p className={muted} role="status">Loading activity…</p> : !data ? (
-          <p className={muted}>Could not load this summary. Try reloading this page.</p>
+        {!summary.data ? <p className="mb-0 mt-2 text-metadata leading-160 text-muted" role="status">Loading activity…</p> : !data ? (
+          <p className="mb-0 mt-2 text-metadata leading-160 text-muted">Could not load this summary. Try reloading this page.</p>
         ) : empty ? (
           <EmptyState
             variant="plain"
@@ -104,7 +101,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
         )}
       </section>
       {empty ? null : (
-        <div className={`${workspace} mt-8`}>
+        <div className="mt-5 grid grid-cols-workspace items-start gap-8 *:min-w-0 max-lg:grid-cols-workspace-narrow max-lg:gap-6 max-tablet:grid-cols-single mt-8">
           <details className="tablet:hidden">
             <summary className="cursor-pointer font-semibold text-link">
               {languages.length > 1 ? 'Score by language, activity and tag' : 'Score by activity and tag'}

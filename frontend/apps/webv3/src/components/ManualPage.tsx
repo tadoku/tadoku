@@ -1,11 +1,4 @@
-import { PageHeader, prose } from 'paper-ui'
-
-const contentTable = [
-  'content-table mb-4 mt-0 max-w-content-table overflow-x-auto [background:var(--effect-canvas-table-scroll)]',
-  'focus-visible:outline-ring focus-visible:outline-link focus-visible:outline-offset-ring',
-  '[&_table:has(th:nth-child(4))]:min-w-wide-table',
-  '[&_:is(th,td):not(:first-child)]:text-end [&_:is(th,td):last-child]:pe-0 max-sm:[&_:is(th,td)]:pe-3',
-].join(' ')
+import { cn, PageHeader, prose } from 'paper-ui'
 
 /** A unit table: rows on wide screens; on a phone, one block per language, with later blocks showing only what differs. */
 export function ManualTable({ id, headers, rows, onPaper = false }: { id: string; headers: string[]; rows: string[][]; onPaper?: boolean }) {
@@ -17,7 +10,7 @@ export function ManualTable({ id, headers, rows, onPaper = false }: { id: string
   }, [])
   return (
     <>
-      <div className={`${contentTable} max-sm:hidden ${onPaper ? 'max-w-full [background:var(--effect-table-scroll)]' : ''}`} role="region" tabIndex={0} aria-labelledby={id}>
+      <div className={cn('content-table mb-4 mt-0 max-w-content-table overflow-x-auto [background:var(--effect-canvas-table-scroll)] focus-visible:outline-ring focus-visible:outline-link focus-visible:outline-offset-ring [&_table:has(th:nth-child(4))]:min-w-wide-table [&_:is(th,td):not(:first-child)]:text-end [&_:is(th,td):last-child]:pe-0 max-sm:[&_:is(th,td)]:pe-3 max-sm:hidden', onPaper ? 'max-w-full [background:var(--effect-table-scroll)]' : '')} role="region" tabIndex={0} aria-labelledby={id}>
         <table>
           <thead>
             <tr>{headers.map(header => <th key={header}>{header}</th>)}</tr>

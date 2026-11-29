@@ -4,8 +4,6 @@ import { blogHref, blogPageSize, type BlogPage, type BlogPost, type CmsPage, typ
 import { countLabel, formatDate } from '../lib/format'
 import Markdown from './Markdown'
 import { renderLink } from './router-link'
-
-
 /** The publish date as a UTC day, so server and browser render the same text. */
 const published = (post: BlogPost) => formatDate(new Date(post.publishedAt).toISOString())
 
@@ -21,9 +19,6 @@ export function ContentUnavailable({ query }: { query: { isFetching: boolean; re
   )
 }
 
-const article = 'min-w-0 max-w-article'
-const postLink = 'text-inherit no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link'
-
 /**
  * Content images load as they near the viewport and decode off the main thread. A CMS image keeps the width and height
  * its author set, which reserve its space; prose scales both down to the column.
@@ -33,7 +28,7 @@ const lazyImages = (html: SanitizedHtml) => html.replace(/<img\b/gi, '<img loadi
 
 export function CmsPageArticle({ page }: { page: CmsPage }) {
   return (
-    <article className={article}>
+    <article className="min-w-0 max-w-article">
       <PageHeader title={page.title} className="mb-8" />
       <div className={prose({ className: 'content-prose' })} dangerouslySetInnerHTML={{ __html: lazyImages(page.html) }} />
     </article>
@@ -42,7 +37,7 @@ export function CmsPageArticle({ page }: { page: CmsPage }) {
 
 export function BlogPostArticle({ post }: { post: BlogPost }) {
   return (
-    <article className={article}>
+    <article className="min-w-0 max-w-article">
       <PageHeader
         title={post.title}
         className="mb-8"
@@ -65,7 +60,7 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
   const older = lead ? blog.posts.slice(1) : blog.posts
 
   return (
-    <div className={article}>
+    <div className="min-w-0 max-w-article">
       <PageHeader title="Blog" className="mb-8" />
       {blog.total === 0 ? (
         <EmptyState headingLevel={2} title="No blog posts yet" description="Check back soon for updates." />
@@ -81,7 +76,7 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
       {lead ? (
         <section className="blog-lead mb-8 border-b border-rule pb-8" aria-labelledby="blog-lead-title">
           <h2 id="blog-lead-title" className="m-0 font-display text-2xl leading-135 wrap-break-word">
-            <Link className={postLink} to={blogHref.post(lead.slug)}>{lead.title}</Link>
+            <Link className="text-inherit no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" to={blogHref.post(lead.slug)}>{lead.title}</Link>
           </h2>
           <p className="mb-4 mt-1 text-metadata text-muted"><time dateTime={lead.publishedAt}>{published(lead)}</time></p>
           <p className="mb-5 mt-0 max-w-measure-prose leading-180 wrap-break-word">{excerpt(lead.content, 500)}</p>
@@ -93,7 +88,7 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
           <ul className="blog-posts m-0 mb-6 list-none p-0">
             {older.map(post => (
               <li key={post.slug} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3.5 [&+&]:border-t [&+&]:border-rule">
-                <Link className={`${postLink} min-w-0 font-semibold wrap-anywhere`} to={blogHref.post(post.slug)}>{post.title}</Link>
+                <Link className="text-inherit no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link min-w-0 font-semibold wrap-anywhere" to={blogHref.post(post.slug)}>{post.title}</Link>
                 <time className="flex-none text-sm text-muted" dateTime={post.publishedAt}>{published(post)}</time>
               </li>
             ))}

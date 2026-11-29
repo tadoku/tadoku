@@ -10,11 +10,8 @@ import { viewerKey, viewerQueryOptions } from '../lib/session'
 import { ContestBoardBody, RoundStatus } from './ContestLeaderboard'
 import { ContestUpdates } from './ContestUpdates'
 import { PageActions } from './PageActions'
-import { pageActionsHeader } from './page-actions-styles'
 import { PendingView } from './StatusViews'
 import { renderLink } from './router-link'
-import { standingsHeader } from './standings-styles'
-
 export type ContestView = 'standings' | 'updates'
 
 /** A contest's page: its standings or its updates, with the actions this viewer may take. */
@@ -86,8 +83,8 @@ function ContestBoardPage({ board, readAt, view, page }: { board: ContestBoard; 
         title={contest.title}
         lead={`${formatPeriod(contest)}${phase.registrationOpen ? ` · Registration closes ${formatDate(contest.registration_end)}` : ''}`}
         status={<><RoundStatus phase={phase} />{contest.private ? <StatusTag>Unlisted</StatusTag> : null}</>}
-        className={standingsHeader}
-        classNames={{ ...pageActionsHeader, lead: 'tablet:hidden' }}
+        className="standings-header mb-5"
+        classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim', lead: 'tablet:hidden' }}
         actions={actions}
       />
       <Tabbar

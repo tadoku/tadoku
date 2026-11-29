@@ -1,5 +1,5 @@
+import { cn } from 'paper-ui'
 import type { ReactNode } from 'react'
-
 const podium = {
   1: 'bg-podium-1 text-on-podium-1',
   2: 'bg-podium-2 text-on-podium-2',
@@ -11,7 +11,7 @@ export function Rank({ rank, children }: { rank: number; children?: ReactNode })
   const medal = rank >= 1 && rank <= 3 ? podium[rank as 1 | 2 | 3] : null
   return (
     <span
-      className={`standings-rank inline-flex h-7 min-w-7 items-center justify-center rounded-chip px-1 tabular-nums whitespace-nowrap [&_abbr]:no-underline ${medal ? `font-bold ${medal}` : 'text-muted'}`}
+      className={cn("standings-rank inline-flex h-7 min-w-7 items-center justify-center rounded-chip px-1 tabular-nums whitespace-nowrap [&_abbr]:no-underline", medal ? cn('font-bold', medal) : 'text-muted')}
       data-podium={medal ? rank : undefined}
     >
       {children ?? rank}
@@ -32,9 +32,3 @@ export function Person({ children, you }: { children: ReactNode; you?: boolean }
     </span>
   )
 }
-
-/** The link on a participant's name: row context marks it, so the underline waits for hover. */
-export const personLink = 'text-ink no-underline wrap-break-word hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link'
-
-/** The viewer's row: an accent-soft band. */
-export const currentRow = 'bg-action-soft hover:bg-current-row-hover'

@@ -9,7 +9,6 @@ import { ActivityName } from './ActivityName'
 import { Avatar } from './Avatar'
 import { LogDescription } from './LogDescription'
 import { AppLink, renderLink } from './router-link'
-
 /** A page of logs, newest first, each opening its detail page, with its count, pagination and empty states. */
 export function LogEntries({ logs, total, page, pageHref, empty, showParticipant = false, actions }: {
   logs: ImmersionLog[]
@@ -65,8 +64,6 @@ const footer = listFooter()
 
 const logDay = (log: ImmersionLog) => new Date(log.created_at).toISOString().slice(0, 10)
 
-const participantLink = 'text-ink no-underline hover:text-link hover:underline'
-
 /** A day's first entry shows its date; later entries that day keep it for assistive technology only. */
 function Entry({ log, showParticipant, actions, firstOfDay }: {
   log: ImmersionLog
@@ -82,7 +79,7 @@ function Entry({ log, showParticipant, actions, firstOfDay }: {
       ? (
         <>
           <Avatar userId={log.user_id} name={log.user_display_name} size="sm" className="me-1.5" />
-          <AppLink className={participantLink} href={links.profile(log.user_id)}>{log.user_display_name}</AppLink>
+          <AppLink className="text-ink no-underline hover:text-link hover:underline" href={links.profile(log.user_id)}>{log.user_display_name}</AppLink>
         </>
       )
       : 'Unknown user'

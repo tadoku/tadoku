@@ -1,3 +1,4 @@
+import { cn } from 'paper-ui'
 import Prism from 'prismjs'
 import 'prismjs/components/prism-jsx'
 import 'prismjs/components/prism-typescript'
@@ -14,7 +15,7 @@ function tokens(
       <span key={index}>{tokens(token)}</span>
     ))
   return (
-    <span className={`token ${content.type}`}>{tokens(content.content)}</span>
+    <span className={cn("token", content.type)}>{tokens(content.content)}</span>
   )
 }
 

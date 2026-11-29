@@ -1,7 +1,7 @@
 import { useStore } from '@tanstack/react-form'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { AppliedFilters, Button, buttonClassName, DescriptionList, EmptyState, PageHeader, Pagination, SectionHeading, StatusTag, Tabbar, Table, type TableColumn, typography, usePaperForm } from 'paper-ui'
+import { cn, AppliedFilters, Button, buttonClassName, DescriptionList, EmptyState, PageHeader, Pagination, SectionHeading, StatusTag, Tabbar, Table, type TableColumn, typography, usePaperForm } from 'paper-ui'
 import { ChevronDownIcon, iconClassName } from 'paper-ui/icons'
 import { contestStatus, formatDate, formatNumber, initialLogs, leaderboardPeople, supportedLanguages, users, type SampleLog } from '../data'
 import { contestEnd, contestStart, formatDateRange, formatDateTime } from '../dates'
@@ -121,7 +121,7 @@ export function LeaderboardPage() {
             description={scope === 'contest' && contest ? formatDateRange(contestStart(contest.start), contestEnd(contest.end)) : null}
             actions={showFilters ? <Button ref={filtersToggle} variant="ghost" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFilterExpansion({ scope, open: !filtersOpen })} trailingIcon={<ChevronDownIcon className={iconClassName('compact', filtersOpen ? 'rotate-flip' : undefined)} />}>Filters{appliedFilters.length ? ` (${appliedFilters.length})` : ''}</Button> : null}
           />
-          {showFilters ? <><div id={filtersId} hidden={!filtersOpen}><methods.AppForm><form className={`grid grid-cols-standings-filters gap-3 px-5 pb-5 pt-0 max-lg:grid-cols-pair max-lg:[&>.paper-field:nth-child(3)]:col-span-full max-md:px-4 max-md:pb-4 max-xs:grid-cols-single max-xs:[&>.paper-field:nth-child(3)]:col-auto ${scope === 'year' ? ' grid-cols-standings-filters-yearly max-lg:[&>.paper-field:nth-child(3)]:col-auto' : ''}`} onSubmit={event => event.preventDefault()}>
+          {showFilters ? <><div id={filtersId} hidden={!filtersOpen}><methods.AppForm><form className={cn("grid grid-cols-standings-filters gap-3 px-5 pb-5 pt-0 max-lg:grid-cols-pair max-lg:[&>.paper-field:nth-child(3)]:col-span-full max-md:px-4 max-md:pb-4 max-xs:grid-cols-single max-xs:[&>.paper-field:nth-child(3)]:col-auto", scope === 'year' ? ' grid-cols-standings-filters-yearly max-lg:[&>.paper-field:nth-child(3)]:col-auto' : '')} onSubmit={event => event.preventDefault()}>
             {scope === 'year' ? <methods.AppField name="year">{field => <field.Select label="Year" value={year} options={['2026', '2025', '2024'].map(value => ({ value, label: value }))} onInput={event => navigate(`/leaderboard/yearly/${event.currentTarget.value}${location.search}`)} />}</methods.AppField> : null}
             <methods.AppField name="language">{field => <field.Select label="Language" options={[{ value: 'all', label: 'All languages' }, ...supportedLanguages.map(value => ({ value, label: value }))]} />}</methods.AppField>
             <methods.AppField name="activity">{field => <field.Select label="Activity" options={[{ value: 'all', label: 'All activities' }, { value: 'Reading', label: 'Reading' }, { value: 'Listening', label: 'Listening' }]} />}</methods.AppField>

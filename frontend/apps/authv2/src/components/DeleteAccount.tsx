@@ -8,8 +8,6 @@ import type { AccountSearch } from '../lib/search'
 import { useIdentity } from '../lib/session'
 import { FormProblem, ReturnTo } from './AccountForm'
 import { CardPage } from './CardPage'
-import { accountConfirmation, accountForm, accountFormActions } from '../styles'
-
 const subscribeNever = () => () => {}
 
 /**
@@ -44,13 +42,13 @@ export function DeleteAccount({ search }: { readonly search: AccountSearch }) {
   return (
     <CardPage title="Delete your account">
       <Flash variant="danger" role="status" className="mb-5">You can’t undo this.</Flash>
-      <div className={`${accountConfirmation} mb-7`}>
+      <div className="grid gap-4 *:m-0 *:leading-170 mb-7">
         <p>Deleting your account removes your sign-in, your logs outside finished contests and your registrations in running contests.</p>
         <p>Finished contests keep your scores as “Deleted participant”. Contests you organize continue under “Deleted organizer”.</p>
         <p><a href={`${webUrl}/profile/${account.id}/updates`}>Export your logs first</a> if you want to keep a copy.</p>
       </div>
       <form.AppForm>
-        <form.Form {...formProps} className={accountForm}>
+        <form.Form {...formProps} className="grid min-w-0 gap-5">
           <FormProblem problem={problem} />
           <ReturnTo value={next} />
           <form.AppField name="email" validators={{ onChange: ({ value }) => value.trim() ? undefined : 'Type your email address.' }}>
@@ -68,7 +66,7 @@ export function DeleteAccount({ search }: { readonly search: AccountSearch }) {
               />
             )}
           </form.AppField>
-          <div className={accountFormActions}>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
             <Link to="/" search={{ tab: 'security', return_to: next }} className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>
             <Button
               type="submit"

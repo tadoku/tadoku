@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { formatNumber, initialContests, initialLogs, leaderboardPeople, users } from '../data'
 import { contestEnd, contestStart, formatDate, formatDateRange, formatDateTime } from '../dates'
 import { usePlayground, useScenario } from '../state'
-
 const homeContent = {
   'guest-live': {
     status: 'Round 5 is live',
@@ -66,8 +65,6 @@ const homeContent = {
     note: 'Only the contest board is unavailable right now.',
   },
 }
-
-const howNumber = 'absolute start-0 top-px font-display font-bold text-muted'
 
 export function HomePage() {
   const [scenario, setScenario] = useScenario('home')
@@ -174,9 +171,9 @@ export function HomePage() {
       <section className="mt-12 border-t border-rule pt-7 max-tablet:mt-9 max-tablet:pt-6 [&_h2]:mb-6 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-heading [&_ol]:m-0 [&_ol]:grid [&_ol]:list-none [&_ol]:grid-cols-thirds [&_ol]:gap-10 [&_ol]:p-0 max-tablet:[&_ol]:grid-cols-single max-tablet:[&_ol]:gap-6 [&_li]:relative [&_li]:ps-7 [&_h3]:mb-2 [&_h3]:mt-0 [&_h3]:text-base [&_h3]:leading-150 [&_p]:m-0 [&_p]:max-w-measure-how [&_p]:text-ui [&_p]:leading-170 [&_p]:text-muted" aria-labelledby="home-how-title">
         <h2 id="home-how-title">How Tadoku works</h2>
         <ol>
-          <li><span aria-hidden="true" className={howNumber}>1</span><h3>Choose your language</h3><p>Join an official round or track immersion at your own pace between contests.</p></li>
-          <li><span aria-hidden="true" className={howNumber}>2</span><h3>Read and listen</h3><p>Books, manga, games, podcasts, video. Find something that keeps you engaged.</p></li>
-          <li><span aria-hidden="true" className={howNumber}>3</span><h3>Log your progress</h3><p>Record what you did, see where it counts, and let a little company keep you going.</p></li>
+          <li><span aria-hidden="true" className="absolute start-0 top-px font-display font-bold text-muted">1</span><h3>Choose your language</h3><p>Join an official round or track immersion at your own pace between contests.</p></li>
+          <li><span aria-hidden="true" className="absolute start-0 top-px font-display font-bold text-muted">2</span><h3>Read and listen</h3><p>Books, manga, games, podcasts, video. Find something that keeps you engaged.</p></li>
+          <li><span aria-hidden="true" className="absolute start-0 top-px font-display font-bold text-muted">3</span><h3>Log your progress</h3><p>Record what you did, see where it counts, and let a little company keep you going.</p></li>
         </ol>
       </section>
 

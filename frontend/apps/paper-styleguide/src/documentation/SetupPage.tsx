@@ -2,9 +2,6 @@ import { Link } from 'react-router-dom'
 import { CodeBlock } from './CodeBlock'
 import { TableOfContents } from './TableOfContents'
 import { accentRail, cn, focusRing, typography } from 'paper-ui'
-
-const documentSection = 'document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0'
-
 export function SetupPage() {
   return (
     <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
@@ -17,7 +14,7 @@ export function SetupPage() {
             pages from token utilities and Paper components.
           </p>
         </header>
-        <section id="install" className={documentSection}>
+        <section id="install" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Add the workspace package</h2>
           <p>
             Paper is a private package in this monorepo. Add it to your
@@ -29,7 +26,7 @@ export function SetupPage() {
             code={'pnpm --filter your-app add "paper-ui@workspace:*"'}
           />
         </section>
-        <section id="tailwind" className={documentSection}>
+        <section id="tailwind" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Add Tailwind CSS and Paper’s theme</h2>
           <p>
             Paper styles everything with Tailwind CSS v4 utilities generated from
@@ -56,7 +53,7 @@ export function SetupPage() {
             outside the tokens, such as <code>p-[13px]</code>.
           </p>
         </section>
-        <section id="stylesheet" className={documentSection}>
+        <section id="stylesheet" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Set up the document</h2>
           <p>
             Import the entry stylesheet once and give the document Paper’s
@@ -80,7 +77,7 @@ export function SetupPage() {
             both densities. Components and <code>gap-inline</code> follow density.
           </p>
         </section>
-        <section id="compose" className={documentSection}>
+        <section id="compose" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>
             Choose classes or React components
           </h2>
@@ -115,7 +112,7 @@ export function SetupPage() {
             <code>cluster()</code> for vertical flow and wrapping rows.
           </p>
         </section>
-        <section id="forms" className={documentSection}>
+        <section id="forms" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Connect forms</h2>
           <p>
             Create a form with usePaperForm, wrap form.Form in{' '}
@@ -133,7 +130,7 @@ export function SetupPage() {
             demonstrate validation, disabled and read-only states.
           </p>
         </section>
-        <section id="patterns" className={documentSection}>
+        <section id="patterns" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Compose patterns and screens</h2>
           <p>
             Paper controls provide reusable appearance and behavior. A product

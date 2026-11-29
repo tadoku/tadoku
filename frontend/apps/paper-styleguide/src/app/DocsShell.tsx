@@ -1,4 +1,4 @@
-import { Button, cn, Drawer, focusRing, Navbar, type NavigationLinkRenderer, Sidebar, type SidebarSection } from 'paper-ui'
+import { buttonClassName, cn, Drawer, focusRing, Navbar, type NavigationLinkRenderer, Sidebar, type SidebarSection } from 'paper-ui'
 import type { CatalogDocument } from 'paper-ui/catalog'
 import cutMeterUrl from 'paper-ui/assets/brand/cut-meter.svg?no-inline'
 import cutMeterReversedUrl from 'paper-ui/assets/brand/cut-meter-reversed.svg?no-inline'
@@ -67,19 +67,14 @@ function MobileCatalogueNavigation({
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <Button
-          className="mobile-nav-trigger hidden max-lg:inline-flex max-2xs:w-control max-2xs:justify-center max-2xs:px-0"
-          variant="ghost"
+        <button
+          type="button"
+          className={buttonClassName({ variant: 'ghost', className: 'mobile-nav-trigger hidden max-lg:inline-flex max-2xs:w-control max-2xs:justify-center max-2xs:px-0' })}
           aria-label="Browse"
-          leadingIcon={
-            <Bars3Icon
-              aria-hidden="true"
-              className={iconClassName('default')}
-            />
-          }
         >
+          <Bars3Icon aria-hidden="true" className={iconClassName()} />
           <span className="mobile-nav-trigger__label max-2xs:hidden">Browse</span>
-        </Button>
+        </button>
       }
     >
       <Sidebar

@@ -19,9 +19,6 @@ import { useLinks } from '../lib/links'
 import { useLoginUrl, viewerKey, viewerQueryOptions } from '../lib/session'
 import { AppLink, renderLink } from './router-link'
 import { PageActions } from './PageActions'
-import { pageActionsHeader } from './page-actions-styles'
-import { standingsHeader } from './standings-styles'
-
 const tabs: { id: ContestCollection; label: string }[] = [
   { id: 'official', label: 'Official' },
   { id: 'community', label: 'Community' },
@@ -45,8 +42,8 @@ export function ContestsPage({ view, page }: { view: ContestView; page: number }
   return (
     <div className="contests-page">
       <PageHeader
-        className={standingsHeader}
-        classNames={pageActionsHeader}
+        className="standings-header mb-5"
+        classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }}
         title="Contests"
         actions={canCreate
           ? <PageActions label="Contest actions" primary={[{ id: 'create', label: 'Create contest', icon: <PlusIcon />, href: links.newContest }]} />
@@ -156,8 +153,6 @@ function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; v
   )
 }
 
-const rowText = 'mb-0 mt-1.5 text-sm leading-160 text-muted'
-
 function ContestRow({ contest, names, today }: {
   contest: ContestList['contests'][number]
   names: ContestList['names']
@@ -196,9 +191,9 @@ function ContestRow({ contest, names, today }: {
           </span>
         </div>
         <div className="lg:text-end">
-          <p className={`${rowText} lg:mt-0`}>{formatPeriod(contest)}</p>
+          <p className="mb-0 mt-1.5 text-sm leading-160 text-muted lg:mt-0">{formatPeriod(contest)}</p>
           {meta.length ? (
-            <p className={`${rowText} mt-0 flex flex-wrap gap-x-3 lg:justify-end`}>
+            <p className="mb-0 mt-1.5 text-sm leading-160 text-muted mt-0 flex flex-wrap gap-x-3 lg:justify-end">
               {meta.map((part, index) => <span key={index} className="contest-row__allows whitespace-nowrap">{part}</span>)}
             </p>
           ) : null}

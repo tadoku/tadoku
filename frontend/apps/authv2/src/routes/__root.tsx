@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { Shell } from '../components/Shell'
 import { NotFound, Unavailable } from '../components/StatusViews'
 import { getSession } from '../lib/session'
-import { bodyClassName, documentClassName, themeBootScript } from 'paper-ui'
+import { cn, bodyClassName, documentClassName, themeBootScript } from 'paper-ui'
 import '../styles.css'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -26,11 +26,9 @@ function AccountLayout() {
 }
 
 // Account pages colour every plain link; Paper's buttons keep their own colours.
-const htmlClassName = `${documentClassName} [:where(&_a:not(.paper-button))]:text-link`
-
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={htmlClassName} suppressHydrationWarning>
+    <html lang="en" className={cn(documentClassName, '[:where(&_a:not(.paper-button))]:text-link')} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />

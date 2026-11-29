@@ -7,17 +7,7 @@ import { ActivityCalendar } from './ActivityCalendar'
 import { Breakdown } from './Breakdown'
 import { ProfileHeader } from './ProfileHeader'
 import { AppLink, renderLink } from './router-link'
-import { sheetTabs } from './standings-styles'
-
 type Found = Extract<Statistics, { status: 'found' }>
-
-/** A profile's year: its scores, daily activity, activity split and contest history, as Webv2's statistics show them. */
-const muted = 'mb-0 mt-2 text-metadata leading-160 text-muted'
-const sectionTitle = 'font-display text-heading leading-section'
-const columns = [
-  'mt-8 grid grid-cols-halves gap-x-12 gap-y-0 max-lg:grid-cols-single',
-  '*:min-w-0 *:border-t *:border-rule *:py-7 [&>:nth-child(3)]:col-span-full [&>:only-child]:col-span-full [&_h2]:text-heading [&_h2]:leading-section',
-].join(' ')
 const rows = listRows()
 
 export function ProfileStatistics({ statistics, year, page, owner }: {
@@ -49,7 +39,7 @@ export function ProfileStatistics({ statistics, year, page, owner }: {
           <>
             <YearTotals statistics={statistics} year={year} />
             <div className="border-t border-rule pt-6">
-              <SectionHeading level={3} id="profile-rhythm-heading" title={`Daily activity in ${year}`} classNames={{ title: sectionTitle }} />
+              <SectionHeading level={3} id="profile-rhythm-heading" title={`Daily activity in ${year}`} classNames={{ title: 'font-display text-heading leading-section' }} />
               {activity.ok ? (<>
                 <ActivityCalendar
                   userId={profile.id}
@@ -58,13 +48,13 @@ export function ProfileStatistics({ statistics, year, page, owner }: {
                   activity={activity.data}
                   labelledBy="profile-rhythm-heading"
                 />
-              </>) : <p className={muted}>Could not retrieve activity for {year}.</p>}
+              </>) : <p className="mb-0 mt-2 text-metadata leading-160 text-muted">Could not retrieve activity for {year}.</p>}
             </div>
           </>
         )}
         </div>
       </section>
-      <div className={columns}>
+      <div className="mt-8 grid grid-cols-halves gap-x-12 gap-y-0 max-lg:grid-cols-single *:min-w-0 *:border-t *:border-rule *:py-7 [&>:nth-child(3)]:col-span-full [&>:only-child]:col-span-full [&_h2]:text-heading [&_h2]:leading-section">
         {!empty ? (
           <>
             <Breakdown id="profile-languages" title="Score by language" section={statistics.scores} items={scores => scores.scores.map(score => ({ label: score.language_name ?? score.language_code, score: score.score }))} empty="No scores recorded this year." />
@@ -107,7 +97,7 @@ function YearTabs({ statistics, year }: { statistics: Found; year: number }) {
   if (years.length === 1) return null
   return (
     <Tabbar
-      classNames={sheetTabs}
+      classNames={{ list: 'px-5 max-md:px-4' }}
       label="Profile year"
       renderLink={renderLink}
       links={years.map(target => ({
@@ -132,7 +122,7 @@ function ContestHistorySection({ history, userId, year, page }: {
   return (
     <section aria-labelledby="profile-contests">
       <SectionHeading level={2} id="profile-contests" title="Contests" />
-      {!history.ok ? <p className={muted}>Could not retrieve contests.</p> : history.data.contests.length ? (
+      {!history.ok ? <p className="mb-0 mt-2 text-metadata leading-160 text-muted">Could not retrieve contests.</p> : history.data.contests.length ? (
         <ul className={rows.root()}>
           {history.data.contests.map(contest => (
             <li key={contest.id} className={rows.item()}>
@@ -144,7 +134,7 @@ function ContestHistorySection({ history, userId, year, page }: {
             </li>
           ))}
         </ul>
-      ) : <p className={muted}>No contests in {year}.</p>}
+      ) : <p className="mb-0 mt-2 text-metadata leading-160 text-muted">No contests in {year}.</p>}
       {pages > 1 && page <= pages ? (
         <Pagination className="mt-5" label="Contest pages" totalPages={pages} currentPage={page} getHref={target => `/profile/${userId}/statistics/${year}?contests=${target}`} />
       ) : null}

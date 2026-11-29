@@ -12,12 +12,10 @@ import { ActivityName } from '../../components/ActivityName'
 import { Avatar } from '../../components/Avatar'
 import { LogDescription } from '../../components/LogDescription'
 import { PageActions } from '../../components/PageActions'
-import { pageActionsHeader } from '../../components/page-actions-styles'
 import { AppLink, renderLink } from '../../components/router-link'
 import { PendingView } from '../../components/StatusViews'
 import { pageUnavailable } from '../../lib/page-status'
 import { noindex } from '../../lib/page-meta'
-
 export const Route = createFileRoute('/logs/$logId')({
   head: () => ({ meta: [{ title: 'Activity · Tadoku' }, noindex] }),
   loader: async ({ context, params }) => {
@@ -59,7 +57,7 @@ function LogDetail() {
         backLink={{ href: links.profileUpdates(log.user_id), label: owner ? 'Your activity' : 'Activity' }}
         renderLink={renderLink}
         className="max-w-record"
-        classNames={pageActionsHeader}
+        classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }}
         title="Log detail"
         lead={(
           <>

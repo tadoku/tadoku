@@ -18,7 +18,7 @@ export type PageAction = {
  * A page header's actions, laid out by the header's width alone, so server HTML already has the right layout.
  * At `actions-full` and wider every action is a button; from `actions-split` the primary ones stay beside an
  * ellipsis menu of the rest; narrower still, the menu holds everything. Must sit inside a `PageHeader`, the container
- * it queries. Secondary actions come first, as quiet actions precede the stronger one. Pass `pageActionsHeader` to the
+ * it queries. Secondary actions come first, as quiet actions precede the stronger one. Keep the PageHeader slot layout on the
  * header's `classNames` so the actions stay on the title's row, centred on its first line, instead of wrapping under it.
  */
 export function PageActions({ label, primary = [], secondary = [] }: {

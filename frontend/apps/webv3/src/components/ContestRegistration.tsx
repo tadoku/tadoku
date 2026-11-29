@@ -17,9 +17,6 @@ import { ContestFacts } from './ContestLeaderboard'
 import { ContestNotFound } from './ContestPage'
 import { AppLink, renderLink } from './router-link'
 import { PendingView } from './StatusViews'
-import { description, recordSurface, standingsAside, standingsHeader, workspace } from './standings-styles'
-import { formControls } from './form-styles'
-
 /** Joining a contest or changing the languages of a registration, for the signed-in viewer. */
 export function ContestRegistrationPage({ contestId }: { contestId: string }) {
   const viewerQuery = useQuery(viewerQueryOptions())
@@ -77,19 +74,19 @@ function Registration({ contest, viewerId, phase }: { contest: ImmersionContestV
   return (
     <div className="standings-page">
       <PageHeader
-        className={standingsHeader}
+        className="standings-header mb-5"
         backLink={{ href: links.contest(contest.id), label: contest.title }}
         renderLink={renderLink}
         title={registered ? 'Update registration' : `Join ${contest.title}`}
       />
-      <div className={workspace}>
+      <div className="mt-5 grid grid-cols-workspace items-start gap-8 *:min-w-0 max-lg:grid-cols-workspace-narrow max-lg:gap-6 max-tablet:grid-cols-single">
         <div>
           <RegistrationState contest={contest} viewerId={viewerId} phase={phase} />
         </div>
-        <aside className={standingsAside}>
+        <aside className="min-w-0 pt-1 text-sm leading-170 wrap-anywhere [&_p]:mb-4 [&_p]:mt-0 [&>p]:text-muted [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-rule [&>section+section]:pt-6 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-component [&_h2]:leading-component [&_h2]:font-bold [&_.paper-description-list+.text-link]:mt-4 [&_.paper-description-list+.text-link]:inline-block">
           <section aria-labelledby="registration-round">
             <h2 id="registration-round" className={typography({ role: 'component' })}>About this contest</h2>
-            {contest.description ? <p className={description}>{contest.description}</p> : null}
+            {contest.description ? <p className="whitespace-pre-line">{contest.description}</p> : null}
             <ContestFacts contest={contest} phase={phase} />
           </section>
         </aside>
@@ -182,10 +179,10 @@ function RegistrationForm({ contest, viewerId, previous, options }: {
   const disabled = !hydrated || pending
 
   return (
-    <Surface className={`${recordSurface} max-w-none`}>
+    <Surface className="max-w-record p-record-inset wrap-anywhere max-w-none">
       <form.AppForm>
         <form.Form className="min-w-0" aria-busy={pending}>
-          <fieldset className={formControls} disabled={disabled}>
+          <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0" disabled={disabled}>
             <form.AppField name="languages" validators={{ onChange: validateLanguages, onSubmit: validateLanguages }}>
               {field => (
                 <field.AutocompleteMultiInput

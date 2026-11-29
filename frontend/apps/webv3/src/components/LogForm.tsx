@@ -30,21 +30,8 @@ import {
 } from '../lib/logs'
 import { useLoginUrl } from '../lib/session'
 import { TagsSidebar, maxTags } from './TagsSidebar'
-import { formControls } from './form-styles'
-
 /** A new activity, or a change to a saved one, whose activity and contest submissions stay fixed. */
 export type LogFormTarget = { kind: 'new'; amount?: number } | { kind: 'edit'; log: ImmersionLog }
-
-/**
- * The activity form for the account that started the draft. The server refuses to save it for any other account. A new
- * log starts from the browser's last logged language and activity once hydrated, and after saving opens its contest
- * step when the viewer has ongoing registrations.
- */
-const card = [
-  'min-w-0 overflow-hidden p-0 wrap-anywhere',
-  '[&>.paper-flash]:mx-record-inset [&>.paper-flash]:mb-0 [&>.paper-flash]:mt-4',
-  '[&>[role=alert]]:mx-record-inset [&>[role=alert]]:mb-0 [&>[role=alert]]:mt-4',
-].join(' ')
 
 export function LogForm({ options, viewerId, target }: { options: LogOptions; viewerId: string; target: LogFormTarget }) {
   const hydrated = useHydrated()
@@ -98,8 +85,8 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
       <form.AppForm>
         <div className="grid min-w-0 items-start gap-6 lg:grid-cols-log lg:gap-12">
           <form.Form className="grid min-w-0 max-w-panel gap-4" aria-busy={pending}>
-            <Surface className={card}>
-              <fieldset className={`${formControls} p-record-inset`} disabled={disabled}>
+            <Surface className="min-w-0 overflow-hidden p-0 wrap-anywhere [&>.paper-flash]:mx-record-inset [&>.paper-flash]:mb-0 [&>.paper-flash]:mt-4 [&>[role=alert]]:mx-record-inset [&>[role=alert]]:mb-0 [&>[role=alert]]:mt-4">
+              <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0 p-record-inset" disabled={disabled}>
                 {/* An edit can't change the activity, nor the language once submitted to a contest; the header states them. */}
                 <ChoiceFields form={form} options={options} showLanguage={!editing || languageEditable(editing)} showActivity={!editing} />
                 <MeasureField form={form} timed={isTimed(options, activityId)} units={units} />

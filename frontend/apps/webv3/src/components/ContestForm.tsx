@@ -9,9 +9,6 @@ import { useLinks } from '../lib/links'
 import type { LogFailure } from '../lib/logs'
 import { useLoginUrl } from '../lib/session'
 import { renderLink } from './router-link'
-import { formControls, formGroup, formRow } from './form-styles'
-import { recordSurface } from './standings-styles'
-
 const searchable = (name: string, query: string) =>
   name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(query.toLowerCase())
 
@@ -56,10 +53,10 @@ export function ContestForm({ options, viewerId, admin }: {
         backLink={{ href: contestsHref.official(), label: 'Contests' }}
         renderLink={renderLink}
       />
-      <Surface className={recordSurface}>
+      <Surface className="max-w-record p-record-inset wrap-anywhere">
         <form.AppForm>
           <form.Form className="min-w-0" aria-busy={pending}>
-            <fieldset className={formControls} disabled={disabled}>
+            <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0" disabled={disabled}>
               <form.AppField name="title">
                 {field => <field.Input label="Title" required />}
               </form.AppField>
@@ -72,9 +69,9 @@ export function ContestForm({ options, viewerId, admin }: {
                 )}
               </form.AppField>
 
-              <fieldset className={formGroup}>
+              <fieldset className="mx-0 mb-0 mt-2 grid min-w-0 gap-4 border-0 border-t border-rule px-0 pb-0 pt-6 [&>p]:m-0 [&>legend]:float-start [&>legend]:w-full [&>legend]:p-0 [&>legend]:font-display [&>legend]:text-heading [&>legend]:leading-section [&>legend]:font-bold [&>legend]:text-ink">
                 <legend>Schedule</legend>
-                <div className={formRow}>
+                <div className="grid grid-cols-halves items-start gap-5 max-sm:grid-cols-single">
                   <form.AppField name="contestStart">
                     {field => <field.Input label="Start date" type="date" required />}
                   </form.AppField>
@@ -87,7 +84,7 @@ export function ContestForm({ options, viewerId, admin }: {
                 </form.AppField>
               </fieldset>
 
-              <fieldset className={formGroup}>
+              <fieldset className="mx-0 mb-0 mt-2 grid min-w-0 gap-4 border-0 border-t border-rule px-0 pb-0 pt-6 [&>p]:m-0 [&>legend]:float-start [&>legend]:w-full [&>legend]:p-0 [&>legend]:font-display [&>legend]:text-heading [&>legend]:leading-section [&>legend]:font-bold [&>legend]:text-ink">
                 <legend>Eligibility</legend>
                 <form.AppField name="languages">
                   {field => (
@@ -114,7 +111,7 @@ export function ContestForm({ options, viewerId, admin }: {
                   )}
                 </form.AppField>
               </fieldset>
-              <fieldset className={formGroup}>
+              <fieldset className="mx-0 mb-0 mt-2 grid min-w-0 gap-4 border-0 border-t border-rule px-0 pb-0 pt-6 [&>p]:m-0 [&>legend]:float-start [&>legend]:w-full [&>legend]:p-0 [&>legend]:font-display [&>legend]:text-heading [&>legend]:leading-section [&>legend]:font-bold [&>legend]:text-ink">
                 <legend>Visibility</legend>
                 {options.can_create_official_round && !unlisted ? (
                   <form.AppField name="official">

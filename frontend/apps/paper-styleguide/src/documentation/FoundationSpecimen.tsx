@@ -14,25 +14,71 @@ import { BrandSpecimen } from './foundation-specimens/BrandSpecimen'
 import { PreviewSettings } from './foundation-specimens/preview-settings'
 
 const specimens: Readonly<Record<string, () => JSX.Element>> = {
-  'foundation.principles': PrinciplesSpecimen, 'foundation.color': ColorSpecimen,
-  'foundation.typography': TypographySpecimen, 'foundation.spacing-and-density': SpacingSpecimen,
-  'foundation.layout': LayoutSpecimen, 'foundation.shape-and-borders': ShapeSpecimen,
-  'foundation.elevation': ElevationSpecimen, 'foundation.iconography': IconographySpecimen,
-  'foundation.motion': MotionSpecimen, 'foundation.brand': BrandSpecimen,
+  'foundation.principles': PrinciplesSpecimen,
+  'foundation.color': ColorSpecimen,
+  'foundation.typography': TypographySpecimen,
+  'foundation.spacing-and-density': SpacingSpecimen,
+  'foundation.layout': LayoutSpecimen,
+  'foundation.shape-and-borders': ShapeSpecimen,
+  'foundation.elevation': ElevationSpecimen,
+  'foundation.iconography': IconographySpecimen,
+  'foundation.motion': MotionSpecimen,
+  'foundation.brand': BrandSpecimen,
 }
-export function FoundationSpecimen({ document }: { document: CatalogDocument }) {
+export function FoundationSpecimen({
+  document,
+}: {
+  document: CatalogDocument
+}) {
   const Specimen = specimens[document.id]
-  const methods = usePaperForm({ defaultValues: { theme: 'light', density: 'comfortable' } })
+  const methods = usePaperForm({
+    defaultValues: { theme: 'light', density: 'comfortable' },
+  })
   const theme = useStore(methods.store, state => state.values['theme'])
   const density = useStore(methods.store, state => state.values['density'])
-  return <section className="foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere" aria-label={`${document.name} specimen`} data-foundation-specimen={document.id}>
-    <methods.AppForm><div className="grid grid-cols-guide-cards gap-6" role="group" aria-label="Foundation preview settings">
-      <methods.AppField name="theme">{field => <field.Select label="Example theme" options={[{value: 'light', label: 'Light'}, {value: 'dark', label: 'Dark'}]} />}</methods.AppField>
-      <methods.AppField name="density">{field => <field.Select label="Example density" options={[{value: 'comfortable', label: 'Comfortable'}, {value: 'compact', label: 'Compact'}]} />}</methods.AppField>
-    </div></methods.AppForm>
-    <p className="text-sm text-muted">These controls affect the visual examples below. See <a href="/setup">Setup</a> for imports and application settings.</p>
-    <PreviewSettings.Provider value={{ theme, density }}>
-      {Specimen ? <Specimen/> : null}
-    </PreviewSettings.Provider>
-  </section>
+  return (
+    <section
+      className="foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
+      aria-label={`${document.name} specimen`}
+      data-foundation-specimen={document.id}
+    >
+      <methods.AppForm>
+        <div
+          className="grid grid-cols-guide-cards gap-6"
+          role="group"
+          aria-label="Foundation preview settings"
+        >
+          <methods.AppField name="theme">
+            {field => (
+              <field.Select
+                label="Example theme"
+                options={[
+                  { value: 'light', label: 'Light' },
+                  { value: 'dark', label: 'Dark' },
+                ]}
+              />
+            )}
+          </methods.AppField>
+          <methods.AppField name="density">
+            {field => (
+              <field.Select
+                label="Example density"
+                options={[
+                  { value: 'comfortable', label: 'Comfortable' },
+                  { value: 'compact', label: 'Compact' },
+                ]}
+              />
+            )}
+          </methods.AppField>
+        </div>
+      </methods.AppForm>
+      <p className="text-sm text-muted">
+        These controls affect the visual examples below. See{' '}
+        <a href="/setup">Setup</a> for imports and application settings.
+      </p>
+      <PreviewSettings.Provider value={{ theme, density }}>
+        {Specimen ? <Specimen /> : null}
+      </PreviewSettings.Provider>
+    </section>
+  )
 }

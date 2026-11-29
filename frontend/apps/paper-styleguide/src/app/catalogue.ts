@@ -69,7 +69,14 @@ const NAVIGATION_DOCUMENT_ORDER: Readonly<Record<string, readonly string[]>> = {
     'VerticalTabbar',
   ],
   overlays: ['Modal', 'Drawer'],
-  'data-display': ['Surface', 'Table', 'HeatmapChart', 'StackedBarChart', 'StatGrid', 'DescriptionList'],
+  'data-display': [
+    'Surface',
+    'Table',
+    'HeatmapChart',
+    'StackedBarChart',
+    'StatGrid',
+    'DescriptionList',
+  ],
   'page-structure': ['PageHeader', 'SectionHeading'],
   pattern: ['Logging', 'Filter bar'],
   experiment: ['Logging v2'],
@@ -123,7 +130,7 @@ export function resolveCatalogRoute(
 ): ResolvedCatalogRoute {
   const path = normalizePath(pathname)
   const document = registry.documents.find(
-    (candidate) => normalizePath(candidate.route) === path,
+    candidate => normalizePath(candidate.route) === path,
   )
 
   if (document) return { kind: 'document', document }
@@ -137,8 +144,8 @@ export function resolveCatalogRoute(
 
   // Aliases are a Phase 1 convenience. The registry redirect manifest remains
   // the canonical cutover contract when both are present.
-  const aliasOwner = registry.documents.find((candidate) =>
-    candidate.aliases.some((alias) => normalizePath(alias) === path),
+  const aliasOwner = registry.documents.find(candidate =>
+    candidate.aliases.some(alias => normalizePath(alias) === path),
   )
 
   return aliasOwner
@@ -149,7 +156,7 @@ export function resolveCatalogRoute(
 function titleCase(value: string): string {
   return value
     .split('-')
-    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+    .map(word => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
     .join(' ')
 }
 
@@ -159,7 +166,8 @@ export function buildNavigationGroups(
   const groups = new Map<string, CatalogDocument[]>()
 
   for (const document of documents) {
-    const key = document.kind === 'component' ? document.category : document.kind
+    const key =
+      document.kind === 'component' ? document.category : document.kind
     const current = groups.get(key) ?? []
     current.push(document)
     groups.set(key, current)
@@ -199,18 +207,14 @@ export function searchCatalog(
   documents: readonly CatalogDocument[],
   query: string,
 ): CatalogDocument[] {
-  const terms = query
-    .trim()
-    .toLocaleLowerCase()
-    .split(/\s+/u)
-    .filter(Boolean)
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean)
 
   if (terms.length === 0) return [...documents].slice(0, 8)
 
   return documents
-    .map((document) => {
+    .map(document => {
       const haystack = searchableText(document)
-      const matches = terms.every((term) => haystack.includes(term))
+      const matches = terms.every(term => haystack.includes(term))
       const exactName = document.name.toLocaleLowerCase() === terms.join(' ')
       const nameStartsWith = document.name
         .toLocaleLowerCase()

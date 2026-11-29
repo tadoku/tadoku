@@ -86,7 +86,9 @@ describe('CatalogueSearch', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
     await user.click(trigger)
-    expect(screen.getByRole('searchbox', { name: 'Search documents' })).toHaveValue('')
+    expect(
+      screen.getByRole('searchbox', { name: 'Search documents' }),
+    ).toHaveValue('')
   })
 
   it('closes and resets when a result navigates', async () => {
@@ -123,7 +125,9 @@ describe('CatalogueSearch', () => {
 
     await user.keyboard('/')
     await user.type(screen.getByRole('searchbox'), 'button')
-    const firstResult = within(screen.getByRole('dialog')).getAllByRole('link')[0]
+    const firstResult = within(screen.getByRole('dialog')).getAllByRole(
+      'link',
+    )[0]
     const route = firstResult.getAttribute('href')
     await user.keyboard('{Enter}')
 
@@ -179,7 +183,9 @@ describe('CatalogueSearch', () => {
     await user.keyboard('n')
     expect(input).toHaveFocus()
     expect(input).toHaveValue('button')
-    expect(within(screen.getByRole('dialog')).getAllByRole('link')[0]).toHaveAttribute('data-selected')
+    expect(
+      within(screen.getByRole('dialog')).getAllByRole('link')[0],
+    ).toHaveAttribute('data-selected')
 
     await user.keyboard('{ArrowDown}{ArrowDown}')
     expect(input).not.toHaveFocus()

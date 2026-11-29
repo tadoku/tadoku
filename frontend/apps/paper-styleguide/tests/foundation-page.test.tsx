@@ -9,7 +9,7 @@ import { CatalogIndex } from '../src/app/routes'
 import { DocumentPage } from '../src/documentation/DocumentPage'
 
 const foundationDocuments = catalogRegistry.documents.filter(
-  (document) => document.kind === 'foundation',
+  document => document.kind === 'foundation',
 )
 
 const FOUNDATION_LEARNING_PATH = [
@@ -26,7 +26,7 @@ const FOUNDATION_LEARNING_PATH = [
 ] as const
 
 function foundation(id: string): CatalogDocument {
-  const document = foundationDocuments.find((candidate) => candidate.id === id)
+  const document = foundationDocuments.find(candidate => candidate.id === id)
   if (!document) throw new Error(`Missing foundation catalogue document: ${id}`)
   return document
 }
@@ -67,20 +67,11 @@ const foundationSpecimens = [
   },
   {
     id: 'foundation.shape-and-borders',
-    markers: [
-      'accentRail()',
-      'border-b-edge',
-      'fieldEdge()',
-      'actionEdge()',
-    ],
+    markers: ['accentRail()', 'border-b-edge', 'fieldEdge()', 'actionEdge()'],
   },
   {
     id: 'foundation.elevation',
-    markers: [
-      'shadow-none',
-      'shadow-floating',
-      'shadow-showcase',
-    ],
+    markers: ['shadow-none', 'shadow-floating', 'shadow-showcase'],
   },
   {
     id: 'foundation.iconography',
@@ -105,7 +96,7 @@ const foundationSpecimens = [
 
 describe('foundation documents', () => {
   it('registers all ten canonical foundation routes', () => {
-    expect(foundationDocuments.map((document) => document.route).sort()).toEqual([
+    expect(foundationDocuments.map(document => document.route).sort()).toEqual([
       '/foundations/brand',
       '/foundations/color',
       '/foundations/elevation',
@@ -121,14 +112,28 @@ describe('foundation documents', () => {
 
   it.each(foundationDocuments)(
     'renders $name guidance as authored groups rather than flattening the registry object',
-    (document) => {
+    document => {
       render(<DocumentPage document={document} />)
 
       const guidance = screen.getByRole('region', { name: 'Guidance' })
-      expect(within(guidance).getByRole('heading', { level: 3, name: 'When to use' })).toBeVisible()
-      expect(within(guidance).getByRole('heading', { level: 3, name: 'Avoid when' })).toBeVisible()
-      expect(within(guidance).getByRole('heading', { level: 3, name: 'Guidance' })).toBeVisible()
-      expect(within(guidance).getByRole('heading', { level: 3, name: 'Common mistakes' })).toBeVisible()
+      expect(
+        within(guidance).getByRole('heading', {
+          level: 3,
+          name: 'When to use',
+        }),
+      ).toBeVisible()
+      expect(
+        within(guidance).getByRole('heading', { level: 3, name: 'Avoid when' }),
+      ).toBeVisible()
+      expect(
+        within(guidance).getByRole('heading', { level: 3, name: 'Guidance' }),
+      ).toBeVisible()
+      expect(
+        within(guidance).getByRole('heading', {
+          level: 3,
+          name: 'Common mistakes',
+        }),
+      ).toBeVisible()
 
       const authoredItems = [
         ...document.guidance.whenToUse,
@@ -137,7 +142,9 @@ describe('foundation documents', () => {
         ...document.guidance.commonMistakes,
       ]
       expect(
-        within(guidance).getAllByRole('listitem').map((item) => item.textContent),
+        within(guidance)
+          .getAllByRole('listitem')
+          .map(item => item.textContent),
       ).toEqual(authoredItems)
     },
   )
@@ -160,16 +167,18 @@ describe('foundation documents', () => {
     render(<DocumentPage document={foundation('foundation.brand')} />)
 
     const specimen = screen.getByRole('region', { name: 'Brand specimen' })
-    expect(specimen.querySelector(`img[src="${cutMeterUrl}"]`)).toHaveAttribute('alt', '')
-    expect(within(specimen).getAllByRole('img', { name: 'Tadoku' })[0]).toHaveAttribute(
-      'src',
-      wordmarkUrl,
+    expect(specimen.querySelector(`img[src="${cutMeterUrl}"]`)).toHaveAttribute(
+      'alt',
+      '',
     )
+    expect(
+      within(specimen).getAllByRole('img', { name: 'Tadoku' })[0],
+    ).toHaveAttribute('src', wordmarkUrl)
   })
 
   it.each(foundationDocuments)(
     'does not show the unrelated responsive component canvas for $name',
-    (document) => {
+    document => {
       expect(document.fixtureIds).toEqual([])
       render(<DocumentPage document={document} />)
 
@@ -196,7 +205,11 @@ describe('foundation documents', () => {
         </MemoryRouter>,
       )
     } finally {
-      registryDocuments.splice(0, registryDocuments.length, ...originalDocuments)
+      registryDocuments.splice(
+        0,
+        registryDocuments.length,
+        ...originalDocuments,
+      )
     }
 
     const indexSection = screen
@@ -205,7 +218,7 @@ describe('foundation documents', () => {
     if (!indexSection) throw new Error('Missing Foundations index section')
     const indexNames = Array.from(
       indexSection.querySelectorAll<HTMLElement>('.paper-type-component'),
-      (name) => name.textContent,
+      name => name.textContent,
     )
 
     const sidebar = screen.getByRole('navigation', { name: 'Paper catalogue' })
@@ -215,7 +228,7 @@ describe('foundation documents', () => {
     if (!sidebarSection) throw new Error('Missing Foundation sidebar section')
     const sidebarNames = within(sidebarSection)
       .getAllByRole('link')
-      .map((link) => link.textContent)
+      .map(link => link.textContent)
 
     expect(indexNames).toEqual(sidebarNames)
     expect(indexNames).toEqual(FOUNDATION_LEARNING_PATH)
@@ -224,9 +237,13 @@ describe('foundation documents', () => {
 
 it('keeps foundation documentation outside the themed visual canvas', () => {
   render(<DocumentPage document={foundation('foundation.layout')} />)
-  const reference = screen.getByRole('table', { name: 'Public composition utilities' })
+  const reference = screen.getByRole('table', {
+    name: 'Public composition utilities',
+  })
   expect(reference.closest('[data-theme]')).toBeNull()
-  expect(screen.queryByText('Setup required by these examples')).not.toBeInTheDocument()
+  expect(
+    screen.queryByText('Setup required by these examples'),
+  ).not.toBeInTheDocument()
 })
 
 it('shows one semantic color per reference row', () => {

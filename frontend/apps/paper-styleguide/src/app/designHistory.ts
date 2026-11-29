@@ -6,7 +6,8 @@ export const DESIGN_HISTORY_LINKS = [
   },
   {
     label: 'Visual studies',
-    description: 'Approved and rejected directions from Bookplate through the final component grammar.',
+    description:
+      'Approved and rejected directions from Bookplate through the final component grammar.',
     href: 'https://github.com/tadoku/tadoku/tree/62536c7988107f6856c83cf443735638230937ed/docs/wip/tadoku-paper/artifacts',
   },
   {

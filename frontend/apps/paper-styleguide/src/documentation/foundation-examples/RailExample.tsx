@@ -3,9 +3,7 @@ import { accentRail, cn, stack, Surface, typography } from 'paper-ui'
 export default function FeaturedReading() {
   return (
     <section className={stack()}>
-      <h2
-        className={cn(accentRail(), typography({ role: 'section' }), 'ps-4')}
-      >
+      <h2 className={cn(accentRail(), typography({ role: 'section' }), 'ps-4')}>
         Your next chapter
       </h2>
       <Surface as="article" accent className={stack()}>

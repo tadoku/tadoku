@@ -10,13 +10,13 @@ const sourceRoot = resolve(appRoot, 'src')
 const viteConfig = readFileSync(resolve(appRoot, 'vite.config.ts'), 'utf8')
 
 function sourceFiles(directory: string): string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = resolve(directory, entry.name)
     return entry.isDirectory() ? sourceFiles(path) : [path]
   })
 }
 
-const applicationSources = sourceFiles(sourceRoot).filter((path) =>
+const applicationSources = sourceFiles(sourceRoot).filter(path =>
   ['.ts', '.tsx'].includes(extname(path)),
 )
 
@@ -36,13 +36,18 @@ function ordinalKeys(
 }
 
 function discoveredForbiddenPrimitives(): string[] {
-  const keys = applicationSources.flatMap((path) => {
+  const keys = applicationSources.flatMap(path => {
     const source = readFileSync(path, 'utf8')
     return [
       ...ordinalKeys(path, 'native-button', source, /<button\b/gu),
       ...ordinalKeys(path, 'native-input', source, /<input\b/gu),
       ...ordinalKeys(path, 'native-select', source, /<select\b/gu),
-      ...ordinalKeys(path, 'manual-tablist', source, /role\s*=\s*['"]tablist['"]/gu),
+      ...ordinalKeys(
+        path,
+        'manual-tablist',
+        source,
+        /role\s*=\s*['"]tablist['"]/gu,
+      ),
       ...ordinalKeys(
         path,
         'manual-focus-trap',
@@ -58,8 +63,13 @@ function discoveredForbiddenPrimitives(): string[] {
 function discoveredCustomStyleAllowances(): string[] {
   return [
     ...discoveredForbiddenPrimitives(),
-    ...applicationSources.flatMap((path) =>
-      ordinalKeys(path, 'workbench-iframe', readFileSync(path, 'utf8'), /<iframe\b/gu),
+    ...applicationSources.flatMap(path =>
+      ordinalKeys(
+        path,
+        'workbench-iframe',
+        readFileSync(path, 'utf8'),
+        /<iframe\b/gu,
+      ),
     ),
   ].sort()
 }
@@ -67,7 +77,7 @@ function discoveredCustomStyleAllowances(): string[] {
 function importedPackages(source: string): string[] {
   return [
     ...source.matchAll(/(?:from\s+|import\s*(?:\(\s*)?)['"]([^'"]+)['"]/gu),
-  ].map((match) => match[1])
+  ].map(match => match[1])
 }
 
 describe('Paper styleguide dogfooding boundary', () => {
@@ -80,10 +90,10 @@ describe('Paper styleguide dogfooding boundary', () => {
   it('imports only public Paper APIs rather than legacy or primitive internals', () => {
     const paperSourcePath = ['paper-ui', 'src'].join('/')
     const workspacePaperSourcePath = ['packages', paperSourcePath].join('/')
-    const forbidden = applicationSources.flatMap((path) =>
+    const forbidden = applicationSources.flatMap(path =>
       importedPackages(readFileSync(path, 'utf8'))
         .filter(
-          (specifier) =>
+          specifier =>
             specifier === 'ui' ||
             specifier.startsWith('ui/') ||
             specifier.startsWith('@base-ui/') ||
@@ -92,22 +102,24 @@ describe('Paper styleguide dogfooding boundary', () => {
             specifier.startsWith(`${paperSourcePath}/`) ||
             specifier.includes(workspacePaperSourcePath),
         )
-        .map((specifier) => `${sourceKey(path)} -> ${specifier}`),
+        .map(specifier => `${sourceKey(path)} -> ${specifier}`),
     )
 
     expect(forbidden).toEqual([])
   })
 
   it('has no unreviewed app-owned form primitives, tablist, or overlay focus trap', () => {
-    const allowed = new Set(CUSTOM_STYLE_ALLOWANCES.map((item) => item.key))
-    expect(discoveredForbiddenPrimitives().filter((key) => !allowed.has(key))).toEqual([])
+    const allowed = new Set(CUSTOM_STYLE_ALLOWANCES.map(item => item.key))
+    expect(
+      discoveredForbiddenPrimitives().filter(key => !allowed.has(key)),
+    ).toEqual([])
   })
 
   it('keeps every remaining high-risk custom presentation boundary justified', () => {
-    const inventoryKeys = CUSTOM_STYLE_ALLOWANCES.map((item) => item.key).sort()
+    const inventoryKeys = CUSTOM_STYLE_ALLOWANCES.map(item => item.key).sort()
     expect(new Set(inventoryKeys).size).toBe(inventoryKeys.length)
     expect(
-      CUSTOM_STYLE_ALLOWANCES.every((item) => item.category && item.reason),
+      CUSTOM_STYLE_ALLOWANCES.every(item => item.category && item.reason),
     ).toBe(true)
     expect(inventoryKeys).toEqual(discoveredCustomStyleAllowances())
   })

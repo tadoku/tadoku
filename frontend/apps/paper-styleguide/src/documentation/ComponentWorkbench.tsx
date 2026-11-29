@@ -89,7 +89,10 @@ export function ComponentWorkbench({
           </Tabs.List>
         </div>
 
-        <Tabs.Panel value="preview" className="component-workbench__panel min-w-0 p-0">
+        <Tabs.Panel
+          value="preview"
+          className="component-workbench__panel min-w-0 p-0"
+        >
           <ExampleCanvas
             fixture={fixture}
             fixtures={fixtures}
@@ -97,7 +100,10 @@ export function ComponentWorkbench({
           />
         </Tabs.Panel>
 
-        <Tabs.Panel value="code" className="component-workbench__panel min-w-0 p-0">
+        <Tabs.Panel
+          value="code"
+          className="component-workbench__panel min-w-0 p-0"
+        >
           <div className="code-view p-5 [&_h3]:mt-0 [&_pre]:mb-0 [&_pre]:max-h-code [&_pre]:overflow-auto [&_pre]:border-s-rail [&_pre]:border-action [&_pre]:bg-canvas [&_pre]:p-4 [&_pre]:font-mono [&_pre]:text-ink">
             <div className="flex items-start justify-between gap-4 max-tablet:flex-col max-tablet:items-stretch">
               <div>
@@ -121,8 +127,8 @@ export function ComponentWorkbench({
                   {copyState === 'copied'
                     ? 'Code copied to clipboard.'
                     : copyState === 'error'
-                    ? 'Copy failed. Select the code and copy it manually.'
-                    : ''}
+                      ? 'Copy failed. Select the code and copy it manually.'
+                      : ''}
                 </span>
               </div>
             </div>
@@ -132,7 +138,10 @@ export function ComponentWorkbench({
           </div>
         </Tabs.Panel>
 
-        <Tabs.Panel value="api" className="component-workbench__panel min-w-0 p-0">
+        <Tabs.Panel
+          value="api"
+          className="component-workbench__panel min-w-0 p-0"
+        >
           <div className="grid gap-8 p-5 [&_code]:wrap-normal [&_code]:break-normal [&_.workbench-reference-grid]:p-0">
             {document.api.props?.length ? (
               <Table

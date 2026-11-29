@@ -7,7 +7,8 @@ import {
 } from '../src/app/catalogue'
 
 function document(
-  overrides: Partial<CatalogDocument> & Pick<CatalogDocument, 'id' | 'route' | 'name'>,
+  overrides: Partial<CatalogDocument> &
+    Pick<CatalogDocument, 'id' | 'route' | 'name'>,
 ): CatalogDocument {
   return {
     kind: 'foundation',

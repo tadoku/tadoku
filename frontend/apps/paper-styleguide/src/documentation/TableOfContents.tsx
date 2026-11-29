@@ -1,4 +1,9 @@
-import { type NavigationLinkProps, type TabbarItem, typography, VerticalTabbar } from 'paper-ui'
+import {
+  type NavigationLinkProps,
+  type TabbarItem,
+  typography,
+  VerticalTabbar,
+} from 'paper-ui'
 
 export interface OutlineItem {
   id: string
@@ -14,7 +19,7 @@ function renderFragmentLink(props: NavigationLinkProps) {
 }
 
 export function TableOfContents({ items }: TableOfContentsProps) {
-  const links: readonly TabbarItem[] = items.map((item) => ({
+  const links: readonly TabbarItem[] = items.map(item => ({
     id: item.id,
     label: item.label,
     href: `#${item.id}`,

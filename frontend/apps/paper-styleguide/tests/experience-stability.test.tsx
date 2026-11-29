@@ -11,13 +11,13 @@ import { ComponentWorkbench } from '../src/documentation/ComponentWorkbench'
 import { ExampleCanvas } from '../src/documentation/ExampleCanvas'
 
 const buttonDocument = catalogRegistry.documents.find(
-  (document) => document.id === 'component.button',
+  document => document.id === 'component.button',
 )!
-const buttonFixture = catalogRegistry.fixtures.find((fixture) =>
+const buttonFixture = catalogRegistry.fixtures.find(fixture =>
   buttonDocument.fixtureIds.includes(fixture.id),
 )!
 const loggingPatternDocument = catalogRegistry.documents.find(
-  (document) => document.id === 'pattern.logging',
+  document => document.id === 'pattern.logging',
 )!
 
 const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
@@ -37,13 +37,19 @@ describe('catalogue experience stability', () => {
   it('starts a newly selected catalogue page at the top', async () => {
     const user = userEvent.setup()
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-    render(<MemoryRouter initialEntries={[buttonDocument.route]}>
-      <Link to="/foundations/layout">Next document</Link>
-      <ResolvedCatalogueRoute />
-    </MemoryRouter>)
+    render(
+      <MemoryRouter initialEntries={[buttonDocument.route]}>
+        <Link to="/foundations/layout">Next document</Link>
+        <ResolvedCatalogueRoute />
+      </MemoryRouter>,
+    )
     scrollTo.mockClear()
     await user.click(screen.getByRole('link', { name: 'Next document' }))
-    expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' })
+    expect(scrollTo).toHaveBeenCalledWith({
+      top: 0,
+      left: 0,
+      behavior: 'instant',
+    })
   })
 
   it('copies the registered example and announces successful feedback', async () => {
@@ -90,7 +96,7 @@ describe('catalogue experience stability', () => {
 
   it('uses Paper controls and resets a removed fixture selection', async () => {
     const user = userEvent.setup()
-    const fixtures = catalogRegistry.fixtures.filter((fixture) =>
+    const fixtures = catalogRegistry.fixtures.filter(fixture =>
       buttonDocument.fixtureIds.includes(fixture.id),
     )
     expect(fixtures.length).toBeGreaterThan(1)
@@ -104,10 +110,9 @@ describe('catalogue experience stability', () => {
     expect(within(settings).getByLabelText('Fixture')).toBe(fixtureSelect)
 
     await user.selectOptions(fixtureSelect, fixtures[1].id)
-    expect(screen.getByTitle('Paper responsive component preview')).toHaveAttribute(
-      'data-fixture-id',
-      fixtures[1].id,
-    )
+    expect(
+      screen.getByTitle('Paper responsive component preview'),
+    ).toHaveAttribute('data-fixture-id', fixtures[1].id)
 
     rerender(
       <ComponentWorkbench document={buttonDocument} fixtures={[fixtures[0]]} />,
@@ -116,10 +121,9 @@ describe('catalogue experience stability', () => {
       <ComponentWorkbench document={buttonDocument} fixtures={fixtures} />,
     )
 
-    expect(screen.getByTitle('Paper responsive component preview')).toHaveAttribute(
-      'data-fixture-id',
-      fixtures[0].id,
-    )
+    expect(
+      screen.getByTitle('Paper responsive component preview'),
+    ).toHaveAttribute('data-fixture-id', fixtures[0].id)
 
     await user.click(screen.getByRole('tab', { name: 'Code' }))
     expect(screen.getByRole('button', { name: 'Copy code' })).toHaveClass(
@@ -168,7 +172,9 @@ describe('catalogue experience stability', () => {
     expect(screen.getByRole('dialog', { name: 'Browse Paper' })).toHaveClass(
       'paper-drawer',
     )
-    expect(screen.getByRole('button', { name: 'Close navigation' })).toHaveFocus()
+    expect(
+      screen.getByRole('button', { name: 'Close navigation' }),
+    ).toHaveFocus()
   })
 
   it('uses the same ordered Paper Sidebar links on desktop and mobile', async () => {
@@ -192,10 +198,10 @@ describe('catalogue experience stability', () => {
     )
     expect(navigations).toHaveLength(2)
     expect(navigations[1]).toHaveClass('paper-sidebar')
-    const linkLabels = navigations.map((navigation) =>
+    const linkLabels = navigations.map(navigation =>
       within(navigation)
         .getAllByRole('link', { hidden: true })
-        .map((link) => link.textContent),
+        .map(link => link.textContent),
     )
     expect(linkLabels[1]).toEqual(linkLabels[0])
     for (const navigation of navigations) {
@@ -207,7 +213,7 @@ describe('catalogue experience stability', () => {
       ).toHaveAttribute('aria-current', 'page')
     }
     const ids = Array.from(document.querySelectorAll<HTMLElement>('[id]')).map(
-      (element) => element.id,
+      element => element.id,
     )
     expect(new Set(ids).size).toBe(ids.length)
   })
@@ -224,7 +230,9 @@ describe('catalogue experience stability', () => {
     const drawer = screen.getByRole('dialog', { name: 'Browse Paper' })
     await user.click(within(drawer).getByRole('link', { name: 'Button' }))
 
-    expect(screen.queryByRole('dialog', { name: 'Browse Paper' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: 'Browse Paper' }),
+    ).not.toBeInTheDocument()
   })
 
   it('closes mobile navigation when the viewport crosses into desktop layout', async () => {
@@ -251,7 +259,10 @@ describe('catalogue experience stability', () => {
       removeListener: vi.fn(),
       dispatchEvent: vi.fn(),
     } as MediaQueryList
-    vi.stubGlobal('matchMedia', vi.fn(() => desktopBoundary))
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => desktopBoundary),
+    )
 
     render(
       <MemoryRouter>
@@ -264,12 +275,16 @@ describe('catalogue experience stability', () => {
     expect(screen.getByRole('dialog', { name: 'Browse Paper' })).toBeVisible()
 
     collapsed = false
-    listeners.forEach((listener) =>
+    listeners.forEach(listener =>
       listener({ matches: false } as MediaQueryListEvent),
     )
 
-    await waitFor(() => expect(browse).toHaveAttribute('aria-expanded', 'false'))
-    expect(screen.queryByRole('dialog', { name: 'Browse Paper' })).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(browse).toHaveAttribute('aria-expanded', 'false'),
+    )
+    expect(
+      screen.queryByRole('dialog', { name: 'Browse Paper' }),
+    ).not.toBeInTheDocument()
   })
 
   it('keeps display preferences out of catalogue navigation', async () => {
@@ -280,10 +295,14 @@ describe('catalogue experience stability', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.queryByLabelText('Display preferences')).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText('Display preferences'),
+    ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Browse' }))
-    expect(screen.queryByLabelText('Display preferences')).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText('Display preferences'),
+    ).not.toBeInTheDocument()
   })
 
   it('keeps lifecycle status out of desktop and mobile catalogue navigation', async () => {
@@ -297,7 +316,9 @@ describe('catalogue experience stability', () => {
     const desktopNavigation = screen.getByRole('navigation', {
       name: 'Paper catalogue',
     })
-    expect(within(desktopNavigation).queryByText('Stable')).not.toBeInTheDocument()
+    expect(
+      within(desktopNavigation).queryByText('Stable'),
+    ).not.toBeInTheDocument()
     expect(
       within(desktopNavigation).queryByText('Experimental'),
     ).not.toBeInTheDocument()
@@ -307,7 +328,9 @@ describe('catalogue experience stability', () => {
     const mobileNavigation = within(drawer).getByRole('navigation', {
       name: 'Paper catalogue',
     })
-    expect(within(mobileNavigation).queryByText('Stable')).not.toBeInTheDocument()
+    expect(
+      within(mobileNavigation).queryByText('Stable'),
+    ).not.toBeInTheDocument()
     expect(
       within(mobileNavigation).queryByText('Experimental'),
     ).not.toBeInTheDocument()
@@ -331,9 +354,10 @@ describe('catalogue experience stability', () => {
 
   it('keeps local outline anchors and design history discoverable', () => {
     const { unmount } = render(<DocumentPage document={buttonDocument} />)
-    expect(
-      screen.getByRole('link', { name: 'Accessibility' }),
-    ).toHaveAttribute('href', '#accessibility')
+    expect(screen.getByRole('link', { name: 'Accessibility' })).toHaveAttribute(
+      'href',
+      '#accessibility',
+    )
     unmount()
 
     render(
@@ -341,12 +365,15 @@ describe('catalogue experience stability', () => {
         <CatalogIndex />
       </MemoryRouter>,
     )
-    const history = screen.getByRole('heading', { name: 'Design history' })
+    const history = screen
+      .getByRole('heading', { name: 'Design history' })
       .closest('section')
     expect(history).not.toBeNull()
     expect(within(history!).getAllByRole('link')).toHaveLength(5)
     expect(
-      within(history!).getByRole('link', { name: /Original refinement audit/u }),
+      within(history!).getByRole('link', {
+        name: /Original refinement audit/u,
+      }),
     ).toBeInTheDocument()
     expect(
       within(history!).getByRole('link', { name: /Visual studies/u }),
@@ -360,25 +387,36 @@ describe('catalogue experience stability', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('heading', { name: 'Patterns' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Experiments' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /LoggingStable/u })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Logging v2Experimental/u })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Patterns' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Experiments' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /LoggingStable/u }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /Logging v2Experimental/u }),
+    ).toBeInTheDocument()
   })
 
   it('renders a registered fixture for a product-pattern document', () => {
     render(<DocumentPage document={loggingPatternDocument} />)
 
-    expect(screen.getByTitle('Paper responsive component preview')).toHaveAttribute(
-      'data-fixture-id',
-      'pattern.logging-summary',
-    )
+    expect(
+      screen.getByTitle('Paper responsive component preview'),
+    ).toHaveAttribute('data-fixture-id', 'pattern.logging-summary')
   })
 
   it('keeps component registry metadata out of the user-facing guide', () => {
     render(<DocumentPage document={buttonDocument} />)
 
-    expect(screen.queryByRole('link', { name: buttonDocument.sourcePath })).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Metadata' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: buttonDocument.sourcePath }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Metadata' }),
+    ).not.toBeInTheDocument()
   })
 })

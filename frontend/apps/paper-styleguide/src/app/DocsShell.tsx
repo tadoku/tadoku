@@ -16,7 +16,7 @@ import wordmarkReversedUrl from 'paper-ui/assets/brand/wordmark-reversed.svg?no-
 import { Bars3Icon, iconClassName } from 'paper-ui/icons'
 import { type PropsWithChildren, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { buildNavigationGroups } from './catalogue'
+import { buildNavigationGroups, SETUP_PAGE } from './catalogue'
 import { CatalogueSearch } from './CatalogueSearch'
 
 interface DocsShellProps extends PropsWithChildren {
@@ -34,7 +34,7 @@ function navigationSections(
     {
       id: 'getting-started',
       title: 'Getting started',
-      links: [{ id: 'setup', label: 'Setup', href: '/setup' }],
+      links: [{ id: 'setup', label: SETUP_PAGE.name, href: SETUP_PAGE.route }],
     },
     ...buildNavigationGroups(documents).map(group => ({
       id: group.id,

@@ -167,48 +167,97 @@ export function buildNavigationGroups(
     .filter(group => group.documents.length > 0)
 }
 
-function searchableText(document: CatalogDocument): string {
+export const SETUP_PAGE = {
+  name: 'Setup',
+  route: '/setup',
+  summary:
+    'Install once, add Tailwind CSS with Paper’s theme, then compose pages from token utilities and Paper components.',
+} as const
+
+export interface SearchResult {
+  id: string
+  name: string
+  summary: string
+  route: string
+  lifecycle?: CatalogDocument['lifecycle']
+}
+
+interface SearchEntry {
+  result: SearchResult
+  terms: readonly string[]
+}
+
+function searchEntries(
+  documents: readonly CatalogDocument[],
+): readonly SearchEntry[] {
   return [
-    document.name,
-    document.summary,
-    document.route,
-    document.category,
-    document.kind,
-    document.lifecycle,
-    ...document.aliases,
-    ...document.keywords,
+    {
+      result: { id: 'setup', ...SETUP_PAGE },
+      terms: [
+        'getting started',
+        'install',
+        'pnpm',
+        'tailwind',
+        'vite',
+        'forms',
+      ],
+    },
+    ...documents.map(document => ({
+      result: {
+        id: document.id,
+        name: document.name,
+        summary: document.summary,
+        route: document.route,
+        lifecycle: document.lifecycle,
+      },
+      terms: [
+        document.route,
+        document.category,
+        document.kind,
+        document.lifecycle,
+        ...document.aliases,
+        ...document.keywords,
+      ],
+    })),
   ]
-    .join(' ')
-    .toLocaleLowerCase()
 }
 
 export function searchCatalog(
   documents: readonly CatalogDocument[],
   query: string,
-): CatalogDocument[] {
+): SearchResult[] {
+  const entries = searchEntries(documents)
   const terms = query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean)
 
-  if (terms.length === 0) return [...documents].slice(0, 8)
+  if (terms.length === 0) {
+    return entries.slice(0, 8).map(({ result }) => result)
+  }
 
-  return documents
-    .map(document => {
-      const haystack = searchableText(document)
-      const matches = terms.every(term => haystack.includes(term))
-      const exactName = document.name.toLocaleLowerCase() === terms.join(' ')
-      const nameStartsWith = document.name
+  const phrase = terms.join(' ')
+  return entries
+    .map(({ result, terms: entryTerms }) => {
+      const haystack = [result.name, result.summary, ...entryTerms]
+        .join(' ')
         .toLocaleLowerCase()
-        .startsWith(terms.join(' '))
+      const name = result.name.toLocaleLowerCase()
+      const matches = terms.every(term => haystack.includes(term))
 
       return {
-        document,
-        score: matches ? (exactName ? 3 : nameStartsWith ? 2 : 1) : 0,
+        result,
+        score: matches
+          ? name === phrase
+            ? 3
+            : name.startsWith(phrase)
+              ? 2
+              : 1
+          : 0,
       }
     })
     .filter(({ score }) => score > 0)
     .sort(
       (left, right) =>
         right.score - left.score ||
-        left.document.name.localeCompare(right.document.name),
+        left.result.name.localeCompare(right.result.name),
     )
-    .map(({ document }) => document)
+    .map(({ result }) => result)
 }

@@ -174,7 +174,9 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
           })}
           aria-live="polite"
         >
-          {results.length} {results.length === 1 ? 'result' : 'results'}
+          {results.length === 0
+            ? `No pages match “${query.trim()}”. Try a component name, such as Button, or a topic, such as spacing.`
+            : `${results.length} ${results.length === 1 ? 'result' : 'results'}`}
         </p>
         <ul className="-mx-5 my-0 list-none p-0">
           {results.map((document, index) => (
@@ -207,9 +209,11 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
                   <strong>{document.name}</strong>
                   <small>{document.summary}</small>
                 </span>
-                <span className="self-start text-metadata text-information">
-                  {document.lifecycle}
-                </span>
+                {document.lifecycle ? (
+                  <span className="self-start text-metadata text-information">
+                    {document.lifecycle}
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}

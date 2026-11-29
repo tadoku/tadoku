@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { SETUP_PAGE } from '../app/catalogue'
 import { CodeBlock } from './CodeBlock'
 import { TableOfContents } from './TableOfContents'
 import { accentRail, cn, focusRing, typography } from 'paper-ui'
@@ -14,8 +15,7 @@ export function SetupPage() {
           </p>
           <h1 className={typography({ role: 'page' })}>Setup</h1>
           <p className="text-component leading-165 text-muted">
-            Install once, add Tailwind CSS with Paper’s theme, then compose
-            pages from token utilities and Paper components.
+            {SETUP_PAGE.summary}
           </p>
         </header>
         <section

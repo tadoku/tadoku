@@ -92,8 +92,12 @@ describe('registry-derived navigation and search', () => {
   })
 
   it('searches aliases, keywords, and summaries', () => {
-    expect(searchCatalog(documents, 'contrast')).toEqual([documents[0]])
-    expect(searchCatalog(documents, 'fonts')).toEqual([documents[1]])
+    expect(searchCatalog(documents, 'contrast').map(({ id }) => id)).toEqual([
+      documents[0]?.id,
+    ])
+    expect(searchCatalog(documents, 'fonts').map(({ id }) => id)).toEqual([
+      documents[1]?.id,
+    ])
     expect(searchCatalog(documents, 'missing')).toEqual([])
   })
 })

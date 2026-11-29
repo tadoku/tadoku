@@ -52,6 +52,36 @@ describe('CatalogueSearch', () => {
     expect(screen.getByRole('button', { name: /Search Paper/u })).toHaveFocus()
   })
 
+  it('finds the Setup guide, which is not a catalogue document', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <CatalogueSearch documents={catalogRegistry.documents} />
+      </MemoryRouter>,
+    )
+
+    await user.keyboard('/')
+    await user.type(screen.getByRole('searchbox'), 'tailwind')
+    expect(screen.getByRole('link', { name: /^Setup/u })).toHaveAttribute(
+      'href',
+      '/setup',
+    )
+  })
+
+  it('says what to try when nothing matches', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <CatalogueSearch documents={catalogRegistry.documents} />
+      </MemoryRouter>,
+    )
+
+    await user.keyboard('/')
+    await user.type(screen.getByRole('searchbox'), 'qwxyz')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getByText(/No pages match “qwxyz”/u)).toBeInTheDocument()
+  })
+
   it('opens with Control-K', async () => {
     const user = userEvent.setup()
     render(

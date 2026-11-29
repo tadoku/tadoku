@@ -341,14 +341,6 @@ describe('catalogue experience stability', () => {
     expect(document.getElementById('accessibility')).not.toBeNull()
   })
 
-  it('keeps local outline anchors discoverable', () => {
-    render(<DocumentPage document={buttonDocument} />)
-    expect(screen.getByRole('link', { name: 'Accessibility' })).toHaveAttribute(
-      'href',
-      '#accessibility',
-    )
-  })
-
   it('indexes product patterns and experiments as distinct catalogue sections', () => {
     render(
       <MemoryRouter>

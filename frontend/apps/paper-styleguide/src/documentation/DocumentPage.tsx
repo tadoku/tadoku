@@ -9,21 +9,12 @@ import { ComponentWorkbench } from './ComponentWorkbench'
 import { FoundationSpecimen } from './FoundationSpecimen'
 import { DocumentGuide } from './FoundationGuide'
 import { ItemList } from './ItemList'
-import { type OutlineItem, TableOfContents } from './TableOfContents'
+import { DocumentLayout } from './DocumentLayout'
 import { accentRail, cn, focusRing, StatusTag, typography } from 'paper-ui'
 import { CATEGORY_LABELS, LIFECYCLE_TONES } from '../app/catalogue'
 const documentSection =
   'max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure'
 const wideDocumentSection = cn(documentSection, 'max-w-none')
-
-const FOUNDATION_OUTLINE: readonly OutlineItem[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'specimen', label: 'Examples and usage' },
-  { id: 'guidance', label: 'Guidance' },
-  { id: 'accessibility', label: 'Accessibility' },
-  { id: 'contract', label: 'Public contract' },
-  { id: 'metadata', label: 'Metadata' },
-]
 
 function sourceHref(sourcePath: string): string {
   const repositoryPath = sourcePath.startsWith('docs/')
@@ -118,17 +109,6 @@ function ComponentSection({
       ))}
     </section>
   )
-}
-
-const COMPONENT_PAGE_HEADINGS: Readonly<
-  Record<ComponentPageSectionKey, string>
-> = {
-  usage: 'Usage',
-  examples: 'Examples',
-  variantsAndStates: 'Variants and states',
-  behavior: 'Behavior',
-  contentGuidance: 'Content guidance',
-  accessibility: 'Accessibility',
 }
 
 function SectionParagraphs({
@@ -241,35 +221,22 @@ function ComponentDocumentPage({ document }: { document: CatalogDocument }) {
   )
   const pageSections = document.sections?.pageSections ?? []
   const relatedPatterns = document.sections?.required.relatedPatterns
-  const outline: OutlineItem[] = [
-    ...pageSections.map(key => ({
-      id: key,
-      label: COMPONENT_PAGE_HEADINGS[key],
-    })),
-    ...(relatedPatterns
-      ? [{ id: 'relatedPatterns', label: relatedPatterns.heading }]
-      : []),
-  ]
 
   return (
-    <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
-      <article>
-        <Hero document={document} />
-        {pageSections.map(key => (
-          <PublicComponentSection
-            key={key}
-            keyName={key}
-            document={document}
-            fixtures={fixtures}
-          />
-        ))}
-        {relatedPatterns ? (
-          <ComponentSection id="relatedPatterns" section={relatedPatterns} />
-        ) : null}
-        <DocumentFooter document={document} />
-      </article>
-      <TableOfContents items={outline} />
-    </div>
+    <DocumentLayout masthead={<Hero document={document} />}>
+      {pageSections.map(key => (
+        <PublicComponentSection
+          key={key}
+          keyName={key}
+          document={document}
+          fixtures={fixtures}
+        />
+      ))}
+      {relatedPatterns ? (
+        <ComponentSection id="relatedPatterns" section={relatedPatterns} />
+      ) : null}
+      <DocumentFooter document={document} />
+    </DocumentLayout>
   )
 }
 
@@ -371,25 +338,17 @@ function MetadataSection({ document }: { document: CatalogDocument }) {
 
 function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
   return (
-    <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
-      <article>
-        <div id="overview">
-          <Hero document={document} />
-        </div>
-        <div id="specimen" className={wideDocumentSection}>
-          <h2 className={typography({ role: 'section' })}>
-            Examples and usage
-          </h2>
-          <FoundationSpecimen document={document} />
-        </div>
-        <GuidanceSection document={document} />
-        <AccessibilitySection document={document} />
-        <ContractSection document={document} />
-        <MetadataSection document={document} />
-        <DocumentFooter document={document} />
-      </article>
-      <TableOfContents items={FOUNDATION_OUTLINE} />
-    </div>
+    <DocumentLayout masthead={<Hero document={document} />}>
+      <div id="specimen" className={wideDocumentSection}>
+        <h2 className={typography({ role: 'section' })}>Examples and usage</h2>
+        <FoundationSpecimen document={document} />
+      </div>
+      <GuidanceSection document={document} />
+      <AccessibilitySection document={document} />
+      <ContractSection document={document} />
+      <MetadataSection document={document} />
+      <DocumentFooter document={document} />
+    </DocumentLayout>
   )
 }
 
@@ -397,36 +356,21 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
   const fixture = catalogRegistry.fixtures.find(candidate =>
     document.fixtureIds.includes(candidate.id),
   )
-  const outline = FOUNDATION_OUTLINE.filter(item => item.id !== 'specimen')
-  const generalOutline = fixture
-    ? [
-        ...outline.slice(0, 1),
-        { id: 'preview', label: 'Preview canvas' },
-        ...outline.slice(1),
-      ]
-    : outline
-  const outlineWithUsage = [...generalOutline, { id: 'usage', label: 'Usage' }]
 
   return (
-    <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
-      <article>
-        <div id="overview">
-          <Hero document={document} />
+    <DocumentLayout masthead={<Hero document={document} />}>
+      {fixture ? (
+        <div id="preview" className={wideDocumentSection}>
+          <ComponentWorkbench document={document} fixtures={[fixture]} />
         </div>
-        {fixture ? (
-          <div id="preview" className={wideDocumentSection}>
-            <ComponentWorkbench document={document} fixtures={[fixture]} />
-          </div>
-        ) : null}
-        <GuidanceSection document={document} />
-        <AccessibilitySection document={document} />
-        <DocumentGuide document={document} />
-        <ContractSection document={document} />
-        <MetadataSection document={document} />
-        <DocumentFooter document={document} />
-      </article>
-      <TableOfContents items={outlineWithUsage} />
-    </div>
+      ) : null}
+      <GuidanceSection document={document} />
+      <AccessibilitySection document={document} />
+      <DocumentGuide document={document} />
+      <ContractSection document={document} />
+      <MetadataSection document={document} />
+      <DocumentFooter document={document} />
+    </DocumentLayout>
   )
 }
 

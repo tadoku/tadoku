@@ -53,9 +53,11 @@ describe('Stable component documentation', () => {
   it('shows a concise, user-facing outline instead of the registry schema', () => {
     render(<DocumentPage document={buttonDocument} />)
 
-    const outline = screen.getByRole('navigation', { name: 'On this page' })
+    const [outline] = screen.getAllByRole('navigation', {
+      name: 'On this page',
+    })
     expect(
-      within(outline)
+      within(outline!)
         .getAllByRole('link')
         .map(link => link.textContent),
     ).toEqual([

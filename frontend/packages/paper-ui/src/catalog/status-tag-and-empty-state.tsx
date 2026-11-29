@@ -28,7 +28,7 @@ const statusTagSections: RequiredComponentSections = {
   implementation: { heading: "Implementation", content: ["Import StatusTag from paper-ui and pass the label as its text child. Non-React consumers can use the paper-status-tag class with one paper-status-tag--{tone} modifier."] },
   apiReference: { heading: "API reference", content: ["StatusTagProps accepts tone (neutral, information, success, warning or danger; default neutral), the required string children and className."] },
   relatedPatterns: { heading: "Related patterns", content: ["Pass StatusTag to the status slot of PageHeader or SectionHeading, or place it in a Table cell or DescriptionList value."] },
-  migration: { heading: "Migration", content: ["Replace application status-tag spans and the legacy admin StatusBadge colour classes with StatusTag tones: Draft as warning, Scheduled as information and Published as success."] },
+  migration: { heading: "Migration", content: ["Replace application status-tag spans with StatusTag tones: Draft as warning, Scheduled as information and Published as success."] },
   lifecycle: { heading: "Lifecycle", content: [EXPERIMENTAL_LIFECYCLE] },
 };
 
@@ -76,7 +76,7 @@ export const statusTagAndEmptyStateDocuments = [
       invalidCombinations: ["A tag without text does not compile."],
     },
     dependencies: ["component.flash"],
-    legacy: ["paper-playground status-tag", "admin StatusBadge"],
+    legacy: ["paper-playground status-tag"],
   }),
   componentDocument({
     id: "component.empty-state",

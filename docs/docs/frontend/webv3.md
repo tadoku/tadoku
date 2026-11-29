@@ -10,7 +10,7 @@ Read this when you run or extend `frontend/apps/webv3`.
 
 Webv3 is the complete Tadoku product application. It serves every Webv2 product
 page at the same paths, so cutover is a host switch, and its links leave the host
-only for the account and admin applications, the log export download and
+only for the account application, the log export download and
 external sites. Its homepage follows the Paper playground composition and reads the current official contest, summary,
 standings and next scheduled round from the configured Tadoku API. Guests see
 the introduction and how Tadoku works over a decorative activity grid that
@@ -55,8 +55,8 @@ legacy applications keep their existing compatibility.
   query. `frontend/apps/webv3/src/lib/home.server.ts` makes public GET requests to
   the configured API; it accepts no browser-supplied upstream URL or credentials.
 - `frontend/apps/webv3/src/lib/links.ts` links every product page on the same
-  host. Only the account and admin applications, the log export download and
-  external sites leave it.
+  host, including `/admin`. Only the account application, the log export
+  download and external sites leave it.
 - `frontend/apps/webv3/src/components/` owns the Paper screen composition,
   navigation and appearance interactions.
 
@@ -98,7 +98,7 @@ signed-in account sees Log activity and a menu whose trigger is its
 [avatar](#avatars) and whose accessible name is the account's name. The menu
 opens under a heading with that name, then Profile,
 Admin for administrators, Account settings and Log out; at narrow widths the
-menu's entries join the mobile navigation. Admin opens the sibling admin host
+menu's entries join the mobile navigation. Admin opens this host's `/admin`
 and Account settings opens authv2's `/settings` with the current page as
 `return_to`. Before hydration the menu is a native disclosure, so it opens
 without JavaScript.
@@ -195,7 +195,7 @@ verification.
 | Variable | Local default | Purpose |
 | --- | --- | --- |
 | `TADOKU_API_URL` | `https://tadoku.dev.lab/api/internal` | Server-only Tadoku API root |
-| `TADOKU_WEB_URL` | `https://tadoku.dev.lab` | Runtime public web origin; the account and admin hosts are its siblings |
+| `TADOKU_WEB_URL` | `https://tadoku.dev.lab` | Runtime public web origin; the account host is its sibling |
 | `HOST` | `0.0.0.0` | Local development listener |
 | `PORT` | `5183` | Local development port |
 
@@ -223,7 +223,7 @@ retains its separately configured heap limit.
 
 `frontend/apps/webv3/src/lib/urls.server.ts` resolves URLs from the configured
 runtime origins and the request Host. Development branch reads go through
-`https://<route>.tadoku.dev.lab/api/internal`; account, admin and log export links
+`https://<route>.tadoku.dev.lab/api/internal`; account and log export links
 use that same branch's sibling hosts. Production branches at
 `<route>.next.preview.tadoku.app` use `https://<route>.preview.tadoku.app/api/internal`
 and the matching sibling hosts.
@@ -238,7 +238,7 @@ reuse it without another server call. Links are resolved when a screen renders;
 they are never frozen into a production build or shared across requests. Log
 activity stays on the same Webv3 host, and its login link opens the matching
 branch's account host. Canonical `next.tadoku.app` uses production data and the
-canonical `account.tadoku.app` and `admin.tadoku.app` hosts.
+canonical `account.tadoku.app` host.
 
 ## Flagged release
 

@@ -36,7 +36,7 @@ Components run in `tdk-dev-*` namespaces; authv2 runs in the account namespace, 
 
 | Namespace | Contents |
 | --- | --- |
-| `tdk-dev-frontend-webv2`, `tdk-dev-frontend-webv3`, `tdk-dev-frontend-auth`, `tdk-dev-frontend-admin` | Webv2, Webv3, authv2 and admin frontends |
+| `tdk-dev-frontend-webv2`, `tdk-dev-frontend-webv3`, `tdk-dev-frontend-auth` | Webv2, Webv3 and authv2 frontends |
 | `tdk-dev-tadoku-api` | Tadoku API and the private asynchronous worker |
 | `tdk-dev-oathkeeper` | Identity gateway |
 | `tdk-dev-flipt` | Feature flags |
@@ -110,8 +110,8 @@ not depend on API availability. The stable `tadoku-cli-webv3` ConfigMap supplies
 `TADOKU_API_URL=https://tadoku.dev.lab/api/internal`; `tadoku-cli-ca` mounts the
 public Lab CA at `/etc/dev-ca/ca.crt` for server-side HTTPS. Branch pods reuse
 those ConfigMaps and run the source-synced Vite server. Per-request hostname
-resolution keeps account, admin and log-export links on the matching branch
-sibling hosts; guide and other product pages stay on the Webv3 host.
+resolution keeps account and log-export links on the matching branch
+sibling hosts; admin, guide and other product pages stay on the Webv3 host.
 
 Canonical Webv3 requests use the shared Envoy Gateway through a Lab CA
 ingress. `/api/internal` uses Oathkeeper before the API, while page and asset
@@ -306,8 +306,8 @@ failure. It needs no cluster credentials.
   branch-only migration targets, and refusal to provision legacy-owned databases.
 - It also proves fresh migrations, no-op reruns, an intentional connection
   failure and recovery, plus HTTP readiness, development runtime URLs and
-  compiled assets in the Webv2 and admin Next.js images and Webv3 with external
-  networking disabled. For base and branch hosts, each Next.js image's
+  compiled assets in the Webv2 Next.js image and Webv3 with external
+  networking disabled. For base and branch hosts, the Next.js image's
   server-rendered session read must match a rendered private Oathkeeper rule,
   forward the exact Cookie and only the incoming X-Dev-Branch, open no
   connection to the public API, and give the browser only public API URLs.

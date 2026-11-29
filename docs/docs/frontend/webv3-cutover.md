@@ -99,7 +99,8 @@ on Webv2 until its route is removed.
    host its Notify message names, to `https://tadoku.app` in a pull request
    here. Until it merges, the canary keeps checking Webv3 on `next.tadoku.app`.
 
-Leave the `www.tadoku.app` redirect and the account and admin hosts as they are.
+Leave the `www.tadoku.app` redirect, the account host and the `admin.tadoku.app`
+redirect to `next.tadoku.app/admin` as they are.
 
 ## Verify
 

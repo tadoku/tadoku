@@ -129,7 +129,7 @@ bazel run --config=release //services/tadoku-api:branch_push -- \
 ```
 
 Frontend workflows and the `//frontend:webv2_branch_push`,
-`//frontend:webv3_branch_push`, `//frontend:authv2_branch_push` and `//frontend:admin_branch_push` targets use
+`//frontend:webv3_branch_push` and `//frontend:authv2_branch_push` targets use
 `frontend/scripts/publish-image.sh`. It builds `HEAD:frontend` with `git archive`,
 so ignored local environment files and uncommitted edits do not enter images.
 Webv3 and authv2 use their standalone `frontend/apps/webv3/Dockerfile` and

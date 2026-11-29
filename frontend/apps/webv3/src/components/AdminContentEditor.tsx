@@ -29,7 +29,7 @@ const slugify = (title: string) => title.toLowerCase()
   .replace(/-+/g, '-')
   .replace(/^-|-$/g, '')
 
-/** Formats a body as the admin app did: Prettier's HTML or Markdown printer at 80 columns. */
+/** Formats a body with Prettier's HTML or Markdown printer at 80 columns. */
 async function formatBody(body: string, format: 'html' | 'markdown') {
   const { format: print } = await import('prettier/standalone')
   if (format === 'html') {

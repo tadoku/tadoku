@@ -3,7 +3,6 @@
   "applications": {
     "paper-styleguide": "paper",
     "styleguide": "legacy",
-    "admin": "legacy",
     "webv2": "legacy",
     "paper-playground": "paper",
     "webv3": "paper",

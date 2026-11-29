@@ -15,15 +15,11 @@ resources:
   - frontend-webv2
   - frontend-webv3
   - frontend-authv2
-  - frontend-admin
   - routing
   - ingress.yaml
 configMapGenerator:
   - name: frontend-runtime
     namespace: tdk-dev-frontend-webv2
-    files: [frontend-start.cjs, ca.crt=lab-root-ca.crt]
-  - name: frontend-runtime
-    namespace: tdk-dev-frontend-admin
     files: [frontend-start.cjs, ca.crt=lab-root-ca.crt]
   - name: tadoku-cli-ca
     namespace: tdk-dev-frontend-webv3
@@ -71,24 +67,6 @@ configMapGenerator:
     options:
       disableNameSuffixHash: true
     files: [ca.crt=lab-root-ca.crt]
-  - name: tadoku-cli-ca
-    namespace: tdk-dev-frontend-admin
-    options:
-      disableNameSuffixHash: true
-    files: [ca.crt=lab-root-ca.crt]
-  - name: tadoku-cli-web
-    namespace: tdk-dev-frontend-admin
-    options:
-      disableNameSuffixHash: true
-    literals:
-      - NEXT_PUBLIC_HOME_URL=https://tadoku.dev.lab
-      - NEXT_PUBLIC_API_ENDPOINT=https://tadoku.dev.lab/api/internal
-      - NEXT_SERVER_API_ENDPOINT=http://oathkeeper-proxy.tdk-dev-oathkeeper:4455/api/internal
-      - NEXT_PUBLIC_COOKIE_DOMAIN=.tadoku.dev.lab
-      - NEXT_PUBLIC_COOKIE_SECURE=true
-      - NEXT_PUBLIC_ADMIN_URL=https://admin.tadoku.dev.lab
-      - NODE_EXTRA_CA_CERTS=/etc/dev-ca/ca.crt
-      - NODE_OPTIONS=--max-old-space-size=768
 generatorOptions:
   annotations:
     argocd.argoproj.io/sync-wave: "-20"
@@ -130,10 +108,6 @@ images:
     newName: ghcr.io/tadoku/tadoku/frontend-webv3
     newTag: latest
     digest: sha256:9b09bfbd56a6cdd7844a40340cd60ae28757888bacc000ac01a03b4cae82c58d
-  - name: ghcr.io/tadoku/tadoku/frontend-admin
-    newTag: latest
-    newName: ghcr.io/tadoku/tadoku/frontend-admin
-    digest: sha256:dd7db56a2ecbe2159489bb938fc1f505bf97e36eef36c063287904d389affc0b
   - name: ghcr.io/tadoku/tadoku/frontend-authv2
     newName: ghcr.io/tadoku/tadoku/frontend-authv2
     newTag: latest

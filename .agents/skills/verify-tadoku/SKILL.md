@@ -84,7 +84,7 @@ each branch tenant has its own accounts and session cookie.
   visible navigation. Inspect the rendered page and relevant network responses;
   do not invoke internal React handlers or mock the API to claim an E2E pass.
 - Before writes, confirm `X-Dev-Selected` on the API response identifies your
-  route. Use the matching branch hostname for authv2 or admin work. Require an
+  route. Use the matching branch hostname for authv2 or Webv3 admin work. Require an
   overlay `X-Dev-Backend` when verifying changed API code; a frontend-only branch
   intentionally uses the base API. `X-Dev-Selected` alone does not prove persisted
   isolation: verify the result's tenant when testing routing. `X-Dev-Proxy-Backend` can describe outer
@@ -128,12 +128,12 @@ yourself, and never add or remove the `deploy` label unless told to.
 
 - For a pull request, read the branch from its sticky comment, which begins
   with `<!-- tadoku-pr-branch -->` (`gh pr view <number> --comments`): the
-  state, the deployed commit, the route, the App, Account and Admin URLs, the
+  state, the deployed commit, the route, the App, Webv3 and Account URLs, the
   `dev up` and isolation results and the run link. Verify only when the state
   is `live` for the commit you are proving; the `prod-branch/deploy` commit
   status agrees with it. For a hand deploy, use the
-  `<route>.preview.tadoku.app`, `<route>.account.preview.tadoku.app` and
-  `<route>.admin.preview.tadoku.app` URLs the maintainer shares. There is no
+  `<route>.preview.tadoku.app`, `<route>.next.preview.tadoku.app` and
+  `<route>.account.preview.tadoku.app` URLs the maintainer shares. There is no
   live editing: a code change needs a new pushed commit, which a labelled pull
   request redeploys automatically.
 - Branch pages are public. Open them anonymously; the branch API admits

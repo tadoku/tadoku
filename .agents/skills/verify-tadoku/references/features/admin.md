@@ -2,28 +2,27 @@
 
 ## Find it
 
-Sign in as a development administrator, then user menu → **Admin**. The admin
-host's sidebar exposes Posts, Pages, Announcements, Languages and Users.
-Content routes use namespace `tadoku`: `/posts/tadoku`, `/pages/tadoku`,
-`/announcements/tadoku`, each with `/new` and record edit routes.
-Platform/moderation routes are `/languages` and `/users`. User row action menus
-contain Ban/Unban User for non-admin users and Delete account, disabled for
-administrators.
-
-Webv3 also serves ported admin pages at `/admin` on the main host, in the same
-tenant; see [Webv3 admin](../../../../../docs/docs/frontend/webv3-admin.md). Its
-sidebar lists only the ported areas, and its CMS routes mirror the admin host's
-under `/admin`, such as `/admin/posts/tadoku`. To check a ported page, open it on
-both hosts in one administrator context and compare what each shows and saves.
+Sign in as a development administrator on the Webv3 host, then user menu →
+**Admin**, which opens `/admin`; see
+[Webv3 admin](../../../../../docs/docs/frontend/webv3-admin.md). The sidebar's
+sections are Overview (Dashboard at `/admin`), Content (Posts, Pages and
+Announcements) and Platform (Languages and Users). Content routes use namespace
+`tadoku`: `/admin/posts/tadoku`, `/admin/pages/tadoku`,
+`/admin/announcements/tadoku`, each with `/new` and record edit routes; the bare
+`/admin/posts`, `/admin/pages` and `/admin/announcements` open that namespace.
+Platform/moderation routes are `/admin/languages` and `/admin/users`. User row
+action menus contain ban or lift ban for non-admin users and Delete account,
+disabled for administrators. Webv2's Admin link opens the same `/admin` on the
+Webv3 host.
 
 ## Verify
 
-- First select **both admin and main host links** in the same context and prove
-  the API response's `X-Dev-Selected` names your route before any write. A
-  frontend-only branch uses the base API with its branch tenant; require an API
-  overlay only for changed API code. Loading the admin overlay alone does not
-  select the main hostname. Check real administrator access; a reader
-  and anonymous session must not gain management rights through a visible button.
+- First open the branch's Webv3 host link and prove the API response's
+  `X-Dev-Selected` names your route before any write. A frontend-only branch
+  uses the base API with its branch tenant; require an API overlay only for
+  changed API code. Check real administrator access: Dev Reader gets the
+  not-found page on `/admin` paths, an anonymous visitor is sent to login, and
+  neither gains management rights through a visible button.
 - Content: create an owned draft with a unique slug/title, preview, edit, save
   and reload. Exercise publish/unpublish/delete only when in task scope, and
   confirm the corresponding [public page/post](content.md) in that branch.
@@ -50,7 +49,7 @@ named-user Flipt access use the selected branch tenant and its
 not change shared credentials or canonical roles through a branch test. Feature
 access is distinct from global Flipt flag policy. Don't modify
 global flags or expose its administration interface to make a UI test pass.
-The admin application has no feature-access control. Use the protected Flipt
+Webv3's `/admin` has no feature-access control. Use the protected Flipt
 operator UI for rollout policy changes.
 CMS copy-only requests are not application-code tasks; obey `AGENTS.md` rather
 than checking those edits into Git. Record retained test records instead of
@@ -58,9 +57,10 @@ deleting data you did not create.
 
 ## Source anchors
 
-[Admin routes](../../../../../frontend/apps/admin/pages/),
-[sidebar](../../../../../frontend/apps/admin/app/ui/DashboardLayout.tsx),
-[content editors](../../../../../frontend/apps/admin/app/content/).
+[Admin routes](../../../../../frontend/apps/webv3/src/routes/admin/),
+[sidebar](../../../../../frontend/apps/webv3/src/components/AdminShell.tsx),
+[content editor](../../../../../frontend/apps/webv3/src/components/AdminContentEditor.tsx),
+[admin server functions](../../../../../frontend/apps/webv3/src/lib/).
 
 ## Retained email API
 

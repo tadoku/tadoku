@@ -1,6 +1,6 @@
 ---
 title: Webv3 admin
-description: The administration pages Webv3 serves at /admin, who can reach them, the full-width admin frame and how they run beside the admin app until it is retired.
+description: The administration pages Webv3 serves at /admin, who can reach them, the full-width admin frame, and how the admin.tadoku.app host redirects to them.
 sidebar_position: 3
 ---
 
@@ -9,11 +9,12 @@ sidebar_position: 3
 Read this when you change a Webv3 page under `/admin`, the admin frame or the
 admin access check.
 
-Webv3 serves administration pages at `/admin` on its own host, ported one area
-at a time from the [admin app](admin.md). Until every area is ported and the
-admin host redirects here, both run against the same API and tenant, so each
-ported page can be compared with the admin app's page side by side. Webv3's
-account menu still opens the admin app.
+Webv3 serves Tadoku's administration pages at `/admin` on its own host. Its
+account menu opens them, and Webv2's Admin link points at `/admin` on Webv3's
+host. `admin.tadoku.app` is a permanent redirect to `next.tadoku.app/admin`
+that keeps the path. `/admin/posts`, `/admin/pages` and `/admin/announcements`
+open the default namespace, so redirected bookmarks of the old namespace-less
+addresses land.
 
 ## Access
 

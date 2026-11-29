@@ -20,8 +20,8 @@ documented here.
 | Tadoku API | Serves every public HTTP operation and publishes typed jobs in the business transaction. | `services/tadoku-api/`, `k8s/dev/base/services/tadoku-api.yaml` |
 | Tadoku worker | Executes registered jobs and composes feature operations. | `services/tadoku-api/cmd/tadoku-worker/`, `k8s/dev/base/services/tadoku-worker.yaml` |
 | webv2 | Main site: logging, contests, leaderboards and content | `frontend/apps/webv2/`, `k8s/dev/base/frontend-webv2/` |
+| webv3 | Main site's successor, and administration, moderation and CMS at `/admin` | `frontend/apps/webv3/`, `k8s/dev/base/frontend-webv3/` |
 | authv2 | Account app: login, registration, recovery and Settings through the identity API | `frontend/apps/authv2/`, `k8s/dev/base/frontend-authv2/` |
-| admin | Administration, moderation and CMS | `frontend/apps/admin/`, `k8s/dev/base/frontend-admin/` |
 | Ory Oathkeeper | Access proxy for API and operator routes; issues user and service JWTs | `k8s/dev/base/oathkeeper/` |
 | token-reflector | Publishes the Kubernetes service-account JWKS and returns exchanged service tokens | `services/token-reflector/` |
 | Flipt | Feature flags | `k8s/dev/base/flipt/`, `feature-flags.contract.json` |
@@ -34,7 +34,7 @@ attaches the application routes to the platform Envoy Gateway.
 ## Request paths
 
 ```text
-browser → ingress-nginx → Envoy → webv2 / authv2 / admin
+browser → ingress-nginx → Envoy → webv2 / webv3 / authv2
                              → Oathkeeper → Envoy → Tadoku API
 ```
 

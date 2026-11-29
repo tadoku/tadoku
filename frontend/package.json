@@ -17,7 +17,6 @@
   },
   "scripts": {
     "webv2": "pnpm --filter 'webv2' dev",
-    "admin": "pnpm --filter 'admin' dev",
     "styleguide": "pnpm --filter 'styleguide' dev",
     "paper-styleguide": "pnpm --filter 'paper-styleguide' dev",
     "build": "pnpm run -r build",

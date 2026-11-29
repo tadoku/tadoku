@@ -19,7 +19,7 @@ target for its Unicode regular expressions.
 
 ## Legacy applications
 
-webv2, admin and styleguide use the `ui` package. Never write custom
+webv2 and styleguide use the `ui` package. Never write custom
 button or form styles:
 
 - Buttons use `className="btn"` with the variants `primary`, `secondary`,
@@ -73,7 +73,7 @@ consistent SSR and hydration. Avoid module-level runtime URL constants.
 
 Production branch hosts use `<branch>.preview.tadoku.app`,
 `<branch>.account.preview.tadoku.app` and
-`<branch>.admin.preview.tadoku.app`. The resolver accepts one DNS label beneath
+`<branch>.next.preview.tadoku.app`, which serves the admin at `/admin`. The resolver accepts one DNS label beneath
 these reserved roots and preserves paths, ports and private server API endpoints.
 Other production subdomains do not select a branch. Development keeps the
 branch label directly beneath each configured development app host.
@@ -93,8 +93,7 @@ the complete current location before sending an anonymous visitor to login.
 The shared auth route helpers encode `return_to` so queries and fragments remain
 part of the original destination. Registration uses the same protected-page hook.
 
-Login, registration and settings links always open authv2. Webv2 and admin
-read `GET /identity/session` on every page request, including guests, and
+Login, registration and settings links always open authv2. Webv2 reads `GET /identity/session` on every page request, including guests, and
 logout uses `POST /identity/logout`. `frontend/packages/ui/identity.ts` calls
 both through the generated client; the API owns cookies. SSR forwards Cookie
 and X-Dev-Branch to the private API endpoint, and responses use

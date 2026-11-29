@@ -532,7 +532,6 @@
     },
     {
       "files": [
-        "apps/admin/**/*.{js,jsx,ts,tsx}",
         "apps/webv2/**/*.{js,jsx,ts,tsx}",
         "apps/styleguide/**/*.{js,jsx,ts,tsx}",
         "packages/ui/**/*.{js,jsx,ts,tsx}"

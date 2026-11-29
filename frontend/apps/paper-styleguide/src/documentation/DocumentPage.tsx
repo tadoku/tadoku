@@ -292,7 +292,7 @@ function GuidanceSection({ document }: { document: CatalogDocument }) {
       <div className="grid grid-cols-1 gap-7">
         <ItemList heading="When to use" items={document.guidance.whenToUse} />
         <ItemList heading="Avoid when" items={document.guidance.whenNotToUse} />
-        <ItemList heading="Guidance" items={document.guidance.content} />
+        <ItemList heading="Rules" items={document.guidance.content} />
         <ItemList
           heading="Common mistakes"
           items={document.guidance.commonMistakes}

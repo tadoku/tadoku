@@ -243,9 +243,9 @@ After activation, run the live acceptance gates listed under
 
 ## Data safety
 
-- The Postgres custom resource and the `tdk-dev-data` namespace have
-  `Prune=false,Delete=false`. Ordinary Argo CD pruning or removing the
-  Application must not destroy data.
+- The Postgres custom resource, `tdk-dev-data`, and the retired
+  `tdk-dev-frontend-admin` namespace have `Prune=false,Delete=false`.
+  Ordinary Argo CD pruning preserves them.
 - `k8s/dev/base/retained-keto-namespace.yaml` preserves the former Keto
   namespace with `Prune=false,Delete=false`. The Postgres specification retains
   its database and role, and existing credential Secrets remain in Kubernetes.

@@ -9,6 +9,7 @@ resources:
   - data
   - migrations
   - services
+  - retained-admin-namespace.yaml
   - retained-keto-namespace.yaml
   - oathkeeper
   - flipt

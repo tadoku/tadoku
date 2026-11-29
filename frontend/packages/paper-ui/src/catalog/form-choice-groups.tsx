@@ -41,7 +41,7 @@ export const choiceGroupDetails: ComponentDetails = {
     ],
   },
   "component.radio-group": {
-    example: "Choose Book or Audio, then save. Other is visibly unavailable.",
+    example: "Save before choosing to see the required error for the whole decision, then choose Book or Audio. Other is visibly unavailable.",
     anatomy: "A fieldset/legend contains native radios presented as cards, each with a label and supporting description.",
     variants: "One card presentation. Use RadioSelect for choices that do not need descriptions; adding cards to terse choices adds unnecessary visual weight.",
     states: "Required defaults to true. A disabled option remains visible for explanation but cannot be chosen. Cards stack on narrow screens; long descriptions wrap within their label.",
@@ -197,7 +197,7 @@ export const radioGroupFixtures = [
   defineCatalogFixture({
   "id": "radio-group.format",
   "name": "Reading format",
-  "description": "Book, audio or an unavailable third format, each with a description.",
+  "description": "Starts with no format chosen; saving shows the error. Other is unavailable.",
   "tags": [
     "radio",
     "group",

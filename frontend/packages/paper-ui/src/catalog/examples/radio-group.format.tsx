@@ -4,7 +4,7 @@ import { useState } from 'react'
 export default function Example() {
   const [saved, setSaved] = useState(false)
   const methods = usePaperForm({
-    defaultValues: { format: 'book' },
+    defaultValues: { format: '' },
     onSubmit: () => setSaved(true),
   })
 

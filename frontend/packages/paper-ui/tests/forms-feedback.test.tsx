@@ -29,6 +29,15 @@ describe("form usage examples", () => {
     expect(screen.queryByText("Entry saved")).not.toBeInTheDocument();
   });
 
+  it("starts radio-group.format empty, since a native radio group cannot be cleared", async () => {
+    const fixture = formsFeedbackFixtures.find((entry) => entry.id === "radio-group.format");
+    const user = userEvent.setup();
+    render(<>{fixture!.render()}</>);
+    await user.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose a reading format.");
+    expect(screen.queryByText("Entry saved")).not.toBeInTheDocument();
+  });
+
   it("confirms a saved entry", async () => {
     const fixture = formsFeedbackFixtures.find((entry) => entry.id === "textarea.reading-notes");
     const user = userEvent.setup();

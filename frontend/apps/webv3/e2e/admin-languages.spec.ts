@@ -44,6 +44,10 @@ test('picking an ISO 639-3 language fills in its code and name', async ({ adminC
   await page.getByRole('option', { name: 'Welsh (cym)' }).click()
   await expect(dialog.getByRole('textbox', { name: 'Code (ISO 639-3)' })).toHaveValue('cym')
   await expect(dialog.getByRole('textbox', { name: 'Display name' })).toHaveValue('Welsh')
+  // Reopening after a choice lists the languages again rather than searching for the chosen label.
+  await dialog.getByRole('button', { name: 'Show search iso 639-3 languages options' }).click()
+  await expect(page.getByRole('option')).toHaveCount(50)
+  await page.keyboard.press('Escape')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
 })

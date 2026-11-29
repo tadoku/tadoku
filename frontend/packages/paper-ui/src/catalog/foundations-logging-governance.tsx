@@ -9,7 +9,7 @@ type CatalogGuide,
 type CatalogGuideBlock,
 type CatalogRedirect,
 } from "./schema";
-import { guidanceDocument, PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
+import { governanceDocument, guidanceDocument, PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 import { visualFoundationDocuments } from "./visual-foundations";
 
 const VIEWPORTS = [
@@ -21,6 +21,7 @@ const VIEWPORTS = [
 const contributingGuide: CatalogGuide = {
   heading: "Make a reviewable change",
   blocks: [
+    { kind: "paragraph", text: "Follow these steps before adding an export, token, fixture or route, or changing a lifecycle status." },
     {
       kind: "steps",
       steps: [
@@ -64,7 +65,7 @@ const changelogGuide: CatalogGuide = {
       rows: [
         ["Since 2026-08-09", "Foundation usage examples, spacing scale and layout utilities; corrected accent rail perimeter alignment. Experimental page-composition controls (PageHeader, SectionHeading, StatusTag, EmptyState, StatGrid with its sheet variant, DescriptionList, AppliedFilters with removable chips, FilterMenu, StackedBarChart), Drawer `size=\"full\"` and the Filter bar pattern.", "Existing composition remains valid. The new controls are Experimental, so their API may still change; read each control's page before adopting it."],
         ["2026-08-09", "Refined action focus, form borders and Flash rails; restored wordmark and heatmap; styleguide controls use Paper.", "Visual changes to existing components."],
-        ["2026-08-08 · 0.1.0 baseline", "Canonical catalogue, framework-neutral exports, semantic light/dark themes and density controls.", "Private workspace package; React 18.2 and TanStack Form 1.33.2 peers. Built declarations target TypeScript 5.4+ consumers."],
+        ["2026-08-08 · 0.1.0 baseline", "Canonical catalogue published at paper.tadoku.app, framework-neutral exports, semantic light/dark themes and density controls.", "Private workspace package; React 18.2 and TanStack Form 1.33.2 peers. Built declarations target TypeScript 5.4+ consumers."],
       ],
     },
     { kind: "heading", text: "Before upgrading an application" },
@@ -182,24 +183,16 @@ export const loggingExperimentDocuments = [
 ] as const;
 
 export const governanceDocuments = [
-  guidanceDocument({
-    id: "governance.contributing", route: "/contributing", name: "Contributing", kind: "governance",
+  governanceDocument({
+    id: "governance.contributing", route: "/contributing", name: "Contributing",
     summary: "How Paper changes are proposed, implemented, tested, documented, reviewed, and promoted.",
     keywords: ["contributing", "lifecycle", "review", "deprecation"], sourcePath: "src/catalog/foundations-logging-governance.tsx",
-    whenToUse: ["Use before adding an export, token, fixture, route, or lifecycle change."],
-    content: ["Every change has a canonical source, deterministic fixture, behavior evidence, migration note, and review date before Stable promotion.", "Experimental contracts may change. Stable contracts require migration-safe changes. Deprecated contracts name a registered replacement, removal timing, and exit path."],
-    requirements: ["Review semantics, keyboard behavior, reflow, both themes, both densities, and realistic content before promotion."],
-    publicContract: ["The catalogue registry is the source of lifecycle, route, fixture, source, and migration metadata."],
     guide: contributingGuide,
   }),
-  guidanceDocument({
-    id: "governance.changelog", route: "/changelog", name: "Changelog", kind: "governance",
+  governanceDocument({
+    id: "governance.changelog", route: "/changelog", name: "Changelog",
     summary: "Meaningful package, component, documentation, deployment, and migration changes.",
     keywords: ["changelog", "release", "version", "migration"], sourcePath: "src/catalog/foundations-logging-governance.tsx",
-    whenToUse: ["Consult before upgrading Paper or changing an application integration."],
-    content: ["`0.1.0` establishes semantic foundations, the complete catalogue contract, static delivery at paper.tadoku.app, framework-neutral components, and TypeScript 5.4+-compatible built declarations."],
-    requirements: ["Record behavior, accessibility, API, or migration consequences instead of listing filenames alone."],
-    publicContract: ["Release identity is the merged Tadoku commit plus immutable container digest recorded at each deployment gate."],
     guide: changelogGuide,
   }),
 ] as const;

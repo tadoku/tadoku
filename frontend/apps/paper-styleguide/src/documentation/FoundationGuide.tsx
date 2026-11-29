@@ -79,7 +79,7 @@ export function GuideTable({
           <tr key={index}>
             {row.map((cell, i) =>
               i === 0 ? (
-                <th key={i} scope="row">
+                <th key={i} scope="row" className="md:whitespace-nowrap">
                   <CatalogText text={cell} />
                 </th>
               ) : (

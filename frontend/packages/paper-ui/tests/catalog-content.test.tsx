@@ -44,9 +44,7 @@ describe("Phase 3 foundation and product content", () => {
   });
 
   it("records lifecycle, deprecation, and review guidance", () => {
-    const content = governanceDocuments
-      .flatMap((document) => document.guidance.content)
-      .join(" ");
+    const content = JSON.stringify(governanceDocuments.map((document) => document.guide));
     expect(content).toMatch(/lifecycle|Experimental/u);
     expect(content).toContain("Deprecated");
     expect(content).toContain("review date");

@@ -360,12 +360,24 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
   )
 }
 
+function GovernanceDocumentPage({ document }: { document: CatalogDocument }) {
+  return (
+    <DocumentLayout masthead={<Hero document={document} />}>
+      <DocumentGuide document={document} />
+      <DocumentFooter document={document} />
+    </DocumentLayout>
+  )
+}
+
 export function DocumentPage({ document }: { document: CatalogDocument }) {
   if (document.kind === 'component') {
     return <ComponentDocumentPage document={document} />
   }
   if (document.kind === 'foundation') {
     return <FoundationDocumentPage document={document} />
+  }
+  if (document.kind === 'governance') {
+    return <GovernanceDocumentPage document={document} />
   }
   return <GeneralDocumentPage document={document} />
 }

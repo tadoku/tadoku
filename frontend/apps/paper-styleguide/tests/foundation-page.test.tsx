@@ -114,7 +114,10 @@ describe('foundation documents', () => {
   })
 
   it.each(
-    catalogRegistry.documents.filter(document => document.kind !== 'component'),
+    catalogRegistry.documents.filter(
+      document =>
+        document.kind !== 'component' && document.kind !== 'governance',
+    ),
   )(
     'renders $name guidance and accessibility as authored lists rather than flattening the registry object',
     document => {
@@ -259,6 +262,22 @@ it('lists every colour token once in the colour reference', () => {
       .sort(),
   )
 })
+
+it.each(['governance.contributing', 'governance.changelog'])(
+  'renders %s as its guide without component-shaped sections',
+  id => {
+    const document = catalogRegistry.documents.find(
+      candidate => candidate.id === id,
+    )!
+    render(<DocumentPage document={document} />)
+
+    expect(
+      within(screen.getByRole('article'))
+        .getAllByRole('heading', { level: 2 })
+        .map(heading => heading.textContent),
+    ).toEqual([document.guide!.heading])
+  },
+)
 
 it('renders a governance guide from the catalogue, with its links and code', () => {
   const changelog = catalogRegistry.documents.find(

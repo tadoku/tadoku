@@ -104,13 +104,17 @@ test('admin server functions refuse every caller but an administrator', async ({
   }
 })
 
-test('an administrator gets the admin frame, with the sections in a drawer on a phone', async ({ adminContext }) => {
+test('an administrator gets the admin frame, with the sections and account in the header menu on a phone', async ({ adminContext }) => {
   test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
   const page = await adminContext.newPage()
   const response = await page.goto('/admin')
   expect(response?.status()).toBe(200)
   await adminHydrated(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+  // The brand returns to the site, and the header band is the site's.
+  const header = page.getByRole('navigation', { name: 'Admin' })
+  await expect(header.getByRole('link', { name: 'Tadoku' })).toHaveAttribute('href', '/')
+  await expect(header.getByText('Admin', { exact: true }).filter({ visible: true })).toHaveCount(0)
   await expect(page.getByRole('term').filter({ hasText: 'Accounts' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0)
   await expect(page.getByRole('contentinfo')).toHaveCount(0)
@@ -123,12 +127,12 @@ test('an administrator gets the admin frame, with the sections in a drawer on a 
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(adminSections(page)).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 390px').toBe(true)
-  await page.getByRole('button', { name: 'Sections', exact: true }).click()
-  const drawer = page.getByRole('dialog', { name: 'Sections' })
-  await expect(drawer.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
-  await drawer.getByRole('link', { name: 'Back to Tadoku', exact: true }).click()
+  await expect(page.locator('header [aria-haspopup="menu"]')).toBeHidden()
+  await page.getByRole('button', { name: 'Open menu', exact: true }).click()
+  await expect(adminSections(page).getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Dev Admin account' }).getByRole('button', { name: 'Log out' })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to Tadoku', exact: true }).click()
   await expect(page).toHaveURL(`${webv3}/`)
-  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test('admin pages close once the session belongs to an account that is not an administrator', async ({ browser, adminCookies, readerCookies }) => {

@@ -25,8 +25,8 @@ export const layoutSpacing = {
   'card-pad': 'clamp(1.5rem, 6vw, 2.25rem)',
   /** The styleguide navbar: a comfortable control plus its rule, also inside compact regions. */
   'docs-navbar': '2.8125rem',
-  /** The admin frame's header: a Navbar's control-high bar and its bottom rule. */
-  'admin-header': 'calc(var(--spacing-control) + 1px)',
+  /** The admin frame's header: a contained Navbar's control-high bar, its block padding and the band's bottom rule. */
+  'admin-header': 'calc(var(--spacing-control) + 1rem + 1px)',
   'docs-y': 'clamp(2rem, 5vw, 5rem)',
   'docs-x': 'clamp(1rem, 5vw, 5rem)',
   'docs-mark': '2.25rem',

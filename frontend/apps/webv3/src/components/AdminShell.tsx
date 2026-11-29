@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
-import { Button, Drawer, Navbar, Sidebar, SkipLink, adminFrame, type NavigationLinkProps, type NavigationLinkRenderer, type SidebarSection } from 'paper-ui'
-import { Bars3Icon, iconClassName } from 'paper-ui/icons'
-import { useState, type ReactNode } from 'react'
+import { Navbar, Sidebar, SkipLink, adminFrame, type NavigationLinkProps, type NavigationLinkRenderer, type SidebarSection } from 'paper-ui'
+import type { ReactNode } from 'react'
 import { announcementHref } from '../lib/admin-announcements'
 import { contentHref, contentKinds, defaultNamespace } from '../lib/admin-content'
 import { viewerQueryOptions } from '../lib/session'
 import { AccountMenu, LogoutForm } from './AccountMenu'
-import { HeaderBrand, routeAnnouncerId } from './AppShell'
+import { HeaderBrand, MobileAccount, routeAnnouncerId } from './AppShell'
 import { AppLink, renderLink } from './router-link'
 
 const frame = adminFrame()
@@ -19,13 +18,12 @@ const sidebarLink: NavigationLinkRenderer = props => renderLink({ ...props, acti
  * The admin sections, in sidebar order. `current` marks a section's link on every page under `section`, such as each
  * namespace of the CMS.
  */
-function adminSections(currentPath: string, onSelect?: () => void): SidebarSection[] {
+function adminSections(currentPath: string): SidebarSection[] {
   const link = (id: string, label: string, href: string, section = href) => ({
     id,
     label,
     href,
     current: section === '/admin' ? currentPath === section : currentPath === section || currentPath.startsWith(`${section}/`),
-    onSelect,
   })
   return [
     { id: 'overview', title: 'Overview', links: [link('dashboard', 'Dashboard', '/admin')] },
@@ -42,50 +40,36 @@ function adminSections(currentPath: string, onSelect?: () => void): SidebarSecti
 }
 
 /**
- * The administration frame: a full-width header, the admin sections in a sidebar, or a drawer below `lg`, and a
- * content column without the site's maximum width. Only the admin layout route renders it, after its access check.
+ * The administration frame: the site's header band at full width, the admin sections in a sidebar, or with the account
+ * in the header's menu below `lg`, and a content column without the site's maximum width. Only the admin layout route
+ * renders it, after its access check.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const currentPath = useRouterState({ select: state => state.location.pathname })
   const navigating = useRouterState({ select: state => state.status === 'pending' })
   const { data: viewer } = useQuery(viewerQueryOptions())
-  const [menuOpen, setMenuOpen] = useState(false)
 
   return (
     <div className={frame.root({ class: 'isolate' })}>
       <SkipLink href="#main-content">Skip to content</SkipLink>
       <header className={frame.header()}>
         <Navbar
+          contained
           label="Admin"
-          brand={<span className="flex items-center gap-inline">
-            <HeaderBrand />
-            <span className="border-s border-rule ps-3 font-semibold text-ink">Admin</span>
-          </span>}
-          brandHref="/admin"
+          brand={<HeaderBrand />}
+          brandHref="/"
           navigation={[]}
-          mobileNavigation={false}
           isLoading={navigating}
           currentPath={currentPath}
           renderLink={renderLink}
-          classNames={{ brand: 'shrink-0', actions: 'min-w-0' }}
-          actions={<div className="flex items-center gap-inline">
-            <span className="lg:hidden">
-              <Drawer
-                trigger={(
-                  <Button variant="ghost" aria-label="Sections" title="Sections">
-                    <Bars3Icon className={iconClassName()} />
-                  </Button>
-                )}
-                title="Sections"
-                placement="start"
-                open={menuOpen}
-                onOpenChange={setMenuOpen}
-              >
-                <AdminNavigation currentPath={currentPath} onSelect={() => setMenuOpen(false)} />
-              </Drawer>
-            </span>
-            {viewer?.status === 'signed-in' ? <AccountMenu viewer={viewer} /> : null}
-          </div>}
+          // From lg the brand lines up with the sidebar's section titles.
+          classNames={{ root: 'max-w-none lg:px-4', brand: 'shrink-0', actions: 'min-w-0' }}
+          actions={viewer?.status === 'signed-in' ? <AccountMenu viewer={viewer} className="max-lg:hidden" /> : null}
+          // The menu closes itself when one of its links is followed.
+          mobileFooter={closeMenu => <>
+            <AdminNavigation currentPath={currentPath} />
+            {viewer?.status === 'signed-in' ? <MobileAccount viewer={viewer} closeMenu={closeMenu} /> : null}
+          </>}
         />
         <LogoutForm viewer={viewer} />
       </header>
@@ -102,11 +86,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   )
 }
 
-function AdminNavigation({ currentPath, onSelect }: { currentPath: string; onSelect?: () => void }) {
+function AdminNavigation({ currentPath }: { currentPath: string }) {
   return (
     <div className="grid gap-6">
-      <Sidebar sections={adminSections(currentPath, onSelect)} renderLink={sidebarLink} label="Admin sections" />
-      <AppLink href="/" className="flex min-h-control items-center ps-rail-inset text-muted no-underline hover:text-ink" onClick={onSelect}>
+      <Sidebar sections={adminSections(currentPath)} renderLink={sidebarLink} label="Admin sections" />
+      <AppLink href="/" className="flex min-h-control items-center ps-rail-inset text-muted no-underline hover:text-ink">
         Back to Tadoku
       </AppLink>
     </div>

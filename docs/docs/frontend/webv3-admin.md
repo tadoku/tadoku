@@ -40,13 +40,15 @@ session and as Dev Reader and expects 403.
 ## Frame
 
 `frontend/apps/webv3/src/components/AdminShell.tsx` renders admin pages in
-paper-ui's `adminFrame()` instead of the site shell: a full-width header with
-the brand, an Admin label and the account menu; the admin sections in a sidebar
-beside a content column without the site's maximum width; no footer and no
-announcements. Below the `lg` breakpoint the sidebar hides and a Sections
-button opens the same navigation in a drawer. Tables and editors fill the
-column; give forms and other reading content their own measure. Add each
-area's sidebar link in `adminSections` when its pages land.
+paper-ui's `adminFrame()` instead of the site shell: the site's header band at
+full width, with the brand linking to the site's home and the account menu; the
+admin sections in a sidebar beside a content column without the site's maximum
+width; no footer and no announcements. Below the `lg` breakpoint the sidebar
+and account menu hide, and the header's menu offers the sections and the
+account's links, as the site's header does. Admin tables draw their side
+borders. Tables and editors fill the column; give forms and other reading
+content their own measure. Add each area's sidebar link in `adminSections` when
+its pages land.
 
 Admin code stays out of member pages' scripts. Admin modules are imported only
 from admin routes and other admin modules, and every admin route with a loader
@@ -104,7 +106,7 @@ visitor, the 404 for Dev Reader on admin paths, the 403 from every admin server
 function without a session and as Dev Reader, admin pages closing after the
 session switches to Dev Reader, and the frame for Dev Admin: the
 dashboard, the absence of the site navigation and footer, the full-width
-content column and the drawer at phone width. `frontend/apps/webv3/e2e/admin-users.spec.ts`
+content column and the header menu at phone width. `frontend/apps/webv3/e2e/admin-users.spec.ts`
 covers listing, search and paging, the administrator's own row, a ban and its
 lifting on a newly registered account, whose pages show the suspended screen in
 between, and filing that account's deletion. `frontend/apps/webv3/e2e/admin-languages.spec.ts`

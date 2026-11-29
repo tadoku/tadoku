@@ -81,13 +81,13 @@ export const appFrame = tv({
 
 /**
  * An administration frame: a full-width header band over a sidebar and a content column with no maximum width, so
- * tables and editors use the whole window. Put a `Navbar` in the header; below `lg` the sidebar hides, so offer its
- * navigation in a `Drawer`. Give forms and other reading content their own measure inside the content column.
+ * tables and editors use the whole window. Put a `contained` Navbar in the header; below `lg` the sidebar hides, so
+ * offer its navigation in the Navbar's menu. Give forms and other reading content their own measure inside the content column.
  */
 export const adminFrame = tv({
   slots: {
     root: 'flex min-h-screen flex-col',
-    header: 'sticky top-0 z-header',
+    header: 'sticky top-0 z-header border-b border-rule bg-paper',
     body: 'grid flex-1 grid-cols-admin-shell max-lg:grid-cols-single',
     sidebar: [
       'sticky top-admin-header h-admin-sidebar self-start overflow-y-auto border-e border-rule-subtle',

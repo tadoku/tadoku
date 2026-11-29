@@ -26,6 +26,9 @@ test('an announcement links only to an HTTPS or same-site page, and its images l
       ids.push((await created.json() as { id: string }).id)
     }
 
+    // A visitor's announcement list may be the server's copy from up to 10 seconds ago (publicReadTtlMs in
+    // src/lib/session.server.ts), so let that copy expire before the first visit.
+    await page.waitForTimeout(10_500)
     await page.goto('/blog/1')
     for (const { content, href, learnMore } of cases) {
       const banner = page.locator('main .paper-flash').filter({ hasText: content.split(' ![')[0] })

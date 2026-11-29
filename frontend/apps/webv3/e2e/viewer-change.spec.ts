@@ -78,6 +78,7 @@ test('switching accounts swaps a log page without an error state', async ({ page
   await returnToTab(page)
 
   await expect(accountMenu(page, admin.name)).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByRole('heading', { level: 1, name: 'Viewer change' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'Log detail' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('main').getByText('Viewer change', { exact: true })).toBeVisible()
   expect(await errorsSeen(page)).toEqual([])
 })

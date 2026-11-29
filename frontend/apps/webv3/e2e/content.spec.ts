@@ -292,6 +292,9 @@ test('active announcements show above pages until this browser dismisses them', 
     await page.addInitScript(stale => {
       if (!localStorage.getItem('dismissed_announcements')) localStorage.setItem('dismissed_announcements', JSON.stringify([stale]))
     }, ended)
+    // A visitor's announcement list may be the server's copy from up to 10 seconds ago (publicReadTtlMs in
+    // src/lib/session.server.ts), so let that copy expire before the first visit.
+    await page.waitForTimeout(10_500)
     await page.goto('/blog/1')
     const banner = page.getByRole('main').getByRole('status').filter({ hasText: content })
     await expect(banner).toBeVisible()

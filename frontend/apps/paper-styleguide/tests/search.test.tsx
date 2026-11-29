@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { catalogRegistry } from 'paper-ui/catalog'
 import { CatalogueSearch } from '../src/app/CatalogueSearch'
@@ -107,6 +107,44 @@ describe('CatalogueSearch', () => {
 
     await user.click(screen.getByRole('button', { name: 'Search Paper' }))
     expect(screen.getByRole('searchbox')).toHaveValue('')
+  })
+
+  it('opens the first result when Enter is pressed in the search box', async () => {
+    const user = userEvent.setup()
+    function CurrentPath() {
+      return <p>Path: {useLocation().pathname}</p>
+    }
+    render(
+      <MemoryRouter initialEntries={['/search']}>
+        <CatalogueSearch documents={catalogRegistry.documents} />
+        <CurrentPath />
+      </MemoryRouter>,
+    )
+
+    await user.keyboard('/')
+    await user.type(screen.getByRole('searchbox'), 'button')
+    const firstResult = within(screen.getByRole('dialog')).getAllByRole('link')[0]
+    const route = firstResult.getAttribute('href')
+    await user.keyboard('{Enter}')
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText(`Path: ${route}`)).toBeInTheDocument()
+  })
+
+  it('keeps the dialog open when Enter confirms an IME composition', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <CatalogueSearch documents={catalogRegistry.documents} />
+      </MemoryRouter>,
+    )
+
+    await user.keyboard('/')
+    const input = screen.getByRole('searchbox')
+    await user.type(input, 'button')
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229, isComposing: true })
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('dismisses on outside press through Paper Modal', async () => {

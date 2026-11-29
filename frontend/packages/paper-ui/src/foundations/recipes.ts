@@ -78,3 +78,30 @@ export const appFrame = tv({
     container: 'mx-auto max-w-content',
   },
 })
+
+/**
+ * How a Base UI popup, dialog or toast enters and leaves. Put it on the element that carries `data-starting-style`.
+ * Travel collapses to a fade under reduced motion, and a change Base UI marks `data-instant`, such as a menu opened
+ * from the keyboard, does not animate. `pop` grows from the trigger, so use it only on anchored popups.
+ */
+export const motion = tv({
+  base: [
+    'transition-enter ease-out data-instant:transition-none',
+    'data-starting-style:opacity-0 data-ending-style:opacity-0',
+  ],
+  variants: {
+    enter: {
+      fade: 'duration-standard',
+      pop: [
+        'origin-(--transform-origin) duration-quick',
+        'data-starting-style:scale-enter data-ending-style:scale-enter',
+      ],
+      rise: 'duration-standard data-starting-style:translate-y-enter data-ending-style:translate-y-enter',
+      slide: [
+        'duration-standard data-starting-style:translate-x-enter data-ending-style:translate-x-enter',
+        'rtl:data-starting-style:-translate-x-enter rtl:data-ending-style:-translate-x-enter',
+      ],
+    },
+  },
+  defaultVariants: { enter: 'fade' },
+})

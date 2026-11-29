@@ -6,20 +6,21 @@ import {
 } from "react";
 import { XMarkIcon, iconClassName } from "../../../icons";
 import { buttonClassName } from "../../actions/Button";
-import { surface } from "../../../foundations/recipes";
+import { motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 
 const drawer = tv({
   slots: {
     backdrop: [
-      "paper-drawer__backdrop fixed inset-0 z-backdrop bg-scrim opacity-full transition-opacity duration-standard",
-      "data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none",
+      "paper-drawer__backdrop fixed inset-0 z-backdrop bg-scrim opacity-full",
+      motion(),
       "forced-colors:bg-forced-scrim forced-colors:forced-color-adjust-none",
     ],
     viewport: "paper-drawer__viewport pointer-events-none fixed inset-0 z-dialog flex",
     popup: [
       "paper-drawer pointer-events-auto flex h-full w-drawer flex-col overflow-hidden",
-      "font-body text-body leading-body text-ink transition-transform duration-standard motion-reduce:transition-none",
+      "font-body text-body leading-body text-ink transition-enter duration-standard ease-sheet",
+      "motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
       "forced-colors:border-forced-ink",
     ],
     header: [
@@ -37,15 +38,15 @@ const drawer = tv({
       start: {
         viewport: "justify-start",
         popup: [
-          "border-y-0 border-s-0 data-starting-style:-translate-x-full data-ending-style:-translate-x-full",
-          "rtl:data-starting-style:translate-x-full rtl:data-ending-style:translate-x-full",
+          "border-y-0 border-s-0 data-starting-style:-translate-x-sheet data-ending-style:-translate-x-sheet",
+          "rtl:data-starting-style:translate-x-sheet rtl:data-ending-style:translate-x-sheet",
         ],
       },
       end: {
         viewport: "justify-end",
         popup: [
-          "border-y-0 border-e-0 data-starting-style:translate-x-full data-ending-style:translate-x-full",
-          "rtl:data-starting-style:-translate-x-full rtl:data-ending-style:-translate-x-full",
+          "border-y-0 border-e-0 data-starting-style:translate-x-sheet data-ending-style:translate-x-sheet",
+          "rtl:data-starting-style:-translate-x-sheet rtl:data-ending-style:-translate-x-sheet",
         ],
       },
     },

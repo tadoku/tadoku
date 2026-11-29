@@ -16,6 +16,7 @@ export {
   fieldEdge,
   focusRing,
   measure,
+  motion,
   stack,
   surface,
   typography,

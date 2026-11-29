@@ -20,6 +20,7 @@ export const twMergeConfig = {
       shadow: keys('shadow'),
       blur: keys('blur'),
       animate: keys('animate'),
+      ease: keys('ease'),
     },
     // Paper's text sizes carry no line height, so a size override must keep the recipe's leading.
     conflictingClassGroups: { 'font-size': [] },
@@ -30,6 +31,7 @@ export const twMergeConfig = {
       opacity: [{ opacity: keys('opacity') }],
       scale: [{ scale: keys('scale') }],
       duration: [{ duration: keys('transition-duration') }],
+      transition: [{ transition: keys('transition-property') }],
       'grid-cols': [{ 'grid-cols': keys('grid-template-columns') }],
       h: [{ h: keys('height') }],
       'max-h': [{ 'max-h': keys('height') }],

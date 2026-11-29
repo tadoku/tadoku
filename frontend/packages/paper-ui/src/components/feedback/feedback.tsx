@@ -7,7 +7,7 @@ import {
 } from "react";
 import { XMarkIcon, iconClassName } from "../../icons";
 import { buttonClassName } from "../actions/Button";
-import { accentRail, surface } from "../../foundations/recipes";
+import { accentRail, motion, surface } from "../../foundations/recipes";
 import { cn, tv } from "../../foundations/variants";
 
 const flash = tv({
@@ -56,9 +56,7 @@ const toast = tv({
     viewport: "paper-toast-viewport fixed bottom-4 end-4 z-toast flex w-toast flex-col gap-2 outline-none",
     root: [
       "paper-toast grid grid-cols-content-end gap-3 p-3.4",
-      "transition-enter duration-standard motion-reduce:transition-none",
-      "data-starting-style:translate-x-2 data-starting-style:opacity-0",
-      "data-ending-style:translate-x-2 data-ending-style:opacity-0",
+      motion({ enter: "slide" }),
     ],
     content: "paper-toast__content grid gap-0.8",
     title: "paper-toast__title m-0 text-body leading-125 font-semibold",

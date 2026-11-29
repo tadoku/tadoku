@@ -57,12 +57,12 @@ export const visualFoundationDocuments = [
   }),
   guidanceDocument({
     id: "foundation.motion", route: "/foundations/motion", name: "Motion", kind: "foundation",
-    summary: "Quick, standard, and deliberate motion roles with reduced-motion safety.",
-    keywords: ["motion", "transition", "reduced motion"], sourcePath: "src/foundations/tokens.css",
-    whenToUse: ["Use motion to explain a state change, not to decorate static content."],
-    content: ["Quick feedback is 120ms, standard transitions are 180ms, and deliberate movement is 240ms. Components suppress nonessential animation when reduced motion is requested."],
+    summary: "Short, eased, interruptible motion that explains a change and fades only under reduced motion.",
+    keywords: ["motion", "transition", "easing", "reduced motion"], sourcePath: "src/foundations/recipes.ts",
+    whenToUse: ["Use motion to explain a state change, not to decorate static content. Leave frequent and keyboard-started actions instant."],
+    content: ["Quick feedback is 120ms, standard transitions are 180ms, and deliberate movement is 240ms. Entrances ease out from a slightly smaller scale or a short offset, never from nothing. Pressed buttons shrink to 0.97. Under reduced motion the movement collapses and only the fade remains."],
     requirements: ["No required information may depend on animation completing or being perceived."],
-    publicContract: ["Use duration-quick, duration-standard and duration-deliberate with motion-reduce:transition-none."],
+    publicContract: ["Give Base UI popups, dialogs, toasts and backdrops motion({ enter: 'pop' | 'rise' | 'slide' | 'fade' }). Elsewhere, transition transform and opacity with duration-quick, duration-standard or duration-deliberate and ease-out."],
   }),
   guidanceDocument({
     id: "foundation.layout", route: "/foundations/layout", name: "Layout", kind: "foundation",

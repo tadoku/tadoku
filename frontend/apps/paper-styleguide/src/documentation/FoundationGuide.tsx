@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { Button, cluster, cn, typography } from 'paper-ui'
+import type { ReactNode } from 'react'
+import { cn, typography } from 'paper-ui'
 import type { CatalogDocument } from 'paper-ui/catalog'
 import { CatalogText } from './CatalogText'
 import { CodeBlock } from './CodeBlock'
@@ -12,26 +12,9 @@ export function GuideCode({
   label?: string
   language?: string
 }) {
-  const [status, setStatus] = useState('')
   return (
-    <div className="my-6 min-w-0 [&_h3]:m-0 [&_h3]:grow [&_h3]:basis-60 [&_pre]:max-w-full [&_pre]:overflow-auto [&_pre]:border [&_pre]:border-rule [&_pre]:bg-canvas [&_pre]:p-4 [&_pre]:text-fine [&_pre]:leading-165 [&_pre]:text-ink [&_pre_code]:wrap-normal [&_[role=status]]:text-sm">
-      <div className={cluster()}>
-        <h3>{label}</h3>
-        <Button
-          variant="outline"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(code)
-              setStatus('Copied.')
-            } catch {
-              setStatus('Select the code below and copy it manually.')
-            }
-          }}
-        >
-          Copy code
-        </Button>
-        <span role="status">{status}</span>
-      </div>
+    <div className="my-6 min-w-0 [&_h3]:mb-3">
+      <h3>{label}</h3>
       <CodeBlock code={code} label={label} language={language} />
     </div>
   )

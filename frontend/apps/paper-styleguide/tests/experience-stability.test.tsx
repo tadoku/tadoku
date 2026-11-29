@@ -118,7 +118,6 @@ describe('catalogue experience stability', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Copy code' })).toHaveClass(
       'paper-button',
-      'paper-button--outline',
     )
   })
 

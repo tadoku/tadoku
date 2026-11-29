@@ -63,6 +63,14 @@ admin modules are imported only from them and from other admin modules.
   as [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
   describes. Administrators' rows offer no ban, and their deletion is disabled.
   `frontend/apps/webv3/src/lib/admin-users.ts` owns the reads and writes.
+- **Languages** (`/admin/languages`): the languages learners can log, filtered
+  by name or code in the browser. Adding one picks it from ISO 639-3 or takes a
+  typed code, which can't change afterwards; editing renames it. Every tenant
+  shares the language list, so only production administrators can change it,
+  and any other tenant's change is refused with that explanation; see
+  [Shared data](../architecture/authorization.md#shared-data). The ISO 639-3 list in
+  `frontend/apps/webv3/src/lib/iso639-3.ts` is generated, and the dialog that uses
+  it loads only when it opens.
 
 ## Checks
 
@@ -74,4 +82,7 @@ dashboard, the absence of the site navigation and footer, the full-width
 content column and the drawer at phone width. `frontend/apps/webv3/e2e/admin-users.spec.ts`
 covers listing, search and paging, the administrator's own row, a ban and its
 lifting on a newly registered account, whose pages show the suspended screen in
-between, and filing that account's deletion.
+between, and filing that account's deletion. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
+covers filtering, the ISO 639-3 picker, field validation and the refusal of
+adding and renaming in a branch tenant. A successful change can only run
+against production.

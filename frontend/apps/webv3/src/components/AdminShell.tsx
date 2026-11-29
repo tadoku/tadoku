@@ -24,6 +24,7 @@ function adminSections(currentPath: string, onSelect?: () => void): SidebarSecti
   })
   return [
     { id: 'overview', title: 'Overview', links: [link('dashboard', 'Dashboard', '/admin')] },
+    { id: 'platform', title: 'Platform', links: [link('languages', 'Languages', '/admin/languages')] },
     { id: 'moderation', title: 'Moderation', links: [link('users', 'Users', '/admin/users')] },
   ]
 }

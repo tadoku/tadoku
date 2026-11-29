@@ -1,7 +1,7 @@
 import { Button, Flash, stack } from 'paper-ui'
 import { theme } from 'paper-ui/tokens'
 import { CatalogText } from '../CatalogText'
-import { GuideCode } from '../FoundationGuide'
+import { GuideCode, ReferenceTable } from '../FoundationGuide'
 import { FoundationCanvas } from './FoundationPreview'
 
 type ColorToken = keyof typeof theme.color
@@ -253,64 +253,58 @@ export function ColorSpecimen() {
         link/focus violet is lighter than the filled-action violet. Using{' '}
         <code>text-action</code> for paragraph text is therefore incorrect.
       </p>
-      <div
-        className="my-6 overflow-x-auto [&_table]:w-full [&_table]:min-w-reference-table [&_table]:border-collapse [&_table]:text-start [&_table]:text-sm [&_caption]:mb-3 [&_caption]:text-start [&_caption]:font-bold [&_:is(th,td)]:border-b [&_:is(th,td)]:border-rule [&_:is(th,td)]:p-3 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top [&_:is(th,td)]:wrap-anywhere [&_th]:min-w-32 [&_th]:font-semibold max-xs:[&_:is(th,td)]:px-1 max-xs:[&_:is(th,td)]:py-2"
-        role="region"
-        aria-label="Semantic color reference"
-        tabIndex={0}
+      <ReferenceTable
+        label="Semantic color reference"
+        className="[&_td_p]:mb-0 [&_td_p]:mt-1.5 [&_code]:text-fine"
       >
-        <p className="hidden max-md:sticky max-md:start-0 max-md:block max-md:text-xs max-md:text-muted">
-          Scroll horizontally to see all columns.
-        </p>
-        <table className="[&_th:nth-child(2)]:min-w-16 [&_th:nth-child(3)]:min-w-16 [&_td_p]:mb-0 [&_td_p]:mt-1.5 [&_code]:text-fine">
-          <caption>Semantic color reference</caption>
-          <thead>
+        <thead>
+          <tr>
+            <th scope="col">Token</th>
+            <th scope="col">Light / dark</th>
+            <th scope="col">Tailwind class, variable and use</th>
+          </tr>
+        </thead>
+        {colorGroups.map(({ heading, tokens }) => (
+          <tbody key={heading}>
             <tr>
-              <th scope="col">Token</th>
-              <th scope="col">Light</th>
-              <th scope="col">Dark</th>
-              <th scope="col">Tailwind class, variable and use</th>
+              <th scope="colgroup" colSpan={3}>
+                <CatalogText text={heading} />
+              </th>
             </tr>
-          </thead>
-          {colorGroups.map(({ heading, tokens }) => (
-            <tbody key={heading}>
-              <tr>
-                <th scope="colgroup" colSpan={4}>
-                  <CatalogText text={heading} />
+            {tokens.map(token => (
+              <tr key={token}>
+                <th scope="row">
+                  <code>{token}</code>
                 </th>
-              </tr>
-              {tokens.map(token => (
-                <tr key={token}>
-                  <th scope="row">
-                    <code>{token}</code>
-                  </th>
-                  {(['light', 'dark'] as const).map(theme => (
-                    <td key={theme}>
+                <td>
+                  <span className="flex gap-2">
+                    {(['light', 'dark'] as const).map(theme => (
                       <span
+                        key={theme}
                         data-theme={theme}
                         className="block h-8 w-12 flex-none border border-rule"
                         style={{ background: `var(--color-${token})` }}
                         aria-label={`${token} in ${theme} theme`}
                       />
-                    </td>
-                  ))}
-                  <td>
-                    {utility(token) ? <code>{utility(token)}</code> : null}
-                    {usage[token] ? (
-                      <p>
-                        <CatalogText text={usage[token]} />
-                      </p>
-                    ) : null}
-                    <small>
-                      <code>{`--color-${token}`}</code>
-                    </small>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          ))}
-        </table>
-      </div>
+                    ))}
+                  </span>
+                </td>
+                <td>
+                  {utility(token) ? <code>{utility(token)}</code> : null}
+                  {usage[token] ? (
+                    <p>
+                      <CatalogText text={usage[token]} />
+                    </p>
+                  ) : null}
+                  <small>
+                    <code>{`--color-${token}`}</code>
+                  </small>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </ReferenceTable>
       <GuideCode
         label="Semantic colors (JSX)"
         code={

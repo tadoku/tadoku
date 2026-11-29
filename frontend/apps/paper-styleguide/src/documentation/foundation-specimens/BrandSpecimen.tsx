@@ -47,31 +47,31 @@ export function BrandSpecimen() {
         columns={['Asset', 'Use']}
         rows={[
           [
-            'wordmark-accent.svg / wordmark-reversed.svg',
+            '`wordmark-accent.svg` / `wordmark-reversed.svg`',
             'Primary identity where the full Tadoku name fits; preserve 158:29 proportions.',
           ],
           [
-            'cut-meter.svg / cut-meter-reversed.svg',
+            '`cut-meter.svg` / `cut-meter-reversed.svg`',
             'Compact identity when the name is already nearby or an accessible label supplies it.',
           ],
           [
-            'wordmark.svg / cut-meter.svg',
+            '`wordmark.svg` / `cut-meter.svg`',
             'Monochrome artwork for contexts that require a single ink. The normal wordmark keeps its original violet K.',
           ],
           [
-            'cut-meter-wordmark.svg',
+            '`cut-meter-wordmark.svg`',
             'Packaged combined lockup; do not rebuild from individually positioned bars.',
           ],
           [
-            'cut-meter.svg + wordmark-accent.svg; reversed pair on dark',
+            '`cut-meter.svg` + `wordmark-accent.svg`; reversed pair on dark',
             'Application header: the whole mark before the wordmark, its side 28% of the wordmark width with a 5.6% gap. The mark is decorative because the wordmark names Tadoku.',
           ],
           [
-            'favicon.svg; favicon-16.svg, -32.svg, -48.svg',
+            '`favicon.svg`; `favicon-16.svg`, `-32.svg`, `-48.svg`',
             'Small browser identity with the approved small-size geometry.',
           ],
           [
-            'apple-touch-icon.svg',
+            '`apple-touch-icon.svg`',
             'Opaque 180px source; rasterize when the target platform requires PNG.',
           ],
         ]}

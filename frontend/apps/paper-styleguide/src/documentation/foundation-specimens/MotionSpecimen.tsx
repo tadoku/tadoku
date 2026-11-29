@@ -82,17 +82,17 @@ export function MotionSpecimen() {
         columns={['Duration utility', 'Use', 'Avoid']}
         rows={[
           [
-            'duration-quick · 120ms',
+            '`duration-quick` · 120ms',
             'Hover/pressed feedback and small emphasis changes.',
             'Large spatial movement.',
           ],
           [
-            'duration-standard · 180ms',
+            '`duration-standard` · 180ms',
             'A small user-triggered reveal or position change.',
             'Animating every list item when the page loads.',
           ],
           [
-            'duration-deliberate · 240ms',
+            '`duration-deliberate` · 240ms',
             'Rare larger movement that helps orientation.',
             'Delaying a confirmation or blocking the next action.',
           ],

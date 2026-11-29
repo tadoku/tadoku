@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Button, cluster, typography } from 'paper-ui'
+import { useState, type ReactNode } from 'react'
+import { Button, cluster, cn, typography } from 'paper-ui'
 import type { CatalogDocument } from 'paper-ui/catalog'
 import { CatalogText } from './CatalogText'
 import { CodeBlock } from './CodeBlock'
@@ -37,6 +37,60 @@ export function GuideCode({
   )
 }
 
+/**
+ * A captioned reference table. `stack` turns each row into a block of label and values below the md breakpoint;
+ * `scroll` keeps the grid and scrolls inside a focusable region, for data that is wide by nature.
+ */
+export function ReferenceTable({
+  label,
+  layout = 'stack',
+  children,
+  className,
+}: {
+  label: string
+  layout?: 'stack' | 'scroll'
+  children: ReactNode
+  className?: string
+}) {
+  const table = (
+    <table
+      className={cn(
+        'w-full border-collapse text-start text-sm [&_caption]:mb-3 [&_caption]:text-start [&_caption]:font-bold [&_:is(th,td)]:border-b [&_:is(th,td)]:border-rule [&_:is(th,td)]:p-3 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top [&_:is(th,td)]:wrap-break-word [&_th]:font-semibold [&_th_code]:whitespace-nowrap [&_td_code]:wrap-break-word',
+        layout === 'stack'
+          ? 'max-md:block max-md:[&_:is(caption,tbody,tr,th,td)]:block max-md:[&_thead]:sr-only max-md:[&_tr]:border-b max-md:[&_tr]:border-rule max-md:[&_tr]:py-3 max-md:[&_:is(th,td)]:border-0 max-md:[&_:is(th,td)]:px-0 max-md:[&_:is(th,td)]:py-1'
+          : 'min-w-reference-table [&_th]:min-w-32 max-xs:[&_:is(th,td)]:px-1 max-xs:[&_:is(th,td)]:py-2',
+        className,
+      )}
+    >
+      <caption>{label}</caption>
+      {children}
+    </table>
+  )
+  if (layout === 'stack') return <div className="my-6 min-w-0">{table}</div>
+  return (
+    <div
+      className="my-6 overflow-x-auto"
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+    >
+      <p className="hidden max-md:sticky max-md:start-0 max-md:block max-md:text-xs max-md:text-muted">
+        Scroll horizontally to see all columns.
+      </p>
+      {table}
+    </div>
+  )
+}
+
+/** The column name above a value once a stacked reference table is a list of blocks; screen readers use the header. */
+export function ColumnLabel({ children }: { children: string }) {
+  return (
+    <span aria-hidden="true" className="hidden text-xs text-muted max-md:block">
+      {children}
+    </span>
+  )
+}
+
 export function GuideTable({
   columns,
   rows,
@@ -47,45 +101,35 @@ export function GuideTable({
   label: string
 }) {
   return (
-    <div
-      className="my-6 overflow-x-auto [&_table]:w-full [&_table]:min-w-reference-table [&_table]:border-collapse [&_table]:text-start [&_table]:text-sm [&_caption]:mb-3 [&_caption]:text-start [&_caption]:font-bold [&_:is(th,td)]:border-b [&_:is(th,td)]:border-rule [&_:is(th,td)]:p-3 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top [&_:is(th,td)]:wrap-anywhere [&_th]:min-w-32 [&_th]:font-semibold max-xs:[&_:is(th,td)]:px-1 max-xs:[&_:is(th,td)]:py-2"
-      role="region"
-      aria-label={label}
-      tabIndex={0}
-    >
-      <p className="hidden max-md:sticky max-md:start-0 max-md:block max-md:text-xs max-md:text-muted">
-        Scroll horizontally to see all columns.
-      </p>
-      <table>
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            {columns.map(c => (
-              <th key={c} scope="col">
-                {c}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={index}>
-              {row.map((cell, i) =>
-                i === 0 ? (
-                  <th key={i} scope="row">
-                    <CatalogText text={cell} />
-                  </th>
-                ) : (
-                  <td key={i}>
-                    <CatalogText text={cell} />
-                  </td>
-                ),
-              )}
-            </tr>
+    <ReferenceTable label={label}>
+      <thead>
+        <tr>
+          {columns.map(c => (
+            <th key={c} scope="col">
+              {c}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, index) => (
+          <tr key={index}>
+            {row.map((cell, i) =>
+              i === 0 ? (
+                <th key={i} scope="row">
+                  <CatalogText text={cell} />
+                </th>
+              ) : (
+                <td key={i}>
+                  <ColumnLabel>{columns[i] ?? ''}</ColumnLabel>
+                  <CatalogText text={cell} />
+                </td>
+              ),
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </ReferenceTable>
   )
 }
 

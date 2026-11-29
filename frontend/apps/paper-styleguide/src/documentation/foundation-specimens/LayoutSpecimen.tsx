@@ -2,7 +2,7 @@ import LayoutExample from '../foundation-examples/LayoutExample'
 import LayoutExampleSource from '../foundation-examples/LayoutExample.tsx?raw'
 import OverflowExample from '../foundation-examples/OverflowExample'
 import OverflowExampleSource from '../foundation-examples/OverflowExample.tsx?raw'
-import { GuideCode, GuideTable } from '../FoundationGuide'
+import { GuideCode, GuideTable, ReferenceTable } from '../FoundationGuide'
 import { FoundationCanvas, FoundationExample } from './FoundationPreview'
 
 export function LayoutSpecimen() {
@@ -21,49 +21,49 @@ export function LayoutSpecimen() {
         columns={['Class', 'Behavior', 'Override']}
         rows={[
           [
-            'flex flex-col gap-4',
+            '`flex flex-col gap-4`',
             'Vertical flow with a 16px gap.',
-            'Use gap-6 for 24px.',
+            'Use `gap-6` for 24px.',
           ],
           [
-            'flex flex-wrap items-center gap-inline',
+            '`flex flex-wrap items-center gap-inline`',
             'Wrapping row with a density-aware inline gap.',
-            'Use gap-3 for a fixed 12px.',
+            'Use `gap-3` for a fixed 12px.',
           ],
           [
-            'grid grid-cols-1 lg:grid-cols-2 gap-6',
+            '`grid grid-cols-1 lg:grid-cols-2 gap-6`',
             'One column; two from Tailwind’s lg breakpoint.',
             'The app chooses columns and breakpoints.',
           ],
           [
-            'mx-auto w-full max-w-content-wide',
+            '`mx-auto w-full max-w-content-wide`',
             'Full width up to 72rem, centered.',
-            'Add p-4 md:p-8 for responsive padding.',
+            'Add `p-4 md:p-8` for responsive padding.',
           ],
           [
-            'min-w-0',
+            '`min-w-0`',
             'Allows a flex/grid child to shrink below its content’s natural width.',
             'Use on columns with long titles or wide tables.',
           ],
           [
-            'stack()',
+            '`stack()`',
             'Vertical flow, child margin reset and a 16px gap.',
-            'Pass gap: 6 for 24px.',
+            'Pass `gap: 6` for 24px.',
           ],
           [
-            'cluster()',
+            '`cluster()`',
             'Wrapping row with a density-aware inline gap.',
-            "Pass className: 'gap-3' for a fixed 12px.",
+            "Pass `className: 'gap-3'` for a fixed 12px.",
           ],
           [
-            'measure()',
+            '`measure()`',
             'Maximum 65ch inline size; long words can break.',
-            'Use a max-w-measure-* token for another measure.',
+            'Use a `max-w-measure-*` token for another measure.',
           ],
           [
-            'appFrame()',
+            '`appFrame()`',
             'An application frame: header band, content column within the frame width and gutter, footer container.',
-            'Pair the header with Navbar contained.',
+            'Pair the header with `Navbar contained`.',
           ],
         ]}
       />
@@ -99,34 +99,30 @@ export function LayoutSpecimen() {
         actions should wrap. Do not hide page overflow to conceal broken widths.
       </p>
       <FoundationCanvas>
-        <div
-          className="my-6 overflow-x-auto [&_table]:w-full [&_table]:min-w-reference-table [&_table]:border-collapse [&_table]:text-start [&_table]:text-sm [&_caption]:mb-3 [&_caption]:text-start [&_caption]:font-bold [&_:is(th,td)]:border-b [&_:is(th,td)]:border-rule [&_:is(th,td)]:p-3 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top [&_:is(th,td)]:wrap-anywhere [&_th]:min-w-32 [&_th]:font-semibold max-xs:[&_:is(th,td)]:px-1 max-xs:[&_:is(th,td)]:py-2"
-          role="region"
-          aria-label="Reading totals; scroll horizontally"
-          tabIndex={0}
+        <ReferenceTable
+          layout="scroll"
+          label="Reading totals · horizontal data example"
+          className="min-w-overflow-demo"
         >
-          <table className="min-w-overflow-demo">
-            <caption>Reading totals · horizontal data example</caption>
-            <thead>
-              <tr>
-                <th scope="col">Language</th>
-                <th scope="col">September 1</th>
-                <th scope="col">September 2</th>
-                <th scope="col">September 3</th>
-                <th scope="col">Total pages</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Japanese</th>
-                <td>32</td>
-                <td>48</td>
-                <td>16</td>
-                <td>96</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+          <thead>
+            <tr>
+              <th scope="col">Language</th>
+              <th scope="col">September 1</th>
+              <th scope="col">September 2</th>
+              <th scope="col">September 3</th>
+              <th scope="col">Total pages</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Japanese</th>
+              <td>32</td>
+              <td>48</td>
+              <td>16</td>
+              <td>96</td>
+            </tr>
+          </tbody>
+        </ReferenceTable>
       </FoundationCanvas>
       <FoundationExample
         Example={OverflowExample}

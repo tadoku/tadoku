@@ -41,22 +41,22 @@ export function ShapeSpecimen() {
       </FoundationCanvas>
       <GuideTable
         label="Border and rail classes"
-        columns={['CSS class', 'What it supplies']}
+        columns={['Recipe', 'What it supplies']}
         rows={[
           [
-            "surface() / surface({ tone: 'raised' })",
-            'One-pixel perimeter, background and text color. Add your own container padding, such as p-4.',
+            "`surface()` / `surface({ tone: 'raised' })`",
+            'One-pixel perimeter, background and text color. Add your own container padding, such as `p-4`.',
           ],
           [
-            'accentRail()',
-            'A leading positioned rail. Pass bordered: true on a surface for a border join; add p-4 for content space.',
+            '`accentRail()`',
+            'A leading positioned rail. Pass `bordered: true` on a surface for a border join; add `p-4` for content space.',
           ],
           [
-            'fieldEdge()',
-            'A soft one-pixel border on every side. Appearance only; prefer Input/Select for complete controls.',
+            '`fieldEdge()`',
+            'A soft one-pixel border on every side. Appearance only; prefer Input or Select for complete controls.',
           ],
           [
-            'actionEdge()',
+            '`actionEdge()`',
             'Action-colored border with a two-pixel lower edge. Appearance only; prefer Button for complete actions.',
           ],
         ]}
@@ -65,10 +65,10 @@ export function ShapeSpecimen() {
         label="Border and rail contract"
         columns={['Role', 'Value', 'Use']}
         rows={[
-          ['border', '1px', 'Static surface perimeter.'],
-          ['border-b-edge', '2px', 'Lower edge on filled actions.'],
+          ['`border`', '1px', 'Static surface perimeter.'],
+          ['`border-b-edge`', '2px', 'Lower edge on filled actions.'],
           [
-            'border-s-rail · w-rail',
+            '`border-s-rail` · `w-rail`',
             '3px',
             'Leading accent; includes the 1px perimeter on a Surface.',
           ],

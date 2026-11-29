@@ -101,7 +101,7 @@ export function SpacingSpecimen() {
           'Starting use',
         ]}
         rows={spaces.map(([step, px, use]) => [
-          `p-${step} / gap-${step}`,
+          `\`p-${step}\` / \`gap-${step}\``,
           `${px / 16}rem / ${px}px`,
           use,
         ])}
@@ -110,39 +110,39 @@ export function SpacingSpecimen() {
         label="Which spacing utility to use"
         columns={['Class', 'Effect', 'Use']}
         rows={[
-          ['p-4', '16px padding on every side.', 'Space inside a surface.'],
+          ['`p-4`', '16px padding on every side.', 'Space inside a surface.'],
           [
-            'px-4 / py-2',
+            '`px-4` / `py-2`',
             '16px horizontal / 8px vertical padding.',
             'Adjust container axes independently.',
           ],
           [
-            'ps-4 / pe-4',
+            '`ps-4` / `pe-4`',
             '16px on the logical start / end side.',
             'Directional layouts that also support right-to-left text.',
           ],
           [
-            'mt-6 / mb-6 / mx-auto',
+            '`mt-6` / `mb-6` / `mx-auto`',
             '24px outside the top / bottom; automatic horizontal margins.',
             'Separate blocks or center a bounded container.',
           ],
           [
-            'flex gap-2 / grid gap-4',
+            '`flex gap-2` / `grid gap-4`',
             '8px / 16px between children.',
             'Related actions / fields; a gap needs flex or grid.',
           ],
           [
-            'gap-x-4 / gap-y-2',
+            '`gap-x-4` / `gap-y-2`',
             '16px between columns / 8px between rows.',
             'Wrapped action groups and grids.',
           ],
           [
-            'p-4 md:p-8',
+            '`p-4 md:p-8`',
             '16px by default; 32px from the md breakpoint.',
             'Increase page gutters when the viewport has room.',
           ],
           [
-            'gap-inline',
+            '`gap-inline`',
             '10px comfortable; 8px compact.',
             'Density-sensitive inline controls.',
           ],
@@ -178,12 +178,20 @@ export function SpacingSpecimen() {
         label="What density actually changes"
         columns={['Property', 'Comfortable', 'Compact']}
         rows={[
-          ['min-h-control', '2.75rem / 44px minimum', '2.25rem / 36px minimum'],
-          ['gap-inline', '0.625rem / 10px', '0.5rem / 8px'],
-          ['py-field-y', '0.625rem / 10px', '0.375rem / 6px'],
-          ['px-field-x', '0.75rem / 12px', '0.625rem / 10px'],
+          [
+            '`min-h-control`',
+            '2.75rem / 44px minimum',
+            '2.25rem / 36px minimum',
+          ],
+          ['`gap-inline`', '0.625rem / 10px', '0.5rem / 8px'],
+          ['`py-field-y`', '0.625rem / 10px', '0.375rem / 6px'],
+          ['`px-field-x`', '0.75rem / 12px', '0.625rem / 10px'],
           ['Body size / line height', '1rem / 1.625rem', '0.875rem / 1.375rem'],
-          ['Headings, 16px field text, spacing scale, border and rail widths', 'Fixed', 'Fixed'],
+          [
+            'Headings, 16px field text, spacing scale, border and rail widths',
+            'Fixed',
+            'Fixed',
+          ],
         ]}
       />
       <p>

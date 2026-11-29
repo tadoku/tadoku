@@ -28,17 +28,17 @@ export function ElevationSpecimen() {
         columns={['Surface prop / class', 'Offset', 'Contract']}
         rows={[
           [
-            'flat · shadow-none',
+            '`flat` · `shadow-none`',
             'none',
             'Default. A border supplies separation; no shadow.',
           ],
           [
-            'floating · shadow-floating',
+            '`floating` · `shadow-floating`',
             '3px right and down; no blur',
             'Transient layer. Stronger perimeter in both themes.',
           ],
           [
-            'showcase · shadow-showcase',
+            '`showcase` · `shadow-showcase`',
             '5px right and down; no blur',
             'Rare deliberate emphasis; not a card default.',
           ],

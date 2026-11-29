@@ -26,12 +26,18 @@ export function IconographySpecimen() {
   return (
     <>
       <FoundationCanvas>
-        <div className="grid grid-cols-icon-tiles gap-4 [&_div]:grid [&_div]:gap-2">
+        <div className="grid grid-cols-icon-tiles gap-4 [&_div]:grid [&_div]:gap-2 [&_div_code]:wrap-normal">
           {icons.map(({ name, Icon, use }) => (
             <div key={name}>
               <Icon className={iconClassName()} aria-hidden="true" />
               <strong>{use}</strong>
-              <code>{name}</code>
+              <code>
+                {name
+                  .split(/(?=[A-Z])/u)
+                  .flatMap((word, index) =>
+                    index ? [<wbr key={index} />, word] : [word],
+                  )}
+              </code>
             </div>
           ))}
         </div>
@@ -54,18 +60,18 @@ export function IconographySpecimen() {
         columns={['Helper call', 'Pixels', 'Use']}
         rows={[
           [
-            "iconClassName('compact')",
+            "`iconClassName('compact')`",
             '16',
             'Dense metadata and small supporting icons.',
           ],
-          ['iconClassName()', '20', 'Actions and navigation.'],
+          ['`iconClassName()`', '20', 'Actions and navigation.'],
           [
-            "iconClassName('prominent')",
+            "`iconClassName('prominent')`",
             '24',
             'A leading status or important action.',
           ],
           [
-            "iconClassName('emptyState')",
+            "`iconClassName('emptyState')`",
             '48',
             'Empty-state illustration; not a toolbar action.',
           ],

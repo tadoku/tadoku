@@ -80,6 +80,24 @@ export const appFrame = tv({
 })
 
 /**
+ * An administration frame: a full-width header band over a sidebar and a content column with no maximum width, so
+ * tables and editors use the whole window. Put a `Navbar` in the header; below `lg` the sidebar hides, so offer its
+ * navigation in a `Drawer`. Give forms and other reading content their own measure inside the content column.
+ */
+export const adminFrame = tv({
+  slots: {
+    root: 'flex min-h-screen flex-col',
+    header: 'sticky top-0 z-header',
+    body: 'grid flex-1 grid-cols-admin-shell max-lg:grid-cols-single',
+    sidebar: [
+      'sticky top-admin-header h-admin-sidebar self-start overflow-y-auto border-e border-rule-subtle',
+      'px-4 pb-frame-bottom pt-5 max-lg:hidden',
+    ],
+    content: 'min-w-0 px-gutter pb-frame-bottom pt-frame-top focus:outline-none',
+  },
+})
+
+/**
  * How a Base UI popup, dialog or toast enters and leaves. Put it on the element that carries `data-starting-style`.
  * Travel collapses to a fade under reduced motion, and a change Base UI marks `data-instant`, such as a menu opened
  * from the keyboard, does not animate. `pop` grows from the trigger, so use it only on anchored popups.

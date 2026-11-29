@@ -71,7 +71,7 @@ export const visualFoundationDocuments = [
     whenToUse: ["Compose pages from document flow first, then add grids only when relationships require them."],
     content: ["Keep reading copy to a legible measure, let controls wrap before they overflow, and place horizontal data inside an explicitly labelled scroll region.", "Use the same maximum width and responsive gutters on the header, main content and footer. A narrower article or form is an intentional column within that shared frame.", "Fields fill their parent column. Put the maximum width on the form or field group, not on individual controls. Keep labels and controls aligned when adjacent fields have different hints.", "Compose the first screen around its main task: filters and rankings belong together; form instructions belong next to the fields they explain. Give supporting context less weight than the content people came to use."],
     requirements: ["Layouts reflow at 320 CSS pixels without losing content or two-dimensional scrolling."],
-    publicContract: ["Public recipes: stack({ gap }) for vertical flow, cluster() for wrapping actions, measure() for a 65ch line length and appFrame() for an application's frame. Applications own page grids, widths, breakpoints and scroll-region semantics with token utilities."],
+    publicContract: ["Public recipes: stack({ gap }) for vertical flow, cluster() for wrapping actions, measure() for a 65ch line length and appFrame() for an application's frame and adminFrame() for a full-width administration frame with a sidebar. Applications own page grids, widths, breakpoints and scroll-region semantics with token utilities."],
   }),
   guidanceDocument({
     id: "foundation.brand", route: "/foundations/brand", name: "Brand", kind: "foundation",

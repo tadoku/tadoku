@@ -9,260 +9,291 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as LogoutRouteImport } from './routes/logout'
-import { Route as BlogSplatRouteImport } from './routes/blog/$'
-import { Route as ContestsIndexRouteImport } from './routes/contests/index'
-import { Route as ContestsNewRouteImport } from './routes/contests/new'
-import { Route as LogsLogIdRouteImport } from './routes/logs/$logId'
-import { Route as LogsNewRouteImport } from './routes/logs/new'
-import { Route as PagesSlugRouteImport } from './routes/pages/$slug'
-import { Route as PagesManualRouteImport } from './routes/pages/manual'
-import { Route as BlogPostsSlugRouteImport } from './routes/blog/posts/$slug'
-import { Route as ContestsIdRegistrationRouteImport } from './routes/contests/$id/registration'
-import { Route as ContestsIdScoringRouteImport } from './routes/contests/$id/scoring'
-import { Route as ContestsJoinedSplatRouteImport } from './routes/contests/joined/$'
-import { Route as ContestsMyContestsSplatRouteImport } from './routes/contests/my-contests/$'
-import { Route as ContestsOfficialSplatRouteImport } from './routes/contests/official/$'
-import { Route as ContestsUserContestsSplatRouteImport } from './routes/contests/user-contests/$'
-import { Route as LeaderboardAllTimeSplatRouteImport } from './routes/leaderboard/all-time/$'
-import { Route as LeaderboardLatestSplatRouteImport } from './routes/leaderboard/latest/$'
-import { Route as LogsLogIdContestsRouteImport } from './routes/logs/$logId_.contests'
-import { Route as LogsLogIdEditRouteImport } from './routes/logs/$logId_.edit'
-import { Route as ContestsIdLeaderboardSplatRouteImport } from './routes/contests/$id/leaderboard/$'
-import { Route as ContestsIdUpdatesSplatRouteImport } from './routes/contests/$id/updates/$'
-import { Route as LeaderboardYearlyYearSplatRouteImport } from './routes/leaderboard/yearly/$year/$'
-import { Route as ProfileIdStatisticsChar123YearChar125RouteImport } from './routes/profile/$id/statistics/{-$year}'
-import { Route as ProfileIdUpdatesChar123PageChar125RouteImport } from './routes/profile/$id/updates/{-$page}'
-import { Route as ContestsIdProfileUserIdSplatRouteImport } from './routes/contests/$id/profile/$userId/$'
+import { Route as SiteRouteRouteImport } from './routes/_site/route'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
+import { Route as SiteIndexRouteImport } from './routes/_site/index'
+import { Route as SiteLogoutRouteImport } from './routes/_site/logout'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as SiteBlogSplatRouteImport } from './routes/_site/blog/$'
+import { Route as SiteContestsIndexRouteImport } from './routes/_site/contests/index'
+import { Route as SiteContestsNewRouteImport } from './routes/_site/contests/new'
+import { Route as SiteLogsLogIdRouteImport } from './routes/_site/logs/$logId'
+import { Route as SiteLogsNewRouteImport } from './routes/_site/logs/new'
+import { Route as SitePagesSlugRouteImport } from './routes/_site/pages/$slug'
+import { Route as SitePagesManualRouteImport } from './routes/_site/pages/manual'
+import { Route as SiteBlogPostsSlugRouteImport } from './routes/_site/blog/posts/$slug'
+import { Route as SiteContestsIdRegistrationRouteImport } from './routes/_site/contests/$id/registration'
+import { Route as SiteContestsIdScoringRouteImport } from './routes/_site/contests/$id/scoring'
+import { Route as SiteContestsJoinedSplatRouteImport } from './routes/_site/contests/joined/$'
+import { Route as SiteContestsMyContestsSplatRouteImport } from './routes/_site/contests/my-contests/$'
+import { Route as SiteContestsOfficialSplatRouteImport } from './routes/_site/contests/official/$'
+import { Route as SiteContestsUserContestsSplatRouteImport } from './routes/_site/contests/user-contests/$'
+import { Route as SiteLeaderboardAllTimeSplatRouteImport } from './routes/_site/leaderboard/all-time/$'
+import { Route as SiteLeaderboardLatestSplatRouteImport } from './routes/_site/leaderboard/latest/$'
+import { Route as SiteLogsLogIdContestsRouteImport } from './routes/_site/logs/$logId_.contests'
+import { Route as SiteLogsLogIdEditRouteImport } from './routes/_site/logs/$logId_.edit'
+import { Route as SiteContestsIdLeaderboardSplatRouteImport } from './routes/_site/contests/$id/leaderboard/$'
+import { Route as SiteContestsIdUpdatesSplatRouteImport } from './routes/_site/contests/$id/updates/$'
+import { Route as SiteLeaderboardYearlyYearSplatRouteImport } from './routes/_site/leaderboard/yearly/$year/$'
+import { Route as SiteProfileIdStatisticsChar123YearChar125RouteImport } from './routes/_site/profile/$id/statistics/{-$year}'
+import { Route as SiteProfileIdUpdatesChar123PageChar125RouteImport } from './routes/_site/profile/$id/updates/{-$page}'
+import { Route as SiteContestsIdProfileUserIdSplatRouteImport } from './routes/_site/contests/$id/profile/$userId/$'
 
-const IndexRoute = IndexRouteImport.update({
+const SiteRouteRoute = SiteRouteRouteImport.update({
+  id: '/_site',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SiteIndexRoute = SiteIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const LogoutRoute = LogoutRouteImport.update({
+const SiteLogoutRoute = SiteLogoutRouteImport.update({
   id: '/logout',
   path: '/logout',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const BlogSplatRoute = BlogSplatRouteImport.update({
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const SiteBlogSplatRoute = SiteBlogSplatRouteImport.update({
   id: '/blog/$',
   path: '/blog/$',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const ContestsIndexRoute = ContestsIndexRouteImport.update({
+const SiteContestsIndexRoute = SiteContestsIndexRouteImport.update({
   id: '/contests/',
   path: '/contests/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const ContestsNewRoute = ContestsNewRouteImport.update({
+const SiteContestsNewRoute = SiteContestsNewRouteImport.update({
   id: '/contests/new',
   path: '/contests/new',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const LogsLogIdRoute = LogsLogIdRouteImport.update({
+const SiteLogsLogIdRoute = SiteLogsLogIdRouteImport.update({
   id: '/logs/$logId',
   path: '/logs/$logId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const LogsNewRoute = LogsNewRouteImport.update({
+const SiteLogsNewRoute = SiteLogsNewRouteImport.update({
   id: '/logs/new',
   path: '/logs/new',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const PagesSlugRoute = PagesSlugRouteImport.update({
+const SitePagesSlugRoute = SitePagesSlugRouteImport.update({
   id: '/pages/$slug',
   path: '/pages/$slug',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const PagesManualRoute = PagesManualRouteImport.update({
+const SitePagesManualRoute = SitePagesManualRouteImport.update({
   id: '/pages/manual',
   path: '/pages/manual',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const BlogPostsSlugRoute = BlogPostsSlugRouteImport.update({
+const SiteBlogPostsSlugRoute = SiteBlogPostsSlugRouteImport.update({
   id: '/blog/posts/$slug',
   path: '/blog/posts/$slug',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const ContestsIdRegistrationRoute = ContestsIdRegistrationRouteImport.update({
-  id: '/contests/$id/registration',
-  path: '/contests/$id/registration',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContestsIdScoringRoute = ContestsIdScoringRouteImport.update({
+const SiteContestsIdRegistrationRoute =
+  SiteContestsIdRegistrationRouteImport.update({
+    id: '/contests/$id/registration',
+    path: '/contests/$id/registration',
+    getParentRoute: () => SiteRouteRoute,
+  } as any)
+const SiteContestsIdScoringRoute = SiteContestsIdScoringRouteImport.update({
   id: '/contests/$id/scoring',
   path: '/contests/$id/scoring',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const ContestsJoinedSplatRoute = ContestsJoinedSplatRouteImport.update({
+const SiteContestsJoinedSplatRoute = SiteContestsJoinedSplatRouteImport.update({
   id: '/contests/joined/$',
   path: '/contests/joined/$',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const ContestsMyContestsSplatRoute = ContestsMyContestsSplatRouteImport.update({
-  id: '/contests/my-contests/$',
-  path: '/contests/my-contests/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContestsOfficialSplatRoute = ContestsOfficialSplatRouteImport.update({
-  id: '/contests/official/$',
-  path: '/contests/official/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContestsUserContestsSplatRoute =
-  ContestsUserContestsSplatRouteImport.update({
+const SiteContestsMyContestsSplatRoute =
+  SiteContestsMyContestsSplatRouteImport.update({
+    id: '/contests/my-contests/$',
+    path: '/contests/my-contests/$',
+    getParentRoute: () => SiteRouteRoute,
+  } as any)
+const SiteContestsOfficialSplatRoute =
+  SiteContestsOfficialSplatRouteImport.update({
+    id: '/contests/official/$',
+    path: '/contests/official/$',
+    getParentRoute: () => SiteRouteRoute,
+  } as any)
+const SiteContestsUserContestsSplatRoute =
+  SiteContestsUserContestsSplatRouteImport.update({
     id: '/contests/user-contests/$',
     path: '/contests/user-contests/$',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => SiteRouteRoute,
   } as any)
-const LeaderboardAllTimeSplatRoute = LeaderboardAllTimeSplatRouteImport.update({
-  id: '/leaderboard/all-time/$',
-  path: '/leaderboard/all-time/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LeaderboardLatestSplatRoute = LeaderboardLatestSplatRouteImport.update({
-  id: '/leaderboard/latest/$',
-  path: '/leaderboard/latest/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LogsLogIdContestsRoute = LogsLogIdContestsRouteImport.update({
+const SiteLeaderboardAllTimeSplatRoute =
+  SiteLeaderboardAllTimeSplatRouteImport.update({
+    id: '/leaderboard/all-time/$',
+    path: '/leaderboard/all-time/$',
+    getParentRoute: () => SiteRouteRoute,
+  } as any)
+const SiteLeaderboardLatestSplatRoute =
+  SiteLeaderboardLatestSplatRouteImport.update({
+    id: '/leaderboard/latest/$',
+    path: '/leaderboard/latest/$',
+    getParentRoute: () => SiteRouteRoute,
+  } as any)
+const SiteLogsLogIdContestsRoute = SiteLogsLogIdContestsRouteImport.update({
   id: '/logs/$logId_/contests',
   path: '/logs/$logId/contests',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const LogsLogIdEditRoute = LogsLogIdEditRouteImport.update({
+const SiteLogsLogIdEditRoute = SiteLogsLogIdEditRouteImport.update({
   id: '/logs/$logId_/edit',
   path: '/logs/$logId/edit',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRouteRoute,
 } as any)
-const ContestsIdLeaderboardSplatRoute =
-  ContestsIdLeaderboardSplatRouteImport.update({
+const SiteContestsIdLeaderboardSplatRoute =
+  SiteContestsIdLeaderboardSplatRouteImport.update({
     id: '/contests/$id/leaderboard/$',
     path: '/contests/$id/leaderboard/$',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => SiteRouteRoute,
   } as any)
-const ContestsIdUpdatesSplatRoute = ContestsIdUpdatesSplatRouteImport.update({
-  id: '/contests/$id/updates/$',
-  path: '/contests/$id/updates/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LeaderboardYearlyYearSplatRoute =
-  LeaderboardYearlyYearSplatRouteImport.update({
+const SiteContestsIdUpdatesSplatRoute =
+  SiteContestsIdUpdatesSplatRouteImport.update({
+    id: '/contests/$id/updates/$',
+    path: '/contests/$id/updates/$',
+    getParentRoute: () => SiteRouteRoute,
+  } as any)
+const SiteLeaderboardYearlyYearSplatRoute =
+  SiteLeaderboardYearlyYearSplatRouteImport.update({
     id: '/leaderboard/yearly/$year/$',
     path: '/leaderboard/yearly/$year/$',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => SiteRouteRoute,
   } as any)
-const ProfileIdStatisticsChar123YearChar125Route =
-  ProfileIdStatisticsChar123YearChar125RouteImport.update({
+const SiteProfileIdStatisticsChar123YearChar125Route =
+  SiteProfileIdStatisticsChar123YearChar125RouteImport.update({
     id: '/profile/$id/statistics/{-$year}',
     path: '/profile/$id/statistics/{-$year}',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => SiteRouteRoute,
   } as any)
-const ProfileIdUpdatesChar123PageChar125Route =
-  ProfileIdUpdatesChar123PageChar125RouteImport.update({
+const SiteProfileIdUpdatesChar123PageChar125Route =
+  SiteProfileIdUpdatesChar123PageChar125RouteImport.update({
     id: '/profile/$id/updates/{-$page}',
     path: '/profile/$id/updates/{-$page}',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => SiteRouteRoute,
   } as any)
-const ContestsIdProfileUserIdSplatRoute =
-  ContestsIdProfileUserIdSplatRouteImport.update({
+const SiteContestsIdProfileUserIdSplatRoute =
+  SiteContestsIdProfileUserIdSplatRouteImport.update({
     id: '/contests/$id/profile/$userId/$',
     path: '/contests/$id/profile/$userId/$',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => SiteRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/logout': typeof LogoutRoute
-  '/blog/$': typeof BlogSplatRoute
-  '/contests/new': typeof ContestsNewRoute
-  '/logs/$logId': typeof LogsLogIdRoute
-  '/logs/new': typeof LogsNewRoute
-  '/pages/$slug': typeof PagesSlugRoute
-  '/pages/manual': typeof PagesManualRoute
-  '/contests/': typeof ContestsIndexRoute
-  '/blog/posts/$slug': typeof BlogPostsSlugRoute
-  '/contests/$id/registration': typeof ContestsIdRegistrationRoute
-  '/contests/$id/scoring': typeof ContestsIdScoringRoute
-  '/contests/joined/$': typeof ContestsJoinedSplatRoute
-  '/contests/my-contests/$': typeof ContestsMyContestsSplatRoute
-  '/contests/official/$': typeof ContestsOfficialSplatRoute
-  '/contests/user-contests/$': typeof ContestsUserContestsSplatRoute
-  '/leaderboard/all-time/$': typeof LeaderboardAllTimeSplatRoute
-  '/leaderboard/latest/$': typeof LeaderboardLatestSplatRoute
-  '/logs/$logId/contests': typeof LogsLogIdContestsRoute
-  '/logs/$logId/edit': typeof LogsLogIdEditRoute
-  '/contests/$id/leaderboard/$': typeof ContestsIdLeaderboardSplatRoute
-  '/contests/$id/updates/$': typeof ContestsIdUpdatesSplatRoute
-  '/leaderboard/yearly/$year/$': typeof LeaderboardYearlyYearSplatRoute
-  '/profile/$id/statistics/{-$year}': typeof ProfileIdStatisticsChar123YearChar125Route
-  '/profile/$id/updates/{-$page}': typeof ProfileIdUpdatesChar123PageChar125Route
-  '/contests/$id/profile/$userId/$': typeof ContestsIdProfileUserIdSplatRoute
+  '/': typeof SiteIndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/logout': typeof SiteLogoutRoute
+  '/admin/': typeof AdminIndexRoute
+  '/blog/$': typeof SiteBlogSplatRoute
+  '/contests/new': typeof SiteContestsNewRoute
+  '/logs/$logId': typeof SiteLogsLogIdRoute
+  '/logs/new': typeof SiteLogsNewRoute
+  '/pages/$slug': typeof SitePagesSlugRoute
+  '/pages/manual': typeof SitePagesManualRoute
+  '/contests/': typeof SiteContestsIndexRoute
+  '/blog/posts/$slug': typeof SiteBlogPostsSlugRoute
+  '/contests/$id/registration': typeof SiteContestsIdRegistrationRoute
+  '/contests/$id/scoring': typeof SiteContestsIdScoringRoute
+  '/contests/joined/$': typeof SiteContestsJoinedSplatRoute
+  '/contests/my-contests/$': typeof SiteContestsMyContestsSplatRoute
+  '/contests/official/$': typeof SiteContestsOfficialSplatRoute
+  '/contests/user-contests/$': typeof SiteContestsUserContestsSplatRoute
+  '/leaderboard/all-time/$': typeof SiteLeaderboardAllTimeSplatRoute
+  '/leaderboard/latest/$': typeof SiteLeaderboardLatestSplatRoute
+  '/logs/$logId/contests': typeof SiteLogsLogIdContestsRoute
+  '/logs/$logId/edit': typeof SiteLogsLogIdEditRoute
+  '/contests/$id/leaderboard/$': typeof SiteContestsIdLeaderboardSplatRoute
+  '/contests/$id/updates/$': typeof SiteContestsIdUpdatesSplatRoute
+  '/leaderboard/yearly/$year/$': typeof SiteLeaderboardYearlyYearSplatRoute
+  '/profile/$id/statistics/{-$year}': typeof SiteProfileIdStatisticsChar123YearChar125Route
+  '/profile/$id/updates/{-$page}': typeof SiteProfileIdUpdatesChar123PageChar125Route
+  '/contests/$id/profile/$userId/$': typeof SiteContestsIdProfileUserIdSplatRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/logout': typeof LogoutRoute
-  '/blog/$': typeof BlogSplatRoute
-  '/contests/new': typeof ContestsNewRoute
-  '/logs/$logId': typeof LogsLogIdRoute
-  '/logs/new': typeof LogsNewRoute
-  '/pages/$slug': typeof PagesSlugRoute
-  '/pages/manual': typeof PagesManualRoute
-  '/contests': typeof ContestsIndexRoute
-  '/blog/posts/$slug': typeof BlogPostsSlugRoute
-  '/contests/$id/registration': typeof ContestsIdRegistrationRoute
-  '/contests/$id/scoring': typeof ContestsIdScoringRoute
-  '/contests/joined/$': typeof ContestsJoinedSplatRoute
-  '/contests/my-contests/$': typeof ContestsMyContestsSplatRoute
-  '/contests/official/$': typeof ContestsOfficialSplatRoute
-  '/contests/user-contests/$': typeof ContestsUserContestsSplatRoute
-  '/leaderboard/all-time/$': typeof LeaderboardAllTimeSplatRoute
-  '/leaderboard/latest/$': typeof LeaderboardLatestSplatRoute
-  '/logs/$logId/contests': typeof LogsLogIdContestsRoute
-  '/logs/$logId/edit': typeof LogsLogIdEditRoute
-  '/contests/$id/leaderboard/$': typeof ContestsIdLeaderboardSplatRoute
-  '/contests/$id/updates/$': typeof ContestsIdUpdatesSplatRoute
-  '/leaderboard/yearly/$year/$': typeof LeaderboardYearlyYearSplatRoute
-  '/profile/$id/statistics/{-$year}': typeof ProfileIdStatisticsChar123YearChar125Route
-  '/profile/$id/updates/{-$page}': typeof ProfileIdUpdatesChar123PageChar125Route
-  '/contests/$id/profile/$userId/$': typeof ContestsIdProfileUserIdSplatRoute
+  '/logout': typeof SiteLogoutRoute
+  '/': typeof SiteIndexRoute
+  '/admin': typeof AdminIndexRoute
+  '/blog/$': typeof SiteBlogSplatRoute
+  '/contests/new': typeof SiteContestsNewRoute
+  '/logs/$logId': typeof SiteLogsLogIdRoute
+  '/logs/new': typeof SiteLogsNewRoute
+  '/pages/$slug': typeof SitePagesSlugRoute
+  '/pages/manual': typeof SitePagesManualRoute
+  '/contests': typeof SiteContestsIndexRoute
+  '/blog/posts/$slug': typeof SiteBlogPostsSlugRoute
+  '/contests/$id/registration': typeof SiteContestsIdRegistrationRoute
+  '/contests/$id/scoring': typeof SiteContestsIdScoringRoute
+  '/contests/joined/$': typeof SiteContestsJoinedSplatRoute
+  '/contests/my-contests/$': typeof SiteContestsMyContestsSplatRoute
+  '/contests/official/$': typeof SiteContestsOfficialSplatRoute
+  '/contests/user-contests/$': typeof SiteContestsUserContestsSplatRoute
+  '/leaderboard/all-time/$': typeof SiteLeaderboardAllTimeSplatRoute
+  '/leaderboard/latest/$': typeof SiteLeaderboardLatestSplatRoute
+  '/logs/$logId/contests': typeof SiteLogsLogIdContestsRoute
+  '/logs/$logId/edit': typeof SiteLogsLogIdEditRoute
+  '/contests/$id/leaderboard/$': typeof SiteContestsIdLeaderboardSplatRoute
+  '/contests/$id/updates/$': typeof SiteContestsIdUpdatesSplatRoute
+  '/leaderboard/yearly/$year/$': typeof SiteLeaderboardYearlyYearSplatRoute
+  '/profile/$id/statistics/{-$year}': typeof SiteProfileIdStatisticsChar123YearChar125Route
+  '/profile/$id/updates/{-$page}': typeof SiteProfileIdUpdatesChar123PageChar125Route
+  '/contests/$id/profile/$userId/$': typeof SiteContestsIdProfileUserIdSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/logout': typeof LogoutRoute
-  '/blog/$': typeof BlogSplatRoute
-  '/contests/new': typeof ContestsNewRoute
-  '/logs/$logId': typeof LogsLogIdRoute
-  '/logs/new': typeof LogsNewRoute
-  '/pages/$slug': typeof PagesSlugRoute
-  '/pages/manual': typeof PagesManualRoute
-  '/contests/': typeof ContestsIndexRoute
-  '/blog/posts/$slug': typeof BlogPostsSlugRoute
-  '/contests/$id/registration': typeof ContestsIdRegistrationRoute
-  '/contests/$id/scoring': typeof ContestsIdScoringRoute
-  '/contests/joined/$': typeof ContestsJoinedSplatRoute
-  '/contests/my-contests/$': typeof ContestsMyContestsSplatRoute
-  '/contests/official/$': typeof ContestsOfficialSplatRoute
-  '/contests/user-contests/$': typeof ContestsUserContestsSplatRoute
-  '/leaderboard/all-time/$': typeof LeaderboardAllTimeSplatRoute
-  '/leaderboard/latest/$': typeof LeaderboardLatestSplatRoute
-  '/logs/$logId_/contests': typeof LogsLogIdContestsRoute
-  '/logs/$logId_/edit': typeof LogsLogIdEditRoute
-  '/contests/$id/leaderboard/$': typeof ContestsIdLeaderboardSplatRoute
-  '/contests/$id/updates/$': typeof ContestsIdUpdatesSplatRoute
-  '/leaderboard/yearly/$year/$': typeof LeaderboardYearlyYearSplatRoute
-  '/profile/$id/statistics/{-$year}': typeof ProfileIdStatisticsChar123YearChar125Route
-  '/profile/$id/updates/{-$page}': typeof ProfileIdUpdatesChar123PageChar125Route
-  '/contests/$id/profile/$userId/$': typeof ContestsIdProfileUserIdSplatRoute
+  '/_site': typeof SiteRouteRouteWithChildren
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/_site/logout': typeof SiteLogoutRoute
+  '/_site/': typeof SiteIndexRoute
+  '/admin/': typeof AdminIndexRoute
+  '/_site/blog/$': typeof SiteBlogSplatRoute
+  '/_site/contests/new': typeof SiteContestsNewRoute
+  '/_site/logs/$logId': typeof SiteLogsLogIdRoute
+  '/_site/logs/new': typeof SiteLogsNewRoute
+  '/_site/pages/$slug': typeof SitePagesSlugRoute
+  '/_site/pages/manual': typeof SitePagesManualRoute
+  '/_site/contests/': typeof SiteContestsIndexRoute
+  '/_site/blog/posts/$slug': typeof SiteBlogPostsSlugRoute
+  '/_site/contests/$id/registration': typeof SiteContestsIdRegistrationRoute
+  '/_site/contests/$id/scoring': typeof SiteContestsIdScoringRoute
+  '/_site/contests/joined/$': typeof SiteContestsJoinedSplatRoute
+  '/_site/contests/my-contests/$': typeof SiteContestsMyContestsSplatRoute
+  '/_site/contests/official/$': typeof SiteContestsOfficialSplatRoute
+  '/_site/contests/user-contests/$': typeof SiteContestsUserContestsSplatRoute
+  '/_site/leaderboard/all-time/$': typeof SiteLeaderboardAllTimeSplatRoute
+  '/_site/leaderboard/latest/$': typeof SiteLeaderboardLatestSplatRoute
+  '/_site/logs/$logId_/contests': typeof SiteLogsLogIdContestsRoute
+  '/_site/logs/$logId_/edit': typeof SiteLogsLogIdEditRoute
+  '/_site/contests/$id/leaderboard/$': typeof SiteContestsIdLeaderboardSplatRoute
+  '/_site/contests/$id/updates/$': typeof SiteContestsIdUpdatesSplatRoute
+  '/_site/leaderboard/yearly/$year/$': typeof SiteLeaderboardYearlyYearSplatRoute
+  '/_site/profile/$id/statistics/{-$year}': typeof SiteProfileIdStatisticsChar123YearChar125Route
+  '/_site/profile/$id/updates/{-$page}': typeof SiteProfileIdUpdatesChar123PageChar125Route
+  '/_site/contests/$id/profile/$userId/$': typeof SiteContestsIdProfileUserIdSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/logout'
+    | '/admin/'
     | '/blog/$'
     | '/contests/new'
     | '/logs/$logId'
@@ -289,8 +320,9 @@ export interface FileRouteTypes {
     | '/contests/$id/profile/$userId/$'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/logout'
+    | '/'
+    | '/admin'
     | '/blog/$'
     | '/contests/new'
     | '/logs/$logId'
@@ -317,279 +349,329 @@ export interface FileRouteTypes {
     | '/contests/$id/profile/$userId/$'
   id:
     | '__root__'
-    | '/'
-    | '/logout'
-    | '/blog/$'
-    | '/contests/new'
-    | '/logs/$logId'
-    | '/logs/new'
-    | '/pages/$slug'
-    | '/pages/manual'
-    | '/contests/'
-    | '/blog/posts/$slug'
-    | '/contests/$id/registration'
-    | '/contests/$id/scoring'
-    | '/contests/joined/$'
-    | '/contests/my-contests/$'
-    | '/contests/official/$'
-    | '/contests/user-contests/$'
-    | '/leaderboard/all-time/$'
-    | '/leaderboard/latest/$'
-    | '/logs/$logId_/contests'
-    | '/logs/$logId_/edit'
-    | '/contests/$id/leaderboard/$'
-    | '/contests/$id/updates/$'
-    | '/leaderboard/yearly/$year/$'
-    | '/profile/$id/statistics/{-$year}'
-    | '/profile/$id/updates/{-$page}'
-    | '/contests/$id/profile/$userId/$'
+    | '/_site'
+    | '/admin'
+    | '/_site/logout'
+    | '/_site/'
+    | '/admin/'
+    | '/_site/blog/$'
+    | '/_site/contests/new'
+    | '/_site/logs/$logId'
+    | '/_site/logs/new'
+    | '/_site/pages/$slug'
+    | '/_site/pages/manual'
+    | '/_site/contests/'
+    | '/_site/blog/posts/$slug'
+    | '/_site/contests/$id/registration'
+    | '/_site/contests/$id/scoring'
+    | '/_site/contests/joined/$'
+    | '/_site/contests/my-contests/$'
+    | '/_site/contests/official/$'
+    | '/_site/contests/user-contests/$'
+    | '/_site/leaderboard/all-time/$'
+    | '/_site/leaderboard/latest/$'
+    | '/_site/logs/$logId_/contests'
+    | '/_site/logs/$logId_/edit'
+    | '/_site/contests/$id/leaderboard/$'
+    | '/_site/contests/$id/updates/$'
+    | '/_site/leaderboard/yearly/$year/$'
+    | '/_site/profile/$id/statistics/{-$year}'
+    | '/_site/profile/$id/updates/{-$page}'
+    | '/_site/contests/$id/profile/$userId/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  LogoutRoute: typeof LogoutRoute
-  BlogSplatRoute: typeof BlogSplatRoute
-  ContestsNewRoute: typeof ContestsNewRoute
-  LogsLogIdRoute: typeof LogsLogIdRoute
-  LogsNewRoute: typeof LogsNewRoute
-  PagesSlugRoute: typeof PagesSlugRoute
-  PagesManualRoute: typeof PagesManualRoute
-  ContestsIndexRoute: typeof ContestsIndexRoute
-  BlogPostsSlugRoute: typeof BlogPostsSlugRoute
-  ContestsIdRegistrationRoute: typeof ContestsIdRegistrationRoute
-  ContestsIdScoringRoute: typeof ContestsIdScoringRoute
-  ContestsJoinedSplatRoute: typeof ContestsJoinedSplatRoute
-  ContestsMyContestsSplatRoute: typeof ContestsMyContestsSplatRoute
-  ContestsOfficialSplatRoute: typeof ContestsOfficialSplatRoute
-  ContestsUserContestsSplatRoute: typeof ContestsUserContestsSplatRoute
-  LeaderboardAllTimeSplatRoute: typeof LeaderboardAllTimeSplatRoute
-  LeaderboardLatestSplatRoute: typeof LeaderboardLatestSplatRoute
-  LogsLogIdContestsRoute: typeof LogsLogIdContestsRoute
-  LogsLogIdEditRoute: typeof LogsLogIdEditRoute
-  ContestsIdLeaderboardSplatRoute: typeof ContestsIdLeaderboardSplatRoute
-  ContestsIdUpdatesSplatRoute: typeof ContestsIdUpdatesSplatRoute
-  LeaderboardYearlyYearSplatRoute: typeof LeaderboardYearlyYearSplatRoute
-  ProfileIdStatisticsChar123YearChar125Route: typeof ProfileIdStatisticsChar123YearChar125Route
-  ProfileIdUpdatesChar123PageChar125Route: typeof ProfileIdUpdatesChar123PageChar125Route
-  ContestsIdProfileUserIdSplatRoute: typeof ContestsIdProfileUserIdSplatRoute
+  SiteRouteRoute: typeof SiteRouteRouteWithChildren
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_site': {
+      id: '/_site'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SiteRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_site/': {
+      id: '/_site/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteIndexRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/logout': {
-      id: '/logout'
+    '/_site/logout': {
+      id: '/_site/logout'
       path: '/logout'
       fullPath: '/logout'
-      preLoaderRoute: typeof LogoutRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteLogoutRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/blog/$': {
-      id: '/blog/$'
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/_site/blog/$': {
+      id: '/_site/blog/$'
       path: '/blog/$'
       fullPath: '/blog/$'
-      preLoaderRoute: typeof BlogSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteBlogSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/': {
-      id: '/contests/'
+    '/_site/contests/': {
+      id: '/_site/contests/'
       path: '/contests'
       fullPath: '/contests/'
-      preLoaderRoute: typeof ContestsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsIndexRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/new': {
-      id: '/contests/new'
+    '/_site/contests/new': {
+      id: '/_site/contests/new'
       path: '/contests/new'
       fullPath: '/contests/new'
-      preLoaderRoute: typeof ContestsNewRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsNewRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/logs/$logId': {
-      id: '/logs/$logId'
+    '/_site/logs/$logId': {
+      id: '/_site/logs/$logId'
       path: '/logs/$logId'
       fullPath: '/logs/$logId'
-      preLoaderRoute: typeof LogsLogIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteLogsLogIdRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/logs/new': {
-      id: '/logs/new'
+    '/_site/logs/new': {
+      id: '/_site/logs/new'
       path: '/logs/new'
       fullPath: '/logs/new'
-      preLoaderRoute: typeof LogsNewRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteLogsNewRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/pages/$slug': {
-      id: '/pages/$slug'
+    '/_site/pages/$slug': {
+      id: '/_site/pages/$slug'
       path: '/pages/$slug'
       fullPath: '/pages/$slug'
-      preLoaderRoute: typeof PagesSlugRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SitePagesSlugRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/pages/manual': {
-      id: '/pages/manual'
+    '/_site/pages/manual': {
+      id: '/_site/pages/manual'
       path: '/pages/manual'
       fullPath: '/pages/manual'
-      preLoaderRoute: typeof PagesManualRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SitePagesManualRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/blog/posts/$slug': {
-      id: '/blog/posts/$slug'
+    '/_site/blog/posts/$slug': {
+      id: '/_site/blog/posts/$slug'
       path: '/blog/posts/$slug'
       fullPath: '/blog/posts/$slug'
-      preLoaderRoute: typeof BlogPostsSlugRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteBlogPostsSlugRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/$id/registration': {
-      id: '/contests/$id/registration'
+    '/_site/contests/$id/registration': {
+      id: '/_site/contests/$id/registration'
       path: '/contests/$id/registration'
       fullPath: '/contests/$id/registration'
-      preLoaderRoute: typeof ContestsIdRegistrationRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsIdRegistrationRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/$id/scoring': {
-      id: '/contests/$id/scoring'
+    '/_site/contests/$id/scoring': {
+      id: '/_site/contests/$id/scoring'
       path: '/contests/$id/scoring'
       fullPath: '/contests/$id/scoring'
-      preLoaderRoute: typeof ContestsIdScoringRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsIdScoringRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/joined/$': {
-      id: '/contests/joined/$'
+    '/_site/contests/joined/$': {
+      id: '/_site/contests/joined/$'
       path: '/contests/joined/$'
       fullPath: '/contests/joined/$'
-      preLoaderRoute: typeof ContestsJoinedSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsJoinedSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/my-contests/$': {
-      id: '/contests/my-contests/$'
+    '/_site/contests/my-contests/$': {
+      id: '/_site/contests/my-contests/$'
       path: '/contests/my-contests/$'
       fullPath: '/contests/my-contests/$'
-      preLoaderRoute: typeof ContestsMyContestsSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsMyContestsSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/official/$': {
-      id: '/contests/official/$'
+    '/_site/contests/official/$': {
+      id: '/_site/contests/official/$'
       path: '/contests/official/$'
       fullPath: '/contests/official/$'
-      preLoaderRoute: typeof ContestsOfficialSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsOfficialSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/user-contests/$': {
-      id: '/contests/user-contests/$'
+    '/_site/contests/user-contests/$': {
+      id: '/_site/contests/user-contests/$'
       path: '/contests/user-contests/$'
       fullPath: '/contests/user-contests/$'
-      preLoaderRoute: typeof ContestsUserContestsSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsUserContestsSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/leaderboard/all-time/$': {
-      id: '/leaderboard/all-time/$'
+    '/_site/leaderboard/all-time/$': {
+      id: '/_site/leaderboard/all-time/$'
       path: '/leaderboard/all-time/$'
       fullPath: '/leaderboard/all-time/$'
-      preLoaderRoute: typeof LeaderboardAllTimeSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteLeaderboardAllTimeSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/leaderboard/latest/$': {
-      id: '/leaderboard/latest/$'
+    '/_site/leaderboard/latest/$': {
+      id: '/_site/leaderboard/latest/$'
       path: '/leaderboard/latest/$'
       fullPath: '/leaderboard/latest/$'
-      preLoaderRoute: typeof LeaderboardLatestSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteLeaderboardLatestSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/logs/$logId_/contests': {
-      id: '/logs/$logId_/contests'
+    '/_site/logs/$logId_/contests': {
+      id: '/_site/logs/$logId_/contests'
       path: '/logs/$logId/contests'
       fullPath: '/logs/$logId/contests'
-      preLoaderRoute: typeof LogsLogIdContestsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteLogsLogIdContestsRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/logs/$logId_/edit': {
-      id: '/logs/$logId_/edit'
+    '/_site/logs/$logId_/edit': {
+      id: '/_site/logs/$logId_/edit'
       path: '/logs/$logId/edit'
       fullPath: '/logs/$logId/edit'
-      preLoaderRoute: typeof LogsLogIdEditRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteLogsLogIdEditRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/$id/leaderboard/$': {
-      id: '/contests/$id/leaderboard/$'
+    '/_site/contests/$id/leaderboard/$': {
+      id: '/_site/contests/$id/leaderboard/$'
       path: '/contests/$id/leaderboard/$'
       fullPath: '/contests/$id/leaderboard/$'
-      preLoaderRoute: typeof ContestsIdLeaderboardSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsIdLeaderboardSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/$id/updates/$': {
-      id: '/contests/$id/updates/$'
+    '/_site/contests/$id/updates/$': {
+      id: '/_site/contests/$id/updates/$'
       path: '/contests/$id/updates/$'
       fullPath: '/contests/$id/updates/$'
-      preLoaderRoute: typeof ContestsIdUpdatesSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsIdUpdatesSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/leaderboard/yearly/$year/$': {
-      id: '/leaderboard/yearly/$year/$'
+    '/_site/leaderboard/yearly/$year/$': {
+      id: '/_site/leaderboard/yearly/$year/$'
       path: '/leaderboard/yearly/$year/$'
       fullPath: '/leaderboard/yearly/$year/$'
-      preLoaderRoute: typeof LeaderboardYearlyYearSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteLeaderboardYearlyYearSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/profile/$id/statistics/{-$year}': {
-      id: '/profile/$id/statistics/{-$year}'
+    '/_site/profile/$id/statistics/{-$year}': {
+      id: '/_site/profile/$id/statistics/{-$year}'
       path: '/profile/$id/statistics/{-$year}'
       fullPath: '/profile/$id/statistics/{-$year}'
-      preLoaderRoute: typeof ProfileIdStatisticsChar123YearChar125RouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteProfileIdStatisticsChar123YearChar125RouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/profile/$id/updates/{-$page}': {
-      id: '/profile/$id/updates/{-$page}'
+    '/_site/profile/$id/updates/{-$page}': {
+      id: '/_site/profile/$id/updates/{-$page}'
       path: '/profile/$id/updates/{-$page}'
       fullPath: '/profile/$id/updates/{-$page}'
-      preLoaderRoute: typeof ProfileIdUpdatesChar123PageChar125RouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteProfileIdUpdatesChar123PageChar125RouteImport
+      parentRoute: typeof SiteRouteRoute
     }
-    '/contests/$id/profile/$userId/$': {
-      id: '/contests/$id/profile/$userId/$'
+    '/_site/contests/$id/profile/$userId/$': {
+      id: '/_site/contests/$id/profile/$userId/$'
       path: '/contests/$id/profile/$userId/$'
       fullPath: '/contests/$id/profile/$userId/$'
-      preLoaderRoute: typeof ContestsIdProfileUserIdSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteContestsIdProfileUserIdSplatRouteImport
+      parentRoute: typeof SiteRouteRoute
     }
   }
 }
 
+interface SiteRouteRouteChildren {
+  SiteLogoutRoute: typeof SiteLogoutRoute
+  SiteIndexRoute: typeof SiteIndexRoute
+  SiteBlogSplatRoute: typeof SiteBlogSplatRoute
+  SiteContestsNewRoute: typeof SiteContestsNewRoute
+  SiteLogsLogIdRoute: typeof SiteLogsLogIdRoute
+  SiteLogsNewRoute: typeof SiteLogsNewRoute
+  SitePagesSlugRoute: typeof SitePagesSlugRoute
+  SitePagesManualRoute: typeof SitePagesManualRoute
+  SiteContestsIndexRoute: typeof SiteContestsIndexRoute
+  SiteBlogPostsSlugRoute: typeof SiteBlogPostsSlugRoute
+  SiteContestsIdRegistrationRoute: typeof SiteContestsIdRegistrationRoute
+  SiteContestsIdScoringRoute: typeof SiteContestsIdScoringRoute
+  SiteContestsJoinedSplatRoute: typeof SiteContestsJoinedSplatRoute
+  SiteContestsMyContestsSplatRoute: typeof SiteContestsMyContestsSplatRoute
+  SiteContestsOfficialSplatRoute: typeof SiteContestsOfficialSplatRoute
+  SiteContestsUserContestsSplatRoute: typeof SiteContestsUserContestsSplatRoute
+  SiteLeaderboardAllTimeSplatRoute: typeof SiteLeaderboardAllTimeSplatRoute
+  SiteLeaderboardLatestSplatRoute: typeof SiteLeaderboardLatestSplatRoute
+  SiteLogsLogIdContestsRoute: typeof SiteLogsLogIdContestsRoute
+  SiteLogsLogIdEditRoute: typeof SiteLogsLogIdEditRoute
+  SiteContestsIdLeaderboardSplatRoute: typeof SiteContestsIdLeaderboardSplatRoute
+  SiteContestsIdUpdatesSplatRoute: typeof SiteContestsIdUpdatesSplatRoute
+  SiteLeaderboardYearlyYearSplatRoute: typeof SiteLeaderboardYearlyYearSplatRoute
+  SiteProfileIdStatisticsChar123YearChar125Route: typeof SiteProfileIdStatisticsChar123YearChar125Route
+  SiteProfileIdUpdatesChar123PageChar125Route: typeof SiteProfileIdUpdatesChar123PageChar125Route
+  SiteContestsIdProfileUserIdSplatRoute: typeof SiteContestsIdProfileUserIdSplatRoute
+}
+
+const SiteRouteRouteChildren: SiteRouteRouteChildren = {
+  SiteLogoutRoute: SiteLogoutRoute,
+  SiteIndexRoute: SiteIndexRoute,
+  SiteBlogSplatRoute: SiteBlogSplatRoute,
+  SiteContestsNewRoute: SiteContestsNewRoute,
+  SiteLogsLogIdRoute: SiteLogsLogIdRoute,
+  SiteLogsNewRoute: SiteLogsNewRoute,
+  SitePagesSlugRoute: SitePagesSlugRoute,
+  SitePagesManualRoute: SitePagesManualRoute,
+  SiteContestsIndexRoute: SiteContestsIndexRoute,
+  SiteBlogPostsSlugRoute: SiteBlogPostsSlugRoute,
+  SiteContestsIdRegistrationRoute: SiteContestsIdRegistrationRoute,
+  SiteContestsIdScoringRoute: SiteContestsIdScoringRoute,
+  SiteContestsJoinedSplatRoute: SiteContestsJoinedSplatRoute,
+  SiteContestsMyContestsSplatRoute: SiteContestsMyContestsSplatRoute,
+  SiteContestsOfficialSplatRoute: SiteContestsOfficialSplatRoute,
+  SiteContestsUserContestsSplatRoute: SiteContestsUserContestsSplatRoute,
+  SiteLeaderboardAllTimeSplatRoute: SiteLeaderboardAllTimeSplatRoute,
+  SiteLeaderboardLatestSplatRoute: SiteLeaderboardLatestSplatRoute,
+  SiteLogsLogIdContestsRoute: SiteLogsLogIdContestsRoute,
+  SiteLogsLogIdEditRoute: SiteLogsLogIdEditRoute,
+  SiteContestsIdLeaderboardSplatRoute: SiteContestsIdLeaderboardSplatRoute,
+  SiteContestsIdUpdatesSplatRoute: SiteContestsIdUpdatesSplatRoute,
+  SiteLeaderboardYearlyYearSplatRoute: SiteLeaderboardYearlyYearSplatRoute,
+  SiteProfileIdStatisticsChar123YearChar125Route:
+    SiteProfileIdStatisticsChar123YearChar125Route,
+  SiteProfileIdUpdatesChar123PageChar125Route:
+    SiteProfileIdUpdatesChar123PageChar125Route,
+  SiteContestsIdProfileUserIdSplatRoute: SiteContestsIdProfileUserIdSplatRoute,
+}
+
+const SiteRouteRouteWithChildren = SiteRouteRoute._addFileChildren(
+  SiteRouteRouteChildren,
+)
+
+interface AdminRouteRouteChildren {
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  LogoutRoute: LogoutRoute,
-  BlogSplatRoute: BlogSplatRoute,
-  ContestsNewRoute: ContestsNewRoute,
-  LogsLogIdRoute: LogsLogIdRoute,
-  LogsNewRoute: LogsNewRoute,
-  PagesSlugRoute: PagesSlugRoute,
-  PagesManualRoute: PagesManualRoute,
-  ContestsIndexRoute: ContestsIndexRoute,
-  BlogPostsSlugRoute: BlogPostsSlugRoute,
-  ContestsIdRegistrationRoute: ContestsIdRegistrationRoute,
-  ContestsIdScoringRoute: ContestsIdScoringRoute,
-  ContestsJoinedSplatRoute: ContestsJoinedSplatRoute,
-  ContestsMyContestsSplatRoute: ContestsMyContestsSplatRoute,
-  ContestsOfficialSplatRoute: ContestsOfficialSplatRoute,
-  ContestsUserContestsSplatRoute: ContestsUserContestsSplatRoute,
-  LeaderboardAllTimeSplatRoute: LeaderboardAllTimeSplatRoute,
-  LeaderboardLatestSplatRoute: LeaderboardLatestSplatRoute,
-  LogsLogIdContestsRoute: LogsLogIdContestsRoute,
-  LogsLogIdEditRoute: LogsLogIdEditRoute,
-  ContestsIdLeaderboardSplatRoute: ContestsIdLeaderboardSplatRoute,
-  ContestsIdUpdatesSplatRoute: ContestsIdUpdatesSplatRoute,
-  LeaderboardYearlyYearSplatRoute: LeaderboardYearlyYearSplatRoute,
-  ProfileIdStatisticsChar123YearChar125Route:
-    ProfileIdStatisticsChar123YearChar125Route,
-  ProfileIdUpdatesChar123PageChar125Route:
-    ProfileIdUpdatesChar123PageChar125Route,
-  ContestsIdProfileUserIdSplatRoute: ContestsIdProfileUserIdSplatRoute,
+  SiteRouteRoute: SiteRouteRouteWithChildren,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -85,7 +85,12 @@ and the account menu is a native disclosure with its pages and Log out.
 
 ## Navigation and shell
 
-`frontend/apps/webv3/src/components/AppShell.tsx` gives every page Webv2's
+Each shell belongs to a pathless layout route: `frontend/apps/webv3/src/routes/_site/route.tsx`
+renders member pages in the site shell, and `/admin` renders [admin pages](webv3-admin.md)
+in their own frame. A path neither matches, and a failure of the root route's
+own loader, render the root's views, which bring the site shell themselves.
+
+`frontend/apps/webv3/src/components/AppShell.tsx` gives every member page Webv2's
 destinations in Paper's layout. The main navigation links Home, Leaderboard,
 Contests, Blog and the Guide. Anonymous visitors see Log in and Sign up, which
 open authv2's `/login` and `/register` and return to the current page. A

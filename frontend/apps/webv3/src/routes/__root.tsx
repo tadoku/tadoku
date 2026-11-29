@@ -30,9 +30,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ],
     }
   },
-  notFoundComponent: NotFoundView,
-  errorComponent: ErrorView,
-  pendingComponent: PendingView,
+  // Pages render inside their layout route's shell; a path no layout matches, or a failure of this route's own
+  // loader, renders here, so these views bring the site shell themselves.
+  notFoundComponent: () => <AppShell><NotFoundView /></AppShell>,
+  errorComponent: props => <AppShell><ErrorView {...props} /></AppShell>,
+  pendingComponent: () => <AppShell><PendingView /></AppShell>,
   shellComponent: RootDocument,
 })
 
@@ -46,7 +48,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body className={bodyClassName}>
-        <AppShell>{children}</AppShell>
+        {children}
         <Scripts />
       </body>
     </html>

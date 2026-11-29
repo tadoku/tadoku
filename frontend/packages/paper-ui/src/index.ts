@@ -11,6 +11,7 @@ export { cn, tv, twMergeConfig, type VariantProps } from './foundations/variants
 export {
   accentRail,
   actionEdge,
+  adminFrame,
   appFrame,
   cluster,
   fieldEdge,

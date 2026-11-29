@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 import { usePaperForm, ActionMenu, Button, Modal, buttonClassName } from '../src';
 
 import { describe, expect, it, vi } from "vitest";
@@ -158,6 +159,32 @@ describe("Modal", () => {
 });
 
 describe("ActionMenu", () => {
+  it("composes an owned trigger without taking over its markup or losing menu behavior", async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLButtonElement>();
+    const onSelect = vi.fn();
+    const triggerProps = {
+      trigger: <button ref={ref} type="button" className="account-trigger"><strong>AV</strong></button>,
+    };
+    render(<ActionMenu {...triggerProps} label="Account" items={[{ id: "profile", label: "Profile", onSelect }]} />);
+    const trigger = screen.getByRole("button", { name: "Account" });
+    expect(trigger).toHaveClass("account-trigger");
+    expect(trigger).not.toHaveClass("paper-button");
+    expect(trigger).toHaveTextContent("AV");
+    expect(ref.current).toBe(trigger);
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    expect(await screen.findByRole("menuitem", { name: "Profile" })).toHaveFocus();
+    expect(trigger).toHaveAttribute("data-popup-open");
+    await user.keyboard("{Escape}");
+    expect(trigger).toHaveFocus();
+    expect(trigger).not.toHaveAttribute("data-popup-open");
+    await user.click(trigger);
+    await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(trigger).toHaveFocus();
+  });
+
   it("keeps a custom account icon decorative and retains keyboard focus", async () => {
     const user = userEvent.setup();
     render(<ActionMenu label="Anton account menu" iconOnly

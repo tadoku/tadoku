@@ -1,5 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { buttonClassName, type ButtonVariant } from "../../actions/Button";
 import { ChevronDownIcon, EllipsisHorizontalIcon, iconClassName } from "../../../icons";
 import { motion, surface } from "../../../foundations/recipes";
@@ -42,22 +42,36 @@ export interface ActionMenuItem {
   readonly onSelect: () => void;
 }
 
-export interface ActionMenuProps {
+interface ActionMenuContentProps {
   readonly label: string;
   readonly items: readonly ActionMenuItem[];
-  readonly triggerVariant?: ButtonVariant;
   readonly defaultOpen?: boolean;
-  /** Use the labelled ellipsis trigger when the surrounding item provides context. */
-  readonly iconOnly?: boolean;
-  /** Replace the default trigger icon; the menu label remains its accessible name. */
-  readonly triggerIcon?: ReactNode;
   /** A label above the items that names what they act on, such as the signed-in account. */
   readonly heading?: string;
 }
 
+export type ActionMenuProps = ActionMenuContentProps & (
+  | {
+      /** Own the trigger's appearance and markup; Paper adds menu semantics and preserves its ref. */
+      readonly trigger: ReactElement;
+      readonly triggerVariant?: never;
+      readonly iconOnly?: never;
+      readonly triggerIcon?: never;
+    }
+  | {
+      readonly trigger?: never;
+      readonly triggerVariant?: ButtonVariant;
+      /** Use the labelled ellipsis trigger when the surrounding item provides context. */
+      readonly iconOnly?: boolean;
+      /** Replace the default trigger icon; the menu label remains its accessible name. */
+      readonly triggerIcon?: ReactNode;
+    }
+);
+
 export function ActionMenu({
   label,
   items,
+  trigger,
   triggerVariant = "outline",
   defaultOpen,
   iconOnly = false,
@@ -90,14 +104,19 @@ export function ActionMenu({
             setPortalContainer(node.ownerDocument.body);
           }
         }}
-        className={buttonClassName({ variant: triggerVariant, className: iconOnly ? slots.iconOnly() : undefined })}
-        aria-label={iconOnly ? label : undefined}
-        title={iconOnly ? label : undefined}
+        render={trigger}
+        className={trigger ? undefined : buttonClassName({ variant: triggerVariant, className: iconOnly ? slots.iconOnly() : undefined })}
+        aria-label={trigger || iconOnly ? label : undefined}
+        title={trigger || iconOnly ? label : undefined}
       >
-        {!iconOnly && <span>{label}</span>}
-        {triggerIcon ? <span className={slots.icon()} aria-hidden="true">{triggerIcon}</span> : iconOnly
-          ? <EllipsisHorizontalIcon className={iconClassName()} aria-hidden="true" />
-          : <ChevronDownIcon className={iconClassName("compact")} aria-hidden="true" />}
+        {trigger ? undefined : (
+          <>
+            {!iconOnly && <span>{label}</span>}
+            {triggerIcon ? <span className={slots.icon()} aria-hidden="true">{triggerIcon}</span> : iconOnly
+              ? <EllipsisHorizontalIcon className={iconClassName()} aria-hidden="true" />
+              : <ChevronDownIcon className={iconClassName("compact")} aria-hidden="true" />}
+          </>
+        )}
       </Menu.Trigger>
       <Menu.Portal container={portalContainer}>
         <Menu.Positioner

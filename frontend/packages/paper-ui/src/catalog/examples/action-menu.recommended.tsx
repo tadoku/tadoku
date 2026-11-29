@@ -1,4 +1,4 @@
-import { ActionMenu, cluster, stack } from 'paper-ui'
+import { ActionMenu, buttonClassName, cluster, stack } from 'paper-ui'
 import { UserCircleIcon } from 'paper-ui/icons'
 import { useState } from 'react'
 
@@ -54,6 +54,12 @@ export default function ActionMenuFixture() {
         <ActionMenu label="Account menu" heading="Anton" iconOnly triggerIcon={<UserCircleIcon />} triggerVariant="ghost"
           items={[{ id: 'profile', label: 'My profile', onSelect: () => setResult('My profile selected') }]} />
       </div>
+      <p>Supply a button when the trigger owns a different appearance. Style its own children, not menu internals.</p>
+      <ActionMenu label="Custom account menu" heading="Anton"
+        trigger={<button type="button" className={buttonClassName({ variant: 'link', className: 'group/account-trigger w-target min-h-target min-w-target p-0 no-underline' })}>
+          <UserCircleIcon className="size-8 text-muted group-hover/account-trigger:text-ink group-data-popup-open/account-trigger:text-ink" aria-hidden="true" />
+        </button>}
+        items={[{ id: 'profile', label: 'My profile', onSelect: () => setResult('My profile selected') }]} />
       <p role="status">{result}</p>
       <p>Duplication is unavailable for this archived example.</p>
     </div>

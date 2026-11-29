@@ -9,6 +9,10 @@ export const effects = {
     'linear-gradient(to left, var(--color-paper) 40%, transparent) right / 2rem 100% no-repeat local, ' +
     'radial-gradient(farthest-side at 0 50%, var(--color-table-shade), transparent) left / 0.75rem 100% no-repeat scroll, ' +
     'radial-gradient(farthest-side at 100% 50%, var(--color-table-shade), transparent) right / 0.75rem 100% no-repeat scroll',
+  /** Fades a scrolling table's content out at the edge that hides columns, so it suits any surface and row colour. */
+  'table-fade-left': 'linear-gradient(to right, transparent, black 1.5rem)',
+  'table-fade-right': 'linear-gradient(to left, transparent, black 1.5rem)',
+  'table-fade-both': 'linear-gradient(to right, transparent, black 1.5rem, black calc(100% - 1.5rem), transparent)',
   /** The same shades for a table on the canvas, such as one in prose. */
   'canvas-table-scroll':
     'linear-gradient(to right, var(--color-canvas) 40%, transparent) left / 2rem 100% no-repeat local, ' +

@@ -65,9 +65,8 @@ const color = {
   action: themed(p.violet[600], p.violet[525]),
   'action-hover': themed(p.violet[700], p.violet[475]),
   'action-active': themed(p.violet[725], p.violet[550]),
-  'action-soft': themed(p.violet[50], p.violet[900]),
+  'action-soft': themed(p.violet[50], p.dusk[900]),
   'neutral-hover': themed(p.graphite[175], p.graphite[700]),
-  'raised-hover': themed(p.graphite[175], p.graphite[700]),
   'on-action': p.white,
   destructive: themed(p.red[500], p.red[450]),
   'destructive-hover': themed(p.red[600], p.red[400]),
@@ -94,7 +93,7 @@ const color = {
   'chart-3': themed(p.amber[600], p.amber[300]),
   'chart-4': themed(p.blue[600], p.blue[300]),
   'chart-5': themed(p.red[500], p.red[300]),
-  'chart-6': themed(p.violet[625], p.violet[250]),
+  'chart-6': themed(p.dusk[600], p.dusk[300]),
   'chart-7': themed(p.teal[600], p.teal[300]),
   'chart-8': themed(p.rose[600], p.rose[300]),
 
@@ -107,12 +106,12 @@ const color = {
   'activity-study': 'var(--color-chart-4)',
   'activity-other': 'var(--color-muted)',
 
-  'heat-future': themed(p.graphite[150], p.graphite[800]),
+  'heat-future': themed(p.graphite[150], p.graphite[750]),
   'heat-0': themed(p.graphite[200], p.graphite[650]),
   'heat-1': themed(p.violet[350], p.violet[550]),
   'heat-2': themed(p.violet[525], p.violet[400]),
   'heat-3': themed(p.violet[700], p.violet[200]),
-  'heat-4': themed(p.violet[950], p.violet[25]),
+  'heat-4': themed(p.violet[950], p.violet[50]),
 
   /** Component colours: tints that one control needs and the semantic set does not name. */
   'table-shade': mix('ink', 35),
@@ -236,7 +235,6 @@ const container = {
   'measure-description': '58ch',
   'measure-note': '60ch',
   measure: '65ch',
-  'measure-prose': '66ch',
   menu: '13rem',
   'filter-menu': '18rem',
   'unit-select': '6rem',
@@ -289,7 +287,6 @@ const text = {
   /** Plain steps; names that Tailwind also uses keep Tailwind's sizes. */
   '2xs': '0.6875rem',
   xs: '0.75rem',
-  'sm-tight': '0.8rem',
   fine: '0.8125rem',
   sm: '0.875rem',
   ui: '0.9375rem',

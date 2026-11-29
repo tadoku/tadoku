@@ -49,9 +49,9 @@ export const button = tv({
       outline: {
         base: [
           "paper-button--outline border-button-edge bg-raised text-ink disabled:bg-transparent aria-disabled:bg-transparent",
-          "not-disabled:hover:border-button-edge-hover not-disabled:hover:bg-raised-hover",
-          "not-disabled:active:border-button-edge-hover not-disabled:active:bg-raised-hover",
-          "data-popup-open:border-button-edge-hover data-popup-open:bg-raised-hover",
+          "not-disabled:hover:border-button-edge-hover not-disabled:hover:bg-neutral-hover",
+          "not-disabled:active:border-button-edge-hover not-disabled:active:bg-neutral-hover",
+          "data-popup-open:border-button-edge-hover data-popup-open:bg-neutral-hover",
         ],
       },
       ghost: {

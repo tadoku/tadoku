@@ -80,14 +80,14 @@ const questions = [
 function About() {
   return (
     <>
-      <section className="mt-10 scroll-mt-6 max-tablet:mt-8 [.guide-header+&]:mt-0 [&>h2]:mb-3 [&>h2]:mt-0 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure-prose [&_p]:leading-180 [&>p:last-child]:mb-0 [&_.guide-fineprint]:mt-3 [&_.guide-fineprint]:text-fine [&_.guide-fineprint]:leading-170 [&_.guide-fineprint]:text-muted" id="community">
+      <section className="mt-10 scroll-mt-6 max-tablet:mt-8 [.guide-header+&]:mt-0 [&>h2]:mb-3 [&>h2]:mt-0 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure [&_p]:leading-180 [&>p:last-child]:mb-0 [&_.guide-fineprint]:mt-3 [&_.guide-fineprint]:text-fine [&_.guide-fineprint]:leading-170 [&_.guide-fineprint]:text-muted" id="community">
         <h2>A book you want to finish. A voice you want to understand.</h2>
         <p>Tadoku gives you a reason to come back tomorrow. Keep a personal record of your reading and listening, or join a friendly contest and follow the progress of other learners.</p>
         <p>Immersion can be a few pages on the train, an episode over lunch, or the book you finally feel ready to read. There is room for all of it here.</p>
         <Link className={buttonClassName()} to="/contests">Explore contests</Link>
       </section>
 
-      <section className="mt-10 scroll-mt-6 max-tablet:mt-8 [.guide-header+&]:mt-0 [&>h2]:mb-3 [&>h2]:mt-0 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure-prose [&_p]:leading-180 [&>p:last-child]:mb-0 [&_.guide-fineprint]:mt-3 [&_.guide-fineprint]:text-fine [&_.guide-fineprint]:leading-170 [&_.guide-fineprint]:text-muted" id="history">
+      <section className="mt-10 scroll-mt-6 max-tablet:mt-8 [.guide-header+&]:mt-0 [&>h2]:mb-3 [&>h2]:mt-0 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure [&_p]:leading-180 [&>p:last-child]:mb-0 [&_.guide-fineprint]:mt-3 [&_.guide-fineprint]:text-fine [&_.guide-fineprint]:leading-170 [&_.guide-fineprint]:text-muted" id="history">
         <h2>From a reading contest to an immersion habit</h2>
         <dl className="mb-0 mt-5 [&>div]:grid [&>div]:grid-cols-timeline [&>div]:gap-5 [&>div]:border-t [&>div]:border-rule [&>div]:py-4.5 max-xs:[&>div]:gap-3 [&_dt]:font-bold [&_dt]:tabular-nums [&_dd]:m-0 [&_dd]:leading-180">
           <div><dt>2010</dt><dd>LordSilent founded Tadoku as a reading contest on Twitter, with an online leaderboard.</dd></div>
@@ -96,7 +96,7 @@ function About() {
         </dl>
       </section>
 
-      <section className="mt-10 scroll-mt-6 max-tablet:mt-8 [.guide-header+&]:mt-0 [&>h2]:mb-3 [&>h2]:mt-0 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure-prose [&_p]:leading-180 [&>p:last-child]:mb-0 [&_.guide-fineprint]:mt-3 [&_.guide-fineprint]:text-fine [&_.guide-fineprint]:leading-170 [&_.guide-fineprint]:text-muted" id="contribute">
+      <section className="mt-10 scroll-mt-6 max-tablet:mt-8 [.guide-header+&]:mt-0 [&>h2]:mb-3 [&>h2]:mt-0 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure [&_p]:leading-180 [&>p:last-child]:mb-0 [&_.guide-fineprint]:mt-3 [&_.guide-fineprint]:text-fine [&_.guide-fineprint]:leading-170 [&_.guide-fineprint]:text-muted" id="contribute">
         <h2>Made by people who use it</h2>
         <p>antonve took over Tadoku after the contest became an important part of his own Japanese learning journey. The project continues as an open-source effort.</p>
         <p>Development, contest moderation and thoughtful feedback all help. Discuss a contribution with the team before starting a substantial change.</p>
@@ -113,7 +113,7 @@ function Manual() {
   return (
     <>
       <p className="mb-7 mt-0 max-w-measure-detail text-base leading-180">You can log immersion anytime. Join a contest when you’d like a little company and a shared goal.</p>
-      <ol className="mb-9 mt-0 grid list-none gap-7 p-0 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-xl [&_h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure-prose [&_p]:leading-180 [&_li]:relative [&_li]:scroll-mt-6 [&_li]:ps-10 max-tablet:[&_li]:ps-8">
+      <ol className="mb-9 mt-0 grid list-none gap-7 p-0 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-xl [&_h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure [&_p]:leading-180 [&_li]:relative [&_li]:scroll-mt-6 [&_li]:ps-10 max-tablet:[&_li]:ps-8">
         <li id="participate">
           <span aria-hidden="true" className="absolute start-0 top-0 font-display text-xl leading-150 font-bold text-muted">1</span>
           <h2>Choose how you want to participate</h2>
@@ -138,7 +138,7 @@ function Manual() {
         <p>Joining a contest and submitting a log are separate actions. Check the contest’s start, end and registration dates before assuming an activity can count.</p>
         <Link className="text-link" to="/contests/round5">Check Round 5’s dates</Link>
       </aside>
-      <section className="mt-10 scroll-mt-6 max-tablet:mt-8 [.guide-header+&]:mt-0 [&>h2]:mb-3 [&>h2]:mt-0 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure-prose [&_p]:leading-180 [&>p:last-child]:mb-0 [&_.guide-fineprint]:mt-3 [&_.guide-fineprint]:text-fine [&_.guide-fineprint]:leading-170 [&_.guide-fineprint]:text-muted" aria-labelledby="guide-next">
+      <section className="mt-10 scroll-mt-6 max-tablet:mt-8 [.guide-header+&]:mt-0 [&>h2]:mb-3 [&>h2]:mt-0 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure [&_p]:leading-180 [&>p:last-child]:mb-0 [&_.guide-fineprint]:mt-3 [&_.guide-fineprint]:text-fine [&_.guide-fineprint]:leading-170 [&_.guide-fineprint]:text-muted" aria-labelledby="guide-next">
         <h2 id="guide-next">Find the detail you need</h2>
         <ul className="m-0 grid list-none gap-3 p-0">
           <li><Link className="text-link" to="/guide/scoring">Units and contest rules</Link></li>
@@ -190,7 +190,7 @@ function Questions() {
       {visible.length === 0 && (
         <EmptyState headingLevel={2} title="No questions match that search." description="Try a broader term or clear the search." />
       )}
-      <section className="mt-10 scroll-mt-6 max-tablet:mt-8 [.guide-header+&]:mt-0 [&>h2]:mb-3 [&>h2]:mt-0 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure-prose [&_p]:leading-180 [&>p:last-child]:mb-0 [&_.guide-fineprint]:mt-3 [&_.guide-fineprint]:text-fine [&_.guide-fineprint]:leading-170 [&_.guide-fineprint]:text-muted" id="contact">
+      <section className="mt-10 scroll-mt-6 max-tablet:mt-8 [.guide-header+&]:mt-0 [&>h2]:mb-3 [&>h2]:mt-0 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-150 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure [&_p]:leading-180 [&>p:last-child]:mb-0 [&_.guide-fineprint]:mt-3 [&_.guide-fineprint]:text-fine [&_.guide-fineprint]:leading-170 [&_.guide-fineprint]:text-muted" id="contact">
         <h2>Still looking for an answer?</h2>
         <p>Tell us what you were trying to do and where you got stuck.</p>
         <Link className={buttonClassName({ variant: 'outline' })} to="/contact">Contact Tadoku</Link>

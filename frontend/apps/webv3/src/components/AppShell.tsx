@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           isLoading={navigating}
           currentPath={currentPath}
           renderLink={renderLink}
-          actions={<div className="ms-4 flex min-w-0 items-center justify-end gap-3 max-md:flex-wrap max-md:max-w-account-label max-md:gap-1.6 max-md:text-sm-tight"><AccountActions viewer={viewer} /></div>}
+          actions={<div className="ms-4 flex min-w-0 items-center justify-end gap-3 max-md:flex-wrap max-md:max-w-account-label max-md:gap-1.6 max-md:text-fine"><AccountActions viewer={viewer} /></div>}
           // A long account name truncates further rather than squeezing the fixed-width brand.
           classNames={{ brand: 'shrink-0', actions: 'min-w-0' }}
           mobileFooter={viewer?.status === 'signed-in' ? closeMenu => <MobileAccount viewer={viewer} closeMenu={closeMenu} /> : undefined}

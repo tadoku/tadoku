@@ -68,7 +68,7 @@ export function App() {
       <Navbar
         contained
         classNames={{ brandLink: 'gap-0' }}
-        brand={<div className="flex items-center gap-2"><img className="block h-auto w-brand-sample-mark" src={app.theme==='dark'?reversedMark:mark} width="40" height="40" alt=""/><img className="block h-auto w-brand-sample" src={app.theme==='dark'?reversedWordmark:wordmark} width="158" height="29" alt="Tadoku"/>{admin&&<span className="border-s border-rule ps-4 font-semibold max-sm:ps-2 max-sm:text-sm-tight">Admin</span>}</div>}
+        brand={<div className="flex items-center gap-2"><img className="block h-auto w-brand-sample-mark" src={app.theme==='dark'?reversedMark:mark} width="40" height="40" alt=""/><img className="block h-auto w-brand-sample" src={app.theme==='dark'?reversedWordmark:wordmark} width="158" height="29" alt="Tadoku"/>{admin&&<span className="border-s border-rule ps-4 font-semibold max-sm:ps-2 max-sm:text-fine">Admin</span>}</div>}
         brandHref="/" navigation={nav} renderLink={({href,...props})=><Link to={href} {...props}/>}
         mobileNavigation={!admin}
         actions={admin ? <Link to="/" className={buttonClassName({variant:'outline'})}>Back to Tadoku</Link> :

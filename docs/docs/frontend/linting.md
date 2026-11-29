@@ -13,7 +13,7 @@ Run commands from `frontend/` after `pnpm install --frozen-lockfile`.
 | --- | --- |
 | `pnpm lint` | Handwritten frontend applications, packages and scripts |
 | `pnpm --filter <package> lint` | That package, with the same shared configuration |
-| `pnpm lint:types` | Type-aware checks of the handwritten API client |
+| `pnpm lint:types` | Type-aware checks of API-client integration code and tests |
 | `pnpm check:lint` | Real CLI acceptance checks with rejected and accepted source fixtures |
 
 `frontend/.oxlintrc.json` owns fast linting. It uses explicit rules, rather than
@@ -62,7 +62,8 @@ subscription cleanup with the implementation and verify the affected journey.
 Tests and catalog fixtures use the same explicit exception mechanism.
 
 Suppressions need concrete reasons. Unused directives fail lint.
-`frontend/scripts/lint.mjs` checks the actual comments in the files selected by
+`frontend/packages/lint/lint.mjs`, exposed as `tadoku-lint` by the private
+`@tadoku/lint` workspace package, checks the actual comments in the files selected by
 Oxlint before running the rules. This separate check rejects blanket disables
 and file-level effect exceptions even when a directive disables lint rules.
 The language server reports rule violations; the package command additionally
@@ -75,7 +76,7 @@ switch rules. `oxlint-tsgolint` is the pinned backend; do not also install `tsrs
 and let backend selection change implicitly. The separate command keeps type
 analysis out of default lint and the editor's fast checks.
 
-The enforced scope is the handwritten API client, including its tests. Generated
+The enforced scope is API-client integration code and its tests. Generated
 validators still participate in type resolution but are not lint targets.
 A `void` prefix does not excuse a floating promise. Await, return or handle its
 failure. Exhaustive union switches require explicit cases even with a default.

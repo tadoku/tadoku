@@ -36,7 +36,7 @@
     "test:watch": "vitest",
     "build": "tsup && node scripts/build-assets.mjs",
     "pack:check": "node scripts/check-package.mjs",
-    "lint": "node ../../scripts/lint.mjs",
+    "lint": "tadoku-lint",
     "examples:check": "node scripts/check-examples.mjs",
     "consumer:typecheck": "tsc --noEmit -p tests/consumer/tsconfig.json"
   },
@@ -69,6 +69,7 @@
     "tailwindcss": "4.3.5",
     "tsup": "8.5.1",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vitest": "4.1.11"
+    "vitest": "4.1.11",
+    "@tadoku/lint": "workspace:*"
   }
 }

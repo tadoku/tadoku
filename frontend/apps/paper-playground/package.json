@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "node ../../scripts/lint.mjs"
+    "lint": "tadoku-lint"
   },
   "dependencies": {
     "@tanstack/react-form": "1.33.2",
@@ -35,6 +35,7 @@
     "tailwindcss": "4.3.5",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "8.1.6",
-    "vitest": "4.1.11"
+    "vitest": "4.1.11",
+    "@tadoku/lint": "workspace:*"
   }
 }

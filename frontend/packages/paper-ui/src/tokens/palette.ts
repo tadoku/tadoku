@@ -95,7 +95,7 @@ export const palette = {
   /** Shadow and scrim bases. */
   shade: {
     ink: 'rgb(28 28 28 / 16%)',
-    violet: 'rgb(124 104 224 / 34%)',
+    deep: '#111111',
     scrimLight: 'rgb(28 28 28 / 28%)',
     scrimDark: 'rgb(0 0 0 / 38%)',
     forcedScrim: 'rgb(0 0 0 / 50%)',

@@ -243,7 +243,6 @@ const spacing = {
 /** Inline sizes: measures for text and widths for floating surfaces. */
 const container = {
   'measure-label': '18ch',
-  'measure-xs': '17ch',
   'measure-sm': '47ch',
   'measure-description': '58ch',
   'measure-note': '60ch',
@@ -458,7 +457,6 @@ const gridTemplateColumns = {
   filters: 'repeat(auto-fit, minmax(11rem, 1fr))',
   single: 'minmax(0, 1fr)',
   'footer-links': 'repeat(3, minmax(0, 10rem))',
-  'footer-links-narrow': 'repeat(auto-fill, minmax(9rem, 1fr))',
   ...layoutGridTemplateColumns,
 } as const
 

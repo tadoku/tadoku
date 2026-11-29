@@ -87,12 +87,12 @@ function MobileCatalogueNavigation({
           className={buttonClassName({
             variant: 'ghost',
             className:
-              'hidden max-lg:inline-flex max-2xs:w-control max-2xs:justify-center max-2xs:px-0',
+              'hidden max-lg:inline-flex max-sm:w-control max-sm:justify-center max-sm:px-0',
           })}
           aria-label="Browse"
         >
           <Bars3Icon aria-hidden="true" className={iconClassName()} />
-          <span className="max-2xs:hidden">Browse</span>
+          <span className="max-sm:hidden">Browse</span>
         </button>
       }
     >
@@ -128,43 +128,50 @@ export function DocsShell({ documents, children }: DocsShellProps) {
           renderLink={renderRouterLink}
           mobileNavigation={false}
           brand={
-            <span
-              className="docs-wordmark flex items-center gap-1.5"
-              role="img"
-              aria-label="Tadoku"
-            >
-              <img
-                className="block size-9 dark:hidden"
-                src={cutMeterUrl}
-                alt=""
-                aria-hidden="true"
-                width={36}
-                height={36}
-              />
-              <img
-                className="block size-9 hidden dark:block"
-                src={cutMeterReversedUrl}
-                alt=""
-                aria-hidden="true"
-                width={36}
-                height={36}
-              />
-              <img
-                className="docs-wordmark__image block h-docs-wordmark-y w-docs-wordmark dark:hidden"
-                src={wordmarkAccentUrl}
-                alt=""
-                aria-hidden="true"
-                width={126.4}
-                height={23.2}
-              />
-              <img
-                className="docs-wordmark__image block h-docs-wordmark-y w-docs-wordmark hidden dark:block"
-                src={wordmarkReversedUrl}
-                alt=""
-                aria-hidden="true"
-                width={126.4}
-                height={23.2}
-              />
+            <span className="flex items-center gap-3 max-sm:gap-2">
+              <span
+                className="docs-wordmark flex items-center gap-1.5"
+                role="img"
+                aria-label="Tadoku"
+              >
+                <span className="contents max-xs:hidden">
+                  <img
+                    className="block size-9 dark:hidden"
+                    src={cutMeterUrl}
+                    alt=""
+                    aria-hidden="true"
+                    width={36}
+                    height={36}
+                  />
+                  <img
+                    className="block size-9 hidden dark:block"
+                    src={cutMeterReversedUrl}
+                    alt=""
+                    aria-hidden="true"
+                    width={36}
+                    height={36}
+                  />
+                </span>
+                <img
+                  className="docs-wordmark__image block h-docs-wordmark-y w-docs-wordmark dark:hidden"
+                  src={wordmarkAccentUrl}
+                  alt=""
+                  aria-hidden="true"
+                  width={126.4}
+                  height={23.2}
+                />
+                <img
+                  className="docs-wordmark__image block h-docs-wordmark-y w-docs-wordmark hidden dark:block"
+                  src={wordmarkReversedUrl}
+                  alt=""
+                  aria-hidden="true"
+                  width={126.4}
+                  height={23.2}
+                />
+              </span>{' '}
+              <span className="border-s border-rule ps-3 font-semibold text-ink max-sm:ps-2">
+                Paper
+              </span>
             </span>
           }
           actions={

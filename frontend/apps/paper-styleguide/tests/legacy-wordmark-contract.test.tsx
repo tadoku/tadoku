@@ -39,7 +39,7 @@ describe('legacy design-system wordmark contract', () => {
       </MemoryRouter>,
     )
 
-    const home = screen.getByRole('link', { name: 'Tadoku' })
+    const home = screen.getByRole('link', { name: 'Tadoku Paper' })
     const wordmark = screen.getByRole('img', { name: 'Tadoku' })
     const logoImages = home.querySelectorAll('.docs-wordmark__image')
 

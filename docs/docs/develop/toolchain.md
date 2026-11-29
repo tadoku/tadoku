@@ -223,7 +223,7 @@ From `frontend/`, after `pnpm install --frozen-lockfile`:
 
 ```sh
 pnpm --filter webv2 exec tsc --noEmit   # typecheck
-pnpm lint                              # fast workspace lint
+pnpm lint                              # build Paper theme, then workspace lint
 pnpm lint:types                        # API-client integration code and tests
 pnpm check:lint                        # CLI acceptance checks
 pnpm --filter webv2 lint

@@ -10,8 +10,11 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const fixture = mkdtempSync(resolve(tmpdir(), 'tadoku-lint-'))
 const config = JSON.parse(readFileSync(resolve(root, '.oxlintrc.json'), 'utf8'))
+for (const extended of config.extends ?? []) {
+  writeFileSync(resolve(fixture, extended), readFileSync(resolve(root, extended)))
+}
 config.jsPlugins = config.jsPlugins.map(plugin => typeof plugin === 'string'
-  ? resolve(root, plugin)
+  ? (plugin.startsWith('.') ? resolve(root, plugin) : require.resolve(plugin))
   : {...plugin, specifier: require.resolve(plugin.specifier)})
 writeFileSync(resolve(fixture, '.oxlintrc.json'), JSON.stringify(config))
 const effectCases = [

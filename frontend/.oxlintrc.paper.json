@@ -1,0 +1,215 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      "files": [
+        "apps/{authv2,webv3,paper-playground,paper-styleguide}/src/**/*.{ts,tsx}",
+        "packages/paper-ui/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "paper-*"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/{authv2,webv3,paper-playground,paper-styleguide}/src/**/*.{ts,tsx}",
+        "packages/paper-ui/src/catalog/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": [
+              "*"
+            ],
+            "contracts": [
+              {
+                "pattern": "^Button$",
+                "allow": [
+                  "layout",
+                  "whitespace-nowrap",
+                  "paper-*",
+                  "code-copy__*",
+                  "mobile-nav-*",
+                  "shell-search-*"
+                ],
+                "message": "Button owns its padding, color and shape. Use its variant/fullWidth props; keep placement in className."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/authv2/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "paper-*",
+              "settings-row__value"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/paper-playground/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "paper-*",
+              "contest-facts",
+              "contest-row",
+              "contest-toolbar",
+              "guide-fineprint",
+              "guide-header",
+              "home-person-link",
+              "log-editor__aside-basis",
+              "log-editor__aside-score",
+              "log-editor__fields",
+              "recent-log-picker__row",
+              "records-admin-record",
+              "records-entries",
+              "records-entry-date",
+              "records-entry-title",
+              "records-log-time",
+              "standings-header",
+              "standings-pagination",
+              "standings-table"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/paper-styleguide/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "paper-*",
+              "canvas-controls",
+              "canvas-controls__density",
+              "canvas-controls__fixture",
+              "canvas-controls__theme",
+              "canvas-controls__title",
+              "canvas-controls__viewport",
+              "catalogue-index__section",
+              "catalogue-search",
+              "code-copy__button",
+              "code-view",
+              "component-workbench",
+              "component-workbench__panel",
+              "component-workbench__tabs",
+              "docs-navbar",
+              "docs-shell",
+              "docs-sidebar",
+              "docs-wordmark",
+              "docs-wordmark__image",
+              "docs-wordmark__image--accent",
+              "docs-wordmark__image--reversed",
+              "docs-wordmark__mark--ink",
+              "docs-wordmark__mark--reversed",
+              "document-list-group",
+              "document-page",
+              "document-section",
+              "example-canvas",
+              "example-canvas__stage",
+              "foundation-guide",
+              "foundation-guide__sample",
+              "foundation-reference",
+              "lifecycle-badge",
+              "mobile-nav-trigger",
+              "mobile-nav-trigger__label",
+              "not-found",
+              "preview-breakpoint__narrow",
+              "preview-specimen",
+              "search-result",
+              "search-results",
+              "shell-search-trigger",
+              "shell-search-trigger__label",
+              "shell-search-trigger__shortcut",
+              "skip-link",
+              "token"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/webv3/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "paper-*",
+              "blog-lead",
+              "blog-posts",
+              "contest-row",
+              "contest-row__allows",
+              "contest-row__body",
+              "contest-row__tags",
+              "contest-row__title",
+              "contests-page",
+              "home-page",
+              "home-person-link",
+              "log-form-page",
+              "log-form__estimate",
+              "profile-page",
+              "profile-stats",
+              "scoring-rule",
+              "scoring-version",
+              "standings-header",
+              "standings-page",
+              "standings-person",
+              "standings-rank",
+              "standings-table",
+              "content-table"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/paper-ui/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "paper-*",
+              "custom-list",
+              "custom-panel",
+              "custom-root",
+              "custom-tab"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

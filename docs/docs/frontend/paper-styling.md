@@ -36,8 +36,9 @@ Each Paper application has exactly one stylesheet, `src/styles.css`, and adds `@
 
 ## Write styles
 
-- Use utilities in `className`. Keep complete class names in source; Tailwind cannot see `` `p-${size}` ``.
+- Put static application classes directly in JSX, including repeated strings. Use `cn()` with complete class strings for conditional styling; do not store static app classes in JavaScript constants or construct fragments such as `` `p-${size}` ``. Paper recipes remain the owner of reusable variants.
 - Component recipes are `tv()` calls from `paper-ui`'s `tv`, configured with Paper's token names so `cn()` and a component's `className` replace conflicting utilities instead of competing with them. A later `text-*` size also drops an earlier `leading-*`, as Tailwind's font-size utilities set line height.
+- A bespoke trigger can own its native button markup and use the public `buttonClassName()` recipe. Use that composition when its content and responsive layout differ from Button; keep ordinary controls on Button and its variants.
 - Components with several parts take `classNames` keyed by part, such as `PageHeader classNames={{ actions: 'gap-2' }}`.
 - Shared compositions are exported as recipes and components: `stack()`, `cluster()`, `measure()`, `surface()`, `accentRail()`, `typography({ role })`, `motion({ enter })`, `appFrame()`, `prose()`, `entryList()`, `listRows()`, `entryLink()`, `metaLine()`, `listFooter()`, `formFooter()`, `IconTile`, `SkipLink`, `SiteFooter` and `Navbar contained`. Promote a pattern to Paper when a second application needs it.
 - Arbitrary variants such as `[&_a]:underline` or `has-[>input:focus-visible]:outline-halo` are fine; they select elements. Inside one, write `.class` names without underscores, because Tailwind reads `_` as a space.
@@ -70,9 +71,16 @@ Motion explains a change; it never decorates or delays one. These rules follow E
 | Check | Rejects |
 | --- | --- |
 | The `--*: initial` theme reset | Tailwind's default scale: `bg-slate-500` or `max-w-2xl` compile to nothing |
-| `paper/no-arbitrary-values` in each Paper package's ESLint config | Arbitrary values such as `p-[13px]` or `bg-[#fff]`. The only arbitrary values allowed read a Paper token or a Base UI runtime property, such as `w-(--anchor-width)` or `[background:var(--effect-table-scroll)]`; `frontend/packages/paper-ui/src/foundations/document.ts` is exempt because it styles elements Paper does not render |
+| `paper/no-arbitrary-values` in `frontend/.oxlintrc.json` | Arbitrary values such as `p-[13px]` or `bg-[#fff]`. The only arbitrary values allowed read a Paper token or a Base UI runtime property, such as `w-(--anchor-width)` or `[background:var(--effect-table-scroll)]`; `frontend/packages/paper-ui/src/foundations/document.ts` is exempt because it styles elements Paper does not render |
+| `shadcn/no-unknown-classes` | Utilities and variants that generate no CSS in the built Paper theme. Explicit marker allowlists in `frontend/.oxlintrc.paper.json` permit non-styling hooks; add a marker only when it names a test or tooling hook |
+| `shadcn/no-raw-colors` | Colors outside the generated Paper theme |
+| `shadcn/no-restyle` | Application overrides of Button appearance and internal spacing. Placement utilities remain allowed; Surface padding remains caller-controlled, including zero |
 | `paper/no-literal-styles` | Literal values in a JSX `style` object; computed values such as a measured width stay allowed |
 | `paper/motion-tokens` | Bare durations and delays such as `duration-150`, and `transition-all` |
 | `pnpm check:paper-boundaries` | Any `.css` file in `paper-ui` outside `dist`, a second stylesheet in a Paper application, or an entry stylesheet with anything other than `@import`, `@tailwind`, `@source`, `@layer`, `@custom-variant` and `@font-face`, or one that does not import `paper-ui/theme.css` |
 
 Other utilities with bare numeric values, such as `z-10`, still compile without a token. Review catches those.
+
+`pnpm lint`, `pnpm check:lint` and each Paper package’s lint script build Paper first so lint reads the same generated theme as the applications. `frontend/packages/paper-ui/components.json` points lint at that theme inside the package. The pinned `@shadcn/lint` dependency has a pnpm patch in `frontend/patches/@shadcn__lint@0.2.5.patch` for Tailwind directive discovery and non-color theme namespaces. `pnpm check:lint` exercises the installed CLI against valid Paper tokens, invalid utilities and variants, raw colors, and component contracts.
+
+The plugin cannot resolve every imported recipe or runtime class value. Static-class inlining is a source convention; `require-static-classes` is not enabled because it also rejects supported Paper recipe calls. The class checks validate the literal strings they can extract, not all runtime styling.

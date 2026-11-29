@@ -11,7 +11,8 @@
       "vitest>vite": "8.1.6"
     },
     "patchedDependencies": {
-      "react-dom@18.2.0": "patches/react-dom@18.2.0.patch"
+      "react-dom@18.2.0": "patches/react-dom@18.2.0.patch",
+      "@shadcn/lint@0.2.5": "patches/@shadcn__lint@0.2.5.patch"
     }
   },
   "scripts": {
@@ -26,14 +27,17 @@
     "authv2": "pnpm --filter authv2 dev",
     "lint": "tadoku-lint",
     "lint:types": "oxlint -c .oxlintrc.types.json --type-aware packages/api-client/src packages/api-client/test",
-    "check:lint": "node scripts/check-lint.mjs && node scripts/check-lint.mjs oxlint --effects && node scripts/check-lint-types.mjs"
+    "check:lint": "node scripts/check-lint.mjs && node scripts/check-lint.mjs oxlint --effects && node scripts/check-lint-types.mjs && node scripts/check-paper-lint.mjs",
+    "prelint": "pnpm --filter paper-ui build",
+    "precheck:lint": "pnpm --filter paper-ui build"
   },
   "devDependencies": {
+    "@shadcn/lint": "0.2.5",
+    "@tadoku/lint": "workspace:*",
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.0.1",
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
-    "vite": "8.1.6",
-    "@tadoku/lint": "workspace:*"
+    "vite": "8.1.6"
   }
 }

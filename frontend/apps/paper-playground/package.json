@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "tadoku-lint"
+    "lint": "tadoku-lint",
+    "prelint": "pnpm --filter paper-ui build"
   },
   "dependencies": {
     "@tanstack/react-form": "1.33.2",

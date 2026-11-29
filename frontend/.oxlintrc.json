@@ -18,7 +18,8 @@
       "name": "react-compat",
       "specifier": "eslint-plugin-react"
     },
-    "./scripts/lint-compat.mjs"
+    "./scripts/lint-compat.mjs",
+    "@shadcn/lint"
   ],
   "categories": {
     "correctness": "off"
@@ -29,6 +30,15 @@
   "settings": {
     "react": {
       "version": "18.2.0"
+    },
+    "shadcn": {
+      "componentImports": [
+        "^paper-ui(/|$)"
+      ],
+      "themeImports": [
+        "^paper-ui/"
+      ],
+      "note": "Paper tokens and component contracts are documented in docs/docs/frontend/paper-styling.md."
     }
   },
   "ignorePatterns": [
@@ -673,5 +683,8 @@
   ],
   "options": {
     "reportUnusedDisableDirectives": "error"
-  }
+  },
+  "extends": [
+    "./.oxlintrc.paper.json"
+  ]
 }

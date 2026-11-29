@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { catalogRegistry, type CatalogDocument } from 'paper-ui/catalog'
+import { theme } from 'paper-ui/tokens'
 import cutMeterUrl from 'paper-ui/assets/brand/cut-meter.svg?no-inline'
 import wordmarkUrl from 'paper-ui/assets/brand/wordmark-accent.svg?no-inline'
 import { MemoryRouter } from 'react-router-dom'
@@ -247,10 +248,17 @@ it('keeps foundation documentation outside the themed visual canvas', () => {
   ).not.toBeInTheDocument()
 })
 
-it('shows one semantic color per reference row', () => {
+it('lists every colour token once in the colour reference', () => {
   render(<DocumentPage document={foundation('foundation.color')} />)
   const colors = screen.getByRole('table', { name: 'Semantic color reference' })
-  expect(within(colors).getAllByRole('row')).toHaveLength(38)
+  const listed = within(colors)
+    .getAllByText(/^--color-/u, { selector: 'code' })
+    .map(code => code.textContent)
+  expect(listed.sort()).toEqual(
+    Object.keys(theme.color)
+      .map(token => `--color-${token}`)
+      .sort(),
+  )
 })
 
 it('renders a governance guide from the catalogue, with its links and code', () => {

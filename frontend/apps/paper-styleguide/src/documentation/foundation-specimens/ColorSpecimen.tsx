@@ -1,101 +1,187 @@
 import { Button, Flash, stack } from 'paper-ui'
+import { theme } from 'paper-ui/tokens'
+import { CatalogText } from '../CatalogText'
 import { GuideCode } from '../FoundationGuide'
 import { FoundationCanvas } from './FoundationPreview'
 
-const colorRoles = [
-  ['Canvas', 'canvas', 'Page background.'],
-  ['Paper', 'paper', 'Ordinary content surface.'],
-  ['Raised', 'raised', 'Small nested emphasis.'],
-  ['Overlay', 'overlay', 'Transient panels.'],
-  [
-    'Scrim',
-    'scrim',
-    'Translucent backdrop behind a modal; the dialog owns dismissal.',
-  ],
-  ['Ink', 'ink', 'Primary text on neutral surfaces.'],
-  ['Muted', 'muted', 'Supporting copy, not disabled state.'],
-  [
-    'Inverse text',
-    'inverse',
+type ColorToken = keyof typeof theme.color
+
+/** Each colour token's job. Families share the description on their group heading. */
+const usage: Partial<Record<ColorToken, string>> = {
+  canvas: 'Page background.',
+  paper: 'Ordinary content surface.',
+  raised: 'Small nested emphasis.',
+  overlay: 'Transient panels.',
+  field: 'Text fields and pickers, a step lighter than the card.',
+  scrim: 'Translucent backdrop behind a modal; the dialog owns dismissal.',
+  ink: 'Primary text on neutral surfaces.',
+  muted: 'Supporting copy, not disabled state.',
+  inverse:
     'Light foreground on a suitable dark background; not an automatic contrast guarantee.',
-  ],
-  ['Link', 'link', 'Links with an underline.'],
-  [
-    'Subtle rule',
-    'rule-subtle',
-    'Low-emphasis division within related content.',
-  ],
-  ['Rule', 'rule', 'Ordinary one-pixel separator.'],
-  ['Strong rule', 'rule-strong', 'Floating surface boundary.'],
-  ['Field edge', 'field-edge', 'The border of text fields and pickers.'],
-  ['Button edge', 'button-edge', 'The border of outline buttons.'],
-  [
-    'Button shade',
-    'button-shade',
+  link: 'Links with an underline.',
+  'link-hover': 'Hovered links.',
+  'rule-subtle': 'Low-emphasis division within related content.',
+  rule: 'Ordinary one-pixel separator.',
+  'rule-strong': 'Floating surface boundary.',
+  'surface-edge':
+    'The edge of a surface lifted by a hard offset shadow; the shadow carries the weight.',
+  'field-edge': 'The border of text fields and pickers.',
+  'field-edge-hover': 'Hovered field borders.',
+  'button-edge': 'The border of outline buttons.',
+  'button-edge-hover': 'Hovered outline button borders.',
+  'button-shade':
     'The translucent edge of filled buttons, deeper at the bottom.',
-  ],
-  ['Action', 'action', 'Filled action background; pair with on-action.'],
-  ['Action hover', 'action-hover', 'Hover of filled actions.'],
-  ['Action pressed', 'action-active', 'Pressed action feedback.'],
-  ['Action soft', 'action-soft', 'Quiet selected background; use ink text.'],
+  action: 'Filled action background; pair with `on-action`.',
+  'action-hover': 'Hover of filled actions.',
+  'action-active': 'Pressed action feedback.',
+  'action-soft': 'Quiet selected background; use ink text.',
+  'neutral-hover': 'Hover background for outline and ghost actions.',
+  'on-action': 'Foreground paired with filled action backgrounds.',
+  destructive: 'Destructive button background; pair with `on-destructive`.',
+  'destructive-hover': 'Hover background for destructive actions.',
+  'on-destructive': 'Foreground paired with destructive backgrounds.',
+  disabled: 'An unavailable filled action; holds muted text above 4.5:1.',
+  information: 'Status icon or rail plus an explicit label.',
+  success: 'A successful outcome plus text.',
+  warning: 'A condition needing attention plus text.',
+  danger: 'Error text and icons; destructive buttons use `destructive`.',
+  focus: 'Keyboard focus, not selection.',
+  'focus-offset': 'Separation between a control and its focus ring.',
+  'focus-halo': 'The soft ring around a focused field.',
+  'danger-halo': 'The soft ring around a focused field with an error.',
+  shadow: 'The hard offset shadow of floating surfaces.',
+  'table-shade': 'Scroll shadow at the edge of a table on paper.',
+  'canvas-table-shade': 'Scroll shadow at the edge of a table on the canvas.',
+  'tab-hover': 'Hovered tabs.',
+  'toggle-hover': 'Hovered toggle options.',
+  chip: 'A selected value inside a field.',
+  'chip-remove-hover': 'Hovered chip remove button.',
+  'destructive-soft': 'Hover and press of destructive ghost actions.',
+  'current-row-hover': 'Hovered current row in a list.',
+  'checkbox-disabled-edge': 'The edge of an unavailable checkbox.',
+}
+
+const listed: readonly {
+  heading: string
+  tokens: readonly ColorToken[]
+}[] = [
+  {
+    heading: 'Surfaces and text',
+    tokens: [
+      'canvas',
+      'paper',
+      'raised',
+      'overlay',
+      'field',
+      'scrim',
+      'ink',
+      'muted',
+      'inverse',
+      'link',
+      'link-hover',
+    ],
+  },
+  {
+    heading: 'Rules and edges',
+    tokens: [
+      'rule-subtle',
+      'rule',
+      'rule-strong',
+      'surface-edge',
+      'field-edge',
+      'field-edge-hover',
+      'button-edge',
+      'button-edge-hover',
+      'button-shade',
+    ],
+  },
+  {
+    heading: 'Actions',
+    tokens: [
+      'action',
+      'action-hover',
+      'action-active',
+      'action-soft',
+      'neutral-hover',
+      'on-action',
+      'destructive',
+      'destructive-hover',
+      'on-destructive',
+      'disabled',
+    ],
+  },
+  {
+    heading: 'Status, focus and elevation',
+    tokens: [
+      'information',
+      'success',
+      'warning',
+      'danger',
+      'focus',
+      'focus-offset',
+      'focus-halo',
+      'danger-halo',
+      'shadow',
+    ],
+  },
+  {
+    heading: 'Component tints: use only in the control that names them',
+    tokens: [
+      'table-shade',
+      'canvas-table-shade',
+      'tab-hover',
+      'toggle-hover',
+      'chip',
+      'chip-remove-hover',
+      'destructive-soft',
+      'current-row-hover',
+      'checkbox-disabled-edge',
+    ],
+  },
+]
+
+const families = [
   [
-    'Neutral hover',
-    'neutral-hover',
-    'Hover background for outline and ghost actions.',
+    /^chart-/u,
+    'Data series: keep a series’ index stable across views and add a legend or labels',
   ],
   [
-    'Action text',
-    'on-action',
-    'Foreground paired with filled action backgrounds.',
+    /^activity-/u,
+    'One colour per immersion activity; never violet, so an activity does not read as a link',
   ],
+  [/^heat-/u, 'Heatmap steps from future and empty days to the most activity'],
   [
-    'Destructive action',
-    'destructive',
-    'Destructive button background; pair with on-action.',
+    /podium-/u,
+    'Leaderboard marks behind the top three ranks, each with its foreground',
   ],
-  [
-    'Destructive hover',
-    'destructive-hover',
-    'Hover background for destructive actions.',
-  ],
-  ['Information', 'information', 'Status icon or rail plus an explicit label.'],
-  ['Success', 'success', 'A successful outcome plus text.'],
-  ['Warning', 'warning', 'A condition needing attention plus text.'],
-  [
-    'Danger',
-    'danger',
-    'Error text/icon; destructive buttons use action-destructive.',
-  ],
-  ['Focus', 'focus', 'Keyboard focus, not selection.'],
-  [
-    'Focus offset',
-    'focus-offset',
-    'Separation between a control and its focus ring.',
-  ],
-  [
-    'Chart 1',
-    'chart-1',
-    'First data series; keep its identity stable between views.',
-  ],
-  ['Chart 2', 'chart-2', 'Second data series, with a label or legend.'],
-  ['Chart 3', 'chart-3', 'Third data series, with a label or legend.'],
-  ['Chart 4', 'chart-4', 'Fourth data series, with a label or legend.'],
-  ['Chart 5', 'chart-5', 'Fifth data series, with a label or legend.'],
-  ['Chart 6', 'chart-6', 'Sixth data series, with a label or legend.'],
-  ['Chart 7', 'chart-7', 'Seventh data series, with a label or legend.'],
-  ['Chart 8', 'chart-8', 'Eighth data series, with a label or legend.'],
+  [/^forced-/u, 'System colours for `forced-colors:` variants'],
 ] as const
-const colorClasses: Record<string, string> = {
+
+const tokens = Object.keys(theme.color) as ColorToken[]
+const colorGroups = [
+  ...listed,
+  ...families.map(([pattern, heading]) => ({
+    heading,
+    tokens: tokens.filter(token => pattern.test(token)),
+  })),
+]
+
+const colorClasses: Partial<Record<ColorToken, string>> = {
   canvas: 'bg-canvas',
   paper: 'bg-paper',
   raised: 'bg-raised',
   overlay: 'bg-overlay',
+  field: 'bg-field',
   scrim: 'bg-scrim',
+  'link-hover': 'hover:text-link-hover',
   'rule-subtle': 'border-rule-subtle',
   rule: 'border-rule',
   'rule-strong': 'border-rule-strong',
+  'surface-edge': 'border-surface-edge',
   'field-edge': 'border-field-edge',
+  'field-edge-hover': 'hover:border-field-edge-hover',
   'button-edge': 'border-button-edge',
+  'button-edge-hover': 'hover:border-button-edge-hover',
   'button-shade': 'border-button-shade',
   action: 'bg-action',
   'action-hover': 'hover:bg-action-hover',
@@ -104,9 +190,29 @@ const colorClasses: Record<string, string> = {
   'neutral-hover': 'hover:bg-neutral-hover',
   destructive: 'bg-destructive',
   'destructive-hover': 'hover:bg-destructive-hover',
+  disabled: 'disabled:bg-disabled',
   focus: 'outline-focus',
   'focus-offset': 'outline-focus-offset',
+  'focus-halo': 'outline-focus-halo',
+  'danger-halo': 'outline-danger-halo',
+  shadow: 'shadow-floating',
+  'tab-hover': 'hover:bg-tab-hover',
+  'toggle-hover': 'hover:bg-toggle-hover',
+  chip: 'bg-chip',
+  'chip-remove-hover': 'hover:bg-chip-remove-hover',
+  'destructive-soft': 'hover:bg-destructive-soft',
+  'current-row-hover': 'hover:bg-current-row-hover',
+  'checkbox-disabled-edge': 'outline-checkbox-disabled-edge',
 }
+
+function utility(token: ColorToken) {
+  if (token in colorClasses) return colorClasses[token]
+  if (/shade$/u.test(token)) return null
+  if (/^(heat|podium|chart)-/u.test(token)) return `bg-${token}`
+  if (token.startsWith('forced-')) return `forced-colors:text-${token}`
+  return `text-${token}`
+}
+
 export function ColorSpecimen() {
   return (
     <>
@@ -160,36 +266,49 @@ export function ColorSpecimen() {
           <caption>Semantic color reference</caption>
           <thead>
             <tr>
-              <th scope="col">Role</th>
+              <th scope="col">Token</th>
               <th scope="col">Light</th>
               <th scope="col">Dark</th>
               <th scope="col">Tailwind class, variable and use</th>
             </tr>
           </thead>
-          <tbody>
-            {colorRoles.map(([name, role, usage]) => (
-              <tr key={role}>
-                <th scope="row">{name}</th>
-                {(['light', 'dark'] as const).map(theme => (
-                  <td key={theme}>
-                    <span
-                      data-theme={theme}
-                      className="block h-8 w-12 flex-none border border-rule"
-                      style={{ background: `var(--color-${role})` }}
-                      aria-label={`${name} in ${theme} theme`}
-                    />
-                  </td>
-                ))}
-                <td>
-                  <code>{colorClasses[role] ?? `text-${role}`}</code>
-                  <p>{usage}</p>
-                  <small>
-                    <code>{`--color-${role}`}</code>
-                  </small>
-                </td>
+          {colorGroups.map(({ heading, tokens }) => (
+            <tbody key={heading}>
+              <tr>
+                <th scope="colgroup" colSpan={4}>
+                  <CatalogText text={heading} />
+                </th>
               </tr>
-            ))}
-          </tbody>
+              {tokens.map(token => (
+                <tr key={token}>
+                  <th scope="row">
+                    <code>{token}</code>
+                  </th>
+                  {(['light', 'dark'] as const).map(theme => (
+                    <td key={theme}>
+                      <span
+                        data-theme={theme}
+                        className="block h-8 w-12 flex-none border border-rule"
+                        style={{ background: `var(--color-${token})` }}
+                        aria-label={`${token} in ${theme} theme`}
+                      />
+                    </td>
+                  ))}
+                  <td>
+                    {utility(token) ? <code>{utility(token)}</code> : null}
+                    {usage[token] ? (
+                      <p>
+                        <CatalogText text={usage[token]} />
+                      </p>
+                    ) : null}
+                    <small>
+                      <code>{`--color-${token}`}</code>
+                    </small>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
       </div>
       <GuideCode

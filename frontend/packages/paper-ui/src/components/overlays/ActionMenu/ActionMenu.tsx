@@ -2,7 +2,7 @@ import { Menu } from "@base-ui/react/menu";
 import { useState, type ReactNode } from "react";
 import { buttonClassName, type ButtonVariant } from "../../actions/Button";
 import { ChevronDownIcon, EllipsisHorizontalIcon, iconClassName } from "../../../icons";
-import { surface } from "../../../foundations/recipes";
+import { motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 
 const actionMenu = tv({
@@ -10,10 +10,8 @@ const actionMenu = tv({
     iconOnly: "paper-action-menu__trigger--icon-only w-target min-h-target min-w-target shrink-0 p-0",
     positioner: "paper-action-menu__positioner z-menu outline-none",
     popup: [
-      "paper-action-menu min-w-menu origin-(--transform-origin) py-1.4",
-      "transition-enter duration-quick motion-reduce:transition-none",
-      "data-starting-style:scale-enter data-starting-style:opacity-0",
-      "data-ending-style:scale-enter data-ending-style:opacity-0",
+      "paper-action-menu min-w-menu py-1.4",
+      motion({ enter: "pop" }),
     ],
     item: [
       "paper-action-menu__item flex min-h-control cursor-default select-none items-center gap-inline",

@@ -54,7 +54,7 @@ const tabs = tv({
     tab: [
       "paper-tabs__tab relative inline-flex min-h-control flex-none cursor-pointer select-none items-center justify-center",
       "rounded-none border-0 border-b-edge border-b-transparent bg-transparent px-field-x py-field-y",
-      "font-semibold leading-none text-muted transition-colors duration-quick motion-reduce:transition-none",
+      "font-semibold leading-none text-muted",
       "not-disabled:not-data-active:hover:bg-neutral-hover not-disabled:not-data-active:hover:text-ink",
       "data-active:border-b-link data-active:bg-transparent data-active:text-ink",
       "focus-visible:z-lift focus-visible:outline-ring focus-visible:outline-focus focus-visible:-outline-offset-ring",

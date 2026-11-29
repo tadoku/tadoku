@@ -1,3 +1,4 @@
+import { motion } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 
 export const navigationIcon = "paper-navigation__icon grid size-icon flex-none place-items-center *:size-full";
@@ -26,10 +27,8 @@ export const navbar = tv({
     mobileFallback: ["paper-navbar__mobile-fallback", mobileTrigger],
     positioner: "paper-navbar__positioner z-popover outline-none",
     dropdown: [
-      "paper-navbar__dropdown min-w-menu origin-(--transform-origin) py-1.4",
-      "transition-enter duration-quick motion-reduce:transition-none",
-      "data-starting-style:scale-enter data-starting-style:opacity-0",
-      "data-ending-style:scale-enter data-ending-style:opacity-0",
+      "paper-navbar__dropdown min-w-menu py-1.4",
+      motion({ enter: "pop" }),
     ],
     item: [
       "paper-navbar__dropdown-item flex min-h-control cursor-default items-center gap-inline px-field-x py-field-y",

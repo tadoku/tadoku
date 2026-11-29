@@ -7,22 +7,21 @@ import {
 } from "react";
 import { XMarkIcon, iconClassName } from "../../../icons";
 import { buttonClassName, type ButtonVariant } from "../../actions/Button";
-import { surface } from "../../../foundations/recipes";
+import { motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 
 const modal = tv({
   slots: {
     backdrop: [
       "paper-modal__backdrop fixed inset-0 z-backdrop bg-scrim opacity-full backdrop-blur-scrim",
-      "transition-opacity duration-standard data-starting-style:opacity-0 data-ending-style:opacity-0",
-      "motion-reduce:transition-none forced-colors:bg-forced-scrim forced-colors:backdrop-blur-none",
+      motion(),
+      "forced-colors:bg-forced-scrim forced-colors:backdrop-blur-none",
       "forced-colors:forced-color-adjust-none",
     ],
     viewport: "paper-modal__viewport fixed inset-0 z-dialog grid place-items-center overflow-y-auto p-4",
     popup: [
-      "paper-modal max-h-modal w-modal overflow-y-auto transition-enter duration-standard motion-reduce:transition-none",
-      "data-starting-style:translate-y-2 data-starting-style:opacity-0",
-      "data-ending-style:translate-y-2 data-ending-style:opacity-0",
+      "paper-modal max-h-modal w-modal overflow-y-auto",
+      motion({ enter: "rise" }),
     ],
     header: "paper-modal__header flex items-start justify-between gap-4 border-b border-rule-subtle p-5",
     title: "paper-modal__title m-0 font-display text-section leading-section",

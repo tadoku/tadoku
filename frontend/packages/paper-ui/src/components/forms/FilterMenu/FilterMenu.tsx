@@ -1,7 +1,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { forwardRef, useId, useImperativeHandle, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { CheckIcon, ChevronDownIcon, iconClassName } from "../../../icons";
-import { surface } from "../../../foundations/recipes";
+import { motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 import { Button, buttonClassName } from "../../actions/Button";
 import { Drawer } from "../../overlays/Drawer";
@@ -13,10 +13,8 @@ const filterMenu = tv({
     selected: "bg-action-soft border-action not-disabled:hover:border-action data-popup-open:border-action",
     positioner: "paper-filter-menu__positioner z-menu outline-none",
     popup: [
-      "paper-filter-menu__popup max-h-(--available-height) w-filter-menu overflow-y-auto origin-(--transform-origin)",
-      "transition-enter duration-quick motion-reduce:transition-none",
-      "data-starting-style:scale-enter data-starting-style:opacity-0",
-      "data-ending-style:scale-enter data-ending-style:opacity-0",
+      "paper-filter-menu__popup max-h-(--available-height) w-filter-menu overflow-y-auto",
+      motion({ enter: "pop" }),
     ],
     section: "paper-filter-menu__section border-b border-rule-subtle py-1.4",
     header: "paper-filter-menu__header flex items-baseline justify-between gap-inline px-field-x pb-1 pt-1.5",

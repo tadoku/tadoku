@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -37,7 +38,8 @@ func (s *server) ImmersionLogExport(
 
 	body, err := logExportCSV(logs)
 	if err != nil {
-		return nil, err
+		s.logOperationError(ctx, "export own logs as csv", err)
+		return nil, errx.NewInternalError("failed to encode log export as csv")
 	}
 
 	return openapi.ImmersionLogExport200TextcsvResponse{
@@ -85,8 +87,18 @@ func logExportJSON(logs []api.ExportedLog) openapi.ImmersionLogExport {
 
 func logExportCSV(logs []api.ExportedLog) (*bytes.Buffer, error) {
 	var body bytes.Buffer
-	body.WriteString("\xef\xbb\xbf")
-	writer := csv.NewWriter(&body)
+	if err := writeLogExportCSV(&body, logs); err != nil {
+		return nil, err
+	}
+	return &body, nil
+}
+
+func writeLogExportCSV(w io.Writer, logs []api.ExportedLog) error {
+	if _, err := io.WriteString(w, "\xef\xbb\xbf"); err != nil {
+		return err
+	}
+
+	writer := csv.NewWriter(w)
 	if err := writer.Write([]string{
 		"id",
 		"created_at",
@@ -101,7 +113,7 @@ func logExportCSV(logs []api.ExportedLog) (*bytes.Buffer, error) {
 		"tags",
 		"description",
 	}); err != nil {
-		return nil, err
+		return err
 	}
 
 	for _, log := range logs {
@@ -131,16 +143,12 @@ func logExportCSV(logs []api.ExportedLog) (*bytes.Buffer, error) {
 			guardCSVText(strings.Join(log.Tags, ", ")),
 			guardCSVText(description),
 		}); err != nil {
-			return nil, err
+			return err
 		}
 	}
 
 	writer.Flush()
-	if err := writer.Error(); err != nil {
-		return nil, err
-	}
-
-	return &body, nil
+	return writer.Error()
 }
 
 func guardCSVText(value string) string {

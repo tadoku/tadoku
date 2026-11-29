@@ -110,42 +110,37 @@ describe('foundation documents', () => {
     ])
   })
 
-  it.each(foundationDocuments)(
-    'renders $name guidance as authored groups rather than flattening the registry object',
+  it.each(
+    catalogRegistry.documents.filter(document => document.kind !== 'component'),
+  )(
+    'renders $name guidance and accessibility as authored lists rather than flattening the registry object',
     document => {
       render(<DocumentPage document={document} />)
 
       const guidance = screen.getByRole('region', { name: 'Guidance' })
       expect(
-        within(guidance).getByRole('heading', {
-          level: 3,
-          name: 'When to use',
-        }),
-      ).toBeVisible()
-      expect(
-        within(guidance).getByRole('heading', { level: 3, name: 'Avoid when' }),
-      ).toBeVisible()
-      expect(
-        within(guidance).getByRole('heading', { level: 3, name: 'Guidance' }),
-      ).toBeVisible()
-      expect(
-        within(guidance).getByRole('heading', {
-          level: 3,
-          name: 'Common mistakes',
-        }),
-      ).toBeVisible()
-
-      const authoredItems = [
+        within(guidance)
+          .getAllByRole('listitem')
+          .map(item => item.textContent),
+      ).toEqual([
         ...document.guidance.whenToUse,
         ...document.guidance.whenNotToUse,
         ...document.guidance.content,
         ...document.guidance.commonMistakes,
-      ]
+      ])
+
+      const accessibility = screen.getByRole('region', {
+        name: 'Accessibility',
+      })
       expect(
-        within(guidance)
+        within(accessibility)
           .getAllByRole('listitem')
           .map(item => item.textContent),
-      ).toEqual(authoredItems)
+      ).toEqual([
+        ...document.accessibility.requirements,
+        ...document.accessibility.keyboard,
+        ...document.accessibility.knownConstraints,
+      ])
     },
   )
 

@@ -15,7 +15,7 @@ export const feedbackDetails: ComponentDetails = {
     props: [{ name: "variant", type: '"information" | "success" | "warning" | "danger"', defaultValue: '"information"', description: "Danger uses `role=alert`; the other variants use `role=status`." }, { name: "title", type: "string", description: "Short outcome or problem statement above the body." }, { name: "children", type: "ReactNode", description: "Consequence and recovery copy." }, { name: "action", type: "ReactNode", description: "Caller-owned link or button; no action behavior is inferred." }, { name: "icon", type: "ReactNode", description: "Optional decorative icon, hidden from assistive technology." }, { name: "visible", type: "boolean", defaultValue: "true", description: "False returns null and removes the message from the document." }],
   },
   "component.loading": {
-    example: "Compare all three spinner sizes with a visible description of the pending reading operation. The accessible label remains present even with reduced motion enabled.",
+    example: "One Loading announces the pending reading entries beside visible context. The size comparison below is hidden from assistive technology so the page announces a single status.",
     anatomy: "A decorative spinner sits inside a `role=status` wrapper with a visually hidden label. Visible loading copy must be supplied by the application.",
     variants: "`small` fits inline operations; `default` fits a section; `large` gives a pending page or region stronger emphasis. Size does not indicate percentage progress.",
     states: "Indeterminate only. Reduced motion stops the animation while retaining the shape and label. Unmount Loading when content or an error replaces the pending state.",
@@ -44,7 +44,7 @@ export const flashFixtures = [
   defineCatalogFixture({
   "id": "flash.statuses",
   "name": "Feedback statuses",
-  "description": "Compare the supported presentations with consistent reading-log content.",
+  "description": "One announced status with visible context, then the three sizes as a silent comparison.",
   "tags": [
     "flash",
     "statuses"
@@ -86,8 +86,8 @@ export const flashSpec: DocSpec = { id: "component.flash", route: "/components/f
 export const loadingFixtures = [
   defineCatalogFixture({
   "id": "loading.entries",
-  "name": "Loading sizes and visible context",
-  "description": "Compare the supported presentations with consistent reading-log content.",
+  "name": "Loading reading entries",
+  "description": "One announced status with visible context, then the three sizes as a silent comparison.",
   "tags": [
     "loading",
     "entries"

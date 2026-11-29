@@ -14,8 +14,12 @@ publicHosts:
   - tadoku.dev.lab
   - next.tadoku.dev.lab
   - account.tadoku.dev.lab
-ingressClass: nginx
-clusterIssuer: lab-ca-acme
+hostTLS: listenerSet
+clusterIssuer: lab-ca-dev-envoy
+edgeGatewayName: talos-dev-edge
+edgeGatewayNamespace: envoy-gateway-system
+edgeGatewayHTTPSection: tadoku-branches
+edgeBackendService: dev-cli-playground-gateway
 gatewayName: dev-cli-playground
 gatewayNamespace: envoy-gateway-system
 internalGateway: http://dev-cli-gateway.tdk-dev-routing.svc.cluster.local

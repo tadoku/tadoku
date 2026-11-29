@@ -28,7 +28,7 @@ commands.
 | Kubernetes context | `homelab-talos-dev` |
 | Hosts | `tadoku.dev.lab`, `next.tadoku.dev.lab`, `account.tadoku.dev.lab` |
 | Branch hosts | `<route>.tadoku.dev.lab`, `<route>.next.tadoku.dev.lab`, `<route>.account.tadoku.dev.lab` |
-| Certificate issuer | `lab-ca-acme` |
+| Certificate issuer | `lab-ca-dev-envoy` through Envoy Gateway |
 | Overlay image registry | `registry.dev.lab/tadoku-dev-cli` |
 | Overlay TTL | 8 hours |
 
@@ -48,7 +48,7 @@ private keys.
 ## Install dev-cli
 
 ```sh
-GOPRIVATE=github.com/antonve/dev-cli go install github.com/antonve/dev-cli/cmd/dev@v0.9.0
+GOPRIVATE=github.com/antonve/dev-cli go install github.com/antonve/dev-cli/cmd/dev@v0.13.0
 dev version  # must print v0.9.0 or later
 ```
 
@@ -59,7 +59,7 @@ credential is required:
 ```sh
 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.git@github.com:.insteadOf \
 GIT_CONFIG_VALUE_0=https://github.com/ GOPRIVATE=github.com/antonve/dev-cli \
-go install github.com/antonve/dev-cli/cmd/dev@v0.9.0
+go install github.com/antonve/dev-cli/cmd/dev@v0.13.0
 ```
 
 - Put `$(go env GOPATH)/bin`, or your explicit `GOBIN`, on `PATH`. Check

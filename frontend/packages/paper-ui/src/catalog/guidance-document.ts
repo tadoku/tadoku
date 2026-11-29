@@ -27,29 +27,29 @@ export function guidanceDocument(options: GuidanceDocumentOptions): CatalogDocum
     packageVersion: PACKAGE_VERSION,
     guidance: {
       whenToUse: options.whenToUse,
-      whenNotToUse: ["Do not copy legacy presentation values when a semantic Paper role exists."],
+      whenNotToUse: [],
       content: options.content,
-      commonMistakes: ["Treating a visual sample as a new token or component contract."],
+      commonMistakes: [],
     },
     accessibility: {
       requirements: options.requirements,
       keyboard: [],
-      knownConstraints: ["Review these roles in the consuming screen; a foundation sample cannot certify an application’s accessibility."],
+      knownConstraints: [],
     },
     api: {
       react: [],
       cssClasses: [],
       publicTypes: [],
       defaults: options.publicContract,
-      invalidCombinations: ["Private palette values and package source paths are not consumer APIs."],
+      invalidCombinations: [],
     },
     fixtureIds: [],
     dependencies: { documents: [], packages: ["paper-ui"] },
     migration: {
       legacy: [],
-      notes: ["Apply this contract when an application completes its one-time Paper migration."],
+      notes: [],
     },
-    changelog: [{ date: REVIEW_DATE, note: "Rebuilt from canonical Paper sources for the complete catalogue." }],
+    changelog: [],
     behaviorTestIds: [],
   });
 }

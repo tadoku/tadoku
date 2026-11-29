@@ -43,7 +43,7 @@ export function HomePage() {
   const { data, dataUpdatedAt, isError, refetch, isFetching } = useHomeData()
   const next = useQuery(nextContestQuery()).data
   // The loader's year matches the dashboard queries it prefetched, even when the contest board fails.
-  const { year } = useLoaderData({ from: '/' })
+  const { year } = useLoaderData({ from: '/_site/' })
   // The fetch time travels with the dehydrated data, so server and client agree on the contest day.
   const today = new Date(dataUpdatedAt).toISOString().slice(0, 10)
   const phase = phaseOf(data, isError, today)

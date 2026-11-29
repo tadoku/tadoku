@@ -1,6 +1,7 @@
 import { queryOptions, type FetchQueryOptions, type QueryClient, type QueryKey } from '@tanstack/react-query'
-import { rootRouteId, useHydrated, useLoaderData, useRouterState } from '@tanstack/react-router'
+import { redirect, rootRouteId, useHydrated, useLoaderData, useRouterState } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import { getPageUrls } from './links'
 
 export type Viewer =
   | { status: 'anonymous' }
@@ -47,6 +48,12 @@ export async function ensureViewerData<T, Key extends QueryKey>(
 
 /** The authv2 login URL on `accountUrl` that returns to `returnTo`. */
 export const loginHref = (accountUrl: string, returnTo: string) => `${accountUrl}/login?return_to=${encodeURIComponent(returnTo)}`
+
+/** A redirect to authv2's login that returns to `location`, for a loader or `beforeLoad` to throw. */
+export async function loginRedirect(location: { href: string }) {
+  const { accountUrl, pageUrl } = await getPageUrls()
+  return redirect({ href: loginHref(accountUrl, new URL(location.href, pageUrl).href), reloadDocument: true })
+}
 
 /** The authv2 login URL that returns to the current page. */
 export function useLoginUrl() {

@@ -102,7 +102,7 @@ describe('ExampleCanvas', () => {
     )
     render(<ExampleCanvas />)
     const frame = screen.getByTitle('Paper responsive component preview')
-    expect(screen.getByRole('radio', { name: 'Fit' })).toBeChecked()
+    expect(screen.getByLabelText('Viewport')).toHaveValue('fit')
     act(() =>
       resize(
         [{ contentRect: { width: 592 } } as ResizeObserverEntry],
@@ -111,10 +111,7 @@ describe('ExampleCanvas', () => {
     )
     expect(frame).toHaveAttribute('data-preview-width', '592')
     expect(frame).toHaveStyle({ inlineSize: '100%' })
-    expect(
-      screen.getByText('Fit · 592 px · Light · Comfortable'),
-    ).toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: 'Desktop' }))
+    await user.selectOptions(screen.getByLabelText('Viewport'), 'desktop')
     expect(frame).toHaveStyle({ inlineSize: '1280px' })
     act(() =>
       resize(
@@ -123,7 +120,7 @@ describe('ExampleCanvas', () => {
       ),
     )
     expect(frame).toHaveAttribute('data-preview-width', '1280')
-    await user.click(screen.getByRole('radio', { name: 'Fit' }))
+    await user.selectOptions(screen.getByLabelText('Viewport'), 'fit')
     expect(frame).toHaveAttribute('data-preview-width', '320')
   })
 
@@ -166,24 +163,16 @@ describe('ExampleCanvas', () => {
     render(<ExampleCanvas />)
 
     const frame = screen.getByTitle('Paper responsive component preview')
-    await user.click(screen.getByRole('radio', { name: 'Desktop' }))
+    const viewport = screen.getByLabelText('Viewport')
+    await user.selectOptions(viewport, 'desktop')
     expect(frame).toHaveAttribute('data-preview-width', '1280')
 
-    const phoneOption = screen.getByRole('radio', {
-      name: 'Phone',
-    })
-    const desktopOption = screen.getByRole('radio', {
-      name: 'Desktop',
-    })
-    expect(phoneOption).not.toHaveClass('paper-button')
-    expect(desktopOption).toBeChecked()
-    expect(phoneOption).not.toHaveAttribute('aria-pressed')
-
-    await user.click(phoneOption)
+    await user.selectOptions(viewport, 'phone')
     expect(frame).toHaveAttribute('data-preview-width', '360')
     expect(frame).toHaveStyle({ inlineSize: '360px' })
-    expect(phoneOption).toBeChecked()
-    expect(desktopOption).not.toBeChecked()
+    expect(
+      screen.getByRole('option', { name: 'Phone · 360 × 720', selected: true }),
+    ).toBeInTheDocument()
   })
 
   it('presents a compact semantic settings region without a display heading', () => {
@@ -195,10 +184,9 @@ describe('ExampleCanvas', () => {
     expect(within(settings).getByLabelText('Density')).toHaveClass(
       'paper-select',
     )
-    expect(
-      within(settings).getByRole('group', { name: 'Viewport' }),
-    ).toHaveClass('paper-radio-select--segmented')
-    expect(within(settings).getAllByRole('radio')).toHaveLength(4)
+    expect(within(settings).getByLabelText('Viewport')).toHaveClass(
+      'paper-select',
+    )
     expect(settings.querySelector('.paper-button')).toBeNull()
     expect(settings.querySelector('[aria-pressed]')).toBeNull()
     expect(screen.queryByText('Isolated preview')).not.toBeInTheDocument()
@@ -217,9 +205,9 @@ describe('ExampleCanvas', () => {
     await user.selectOptions(screen.getByLabelText('Theme'), 'dark')
     await user.selectOptions(screen.getByLabelText('Density'), 'compact')
 
-    expect(
-      screen.getByText('Fit · 360 px · Dark · Compact'),
-    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Theme')).toHaveValue('dark')
+    expect(screen.getByLabelText('Density')).toHaveValue('compact')
+    expect(screen.queryByText(/ px · /)).not.toBeInTheDocument()
   })
 
   it('applies default and changed preferences to the isolated document', async () => {
@@ -290,9 +278,6 @@ describe('ExampleCanvas', () => {
     expect(
       screen.getByTitle('Paper responsive component preview'),
     ).toHaveAttribute('data-preview-width', '360')
-    expect(
-      screen.getByText('Fit · 360 px · Light · Comfortable'),
-    ).toBeInTheDocument()
   })
 
   it('uses registered fixture viewport dimensions instead of the fallbacks', async () => {
@@ -310,12 +295,9 @@ describe('ExampleCanvas', () => {
     )
 
     const frame = screen.getByTitle('Paper responsive component preview')
-    await user.click(screen.getByRole('radio', { name: 'Reader' }))
+    await user.selectOptions(screen.getByLabelText('Viewport'), 'reader')
     expect(frame).toHaveAttribute('width', '412')
     expect(frame).toHaveAttribute('height', '915')
     expect(frame).toHaveAttribute('data-preview-height', '915')
-    expect(
-      screen.getByText('Reader · 412 px · Light · Comfortable'),
-    ).toBeInTheDocument()
   })
 })

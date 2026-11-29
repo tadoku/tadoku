@@ -136,7 +136,7 @@ describe('catalogue experience stability', () => {
     const user = userEvent.setup()
     render(<ExampleCanvas />)
 
-    await user.click(screen.getByRole('radio', { name: 'Tablet' }))
+    await user.selectOptions(screen.getByLabelText('Viewport'), 'tablet')
     const frame = screen.getByTitle('Paper responsive component preview')
     expect(frame).toHaveAttribute('width', '768')
     expect(frame).toHaveStyle({ inlineSize: '768px' })

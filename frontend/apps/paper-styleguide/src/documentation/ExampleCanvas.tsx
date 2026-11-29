@@ -229,10 +229,8 @@ export function ExampleCanvas({
         aria-label="Isolated component preview"
       >
         <div
-          className={cn(
-            'canvas-controls grid grid-cols-halves items-end gap-3 p-4 [&_.paper-field]:min-w-0',
-            availableFixtures.length > 1 ? '@panel:grid-cols-thirds' : '',
-          )}
+          className="canvas-controls flex flex-wrap items-end gap-x-3 gap-y-2 px-3 py-3 [&_.paper-field]:min-w-0"
+          data-density="compact"
           role="group"
           aria-labelledby={settingsTitleId}
           onChange={event => {
@@ -251,7 +249,7 @@ export function ExampleCanvas({
             Preview settings
           </h3>
           {availableFixtures.length > 1 ? (
-            <div className="canvas-controls__fixture col-span-full min-w-0 @panel:col-auto">
+            <div className="canvas-controls__fixture w-full min-w-0">
               <methods.AppField name="fixtureId">
                 {field => (
                   <field.Select
@@ -265,7 +263,7 @@ export function ExampleCanvas({
               </methods.AppField>
             </div>
           ) : null}
-          <div className="canvas-controls__theme min-w-0 @panel:col-auto">
+          <div className="canvas-controls__theme min-w-0 flex-1 @panel:flex-none">
             <methods.AppField name="theme">
               {field => (
                 <field.Select
@@ -278,7 +276,7 @@ export function ExampleCanvas({
               )}
             </methods.AppField>
           </div>
-          <div className="canvas-controls__density min-w-0 @panel:col-auto">
+          <div className="canvas-controls__density min-w-0 flex-1 @panel:flex-none">
             <methods.AppField name="density">
               {field => (
                 <field.Select
@@ -291,17 +289,16 @@ export function ExampleCanvas({
               )}
             </methods.AppField>
           </div>
-          <div className="canvas-controls__viewport col-span-full min-w-0">
+          <div className="canvas-controls__viewport min-w-0 basis-full @panel:basis-auto">
             <methods.AppField name="viewportId">
               {field => (
-                <field.RadioSelect
+                <field.Select
                   label="Viewport"
-                  variant="segmented"
                   options={[
                     { value: 'fit', label: 'Fit' },
                     ...viewports.map(option => ({
                       value: option.id,
-                      label: option.label,
+                      label: `${option.label} · ${option.width} × ${option.height}`,
                     })),
                   ]}
                 />
@@ -309,16 +306,6 @@ export function ExampleCanvas({
             </methods.AppField>
           </div>
         </div>
-        <p
-          className={typography({
-            role: 'metadata',
-            className: 'm-0 px-4 pb-3 pt-0 text-muted',
-          })}
-          aria-live="polite"
-        >
-          {viewport.label} · {viewport.width} px · {titleCase(theme)} ·{' '}
-          {titleCase(density)}
-        </p>
         {previewDestination && previewDestination.fixtureId === fixture?.id && (
           <p
             className={typography({

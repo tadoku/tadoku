@@ -37,7 +37,7 @@ export const button = tv({
     ],
     icon: "paper-button__icon inline-grid size-icon flex-none place-items-center *:size-full",
     spinner: [
-      "paper-button__spinner inline-grid size-icon flex-none place-items-center",
+      "paper-button__spinner absolute inset-0 m-auto size-icon",
       "rounded-full border-edge border-current border-e-transparent animate-spin motion-reduce:animate-none",
     ],
     label: "paper-button__label",
@@ -84,7 +84,8 @@ export const button = tv({
       },
     },
     fullWidth: { true: { base: "paper-button--full-width w-full" } },
-    loading: { true: { base: "paper-button--loading" } },
+    /** The spinner covers the content, which keeps its space so the button does not change size. */
+    loading: { true: { base: "paper-button--loading", icon: "opacity-0", label: "opacity-0" } },
   },
   defaultVariants: { variant: "default" },
 });
@@ -128,7 +129,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   const generatedId = useId();
   const loadingStatusId = `paper-button-status-${generatedId.replace(/:/gu, "")}`;
-  const slots = button();
+  const slots = button({ loading });
   return (
     <button
       {...props}
@@ -146,13 +147,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={buttonClassName({ variant, fullWidth, loading, className })}
     >
       {loading ? <span className={slots.spinner()} aria-hidden="true" /> : null}
-      {!loading && leadingIcon ? (
+      {leadingIcon ? (
         <span className={slots.icon()} aria-hidden="true">
           {leadingIcon}
         </span>
       ) : null}
       <span className={slots.label()}>{children}</span>
-      {!loading && trailingIcon ? (
+      {trailingIcon ? (
         <span className={slots.icon()} aria-hidden="true">
           {trailingIcon}
         </span>

@@ -398,7 +398,7 @@ export const buttonDocument = defineCatalogDocument({
       "statesAndAdaptation": {
         "heading": "States and adaptation",
         "content": [
-          "loading prevents repeat activation, sets aria-busy, keeps the original accessible name, and announces loadingLabel as a description. fullWidth is intended for constrained layouts; density changes sizing without changing hierarchy."
+          "loading prevents repeat activation, covers the content with a spinner without changing the button's size, sets aria-busy, keeps the original accessible name, and announces loadingLabel as a description. fullWidth is intended for constrained layouts; density changes sizing without changing hierarchy."
         ]
       },
       "behavior": {

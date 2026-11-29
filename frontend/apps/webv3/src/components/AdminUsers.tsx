@@ -56,7 +56,8 @@ export function AdminUsers() {
             getRowKey={user => user.id}
             emptyMessage={q ? 'No users match this search.' : 'No users yet.'}
             minWidth="0"
-            tableClassName="border-x"
+            className="border border-rule bg-paper"
+            tableClassName="border-y-0 [&_tbody_tr:last-child>*]:border-b-0"
             columns={[
               { id: 'name', header: 'Display name', rowHeader: true, cellClassName: cell.wrap, cell: user => user.displayName || 'No name' },
               { id: 'email', header: 'Email', headerClassName: cell.wide, cellClassName: `${cell.wide} ${cell.wrap}`, cell: user => user.email },

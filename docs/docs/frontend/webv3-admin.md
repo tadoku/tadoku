@@ -41,14 +41,15 @@ session and as Dev Reader and expects 403.
 
 `frontend/apps/webv3/src/components/AdminShell.tsx` renders admin pages in
 paper-ui's `adminFrame()` instead of the site shell: the site's header band at
-full width, with the brand linking to the site's home and the account menu; the
-admin sections in a sidebar beside a content column without the site's maximum
-width; no footer and no announcements. Below the `lg` breakpoint the sidebar
-and account menu hide, and the header's menu offers the sections and the
-account's links, as the site's header does. Admin tables draw their side
-borders. Tables and editors fill the column; give forms and other reading
-content their own measure. Add each area's sidebar link in `adminSections` when
-its pages land.
+full width, with the brand linking to the site's home and the account menu,
+whose Admin link reads Home inside the admin; the admin sections in a sidebar
+beside a content column without the site's maximum width; no footer and no
+announcements. Below the `lg` breakpoint the sidebar and account menu hide, and
+the header's menu offers the sections and the account's links, as the site's
+header does. The sidebar is a paper band like the header, and admin tables sit
+on a paper surface, as the leaderboard does. Tables and editors fill the column;
+give forms and other reading content their own measure. Add each area's sidebar
+link in `adminSections` when its pages land.
 
 Admin code stays out of member pages' scripts. Admin modules are imported only
 from admin routes and other admin modules, and every admin route with a loader

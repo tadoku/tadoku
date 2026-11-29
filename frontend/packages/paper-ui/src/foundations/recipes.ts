@@ -90,7 +90,7 @@ export const adminFrame = tv({
     header: 'sticky top-0 z-header border-b border-rule bg-paper',
     body: 'grid flex-1 grid-cols-admin-shell max-lg:grid-cols-single',
     sidebar: [
-      'sticky top-admin-header h-admin-sidebar self-start overflow-y-auto border-e border-rule-subtle',
+      'sticky top-admin-header h-admin-sidebar self-start overflow-y-auto border-e border-rule bg-paper',
       'px-4 pb-frame-bottom pt-5 max-lg:hidden',
     ],
     content: 'min-w-0 px-gutter pb-frame-bottom pt-frame-top focus:outline-none',

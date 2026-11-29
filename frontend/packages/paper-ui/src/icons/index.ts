@@ -11,6 +11,7 @@ export {
   CalendarDaysIcon,
   ChatBubbleLeftRightIcon,
   Cog6ToothIcon,
+  HomeIcon,
   LanguageIcon,
   MoonIcon,
   ShieldCheckIcon,

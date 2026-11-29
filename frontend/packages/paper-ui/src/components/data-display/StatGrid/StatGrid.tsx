@@ -15,7 +15,7 @@ const statGrid = tv({
       plain: {},
       sheet: {
         root: [
-          "paper-stat-grid--sheet grid-flow-col auto-cols-fr gap-px border border-rule-subtle bg-rule-subtle",
+          "paper-stat-grid--sheet grid-flow-col auto-cols-fr gap-px border border-rule bg-rule",
           "max-tablet:grid-flow-row max-tablet:grid-cols-halves max-sm:gap-x-px",
         ],
         item: "gap-y-0.5 bg-paper px-3.5 py-3",

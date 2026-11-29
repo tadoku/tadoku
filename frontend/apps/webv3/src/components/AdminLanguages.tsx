@@ -53,7 +53,8 @@ export function AdminLanguages() {
           getRowKey={language => language.code}
           emptyMessage="No languages match this filter."
           minWidth="0"
-          tableClassName="border-x"
+          className="border border-rule bg-paper"
+          tableClassName="border-y-0 [&_tbody_tr:last-child>*]:border-b-0"
           columns={[
             { id: 'name', header: 'Name', rowHeader: true, cellClassName: 'align-middle wrap-anywhere', cell: language => language.name },
             {

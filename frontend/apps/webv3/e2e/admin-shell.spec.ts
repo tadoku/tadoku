@@ -130,8 +130,11 @@ test('an administrator gets the admin frame, with the sections and account in th
   await expect(page.locator('header [aria-haspopup="menu"]')).toBeHidden()
   await page.getByRole('button', { name: 'Open menu', exact: true }).click()
   await expect(adminSections(page).getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Dev Admin account' }).getByRole('button', { name: 'Log out' })).toBeVisible()
-  await page.getByRole('link', { name: 'Back to Tadoku', exact: true }).click()
+  const account = page.getByRole('region', { name: 'Dev Admin account' })
+  await expect(account.getByRole('button', { name: 'Log out' })).toBeVisible()
+  // Inside the admin, the account's links lead Home rather than to the admin.
+  await expect(account.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0)
+  await account.getByRole('link', { name: 'Home', exact: true }).click()
   await expect(page).toHaveURL(`${webv3}/`)
 })
 
@@ -146,7 +149,7 @@ test('admin pages close once the session belongs to an account that is not an ad
   await page.goto('/admin')
   await adminHydrated(page)
   await context.addCookies(readerCookies)
-  await page.getByRole('link', { name: 'Back to Tadoku', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Tadoku' }).click()
   await expect(page).toHaveURL(`${webv3}/`)
   await page.goBack()
   await expect(page).toHaveURL(`${webv3}/admin`)

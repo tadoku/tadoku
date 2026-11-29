@@ -7,7 +7,7 @@ import { contentHref, contentKinds, defaultNamespace } from '../lib/admin-conten
 import { viewerQueryOptions } from '../lib/session'
 import { AccountMenu, LogoutForm } from './AccountMenu'
 import { HeaderBrand, MobileAccount, routeAnnouncerId } from './AppShell'
-import { AppLink, renderLink } from './router-link'
+import { renderLink } from './router-link'
 
 const frame = adminFrame()
 
@@ -87,12 +87,5 @@ export function AdminShell({ children }: { children: ReactNode }) {
 }
 
 function AdminNavigation({ currentPath }: { currentPath: string }) {
-  return (
-    <div className="grid gap-6">
-      <Sidebar sections={adminSections(currentPath)} renderLink={sidebarLink} label="Admin sections" />
-      <AppLink href="/" className="flex min-h-control items-center ps-rail-inset text-muted no-underline hover:text-ink">
-        Back to Tadoku
-      </AppLink>
-    </div>
-  )
+  return <Sidebar sections={adminSections(currentPath)} renderLink={sidebarLink} label="Admin sections" />
 }

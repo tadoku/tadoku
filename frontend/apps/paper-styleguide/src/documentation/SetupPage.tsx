@@ -53,15 +53,17 @@ export function SetupPage() {
             code={'pnpm --filter your-app add -D tailwindcss @tailwindcss/vite'}
           />
           <CodeBlock
-            language="javascript"
+            language="typescript"
+            label="vite.config.ts"
             code={
-              '// vite.config.ts\nimport tailwindcss from "@tailwindcss/vite";\n\nexport default defineConfig({ plugins: [react(), tailwindcss()] });'
+              '// vite.config.ts\nimport tailwindcss from "@tailwindcss/vite";\nimport react from "@vitejs/plugin-react";\nimport { defineConfig } from "vite";\n\nexport default defineConfig({\n  plugins: [react(), tailwindcss()],\n});'
             }
           />
           <CodeBlock
             language="css"
+            label="src/styles.css"
             code={
-              '/* src/styles.css: the only stylesheet an application writes */\n@layer theme, base, components, utilities;\n@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/utilities.css" layer(utilities);\n@import "paper-ui/theme.css";\n@source "./";'
+              '/* src/styles.css: the only stylesheet an application writes */\n@import "paper-ui/theme.css";\n@tailwind utilities;\n@source "./";'
             }
           />
           <p>
@@ -70,8 +72,12 @@ export function SetupPage() {
             <code>p-4</code>, <code>bg-paper</code> and <code>text-muted</code>{' '}
             exist. It also registers Paper’s components as a Tailwind source,
             declares the <code>dark:</code> and <code>compact:</code> variants
-            and loads the fonts. Tailwind’s Preflight reset stays off: Paper’s
-            document classes set the page defaults instead.
+            and loads the fonts. <code>@tailwind utilities</code> keeps the
+            utilities in the same file as the theme; a separate import of
+            Tailwind’s utilities stylesheet is compiled on its own by the
+            TanStack Start development server and loses the theme. Tailwind’s
+            Preflight reset stays off: Paper’s document classes set the page
+            defaults instead.
           </p>
           <p>
             Keep complete class names in source, such as <code>p-4</code>;
@@ -179,10 +185,10 @@ export function SetupPage() {
         >
           <h2 className={typography({ role: 'section' })}>Connect forms</h2>
           <p>
-            Create a form with usePaperForm, wrap form.Form in{' '}
-            <code>form.AppForm</code>, and bind named fields through
-            <code>form.AppField</code>. Put validation on the field or form.
-            Your application owns persistence and server errors.
+            Create a form with <code>usePaperForm</code>, wrap{' '}
+            <code>form.Form</code> in <code>form.AppForm</code>, and bind named
+            fields through <code>form.AppField</code>. Put validation on the
+            field or form. Your application owns persistence and server errors.
           </p>
           <CodeBlock
             code={

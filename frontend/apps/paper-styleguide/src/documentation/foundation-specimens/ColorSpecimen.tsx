@@ -154,6 +154,10 @@ const families = [
     /podium-/u,
     'Leaderboard marks behind the top three ranks, each with its foreground',
   ],
+  [
+    /^syntax-/u,
+    'Code highlighting for keywords, strings, names and attributes; comments use `muted`',
+  ],
   [/^forced-/u, 'System colours for `forced-colors:` variants'],
 ] as const
 

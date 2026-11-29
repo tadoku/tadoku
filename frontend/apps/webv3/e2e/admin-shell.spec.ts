@@ -5,9 +5,12 @@ import { admin, expect, hydrated, reader, test, webv3 } from './logging-fixtures
 /** The headers TanStack Start's client sends with every server function call. */
 const clientHeaders = { 'x-tsr-serverFn': 'true', accept: 'application/x-tss-framed, application/x-ndjson, application/json' }
 
-/** Every admin server function, by source file and variable. Add each one here when it is written. */
+/** Every admin server function, by source file, variable and method. Add each one here when it is written. */
 const adminServerFunctions = [
-  ['src/lib/admin-users.ts', 'getUserCount'],
+  ['src/lib/admin-users.ts', 'getUserCount', 'GET'],
+  ['src/lib/admin-users.ts', 'getUsers', 'GET'],
+  ['src/lib/admin-users.ts', 'changeRole', 'POST'],
+  ['src/lib/admin-users.ts', 'fileDeletion', 'POST'],
 ] as const
 
 /** An admin page has hydrated once the account menu, server-rendered as a disclosure, becomes a menu button. */
@@ -42,18 +45,21 @@ test('an account that is not an administrator gets the site’s not-found page',
 test('admin server functions refuse every caller but an administrator', async ({ page, request, readerContext, adminContext }) => {
   test.skip(!webv3 || !reader.email || !admin.email, 'Set development fixture credentials')
   // A client navigation to the leaderboard calls a server function without input, which gives this build's payload
-  // encoding for one; admin server functions without input take the same payload.
+  // encoding for one. Every admin server function takes it: one without input runs, and one with input answers its
+  // validator's rejection, without side effects, once `adminOnly` has let the call through.
   await page.goto('/')
   await hydrated(page)
   const call = page.waitForRequest(each => each.url().includes('/_serverFn/') && each.method() === 'GET')
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Leaderboard', exact: true }).first().click()
-  const sample = new URL((await call).url())
+  const payload = new URL((await call).url()).searchParams.get('payload')!
 
-  for (const [file, variable] of adminServerFunctions) {
-    const call = (context: { get: typeof request.get }, id: string) => {
+  for (const [file, variable, method] of adminServerFunctions) {
+    const call = (context: { fetch: typeof request.fetch }, id: string) => {
       const url = new URL(`/_serverFn/${id}`, webv3)
-      url.search = sample.search
-      return context.get(url.toString(), { headers: clientHeaders })
+      if (method === 'GET') url.searchParams.set('payload', payload)
+      return context.fetch(url.toString(), method === 'GET'
+        ? { headers: clientHeaders }
+        : { method, headers: { ...clientHeaders, origin: new URL(webv3!).origin, 'content-type': 'application/json' }, data: payload })
     }
     // A build knows the function by its hash; the development server by its encoded source location. Use the one
     // this server knows, which never answers 409.

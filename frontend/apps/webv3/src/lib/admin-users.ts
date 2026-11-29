@@ -1,13 +1,89 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { adminOnly } from './admin-access'
 import type { Read } from './leaderboard'
+import { z } from './zod'
+
+export const usersPageSize = 20
+
+export type UserRole = 'admin' | 'banned' | 'user'
+
+export interface AdminUser {
+  id: string
+  displayName: string
+  email: string
+  /** UTC calendar day, `YYYY-MM-DD`. */
+  createdOn: string
+  role: UserRole
+}
+
+export interface UserPage {
+  users: AdminUser[]
+  total: number
+}
+
+/** A ban or the lifting of one, with the reason the audit log keeps. Administrators' roles never change here. */
+export interface RoleChange {
+  userId: string
+  to: 'banned' | 'user'
+  reason: string
+}
+
+export type RoleChangeResult = { ok: true } | { ok: false; reason: 'forbidden' | 'not-found' | 'unavailable' }
+
+/** An account deletion, confirmed with the account's email address as the administrator typed it. */
+export interface DeletionRequest {
+  userId: string
+  email: string
+  reason: string
+}
+
+export type DeletionRefusal =
+  | 'confirmation_mismatch'
+  | 'admin_account'
+  | 'account_deletion_in_progress'
+  | 'not_found'
+  | 'rejected'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'unavailable'
+
+export type DeletionOutcome = { kind: 'filed' } | { kind: 'refused'; reason: DeletionRefusal }
+
+/** How many characters a reason may have once trimmed, as the API counts them. */
+export const reasonLimit = 1000
+
+const reason = z.string().trim().min(1).refine(value => Array.from(value).length <= reasonLimit)
 
 const getUserCount = createServerFn({ method: 'GET' })
   .middleware([adminOnly])
   .handler(async () => {
     const { readUserCount } = await import('./admin-users.server')
     return readUserCount()
+  })
+
+const getUsers = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ query: z.string().trim(), page: z.int().min(1) }))
+  .handler(async ({ data }) => {
+    const { readUsers } = await import('./admin-users.server')
+    return readUsers(data.query, data.page)
+  })
+
+const changeRole = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ userId: z.guid(), to: z.enum(['banned', 'user']), reason }))
+  .handler(async ({ data }) => {
+    const { saveRoleChange } = await import('./admin-users.server')
+    return saveRoleChange(data)
+  })
+
+const fileDeletion = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ userId: z.guid(), email: z.string(), reason }))
+  .handler(async ({ data }) => {
+    const { fileAccountDeletion } = await import('./admin-users.server')
+    return fileAccountDeletion(data)
   })
 
 /** How many accounts Tadoku has. */
@@ -17,3 +93,32 @@ export const userCountQuery = () => queryOptions({
   staleTime: 30_000,
   retry: false,
 })
+
+/** One page of accounts, counted from 1, matching `query` on display name or email; every account without one. */
+export const usersQuery = (query: string, page: number) => queryOptions({
+  queryKey: ['admin', 'users', query, page],
+  queryFn: (): Promise<Read<UserPage>> => getUsers({ data: { query, page } }),
+  staleTime: 30_000,
+  retry: false,
+})
+
+/** Bans an account or lifts its ban, then rereads every user list. */
+export function useChangeRole() {
+  const queryClient = useQueryClient()
+  return async (change: RoleChange): Promise<RoleChangeResult> => {
+    const result = await changeRole({ data: change }).catch((): RoleChangeResult => ({ ok: false, reason: 'unavailable' }))
+    if (result.ok) await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+    return result
+  }
+}
+
+/** Files an account deletion. Every answer, a failed call included, resolves to an outcome. */
+export function useFileDeletion() {
+  const queryClient = useQueryClient()
+  return async (request: DeletionRequest): Promise<DeletionOutcome> => {
+    const outcome = await fileDeletion({ data: request })
+      .catch((): DeletionOutcome => ({ kind: 'refused', reason: 'unavailable' }))
+    await queryClient.invalidateQueries({ queryKey: ['admin'] })
+    return outcome
+  }
+}

@@ -56,6 +56,13 @@ admin modules are imported only from them and from other admin modules.
 - **Dashboard** (`/admin`): the account count, the latest official round's
   participants, languages and score, and the top five of that round and of the
   current year. Each card shows its own failure state.
+- **Users** (`/admin/users`): every account, 20 to a page, searchable by name or
+  email through `?q=`, with its role and creation day. A row's actions ban the
+  account or lift its ban, with a reason the audit log keeps, and file its
+  deletion once the administrator retypes its email address and gives a reason,
+  as [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
+  describes. Administrators' rows offer no ban, and their deletion is disabled.
+  `frontend/apps/webv3/src/lib/admin-users.ts` owns the reads and writes.
 
 ## Checks
 
@@ -64,4 +71,7 @@ visitor, the 404 for Dev Reader on admin paths, the 403 from every admin server
 function without a session and as Dev Reader, admin pages closing after the
 session switches to Dev Reader, and the frame for Dev Admin: the
 dashboard, the absence of the site navigation and footer, the full-width
-content column and the drawer at phone width.
+content column and the drawer at phone width. `frontend/apps/webv3/e2e/admin-users.spec.ts`
+covers listing, search and paging, the administrator's own row, a ban and its
+lifting on a newly registered account, whose pages show the suspended screen in
+between, and filing that account's deletion.

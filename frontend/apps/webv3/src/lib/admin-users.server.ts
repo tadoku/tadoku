@@ -1,11 +1,71 @@
-import { profileUsersList } from 'api-client'
+import { authzRoleUpdate, profileAccountDeletionCreate, profileUsersList, zProfileErrorResponse } from 'api-client'
+import type { AdminUser, DeletionOutcome, DeletionRefusal, DeletionRequest, RoleChange, RoleChangeResult, UserPage } from './admin-users'
+import { usersPageSize } from './admin-users'
 import type { Read } from './leaderboard'
 import { sessionCookie, sessionRequest } from './session.server'
+
+const failed = { data: undefined, error: undefined, response: undefined }
 
 export async function readUserCount(): Promise<Read<number>> {
   const { data } = await profileUsersList({
     ...sessionRequest('profileUsersList', sessionCookie()),
     query: { page_size: 1, page: 0 },
-  }).catch(() => ({ data: undefined }))
+  }).catch(() => failed)
   return data ? { ok: true, data: data.total_size } : { ok: false }
+}
+
+const roles = new Set<string>(['admin', 'banned'])
+
+export async function readUsers(query: string, page: number): Promise<Read<UserPage>> {
+  const { data } = await profileUsersList({
+    ...sessionRequest('profileUsersList', sessionCookie()),
+    query: { page_size: usersPageSize, page: page - 1, ...(query ? { query } : {}) },
+  }).catch(() => failed)
+  if (!data) return { ok: false }
+
+  const users = data.users.map((user): AdminUser => ({
+    id: user.id,
+    displayName: user.display_name,
+    email: user.email,
+    createdOn: user.created_at.slice(0, 10),
+    // The API names every other account `user` or leaves the role out.
+    role: user.role && roles.has(user.role) ? user.role as AdminUser['role'] : 'user',
+  }))
+  return { ok: true, data: { users, total: data.total_size } }
+}
+
+export async function saveRoleChange({ userId, to, reason }: RoleChange): Promise<RoleChangeResult> {
+  const { response } = await authzRoleUpdate({
+    ...sessionRequest('authzRoleUpdate', sessionCookie()),
+    path: { id: userId },
+    body: { role: to, reason },
+  }).catch(() => failed)
+  if (response?.ok) return { ok: true }
+  if (response?.status === 403) return { ok: false, reason: 'forbidden' }
+  if (response?.status === 404) return { ok: false, reason: 'not-found' }
+  return { ok: false, reason: 'unavailable' }
+}
+
+const refusalByStatus: Partial<Record<number, DeletionRefusal>> = {
+  400: 'rejected',
+  401: 'unauthorized',
+  403: 'forbidden',
+  404: 'not_found',
+}
+
+export async function fileAccountDeletion({ userId, email, reason }: DeletionRequest): Promise<DeletionOutcome> {
+  const { error, response } = await profileAccountDeletionCreate({
+    ...sessionRequest('profileAccountDeletionCreate', sessionCookie()),
+    path: { id: userId },
+    body: { email, reason },
+  }).catch(() => failed)
+  if (response?.ok) return { kind: 'filed' }
+
+  const status = response?.status
+  if (status === 400 && typeof error === 'object' && error !== null && 'error' in error && error.error === 'confirmation_mismatch') {
+    return { kind: 'refused', reason: 'confirmation_mismatch' }
+  }
+  const coded = zProfileErrorResponse.safeParse(error)
+  if (status === 409 && coded.success) return { kind: 'refused', reason: coded.data.error }
+  return { kind: 'refused', reason: (status && refusalByStatus[status]) || 'unavailable' }
 }

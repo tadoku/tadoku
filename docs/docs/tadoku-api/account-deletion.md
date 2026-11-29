@@ -150,7 +150,7 @@ owner. Administrators delete:
 A deletion cannot be undone. Only a database backup holds the earlier rows; see
 [Database recovery](../operations/identity-recovery.md#database-recovery).
 
-In the admin app, open **Users**, search for the account, open its row's
+In the admin app or Webv3's `/admin`, open **Users**, search for the account, open its row's
 actions menu and choose **Delete account**. The action is disabled for an
 administrator until the role is removed. The dialog asks for:
 

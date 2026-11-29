@@ -48,10 +48,6 @@ export default function NavbarExample() {
           />
         )}
       />
-      <p role="status">
-        Selected destination: {path.slice(1)}. These fragment links keep this
-        example on the page.
-      </p>
       <h3>Route loading</h3>
       <Navbar
         brand="Tadoku"

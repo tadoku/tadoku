@@ -21,7 +21,7 @@ export default function Example() {
           name="language"
           validators={{
             onChange: ({ value }) => {
-              if (!value) return 'Choose an option.'
+              if (!value) return 'Choose a language.'
             },
           }}
         >

@@ -27,7 +27,7 @@ function ToastFixture() {
             })
           }
         >
-          Information
+          Contest reminder
         </Button>
         <Button
           variant="outline"
@@ -40,7 +40,7 @@ function ToastFixture() {
             })
           }
         >
-          Success
+          Entry saved
         </Button>
         <Button
           variant="outline"
@@ -53,7 +53,7 @@ function ToastFixture() {
             })
           }
         >
-          Warning
+          Saved offline
         </Button>
         <Button
           variant="outline"
@@ -67,7 +67,7 @@ function ToastFixture() {
             })
           }
         >
-          Danger
+          Sync failed
         </Button>
         <Button
           variant="outline"
@@ -78,13 +78,13 @@ function ToastFixture() {
             })
           }
         >
-          Without icon
+          Settings saved
         </Button>
         <Button
           variant="outline"
-          onClick={() => toast.add({ title: 'Copied link' })}
+          onClick={() => toast.add({ title: 'Link copied' })}
         >
-          No variant
+          Link copied
         </Button>
         <Button variant="ghost" onClick={() => toast.close()}>
           Dismiss all

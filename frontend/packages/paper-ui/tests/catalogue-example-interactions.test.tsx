@@ -27,6 +27,6 @@ describe('consumer examples teach observable outcomes', () => {
     example('modal.recommended');
     await user.click(screen.getByRole('button', { name: 'Review deletion' }));
     await user.click(await screen.findByRole('button', { name: 'Delete log' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Example log deleted');
+    expect(screen.getByRole('status')).toHaveTextContent('Reading log deleted.');
   });
 });

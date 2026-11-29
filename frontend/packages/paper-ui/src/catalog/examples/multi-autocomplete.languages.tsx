@@ -21,7 +21,6 @@ export default function Example() {
           name="multiple"
           validators={{
             onChange: ({ value }) => {
-              if (!value.length) return 'Choose at least one option.'
               if (value.length !== 2)
                 return 'Choose two languages for this bilingual entry.'
             },

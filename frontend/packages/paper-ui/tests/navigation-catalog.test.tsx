@@ -39,9 +39,9 @@ describe("router-neutral navigation", () => {
     const user = userEvent.setup();
     render(<>{navigationFixtures.find((fixture) => fixture.id === "navigation.navbar.primary")!.render()}</>);
     await user.click(screen.getAllByRole("link", { name: "Contests" })[0]);
-    expect(screen.getByText(/Selected destination: contests/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Contests" })[0]).toHaveAttribute("aria-current", "page");
     await user.click(screen.getAllByRole("link", { name: "Tadoku" })[0]);
-    expect(screen.getByText(/Selected destination: home/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Home" })[0]).toHaveAttribute("aria-current", "page");
   });
 
   it("renders Navbar links through the consumer adapter and restores mobile trigger focus on Escape", async () => {

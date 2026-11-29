@@ -81,9 +81,6 @@ export function ExampleCanvas({
   const [previewRoot, setPreviewRoot] = useState<HTMLElement | null>(null)
   const frameDocumentRef = useRef<Document | null>(null)
   const [contentHeight, setContentHeight] = useState(150)
-  const [previewDestination, setPreviewDestination] = useState<string | null>(
-    null,
-  )
   const viewport = fixture.viewports.find(
     candidate => candidate.id === viewportId,
   )
@@ -108,7 +105,6 @@ export function ExampleCanvas({
     ) {
       methods.setFieldValue('viewportId', 'fit')
     }
-    setPreviewDestination(null)
     onFixtureChange?.(next)
   }
 
@@ -200,18 +196,6 @@ export function ExampleCanvas({
             </methods.AppField>
           </div>
         </div>
-        {previewDestination ? (
-          <p
-            className={typography({
-              role: 'metadata',
-              className: 'm-0 px-4 pb-3 pt-0 text-muted',
-            })}
-            role="status"
-          >
-            Preview destination: {previewDestination}. Navigation stays in this
-            example.
-          </p>
-        ) : null}
         <div className="max-w-full overflow-auto p-2 max-tablet:p-1">
           <iframe
             title="Paper responsive component preview"
@@ -258,7 +242,6 @@ export function ExampleCanvas({
                   if (!link || event.defaultPrevented) return
                   event.preventDefault()
                   const href = link.getAttribute('href')!
-                  setPreviewDestination(href)
                   if (href.startsWith('#')) {
                     try {
                       link.ownerDocument

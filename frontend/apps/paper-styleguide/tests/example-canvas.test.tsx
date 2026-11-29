@@ -44,9 +44,6 @@ describe('ExampleCanvas', () => {
 
     expect(fireEvent.click(link)).toBe(false)
     expect(onSelect).toHaveBeenCalledOnce()
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Preview destination: /reading/logs',
-    )
     expect(link).toHaveAttribute('href', '/reading/logs')
   })
 

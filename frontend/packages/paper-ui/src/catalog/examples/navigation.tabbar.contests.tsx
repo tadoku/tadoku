@@ -1,4 +1,4 @@
-import { stack, Tabbar } from 'paper-ui'
+import { Tabbar } from 'paper-ui'
 import { useState } from 'react'
 
 const contestLinks = [
@@ -10,16 +10,13 @@ const contestLinks = [
 export default function TabbarExample() {
   const [path, setPath] = useState('#mine')
   return (
-    <div className={stack()}>
-      <Tabbar
-        label="Contest views"
-        currentPath={path}
-        links={contestLinks.map(link => ({
-          ...link,
-          onSelect: () => setPath(link.href),
-        }))}
-      />
-      <p role="status">Selected destination: {path.slice(1)}.</p>
-    </div>
+    <Tabbar
+      label="Contest views"
+      currentPath={path}
+      links={contestLinks.map(link => ({
+        ...link,
+        onSelect: () => setPath(link.href),
+      }))}
+    />
   )
 }

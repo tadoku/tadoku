@@ -1,4 +1,4 @@
-import { stack, VerticalTabbar } from 'paper-ui'
+import { VerticalTabbar } from 'paper-ui'
 import { useState } from 'react'
 
 const profileLinks = [
@@ -10,7 +10,7 @@ const profileLinks = [
 export default function VerticalTabbarExample() {
   const [path, setPath] = useState('#statistics')
   return (
-    <div className={stack({ className: "max-w-nav-demo" })}>
+    <div className="max-w-nav-demo">
       <VerticalTabbar
         label="Profile views"
         currentPath={path}
@@ -19,7 +19,6 @@ export default function VerticalTabbarExample() {
           onSelect: () => setPath(link.href),
         }))}
       />
-      <p role="status">Selected destination: {path.slice(1)}.</p>
     </div>
   )
 }

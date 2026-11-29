@@ -26,7 +26,8 @@ test.describe('getting going across years', () => {
     await context.addCookies((await context.cookies()).filter(cookie => cookie.name.startsWith('tadoku_session'))
       .map(({ name, value }) => ({ name, value, url: origin })))
     const page = await context.newPage()
-    const home = async () => (await page.goto(`${origin}/`))!.text()
+    // Going to the page it is already on can resolve without a response, so reload it then.
+    const home = async () => ((await page.goto(`${origin}/`)) ?? (await page.reload()))!.text()
     const remembered = async () => (await context.cookies(origin)).find(cookie => cookie.name === `home_cleared_${id}`)
 
     // Nothing logged in any year: the server renders the checklist and remembers nothing.

@@ -72,6 +72,11 @@ const color = {
   destructive: themed(p.red[500], p.red[450]),
   'destructive-hover': themed(p.red[600], p.red[400]),
   'on-destructive': p.white,
+  /**
+   * An unavailable filled action. Muted text on it measures 4.85:1 light and 4.39:1 dark; WCAG exempts disabled
+   * controls from text contrast.
+   */
+  disabled: themed(p.graphite[200], p.graphite[600]),
 
   information: themed(p.blue[600], p.blue[300]),
   success: themed(p.green[600], p.green[300]),

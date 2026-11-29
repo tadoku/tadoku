@@ -33,7 +33,7 @@ export const button = tv({
       "cursor-pointer transition-feedback duration-quick ease-out",
       "not-disabled:hover:bg-action-hover not-disabled:active:bg-action-active",
       "not-disabled:active:scale-press",
-      "disabled:cursor-default disabled:bg-rule disabled:text-muted aria-disabled:cursor-default aria-disabled:bg-rule aria-disabled:text-muted",
+      "disabled:cursor-default disabled:bg-disabled disabled:text-muted aria-disabled:cursor-default aria-disabled:bg-disabled aria-disabled:text-muted",
     ],
     icon: "paper-button__icon inline-grid size-icon flex-none place-items-center *:size-full",
     spinner: [

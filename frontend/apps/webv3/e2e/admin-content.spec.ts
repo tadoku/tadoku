@@ -33,13 +33,13 @@ test('a page goes from draft to published, keeps its versions, restores one and 
 
   await page.getByRole('link', { name: 'New page' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'New page' })).toBeVisible()
-  await page.getByRole('button', { name: 'Create page' }).click()
+  await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page.getByText('Enter a title.')).toBeVisible()
   await page.getByRole('textbox', { name: 'Title' }).fill(`Webv3 page ${run}`)
   await expect(page.getByRole('textbox', { name: 'Slug' })).toHaveValue(`webv3-page-${run}`)
   await typeContent(page, /^Content/, `<p>First body ${run}</p><img src="x" onerror="window.pwned=1">`)
   await expect(page.getByRole('region', { name: 'Preview' }).getByText(`First body ${run}`)).toBeVisible()
-  await page.getByRole('button', { name: 'Create page' }).click()
+  await page.getByRole('button', { name: 'Save draft' }).click()
 
   await expect(page).toHaveURL(/\/admin\/pages\/tadoku\/[0-9a-f-]{36}$/)
   await expect(page.getByRole('heading', { level: 1, name: `Webv3 page ${run}` })).toBeVisible()
@@ -62,7 +62,7 @@ test('a page goes from draft to published, keeps its versions, restores one and 
   await expect(page.getByRole('heading', { level: 1, name: 'Edit page' })).toBeVisible()
   await page.getByRole('textbox', { name: 'Title' }).fill(`Webv3 page ${run} renamed`)
   await expect(page.getByRole('textbox', { name: 'Slug' }), 'a saved slug stays').toHaveValue(`webv3-page-${run}`)
-  await page.getByRole('button', { name: 'Save page' }).click()
+  await page.getByRole('button', { name: 'Update published page' }).click()
   await expect(page.getByRole('heading', { level: 1, name: `Webv3 page ${run} renamed` })).toBeVisible()
 
   const history = page.getByRole('region', { name: 'Version history' })
@@ -100,7 +100,7 @@ test('a post is formatted, scheduled, and its slug must be unique', async ({ adm
   await expect(editor(page, /^Content/)).toContainText('- first')
   await expect(page.getByRole('region', { name: 'Preview' }).getByRole('heading', { name: `Heading ${run}` })).toBeVisible()
   await page.getByLabel('Publish at (UTC)').fill('2099-01-01T09:00')
-  await page.getByRole('button', { name: 'Create post' }).click()
+  await page.getByRole('button', { name: 'Schedule' }).click()
   await expect(page.getByText('Scheduled', { exact: true })).toBeVisible()
   const created = page.url()
 
@@ -108,7 +108,7 @@ test('a post is formatted, scheduled, and its slug must be unique', async ({ adm
   await adminHydrated(page)
   await page.getByRole('textbox', { name: 'Title' }).fill(`Webv3 post ${run}`)
   await typeContent(page, /^Content/, 'Another body')
-  await page.getByRole('button', { name: 'Create post' }).click()
+  await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page.getByRole('alert')).toHaveText('Another post in this namespace already uses this slug.')
 
   await page.goto(`${created}/edit`)
@@ -168,11 +168,11 @@ test('another namespace opens its own, empty list', async ({ adminContext }) => 
   await page.goto('/admin/posts/tadoku')
   await adminHydrated(page)
   await page.getByRole('textbox', { name: 'Namespace' }).fill('Not Valid')
-  await page.getByRole('button', { name: 'Open' }).click()
+  await page.getByRole('button', { name: 'Switch namespace' }).click()
   await expect(page.getByText('Use lowercase letters, digits and hyphens.')).toBeVisible()
   const namespace = `empty-${unique()}`
   await page.getByRole('textbox', { name: 'Namespace' }).fill(namespace)
-  await page.getByRole('button', { name: 'Open' }).click()
+  await page.getByRole('button', { name: 'Switch namespace' }).click()
   await expect(page).toHaveURL(`${webv3}/admin/posts/${namespace}`)
   await expect(page.getByText('No posts in this namespace yet.')).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Posts', exact: true }))

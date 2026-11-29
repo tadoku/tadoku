@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { AdminContentPreview } from '../../../../../components/AdminContentPreview'
-import { contentItemQuery, contentVersionsQuery, namespacePattern } from '../../../../../lib/admin-content'
+import { contentItemQuery, contentVersionsQuery, namespacePattern, serverNow } from '../../../../../lib/admin-content'
 import { z } from '../../../../../lib/zod'
 
 export const Route = createFileRoute('/admin/posts/$namespace/$id/')({
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/admin/posts/$namespace/$id/')({
       queryClient.ensureQueryData(contentItemQuery('posts', params.namespace, params.id)),
       queryClient.ensureQueryData(contentVersionsQuery('posts', params.namespace, params.id)),
     ])
-    return { now: Date.now() }
+    return { now: await serverNow() }
   },
   component: function PostPreview() {
     const { namespace, id } = Route.useParams()

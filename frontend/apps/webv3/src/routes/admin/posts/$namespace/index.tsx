@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { AdminContentList } from '../../../../components/AdminContentList'
-import { contentListQuery, namespacePattern } from '../../../../lib/admin-content'
+import { contentListQuery, namespacePattern, serverNow } from '../../../../lib/admin-content'
 import { z } from '../../../../lib/zod'
 
 export const Route = createFileRoute('/admin/posts/$namespace/')({
@@ -12,7 +12,7 @@ export const Route = createFileRoute('/admin/posts/$namespace/')({
   loader: async ({ context: { queryClient }, params, deps }) => {
     if (!namespacePattern.test(params.namespace)) throw notFound()
     await queryClient.ensureQueryData(contentListQuery('posts', params.namespace, deps.page))
-    return { now: Date.now() }
+    return { now: await serverNow() }
   },
   component: function PostsList() {
     const { namespace } = Route.useParams()

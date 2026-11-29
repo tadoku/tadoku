@@ -80,11 +80,16 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   namespace opens by name. A document's page shows it as the public site renders
   it, sanitizing page HTML with DOMPurify's defaults and rendering post Markdown
   as the blog does, beside its details and version history. Publish stamps the
-  current time, Unpublish makes it a draft again, and an earlier version can be
-  viewed and restored. The editor writes the title, a slug made from it, the body
-  in CodeMirror, formatted on request with Prettier, and an optional publication
-  time in UTC, beside a live preview; saving lands on the document's page, and
-  the editor also deletes it. `frontend/apps/webv3/src/lib/admin-content.ts` owns
+  current time; Unpublish, or Cancel schedule for a scheduled document, makes it a
+  draft again; and an earlier version can be viewed and restored. The editor
+  writes the title, a slug made from it, the body in CodeMirror, formatted on
+  request with Prettier, and an optional publication time in UTC, beside a live
+  preview. Its save button, in the page header, names what saving does to the
+  public site: Save draft, Schedule, Publish or Update published. Saving lands
+  on the document's page, and the editor also deletes it. Statuses and save labels compare times
+  against the server's clock, read by each loader and carried forward by elapsed
+  time, so a browser clock set wrong doesn't change them; Publish stamps the
+  server's time. `frontend/apps/webv3/src/lib/admin-content.ts` owns
   both kinds' reads and writes.
 - **Announcements** (`/admin/announcements/<namespace>`): every announcement with
   whether it is active, scheduled or ended. The editor writes the title members

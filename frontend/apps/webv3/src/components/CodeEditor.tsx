@@ -1,9 +1,11 @@
 import { EditorView, basicSetup } from 'codemirror'
 import { EditorState, type Extension } from '@codemirror/state'
 import { placeholder as placeholderText } from '@codemirror/view'
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { html } from '@codemirror/lang-html'
 import { markdown } from '@codemirror/lang-markdown'
 import { languages } from '@codemirror/language-data'
+import { tags } from '@lezer/highlight'
 import { useEffect, useRef } from 'react'
 
 const languageExtensions: Record<'html' | 'markdown', Extension> = {
@@ -11,26 +13,44 @@ const languageExtensions: Record<'html' | 'markdown', Extension> = {
   markdown: markdown({ codeLanguages: languages }),
 }
 
-// CodeMirror styles itself through this theme; the colours read Paper's tokens so both appearances follow.
-const paperTheme = EditorView.theme({
-  '&': { border: '1px solid var(--color-field-edge)', backgroundColor: 'var(--color-field)', color: 'var(--color-ink)', minHeight: '28rem' },
+// CodeMirror styles itself through this theme; every colour reads Paper's tokens so both appearances follow.
+const paperTheme = (minHeight: string) => EditorView.theme({
+  '&': { border: '1px solid var(--color-field-edge)', backgroundColor: 'var(--color-field)', color: 'var(--color-ink)', minHeight },
   '&.cm-focused': { outline: '2px solid var(--color-focus)', outlineOffset: '-1px' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', fontSize: '0.875rem' },
-  '.cm-content': { minHeight: '27rem', caretColor: 'var(--color-ink)' },
+  '.cm-content': { minHeight, caretColor: 'var(--color-ink)' },
   '.cm-gutters': { backgroundColor: 'var(--color-paper)', color: 'var(--color-muted)', borderRight: '1px solid var(--color-rule-subtle)' },
-  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--color-neutral-hover)' },
+  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'transparent' },
+  '&.cm-focused .cm-activeLine, &.cm-focused .cm-activeLineGutter': { backgroundColor: 'var(--color-neutral-hover)' },
+  '.cm-placeholder': { color: 'var(--color-muted)' },
 })
+
+// Syntax colours from Paper's semantic tokens, readable on the field in both appearances.
+const paperHighlighting = syntaxHighlighting(HighlightStyle.define([
+  { tag: [tags.tagName, tags.heading], color: 'var(--color-link)', fontWeight: '600' },
+  { tag: [tags.attributeName, tags.propertyName], color: 'var(--color-information)' },
+  { tag: [tags.string, tags.attributeValue, tags.url, tags.link], color: 'var(--color-success)' },
+  { tag: [tags.comment, tags.meta, tags.angleBracket, tags.processingInstruction], color: 'var(--color-muted)' },
+  { tag: [tags.emphasis], fontStyle: 'italic' },
+  { tag: [tags.strong], fontWeight: '700' },
+  { tag: [tags.keyword, tags.list, tags.quote], color: 'var(--color-warning)' },
+  { tag: [tags.invalid], color: 'var(--color-danger)' },
+]))
+
+const minHeights = { default: '27rem', short: '12rem' }
 
 /**
  * A source editor for CMS HTML or Markdown. It owns the document while mounted and reports every change; a `value`
  * that differs from the document, such as after Format, replaces it. The default export lets editors load it lazily.
  */
-export default function CodeEditor({ value, onChange, format, label, placeholder }: {
+export default function CodeEditor({ value, onChange, format, label, placeholder, size = 'default' }: {
   value: string
   onChange: (value: string) => void
   format: 'html' | 'markdown'
   label: string
   placeholder?: string
+  /** `short` for a few lines of text, such as an announcement. */
+  size?: 'default' | 'short'
 }) {
   const container = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -50,7 +70,8 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
         extensions: [
           basicSetup,
           languageExtensions[format],
-          paperTheme,
+          paperTheme(minHeights[size]),
+          paperHighlighting,
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': label }),
           ...(placeholder ? [placeholderText(placeholder)] : []),
@@ -65,7 +86,7 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
       editor.destroy()
       view.current = null
     }
-  }, [format, label, placeholder])
+  }, [format, label, placeholder, size])
 
   // oxlint-disable-next-line paper/no-effect -- Replace CodeMirror's document when the value changes from outside it.
   useEffect(() => {

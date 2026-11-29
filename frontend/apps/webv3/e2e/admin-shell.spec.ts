@@ -13,6 +13,7 @@ const adminServerFunctions = [
   ['src/lib/admin-users.ts', 'fileDeletion', 'POST'],
   ['src/lib/admin-languages.ts', 'getLanguages', 'GET'],
   ['src/lib/admin-languages.ts', 'saveLanguage', 'POST'],
+  ['src/lib/admin-content.ts', 'getServerNow', 'GET'],
   ['src/lib/admin-content.ts', 'getContentList', 'GET'],
   ['src/lib/admin-content.ts', 'getContentItem', 'GET'],
   ['src/lib/admin-content.ts', 'getContentVersions', 'GET'],
@@ -55,6 +56,8 @@ test('an account that is not an administrator gets the site’s not-found page',
 })
 
 test('admin server functions refuse every caller but an administrator', async ({ page, request, readerContext, adminContext }) => {
+  // Room for a development server to compile each function on its first call.
+  test.setTimeout(120_000)
   test.skip(!webv3 || !reader.email || !admin.email, 'Set development fixture credentials')
   // A client navigation to the leaderboard calls a server function without input, which gives this build's payload
   // encoding for one. Every admin server function takes it: one without input runs, and one with input answers its
@@ -64,6 +67,13 @@ test('admin server functions refuse every caller but an administrator', async ({
   const call = page.waitForRequest(each => each.url().includes('/_serverFn/') && each.method() === 'GET')
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Leaderboard', exact: true }).first().click()
   const payload = new URL((await call).url()).searchParams.get('payload')!
+
+  // A development server knows a server function only once its module has loaded, so open each admin area first.
+  const warm = await adminContext.newPage()
+  for (const path of ['/admin', '/admin/users', '/admin/languages', '/admin/posts/tadoku', '/admin/announcements/tadoku']) {
+    await warm.goto(path)
+  }
+  await warm.close()
 
   for (const [file, variable, method] of adminServerFunctions) {
     const call = (context: { fetch: typeof request.fetch }, id: string) => {
@@ -80,9 +90,13 @@ test('admin server functions refuse every caller but an administrator', async ({
       Buffer.from(JSON.stringify({ file: `/${file}?tss-serverfn-split`, export: `${variable}_createServerFn_handler` }))
         .toString('base64url'),
     ]
-    const known = []
-    for (const id of candidates) if ((await call(adminContext.request, id)).status() !== 409) known.push(id)
-    expect(known, `${variable} is known to this server`).toHaveLength(1)
+    // A development server may still be compiling a module on its first call, so ask again until it answers.
+    let known: string[] = []
+    await expect.poll(async () => {
+      const statuses = await Promise.all(candidates.map(async id => (await call(adminContext.request, id)).status()))
+      known = candidates.filter((_, index) => statuses[index] === 200)
+      return known.length
+    }, { message: `${variable} is known to this server`, timeout: 30_000 }).toBe(1)
 
     expect((await call(adminContext.request, known[0])).status(), `${variable} as Dev Admin`).toBe(200)
     expect((await call(request, known[0])).status(), `${variable} without a session`).toBe(403)
@@ -110,7 +124,7 @@ test('an administrator gets the admin frame, with the sections in a drawer on a 
   await expect(adminSections(page)).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 390px').toBe(true)
   await page.getByRole('button', { name: 'Sections', exact: true }).click()
-  const drawer = page.getByRole('dialog', { name: 'Admin' })
+  const drawer = page.getByRole('dialog', { name: 'Sections' })
   await expect(drawer.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
   await drawer.getByRole('link', { name: 'Back to Tadoku', exact: true }).click()
   await expect(page).toHaveURL(`${webv3}/`)

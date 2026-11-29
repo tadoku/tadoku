@@ -40,7 +40,6 @@ export function AdminContentList({ kind, namespace, page, now }: { kind: Content
       <PageHeader
         title={plural}
         className="mb-0"
-        lead={<>Namespace <code>{namespace}</code></>}
         actions={(
           <AppLink className={buttonClassName()} href={contentHref.create(kind, namespace)}>
             <PlusIcon className={iconClassName()} />New {label.toLowerCase()}
@@ -63,20 +62,23 @@ export function AdminContentList({ kind, namespace, page, now }: { kind: Content
             rows={list.data.data.items}
             getRowKey={item => item.id}
             emptyMessage={`No ${plural.toLowerCase()} in this namespace yet.`}
+            minWidth="0"
             columns={[
               {
                 id: 'title',
                 header: 'Title',
                 rowHeader: true,
+                cellClassName: 'align-middle wrap-anywhere',
                 cell: item => <AppLink className="text-link hover:text-link-hover" href={contentHref.item(kind, namespace, item.id)}>{item.title}</AppLink>,
               },
-              { id: 'slug', header: 'Slug', cell: item => <code>{item.slug}</code> },
+              { id: 'slug', header: 'Slug', headerClassName: 'max-sm:hidden', cellClassName: 'align-middle wrap-anywhere max-sm:hidden', cell: item => <code>{item.slug}</code> },
               {
                 id: 'status',
                 header: 'Status',
+                cellClassName: 'align-middle',
                 cell: item => <ContentStatusTag publishedAt={item.publishedAt} now={now} />,
               },
-              { id: 'updated', header: 'Updated', cell: item => item.updatedAt ? formatInstant(item.updatedAt) : '–' },
+              { id: 'updated', header: 'Updated', headerClassName: 'max-sm:hidden', cellClassName: 'align-middle max-sm:hidden', cell: item => item.updatedAt ? formatInstant(item.updatedAt) : '–' },
             ]}
           />
           {pages > 1 ? (
@@ -115,7 +117,7 @@ export function NamespaceForm({ namespace, listHref }: { namespace: string; list
         >
           {field => <field.Input label="Namespace" className="min-w-0 max-w-filter-search-max flex-1" autoCapitalize="off" spellCheck={false} />}
         </form.AppField>
-        <Button type="submit" variant="outline" disabled={pending}>Open</Button>
+        <Button type="submit" variant="outline" disabled={pending}>Switch namespace</Button>
       </form.Form>
     </form.AppForm>
   )

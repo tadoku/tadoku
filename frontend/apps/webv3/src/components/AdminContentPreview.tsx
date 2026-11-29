@@ -1,16 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, DescriptionList, EmptyState, Flash, PageHeader, SectionHeading, Surface, buttonClassName, listRows } from 'paper-ui'
+import { Button, DescriptionList, EmptyState, Flash, PageHeader, StatusTag, Surface, buttonClassName, listRows } from 'paper-ui'
 import { PencilSquareIcon, iconClassName } from 'paper-ui/icons'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   contentHref,
   contentItemQuery,
   contentKinds,
+  contentStatus,
   contentVersionQuery,
   contentVersionsQuery,
   formatInstant,
+  useLoaderClock,
   useSaveContent,
-  type ContentItem,
+  type ContentSave,
   type ContentKind,
   type ContentVersion,
 } from '../lib/admin-content'
@@ -34,10 +36,22 @@ export function AdminContentPreview({ kind, namespace, id, now: loadedAt }: { ki
   const saveContent = useSaveContent()
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  // The loader's clock keeps server and browser in step, and its later reads move it on; so does a save, such as Publish
-  // stamping the browser's time.
+  // The loader's clock keeps server and browser in step, and its later reads move it on; so do saves and a scheduled
+  // publication arriving, read from that clock carried forward rather than the browser's.
+  const readClock = useLoaderClock(loadedAt)
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const now = Math.max(loadedAt, savedAt ?? loadedAt)
+  const scheduledAt = item.data?.kind === 'found' && item.data.data.publishedAt ? Date.parse(item.data.data.publishedAt) : NaN
+
+  // oxlint-disable-next-line paper/no-effect -- Move the status and its action on when a scheduled publication arrives.
+  useEffect(() => {
+    if (!(scheduledAt > now)) return
+    // Elapsed time from the loader's clock decides when it goes live, not the browser's clock, which may be skewed.
+    const delay = Math.min(scheduledAt - now, 2 ** 31 - 1)
+    // oxlint-disable-next-line paper/no-effect -- One timer for the publication time, cleared on change.
+    const timer = setTimeout(() => setSavedAt(Math.max(now + delay, readClock())), delay)
+    return () => clearTimeout(timer)
+  }, [scheduledAt, now, readClock])
 
   if (item.data?.kind !== 'found') {
     return item.data?.kind === 'not-found'
@@ -49,12 +63,13 @@ export function AdminContentPreview({ kind, namespace, id, now: loadedAt }: { ki
 
   const data = item.data.data
   const viewing = selected && version.data?.ok ? version.data.data : null
-  const save = async (changes: Partial<Pick<ContentItem, 'title' | 'body' | 'publishedAt'>>, failed: string) => {
+  const save = async (changes: Partial<Pick<ContentSave, 'title' | 'body' | 'publishedAt'>>, failed: string) => {
     setPending(true)
     setFailure(null)
     const result = await saveContent({ kind, namespace, mode: 'update', ...data, ...changes })
     setPending(false)
-    if (result.ok) setSavedAt(Date.now())
+    // Publishing stamps the server's time, which counts as now even if this page's clock lags behind it.
+    if (result.ok) setSavedAt(Math.max(readClock(), changes.publishedAt === 'now' && result.data.publishedAt ? Date.parse(result.data.publishedAt) : 0))
     else setFailure(failed)
     return result.ok
   }
@@ -62,7 +77,7 @@ export function AdminContentPreview({ kind, namespace, id, now: loadedAt }: { ki
   return (
     <div className="grid min-w-0 gap-6">
       <PageHeader
-        title={viewing ? `${viewing.title} (version ${viewing.version})` : data.title}
+        title={selected ? `${viewing?.title ?? selected.title} (version ${selected.version})` : data.title}
         className="mb-0"
         backLink={{ href: contentHref.list(kind, namespace), label: plural }}
         renderLink={renderLink}
@@ -87,11 +102,11 @@ export function AdminContentPreview({ kind, namespace, id, now: loadedAt }: { ki
               variant="outline"
               disabled={pending}
               onClick={() => void save(
-                { publishedAt: data.publishedAt ? null : new Date().toISOString() },
-                data.publishedAt ? 'It couldn’t be unpublished. Try again.' : 'It couldn’t be published. Try again.',
+                { publishedAt: data.publishedAt ? null : 'now' },
+                data.publishedAt ? 'It couldn’t be made a draft. Try again.' : 'It couldn’t be published. Try again.',
               )}
             >
-              {data.publishedAt ? 'Unpublish' : 'Publish'}
+              {!data.publishedAt ? 'Publish' : contentStatus(data.publishedAt, now) === 'scheduled' ? 'Cancel schedule' : 'Unpublish'}
             </Button>
             <AppLink className={buttonClassName()} href={contentHref.edit(kind, namespace, id)}>
               <PencilSquareIcon className={iconClassName()} />Edit
@@ -100,10 +115,13 @@ export function AdminContentPreview({ kind, namespace, id, now: loadedAt }: { ki
         )}
       />
       {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
-      {selected && version.data?.ok === false ? <Flash variant="danger" role="alert">This version couldn’t be loaded.</Flash> : null}
-      <div className="grid grid-cols-workspace items-start gap-6 max-lg:grid-cols-single">
-        <Surface as="article" className="min-w-0 p-record-inset" aria-label={`${label} preview`}>
-          <AdminContentBody body={viewing?.body ?? data.body} format={format} />
+      <div className="grid grid-cols-main-aside items-start gap-6 max-lg:grid-cols-single">
+        <Surface as="article" className="min-w-0 p-record-inset" aria-label={`${label} preview`} aria-busy={selected !== null && version.isFetching}>
+          {selected && !viewing
+            ? !version.isFetching && (version.isError || version.data?.ok === false)
+              ? <Flash variant="danger" role="alert">Version {selected.version} couldn’t be loaded. Choose it again to retry.</Flash>
+              : <p className="m-0 text-muted">Loading version {selected.version}…</p>
+            : <AdminContentBody body={viewing?.body ?? data.body} format={format} />}
         </Surface>
         <aside className="grid min-w-0 gap-6" aria-label={`${label} details`}>
           <DescriptionList
@@ -115,7 +133,15 @@ export function AdminContentPreview({ kind, namespace, id, now: loadedAt }: { ki
             ]}
           />
           {versions.data?.ok && versions.data.data.length > 0
-            ? <VersionHistory versions={versions.data.data} selected={selected} select={setSelected} />
+            ? <VersionHistory
+                versions={versions.data.data}
+                selected={selected}
+                select={choice => {
+                  // Choosing the version again retries a read that failed.
+                  if (choice && choice.id === selected?.id && (version.isError || version.data?.ok === false)) void version.refetch()
+                  setSelected(choice)
+                }}
+              />
             : null}
         </aside>
       </div>
@@ -136,7 +162,7 @@ function VersionHistory({ versions, selected, select }: {
 
   return (
     <section className="grid gap-3" aria-labelledby="content-versions">
-      <SectionHeading level={2} id="content-versions" title="Version history" />
+      <h2 id="content-versions" className="m-0 font-body text-label leading-label text-muted uppercase">Version history</h2>
       <ol className={rows.root()}>
         {newestFirst.slice(page * versionsPerPage, (page + 1) * versionsPerPage).map(version => {
           const current = selected ? selected.id === version.id : version.id === latest.id
@@ -145,10 +171,14 @@ function VersionHistory({ versions, selected, select }: {
               <button
                 type="button"
                 aria-current={current || undefined}
-                className="cursor-pointer border-0 bg-transparent p-0 text-start text-link hover:text-link-hover aria-[current=true]:font-semibold aria-[current=true]:text-ink"
+                className="grid cursor-pointer gap-1 border-0 bg-transparent p-0 text-start text-link hover:text-link-hover aria-[current=true]:text-ink"
                 onClick={() => select(version.id === latest.id ? null : version)}
               >
-                Version {version.version} · {formatInstant(version.createdAt)}
+                <span className="flex flex-wrap items-center gap-inline font-semibold">
+                  Version {version.version}
+                  {version.id === latest.id ? <StatusTag tone="neutral">Current</StatusTag> : null}
+                </span>
+                <span className="text-metadata text-muted">{formatInstant(version.createdAt)}</span>
               </button>
             </li>
           )

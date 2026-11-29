@@ -52,13 +52,21 @@ export function AdminLanguages() {
           rows={languages.data.data.filter(language => matches(language, filter))}
           getRowKey={language => language.code}
           emptyMessage="No languages match this filter."
+          minWidth="0"
           columns={[
-            { id: 'name', header: 'Name', rowHeader: true, cell: language => language.name },
+            { id: 'name', header: 'Name', rowHeader: true, cellClassName: 'align-middle wrap-anywhere', cell: language => language.name },
             {
               id: 'code',
               header: 'Code',
+              cellClassName: 'align-middle',
               cell: language => (
-                <a className="font-mono text-link hover:text-link-hover" href={`https://en.wikipedia.org/wiki/ISO_639:${language.code}`} target="_blank" rel="noopener noreferrer">
+                <a
+                  className="font-mono text-muted hover:text-link"
+                  href={`https://en.wikipedia.org/wiki/ISO_639:${language.code}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="ISO 639 on Wikipedia, in a new tab"
+                >
                   {language.code}
                 </a>
               ),
@@ -67,6 +75,7 @@ export function AdminLanguages() {
               id: 'actions',
               header: 'Actions',
               align: 'end',
+              cellClassName: 'align-middle',
               cell: language => (
                 <Button variant="ghost" aria-label={`Edit ${language.name}`} onClick={() => setTarget({ kind: 'rename', language })}>Edit</Button>
               ),

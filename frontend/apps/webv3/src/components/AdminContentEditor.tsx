@@ -1,11 +1,16 @@
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
-import { Button, Flash, Modal, PageHeader, Surface, SectionHeading, buttonClassName, usePaperForm } from 'paper-ui'
+import { Button, Flash, Modal, PageHeader, Surface, buttonClassName, usePaperForm } from 'paper-ui'
 import { TrashIcon, iconClassName } from 'paper-ui/icons'
-import { lazy, Suspense, useId, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useState } from 'react'
 import {
   contentHref,
   contentKinds,
+  contentStatus,
+  defaultNamespace,
+  fromFieldTime,
+  toFieldTime,
+  useLoaderClock,
   useDeleteContent,
   useSaveContent,
   type ContentItem,
@@ -35,9 +40,6 @@ async function formatBody(body: string, format: 'html' | 'markdown') {
   return print(body, { parser: 'markdown', plugins: [markdown], tabWidth: 2, proseWrap: 'always', printWidth: 80 })
 }
 
-/** A `datetime-local` value, read as UTC, from an ISO instant, and back. */
-const toFieldTime = (iso: string | null) => iso ? iso.slice(0, 16) : ''
-const fromFieldTime = (value: string) => value ? new Date(`${value}:00.000Z`).toISOString() : null
 
 function saveFailure(reason: Extract<ContentWriteResult<unknown>, { ok: false }>['reason'], label: string) {
   switch (reason) {
@@ -49,13 +51,22 @@ function saveFailure(reason: Extract<ContentWriteResult<unknown>, { ok: false }>
 }
 
 /** Writes a new document, or edits a saved one, beside a live preview of what the public site will show. */
-export function AdminContentEditor({ kind, namespace, item }: { kind: ContentKind; namespace: string; item?: ContentItem }) {
+export function AdminContentEditor({ kind, namespace, item, now }: { kind: ContentKind; namespace: string; item?: ContentItem; now: number }) {
   const { label, plural, body: format } = contentKinds[kind]
   const navigate = useNavigate()
   const saveContent = useSaveContent()
   const bodyLabelId = useId()
+  const formId = useId()
+  const readClock = useLoaderClock(now)
+  const [clock, setClock] = useState(now)
   const [failure, setFailure] = useState<string | null>(null)
   const [formatting, setFormatting] = useState(false)
+  // An unchanged field keeps the saved instant, seconds included, rather than the minute the field shows.
+  const resolvePublishedAt = (value: string) =>
+    item?.publishedAt && value === toFieldTime(item.publishedAt) ? item.publishedAt : fromFieldTime(value)
+  // A half-typed time reads as empty; only a cleared field may save a draft.
+  const timeIsIncomplete = () =>
+    document.getElementById(formId)?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.validity.badInput ?? false
   const form = usePaperForm({
     defaultValues: { title: item?.title ?? '', slug: item?.slug ?? '', body: item?.body ?? '', publishedAt: toFieldTime(item?.publishedAt ?? null) },
     onSubmit: async ({ value }) => {
@@ -69,7 +80,7 @@ export function AdminContentEditor({ kind, namespace, item }: { kind: ContentKin
         slug: value.slug.trim().toLowerCase(),
         title: value.title.trim(),
         body: value.body,
-        publishedAt: fromFieldTime(value.publishedAt),
+        publishedAt: resolvePublishedAt(value.publishedAt) ?? null,
       })
       if (result.ok) await navigate({ href: contentHref.item(kind, namespace, id) })
       else setFailure(saveFailure(result.reason, label))
@@ -78,7 +89,30 @@ export function AdminContentEditor({ kind, namespace, item }: { kind: ContentKin
   const pending = useStore(form.store, state => state.isSubmitting)
   const title = useStore(form.store, state => state.values.title)
   const body = useStore(form.store, state => state.values.body)
+  const publishedAt = useStore(form.store, state => resolvePublishedAt(state.values.publishedAt))
   const cancelHref = item ? contentHref.item(kind, namespace, item.id) : contentHref.list(kind, namespace)
+  // The button names what saving does to the public site. It starts from the loader's clock and reads the browser's
+  // whenever the publication time changes.
+  const outcome = publishedAt === undefined ? null : contentStatus(publishedAt, clock)
+  const nextChange = [publishedAt, item?.publishedAt ?? null]
+    .map(instant => instant ? Date.parse(instant) : NaN)
+    .filter(time => time > clock)
+    .sort((a, b) => a - b)[0]
+
+  // oxlint-disable-next-line paper/no-effect -- Move the label's clock on when a publication time arrives while editing.
+  useEffect(() => {
+    if (nextChange === undefined) return
+    // Elapsed time moves the clock, so neither a skewed browser clock nor a late timer changes when the label flips.
+    const delay = Math.min(nextChange - clock, 2 ** 31 - 1)
+    // oxlint-disable-next-line paper/no-effect -- One timer for the next publication time, cleared on change.
+    const timer = setTimeout(() => setClock(Math.max(clock + delay, readClock())), delay)
+    return () => clearTimeout(timer)
+  }, [nextChange, clock, readClock])
+  const live = item?.publishedAt ? contentStatus(item.publishedAt, clock) === 'published' : false
+  const submitLabel = outcome === null ? 'Save'
+    : outcome === 'draft' ? (live ? 'Unpublish and save draft' : 'Save draft')
+    : outcome === 'scheduled' ? (live ? 'Unpublish and schedule' : 'Schedule')
+    : live ? `Update published ${label.toLowerCase()}` : `Publish ${label.toLowerCase()}`
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -87,13 +121,21 @@ export function AdminContentEditor({ kind, namespace, item }: { kind: ContentKin
         className="mb-0"
         backLink={item ? { href: cancelHref, label: item.title } : { href: cancelHref, label: plural }}
         renderLink={renderLink}
-        lead={<>Namespace <code>{namespace}</code></>}
-        actions={item ? <DeleteContent kind={kind} namespace={namespace} item={item} /> : null}
+        lead={namespace === defaultNamespace ? undefined : <>Namespace <code>{namespace}</code></>}
+        classNames={{ actions: 'max-sm:w-full' }}
+        actions={(
+          <>
+            <Button type="submit" form={formId} className="max-sm:w-full" disabled={pending || formatting}>{pending ? 'Saving…' : submitLabel}</Button>
+            <AppLink className={buttonClassName({ variant: 'ghost' })} href={cancelHref}>Cancel</AppLink>
+            {item ? <DeleteContent kind={kind} namespace={namespace} item={item} /> : null}
+          </>
+        )}
       />
-      <div className="grid grid-cols-halves items-start gap-6 max-lg:grid-cols-single">
+      {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
+      <div className="grid grid-cols-two-one items-start gap-6 max-lg:grid-cols-single">
         <Surface className="min-w-0 p-record-inset">
           <form.AppForm>
-            <form.Form className="grid gap-5" aria-busy={pending}>
+            <form.Form id={formId} className="grid gap-5" aria-busy={pending}>
               <form.AppField
                 name="title"
                 validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a title.' }}
@@ -151,19 +193,20 @@ export function AdminContentEditor({ kind, namespace, item }: { kind: ContentKin
                   </div>
                 )}
               </form.AppField>
-              <form.AppField name="publishedAt">
+              <form.AppField
+                name="publishedAt"
+                listeners={{ onChange: () => setClock(readClock()) }}
+                validators={{
+                  onSubmit: ({ value }) => timeIsIncomplete() || resolvePublishedAt(value) === undefined ? 'Enter a valid date and time.' : undefined,
+                }}
+              >
                 {field => <field.Input label="Publish at (UTC)" type="datetime-local" hint="Leave empty to save a draft." disabled={pending} />}
               </form.AppField>
-              {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
-              <div className="flex flex-wrap justify-end gap-inline">
-                <AppLink className={buttonClassName({ variant: 'ghost' })} href={cancelHref}>Cancel</AppLink>
-                <Button type="submit" disabled={pending || formatting}>{pending ? 'Saving…' : item ? `Save ${label.toLowerCase()}` : `Create ${label.toLowerCase()}`}</Button>
-              </div>
             </form.Form>
           </form.AppForm>
         </Surface>
-        <Surface as="section" className="min-w-0 p-record-inset" aria-labelledby="content-preview">
-          <SectionHeading level={2} id="content-preview" title="Preview" />
+        <Surface as="section" className="min-w-0 p-record-inset lg:sticky lg:top-admin-header" aria-labelledby="content-preview">
+          <h2 id="content-preview" className="mb-4 mt-0 font-body text-label leading-label text-muted uppercase">Preview</h2>
           {title.trim() || body.trim() ? (
             <div className="grid gap-4">
               {title.trim() ? <p className="m-0 font-display text-section font-bold">{title}</p> : null}

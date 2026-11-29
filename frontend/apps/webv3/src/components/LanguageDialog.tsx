@@ -64,6 +64,7 @@ export default function LanguageDialog({ target, existingCodes, onClose }: {
               {field => (
                 <field.AutocompleteInput
                   label="Search ISO 639-3 languages"
+                  hint="Choose a result to fill in the code and display name."
                   options={iso639_3.filter(language => !existingCodes.has(language.code))}
                   format={language => `${language.name} (${language.code})`}
                   getId={language => language.code}
@@ -81,7 +82,7 @@ export default function LanguageDialog({ target, existingCodes, onClose }: {
               <field.Input
                 label="Code (ISO 639-3)"
                 hint={adding && code && !isoCodes.has(code) ? 'This code is not in the ISO 639-3 list. Make sure this is intentional.' : undefined}
-                className="font-mono"
+                required={adding}
                 maxLength={languageLimits.code}
                 readOnly={!adding}
                 disabled={pending}
@@ -97,7 +98,7 @@ export default function LanguageDialog({ target, existingCodes, onClose }: {
             </p>
           ) : null}
           <form.AppField name="name" validators={{ onSubmit: required('name', languageLimits.name) }}>
-            {field => <field.Input label="Display name" maxLength={languageLimits.name} disabled={pending} />}
+            {field => <field.Input label="Display name" required maxLength={languageLimits.name} disabled={pending} />}
           </form.AppField>
           {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
           <div className="flex flex-wrap justify-end gap-inline">

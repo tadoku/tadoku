@@ -17,7 +17,7 @@ export function ItemList({
   return (
     <div>
       <Heading className="mb-2.5 mt-0">{heading}</Heading>
-      <ul className="my-0 ps-5 [&>li+li]:mt-2">
+      <ul className="my-0 max-w-measure ps-5 [&>li+li]:mt-2">
         {items.map(item => (
           <li key={item}>
             {code ? <code>{item}</code> : <CatalogText text={item} />}

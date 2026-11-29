@@ -36,7 +36,7 @@ export function CatalogIndex() {
       <header
         className={cn(
           accentRail(),
-          'mb-16 max-w-record ps-4 max-tablet:mb-10 [&_h1]:mb-4 [&_h1]:mt-1 [&>p:last-child]:text-component [&>p:last-child]:leading-165 [&>p:last-child]:text-muted',
+          'mb-16 max-w-record ps-4 max-tablet:mb-10 [&_h1]:mb-4 [&_h1]:mt-1 [&>p:last-child]:max-w-measure [&>p:last-child]:text-component [&>p:last-child]:leading-165 [&>p:last-child]:text-muted',
         )}
       >
         <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
@@ -51,7 +51,7 @@ export function CatalogIndex() {
         </p>
       </header>
       <section
-        className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0"
+        className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-measure"
         aria-labelledby="getting-started-title"
       >
         <h2
@@ -137,7 +137,7 @@ export function CatalogIndex() {
         )
       })}
       <section
-        className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-docs-section [&>p]:text-muted"
+        className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-measure [&>p]:text-muted"
         aria-labelledby="design-history-title"
       >
         <h2

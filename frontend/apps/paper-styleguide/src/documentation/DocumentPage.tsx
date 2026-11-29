@@ -13,7 +13,7 @@ import { type OutlineItem, TableOfContents } from './TableOfContents'
 import { accentRail, cn, focusRing, StatusTag, typography } from 'paper-ui'
 import { CATEGORY_LABELS } from '../app/catalogue'
 const documentSection =
-  'max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0'
+  'max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure'
 const wideDocumentSection = cn(documentSection, 'max-w-none')
 
 const FOUNDATION_OUTLINE: readonly OutlineItem[] = [
@@ -89,7 +89,7 @@ function Hero({ document }: { document: CatalogDocument }) {
           </StatusTag>
         ) : null}
       </div>
-      <p className="m-0 text-component leading-165 text-muted">
+      <p className="m-0 max-w-measure text-component leading-165 text-muted">
         {document.summary}
       </p>
     </header>
@@ -114,7 +114,7 @@ function ComponentSection({
   return (
     <section
       id={id}
-      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure"
     >
       <h2 className={typography({ role: 'section' })}>{section.heading}</h2>
       {section.content.map(paragraph => (
@@ -158,7 +158,7 @@ function UsageSection({ document }: { document: CatalogDocument }) {
   return (
     <section
       id="usage"
-      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure"
     >
       <h2 className={typography({ role: 'section' })}>Usage</h2>
       <h3>Use when</h3>
@@ -188,7 +188,7 @@ function ExamplesSection({
     <section id="examples" className={wideDocumentSection}>
       <h2 className={typography({ role: 'section' })}>Examples</h2>
       <ComponentWorkbench document={document} fixtures={fixtures} />
-      <div className="mt-6 max-w-docs-section [&>p]:mb-4 [&>p]:mt-0">
+      <div className="mt-6 max-w-measure [&>p]:mb-4 [&>p]:mt-0">
         <SectionParagraphs
           section={document.sections?.required.recommendedExample}
         />
@@ -205,7 +205,7 @@ function VariantsAndStatesSection({ document }: { document: CatalogDocument }) {
   return (
     <section
       id="variantsAndStates"
-      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure"
     >
       <h2 className={typography({ role: 'section' })}>Variants and states</h2>
       <h3>Variants</h3>

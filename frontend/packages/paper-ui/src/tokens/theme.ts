@@ -16,10 +16,17 @@ export interface Dense {
 /** A size that changes below breakpoints, desktop first: `{ base: '1.75rem', tablet: '1.25rem' }`. */
 export type Responsive = { readonly base: string } & Partial<Record<keyof typeof breakpoint, string>>
 
-export type TokenValue = string | Themed | Dense | Responsive
+/** Movement that collapses when the reader prefers reduced motion, so only the fade remains. */
+export interface Travel {
+  readonly full: string
+  readonly reduced: string
+}
+
+export type TokenValue = string | Themed | Dense | Responsive | Travel
 
 const themed = (light: string, dark: string): Themed => ({ light, dark })
 const dense = (comfortable: string, compact: string): Dense => ({ comfortable, compact })
+const travel = (full: string, reduced: string): Travel => ({ full, reduced })
 const mix = (color: string, percent: number, base = 'transparent') =>
   `color-mix(in srgb, var(--color-${color}) ${percent}%, ${base === 'transparent' ? base : `var(--color-${base})`})`
 
@@ -373,11 +380,25 @@ const shadow = {
 
 const opacity = { disabled: '0.56', faded: '0.5', full: '1' } as const
 const strokeWidth = { hairline: '1px', ring: '2px', check: '2.5' } as const
-const scale = { enter: '0.98', mirror: '-1' } as const
+const scale = { enter: travel('0.98', '1'), press: '0.97', mirror: '-1' } as const
 const rotate = { eighth: '45deg', quarter: '90deg', flip: '180deg', 'chevron-up': '225deg' } as const
-const translate = { offscreen: '180%' } as const
-const transitionProperty = { enter: 'opacity, transform', inset: 'inset-inline-start' } as const
-const ease = { out: 'ease-out' } as const
+const translate = {
+  offscreen: '180%',
+  enter: travel('0.5rem', '0'),
+  sheet: travel('100%', '0'),
+  /** The motion specimen's marker: across its `@container` track, less the marker and its inset. */
+  'motion-end': 'calc(100cqi - 1.75rem)',
+} as const
+/** Tailwind's `scale-*` and `translate-*` set their own properties, so movement lists them beside `transform`. */
+const transitionProperty = {
+  enter: 'opacity, transform, translate, scale',
+  feedback: 'color, background-color, border-color, text-decoration-color, transform, translate, scale',
+} as const
+const ease = {
+  out: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+  'in-out': 'cubic-bezier(0.645, 0.045, 0.355, 1)',
+  sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
+} as const
 const gridTemplateRows = { docs: 'auto 1fr' } as const
 const blur = { scrim: '0.375rem', spoiler: '0.75rem' } as const
 

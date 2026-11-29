@@ -1,10 +1,11 @@
 import { fontFaces } from './fonts'
 import { effects } from './effects'
-import { theme, themeDefaults, themeKeyframes, type Dense, type Responsive, type Themed, type TokenValue } from './theme'
+import { theme, themeDefaults, themeKeyframes, type Dense, type Responsive, type Themed, type TokenValue, type Travel } from './theme'
 
 const isThemed = (value: TokenValue): value is Themed => typeof value === 'object' && 'light' in value
 const isDense = (value: TokenValue): value is Dense => typeof value === 'object' && 'comfortable' in value
 const isResponsive = (value: TokenValue): value is Responsive => typeof value === 'object' && 'base' in value
+const isTravel = (value: TokenValue): value is Travel => typeof value === 'object' && 'reduced' in value
 
 /** Breakpoints from widest to narrowest, so a narrower override comes later and wins. */
 const breakpoints = Object.entries(theme.breakpoint).sort(([, left], [, right]) => parseFloat(right) - parseFloat(left))
@@ -12,7 +13,7 @@ const breakpoints = Object.entries(theme.breakpoint).sort(([, left], [, right]) 
 /** Runtime properties that Base UI sets on its positioners and popups. */
 export const runtimeProperties = ['--anchor-width', '--transform-origin', '--available-height'] as const
 
-type Mode = 'light' | 'dark' | 'comfortable' | 'compact' | (typeof breakpoints)[number][0]
+type Mode = 'light' | 'dark' | 'comfortable' | 'compact' | 'reduced' | (typeof breakpoints)[number][0]
 
 interface Declaration {
   readonly name: string
@@ -57,22 +58,24 @@ function check(all: Declaration[]) {
 /** Which axes a token changes along: directly, or through the tokens its value reads. */
 function axesOf(all: Declaration[]) {
   const byName = new Map(all.map((declaration) => [declaration.name, declaration]))
-  const memo = new Map<string, { themed: boolean; dense: boolean; responsive: boolean }>()
+  const memo = new Map<string, { themed: boolean; dense: boolean; responsive: boolean; travel: boolean }>()
   const visit = (name: string) => {
     const known = memo.get(name)
     if (known) return known
-    const result = { themed: false, dense: false, responsive: false }
+    const result = { themed: false, dense: false, responsive: false, travel: false }
     memo.set(name, result)
     const declaration = byName.get(name)
     if (!declaration) return result
     result.themed = isThemed(declaration.value)
     result.dense = isDense(declaration.value)
     result.responsive = isResponsive(declaration.value)
+    result.travel = isTravel(declaration.value)
     for (const reference of references(declaration.value)) {
       const axes = visit(reference)
       result.themed ||= axes.themed
       result.dense ||= axes.dense
       result.responsive ||= axes.responsive
+      result.travel ||= axes.travel
     }
     return result
   }
@@ -82,6 +85,7 @@ function axesOf(all: Declaration[]) {
 function pick(value: TokenValue, mode?: Mode): string {
   if (isThemed(value)) return mode === 'dark' ? value.dark : value.light
   if (isDense(value)) return mode === 'compact' ? value.compact : value.comfortable
+  if (isTravel(value)) return mode === 'reduced' ? value.reduced : value.full
   if (isResponsive(value)) {
     const narrowing = breakpoints.map(([key]) => key)
     const index = mode ? narrowing.indexOf(mode) : -1
@@ -98,10 +102,10 @@ const block = (selector: string, lines: string[]) => `${selector} {\n${lines.map
 
 /**
  * The stylesheet a Paper application imports after Tailwind. It registers Paper's tokens as Tailwind's whole theme,
- * declares the `dark:` and `compact:` variants, declares every token on the root with its light, comfortable and
- * widest value, re-declares what changes inside each `data-theme` and `data-density` scope and below each breakpoint,
- * registers Paper's built components as a Tailwind source and loads Paper's fonts. An application that renders the
- * catalogue adds `@source` for `paper-ui/dist/catalog.js` itself.
+ * declares the `dark:` and `compact:` variants, declares every token on the root with its light, comfortable, widest
+ * and full-motion value, re-declares what changes inside each `data-theme` and `data-density` scope, below each
+ * breakpoint and under reduced motion, registers Paper's built components as a Tailwind source and loads Paper's
+ * fonts. An application that renders the catalogue adds `@source` for `paper-ui/dist/catalog.js` itself.
  */
 export function themeCss(): string {
   const all = declarations()
@@ -110,7 +114,7 @@ export function themeCss(): string {
 
   const defaults = Object.entries(themeDefaults).map(([name, value]) => `--${name}: ${value};`)
   const registered = all.filter(({ name }) => !name.startsWith('--effect-')).map(({ name, value }) => `${name}: ${pick(value)};`)
-  const scoped = (mode: Mode, axis: 'themed' | 'dense' | 'responsive') =>
+  const scoped = (mode: Mode, axis: 'themed' | 'dense' | 'responsive' | 'travel') =>
     all.filter(({ name }) => axes(name)[axis]).map(({ name, value }) => `${name}: ${pick(value, mode)};`)
   const byName = new Map(all.map((declaration) => [declaration.name, declaration.value]))
   const changesAt = (name: string, key: string): boolean => {
@@ -153,6 +157,7 @@ export function themeCss(): string {
     block('[data-density="comfortable"]', scoped('comfortable', 'dense')),
     block('[data-density="compact"]', scoped('compact', 'dense')),
     ...narrower,
+    `@media (prefers-reduced-motion: reduce) {\n${block(':root', scoped('reduced', 'travel')).replace(/^/gm, '  ')}\n}`,
     '}',
     ...keyframes,
     ...faces,

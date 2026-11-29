@@ -30,7 +30,6 @@ export const layoutSpacing = {
   'docs-mark': '2.25rem',
   'docs-wordmark': '7.9rem',
   'docs-wordmark-y': '1.45rem',
-  'motion-end': 'calc(100% - 1.5rem)',
   /** Webv3 forms and records on a surface. */
   'record-inset': 'clamp(1rem, 4vw, 2rem)',
   version: 'clamp(1rem, 4vw, 1.5rem)',

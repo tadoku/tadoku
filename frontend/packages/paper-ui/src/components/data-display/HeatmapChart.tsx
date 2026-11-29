@@ -275,7 +275,8 @@ function Cell({
   readonly column: number;
   readonly parentWidth: number;
 }) {
-  const [mounted, setMounted] = useState(false);
+  const shapeRef = useRef<SVGRectElement>(null);
+  const [ownerDocument, setOwnerDocument] = useState<Document | null>(null);
   const [tooltipVisible, setTooltipVisible] = useState(false);
   const x = OFFSET.x + CELL_WIDTH * column + CELL_GAP * column;
   const y = OFFSET.y + CELL_HEIGHT * row + CELL_GAP * row;
@@ -298,12 +299,13 @@ function Cell({
   // oxlint-disable-next-line paper/no-effect -- Mount the SVG tooltip portal only after the browser DOM exists.
   useEffect(() => {
     // oxlint-disable-next-line hooks-compat/set-state-in-effect -- The SVG portal must wait for the browser DOM after SSR hydration.
-    setMounted(true);
-    return () => setMounted(false);
+    setOwnerDocument(shapeRef.current?.ownerDocument ?? document);
+    return () => setOwnerDocument(null);
   }, []);
 
   const shape = (
     <rect
+      ref={shapeRef}
       width={CELL_WIDTH}
       height={CELL_HEIGHT}
       x={x}
@@ -329,8 +331,8 @@ function Cell({
   );
   const rect = href ? <a href={href} className={slots.link()} {...focusProps}>{shape}</a> : shape;
 
-  if (!mounted || !tooltip) return rect;
-  const tooltipLayer = document.getElementById(tooltipLayerId);
+  if (!ownerDocument || !tooltip) return rect;
+  const tooltipLayer = ownerDocument.getElementById(tooltipLayerId);
 
   return (
     <>

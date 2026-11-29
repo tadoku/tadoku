@@ -1,0 +1,31 @@
+import { immersionLanguageCreate, immersionLanguageList, immersionLanguageUpdate, type ImmersionLanguage } from 'api-client'
+import type { LanguageSave, LanguageSaveResult } from './admin-languages'
+import type { Read } from './leaderboard'
+import { sessionCookie, sessionRequest } from './session.server'
+
+const failed = { data: undefined, response: undefined }
+
+export async function readLanguages(): Promise<Read<ImmersionLanguage[]>> {
+  const { data } = await immersionLanguageList(sessionRequest('immersionLanguageList', sessionCookie())).catch(() => failed)
+  return data ? { ok: true, data: data.languages } : { ok: false }
+}
+
+export async function writeLanguage(save: LanguageSave): Promise<LanguageSaveResult> {
+  const request = save.kind === 'add'
+    ? immersionLanguageCreate({
+      ...sessionRequest('immersionLanguageCreate', sessionCookie()),
+      body: { code: save.code, name: save.name },
+    })
+    : immersionLanguageUpdate({
+      ...sessionRequest('immersionLanguageUpdate', sessionCookie()),
+      path: { code: save.code },
+      body: { name: save.name },
+    })
+  const { response } = await request.catch(() => failed)
+
+  if (response?.ok) return { ok: true }
+  if (response?.status === 409) return { ok: false, reason: 'exists' }
+  if (response?.status === 400) return { ok: false, reason: 'rejected' }
+  if (response?.status === 403) return { ok: false, reason: 'forbidden' }
+  return { ok: false, reason: 'unavailable' }
+}

@@ -11,6 +11,8 @@ const adminServerFunctions = [
   ['src/lib/admin-users.ts', 'getUsers', 'GET'],
   ['src/lib/admin-users.ts', 'changeRole', 'POST'],
   ['src/lib/admin-users.ts', 'fileDeletion', 'POST'],
+  ['src/lib/admin-languages.ts', 'getLanguages', 'GET'],
+  ['src/lib/admin-languages.ts', 'saveLanguage', 'POST'],
 ] as const
 
 /** An admin page has hydrated once the account menu, server-rendered as a disclosure, becomes a menu button. */

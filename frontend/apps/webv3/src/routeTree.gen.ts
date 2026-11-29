@@ -14,6 +14,7 @@ import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteLogoutRouteImport } from './routes/_site/logout'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminLanguagesRouteImport } from './routes/admin/languages'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as SiteBlogSplatRouteImport } from './routes/_site/blog/$'
 import { Route as SiteContestsIndexRouteImport } from './routes/_site/contests/index'
@@ -62,6 +63,11 @@ const SiteLogoutRoute = SiteLogoutRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminLanguagesRoute = AdminLanguagesRouteImport.update({
+  id: '/languages',
+  path: '/languages',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
@@ -206,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/logout': typeof SiteLogoutRoute
+  '/admin/languages': typeof AdminLanguagesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/$': typeof SiteBlogSplatRoute
@@ -235,6 +242,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/logout': typeof SiteLogoutRoute
+  '/admin/languages': typeof AdminLanguagesRoute
   '/admin/users': typeof AdminUsersRoute
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -268,6 +276,7 @@ export interface FileRoutesById {
   '/_site': typeof SiteRouteRouteWithChildren
   '/admin': typeof AdminRouteRouteWithChildren
   '/_site/logout': typeof SiteLogoutRoute
+  '/admin/languages': typeof AdminLanguagesRoute
   '/admin/users': typeof AdminUsersRoute
   '/_site/': typeof SiteIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -302,6 +311,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/logout'
+    | '/admin/languages'
     | '/admin/users'
     | '/admin/'
     | '/blog/$'
@@ -331,6 +341,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/logout'
+    | '/admin/languages'
     | '/admin/users'
     | '/'
     | '/admin'
@@ -363,6 +374,7 @@ export interface FileRouteTypes {
     | '/_site'
     | '/admin'
     | '/_site/logout'
+    | '/admin/languages'
     | '/admin/users'
     | '/_site/'
     | '/admin/'
@@ -432,6 +444,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/languages': {
+      id: '/admin/languages'
+      path: '/languages'
+      fullPath: '/admin/languages'
+      preLoaderRoute: typeof AdminLanguagesRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/users': {
@@ -677,11 +696,13 @@ const SiteRouteRouteWithChildren = SiteRouteRoute._addFileChildren(
 )
 
 interface AdminRouteRouteChildren {
+  AdminLanguagesRoute: typeof AdminLanguagesRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminLanguagesRoute: AdminLanguagesRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

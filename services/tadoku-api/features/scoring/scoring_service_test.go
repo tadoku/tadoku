@@ -371,6 +371,52 @@ func TestEvaluateRejectsInvalidInput(t *testing.T) {
 
 func floatPointerForTest(value float32) *float32 { return &value }
 
+func stringPointerForTest(value string) *string { return &value }
+
+func TestValidatePreviewRejectsInvalidAmountAndUnit(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		parameters PreviewParameters
+		want       string
+	}{
+		{
+			name: "zero amount",
+			parameters: PreviewParameters{
+				ActivityID:   1,
+				LanguageCode: "eng",
+				Amount:       floatPointerForTest(0),
+				UnitKey:      stringPointerForTest("pages"),
+			},
+			want: "amount must be positive and finite",
+		},
+		{
+			name: "amount without unit",
+			parameters: PreviewParameters{
+				ActivityID:   1,
+				LanguageCode: "eng",
+				Amount:       floatPointerForTest(10),
+			},
+			want: "amount and unit_key must be supplied together",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidatePreview(tt.parameters)
+			if errx.KindOf(err) != errx.InvalidInput || err.Error() != tt.want {
+				t.Errorf(
+					"ValidatePreview() error = %v (%v), want invalid input %q",
+					err,
+					errx.KindOf(err),
+					tt.want,
+				)
+			}
+		})
+	}
+}
+
 func TestNormalizeTagsCountsCharactersNotBytes(t *testing.T) {
 	t.Parallel()
 

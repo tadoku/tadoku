@@ -155,31 +155,13 @@ export function ComponentWorkbench({
                 ]}
               />
             ) : null}
-            {document.api.cssClasses.length ? (
-              <Table
-                caption="CSS classes and helpers"
-                rows={document.api.cssClasses}
-                getRowKey={name => name}
-                minWidth="25rem"
-                columns={[
-                  {
-                    id: 'name',
-                    header: 'Name',
-                    rowHeader: true,
-                    cell: name => <code>{name}</code>,
-                  },
-                  {
-                    id: 'kind',
-                    header: 'Use',
-                    cell: name =>
-                      name.includes('(')
-                        ? 'Optional JavaScript helper that returns CSS class names.'
-                        : 'CSS class: use in className or class.',
-                  },
-                ]}
-              />
-            ) : null}
             <div className="grid grid-cols-1 gap-6 p-5 [&_li]:wrap-anywhere [&_code]:wrap-normal">
+              <ItemList
+                headingLevel="h4"
+                heading="CSS classes and helpers"
+                items={document.api.cssClasses}
+                code
+              />
               <ItemList
                 headingLevel="h4"
                 heading="React exports"

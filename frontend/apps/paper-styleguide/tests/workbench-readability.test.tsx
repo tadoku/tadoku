@@ -22,13 +22,14 @@ it('highlights source while preserving the exact copyable text', async () => {
   expect(code.querySelectorAll('.token').length).toBeGreaterThan(0)
 })
 
-it('keeps API prose out of code blocks and provides an explicit class reference', async () => {
+it('keeps API prose out of code blocks and lists the public classes', async () => {
   const user = userEvent.setup()
   render(<ComponentWorkbench document={document} fixtures={[]} />)
   await user.click(screen.getByRole('tab', { name: 'API' }))
   const guidance = screen.getByText(/^Do not put href on Button/u)
   expect(guidance.closest('code')).toBeNull()
   expect(
-    screen.getByRole('table', { name: 'CSS classes and helpers' }),
+    screen.getByRole('heading', { name: 'CSS classes and helpers' }),
   ).toBeVisible()
+  expect(screen.queryByText(/^CSS class: use in/u)).not.toBeInTheDocument()
 })

@@ -32,6 +32,7 @@ function TabbarList({
   const slots = tabbar({ orientation });
   const listRef = useRef<HTMLUListElement>(null);
   const currentId = links.find((link) => linkIsCurrent(link, currentPath))?.id;
+  // oxlint-disable-next-line paper/no-effect -- Keep the active tab visible as the DOM resizes; cleanup disconnects ResizeObserver.
   useEffect(() => {
     const list = listRef.current;
     if (!list || orientation !== "horizontal" || !currentId) return;

@@ -20,7 +20,8 @@ export function TextArea({
   id: providedId,
   ...props
 }: TextAreaProps) {
-  const id = providedId ?? `paper-textarea-${useId().replace(/:/gu, "")}`;
+  const generatedId = useId();
+  const id = providedId ?? `paper-textarea-${generatedId.replace(/:/gu, "")}`;
   const { field, error } = useField<string>();
   return (
     <FieldFrame id={id} label={label} hint={hint} required={required} error={error}>
@@ -58,7 +59,8 @@ export function Select({
   id: providedId,
   ...props
 }: SelectProps) {
-  const id = providedId ?? `paper-select-${useId().replace(/:/gu, "")}`;
+  const generatedId = useId();
+  const id = providedId ?? `paper-select-${generatedId.replace(/:/gu, "")}`;
   const { field, error } = useField<string>();
   const frame = selectFrame();
   return (
@@ -123,7 +125,8 @@ export function Checkbox({
   aside,
   ...props
 }: CheckboxProps) {
-  const id = providedId ?? `paper-checkbox-${useId().replace(/:/gu, "")}`;
+  const generatedId = useId();
+  const id = providedId ?? `paper-checkbox-${generatedId.replace(/:/gu, "")}`;
   const { field, error } = useField<boolean | string[]>();
   const selected = field.state.value;
   const option = typeof props.value === "string" ? props.value : undefined;

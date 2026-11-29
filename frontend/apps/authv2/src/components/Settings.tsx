@@ -100,6 +100,7 @@ function SettingRow({ editor, label, value, view, next, children }: {
   const saved = view.state === 'summary' && view.saved === editor
   const change = useRef<HTMLAnchorElement>(null)
   const wasOpen = useRef(open)
+  // oxlint-disable-next-line paper/no-effect -- Restore keyboard focus after the focused editor is removed.
   useEffect(() => {
     // Saving or cancelling removes the focused control along with the editor; keep keyboard users on this row.
     if (wasOpen.current && !open && document.activeElement === document.body) change.current?.focus()

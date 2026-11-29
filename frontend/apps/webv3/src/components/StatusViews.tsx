@@ -16,6 +16,7 @@ export function NotFoundView() {
 
 export function ErrorView({ error }: ErrorComponentProps) {
   const router = useRouter()
+  // oxlint-disable-next-line paper/no-effect -- Report a committed route error to browser telemetry.
   useEffect(() => reportClientError('route', error), [error])
   return (
     <EmptyState

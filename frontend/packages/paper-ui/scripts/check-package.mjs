@@ -22,6 +22,7 @@ const required = [
   'dist/tokens.js',
   'dist/tokens.d.ts',
   'eslint-plugin.mjs',
+  'no-effect-rule.mjs',
   'dist/assets/brand/cut-meter.svg',
   'dist/assets/brand/wordmark-accent.svg',
   'dist/assets/brand/wordmark-reversed.svg',

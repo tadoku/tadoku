@@ -108,7 +108,7 @@ test('an organizer gets each invalid field focused, then creates a contest and l
 
   // Without activities the API refuses the contest.
   const activities = page.getByRole('combobox', { name: 'Allowed activities' })
-  for (let chips = page.getByRole('button', { name: /^Remove / }); await chips.count();) await chips.first().click()
+  for (const chips = page.getByRole('button', { name: /^Remove / }); await chips.count();) await chips.first().click()
   await createButton(page).click()
   await expect(activities).toBeFocused()
   await expect(page.getByText('Choose at least one activity.')).toBeVisible()

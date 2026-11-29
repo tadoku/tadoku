@@ -1,0 +1,39 @@
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseSync } from 'oxc-parser'
+
+const binary = resolve(dirname(fileURLToPath(import.meta.url)), '../node_modules/.bin/oxlint')
+const args = process.argv.length > 2 ? process.argv.slice(2) : ['.']
+const selection = spawnSync(binary, ['--debug=files', ...args], {encoding: 'utf8'})
+if (selection.error) throw selection.error
+if (selection.status !== 0) {
+  process.stderr.write(selection.stderr + selection.stdout)
+  process.exit(selection.status ?? 1)
+}
+let invalid = false
+for (const file of selection.stdout.split('\n').filter(Boolean)) {
+  const source = readFileSync(file, 'utf8')
+  for (const comment of parseSync(file, source).comments) {
+    const directive = comment.value.match(/^\s*(?:eslint|oxlint)-(disable(?:-next-line|-line)?)\b([\s\S]*)/)
+    if (!directive) continue
+    const [names, ...description] = directive[2].split(/\s+--\s*/)
+    const rules = names.trim().split(/[\s,]+/).filter(Boolean)
+    let message
+    if (!rules.length) message = 'Name the rules being suppressed; blanket disables are forbidden.'
+    else if (description.join('--').trim().length < 10) message = 'Lint suppressions need -- followed by a concrete reason.'
+    else if (rules.includes('paper/no-effect') && directive[1] !== 'disable-next-line') {
+      message = 'Effect and timer exceptions must use disable-next-line for the reviewed call only.'
+    }
+    if (message) {
+      const line = source.slice(0, comment.start).split('\n').length
+      console.error(`${file}:${line}: error lint-directives: ${message}`)
+      invalid = true
+    }
+  }
+}
+if (invalid) process.exit(1)
+const result = spawnSync(binary, args, {stdio: 'inherit'})
+if (result.error) throw result.error
+process.exit(result.status ?? 1)

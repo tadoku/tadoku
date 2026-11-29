@@ -140,6 +140,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
  */
 function useRestoredChoices(form: { reset: (values: LogDraft, options: { keepDefaultValues: true }) => void }, options: LogOptions, target: LogFormTarget) {
   const restored = useRef(false)
+  // oxlint-disable-next-line paper/no-effect -- Restore browser-stored draft choices once after hydration.
   useEffect(() => {
     if (restored.current || target.kind !== 'new') return
     restored.current = true
@@ -153,7 +154,9 @@ function useRestoredChoices(form: { reset: (values: LogDraft, options: { keepDef
 /** The value once it has stopped changing for `ms`; compares with `Object.is`, so pass primitives. */
 function useDebouncedValue<T>(value: T, ms: number) {
   const [settled, setSettled] = useState(value)
+  // oxlint-disable-next-line paper/no-effect -- Own the debounce subscription; cleanup cancels stale timers.
   useEffect(() => {
+    // oxlint-disable-next-line paper/no-effect -- Owned timer; the enclosing effect cancels it on cleanup.
     const timer = setTimeout(() => setSettled(value), ms)
     return () => clearTimeout(timer)
   }, [value, ms])

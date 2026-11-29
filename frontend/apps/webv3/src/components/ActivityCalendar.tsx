@@ -43,6 +43,7 @@ export function ActivityCalendar({ userId, year, today, activity, labelledBy, su
 
 function HeatmapScroll({ latest, labelledBy, children }: { latest: boolean; labelledBy: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
+  // oxlint-disable-next-line paper/no-effect -- Synchronize chart scrolling and SVG labels with measured DOM; cleanup removes observers and listeners.
   useEffect(() => {
     const scroller = ref.current
     if (!scroller) return

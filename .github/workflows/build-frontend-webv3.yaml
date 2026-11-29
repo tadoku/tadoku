@@ -25,6 +25,7 @@ on:
       - "frontend/package.json"
       - "frontend/pnpm-workspace.yaml"
       - "frontend/pnpm-lock.yaml"
+      - "frontend/.oxlintrc*.json"
       - "frontend/.npmrc"
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
@@ -44,6 +45,7 @@ on:
       - "frontend/package.json"
       - "frontend/pnpm-workspace.yaml"
       - "frontend/pnpm-lock.yaml"
+      - "frontend/.oxlintrc*.json"
       - "frontend/.npmrc"
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
@@ -72,7 +74,7 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile --filter webv3...
+      - run: pnpm install --frozen-lockfile --filter frontend --filter webv3...
         working-directory: frontend
       - run: pnpm check:paper-boundaries
         working-directory: frontend
@@ -227,7 +229,7 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile --filter webv3...
+      - run: pnpm install --frozen-lockfile --filter frontend --filter webv3...
         working-directory: frontend
       - run: pnpm --filter paper-ui build
         working-directory: frontend

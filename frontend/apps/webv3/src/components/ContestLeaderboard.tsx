@@ -176,14 +176,17 @@ function LiveContestFacts({ contest, phase, readAt, participants }: {
 function useClock(readAt: number, until: number) {
   const [now, setNow] = useState(readAt)
   const ended = now >= until
+  // oxlint-disable-next-line paper/no-effect -- Synchronize the owned countdown with the browser clock; cleanup cancels its timer.
   useEffect(() => {
     if (ended) return
     let timer: ReturnType<typeof setTimeout>
     const tick = () => {
       const time = Date.now()
       setNow(time)
+      // oxlint-disable-next-line paper/no-effect -- Owned timer; the enclosing effect cancels it on cleanup.
       timer = setTimeout(tick, 1000 - time % 1000)
     }
+    // oxlint-disable-next-line paper/no-effect -- Owned timer; the enclosing effect cancels it on cleanup.
     timer = setTimeout(tick, 0)
     return () => clearTimeout(timer)
   }, [ended])

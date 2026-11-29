@@ -9,6 +9,7 @@ export default function LoggingExperimentFixture() {
   })
   const [reviewing, setReviewing] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
+  // oxlint-disable-next-line paper/no-effect -- Restore focus when the catalog form replaces its review screen.
   useEffect(() => {
     if (reviewing) heading.current?.focus()
     else if (methods.state.submissionAttempts > 0) title.current?.focus()

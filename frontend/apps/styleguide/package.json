@@ -3,9 +3,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3002",
-    "build": "next build",
+    "build": "pnpm lint && next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "node ../../scripts/lint.mjs"
   },
   "dependencies": {
     "@faker-js/faker": "^10.0.0",
@@ -34,8 +34,6 @@
     "@types/luxon": "3.7.6",
     "@types/react-syntax-highlighter": "15.5.13",
     "autoprefixer": "10.6.1",
-    "eslint": "8.29.0",
-    "eslint-config-next": "^13.1.1",
     "postcss": "8.5.28",
     "tailwindcss": "3.4.19"
   }

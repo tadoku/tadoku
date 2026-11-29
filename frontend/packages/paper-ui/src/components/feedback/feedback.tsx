@@ -7,7 +7,7 @@ import {
   useMemo,
 } from "react";
 import { XMarkIcon, iconClassName } from "../../icons";
-import { buttonClassName } from "../actions/Button";
+import { buttonClassName, type ButtonVariant } from "../actions/Button";
 import { accentRail, motion, surface } from "../../foundations/recipes";
 import { cn, tv } from "../../foundations/variants";
 
@@ -179,7 +179,7 @@ export interface ButtonGroupAction {
   readonly label: ReactNode;
   readonly href?: string;
   readonly onSelect?: () => void;
-  readonly variant?: "default" | "outline" | "ghost" | "link" | "destructive";
+  readonly variant?: ButtonVariant;
   readonly disabled?: boolean;
   readonly visible?: boolean;
 }

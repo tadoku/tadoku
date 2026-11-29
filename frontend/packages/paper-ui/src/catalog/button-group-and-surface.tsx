@@ -9,7 +9,7 @@ export const buttonGroupAndSurfaceDetails: ComponentDetails = {
   "component.button-group": {
     example: "View log follows an in-preview anchor, Edit log updates the status, and Delete log is disabled with a visible reason. These actions stay independently focusable.",
     anatomy: "A labelled role=group wraps real links and buttons. The wrapper has no toolbar keyboard behavior.",
-    variants: "align=start or end positions the group. Individual actions use default, outline, ghost, link, or destructive; keep one primary action per task.",
+    variants: "align=start or end positions the group. Individual actions take any Button variant; keep one primary action per task.",
     states: "Actions wrap when width is limited. visible=false removes an action. Disabled buttons use native disabled; disabled links retain link semantics but block activation with aria-disabled.",
     content: "Name the operation, such as Edit log. The group label describes the shared subject; explain why disabled destructive operations are unavailable.",
     implementation: "Import ButtonGroup from paper-ui. Provide href for navigation and onSelect for an operation; when both exist, onSelect also runs before navigation. The example defines the complete actions list and updates local status.",

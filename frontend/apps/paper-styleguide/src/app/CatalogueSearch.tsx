@@ -132,7 +132,7 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
             Search
           </span>
           <kbd
-            className="shell-search-trigger__shortcut max-tablet:hidden"
+            className="shell-search-trigger__shortcut ms-2 inline-block min-w-5 rounded-chip border border-rule px-1 py-0.5 text-center font-mono text-fine font-regular leading-100 text-muted max-tablet:hidden"
             aria-hidden="true"
           >
             /

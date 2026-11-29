@@ -52,6 +52,8 @@ export function AdminAnnouncements({ namespace, page, now }: { namespace: string
             getRowKey={announcement => announcement.id}
             emptyMessage="No announcements in this namespace yet."
             minWidth="0"
+            className="border border-rule bg-paper"
+            tableClassName="border-y-0 [&_tbody_tr:last-child>*]:border-b-0"
             columns={[
               {
                 id: 'title',

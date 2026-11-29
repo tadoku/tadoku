@@ -1,8 +1,9 @@
-import { rootRouteId, useHydrated, useLoaderData, useNavigate } from '@tanstack/react-router'
+import { rootRouteId, useHydrated, useLoaderData, useNavigate, useRouterState } from '@tanstack/react-router'
 import { ActionMenu, buttonClassName, cn, surface } from 'paper-ui'
 import {
   ArrowRightStartOnRectangleIcon,
   Cog6ToothIcon,
+  HomeIcon,
   ShieldCheckIcon,
   UserIcon,
   iconClassName,
@@ -21,16 +22,22 @@ export function LogoutForm({ viewer }: { viewer: Viewer | undefined }) {
 
 export type SignedIn = Extract<Viewer, { status: 'signed-in' }>
 
-/** The account's destinations, in Webv2's order: profile, admin for administrators, then account settings. */
+/**
+ * The account's destinations, in Webv2's order: profile, admin for administrators, then account settings. Inside the
+ * admin, Home takes Admin's place.
+ */
 export function useAccountLinks(viewer: SignedIn) {
   const links = useLinks()
   const { adminUrl } = useLoaderData({ from: rootRouteId })
   const { settings } = useAccountUrls()
+  const inAdmin = useRouterState({ select: state => state.location.pathname === '/admin' || state.location.pathname.startsWith('/admin/') })
   return [
     { id: 'profile', label: 'Profile', href: links.profile(viewer.userId), icon: <UserIcon className={iconClassName('compact')} /> },
-    ...(viewer.role === 'admin'
-      ? [{ id: 'admin', label: 'Admin', href: adminUrl, icon: <ShieldCheckIcon className={iconClassName('compact')} /> }]
-      : []),
+    ...(inAdmin
+      ? [{ id: 'home', label: 'Home', href: links.home, icon: <HomeIcon className={iconClassName('compact')} /> }]
+      : viewer.role === 'admin'
+        ? [{ id: 'admin', label: 'Admin', href: adminUrl, icon: <ShieldCheckIcon className={iconClassName('compact')} /> }]
+        : []),
     { id: 'settings', label: 'Account settings', href: settings, icon: <Cog6ToothIcon className={iconClassName('compact')} /> },
   ]
 }

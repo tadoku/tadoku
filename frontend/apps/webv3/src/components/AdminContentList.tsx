@@ -63,6 +63,8 @@ export function AdminContentList({ kind, namespace, page, now }: { kind: Content
             getRowKey={item => item.id}
             emptyMessage={`No ${plural.toLowerCase()} in this namespace yet.`}
             minWidth="0"
+            className="border border-rule bg-paper"
+            tableClassName="border-y-0 [&_tbody_tr:last-child>*]:border-b-0"
             columns={[
               {
                 id: 'title',

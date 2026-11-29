@@ -78,7 +78,7 @@ export function AnnouncementEditor({ namespace, announcement }: { namespace: str
         )}
       />
       {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
-      <div className="grid grid-cols-two-one items-start gap-6 max-lg:grid-cols-single">
+      <div className="grid grid-cols-halves items-start gap-6 max-lg:grid-cols-single">
         <Surface className="min-w-0 p-record-inset">
           <form.AppForm>
             <form.Form id={formId} className="grid gap-5" aria-busy={pending}>

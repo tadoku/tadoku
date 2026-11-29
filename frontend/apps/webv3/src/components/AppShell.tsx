@@ -142,7 +142,8 @@ function AccountActions({ viewer }: { viewer: Viewer | undefined }) {
   }
 }
 
-function MobileAccount({ viewer, closeMenu }: { viewer: SignedIn; closeMenu: () => void }) {
+/** The signed-in account's links and logout, for the foot of a narrow navigation menu. */
+export function MobileAccount({ viewer, closeMenu }: { viewer: SignedIn; closeMenu: () => void }) {
   const links = useAccountLinks(viewer)
   return (
     <section className="mt-3 border-t border-rule-subtle pt-3" aria-label={`${viewer.displayName} account`}>

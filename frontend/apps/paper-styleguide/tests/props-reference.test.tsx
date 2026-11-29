@@ -34,7 +34,7 @@ it('explains actual prop types, defaults and requirements in the API view', asyn
       fixtures={[]}
     />,
   )
-  await user.click(screen.getByRole('tab', { name: 'API / Props' }))
+  await user.click(screen.getByRole('tab', { name: 'API' }))
   const table = screen.getByRole('table', { name: 'Button props' })
   expect(within(table).getByText('ButtonVariant')).toBeVisible()
   expect(within(table).getByText('Choose action emphasis.')).toBeVisible()

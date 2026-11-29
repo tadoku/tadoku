@@ -137,11 +137,16 @@ describe('Stable component documentation', () => {
     expect(screen.getByText(/dedicated page/u)).toBeInTheDocument()
   })
 
-  it('switches Preview, Code, API, and Accessibility with arrow keys', async () => {
+  it('switches Preview, Code and API with arrow keys', async () => {
     const user = userEvent.setup()
     render(<DocumentPage document={buttonDocument} />)
 
     const tabs = screen.getByRole('tablist', { name: 'Example views' })
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map(tab => tab.textContent),
+    ).toEqual(['Preview', 'Code', 'API'])
     const preview = within(tabs).getByRole('tab', { name: 'Preview' })
     preview.focus()
     await user.keyboard('{ArrowRight}')
@@ -151,17 +156,21 @@ describe('Stable component documentation', () => {
     )
 
     await user.keyboard('{ArrowRight}')
-    expect(within(tabs).getByRole('tab', { name: 'API / Props' })).toHaveFocus()
+    expect(within(tabs).getByRole('tab', { name: 'API' })).toHaveFocus()
     expect(
       screen.getByRole('heading', { name: 'Public types' }),
     ).toBeInTheDocument()
+  })
 
-    await user.keyboard('{ArrowRight}')
-    expect(
-      within(tabs).getByRole('tab', { name: 'Accessibility' }),
-    ).toHaveFocus()
-    expect(
-      screen.getByRole('heading', { name: 'Keyboard' }),
-    ).toBeInTheDocument()
+  it('keeps keyboard and labelling rules in the page Accessibility section', () => {
+    render(<DocumentPage document={buttonDocument} />)
+
+    const accessibility = screen.getByRole('region', { name: 'Accessibility' })
+    expect(accessibility).toHaveTextContent(
+      'Enter and Space activate a button; anchors retain native Enter behavior.',
+    )
+    expect(accessibility).toHaveTextContent(
+      'Icon-only actions need an explicit aria-label.',
+    )
   })
 })

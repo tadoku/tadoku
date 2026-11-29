@@ -117,8 +117,8 @@ function document(spec: DocSpec): CatalogDocument {
     },
     accessibility: {
       requirements: [spec.accessibility],
-      keyboard: [spec.behavior],
-      knownConstraints: [details[spec.id].states],
+      keyboard: [],
+      knownConstraints: [],
     },
     api: {
       react: spec.react,

@@ -211,6 +211,9 @@ function PublicComponentSection({
   if (keyName === 'variantsAndStates') {
     return <VariantsAndStatesSection document={document} />
   }
+  if (keyName === 'accessibility') {
+    return <AccessibilitySection document={document} />
+  }
 
   const sourceKey = keyName === 'contentGuidance' ? 'contentGuidance' : keyName
   const section = document.sections?.required[sourceKey]
@@ -278,8 +281,17 @@ function GuidanceSection({ document }: { document: CatalogDocument }) {
 }
 
 function AccessibilitySection({ document }: { document: CatalogDocument }) {
-  const { requirements, keyboard, knownConstraints } = document.accessibility
-  if (!requirements.length && !keyboard.length && !knownConstraints.length) {
+  const lead = document.sections?.required.accessibility?.content ?? []
+  const { keyboard, knownConstraints } = document.accessibility
+  const requirements = document.accessibility.requirements.filter(
+    requirement => !lead.includes(requirement),
+  )
+  if (
+    !lead.length &&
+    !requirements.length &&
+    !keyboard.length &&
+    !knownConstraints.length
+  ) {
     return null
   }
 
@@ -295,6 +307,9 @@ function AccessibilitySection({ document }: { document: CatalogDocument }) {
       >
         Accessibility
       </h2>
+      {lead.map(paragraph => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
       <div className="grid grid-cols-1 gap-7">
         <ItemList heading="Requirements" items={requirements} />
         <ItemList heading="Keyboard" items={keyboard} />

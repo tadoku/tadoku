@@ -25,7 +25,7 @@ it('highlights source while preserving the exact copyable text', async () => {
 it('keeps API prose out of code blocks and provides an explicit class reference', async () => {
   const user = userEvent.setup()
   render(<ComponentWorkbench document={document} fixtures={[]} />)
-  await user.click(screen.getByRole('tab', { name: 'API / Props' }))
+  await user.click(screen.getByRole('tab', { name: 'API' }))
   const guidance = screen.getByText(document.api.invalidCombinations[0])
   expect(guidance.closest('code')).toBeNull()
   expect(

@@ -64,8 +64,8 @@ export function componentDocument({
     },
     accessibility: {
       requirements: sections.accessibility.content,
-      keyboard: sections.behavior.content,
-      knownConstraints: sections.statesAndAdaptation.content,
+      keyboard: [],
+      knownConstraints: [],
     },
     dependencies: { documents: dependencies, packages: ["paper-ui"] },
     migration: { legacy, notes: [] },

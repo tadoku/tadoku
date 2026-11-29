@@ -113,8 +113,8 @@ export const publishedPrimitiveDocuments = [
     },
     accessibility: {
       requirements: tabsSections.accessibility.content,
-      keyboard: tabsSections.behavior.content,
-      knownConstraints: tabsSections.statesAndAdaptation.content,
+      keyboard: [],
+      knownConstraints: [],
     },
     api: {
       react: ["Tabs", "TabsRoot", "TabsList", "TabsTab", "TabsPanel"],
@@ -145,8 +145,8 @@ export const publishedPrimitiveDocuments = [
     },
     accessibility: {
       requirements: drawerSections.accessibility.content,
-      keyboard: drawerSections.behavior.content,
-      knownConstraints: drawerSections.statesAndAdaptation.content,
+      keyboard: [],
+      knownConstraints: [],
     },
     api: {
       react: ["Drawer", "DRAWER_PLACEMENTS", "DRAWER_SIZES"],

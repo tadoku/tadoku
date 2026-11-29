@@ -73,7 +73,7 @@ describe('catalogue experience stability', () => {
     render(<DocumentPage document={buttonDocument} />)
 
     const panels = screen.getAllByRole('tabpanel', { hidden: true })
-    expect(panels).toHaveLength(4)
+    expect(panels).toHaveLength(3)
     const previewFrame = screen.getByTitle('Paper responsive component preview')
     const workbench = screen.getByRole('region', {
       name: `${buttonDocument.name} examples`,

@@ -74,8 +74,8 @@ function navigationDocument(spec: NavigationDocSpec): CatalogDocument {
     },
     accessibility: {
       requirements: [spec.accessibility],
-      keyboard: [spec.behavior],
-      knownConstraints: [spec.states],
+      keyboard: [],
+      knownConstraints: [],
     },
     api: {
       react: spec.react,

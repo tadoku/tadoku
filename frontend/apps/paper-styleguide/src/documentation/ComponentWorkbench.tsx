@@ -5,12 +5,12 @@ import { ExampleCanvas } from './ExampleCanvas'
 import { CodeBlock } from './CodeBlock'
 import { ItemList } from './ItemList'
 
-const VIEWS = ['preview', 'code', 'api', 'accessibility'] as const
+const VIEWS = ['preview', 'code', 'api'] as const
 type View = (typeof VIEWS)[number]
 type CopyState = 'idle' | 'copied' | 'error'
 
 function label(view: View): string {
-  if (view === 'api') return 'API / Props'
+  if (view === 'api') return 'API'
   return `${view.charAt(0).toUpperCase()}${view.slice(1)}`
 }
 
@@ -200,26 +200,6 @@ export function ComponentWorkbench({
                 items={document.api.invalidCombinations}
               />
             </div>
-          </div>
-        </Tabs.Panel>
-
-        <Tabs.Panel value="accessibility" className="min-w-0 p-0">
-          <div className="grid grid-cols-1 gap-6 p-5 [&_li]:wrap-anywhere [&_code]:wrap-normal">
-            <ItemList
-              headingLevel="h4"
-              heading="Requirements"
-              items={document.accessibility.requirements}
-            />
-            <ItemList
-              headingLevel="h4"
-              heading="Keyboard"
-              items={document.accessibility.keyboard}
-            />
-            <ItemList
-              headingLevel="h4"
-              heading="Known constraints"
-              items={document.accessibility.knownConstraints}
-            />
           </div>
         </Tabs.Panel>
       </Tabs.Root>

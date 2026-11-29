@@ -1,0 +1,51 @@
+name: verify-frontend-lint
+
+on:
+  pull_request:
+    paths:
+      - "frontend/**"
+      - ".github/workflows/verify-frontend-lint.yaml"
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/verify-frontend-lint.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Frontend lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        with:
+          version: 10.10.0
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Record lint environment
+        run: |
+          git rev-parse HEAD | tee lint-environment.log
+          node --version | tee -a lint-environment.log
+          pnpm --version | tee -a lint-environment.log
+          pnpm exec oxlint --version | tee -a lint-environment.log
+      - run: pnpm lint | tee lint-fast.log
+      - run: pnpm lint:types | tee lint-types.log
+      - run: pnpm check:lint | tee lint-acceptance.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: frontend-lint
+          path: frontend/lint-*.log
+          retention-days: 7

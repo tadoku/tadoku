@@ -132,6 +132,11 @@ Webv3 uses TanStack Start, Router and Query with request-scoped server rendering
 Zod response validation and TanStack Form. Its data source and local development
 commands are documented in [Webv3](webv3.md).
 
+## Lint policy
+
+[Frontend linting](linting.md) defines the shared Oxlint configuration,
+separate type-aware checks and rule acceptance gates.
+
 ## Checks
 
 Vite tests of Next.js sources must transform JSX with the automatic runtime;

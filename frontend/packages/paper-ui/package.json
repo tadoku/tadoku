@@ -35,7 +35,7 @@
     "test:watch": "vitest",
     "build": "tsup && node scripts/build-assets.mjs",
     "pack:check": "node scripts/check-package.mjs",
-    "lint": "eslint .",
+    "lint": "oxlint --report-unused-disable-directives-severity error .",
     "examples:check": "node scripts/check-examples.mjs",
     "consumer:typecheck": "tsc --noEmit -p tests/consumer/tsconfig.json"
   },
@@ -51,7 +51,6 @@
     "tailwind-variants": "4.0.1"
   },
   "devDependencies": {
-    "@eslint/js": "9.39.2",
     "@tanstack/react-form": "1.33.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "6.9.1",
@@ -63,14 +62,12 @@
     "@types/react-dom": "18.3.7",
     "@types/scheduler": "0.28.0",
     "@typescript/native": "npm:typescript@7.0.2",
-    "eslint": "9.39.2",
     "jsdom": "27.0.1",
     "react": "18.2.0",
     "react-dom": "18.2.0",
     "tailwindcss": "4.3.5",
     "tsup": "8.5.1",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "typescript-eslint": "8.66.0",
     "vitest": "4.1.11"
   }
 }

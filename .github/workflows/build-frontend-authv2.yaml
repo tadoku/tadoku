@@ -13,6 +13,7 @@ on:
       - "frontend/package.json"
       - "frontend/pnpm-workspace.yaml"
       - "frontend/pnpm-lock.yaml"
+      - "frontend/.oxlintrc*.json"
       - "frontend/.npmrc"
       - "frontend/scripts/publish-image.sh"
       - "frontend/.dockerignore"
@@ -29,6 +30,7 @@ on:
       - "frontend/package.json"
       - "frontend/pnpm-workspace.yaml"
       - "frontend/pnpm-lock.yaml"
+      - "frontend/.oxlintrc*.json"
       - "frontend/.npmrc"
       - "frontend/scripts/publish-image.sh"
       - "frontend/.dockerignore"
@@ -57,7 +59,7 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile --filter authv2...
+      - run: pnpm install --frozen-lockfile --filter frontend --filter authv2...
         working-directory: frontend
       - run: pnpm check:paper-boundaries
         working-directory: frontend

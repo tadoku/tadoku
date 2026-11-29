@@ -111,7 +111,7 @@ export default function NewLogForm() {
 
       <Modal isOpen={backdateOpen} setIsOpen={setBackdateOpen} title="Backdate log">
         <p className="modal-body mb-3">
-          You can backdate up to 1 year ago. Backdated logs won't count towards contests that have already ended.
+          You can backdate up to 1 year ago. Backdated logs won&#39;t count towards contests that have already ended.
         </p>
         <Input name="date" label="Date" type="date" min={minDate} max={maxDate} />
         <div className="modal-actions justify-end gap-2">

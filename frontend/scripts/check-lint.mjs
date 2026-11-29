@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const require = createRequire(import.meta.url)
+const fixture = mkdtempSync(resolve(tmpdir(), 'tadoku-lint-'))
+const config = JSON.parse(readFileSync(resolve(root, '.oxlintrc.json'), 'utf8'))
+config.jsPlugins = config.jsPlugins.map(plugin => typeof plugin === 'string'
+  ? resolve(root, plugin)
+  : {...plugin, specifier: require.resolve(plugin.specifier)})
+writeFileSync(resolve(fixture, '.oxlintrc.json'), JSON.stringify(config))
+const effectCases = [
+  ['named-effect', 'import {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }'],
+  ['aliased-effect', 'import {useEffect as sync} from "react"; export const Example = () => { sync(() => {}, []); return null }'],
+  ['member-effect', 'import * as React from "react"; export function Example() { React.useEffect(() => {}, []); return null }'],
+  ['computed-effect', 'import React from "react"; export function Example() { React["useEffect"](() => {}, []); return null }'],
+  ['escaped-effect', 'import {useEffect} from "react"; export const sync = useEffect'],
+  ['namespace-escape', 'import * as React from "react"; export const hooks = React'],
+  ['reexport-effect', 'export {useEffect as sync} from "react"'],
+  ['star-reexport', 'export * from "react"'],
+  ['layout-effect', 'import {useLayoutEffect} from "react"; export function Example() { useLayoutEffect(() => {}, []); return null }'],
+  ['timer', 'export const later = () => setTimeout(() => {}, 10)'],
+  ['aliased-timer', 'const later = setTimeout; export const run = () => later(() => {}, 10)'],
+  ['member-timer', 'export const later = () => window.setTimeout(() => {}, 10)'],
+  ['destructured-timer', 'const {setTimeout: later} = window; export const run = () => later(() => {}, 10)'],
+  ['frame', 'export const later = () => requestAnimationFrame(() => {})'],
+]
+effectCases.push(
+  ['sanctioned-effect', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect -- Synchronize the committed page title with the browser DOM.\nuseEffect(() => {document.title = "Example"}, []); return null }', null],
+  ['shadowed-timer', 'export function later(setTimeout: () => number) { return setTimeout() }', null],
+  ['type-only-timer', 'export type Timer = ReturnType<typeof setTimeout>', null],
+  ['unexplained-disable', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect\nuseEffect(() => {}, []); return null }', 'paper/explained-disables'],
+  ['file-effect-disable', '/* oxlint-disable paper/no-effect -- A whole file is too broad an exception. */\nimport {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }', 'paper/explained-disables'],
+  ['additional-effect', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect -- Synchronize the committed page title with the browser DOM.\nuseEffect(() => {document.title = "Example"}, []);\nuseEffect(() => {}, []); return null }'],
+)
+const cases = process.argv.includes('--effects')
+  ? effectCases.map(([name, source, rule = 'paper/no-effect']) => ['apps/authv2/src', name, source, rule])
+  : [
+  ['apps/authv2/src', 'arbitrary-value', 'export const Example = () => <div className="p-[13px]" />', 'paper/no-arbitrary-values'],
+  ['apps/authv2/src', 'literal-style', 'export const Example = () => <div style={{ width: 13 }} />', 'paper/no-literal-styles'],
+  ['apps/authv2/src', 'motion', 'export const Example = () => <div className="duration-150" />', 'paper/motion-tokens'],
+  ['apps/authv2/src', 'tokens', 'export const Example = ({width}: {width: number}) => <div className="p-2 w-(--anchor-width) bg-(--color-background)" style={{width}} />', null],
+  ['apps/authv2/src', 'hooks', 'import {useState} from "react"; export function Example({active}: {active: boolean}) { if (active) useState(0); return null }', 'rules-of-hooks'],
+  ['apps/authv2/src', 'dependencies', 'import {useMemo} from "react"; export function Example({value}: {value: number}) { return useMemo(() => value, []) }', 'exhaustive-deps'],
+  ['apps/authv2/src', 'refresh', 'export const loader = () => 1; export const Example = () => <div />', 'only-export-components'],
+  ['apps/authv2/src/routes', 'route-export', 'export const loader = () => 1; export const Example = () => <div />', null],
+  ['apps/webv3/src', 'zod-import', 'import {z} from "zod"; export const schema = z.string()', 'no-restricted-imports'],
+  ['apps/webv3/src', 'zod-adapter', 'import {z} from "./lib/zod"; export const schema = z.string()', null],
+]
+
+if (!process.argv.includes('--effects')) cases.push(
+  ['packages/paper-ui', 'octal', 'module.exports = 0755', 'legacy-syntax/no-octal', 'lint-acceptance.cjs'],
+  ['packages/paper-ui', 'duplicate-args', 'module.exports = function(a,a) { return a }', 'legacy-syntax/no-dupe-args', 'lint-acceptance.cjs'],
+  ['packages/api-client/test', 'focused-test', 'import {test} from "vitest"; test.only("focus", () => {})', 'no-focused-tests', 'lint-acceptance.test.ts'],
+  ['packages/api-client/src/generated', 'generated', 'export const broken: any = missing()', null],
+  ['packages/api-client/src', 'handwritten', 'export const broken: any = 1', 'no-explicit-any'],
+  ['apps/authv2/src/nested', 'routeTree.gen', 'export const broken: any = missing()', null, 'routeTree.gen.ts'],
+  ['apps/webv2/pages', 'next-document', 'import {Html, Head} from "next/document"; export default function Document() { return <Html><Head/><Head/></Html> }', 'no-duplicate-head', '_document.tsx'],
+  ['apps/webv2/pages', 'next-branches', 'import Head from "next/head"; export default function Page({missing}: {missing:boolean}) { if(missing) return <Head><title>Missing</title></Head>; return <Head><title>Found</title></Head> }', null],
+)
+try {
+  for (const [directory, name, source, rule, filename] of cases) {
+    const file = resolve(fixture, directory, filename ?? `lint-acceptance-${name}.tsx`)
+    mkdirSync(dirname(file), {recursive: true})
+    writeFileSync(file, source)
+    const cwd = resolve(fixture, directory.split('/').slice(0, 2).join('/'))
+    const run = spawnSync(resolve(root, 'node_modules/.bin/oxlint'), ['--format', 'json', '--no-error-on-unmatched-pattern', file], {cwd, encoding: 'utf8'})
+    const output = run.stdout + run.stderr
+    assert.equal(run.error, undefined)
+    const diagnostics = JSON.parse(run.stdout).diagnostics
+    if (rule) {
+      assert.match(output, new RegExp(rule.replace('/', '[/(]')), `${name}: expected ${rule}\n${output}`)
+      if (!['exhaustive-deps', 'only-export-components'].includes(rule)) assert.notEqual(run.status, 0, output)
+    } else {
+      assert.equal(run.status, 0, `${name}: ${output}`)
+      assert.equal(diagnostics.length, 0, `${name}: ${output}`)
+    }
+    console.log(`PASS ${name}`)
+    rmSync(file)
+  }
+} finally {
+  rmSync(fixture, {recursive: true})
+}

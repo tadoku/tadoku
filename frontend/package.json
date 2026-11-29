@@ -23,9 +23,16 @@
     "check:paper-boundaries": "node scripts/check-paper-boundaries.mjs",
     "paper-playground": "pnpm --filter paper-playground dev",
     "webv3": "pnpm --filter webv3 dev",
-    "authv2": "pnpm --filter authv2 dev"
+    "authv2": "pnpm --filter authv2 dev",
+    "lint": "oxlint --report-unused-disable-directives-severity error .",
+    "lint:types": "oxlint -c .oxlintrc.types.json --type-aware packages/api-client/src packages/api-client/test",
+    "check:lint": "node scripts/check-lint.mjs && node scripts/check-lint-types.mjs"
   },
   "devDependencies": {
-    "vite": "8.1.6"
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "vite": "8.1.6",
+    "eslint-plugin-react-hooks": "7.0.1",
+    "eslint-plugin-react": "7.37.5"
   }
 }

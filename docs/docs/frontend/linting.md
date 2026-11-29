@@ -1,0 +1,79 @@
+---
+title: Frontend linting
+description: Oxlint commands, rule ownership, type-aware coverage, effect exceptions and the CLI acceptance checks.
+---
+
+# Frontend linting
+
+Read this when changing frontend lint policy or investigating a lint failure.
+
+Run commands from `frontend/` after `pnpm install --frozen-lockfile`.
+
+| Command | Coverage |
+| --- | --- |
+| `pnpm lint` | Handwritten frontend applications, packages and scripts |
+| `pnpm --filter <package> lint` | That package, with the same shared configuration |
+| `pnpm lint:types` | Type-aware checks of the handwritten API client |
+| `pnpm check:lint` | Real CLI acceptance checks with rejected and accepted source fixtures |
+
+`frontend/.oxlintrc.json` owns fast linting. It uses explicit rules, rather than
+an evolving all-rules preset. Generated API sources, generated route trees,
+dependency trees, build outputs and coverage are excluded. Handwritten files
+beside generated code remain checked. TypeScript compilation remains the
+authority for type errors; lint does not replace package typechecks.
+
+## Rule ownership
+
+Native rules cover JavaScript correctness, TypeScript syntax, React hooks,
+refresh exports, accessibility and Next.js. Paper's token, literal-style and
+motion rules run through Oxlint's JavaScript plugin API using
+`frontend/packages/paper-ui/eslint-plugin.mjs`. Its package export stays available
+to consumers.
+
+The React Hooks plugin supplies the compiler diagnostics from its recommended
+preset, preserving the upstream implementation and severity. The React plugin
+supplies the deprecated React API rule. These plugins run inside Oxlint; ESLint
+is not a second lint command. Plugin peer dependencies may still install ESLint.
+`frontend/scripts/lint-compat.mjs` preserves legacy octal and duplicate-parameter
+checks in CommonJS, where the parser permits syntax that modules reject.
+Next's duplicate Head rule applies to custom document files, where Next owns
+that constraint. Route files retain their framework export exemption from the
+refresh rule. Webv3 imports Zod through its configured adapter.
+
+Next.js builds run the package lint command before the build and disable
+Next's built-in ESLint invocation. `frontend/scripts/check-paper-boundaries.mjs`
+continues to enforce package and stylesheet boundaries.
+
+## Type-aware checks
+
+`frontend/.oxlintrc.types.json` selects the promise, unsafe-value and exhaustive
+switch rules. `oxlint-tsgolint` is the pinned backend; do not also install `tsrs`
+and let backend selection change implicitly. The separate command keeps type
+analysis out of default lint and the editor's fast checks.
+
+The enforced scope is the handwritten API client, including its tests. Generated
+validators still participate in type resolution but are not lint targets.
+A `void` prefix does not excuse a floating promise. Await, return or handle its
+failure. Exhaustive union switches require explicit cases even with a default.
+
+Application expansion requires a separate coverage gate: build workspace types,
+compare diagnostics with the package's TypeScript version, verify framework
+promise ownership, and fix or explicitly scope legitimate findings. Legacy
+TypeScript resolution settings must pass the backend compatibility check first.
+Do not broaden coverage by disabling unsafe-value checks for entire applications.
+
+## Changing policy
+
+Before changing a rule, add a failing source and a valid control to the CLI
+acceptance checks. Run the actual pinned CLI; testing only a config object does
+not establish enforcement. Check package and root commands, generated exclusions,
+filtered fresh installs and the editor after changing config paths or dependencies.
+
+Use the Oxlint editor extension with the frontend workspace configuration.
+Keep type-aware lint in its explicit command. Formatting is a separate concern.
+
+`verify-frontend-lint.yaml` runs on every frontend change, including shared config
+changes, and runs fast lint, typed lint and the acceptance checks. Retain the
+revision, tool versions, commands and output when comparing performance. Compare
+the same source and rule coverage before removing old checks; report added rules
+and scope separately from any timing claim.

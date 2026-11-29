@@ -6,7 +6,9 @@ on:
       - "frontend/apps/paper-playground/**"
       - "frontend/packages/paper-ui/**"
       - "frontend/paper-boundaries.json"
+      - "frontend/package.json"
       - "frontend/pnpm-lock.yaml"
+      - "frontend/.oxlintrc*.json"
       - ".github/workflows/check-paper-playground.yaml"
   push:
     branches: [main]
@@ -14,7 +16,9 @@ on:
       - "frontend/apps/paper-playground/**"
       - "frontend/packages/paper-ui/**"
       - "frontend/paper-boundaries.json"
+      - "frontend/package.json"
       - "frontend/pnpm-lock.yaml"
+      - "frontend/.oxlintrc*.json"
       - ".github/workflows/check-paper-playground.yaml"
 
 permissions:

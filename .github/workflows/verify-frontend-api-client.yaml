@@ -9,6 +9,7 @@ on:
       - "frontend/package.json"
       - "frontend/pnpm-workspace.yaml"
       - "frontend/pnpm-lock.yaml"
+      - "frontend/.oxlintrc*.json"
       - "frontend/.npmrc"
       - ".github/workflows/verify-frontend-api-client.yaml"
   push:
@@ -20,6 +21,7 @@ on:
       - "frontend/package.json"
       - "frontend/pnpm-workspace.yaml"
       - "frontend/pnpm-lock.yaml"
+      - "frontend/.oxlintrc*.json"
       - "frontend/.npmrc"
       - ".github/workflows/verify-frontend-api-client.yaml"
   workflow_dispatch:
@@ -43,7 +45,7 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile --filter api-client...
+      - run: pnpm install --frozen-lockfile --filter frontend --filter api-client...
         working-directory: frontend
       - name: Verify generated code is current
         run: |

@@ -75,6 +75,7 @@ function RemovableChips({ filters }: { readonly filters: readonly RemovableFilte
   const list = useRef<HTMLUListElement>(null);
   const removedAt = useRef<number | null>(null);
 
+  // oxlint-disable-next-line paper/no-effect -- Restore keyboard focus after removing a filter chip from the DOM.
   useEffect(() => {
     if (removedAt.current === null) return;
     const chips = list.current?.querySelectorAll("button");

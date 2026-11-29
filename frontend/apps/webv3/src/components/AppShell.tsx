@@ -38,6 +38,7 @@ export const routeAnnouncerId = 'route-announcer'
 export function AppShell({ children }: { children: ReactNode }) {
   const { accountUrl } = useLoaderData({ from: rootRouteId })
   // A choice stored before the shared cookie existed still reaches the account application.
+  // oxlint-disable-next-line paper/no-effect -- Adopt browser-stored theme after hydration without changing SSR markup.
   useEffect(() => adoptStoredTheme(accountUrl), [accountUrl])
   const currentPath = useRouterState({ select: state => state.location.pathname })
   const navigating = useRouterState({ select: state => state.status === 'pending' })

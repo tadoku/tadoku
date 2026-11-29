@@ -594,6 +594,47 @@
     },
     {
       "files": [
+        "apps/{authv2,webv3}/src/**/*.{ts,tsx}",
+        "packages/paper-ui/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "paper/no-effect": "error"
+      }
+    },
+    {
+      "files": [
+        "**/*.{js,mjs,cjs,jsx,ts,tsx}"
+      ],
+      "rules": {
+        "paper/explained-disables": "error"
+      }
+    },
+    {
+      "files": [
+        "packages/paper-ui/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "react/rules-of-hooks": 2,
+        "react/exhaustive-deps": 1,
+        "hooks-compat/component-hook-factories": 2,
+        "hooks-compat/config": 2,
+        "hooks-compat/gating": 2,
+        "hooks-compat/purity": 2,
+        "hooks-compat/static-components": 2,
+        "hooks-compat/use-memo": 2,
+        "hooks-compat/preserve-manual-memoization": 2,
+        "hooks-compat/incompatible-library": 1,
+        "hooks-compat/immutability": 2,
+        "hooks-compat/globals": 2,
+        "hooks-compat/refs": 2,
+        "hooks-compat/set-state-in-effect": 2,
+        "hooks-compat/error-boundaries": 2,
+        "hooks-compat/set-state-in-render": 2,
+        "hooks-compat/unsupported-syntax": 1
+      }
+    },
+    {
+      "files": [
         "**/*.{test,spec}.{ts,tsx,js,jsx}"
       ],
       "rules": {

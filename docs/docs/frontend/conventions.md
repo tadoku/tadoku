@@ -134,8 +134,8 @@ commands are documented in [Webv3](webv3.md).
 
 ## Lint policy
 
-[Frontend linting](linting.md) defines the shared Oxlint configuration,
-separate type-aware checks and rule acceptance gates.
+[Frontend linting](linting.md) defines the shared Oxlint configuration, effect
+and timer exceptions, separate type-aware checks and rule acceptance gates.
 
 ## Checks
 

@@ -120,6 +120,7 @@ export function StackedBarChart({
     const date = first.plus({ days: index });
     const values = byDate.get(date.toISODate() ?? "") ?? {};
     const total = series.reduce((sum, item) => sum + (values[item.id] ?? 0), 0);
+    // oxlint-disable-next-line hooks-compat/immutability -- Array.from invokes this callback synchronously; running is local to this render.
     running += total;
     return { date, values, total, running };
   });

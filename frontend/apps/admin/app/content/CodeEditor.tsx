@@ -60,7 +60,7 @@ export function CodeEditor({ value, onChange, extensions, placeholder }: Props) 
       view.destroy()
       viewRef.current = null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Recreate the editor only when its extensions or placeholder change; value synchronization is separate.
   }, [extensions, placeholder])
 
   // Sync external value changes into the editor

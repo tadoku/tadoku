@@ -1,3 +1,5 @@
+import { noEffect, explainedDisables } from './no-effect-rule.mjs'
+
 /**
  * Keeps Paper's styling on its tokens. `paper/no-arbitrary-values` rejects Tailwind arbitrary values such as
  * `p-[13px]`, `bg-[#fff]` or `[mask:url(x)]` in class names. The only arbitrary values it allows read a custom
@@ -132,5 +134,7 @@ export default {
     'no-arbitrary-values': noArbitraryValues,
     'no-literal-styles': noLiteralStyles,
     'motion-tokens': motionTokens,
+    'no-effect': noEffect,
+    'explained-disables': explainedDisables,
   },
 }

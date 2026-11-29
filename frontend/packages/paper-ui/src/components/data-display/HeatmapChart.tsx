@@ -292,7 +292,9 @@ function Cell({
     onBlur: hideTooltip,
   };
 
+  // oxlint-disable-next-line paper/no-effect -- Mount the SVG tooltip portal only after the browser DOM exists.
   useEffect(() => {
+    // oxlint-disable-next-line hooks-compat/set-state-in-effect -- The SVG portal must wait for the browser DOM after SSR hydration.
     setMounted(true);
     return () => setMounted(false);
   }, []);
@@ -370,6 +372,7 @@ function Tooltip({
     arrowX: 0,
   });
 
+  // oxlint-disable-next-line paper/no-effect -- Measure visible SVG text to place its tooltip within the chart viewport.
   useEffect(() => {
     if (!visible || textRef.current === null) return;
     const textRect = textRef.current.getBBox();

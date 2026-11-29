@@ -49,6 +49,7 @@ describe("EmptyState", () => {
   it("lets the screen move focus to the heading after a state change", () => {
     function DeletedLog() {
       const heading = useRef<HTMLHeadingElement>(null);
+      // oxlint-disable-next-line paper/no-effect -- Exercise focus preservation when the test mounts a heading.
       useEffect(() => heading.current?.focus(), []);
       return <EmptyState headingLevel={1} headingRef={heading} title="Log deleted" />;
     }

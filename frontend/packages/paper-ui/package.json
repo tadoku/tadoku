@@ -6,7 +6,8 @@
   "sideEffects": false,
   "files": [
     "dist",
-    "eslint-plugin.mjs"
+    "eslint-plugin.mjs",
+    "no-effect-rule.mjs"
   ],
   "exports": {
     ".": {

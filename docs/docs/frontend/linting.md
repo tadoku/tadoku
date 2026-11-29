@@ -44,6 +44,27 @@ Next.js builds run the package lint command before the build and disable
 Next's built-in ESLint invocation. `frontend/scripts/check-paper-boundaries.mjs`
 continues to enforce package and stylesheet boundaries.
 
+## Effects and timers
+
+Product code in webv3, authv2 and Paper rejects React effects and raw timers.
+Prefer a route loader or Query for data, an event handler for actions,
+render-time derivation, a keyed reset, or an external-store subscription.
+Renaming an imported hook, exporting it through a wrapper, using a React
+namespace or substituting a layout effect does not bypass this policy.
+
+A necessary synchronization with the DOM, browser storage or a clock needs
+review. Keep the behavior with its owning hook or component and record a
+specific reason immediately above the permitted call with
+`oxlint-disable-next-line paper/no-effect -- <reason>`.
+The exception covers that call only; it does not exempt the file or import.
+Hook ordering and dependencies remain checked. Document timer, observer and
+subscription cleanup with the implementation and verify the affected journey.
+Tests and catalog fixtures use the same explicit exception mechanism.
+
+Suppressions need concrete reasons. Unused directives fail lint. Blanket
+file-level effect exceptions are rejected by
+`frontend/packages/paper-ui/no-effect-rule.mjs`.
+
 ## Type-aware checks
 
 `frontend/.oxlintrc.types.json` selects the promise, unsafe-value and exhaustive

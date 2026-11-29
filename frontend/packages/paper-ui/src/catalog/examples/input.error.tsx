@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 export default function InputErrorFixture() {
   const methods = usePaperForm({ defaultValues: { pages: '' } })
+  // oxlint-disable-next-line paper/no-effect -- Seed the catalog form store with a submitted validation error.
   useEffect(() => {
     methods.setFieldMeta('pages', meta => ({
       ...meta,

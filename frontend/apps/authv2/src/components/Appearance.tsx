@@ -33,6 +33,7 @@ export function Appearance({ next }: { readonly next?: string }) {
     return checked !== theme ? checked : undefined
   })
   const form = usePaperForm({ defaultValues: { theme: tapped ?? theme } })
+  // oxlint-disable-next-line paper/no-effect -- Apply a theme selected in the DOM before hydration.
   useEffect(() => {
     if (tapped) chooseTheme(tapped, webUrl)
   }, [tapped, webUrl])

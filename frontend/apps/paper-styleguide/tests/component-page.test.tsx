@@ -33,12 +33,20 @@ const acceptedPageSections = new Set([
 ])
 
 describe('Stable component documentation', () => {
-  it('shows useful release metadata without a project owner field', () => {
+  it('keeps the masthead to category, name, status and summary', () => {
     render(<DocumentPage document={buttonDocument} />)
 
-    expect(screen.getByText('Status')).toBeInTheDocument()
-    expect(screen.getByText('Version')).toBeInTheDocument()
-    expect(screen.getByText('Reviewed')).toBeInTheDocument()
+    const masthead = screen
+      .getByRole('heading', { level: 1, name: 'Button' })
+      .closest('header')
+    expect(masthead).toHaveTextContent(
+      /^ActionsButtonStableTriggers an immediate action/u,
+    )
+    expect(
+      screen.getByText(
+        `Reviewed ${buttonDocument.reviewDate} · paper-ui 0.1.0`,
+      ),
+    ).toBeInTheDocument()
     expect(screen.queryByText('Owner')).not.toBeInTheDocument()
   })
 

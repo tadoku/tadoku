@@ -14,9 +14,8 @@ type CatalogDocument,
 type ComponentDocumentationSections,
 type RequiredComponentSections,
 } from "./schema";
+import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
-const REVIEW_DATE = "2026-09-05";
-const PACKAGE_VERSION = "0.1.0";
 export const tableAndHeatmapChartFixtures = [
   defineCatalogFixture({
   "id": "table.reading-log",

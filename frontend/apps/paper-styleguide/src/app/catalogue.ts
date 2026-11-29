@@ -1,9 +1,27 @@
-import type { CatalogDocument, CatalogRegistry } from 'paper-ui/catalog'
+import type {
+  CatalogCategory,
+  CatalogDocument,
+  CatalogRegistry,
+} from 'paper-ui/catalog'
 
 export type ResolvedCatalogRoute =
   | { kind: 'document'; document: CatalogDocument }
   | { kind: 'redirect'; to: string }
   | { kind: 'not-found' }
+
+export const CATEGORY_LABELS: Readonly<Record<CatalogCategory, string>> = {
+  foundations: 'Foundations',
+  actions: 'Actions',
+  forms: 'Forms',
+  navigation: 'Navigation',
+  feedback: 'Feedback',
+  overlays: 'Overlays',
+  'data-display': 'Data display',
+  'page-structure': 'Page structure',
+  patterns: 'Patterns',
+  experiments: 'Experiments',
+  governance: 'Governance',
+}
 
 export interface NavigationGroup {
   id: string

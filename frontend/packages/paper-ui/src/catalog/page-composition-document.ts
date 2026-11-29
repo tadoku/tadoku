@@ -6,6 +6,7 @@ import {
   type CatalogDocument,
   type RequiredComponentSections,
 } from "./schema";
+import { PACKAGE_VERSION } from "./guidance-document";
 
 export const REVIEW_DATE = "2026-10-12";
 const VIEWPORTS = [
@@ -55,7 +56,7 @@ export function componentDocument({
     aliases: [],
     lifecycle: "Experimental",
     reviewDate: REVIEW_DATE,
-    packageVersion: "0.1.0",
+    packageVersion: PACKAGE_VERSION,
     guidance: {
       whenToUse: sections.whenToUse.content,
       whenNotToUse: sections.whenNotToUse.content,

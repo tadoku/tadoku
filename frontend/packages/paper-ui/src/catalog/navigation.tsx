@@ -7,8 +7,8 @@ type RequiredComponentSections,
 } from "./schema";
 import { siteNavigationFixtures, siteNavigationSpecs } from "./site-navigation";
 import { viewNavigationFixtures, viewNavigationSpecs } from "./view-navigation";
+import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
-const REVIEW_DATE = "2026-09-05";
 
 export interface NavigationDocSpec {
   readonly id: string;
@@ -65,7 +65,7 @@ function navigationDocument(spec: NavigationDocSpec): CatalogDocument {
     lifecycle: "Stable",
     reviewDate: REVIEW_DATE,
     sourcePath: spec.sourcePath,
-    packageVersion: "0.1.0",
+    packageVersion: PACKAGE_VERSION,
     guidance: {
       whenToUse: [spec.when],
       whenNotToUse: [spec.avoid],

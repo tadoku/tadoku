@@ -11,8 +11,8 @@ type CatalogDocument,
 type ComponentDocumentationSections,
 type RequiredComponentSections,
 } from "./schema";
+import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
-const REVIEW_DATE = "2026-09-05";
 const VIEWPORTS = [
   { id: "phone", label: "Phone", width: 360, height: 720 },
   { id: "tablet", label: "Tablet", width: 768, height: 800 },
@@ -36,7 +36,7 @@ function document(
     aliases: [],
     lifecycle: "Stable",
     reviewDate: REVIEW_DATE,
-    packageVersion: "0.1.0",
+    packageVersion: PACKAGE_VERSION,
     dependencies: { documents: [], packages: ["paper-ui"] },
     changelog: [{ date: REVIEW_DATE, note: "Published the Paper primitive." }],
   });

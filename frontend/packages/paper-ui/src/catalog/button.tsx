@@ -9,6 +9,7 @@ import ButtonNarrowSource from "./examples/button.narrow.tsx?raw";
 import ButtonVariants from "./examples/button.variants";
 import ButtonVariantsSource from "./examples/button.variants.tsx?raw";
 import { defineCatalogDocument, defineCatalogFixture } from "./schema";
+import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
 export const buttonFixtures = [
   defineCatalogFixture({
@@ -438,8 +439,8 @@ export const buttonDocument = defineCatalogDocument({
   "kind": "component",
   "aliases": [],
   "lifecycle": "Stable",
-  "reviewDate": "2026-09-05",
-  "packageVersion": "0.1.0",
+  "reviewDate": REVIEW_DATE,
+  "packageVersion": PACKAGE_VERSION,
   "dependencies": {
     "documents": [],
     "packages": [
@@ -448,7 +449,7 @@ export const buttonDocument = defineCatalogDocument({
   },
   "changelog": [
     {
-      "date": "2026-09-05",
+      "date": REVIEW_DATE,
       "note": "Published the Stable Phase 2 contract."
     }
   ]

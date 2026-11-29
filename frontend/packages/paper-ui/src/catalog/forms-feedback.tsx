@@ -56,8 +56,8 @@ import {
   textAreaFixtures,
   textAreaSpec,
 } from "./form-fields";
+import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
-const REVIEW_DATE = "2026-09-05";
 
 const details: ComponentDetails = {
   ...formFieldDetails,
@@ -108,7 +108,7 @@ function document(spec: DocSpec): CatalogDocument {
     lifecycle: "Stable",
     reviewDate: REVIEW_DATE,
     sourcePath: spec.sourcePath,
-    packageVersion: "0.1.0",
+    packageVersion: PACKAGE_VERSION,
     guidance: {
       whenToUse: [spec.when],
       whenNotToUse: [spec.avoid],

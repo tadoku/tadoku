@@ -9,7 +9,8 @@ import { FoundationSpecimen } from './FoundationSpecimen'
 import { GovernanceGuide } from './FoundationGuide'
 import { ItemList } from './ItemList'
 import { type OutlineItem, TableOfContents } from './TableOfContents'
-import { accentRail, cn, focusRing, typography } from 'paper-ui'
+import { accentRail, cn, focusRing, StatusTag, typography } from 'paper-ui'
+import { CATEGORY_LABELS } from '../app/catalogue'
 const documentSection =
   'max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0'
 const wideDocumentSection = cn(documentSection, 'max-w-none')
@@ -63,31 +64,42 @@ function Metadata({ document }: { document: CatalogDocument }) {
   )
 }
 
+const LIFECYCLE_TONES = {
+  Experimental: 'warning',
+  Stable: 'success',
+  Deprecated: 'danger',
+} as const
+
 function Hero({ document }: { document: CatalogDocument }) {
+  const showsLifecycle =
+    document.kind !== 'foundation' && document.kind !== 'governance'
   return (
-    <header className={cn(accentRail(), 'mb-16 ps-4 [&_h1]:mb-4 [&_h1]:mt-1')}>
+    <header className={cn(accentRail(), 'mb-12 ps-4')}>
       <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
-        {document.kind} · {document.category}
+        {CATEGORY_LABELS[document.category]}
       </p>
-      <h1 className={typography({ role: 'page' })}>{document.name}</h1>
-      <p className="text-component leading-165 text-muted">
+      <div className="mb-4 mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className={cn(typography({ role: 'page' }), 'm-0')}>
+          {document.name}
+        </h1>
+        {showsLifecycle ? (
+          <StatusTag tone={LIFECYCLE_TONES[document.lifecycle]}>
+            {document.lifecycle}
+          </StatusTag>
+        ) : null}
+      </div>
+      <p className="m-0 text-component leading-165 text-muted">
         {document.summary}
       </p>
-      <dl className="mt-8 grid grid-cols-thirds gap-4 border-t border-rule-subtle pt-4 max-tablet:grid-cols-pair [&_dt]:text-metadata [&_dt]:text-muted [&_dd]:mb-0 [&_dd]:ms-0 [&_dd]:mt-1">
-        <div>
-          <dt>Status</dt>
-          <dd>{document.lifecycle}</dd>
-        </div>
-        <div>
-          <dt>Version</dt>
-          <dd>{document.packageVersion}</dd>
-        </div>
-        <div>
-          <dt>Reviewed</dt>
-          <dd>{document.reviewDate}</dd>
-        </div>
-      </dl>
     </header>
+  )
+}
+
+function DocumentFooter({ document }: { document: CatalogDocument }) {
+  return (
+    <p className="mb-0 mt-16 max-w-docs-section border-t border-rule-subtle pt-4 text-metadata text-muted">
+      Reviewed {document.reviewDate} · paper-ui {document.packageVersion}
+    </p>
   )
 }
 
@@ -255,6 +267,7 @@ function ComponentDocumentPage({ document }: { document: CatalogDocument }) {
         {relatedPatterns ? (
           <ComponentSection id="relatedPatterns" section={relatedPatterns} />
         ) : null}
+        <DocumentFooter document={document} />
       </article>
       <TableOfContents items={outline} />
     </div>
@@ -370,6 +383,7 @@ function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
         <AccessibilitySection document={document} />
         <ContractSection document={document} />
         <MetadataSection document={document} />
+        <DocumentFooter document={document} />
       </article>
       <TableOfContents items={FOUNDATION_OUTLINE} />
     </div>
@@ -406,6 +420,7 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
         <GovernanceGuide document={document} />
         <ContractSection document={document} />
         <MetadataSection document={document} />
+        <DocumentFooter document={document} />
       </article>
       <TableOfContents items={outlineWithUsage} />
     </div>

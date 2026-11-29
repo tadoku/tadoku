@@ -6,6 +6,7 @@ import { pageStructureDocuments, pageStructureFixtures } from "./page-structure"
 import { statusTagAndEmptyStateDocuments, statusTagAndEmptyStateFixtures } from "./status-tag-and-empty-state";
 import { statGridAndDescriptionListDocuments, statGridAndDescriptionListFixtures } from "./stat-grid-and-description-list";
 import { filtersAndChartsDocuments, filtersAndChartsFixtures } from "./filters-and-charts";
+import { PACKAGE_VERSION } from "./guidance-document";
 
 export const pageCompositionFixtures = [
   ...pageStructureFixtures,
@@ -72,7 +73,7 @@ export const pageCompositionPatternDocuments = [
     id: "pattern.filter-bar", route: "/patterns/filter-bar", name: "Filter bar", kind: "pattern", category: "patterns", aliases: [],
     summary: "Narrows one list with a Filters menu beside its heading, removable chips for what applies, a result count and a filtered empty state.",
     keywords: ["filters", "filter bar", "filter menu", "chips", "logs", "standings"], lifecycle: "Experimental", reviewDate: REVIEW_DATE,
-    sourcePath: "src/catalog/page-composition.tsx", packageVersion: "0.1.0",
+    sourcePath: "src/catalog/page-composition.tsx", packageVersion: PACKAGE_VERSION,
     guidance: {
       whenToUse: ["Use when readers narrow one long list by a few filters that each take several values, such as logs by language, activity and tag, or standings by language."],
       whenNotToUse: ["When one search field or two selects fit beside the list, keep them visible with a Clear filters button.", "Do not use filters to switch between views with their own addresses; use Tabs or Tabbar."],

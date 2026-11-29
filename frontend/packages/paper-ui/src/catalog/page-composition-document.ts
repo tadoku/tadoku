@@ -13,8 +13,6 @@ const VIEWPORTS = [
   { id: "tablet", label: "Tablet", width: 768, height: 800 },
   { id: "desktop", label: "Desktop", width: 1280, height: 800 },
 ] as const;
-export const EXPERIMENTAL_LIFECYCLE =
-  "Experimental in Paper 0.1.0. Extracted from repeated paper-playground screens; no production application consumes it yet.";
 
 export function fixture(input: {
   readonly id: string;
@@ -70,7 +68,7 @@ export function componentDocument({
       knownConstraints: sections.statesAndAdaptation.content,
     },
     dependencies: { documents: dependencies, packages: ["paper-ui"] },
-    migration: { legacy, notes: sections.migration.content },
+    migration: { legacy, notes: [] },
     changelog: [{ date: REVIEW_DATE, note: "Added as an Experimental page-composition control." }],
     sections: { required: sections, pageSections: COMPONENT_PAGE_SECTION_KEYS },
   });

@@ -115,11 +115,8 @@ describe("the initial catalogue", () => {
     expect(routes).toContain("/changelog");
   });
 
-  it("keeps the lifecycle and 16-section sequence exact", () => {
+  it("keeps the lifecycle sequence exact", () => {
     expect(CATALOG_LIFECYCLES).toEqual(["Experimental", "Stable", "Deprecated"]);
-    expect(REQUIRED_COMPONENT_SECTION_KEYS).toHaveLength(16);
-    expect(REQUIRED_COMPONENT_SECTION_KEYS[0]).toBe("overview");
-    expect(REQUIRED_COMPONENT_SECTION_KEYS[15]).toBe("lifecycle");
   });
 
   it("does not model a project owner for catalogue documents", () => {
@@ -193,7 +190,7 @@ describe("registry validation", () => {
     expect(result.valid).toBe(false);
     expect(
       result.issues.filter((issue) => issue.code === "missing-stable-section"),
-    ).toHaveLength(16);
+    ).toHaveLength(REQUIRED_COMPONENT_SECTION_KEYS.length);
   });
 
   it("requires Stable fixtures, behavior tests, and accessibility evidence", () => {
@@ -231,7 +228,7 @@ describe("registry validation", () => {
     );
   });
 
-  it("keeps component-specific content outside the required section contract", () => {
+  it("rejects sections the component page does not render", () => {
     const sections = requiredSections();
     const requiredWithExtra = {
       ...sections.required,
@@ -244,24 +241,6 @@ describe("registry validation", () => {
       registry([
         document({
           sections: { required: requiredWithExtra, pageSections: ["usage"] },
-        }),
-      ]),
-    );
-
-    expect(codes(result)).toContain("invalid-section");
-  });
-
-  it("keeps optional sections in required-sequence order", () => {
-    const result = validateCatalogRegistry(
-      registry([
-        document({
-          sections: {
-            ...requiredSections(),
-            optional: [
-              { after: "apiReference", heading: "Advanced API", content: ["Details."] },
-              { after: "anatomy", heading: "Layout", content: ["Details."] },
-            ],
-          },
         }),
       ]),
     );

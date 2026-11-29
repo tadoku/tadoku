@@ -69,7 +69,6 @@ const details: ComponentDetails = {
 
 function sections(spec: DocSpec): ComponentDocumentationSections {
   const required: RequiredComponentSections = {
-    overview: { heading: "Overview", content: [spec.summary] },
     whenToUse: { heading: "When to use", content: [spec.when] },
     whenNotToUse: { heading: "When not to use", content: [spec.avoid] },
     choosingBetween: { heading: "Choose between", content: [spec.choose] },
@@ -81,10 +80,6 @@ function sections(spec: DocSpec): ComponentDocumentationSections {
     contentGuidance: { heading: "Content guidance", content: [spec.content ?? details[spec.id].content] },
     accessibility: { heading: "Accessibility", content: [spec.accessibility] },
     implementation: { heading: "Implementation", content: [details[spec.id].implementation] },
-    apiReference: { heading: "API reference", content: [`Public React APIs: ${spec.react.join(", ")}. Public types: ${spec.types.join(", ") || "none"}.`] },
-    relatedPatterns: { heading: "Related patterns", content: [`Combine ${spec.name} with Button and the nearest documented form, feedback, or action pattern rather than inventing local structure.`] },
-    migration: { heading: "Migration", content: [spec.migration] },
-    lifecycle: { heading: "Lifecycle", content: ["Published in Paper 0.1.0. Review the documented limits before application migration; Stable describes API availability, not exhaustive product coverage."] },
   };
   return {
     required,

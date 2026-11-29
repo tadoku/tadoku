@@ -37,7 +37,6 @@ export interface NavigationDocSpec {
 
 function navigationSections(spec: NavigationDocSpec): ComponentDocumentationSections {
   const required: RequiredComponentSections = {
-    overview: { heading: "Overview", content: [spec.summary] },
     whenToUse: { heading: "When to use", content: [spec.when] },
     whenNotToUse: { heading: "When not to use", content: [spec.avoid] },
     choosingBetween: { heading: "Choose between", content: [spec.choose] },
@@ -49,10 +48,6 @@ function navigationSections(spec: NavigationDocSpec): ComponentDocumentationSect
     contentGuidance: { heading: "Content guidance", content: [spec.content] },
     accessibility: { heading: "Accessibility", content: [spec.accessibility] },
     implementation: { heading: "Implementation", content: [`Import ${spec.react.join(", ")} from paper-ui and import paper-ui/theme.css once in the application's Tailwind entry stylesheet. Examples use native fragment links so they run without a router. For an application router, pass renderLink={(props) => <AppLink {...props} />}; forward href, className, children, tabIndex, event handlers and aria attributes to the final anchor. Derive currentPath from your router; current on an item explicitly overrides exact href matching.`] },
-    apiReference: { heading: "API reference", content: [`See API / Props for required data, defaults, and routing contracts. Public types: ${spec.types.join(", ")}.`] },
-    relatedPatterns: { heading: "Related patterns", content: ["Combine navigation components with the application shell and real destination data; do not duplicate routing or authorization policy inside Paper."] },
-    migration: { heading: "Migration", content: [spec.migration] },
-    lifecycle: { heading: "Lifecycle", content: ["Stable in Paper 0.1.0 with deterministic fixtures and rendered semantic, keyboard, and router-boundary tests."] },
   };
   return { required, pageSections: COMPONENT_PAGE_SECTION_KEYS };
 }

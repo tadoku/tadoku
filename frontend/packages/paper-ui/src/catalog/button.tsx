@@ -353,12 +353,6 @@ export const buttonDocument = defineCatalogDocument({
   },
   "sections": {
     "required": {
-      "overview": {
-        "heading": "Overview",
-        "content": [
-          "Button expresses action hierarchy without changing native semantics."
-        ]
-      },
       "whenToUse": {
         "heading": "When to use",
         "content": [
@@ -425,30 +419,12 @@ export const buttonDocument = defineCatalogDocument({
           "Button and buttonClassName() call the same recipe; import paper-ui/theme.css once in the application's Tailwind entry stylesheet."
         ]
       },
-      "apiReference": {
-        "heading": "API reference",
-        "content": [
-          "ButtonProps adds variant, loading, loadingLabel, icons, and fullWidth to native button attributes."
-        ]
-      },
       "relatedPatterns": {
         "heading": "Related patterns",
         "content": [
           "Use Modal for focused confirmation and ActionMenu when several contextual actions compete."
         ]
       },
-      "migration": {
-        "heading": "Migration",
-        "content": [
-          "Review old primary, secondary, and danger classes by semantic job instead of renaming mechanically."
-        ]
-      },
-      "lifecycle": {
-        "heading": "Lifecycle",
-        "content": [
-          "Stable in Paper 0.1.0; behavior and variant vocabulary are migration-ready."
-        ]
-      }
     },
     "pageSections": [
       "usage",

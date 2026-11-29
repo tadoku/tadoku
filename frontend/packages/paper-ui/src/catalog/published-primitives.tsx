@@ -67,7 +67,6 @@ export const publishedPrimitiveFixtures = [
 ] as const;
 
 const tabsSections: RequiredComponentSections = {
-  overview: { heading: "Overview", content: ["Tabs switches among peer content views while keeping one view active."] },
   whenToUse: { heading: "When to use", content: ["Use Tabs to switch between peer views of the same local context, such as the summary and entries for one reading log."] },
   whenNotToUse: { heading: "When not to use", content: ["Use Tabbar for linked destinations with their own URLs, and use ordinary headings when readers should see every section together."] },
   choosingBetween: { heading: "Choose between", content: ["Tabs changes content in place. Tabbar and VerticalTabbar navigate to linked destinations and preserve native link behavior."] },
@@ -79,14 +78,10 @@ const tabsSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use short parallel nouns such as Summary and Entries. The tab-list label should name the set, not repeat the word tabs."] },
   accessibility: { heading: "Accessibility", content: ["Give Tabs.List an accessible label, keep a panel for every tab value, and do not place linked page navigation in a tab role."] },
   implementation: { heading: "Implementation", content: ["Import Tabs from paper-ui; paper-ui/theme.css supplies its styles. Pair every Tab value with a Panel value, and supply defaultValue for an uncontrolled root or value plus onValueChange for controlled state. Do not mix these state models. Give List an aria-label or aria-labelledby."] },
-  apiReference: { heading: "API reference", content: ["TabsRootProps controls value and orientation; TabsListProps controls activation and focus looping; TabsTabProps and TabsPanelProps share string values."] },
   relatedPatterns: { heading: "Related patterns", content: ["Use Tabbar for URL-backed destinations and Drawer for supporting work that temporarily covers the current view."] },
-  migration: { heading: "Migration", content: ["Replace application-owned role, aria-selected, roving-tabindex, and panel visibility logic with the matching Tabs parts."] },
-  lifecycle: { heading: "Lifecycle", content: ["Stable in Paper 0.1.0 with horizontal, vertical, controlled, disabled, and mounted-panel behavior covered."] },
 };
 
 const drawerSections: RequiredComponentSections = {
-  overview: { heading: "Overview", content: ["Drawer presents a modal side sheet without discarding the page behind it."] },
   whenToUse: { heading: "When to use", content: ["Use Drawer for a supporting task such as filters, compact editing, or contextual navigation that should preserve the current page."] },
   whenNotToUse: { heading: "When not to use", content: ["Use Modal for a small focused decision and a dedicated page for long, multi-step, or linkable work."] },
   choosingBetween: { heading: "Choose between", content: ["Drawer allows more vertical content and page context than Modal; Sidebar remains persistent navigation rather than a modal task surface."] },
@@ -98,10 +93,7 @@ const drawerSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use a brief noun title, add a description only when it clarifies scope, and keep persistent commit or cancel actions in the footer."] },
   accessibility: { heading: "Accessibility", content: ["Keep a visible title, supply an accurate trigger name, and preserve the close button. Tab and Shift+Tab stay within the sheet; Escape returns to the opener. Use the Phone preview to verify close and footer actions remain reachable while the body scrolls."] },
   implementation: { heading: "Implementation", content: ["Import Drawer, Button and the form controls from paper-ui; import paper-ui/theme.css once. Wrap the form in form.AppForm. The footer lives outside the body form, so give the form a unique id from useId and the submit button a matching form attribute. Update controlled open state after a successful submit; retain the draft and display an error if saving fails."] },
-  apiReference: { heading: "API reference", content: ["DrawerProps accepts trigger, title, description, children, footer, placement, size, closeLabel, and controlled or uncontrolled open state. DrawerPlacement is start or end; DrawerSize is default or full."] },
   relatedPatterns: { heading: "Related patterns", content: ["Use Modal for compact decisions, Sidebar for persistent local navigation, and a page for durable workflows."] },
-  migration: { heading: "Migration", content: ["Replace application-owned portal, backdrop, focus trap, and slide animation code while retaining the application trigger and body content."] },
-  lifecycle: { heading: "Lifecycle", content: ["Stable in Paper 0.1.0 with start/end placement, focus containment, dismissal, restoration, and owner-document behavior covered."] },
 };
 
 export const publishedPrimitiveDocuments = [
@@ -133,7 +125,7 @@ export const publishedPrimitiveDocuments = [
       invalidCombinations: ["Do not use Tabs for navigation to another URL."],
     },
     fixtureIds: ["tabs.content"],
-    migration: { legacy: ["application-owned tab roles"], notes: tabsSections.migration.content },
+    migration: { legacy: ["application-owned tab roles"], notes: [] },
     behaviorTestIds: ["tabs.semantics", "tabs.keyboard", "tabs.controlled", "tabs.mounting"],
     sections: sections(tabsSections),
   }),
@@ -165,7 +157,7 @@ export const publishedPrimitiveDocuments = [
       invalidCombinations: ["Do not nest Drawer or Modal instances."],
     },
     fixtureIds: ["drawer.filters", "drawer.full-screen", "filter-menu.log-filters"],
-    migration: { legacy: ["application-owned side sheet"], notes: drawerSections.migration.content },
+    migration: { legacy: ["application-owned side sheet"], notes: [] },
     behaviorTestIds: ["drawer.semantics", "drawer.focus", "drawer.dismissal", "drawer.owner-document"],
     sections: sections(drawerSections),
   }),

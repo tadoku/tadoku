@@ -11,7 +11,7 @@ defineCatalogFixture,
 type CatalogDocument,
 type ComponentCategory,
 type ComponentDocumentationSections,
-type RequiredComponentSectionKey,
+type RequiredComponentSections,
 } from "./schema";
 
 const REVIEW_DATE = "2026-09-05";
@@ -26,12 +26,7 @@ function section(
 
 function componentSections(
   name: string,
-  details: Readonly<
-    Record<
-      RequiredComponentSectionKey,
-      { readonly heading: string; readonly content: readonly string[] }
-    >
-  >,
+  details: RequiredComponentSections,
 ): ComponentDocumentationSections {
   void name;
   return { required: details, pageSections: COMPONENT_PAGE_SECTION_KEYS };
@@ -297,7 +292,6 @@ export const modalAndActionMenuDocuments = [
       notes: ["Paper owns the Base UI wrapper; applications do not import Base UI directly."],
     },
     sections: componentSections("Modal", {
-      overview: section("Overview", "Modal creates a focused layer above the current task and restores context after dismissal."),
       whenToUse: section("When to use", "Use it for concise confirmations and bounded editing tasks."),
       whenNotToUse: section("When not to use", "Avoid it for passive notices, multi-step flows, or content that deserves a URL."),
       choosingBetween: section("Choose between", "Use Flash for non-blocking feedback, ActionMenu for contextual choices, and a page for sustained work."),
@@ -309,10 +303,7 @@ export const modalAndActionMenuDocuments = [
       contentGuidance: section("Content guidance", "Use a question for confirmation titles and put consequences in the description."),
       accessibility: section("Accessibility", "Title and description label the dialog; two close paths ensure touch-screen-reader escape."),
       implementation: section("Implementation", "Import Modal from paper-ui; Base UI remains a private interaction dependency."),
-      apiReference: section("API reference", "ModalProps supports controlled or uncontrolled open state, a standard, application-owned or absent trigger, initialFocus, footer replacement or omission, title, description, content, close, and optional primary action contracts."),
       relatedPatterns: section("Related patterns", "Pair with destructive Button intent only when the action is genuinely destructive."),
-      migration: section("Migration", "Replace legacy Dialog imports with Modal and remove application-owned portal/focus logic."),
-      lifecycle: section("Lifecycle", "Stable in Paper 0.1.0 after keyboard, containment, dismissal, and return tests."),
     }),
   }),
   componentDocument({
@@ -395,7 +386,6 @@ export const modalAndActionMenuDocuments = [
       notes: ["Map each item to a stable id and explicit selection callback."],
     },
     sections: componentSections("ActionMenu", {
-      overview: section("Overview", "ActionMenu keeps secondary contextual operations available without crowding the page."),
       whenToUse: section("When to use", "Use it for several actions that operate on the same reading log or table row."),
       whenNotToUse: section("When not to use", "Do not hide the main task or global navigation in a contextual action menu."),
       choosingBetween: section("Choose between", "Use Button for one visible action, Modal for a focused decision, and ActionMenu for a compact action set."),
@@ -407,10 +397,7 @@ export const modalAndActionMenuDocuments = [
       contentGuidance: section("Content guidance", "Use short parallel verb phrases, order by likely use, and place destructive actions last."),
       accessibility: section("Accessibility", "The trigger names the action set; disabled items remain identifiable but cannot be selected."),
       implementation: section("Implementation", "Pass immutable item metadata and callbacks to ActionMenu; do not expose Base UI primitives to applications."),
-      apiReference: section("API reference", "ActionMenuItem requires id, label, and onSelect; icon, disabled, and destructive are optional."),
       relatedPatterns: section("Related patterns", "Use Modal after selection only when the chosen action needs focused confirmation."),
-      migration: section("Migration", "Replace legacy render-prop menus and implicit class ordering with explicit item intent."),
-      lifecycle: section("Lifecycle", "Stable in Paper 0.1.0 with keyboard, disabled-item, selection, and real-browser pointer evidence."),
     }),
   }),
 ] as const;

@@ -263,12 +263,6 @@ export const inputDocument = defineCatalogDocument({
   },
   "sections": {
     "required": {
-      "overview": {
-        "heading": "Overview",
-        "content": [
-          "Input owns the complete visible and semantic field relationship."
-        ]
-      },
       "whenToUse": {
         "heading": "When to use",
         "content": [
@@ -336,30 +330,12 @@ export const inputDocument = defineCatalogDocument({
           "Create form with usePaperForm(), wrap form.Form in form.AppForm, and bind each named form.AppField to field.Input."
         ]
       },
-      "apiReference": {
-        "heading": "API reference",
-        "content": [
-          "InputProps requires label and accepts hint and native input attributes. Put name and validators on form.AppField."
-        ]
-      },
       "relatedPatterns": {
         "heading": "Related patterns",
         "content": [
           "Button submits the surrounding form; future choice controls reuse the same field anatomy."
         ]
       },
-      "migration": {
-        "heading": "Migration",
-        "content": [
-          "Move validation into AppField validators and remove application-owned label/error selectors."
-        ]
-      },
-      "lifecycle": {
-        "heading": "Lifecycle",
-        "content": [
-          "Stable in Paper 0.1.0 with deterministic associations and TanStack Form ownership."
-        ]
-      }
     },
     "pageSections": [
       "usage",

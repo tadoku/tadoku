@@ -179,7 +179,6 @@ export const tableAndHeatmapChartFixtures = [
 
 function completeSections(values: RequiredComponentSections): ComponentDocumentationSections { return { required: values, pageSections: COMPONENT_PAGE_SECTION_KEYS }; }
 const tableSections = completeSections({
-  overview: { heading: "Overview", content: ["Table presents comparable records in native rows and columns while Paper supplies restrained rules, density, and responsive overflow."] },
   whenToUse: { heading: "When to use", content: ["Use Table when readers need to scan or compare several records across the same fields."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use Table for prose, a single record, or layouts whose cells do not have meaningful row and column relationships."] },
   choosingBetween: { heading: "Choosing between", content: ["Use a list for one-dimensional content, Surface for one grouped summary, and HeatmapChart when a compact annual calendar communicates daily activity."] },
@@ -191,14 +190,10 @@ const tableSections = completeSections({
   contentGuidance: { heading: "Content guidance", content: ["Write concise noun headers, use a caption that names the data set, format values consistently, and state an actionable empty message."] },
   accessibility: { heading: "Accessibility", content: ["Always provide a meaningful caption, mark the identifying column with rowHeader when rows need names, and never communicate state with alignment or color alone."] },
   implementation: { heading: "Implementation", content: ["Pass immutable rows and column definitions. Import paper-ui/theme.css once and keep interactive controls inside cells natively labelled."] },
-  apiReference: { heading: "API reference", content: ["TableProps<Row> accepts caption, columns, rows, getRowKey, getRowProps, emptyMessage, captionVisibility, minWidth, and native region attributes; TableColumn<Row> defines header and cell rendering. Use getRowProps for a row ID, tabIndex, aria-current or custom class; getRowKey continues to own stable React identity."] },
   relatedPatterns: { heading: "Related patterns", content: ["Related contracts include Surface for summaries, HeatmapChart for magnitude matrices, and ButtonGroup for a small visible set of row actions."] },
-  migration: { heading: "Migration", content: ["Replace copied responsive-table wrappers, preserve native table markup, move data operations to the application, and explicitly identify row headers."] },
-  lifecycle: { heading: "Lifecycle", content: ["Stable in Paper 0.1.0; changes to native semantics, responsive overflow, or generic column typing require compatibility review."] }
 });
 
 const heatmapSections = completeSections({
-  overview: { heading: "Overview", content: ["HeatmapChart is Tadoku's compact annual activity calendar, with weeks across the horizontal axis and weekdays down the vertical axis."] },
   whenToUse: { heading: "When to use", content: ["Use HeatmapChart to show the rhythm, gaps, and points-per-day intensity of dated activity across one calendar year."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use it for exact record comparison, multiple unrelated series, negative-versus-positive direction, or trends that need a continuous axis."] },
   choosingBetween: { heading: "Choosing between", content: ["Use Table for exact multi-field records, a line chart for continuous trends, and HeatmapChart for a familiar contribution-calendar overview of daily activity."] },
@@ -210,10 +205,7 @@ const heatmapSections = completeSections({
   contentGuidance: { heading: "Content guidance", content: ["Use ISO calendar dates and consistent numeric units. Write tooltips as short standalone descriptions, such as 42 points on January 5, 2023."] },
   accessibility: { heading: "Accessibility", content: ["The SVG has a year-specific accessible name, dated cells expose their date and value, and cells with tooltip copy or a link can receive keyboard focus. Forced-colors mode outlines the cells."] },
   implementation: { heading: "Implementation", content: ["Pass the original id, year, and data contract and import paper-ui/theme.css once. Keep ids unique when more than one heatmap appears on a page."] },
-  apiReference: { heading: "API reference", content: ["HeatmapChartProps accepts id, year, data and an optional getHref for days with activity. Each HeatmapChartDatum contains an ISO date, numeric value, and optional tooltip string."] },
   relatedPatterns: { heading: "Related patterns", content: ["Related contracts include Table for exact record comparison and the Color foundation for the semantic chart and forced-color tokens used by the calendar."] },
-  migration: { heading: "Migration", content: ["Replace the incompatible Paper matrix props with the original ui HeatmapChart contract unchanged: id, year, and dated data records."] },
-  lifecycle: { heading: "Lifecycle", content: ["Stable in Paper 0.1.0; calendar geometry, the fixed five-level points-per-day mapping, day links and tooltip placement preserve the original ui component contract."] },
 });
 
 function componentDocument(

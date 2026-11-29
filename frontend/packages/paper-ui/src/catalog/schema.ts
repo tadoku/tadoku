@@ -35,27 +35,19 @@ export const CATALOG_CATEGORIES = [
 export const FIXTURE_THEMES = ["light", "dark"] as const;
 export const FIXTURE_DENSITIES = ["comfortable", "compact"] as const;
 
-/**
- * The order is part of the public documentation contract. Keep additions in
- * `optionalSections`; changing this list changes the Stable-page contract.
- */
+/** Sections every Stable component page renders, in page order. */
 export const REQUIRED_COMPONENT_SECTION_KEYS = [
-  "overview",
   "whenToUse",
   "whenNotToUse",
   "choosingBetween",
   "anatomy",
   "recommendedExample",
+  "implementation",
   "variants",
   "statesAndAdaptation",
   "behavior",
   "contentGuidance",
   "accessibility",
-  "implementation",
-  "apiReference",
-  "relatedPatterns",
-  "migration",
-  "lifecycle",
 ] as const;
 
 /**
@@ -140,12 +132,10 @@ export interface CatalogDocumentationSection {
 
 export type RequiredComponentSections = {
   readonly [Key in RequiredComponentSectionKey]: CatalogDocumentationSection;
+} & {
+  /** Rendered after the page sections; omit it rather than write generic copy. */
+  readonly relatedPatterns?: CatalogDocumentationSection;
 };
-
-export interface OptionalComponentSection extends CatalogDocumentationSection {
-  /** Places the section without replacing or reordering a required section. */
-  readonly after: RequiredComponentSectionKey;
-}
 
 export interface ComponentDocumentationSections {
   /**
@@ -155,7 +145,6 @@ export interface ComponentDocumentationSections {
   readonly required: Partial<RequiredComponentSections>;
   /** Ordered, intentionally curated topics rendered on the public page. */
   readonly pageSections: readonly ComponentPageSectionKey[];
-  readonly optional?: readonly OptionalComponentSection[];
 }
 
 export interface CatalogDocument {

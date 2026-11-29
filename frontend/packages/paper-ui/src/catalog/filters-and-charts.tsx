@@ -9,7 +9,7 @@ import StackedBarChartExampleSource from "./examples/stacked-bar-chart.contest-a
 import StatGridSheetExample from "./examples/stat-grid.contest-summary";
 import StatGridSheetExampleSource from "./examples/stat-grid.contest-summary.tsx?raw";
 import { type RequiredComponentSections } from "./schema";
-import { componentDocument, EXPERIMENTAL_LIFECYCLE, fixture } from "./page-composition-document";
+import { componentDocument, fixture } from "./page-composition-document";
 
 export const filtersAndChartsFixtures = [
   fixture({ id: "filter-menu.log-filters", name: "Log filters", description: "Activity and tag sections with points, one value chosen, and Show all for the twelve tags.", tags: ["filters", "menu", "checkbox", "sheet"], code: FilterMenuExampleSource, render: () => <FilterMenuExample /> }),
@@ -20,7 +20,6 @@ export const filtersAndChartsFixtures = [
 ] as const;
 
 const filterMenuSections: RequiredComponentSections = {
-  overview: { heading: "Overview", content: ["FilterMenu is a Filters button that opens one checkbox section per filter: a menu on desktop and a full-screen sheet on phones."] },
   whenToUse: { heading: "When to use", content: ["Use FilterMenu to narrow one list or board by a few filters with several values each, such as logs by language, activity and tag."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use it to switch between views with their own addresses; use Tabs or Tabbar. When one or two selects fit beside the list, keep them visible instead."] },
   choosingBetween: { heading: "Choosing between", content: ["FilterMenu chooses several values per filter. ActionMenu runs commands. ToggleSelect and RadioSelect choose one value in a form."] },
@@ -32,14 +31,10 @@ const filterMenuSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Label sections with the filter's noun, such as Language or Tags. Give points the meaning they have under the other filters, and phrase resultLabel as a count with its noun, such as 83 logs."] },
   accessibility: { heading: "Accessibility", content: ["The menu items are menuitemcheckbox elements in groups named by their section labels. The sheet is a modal dialog named Filters with native checkboxes and rows at least 48px tall. The trigger's accessible name includes the count."] },
   implementation: { heading: "Implementation", content: ["Import FilterMenu from paper-ui. The screen owns the selection, keeps it in URL search parameters, filters the results with \"any of\" within a section and \"and\" across sections, computes each value's points under the other filters and resets pagination when a filter changes. Pass a ref to focus the visible trigger after clearing from AppliedFilters."] },
-  apiReference: { heading: "API reference", content: ["FilterMenuProps accepts sections ({ id, label, values: { value, label, points }[], selected }), onChange(sectionId, selected), onClear, resultLabel, visibleCount and label. The ref is a FilterMenuHandle with focus()."] },
   relatedPatterns: { heading: "Related patterns", content: ["The Filter bar pattern places FilterMenu in a SectionHeading's actions with AppliedFilters removable chips below it."] },
-  migration: { heading: "Migration", content: ["Replace collapsible filter panels of selects with FilterMenu when filters take several values."] },
-  lifecycle: { heading: "Lifecycle", content: [EXPERIMENTAL_LIFECYCLE] },
 };
 
 const stackedBarChartSections: RequiredComponentSections = {
-  overview: { heading: "Overview", content: ["StackedBarChart shows points per day across a date range, stacked by series, with an optional running total."] },
   whenToUse: { heading: "When to use", content: ["Use it for activity over a contest or a year when the mix of series per day matters, such as points by activity."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use it as the only record of the numbers: a summary, list or table must carry them as text. Use HeatmapChart for which days had activity across a year."] },
   choosingBetween: { heading: "Choosing between", content: ["StackedBarChart compares amounts per day. HeatmapChart shows rhythm in calendar weeks."] },
@@ -51,10 +46,7 @@ const stackedBarChartSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Name the chart for what it plots and describe the total and best day in description. Pass each series the colour readers know it by, such as the activity colours."] },
   accessibility: { heading: "Accessibility", content: ["The chart is one image named by label and described by description. Keep the same numbers available as text nearby."] },
   implementation: { heading: "Implementation", content: ["Import StackedBarChart from paper-ui and pass ISO dates, days with points per series id, and series with CSS colours such as var(--color-activity-reading)."] },
-  apiReference: { heading: "API reference", content: ["StackedBarChartProps accepts start, end, days ({ date, values }[]), series ({ id, label, color }[]), runningTotal, label and description."] },
   relatedPatterns: { heading: "Related patterns", content: ["Pair it with a StatGrid sheet summary above and the breakdown lists or logs it summarizes below."] },
-  migration: { heading: "Migration", content: ["Replace client-side chart libraries for daily points with this server-rendered chart."] },
-  lifecycle: { heading: "Lifecycle", content: [EXPERIMENTAL_LIFECYCLE] },
 };
 
 export const filtersAndChartsDocuments = [

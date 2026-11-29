@@ -280,27 +280,16 @@ export function validateStableDocument(
   }
 
   Object.keys(document.sections.required).forEach((key) => {
-    if (!(REQUIRED_COMPONENT_SECTION_KEYS as readonly string[]).includes(key)) {
+    if (
+      key !== "relatedPatterns" &&
+      !(REQUIRED_COMPONENT_SECTION_KEYS as readonly string[]).includes(key)
+    ) {
       addIssue(
         issues,
         "invalid-section",
         `${path}.sections.required.${key}`,
-        "Component-specific sections belong in sections.optional",
+        "The component page does not render this section",
       );
     }
-  });
-
-  let previousAfter = -1;
-  document.sections.optional?.forEach((section, sectionIndex) => {
-    const after = REQUIRED_COMPONENT_SECTION_KEYS.indexOf(section.after);
-    if (after < previousAfter) {
-      addIssue(
-        issues,
-        "invalid-section",
-        `${path}.sections.optional[${sectionIndex}].after`,
-        "Optional sections must follow the required instructional sequence",
-      );
-    }
-    previousAfter = after;
   });
 }

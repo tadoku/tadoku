@@ -1,7 +1,7 @@
 import FilterBarExample from "./examples/pattern.filter-bar";
 import FilterBarExampleSource from "./examples/pattern.filter-bar.tsx?raw";
 import { defineCatalogDocument, type RequiredComponentSections } from "./schema";
-import { componentDocument, EXPERIMENTAL_LIFECYCLE, fixture, REVIEW_DATE } from "./page-composition-document";
+import { componentDocument, fixture, REVIEW_DATE } from "./page-composition-document";
 import { pageStructureDocuments, pageStructureFixtures } from "./page-structure";
 import { statusTagAndEmptyStateDocuments, statusTagAndEmptyStateFixtures } from "./status-tag-and-empty-state";
 import { statGridAndDescriptionListDocuments, statGridAndDescriptionListFixtures } from "./stat-grid-and-description-list";
@@ -16,7 +16,6 @@ export const pageCompositionFixtures = [
 ] as const;
 
 const appliedFiltersSections: RequiredComponentSections = {
-  overview: { heading: "Overview", content: ["AppliedFilters shows the filters narrowing a result, as text or as chips that remove themselves, and clears them in one action."] },
   whenToUse: { heading: "When to use", content: ["Use AppliedFilters below the heading whose FilterMenu narrows the results, so readers can see and remove what still applies while the menu is closed."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use it when every filter field stays visible beside the results; a Clear filters button next to the fields is enough. Do not use it for navigation between collections; use Tabbar."] },
   choosingBetween: { heading: "Choosing between", content: ["Use removable when each value can be dropped on its own, as with FilterMenu. Use the text variant for a summary with one reset action. TagsInput edits a list of values in a form."] },
@@ -28,10 +27,7 @@ const appliedFiltersSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use the value a reader chose, such as Japanese, and prefix free text with its field, such as Name: Anton."] },
   accessibility: { heading: "Accessibility", content: ["The group is named Applied filters, and each chip is named Remove {value}. Announce result counts in a separate role=\"status\" element owned by the screen."] },
   implementation: { heading: "Implementation", content: ["Import AppliedFilters from paper-ui. Derive filters from the same form state that filters the results."] },
-  apiReference: { heading: "API reference", content: ["AppliedFiltersProps is the text variant, with filters as readonly string[], or variant=\"removable\" with filters as { id, label, onRemove }[] and an optional resultLabel. Both take onClear, label (default Applied filters), clearLabel (default Clear all) and className."] },
   relatedPatterns: { heading: "Related patterns", content: ["The Filter bar pattern composes FilterMenu, removable AppliedFilters, the result list and EmptyState."] },
-  migration: { heading: "Migration", content: ["Replace application applied-filter summaries that join labels and add a Clear all link button."] },
-  lifecycle: { heading: "Lifecycle", content: [EXPERIMENTAL_LIFECYCLE] },
 };
 
 export const pageCompositionDocuments = [

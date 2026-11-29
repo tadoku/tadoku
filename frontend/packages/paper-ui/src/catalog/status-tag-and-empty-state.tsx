@@ -5,7 +5,7 @@ import EmptyStateNoResultsSource from "./examples/empty-state.no-results.tsx?raw
 import StatusTagExample from "./examples/status-tag.tones";
 import StatusTagExampleSource from "./examples/status-tag.tones.tsx?raw";
 import { type RequiredComponentSections } from "./schema";
-import { componentDocument, EXPERIMENTAL_LIFECYCLE, fixture } from "./page-composition-document";
+import { componentDocument, fixture } from "./page-composition-document";
 
 export const statusTagAndEmptyStateFixtures = [
   fixture({ id: "status-tag.tones", name: "Status tones", description: "Every tone with the visible text that carries its meaning.", tags: ["status", "tag", "tones"], code: StatusTagExampleSource, render: () => <StatusTagExample /> }),
@@ -14,7 +14,6 @@ export const statusTagAndEmptyStateFixtures = [
 ] as const;
 
 const statusTagSections: RequiredComponentSections = {
-  overview: { heading: "Overview", content: ["StatusTag labels the current state of a contest, record or service with short visible text and a tone."] },
   whenToUse: { heading: "When to use", content: ["Use StatusTag beside a title or in a row to show a state that is true right now, such as Live now, Unlisted, Draft or Published."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use it for messages that need explanation or action; use Flash. Do not use it for counts, categories or filters, and do not make it interactive."] },
   choosingBetween: { heading: "Choosing between", content: ["StatusTag is a static label. Flash explains a change or problem. Toast confirms an action that just happened."] },
@@ -26,14 +25,10 @@ const statusTagSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use one to three words in sentence case, such as Live now or Registration closed. Prefer the reader’s perspective over system terms."] },
   accessibility: { heading: "Accessibility", content: ["Visible text is required by the API, so status never relies on colour alone. Do not add role=\"status\" to a static tag."] },
   implementation: { heading: "Implementation", content: ["Import StatusTag from paper-ui and pass the label as its text child. Non-React consumers can use the paper-status-tag class with one paper-status-tag--{tone} modifier."] },
-  apiReference: { heading: "API reference", content: ["StatusTagProps accepts tone (neutral, information, success, warning or danger; default neutral), the required string children and className."] },
   relatedPatterns: { heading: "Related patterns", content: ["Pass StatusTag to the status slot of PageHeader or SectionHeading, or place it in a Table cell or DescriptionList value."] },
-  migration: { heading: "Migration", content: ["Replace application status-tag spans with StatusTag tones: Draft as warning, Scheduled as information and Published as success."] },
-  lifecycle: { heading: "Lifecycle", content: [EXPERIMENTAL_LIFECYCLE] },
 };
 
 const emptyStateSections: RequiredComponentSections = {
-  overview: { heading: "Overview", content: ["EmptyState explains why there is nothing to show and offers the next useful step."] },
   whenToUse: { heading: "When to use", content: ["Use EmptyState when a collection has no items yet, when filters or a search exclude every item, when data could not be loaded, or when a page cannot be shown, such as a missing contest."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use it for loading; use Loading. Do not use it for a failure that leaves the rest of the content usable; use Flash. Inside Table, prefer its emptyMessage while the table structure still helps."] },
   choosingBetween: { heading: "Choosing between", content: ["Use the surface variant when the state stands alone in the page. Use plain inside an existing Surface, sheet or dialog that already provides a boundary."] },
@@ -45,10 +40,7 @@ const emptyStateSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Title the state plainly, such as No activity yet or This log couldn’t be loaded. Use the description for the reason and what will make content appear. Label the action with the outcome, such as Clear filters or Log activity."] },
   accessibility: { heading: "Accessibility", content: ["Choose headingLevel from the surrounding outline. Use role or aria-live only for states that appear in response to the reader. Return focus to the control that can change the result after clearing."] },
   implementation: { heading: "Implementation", content: ["Import EmptyState from paper-ui. The screen decides which state applies and supplies the actions; EmptyState does not fetch, retry or check permissions."] },
-  apiReference: { heading: "API reference", content: ["EmptyStateProps accepts title, headingLevel (1–6), description, actions, variant (surface or plain), headingRef and native div attributes such as role and aria-live."] },
   relatedPatterns: { heading: "Related patterns", content: ["The Filter bar pattern uses a plain EmptyState for filtered results. Use PageHeader instead when the page still has content."] },
-  migration: { heading: "Migration", content: ["Replace application empty-state boxes and their heading and paragraph overrides. Move any focus target to headingRef."] },
-  lifecycle: { heading: "Lifecycle", content: [EXPERIMENTAL_LIFECYCLE] },
 };
 
 export const statusTagAndEmptyStateDocuments = [

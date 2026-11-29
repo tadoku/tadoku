@@ -36,7 +36,6 @@ export type {
   ComponentPageSectionKey,
   FixtureDensity,
   FixtureTheme,
-  OptionalComponentSection,
   RequiredComponentSectionKey,
   RequiredComponentSections,
 } from "./schema";

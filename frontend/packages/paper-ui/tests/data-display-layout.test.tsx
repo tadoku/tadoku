@@ -276,7 +276,6 @@ describe("Phase 3 data-display catalogue contracts", () => {
       expect(Object.keys(document.sections?.required ?? {})).toEqual(
         expect.arrayContaining([...REQUIRED_COMPONENT_SECTION_KEYS]),
       );
-      expect(Object.keys(document.sections?.required ?? {})).toHaveLength(16);
     }
     expect(tableAndHeatmapChartFixtures.every((fixture) => fixture.deterministic)).toBe(
       true,

@@ -3,7 +3,7 @@ import PageHeaderExampleSource from "./examples/page-header.contest-detail.tsx?r
 import SectionHeadingExample from "./examples/section-heading.profile";
 import SectionHeadingExampleSource from "./examples/section-heading.profile.tsx?raw";
 import { type RequiredComponentSections } from "./schema";
-import { componentDocument, EXPERIMENTAL_LIFECYCLE, fixture } from "./page-composition-document";
+import { componentDocument, fixture } from "./page-composition-document";
 
 export const pageStructureFixtures = [
   fixture({ id: "page-header.contest-detail", name: "Contest page header", description: "Back link, title, status tags, lead and page actions for one contest.", tags: ["page header", "status", "actions"], code: PageHeaderExampleSource, render: () => <PageHeaderExample /> }),
@@ -11,7 +11,6 @@ export const pageStructureFixtures = [
 ] as const;
 
 const pageHeaderSections: RequiredComponentSections = {
-  overview: { heading: "Overview", content: ["PageHeader names a page with its only level-one heading and gathers the context and actions that apply to the whole page."] },
   whenToUse: { heading: "When to use", content: ["Use PageHeader at the top of every application page: a title, an optional lead sentence, an optional way back, status for the page’s subject and the page’s main actions."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use it for sections inside a page; use SectionHeading. Do not use it for a promotional hero whose layout is part of the page design, or for a page that is only an empty or error state; use EmptyState with headingLevel 1."] },
   choosingBetween: { heading: "Choosing between", content: ["PageHeader owns the page’s h1. SectionHeading starts at h2 for regions within the page. Breadcrumb shows a hierarchy; the back link returns to the single place the reader most likely came from."] },
@@ -23,14 +22,10 @@ const pageHeaderSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use the subject’s name as the title, such as a contest or log title. Keep the lead to one or two sentences. Label the back link with its destination, such as Back to official contests. Put one default-variant action first when there is a primary task."] },
   accessibility: { heading: "Accessibility", content: ["Render exactly one PageHeader per page so the page has one h1. Status tags render outside the heading so the heading’s name stays the subject’s name. The chevron is decorative; the back link’s text is its name."] },
   implementation: { heading: "Implementation", content: ["Import PageHeader from paper-ui. Pass renderLink to render the back link with your router, for example renderLink={({ href, ...props }) => <Link to={href} {...props} />}; the renderer must forward className and children. Without it a native link is rendered."] },
-  apiReference: { heading: "API reference", content: ["PageHeaderProps accepts title, lead, status, actions, backLink ({ href, label }), renderLink, children and className."] },
   relatedPatterns: { heading: "Related patterns", content: ["Use StatusTag inside status, Button or buttonClassName links inside actions, and SectionHeading for each region that follows."] },
-  migration: { heading: "Migration", content: ["Replace application page-header, page-lead and back-link markup and styles. Keep page-specific title typography, such as a display-size guide title, as an application class on PageHeader."] },
-  lifecycle: { heading: "Lifecycle", content: [EXPERIMENTAL_LIFECYCLE] },
 };
 
 const sectionHeadingSections: RequiredComponentSections = {
-  overview: { heading: "Overview", content: ["SectionHeading titles a region of a page at an explicit heading level, with an optional description, status and actions."] },
   whenToUse: { heading: "When to use", content: ["Use SectionHeading at the start of each named region of a page, such as Contest history with an All contests link or Activity log with a Filters toggle."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use it for the page title; PageHeader owns the h1. Do not use it for list-item titles inside a row or card, where heading spacing and actions would crowd the item."] },
   choosingBetween: { heading: "Choosing between", content: ["Choose the level from the document outline, not the visual size. Level 2 uses the section type role; levels 3 to 6 use the component type role."] },
@@ -42,10 +37,7 @@ const sectionHeadingSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use a short noun phrase for the title. Use the description for scope, such as a date range, not for instructions. Keep actions to the one or two tasks that apply to the whole section."] },
   accessibility: { heading: "Accessibility", content: ["Pass id and label the enclosing section with aria-labelledby so it becomes a named region. Do not skip levels. Status tags stay outside the heading’s accessible name."] },
   implementation: { heading: "Implementation", content: ["Import SectionHeading from paper-ui and pass level explicitly; TypeScript rejects level 1."] },
-  apiReference: { heading: "API reference", content: ["SectionHeadingProps accepts level (2–6), title, id, description, status, actions and className."] },
   relatedPatterns: { heading: "Related patterns", content: ["Use PageHeader above it, StatusTag for status, and the Filter bar pattern for a Filters toggle in actions."] },
-  migration: { heading: "Migration", content: ["Replace application section-heading wrappers that pair a heading with a link or buttons. Remove heading font overrides that only reproduce the section or component type roles."] },
-  lifecycle: { heading: "Lifecycle", content: [EXPERIMENTAL_LIFECYCLE] },
 };
 
 export const pageStructureDocuments = [

@@ -80,8 +80,8 @@ export const sidebar = tv({
     link: [
       "paper-sidebar__link relative flex min-h-control items-center gap-inline pe-field-x ps-rail-inset",
       "text-muted no-underline before:absolute before:inset-y-0 before:start-0 before:w-rail before:bg-transparent",
-      "not-aria-disabled:hover:bg-raised not-aria-disabled:hover:text-ink",
-      "aria-[current=page]:bg-paper aria-[current=page]:font-semibold aria-[current=page]:text-ink",
+      "not-aria-disabled:not-aria-[current=page]:hover:bg-raised not-aria-disabled:hover:text-ink",
+      "aria-[current=page]:bg-action-soft aria-[current=page]:text-ink",
       "aria-[current=page]:before:bg-link aria-disabled:cursor-default aria-disabled:opacity-faded",
     ],
   },

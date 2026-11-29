@@ -1,4 +1,4 @@
-FROM docker.io/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS build
+FROM docker.io/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS build
 
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
@@ -13,7 +13,7 @@ RUN pnpm install --frozen-lockfile --offline --filter authv2...
 ENV NODE_OPTIONS=--max-old-space-size=3072
 RUN pnpm --filter paper-ui build && pnpm --filter authv2 build
 
-FROM docker.io/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS release
+FROM docker.io/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS release
 LABEL org.opencontainers.image.source="https://github.com/tadoku/tadoku"
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 TADOKU_WEB_URL=https://tadoku.app TADOKU_API_URL=https://tadoku.app/api/internal
 WORKDIR /app

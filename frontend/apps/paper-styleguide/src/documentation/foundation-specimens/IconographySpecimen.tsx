@@ -10,7 +10,6 @@ import {
 } from 'paper-ui/icons'
 import { GuideTable } from '../FoundationGuide'
 import { FoundationCanvas, FoundationExample } from './FoundationPreview'
-import { cluster } from 'paper-ui'
 
 export function IconographySpecimen() {
   const icons = [
@@ -39,20 +38,20 @@ export function IconographySpecimen() {
       </FoundationCanvas>
       <h3>Match visual size to its job</h3>
       <FoundationCanvas>
-        <div className={cluster()}>
+        <ul className="m-0 flex list-none flex-wrap items-end gap-8 p-0">
           {(['compact', 'default', 'prominent', 'emptyState'] as const).map(
             size => (
-              <div key={size}>
+              <li key={size} className="grid justify-items-center gap-2">
                 <PlusIcon className={iconClassName(size)} aria-hidden="true" />
-                <p>{size}</p>
-              </div>
+                <code>{size}</code>
+              </li>
             ),
           )}
-        </div>
+        </ul>
       </FoundationCanvas>
       <GuideTable
         label="Icon size and meaning"
-        columns={['CSS class', 'Pixels', 'Use']}
+        columns={['Helper call', 'Pixels', 'Use']}
         rows={[
           [
             "iconClassName('compact')",

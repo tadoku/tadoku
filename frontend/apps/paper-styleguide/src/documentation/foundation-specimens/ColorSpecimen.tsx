@@ -113,7 +113,13 @@ export function ColorSpecimen() {
       <FoundationCanvas>
         <div className="grid grid-cols-guide-cards gap-6">
           {(['light', 'dark'] as const).map(theme => (
-            <section key={theme} data-theme={theme} className={stack()}>
+            <section
+              key={theme}
+              data-theme={theme}
+              className={stack({
+                className: 'border border-rule bg-paper p-4 text-ink',
+              })}
+            >
               <h3>{theme === 'light' ? 'Light paper' : 'Dark paper'}</h3>
               <p>Read in ink. Keep details muted.</p>
               <p className="text-muted">Japanese · 48 pages</p>

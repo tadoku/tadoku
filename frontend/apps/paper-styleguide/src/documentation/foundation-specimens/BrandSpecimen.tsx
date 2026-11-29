@@ -14,7 +14,13 @@ export function BrandSpecimen() {
       <FoundationCanvas>
         <div className="grid grid-cols-guide-cards gap-6 [&_img]:block [&_img]:h-auto [&_img]:max-w-full [&_figure]:m-0 [&_figcaption]:mt-0">
           {(['light', 'dark'] as const).map(theme => (
-            <figure key={theme} data-theme={theme} className={stack()}>
+            <figure
+              key={theme}
+              data-theme={theme}
+              className={stack({
+                className: 'border border-rule bg-paper p-4 text-ink',
+              })}
+            >
               <img
                 src={theme === 'light' ? wordmarkUrl : wordmarkReversedUrl}
                 width={158}

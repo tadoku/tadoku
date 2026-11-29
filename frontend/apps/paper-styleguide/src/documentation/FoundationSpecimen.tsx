@@ -25,6 +25,14 @@ const specimens: Readonly<Record<string, () => JSX.Element>> = {
   'foundation.motion': MotionSpecimen,
   'foundation.brand': BrandSpecimen,
 }
+
+/** Specimens that show every theme and density they discuss side by side, so preview settings would change nothing. */
+const selfContained = new Set([
+  'foundation.color',
+  'foundation.brand',
+  'foundation.spacing-and-density',
+])
+
 export function FoundationSpecimen({
   document,
 }: {
@@ -42,40 +50,44 @@ export function FoundationSpecimen({
       aria-label={`${document.name} specimen`}
       data-foundation-specimen={document.id}
     >
-      <methods.AppForm>
-        <div
-          className="grid grid-cols-guide-cards gap-6"
-          role="group"
-          aria-label="Foundation preview settings"
-        >
-          <methods.AppField name="theme">
-            {field => (
-              <field.Select
-                label="Example theme"
-                options={[
-                  { value: 'light', label: 'Light' },
-                  { value: 'dark', label: 'Dark' },
-                ]}
-              />
-            )}
-          </methods.AppField>
-          <methods.AppField name="density">
-            {field => (
-              <field.Select
-                label="Example density"
-                options={[
-                  { value: 'comfortable', label: 'Comfortable' },
-                  { value: 'compact', label: 'Compact' },
-                ]}
-              />
-            )}
-          </methods.AppField>
-        </div>
-      </methods.AppForm>
-      <p className="text-sm text-muted">
-        These controls affect the visual examples below. See{' '}
-        <a href="/setup">Setup</a> for imports and application settings.
-      </p>
+      {selfContained.has(document.id) ? null : (
+        <>
+          <methods.AppForm>
+            <div
+              className="grid grid-cols-guide-cards gap-6"
+              role="group"
+              aria-label="Foundation preview settings"
+            >
+              <methods.AppField name="theme">
+                {field => (
+                  <field.Select
+                    label="Example theme"
+                    options={[
+                      { value: 'light', label: 'Light' },
+                      { value: 'dark', label: 'Dark' },
+                    ]}
+                  />
+                )}
+              </methods.AppField>
+              <methods.AppField name="density">
+                {field => (
+                  <field.Select
+                    label="Example density"
+                    options={[
+                      { value: 'comfortable', label: 'Comfortable' },
+                      { value: 'compact', label: 'Compact' },
+                    ]}
+                  />
+                )}
+              </methods.AppField>
+            </div>
+          </methods.AppForm>
+          <p className="text-sm text-muted">
+            Preview the examples below in another theme or density.{' '}
+            <a href="/setup">Setup</a> shows how an application sets both.
+          </p>
+        </>
+      )}
       <PreviewSettings.Provider value={{ theme, density }}>
         {Specimen ? <Specimen /> : null}
       </PreviewSettings.Provider>

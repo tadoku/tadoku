@@ -182,7 +182,7 @@ export function SpacingSpecimen() {
           ['py-field-y', '0.625rem / 10px', '0.375rem / 6px'],
           ['px-field-x', '0.75rem / 12px', '0.625rem / 10px'],
           ['Body size / line height', '1rem / 1.625rem', '0.875rem / 1.375rem'],
-          ['Headings, spacing scale, border and rail widths', 'Fixed', 'Fixed'],
+          ['Headings, 16px field text, spacing scale, border and rail widths', 'Fixed', 'Fixed'],
         ]}
       />
       <p>

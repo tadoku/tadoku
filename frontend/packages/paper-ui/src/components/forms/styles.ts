@@ -17,11 +17,11 @@ export const field = tv({
   },
 });
 
-/** Text inputs, text areas and selects. */
+/** Text inputs, text areas and selects. Their text stays 16px in compact density, so phones do not zoom on focus. */
 export const control = tv({
   base: [
     "paper-input min-h-control w-full rounded-none border border-field-edge bg-field px-field-x py-field-y",
-    "font-body text-body leading-125 text-ink",
+    "font-body text-base leading-125 text-ink",
     "[&::-webkit-datetime-edit-fields-wrapper]:p-0 [&::-webkit-search-cancel-button]:appearance-none",
     "placeholder:text-muted placeholder:opacity-full",
     "focus-visible:relative focus-visible:z-lift focus-visible:border-focus",
@@ -260,7 +260,7 @@ export const combobox = tv({
     empty: "paper-combobox__empty px-field-x py-field-y text-muted empty:hidden",
     chips: [
       "paper-combobox__chips relative flex min-h-control flex-wrap items-center gap-1.4 p-1 pe-combobox-end has-[input:disabled]:border-rule has-[input:disabled]:bg-paper",
-      "border border-field-edge bg-field font-body text-body leading-125",
+      "border border-field-edge bg-field font-body text-base leading-125",
       "has-[input:focus-visible]:z-lift",
       "has-[input:focus-visible]:outline-halo",
       "has-[input:focus-visible]:outline-offset-0",

@@ -131,6 +131,93 @@ describe('CatalogueSearch', () => {
     expect(screen.getByText(`Path: ${route}`)).toBeInTheDocument()
   })
 
+  it('selects the first result by default and moves the selection with focus', async () => {
+    const user = userEvent.setup()
+    function CurrentPath() {
+      return <p>Path: {useLocation().pathname}</p>
+    }
+    render(
+      <MemoryRouter initialEntries={['/search']}>
+        <CatalogueSearch documents={catalogRegistry.documents} />
+        <CurrentPath />
+      </MemoryRouter>,
+    )
+
+    await user.keyboard('/')
+    await user.type(screen.getByRole('searchbox'), 'button')
+    const results = within(screen.getByRole('dialog')).getAllByRole('link')
+    expect(results[0]).toHaveAttribute('data-selected')
+    expect(results[1]).not.toHaveAttribute('data-selected')
+
+    await user.keyboard('{ArrowDown}')
+    expect(results[0]).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(results[1]).toHaveFocus()
+    expect(results[1]).toHaveAttribute('data-selected')
+    expect(results[0]).not.toHaveAttribute('data-selected')
+
+    const route = results[1].getAttribute('href')
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText(`Path: ${route}`)).toBeInTheDocument()
+  })
+
+  it('returns typing to the search box while a result has focus', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <CatalogueSearch documents={catalogRegistry.documents} />
+      </MemoryRouter>,
+    )
+
+    await user.keyboard('/')
+    const input = screen.getByRole('searchbox')
+    await user.type(input, 'butto')
+    await user.keyboard('{ArrowDown}')
+    expect(input).not.toHaveFocus()
+
+    await user.keyboard('n')
+    expect(input).toHaveFocus()
+    expect(input).toHaveValue('button')
+    expect(within(screen.getByRole('dialog')).getAllByRole('link')[0]).toHaveAttribute('data-selected')
+
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    expect(input).not.toHaveFocus()
+    await user.keyboard('{Backspace}')
+    expect(input).toHaveFocus()
+
+    await user.keyboard('{ArrowDown}/')
+    expect(input).toHaveFocus()
+    expect(input).toHaveValue('button/')
+  })
+
+  it('selects the first result again after the query changes or the dialog closes', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <CatalogueSearch documents={catalogRegistry.documents} />
+      </MemoryRouter>,
+    )
+    const links = () => within(screen.getByRole('dialog')).getAllByRole('link')
+
+    await user.keyboard('/')
+    const input = screen.getByRole('searchbox')
+    await user.type(input, 'button')
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    expect(links()[1]).toHaveAttribute('data-selected')
+    await user.keyboard('x')
+    await user.keyboard('{Backspace}')
+    expect(input).toHaveValue('button')
+    expect(links()[0]).toHaveAttribute('data-selected')
+
+    await user.clear(input)
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    expect(links()[1]).toHaveAttribute('data-selected')
+    await user.keyboard('{Escape}')
+    await user.keyboard('/')
+    expect(links()[0]).toHaveAttribute('data-selected')
+  })
+
   it('keeps the dialog open when Enter confirms an IME composition', async () => {
     const user = userEvent.setup()
     render(
@@ -188,6 +275,7 @@ describe('CatalogueSearch', () => {
     await user.keyboard('{ArrowDown}')
     expect(results[0]).toHaveFocus()
     await user.keyboard('{ArrowUp}')
-    expect(results[1]).toHaveFocus()
+    expect(screen.getByRole('searchbox')).toHaveFocus()
+    expect(results[0]).toHaveAttribute('data-selected')
   })
 })

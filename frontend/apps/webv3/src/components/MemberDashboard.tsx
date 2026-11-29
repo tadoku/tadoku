@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { EmptyState, entryLink, listRows, metaLine, RecentHeatmap, StatGrid } from 'paper-ui'
+import { cn, EmptyState, entryLink, listRows, metaLine, RecentHeatmap, StatGrid } from 'paper-ui'
 import { CheckCircleIcon, iconClassName } from 'paper-ui/icons'
 import type { ReactNode } from 'react'
 import { contestsHref } from '../lib/contests'
@@ -11,14 +11,9 @@ import { activeDaysGoal, activityWeeks, homeActivity, readsLastYear } from '../l
 import type { Viewer } from '../lib/session'
 import { LogEntries } from './LogEntries'
 import { AppLink } from './router-link'
-
 type SignedIn = Extract<Viewer, { status: 'signed-in' }>
 
 const runningCount = 5
-
-const band = 'border-t border-rule pt-7'
-const head = 'mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1'
-const headTitle = 'm-0 font-display text-heading leading-section'
 const rows = listRows()
 
 /**
@@ -48,8 +43,8 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
       </div>
       {activity.kind === 'active' ? (
         <>
-          <p className={bigLine}>
-            <span className={bigNumber}>{scoreFormat.format(activity.total)}</span><span className={bigUnit}>{pointsUnit(activity.total)}</span>
+          <p className="m-0 flex flex-wrap items-baseline gap-x-2">
+            <span className="font-display text-hero leading-120 tracking-hero tabular-nums">{scoreFormat.format(activity.total)}</span><span className="text-lead text-muted">{pointsUnit(activity.total)}</span>
           </p>
           <StatGrid
             className="mt-6 grid-cols-thirds"
@@ -73,27 +68,27 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
         </>
       ) : (
         <>
-          <p className={bigLine}>
-            <span className={bigNumber}>{activity.activeDays}</span><span className={bigUnit}>of {activeDaysGoal} active days</span>
+          <p className="m-0 flex flex-wrap items-baseline gap-x-2">
+            <span className="font-display text-hero leading-120 tracking-hero tabular-nums">{activity.activeDays}</span><span className="text-lead text-muted">of {activeDaysGoal} active days</span>
           </p>
           <ul className={rows.root({ className: 'mt-6' })}>
             <Step
               done={activity.steps.logged}
               title="Log your first activity"
               detail="A few pages or minutes of anything you read or listen to."
-              action={<AppLink className={stepLink} href={links.logs}>Log activity</AppLink>}
+              action={<AppLink className="text-link hover:text-link-hover" href={links.logs}>Log activity</AppLink>}
             />
             <Step
               done={activity.steps.loggedToday}
               title="Log something today"
               detail="Short daily sessions add up faster than long weekly ones."
-              action={<AppLink className={stepLink} href={links.logs}>Log activity</AppLink>}
+              action={<AppLink className="text-link hover:text-link-hover" href={links.logs}>Log activity</AppLink>}
             />
             <Step
               done={activity.steps.joinedContest}
               title="Join a contest"
               detail="A round gives you a finish line and people to read with."
-              action={<Link className={stepLink} to={contestsHref.official()}>Browse contests</Link>}
+              action={<Link className="text-link hover:text-link-hover" to={contestsHref.official()}>Browse contests</Link>}
             />
             <Step
               done={activity.steps.twoDaysInARow}
@@ -107,11 +102,6 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
     </>
   )
 }
-
-const bigLine = 'm-0 flex flex-wrap items-baseline gap-x-2'
-const bigNumber = 'font-display text-hero leading-120 tracking-hero tabular-nums'
-const bigUnit = 'text-lead text-muted'
-const stepLink = 'text-link hover:text-link-hover'
 
 function Step({ done, title, detail, action }: { done: boolean; title: string; detail: string; action: ReactNode }) {
   return (
@@ -153,13 +143,13 @@ export function MemberDashboard({ viewer, year, boardContestId, className }: {
   const logs = recent?.ok ? recent.data.logs : null
 
   return (
-    <div className={`grid gap-10 *:min-w-0 ${className ?? ''}`}>
-      <div className={`${band} grid grid-cols-halves items-start gap-x-16 gap-y-10 max-lg:gap-x-8 max-tablet:grid-cols-single *:min-w-0`}>
+    <div className={cn("grid gap-10 *:min-w-0", className ?? '')}>
+      <div className="border-t border-rule pt-7 grid grid-cols-halves items-start gap-x-16 gap-y-10 max-lg:gap-x-8 max-tablet:grid-cols-single *:min-w-0">
         <MemberContests viewer={viewer} year={year} boardContestId={boardContestId} />
         {logs ? (
           <section aria-labelledby="home-recent-title">
-            <div className={head}>
-              <h2 id="home-recent-title" className={headTitle}>Recent activity</h2>
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 id="home-recent-title" className="m-0 font-display text-heading leading-section">Recent activity</h2>
               {logs.length ? <Link className="text-link hover:text-link-hover" to={links.profileUpdates(viewer.userId)}>All activity</Link> : null}
             </div>
             <LogEntries
@@ -203,8 +193,8 @@ function MemberContests({ viewer, year, boardContestId }: { viewer: SignedIn; ye
 
   return (
     <section aria-labelledby="home-contests-title">
-      <div className={head}>
-        <h2 id="home-contests-title" className={headTitle}>Your contests</h2>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="home-contests-title" className="m-0 font-display text-heading leading-section">Your contests</h2>
         {joined.length ? <Link className="text-link hover:text-link-hover" to={contestsHref.joined()}>All joined</Link> : null}
       </div>
       {running.length ? (

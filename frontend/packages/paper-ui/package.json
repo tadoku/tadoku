@@ -38,7 +38,8 @@
     "pack:check": "node scripts/check-package.mjs",
     "lint": "tadoku-lint",
     "examples:check": "node scripts/check-examples.mjs",
-    "consumer:typecheck": "tsc --noEmit -p tests/consumer/tsconfig.json"
+    "consumer:typecheck": "tsc --noEmit -p tests/consumer/tsconfig.json",
+    "prelint": "pnpm --filter paper-ui build"
   },
   "peerDependencies": {
     "@tanstack/react-form": "1.33.2",

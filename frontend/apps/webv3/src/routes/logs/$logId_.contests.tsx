@@ -19,12 +19,9 @@ import {
   type Registration,
 } from '../../lib/logs'
 import { useLoginUrl, viewerQueryOptions } from '../../lib/session'
-import { recordSurface } from '../../components/standings-styles'
-import { formControls } from '../../components/form-styles'
 import { AppLink } from '../../components/router-link'
 import { pageUnavailable } from '../../lib/page-status'
 import { noindex } from '../../lib/page-meta'
-
 export const Route = createFileRoute('/logs/$logId_/contests')({
   head: () => ({ meta: [{ title: 'Submit to contests · Tadoku' }, noindex] }),
   // Webv2's `?preselect=1` selects every eligible contest for a log not yet submitted to any.
@@ -157,11 +154,11 @@ function ContestsForm({ log, registrations, viewerId }: {
         title="Submit to contests"
         backLink={{ href: `/logs/${log.id}`, label: logName(log) }}
       />
-      <Surface className={recordSurface}>
+      <Surface className="max-w-record p-record-inset wrap-anywhere">
         <LogSummary log={log} owner={owner} />
         <form.AppForm>
           <form.Form className="min-w-0" aria-busy={pending}>
-            <fieldset className={formControls} disabled={disabled}>
+            <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0" disabled={disabled}>
               <fieldset className="m-0 grid gap-2 border-0 p-0">
                 <legend className="sr-only">Contests</legend>
                 {/* As in Webv2: open contests first, then unavailable ones, each naming why on its own row. */}
@@ -235,10 +232,7 @@ function LogSummary({ log, owner }: { log: ImmersionLog; owner: boolean }) {
 
   return (
     <section
-      className={[
-        'grid grid-cols-content-end items-baseline gap-x-4 gap-y-0.5 border-b border-rule bg-canvas',
-        '-mx-record-inset -mt-record-inset mb-6 px-record-inset py-4 [&_p]:m-0',
-      ].join(' ')}
+      className="grid grid-cols-content-end items-baseline gap-x-4 gap-y-0.5 border-b border-rule bg-canvas -mx-record-inset -mt-record-inset mb-6 px-record-inset py-4 [&_p]:m-0"
       aria-label={owner ? 'Your log' : 'This log'}
     >
       <p className="col-span-full text-metadata text-muted">{owner ? 'Your log' : 'This log'}</p>

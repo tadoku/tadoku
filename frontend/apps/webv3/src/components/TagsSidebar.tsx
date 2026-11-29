@@ -2,15 +2,6 @@ import { useStore } from '@tanstack/react-form'
 import { withPaperForm } from 'paper-ui'
 import { normalizeTag, parseTags, type LogDraft } from '../lib/log-draft'
 import { ChevronRightIcon } from 'paper-ui/icons'
-
-const tagButton = [
-  'min-h-8 cursor-pointer border border-field-edge bg-field px-2.5 py-1 text-fine text-ink',
-  'not-disabled:hover:border-field-edge-hover not-disabled:hover:bg-neutral-hover focus-visible:outline-ring focus-visible:outline-focus',
-  'focus-visible:outline-offset-ring disabled:cursor-default disabled:opacity-faded',
-  // As in Webv2, a chosen tag is struck through, so choosing one never changes the chip's width.
-  'aria-pressed:text-muted aria-pressed:line-through',
-].join(' ')
-
 type SuggestedTag = { tag: string; modifier?: true }
 
 // Webv2's per-activity lists, by activity ID. Modifier tags change the score.
@@ -101,7 +92,7 @@ export const TagsSidebar = withPaperForm({
             <button
               key={tag}
               type="button"
-              className={tagButton}
+              className="min-h-8 cursor-pointer border border-field-edge bg-field px-2.5 py-1 text-fine text-ink not-disabled:hover:border-field-edge-hover not-disabled:hover:bg-neutral-hover focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring disabled:cursor-default disabled:opacity-faded aria-pressed:text-muted aria-pressed:line-through"
               aria-pressed={selected.has(tag)}
               disabled={disabled || (!selected.has(tag) && atLimit)}
               onClick={() => toggle(tag)}
@@ -120,10 +111,7 @@ export const TagsSidebar = withPaperForm({
         {compact && common.length ? (
           <details className="group/more">
             <summary
-              className={[
-                'inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted',
-                'group-open/more:mb-2 [&::-webkit-details-marker]:hidden',
-              ].join(' ')}
+              className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted group-open/more:mb-2 [&::-webkit-details-marker]:hidden"
             >
               <ChevronRightIcon
                 className="size-2.5 transition-transform duration-quick group-open/more:rotate-quarter"

@@ -75,8 +75,8 @@ A dialog's actions go in `Modal`'s `footer`. When the dialog holds a form, its s
 ### Page actions
 
 Webv3 page headers take their actions through `PageActions` in
-`frontend/apps/webv3/src/components/PageActions.tsx`, with the header slot classes
-from `frontend/apps/webv3/src/components/page-actions-styles.ts`. Callers split
+`frontend/apps/webv3/src/components/PageActions.tsx`, with header slot classes
+written directly at each call site. Callers split
 them into primary and secondary actions. Container queries on `PageHeader` pick
 the layout from the header's width alone, so server HTML is already right: from
 the `actions-full` container token every action is a button, from
@@ -84,6 +84,19 @@ the `actions-full` container token every action is a button, from
 below that the menu holds them all. The actions stay on the title's row, centred
 on its first line, instead of moving below the text as other `PageHeader`
 actions do.
+
+## Menu triggers
+
+`ActionMenu` accepts either its standard labelled or icon trigger, or an
+application-owned button through `trigger`. A supplied trigger owns its markup
+and appearance; Paper adds the accessible menu name, open state, keyboard
+behavior and focus return while preserving its ref. Do not combine it with
+`iconOnly`, `triggerIcon` or `triggerVariant`.
+
+Style the supplied button and its owned children through hover and
+`data-popup-open` state. Never reach through Paper's internal wrappers with
+descendant selectors. The implementation is in
+`frontend/packages/paper-ui/src/components/overlays/ActionMenu/ActionMenu.tsx`.
 
 ## Filters
 

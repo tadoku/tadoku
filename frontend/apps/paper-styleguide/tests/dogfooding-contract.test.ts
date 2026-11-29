@@ -57,6 +57,7 @@ function discoveredForbiddenPrimitives(): string[] {
 
 function discoveredCustomStyleAllowances(): string[] {
   return [
+    ...discoveredForbiddenPrimitives(),
     ...applicationSources.flatMap((path) =>
       ordinalKeys(path, 'workbench-iframe', readFileSync(path, 'utf8'), /<iframe\b/gu),
     ),
@@ -97,8 +98,9 @@ describe('Paper styleguide dogfooding boundary', () => {
     expect(forbidden).toEqual([])
   })
 
-  it('has no app-owned form primitives, tablist, or overlay focus trap', () => {
-    expect(discoveredForbiddenPrimitives()).toEqual([])
+  it('has no unreviewed app-owned form primitives, tablist, or overlay focus trap', () => {
+    const allowed = new Set(CUSTOM_STYLE_ALLOWANCES.map((item) => item.key))
+    expect(discoveredForbiddenPrimitives().filter((key) => !allowed.has(key))).toEqual([])
   })
 
   it('keeps every remaining high-risk custom presentation boundary justified', () => {

@@ -2,9 +2,6 @@ import { useState } from 'react'
 import { Button, cluster, typography } from 'paper-ui'
 import type { CatalogDocument } from 'paper-ui/catalog'
 import { CodeBlock } from './CodeBlock'
-
-const documentSection = 'document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere'
-
 export function GuideCode({ code, label = 'Complete example' }: { code: string; label?: string }) {
   const [status, setStatus] = useState('')
   return <div className="my-6 min-w-0 [&_h3]:m-0 [&_h3]:grow [&_h3]:basis-60 [&_pre]:max-w-full [&_pre]:overflow-auto [&_pre]:border [&_pre]:border-rule [&_pre]:bg-canvas [&_pre]:p-4 [&_pre]:text-fine [&_pre]:leading-165 [&_pre]:text-ink [&_pre_code]:wrap-normal [&_[role=status]]:text-sm">
@@ -25,7 +22,7 @@ export function GuideTable({ columns, rows, label }: { columns: readonly string[
 }
 
 export function GovernanceGuide({ document }: { document: CatalogDocument }) {
-  if (document.id === 'governance.contributing') return <section id="usage" className={documentSection}>
+  if (document.id === 'governance.contributing') return <section id="usage" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere">
     <h2 className={typography({ role: 'section' })}>Make a reviewable change</h2>
     <ol>
       <li><strong>Check the existing contract.</strong> Read the component page, public export, CSS and tests in <code>frontend/packages/paper-ui</code>. Record the concrete user problem and whether an existing component can cover it.</li>
@@ -44,7 +41,7 @@ export function GovernanceGuide({ document }: { document: CatalogDocument }) {
     ]} />
     <p><a href="https://github.com/tadoku/tadoku/tree/62536c7988107f6856c83cf443735638230937ed/docs/wip/tadoku-paper">Decision log and design history</a> explain the accepted Bookplate direction. Keep application routing, fetching, persistence and contest rules in applications.</p>
   </section>
-  if (document.id === 'governance.changelog') return <section id="usage" className={documentSection}>
+  if (document.id === 'governance.changelog') return <section id="usage" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere">
     <h2 className={typography({ role: 'section' })}>Change history</h2>
     <p>The package version remains <code>0.1.0</code>. A documentation review date is not a release or deployment date. These entries describe repository work; verify the deployed commit before relying on a change in a live app.</p>
     <GuideTable label="Changes and consumer impact" columns={['When', 'Change', 'Consumer impact']} rows={[
@@ -55,7 +52,7 @@ export function GovernanceGuide({ document }: { document: CatalogDocument }) {
     <h3>Before upgrading an application</h3><p>Read the affected component’s contract and migration notes, compare the application’s current commit to the intended version, then review its actual screens in both themes and densities. This page does not assert that Admin, Auth or webv2 has migrated.</p>
     <p><a href="https://github.com/tadoku/tadoku/commits/main/frontend/packages/paper-ui">Package commit history</a> and <a href="https://github.com/tadoku/tadoku/commits/main/frontend/apps/paper-styleguide">styleguide commit history</a> contain exact changes. Container digests and deployment approvals belong in release records, not inferred from the package version.</p>
   </section>
-  if (document.id === 'pattern.filter-bar') return <section id="usage" className={documentSection}>
+  if (document.id === 'pattern.filter-bar') return <section id="usage" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere">
     <h2 className={typography({ role: 'section' })}>Compose the filter bar</h2>
     <GuideTable label="Parts in reading order" columns={['Part', 'Paper controls', 'Screen responsibility']} rows={[
       ['Filters', 'FilterMenu in the actions of the heading of the section it filters. A menu on desktop, a full-screen sheet on phones.', 'The selection in URL search parameters, each value’s points under the other filters, and resetting pagination when a filter changes.'],
@@ -67,7 +64,7 @@ export function GovernanceGuide({ document }: { document: CatalogDocument }) {
     <p>Without filters, the Filters button beside the heading is the only trace. With filters, the button reads Filters (n) on the selected look and the chips sit under the heading. Choices apply as they are ticked. Clear all resets every filter and returns focus to Filters.</p>
     <p>Filters narrow one view; tabs switch between views. When a screen has only one or two filters with one value each, keep the fields visible beside the list with a Clear filters button instead.</p>
   </section>
-  if (document.id === 'pattern.logging' || document.id === 'experiment.logging-v2') return <section id="usage" className={documentSection}>
+  if (document.id === 'pattern.logging' || document.id === 'experiment.logging-v2') return <section id="usage" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere">
     <h2 className={typography({ role: 'section' })}>Compose the reading flow</h2>
     <GuideTable label="Information the reader must see" columns={['Moment', 'Required content', 'Application responsibility']} rows={[
       ['Entry', 'Work, language, amount/unit and reading date.', 'Validate values and preserve edits after failure.'],

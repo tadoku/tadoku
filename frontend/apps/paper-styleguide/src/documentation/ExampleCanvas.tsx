@@ -187,7 +187,7 @@ export function ExampleCanvas({
   return (
     <methods.AppForm><section className="example-canvas @container min-w-0 [&_iframe]:block [&_iframe]:max-w-none [&_iframe]:border-0" aria-label="Isolated component preview">
       <div
-        className={`canvas-controls grid grid-cols-halves items-end gap-3 p-4 [&_.paper-field]:min-w-0 ${availableFixtures.length > 1 ? '@panel:grid-cols-thirds' : ''}`}
+        className={cn("canvas-controls grid grid-cols-halves items-end gap-3 p-4 [&_.paper-field]:min-w-0", availableFixtures.length > 1 ? '@panel:grid-cols-thirds' : '')}
         role="group"
         aria-labelledby={settingsTitleId}
         onChange={(event) => {

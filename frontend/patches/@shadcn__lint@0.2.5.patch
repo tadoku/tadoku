@@ -1,0 +1,38 @@
+diff --git a/dist/similar.js b/dist/similar.js
+--- a/dist/similar.js
++++ b/dist/similar.js
+@@ -1711,6 +1711,7 @@
+ 	for (const name of parseClassSelectors(css)) read.classes.add(name);
+ 	if (!fromPackage) read.prefix ??= parseTailwindPrefix(css);
+ 	if (/@(?:config|plugin)\s/.test(stripComments(css))) read.modules = true;
++	if (/@(?:tailwind\s+utilities(?:\s|;|$)|theme(?:\s|\{))/.test(stripComments(css))) read.tailwind = true;
+ 	const dir = path.dirname(cssFile);
+ 	for (const spec of parseImports(css)) {
+ 		if (spec === "tailwindcss" || spec.startsWith("tailwindcss/")) read.tailwind = true;
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -938,11 +938,18 @@
+ 
+ //#endregion
+ //#region src/project/namespaces.ts
+-const NAMESPACES = [{
+-	prefix: "bg-",
+-	namespace: "background-image-",
+-	group: "bg-image"
+-}];
++const NAMESPACES = [
++	...["x", "y", "s", "e", "bs", "be", "t", "r", "b", "l", ""].map(side => ({
++		prefix: side ? `border-${side}-` : "border-",
++		namespace: "border-width-",
++		group: side ? `border-w-${side}` : "border-w",
++	})),
++	{prefix: "stroke-", namespace: "stroke-width-", group: "stroke-w"},
++	{prefix: "decoration-", namespace: "text-decoration-thickness-", group: "text-decoration-thickness"},
++	{prefix: "outline-offset-", namespace: "outline-offset-", group: "outline-offset"},
++	{prefix: "outline-", namespace: "outline-width-", group: "outline-w"},
++	{prefix: "bg-", namespace: "background-image-", group: "bg-image"},
++];
+ const ANIMATE_PREFIX = "animate-";
+ const memos = /* @__PURE__ */ new WeakMap();
+ function memoFor(read) {

@@ -16,9 +16,6 @@ import {
   type ScoringDraft,
 } from '../lib/scoring-draft'
 import { scoringFailures } from './scoring-failures'
-import { formActions, formControls, formGroup, formRow } from './form-styles'
-import { recordSurface } from './standings-styles'
-
 /** Creates a contest rule-set draft for the administrator who opened the page. A created draft starts a new form. */
 export function RuleSetForm({ contestId, viewerId, options, platformRuleSets }: {
   contestId: string
@@ -45,7 +42,7 @@ export function RuleSetForm({ contestId, viewerId, options, platformRuleSets }: 
   const disabled = !hydrated || pending
 
   return (
-    <Surface className={`${recordSurface} max-w-none`}>
+    <Surface className="max-w-record p-record-inset wrap-anywhere max-w-none">
       <SectionHeading
         level={2}
         title="New rule-set version"
@@ -55,7 +52,7 @@ export function RuleSetForm({ contestId, viewerId, options, platformRuleSets }: 
       />
       <form.AppForm>
         <form.Form className="min-w-0" aria-busy={pending}>
-          <fieldset className={formControls} disabled={disabled}>
+          <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0" disabled={disabled}>
             <form.AppField name="mode">
               {field => (
                 <field.Select
@@ -83,7 +80,7 @@ export function RuleSetForm({ contestId, viewerId, options, platformRuleSets }: 
             ) : null}
             <form.AppField name="rules" mode="array">
               {rules => (
-                <fieldset className={formGroup}>
+                <fieldset className="mx-0 mb-0 mt-2 grid min-w-0 gap-4 border-0 border-t border-rule px-0 pb-0 pt-6 [&>p]:m-0 [&>legend]:float-start [&>legend]:w-full [&>legend]:p-0 [&>legend]:font-display [&>legend]:text-heading [&>legend]:leading-section [&>legend]:font-bold [&>legend]:text-ink">
                   <legend>Ordered rules</legend>
                   {rules.state.value.length === 0 ? (
                     <p>
@@ -118,7 +115,7 @@ export function RuleSetForm({ contestId, viewerId, options, platformRuleSets }: 
               {outcome.ok ? 'Scoring rule-set draft created.' : scoringFailures(outcome.reason, 'The draft was not created.')}
             </p>
           ) : null}
-          <div className={formActions}>
+          <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button type="submit" disabled={disabled}>{pending ? 'Creating…' : 'Create draft'}</Button>
           </div>
         </form.Form>
@@ -151,7 +148,7 @@ const RuleFields = withPaperForm({
           </Button>
           <Button type="button" variant="ghost" onClick={remove}>Remove</Button>
         </div>
-        <div className={formRow}>
+        <div className="grid grid-cols-halves items-start gap-5 max-sm:grid-cols-single">
           <form.AppField
             name={`rules[${index}].activityId`}
             // A unit belongs to one activity, so another activity's unit can't stay selected.

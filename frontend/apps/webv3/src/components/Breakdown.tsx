@@ -1,8 +1,6 @@
-import { SectionHeading } from 'paper-ui'
+import { cn, SectionHeading } from 'paper-ui'
 import { countLabel, pointsUnit, scoreFormat } from '../lib/format'
 import type { Read } from '../lib/leaderboard'
-import { muted } from './standings-styles'
-
 type Row = { label: string; score: number; fill?: string }
 type TagRow = { label: string; score: number; logs: number }
 
@@ -25,7 +23,7 @@ export function Breakdown<T>({ id, title, section, items, empty }: {
 
   return (
     <BreakdownSection id={id} title={title} failed={!section.ok} empty={rows.length ? undefined : empty}>
-      <ol className={list}>
+      <ol className="m-0 list-none p-0 [&>li+li]:mt-5">
         {rows.map(row => (
           <BreakdownRow key={row.label} label={row.label} detail={`${pointsUnit(row.score)} · ${Math.round(share(row.score))}%`} score={row.score} width={share(row.score)} fill={row.fill} />
         ))}
@@ -52,19 +50,17 @@ export function TagBreakdown<T>({ id, title, section, items, total, empty }: {
 
   return (
     <BreakdownSection id={id} title={title} failed={!section.ok} empty={rows.length ? undefined : empty}>
-      <ol className={list}>
+      <ol className="m-0 list-none p-0 [&>li+li]:mt-5">
         {rows.slice(0, shownTags).map(row => (
           <BreakdownRow key={row.label} label={row.label} detail={`${pointsUnit(row.score)} · ${countLabel(row.logs, 'log')}`} score={row.score} width={base ? row.score / base * 100 : 0} />
         ))}
       </ol>
       {rest.length ? (
-        <p className={muted}>Also {rest.map(row => `${row.label} ${scoreFormat.format(row.score)}`).join(' · ')}</p>
+        <p className="mb-0 mt-2 text-metadata leading-160 text-muted">Also {rest.map(row => `${row.label} ${scoreFormat.format(row.score)}`).join(' · ')}</p>
       ) : null}
     </BreakdownSection>
   )
 }
-
-const list = 'm-0 list-none p-0 [&>li+li]:mt-5'
 
 function BreakdownSection({ id, title, failed, empty, children }: {
   id: string
@@ -76,7 +72,7 @@ function BreakdownSection({ id, title, failed, empty, children }: {
   return (
     <section aria-labelledby={id}>
       <SectionHeading level={2} id={id} title={title} />
-      {failed ? <p className={muted}>Could not retrieve this breakdown.</p> : empty ? <p className={muted}>{empty}</p> : children}
+      {failed ? <p className="mb-0 mt-2 text-metadata leading-160 text-muted">Could not retrieve this breakdown.</p> : empty ? <p className="mb-0 mt-2 text-metadata leading-160 text-muted">{empty}</p> : children}
     </section>
   )
 }
@@ -91,7 +87,7 @@ function BreakdownRow({ label, detail, score, width, fill }: { label: string; de
         </strong>
       </div>
       <span className="block h-2 bg-rule-subtle" aria-hidden="true">
-        <span className={`block h-full min-w-0.5 ${fill ?? 'bg-muted'}`} style={{ width: `${width}%` }} />
+        <span className={cn("block h-full min-w-0.5", fill ?? 'bg-muted')} style={{ width: `${width}%` }} />
       </span>
     </li>
   )

@@ -4,11 +4,8 @@ import type { ReactNode } from 'react'
 import { firstYear, leaderboardHref, standingsQuery, type StandingsScope } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
 import { renderLink } from './router-link'
-import { pageActionsHeader } from './page-actions-styles'
 import { Standings } from './Standings'
-import { sheet, standingsHeader } from './standings-styles'
 import { YearStepper } from './YearStepper'
-
 /** The page title and period tabs every leaderboard shares, around the board for one period. */
 export function LeaderboardFrame({ period, currentYear, actions, children }: {
   period: 'latest' | 'yearly' | 'all-time'
@@ -18,7 +15,7 @@ export function LeaderboardFrame({ period, currentYear, actions, children }: {
 }) {
   return (
     <div className="standings-page">
-      <PageHeader className={standingsHeader} classNames={pageActionsHeader} title="Leaderboard" actions={actions} />
+      <PageHeader className="standings-header mb-5" classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }} title="Leaderboard" actions={actions} />
       <Tabbar
         label="Leaderboard period"
         renderLink={renderLink}
@@ -48,7 +45,7 @@ export function GlobalLeaderboard({ scope, page }: { scope: Exclude<StandingsSco
       <p className="mb-0 mt-5 text-metadata leading-160 text-muted">Official contests only; community contests don’t count here.</p>
       <div className="mt-3 max-w-article">
         <div>
-          <section className={sheet} aria-label={yearly ? `${scope.year} official standings` : 'All-time official standings'}>
+          <section className="min-w-0 border border-rule bg-paper" aria-label={yearly ? `${scope.year} official standings` : 'All-time official standings'}>
             {yearly ? (
               <div className="flex items-center justify-between gap-4 border-b border-rule px-5 py-2 max-md:px-4">
                 <span className="text-metadata text-muted">Year</span>

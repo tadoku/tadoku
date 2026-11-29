@@ -1,5 +1,5 @@
 import { Link, useLocation, useRouter } from '@tanstack/react-router'
-import { Button, PageHeader, Surface, Tabbar, buttonClassName, type NavigationLinkProps } from 'paper-ui'
+import { cn, Button, PageHeader, Surface, Tabbar, buttonClassName, type NavigationLinkProps } from 'paper-ui'
 import { ArrowLeftIcon, iconClassName } from 'paper-ui/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -13,8 +13,6 @@ import { useIdentity } from '../lib/session'
 import { FormProblem, ReturnTo } from './AccountForm'
 import { Appearance } from './Appearance'
 import { passwordHint } from './Credentials'
-import { accountForm, accountFormActions } from '../styles'
-
 type Account = { readonly id: string; readonly email: string; readonly display_name: string }
 
 type EditorProps = {
@@ -46,18 +44,6 @@ function useShowSaved(next: string | undefined) {
     resetScroll: false,
   })
 }
-
-const settingRow = [
-  'grid grid-cols-settings-row items-center gap-x-6 gap-y-1 px-5 py-4 [&+&]:border-t [&+&]:border-rule-subtle',
-  'max-tablet:grid-cols-content-end',
-].join(' ')
-const settingRowOpen = 'grid-cols-settings-row-open items-start bg-raised shadow-rail-focus max-tablet:grid-cols-content-end'
-// The email hint holds the stored address, whose raw spaces would otherwise hang past the row.
-const settingEditor = [
-  'min-w-0 max-w-settings-editor wrap-anywhere max-tablet:col-span-full max-tablet:max-w-none',
-  '[&_[id$=-hint]]:whitespace-break-spaces [&_form]:gap-4',
-].join(' ')
-const settingNote = 'm-0 text-metadata leading-metadata font-regular text-success'
 
 const tabs: readonly { readonly id: SettingsTab; readonly label: string }[] = [
   { id: 'profile', label: 'Profile' },
@@ -108,20 +94,20 @@ function SettingRow({ editor, label, value, view, next, children }: {
   }, [open])
 
   return (
-    <section className={open ? `${settingRow} ${settingRowOpen}` : settingRow} aria-labelledby={`${editor}-label`}>
+    <section className={cn('grid grid-cols-settings-row items-center gap-x-6 gap-y-1 px-5 py-4 [&+&]:border-t [&+&]:border-rule-subtle max-tablet:grid-cols-content-end', open && 'grid-cols-settings-row-open items-start bg-raised shadow-rail-focus max-tablet:grid-cols-content-end')} aria-labelledby={`${editor}-label`}>
       <h2
         id={`${editor}-label`}
         className="m-0 font-body text-metadata leading-metadata font-regular text-muted max-tablet:col-span-full"
       >
         {label}
       </h2>
-      {open ? <div className={settingEditor}>{children}</div> : (
+      {open ? <div className="min-w-0 max-w-settings-editor wrap-anywhere max-tablet:col-span-full max-tablet:max-w-none [&_[id$=-hint]]:whitespace-break-spaces [&_form]:gap-4">{children}</div> : (
         <>
           <div className="min-w-0">
             <p className="settings-row__value m-0 text-body leading-body text-ink wrap-anywhere whitespace-break-spaces">
               {value}
             </p>
-            {saved ? <p id={`${editor}-saved`} className={settingNote} role="status">{confirmations[editor]}</p> : null}
+            {saved ? <p id={`${editor}-saved`} className="m-0 text-metadata leading-metadata font-regular text-success" role="status">{confirmations[editor]}</p> : null}
           </div>
           <Link
             ref={change}
@@ -179,16 +165,13 @@ function AvatarRow({ account, saved, fetched, error, next, reauthenticate }: {
   const shown = version ? `${url}?v=${version}` : url
 
   return (
-    <section className={settingRow} aria-labelledby="avatar-label">
+    <section className="grid grid-cols-settings-row items-center gap-x-6 gap-y-1 px-5 py-4 [&+&]:border-t [&+&]:border-rule-subtle max-tablet:grid-cols-content-end" aria-labelledby="avatar-label">
       <h2 id="avatar-label" className="m-0 font-body text-metadata leading-metadata font-regular text-muted max-tablet:col-span-full">
         Avatar
       </h2>
       <div className="flex min-w-0 items-start gap-4">
         <span
-          className={[
-            'relative inline-grid size-16 flex-none place-items-center overflow-hidden rounded-pill border border-rule',
-            'bg-paper font-body text-xl leading-none font-semibold tracking-wide',
-          ].join(' ')}
+          className="relative inline-grid size-16 flex-none place-items-center overflow-hidden rounded-pill border border-rule bg-paper font-body text-xl leading-none font-semibold tracking-wide"
           aria-hidden="true"
         >
           {initials(account.display_name)}
@@ -200,7 +183,7 @@ function AvatarRow({ account, saved, fetched, error, next, reauthenticate }: {
             From your email’s <a className="text-current underline" href="https://gravatar.com">Gravatar</a>. Changes
             show up within a day.
           </p>
-          {saved ? <p id="avatar-saved" className={settingNote} role="status">Fetched your latest avatar.</p> : null}
+          {saved ? <p id="avatar-saved" className="m-0 text-metadata leading-metadata font-regular text-success" role="status">Fetched your latest avatar.</p> : null}
           <FormProblem problem={problem} reauthenticate={reauthenticate} />
         </div>
       </div>
@@ -249,13 +232,13 @@ function DisplayNameForm({ account, next, error, reauthenticate }: EditorProps) 
   })
   return (
     <form.AppForm>
-      <form.Form {...formProps} className={accountForm}>
+      <form.Form {...formProps} className="grid min-w-0 gap-5">
         <FormProblem problem={problem} reauthenticate={reauthenticate} />
         <ReturnTo value={next} />
         <form.AppField name="display_name" validators={{ onChange: ({ value }) => displayNameProblem(value) }}>
           {field => <field.Input id={fieldId('display_name')} label="Display name" autoComplete="nickname" required autoFocus />}
         </form.AppField>
-        <div className={accountFormActions}>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
           <Cancel tab="profile" next={next} />
           <Button type="submit" loading={pending} loadingLabel="Saving">Save display name</Button>
         </div>
@@ -275,7 +258,7 @@ function EmailForm({ account, next, error, reauthenticate }: EditorProps) {
   })
   return (
     <form.AppForm>
-      <form.Form {...formProps} className={accountForm}>
+      <form.Form {...formProps} className="grid min-w-0 gap-5">
         <FormProblem problem={problem} reauthenticate={reauthenticate} />
         <ReturnTo value={next} />
         <input type="hidden" name="current_email" value={account.email} />
@@ -293,7 +276,7 @@ function EmailForm({ account, next, error, reauthenticate }: EditorProps) {
             />
           )}
         </form.AppField>
-        <div className={accountFormActions}>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
           <Cancel tab="security" next={next} />
           <Button type="submit" loading={pending} loadingLabel="Saving">Save email</Button>
         </div>
@@ -313,7 +296,7 @@ function PasswordForm({ account, next, error, reauthenticate }: EditorProps) {
   })
   return (
     <form.AppForm>
-      <form.Form {...formProps} className={accountForm}>
+      <form.Form {...formProps} className="grid min-w-0 gap-5">
         <FormProblem problem={problem} reauthenticate={reauthenticate} />
         <ReturnTo value={next} />
         <input type="email" name="username" autoComplete="username" value={account.email} hidden readOnly />
@@ -334,7 +317,7 @@ function PasswordForm({ account, next, error, reauthenticate }: EditorProps) {
         <p id="password-policy" className="m-0 text-metadata leading-metadata text-muted">
           Needs a login within the last hour or a recovery link. Signs you out on your other devices.
         </p>
-        <div className={accountFormActions}>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
           <Cancel tab="security" next={next} />
           <Button type="submit" loading={pending} loadingLabel="Saving">
             {next ? 'Save password and continue' : 'Save password'}

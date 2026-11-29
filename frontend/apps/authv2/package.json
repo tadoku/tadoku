@@ -13,7 +13,8 @@
     "start": "node .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "lint": "tadoku-lint"
+    "lint": "tadoku-lint",
+    "prelint": "pnpm --filter paper-ui build"
   },
   "dependencies": {
     "@tanstack/react-form": "1.33.2",

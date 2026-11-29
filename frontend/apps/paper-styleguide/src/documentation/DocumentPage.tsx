@@ -9,7 +9,6 @@ import { FoundationSpecimen } from './FoundationSpecimen'
 import { GovernanceGuide } from './FoundationGuide'
 import { type OutlineItem, TableOfContents } from './TableOfContents'
 import { accentRail, cn, focusRing, typography } from 'paper-ui'
-
 const documentSection = 'document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0'
 const wideDocumentSection = cn(documentSection, 'max-w-none')
 
@@ -111,7 +110,7 @@ function ComponentSection({
   section: CatalogDocumentationSection
 }) {
   return (
-    <section id={id} className={documentSection}>
+    <section id={id} className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
       <h2 className={typography({ role: 'section' })}>{section.heading}</h2>
       {section.content.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
     </section>
@@ -136,7 +135,7 @@ function SectionParagraphs({ section }: { section?: CatalogDocumentationSection 
 function UsageSection({ document }: { document: CatalogDocument }) {
   const sections = document.sections?.required
   return (
-    <section id="usage" className={documentSection}>
+    <section id="usage" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
       <h2 className={typography({ role: 'section' })}>Usage</h2>
       <h3>Use when</h3>
       <SectionParagraphs section={sections?.whenToUse} />
@@ -171,7 +170,7 @@ function ExamplesSection({
 function VariantsAndStatesSection({ document }: { document: CatalogDocument }) {
   const sections = document.sections?.required
   return (
-    <section id="variantsAndStates" className={documentSection}>
+    <section id="variantsAndStates" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
       <h2 className={typography({ role: 'section' })}>Variants and states</h2>
       <h3>Variants</h3>
       <SectionParagraphs section={sections?.variants} />
@@ -244,7 +243,7 @@ function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
         </div>
         <section
           id="guidance"
-          className={documentSection}
+          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
           aria-labelledby="foundation-guidance-heading"
         >
           <h2 id="foundation-guidance-heading" className={typography({ role: 'section' })}>
@@ -258,7 +257,7 @@ function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
           </div>
         </section>
 
-        <section id="accessibility" className={documentSection}>
+        <section id="accessibility" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Accessibility</h2>
           <div className="grid grid-cols-1 gap-7 [&>.document-list-group]:mt-0">
             <LabeledList heading="Requirements" items={document.accessibility.requirements} />
@@ -266,12 +265,12 @@ function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
             <LabeledList heading="Known constraints" items={document.accessibility.knownConstraints} />
           </div>
         </section>
-        <section id="contract" className={documentSection}>
+        <section id="contract" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Public contract</h2>
           <LabeledList heading="Defaults" items={document.api.defaults} />
           <LabeledList heading="Not public API" items={document.api.invalidCombinations} />
         </section>
-        <section id="metadata" className={documentSection}>
+        <section id="metadata" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Metadata</h2>
           <Metadata document={document} />
         </section>
@@ -301,11 +300,11 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
     <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
       <article className="document-page">
         <div id="overview"><Hero document={document} /></div>
-        <section id="guidance" className={documentSection}>
+        <section id="guidance" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Guidance</h2>
           <SectionCopy value={document.guidance} fallback="No additional guidance is registered for this document." />
         </section>
-        <section id="accessibility" className={documentSection}>
+        <section id="accessibility" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Accessibility</h2>
           <SectionCopy value={document.accessibility} fallback="Accessibility requirements are tracked in the catalogue registry." />
         </section>
@@ -315,11 +314,11 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
           </div>
         ) : null}
         <GovernanceGuide document={document} />
-        <section id="contract" className={documentSection}>
+        <section id="contract" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Public contract</h2>
           <SectionCopy value={document.api} fallback="This foundation does not expose a component API." />
         </section>
-        <section id="metadata" className={documentSection}>
+        <section id="metadata" className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0">
           <h2 className={typography({ role: 'section' })}>Metadata</h2>
           <Metadata document={document} />
         </section>

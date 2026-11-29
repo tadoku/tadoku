@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
+import {mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
+import {createRequire} from 'node:module'
+import {tmpdir} from 'node:os'
+import {dirname, resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const require = createRequire(import.meta.url)
+const fixture = mkdtempSync(resolve(tmpdir(), 'paper-lint-'))
+const app = resolve(fixture, 'apps/authv2')
+const config = JSON.parse(readFileSync(resolve(root, '.oxlintrc.json'), 'utf8'))
+for (const extended of config.extends ?? []) {
+  writeFileSync(resolve(fixture, extended), readFileSync(resolve(root, extended)))
+}
+config.jsPlugins = config.jsPlugins.map(plugin => typeof plugin === 'string'
+  ? (plugin.startsWith('.') ? resolve(root, plugin) : require.resolve(plugin))
+  : {...plugin, specifier: require.resolve(plugin.specifier)})
+mkdirSync(resolve(app, 'src'), {recursive: true})
+writeFileSync(resolve(fixture, '.oxlintrc.json'), JSON.stringify(config))
+writeFileSync(resolve(app, 'package.json'), '{"name":"paper-lint-fixture","private":true}')
+symlinkSync(resolve(root, 'node_modules'), resolve(fixture, 'node_modules'), 'dir')
+symlinkSync(resolve(root, 'apps/authv2/node_modules'), resolve(app, 'node_modules'), 'dir')
+writeFileSync(resolve(app, 'src/styles.css'), '@import "paper-ui/theme.css";\n@tailwind utilities;\n')
+const cases = [
+  ['unknown utility', 'export const Example = () => <div className="flex-cols" />', 'no-unknown-classes'],
+  ['unknown variant', 'export const Example = () => <div className="hovr:flex" />', 'no-unknown-classes'],
+  ['raw palette', 'export const Example = () => <div className="bg-red-500" />', 'no-raw-colors'],
+  ['missing color', 'export const Example = () => <div className="bg-not-a-paper-color" />', 'no-raw-colors'],
+  ['control spacing', 'import {Button} from "paper-ui"; export const Example = () => <Button className="p-4">Save</Button>', 'no-restyle'],
+  ['control appearance', 'import {Button} from "paper-ui"; export const Example = () => <Button className="bg-paper">Save</Button>', 'no-restyle'],
+  ['zero inset', 'import {Surface} from "paper-ui"; export const Example = () => <Surface className="p-0" />', null],
+  ['conditional classes', 'import {Button,cn} from "paper-ui"; export const Example = ({wide}: {wide:boolean}) => <Button className={cn("mt-4", wide && "w-full")}>Save</Button>', null],
+  ['theme tokens', 'export const Example = () => <div className="p-card-pad bg-paper border-edge border-b-edge stroke-hairline outline-ring outline-offset-ring decoration-hairline hover:decoration-hover" />', null],
+  ['legacy scope', 'export const Example = () => <div className="flex-cols hovr:flex bg-red-500" />', null, 'apps/webv2'],
+  ['semantic marker', 'export const Example = () => <div className="paper-button" />', null],
+]
+try {
+  for (const [name, source, rule, relativeApp = 'apps/authv2'] of cases) {
+    const caseApp = resolve(fixture, relativeApp)
+    mkdirSync(resolve(caseApp, 'src'), {recursive: true})
+    writeFileSync(resolve(caseApp, 'src/probe.tsx'), source)
+    const result = spawnSync(resolve(root, 'node_modules/.bin/tadoku-lint'), ['src/probe.tsx', '--format', 'json'], {cwd: caseApp, encoding: 'utf8'})
+    assert.equal(result.error, undefined)
+    assert.doesNotMatch(result.stderr, /fallback|grammar bundled|could not be built|no stylesheet/i, result.stderr)
+    const diagnostics = JSON.parse(result.stdout).diagnostics
+    if (rule) {
+      assert.notEqual(result.status, 0, `${name}: expected failure`)
+      assert.ok(diagnostics.some(d => d.code.includes(rule)), `${name}: ${result.stdout}`)
+    } else {
+      assert.equal(result.status, 0, `${name}: ${result.stdout}\n${result.stderr}`)
+      assert.equal(diagnostics.length, 0, `${name}: ${result.stdout}`)
+    }
+    console.log(`PASS ${name}`)
+  }
+} finally {
+  rmSync(fixture, {recursive: true})
+}

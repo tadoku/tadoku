@@ -6,8 +6,6 @@ import type { AccountSearch } from '../lib/search'
 import { useIdentity } from '../lib/session'
 import { FormProblem, ReturnTo } from './AccountForm'
 import { CardPage } from './CardPage'
-import { accountForm } from '../styles'
-
 export const passwordHint = '8 or more characters. Avoid words from your email.'
 
 function SignedInNotice() {
@@ -39,7 +37,7 @@ export function Login({ search }: { readonly search: AccountSearch }) {
       footer={reauth ? (next?.includes('delete-account') ? <a href="/settings">Keep my account</a> : undefined) : <>New to Tadoku? <a href={withReturnTo('/register', next)}>Create an account</a></>}
     >
       <form.AppForm>
-        <form.Form {...formProps} className={accountForm}>
+        <form.Form {...formProps} className="grid min-w-0 gap-5">
           {reauth ? (
             <Flash variant={next?.includes('delete-account') ? 'danger' : 'information'} role="status" icon={next?.includes('delete-account') ? <ExclamationTriangleIcon className={iconClassName()} /> : <InformationCircleIcon className={iconClassName()} />}>
               Enter your password to continue.{next?.includes('delete-account') ? ' Deleting your account can’t be undone.' : ''}
@@ -79,7 +77,7 @@ export function Register({ search }: { readonly search: AccountSearch }) {
       footer={<>Already have an account? <a href={withReturnTo('/login', next)}>Log in</a></>}
     >
       <form.AppForm>
-        <form.Form {...formProps} className={accountForm}>
+        <form.Form {...formProps} className="grid min-w-0 gap-5">
           <SignedInNotice />
           <FormProblem problem={problem} />
           <ReturnTo value={next} />

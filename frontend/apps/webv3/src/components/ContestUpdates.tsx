@@ -10,8 +10,6 @@ import type { LogFailure } from '../lib/logs'
 import { useLinks } from '../lib/links'
 import { useLoginUrl, viewerQueryOptions } from '../lib/session'
 import { LogEntries } from './LogEntries'
-import { muted } from './standings-styles'
-
 type Contest = ImmersionContestView & { id: string }
 
 /** A contest's updates tab: every participant's logs, newest first. */
@@ -44,7 +42,7 @@ export function ContestLogs({ contest, userId, page, filters, pageHref, showPart
     ? viewer.userId
     : undefined
 
-  if (!logs.data) return <p className={muted} role="status">Loading activity…</p>
+  if (!logs.data) return <p className="mb-0 mt-2 text-metadata leading-160 text-muted" role="status">Loading activity…</p>
   if (!logs.data.ok) {
     return (
       <EmptyState
@@ -106,14 +104,14 @@ function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
     <Modal
       trigger={(
         // Muted until pointed at or focused: the row stays calm, and the confirmation names the consequence.
-        <Button
-          variant="link"
+        <button
+          type="button"
           aria-label="Remove from contest"
-          className="text-sm font-regular text-muted no-underline hover:text-danger hover:underline focus-visible:text-danger"
+          className="min-h-auto cursor-pointer border-0 bg-transparent p-0 text-sm font-regular text-muted no-underline hover:text-danger hover:underline focus-visible:text-danger disabled:cursor-default"
           disabled={!hydrated}
         >
           Remove
-        </Button>
+        </button>
       )}
       title="Remove log from contest"
       open={open}

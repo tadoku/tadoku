@@ -1,3 +1,4 @@
+
 /** A seeded generator, so the server and the client draw the same pattern. */
 function random(seed: number) {
   return () => {
@@ -35,10 +36,7 @@ export function HomeBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className={[
-        'pointer-events-none absolute inset-x-0 top-0 -z-1 overflow-hidden select-none',
-        '[mask-image:var(--effect-hero-backdrop-mask)] mask-intersect',
-      ].join(' ')}
+      className="pointer-events-none absolute inset-x-0 top-0 -z-1 overflow-hidden select-none [mask-image:var(--effect-hero-backdrop-mask)] mask-intersect"
     >
       <svg
         className="mt-20 block h-home-backdrop-grid w-full opacity-35"

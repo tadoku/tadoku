@@ -9,10 +9,8 @@ import { useParticipation } from '../lib/registration'
 import { Avatar } from './Avatar'
 import { LeaderboardFrame } from './LeaderboardPage'
 import { Standings } from './Standings'
-import { description, sheet, standingsAside, standingsContext, standingsContextTitle, standingsNotice, workspace } from './standings-styles'
 import { AppLink } from './router-link'
 import { PageActions } from './PageActions'
-
 export function RoundStatus({ phase }: { phase: ContestPhase }) {
   if (phase.ended) return <StatusTag>Ended</StatusTag>
   return phase.started ? <StatusTag tone="success">Live now</StatusTag> : <StatusTag tone="information">Upcoming</StatusTag>
@@ -94,19 +92,19 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
   return (
     <>
       {phase.ended ? (
-        <Flash className={standingsNotice} variant="warning">
+        <Flash className="mt-5" variant="warning">
           This contest has already ended and does not accept any new participants.
         </Flash>
       ) : null}
-      <div className={workspace}>
+      <div className="mt-5 grid grid-cols-workspace items-start gap-8 *:min-w-0 max-lg:grid-cols-workspace-narrow max-lg:gap-6 max-tablet:grid-cols-single">
         <div>
-          <section className={sheet} aria-labelledby={title ? 'standings-title' : undefined} aria-label={title ? undefined : 'Standings'}>
+          <section className="min-w-0 border border-rule bg-paper" aria-labelledby={title ? 'standings-title' : undefined} aria-label={title ? undefined : 'Standings'}>
             {title ? (
               <SectionHeading
                 level={2}
                 id="standings-title"
-                className={standingsContext}
-                classNames={{ title: standingsContextTitle }}
+                className="m-0 gap-y-0 p-5 max-md:px-4 max-md:pb-4 max-md:pt-5"
+                classNames={{ title: 'text-heading max-md:text-lg' }}
                 title={title}
                 status={status}
               />
@@ -126,10 +124,10 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
             />
           </section>
         </div>
-        <aside className={standingsAside}>
+        <aside className="min-w-0 pt-1 text-sm leading-170 wrap-anywhere [&_p]:mb-4 [&_p]:mt-0 [&>p]:text-muted [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-rule [&>section+section]:pt-6 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-component [&_h2]:leading-component [&_h2]:font-bold [&_.paper-description-list+.text-link]:mt-4 [&_.paper-description-list+.text-link]:inline-block">
           <section aria-labelledby="standings-conditions">
             <h2 id="standings-conditions" className={typography({ role: 'component' })}>About this contest</h2>
-            {contest.description ? <p className={description}>{contest.description}</p> : null}
+            {contest.description ? <p className="whitespace-pre-line">{contest.description}</p> : null}
             <LiveContestFacts
               key={contest.id}
               contest={contest}

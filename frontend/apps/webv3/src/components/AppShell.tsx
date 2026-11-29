@@ -22,14 +22,6 @@ import { AppLink, renderLink } from './router-link'
 
 const discordUrl = 'https://discord.gg/AsC9vZs2Ex'
 const frame = appFrame()
-const brandMark = 'block h-auto w-brand-mark'
-const brandWordmark = 'block h-auto w-brand'
-const accountActions = [
-  'ms-4 flex min-w-0 items-center justify-end gap-3 max-md:flex-wrap',
-  'max-md:max-w-account-label max-md:gap-1.6 max-md:text-sm-tight',
-].join(' ')
-const mobileLink = navbarStyles({ contained: true }).mobileLink()
-const mobileButton = cn(mobileLink, 'w-full justify-start')
 const logoutFormId = 'app-logout'
 
 /** The live region `router.tsx` fills with the page title after each client navigation. */
@@ -59,17 +51,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Navbar
           contained
           brand={<>
-            <img className={`${brandMark} dark:hidden`} src={mark} width="40" height="40" alt="" />
-            <img className={`${brandMark} hidden dark:block`} src={reversedMark} width="40" height="40" alt="" />
-            <img className={`${brandWordmark} dark:hidden`} src={wordmark} width="158" height="29" alt="Tadoku" />
-            <img className={`${brandWordmark} hidden dark:block`} src={reversedWordmark} width="158" height="29" alt="Tadoku" />
+            <img className="block h-auto w-brand-mark dark:hidden" src={mark} width="40" height="40" alt="" />
+            <img className="block h-auto w-brand-mark hidden dark:block" src={reversedMark} width="40" height="40" alt="" />
+            <img className="block h-auto w-brand dark:hidden" src={wordmark} width="158" height="29" alt="Tadoku" />
+            <img className="block h-auto w-brand hidden dark:block" src={reversedWordmark} width="158" height="29" alt="Tadoku" />
           </>}
           brandHref="/"
           navigation={navigation}
           isLoading={navigating}
           currentPath={currentPath}
           renderLink={renderLink}
-          actions={<div className={accountActions}><AccountActions viewer={viewer} /></div>}
+          actions={<div className="ms-4 flex min-w-0 items-center justify-end gap-3 max-md:flex-wrap max-md:max-w-account-label max-md:gap-1.6 max-md:text-sm-tight"><AccountActions viewer={viewer} /></div>}
           // A long account name truncates further rather than squeezing the fixed-width brand.
           classNames={{ brand: 'shrink-0', actions: 'min-w-0' }}
           mobileFooter={viewer?.status === 'signed-in' ? closeMenu => <MobileAccount viewer={viewer} closeMenu={closeMenu} /> : undefined}
@@ -173,37 +165,26 @@ function AccountActions({ viewer }: { viewer: Viewer | undefined }) {
 function AccountMenu({ viewer }: { viewer: SignedIn }) {
   const hydrated = useHydrated()
   return (
-    // The avatar is the trigger: no button fill behind the circle; its edge darkens on hover and while the menu is open.
-    <span
-      className={cn(
-        'flex max-lg:hidden [&_[aria-haspopup=menu]]:no-underline [&_[aria-haspopup=menu]>span]:size-8',
-        '[&_[aria-haspopup=menu]:hover>span>span]:border-rule-strong [&_[data-popup-open]>span>span]:border-rule-strong',
-      )}
-    >
+    <span className="flex max-lg:hidden">
       {hydrated ? <AccountMenuOpen viewer={viewer} /> : <AccountMenuFallback viewer={viewer} />}
     </span>
   )
 }
 
-const fallbackItem = [
-  'flex min-h-control w-full cursor-pointer items-center gap-inline border-0 bg-transparent px-field-x py-field-y',
-  'text-start text-ink no-underline hover:bg-neutral-hover',
-].join(' ')
-
 /** The account menu in server HTML: a disclosure that opens without JavaScript, until the page hydrates. */
 function AccountMenuFallback({ viewer }: { viewer: SignedIn }) {
   return (
-    <details className="relative">
+    <details className="group/account-disclosure relative">
       <summary
-        className={buttonClassName({ variant: 'link', className: 'w-target min-h-target min-w-target shrink-0 list-none p-0 no-underline [&::-webkit-details-marker]:hidden' })}
+        className={buttonClassName({ variant: 'link', className: 'group/account-trigger w-target min-h-target min-w-target shrink-0 list-none p-0 no-underline [&::-webkit-details-marker]:hidden' })}
         aria-label={viewer.displayName}
         title={viewer.displayName}
       >
-        <span className="grid size-8 place-items-center" aria-hidden="true"><Avatar userId={viewer.userId} name={viewer.displayName} size="nav" /></span>
+        <span className="grid size-8 place-items-center" aria-hidden="true"><Avatar userId={viewer.userId} name={viewer.displayName} size="nav" className="group-hover/account-trigger:border-rule-strong group-open/account-disclosure:border-rule-strong" /></span>
       </summary>
       <div className={cn(surface({ tone: 'overlay', elevation: 'floating' }), 'absolute end-0 top-full z-menu grid min-w-menu py-1.4')}>
-        {useAccountLinks(viewer).map(link => <a key={link.id} className={fallbackItem} href={link.href}>{link.label}</a>)}
-        <button type="submit" form={logoutFormId} className={fallbackItem}>Log out</button>
+        {useAccountLinks(viewer).map(link => <a key={link.id} className="flex min-h-control w-full cursor-pointer items-center gap-inline border-0 bg-transparent px-field-x py-field-y text-start text-ink no-underline hover:bg-neutral-hover" href={link.href}>{link.label}</a>)}
+        <button type="submit" form={logoutFormId} className="flex min-h-control w-full cursor-pointer items-center gap-inline border-0 bg-transparent px-field-x py-field-y text-start text-ink no-underline hover:bg-neutral-hover">Log out</button>
       </div>
     </details>
   )
@@ -222,9 +203,11 @@ function AccountMenuOpen({ viewer }: { viewer: SignedIn }) {
     <ActionMenu
       label={viewer.displayName}
       heading={viewer.displayName}
-      iconOnly
-      triggerIcon={<Avatar userId={viewer.userId} name={viewer.displayName} size="nav" />}
-      triggerVariant="link"
+      trigger={
+        <button type="button" className={buttonClassName({ variant: 'link', className: 'group/account-trigger w-target min-h-target min-w-target shrink-0 p-0 no-underline' })}>
+          <Avatar userId={viewer.userId} name={viewer.displayName} size="nav" className="group-hover/account-trigger:border-rule-strong group-data-popup-open/account-trigger:border-rule-strong" />
+        </button>
+      }
       items={[
         ...items,
         { id: 'logout', label: 'Log out', icon: <ArrowRightStartOnRectangleIcon className={iconClassName('compact')} />, onSelect: logOut },
@@ -243,10 +226,10 @@ function MobileAccount({ viewer, closeMenu }: { viewer: SignedIn; closeMenu: () 
       </p>
       {links.map(link => (
         <Fragment key={link.id}>
-          {renderLink({ href: link.href, className: mobileLink, onClick: closeMenu, children: link.label })}
+          {renderLink({ href: link.href, className: navbarStyles({ contained: true }).mobileLink(), onClick: closeMenu, children: link.label })}
         </Fragment>
       ))}
-      <Button type="submit" form={logoutFormId} variant="ghost" className={mobileButton}>Log out</Button>
+      <Button type="submit" form={logoutFormId} variant="ghost" className={navbarStyles({ contained: true }).mobileLink({ className: 'w-full justify-start' })}>Log out</Button>
     </section>
   )
 }

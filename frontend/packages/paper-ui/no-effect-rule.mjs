@@ -20,7 +20,7 @@ export const noEffect = {
       if (visited.has(variable)) return false
       visited.add(variable)
       const definition = variable.defs.find(definition => definition.type === 'Variable')
-      const initial = definition?.node.init
+      const initial = definition?.node.id.type === 'Identifier' ? definition.node.init : undefined
       return initial?.type === 'Identifier' && browserObject(
         initial, binding(initial.name, context.sourceCode.getScope(initial)), visited,
       )

@@ -36,6 +36,7 @@ const effectCases = [
 effectCases.push(
   ['sanctioned-effect', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect -- Synchronize the committed page title with the browser DOM.\nuseEffect(() => {document.title = "Example"}, []); return null }', null],
   ['shadowed-timer', 'export function later(setTimeout: () => number) { return setTimeout() }', null],
+  ['destructured-scheduler', 'const {customScheduler} = window; export const later = () => customScheduler.setTimeout()', null],
   ['shadowed-window', 'export function later(window: {setTimeout: () => number}) { const browser = window; return browser.setTimeout() }', null],
   ['blanket-disable', '/* oxlint-disable -- This cannot exempt the whole file from policy. */\nimport {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }', 'lint-directives'],
   ['self-disable', '/* oxlint-disable paper/no-effect, paper/explained-disables -- This cannot disable its own validation. */\nimport {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }', 'lint-directives'],

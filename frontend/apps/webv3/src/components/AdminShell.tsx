@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
-import { Button, Drawer, Navbar, Sidebar, SkipLink, adminFrame, type SidebarSection } from 'paper-ui'
+import { Button, Drawer, Navbar, Sidebar, SkipLink, adminFrame, type NavigationLinkProps, type NavigationLinkRenderer, type SidebarSection } from 'paper-ui'
 import { Bars3Icon, iconClassName } from 'paper-ui/icons'
 import { useState, type ReactNode } from 'react'
 import { viewerQueryOptions } from '../lib/session'
@@ -9,6 +9,9 @@ import { HeaderBrand, routeAnnouncerId } from './AppShell'
 import { AppLink, renderLink } from './router-link'
 
 const frame = adminFrame()
+
+/** Sidebar links mark their own section; the router's fuzzy match would also mark Dashboard on every admin page. */
+const sidebarLink: NavigationLinkRenderer = props => renderLink({ ...props, activeOptions: { exact: true } } as NavigationLinkProps)
 
 /** The admin sections, in sidebar order. `current` marks a section's link on its nested pages too. */
 function adminSections(currentPath: string, onSelect?: () => void): SidebarSection[] {
@@ -21,6 +24,7 @@ function adminSections(currentPath: string, onSelect?: () => void): SidebarSecti
   })
   return [
     { id: 'overview', title: 'Overview', links: [link('dashboard', 'Dashboard', '/admin')] },
+    { id: 'moderation', title: 'Moderation', links: [link('users', 'Users', '/admin/users')] },
   ]
 }
 
@@ -88,7 +92,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 function AdminNavigation({ currentPath, onSelect }: { currentPath: string; onSelect?: () => void }) {
   return (
     <div className="grid gap-6">
-      <Sidebar sections={adminSections(currentPath, onSelect)} renderLink={renderLink} label="Admin sections" />
+      <Sidebar sections={adminSections(currentPath, onSelect)} renderLink={sidebarLink} label="Admin sections" />
       <AppLink href="/" className="ps-rail-inset text-link hover:text-link-hover" onClick={onSelect}>
         Back to Tadoku
       </AppLink>

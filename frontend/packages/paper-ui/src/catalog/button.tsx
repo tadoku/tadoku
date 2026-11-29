@@ -16,7 +16,7 @@ export const buttonFixtures = [
   defineCatalogFixture({
   "id": "button.variants",
   "name": "Button variants",
-  "description": "The complete action hierarchy beside a semantic anchor.",
+  "description": "Each variant beside the job it does, and a link that uses `buttonClassName()`.",
   "tags": [
     "button",
     "variants",

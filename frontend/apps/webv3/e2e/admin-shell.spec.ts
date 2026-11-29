@@ -13,6 +13,16 @@ const adminServerFunctions = [
   ['src/lib/admin-users.ts', 'fileDeletion', 'POST'],
   ['src/lib/admin-languages.ts', 'getLanguages', 'GET'],
   ['src/lib/admin-languages.ts', 'saveLanguage', 'POST'],
+  ['src/lib/admin-content.ts', 'getContentList', 'GET'],
+  ['src/lib/admin-content.ts', 'getContentItem', 'GET'],
+  ['src/lib/admin-content.ts', 'getContentVersions', 'GET'],
+  ['src/lib/admin-content.ts', 'getContentVersion', 'GET'],
+  ['src/lib/admin-content.ts', 'saveContent', 'POST'],
+  ['src/lib/admin-content.ts', 'deleteContent', 'POST'],
+  ['src/lib/admin-announcements.ts', 'getAnnouncements', 'GET'],
+  ['src/lib/admin-announcements.ts', 'getAnnouncement', 'GET'],
+  ['src/lib/admin-announcements.ts', 'saveAnnouncement', 'POST'],
+  ['src/lib/admin-announcements.ts', 'deleteAnnouncement', 'POST'],
 ] as const
 
 /** An admin page has hydrated once the account menu, server-rendered as a disclosure, becomes a menu button. */

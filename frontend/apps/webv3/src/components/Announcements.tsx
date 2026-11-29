@@ -3,7 +3,7 @@ import { useHydrated, useRouterState } from '@tanstack/react-router'
 import { Button, Flash } from 'paper-ui'
 import { XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { lazy, Suspense, useState } from 'react'
-import { announcementsQuery } from '../lib/content'
+import { announcementsQuery, learnMoreHref } from '../lib/content'
 
 // Webv2's key, so dismissals carry over when the host switches.
 const storageKey = 'dismissed_announcements'
@@ -23,21 +23,6 @@ function storeDismissed(ids: string[]) {
 
 // Announcements render only after hydration, so the Markdown renderer loads then instead of in every page's entry.
 const Markdown = lazy(() => import('./Markdown'))
-
-/**
- * Where Learn more may lead: an HTTPS page, or a path on this site. The API also accepts plain HTTP; anything else,
- * such as `//host` or a script URL, has no link.
- */
-function learnMoreHref(href: string | undefined) {
-  if (!href) return undefined
-  if (href.startsWith('/')) return href.startsWith('//') || href.startsWith('/\\') ? undefined : href
-  try {
-    const url = new URL(href)
-    return url.protocol === 'https:' && url.hostname && !url.username && !url.password ? href : undefined
-  } catch {
-    return undefined
-  }
-}
 
 function pathOf(href: string) {
   try { return new URL(href, location.origin).pathname } catch { return href }

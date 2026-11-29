@@ -4,6 +4,8 @@ import { usersQuery } from '../../lib/admin-users'
 import { z } from '../../lib/zod'
 
 export const Route = createFileRoute('/admin/users')({
+  // Split with the page so admin reads stay out of every page's entry scripts.
+  codeSplitGroupings: [['loader', 'component']],
   head: () => ({ meta: [{ title: 'Users · Admin · Tadoku' }] }),
   validateSearch: z.object({
     q: z.coerce.string().trim().optional().catch(undefined),

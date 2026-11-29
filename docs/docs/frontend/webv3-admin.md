@@ -48,8 +48,11 @@ button opens the same navigation in a drawer. Tables and editors fill the
 column; give forms and other reading content their own measure. Add each
 area's sidebar link in `adminSections` when its pages land.
 
-Admin code stays out of member pages' scripts: admin routes are code-split, and
-admin modules are imported only from them and from other admin modules.
+Admin code stays out of member pages' scripts. Admin modules are imported only
+from admin routes and other admin modules, and every admin route with a loader
+sets `codeSplitGroupings: [['loader', 'component']]`: TanStack Router keeps loaders
+in the entry script by default, which would carry the admin queries to every
+page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
 
 ## Pages
 
@@ -71,6 +74,23 @@ admin modules are imported only from them and from other admin modules.
   [Shared data](../architecture/authorization.md#shared-data). The ISO 639-3 list in
   `frontend/apps/webv3/src/lib/iso639-3.ts` is generated, and the dialog that uses
   it loads only when it opens.
+- **Posts and pages** (`/admin/posts/<namespace>`, `/admin/pages/<namespace>`):
+  each namespace's documents, drafts included, with their status: a draft, a
+  scheduled document whose publication time is ahead, or a published one. Another
+  namespace opens by name. A document's page shows it as the public site renders
+  it, sanitizing page HTML with DOMPurify's defaults and rendering post Markdown
+  as the blog does, beside its details and version history. Publish stamps the
+  current time, Unpublish makes it a draft again, and an earlier version can be
+  viewed and restored. The editor writes the title, a slug made from it, the body
+  in CodeMirror, formatted on request with Prettier, and an optional publication
+  time in UTC, beside a live preview; saving lands on the document's page, and
+  the editor also deletes it. `frontend/apps/webv3/src/lib/admin-content.ts` owns
+  both kinds' reads and writes.
+- **Announcements** (`/admin/announcements/<namespace>`): every announcement with
+  whether it is active, scheduled or ended. The editor writes the title members
+  never see, the style, an optional link, the UTC window, which must end after it
+  starts, and the Markdown content, beside the banner members will see; it also
+  deletes one. `frontend/apps/webv3/src/lib/admin-announcements.ts` owns them.
 
 ## Checks
 
@@ -85,4 +105,8 @@ lifting on a newly registered account, whose pages show the suspended screen in
 between, and filing that account's deletion. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
 covers filtering, the ISO 639-3 picker, field validation and the refusal of
 adding and renaming in a branch tenant. A successful change can only run
-against production.
+against production. `frontend/apps/webv3/e2e/admin-content.spec.ts` covers a page
+from draft to published and public, its versions, a restore and its deletion,
+HTML sanitizing, a formatted and scheduled post, a duplicate slug, an
+announcement showing to members until it is deleted, and opening another
+namespace.

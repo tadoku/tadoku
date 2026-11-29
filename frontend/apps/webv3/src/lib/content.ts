@@ -84,3 +84,18 @@ export const announcementsQuery = () => queryOptions({
   staleTime: 60_000,
   retry: false,
 })
+
+/**
+ * Where Learn more may lead: an HTTPS page, or a path on this site. The API also accepts plain HTTP; anything else,
+ * such as `//host` or a script URL, has no link.
+ */
+export function learnMoreHref(href: string | undefined) {
+  if (!href) return undefined
+  if (href.startsWith('/')) return href.startsWith('//') || href.startsWith('/\\') ? undefined : href
+  try {
+    const url = new URL(href)
+    return url.protocol === 'https:' && url.hostname && !url.username && !url.password ? href : undefined
+  } catch {
+    return undefined
+  }
+}

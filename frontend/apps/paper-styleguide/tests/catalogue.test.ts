@@ -84,8 +84,8 @@ describe('registry-derived navigation and search', () => {
   it('builds navigation without a parallel route list', () => {
     expect(buildNavigationGroups(documents)).toEqual([
       {
-        id: 'foundation',
-        label: 'Foundation',
+        id: 'foundations',
+        label: 'Foundations',
         documents,
       },
     ])

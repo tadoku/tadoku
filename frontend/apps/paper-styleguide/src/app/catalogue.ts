@@ -9,12 +9,15 @@ export type ResolvedCatalogRoute =
   | { kind: 'redirect'; to: string }
   | { kind: 'not-found' }
 
+// The catalogue is a learning path, not an inventory: navigation and the index
+// list these groups in this order, under these labels, so common foundations
+// and primitives come ahead of increasingly contextual material.
 export const CATEGORY_LABELS: Readonly<Record<CatalogCategory, string>> = {
   foundations: 'Foundations',
   actions: 'Actions',
   forms: 'Forms',
-  navigation: 'Navigation',
   feedback: 'Feedback',
+  navigation: 'Navigation',
   overlays: 'Overlays',
   'data-display': 'Data display',
   'page-structure': 'Page structure',
@@ -24,31 +27,17 @@ export const CATEGORY_LABELS: Readonly<Record<CatalogCategory, string>> = {
 }
 
 export interface NavigationGroup {
-  id: string
+  id: CatalogCategory
   label: string
   documents: CatalogDocument[]
 }
 
-// The catalogue is a learning path, not an inventory. Keep common foundations
-// and primitives ahead of increasingly contextual or specialized material.
-// Unknown groups and documents sort alphabetically after the curated entries,
-// so additions remain deterministic until their teaching position is chosen.
-const NAVIGATION_GROUP_ORDER = [
-  'foundation',
-  'actions',
-  'forms',
-  'feedback',
-  'navigation',
-  'overlays',
-  'data-display',
-  'page-structure',
-  'pattern',
-  'experiment',
-  'governance',
-] as const
-
-const NAVIGATION_DOCUMENT_ORDER: Readonly<Record<string, readonly string[]>> = {
-  foundation: [
+// Documents missing from their group's list sort alphabetically after it, so
+// additions stay deterministic until their teaching position is chosen.
+const NAVIGATION_DOCUMENT_ORDER: Readonly<
+  Partial<Record<CatalogCategory, readonly string[]>>
+> = {
+  foundations: [
     'Principles',
     'Color',
     'Typography',
@@ -96,8 +85,8 @@ const NAVIGATION_DOCUMENT_ORDER: Readonly<Record<string, readonly string[]>> = {
     'DescriptionList',
   ],
   'page-structure': ['PageHeader', 'SectionHeading'],
-  pattern: ['Logging', 'Filter bar'],
-  experiment: ['Logging v2'],
+  patterns: ['Logging', 'Filter bar'],
+  experiments: ['Logging v2'],
   governance: ['Contributing', 'Changelog'],
 }
 
@@ -155,39 +144,27 @@ export function resolveCatalogRoute(
     : { kind: 'not-found' }
 }
 
-function titleCase(value: string): string {
-  return value
-    .split('-')
-    .map(word => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
-    .join(' ')
-}
-
 export function buildNavigationGroups(
   documents: readonly CatalogDocument[],
 ): NavigationGroup[] {
-  const groups = new Map<string, CatalogDocument[]>()
-
-  for (const document of documents) {
-    const key =
-      document.kind === 'component' ? document.category : document.kind
-    const current = groups.get(key) ?? []
-    current.push(document)
-    groups.set(key, current)
-  }
-
-  return Array.from(groups, ([id, groupedDocuments]) => ({
-    id,
-    label: titleCase(id),
-    documents: groupedDocuments.sort((left, right) =>
-      compareByCuratedOrder(
-        left.name,
-        right.name,
-        NAVIGATION_DOCUMENT_ORDER[id] ?? [],
-      ),
-    ),
-  })).sort((left, right) =>
-    compareByCuratedOrder(left.id, right.id, NAVIGATION_GROUP_ORDER),
-  )
+  return Object.entries(CATEGORY_LABELS)
+    .map(([id, label]) => {
+      const category = id as CatalogCategory
+      return {
+        id: category,
+        label,
+        documents: documents
+          .filter(document => document.category === category)
+          .sort((left, right) =>
+            compareByCuratedOrder(
+              left.name,
+              right.name,
+              NAVIGATION_DOCUMENT_ORDER[category] ?? [],
+            ),
+          ),
+      }
+    })
+    .filter(group => group.documents.length > 0)
 }
 
 function searchableText(document: CatalogDocument): string {

@@ -214,7 +214,7 @@ describe('foundation documents', () => {
       )
     }
 
-    const indexSection = screen
+    const indexSection = within(screen.getByRole('main'))
       .getByRole('heading', { name: 'Foundations' })
       .closest('section')
     if (!indexSection) throw new Error('Missing Foundations index section')
@@ -225,9 +225,9 @@ describe('foundation documents', () => {
 
     const sidebar = screen.getByRole('navigation', { name: 'Paper catalogue' })
     const sidebarSection = within(sidebar)
-      .getByRole('heading', { name: 'Foundation' })
+      .getByRole('heading', { name: 'Foundations' })
       .closest('section')
-    if (!sidebarSection) throw new Error('Missing Foundation sidebar section')
+    if (!sidebarSection) throw new Error('Missing Foundations sidebar section')
     const sidebarNames = within(sidebarSection)
       .getAllByRole('link')
       .map(link => link.textContent)

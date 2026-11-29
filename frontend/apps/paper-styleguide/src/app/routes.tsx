@@ -6,7 +6,7 @@ import {
   surfaceClassName,
   typography,
 } from 'paper-ui'
-import { catalogRegistry, type CatalogKind } from 'paper-ui/catalog'
+import { catalogRegistry } from 'paper-ui/catalog'
 import { useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { DocumentPage } from '../documentation/DocumentPage'
@@ -14,22 +14,8 @@ import { SetupPage } from '../documentation/SetupPage'
 import { buildNavigationGroups, resolveCatalogRoute } from './catalogue'
 import { DESIGN_HISTORY_LINKS } from './designHistory'
 
-const INDEX_SECTIONS: readonly {
-  id: string
-  label: string
-  kind: CatalogKind
-}[] = [
-  { id: 'foundations', label: 'Foundations', kind: 'foundation' },
-  { id: 'components', label: 'Components', kind: 'component' },
-  { id: 'patterns', label: 'Patterns', kind: 'pattern' },
-  { id: 'experiments', label: 'Experiments', kind: 'experiment' },
-  { id: 'governance', label: 'Governance', kind: 'governance' },
-]
-
 export function CatalogIndex() {
-  const orderedDocuments = buildNavigationGroups(
-    catalogRegistry.documents,
-  ).flatMap(group => group.documents)
+  const groups = buildNavigationGroups(catalogRegistry.documents)
 
   return (
     <article className="mx-auto max-w-catalogue">
@@ -95,47 +81,39 @@ export function CatalogIndex() {
           interaction; your application owns routing, data and submission.
         </p>
       </section>
-      {INDEX_SECTIONS.map(section => {
-        const documents = orderedDocuments.filter(
-          document => document.kind === section.kind,
-        )
-
-        if (documents.length === 0) return null
-
-        return (
-          <section
-            key={section.id}
-            className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0"
-            aria-labelledby={`index-${section.id}-title`}
+      {groups.map(section => (
+        <section
+          key={section.id}
+          className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0"
+          aria-labelledby={`index-${section.id}-title`}
+        >
+          <h2
+            id={`index-${section.id}-title`}
+            className={typography({ role: 'section' })}
           >
-            <h2
-              id={`index-${section.id}-title`}
-              className={typography({ role: 'section' })}
-            >
-              {section.label}
-            </h2>
-            <div className="grid grid-cols-cards gap-4 max-tablet:gap-3">
-              {documents.map(document => (
-                <Link
-                  key={document.id}
-                  className={surfaceClassName({
-                    elevation: 'floating',
-                    className:
-                      'document-card min-h-card text-ink no-underline max-tablet:min-h-0 max-tablet:p-3.5 [&_small]:float-end [&_small]:text-muted [&_p]:mb-0 [&_p]:text-muted max-tablet:[&_p]:hidden focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',
-                  })}
-                  to={document.route}
-                >
-                  <span className={typography({ role: 'component' })}>
-                    {document.name}
-                  </span>
-                  <small>{document.lifecycle}</small>
-                  <p>{document.summary}</p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )
-      })}
+            {section.label}
+          </h2>
+          <div className="grid grid-cols-cards gap-4 max-tablet:gap-3">
+            {section.documents.map(document => (
+              <Link
+                key={document.id}
+                className={surfaceClassName({
+                  elevation: 'floating',
+                  className:
+                    'document-card min-h-card text-ink no-underline max-tablet:min-h-0 max-tablet:p-3.5 [&_small]:float-end [&_small]:text-muted [&_p]:mb-0 [&_p]:text-muted max-tablet:[&_p]:hidden focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',
+                })}
+                to={document.route}
+              >
+                <span className={typography({ role: 'component' })}>
+                  {document.name}
+                </span>
+                <small>{document.lifecycle}</small>
+                <p>{document.summary}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
       <section
         className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-measure [&>p]:text-muted"
         aria-labelledby="design-history-title"

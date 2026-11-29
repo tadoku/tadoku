@@ -218,10 +218,9 @@ describe('foundation documents', () => {
       .getByRole('heading', { name: 'Foundations' })
       .closest('section')
     if (!indexSection) throw new Error('Missing Foundations index section')
-    const indexNames = Array.from(
-      indexSection.querySelectorAll<HTMLElement>('.paper-type-component'),
-      name => name.textContent,
-    )
+    const indexNames = within(indexSection)
+      .getAllByRole('link')
+      .map(link => link.textContent)
 
     const sidebar = screen.getByRole('navigation', { name: 'Paper catalogue' })
     const sidebarSection = within(sidebar)

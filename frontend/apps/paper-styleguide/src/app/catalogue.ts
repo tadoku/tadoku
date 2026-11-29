@@ -26,6 +26,12 @@ export const CATEGORY_LABELS: Readonly<Record<CatalogCategory, string>> = {
   governance: 'Governance',
 }
 
+export const LIFECYCLE_TONES = {
+  Experimental: 'warning',
+  Stable: 'success',
+  Deprecated: 'danger',
+} as const satisfies Record<CatalogDocument['lifecycle'], string>
+
 export interface NavigationGroup {
   id: CatalogCategory
   label: string

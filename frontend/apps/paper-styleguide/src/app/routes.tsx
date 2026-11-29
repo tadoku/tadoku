@@ -1,121 +1,112 @@
 import {
   accentRail,
   cn,
+  entryLink,
   focusRing,
+  listRows,
+  StatusTag,
   Surface,
   surfaceClassName,
   typography,
 } from 'paper-ui'
-import { catalogRegistry } from 'paper-ui/catalog'
+import { catalogRegistry, type CatalogDocument } from 'paper-ui/catalog'
 import { useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { DocumentPage } from '../documentation/DocumentPage'
 import { SetupPage } from '../documentation/SetupPage'
-import { buildNavigationGroups, resolveCatalogRoute } from './catalogue'
+import {
+  buildNavigationGroups,
+  LIFECYCLE_TONES,
+  resolveCatalogRoute,
+  SETUP_PAGE,
+} from './catalogue'
 import { DESIGN_HISTORY_LINKS } from './designHistory'
+
+function showsIndexStatus(document: CatalogDocument): boolean {
+  return (
+    (document.kind === 'component' || document.kind === 'pattern') &&
+    document.lifecycle !== 'Stable'
+  )
+}
 
 export function CatalogIndex() {
   const groups = buildNavigationGroups(catalogRegistry.documents)
+  const rows = listRows()
+  const inlineLink = cn(focusRing(), 'text-link')
 
   return (
-    <article className="mx-auto max-w-catalogue">
-      <header
-        className={cn(
-          accentRail(),
-          'mb-16 max-w-record ps-4 max-tablet:mb-10 [&_h1]:mb-4 [&_h1]:mt-1 [&>p:last-child]:max-w-measure [&>p:last-child]:text-component [&>p:last-child]:leading-165 [&>p:last-child]:text-muted',
-        )}
-      >
+    <article className="mx-auto max-w-record">
+      <header className={cn(accentRail(), 'mb-12 ps-4 max-tablet:mb-10')}>
         <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
           Tadoku design system
         </p>
-        <h1 className={typography({ role: 'display' })}>
-          Paper makes the interface legible.
-        </h1>
-        <p>
-          Explore the visual foundations, component contracts, and product
-          patterns that keep Tadoku calm, accessible, and recognizably ours.
+        <h1 className={cn(typography({ role: 'page' }), 'mb-4 mt-1')}>Paper</h1>
+        <p className="mb-4 mt-0 max-w-measure text-component leading-165 text-muted">
+          Paper is the set of tokens, components and page patterns that Tadoku’s
+          newer applications, such as webv3 and authv2, are built from.
         </p>
-      </header>
-      <section
-        className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-measure"
-        aria-labelledby="getting-started-title"
-      >
-        <h2
-          id="getting-started-title"
-          className={typography({ role: 'section' })}
-        >
-          Start using Paper
-        </h2>
-        <p>
-          Import Paper’s theme into Tailwind once, choose a theme and density,
-          then compose pages with p-4, gap-2 and public components. Each
-          component’s Examples section includes a working preview, copyable code
-          and a props reference.
-        </p>
-        <p>
-          <Link className={cn(focusRing(), 'text-link')} to="/setup">
-            Set up Paper
-          </Link>
-          , then start with{' '}
-          <Link
-            className={cn(focusRing(), 'text-link')}
-            to="/foundations/spacing-and-density"
-          >
-            spacing and density
+        <p className="m-0 max-w-measure">
+          Start with{' '}
+          <Link className={inlineLink} to={SETUP_PAGE.route}>
+            Setup
+          </Link>{' '}
+          to add Paper to an application, then read{' '}
+          <Link className={inlineLink} to="/foundations/spacing-and-density">
+            Spacing and density
           </Link>{' '}
           and{' '}
-          <Link
-            className={cn(focusRing(), 'text-link')}
-            to="/foundations/layout"
-          >
-            layout
+          <Link className={inlineLink} to="/foundations/layout">
+            Layout
           </Link>{' '}
-          to compose a page. For forms, the{' '}
-          <Link
-            className={cn(focusRing(), 'text-link')}
-            to="/components/forms/input"
-          >
-            Input guide
+          to compose a page. For forms,{' '}
+          <Link className={inlineLink} to="/components/forms/input">
+            Input
           </Link>{' '}
-          includes the required TanStack Form setup. Paper owns appearance and
-          interaction; your application owns routing, data and submission.
+          shows how controls bind to TanStack Form.
         </p>
-      </section>
-      {groups.map(section => (
+      </header>
+      {groups.map(group => (
         <section
-          key={section.id}
-          className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0"
-          aria-labelledby={`index-${section.id}-title`}
+          key={group.id}
+          className="mt-10 first-of-type:mt-0"
+          aria-labelledby={`index-${group.id}-title`}
         >
           <h2
-            id={`index-${section.id}-title`}
-            className={typography({ role: 'section' })}
+            id={`index-${group.id}-title`}
+            className={cn(typography({ role: 'component' }), 'mb-3 mt-0')}
           >
-            {section.label}
+            {group.label}
           </h2>
-          <div className="grid grid-cols-cards gap-4 max-tablet:gap-3">
-            {section.documents.map(document => (
-              <Link
+          <ul className={rows.root()}>
+            {group.documents.map(document => (
+              <li
                 key={document.id}
-                className={surfaceClassName({
-                  elevation: 'floating',
+                className={rows.item({
                   className:
-                    'document-card min-h-card text-ink no-underline max-tablet:min-h-0 max-tablet:p-3.5 [&_small]:float-end [&_small]:text-muted [&_p]:mb-0 [&_p]:text-muted max-tablet:[&_p]:hidden focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',
+                    'grid-cols-facts-inline items-baseline gap-x-6 gap-y-1 max-sm:grid-cols-1',
                 })}
-                to={document.route}
               >
-                <span className={typography({ role: 'component' })}>
-                  {document.name}
+                <span className="flex flex-wrap items-center gap-2">
+                  <Link
+                    className={entryLink({ className: focusRing() })}
+                    to={document.route}
+                  >
+                    {document.name}
+                  </Link>
+                  {showsIndexStatus(document) ? (
+                    <StatusTag tone={LIFECYCLE_TONES[document.lifecycle]}>
+                      {document.lifecycle}
+                    </StatusTag>
+                  ) : null}
                 </span>
-                <small>{document.lifecycle}</small>
-                <p>{document.summary}</p>
-              </Link>
+                <p className="m-0 text-muted">{document.summary}</p>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       ))}
       <section
-        className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-measure [&>p]:text-muted"
+        className="mt-14 max-tablet:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-measure [&>p]:text-muted"
         aria-labelledby="design-history-title"
       >
         <h2

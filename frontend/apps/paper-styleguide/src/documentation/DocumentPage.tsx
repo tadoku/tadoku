@@ -11,7 +11,7 @@ import { DocumentGuide } from './FoundationGuide'
 import { ItemList } from './ItemList'
 import { type OutlineItem, TableOfContents } from './TableOfContents'
 import { accentRail, cn, focusRing, StatusTag, typography } from 'paper-ui'
-import { CATEGORY_LABELS } from '../app/catalogue'
+import { CATEGORY_LABELS, LIFECYCLE_TONES } from '../app/catalogue'
 const documentSection =
   'max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure'
 const wideDocumentSection = cn(documentSection, 'max-w-none')
@@ -64,12 +64,6 @@ function Metadata({ document }: { document: CatalogDocument }) {
     </dl>
   )
 }
-
-const LIFECYCLE_TONES = {
-  Experimental: 'warning',
-  Stable: 'success',
-  Deprecated: 'danger',
-} as const
 
 function Hero({ document }: { document: CatalogDocument }) {
   const showsLifecycle =

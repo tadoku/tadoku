@@ -4,20 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { CatalogIndex, ResolvedCatalogueRoute } from '../src/app/routes'
 
 describe('document surfaces', () => {
-  it('uses Paper surfaces for catalogue and design-history cards', () => {
+  it('uses Paper surfaces for design-history cards', () => {
     render(
       <MemoryRouter>
         <CatalogIndex />
       </MemoryRouter>,
     )
-
-    const componentCard = screen.getByRole('link', { name: /ButtonStable/u })
-    expect(componentCard).toHaveClass(
-      'document-card',
-      'paper-surface-card',
-      'paper-elevation-floating',
-    )
-    expect(componentCard).not.toHaveClass('paper-surface-raised')
 
     const historyCard = screen.getByRole('link', {
       name: /Original refinement audit/u,

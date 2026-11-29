@@ -382,12 +382,8 @@ describe('catalogue experience stability', () => {
     expect(
       screen.getByRole('heading', { name: 'Experiments' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: /LoggingStable/u }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: /Logging v2Experimental/u }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Logging' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Logging v2' })).toBeInTheDocument()
   })
 
   it('renders a registered fixture for a product-pattern document', () => {

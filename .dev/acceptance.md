@@ -24,7 +24,8 @@ sanitized output with the PR report. Do not include credentials or cookies.
    Reject attempted requests to production Tadoku hosts.
 4. From a fresh branch with a source-only change, run `dev doctor`, then
    `dev up --owner <unique-owner>`. Confirm only the affected app starts.
-   Open `dev url --host account.tadoku.dev.lab /login`.
+   Open `dev url --host account.tadoku.dev.lab /login`, or for a Webv3 change
+   `dev url --host next.tadoku.dev.lab /admin`, and use that URL below.
    Verify selected backend headers with no selection cookies, and a base host
    still seeing base. Open both owners’ branch hosts in one profile; each must
    select its own backend. Webv3's `/admin` must call the matching branch app API host.

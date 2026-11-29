@@ -73,7 +73,7 @@ consistent SSR and hydration. Avoid module-level runtime URL constants.
 
 Production branch hosts use `<branch>.preview.tadoku.app`,
 `<branch>.account.preview.tadoku.app` and
-`<branch>.admin.preview.tadoku.app`. The resolver accepts one DNS label beneath
+`<branch>.next.preview.tadoku.app`, which serves the admin at `/admin`. The resolver accepts one DNS label beneath
 these reserved roots and preserves paths, ports and private server API endpoints.
 Other production subdomains do not select a branch. Development keeps the
 branch label directly beneath each configured development app host.

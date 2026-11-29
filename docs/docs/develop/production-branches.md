@@ -75,7 +75,7 @@ once in the package settings and reruns `dev up`.
 ### Branch image cleanup
 
 `.github/workflows/clean-branch-images.yaml` runs
-`scripts/clean-branch-images.sh` daily to delete old versions of the eight branch
+`scripts/clean-branch-images.sh` daily to delete old versions of the branch
 packages. It names only packages under `branches/`; release images are never
 touched. A version is deleted when all of these hold:
 

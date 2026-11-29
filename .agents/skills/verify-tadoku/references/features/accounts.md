@@ -37,7 +37,8 @@ Don't mock CSRF, fabricate JWTs or bypass the UI login when claiming a browser E
 
 ## Identity entry point
 
-Webv2 and Webv3 read `GET /identity/session`, including as guests. Check that
+Webv2 reads `GET /identity/session`, including as guests. Webv3 reads it for a
+request that carries a session cookie and treats one without as anonymous. Check that
 login, registration and settings links open authv2 on the same branch, and that
 logout posts to `POST /identity/logout` before access to protected pages is
 removed. No frontend clears identity cookies when an unrelated API returns 401.

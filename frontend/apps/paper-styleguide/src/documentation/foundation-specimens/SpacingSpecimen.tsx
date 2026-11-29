@@ -76,9 +76,9 @@ export function SpacingSpecimen() {
         24–48px between sections. These are starting points, not a rule that
         every gap must grow with its container.
       </p>
-      <FoundationCanvas>
+      <FoundationCanvas className="w-fit max-w-full">
         <ul
-          className="grid list-none gap-3 p-0 [&_li]:grid [&_li]:grid-cols-space-scale [&_li]:items-center [&_li]:gap-2 max-xs:[&_li]:grid-cols-space-scale-narrow max-xs:[&_li]:text-sm [&_span]:block [&_span]:h-4 [&_span]:bg-action"
+          className="m-0 grid list-none gap-3 p-0 [&_li]:grid [&_li]:grid-cols-space-scale [&_li]:items-center [&_li]:gap-2 max-xs:[&_li]:grid-cols-space-scale-narrow max-xs:[&_li]:text-sm [&_span]:block [&_span]:h-4 [&_span]:bg-action"
           aria-label="Spacing scale"
         >
           {spaces.map(([step, px]) => (

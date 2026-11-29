@@ -1,9 +1,15 @@
 import { useContext, type ComponentType, type ReactNode } from 'react'
 import { GuideCode } from '../FoundationGuide'
 import { PreviewSettings } from './preview-settings'
-import { typography } from 'paper-ui'
+import { cn, typography } from 'paper-ui'
 
-export function FoundationCanvas({ children }: { children: ReactNode }) {
+export function FoundationCanvas({
+  children,
+  className,
+}: {
+  children: ReactNode
+  className?: string
+}) {
   const { theme, density } = useContext(PreviewSettings)
   return (
     <div
@@ -11,7 +17,10 @@ export function FoundationCanvas({ children }: { children: ReactNode }) {
       data-density={density}
       className={typography({
         role: 'body',
-        className: 'my-6 min-w-0 border border-rule bg-canvas p-4 text-ink',
+        className: cn(
+          'my-6 min-w-0 border border-rule bg-canvas p-4 text-ink',
+          className,
+        ),
       })}
     >
       {children}

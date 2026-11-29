@@ -37,47 +37,27 @@ export function GuideCode({
   )
 }
 
-/**
- * A captioned reference table. `stack` turns each row into a block of label and values below the md breakpoint;
- * `scroll` keeps the grid and scrolls inside a focusable region, for data that is wide by nature.
- */
+/** A captioned reference table. Below the md breakpoint each row becomes a block of its label and values. */
 export function ReferenceTable({
   label,
-  layout = 'stack',
   children,
   className,
 }: {
   label: string
-  layout?: 'stack' | 'scroll'
   children: ReactNode
   className?: string
 }) {
-  const table = (
-    <table
-      className={cn(
-        'w-full border-collapse text-start text-sm [&_caption]:mb-3 [&_caption]:text-start [&_caption]:font-bold [&_:is(th,td)]:border-b [&_:is(th,td)]:border-rule [&_:is(th,td)]:p-3 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top [&_:is(th,td)]:wrap-break-word [&_th]:font-semibold [&_th_code]:whitespace-nowrap [&_td_code]:wrap-break-word',
-        layout === 'stack'
-          ? 'max-md:block max-md:[&_:is(caption,tbody,tr,th,td)]:block max-md:[&_thead]:sr-only max-md:[&_tr]:border-b max-md:[&_tr]:border-rule max-md:[&_tr]:py-3 max-md:[&_:is(th,td)]:border-0 max-md:[&_:is(th,td)]:px-0 max-md:[&_:is(th,td)]:py-1'
-          : 'min-w-reference-table [&_th]:min-w-32 max-xs:[&_:is(th,td)]:px-1 max-xs:[&_:is(th,td)]:py-2',
-        className,
-      )}
-    >
-      <caption>{label}</caption>
-      {children}
-    </table>
-  )
-  if (layout === 'stack') return <div className="my-6 min-w-0">{table}</div>
   return (
-    <div
-      className="my-6 overflow-x-auto"
-      role="region"
-      aria-label={label}
-      tabIndex={0}
-    >
-      <p className="hidden max-md:sticky max-md:start-0 max-md:block max-md:text-xs max-md:text-muted">
-        Scroll horizontally to see all columns.
-      </p>
-      {table}
+    <div className="my-6 min-w-0">
+      <table
+        className={cn(
+          'w-full border-collapse text-start text-sm [&_caption]:mb-3 [&_caption]:text-start [&_caption]:font-bold [&_:is(th,td)]:border-b [&_:is(th,td)]:border-rule [&_:is(th,td)]:p-3 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top [&_:is(th,td)]:wrap-break-word [&_th]:font-semibold [&_th_code]:whitespace-nowrap [&_td_code]:wrap-break-word max-md:block max-md:[&_:is(caption,tbody,tr,th,td)]:block max-md:[&_thead]:sr-only max-md:[&_tr]:border-b max-md:[&_tr]:border-rule max-md:[&_tr]:py-3 max-md:[&_:is(th,td)]:border-0 max-md:[&_:is(th,td)]:px-0 max-md:[&_:is(th,td)]:py-1',
+          className,
+        )}
+      >
+        <caption>{label}</caption>
+        {children}
+      </table>
     </div>
   )
 }

@@ -2,8 +2,8 @@ import LayoutExample from '../foundation-examples/LayoutExample'
 import LayoutExampleSource from '../foundation-examples/LayoutExample.tsx?raw'
 import OverflowExample from '../foundation-examples/OverflowExample'
 import OverflowExampleSource from '../foundation-examples/OverflowExample.tsx?raw'
-import { GuideCode, GuideTable, ReferenceTable } from '../FoundationGuide'
-import { FoundationCanvas, FoundationExample } from './FoundationPreview'
+import { GuideCode, GuideTable } from '../FoundationGuide'
+import { FoundationExample } from './FoundationPreview'
 
 export function LayoutSpecimen() {
   return (
@@ -98,35 +98,9 @@ export function LayoutSpecimen() {
         inside its own labelled, keyboard-focusable region; ordinary text and
         actions should wrap. Do not hide page overflow to conceal broken widths.
       </p>
-      <FoundationCanvas>
-        <ReferenceTable
-          layout="scroll"
-          label="Reading totals · horizontal data example"
-          className="min-w-overflow-demo"
-        >
-          <thead>
-            <tr>
-              <th scope="col">Language</th>
-              <th scope="col">September 1</th>
-              <th scope="col">September 2</th>
-              <th scope="col">September 3</th>
-              <th scope="col">Total pages</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Japanese</th>
-              <td>32</td>
-              <td>48</td>
-              <td>16</td>
-              <td>96</td>
-            </tr>
-          </tbody>
-        </ReferenceTable>
-      </FoundationCanvas>
       <FoundationExample
         Example={OverflowExample}
-        label="Overflow wrapper (JSX)"
+        label="A week of totals in its own scroll region"
         code={OverflowExampleSource}
       />
     </>

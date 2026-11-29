@@ -9,12 +9,9 @@ import { ComponentWorkbench } from './ComponentWorkbench'
 import { FoundationSpecimen } from './FoundationSpecimen'
 import { DocumentGuide } from './FoundationGuide'
 import { ItemList } from './ItemList'
-import { DocumentLayout } from './DocumentLayout'
+import { DocumentLayout, DocumentSection, Eyebrow } from './DocumentLayout'
 import { accentRail, cn, focusRing, StatusTag, typography } from 'paper-ui'
 import { CATEGORY_LABELS, LIFECYCLE_TONES } from '../app/catalogue'
-const documentSection =
-  'max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure'
-const wideDocumentSection = cn(documentSection, 'max-w-none')
 
 function sourceHref(sourcePath: string): string {
   const repositoryPath = sourcePath.startsWith('docs/')
@@ -61,9 +58,7 @@ function Hero({ document }: { document: CatalogDocument }) {
     document.kind !== 'foundation' && document.kind !== 'governance'
   return (
     <header className={cn(accentRail(), 'mb-12 ps-4')}>
-      <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
-        {CATEGORY_LABELS[document.category]}
-      </p>
+      <Eyebrow>{CATEGORY_LABELS[document.category]}</Eyebrow>
       <div className="mb-4 mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className={cn(typography({ role: 'page' }), 'm-0')}>
           {document.name}
@@ -97,17 +92,14 @@ function ComponentSection({
   section: CatalogDocumentationSection
 }) {
   return (
-    <section
-      id={id}
-      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure"
-    >
+    <DocumentSection id={id}>
       <h2 className={typography({ role: 'section' })}>{section.heading}</h2>
       {section.content.map(paragraph => (
         <p key={paragraph}>
           <CatalogText text={paragraph} />
         </p>
       ))}
-    </section>
+    </DocumentSection>
   )
 }
 
@@ -130,10 +122,7 @@ function SectionParagraphs({
 function UsageSection({ document }: { document: CatalogDocument }) {
   const sections = document.sections?.required
   return (
-    <section
-      id="usage"
-      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure"
-    >
+    <DocumentSection id="usage">
       <h2 className={typography({ role: 'section' })}>Usage</h2>
       <h3>Use when</h3>
       <SectionParagraphs section={sections?.whenToUse} />
@@ -147,7 +136,7 @@ function UsageSection({ document }: { document: CatalogDocument }) {
         heading="Common mistakes"
         items={document.guidance.commonMistakes}
       />
-    </section>
+    </DocumentSection>
   )
 }
 
@@ -159,7 +148,7 @@ function ExamplesSection({
   fixtures: Parameters<typeof ComponentWorkbench>[0]['fixtures']
 }) {
   return (
-    <section id="examples" className={wideDocumentSection}>
+    <DocumentSection id="examples" wide>
       <h2 className={typography({ role: 'section' })}>Examples</h2>
       <ComponentWorkbench document={document} fixtures={fixtures} />
       <div className="mt-6 max-w-measure [&>p]:mb-4 [&>p]:mt-0">
@@ -170,23 +159,20 @@ function ExamplesSection({
           section={document.sections?.required.implementation}
         />
       </div>
-    </section>
+    </DocumentSection>
   )
 }
 
 function VariantsAndStatesSection({ document }: { document: CatalogDocument }) {
   const sections = document.sections?.required
   return (
-    <section
-      id="variantsAndStates"
-      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure"
-    >
+    <DocumentSection id="variantsAndStates">
       <h2 className={typography({ role: 'section' })}>Variants and states</h2>
       <h3>Variants</h3>
       <SectionParagraphs section={sections?.variants} />
       <h3>States and adaptation</h3>
       <SectionParagraphs section={sections?.statesAndAdaptation} />
-    </section>
+    </DocumentSection>
   )
 }
 
@@ -242,9 +228,9 @@ function ComponentDocumentPage({ document }: { document: CatalogDocument }) {
 
 function GuidanceSection({ document }: { document: CatalogDocument }) {
   return (
-    <section
+    <DocumentSection
       id="guidance"
-      className={documentSection}
+
       aria-labelledby="guidance-heading"
     >
       <h2 id="guidance-heading" className={typography({ role: 'section' })}>
@@ -259,7 +245,7 @@ function GuidanceSection({ document }: { document: CatalogDocument }) {
           items={document.guidance.commonMistakes}
         />
       </div>
-    </section>
+    </DocumentSection>
   )
 }
 
@@ -279,9 +265,9 @@ function AccessibilitySection({ document }: { document: CatalogDocument }) {
   }
 
   return (
-    <section
+    <DocumentSection
       id="accessibility"
-      className={documentSection}
+
       aria-labelledby="accessibility-heading"
     >
       <h2
@@ -300,14 +286,14 @@ function AccessibilitySection({ document }: { document: CatalogDocument }) {
         <ItemList heading="Keyboard" items={keyboard} />
         <ItemList heading="Known constraints" items={knownConstraints} />
       </div>
-    </section>
+    </DocumentSection>
   )
 }
 
 function ContractSection({ document }: { document: CatalogDocument }) {
   const { api } = document
   return (
-    <section id="contract" className={documentSection}>
+    <DocumentSection id="contract">
       <h2 className={typography({ role: 'section' })}>Public contract</h2>
       {api.defaults.map(paragraph => (
         <p key={paragraph}>
@@ -323,26 +309,26 @@ function ContractSection({ document }: { document: CatalogDocument }) {
           items={api.invalidCombinations}
         />
       </div>
-    </section>
+    </DocumentSection>
   )
 }
 
 function MetadataSection({ document }: { document: CatalogDocument }) {
   return (
-    <section id="metadata" className={documentSection}>
+    <DocumentSection id="metadata">
       <h2 className={typography({ role: 'section' })}>Metadata</h2>
       <Metadata document={document} />
-    </section>
+    </DocumentSection>
   )
 }
 
 function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
   return (
     <DocumentLayout masthead={<Hero document={document} />}>
-      <div id="specimen" className={wideDocumentSection}>
+      <DocumentSection id="specimen" wide>
         <h2 className={typography({ role: 'section' })}>Examples and usage</h2>
         <FoundationSpecimen document={document} />
-      </div>
+      </DocumentSection>
       <GuidanceSection document={document} />
       <AccessibilitySection document={document} />
       <ContractSection document={document} />
@@ -360,9 +346,9 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
   return (
     <DocumentLayout masthead={<Hero document={document} />}>
       {fixture ? (
-        <div id="preview" className={wideDocumentSection}>
+        <DocumentSection id="preview" wide>
           <ComponentWorkbench document={document} fixtures={[fixture]} />
-        </div>
+        </DocumentSection>
       ) : null}
       <GuidanceSection document={document} />
       <AccessibilitySection document={document} />

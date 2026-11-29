@@ -11,6 +11,7 @@ import {
 import { catalogRegistry, type CatalogDocument } from 'paper-ui/catalog'
 import { useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Eyebrow } from '../documentation/DocumentLayout'
 import { DocumentPage } from '../documentation/DocumentPage'
 import { SetupPage } from '../documentation/SetupPage'
 import {
@@ -35,9 +36,7 @@ export function CatalogIndex() {
   return (
     <article className="mx-auto max-w-record">
       <header className={cn(accentRail(), 'mb-12 ps-4 max-tablet:mb-10')}>
-        <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
-          Tadoku design system
-        </p>
+        <Eyebrow>Tadoku design system</Eyebrow>
         <h1 className={cn(typography({ role: 'page' }), 'mb-4 mt-1')}>Paper</h1>
         <p className="mb-4 mt-0 max-w-measure text-component leading-165 text-muted">
           Paper is the set of tokens, components and page patterns that Tadoku’s
@@ -148,9 +147,7 @@ export function ResolvedCatalogueRoute() {
       accent
       className="not-found mx-auto mb-16 max-w-catalogue ps-4 [&_h1]:mb-4 [&_h1]:mt-1"
     >
-      <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
-        404 · Outside the catalogue
-      </p>
+      <Eyebrow>404 · Outside the catalogue</Eyebrow>
       <h1 className={typography({ role: 'page' })}>
         This Paper page does not exist.
       </h1>

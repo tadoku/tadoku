@@ -1,6 +1,7 @@
 import { cn, focusRing, typography } from 'paper-ui'
 import { ChevronDownIcon, iconClassName } from 'paper-ui/icons'
 import {
+  type ComponentPropsWithoutRef,
   type ReactNode,
   useEffect,
   useLayoutEffect,
@@ -143,5 +144,30 @@ export function DocumentLayout({
         </aside>
       ) : null}
     </div>
+  )
+}
+
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
+      {children}
+    </p>
+  )
+}
+
+export function DocumentSection({
+  wide = false,
+  className,
+  ...props
+}: ComponentPropsWithoutRef<'section'> & { wide?: boolean }) {
+  return (
+    <section
+      {...props}
+      className={cn(
+        'max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure',
+        wide && 'max-w-none',
+        className,
+      )}
+    />
   )
 }

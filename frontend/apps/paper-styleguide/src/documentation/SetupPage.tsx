@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { SETUP_PAGE } from '../app/catalogue'
 import { CodeBlock } from './CodeBlock'
-import { DocumentLayout } from './DocumentLayout'
+import { DocumentLayout, DocumentSection, Eyebrow } from './DocumentLayout'
 import { accentRail, cn, focusRing, typography } from 'paper-ui'
 export function SetupPage() {
   return (
@@ -10,9 +10,7 @@ export function SetupPage() {
         <header
           className={cn(accentRail(), 'mb-16 ps-4 [&_h1]:mb-4 [&_h1]:mt-1')}
         >
-          <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
-            Getting started
-          </p>
+          <Eyebrow>Getting started</Eyebrow>
           <h1 className={typography({ role: 'page' })}>Setup</h1>
           <p className="text-component leading-165 text-muted">
             {SETUP_PAGE.summary}
@@ -20,10 +18,7 @@ export function SetupPage() {
         </header>
       }
     >
-      <section
-        id="install"
-        className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure [&>div]:mb-4"
-      >
+      <DocumentSection id="install" className="[&>div]:mb-4">
         <h2 className={typography({ role: 'section' })}>
           Add the workspace package
         </h2>
@@ -36,11 +31,8 @@ export function SetupPage() {
           language="bash"
           code={'pnpm --filter your-app add "paper-ui@workspace:*"'}
         />
-      </section>
-      <section
-        id="tailwind"
-        className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure [&>div]:mb-4"
-      >
+      </DocumentSection>
+      <DocumentSection id="tailwind" className="[&>div]:mb-4">
         <h2 className={typography({ role: 'section' })}>
           Add Tailwind CSS and Paper’s theme
         </h2>
@@ -87,11 +79,8 @@ export function SetupPage() {
           <code>paper-ui/eslint-plugin</code> rejects values outside the tokens,
           such as <code>p-[13px]</code>.
         </p>
-      </section>
-      <section
-        id="stylesheet"
-        className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure [&>div]:mb-4"
-      >
+      </DocumentSection>
+      <DocumentSection id="stylesheet" className="[&>div]:mb-4">
         <h2 className={typography({ role: 'section' })}>Set up the document</h2>
         <p>
           Import the entry stylesheet once and give the document Paper’s
@@ -114,11 +103,8 @@ export function SetupPage() {
           utility. Fixed spacing such as <code>p-4</code> stays the same in both
           densities. Components and <code>gap-inline</code> follow density.
         </p>
-      </section>
-      <section
-        id="compose"
-        className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure [&>div]:mb-4"
-      >
+      </DocumentSection>
+      <DocumentSection id="compose" className="[&>div]:mb-4">
         <h2 className={typography({ role: 'section' })}>
           Choose classes or React components
         </h2>
@@ -172,11 +158,8 @@ export function SetupPage() {
           <code>classNames</code> keyed by part. Use <code>stack()</code> and{' '}
           <code>cluster()</code> for vertical flow and wrapping rows.
         </p>
-      </section>
-      <section
-        id="forms"
-        className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure [&>div]:mb-4"
-      >
+      </DocumentSection>
+      <DocumentSection id="forms" className="[&>div]:mb-4">
         <h2 className={typography({ role: 'section' })}>Connect forms</h2>
         <p>
           Create a form with <code>usePaperForm</code>, wrap{' '}
@@ -199,11 +182,8 @@ export function SetupPage() {
           </Link>{' '}
           demonstrate validation, disabled and read-only states.
         </p>
-      </section>
-      <section
-        id="patterns"
-        className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 [&>p]:max-w-measure [&>div]:mb-4"
-      >
+      </DocumentSection>
+      <DocumentSection id="patterns" className="[&>div]:mb-4">
         <h2 className={typography({ role: 'section' })}>
           Compose patterns and screens
         </h2>
@@ -223,7 +203,7 @@ export function SetupPage() {
           for a reading-log summary made from Paper controls. The consuming
           screen supplies its data and handles navigation and saving.
         </p>
-      </section>
+      </DocumentSection>
     </DocumentLayout>
   )
 }

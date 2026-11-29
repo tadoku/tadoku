@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -354,5 +356,19 @@ describe("registry validation", () => {
     expect(() => createCatalogRegistry(registry([document({ fixtureIds: [] })], []))).toThrow(
       CatalogValidationError,
     );
+  });
+});
+
+describe("catalogue source links", () => {
+  it("point every document at a file that exists", () => {
+    const repositoryRoot = resolve("../../..");
+    const missing = catalogRegistry.documents
+      .map((document) => document.sourcePath)
+      .filter(
+        (path) =>
+          !existsSync(path.startsWith("docs/") ? resolve(repositoryRoot, path) : path),
+      );
+
+    expect(missing).toEqual([]);
   });
 });

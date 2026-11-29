@@ -4,7 +4,7 @@ export const visualFoundationDocuments = [
   guidanceDocument({
     id: "foundation.color", route: "/foundations/color", name: "Color", kind: "foundation",
     summary: "Semantic surface, text, action, status, rule, focus, and chart roles for light and dark themes.",
-    keywords: ["color", "theme", "tokens", "contrast"], sourcePath: "src/foundations/tokens.css",
+    keywords: ["color", "theme", "tokens", "contrast"], sourcePath: "src/tokens/theme.ts",
     whenToUse: ["Choose a semantic role for every product color."],
     content: ["Warm paper neutrals carry structure while ink violet is reserved for action, focus, and small annotation-like accents.", "Status and chart colors always need text, shape, pattern, or position as a second cue."],
     requirements: ["Use semantic aliases and preserve text/action contrast in both themes."],
@@ -13,7 +13,7 @@ export const visualFoundationDocuments = [
   guidanceDocument({
     id: "foundation.typography", route: "/foundations/typography", name: "Typography", kind: "foundation",
     summary: "Merriweather editorial hierarchy with Open Sans for interface copy and dense controls.",
-    keywords: ["typography", "fonts", "hierarchy", "prose"], sourcePath: "src/foundations/fonts.css",
+    keywords: ["typography", "fonts", "hierarchy", "prose"], sourcePath: "src/tokens/theme.ts",
     whenToUse: ["Use named type roles instead of choosing ad hoc sizes or weights."],
     content: ["Merriweather is limited to display, page, and section hierarchy. Open Sans carries component titles, labels, metadata, and body copy.", "Merriweather is shipped at 700; Open Sans at 400, 600, and 700. paper-ui/theme.css declares the bundled fonts. Other weights and scripts may fall back to browser fonts."],
     requirements: ["Respect zoom, user font settings, and readable line lengths."],
@@ -22,7 +22,7 @@ export const visualFoundationDocuments = [
   guidanceDocument({
     id: "foundation.spacing-and-density", route: "/foundations/spacing-and-density", name: "Spacing and density", kind: "foundation",
     summary: "A shared spacing rhythm with comfortable 44px and compact 36px control contracts.",
-    keywords: ["spacing", "density", "compact", "comfortable"], sourcePath: "src/foundations/tokens.css",
+    keywords: ["spacing", "density", "compact", "comfortable"], sourcePath: "src/tokens/theme.ts",
     whenToUse: ["Apply one density at an application or bounded preview root."],
     content: ["Use the spacing utilities paper-ui/theme.css defines: p-4 for 16px padding, gap-2 for 8px between flex/grid children, px-6 for horizontal padding and mt-8 for space before a section. Steps follow a 2px grid to 24px, then multiples of 4px; density tokens such as px-field-x, gap-inline and min-h-control follow data-density. Values outside the token scale do not compile. Comfortable is the product default; compact changes control height, field padding, inline gaps and body type. Page spacing and headings stay fixed.", "Use comfortable for touch-heavy reading flows. Compact controls are 36px minimum; icon-only actions need an explicit 44px target."],
     requirements: ["Density may change spacing and type roles but not semantics, names, or focus visibility."],
@@ -31,7 +31,7 @@ export const visualFoundationDocuments = [
   guidanceDocument({
     id: "foundation.shape-and-borders", route: "/foundations/shape-and-borders", name: "Shape and borders", kind: "foundation",
     summary: "Square geometry, quiet rules, straight accent rails, and raised fields.",
-    keywords: ["shape", "borders", "rules", "accent rail"], sourcePath: "styles/recipes.css",
+    keywords: ["shape", "borders", "rules", "accent rail"], sourcePath: "src/foundations/recipes.ts",
     whenToUse: ["Use borders to explain structure or interaction, never to decorate every region."],
     content: ["Static surfaces use a quiet one-pixel rule. Fields sit a step lighter than their card on a soft edge; filled actions keep a deeper lower edge.", "A 3px accent rail covers the leading hairline of a bordered Surface and meets its top and bottom edges squarely. Borderless rails stay within their host’s height."],
     requirements: ["Focus rings remain distinct from borders and status rails."],
@@ -40,7 +40,7 @@ export const visualFoundationDocuments = [
   guidanceDocument({
     id: "foundation.elevation", route: "/foundations/elevation", name: "Elevation", kind: "foundation",
     summary: "Flat ordinary surfaces with hard-offset depth for floating and rare showcase layers.",
-    keywords: ["elevation", "shadow", "overlay", "surface"], sourcePath: "styles/recipes.css",
+    keywords: ["elevation", "shadow", "overlay", "surface"], sourcePath: "src/tokens/theme.ts",
     whenToUse: ["Use floating for transient layers and showcase only for deliberate demonstrations."],
     content: ["Ordinary cards remain flat. Floating uses a three-pixel hard offset; showcase uses five pixels and should stay rare."],
     requirements: ["Elevation must not be the only cue for hierarchy or interactivity."],
@@ -67,7 +67,7 @@ export const visualFoundationDocuments = [
   guidanceDocument({
     id: "foundation.layout", route: "/foundations/layout", name: "Layout", kind: "foundation",
     summary: "Responsive page width, prose measure, stack, cluster, and overflow guidance.",
-    keywords: ["layout", "responsive", "measure", "stack"], sourcePath: "styles/utilities.css",
+    keywords: ["layout", "responsive", "measure", "stack"], sourcePath: "src/foundations/recipes.ts",
     whenToUse: ["Compose pages from document flow first, then add grids only when relationships require them."],
     content: ["Keep reading copy to a legible measure, let controls wrap before they overflow, and place horizontal data inside an explicitly labelled scroll region.", "Use the same maximum width and responsive gutters on the header, main content and footer. A narrower article or form is an intentional column within that shared frame.", "Fields fill their parent column. Put the maximum width on the form or field group, not on individual controls. Keep labels and controls aligned when adjacent fields have different hints.", "Compose the first screen around its main task: filters and rankings belong together; form instructions belong next to the fields they explain. Give supporting context less weight than the content people came to use."],
     requirements: ["Layouts reflow at 320 CSS pixels without losing content or two-dimensional scrolling."],

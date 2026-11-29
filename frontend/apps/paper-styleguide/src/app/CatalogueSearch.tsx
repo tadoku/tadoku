@@ -1,5 +1,5 @@
 import { useStore } from '@tanstack/react-form'
-import { Button, cn, focusRing, Modal, typography, usePaperForm } from 'paper-ui'
+import { accentRail, Button, cn, Modal, typography, usePaperForm } from 'paper-ui'
 import type { CatalogDocument } from 'paper-ui/catalog'
 import { MagnifyingGlassIcon, iconClassName } from 'paper-ui/icons'
 import {
@@ -41,17 +41,26 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
   })
   const query = useStore(methods.store, state => state.values['query'])
   const results = searchCatalog(documents, query)
+  const [selection, setSelection] = useState({ query: '', index: 0 })
+  if (selection.query !== query) setSelection({ query, index: 0 })
+  const selected =
+    selection.query === query && selection.index < results.length
+      ? selection.index
+      : 0
 
   const changeOpen = (nextOpen: boolean) => {
     setOpen(nextOpen)
-    if (!nextOpen) methods.reset({ query: '' }, { keepDefaultValues: true })
+    if (!nextOpen) {
+      methods.reset({ query: '' }, { keepDefaultValues: true })
+      setSelection({ query: '', index: 0 })
+    }
   }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const commandSearch =
         event.key.toLocaleLowerCase() === 'k' && (event.metaKey || event.ctrlKey)
-      const slashSearch = event.key === '/' && !isEditableTarget(event.target)
+      const slashSearch = event.key === '/' && !isEditableTarget(document.activeElement)
 
       if (commandSearch || slashSearch) {
         event.preventDefault()
@@ -67,7 +76,17 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
     event: ReactKeyboardEvent<HTMLElement>,
     currentIndex: number,
   ) {
+    const typing =
+      (event.key.length === 1 || event.key === 'Backspace') &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    if (typing) {
+      inputRef.current?.focus()
+      return
+    }
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    if (results.length === 0) return
     event.preventDefault()
     const nextIndex =
       event.key === 'Home'
@@ -113,30 +132,41 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
               if (event.nativeEvent.isComposing || event.keyCode === 229) return
               if (event.key === 'Enter' && results.length > 0) {
                 event.preventDefault()
-                resultRefs.current[0]?.click()
+                resultRefs.current[selected]?.click()
               } else if (event.key === 'ArrowDown' && results.length > 0) {
                 event.preventDefault()
-                resultRefs.current[0]?.focus()
-              } else if (event.key === 'ArrowUp' && results.length > 0) {
-                event.preventDefault()
-                resultRefs.current[results.length - 1]?.focus()
+                resultRefs.current[selected]?.focus()
+              } else if (event.key === 'ArrowUp') {
+                moveResult(event, selected)
               }
             }} />}</methods.AppField>
         </methods.AppForm>
         <p className={typography({ role: 'metadata' , className: 'm-0 py-3 text-muted' })} aria-live="polite">
           {results.length} {results.length === 1 ? 'result' : 'results'}
         </p>
-        <ul className="search-results m-0 list-none p-0">
+        <ul className="search-results -mx-5 my-0 list-none p-0">
           {results.map((document, index) => (
             <li key={document.id}>
               <Link
                 ref={(node) => {
                   resultRefs.current[index] = node
                 }}
-                className={cn(focusRing(), 'search-result flex justify-between gap-4 border-t border-rule-subtle px-0 py-3.4 text-ink no-underline hover:bg-raised motion-safe:transition-colors motion-safe:duration-quick [&_strong]:block [&_small]:mt-0.8 [&_small]:block [&_small]:text-muted')}
+                data-selected={index === selected ? '' : undefined}
+                className={cn(
+                  'search-result flex justify-between gap-4 border-t border-rule-subtle px-5 py-3.4 text-ink no-underline outline-none hover:bg-raised [&_strong]:block [&_small]:mt-0.8 [&_small]:block [&_small]:text-muted',
+                  index === selected && [accentRail(), 'bg-action-soft hover:bg-current-row-hover'],
+                )}
                 to={document.route}
                 onClick={() => changeOpen(false)}
-                onKeyDown={(event) => moveResult(event, index)}
+                onFocus={() => setSelection({ query, index })}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowUp' && index === 0) {
+                    event.preventDefault()
+                    inputRef.current?.focus()
+                  } else {
+                    moveResult(event, index)
+                  }
+                }}
               >
                 <span>
                   <strong>{document.name}</strong>

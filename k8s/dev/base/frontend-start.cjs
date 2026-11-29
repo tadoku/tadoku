@@ -13,7 +13,7 @@ const config = JSON.parse(readFileSync(path.join(dir, '.next/required-server-fil
 config.publicRuntimeConfig = {
   ...config.publicRuntimeConfig,
   homeUrl: 'https://tadoku.dev.lab',
-  adminUrl: 'https://admin.tadoku.dev.lab',
+  adminUrl: 'https://next.tadoku.dev.lab/admin',
   apiEndpoint: 'https://tadoku.dev.lab/api/internal',
   cookieDomain: '.tadoku.dev.lab',
   cookieSecure: true,

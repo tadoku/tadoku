@@ -63,7 +63,7 @@ configMapGenerator:
       - NEXT_SERVER_API_ENDPOINT=http://oathkeeper-proxy.tdk-dev-oathkeeper:4455/api/internal
       - NEXT_PUBLIC_COOKIE_DOMAIN=.tadoku.dev.lab
       - NEXT_PUBLIC_COOKIE_SECURE=true
-      - NEXT_PUBLIC_ADMIN_URL=https://admin.tadoku.dev.lab
+      - NEXT_PUBLIC_ADMIN_URL=https://next.tadoku.dev.lab/admin
       - NODE_EXTRA_CA_CERTS=/etc/dev-ca/ca.crt
       - NODE_OPTIONS=--max-old-space-size=384
   - name: tadoku-cli-ca

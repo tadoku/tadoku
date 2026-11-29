@@ -166,3 +166,12 @@ test('admin pages close once the session belongs to an account that is not an ad
   await expect(adminSections(page)).toHaveCount(0)
   await context.close()
 })
+
+test('the old admin’s bare section addresses open the default namespace', async ({ adminContext }) => {
+  test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  for (const kind of ['posts', 'pages', 'announcements']) {
+    await page.goto(`/admin/${kind}`)
+    await expect(page).toHaveURL(`${webv3}/admin/${kind}/tadoku`)
+  }
+})

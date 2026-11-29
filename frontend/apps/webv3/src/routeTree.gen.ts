@@ -23,6 +23,9 @@ import { Route as SiteLogsLogIdRouteImport } from './routes/_site/logs/$logId'
 import { Route as SiteLogsNewRouteImport } from './routes/_site/logs/new'
 import { Route as SitePagesSlugRouteImport } from './routes/_site/pages/$slug'
 import { Route as SitePagesManualRouteImport } from './routes/_site/pages/manual'
+import { Route as AdminAnnouncementsIndexRouteImport } from './routes/admin/announcements/index'
+import { Route as AdminPagesIndexRouteImport } from './routes/admin/pages/index'
+import { Route as AdminPostsIndexRouteImport } from './routes/admin/posts/index'
 import { Route as SiteBlogPostsSlugRouteImport } from './routes/_site/blog/posts/$slug'
 import { Route as SiteContestsIdRegistrationRouteImport } from './routes/_site/contests/$id/registration'
 import { Route as SiteContestsIdScoringRouteImport } from './routes/_site/contests/$id/scoring'
@@ -120,6 +123,21 @@ const SitePagesManualRoute = SitePagesManualRouteImport.update({
   id: '/pages/manual',
   path: '/pages/manual',
   getParentRoute: () => SiteRouteRoute,
+} as any)
+const AdminAnnouncementsIndexRoute = AdminAnnouncementsIndexRouteImport.update({
+  id: '/announcements/',
+  path: '/announcements/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPagesIndexRoute = AdminPagesIndexRouteImport.update({
+  id: '/pages/',
+  path: '/pages/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPostsIndexRoute = AdminPostsIndexRouteImport.update({
+  id: '/posts/',
+  path: '/posts/',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const SiteBlogPostsSlugRoute = SiteBlogPostsSlugRouteImport.update({
   id: '/blog/posts/$slug',
@@ -297,6 +315,9 @@ export interface FileRoutesByFullPath {
   '/pages/$slug': typeof SitePagesSlugRoute
   '/pages/manual': typeof SitePagesManualRoute
   '/contests/': typeof SiteContestsIndexRoute
+  '/admin/announcements/': typeof AdminAnnouncementsIndexRoute
+  '/admin/pages/': typeof AdminPagesIndexRoute
+  '/admin/posts/': typeof AdminPostsIndexRoute
   '/blog/posts/$slug': typeof SiteBlogPostsSlugRoute
   '/contests/$id/registration': typeof SiteContestsIdRegistrationRoute
   '/contests/$id/scoring': typeof SiteContestsIdScoringRoute
@@ -339,6 +360,9 @@ export interface FileRoutesByTo {
   '/pages/$slug': typeof SitePagesSlugRoute
   '/pages/manual': typeof SitePagesManualRoute
   '/contests': typeof SiteContestsIndexRoute
+  '/admin/announcements': typeof AdminAnnouncementsIndexRoute
+  '/admin/pages': typeof AdminPagesIndexRoute
+  '/admin/posts': typeof AdminPostsIndexRoute
   '/blog/posts/$slug': typeof SiteBlogPostsSlugRoute
   '/contests/$id/registration': typeof SiteContestsIdRegistrationRoute
   '/contests/$id/scoring': typeof SiteContestsIdScoringRoute
@@ -384,6 +408,9 @@ export interface FileRoutesById {
   '/_site/pages/$slug': typeof SitePagesSlugRoute
   '/_site/pages/manual': typeof SitePagesManualRoute
   '/_site/contests/': typeof SiteContestsIndexRoute
+  '/admin/announcements/': typeof AdminAnnouncementsIndexRoute
+  '/admin/pages/': typeof AdminPagesIndexRoute
+  '/admin/posts/': typeof AdminPostsIndexRoute
   '/_site/blog/posts/$slug': typeof SiteBlogPostsSlugRoute
   '/_site/contests/$id/registration': typeof SiteContestsIdRegistrationRoute
   '/_site/contests/$id/scoring': typeof SiteContestsIdScoringRoute
@@ -429,6 +456,9 @@ export interface FileRouteTypes {
     | '/pages/$slug'
     | '/pages/manual'
     | '/contests/'
+    | '/admin/announcements/'
+    | '/admin/pages/'
+    | '/admin/posts/'
     | '/blog/posts/$slug'
     | '/contests/$id/registration'
     | '/contests/$id/scoring'
@@ -471,6 +501,9 @@ export interface FileRouteTypes {
     | '/pages/$slug'
     | '/pages/manual'
     | '/contests'
+    | '/admin/announcements'
+    | '/admin/pages'
+    | '/admin/posts'
     | '/blog/posts/$slug'
     | '/contests/$id/registration'
     | '/contests/$id/scoring'
@@ -515,6 +548,9 @@ export interface FileRouteTypes {
     | '/_site/pages/$slug'
     | '/_site/pages/manual'
     | '/_site/contests/'
+    | '/admin/announcements/'
+    | '/admin/pages/'
+    | '/admin/posts/'
     | '/_site/blog/posts/$slug'
     | '/_site/contests/$id/registration'
     | '/_site/contests/$id/scoring'
@@ -649,6 +685,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/pages/manual'
       preLoaderRoute: typeof SitePagesManualRouteImport
       parentRoute: typeof SiteRouteRoute
+    }
+    '/admin/announcements/': {
+      id: '/admin/announcements/'
+      path: '/announcements'
+      fullPath: '/admin/announcements/'
+      preLoaderRoute: typeof AdminAnnouncementsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/pages/': {
+      id: '/admin/pages/'
+      path: '/pages'
+      fullPath: '/admin/pages/'
+      preLoaderRoute: typeof AdminPagesIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/posts/': {
+      id: '/admin/posts/'
+      path: '/posts'
+      fullPath: '/admin/posts/'
+      preLoaderRoute: typeof AdminPostsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/_site/blog/posts/$slug': {
       id: '/_site/blog/posts/$slug'
@@ -917,6 +974,9 @@ interface AdminRouteRouteChildren {
   AdminLanguagesRoute: typeof AdminLanguagesRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminAnnouncementsIndexRoute: typeof AdminAnnouncementsIndexRoute
+  AdminPagesIndexRoute: typeof AdminPagesIndexRoute
+  AdminPostsIndexRoute: typeof AdminPostsIndexRoute
   AdminAnnouncementsNamespaceNewRoute: typeof AdminAnnouncementsNamespaceNewRoute
   AdminPagesNamespaceNewRoute: typeof AdminPagesNamespaceNewRoute
   AdminPostsNamespaceNewRoute: typeof AdminPostsNamespaceNewRoute
@@ -934,6 +994,9 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminLanguagesRoute: AdminLanguagesRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminAnnouncementsIndexRoute: AdminAnnouncementsIndexRoute,
+  AdminPagesIndexRoute: AdminPagesIndexRoute,
+  AdminPostsIndexRoute: AdminPostsIndexRoute,
   AdminAnnouncementsNamespaceNewRoute: AdminAnnouncementsNamespaceNewRoute,
   AdminPagesNamespaceNewRoute: AdminPagesNamespaceNewRoute,
   AdminPostsNamespaceNewRoute: AdminPostsNamespaceNewRoute,

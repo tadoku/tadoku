@@ -96,6 +96,7 @@ go_test(
         "errors_test.go",
         "fixtures_test.go",
         "generated_test.go",
+        "log_export_test.go",
         "observability_test.go",
         "panic_recovery_test.go",
     ],

@@ -10,7 +10,7 @@ the tenant lifecycle task manifests (`tenant.yaml`, `tenant-teardown.yaml`,
 `database.yaml` and `migrate.yaml` support explicitly configured isolated
 database work; ordinary branches use a test tenant in the shared database.
 
-Use dev-cli v0.7.0 or newer. `dev up --owner <owner>` automatically provisions
+Use dev-cli v0.13.0 or newer. `dev up --owner <owner>` automatically provisions
 and seeds `tadoku/<route>` before startup, including frontend-only work. Select
 the main hostname before authv2 API writes. `dev down` and expired-route
 cleanup stop overlays and remove that tenant's application and provider data.

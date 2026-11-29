@@ -28,7 +28,7 @@ commands.
 | Kubernetes context | `homelab-talos-dev` |
 | Hosts | `tadoku.dev.lab`, `next.tadoku.dev.lab`, `account.tadoku.dev.lab` |
 | Branch hosts | `<route>.tadoku.dev.lab`, `<route>.next.tadoku.dev.lab`, `<route>.account.tadoku.dev.lab` |
-| Certificate issuer | `lab-ca-acme` |
+| Certificate issuer | `lab-ca-dev-envoy` through Envoy Gateway |
 | Overlay image registry | `registry.dev.lab/tadoku-dev-cli` |
 | Overlay TTL | 8 hours |
 
@@ -48,8 +48,8 @@ private keys.
 ## Install dev-cli
 
 ```sh
-GOPRIVATE=github.com/antonve/dev-cli go install github.com/antonve/dev-cli/cmd/dev@v0.9.0
-dev version  # must print v0.9.0 or later
+GOPRIVATE=github.com/antonve/dev-cli go install github.com/antonve/dev-cli/cmd/dev@v0.13.0
+dev version  # must print v0.13.0 or later
 ```
 
 Go must be able to authenticate to the private repository. If your Git
@@ -59,7 +59,7 @@ credential is required:
 ```sh
 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.git@github.com:.insteadOf \
 GIT_CONFIG_VALUE_0=https://github.com/ GOPRIVATE=github.com/antonve/dev-cli \
-go install github.com/antonve/dev-cli/cmd/dev@v0.9.0
+go install github.com/antonve/dev-cli/cmd/dev@v0.13.0
 ```
 
 - Put `$(go env GOPATH)/bin`, or your explicit `GOBIN`, on `PATH`. Check
@@ -210,12 +210,14 @@ writes, verify `X-Dev-Selected` and the persisted tenant as well.
 ### How requests reach your overlay
 
 ```text
-browser → ingress-nginx → Envoy → webv2 / webv3 / authv2
-                             → Oathkeeper → Envoy → Tadoku API
+browser → Envoy edge → Envoy routing Gateway → webv2 / webv3 / authv2
+                                             → Oathkeeper → Envoy → Tadoku API
 ```
 
-- An owner-scoped Ingress and Lab CA certificate in `tdk-dev-routing` expose
-  the branch hosts. The hostname wins over any routing header a client supplies.
+- A branch-owned ListenerSet and Lab CA certificate in `tdk-dev-routing` expose
+  the branch hosts. A redirect route sends HTTP to HTTPS, and a forwarding
+  route sends the request to the inner routing Gateway. The hostname wins over
+  any routing header a client supplies.
 - Envoy normalizes the branch selection into an internal header. The
   development Oathkeeper, which uses development-only signing credentials and
   auth providers, signs tenant `tadoku/<route>` from that trusted selection.
@@ -236,7 +238,9 @@ dev down --owner alice
 overlays. It waits for their pods to stop, clears worker overrides, then runs
 `tenant-teardown`: tenant Valkey keys, the test Flipt namespace, and finally
 the PostgreSQL tenant row with its cascading data.
-Disposable Jobs and the lifecycle marker are removed after successful teardown.
+After successful teardown, dev-cli removes the disposable Jobs, branch
+HTTPRoutes and lifecycle marker. The marker owns the ListenerSet and
+Certificate. cert-manager removes the TLS Secret with its Certificate.
 It does not stop the Argo CD base. Ctrl-C alone leaves overlays running.
 
 - `dev cleanup` and startup clean up expired environments across owners,

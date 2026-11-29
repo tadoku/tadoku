@@ -3,7 +3,7 @@
 Scope: webv2, webv3, authv2, tadoku-api and tadoku-worker. Token-reflector is base-only.
 Paper styleguide is deferred; its local pnpm workflow is independent.
 
-Use dev-cli v0.9.0 or newer and only the `homelab-talos-dev` context. Record
+Use dev-cli v0.13.0 or newer and only the `homelab-talos-dev` context. Record
 the source/CLI revision, exact command, owner, route and full tenant key, Pod
 UID/image, browser screenshot and result outside Git. Retain commands and
 sanitized output with the PR report. Do not include credentials or cookies.
@@ -17,8 +17,8 @@ sanitized output with the PR report. Do not include credentials or cookies.
    `packages/paper-ui` files select both. Each Paper overlay must use Node22,
    port 3000 and the Paper build watcher, running its own Vite server.
 2. Render `kubectl --context homelab-talos-dev kustomize k8s/dev/base`. Validate with
-   kubeconform. Account ingress must use Envoy and retain TLS and
-   hostnames.
+   kubeconform. Verify the canonical account route on Envoy with Lab CA TLS
+   and the configured hostname.
 3. Base: use a fresh browser profile to log in through account.tadoku.dev.lab
    with a synthetic development account, follow its return URL, and load Webv3's `/admin`.
    Reject attempted requests to production Tadoku hosts.
@@ -180,7 +180,8 @@ refusal output and cleanup scans outside Git with the PR evidence.
 Branch selection comes from the branch hostname. Open the links printed by
 `dev up`; no selection cookie is needed for app, Webv3 or account. Check
 `X-Dev-Selected` on actual API responses and verify two owners in one profile.
-After down, require 404 and no owned Ingress, Certificate or TLS Secret.
+After down, require the branch URL to stop serving and confirm its HTTPRoutes,
+ListenerSet, Certificate and TLS Secret are gone.
 Run browsers with Lab CA trust; note any TLS verification bypass separately.
 
 These gates cover the supported dev-cli workflow. Repeat

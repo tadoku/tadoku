@@ -128,12 +128,13 @@ test('thirty interleaved requests isolate two identities and anonymous HTML', as
     await expect(page.getByRole('button', { name: 'Dev Admin', exact: true })).toBeVisible()
     expect(await page.getByRole('navigation', { name: 'Main navigation' }).textContent()).not.toContain(loginLearner.name)
 
-    // An administrator's menu adds Webv2's Admin entry, which opens the matching admin host.
+    // An administrator's menu adds Webv2's Admin entry, which opens this site's admin.
     await expect(page.getByRole('button', { name: 'Dev Admin', exact: true })).toBeEnabled()
     await page.getByRole('button', { name: 'Dev Admin', exact: true }).click()
     await expect(page.getByRole('menu').getByRole('menuitem')).toHaveText(['Profile', 'Admin', 'Account settings', 'Log out'])
     await page.getByRole('menuitem', { name: 'Admin', exact: true }).click()
-    await page.waitForURL(url => url.hostname === new URL(base!).hostname.replace(/(^|\.)next\./, '$1admin.'))
+    await page.waitForURL(`${base}/admin`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
   } finally {
     await Promise.all([learner.close(), anonymous.close()])
   }

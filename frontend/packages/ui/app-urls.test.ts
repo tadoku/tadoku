@@ -27,6 +27,13 @@ describe('branch URLs', () => {
       apiEndpoint: 'https://alice-feat-1a2b3c4d.tadoku.dev.lab/api/internal',
     })
   })
+  it.each([
+    ['https://next.tadoku.app/admin', 'alice-feat-1a2b3c4d.preview.tadoku.app', 'https://alice-feat-1a2b3c4d.next.preview.tadoku.app/admin'],
+    ['https://next.tadoku.dev.lab/admin', 'alice-feat-1a2b3c4d.tadoku.dev.lab', 'https://alice-feat-1a2b3c4d.next.tadoku.dev.lab/admin'],
+  ])('sends a branch to its own Webv3 admin from %s', (adminUrl, host, expected) => {
+    const homeUrl = adminUrl.startsWith('https://next.tadoku.app') ? 'https://tadoku.app' : config.homeUrl
+    expect(resolveAppUrls({ ...config, homeUrl, adminUrl }, host).adminUrl).toBe(expected)
+  })
   it('preserves relative and internal API endpoints', () => {
     for (const apiEndpoint of ['/api/internal', 'http://oathkeeper-proxy.tdk-prod-oathkeeper:4455/api/internal']) {
       expect(resolveAppUrls({ ...config, apiEndpoint }, 'alice.tadoku.dev.lab').apiEndpoint).toBe(apiEndpoint)

@@ -1,4 +1,4 @@
-import { rootRouteId, useHydrated, useLoaderData, useNavigate, useRouterState } from '@tanstack/react-router'
+import { useHydrated, useNavigate, useRouterState } from '@tanstack/react-router'
 import { ActionMenu, buttonClassName, cn, surface } from 'paper-ui'
 import {
   ArrowRightStartOnRectangleIcon,
@@ -28,7 +28,6 @@ export type SignedIn = Extract<Viewer, { status: 'signed-in' }>
  */
 export function useAccountLinks(viewer: SignedIn) {
   const links = useLinks()
-  const { adminUrl } = useLoaderData({ from: rootRouteId })
   const { settings } = useAccountUrls()
   const inAdmin = useRouterState({ select: state => state.location.pathname === '/admin' || state.location.pathname.startsWith('/admin/') })
   return [
@@ -36,7 +35,7 @@ export function useAccountLinks(viewer: SignedIn) {
     ...(inAdmin
       ? [{ id: 'home', label: 'Home', href: links.home, icon: <HomeIcon className={iconClassName('compact')} /> }]
       : viewer.role === 'admin'
-        ? [{ id: 'admin', label: 'Admin', href: adminUrl, icon: <ShieldCheckIcon className={iconClassName('compact')} /> }]
+        ? [{ id: 'admin', label: 'Admin', href: links.admin, icon: <ShieldCheckIcon className={iconClassName('compact')} /> }]
         : []),
     { id: 'settings', label: 'Account settings', href: settings, icon: <Cog6ToothIcon className={iconClassName('compact')} /> },
   ]

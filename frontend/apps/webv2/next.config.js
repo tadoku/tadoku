@@ -12,7 +12,7 @@ const nextConfig = {
   },
   publicRuntimeConfig: {
     homeUrl: process.env.NEXT_PUBLIC_HOME_URL ?? 'https://tadoku.app',
-    adminUrl: process.env.NEXT_PUBLIC_ADMIN_URL ?? 'https://admin.tadoku.app',
+    adminUrl: process.env.NEXT_PUBLIC_ADMIN_URL ?? 'https://next.tadoku.app/admin',
     apiEndpoint:
       process.env.NEXT_PUBLIC_API_ENDPOINT ?? 'https://tadoku.app/api/internal',
   },

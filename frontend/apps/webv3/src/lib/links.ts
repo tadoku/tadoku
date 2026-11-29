@@ -2,13 +2,13 @@ import { rootRouteId, useLoaderData } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { useMemo } from 'react'
 
-/** Where links lead for this request: the public web origin, the account and admin apps and the requested page itself. */
+/** Where links lead for this request: the public web origin, the account app and the requested page itself. */
 export const getPageUrls = createServerFn({ method: 'GET' }).handler(async () => {
   const { requestUrls } = await import('./urls.server')
   const { getRequest } = await import('@tanstack/react-start/server')
-  const { webUrl, appOrigin, accountUrl, adminUrl } = requestUrls()
+  const { webUrl, appOrigin, accountUrl } = requestUrls()
   const request = new URL(getRequest().url)
-  return { webUrl, accountUrl, adminUrl, pageUrl: appOrigin + request.pathname + request.search }
+  return { webUrl, accountUrl, pageUrl: appOrigin + request.pathname + request.search }
 })
 
 export function useLinks() {
@@ -27,6 +27,7 @@ function createLinks(base: string) {
     /** A CMS page, such as `about` or `faq`. */
     page: (slug: string) => `/pages/${encodeURIComponent(slug)}`,
     logs: '/logs/new',
+    admin: '/admin',
     contest: (id: string, page = 1) => `/contests/${encodeURIComponent(id)}/leaderboard/${page}`,
     joinContest: (id: string) => `/contests/${encodeURIComponent(id)}/registration`,
     contestUpdates: (id: string, page = 1) => `/contests/${encodeURIComponent(id)}/updates/${page}`,

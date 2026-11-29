@@ -37,8 +37,7 @@ function adminSections(currentPath: string, onSelect?: () => void): SidebarSecti
         link('announcements', 'Announcements', announcementHref.list(defaultNamespace), '/admin/announcements'),
       ],
     },
-    { id: 'platform', title: 'Platform', links: [link('languages', 'Languages', '/admin/languages')] },
-    { id: 'moderation', title: 'Moderation', links: [link('users', 'Users', '/admin/users')] },
+    { id: 'platform', title: 'Platform', links: [link('languages', 'Languages', '/admin/languages'), link('users', 'Users', '/admin/users')] },
   ]
 }
 
@@ -77,7 +76,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     <Bars3Icon className={iconClassName()} />
                   </Button>
                 )}
-                title="Admin"
+                title="Sections"
                 placement="start"
                 open={menuOpen}
                 onOpenChange={setMenuOpen}
@@ -107,7 +106,7 @@ function AdminNavigation({ currentPath, onSelect }: { currentPath: string; onSel
   return (
     <div className="grid gap-6">
       <Sidebar sections={adminSections(currentPath, onSelect)} renderLink={sidebarLink} label="Admin sections" />
-      <AppLink href="/" className="ps-rail-inset text-link hover:text-link-hover" onClick={onSelect}>
+      <AppLink href="/" className="flex min-h-control items-center ps-rail-inset text-muted no-underline hover:text-ink" onClick={onSelect}>
         Back to Tadoku
       </AppLink>
     </div>

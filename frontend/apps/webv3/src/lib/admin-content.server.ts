@@ -51,7 +51,8 @@ const writtenFields = (save: ContentSave) => ({
   slug: save.slug.trim().toLowerCase(),
   title: save.title.trim(),
   // The API reads a missing and a null publish time alike, as a draft.
-  ...(save.publishedAt ? { published_at: save.publishedAt } : {}),
+  // Publish takes the server's time, which a browser clock set fast would otherwise push into the future.
+  ...(save.publishedAt ? { published_at: save.publishedAt === 'now' ? new Date().toISOString() : save.publishedAt } : {}),
 })
 
 /** The generated operations behind each kind, mapped onto content items. Lookups by ID go through the slug route. */

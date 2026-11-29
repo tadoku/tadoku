@@ -1,5 +1,6 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
+import { useState } from 'react'
 import { adminOnly } from './admin-access'
 import type { Read } from './leaderboard'
 import { formatDate } from './format'
@@ -63,7 +64,8 @@ export type ContentSave = {
   slug: string
   title: string
   body: string
-  publishedAt: string | null
+  /** An instant, `now` for the server's current time (Publish), or null for a draft. */
+  publishedAt: string | 'now' | null
 }
 
 export type ContentWriteResult<T> = { ok: true; data: T } | { ok: false; reason: 'rejected' | 'conflict' | 'not-found' | 'unavailable' }
@@ -71,6 +73,16 @@ export type ContentWriteResult<T> = { ok: true; data: T } | { ok: false; reason:
 const kind = z.enum(['pages', 'posts'])
 const namespace = z.string().regex(namespacePattern)
 const target = z.object({ kind, namespace, id: z.guid() })
+
+const getServerNow = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .handler(() => Date.now())
+
+/**
+ * The server's current time, for a loader's clock. A loader runs in the browser on client navigation, whose clock may
+ * be set wrong; publication status and Save labels compare against this instead.
+ */
+export const serverNow = () => getServerNow()
 
 const getContentList = createServerFn({ method: 'GET' })
   .middleware([adminOnly])
@@ -114,7 +126,7 @@ const saveContent = createServerFn({ method: 'POST' })
     slug: z.string().trim().min(1),
     title: z.string().trim().min(1),
     body: z.string().refine(body => body.trim() !== ''),
-    publishedAt: z.iso.datetime().nullable(),
+    publishedAt: z.union([z.iso.datetime(), z.literal('now')]).nullable(),
   }))
   .handler(async ({ data }) => {
     const { writeContent } = await import('./admin-content.server')
@@ -196,3 +208,29 @@ export const contentHref = {
 
 /** An instant as a UTC day and time, such as `21 Sept 2026, 09:30 UTC`. */
 export const formatInstant = (iso: string) => `${formatDate(iso.slice(0, 10))}, ${iso.slice(11, 16)} UTC`
+
+/** A `datetime-local` value, read as UTC, from an ISO instant. */
+export const toFieldTime = (iso: string | null | undefined) => iso ? iso.slice(0, 16) : ''
+
+/**
+ * The ISO instant a `datetime-local` value names, read as UTC: null when it is empty, undefined when it isn't a time
+ * the API accepts, such as a five-digit year.
+ */
+export function fromFieldTime(value: string): string | null | undefined {
+  if (!value) return null
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return undefined
+  const time = Date.parse(`${value}:00.000Z`)
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString()
+}
+
+/**
+ * The loader's clock carried forward by monotonic elapsed time, so a browser clock set fast or slow never moves it and
+ * a timer that fires late still reads the right time. Call the returned function in handlers and effects.
+ */
+export function useLoaderClock(loadedAt: number) {
+  const [read] = useState(() => {
+    const at = typeof performance === 'undefined' ? 0 : performance.now()
+    return () => loadedAt + (performance.now() - at)
+  })
+  return read
+}

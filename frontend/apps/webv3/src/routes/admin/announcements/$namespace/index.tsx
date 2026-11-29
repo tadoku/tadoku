@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { AdminAnnouncements } from '../../../../components/AdminAnnouncements'
 import { announcementListQuery } from '../../../../lib/admin-announcements'
-import { namespacePattern } from '../../../../lib/admin-content'
+import { namespacePattern, serverNow } from '../../../../lib/admin-content'
 import { z } from '../../../../lib/zod'
 
 export const Route = createFileRoute('/admin/announcements/$namespace/')({
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/admin/announcements/$namespace/')({
   loader: async ({ context: { queryClient }, params, deps }) => {
     if (!namespacePattern.test(params.namespace)) throw notFound()
     await queryClient.ensureQueryData(announcementListQuery(params.namespace, deps.page))
-    return { now: Date.now() }
+    return { now: await serverNow() }
   },
   component: function AnnouncementsList() {
     const { namespace } = Route.useParams()

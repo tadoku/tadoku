@@ -11,6 +11,9 @@ import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/admin/users')
 
+/** Table cells: centred beside controls, wrapping long values, and columns that only fit from `sm` up. */
+const cell = { middle: 'align-middle', wrap: 'align-middle wrap-anywhere', wide: 'align-middle max-sm:hidden' }
+
 const roleTags: Record<UserRole, { label: string; tone: StatusTagTone }> = {
   admin: { label: 'Admin', tone: 'information' },
   banned: { label: 'Banned', tone: 'danger' },
@@ -52,12 +55,13 @@ export function AdminUsers() {
             rows={users.data.data.users}
             getRowKey={user => user.id}
             emptyMessage={q ? 'No users match this search.' : 'No users yet.'}
+            minWidth="0"
             columns={[
-              { id: 'name', header: 'Display name', rowHeader: true, cell: user => user.displayName || 'No name' },
-              { id: 'email', header: 'Email', cell: user => user.email },
-              { id: 'role', header: 'Role', cell: user => <StatusTag tone={roleTags[user.role].tone}>{roleTags[user.role].label}</StatusTag> },
-              { id: 'created', header: 'Created', cell: user => formatDate(user.createdOn) },
-              { id: 'actions', header: 'Actions', align: 'end', cell: user => <UserActions user={user} open={setDialog} /> },
+              { id: 'name', header: 'Display name', rowHeader: true, cellClassName: cell.wrap, cell: user => user.displayName || 'No name' },
+              { id: 'email', header: 'Email', headerClassName: cell.wide, cellClassName: `${cell.wide} ${cell.wrap}`, cell: user => user.email },
+              { id: 'role', header: 'Role', cellClassName: cell.middle, cell: user => <StatusTag tone={roleTags[user.role].tone}>{roleTags[user.role].label}</StatusTag> },
+              { id: 'created', header: 'Created', headerClassName: cell.wide, cellClassName: cell.wide, cell: user => formatDate(user.createdOn) },
+              { id: 'actions', header: 'Actions', align: 'end', cellClassName: cell.middle, cell: user => <UserActions user={user} open={setDialog} /> },
             ]}
           />
           {pastEnd && !dialog ? <Navigate to="/admin/users" search={search(Math.max(1, pages))} replace /> : null}

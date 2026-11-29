@@ -50,11 +50,14 @@ export function RoleChangeDialog({ user, onClose }: { user: AdminUser; onClose: 
     >
       <form.AppForm>
         <form.Form className="grid gap-5">
-          <p className="m-0">
-            {banning
-              ? `Ban ${name}? They will no longer be able to use Tadoku.`
-              : `Unban ${name}? They will be able to use Tadoku again.`}
-          </p>
+          <div className="grid gap-1">
+            <p className="m-0">
+              {banning
+                ? `Ban ${name}? They will no longer be able to use Tadoku.`
+                : `Unban ${name}? They will be able to use Tadoku again.`}
+            </p>
+            <p className="m-0 text-metadata text-muted wrap-anywhere">{user.email}</p>
+          </div>
           <form.AppField name="reason" validators={{ onSubmit: ({ value }) => reasonProblem(value) }}>
             {field => <field.TextArea label="Reason" hint="Kept in the audit log." required rows={4} disabled={pending} />}
           </form.AppField>
@@ -111,10 +114,13 @@ export function DeleteAccountDialog({ user, onClose }: { user: AdminUser; onClos
     <Modal open onOpenChange={next => { if (!next && !pending) onClose() }} title="Delete account" footer={null}>
       <form.AppForm>
         <form.Form className="grid gap-5 [&_p]:m-0">
-          <p>
-            Delete the account of <strong>{user.displayName || 'this user'}</strong>? This cannot be undone. The account
-            is locked at once and its data is deleted in the background.
-          </p>
+          <div className="grid gap-1">
+            <p>
+              Delete the account of <strong>{user.displayName || 'this user'}</strong>? This cannot be undone. The
+              account is locked at once and its data is deleted in the background.
+            </p>
+            <p className="text-metadata text-muted wrap-anywhere">{user.email}</p>
+          </div>
           <ul className="m-0 grid gap-2 ps-5">
             <li>Deleted: sign-in, sessions, the email address, logs outside finished contests and registrations in unfinished contests.</li>
             <li>

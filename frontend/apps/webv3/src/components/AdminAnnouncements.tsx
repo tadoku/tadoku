@@ -29,7 +29,6 @@ export function AdminAnnouncements({ namespace, page, now }: { namespace: string
       <PageHeader
         title="Announcements"
         className="mb-0"
-        lead={<>Namespace <code>{namespace}</code></>}
         actions={(
           <AppLink className={buttonClassName()} href={announcementHref.create(namespace)}>
             <PlusIcon className={iconClassName()} />New announcement
@@ -52,11 +51,13 @@ export function AdminAnnouncements({ namespace, page, now }: { namespace: string
             rows={list.data.data.announcements}
             getRowKey={announcement => announcement.id}
             emptyMessage="No announcements in this namespace yet."
+            minWidth="0"
             columns={[
               {
                 id: 'title',
                 header: 'Title',
                 rowHeader: true,
+                cellClassName: 'align-middle wrap-anywhere',
                 cell: announcement => (
                   <AppLink className="text-link hover:text-link-hover" href={announcementHref.edit(namespace, announcement.id)}>{announcement.title}</AppLink>
                 ),
@@ -64,13 +65,14 @@ export function AdminAnnouncements({ namespace, page, now }: { namespace: string
               {
                 id: 'status',
                 header: 'Status',
+                cellClassName: 'align-middle',
                 cell: announcement => {
                   const tag = windowTags[announcementWindow(announcement, now)]
                   return <StatusTag tone={tag.tone}>{tag.label}</StatusTag>
                 },
               },
-              { id: 'starts', header: 'Starts', cell: announcement => formatInstant(announcement.startsAt) },
-              { id: 'ends', header: 'Ends', cell: announcement => formatInstant(announcement.endsAt) },
+              { id: 'starts', header: 'Starts', headerClassName: 'max-sm:hidden', cellClassName: 'align-middle max-sm:hidden', cell: announcement => formatInstant(announcement.startsAt) },
+              { id: 'ends', header: 'Ends', cellClassName: 'align-middle', cell: announcement => formatInstant(announcement.endsAt) },
             ]}
           />
           {pages > 1 ? (

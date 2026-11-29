@@ -64,3 +64,17 @@ describe("Phase 3 foundation and product content", () => {
     );
   });
 });
+
+describe("Button catalogue reference", () => {
+  it("documents every exported Button variant", async () => {
+    const { buttonDocument } = await import("../src/catalog/button");
+    const { BUTTON_VARIANTS } = await import("../src/components/actions/Button/Button");
+    const variantProp = buttonDocument.api.props?.find((prop) => prop.name === "variant");
+    const guidance = buttonDocument.sections.required.variants.content.join(" ");
+
+    for (const variant of BUTTON_VARIANTS) {
+      expect(variantProp?.type).toContain(`"${variant}"`);
+      expect(guidance).toContain(`\`${variant}\``);
+    }
+  });
+});

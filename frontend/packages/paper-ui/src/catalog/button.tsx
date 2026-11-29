@@ -8,6 +8,7 @@ import ButtonNarrow from "./examples/button.narrow";
 import ButtonNarrowSource from "./examples/button.narrow.tsx?raw";
 import ButtonVariants from "./examples/button.variants";
 import ButtonVariantsSource from "./examples/button.variants.tsx?raw";
+import { BUTTON_VARIANTS } from "../components/actions/Button/Button";
 import { defineCatalogDocument, defineCatalogFixture } from "./schema";
 import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
@@ -273,14 +274,14 @@ export const buttonDocument = defineCatalogDocument({
     "props": [
       {
         "name": "variant",
-        "type": "\"default\" | \"outline\" | \"ghost\" | \"link\" | \"destructive\"",
+        "type": BUTTON_VARIANTS.map((variant) => `"${variant}"`).join(" | "),
         "description": "Choose emphasis by the action’s role. Link styling still renders a button.",
         "defaultValue": "default"
       },
       {
         "name": "type",
         "type": "\"button\" | \"submit\" | \"reset\"",
-        "description": "Use submit explicitly for form submission; call `methods.reset()` for RHF resets.",
+        "description": "Set `submit` explicitly to submit a form. Native `reset` does not reset TanStack Form state; call `form.reset()` instead.",
         "defaultValue": "button"
       },
       {
@@ -369,7 +370,7 @@ export const buttonDocument = defineCatalogDocument({
       "choosingBetween": {
         "heading": "Choose between",
         "content": [
-          "Default is the emphasized action, outline is a neutral alternative, ghost is a low-emphasis toolbar action, and link is an action embedded in prose. Destructive communicates irreversible intent; it does not replace a confirmation when the consequence is difficult to undo."
+          "Default is the emphasized action, outline is a neutral alternative, ghost is a low-emphasis toolbar action, and link is an action embedded in prose. Destructive communicates irreversible intent, and destructive ghost is its low-emphasis form; neither replaces a confirmation when the consequence is difficult to undo."
         ]
       },
       "anatomy": {
@@ -387,7 +388,7 @@ export const buttonDocument = defineCatalogDocument({
       "variants": {
         "heading": "Variants",
         "content": [
-          "Use default for the main action in a task, outline for a visible alternative, ghost for compact secondary actions, link for button behavior that belongs inline with text, and destructive for a destructive operation. `buttonClassName()` gives a real anchor the same visual hierarchy without changing its navigation semantics."
+          "Use `default` for the main action in a task, `outline` for a visible alternative, `ghost` for compact secondary actions, `link` for button behavior that belongs inline with text, `destructive` for a destructive operation, and `destructive-ghost` for a quieter destructive action that opens a confirmation, such as Delete in an editor toolbar. `buttonClassName()` gives a real anchor the same visual hierarchy without changing its navigation semantics."
         ]
       },
       "statesAndAdaptation": {
@@ -399,7 +400,7 @@ export const buttonDocument = defineCatalogDocument({
       "behavior": {
         "heading": "Behavior",
         "content": [
-          "Buttons activate on Enter or Space and default to `type=button`, preventing accidental form submission. Explicitly set `type=submit` inside a TanStack Form and submit through `methods.handleSubmit()`; use `methods.reset()` only for a deliberate reset workflow."
+          "Buttons activate on Enter or Space and default to `type=button`, preventing accidental form submission. Set `type=submit` explicitly on the submit button inside `form.Form`, which validates and submits through TanStack Form; call `form.reset()` only for a deliberate reset workflow."
         ]
       },
       "contentGuidance": {

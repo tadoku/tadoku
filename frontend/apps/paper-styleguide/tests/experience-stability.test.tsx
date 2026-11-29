@@ -341,32 +341,12 @@ describe('catalogue experience stability', () => {
     expect(document.getElementById('accessibility')).not.toBeNull()
   })
 
-  it('keeps local outline anchors and design history discoverable', () => {
-    const { unmount } = render(<DocumentPage document={buttonDocument} />)
+  it('keeps local outline anchors discoverable', () => {
+    render(<DocumentPage document={buttonDocument} />)
     expect(screen.getByRole('link', { name: 'Accessibility' })).toHaveAttribute(
       'href',
       '#accessibility',
     )
-    unmount()
-
-    render(
-      <MemoryRouter>
-        <CatalogIndex />
-      </MemoryRouter>,
-    )
-    const history = screen
-      .getByRole('heading', { name: 'Design history' })
-      .closest('section')
-    expect(history).not.toBeNull()
-    expect(within(history!).getAllByRole('link')).toHaveLength(5)
-    expect(
-      within(history!).getByRole('link', {
-        name: /Original refinement audit/u,
-      }),
-    ).toBeInTheDocument()
-    expect(
-      within(history!).getByRole('link', { name: /Visual studies/u }),
-    ).toBeInTheDocument()
   })
 
   it('indexes product patterns and experiments as distinct catalogue sections', () => {

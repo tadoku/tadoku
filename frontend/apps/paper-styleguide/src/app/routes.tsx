@@ -6,7 +6,6 @@ import {
   listRows,
   StatusTag,
   Surface,
-  surfaceClassName,
   typography,
 } from 'paper-ui'
 import { catalogRegistry, type CatalogDocument } from 'paper-ui/catalog'
@@ -20,7 +19,6 @@ import {
   resolveCatalogRoute,
   SETUP_PAGE,
 } from './catalogue'
-import { DESIGN_HISTORY_LINKS } from './designHistory'
 
 function showsIndexStatus(document: CatalogDocument): boolean {
   return (
@@ -105,36 +103,6 @@ export function CatalogIndex() {
           </ul>
         </section>
       ))}
-      <section
-        className="mt-14 max-tablet:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-measure [&>p]:text-muted"
-        aria-labelledby="design-history-title"
-      >
-        <h2
-          id="design-history-title"
-          className={typography({ role: 'section' })}
-        >
-          Design history
-        </h2>
-        <p>
-          Trace the decisions, evidence, and delivery gates behind the system.
-        </p>
-        <ul className="mb-0 mt-5 grid list-none grid-cols-cards gap-4 p-0 [&_span]:mt-1.5 [&_span]:block [&_span]:text-muted">
-          {DESIGN_HISTORY_LINKS.map(entry => (
-            <li key={entry.href}>
-              <a
-                className={surfaceClassName({
-                  className:
-                    'design-history__link block h-full text-ink no-underline focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',
-                })}
-                href={entry.href}
-              >
-                <strong>{entry.label}</strong>
-                <span>{entry.description}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
     </article>
   )
 }

@@ -49,7 +49,7 @@ const contributingGuide: CatalogGuide = {
         ["Deprecated", "Name the replacement, migration steps and agreed removal timing. Do not remove a used export without an exit path."],
       ],
     },
-    { kind: "paragraph", text: "[Decision log and design history](https://github.com/tadoku/tadoku/tree/62536c7988107f6856c83cf443735638230937ed/docs/wip/tadoku-paper) explain the accepted Bookplate direction. Keep application routing, fetching, persistence and contest rules in applications." },
+    { kind: "paragraph", text: "Keep application routing, fetching, persistence and contest rules in applications." },
   ],
 };
 
@@ -187,7 +187,7 @@ export const governanceDocuments = [
     summary: "How Paper changes are proposed, implemented, tested, documented, reviewed, and promoted.",
     keywords: ["contributing", "lifecycle", "review", "deprecation"], sourcePath: "src/catalog/foundations-logging-governance.tsx",
     whenToUse: ["Use before adding an export, token, fixture, route, or lifecycle change."],
-    content: ["Every change has a canonical source, deterministic fixture, behavior evidence, migration note, and review date before Stable promotion.", "Experimental contracts may change. Stable contracts require migration-safe changes. Deprecated contracts name a registered replacement, removal timing, and exit path.", "Design history includes the refinement audit, visual studies, decision log, implementation plan, research packet, and accepted ADRs, archived in Git history and linked from the catalogue design history."],
+    content: ["Every change has a canonical source, deterministic fixture, behavior evidence, migration note, and review date before Stable promotion.", "Experimental contracts may change. Stable contracts require migration-safe changes. Deprecated contracts name a registered replacement, removal timing, and exit path."],
     requirements: ["Review semantics, keyboard behavior, reflow, both themes, both densities, and realistic content before promotion."],
     publicContract: ["The catalogue registry is the source of lifecycle, route, fixture, source, and migration metadata."],
     guide: contributingGuide,

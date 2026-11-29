@@ -43,14 +43,13 @@ describe("Phase 3 foundation and product content", () => {
     }
   });
 
-  it("records lifecycle, deprecation, review, and design history guidance", () => {
+  it("records lifecycle, deprecation, and review guidance", () => {
     const content = governanceDocuments
       .flatMap((document) => document.guidance.content)
       .join(" ");
     expect(content).toMatch(/lifecycle|Experimental/u);
     expect(content).toContain("Deprecated");
     expect(content).toContain("review date");
-    expect(content).toContain("Design history");
   });
 
   it("plans every non-root legacy styleguide route as an exact redirect", () => {

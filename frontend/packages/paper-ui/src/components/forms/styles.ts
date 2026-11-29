@@ -22,7 +22,8 @@ export const control = tv({
   base: [
     "paper-input min-h-control w-full rounded-none border border-field-edge bg-field px-field-x py-field-y",
     "font-body text-body leading-125 text-ink",
-    "[&::-webkit-datetime-edit-fields-wrapper]:p-0 placeholder:text-muted placeholder:opacity-full",
+    "[&::-webkit-datetime-edit-fields-wrapper]:p-0 [&::-webkit-search-cancel-button]:appearance-none",
+    "placeholder:text-muted placeholder:opacity-full",
     "focus-visible:relative focus-visible:z-lift focus-visible:border-focus",
     "focus-visible:outline-halo focus-visible:outline-focus-halo focus-visible:outline-offset-0",
     "forced-colors:focus-visible:border-b-forced-highlight forced-colors:focus-visible:outline-forced-highlight",

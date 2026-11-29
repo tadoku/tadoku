@@ -24,19 +24,15 @@ describe("form usage examples", () => {
     expect(screen.queryByText("Entry saved")).not.toBeInTheDocument();
   });
 
-  it("saves the submitted values and resets the example", async () => {
+  it("confirms a saved entry once the required field is filled", async () => {
     const fixture = formsFeedbackFixtures.find((entry) => entry.id === "textarea.reading-notes.empty");
     const user = userEvent.setup();
     render(<>{fixture!.render()}</>);
-    const input = screen.getByRole("textbox", { name: /Reading notes/u });
-    await user.type(input, "Finished chapter three.");
     await user.click(screen.getByRole("button", { name: "Save entry" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Finished chapter three.");
-    await user.clear(input);
-    expect(screen.getByRole("status")).toHaveTextContent("Finished chapter three.");
-    await user.click(screen.getByRole("button", { name: "Reset" }));
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(input).toHaveValue("");
+    expect(screen.queryByText("Entry saved")).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: /Reading notes/u }), "Finished chapter three.");
+    await user.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Entry saved");
   });
 });
 

@@ -1,17 +1,12 @@
-import { useStore } from '@tanstack/react-form'
 import { Button, cluster, Flash, stack, usePaperForm } from 'paper-ui'
 import { useState } from 'react'
 
 export default function Example() {
-  const [savedValues, setSavedValues] = useState<Record<
-    string,
-    unknown
-  > | null>(null)
+  const [saved, setSaved] = useState(false)
   const methods = usePaperForm({
     defaultValues: { format: 'book' },
-    onSubmit: ({ value: values }) => setSavedValues(values),
+    onSubmit: () => setSaved(true),
   })
-  const values = useStore(methods.store, state => state.values)
 
   return (
     <methods.AppForm>
@@ -50,29 +45,8 @@ export default function Example() {
         </methods.AppField>
         <div className={cluster()}>
           <Button type="submit">Save entry</Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              methods.reset()
-              setSavedValues(null)
-            }}
-          >
-            Reset
-          </Button>
         </div>
-        {savedValues ? (
-          <Flash variant="success" title="Entry saved">
-            <pre className="m-0 whitespace-pre-wrap wrap-anywhere">
-              {JSON.stringify(savedValues, null, 2)}
-            </pre>
-          </Flash>
-        ) : null}
-        <details>
-          <summary>Current form values</summary>
-          <pre className="whitespace-pre-wrap wrap-anywhere">
-            {JSON.stringify(values, null, 2)}
-          </pre>
-        </details>
+        {saved ? <Flash variant="success" title="Entry saved" /> : null}
       </methods.Form>
     </methods.AppForm>
   )

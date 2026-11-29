@@ -71,7 +71,7 @@ export const textAreaFixtures = [
   defineCatalogFixture({
   "id": "textarea.reading-notes",
   "name": "Reading notes",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Notes on an entry, with a reminder to keep spoilers out.",
   "tags": [
     "textarea",
     "reading",
@@ -110,7 +110,7 @@ export const textAreaFixtures = [
   defineCatalogFixture({
   "id": "textarea.reading-notes.empty",
   "name": "Reading notes — empty and validation",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Starts empty; saving shows the required-field error.",
   "tags": [
     "textarea",
     "reading",
@@ -155,7 +155,7 @@ export const selectFixtures = [
   defineCatalogFixture({
   "id": "select.language",
   "name": "Language select",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "A required language choice with Japanese selected.",
   "tags": [
     "select",
     "language"
@@ -193,7 +193,7 @@ export const selectFixtures = [
   defineCatalogFixture({
   "id": "select.language.empty",
   "name": "Language select — empty and validation",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Starts on the placeholder; saving shows the field error.",
   "tags": [
     "select",
     "language",
@@ -237,7 +237,7 @@ export const checkboxFixtures = [
   defineCatalogFixture({
   "id": "checkbox.public-entry",
   "name": "Public entry",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Shows the entry on the reader's profile; checked to start.",
   "tags": [
     "checkbox",
     "public",
@@ -276,7 +276,7 @@ export const checkboxFixtures = [
   defineCatalogFixture({
   "id": "checkbox.public-entry.empty",
   "name": "Public entry — unchecked",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "The same choice, left unchecked.",
   "tags": [
     "checkbox",
     "public",
@@ -321,7 +321,7 @@ export const amountWithUnitFixtures = [
   defineCatalogFixture({
   "id": "amount.progress",
   "name": "Progress with unit",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Progress for one entry in pages or minutes.",
   "tags": [
     "amount",
     "progress"
@@ -359,7 +359,7 @@ export const amountWithUnitFixtures = [
   defineCatalogFixture({
   "id": "amount.progress.empty",
   "name": "Progress with unit — empty and validation",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Starts empty; saving asks for an amount of at least 1.",
   "tags": [
     "amount",
     "progress",

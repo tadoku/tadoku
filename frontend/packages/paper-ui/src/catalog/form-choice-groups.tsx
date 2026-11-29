@@ -116,7 +116,7 @@ export const radioSelectFixtures = [
   defineCatalogFixture({
   "id": "radio-select.viewport",
   "name": "Preview size",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "A segmented choice of three preview sizes.",
   "tags": [
     "radio",
     "select",
@@ -155,7 +155,7 @@ export const radioSelectFixtures = [
   defineCatalogFixture({
   "id": "radio-select.viewport.empty",
   "name": "Preview size — empty and validation",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Starts with no size chosen; saving shows the field error.",
   "tags": [
     "radio",
     "select",
@@ -242,7 +242,7 @@ export const radioGroupFixtures = [
   defineCatalogFixture({
   "id": "radio-group.format",
   "name": "Reading format",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Book, audio or an unavailable third format, each with a description.",
   "tags": [
     "radio",
     "group",
@@ -281,7 +281,7 @@ export const radioGroupFixtures = [
   defineCatalogFixture({
   "id": "radio-group.format.empty",
   "name": "Reading format — empty and validation",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Starts with no format chosen; saving shows the field error.",
   "tags": [
     "radio",
     "group",

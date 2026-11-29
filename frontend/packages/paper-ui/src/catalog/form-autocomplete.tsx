@@ -70,7 +70,7 @@ export const autocompleteFixtures = [
   defineCatalogFixture({
   "id": "autocomplete.language",
   "name": "Language search",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Search the language list; Japanese is chosen to start.",
   "tags": [
     "autocomplete",
     "language"
@@ -109,7 +109,7 @@ export const autocompleteFixtures = [
   defineCatalogFixture({
   "id": "autocomplete.language.empty",
   "name": "Language search — empty and validation",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Starts empty; saving without a language shows the field error.",
   "tags": [
     "autocomplete",
     "language",
@@ -154,7 +154,7 @@ export const multiAutocompleteFixtures = [
   defineCatalogFixture({
   "id": "multi-autocomplete.languages",
   "name": "Multiple languages",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "A bilingual entry that needs exactly two languages; Japanese is chosen to start.",
   "tags": [
     "multi",
     "autocomplete",
@@ -194,7 +194,7 @@ export const multiAutocompleteFixtures = [
   defineCatalogFixture({
   "id": "multi-autocomplete.languages.empty",
   "name": "Multiple languages — empty and validation",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Starts empty; saving shows the error until two languages are chosen.",
   "tags": [
     "multi",
     "autocomplete",
@@ -240,7 +240,7 @@ export const tagsInputFixtures = [
   defineCatalogFixture({
   "id": "tags.entry",
   "name": "Suggested and custom entry tags",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Choose suggested tags or type your own, up to four.",
   "tags": [
     "tags",
     "entry"
@@ -279,7 +279,7 @@ export const tagsInputFixtures = [
   defineCatalogFixture({
   "id": "tags.entry.empty",
   "name": "Entry tags — empty and validation",
-  "description": "Edit, save, reset, and inspect the current form values.",
+  "description": "Starts without tags; saving asks for at least one.",
   "tags": [
     "tags",
     "entry",

@@ -314,9 +314,9 @@ public. Follow this order:
    resolution. The homelab infrastructure repository owns this configuration.
 
 Before publication or while the package remains private, the new authv2 Pod may
-stay in `ImagePullBackOff`. Its wave-30 health gate can prevent wave-50 Ingress
-creation and leave the development Application's sync incomplete or failed;
-existing workloads remain available. Kubelet retries the same image pull after
+stay in `ImagePullBackOff`. Its wave-30 health gate can leave the development
+Application's sync incomplete or failed. The canonical Envoy listener is
+managed separately in Homelab. Kubelet retries the same image pull after
 visibility changes. Argo recovery must be observed: the live Application has
 automated sync and self-heal but no explicit `syncPolicy.retry`; a previously
 observed operation carried a finite retry limit of five. Do not assume unlimited

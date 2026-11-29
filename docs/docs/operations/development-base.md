@@ -20,9 +20,9 @@ instead; for a map of the components, see
 
 | Owner | Owns |
 | --- | --- |
-| Argo CD | The always-running base defined in `k8s/dev/base/`, including automatic migration Jobs, base workloads and canonical routing |
+| Argo CD | The always-running base defined in `k8s/dev/base/`, including automatic migration Jobs, base workloads and internal HTTPRoutes |
 | dev-cli | Branch overlays, routing overrides, lifecycle markers and short-lived tenant provisioning, worker-override and teardown tasks |
-| Homelab infrastructure | The Argo CD Application and the development Image Updater, not copies of these workload manifests |
+| Homelab infrastructure | The Argo CD Application, development Image Updater, canonical Envoy ListenerSets and HTTPRoutes, and Lab CA certificates |
 | Platform | The Postgres operator and Envoy Gateway, which must exist before the base syncs |
 
 The `tadoku_owner` role owns the base and branch databases and their public
@@ -176,7 +176,6 @@ Full Argo CD syncs apply these waves:
 | 10 | Oathkeeper, which publishes its JWKS before the APIs start |
 | 20 | Tadoku API and its private worker |
 | 30 | Frontends |
-| 50 | Browser Ingresses |
 
 Migration Jobs have a bounded deadline, `backoffLimit: 0` and the
 `BeforeHookCreation,HookSucceeded` delete policy.

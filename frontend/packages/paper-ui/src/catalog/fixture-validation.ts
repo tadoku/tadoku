@@ -116,6 +116,13 @@ export function validateFixtureInto(
     }
   }
 
+  if (
+    fixture.minHeight !== undefined &&
+    (!Number.isInteger(fixture.minHeight) || fixture.minHeight <= 0)
+  ) {
+    addIssue(issues, "invalid-fixture", `${path}.minHeight`, "must be a positive integer");
+  }
+
   if (fixture.deterministic !== true) {
     addIssue(
       issues,

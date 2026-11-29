@@ -21,6 +21,7 @@ export function fixture(input: {
   readonly description: string;
   readonly tags: readonly string[];
   readonly code: string;
+  readonly minHeight?: number;
   readonly render: () => ReactNode;
 }) {
   return defineCatalogFixture({

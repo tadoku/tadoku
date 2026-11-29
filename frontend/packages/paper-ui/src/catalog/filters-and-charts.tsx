@@ -12,11 +12,11 @@ import { type RequiredComponentSections } from "./schema";
 import { componentDocument, fixture } from "./page-composition-document";
 
 export const filtersAndChartsFixtures = [
-  fixture({ id: "filter-menu.log-filters", name: "Log filters", description: "Activity and tag sections with points, one value chosen, and Show all for the twelve tags.", tags: ["filters", "menu", "checkbox", "sheet"], code: FilterMenuExampleSource, render: () => <FilterMenuExample /> }),
+  fixture({ id: "filter-menu.log-filters", name: "Log filters", description: "Activity and tag sections with points, one value chosen, and Show all for the twelve tags.", tags: ["filters", "menu", "checkbox", "sheet"], minHeight: 640, code: FilterMenuExampleSource, render: () => <FilterMenuExample /> }),
   fixture({ id: "applied-filters.removable", name: "Removable filter chips", description: "Three applied values as chips that remove themselves, Clear all and the result count.", tags: ["filters", "chips", "clear all"], code: AppliedFiltersRemovableExampleSource, render: () => <AppliedFiltersRemovableExample /> }),
   fixture({ id: "stat-grid.contest-summary", name: "Contest summary row", description: "Score, active days, logs and best day boxed in one ruled row, two by two on phones.", tags: ["statistics", "contest", "summary"], code: StatGridSheetExampleSource, render: () => <StatGridSheetExample /> }),
   fixture({ id: "stacked-bar-chart.contest-activity", name: "Contest activity", description: "Three months of points per day stacked by activity, with the running total.", tags: ["chart", "activity", "contest"], code: StackedBarChartExampleSource, render: () => <StackedBarChartExample /> }),
-  fixture({ id: "drawer.full-screen", name: "Full-screen sheet", description: "A Drawer with `size=\"full\"` that covers a phone screen and keeps its footer in view.", tags: ["drawer", "phone", "sheet"], code: DrawerFullScreenExampleSource, render: () => <DrawerFullScreenExample /> }),
+  fixture({ id: "drawer.full-screen", name: "Full-screen sheet", description: "A Drawer with `size=\"full\"` that covers a phone screen and keeps its footer in view.", tags: ["drawer", "phone", "sheet"], minHeight: 560, code: DrawerFullScreenExampleSource, render: () => <DrawerFullScreenExample /> }),
 ] as const;
 
 const filterMenuSections: RequiredComponentSections = {

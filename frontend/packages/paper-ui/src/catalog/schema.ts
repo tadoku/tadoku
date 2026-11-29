@@ -212,6 +212,8 @@ export interface CatalogFixture {
   readonly themes: readonly FixtureTheme[];
   readonly densities: readonly FixtureDensity[];
   readonly viewports: readonly CatalogFixtureViewport[];
+  /** Set when the example opens a dialog, menu or toast: the fitted preview is at least this many CSS pixels tall. */
+  readonly minHeight?: number;
   /**
    * An explicit review marker. Runtime validation also checks the render
    * function for known time, randomness, network, and router dependencies.

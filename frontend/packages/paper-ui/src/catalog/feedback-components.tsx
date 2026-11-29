@@ -165,6 +165,7 @@ export const toastFixtures = [
     }
   ],
   "deterministic": true,
+  "minHeight": 480,
   code: ToastEntrySavedSource, render: () => <ToastEntrySaved /> }),
 ] as const;
 

@@ -49,6 +49,7 @@ function fixture(
     readonly description: string;
     readonly tags: readonly string[];
     readonly code: string;
+    readonly minHeight?: number;
     readonly render: () => ReactNode;
   },
 ) {
@@ -63,7 +64,7 @@ function fixture(
 
 export const publishedPrimitiveFixtures = [
   fixture({ id: "tabs.content", name: "Reading log views", description: "Compare automatic horizontal selection with a controlled vertical list that waits for Enter or Space.", tags: ["tabs", "keyboard", "controlled"], code: TabsContentSource, render: () => <TabsContent /> }),
-  fixture({ id: "drawer.filters", name: "Reading-entry filters", description: "Apply a real language filter, cancel without saving, and compare end/start placement and optional footer.", tags: ["drawer", "keyboard", "controlled"], code: DrawerFiltersSource, render: () => <DrawerFilters /> }),
+  fixture({ id: "drawer.filters", name: "Reading-entry filters", description: "Apply a real language filter, cancel without saving, and compare end/start placement and optional footer.", tags: ["drawer", "keyboard", "controlled"], minHeight: 560, code: DrawerFiltersSource, render: () => <DrawerFilters /> }),
 ] as const;
 
 const tabsSections: RequiredComponentSections = {

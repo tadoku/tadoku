@@ -104,6 +104,7 @@ export const autocompleteFixtures = [
     }
   ],
   "deterministic": true,
+  "minHeight": 400,
   code: AutocompleteLanguageSource, render: () => <AutocompleteLanguage /> }),
   defineCatalogFixture({
   "id": "autocomplete.language.empty",
@@ -143,6 +144,7 @@ export const autocompleteFixtures = [
     }
   ],
   "deterministic": true,
+  "minHeight": 400,
   code: AutocompleteLanguageEmptySource, render: () => <AutocompleteLanguageEmpty /> }),
 ] as const;
 
@@ -187,6 +189,7 @@ export const multiAutocompleteFixtures = [
     }
   ],
   "deterministic": true,
+  "minHeight": 400,
   code: MultiAutocompleteLanguagesSource, render: () => <MultiAutocompleteLanguages /> }),
   defineCatalogFixture({
   "id": "multi-autocomplete.languages.empty",
@@ -227,6 +230,7 @@ export const multiAutocompleteFixtures = [
     }
   ],
   "deterministic": true,
+  "minHeight": 400,
   code: MultiAutocompleteLanguagesEmptySource, render: () => <MultiAutocompleteLanguagesEmpty /> }),
 ] as const;
 
@@ -270,6 +274,7 @@ export const tagsInputFixtures = [
     }
   ],
   "deterministic": true,
+  "minHeight": 400,
   code: TagsEntrySource, render: () => <TagsEntry /> }),
   defineCatalogFixture({
   "id": "tags.entry.empty",
@@ -309,6 +314,7 @@ export const tagsInputFixtures = [
     }
   ],
   "deterministic": true,
+  "minHeight": 400,
   code: TagsEntryEmptySource, render: () => <TagsEntryEmpty /> }),
 ] as const;
 

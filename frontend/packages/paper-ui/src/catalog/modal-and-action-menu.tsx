@@ -102,6 +102,7 @@ export const modalAndActionMenuFixtures = [
     }
   ],
   "deterministic": true,
+  "minHeight": 480,
     code: ModalRecommendedSource, render: () => <ModalRecommended />
   }),
   defineCatalogFixture({
@@ -144,6 +145,7 @@ export const modalAndActionMenuFixtures = [
     }
   ],
   "deterministic": true,
+  "minHeight": 480,
     code: ModalComposableSearchSource, render: () => <ModalComposableSearch />
   }),
   defineCatalogFixture({
@@ -185,6 +187,7 @@ export const modalAndActionMenuFixtures = [
     }
   ],
   "deterministic": true,
+  "minHeight": 480,
     code: ActionMenuRecommendedSource, render: () => <ActionMenuRecommended />
   })
 ] as const;

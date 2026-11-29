@@ -22,6 +22,9 @@ const FALLBACK_VIEWPORTS = [
   { id: 'desktop', label: 'Desktop', width: 1280, height: 800 },
 ] as const satisfies readonly CatalogFixtureViewport[]
 
+// ponytail: content sized by the frame's own height (vh units) would grow Fit forever; the cap stops it.
+const FIT_MAX_HEIGHT = 1600
+
 const THEMES: readonly FixtureTheme[] = ['light', 'dark']
 const DENSITIES: readonly FixtureDensity[] = ['comfortable', 'compact']
 
@@ -87,8 +90,12 @@ function applyPreferences(
   target: Document,
   theme: PaperTheme,
   density: PaperDensity,
+  fit: boolean,
 ) {
-  target.documentElement.className = documentClassName
+  target.documentElement.className = cn(
+    documentClassName,
+    fit && 'overflow-y-auto',
+  )
   target.body.className = bodyClassName
   target.documentElement.dataset.theme = theme
   target.documentElement.dataset.density = density
@@ -139,13 +146,22 @@ export function ExampleCanvas({
   const frameDocumentRef = useRef<Document | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
   const [availableWidth, setAvailableWidth] = useState(360)
+  const [contentHeight, setContentHeight] = useState(150)
   const [previewDestination, setPreviewDestination] = useState<{
     fixtureId: string
     href: string
   } | null>(null)
   const isFit = viewportId === 'fit'
   const viewport = isFit
-    ? { id: 'fit', label: 'Fit', width: availableWidth, height: 800 }
+    ? {
+        id: 'fit',
+        label: 'Fit',
+        width: availableWidth,
+        height: Math.min(
+          Math.max(contentHeight, fixture?.minHeight ?? 0),
+          FIT_MAX_HEIGHT,
+        ),
+      }
     : (viewports.find(candidate => candidate.id === viewportId) ?? viewports[0])
 
   useEffect(() => {
@@ -201,8 +217,8 @@ export function ExampleCanvas({
   useEffect(() => {
     const frameDocument = frameDocumentRef.current
     if (!frameDocument) return
-    applyPreferences(frameDocument, theme, density)
-  }, [density, theme])
+    applyPreferences(frameDocument, theme, density, isFit)
+  }, [density, isFit, theme])
 
   if (!viewport) return null
 
@@ -331,18 +347,26 @@ export function ExampleCanvas({
             data-preview-height={viewport.height}
             style={{
               inlineSize: isFit ? '100%' : `${viewport.width}px`,
-              blockSize: `min(${viewport.height}px, 22rem)`,
+              blockSize: `${viewport.height}px`,
             }}
             className="box-content border-0"
             onLoad={event => {
               const targetDocument = event.currentTarget.contentDocument
               if (!targetDocument) return
               copyPaperStyles(targetDocument)
-              applyPreferences(targetDocument, theme, density)
+              applyPreferences(targetDocument, theme, density, isFit)
               frameDocumentRef.current = targetDocument
-              setPreviewRoot(
-                targetDocument.getElementById('paper-preview-root'),
-              )
+              const root = targetDocument.getElementById('paper-preview-root')
+              const FrameResizeObserver =
+                targetDocument.defaultView?.ResizeObserver
+              if (root && FrameResizeObserver) {
+                new FrameResizeObserver(() =>
+                  setContentHeight(
+                    Math.ceil(root.getBoundingClientRect().height),
+                  ),
+                ).observe(root)
+              }
+              setPreviewRoot(root)
             }}
           />
         </div>

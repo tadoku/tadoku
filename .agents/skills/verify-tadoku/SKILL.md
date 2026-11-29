@@ -36,7 +36,7 @@ journeys rather than running the entire inventory for every edit.
    fetching fails. Use a task branch and a unique stable owner for this checkout.
    Check for an existing `dev up` loop belonging to this exact checkout before
    starting another; reuse only your own matching loop.
-2. Run `dev version` (v0.9.0 or newer) and `dev doctor`. Installation, prerequisites and overrides
+2. Run `dev version` (v0.13.0 or newer) and `dev doctor`. Installation, prerequisites and overrides
    are in [Development environment](../../../docs/docs/develop/environment.md).
    Lab networking, DNS, CA trust and existing cluster credentials must already
    work. Doctor is a read-only prerequisite check, not an E2E.
@@ -179,7 +179,7 @@ paths for delivered evidence, or claim an attachment was posted when upload fail
 
 When finished, from the same branch/checkout/owner, run `dev down` as described in
 [Clean up](../../../docs/docs/develop/environment.md#clean-up). Branch hosts need
-no clearing; require 404 and no owned Ingress, Certificate or TLS Secret.
+no clearing. Require the branch URL to stop serving and confirm its HTTPRoutes, ListenerSet, Certificate and TLS Secret are gone.
 Confirm owned overlay removal, tenant/provider cleanup and base availability.
 Down stops pods, clears worker overrides and removes branch data through the
 recorded lifecycle hooks. If it fails, retain its marker, inspect the task logs

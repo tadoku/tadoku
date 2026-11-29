@@ -113,7 +113,7 @@ The gate drives dev-cli on `homelab-talos-dev` and opens its branch hosts,
 which only the homelab reaches. The `tadoku-release-gate` runner set, defined
 in the homelab repository's runner runbook, scales to zero, admits only this
 workflow's `push` and `workflow_dispatch` runs from `main`, runs no Docker
-daemon, and reaches only DNS, public HTTPS, the development ingress (which also
+daemon, and reaches only DNS, public HTTPS, the development Envoy edge (which also
 serves `registry.dev.lab`) and the `homelab-talos-dev` API server. The gate
 needs no Docker, `registry.lab`, Bazel remote cache or production host: Bazel
 builds and pushes the branch's images and pulls only public base images. The
@@ -136,4 +136,6 @@ The files are mounted for the whole job, so any step could read them; scoping `K
 
 The job fails before it touches the cluster when either file is missing or
 the kubeconfig does not authenticate as a ServiceAccount. dev-cli is pinned in
-the workflow to `v0.12.0`.
+the workflow to `v0.13.0`. Its ServiceAccount can create branch ListenerSets
+and certificates in `tdk-dev-routing`. The platform admission policy protects
+the canonical routes and limits certificate requests to branch hostnames.

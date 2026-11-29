@@ -113,8 +113,8 @@ those ConfigMaps and run the source-synced Vite server. Per-request hostname
 resolution keeps account and log-export links on the matching branch
 sibling hosts; admin, guide and other product pages stay on the Webv3 host.
 
-Canonical Webv3 requests use the shared Envoy Gateway through a Lab CA
-ingress. `/api/internal` uses Oathkeeper before the API, while page and asset
+Canonical Webv3 requests use Lab CA TLS on the Envoy edge and reach the
+shared Envoy routing Gateway. `/api/internal` uses Oathkeeper before the API, while page and asset
 requests use Webv3. Existing Tadoku subdomain admission and shared account
 cookies cover the preview and branch hosts.
 
@@ -351,7 +351,7 @@ exact tested revision and any substituted routing boundary.
 | A migration Job failed and later waves did not start | Diagnose the retained Job, fix forward and run another full sync. For a dirty Tadoku API schema, follow [Database migration recovery](./migration-recovery.md). |
 | The initial sync waits at the auth-provider wave | Run the bootstrap script once the namespaces and operator Secrets exist. |
 | Consumers fail after operator credentials rotated | Rerun the bootstrap script, then perform an explicitly approved consumer restart. |
-| Resources are healthy but a host serves another workload | Look for competing Ingresses or HTTPRoutes on the canonical hosts. Owner-scoped dev-cli branch Ingresses labelled `dev-cli.io/managed-by=dev-cli` in `tdk-dev-routing` are expected. |
+| Resources are healthy but a host serves another workload | Look for competing Ingresses or HTTPRoutes on the canonical hosts. Branch ListenerSets and HTTPRoutes labelled `dev-cli.io/managed-by=dev-cli` in `tdk-dev-routing` are expected. |
 | Leaderboards are stale | Reads do not depend on the worker; see [Leaderboard freshness](../tadoku-api/jobs-operations.md#leaderboard-freshness-and-worker-health). |
 
 Do not restart shared services or delete databases as a troubleshooting

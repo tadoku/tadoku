@@ -12,7 +12,7 @@ Never run dev-cli in production mode without an explicit instruction from the ma
 ## Start the branch
 
 1. Inspect Git status, branch and revision. Preserve existing work and check for a `dev up` loop belonging to this exact checkout. Fetch `origin/main` when available; record a stale base if fetching fails. Use a stable owner unique to this checkout, consistently with `--owner` or `DEV_OWNER`.
-2. Check `dev version` (v0.9.0 or newer for branch hosts, lifecycle hooks and configuration variables) and `dev doctor`. Doctor checks prerequisites only. Follow the environment guide if dev-cli needs installation; do not expose credentials or kubeconfigs.
+2. Check `dev version` (v0.13.0 or newer for branch TLS) and `dev doctor`. Doctor checks prerequisites only. Follow the environment guide if dev-cli needs installation; do not expose credentials or kubeconfigs.
 3. Make the intended service edits before `dev up`. dev-cli selects Bazel deployables once at startup from changes against the merge base, including uncommitted edits. Unknown paths select all deployables. If a later edit adds a service, restart the loop. `--service` adds a service; `--no-watch` does not provide live updates.
 4. Run `dev up --owner <owner>` in a durable terminal without migration or seed task flags. The `tenant` hook provisions and seeds `tadoku/<route>` before startup; frontend-only writes use that tenant through the base API. Add `--service tadoku-api` only when changed API code needs an overlay. Shared fixture identities must already exist; do not run `make dev-seed` automatically because it changes shared identities and base data.
 
@@ -46,7 +46,7 @@ manually clear an override while its worker is running.
 
 ## Hand off or clean up
 
-If asked to leave the environment running, return its clickable links, owner, branch, checkout, loop handle, sync health, expiry and exact cleanup command. Otherwise run `dev down --owner <owner>` from the same checkout. Branch hosts need no clear links; down removes their Ingress and owned certificate resources. Ctrl-C alone leaves overlays. Down removes the branch's provider state and cascading tenant data after its pods stop; it preserves the Argo CD base and retained databases, including the current migration branch's database.
+If asked to leave the environment running, return its clickable links, owner, branch, checkout, loop handle, sync health, expiry and exact cleanup command. Otherwise run `dev down --owner <owner>` from the same checkout. Branch hosts need no clear links; down removes their HTTPRoutes and lifecycle marker. The marker owns the ListenerSet and Certificate, and cert-manager removes the TLS Secret with the Certificate. Ctrl-C alone leaves overlays. Down removes the branch's provider state and cascading tenant data after its pods stop; it preserves the Argo CD base and retained databases, including the current migration branch's database.
 
 `dev cleanup` reaches expired environments across owners and replays their
 recorded hooks and variables. `dev status` runs no lifecycle hooks and reports

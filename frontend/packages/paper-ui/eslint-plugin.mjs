@@ -60,18 +60,26 @@ function isClassContext(node) {
   return false
 }
 
-const noArbitraryValues = {
-  meta: {
-    type: 'problem',
-    docs: { description: 'Disallow Tailwind arbitrary values that bypass Paper tokens' },
-    schema: [],
-  },
+/** Rejects bare durations and delays, which skip the motion tokens, and `transition-all`, which animates layout. */
+export function motionProblem(candidate) {
+  const utility = utilityOf(candidate)
+  if (/^(duration|delay)-\d/.test(utility)) {
+    return `${candidate} bypasses the motion tokens; Paper motion uses duration-quick, duration-standard or duration-deliberate and no delays`
+  }
+  if (utility === 'transition-all') {
+    return `${candidate} animates layout properties; animate transform and opacity, or use motion() from paper-ui`
+  }
+  return null
+}
+
+const classRule = (description, problemOf) => ({
+  meta: { type: 'problem', docs: { description }, schema: [] },
   create(context) {
     const inspect = (node, text) => {
       if (!isClassContext(node)) return
       for (const candidate of text.split(/\s+/)) {
         if (!candidate) continue
-        const problem = arbitraryValueProblem(candidate)
+        const problem = problemOf(candidate)
         if (problem) context.report({ node, message: problem })
       }
     }
@@ -84,7 +92,10 @@ const noArbitraryValues = {
       },
     }
   },
-}
+})
+
+const noArbitraryValues = classRule('Disallow Tailwind arbitrary values that bypass Paper tokens', arbitraryValueProblem)
+const motionTokens = classRule('Disallow motion utilities that bypass Paper motion rules', motionProblem)
 
 /** Rejects literal values in a JSX `style` object; computed values such as a measured width stay allowed. */
 const noLiteralStyles = {
@@ -117,5 +128,9 @@ const noLiteralStyles = {
 
 export default {
   meta: { name: 'paper' },
-  rules: { 'no-arbitrary-values': noArbitraryValues, 'no-literal-styles': noLiteralStyles },
+  rules: {
+    'no-arbitrary-values': noArbitraryValues,
+    'no-literal-styles': noLiteralStyles,
+    'motion-tokens': motionTokens,
+  },
 }

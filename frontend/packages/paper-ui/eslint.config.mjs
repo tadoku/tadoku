@@ -17,7 +17,11 @@ export default tseslint.config(
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { paper },
-    rules: { 'paper/no-arbitrary-values': 'error', 'paper/no-literal-styles': 'error' },
+    rules: {
+      'paper/no-arbitrary-values': 'error',
+      'paper/no-literal-styles': 'error',
+      'paper/motion-tokens': 'error',
+    },
   },
   {
     // The document base styles elements Paper does not render, so it needs arbitrary properties.

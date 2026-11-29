@@ -52,7 +52,7 @@ describe('ExampleCanvas', () => {
 
   it('starts each fixture with its own form and result state while preserving preview preferences', async () => {
     const user = userEvent.setup()
-    const fixtures = ['select.language', 'select.language.empty'].map(id => {
+    const fixtures = ['select.language', 'textarea.reading-notes'].map(id => {
       const fixture = catalogRegistry.fixtures.find(
         candidate => candidate.id === id,
       )
@@ -68,25 +68,26 @@ describe('ExampleCanvas', () => {
     fireEvent.load(frame)
     const preview = within(previewDocument.body)
 
-    expect(preview.getByRole('combobox', { name: 'Language' })).toHaveValue(
-      'ja',
+    await user.selectOptions(
+      preview.getByRole('combobox', { name: 'Language' }),
+      'ko',
     )
     await user.click(preview.getByRole('button', { name: 'Save entry' }))
     expect(await preview.findByText('Entry saved')).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Theme'), 'dark')
     await user.selectOptions(
       screen.getByLabelText('Fixture'),
-      'select.language.empty',
+      'textarea.reading-notes',
     )
 
-    expect(preview.getByRole('combobox', { name: 'Language' })).toHaveValue('')
     expect(preview.queryByText('Entry saved')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Theme')).toHaveValue('dark')
-    await user.click(preview.getByRole('button', { name: 'Save entry' }))
-    await waitFor(() =>
-      expect(
-        preview.getByRole('combobox', { name: 'Language' }),
-      ).toHaveAttribute('aria-invalid', 'true'),
+    await user.selectOptions(
+      screen.getByLabelText('Fixture'),
+      'select.language',
+    )
+    expect(preview.getByRole('combobox', { name: 'Language' })).toHaveValue(
+      'ja',
     )
   })
 

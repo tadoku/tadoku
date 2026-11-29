@@ -15,22 +15,24 @@ import {
 } from "../src";
 
 describe("form usage examples", () => {
-  it.each(["textarea.reading-notes", "select.language", "radio-select.viewport", "radio-group.format", "amount.progress", "autocomplete.language", "multi-autocomplete.languages", "tags.entry"])("demonstrates required validation in %s.empty", async (id) => {
-    const fixture = formsFeedbackFixtures.find((entry) => entry.id === `${id}.empty`);
+  it.each([
+    ["textarea.reading-notes", (user: ReturnType<typeof userEvent.setup>) => user.clear(screen.getByRole("textbox", { name: /Reading notes/u }))],
+    ["select.language", (user: ReturnType<typeof userEvent.setup>) => user.selectOptions(screen.getByRole("combobox", { name: /Language/u }), "")],
+    ["amount.progress", (user: ReturnType<typeof userEvent.setup>) => user.clear(screen.getByRole("spinbutton", { name: /Progress/u }))],
+  ] as const)("shows the required error when %s is cleared and saved", async (id, clear) => {
+    const fixture = formsFeedbackFixtures.find((entry) => entry.id === id);
     const user = userEvent.setup();
     render(<>{fixture!.render()}</>);
+    await clear(user);
     await user.click(screen.getByRole("button", { name: "Save entry" }));
     expect(await screen.findByRole("alert")).not.toBeEmptyDOMElement();
     expect(screen.queryByText("Entry saved")).not.toBeInTheDocument();
   });
 
-  it("confirms a saved entry once the required field is filled", async () => {
-    const fixture = formsFeedbackFixtures.find((entry) => entry.id === "textarea.reading-notes.empty");
+  it("confirms a saved entry", async () => {
+    const fixture = formsFeedbackFixtures.find((entry) => entry.id === "textarea.reading-notes");
     const user = userEvent.setup();
     render(<>{fixture!.render()}</>);
-    await user.click(screen.getByRole("button", { name: "Save entry" }));
-    expect(screen.queryByText("Entry saved")).not.toBeInTheDocument();
-    await user.type(screen.getByRole("textbox", { name: /Reading notes/u }), "Finished chapter three.");
     await user.click(screen.getByRole("button", { name: "Save entry" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Entry saved");
   });

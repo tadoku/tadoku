@@ -1,12 +1,8 @@
 import RadioGroupFormat from "./examples/radio-group.format";
-import RadioGroupFormatEmpty from "./examples/radio-group.format.empty";
-import RadioGroupFormatEmptySource from "./examples/radio-group.format.empty.tsx?raw";
 import RadioGroupFormatSource from "./examples/radio-group.format.tsx?raw";
 import RadioSelectNative from "./examples/radio-select.native";
 import RadioSelectNativeSource from "./examples/radio-select.native.tsx?raw";
 import RadioSelectViewport from "./examples/radio-select.viewport";
-import RadioSelectViewportEmpty from "./examples/radio-select.viewport.empty";
-import RadioSelectViewportEmptySource from "./examples/radio-select.viewport.empty.tsx?raw";
 import RadioSelectViewportSource from "./examples/radio-select.viewport.tsx?raw";
 import ToggleModifiersExample from "./examples/toggle-select.modifiers";
 import ToggleModifiersSource from "./examples/toggle-select.modifiers.tsx?raw";
@@ -25,7 +21,7 @@ import {
 
 export const choiceGroupDetails: ComponentDetails = {
   "component.radio-select": {
-    example: "The segmented example selects a preview size. Compare it with the native-radio example, then submit an empty group to see how required validation is attached to the decision.",
+    example: "The segmented example selects a preview size. Compare it with the native-radio example.",
     anatomy: "A fieldset and legend contain same-name native radios; segmented changes the labels' presentation without changing selection semantics.",
     variants: "Default uses visible native radio indicators; segmented joins concise peer choices.", states: "One option can be selected. Use `defaultValues` to initialize a required decision; disabled may apply to the whole group or an option.", content: "Use short peer labels.", implementation: formSetup,
     props: [...fieldProps, validationProp, optionsProp, { name: "variant", type: '"default" | "segmented"', defaultValue: '"default"', description: "Default radios for ordinary forms; segmented for two to four short peer choices." }, disabledProp],
@@ -45,7 +41,7 @@ export const choiceGroupDetails: ComponentDetails = {
     ],
   },
   "component.radio-group": {
-    example: "Choose Book or Audio and inspect the saved string value. Other is visibly unavailable. The empty example shows the required error for the whole decision.",
+    example: "Choose Book or Audio, then save. Other is visibly unavailable.",
     anatomy: "A fieldset/legend contains native radios presented as cards, each with a label and supporting description.",
     variants: "One card presentation. Use RadioSelect for choices that do not need descriptions; adding cards to terse choices adds unnecessary visual weight.",
     states: "Required defaults to true. A disabled option remains visible for explanation but cannot be chosen. Cards stack on narrow screens; long descriptions wrap within their label.",
@@ -152,46 +148,6 @@ export const radioSelectFixtures = [
   ],
   "deterministic": true,
   code: RadioSelectViewportSource, render: () => <RadioSelectViewport /> }),
-  defineCatalogFixture({
-  "id": "radio-select.viewport.empty",
-  "name": "Preview size — empty and validation",
-  "description": "Starts with no size chosen; saving shows the field error.",
-  "tags": [
-    "radio",
-    "select",
-    "viewport",
-    "empty"
-  ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
-  code: RadioSelectViewportEmptySource, render: () => <RadioSelectViewportEmpty /> }),
 ] as const;
 
 export const radioSelectNativeFixtures = [
@@ -278,46 +234,6 @@ export const radioGroupFixtures = [
   ],
   "deterministic": true,
   code: RadioGroupFormatSource, render: () => <RadioGroupFormat /> }),
-  defineCatalogFixture({
-  "id": "radio-group.format.empty",
-  "name": "Reading format — empty and validation",
-  "description": "Starts with no format chosen; saving shows the field error.",
-  "tags": [
-    "radio",
-    "group",
-    "format",
-    "empty"
-  ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
-  code: RadioGroupFormatEmptySource, render: () => <RadioGroupFormatEmpty /> }),
 ] as const;
 
 export const radioGroupSpec: DocSpec = { id: "component.radio-group", route: "/components/forms/radio-group", name: "RadioGroup", category: "forms", summary: "Presents mutually exclusive choices that each require supporting description.", fixtureId: "radio-group.format", sourcePath: "src/components/forms/choice-controls.tsx", react: ["RadioGroup"], types: ["RadioGroupProps", "RadioGroupOption"], when: "Use when each mutually exclusive choice needs a label and explanatory description.", avoid: "Use RadioSelect for terse choices and Checkbox for independent choices.", choose: "Choose the smallest radio presentation that gives users enough context to decide.", behavior: "Native radio focus and arrow-key selection work without a custom composite widget.", accessibility: "Use a legend for the decision, preserve disabled semantics, and never rely on the selected border alone.", migration: "Remove Headless UI RadioGroup imports; Paper uses native radios and TanStack Form." };

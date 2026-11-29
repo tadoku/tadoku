@@ -25,7 +25,7 @@ function DensityExample({ density }: { density: 'comfortable' | 'compact' }) {
   return (
     <section
       data-density={density}
-      className="foundation-guide__sample min-w-0 border border-rule bg-paper p-4 text-ink [&>:first-child]:mt-0 [&>:last-child]:mb-0 text-body leading-body [&_form]:grid [&_form]:gap-inline"
+      className="min-w-0 border border-rule bg-paper p-4 text-ink [&>:first-child]:mt-0 [&>:last-child]:mb-0 text-body leading-body [&_form]:grid [&_form]:gap-inline"
     >
       <h3>{density === 'comfortable' ? 'Comfortable' : 'Compact'}</h3>
       <methods.AppForm>

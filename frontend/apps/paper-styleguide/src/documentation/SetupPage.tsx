@@ -5,7 +5,7 @@ import { accentRail, cn, focusRing, typography } from 'paper-ui'
 export function SetupPage() {
   return (
     <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
-      <article className="document-page">
+      <article>
         <header
           className={cn(accentRail(), 'mb-16 ps-4 [&_h1]:mb-4 [&_h1]:mt-1.2')}
         >
@@ -20,7 +20,7 @@ export function SetupPage() {
         </header>
         <section
           id="install"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>
             Add the workspace package
@@ -37,7 +37,7 @@ export function SetupPage() {
         </section>
         <section
           id="tailwind"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>
             Add Tailwind CSS and Paper’s theme
@@ -84,7 +84,7 @@ export function SetupPage() {
         </section>
         <section
           id="stylesheet"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>
             Set up the document
@@ -115,7 +115,7 @@ export function SetupPage() {
         </section>
         <section
           id="compose"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>
             Choose classes or React components
@@ -175,7 +175,7 @@ export function SetupPage() {
         </section>
         <section
           id="forms"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>Connect forms</h2>
           <p>
@@ -202,7 +202,7 @@ export function SetupPage() {
         </section>
         <section
           id="patterns"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>
             Compose patterns and screens

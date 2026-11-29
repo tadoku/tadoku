@@ -5,9 +5,11 @@ import { CodeBlock } from './CodeBlock'
 export function GuideCode({
   code,
   label = 'Complete example',
+  language = 'tsx',
 }: {
   code: string
   label?: string
+  language?: string
 }) {
   const [status, setStatus] = useState('')
   return (
@@ -29,17 +31,7 @@ export function GuideCode({
         </Button>
         <span role="status">{status}</span>
       </div>
-      <CodeBlock
-        code={code}
-        label={label}
-        language={
-          label.includes('CSS')
-            ? 'css'
-            : label.includes('commands')
-              ? 'bash'
-              : 'tsx'
-        }
-      />
+      <CodeBlock code={code} label={label} language={language} />
     </div>
   )
 }
@@ -55,7 +47,7 @@ export function GuideTable({
 }) {
   return (
     <div
-      className="foundation-reference my-6 overflow-x-auto [&_table]:w-full [&_table]:min-w-reference-table [&_table]:border-collapse [&_table]:text-start [&_table]:text-sm [&_caption]:mb-3 [&_caption]:text-start [&_caption]:font-bold [&_:is(th,td)]:border-b [&_:is(th,td)]:border-rule [&_:is(th,td)]:p-3 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top [&_:is(th,td)]:wrap-anywhere [&_th]:min-w-32 [&_th]:font-semibold max-xs:[&_:is(th,td)]:px-1 max-xs:[&_:is(th,td)]:py-2"
+      className="my-6 overflow-x-auto [&_table]:w-full [&_table]:min-w-reference-table [&_table]:border-collapse [&_table]:text-start [&_table]:text-sm [&_caption]:mb-3 [&_caption]:text-start [&_caption]:font-bold [&_:is(th,td)]:border-b [&_:is(th,td)]:border-rule [&_:is(th,td)]:p-3 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top [&_:is(th,td)]:wrap-anywhere [&_th]:min-w-32 [&_th]:font-semibold max-xs:[&_:is(th,td)]:px-1 max-xs:[&_:is(th,td)]:py-2"
       role="region"
       aria-label={label}
       tabIndex={0}
@@ -99,7 +91,7 @@ export function GovernanceGuide({ document }: { document: CatalogDocument }) {
     return (
       <section
         id="usage"
-        className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
+        className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
       >
         <h2 className={typography({ role: 'section' })}>
           Make a reviewable change
@@ -145,6 +137,7 @@ export function GovernanceGuide({ document }: { document: CatalogDocument }) {
         </ol>
         <GuideCode
           label="Validation commands (repository root)"
+          language="bash"
           code={
             'cd frontend\npnpm --filter paper-ui build\npnpm --filter paper-ui typecheck\npnpm --filter paper-ui test\npnpm --filter paper-ui lint\npnpm --filter paper-ui consumer:typecheck\npnpm --filter paper-styleguide typecheck\npnpm --filter paper-styleguide test\npnpm --filter paper-styleguide lint\npnpm --filter paper-styleguide build'
           }
@@ -186,7 +179,7 @@ export function GovernanceGuide({ document }: { document: CatalogDocument }) {
     return (
       <section
         id="usage"
-        className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
+        className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
       >
         <h2 className={typography({ role: 'section' })}>Change history</h2>
         <p>
@@ -240,7 +233,7 @@ export function GovernanceGuide({ document }: { document: CatalogDocument }) {
     return (
       <section
         id="usage"
-        className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
+        className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
       >
         <h2 className={typography({ role: 'section' })}>
           Compose the filter bar
@@ -292,7 +285,7 @@ export function GovernanceGuide({ document }: { document: CatalogDocument }) {
     return (
       <section
         id="usage"
-        className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 foundation-guide min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
+        className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0 min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
       >
         <h2 className={typography({ role: 'section' })}>
           Compose the reading flow

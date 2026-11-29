@@ -111,19 +111,6 @@ function normalizePath(path: string): string {
     : withLeadingSlash
 }
 
-function redirectPaths(redirect: unknown): { from?: string; to?: string } {
-  if (!redirect || typeof redirect !== 'object') return {}
-
-  const value = redirect as Record<string, unknown>
-  const from = value.from ?? value.source ?? value.path
-  const to = value.to ?? value.target ?? value.route
-
-  return {
-    from: typeof from === 'string' ? from : undefined,
-    to: typeof to === 'string' ? to : undefined,
-  }
-}
-
 export function resolveCatalogRoute(
   pathname: string,
   registry: CatalogRegistry,
@@ -136,14 +123,11 @@ export function resolveCatalogRoute(
   if (document) return { kind: 'document', document }
 
   for (const redirect of registry.redirects) {
-    const { from, to } = redirectPaths(redirect)
-    if (from && to && normalizePath(from) === path) {
-      return { kind: 'redirect', to: normalizePath(to) }
+    if (normalizePath(redirect.from) === path) {
+      return { kind: 'redirect', to: normalizePath(redirect.to) }
     }
   }
 
-  // Aliases are a Phase 1 convenience. The registry redirect manifest remains
-  // the canonical cutover contract when both are present.
   const aliasOwner = registry.documents.find(candidate =>
     candidate.aliases.some(alias => normalizePath(alias) === path),
   )

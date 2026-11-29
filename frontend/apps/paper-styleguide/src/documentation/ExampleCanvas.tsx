@@ -54,7 +54,7 @@ function titleCase(value: string): string {
 
 function PreviewSpecimen() {
   return (
-    <article className="preview-specimen m-8 p-8 [&_h3]:my-1.6">
+    <article className="m-8 p-8 [&_h3]:my-1.6">
       <p className={typography({ role: 'metadata' })}>
         Responsive Paper specimen
       </p>
@@ -69,9 +69,7 @@ function PreviewSpecimen() {
         className="mt-6 border-t border-rule-subtle pt-4 font-semibold text-information"
         aria-live="polite"
       >
-        <span className="preview-breakpoint__narrow tablet:hidden">
-          Narrow layout active
-        </span>
+        <span className="tablet:hidden">Narrow layout active</span>
         <span className="hidden tablet:inline">Wide layout active</span>
       </div>
     </article>
@@ -211,7 +209,7 @@ export function ExampleCanvas({
   return (
     <methods.AppForm>
       <section
-        className="example-canvas @container min-w-0 [&_iframe]:block [&_iframe]:max-w-none [&_iframe]:border-0"
+        className="@container min-w-0 [&_iframe]:block [&_iframe]:max-w-none [&_iframe]:border-0"
         aria-label="Isolated component preview"
       >
         <div
@@ -318,7 +316,7 @@ export function ExampleCanvas({
           </p>
         )}
         <div
-          className="example-canvas__stage max-w-full overflow-auto p-2 max-tablet:p-1"
+          className="max-w-full overflow-auto p-2 max-tablet:p-1"
           ref={stageRef}
         >
           <iframe

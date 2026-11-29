@@ -51,7 +51,7 @@ export function CatalogIndex() {
         </p>
       </header>
       <section
-        className="catalogue-index__section [&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0"
+        className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0"
         aria-labelledby="getting-started-title"
       >
         <h2
@@ -105,7 +105,7 @@ export function CatalogIndex() {
         return (
           <section
             key={section.id}
-            className="catalogue-index__section [&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0"
+            className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0"
             aria-labelledby={`index-${section.id}-title`}
           >
             <h2
@@ -137,7 +137,7 @@ export function CatalogIndex() {
         )
       })}
       <section
-        className="catalogue-index__section [&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-docs-section [&>p]:text-muted"
+        className="[&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-docs-section [&>p]:text-muted"
         aria-labelledby="design-history-title"
       >
         <h2

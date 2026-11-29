@@ -7,10 +7,11 @@ import {
 import { ComponentWorkbench } from './ComponentWorkbench'
 import { FoundationSpecimen } from './FoundationSpecimen'
 import { GovernanceGuide } from './FoundationGuide'
+import { ItemList } from './ItemList'
 import { type OutlineItem, TableOfContents } from './TableOfContents'
 import { accentRail, cn, focusRing, typography } from 'paper-ui'
 const documentSection =
-  'document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0'
+  'max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0'
 const wideDocumentSection = cn(documentSection, 'max-w-none')
 
 const FOUNDATION_OUTLINE: readonly OutlineItem[] = [
@@ -40,30 +41,6 @@ function SectionCopy({
 }) {
   const copy = readable(value)
   return <p>{copy || fallback}</p>
-}
-
-function LabeledList({
-  heading,
-  items,
-}: {
-  heading: string
-  items: readonly string[]
-}) {
-  if (!items.length) return null
-  return (
-    <div className="document-list-group [&+&]:mt-7 [&_h3]:mb-2.5 [&_h3]:mt-0 [&_ul]:my-0 [&_ul]:ps-5 [&_li+li]:mt-1.8">
-      <h3>{heading}</h3>
-      {items.length > 0 ? (
-        <ul>
-          {items.map(item => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      ) : (
-        <p>None registered.</p>
-      )}
-    </div>
-  )
 }
 
 function sourceHref(sourcePath: string): string {
@@ -146,7 +123,7 @@ function ComponentSection({
   return (
     <section
       id={id}
-      className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
     >
       <h2 className={typography({ role: 'section' })}>{section.heading}</h2>
       {section.content.map(paragraph => (
@@ -186,7 +163,7 @@ function UsageSection({ document }: { document: CatalogDocument }) {
   return (
     <section
       id="usage"
-      className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
     >
       <h2 className={typography({ role: 'section' })}>Usage</h2>
       <h3>Use when</h3>
@@ -197,7 +174,7 @@ function UsageSection({ document }: { document: CatalogDocument }) {
       <SectionParagraphs section={sections?.choosingBetween} />
       <h3>How it is composed</h3>
       <SectionParagraphs section={sections?.anatomy} />
-      <LabeledList
+      <ItemList
         heading="Common mistakes"
         items={document.guidance.commonMistakes}
       />
@@ -229,7 +206,7 @@ function VariantsAndStatesSection({ document }: { document: CatalogDocument }) {
   return (
     <section
       id="variantsAndStates"
-      className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+      className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
     >
       <h2 className={typography({ role: 'section' })}>Variants and states</h2>
       <h3>Variants</h3>
@@ -274,7 +251,7 @@ function ComponentDocumentPage({ document }: { document: CatalogDocument }) {
 
   return (
     <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
-      <article className="document-page">
+      <article>
         <Hero document={document} />
         {pageSections.map(key => (
           <PublicComponentSection
@@ -293,7 +270,7 @@ function ComponentDocumentPage({ document }: { document: CatalogDocument }) {
 function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
   return (
     <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
-      <article className="document-page">
+      <article>
         <div id="overview">
           <Hero document={document} />
         </div>
@@ -305,7 +282,7 @@ function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
         </div>
         <section
           id="guidance"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
           aria-labelledby="foundation-guidance-heading"
         >
           <h2
@@ -314,17 +291,17 @@ function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
           >
             Guidance
           </h2>
-          <div className="grid grid-cols-1 gap-7 [&>.document-list-group]:mt-0">
-            <LabeledList
+          <div className="grid grid-cols-1 gap-7">
+            <ItemList
               heading="When to use"
               items={document.guidance.whenToUse}
             />
-            <LabeledList
+            <ItemList
               heading="Avoid when"
               items={document.guidance.whenNotToUse}
             />
-            <LabeledList heading="Guidance" items={document.guidance.content} />
-            <LabeledList
+            <ItemList heading="Guidance" items={document.guidance.content} />
+            <ItemList
               heading="Common mistakes"
               items={document.guidance.commonMistakes}
             />
@@ -333,19 +310,19 @@ function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
 
         <section
           id="accessibility"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>Accessibility</h2>
-          <div className="grid grid-cols-1 gap-7 [&>.document-list-group]:mt-0">
-            <LabeledList
+          <div className="grid grid-cols-1 gap-7">
+            <ItemList
               heading="Requirements"
               items={document.accessibility.requirements}
             />
-            <LabeledList
+            <ItemList
               heading="Keyboard"
               items={document.accessibility.keyboard}
             />
-            <LabeledList
+            <ItemList
               heading="Known constraints"
               items={document.accessibility.knownConstraints}
             />
@@ -353,18 +330,20 @@ function FoundationDocumentPage({ document }: { document: CatalogDocument }) {
         </section>
         <section
           id="contract"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>Public contract</h2>
-          <LabeledList heading="Defaults" items={document.api.defaults} />
-          <LabeledList
-            heading="Not public API"
-            items={document.api.invalidCombinations}
-          />
+          <div className="grid grid-cols-1 gap-7">
+            <ItemList heading="Defaults" items={document.api.defaults} />
+            <ItemList
+              heading="Not public API"
+              items={document.api.invalidCombinations}
+            />
+          </div>
         </section>
         <section
           id="metadata"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>Metadata</h2>
           <Metadata document={document} />
@@ -391,13 +370,13 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
 
   return (
     <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
-      <article className="document-page">
+      <article>
         <div id="overview">
           <Hero document={document} />
         </div>
         <section
           id="guidance"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>Guidance</h2>
           <SectionCopy
@@ -407,7 +386,7 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
         </section>
         <section
           id="accessibility"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>Accessibility</h2>
           <SectionCopy
@@ -423,7 +402,7 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
         <GovernanceGuide document={document} />
         <section
           id="contract"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>Public contract</h2>
           <SectionCopy
@@ -433,7 +412,7 @@ function GeneralDocumentPage({ document }: { document: CatalogDocument }) {
         </section>
         <section
           id="metadata"
-          className="document-section max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
+          className="max-w-docs-section scroll-mt-24 [&+&]:mt-12 [&>h2]:mb-5 [&>h2]:mt-0 [&>h3]:mb-2.5 [&>h3]:mt-7 [&>h2+h3]:mt-0 [&>p]:mb-4 [&>p]:mt-0"
         >
           <h2 className={typography({ role: 'section' })}>Metadata</h2>
           <Metadata document={document} />

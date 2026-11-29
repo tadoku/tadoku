@@ -119,7 +119,6 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
       footer={null}
       trigger={
         <Button
-          className="shell-search-trigger"
           variant="ghost"
           aria-label="Search Paper"
           leadingIcon={
@@ -141,7 +140,7 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
         </Button>
       }
     >
-      <div className="catalogue-search">
+      <div>
         <methods.AppForm>
           <methods.AppField name="query">
             {field => (
@@ -177,7 +176,7 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
         >
           {results.length} {results.length === 1 ? 'result' : 'results'}
         </p>
-        <ul className="search-results -mx-5 my-0 list-none p-0">
+        <ul className="-mx-5 my-0 list-none p-0">
           {results.map((document, index) => (
             <li key={document.id}>
               <Link
@@ -208,7 +207,7 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
                   <strong>{document.name}</strong>
                   <small>{document.summary}</small>
                 </span>
-                <span className="lifecycle-badge self-start text-metadata text-information">
+                <span className="self-start text-metadata text-information">
                   {document.lifecycle}
                 </span>
               </Link>

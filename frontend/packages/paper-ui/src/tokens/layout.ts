@@ -25,6 +25,8 @@ export const layoutSpacing = {
   'card-pad': 'clamp(1.5rem, 6vw, 2.25rem)',
   /** The styleguide navbar: a comfortable control plus its rule, also inside compact regions. */
   'docs-navbar': '2.8125rem',
+  /** The admin frame's header: a Navbar's control-high bar and its bottom rule. */
+  'admin-header': 'calc(var(--spacing-control) + 1px)',
   'docs-y': 'clamp(2rem, 5vw, 5rem)',
   'docs-x': 'clamp(1rem, 5vw, 5rem)',
   'docs-mark': '2.25rem',
@@ -77,6 +79,7 @@ export const layoutContainer = {
 
 export const layoutHeight = {
   'docs-sidebar': 'calc(100vh - var(--spacing-docs-navbar))',
+  'admin-sidebar': 'calc(100vh - var(--spacing-admin-header))',
   code: '32rem',
   'metadata-line': 'var(--leading-metadata)',
   card: '11rem',
@@ -108,6 +111,8 @@ export const layoutGridTemplateColumns = {
   'log-body': 'minmax(0, 1.5fr) minmax(17rem, 1fr)',
   'log-body-narrow': 'minmax(0, 1.25fr) minmax(16rem, 1fr)',
   admin: '11rem minmax(0, 1fr)',
+  /** The admin frame: its sidebar beside the content column. */
+  'admin-shell': '15rem minmax(0, 1fr)',
   'admin-bottom': '1.25fr 1fr',
   'admin-record': 'minmax(0, 1fr) auto auto',
   'your-standing': 'calc(4.5rem - var(--spacing-ledger-inset) + 0.75rem) minmax(0, 1fr) auto',

@@ -110,7 +110,11 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
       <div className="catalogue-search">
         <methods.AppForm>
           <methods.AppField name="query">{field => <field.Input ref={inputRef} className="m-0" type="search" label="Search documents" placeholder="Try “color” or “foundations”" onKeyDown={(event) => {
-              if (event.key === 'ArrowDown' && results.length > 0) {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return
+              if (event.key === 'Enter' && results.length > 0) {
+                event.preventDefault()
+                resultRefs.current[0]?.click()
+              } else if (event.key === 'ArrowDown' && results.length > 0) {
                 event.preventDefault()
                 resultRefs.current[0]?.focus()
               } else if (event.key === 'ArrowUp' && results.length > 0) {

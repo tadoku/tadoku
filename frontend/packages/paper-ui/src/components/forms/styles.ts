@@ -278,7 +278,7 @@ export const combobox = tv({
       "py-0.5 ps-2 pe-0.5 text-metadata leading-150 font-medium text-ink wrap-anywhere",
     ],
     chipRemove: [
-      "inline-grid min-h-chip-target min-w-chip-target max-tablet:min-h-8 max-tablet:min-w-8 shrink-0 cursor-pointer place-items-center rounded-chip",
+      "inline-grid min-h-chip-target min-w-chip-target pointer-coarse:min-h-8 pointer-coarse:min-w-8 shrink-0 cursor-pointer place-items-center rounded-chip",
       "border-0 bg-transparent p-0 text-ink hover:bg-chip-remove-hover",
       "focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring",
     ],

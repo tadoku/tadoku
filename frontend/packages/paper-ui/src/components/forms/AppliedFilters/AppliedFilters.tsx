@@ -12,7 +12,7 @@ const appliedFilters = tv({
       "paper-applied-filters__chip inline-flex min-h-chip-target cursor-pointer items-center gap-1 border border-action",
       "bg-action-soft px-2 py-0.5 text-fine font-semibold text-ink wrap-anywhere hover:bg-current-row-hover",
       "focus-visible:outline-ring focus-visible:outline-offset-ring focus-visible:outline-focus",
-      "max-tablet:min-h-8",
+      "pointer-coarse:min-h-8",
     ],
     remove: "paper-applied-filters__remove size-icon-sm flex-none text-muted",
     clear: "flex-none text-em",

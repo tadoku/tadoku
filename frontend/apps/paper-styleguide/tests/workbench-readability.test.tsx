@@ -26,7 +26,7 @@ it('keeps API prose out of code blocks and provides an explicit class reference'
   const user = userEvent.setup()
   render(<ComponentWorkbench document={document} fixtures={[]} />)
   await user.click(screen.getByRole('tab', { name: 'API' }))
-  const guidance = screen.getByText(document.api.invalidCombinations[0])
+  const guidance = screen.getByText(/^Do not put href on Button/u)
   expect(guidance.closest('code')).toBeNull()
   expect(
     screen.getByRole('table', { name: 'CSS classes and helpers' }),

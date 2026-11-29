@@ -16,12 +16,12 @@ const statGridSections: RequiredComponentSections = {
   choosingBetween: { heading: "Choosing between", content: ["StatGrid emphasises the value. DescriptionList emphasises the relationship between a label and a longer value."] },
   anatomy: { heading: "Anatomy", content: ["A description list. Each figure has a muted label, a large tabular value and optional detail read with the value, separated from its neighbour by a quiet leading rule."] },
   recommendedExample: { heading: "Recommended example", content: ["Reading year figures shows four profile figures; Entries and Languages add detail that explains them."] },
-  variants: { heading: "Variants", content: ["variant is plain (default) or sheet. Plain sits in the page with large values. Sheet boxes the figures on a paper surface with hairline dividers, as a summary row above a chart or list. Detail is optional per figure."] },
+  variants: { heading: "Variants", content: ["`variant` is `plain` (default) or `sheet`. Plain sits in the page with large values. Sheet boxes the figures on a paper surface with hairline dividers, as a summary row above a chart or list. Detail is optional per figure."] },
   statesAndAdaptation: { heading: "States and adaptation", content: ["Plain columns are at least 9rem wide and fill the available width, so four figures become two or one column on narrow screens without breakpoints. Sheet keeps every figure in one row from the tablet breakpoint up and two columns below it; use it for two or four figures. Values wrap anywhere rather than overflow."] },
   behavior: { heading: "Behavior", content: ["StatGrid is static and has no keyboard behavior."] },
   contentGuidance: { heading: "Content guidance", content: ["Use short noun labels and formatted values with their units in the label or detail. Show zero rather than hiding a figure when zero is meaningful."] },
   accessibility: { heading: "Accessibility", content: ["Each label is a term and each value, with its detail, is its definition, so assistive technology reads them as pairs."] },
-  implementation: { heading: "Implementation", content: ["Import StatGrid from paper-ui and pass formatted values; StatGrid does not format numbers."] },
+  implementation: { heading: "Implementation", content: ["Import StatGrid from `paper-ui` and pass formatted values; StatGrid does not format numbers."] },
   relatedPatterns: { heading: "Related patterns", content: ["Pair StatGrid with SectionHeading, and with HeatmapChart or Table for the detail behind a figure."] },
 };
 
@@ -31,12 +31,12 @@ const descriptionListSections: RequiredComponentSections = {
   choosingBetween: { heading: "Choosing between", content: ["Use stacked when values are long or the list sits in a narrow aside. Use inline for short values that readers scan down a column."] },
   anatomy: { heading: "Anatomy", content: ["Each pair is grouped. Stacked places a muted label above its value. Inline places the label at the start and the value at the end of one ruled row."] },
   recommendedExample: { heading: "Recommended example", content: ["Contest facts shows round dates stacked and a current-contest summary inline."] },
-  variants: { heading: "Variants", content: ["layout is stacked (default) or inline. Arrange stacked pairs in columns with an application grid on className when the page needs it."] },
+  variants: { heading: "Variants", content: ["`layout` is `stacked` (default) or `inline`. Arrange stacked pairs in columns with an application grid on `className` when the page needs it."] },
   statesAndAdaptation: { heading: "States and adaptation", content: ["Labels and values wrap anywhere. Inline rows wrap the value below the label when both do not fit."] },
   behavior: { heading: "Behavior", content: ["DescriptionList has no keyboard behavior; links and StatusTags in values keep their own behavior."] },
   contentGuidance: { heading: "Content guidance", content: ["Use short, parallel labels. Keep each value to the answer, such as Japanese, Korean only, and put explanations in nearby text."] },
   accessibility: { heading: "Accessibility", content: ["Pairs render as dt and dd inside a grouping div, which assistive technology reads as term and definition."] },
-  implementation: { heading: "Implementation", content: ["Import DescriptionList from paper-ui and pass items in display order."] },
+  implementation: { heading: "Implementation", content: ["Import DescriptionList from `paper-ui` and pass items in display order."] },
   relatedPatterns: { heading: "Related patterns", content: ["Use StatusTag in a value for a service or contest state, and SectionHeading to name the list."] },
 };
 

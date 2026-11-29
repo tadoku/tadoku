@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button, Surface, Table, Tabs } from 'paper-ui'
 import type { CatalogDocument, CatalogFixture } from 'paper-ui/catalog'
 import { ExampleCanvas } from './ExampleCanvas'
+import { CatalogText } from './CatalogText'
 import { CodeBlock } from './CodeBlock'
 import { ItemList } from './ItemList'
 
@@ -77,7 +78,9 @@ export function ComponentWorkbench({
             <div className="flex items-start justify-between gap-4 max-tablet:flex-col max-tablet:items-stretch">
               <div>
                 <h3>{fixture?.name ?? 'Example'}</h3>
-                <p>{fixture?.description}</p>
+                <p>
+                  <CatalogText text={fixture?.description ?? ''} />
+                </p>
               </div>
               <div className="grid min-w-48 justify-items-end gap-1.5 max-tablet:min-w-0 max-tablet:justify-items-start">
                 <Button
@@ -145,7 +148,7 @@ export function ComponentWorkbench({
                             </>
                           )}
                         </p>
-                        {prop.description}
+                        <CatalogText text={prop.description} />
                       </>
                     ),
                   },

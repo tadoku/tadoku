@@ -8,6 +8,8 @@ import { DocsShell } from '../src/app/DocsShell'
 import { CatalogIndex } from '../src/app/routes'
 import { DocumentPage } from '../src/documentation/DocumentPage'
 
+const withoutCodeMarks = (text: string) => text.split('`').join('')
+
 const foundationDocuments = catalogRegistry.documents.filter(
   document => document.kind === 'foundation',
 )
@@ -122,12 +124,14 @@ describe('foundation documents', () => {
         within(guidance)
           .getAllByRole('listitem')
           .map(item => item.textContent),
-      ).toEqual([
-        ...document.guidance.whenToUse,
-        ...document.guidance.whenNotToUse,
-        ...document.guidance.content,
-        ...document.guidance.commonMistakes,
-      ])
+      ).toEqual(
+        [
+          ...document.guidance.whenToUse,
+          ...document.guidance.whenNotToUse,
+          ...document.guidance.content,
+          ...document.guidance.commonMistakes,
+        ].map(withoutCodeMarks),
+      )
 
       const accessibility = screen.getByRole('region', {
         name: 'Accessibility',
@@ -136,11 +140,13 @@ describe('foundation documents', () => {
         within(accessibility)
           .getAllByRole('listitem')
           .map(item => item.textContent),
-      ).toEqual([
-        ...document.accessibility.requirements,
-        ...document.accessibility.keyboard,
-        ...document.accessibility.knownConstraints,
-      ])
+      ).toEqual(
+        [
+          ...document.accessibility.requirements,
+          ...document.accessibility.keyboard,
+          ...document.accessibility.knownConstraints,
+        ].map(withoutCodeMarks),
+      )
     },
   )
 

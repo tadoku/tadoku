@@ -27,14 +27,14 @@ export const choiceGroupDetails: ComponentDetails = {
   "component.radio-select": {
     example: "The segmented example selects a preview size. Compare it with the native-radio example, then submit an empty group to see how required validation is attached to the decision.",
     anatomy: "A fieldset and legend contain same-name native radios; segmented changes the labels' presentation without changing selection semantics.",
-    variants: "Default uses visible native radio indicators; segmented joins concise peer choices.", states: "One option can be selected. Use defaultValues to initialize a required decision; disabled may apply to the whole group or an option.", content: "Use short peer labels.", implementation: formSetup,
+    variants: "Default uses visible native radio indicators; segmented joins concise peer choices.", states: "One option can be selected. Use `defaultValues` to initialize a required decision; disabled may apply to the whole group or an option.", content: "Use short peer labels.", implementation: formSetup,
     props: [...fieldProps, validationProp, optionsProp, { name: "variant", type: '"default" | "segmented"', defaultValue: '"default"', description: "Default radios for ordinary forms; segmented for two to four short peer choices." }, disabledProp],
   },
   "component.toggle-select": {
     example: "Select a different reading modifier, or press the selected one again to clear it. Save selection shows the stored choice. The listening example starts with its one optional modifier off.",
     anatomy: "One labelled group joins equal-width choices inside a shared border. A short description sits below each label, and a check has reserved space so selection does not move the text.",
     variants: "One connected presentation for one to four concise options. Wide controls use equal-width segments with descriptions beneath the labels. Narrow controls stack connected rows with inline descriptions; a single option spans the control.",
-    states: "Initialize the field with [] for no selection or [value] for one selected option. Disabled options cannot be pressed. reset restores the initial selection; validation errors describe the group and focus its first enabled choice.",
+    states: "Initialize the field with [] for no selection or [value] for one selected option. Disabled options cannot be pressed. Resetting the form restores the initial selection; validation errors describe the group and focus its first enabled choice.",
     content: "Keep labels parallel and short. Use description for a rate or another small fact that changes the decision. Explain that all options can be off when that is not obvious.",
     implementation: formSetup,
     props: [

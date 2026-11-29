@@ -263,7 +263,7 @@ export const buttonDocument = defineCatalogDocument({
       "Enter and Space activate a button; anchors retain native Enter behavior."
     ],
     "knownConstraints": [
-      "Icon-only actions need an explicit aria-label."
+      "Icon-only actions need an explicit `aria-label`."
     ]
   },
   "api": {
@@ -280,7 +280,7 @@ export const buttonDocument = defineCatalogDocument({
       {
         "name": "type",
         "type": "\"button\" | \"submit\" | \"reset\"",
-        "description": "Use submit explicitly for form submission; call methods.reset() for RHF resets.",
+        "description": "Use submit explicitly for form submission; call `methods.reset()` for RHF resets.",
         "defaultValue": "button"
       },
       {
@@ -310,7 +310,7 @@ export const buttonDocument = defineCatalogDocument({
       {
         "name": "leadingIcon / trailingIcon",
         "type": "ReactNode",
-        "description": "Decorative icons; provide aria-label on icon-only actions."
+        "description": "Decorative icons; provide `aria-label` on icon-only actions."
       },
       {
         "name": "children",
@@ -338,7 +338,7 @@ export const buttonDocument = defineCatalogDocument({
       "loading=false"
     ],
     "invalidCombinations": [
-      "Do not put href on Button; style a real anchor with buttonClassName()."
+      "Do not put href on Button; style a real anchor with `buttonClassName()`."
     ]
   },
   "migration": {
@@ -363,7 +363,7 @@ export const buttonDocument = defineCatalogDocument({
       "whenNotToUse": {
         "heading": "When not to use",
         "content": [
-          "Use an anchor when activation navigates to a URL, including links styled with buttonClassName(). Do not use a disabled button as an explanation; keep the reason visible near the unavailable action."
+          "Use an anchor when activation navigates to a URL, including links styled with `buttonClassName()`. Do not use a disabled button as an explanation; keep the reason visible near the unavailable action."
         ]
       },
       "choosingBetween": {
@@ -381,25 +381,25 @@ export const buttonDocument = defineCatalogDocument({
       "recommendedExample": {
         "heading": "Recommended example",
         "content": [
-          "Compare action emphasis, then select Loading, Icons and unavailable actions, or Native elements with public classes. The native example uses the same recipe without requiring the Button wrapper; supply native type, disabled and aria-busy attributes yourself."
+          "Compare action emphasis, then select Loading, Icons and unavailable actions, or Native elements with public classes. The native example uses the same recipe without requiring the Button wrapper; supply native type, disabled and `aria-busy` attributes yourself."
         ]
       },
       "variants": {
         "heading": "Variants",
         "content": [
-          "Use default for the main action in a task, outline for a visible alternative, ghost for compact secondary actions, link for button behavior that belongs inline with text, and destructive for a destructive operation. buttonClassName() gives a real anchor the same visual hierarchy without changing its navigation semantics."
+          "Use default for the main action in a task, outline for a visible alternative, ghost for compact secondary actions, link for button behavior that belongs inline with text, and destructive for a destructive operation. `buttonClassName()` gives a real anchor the same visual hierarchy without changing its navigation semantics."
         ]
       },
       "statesAndAdaptation": {
         "heading": "States and adaptation",
         "content": [
-          "loading prevents repeat activation, covers the content with a spinner without changing the button's size, sets aria-busy, keeps the original accessible name, and announces loadingLabel as a description. fullWidth is intended for constrained layouts; density changes sizing without changing hierarchy."
+          "The `loading` prop prevents repeat activation, covers the content with a spinner without changing the button's size, sets `aria-busy`, keeps the original accessible name, and announces `loadingLabel` as a description. `fullWidth` is intended for constrained layouts; density changes sizing without changing hierarchy."
         ]
       },
       "behavior": {
         "heading": "Behavior",
         "content": [
-          "Buttons activate on Enter or Space and default to type=button, preventing accidental form submission. Explicitly set type=submit inside a TanStack Form and submit through methods.handleSubmit(); use methods.reset() only for a deliberate reset workflow."
+          "Buttons activate on Enter or Space and default to `type=button`, preventing accidental form submission. Explicitly set `type=submit` inside a TanStack Form and submit through `methods.handleSubmit()`; use `methods.reset()` only for a deliberate reset workflow."
         ]
       },
       "contentGuidance": {
@@ -417,7 +417,7 @@ export const buttonDocument = defineCatalogDocument({
       "implementation": {
         "heading": "Implementation",
         "content": [
-          "Button and buttonClassName() call the same recipe; import paper-ui/theme.css once in the application's Tailwind entry stylesheet."
+          "Button and `buttonClassName()` call the same recipe; import `paper-ui/theme.css` once in the application's Tailwind entry stylesheet."
         ]
       },
       "relatedPatterns": {

@@ -176,7 +176,7 @@ export const inputDocument = defineCatalogDocument({
     ],
     "keyboard": [
       "The native input follows platform text-editing behavior.",
-      "A number pasted with surrounding whitespace into a type=\"number\" Input is entered trimmed."
+      "A number pasted with surrounding whitespace into a `type=\"number\"` Input is entered trimmed."
     ],
     "knownConstraints": [
       "Input requires a @tanstack/react-form form.AppForm."
@@ -218,7 +218,7 @@ export const inputDocument = defineCatalogDocument({
       {
         "name": "type / inputMode",
         "type": "native input attributes",
-        "description": "Use type for input semantics and inputMode for the platform keyboard.",
+        "description": "Use type for input semantics and `inputMode` for the platform keyboard.",
         "defaultValue": "text"
       },
       {
@@ -267,7 +267,7 @@ export const inputDocument = defineCatalogDocument({
       "whenToUse": {
         "heading": "When to use",
         "content": [
-          "Use Input for a short free-form value that fits on one line, such as a reading-log title, page count, email address, or password. Set the appropriate native type or inputMode so platform keyboards and validation can help."
+          "Use Input for a short free-form value that fits on one line, such as a reading-log title, page count, email address, or password. Set the appropriate native type or `inputMode` so platform keyboards and validation can help."
         ]
       },
       "whenNotToUse": {
@@ -279,7 +279,7 @@ export const inputDocument = defineCatalogDocument({
       "choosingBetween": {
         "heading": "Choose between",
         "content": [
-          "A read-only value remains focusable and selectable. A disabled control prevents editing but retains its TanStack Form value. Use readOnly when users may need to inspect or copy the value; the submission handler decides which values belong in the operation."
+          "A read-only value remains focusable and selectable. A disabled control prevents editing but retains its TanStack Form value. Use `readOnly` when users may need to inspect or copy the value; the submission handler decides which values belong in the operation."
         ]
       },
       "anatomy": {
@@ -303,7 +303,7 @@ export const inputDocument = defineCatalogDocument({
       "statesAndAdaptation": {
         "heading": "States and adaptation",
         "content": [
-          "required adds the native required state and a visible marker. An invalid field sets aria-invalid and connects its alert message alongside any hint. Read-only remains operable for selection; disabled is visually muted and cannot be edited, but its form value remains available on submission."
+          "`required` adds the native required state and a visible marker. An invalid field sets `aria-invalid` and connects its alert message alongside any hint. Read-only remains operable for selection; disabled is visually muted and cannot be edited, but its form value remains available on submission."
         ]
       },
       "behavior": {
@@ -322,13 +322,13 @@ export const inputDocument = defineCatalogDocument({
       "accessibility": {
         "heading": "Accessibility",
         "content": [
-          "htmlFor, aria-describedby, aria-invalid, and role=alert connect the field anatomy without relying on color."
+          "`htmlFor`, `aria-describedby`, `aria-invalid`, and `role=alert` connect the field anatomy without relying on color."
         ]
       },
       "implementation": {
         "heading": "Implementation",
         "content": [
-          "Create form with usePaperForm(), wrap form.Form in form.AppForm, and bind each named form.AppField to field.Input."
+          "Create form with `usePaperForm()`, wrap form.Form in form.AppForm, and bind each named form.AppField to field.Input."
         ]
       },
       "relatedPatterns": {

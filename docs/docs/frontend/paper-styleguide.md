@@ -12,7 +12,7 @@ Source: `frontend/apps/paper-styleguide`. Published at https://paper.tadoku.app.
 
 ## What it is
 
-The Paper catalogue is a static Vite, React 18 and React Router app. It renders the registry exported by `paper-ui/catalog` from `frontend/packages/paper-ui/src/catalog/`. Catalogue entries, examples and pattern guidance live in `paper-ui`. The styleguide owns the documentation shell, search, routing and display preferences in `src/app/` and `src/documentation/`.
+The Paper catalogue is a static Vite, React 18 and React Router app. It renders the registry exported by `paper-ui/catalog` from `frontend/packages/paper-ui/src/catalog/`. Catalogue entries, examples and pattern guidance live in `paper-ui`. In catalogue prose, wrap identifiers such as props, attributes and function calls in backticks; the styleguide renders them as code. The styleguide owns the documentation shell, search, routing and display preferences in `src/app/` and `src/documentation/`.
 
 Together with `paper-ui`, it forms the Paper design system. It must not depend on Next.js, Headless UI or the legacy `ui` package, and `pnpm check:paper-boundaries` enforces this. [Paper composition](paper-composition.md) explains what belongs in a control, a product pattern or a screen.
 

@@ -30,7 +30,7 @@ export const formFieldDetails: ComponentDetails = {
     example: "Edit the reading note and save it. The empty example demonstrates required validation: submit blank, then enter a note and resubmit to clear the error.",
     anatomy: "A persistent label, resizable native textarea, optional hint, and inline error share one field relationship.",
     variants: "One multiline presentation. Set rows for the expected starting length; the user can resize vertically. Density changes padding, not the meaning of the field.",
-    states: "The populated and empty examples share the same required rule. Invalid submission displays an associated recovery message and focuses the field. Native disabled and readOnly have different purposes: unavailable editing versus selectable text that cannot change.",
+    states: "The populated and empty examples share the same required rule. Invalid submission displays an associated recovery message and focuses the field. Native disabled and `readOnly` have different purposes: unavailable editing versus selectable text that cannot change.",
     content: "Label the value, such as Reading notes. Use the hint for visibility or spoiler policy. Put examples in a placeholder only when they remain useful after the hint.", implementation: formSetup,
     props: [...fieldProps, validationProp, { name: "rows", type: "number", description: "Initial visible text rows; use a larger value for long-form writing." }, { name: "readOnly", type: "boolean", description: "Keeps the text focusable and selectable without allowing edits." }, disabledProp],
   },
@@ -46,17 +46,17 @@ export const formFieldDetails: ComponentDetails = {
     example: "Toggle profile visibility, then save and inspect the boolean form value. The unchecked example remains valid because this is an optional preference.",
     anatomy: "A native checkbox and its clickable label form one choice, followed by optional hint and error text.",
     variants: "One binary presentation. Checked means the labelled proposition is enabled; this component does not expose a mixed/indeterminate group-selection state.",
-    states: "Use true or false in defaultValues. Optional false is valid. required is appropriate for consent that must be checked, not for preferences. Native disabled prevents toggling.",
+    states: "Use true or false in `defaultValues`. Optional false is valid. `required` is appropriate for consent that must be checked, not for preferences. Native disabled prevents toggling.",
     content: "Write a proposition that reads naturally when enabled: Show this entry on my profile. Explain who can still access the entry in the hint.", implementation: formSetup,
     props: [...fieldProps, validationProp, disabledProp],
   },
   "component.amount-with-unit": {
-    example: "Enter positive progress, then choose pages or minutes. Inspect current values to see progressValue as a number and progressUnit as a separate string. Submit the empty example to see required validation.",
+    example: "Enter positive progress, then choose pages or minutes. Inspect current values to see `progressValue` as a number and `progressUnit` as a separate string. Submit the empty example to see required validation.",
     anatomy: "A labelled group joins one numeric input to one native unit picker. The shared hint and first error describe both controls.",
     variants: "One compound field. Use Input with a unit in its label when the unit is fixed; a disabled picker should not be used to fake a fixed suffix.",
-    states: "Field or form validators enforce required amounts and numeric bounds on submission. Native required, min, and max describe the control. An empty optional amount becomes NaN through valueAsNumber; normalize it before sending JSON. Disabling the field disables both controls. A number pasted with surrounding whitespace is entered trimmed.",
+    states: "Field or form validators enforce required amounts and numeric bounds on submission. Native required, min, and max describe the control. An empty optional amount becomes NaN through `valueAsNumber`; normalize it before sending JSON. Disabling the field disables both controls. A number pasted with surrounding whitespace is entered trimmed.",
     content: "Label the measurement, such as Progress. Use concise plural unit labels, and state any minimum or rounding policy in the hint.", implementation: formSetup,
-    props: [{ name: "unitField", type: "Unit field binding", required: true, description: "Bind the amount through form.AppField and pass the separate unit field as unitField." }, ...fieldProps.filter((prop) => prop.name !== "name"), { name: "units", type: "readonly Option<string>[]", required: true, description: "Available units. Each has value, label, and optional disabled." }, { name: "unitsLabel", type: "string", description: "Accessible unit-picker label; defaults to Unit for plus the lowercased field label." }, { name: "min / max / step", type: "number | string", description: "Native number constraints. Add matching min/max rules to AppField validators; use step for the native stepping interval." }, disabledProp],
+    props: [{ name: "unitField", type: "Unit field binding", required: true, description: "Bind the amount through form.AppField and pass the separate unit field as `unitField`." }, ...fieldProps.filter((prop) => prop.name !== "name"), { name: "units", type: "readonly Option<string>[]", required: true, description: "Available units. Each has value, label, and optional disabled." }, { name: "unitsLabel", type: "string", description: "Accessible unit-picker label; defaults to Unit for plus the lowercased field label." }, { name: "min / max / step", type: "number | string", description: "Native number constraints. Add matching min/max rules to AppField validators; use step for the native stepping interval." }, disabledProp],
   },
 };
 
@@ -64,7 +64,7 @@ export const formFieldCommonMistakes: Record<string, string> = {
   "component.textarea": "Do not set a fixed height with overflow hidden: users need to read and resize longer notes.",
   "component.select": "Do not store a placeholder as a real language value. Initialize the empty option with an empty string and validate required selections.",
   "component.checkbox": "Do not mark an optional preference required; required means the user must check it to continue.",
-  "component.amount-with-unit": "Do not initialize a single progress object: bind progressValue and progressUnit through separate AppFields, and pass the unit field to AmountWithUnit.",
+  "component.amount-with-unit": "Do not initialize a single progress object: bind `progressValue` and `progressUnit` through separate AppFields, and pass the unit field to AmountWithUnit.",
 };
 
 export const textAreaFixtures = [

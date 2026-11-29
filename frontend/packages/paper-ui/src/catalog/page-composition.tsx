@@ -22,12 +22,12 @@ const appliedFiltersSections: RequiredComponentSections = {
   choosingBetween: { heading: "Choosing between", content: ["Use removable when each value can be dropped on its own, as with FilterMenu. Use the text variant for a summary with one reset action. TagsInput edits a list of values in a form."] },
   anatomy: { heading: "Anatomy", content: ["A named group. The text variant joins the labels in one line; the removable variant lists each value as a chip button with a ×. A link-style Clear all follows, then the removable variant's optional result count at the end of the row. It renders nothing when no filter applies."] },
   recommendedExample: { heading: "Recommended example", content: ["Removable filter chips: remove Listening and focus moves to the next chip; Clear all removes the rest and returns focus to the Filters button."] },
-  variants: { heading: "Variants", content: ["variant is text (default) or removable. label and clearLabel localize the group name and action."] },
+  variants: { heading: "Variants", content: ["`variant` is `text` (default) or `removable`. `label` and `clearLabel` localize the group name and action."] },
   statesAndAdaptation: { heading: "States and adaptation", content: ["Labels and chips wrap; Clear all and the count wrap below them at narrow widths. Chips are at least 32px tall on phones."] },
-  behavior: { heading: "Behavior", content: ["A chip calls its onRemove and focus moves to the next chip. Clear all calls onClear. The screen resets its filter state and moves focus to the Filters trigger, because the group disappears once nothing is applied; it does the same when the last chip is removed."] },
+  behavior: { heading: "Behavior", content: ["A chip calls its `onRemove` and focus moves to the next chip. Clear all calls `onClear`. The screen resets its filter state and moves focus to the Filters trigger, because the group disappears once nothing is applied; it does the same when the last chip is removed."] },
   contentGuidance: { heading: "Content guidance", content: ["Use the value a reader chose, such as Japanese, and prefix free text with its field, such as Name: Anton."] },
-  accessibility: { heading: "Accessibility", content: ["The group is named Applied filters, and each chip is named Remove {value}. Announce result counts in a separate role=\"status\" element owned by the screen."] },
-  implementation: { heading: "Implementation", content: ["Import AppliedFilters from paper-ui. Derive filters from the same form state that filters the results."] },
+  accessibility: { heading: "Accessibility", content: ["The group is named Applied filters, and each chip is named Remove {value}. Announce result counts in a separate `role=\"status\"` element owned by the screen."] },
+  implementation: { heading: "Implementation", content: ["Import AppliedFilters from `paper-ui`. Derive filters from the same form state that filters the results."] },
   relatedPatterns: { heading: "Related patterns", content: ["The Filter bar pattern composes FilterMenu, removable AppliedFilters, the result list and EmptyState."] },
 };
 
@@ -52,7 +52,7 @@ export const pageCompositionDocuments = [
       react: ["AppliedFilters"],
       props: [
         { name: "variant", type: "\"text\" | \"removable\"", defaultValue: "text", description: "A joined summary, or chips that remove themselves." },
-        { name: "filters", type: "readonly string[] | readonly RemovableFilter[]", required: true, description: "Labels for text; { id, label, onRemove } for removable. Empty renders nothing." },
+        { name: "filters", type: "readonly string[] | readonly RemovableFilter[]", required: true, description: "Labels for text; { id, label, `onRemove` } for removable. Empty renders nothing." },
         { name: "resultLabel", type: "string", description: "Removable only: the result count at the end of the row, such as 83 logs of 127." },
         { name: "onClear", type: "() => void", required: true, description: "Reset every filter and move focus to the toggle or first field." },
         { name: "label", type: "string", defaultValue: "Applied filters", description: "Accessible name of the group." },
@@ -95,7 +95,7 @@ export const pageCompositionPatternDocuments = [
     fixtureIds: ["pattern.filter-bar"],
     dependencies: { documents: ["component.filter-menu", "component.applied-filters", "component.section-heading", "component.empty-state", "component.button", "component.drawer"], packages: ["paper-ui"] },
     migration: { legacy: ["paper-playground standings and activity-log filters", "the collapsible filter panel of selects"], notes: ["Move each filter into one FilterMenu beside the section heading, keep the selection in the address, and replace the text summary with removable chips."] },
-    changelog: [{ date: REVIEW_DATE, note: "Documented from the paper-playground standings and activity-log filters." }, { date: "2026-11-10", note: "Replaced the collapsible panel with FilterMenu and removable chips." }],
+    changelog: [{ date: REVIEW_DATE, note: "Documented from the `paper-playground` standings and activity-log filters." }, { date: "2026-11-10", note: "Replaced the collapsible panel with FilterMenu and removable chips." }],
     behaviorTestIds: ["pattern.filter-bar.narrow", "pattern.filter-bar.clear"],
   }),
 ] as const;

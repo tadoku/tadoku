@@ -47,7 +47,7 @@ function navigationSections(spec: NavigationDocSpec): ComponentDocumentationSect
     behavior: { heading: "Behavior", content: [spec.behavior] },
     contentGuidance: { heading: "Content guidance", content: [spec.content] },
     accessibility: { heading: "Accessibility", content: [spec.accessibility] },
-    implementation: { heading: "Implementation", content: [`Import ${spec.react.join(", ")} from paper-ui and import paper-ui/theme.css once in the application's Tailwind entry stylesheet. Examples use native fragment links so they run without a router. For an application router, pass renderLink={(props) => <AppLink {...props} />}; forward href, className, children, tabIndex, event handlers and aria attributes to the final anchor. Derive currentPath from your router; current on an item explicitly overrides exact href matching.`] },
+    implementation: { heading: "Implementation", content: [`Import ${spec.react.join(", ")} from \`paper-ui\` and import \`paper-ui/theme.css\` once in the application's Tailwind entry stylesheet. Examples use native fragment links so they run without a router. For an application router, pass \`renderLink={(props) => <AppLink {...props} />}\`; forward \`href\`, \`className\`, \`children\`, \`tabIndex\`, event handlers and aria attributes to the final anchor. Derive \`currentPath\` from your router; \`current\` on an item explicitly overrides exact href matching.`] },
   };
   return { required, pageSections: COMPONENT_PAGE_SECTION_KEYS };
 }
@@ -83,9 +83,9 @@ function navigationDocument(spec: NavigationDocSpec): CatalogDocument {
       cssClasses: spec.css,
       publicTypes: spec.types,
       defaults: [
-        "Links render as native anchors; renderLink may replace them without changing semantics.",
+        "Links render as native anchors; `renderLink` may replace them without changing semantics.",
         ...(spec.name === "Navbar"
-          ? ["actions renders end-aligned utilities; mobileNavigation defaults to true and may be disabled when the application provides another narrow navigation pattern."]
+          ? ["`actions` renders end-aligned utilities; `mobileNavigation` defaults to true and may be disabled when the application provides another narrow navigation pattern."]
           : []),
       ],
       invalidCombinations: [spec.avoid],

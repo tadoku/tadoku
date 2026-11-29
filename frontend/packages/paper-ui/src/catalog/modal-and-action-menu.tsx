@@ -296,12 +296,12 @@ export const modalAndActionMenuDocuments = [
       choosingBetween: section("Choose between", "Use Flash for non-blocking feedback, ActionMenu for contextual choices, and a page for sustained work."),
       anatomy: section("Anatomy", "Backdrop, viewport, titled popup, optional description, content, close affordance, and footer."),
       recommendedExample: section("Recommended example", "Review deletion and choose Delete log to see a local confirmation. Keep log, Escape, and the header close leave the value unchanged. Search examples demonstrates controlled state, initial focus, and a footerless search field."),
-      variants: section("Variants", "Use the standard triggerLabel and action contract for common confirmations. Pass an application-owned trigger and footer when the task needs a composed entry point or action layout; footer=null intentionally omits the footer."),
-      statesAndAdaptation: section("States and adaptation", "Use open with onOpenChange when application state or another control owns visibility. The viewport scrolls long content and remains bounded at phone, tablet, and desktop widths."),
-      behavior: section("Behavior", "Base UI manages opening, focus containment, Escape/outside dismissal, and focus return. initialFocus targets an application-owned field. The standard action closes immediately; for an asynchronous save, use controlled open state and a custom footer, keep errors inside the dialog, and close only after success."),
+      variants: section("Variants", "Use the standard `triggerLabel` and action contract for common confirmations. Pass an application-owned trigger and footer when the task needs a composed entry point or action layout; footer=null intentionally omits the footer."),
+      statesAndAdaptation: section("States and adaptation", "Use open with `onOpenChange` when application state or another control owns visibility. The viewport scrolls long content and remains bounded at phone, tablet, and desktop widths."),
+      behavior: section("Behavior", "Base UI manages opening, focus containment, Escape/outside dismissal, and focus return. `initialFocus` targets an application-owned field. The standard action closes immediately; for an asynchronous save, use controlled open state and a custom footer, keep errors inside the dialog, and close only after success."),
       contentGuidance: section("Content guidance", "Use a question for confirmation titles and put consequences in the description."),
       accessibility: section("Accessibility", "Title and description label the dialog; two close paths ensure touch-screen-reader escape."),
-      implementation: section("Implementation", "Import Modal from paper-ui; Base UI remains a private interaction dependency."),
+      implementation: section("Implementation", "Import Modal from `paper-ui`; Base UI remains a private interaction dependency."),
       relatedPatterns: section("Related patterns", "Pair with destructive Button intent only when the action is genuinely destructive."),
     }),
   }),
@@ -329,8 +329,8 @@ export const modalAndActionMenuDocuments = [
     api: {
       react: ["ActionMenu"],
       props: [
-  { "name": "iconOnly", "type": "boolean", "defaultValue": "false", "description": "Show a named icon instead of text and chevron, with a 44px target in both densities. Defaults to an ellipsis; use triggerIcon for a recognizable account or context icon. Give label the full action context." },
-  { "name": "trigger", "type": "ReactElement", "description": "An application-owned button. Paper preserves its markup, appearance and ref while adding menu semantics and keyboard behavior. Mutually exclusive with iconOnly, triggerIcon and triggerVariant." },
+  { "name": "iconOnly", "type": "boolean", "defaultValue": "false", "description": "Show a named icon instead of text and chevron, with a 44px target in both densities. Defaults to an ellipsis; use `triggerIcon` for a recognizable account or context icon. Give label the full action context." },
+  { "name": "trigger", "type": "ReactElement", "description": "An application-owned button. Paper preserves its markup, appearance and ref while adding menu semantics and keyboard behavior. Mutually exclusive with `iconOnly`, `triggerIcon` and `triggerVariant`." },
   { "name": "triggerIcon", "type": "ReactNode", "description": "Optional decorative replacement for the default trigger icon. Paper supplies its size and hides it from assistive technology; label supplies the accessible name." },
   { "name": "heading", "type": "string", "description": "Optional label above the items that names what they act on, such as the signed-in account beside an icon-only account trigger. It labels the items as a group for assistive technology." },
   {
@@ -342,7 +342,7 @@ export const modalAndActionMenuDocuments = [
   {
     "name": "items",
     "type": "readonly ActionMenuItem[]",
-    "description": "Stable id, visible label and onSelect callback for each action.",
+    "description": "Stable id, visible label and `onSelect` callback for each action.",
     "required": true
   },
   {

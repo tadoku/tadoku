@@ -112,7 +112,7 @@ describe('Stable component documentation', () => {
     expect(
       screen.getByText(/Use one default button for the primary action/u),
     ).toBeInTheDocument()
-    expect(screen.getByText(/type=submit/u)).toBeInTheDocument()
+    expect(screen.getByText('type=submit').tagName).toBe('CODE')
 
     rerender(<DocumentPage document={inputDocument} />)
     expect(

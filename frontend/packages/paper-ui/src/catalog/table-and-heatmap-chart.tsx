@@ -187,8 +187,8 @@ const tableSections = completeSections({
   statesAndAdaptation: { heading: "States and adaptation", content: ["Empty data retains the table structure. Narrow viewports preserve native semantics and expose horizontal keyboard scrolling instead of converting cells into ambiguous cards."] },
   behavior: { heading: "Behavior", content: ["The region receives focus for keyboard scrolling; Table does not own sorting, selection, pagination, loading, or data fetching."] },
   contentGuidance: { heading: "Content guidance", content: ["Write concise noun headers, use a caption that names the data set, format values consistently, and state an actionable empty message."] },
-  accessibility: { heading: "Accessibility", content: ["Always provide a meaningful caption, mark the identifying column with rowHeader when rows need names, and never communicate state with alignment or color alone."] },
-  implementation: { heading: "Implementation", content: ["Pass immutable rows and column definitions. Import paper-ui/theme.css once and keep interactive controls inside cells natively labelled."] },
+  accessibility: { heading: "Accessibility", content: ["Always provide a meaningful caption, mark the identifying column with `rowHeader` when rows need names, and never communicate state with alignment or color alone."] },
+  implementation: { heading: "Implementation", content: ["Pass immutable rows and column definitions. Import `paper-ui/theme.css` once and keep interactive controls inside cells natively labelled."] },
   relatedPatterns: { heading: "Related patterns", content: ["Related contracts include Surface for summaries, HeatmapChart for magnitude matrices, and ButtonGroup for a small visible set of row actions."] },
 });
 
@@ -200,10 +200,10 @@ const heatmapSections = completeSections({
   recommendedExample: { heading: "Recommended example", content: ["Hover, touch, or Tab to a populated date to inspect its full date and points. At a narrow width, scroll the chart horizontally; the weekday labels stay pinned. Compare with Year without activity to see why empty data also needs explanatory text."] },
   variants: { heading: "Variants", content: ["The calendar geometry is intentionally fixed. Zero activity uses the neutral cell color, while positive values occupy four theme-aware bands with fixed bounds: under 30, 30, 100 and 300 points per day, so a record day never recolours earlier activity."] },
   statesAndAdaptation: { heading: "States and adaptation", content: ["Days without a record count as zero. Cells outside the requested year remain transparent, and an all-zero year stays on the neutral baseline."] },
-  behavior: { heading: "Behavior", content: ["HeatmapChart maps ISO dates into week and weekday positions, uses the last repeated date value, bins positive activity by its one-decimal value, links days with activity when getHref is supplied, and reveals supplied copy on hover, touch, or keyboard focus."] },
+  behavior: { heading: "Behavior", content: ["HeatmapChart maps ISO dates into week and weekday positions, uses the last repeated date value, bins positive activity by its one-decimal value, links days with activity when `getHref` is supplied, and reveals supplied copy on hover, touch, or keyboard focus."] },
   contentGuidance: { heading: "Content guidance", content: ["Use ISO calendar dates and consistent numeric units. Write tooltips as short standalone descriptions, such as 42 points on January 5, 2023."] },
   accessibility: { heading: "Accessibility", content: ["The SVG has a year-specific accessible name, dated cells expose their date and value, and cells with tooltip copy or a link can receive keyboard focus. Forced-colors mode outlines the cells."] },
-  implementation: { heading: "Implementation", content: ["Pass the original id, year, and data contract and import paper-ui/theme.css once. Keep ids unique when more than one heatmap appears on a page."] },
+  implementation: { heading: "Implementation", content: ["Pass the original id, year, and data contract and import `paper-ui/theme.css` once. Keep ids unique when more than one heatmap appears on a page."] },
   relatedPatterns: { heading: "Related patterns", content: ["Related contracts include Table for exact record comparison and the Color foundation for the semantic chart and forced-color tokens used by the calendar."] },
 });
 
@@ -306,7 +306,7 @@ export const tableAndHeatmapChartDocuments = [
   {
     "name": "getRowProps",
     "type": "(row, index) => HTMLAttributes<HTMLTableRowElement>",
-    "description": "Set a stable row ID and tabIndex=-1 for a Find my row action, or add aria-current and a class to identify the current record. Keep navigation on real links in cells; this does not turn a row into an interactive control."
+    "description": "Set a stable row ID and `tabIndex={-1}` for a Find my row action, or add `aria-current` and a class to identify the current record. Keep navigation on real links in cells; this does not turn a row into an interactive control."
   },
   {
     "name": "captionVisibility",
@@ -329,13 +329,13 @@ export const tableAndHeatmapChartDocuments = [
   {
     "name": "tableClassName",
     "type": "string",
-    "description": "Optional class on the native table; className applies to the outer region."
+    "description": "Optional class on the native table; `className` applies to the outer region."
   }
 ],
       cssClasses: ["paper-table-region", "paper-table", "paper-table__*"],
       publicTypes: ["TableProps<Row>", "TableColumn<Row>", "TableColumnAlignment"],
-      defaults: ["Caption is visible, cells align to start, and minWidth derives from the column count."],
-      invalidCombinations: ["At least one column is required; a rowHeader column should identify rather than merely describe a row."],
+      defaults: ["Caption is visible, cells align to start, and `minWidth` derives from the column count."],
+      invalidCombinations: ["At least one column is required; a `rowHeader` column should identify rather than merely describe a row."],
     },
     migration: {
       legacy: ["ui/components/Table", "application-owned responsive table wrappers"],

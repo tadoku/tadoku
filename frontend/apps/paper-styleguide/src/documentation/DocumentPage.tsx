@@ -4,6 +4,7 @@ import {
   type CatalogDocumentationSection,
   type ComponentPageSectionKey,
 } from 'paper-ui/catalog'
+import { CatalogText } from './CatalogText'
 import { ComponentWorkbench } from './ComponentWorkbench'
 import { FoundationSpecimen } from './FoundationSpecimen'
 import { GovernanceGuide } from './FoundationGuide'
@@ -117,7 +118,9 @@ function ComponentSection({
     >
       <h2 className={typography({ role: 'section' })}>{section.heading}</h2>
       {section.content.map(paragraph => (
-        <p key={paragraph}>{paragraph}</p>
+        <p key={paragraph}>
+          <CatalogText text={paragraph} />
+        </p>
       ))}
     </section>
   )
@@ -142,7 +145,9 @@ function SectionParagraphs({
   return section ? (
     <>
       {section.content.map(paragraph => (
-        <p key={paragraph}>{paragraph}</p>
+        <p key={paragraph}>
+          <CatalogText text={paragraph} />
+        </p>
       ))}
     </>
   ) : null
@@ -325,7 +330,9 @@ function AccessibilitySection({ document }: { document: CatalogDocument }) {
         Accessibility
       </h2>
       {lead.map(paragraph => (
-        <p key={paragraph}>{paragraph}</p>
+        <p key={paragraph}>
+          <CatalogText text={paragraph} />
+        </p>
       ))}
       <div className="grid grid-cols-1 gap-7">
         <ItemList heading="Requirements" items={requirements} />
@@ -342,7 +349,9 @@ function ContractSection({ document }: { document: CatalogDocument }) {
     <section id="contract" className={documentSection}>
       <h2 className={typography({ role: 'section' })}>Public contract</h2>
       {api.defaults.map(paragraph => (
-        <p key={paragraph}>{paragraph}</p>
+        <p key={paragraph}>
+          <CatalogText text={paragraph} />
+        </p>
       ))}
       <div className="grid grid-cols-1 gap-7">
         <ItemList heading="Controls" items={api.react} code />

@@ -222,10 +222,16 @@ function ComponentDocumentPage({ document }: { document: CatalogDocument }) {
     document.fixtureIds.includes(fixture.id),
   )
   const pageSections = document.sections?.pageSections ?? []
-  const outline: OutlineItem[] = pageSections.map(key => ({
-    id: key,
-    label: COMPONENT_PAGE_HEADINGS[key],
-  }))
+  const relatedPatterns = document.sections?.required.relatedPatterns
+  const outline: OutlineItem[] = [
+    ...pageSections.map(key => ({
+      id: key,
+      label: COMPONENT_PAGE_HEADINGS[key],
+    })),
+    ...(relatedPatterns
+      ? [{ id: 'relatedPatterns', label: relatedPatterns.heading }]
+      : []),
+  ]
 
   return (
     <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
@@ -239,6 +245,9 @@ function ComponentDocumentPage({ document }: { document: CatalogDocument }) {
             fixtures={fixtures}
           />
         ))}
+        {relatedPatterns ? (
+          <ComponentSection id="relatedPatterns" section={relatedPatterns} />
+        ) : null}
       </article>
       <TableOfContents items={outline} />
     </div>

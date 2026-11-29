@@ -57,7 +57,14 @@ describe('Stable component documentation', () => {
       'Behavior',
       'Content guidance',
       'Accessibility',
+      'Related patterns',
     ])
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Related patterns' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/Use Modal for focused confirmation/u),
+    ).toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'Overview' }),
     ).not.toBeInTheDocument()

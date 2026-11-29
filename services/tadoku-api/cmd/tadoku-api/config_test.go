@@ -312,6 +312,50 @@ func TestLoadConfigOathkeeperAuthzToken(t *testing.T) {
 	}
 }
 
+func TestLoadConfigServiceAccountTokenPath(t *testing.T) {
+	for key, value := range map[string]string{
+		"API_SCORING_ENGINE_ENABLED": "false",
+		"API_JWKS":                   "http://jwks.test",
+		"API_OATHKEEPER_AUTHZ_TOKEN": "callback-token",
+		"API_VALKEY_URL":             "redis://valkey:6379",
+		"API_POSTGRES_HOST":          "localhost",
+		"API_POSTGRES_DATABASE":      "tadoku",
+		"API_POSTGRES_USER":          "tadoku",
+		"API_POSTGRES_PASSWORD":      "synthetic",
+		"API_POSTGRES_SSLMODE":       "disable",
+	} {
+		t.Setenv(key, value)
+	}
+
+	for _, test := range []struct {
+		name    string
+		value   string
+		want    string
+		wantErr string
+	}{
+		{name: "whitespace_only", value: " ", wantErr: "ServiceAccountTokenPath"},
+		{name: "space_padded", value: " /var/run/secrets/tokens/token ", want: "/var/run/secrets/tokens/token"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Setenv("API_SERVICE_ACCOUNT_TOKEN_PATH", test.value)
+
+			cfg, err := loadConfig()
+			if test.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), test.wantErr) {
+					t.Errorf("error=%v, want containing %q", err, test.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if cfg.ServiceAccountTokenPath != test.want {
+				t.Errorf("service account token path=%q, want %q", cfg.ServiceAccountTokenPath, test.want)
+			}
+		})
+	}
+}
+
 func TestLoadConfigRejectsInvalidBranch(t *testing.T) {
 	for key, value := range map[string]string{
 		"API_SCORING_ENGINE_ENABLED": "false",

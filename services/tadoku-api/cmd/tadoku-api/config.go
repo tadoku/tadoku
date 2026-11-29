@@ -82,6 +82,12 @@ func loadConfig() (config, error) {
 			return config{}, fmt.Errorf("validate config: OathkeeperAuthzToken must not be blank")
 		}
 	}
+	if cfg.ServiceAccountTokenPath != "" {
+		cfg.ServiceAccountTokenPath = strings.TrimSpace(cfg.ServiceAccountTokenPath)
+		if cfg.ServiceAccountTokenPath == "" {
+			return config{}, fmt.Errorf("validate config: ServiceAccountTokenPath must not be blank")
+		}
+	}
 	if cfg.FliptEnabled {
 		if strings.TrimSpace(cfg.FliptEnvironment) == "" {
 			return config{}, fmt.Errorf("validate config: FliptEnvironment is required")

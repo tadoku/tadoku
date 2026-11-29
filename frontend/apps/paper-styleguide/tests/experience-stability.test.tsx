@@ -94,16 +94,14 @@ describe('catalogue experience stability', () => {
     )
   })
 
-  it('uses Paper controls and resets a removed fixture selection', async () => {
+  it('uses Paper controls and shows the selected fixture in every view', async () => {
     const user = userEvent.setup()
     const fixtures = catalogRegistry.fixtures.filter(fixture =>
       buttonDocument.fixtureIds.includes(fixture.id),
     )
     expect(fixtures.length).toBeGreaterThan(1)
 
-    const { rerender } = render(
-      <ComponentWorkbench document={buttonDocument} fixtures={fixtures} />,
-    )
+    render(<ComponentWorkbench document={buttonDocument} fixtures={fixtures} />)
     const fixtureSelect = screen.getByLabelText('Fixture')
     expect(fixtureSelect).toHaveClass('paper-select')
     const settings = screen.getByRole('group', { name: 'Preview settings' })
@@ -114,18 +112,10 @@ describe('catalogue experience stability', () => {
       screen.getByTitle('Paper responsive component preview'),
     ).toHaveAttribute('data-fixture-id', fixtures[1].id)
 
-    rerender(
-      <ComponentWorkbench document={buttonDocument} fixtures={[fixtures[0]]} />,
-    )
-    rerender(
-      <ComponentWorkbench document={buttonDocument} fixtures={fixtures} />,
-    )
-
-    expect(
-      screen.getByTitle('Paper responsive component preview'),
-    ).toHaveAttribute('data-fixture-id', fixtures[0].id)
-
     await user.click(screen.getByRole('tab', { name: 'Code' }))
+    expect(
+      screen.getByRole('heading', { name: fixtures[1].name }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Copy code' })).toHaveClass(
       'paper-button',
       'paper-button--outline',
@@ -134,7 +124,7 @@ describe('catalogue experience stability', () => {
 
   it('exposes exact iframe content widths for every viewport control', async () => {
     const user = userEvent.setup()
-    render(<ExampleCanvas />)
+    render(<ExampleCanvas fixtures={[catalogRegistry.fixtures[0]]} />)
 
     await user.selectOptions(screen.getByLabelText('Viewport'), 'tablet')
     const frame = screen.getByTitle('Paper responsive component preview')

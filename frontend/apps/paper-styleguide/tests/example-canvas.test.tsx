@@ -1,6 +1,5 @@
 import '@testing-library/jest-dom/vitest'
 import {
-  act,
   fireEvent,
   render,
   screen,
@@ -12,6 +11,8 @@ import { catalogRegistry } from 'paper-ui/catalog'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ExampleCanvas } from '../src/documentation/ExampleCanvas'
 
+const fixture = catalogRegistry.fixtures[0]
+
 afterEach(() => vi.unstubAllGlobals())
 
 describe('ExampleCanvas', () => {
@@ -19,14 +20,16 @@ describe('ExampleCanvas', () => {
     const onSelect = vi.fn()
     render(
       <ExampleCanvas
-        fixture={{
-          ...catalogRegistry.fixtures[0],
-          render: () => (
-            <a href="/reading/logs" onClick={onSelect}>
-              Reading logs
-            </a>
-          ),
-        }}
+        fixtures={[
+          {
+            ...fixture,
+            render: () => (
+              <a href="/reading/logs" onClick={onSelect}>
+                Reading logs
+              </a>
+            ),
+          },
+        ]}
       />,
     )
     const frame = screen.getByTitle<HTMLIFrameElement>(
@@ -87,41 +90,17 @@ describe('ExampleCanvas', () => {
     )
   })
 
-  it('fits the available stage by default and preserves exact widths only on request', async () => {
+  it('fits the stage by default and uses exact viewport sizes only on request', async () => {
     const user = userEvent.setup()
-    let resize: ResizeObserverCallback = () => {}
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          resize = callback
-        }
-        observe() {}
-        disconnect() {}
-      },
-    )
-    render(<ExampleCanvas />)
+    render(<ExampleCanvas fixtures={[fixture]} />)
     const frame = screen.getByTitle('Paper responsive component preview')
     expect(screen.getByLabelText('Viewport')).toHaveValue('fit')
-    act(() =>
-      resize(
-        [{ contentRect: { width: 592 } } as ResizeObserverEntry],
-        {} as ResizeObserver,
-      ),
-    )
-    expect(frame).toHaveAttribute('data-preview-width', '592')
     expect(frame).toHaveStyle({ inlineSize: '100%' })
+    expect(frame).not.toHaveAttribute('data-preview-width')
     await user.selectOptions(screen.getByLabelText('Viewport'), 'desktop')
-    expect(frame).toHaveStyle({ inlineSize: '1280px' })
-    act(() =>
-      resize(
-        [{ contentRect: { width: 320 } } as ResizeObserverEntry],
-        {} as ResizeObserver,
-      ),
-    )
-    expect(frame).toHaveAttribute('data-preview-width', '1280')
+    expect(frame).toHaveStyle({ inlineSize: '1280px', blockSize: '800px' })
     await user.selectOptions(screen.getByLabelText('Viewport'), 'fit')
-    expect(frame).toHaveAttribute('data-preview-width', '320')
+    expect(frame).toHaveStyle({ inlineSize: '100%' })
   })
 
   it('keeps fixture, theme, and density together before the separate viewport control', () => {
@@ -144,7 +123,7 @@ describe('ExampleCanvas', () => {
   })
 
   it('omits the optional fixture control without leaving a placeholder', () => {
-    render(<ExampleCanvas />)
+    render(<ExampleCanvas fixtures={[fixture]} />)
 
     const settings = screen.getByRole('group', { name: 'Preview settings' })
     expect(within(settings).queryByLabelText('Fixture')).not.toBeInTheDocument()
@@ -160,7 +139,7 @@ describe('ExampleCanvas', () => {
 
   it('uses an iframe with a real selected viewport width', async () => {
     const user = userEvent.setup()
-    render(<ExampleCanvas />)
+    render(<ExampleCanvas fixtures={[fixture]} />)
 
     const frame = screen.getByTitle('Paper responsive component preview')
     const viewport = screen.getByLabelText('Viewport')
@@ -176,7 +155,7 @@ describe('ExampleCanvas', () => {
   })
 
   it('presents a compact semantic settings region without a display heading', () => {
-    render(<ExampleCanvas />)
+    render(<ExampleCanvas fixtures={[fixture]} />)
 
     const settings = screen.getByRole('group', { name: 'Preview settings' })
     expect(settings).toHaveClass('canvas-controls')
@@ -197,7 +176,7 @@ describe('ExampleCanvas', () => {
 
   it('reports independent theme and density settings', async () => {
     const user = userEvent.setup()
-    render(<ExampleCanvas />)
+    render(<ExampleCanvas fixtures={[fixture]} />)
 
     expect(screen.getByLabelText('Theme')).toHaveClass('paper-select')
     expect(screen.getByLabelText('Density')).toHaveClass('paper-select')
@@ -212,7 +191,7 @@ describe('ExampleCanvas', () => {
 
   it('applies default and changed preferences to the isolated document', async () => {
     const user = userEvent.setup()
-    render(<ExampleCanvas />)
+    render(<ExampleCanvas fixtures={[fixture]} />)
 
     const frame = screen.getByTitle<HTMLIFrameElement>(
       'Paper responsive component preview',
@@ -243,54 +222,40 @@ describe('ExampleCanvas', () => {
     })
   })
 
-  it('resets preferences that a replacement fixture no longer supports', async () => {
+  it('resets preferences that the newly selected fixture does not support', async () => {
     const user = userEvent.setup()
-    const fixture = catalogRegistry.fixtures[0]
-    const { rerender } = render(<ExampleCanvas fixture={fixture} />)
+    const lightOnly = {
+      ...fixture,
+      id: 'light-only',
+      name: 'Light only',
+      themes: ['light'],
+      densities: ['comfortable'],
+      viewports: [{ id: 'reader', label: 'Reader', width: 412, height: 915 }],
+    } as const
+    render(<ExampleCanvas fixtures={[fixture, lightOnly]} />)
 
     await user.selectOptions(screen.getByLabelText('Theme'), 'dark')
     await user.selectOptions(screen.getByLabelText('Density'), 'compact')
+    await user.selectOptions(screen.getByLabelText('Viewport'), 'desktop')
+    await user.selectOptions(screen.getByLabelText('Fixture'), 'light-only')
 
-    rerender(
-      <ExampleCanvas
-        fixture={{
-          ...fixture,
-          themes: ['light'],
-          densities: ['comfortable'],
-        }}
-      />,
-    )
-
-    await waitFor(() => {
-      expect(screen.getByLabelText('Theme')).toHaveValue('light')
-      expect(screen.getByLabelText('Density')).toHaveValue('comfortable')
-    })
-  })
-
-  it('starts with the fitting canvas when the host viewport is narrow', () => {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({ matches: true })),
-    )
-
-    render(<ExampleCanvas />)
-
-    expect(
-      screen.getByTitle('Paper responsive component preview'),
-    ).toHaveAttribute('data-preview-width', '360')
+    expect(screen.getByLabelText('Theme')).toHaveValue('light')
+    expect(screen.getByLabelText('Density')).toHaveValue('comfortable')
+    expect(screen.getByLabelText('Viewport')).toHaveValue('fit')
   })
 
   it('uses registered fixture viewport dimensions instead of the fallbacks', async () => {
     const user = userEvent.setup()
-    const fixture = catalogRegistry.fixtures[0]
     render(
       <ExampleCanvas
-        fixture={{
-          ...fixture,
-          viewports: [
-            { id: 'reader', label: 'Reader', width: 412, height: 915 },
-          ],
-        }}
+        fixtures={[
+          {
+            ...fixture,
+            viewports: [
+              { id: 'reader', label: 'Reader', width: 412, height: 915 },
+            ],
+          },
+        ]}
       />,
     )
 

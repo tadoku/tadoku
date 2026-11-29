@@ -28,7 +28,6 @@ export function ComponentWorkbench({
     fixtures.find(candidate => candidate.id === fixtureId) ?? fixtures[0]
 
   function changeFixture(nextFixture: CatalogFixture) {
-    if (nextFixture.id === fixtureId) return
     setFixtureId(nextFixture.id)
     setCopyState('idle')
   }
@@ -66,11 +65,12 @@ export function ComponentWorkbench({
         </div>
 
         <Tabs.Panel value="preview" className="min-w-0 p-0">
-          <ExampleCanvas
-            fixture={fixture}
-            fixtures={fixtures}
-            onFixtureChange={changeFixture}
-          />
+          {fixture ? (
+            <ExampleCanvas
+              fixtures={fixtures}
+              onFixtureChange={changeFixture}
+            />
+          ) : null}
         </Tabs.Panel>
 
         <Tabs.Panel value="code" className="min-w-0 p-0">

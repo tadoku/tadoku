@@ -200,7 +200,9 @@ export function ResolvedCatalogueRoute() {
     )
   }
   if (resolved.kind === 'document') {
-    return <DocumentPage document={resolved.document} />
+    return (
+      <DocumentPage key={resolved.document.id} document={resolved.document} />
+    )
   }
 
   return (

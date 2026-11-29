@@ -126,17 +126,6 @@ const color = {
   'current-row-hover': mix('ink', 5, 'action-soft'),
   'checkbox-disabled-edge': `color-mix(in srgb, var(--color-field-edge) 85%, var(--color-rule))`,
 
-  /** The site footer sits on the paper surface and closes the page with a hairline. */
-  footer: 'var(--color-canvas)',
-  'footer-ink': 'var(--color-ink)',
-  'footer-muted': 'var(--color-muted)',
-  'footer-link': 'var(--color-ink)',
-  'footer-label': 'var(--color-muted)',
-  'footer-rule': 'var(--color-rule)',
-  'footer-accent': 'var(--color-link)',
-  'footer-hover': 'var(--color-link-hover)',
-  'footer-tint': 'var(--color-tab-hover)',
-
   /** Leaderboard podium marks behind the top three ranks. */
   'podium-1': themed(p.gold[100], p.gold[800]),
   'on-podium-1': themed(p.gold[900], p.gold[300]),

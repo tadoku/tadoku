@@ -82,7 +82,7 @@ const color = {
   'focus-offset': 'var(--color-canvas)',
   'focus-halo': mix('focus', 12),
   'danger-halo': mix('danger', 22),
-  shadow: themed(p.shade.ink, p.shade.violet),
+  shadow: themed(p.shade.ink, p.shade.deep),
 
   'chart-1': themed(p.violet[600], p.violet[350]),
   'chart-2': themed(p.green[600], p.green[300]),
@@ -227,6 +227,7 @@ const spacing = {
   'check-hint': 'calc(var(--spacing-check) + var(--spacing-inline))',
   'rail-inset': 'calc(var(--spacing-field-x) + var(--spacing-rail))',
   'flash-start': 'calc(var(--spacing-4) + var(--spacing-rail))',
+  'toast-start': 'calc(var(--spacing-3_4) + var(--spacing-rail))',
   'page-title-trim': 'calc((var(--leading-page) - var(--spacing-control)) / 2)',
   'page-actions-trim': 'calc(var(--leading-page) - var(--spacing-control))',
   'compound-input': 'calc(var(--spacing-control) - 2px)',

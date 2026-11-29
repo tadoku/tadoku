@@ -24,9 +24,9 @@ func NewService(repository *Repository, identities *identity.ReadService) *Servi
 }
 
 func (s *Service) SynchronizeUser(ctx context.Context, user *requestidentity.User, now time.Time) (uuid.UUID, error) {
-	userID, ok := requestidentity.ActorID(ctx)
-	if !ok {
-		return uuid.Nil, errx.NewInternalError("invalid signed user identity")
+	userID, err := requestidentity.RequireActorID(ctx)
+	if err != nil {
+		return uuid.Nil, err
 	}
 	if err := s.repository.SynchronizeUser(ctx, userID, user.DisplayName, user.CreatedAt, now); err != nil {
 		return uuid.Nil, err

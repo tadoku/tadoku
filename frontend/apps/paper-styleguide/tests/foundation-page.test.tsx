@@ -272,5 +272,7 @@ it('renders a governance guide from the catalogue, with its links and code', () 
     'href',
     'https://github.com/tadoku/tadoku/commits/main/frontend/packages/paper-ui',
   )
-  expect(screen.getByText('0.1.0', { selector: 'code' })).toBeInTheDocument()
+  expect(
+    screen.getAllByText('0.1.0', { selector: 'code' }).length,
+  ).toBeGreaterThan(0)
 })

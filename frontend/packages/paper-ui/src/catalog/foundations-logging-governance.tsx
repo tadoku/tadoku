@@ -62,7 +62,7 @@ const changelogGuide: CatalogGuide = {
       caption: "Changes and consumer impact",
       columns: ["When", "Change", "Consumer impact"],
       rows: [
-        ["Since 2026-08-09", "Foundation usage examples, spacing scale and layout utilities; corrected accent rail perimeter alignment. Experimental page-composition controls (PageHeader, SectionHeading, StatusTag, EmptyState, StatGrid with its sheet variant, DescriptionList, AppliedFilters with removable chips, FilterMenu, StackedBarChart), Drawer size=\"full\" and the Filter bar pattern.", "Existing composition remains valid. The new controls are Experimental, so their API may still change; read each control's page before adopting it."],
+        ["Since 2026-08-09", "Foundation usage examples, spacing scale and layout utilities; corrected accent rail perimeter alignment. Experimental page-composition controls (PageHeader, SectionHeading, StatusTag, EmptyState, StatGrid with its sheet variant, DescriptionList, AppliedFilters with removable chips, FilterMenu, StackedBarChart), Drawer `size=\"full\"` and the Filter bar pattern.", "Existing composition remains valid. The new controls are Experimental, so their API may still change; read each control's page before adopting it."],
         ["2026-08-09", "Refined action focus, form borders and Flash rails; restored wordmark and heatmap; styleguide controls use Paper.", "Visual changes to existing components."],
         ["2026-08-08 · 0.1.0 baseline", "Canonical catalogue, framework-neutral exports, semantic light/dark themes and density controls.", "Private workspace package; React 18.2 and TanStack Form 1.33.2 peers. Built declarations target TypeScript 5.4+ consumers."],
       ],
@@ -197,7 +197,7 @@ export const governanceDocuments = [
     summary: "Meaningful package, component, documentation, deployment, and migration changes.",
     keywords: ["changelog", "release", "version", "migration"], sourcePath: "src/catalog/foundations-logging-governance.tsx",
     whenToUse: ["Consult before upgrading Paper or changing an application integration."],
-    content: ["0.1.0 establishes semantic foundations, the complete catalogue contract, static delivery at paper.tadoku.app, framework-neutral components, and TypeScript 5.4+-compatible built declarations."],
+    content: ["`0.1.0` establishes semantic foundations, the complete catalogue contract, static delivery at paper.tadoku.app, framework-neutral components, and TypeScript 5.4+-compatible built declarations."],
     requirements: ["Record behavior, accessibility, API, or migration consequences instead of listing filenames alone."],
     publicContract: ["Release identity is the merged Tadoku commit plus immutable container digest recorded at each deployment gate."],
     guide: changelogGuide,

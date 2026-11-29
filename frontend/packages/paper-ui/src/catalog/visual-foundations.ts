@@ -8,25 +8,25 @@ export const visualFoundationDocuments = [
     whenToUse: ["Choose a semantic role for every product color."],
     content: ["Warm paper neutrals carry structure while ink violet is reserved for action, focus, and small annotation-like accents.", "Status and chart colors always need text, shape, pattern, or position as a second cue."],
     requirements: ["Use semantic aliases and preserve text/action contrast in both themes."],
-    publicContract: ["Use bg-canvas, bg-paper, text-ink, text-muted and the other semantic color utilities from paper-ui/theme.css. Each resolves through the nearest data-theme scope; the values live in paper-ui/src/tokens."],
+    publicContract: ["Use `bg-canvas`, `bg-paper`, `text-ink`, `text-muted` and the other semantic color utilities from `paper-ui/theme.css`. Each resolves through the nearest `data-theme` scope; the values live in `paper-ui/src/tokens`."],
   }),
   guidanceDocument({
     id: "foundation.typography", route: "/foundations/typography", name: "Typography", kind: "foundation",
     summary: "Merriweather editorial hierarchy with Open Sans for interface copy and dense controls.",
     keywords: ["typography", "fonts", "hierarchy", "prose"], sourcePath: "src/tokens/theme.ts",
     whenToUse: ["Use named type roles instead of choosing ad hoc sizes or weights."],
-    content: ["Merriweather is limited to display, page, and section hierarchy. Open Sans carries component titles, labels, metadata, and body copy.", "Merriweather is shipped at 700; Open Sans at 400, 600, and 700. paper-ui/theme.css declares the bundled fonts. Other weights and scripts may fall back to browser fonts."],
+    content: ["Merriweather is limited to display, page, and section hierarchy. Open Sans carries component titles, labels, metadata, and body copy.", "Merriweather is shipped at 700; Open Sans at 400, 600, and 700. `paper-ui/theme.css` declares the bundled fonts. Other weights and scripts may fall back to browser fonts."],
     requirements: ["Respect zoom, user font settings, and readable line lengths."],
-    publicContract: ["Use typography({ role }) with display, page, section, component, body, label or metadata, or the matching text-*, leading-* and tracking-* utilities."],
+    publicContract: ["Use `typography({ role })` with `display`, `page`, `section`, `component`, `body`, `label` or `metadata`, or the matching `text-*`, `leading-*` and `tracking-*` utilities."],
   }),
   guidanceDocument({
     id: "foundation.spacing-and-density", route: "/foundations/spacing-and-density", name: "Spacing and density", kind: "foundation",
     summary: "A shared spacing rhythm with comfortable 44px and compact 36px control contracts.",
     keywords: ["spacing", "density", "compact", "comfortable"], sourcePath: "src/tokens/theme.ts",
     whenToUse: ["Apply one density at an application or bounded preview root."],
-    content: ["Use the spacing utilities paper-ui/theme.css defines: p-4 for 16px padding, gap-2 for 8px between flex/grid children, px-6 for horizontal padding and mt-8 for space before a section. Steps follow a 2px grid to 24px, then multiples of 4px; density tokens such as px-field-x, gap-inline and min-h-control follow data-density. Values outside the token scale do not compile. Comfortable is the product default; compact changes control height, field padding, inline gaps and body type. Page spacing and headings stay fixed.", "Use comfortable for touch-heavy reading flows. Compact controls are 36px minimum; icon-only actions need an explicit 44px target."],
+    content: ["Use the spacing utilities `paper-ui/theme.css` defines: `p-4` for 16px padding, `gap-2` for 8px between flex/grid children, `px-6` for horizontal padding and `mt-8` for space before a section. Steps follow a 2px grid to 24px, then multiples of 4px; density tokens such as `px-field-x`, `gap-inline` and `min-h-control` follow `data-density`. Values outside the token scale do not compile. Comfortable is the product default; compact changes control height, field padding, inline gaps and body type. Page spacing and headings stay fixed.", "Use comfortable for touch-heavy reading flows. Compact controls are 36px minimum; icon-only actions need an explicit 44px target."],
     requirements: ["Density may change spacing and type roles but not semantics, names, or focus visibility."],
-    publicContract: ["Use p-*, px-*, m-* and gap-* through the Paper Tailwind preset on composition containers; set data-density to comfortable or compact at a root boundary. The standalone stylesheet exposes CSS variables without duplicating Tailwind spacing classes."],
+    publicContract: ["Use `p-*`, `px-*`, `m-*` and `gap-*` through the Paper Tailwind preset on composition containers; set `data-density` to `comfortable` or `compact` at a root boundary. The standalone stylesheet exposes CSS variables without duplicating Tailwind spacing classes."],
   }),
   guidanceDocument({
     id: "foundation.shape-and-borders", route: "/foundations/shape-and-borders", name: "Shape and borders", kind: "foundation",
@@ -35,7 +35,7 @@ export const visualFoundationDocuments = [
     whenToUse: ["Use borders to explain structure or interaction, never to decorate every region."],
     content: ["Static surfaces use a quiet one-pixel rule. Fields sit a step lighter than their card on a soft edge; filled actions keep a deeper lower edge.", "A 3px accent rail covers the leading hairline of a bordered Surface and meets its top and bottom edges squarely. Borderless rails stay within their host’s height."],
     requirements: ["Focus rings remain distinct from borders and status rails."],
-    publicContract: ["Use accentRail(), fieldEdge() and actionEdge()."],
+    publicContract: ["Use `accentRail()`, `fieldEdge()` and `actionEdge()`."],
   }),
   guidanceDocument({
     id: "foundation.elevation", route: "/foundations/elevation", name: "Elevation", kind: "foundation",
@@ -44,7 +44,7 @@ export const visualFoundationDocuments = [
     whenToUse: ["Use floating for transient layers and showcase only for deliberate demonstrations."],
     content: ["Ordinary cards remain flat. Floating uses a three-pixel hard offset; showcase uses five pixels and should stay rare."],
     requirements: ["Elevation must not be the only cue for hierarchy or interactivity."],
-    publicContract: ["Use surface({ elevation }) with flat, floating or showcase, or Surface's elevation prop."],
+    publicContract: ["Use `surface({ elevation })` with `flat`, `floating` or `showcase`, or Surface's `elevation` prop."],
   }),
   guidanceDocument({
     id: "foundation.iconography", route: "/foundations/iconography", name: "Iconography", kind: "foundation",
@@ -53,7 +53,7 @@ export const visualFoundationDocuments = [
     whenToUse: ["Use an icon when it improves recognition or saves space without obscuring the action."],
     content: ["Outline icons represent navigation and actions; solid icons represent confirmation and status. Sizes are compact 16px, default 20px, prominent 24px, and 48px only for empty-state illustration."],
     requirements: ["Decorative icons are hidden; icon-only controls have stable accessible names."],
-    publicContract: ["Import icons from paper-ui/icons and size them with iconClassName('compact' | 'default' | 'prominent' | 'emptyState')."],
+    publicContract: ["Import icons from `paper-ui/icons` and size them with `iconClassName('compact' | 'default' | 'prominent' | 'emptyState')`."],
   }),
   guidanceDocument({
     id: "foundation.motion", route: "/foundations/motion", name: "Motion", kind: "foundation",
@@ -62,7 +62,7 @@ export const visualFoundationDocuments = [
     whenToUse: ["Use motion to explain a state change, not to decorate static content. Leave frequent and keyboard-started actions instant."],
     content: ["Quick feedback is 120ms, standard transitions are 180ms, and deliberate movement is 240ms. Entrances ease out from a slightly smaller scale or a short offset, never from nothing. Pressed buttons shrink to 0.97. Under reduced motion the movement collapses and only the fade remains."],
     requirements: ["No required information may depend on animation completing or being perceived."],
-    publicContract: ["Give Base UI popups, dialogs, toasts and backdrops motion({ enter: 'pop' | 'rise' | 'slide' | 'fade' }). Elsewhere, transition transform and opacity with duration-quick, duration-standard or duration-deliberate and ease-out."],
+    publicContract: ["Give Base UI popups, dialogs, toasts and backdrops `motion({ enter: 'pop' | 'rise' | 'slide' | 'fade' })`. Elsewhere, transition `transform` and `opacity` with `duration-quick`, `duration-standard` or `duration-deliberate` and `ease-out`."],
   }),
   guidanceDocument({
     id: "foundation.layout", route: "/foundations/layout", name: "Layout", kind: "foundation",
@@ -71,7 +71,7 @@ export const visualFoundationDocuments = [
     whenToUse: ["Compose pages from document flow first, then add grids only when relationships require them."],
     content: ["Keep reading copy to a legible measure, let controls wrap before they overflow, and place horizontal data inside an explicitly labelled scroll region.", "Use the same maximum width and responsive gutters on the header, main content and footer. A narrower article or form is an intentional column within that shared frame.", "Fields fill their parent column. Put the maximum width on the form or field group, not on individual controls. Keep labels and controls aligned when adjacent fields have different hints.", "Compose the first screen around its main task: filters and rankings belong together; form instructions belong next to the fields they explain. Give supporting context less weight than the content people came to use."],
     requirements: ["Layouts reflow at 320 CSS pixels without losing content or two-dimensional scrolling."],
-    publicContract: ["Public recipes: stack({ gap }) for vertical flow, cluster() for wrapping actions, measure() for a 65ch line length and appFrame() for an application's frame and adminFrame() for a full-width administration frame with a sidebar. Applications own page grids, widths, breakpoints and scroll-region semantics with token utilities."],
+    publicContract: ["Public recipes: `stack({ gap })` for vertical flow, `cluster()` for wrapping actions, `measure()` for a 65ch line length, `appFrame()` for an application's frame and `adminFrame()` for a full-width administration frame with a sidebar. Applications own page grids, widths, breakpoints and scroll-region semantics with token utilities."],
   }),
   guidanceDocument({
     id: "foundation.brand", route: "/foundations/brand", name: "Brand", kind: "foundation",
@@ -80,6 +80,6 @@ export const visualFoundationDocuments = [
     whenToUse: ["Use the packaged canonical asset that matches the surface and available width."],
     content: ["The Cut Meter is proven in solid monochrome first, reversed second, and accented only as an optional third expression.", "Never filter, redraw, stretch, recolor individual bars, or reconstruct the diagonal cut."],
     requirements: ["Use meaningful alternate text only when the surrounding wordmark does not already name Tadoku."],
-    publicContract: ["Import brand files through paper-ui/assets/brand/*."],
+    publicContract: ["Import brand files through `paper-ui/assets/brand/*`."],
   }),
 ] as const;

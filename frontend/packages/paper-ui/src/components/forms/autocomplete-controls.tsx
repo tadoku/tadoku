@@ -89,13 +89,16 @@ export function AutocompleteInput<Value>({
   const { field, error } = useField<Value | null>();
   const [query, setQuery] = useState("");
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
-  const filtered = useFilteredOptions(options, query, format, match, maxResults);
+  const selected = (field.state.value as Value | null | undefined) ?? null;
+  // A selection fills the input with its label, which is not a search: reopening lists every option again.
+  const search = selected !== null && query === format(selected) ? "" : query;
+  const filtered = useFilteredOptions(options, search, format, match, maxResults);
   return (
     <FieldFrame id={id} label={label} hint={hint} required={required} error={error}>
       <Combobox.Root
         items={options}
         filteredItems={filtered}
-        value={(field.state.value as Value | null) ?? null}
+        value={selected}
         onValueChange={(value, details) => {
           if (details.reason === "escape-key") details.cancel();
           else field.handleChange(value);

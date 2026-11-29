@@ -138,6 +138,32 @@ describe("Base UI autocomplete controls", () => {
     expect(screen.getByRole("button", { name: "Remove manga" })).toBeInTheDocument();
   });
 
+  it.each([
+    ["the default match", undefined],
+    ["a custom match", (option: (typeof LANGUAGES)[number], query: string) => option.label.toLowerCase().startsWith(query.trim().toLowerCase())],
+  ] as const)("lists every option again after a selection with %s", async (_, match) => {
+    function Matched() {
+      const methods = usePaperForm({ defaultValues: { language: null as (typeof LANGUAGES)[number] | null } });
+      return <methods.AppForm><methods.AppField name="language">{field => <field.AutocompleteInput label="Languages" options={LANGUAGES} format={(option) => `${option.label} (${option.id})`} getId={(option) => option.id} match={match} />}</methods.AppField></methods.AppForm>;
+    }
+    const user = userEvent.setup();
+    render(<Matched />);
+    const input = screen.getByRole("combobox", { name: "Languages" });
+    await user.type(input, "kor");
+    await user.click(await screen.findByRole("option", { name: "Korean (ko)" }));
+    expect(input).toHaveValue("Korean (ko)");
+    await user.click(screen.getByRole("button", { name: "Show languages options" }));
+    expect(await screen.findAllByRole("option")).toHaveLength(LANGUAGES.length);
+  });
+
+  it("says when nothing matches the typed text", async () => {
+    const user = userEvent.setup();
+    render(<AutocompleteForm />);
+    await user.type(screen.getByRole("combobox", { name: "Languages" }), "zzz");
+    expect(await screen.findByText("No matching options.")).toBeVisible();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+  });
+
   it("keeps its popup in the input owner document", async () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);

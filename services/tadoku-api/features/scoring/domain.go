@@ -221,7 +221,8 @@ func ValidatePreview(parameters PreviewParameters) error {
 		return err
 	}
 
-	return nil
+	_, err = resolveUnit(parameters)
+	return err
 }
 
 func evaluate(input scoringInput, ruleSet RuleSet) (Estimate, bool, error) {

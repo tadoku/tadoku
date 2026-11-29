@@ -12,8 +12,9 @@ administrators.
 
 Webv3 also serves ported admin pages at `/admin` on the main host, in the same
 tenant; see [Webv3 admin](../../../../../docs/docs/frontend/webv3-admin.md). Its
-sidebar lists only the ported areas. To check a ported page, open it on both
-hosts in one administrator context and compare what each shows and saves.
+sidebar lists only the ported areas, and its CMS routes mirror the admin host's
+under `/admin`, such as `/admin/posts/tadoku`. To check a ported page, open it on
+both hosts in one administrator context and compare what each shows and saves.
 
 ## Verify
 

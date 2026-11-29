@@ -3,6 +3,8 @@ import { useRouterState } from '@tanstack/react-router'
 import { Button, Drawer, Navbar, Sidebar, SkipLink, adminFrame, type NavigationLinkProps, type NavigationLinkRenderer, type SidebarSection } from 'paper-ui'
 import { Bars3Icon, iconClassName } from 'paper-ui/icons'
 import { useState, type ReactNode } from 'react'
+import { announcementHref } from '../lib/admin-announcements'
+import { contentHref, contentKinds, defaultNamespace } from '../lib/admin-content'
 import { viewerQueryOptions } from '../lib/session'
 import { AccountMenu, LogoutForm } from './AccountMenu'
 import { HeaderBrand, routeAnnouncerId } from './AppShell'
@@ -13,17 +15,28 @@ const frame = adminFrame()
 /** Sidebar links mark their own section; the router's fuzzy match would also mark Dashboard on every admin page. */
 const sidebarLink: NavigationLinkRenderer = props => renderLink({ ...props, activeOptions: { exact: true } } as NavigationLinkProps)
 
-/** The admin sections, in sidebar order. `current` marks a section's link on its nested pages too. */
+/**
+ * The admin sections, in sidebar order. `current` marks a section's link on every page under `section`, such as each
+ * namespace of the CMS.
+ */
 function adminSections(currentPath: string, onSelect?: () => void): SidebarSection[] {
-  const link = (id: string, label: string, href: string) => ({
+  const link = (id: string, label: string, href: string, section = href) => ({
     id,
     label,
     href,
-    current: href === '/admin' ? currentPath === href : currentPath === href || currentPath.startsWith(`${href}/`),
+    current: section === '/admin' ? currentPath === section : currentPath === section || currentPath.startsWith(`${section}/`),
     onSelect,
   })
   return [
     { id: 'overview', title: 'Overview', links: [link('dashboard', 'Dashboard', '/admin')] },
+    {
+      id: 'content',
+      title: 'Content',
+      links: [
+        ...(['posts', 'pages'] as const).map(kind => link(kind, contentKinds[kind].plural, contentHref.list(kind, defaultNamespace), `/admin/${kind}`)),
+        link('announcements', 'Announcements', announcementHref.list(defaultNamespace), '/admin/announcements'),
+      ],
+    },
     { id: 'platform', title: 'Platform', links: [link('languages', 'Languages', '/admin/languages')] },
     { id: 'moderation', title: 'Moderation', links: [link('users', 'Users', '/admin/users')] },
   ]

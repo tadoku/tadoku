@@ -34,11 +34,22 @@ import { Route as SiteLeaderboardAllTimeSplatRouteImport } from './routes/_site/
 import { Route as SiteLeaderboardLatestSplatRouteImport } from './routes/_site/leaderboard/latest/$'
 import { Route as SiteLogsLogIdContestsRouteImport } from './routes/_site/logs/$logId_.contests'
 import { Route as SiteLogsLogIdEditRouteImport } from './routes/_site/logs/$logId_.edit'
+import { Route as AdminAnnouncementsNamespaceIndexRouteImport } from './routes/admin/announcements/$namespace/index'
+import { Route as AdminAnnouncementsNamespaceNewRouteImport } from './routes/admin/announcements/$namespace/new'
+import { Route as AdminPagesNamespaceIndexRouteImport } from './routes/admin/pages/$namespace/index'
+import { Route as AdminPagesNamespaceNewRouteImport } from './routes/admin/pages/$namespace/new'
+import { Route as AdminPostsNamespaceIndexRouteImport } from './routes/admin/posts/$namespace/index'
+import { Route as AdminPostsNamespaceNewRouteImport } from './routes/admin/posts/$namespace/new'
 import { Route as SiteContestsIdLeaderboardSplatRouteImport } from './routes/_site/contests/$id/leaderboard/$'
 import { Route as SiteContestsIdUpdatesSplatRouteImport } from './routes/_site/contests/$id/updates/$'
 import { Route as SiteLeaderboardYearlyYearSplatRouteImport } from './routes/_site/leaderboard/yearly/$year/$'
 import { Route as SiteProfileIdStatisticsChar123YearChar125RouteImport } from './routes/_site/profile/$id/statistics/{-$year}'
 import { Route as SiteProfileIdUpdatesChar123PageChar125RouteImport } from './routes/_site/profile/$id/updates/{-$page}'
+import { Route as AdminAnnouncementsNamespaceIdEditRouteImport } from './routes/admin/announcements/$namespace/$id/edit'
+import { Route as AdminPagesNamespaceIdIndexRouteImport } from './routes/admin/pages/$namespace/$id/index'
+import { Route as AdminPagesNamespaceIdEditRouteImport } from './routes/admin/pages/$namespace/$id/edit'
+import { Route as AdminPostsNamespaceIdIndexRouteImport } from './routes/admin/posts/$namespace/$id/index'
+import { Route as AdminPostsNamespaceIdEditRouteImport } from './routes/admin/posts/$namespace/$id/edit'
 import { Route as SiteContestsIdProfileUserIdSplatRouteImport } from './routes/_site/contests/$id/profile/$userId/$'
 
 const SiteRouteRoute = SiteRouteRouteImport.update({
@@ -171,6 +182,40 @@ const SiteLogsLogIdEditRoute = SiteLogsLogIdEditRouteImport.update({
   path: '/logs/$logId/edit',
   getParentRoute: () => SiteRouteRoute,
 } as any)
+const AdminAnnouncementsNamespaceIndexRoute =
+  AdminAnnouncementsNamespaceIndexRouteImport.update({
+    id: '/announcements/$namespace/',
+    path: '/announcements/$namespace/',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminAnnouncementsNamespaceNewRoute =
+  AdminAnnouncementsNamespaceNewRouteImport.update({
+    id: '/announcements/$namespace/new',
+    path: '/announcements/$namespace/new',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminPagesNamespaceIndexRoute =
+  AdminPagesNamespaceIndexRouteImport.update({
+    id: '/pages/$namespace/',
+    path: '/pages/$namespace/',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminPagesNamespaceNewRoute = AdminPagesNamespaceNewRouteImport.update({
+  id: '/pages/$namespace/new',
+  path: '/pages/$namespace/new',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPostsNamespaceIndexRoute =
+  AdminPostsNamespaceIndexRouteImport.update({
+    id: '/posts/$namespace/',
+    path: '/posts/$namespace/',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminPostsNamespaceNewRoute = AdminPostsNamespaceNewRouteImport.update({
+  id: '/posts/$namespace/new',
+  path: '/posts/$namespace/new',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const SiteContestsIdLeaderboardSplatRoute =
   SiteContestsIdLeaderboardSplatRouteImport.update({
     id: '/contests/$id/leaderboard/$',
@@ -200,6 +245,36 @@ const SiteProfileIdUpdatesChar123PageChar125Route =
     id: '/profile/$id/updates/{-$page}',
     path: '/profile/$id/updates/{-$page}',
     getParentRoute: () => SiteRouteRoute,
+  } as any)
+const AdminAnnouncementsNamespaceIdEditRoute =
+  AdminAnnouncementsNamespaceIdEditRouteImport.update({
+    id: '/announcements/$namespace/$id/edit',
+    path: '/announcements/$namespace/$id/edit',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminPagesNamespaceIdIndexRoute =
+  AdminPagesNamespaceIdIndexRouteImport.update({
+    id: '/pages/$namespace/$id/',
+    path: '/pages/$namespace/$id/',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminPagesNamespaceIdEditRoute =
+  AdminPagesNamespaceIdEditRouteImport.update({
+    id: '/pages/$namespace/$id/edit',
+    path: '/pages/$namespace/$id/edit',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminPostsNamespaceIdIndexRoute =
+  AdminPostsNamespaceIdIndexRouteImport.update({
+    id: '/posts/$namespace/$id/',
+    path: '/posts/$namespace/$id/',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminPostsNamespaceIdEditRoute =
+  AdminPostsNamespaceIdEditRouteImport.update({
+    id: '/posts/$namespace/$id/edit',
+    path: '/posts/$namespace/$id/edit',
+    getParentRoute: () => AdminRouteRoute,
   } as any)
 const SiteContestsIdProfileUserIdSplatRoute =
   SiteContestsIdProfileUserIdSplatRouteImport.update({
@@ -233,11 +308,22 @@ export interface FileRoutesByFullPath {
   '/leaderboard/latest/$': typeof SiteLeaderboardLatestSplatRoute
   '/logs/$logId/contests': typeof SiteLogsLogIdContestsRoute
   '/logs/$logId/edit': typeof SiteLogsLogIdEditRoute
+  '/admin/announcements/$namespace/new': typeof AdminAnnouncementsNamespaceNewRoute
+  '/admin/pages/$namespace/new': typeof AdminPagesNamespaceNewRoute
+  '/admin/posts/$namespace/new': typeof AdminPostsNamespaceNewRoute
+  '/admin/announcements/$namespace/': typeof AdminAnnouncementsNamespaceIndexRoute
+  '/admin/pages/$namespace/': typeof AdminPagesNamespaceIndexRoute
+  '/admin/posts/$namespace/': typeof AdminPostsNamespaceIndexRoute
   '/contests/$id/leaderboard/$': typeof SiteContestsIdLeaderboardSplatRoute
   '/contests/$id/updates/$': typeof SiteContestsIdUpdatesSplatRoute
   '/leaderboard/yearly/$year/$': typeof SiteLeaderboardYearlyYearSplatRoute
   '/profile/$id/statistics/{-$year}': typeof SiteProfileIdStatisticsChar123YearChar125Route
   '/profile/$id/updates/{-$page}': typeof SiteProfileIdUpdatesChar123PageChar125Route
+  '/admin/announcements/$namespace/$id/edit': typeof AdminAnnouncementsNamespaceIdEditRoute
+  '/admin/pages/$namespace/$id/edit': typeof AdminPagesNamespaceIdEditRoute
+  '/admin/posts/$namespace/$id/edit': typeof AdminPostsNamespaceIdEditRoute
+  '/admin/pages/$namespace/$id/': typeof AdminPagesNamespaceIdIndexRoute
+  '/admin/posts/$namespace/$id/': typeof AdminPostsNamespaceIdIndexRoute
   '/contests/$id/profile/$userId/$': typeof SiteContestsIdProfileUserIdSplatRoute
 }
 export interface FileRoutesByTo {
@@ -264,11 +350,22 @@ export interface FileRoutesByTo {
   '/leaderboard/latest/$': typeof SiteLeaderboardLatestSplatRoute
   '/logs/$logId/contests': typeof SiteLogsLogIdContestsRoute
   '/logs/$logId/edit': typeof SiteLogsLogIdEditRoute
+  '/admin/announcements/$namespace/new': typeof AdminAnnouncementsNamespaceNewRoute
+  '/admin/pages/$namespace/new': typeof AdminPagesNamespaceNewRoute
+  '/admin/posts/$namespace/new': typeof AdminPostsNamespaceNewRoute
+  '/admin/announcements/$namespace': typeof AdminAnnouncementsNamespaceIndexRoute
+  '/admin/pages/$namespace': typeof AdminPagesNamespaceIndexRoute
+  '/admin/posts/$namespace': typeof AdminPostsNamespaceIndexRoute
   '/contests/$id/leaderboard/$': typeof SiteContestsIdLeaderboardSplatRoute
   '/contests/$id/updates/$': typeof SiteContestsIdUpdatesSplatRoute
   '/leaderboard/yearly/$year/$': typeof SiteLeaderboardYearlyYearSplatRoute
   '/profile/$id/statistics/{-$year}': typeof SiteProfileIdStatisticsChar123YearChar125Route
   '/profile/$id/updates/{-$page}': typeof SiteProfileIdUpdatesChar123PageChar125Route
+  '/admin/announcements/$namespace/$id/edit': typeof AdminAnnouncementsNamespaceIdEditRoute
+  '/admin/pages/$namespace/$id/edit': typeof AdminPagesNamespaceIdEditRoute
+  '/admin/posts/$namespace/$id/edit': typeof AdminPostsNamespaceIdEditRoute
+  '/admin/pages/$namespace/$id': typeof AdminPagesNamespaceIdIndexRoute
+  '/admin/posts/$namespace/$id': typeof AdminPostsNamespaceIdIndexRoute
   '/contests/$id/profile/$userId/$': typeof SiteContestsIdProfileUserIdSplatRoute
 }
 export interface FileRoutesById {
@@ -298,11 +395,22 @@ export interface FileRoutesById {
   '/_site/leaderboard/latest/$': typeof SiteLeaderboardLatestSplatRoute
   '/_site/logs/$logId_/contests': typeof SiteLogsLogIdContestsRoute
   '/_site/logs/$logId_/edit': typeof SiteLogsLogIdEditRoute
+  '/admin/announcements/$namespace/new': typeof AdminAnnouncementsNamespaceNewRoute
+  '/admin/pages/$namespace/new': typeof AdminPagesNamespaceNewRoute
+  '/admin/posts/$namespace/new': typeof AdminPostsNamespaceNewRoute
+  '/admin/announcements/$namespace/': typeof AdminAnnouncementsNamespaceIndexRoute
+  '/admin/pages/$namespace/': typeof AdminPagesNamespaceIndexRoute
+  '/admin/posts/$namespace/': typeof AdminPostsNamespaceIndexRoute
   '/_site/contests/$id/leaderboard/$': typeof SiteContestsIdLeaderboardSplatRoute
   '/_site/contests/$id/updates/$': typeof SiteContestsIdUpdatesSplatRoute
   '/_site/leaderboard/yearly/$year/$': typeof SiteLeaderboardYearlyYearSplatRoute
   '/_site/profile/$id/statistics/{-$year}': typeof SiteProfileIdStatisticsChar123YearChar125Route
   '/_site/profile/$id/updates/{-$page}': typeof SiteProfileIdUpdatesChar123PageChar125Route
+  '/admin/announcements/$namespace/$id/edit': typeof AdminAnnouncementsNamespaceIdEditRoute
+  '/admin/pages/$namespace/$id/edit': typeof AdminPagesNamespaceIdEditRoute
+  '/admin/posts/$namespace/$id/edit': typeof AdminPostsNamespaceIdEditRoute
+  '/admin/pages/$namespace/$id/': typeof AdminPagesNamespaceIdIndexRoute
+  '/admin/posts/$namespace/$id/': typeof AdminPostsNamespaceIdIndexRoute
   '/_site/contests/$id/profile/$userId/$': typeof SiteContestsIdProfileUserIdSplatRoute
 }
 export interface FileRouteTypes {
@@ -332,11 +440,22 @@ export interface FileRouteTypes {
     | '/leaderboard/latest/$'
     | '/logs/$logId/contests'
     | '/logs/$logId/edit'
+    | '/admin/announcements/$namespace/new'
+    | '/admin/pages/$namespace/new'
+    | '/admin/posts/$namespace/new'
+    | '/admin/announcements/$namespace/'
+    | '/admin/pages/$namespace/'
+    | '/admin/posts/$namespace/'
     | '/contests/$id/leaderboard/$'
     | '/contests/$id/updates/$'
     | '/leaderboard/yearly/$year/$'
     | '/profile/$id/statistics/{-$year}'
     | '/profile/$id/updates/{-$page}'
+    | '/admin/announcements/$namespace/$id/edit'
+    | '/admin/pages/$namespace/$id/edit'
+    | '/admin/posts/$namespace/$id/edit'
+    | '/admin/pages/$namespace/$id/'
+    | '/admin/posts/$namespace/$id/'
     | '/contests/$id/profile/$userId/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -363,11 +482,22 @@ export interface FileRouteTypes {
     | '/leaderboard/latest/$'
     | '/logs/$logId/contests'
     | '/logs/$logId/edit'
+    | '/admin/announcements/$namespace/new'
+    | '/admin/pages/$namespace/new'
+    | '/admin/posts/$namespace/new'
+    | '/admin/announcements/$namespace'
+    | '/admin/pages/$namespace'
+    | '/admin/posts/$namespace'
     | '/contests/$id/leaderboard/$'
     | '/contests/$id/updates/$'
     | '/leaderboard/yearly/$year/$'
     | '/profile/$id/statistics/{-$year}'
     | '/profile/$id/updates/{-$page}'
+    | '/admin/announcements/$namespace/$id/edit'
+    | '/admin/pages/$namespace/$id/edit'
+    | '/admin/posts/$namespace/$id/edit'
+    | '/admin/pages/$namespace/$id'
+    | '/admin/posts/$namespace/$id'
     | '/contests/$id/profile/$userId/$'
   id:
     | '__root__'
@@ -396,11 +526,22 @@ export interface FileRouteTypes {
     | '/_site/leaderboard/latest/$'
     | '/_site/logs/$logId_/contests'
     | '/_site/logs/$logId_/edit'
+    | '/admin/announcements/$namespace/new'
+    | '/admin/pages/$namespace/new'
+    | '/admin/posts/$namespace/new'
+    | '/admin/announcements/$namespace/'
+    | '/admin/pages/$namespace/'
+    | '/admin/posts/$namespace/'
     | '/_site/contests/$id/leaderboard/$'
     | '/_site/contests/$id/updates/$'
     | '/_site/leaderboard/yearly/$year/$'
     | '/_site/profile/$id/statistics/{-$year}'
     | '/_site/profile/$id/updates/{-$page}'
+    | '/admin/announcements/$namespace/$id/edit'
+    | '/admin/pages/$namespace/$id/edit'
+    | '/admin/posts/$namespace/$id/edit'
+    | '/admin/pages/$namespace/$id/'
+    | '/admin/posts/$namespace/$id/'
     | '/_site/contests/$id/profile/$userId/$'
   fileRoutesById: FileRoutesById
 }
@@ -586,6 +727,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteLogsLogIdEditRouteImport
       parentRoute: typeof SiteRouteRoute
     }
+    '/admin/announcements/$namespace/': {
+      id: '/admin/announcements/$namespace/'
+      path: '/announcements/$namespace'
+      fullPath: '/admin/announcements/$namespace/'
+      preLoaderRoute: typeof AdminAnnouncementsNamespaceIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/announcements/$namespace/new': {
+      id: '/admin/announcements/$namespace/new'
+      path: '/announcements/$namespace/new'
+      fullPath: '/admin/announcements/$namespace/new'
+      preLoaderRoute: typeof AdminAnnouncementsNamespaceNewRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/pages/$namespace/': {
+      id: '/admin/pages/$namespace/'
+      path: '/pages/$namespace'
+      fullPath: '/admin/pages/$namespace/'
+      preLoaderRoute: typeof AdminPagesNamespaceIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/pages/$namespace/new': {
+      id: '/admin/pages/$namespace/new'
+      path: '/pages/$namespace/new'
+      fullPath: '/admin/pages/$namespace/new'
+      preLoaderRoute: typeof AdminPagesNamespaceNewRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/posts/$namespace/': {
+      id: '/admin/posts/$namespace/'
+      path: '/posts/$namespace'
+      fullPath: '/admin/posts/$namespace/'
+      preLoaderRoute: typeof AdminPostsNamespaceIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/posts/$namespace/new': {
+      id: '/admin/posts/$namespace/new'
+      path: '/posts/$namespace/new'
+      fullPath: '/admin/posts/$namespace/new'
+      preLoaderRoute: typeof AdminPostsNamespaceNewRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/_site/contests/$id/leaderboard/$': {
       id: '/_site/contests/$id/leaderboard/$'
       path: '/contests/$id/leaderboard/$'
@@ -620,6 +803,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/profile/$id/updates/{-$page}'
       preLoaderRoute: typeof SiteProfileIdUpdatesChar123PageChar125RouteImport
       parentRoute: typeof SiteRouteRoute
+    }
+    '/admin/announcements/$namespace/$id/edit': {
+      id: '/admin/announcements/$namespace/$id/edit'
+      path: '/announcements/$namespace/$id/edit'
+      fullPath: '/admin/announcements/$namespace/$id/edit'
+      preLoaderRoute: typeof AdminAnnouncementsNamespaceIdEditRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/pages/$namespace/$id/': {
+      id: '/admin/pages/$namespace/$id/'
+      path: '/pages/$namespace/$id'
+      fullPath: '/admin/pages/$namespace/$id/'
+      preLoaderRoute: typeof AdminPagesNamespaceIdIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/pages/$namespace/$id/edit': {
+      id: '/admin/pages/$namespace/$id/edit'
+      path: '/pages/$namespace/$id/edit'
+      fullPath: '/admin/pages/$namespace/$id/edit'
+      preLoaderRoute: typeof AdminPagesNamespaceIdEditRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/posts/$namespace/$id/': {
+      id: '/admin/posts/$namespace/$id/'
+      path: '/posts/$namespace/$id'
+      fullPath: '/admin/posts/$namespace/$id/'
+      preLoaderRoute: typeof AdminPostsNamespaceIdIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/posts/$namespace/$id/edit': {
+      id: '/admin/posts/$namespace/$id/edit'
+      path: '/posts/$namespace/$id/edit'
+      fullPath: '/admin/posts/$namespace/$id/edit'
+      preLoaderRoute: typeof AdminPostsNamespaceIdEditRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/_site/contests/$id/profile/$userId/$': {
       id: '/_site/contests/$id/profile/$userId/$'
@@ -699,12 +917,35 @@ interface AdminRouteRouteChildren {
   AdminLanguagesRoute: typeof AdminLanguagesRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminAnnouncementsNamespaceNewRoute: typeof AdminAnnouncementsNamespaceNewRoute
+  AdminPagesNamespaceNewRoute: typeof AdminPagesNamespaceNewRoute
+  AdminPostsNamespaceNewRoute: typeof AdminPostsNamespaceNewRoute
+  AdminAnnouncementsNamespaceIndexRoute: typeof AdminAnnouncementsNamespaceIndexRoute
+  AdminPagesNamespaceIndexRoute: typeof AdminPagesNamespaceIndexRoute
+  AdminPostsNamespaceIndexRoute: typeof AdminPostsNamespaceIndexRoute
+  AdminAnnouncementsNamespaceIdEditRoute: typeof AdminAnnouncementsNamespaceIdEditRoute
+  AdminPagesNamespaceIdEditRoute: typeof AdminPagesNamespaceIdEditRoute
+  AdminPostsNamespaceIdEditRoute: typeof AdminPostsNamespaceIdEditRoute
+  AdminPagesNamespaceIdIndexRoute: typeof AdminPagesNamespaceIdIndexRoute
+  AdminPostsNamespaceIdIndexRoute: typeof AdminPostsNamespaceIdIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminLanguagesRoute: AdminLanguagesRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminAnnouncementsNamespaceNewRoute: AdminAnnouncementsNamespaceNewRoute,
+  AdminPagesNamespaceNewRoute: AdminPagesNamespaceNewRoute,
+  AdminPostsNamespaceNewRoute: AdminPostsNamespaceNewRoute,
+  AdminAnnouncementsNamespaceIndexRoute: AdminAnnouncementsNamespaceIndexRoute,
+  AdminPagesNamespaceIndexRoute: AdminPagesNamespaceIndexRoute,
+  AdminPostsNamespaceIndexRoute: AdminPostsNamespaceIndexRoute,
+  AdminAnnouncementsNamespaceIdEditRoute:
+    AdminAnnouncementsNamespaceIdEditRoute,
+  AdminPagesNamespaceIdEditRoute: AdminPagesNamespaceIdEditRoute,
+  AdminPostsNamespaceIdEditRoute: AdminPostsNamespaceIdEditRoute,
+  AdminPagesNamespaceIdIndexRoute: AdminPagesNamespaceIdIndexRoute,
+  AdminPostsNamespaceIdIndexRoute: AdminPostsNamespaceIdIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(

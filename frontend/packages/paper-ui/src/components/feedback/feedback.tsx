@@ -14,7 +14,7 @@ import { cn, tv } from "../../foundations/variants";
 const flash = tv({
   slots: {
     root: [
-      "paper-flash relative grid items-start gap-3 border border-rule bg-paper py-3.6 pe-4 ps-flash-start",
+      "paper-flash relative grid items-start gap-3 border border-rule bg-paper text-ink py-3.6 pe-4 ps-flash-start",
       "before:pointer-events-none before:absolute before:-inset-y-px before:-start-px before:w-1",
       "forced-colors:before:bg-forced-ink forced-colors:before:forced-color-adjust-none",
     ],
@@ -158,7 +158,7 @@ export function surfaceClassName({
   return cn(
     "paper-surface-card p-4",
     `paper-elevation-${elevation}`,
-    surface({ elevation, className: "text-inherit" }),
+    surface({ elevation }),
     accent && ["paper-accent-rail", accentRail({ bordered: true })],
     className,
   );

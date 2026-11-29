@@ -124,6 +124,17 @@ describe("feedback and action compositions", () => {
     expect(screen.getByText("Loading entries")).toHaveClass("paper-visually-hidden");
   });
 
+  it("paints its own ink on the surfaces it fills, so a theme scope keeps the text legible", () => {
+    render(
+      <div data-theme="dark">
+        <Flash variant="success" title="Entry saved">12 pages added.</Flash>
+        <Surface>Reading summary</Surface>
+      </div>,
+    );
+    expect(screen.getByRole("status")).toHaveClass("bg-paper", "text-ink");
+    expect(screen.getByText("Reading summary")).toHaveClass("bg-paper", "text-ink");
+  });
+
   it("preserves links and buttons inside one labelled ButtonGroup", async () => {
     const user = userEvent.setup();
     const selected = vi.fn();

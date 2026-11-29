@@ -16,7 +16,7 @@ const filterMenu = tv({
       "paper-filter-menu__popup max-h-(--available-height) w-filter-menu overflow-y-auto",
       motion({ enter: "pop" }),
     ],
-    section: "paper-filter-menu__section border-b border-rule-subtle py-1.4",
+    section: "paper-filter-menu__section border-b border-rule-subtle py-1.5",
     header: "paper-filter-menu__header flex items-baseline justify-between gap-inline px-field-x pb-1 pt-1.5",
     label: "paper-filter-menu__label m-0 text-xs font-bold uppercase tracking-label text-muted",
     clear: [

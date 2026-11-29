@@ -52,7 +52,7 @@ function sourceHref(sourcePath: string): string {
 
 function Metadata({ document }: { document: CatalogDocument }) {
   return (
-    <dl className="[&>div]:grid [&>div]:grid-cols-metadata-list [&>div]:gap-4 [&>div]:border-b [&>div]:border-rule-subtle [&>div]:py-3 max-tablet:[&>div]:grid-cols-1 max-tablet:[&>div]:gap-0 [&_dt]:text-metadata [&_dt]:text-muted [&_dd]:mb-0 [&_dd]:ms-0 [&_dd]:mt-0.8">
+    <dl className="[&>div]:grid [&>div]:grid-cols-metadata-list [&>div]:gap-4 [&>div]:border-b [&>div]:border-rule-subtle [&>div]:py-3 max-tablet:[&>div]:grid-cols-1 max-tablet:[&>div]:gap-0 [&_dt]:text-metadata [&_dt]:text-muted [&_dd]:mb-0 [&_dd]:ms-0 [&_dd]:mt-1">
       <div>
         <dt>Canonical route</dt>
         <dd>
@@ -86,7 +86,7 @@ function Metadata({ document }: { document: CatalogDocument }) {
 function Hero({ document }: { document: CatalogDocument }) {
   return (
     <header
-      className={cn(accentRail(), 'mb-16 ps-4 [&_h1]:mb-4 [&_h1]:mt-1.2')}
+      className={cn(accentRail(), 'mb-16 ps-4 [&_h1]:mb-4 [&_h1]:mt-1')}
     >
       <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
         {document.kind} · {document.category}
@@ -95,7 +95,7 @@ function Hero({ document }: { document: CatalogDocument }) {
       <p className="text-component leading-165 text-muted">
         {document.summary}
       </p>
-      <dl className="mt-8 grid grid-cols-thirds gap-4 border-t border-rule-subtle pt-4 max-tablet:grid-cols-pair [&_dt]:text-metadata [&_dt]:text-muted [&_dd]:mb-0 [&_dd]:ms-0 [&_dd]:mt-0.8">
+      <dl className="mt-8 grid grid-cols-thirds gap-4 border-t border-rule-subtle pt-4 max-tablet:grid-cols-pair [&_dt]:text-metadata [&_dt]:text-muted [&_dd]:mb-0 [&_dd]:ms-0 [&_dd]:mt-1">
         <div>
           <dt>Status</dt>
           <dd>{document.lifecycle}</dd>

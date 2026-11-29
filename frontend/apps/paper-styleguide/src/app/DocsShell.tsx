@@ -129,7 +129,7 @@ export function DocsShell({ documents, children }: DocsShellProps) {
           mobileNavigation={false}
           brand={
             <span
-              className="docs-wordmark flex items-center gap-1.75"
+              className="docs-wordmark flex items-center gap-1.5"
               role="img"
               aria-label="Tadoku"
             >

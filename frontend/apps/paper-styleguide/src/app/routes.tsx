@@ -36,7 +36,7 @@ export function CatalogIndex() {
       <header
         className={cn(
           accentRail(),
-          'mb-16 max-w-record ps-4 max-tablet:mb-10 [&_h1]:mb-4 [&_h1]:mt-1.2 [&>p:last-child]:text-component [&>p:last-child]:leading-165 [&>p:last-child]:text-muted',
+          'mb-16 max-w-record ps-4 max-tablet:mb-10 [&_h1]:mb-4 [&_h1]:mt-1 [&>p:last-child]:text-component [&>p:last-child]:leading-165 [&>p:last-child]:text-muted',
         )}
       >
         <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
@@ -121,7 +121,7 @@ export function CatalogIndex() {
                   className={surfaceClassName({
                     elevation: 'floating',
                     className:
-                      'document-card min-h-card text-ink no-underline max-tablet:min-h-0 max-tablet:p-3.4 [&_small]:float-end [&_small]:text-muted [&_p]:mb-0 [&_p]:text-muted max-tablet:[&_p]:hidden focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',
+                      'document-card min-h-card text-ink no-underline max-tablet:min-h-0 max-tablet:p-3.5 [&_small]:float-end [&_small]:text-muted [&_p]:mb-0 [&_p]:text-muted max-tablet:[&_p]:hidden focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',
                   })}
                   to={document.route}
                 >
@@ -149,7 +149,7 @@ export function CatalogIndex() {
         <p>
           Trace the decisions, evidence, and delivery gates behind the system.
         </p>
-        <ul className="mb-0 mt-5 grid list-none grid-cols-cards gap-4 p-0 [&_span]:mt-1.4 [&_span]:block [&_span]:text-muted">
+        <ul className="mb-0 mt-5 grid list-none grid-cols-cards gap-4 p-0 [&_span]:mt-1.5 [&_span]:block [&_span]:text-muted">
           {DESIGN_HISTORY_LINKS.map(entry => (
             <li key={entry.href}>
               <a
@@ -207,7 +207,7 @@ export function ResolvedCatalogueRoute() {
     <Surface
       as="section"
       accent
-      className="not-found mx-auto mb-16 max-w-catalogue ps-4 [&_h1]:mb-4 [&_h1]:mt-1.2"
+      className="not-found mx-auto mb-16 max-w-catalogue ps-4 [&_h1]:mb-4 [&_h1]:mt-1"
     >
       <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
         404 · Outside the catalogue

@@ -150,7 +150,7 @@ export function ColorSpecimen() {
         <p className="hidden max-md:sticky max-md:start-0 max-md:block max-md:text-xs max-md:text-muted">
           Scroll horizontally to see all columns.
         </p>
-        <table className="[&_th:nth-child(2)]:min-w-16 [&_th:nth-child(3)]:min-w-16 [&_td_p]:mb-0 [&_td_p]:mt-1.4 [&_code]:text-fine">
+        <table className="[&_th:nth-child(2)]:min-w-16 [&_th:nth-child(3)]:min-w-16 [&_td_p]:mb-0 [&_td_p]:mt-1.5 [&_code]:text-fine">
           <caption>Semantic color reference</caption>
           <thead>
             <tr>

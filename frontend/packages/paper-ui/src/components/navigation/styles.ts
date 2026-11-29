@@ -27,7 +27,7 @@ export const navbar = tv({
     mobileFallback: ["paper-navbar__mobile-fallback", mobileTrigger],
     positioner: "paper-navbar__positioner z-popover outline-none",
     dropdown: [
-      "paper-navbar__dropdown min-w-menu py-1.4",
+      "paper-navbar__dropdown min-w-menu py-1.5",
       motion({ enter: "pop" }),
     ],
     item: [
@@ -90,11 +90,11 @@ export const sidebar = tv({
 export const breadcrumb = tv({
   slots: {
     list: "paper-breadcrumb__list m-0 flex min-w-0 list-none flex-wrap items-center gap-1 p-0",
-    item: "paper-breadcrumb__item flex items-center gap-1.4",
+    item: "paper-breadcrumb__item flex items-center gap-1.5",
     /** Phones keep the parent and the current page. */
     distant: "max-tablet:hidden",
-    link: "paper-breadcrumb__link flex items-center gap-1.4 text-link underline underline-offset-link",
-    current: "paper-breadcrumb__current flex items-center gap-1.4 text-muted",
+    link: "paper-breadcrumb__link flex items-center gap-1.5 text-link underline underline-offset-link",
+    current: "paper-breadcrumb__current flex items-center gap-1.5 text-muted",
     separator: "paper-breadcrumb__separator mx-1 text-rule-strong",
   },
 });
@@ -129,7 +129,7 @@ export const tabbar = tv({
 export type TabbarSlot = keyof typeof tabbar.slots;
 
 const paginationItem = [
-  "inline-flex min-h-control min-w-control cursor-pointer items-center justify-center gap-1.4",
+  "inline-flex min-h-control min-w-control cursor-pointer items-center justify-center gap-1.5",
   "border-0 bg-transparent px-2 text-ink no-underline",
 ];
 

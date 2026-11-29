@@ -10,7 +10,7 @@ const actionMenu = tv({
     iconOnly: "paper-action-menu__trigger--icon-only w-target min-h-target min-w-target shrink-0 p-0",
     positioner: "paper-action-menu__positioner z-menu outline-none",
     popup: [
-      "paper-action-menu min-w-menu py-1.4",
+      "paper-action-menu min-w-menu py-1.5",
       motion({ enter: "pop" }),
     ],
     item: [

@@ -102,7 +102,7 @@ export function HomePage() {
 
   return (
     <div className="">
-      <section className="grid grid-cols-halves items-center gap-16 py-2 pe-1.25 max-lg:gap-8 max-tablet:grid-cols-single max-tablet:items-start max-tablet:gap-8 max-tablet:pt-0" aria-labelledby="home-title">
+      <section className="grid grid-cols-halves items-center gap-16 py-2 pe-1 max-lg:gap-8 max-tablet:grid-cols-single max-tablet:items-start max-tablet:gap-8 max-tablet:pt-0" aria-labelledby="home-title">
         <div className="[&_h1]:m-0 [&_h1]:max-w-measure-hero [&_h1]:text-balance [&_h1]:font-display [&_h1]:text-hero [&_h1]:leading-120 [&_h1]:tracking-hero">
           <p className="mb-4 mt-0 text-sm font-semibold text-success data-[tone=quiet]:text-muted data-[tone=warning]:text-warning" data-tone={unavailable ? 'warning' : between || upcoming ? 'quiet' : 'live'}>{upcoming && alreadyJoined ? 'You’re registered for Round 6' : content.status}</p>
           <h1 id="home-title">{scenario === 'guest-live' ? <>Read more.<br />{' '}Listen more.<br />{' '}Keep going together.</> : content.headline}</h1>

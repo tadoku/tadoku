@@ -55,7 +55,7 @@ export function summarizeActivity(logs: readonly SampleLog[]) {
 function ActivityRows({ logs, compact = false }: { logs: readonly SampleLog[]; compact?: boolean }) {
   return <ol className={cn("records-entries m-0 list-none p-0 [&>li]:grid [&>li]:grid-cols-record-entry [&>li]:items-start [&>li]:gap-6 [&>li]:border-b [&>li]:border-rule [&>li]:py-6 max-sm:[&>li]:grid-cols-record-entry-narrow max-sm:[&>li]:gap-x-4 max-sm:[&>li]:gap-y-1.5 max-sm:[&_.records-entry-date]:col-span-full max-sm:[&_.records-entry-date]:p-0", compact ? ' [&&>li]:grid-cols-content-end [&&>li]:gap-x-4 [&&>li]:gap-y-1 [&&>li]:py-4 [&&>li:first-child]:pt-0 max-sm:[&&>li]:grid-cols-record-entry-narrow max-sm:[&&>li]:gap-y-1.5 [&_.records-entry-date]:col-span-full [&_.records-entry-date]:p-0 [&_.records-entry-title]:text-ui' : '')}>
     {logs.map(log => <li key={log.id}>
-      <time dateTime={log.date} className="records-entry-date pt-0.75 text-fine text-muted">{formatDate(log.date)}</time>
+      <time dateTime={log.date} className="records-entry-date pt-0.5 text-fine text-muted">{formatDate(log.date)}</time>
       <div className="min-w-0">
         <Link className="records-entry-title font-semibold leading-150 decoration-hairline underline-offset-link wrap-anywhere text-link" to={`/logs/${log.id}`}>{log.title || `${log.language} ${log.activity.toLocaleLowerCase()}`}</Link>
         <p className="mb-0 mt-1.5 text-fine text-muted">{log.language} · {log.activity} · {formatNumber(log.amount)} {log.unit}</p>

@@ -25,7 +25,7 @@ const modal = tv({
     ],
     header: "paper-modal__header flex items-start justify-between gap-4 border-b border-rule-subtle p-5",
     title: "paper-modal__title m-0 font-display text-section leading-section",
-    description: "paper-modal__description mb-0 mt-1.6 text-muted",
+    description: "paper-modal__description mb-0 mt-1.5 text-muted",
     close: [
       "paper-modal__icon-close grid size-control flex-none cursor-pointer place-items-center",
       "border border-transparent bg-transparent p-0 text-2xl text-muted",

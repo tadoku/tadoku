@@ -177,7 +177,7 @@ function Questions() {
               {item.question}
               <span
                 aria-hidden="true"
-                className="me-1 size-1.75 flex-none rotate-eighth border-b-chevron border-e-chevron border-muted [details[open]_&]:rotate-chevron-up"
+                className="me-1 size-1.5 flex-none rotate-eighth border-b-chevron border-e-chevron border-muted [details[open]_&]:rotate-chevron-up"
               />
             </summary>
             <div className="pb-6 [&_p]:mb-4 [&_p]:mt-0 [&_p]:max-w-measure-answer [&_p]:leading-180">

@@ -150,9 +150,10 @@ export function SpacingSpecimen() {
       />
       <p>
         The seven values above are Paper’s preferred rhythm. The token scale
-        also has the 2px and 4px steps between them, such as <code>p-5</code>,
-        plus named sizes such as <code>max-w-measure</code>; anything else does
-        not compile. Use spacing utilities on composition containers; Button and
+        also has every 2px step up to 24px, such as <code>p-5</code>, a few
+        larger multiples of 4px, <code>p-px</code> for hairlines, and named
+        sizes such as <code>max-w-measure</code>; anything else does not
+        compile. Use spacing utilities on composition containers; Button and
         form controls already own their internal padding.
       </p>
       <FoundationExample

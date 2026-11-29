@@ -7,7 +7,7 @@ export function SetupPage() {
     <div className="grid grid-cols-document justify-center gap-docs-y max-lg:grid-cols-document-narrow">
       <article>
         <header
-          className={cn(accentRail(), 'mb-16 ps-4 [&_h1]:mb-4 [&_h1]:mt-1.2')}
+          className={cn(accentRail(), 'mb-16 ps-4 [&_h1]:mb-4 [&_h1]:mt-1')}
         >
           <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">
             Getting started

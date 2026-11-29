@@ -14,12 +14,12 @@ import { cn, tv } from "../../foundations/variants";
 const flash = tv({
   slots: {
     root: [
-      "paper-flash relative grid items-start gap-3 border border-rule bg-paper text-ink py-3.6 pe-4 ps-flash-start",
+      "paper-flash relative grid items-start gap-3 border border-rule bg-paper text-ink py-3.5 pe-4 ps-flash-start",
       "before:pointer-events-none before:absolute before:-inset-y-px before:-start-px before:w-1",
       "forced-colors:before:bg-forced-ink forced-colors:before:forced-color-adjust-none",
     ],
     icon: "paper-flash__icon grid size-icon place-items-center",
-    content: "paper-flash__content grid min-w-0 gap-0.8 wrap-anywhere",
+    content: "paper-flash__content grid min-w-0 gap-1 wrap-anywhere",
     action: "paper-flash__action self-center",
   },
   variants: {
@@ -56,11 +56,11 @@ const toast = tv({
   slots: {
     viewport: "paper-toast-viewport fixed bottom-4 end-4 z-toast flex w-toast flex-col gap-2 outline-none",
     root: [
-      "paper-toast relative grid gap-3 p-3.4",
+      "paper-toast relative grid gap-3 p-3.5",
       motion({ enter: "slide" }),
     ],
     icon: "paper-toast__icon grid size-icon place-items-center",
-    content: "paper-toast__content grid min-w-0 gap-0.8 wrap-anywhere",
+    content: "paper-toast__content grid min-w-0 gap-1 wrap-anywhere",
     title: "paper-toast__title m-0 text-body leading-125 font-semibold",
     description: "m-0",
     close: "paper-toast__close size-8 cursor-pointer self-start border-0 bg-transparent text-muted",

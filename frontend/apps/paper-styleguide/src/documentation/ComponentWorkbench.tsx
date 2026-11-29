@@ -79,7 +79,7 @@ export function ComponentWorkbench({
                 <h3>{fixture?.name ?? 'Example'}</h3>
                 <p>{fixture?.description}</p>
               </div>
-              <div className="grid min-w-48 justify-items-end gap-1.4 max-tablet:min-w-0 max-tablet:justify-items-start">
+              <div className="grid min-w-48 justify-items-end gap-1.5 max-tablet:min-w-0 max-tablet:justify-items-start">
                 <Button
                   variant="outline"
 
@@ -125,7 +125,7 @@ export function ComponentWorkbench({
                     cell: prop => (
                       <>
                         <code>{prop.name}</code>
-                        <span className="mt-1.6 block text-fine font-regular">
+                        <span className="mt-1.5 block text-fine font-regular">
                           <code>{prop.type}</code>
                         </span>
                       </>

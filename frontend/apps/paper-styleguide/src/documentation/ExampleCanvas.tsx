@@ -54,7 +54,7 @@ function titleCase(value: string): string {
 
 function PreviewSpecimen() {
   return (
-    <article className="m-8 p-8 [&_h3]:my-1.6">
+    <article className="m-8 p-8 [&_h3]:my-1.5">
       <p className={typography({ role: 'metadata' })}>
         Responsive Paper specimen
       </p>

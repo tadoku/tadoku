@@ -26,7 +26,7 @@ export const visualFoundationDocuments = [
     whenToUse: ["Apply one density at an application or bounded preview root."],
     content: ["Use the spacing utilities `paper-ui/theme.css` defines: `p-4` for 16px padding, `gap-2` for 8px between flex/grid children, `px-6` for horizontal padding and `mt-8` for space before a section. Steps follow a 2px grid to 24px, then multiples of 4px; density tokens such as `px-field-x`, `gap-inline` and `min-h-control` follow `data-density`. Values outside the token scale do not compile. Comfortable is the product default; compact changes control height, field padding, inline gaps and body type. Page spacing and headings stay fixed.", "Use comfortable for touch-heavy reading flows. Compact controls are 36px minimum; icon-only actions need an explicit 44px target."],
     requirements: ["Density may change spacing and type roles but not semantics, names, or focus visibility."],
-    publicContract: ["Use `p-*`, `px-*`, `m-*` and `gap-*` through the Paper Tailwind preset on composition containers; set `data-density` to `comfortable` or `compact` at a root boundary. The standalone stylesheet exposes CSS variables without duplicating Tailwind spacing classes."],
+    publicContract: ["Use `p-*`, `px-*`, `m-*` and `gap-*` from `paper-ui/theme.css` on composition containers; set `data-density` to `comfortable` or `compact` at a root boundary. Each step is also a CSS variable on `:root`, such as `--spacing-4`."],
   }),
   guidanceDocument({
     id: "foundation.shape-and-borders", route: "/foundations/shape-and-borders", name: "Shape and borders", kind: "foundation",

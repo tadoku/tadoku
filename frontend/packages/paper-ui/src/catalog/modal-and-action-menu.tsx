@@ -40,11 +40,9 @@ interface ComponentDocumentOptions {
   readonly keywords: readonly string[];
   readonly sourcePath: string;
   readonly fixtureIds: readonly string[];
-  readonly behaviorTestIds: readonly string[];
   readonly guidance: CatalogDocument["guidance"];
   readonly accessibility: CatalogDocument["accessibility"];
   readonly api: CatalogDocument["api"];
-  readonly migration: CatalogDocument["migration"];
   readonly sections: ComponentDocumentationSections;
 }
 
@@ -57,9 +55,6 @@ function componentDocument(options: ComponentDocumentOptions): CatalogDocument {
     reviewDate: REVIEW_DATE,
     packageVersion: PACKAGE_VERSION,
     dependencies: { documents: [], packages: ["paper-ui"] },
-    changelog: [
-      { date: REVIEW_DATE, note: "Published the Stable Phase 2 contract." },
-    ],
   });
 }
 
@@ -202,7 +197,6 @@ export const modalAndActionMenuDocuments = [
     keywords: ["modal", "dialog", "overlay", "focus", "confirmation"],
     sourcePath: "src/components/overlays/Modal/Modal.tsx",
     fixtureIds: ["modal.recommended", "modal.composable-search"],
-    behaviorTestIds: ["modal.keyboard", "modal.focus-containment", "modal.focus-return"],
     guidance: {
       whenToUse: ["Require a focused decision or a short task without losing page context."],
       whenNotToUse: ["Use a page when the task is long, linkable, or needs deep navigation."],
@@ -289,10 +283,6 @@ export const modalAndActionMenuDocuments = [
       defaults: ["modal=true", "triggerVariant=default", "closeLabel=Close"],
       invalidCombinations: ["Do not nest Modal instances."],
     },
-    migration: {
-      legacy: ["ui Modal", "Headless UI Dialog"],
-      notes: ["Paper owns the Base UI wrapper; applications do not import Base UI directly."],
-    },
     sections: componentSections("Modal", {
       whenToUse: section("When to use", "Use it for concise confirmations and bounded editing tasks."),
       whenNotToUse: section("When not to use", "Avoid it for passive notices, multi-step flows, or content that deserves a URL."),
@@ -317,7 +307,6 @@ export const modalAndActionMenuDocuments = [
     keywords: ["menu", "actions", "keyboard", "disabled", "destructive"],
     sourcePath: "src/components/overlays/ActionMenu/ActionMenu.tsx",
     fixtureIds: ["action-menu.recommended"],
-    behaviorTestIds: ["action-menu.keyboard", "action-menu.disabled", "action-menu.selection"],
     guidance: {
       whenToUse: ["Group three or more contextual actions for one object."],
       whenNotToUse: ["Keep a single important action visible as Button."],
@@ -382,10 +371,6 @@ export const modalAndActionMenuDocuments = [
       publicTypes: ["ActionMenuProps", "ActionMenuItem"],
       defaults: ["triggerVariant=outline", "loopFocus=true"],
       invalidCombinations: ["Do not treat disabled items as explanatory text."],
-    },
-    migration: {
-      legacy: ["ui ActionMenu", "Headless UI Menu"],
-      notes: ["Map each item to a stable id and explicit selection callback."],
     },
     sections: componentSections("ActionMenu", {
       whenToUse: section("When to use", "Use it for several actions that operate on the same reading log or table row."),

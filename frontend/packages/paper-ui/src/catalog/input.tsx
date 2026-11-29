@@ -150,11 +150,6 @@ export const inputDocument = defineCatalogDocument({
     "input.states",
     "input.error"
   ],
-  "behaviorTestIds": [
-    "input.associations",
-    "input.validation",
-    "input.native-states"
-  ],
   "guidance": {
     "whenToUse": [
       "Collect a short, free-form value in a TanStack Form."
@@ -254,14 +249,6 @@ export const inputDocument = defineCatalogDocument({
       "Do not render Input outside form.AppForm."
     ]
   },
-  "migration": {
-    "legacy": [
-      "ui/components/Form Input"
-    ],
-    "notes": [
-      "Keep names and validation rules in @tanstack/react-form; replace implicit global field styling."
-    ]
-  },
   "sections": {
     "required": {
       "whenToUse": {
@@ -357,11 +344,5 @@ export const inputDocument = defineCatalogDocument({
     "packages": [
       "paper-ui"
     ]
-  },
-  "changelog": [
-    {
-      "date": REVIEW_DATE,
-      "note": "Published the Stable Phase 2 contract."
-    }
-  ]
+  }
 });

@@ -25,9 +25,6 @@ function document(
     api: {},
     fixtureIds: [],
     dependencies: [],
-    migration: {},
-    changelog: [],
-    behaviorTestIds: [],
     ...overrides,
   } as CatalogDocument
 }

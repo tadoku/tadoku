@@ -59,7 +59,6 @@ export const filtersAndChartsDocuments = [
     keywords: ["filters", "filter menu", "checkbox menu", "facets", "sheet"],
     sourcePath: "src/components/forms/FilterMenu/FilterMenu.tsx",
     fixtureIds: ["filter-menu.log-filters", "pattern.filter-bar"],
-    behaviorTestIds: ["filter-menu.multi-select", "filter-menu.dismissal", "filter-menu.zero-points", "filter-menu.show-all", "filter-menu.clear", "filter-menu.sheet"],
     sections: filterMenuSections,
     commonMistakes: ["Hiding a chosen value because its points fell to 0.", "Filtering inside the control instead of the screen.", "Using filters to switch between views."],
     api: {
@@ -78,7 +77,6 @@ export const filtersAndChartsDocuments = [
       invalidCombinations: ["Two FilterMenus for one list; put every filter in one menu."],
     },
     dependencies: ["component.drawer", "component.applied-filters", "pattern.filter-bar"],
-    legacy: ["webv3 contest profile filter selects"],
   }),
   componentDocument({
     id: "component.stacked-bar-chart",
@@ -89,7 +87,6 @@ export const filtersAndChartsDocuments = [
     keywords: ["chart", "bar chart", "stacked", "activity", "running total"],
     sourcePath: "src/components/data-display/StackedBarChart/StackedBarChart.tsx",
     fixtureIds: ["stacked-bar-chart.contest-activity"],
-    behaviorTestIds: ["stacked-bar-chart.accessible-name", "stacked-bar-chart.day-slots", "stacked-bar-chart.stacking", "stacked-bar-chart.running-total", "stacked-bar-chart.server"],
     sections: stackedBarChartSections,
     commonMistakes: ["Leaving out description, so screen reader users get no numbers.", "Passing series colours that are also link or action colours."],
     api: {
@@ -108,6 +105,5 @@ export const filtersAndChartsDocuments = [
       invalidCombinations: [],
     },
     dependencies: ["component.heatmap-chart", "component.stat-grid"],
-    legacy: ["webv2 contest profile activity chart"],
   }),
 ] as const;

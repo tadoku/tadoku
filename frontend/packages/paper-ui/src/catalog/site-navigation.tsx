@@ -149,7 +149,6 @@ export const siteNavigationSpecs: readonly NavigationDocSpec[] = [
     behavior: "Tab reaches links, end actions, and triggers; Enter or Space opens disclosures; Base UI supplies menu arrows, Home/End, Escape, outside dismissal, and focus return.",
     content: "Use short destination nouns and a specific account-group label; brand content must retain an accessible name.",
     accessibility: "Keep one named navigation landmark, `aria-current` on the active destination, expanded/control relationships on the narrow trigger, and owner-document portals.",
-    migration: "Move Next route comparison and Link rendering into the application adapter; replace Headless UI disclosure/menu imports with Paper Navbar data.",
     packages: ["paper-ui", "@base-ui/react"]
   },
   {
@@ -172,8 +171,7 @@ export const siteNavigationSpecs: readonly NavigationDocSpec[] = [
     states: "Current destinations have a side rail and stronger text. Disabled destinations remain visible but cannot activate. Comfortable and compact density inherit the corresponding control height; place the Sidebar above content or in a Drawer when a side column no longer fits.",
     behavior: "Native links participate in sequential focus; disabled destinations are removed from Tab order and block activation.",
     content: "Section headings name coherent destination groups; link labels use parallel destination nouns.",
-    accessibility: "Use unique section IDs, `aria-current` page, `aria-disabled` with blocked activation, and icons hidden from the accessible name.",
-    migration: "Replace Next Link with `renderLink` and pass `currentPath` or explicit current state from the application."
+    accessibility: "Use unique section IDs, `aria-current` page, `aria-disabled` with blocked activation, and icons hidden from the accessible name."
   },
   {
     id: "component.breadcrumb",
@@ -195,7 +193,6 @@ export const siteNavigationSpecs: readonly NavigationDocSpec[] = [
     states: "Below 48rem, all but the immediate parent and current location are hidden. A single item remains current text. Missing ancestor hrefs render as text; supply hrefs when users can navigate upward.",
     behavior: "Parent anchors use native link keyboard behavior; separators and the current item are not interactive.",
     content: "Use the same concise labels as destination headings and omit redundant words such as page.",
-    accessibility: "Keep ordered-list structure, hide separators, render one `aria-current` page, and never disable a current-page anchor as a substitute for text.",
-    migration: "Replace legacy Next links and the mobile back-link branch with one semantic responsive trail and `renderLink` adapter."
+    accessibility: "Keep ordered-list structure, hide separators, render one `aria-current` page, and never disable a current-page anchor as a substitute for text."
   },
 ];

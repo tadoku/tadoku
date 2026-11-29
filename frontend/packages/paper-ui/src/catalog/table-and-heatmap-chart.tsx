@@ -220,8 +220,6 @@ function componentDocument(
     | "accessibility"
     | "api"
     | "fixtureIds"
-    | "migration"
-    | "behaviorTestIds"
     | "sections"
   >,
 ): CatalogDocument {
@@ -234,7 +232,6 @@ function componentDocument(
     reviewDate: REVIEW_DATE,
     packageVersion: PACKAGE_VERSION,
     dependencies: { documents: [], packages: ["paper-ui", "react"] },
-    changelog: [{ date: REVIEW_DATE, note: "Published the Stable Phase 3 contract." }],
   });
 }
 
@@ -247,7 +244,6 @@ export const tableAndHeatmapChartDocuments = [
     keywords: ["table", "data", "responsive", "row header"],
     sourcePath: "src/components/data-display/Table.tsx",
     fixtureIds: ["table.reading-log", "table.empty"],
-    behaviorTestIds: ["table.native-semantics", "table.responsive-region", "table.empty-state"],
     guidance: {
       whenToUse: ["Compare records that share a stable set of fields."],
       whenNotToUse: ["Do not use a table only to position unrelated content."],
@@ -337,10 +333,6 @@ export const tableAndHeatmapChartDocuments = [
       defaults: ["Caption is visible, cells align to start, and `minWidth` derives from the column count."],
       invalidCombinations: ["At least one column is required; a `rowHeader` column should identify rather than merely describe a row."],
     },
-    migration: {
-      legacy: ["ui/components/Table", "application-owned responsive table wrappers"],
-      notes: ["Preserve native headers and move sorting, selection, and pagination to application composition."],
-    },
     sections: tableSections,
   }),
   componentDocument({
@@ -351,7 +343,6 @@ export const tableAndHeatmapChartDocuments = [
     keywords: ["heatmap", "chart", "calendar", "activity", "year"],
     sourcePath: "src/components/data-display/HeatmapChart.tsx",
     fixtureIds: ["heatmap-chart.reading-activity", "heatmap-chart.empty"],
-    behaviorTestIds: ["heatmap.calendar-geometry", "heatmap.intensity-bands", "heatmap.tooltip-interaction"],
     guidance: {
       whenToUse: ["Show the rhythm and intensity of daily activity across one calendar year."],
       whenNotToUse: ["Do not use it when exact values or continuous trends matter more than the annual pattern."],
@@ -418,10 +409,6 @@ export const tableAndHeatmapChartDocuments = [
       publicTypes: ["HeatmapChartProps", "HeatmapChartDatum"],
       defaults: ["Missing dates have value zero; positive values use four fixed points-per-day bands shown in the legend."],
       invalidCombinations: ["Ids must be unique per page, dates use ISO calendar strings, and consumers should keep records within the requested year."],
-    },
-    migration: {
-      legacy: ["ui/components/HeatmapChart", "the temporary Paper generic matrix HeatmapChart"],
-      notes: ["Keep the original id, year, and data props; remove temporary columns, rows, domain, and formatting props."],
     },
     sections: heatmapSections,
   }),

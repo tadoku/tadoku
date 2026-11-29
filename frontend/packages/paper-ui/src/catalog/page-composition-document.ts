@@ -35,20 +35,18 @@ export function fixture(input: {
 
 type ComponentInput = Pick<
   CatalogDocument,
-  "id" | "route" | "name" | "category" | "summary" | "keywords" | "sourcePath" | "fixtureIds" | "behaviorTestIds"
+  "id" | "route" | "name" | "category" | "summary" | "keywords" | "sourcePath" | "fixtureIds"
 > & {
   readonly sections: RequiredComponentSections;
   readonly commonMistakes: readonly string[];
   readonly api: CatalogDocument["api"];
   readonly dependencies?: readonly string[];
-  readonly legacy: readonly string[];
 };
 
 export function componentDocument({
   sections,
   commonMistakes,
   dependencies = [],
-  legacy,
   ...input
 }: ComponentInput): CatalogDocument {
   return defineCatalogDocument({
@@ -70,8 +68,6 @@ export function componentDocument({
       knownConstraints: [],
     },
     dependencies: { documents: dependencies, packages: ["paper-ui"] },
-    migration: { legacy, notes: [] },
-    changelog: [{ date: REVIEW_DATE, note: "Added as an Experimental page-composition control." }],
     sections: { required: sections, pageSections: COMPONENT_PAGE_SECTION_KEYS },
   });
 }

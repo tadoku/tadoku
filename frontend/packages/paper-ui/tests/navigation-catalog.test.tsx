@@ -336,7 +336,6 @@ describe("router-neutral navigation", () => {
         expect.arrayContaining([...REQUIRED_COMPONENT_SECTION_KEYS]),
       );
       expect(document.fixtureIds).toHaveLength(1);
-      expect(document.behaviorTestIds.length).toBeGreaterThanOrEqual(2);
     }
     for (const fixture of navigationFixtures) {
       expect(fixture.deterministic).toBe(true);

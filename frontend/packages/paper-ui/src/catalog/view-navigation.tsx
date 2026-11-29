@@ -149,8 +149,7 @@ export const viewNavigationSpecs: readonly NavigationDocSpec[] = [
     states: "The current lower rail stays distinct from keyboard focus. Below the available width the list scrolls horizontally; Tab brings offscreen links into view. Density changes target height, not the number of destinations.",
     behavior: "Links remain in normal Tab order and activate with native link behavior; horizontal overflow remains touch and keyboard scrollable.",
     content: "Use short parallel view labels and keep the number of peer destinations small.",
-    accessibility: "Use navigation and `aria-current` rather than tablist/tab roles because activation changes route.",
-    migration: "Replace Next Link and responsive ActionMenu coupling with `renderLink` and a visible overflow-safe list."
+    accessibility: "Use navigation and `aria-current` rather than tablist/tab roles because activation changes route."
   },
   {
     id: "component.vertical-tabbar",
@@ -172,8 +171,7 @@ export const viewNavigationSpecs: readonly NavigationDocSpec[] = [
     states: "Current state uses a left rail. The component remains vertical at every breakpoint; the application moves the navigation above content when the side column no longer fits. Use short labels and test localized content.",
     behavior: "Native link focus and activation remain unchanged; no arrow-key tab composite is introduced.",
     content: "Use concise parallel labels describing peer views of one object or task.",
-    accessibility: "Expose navigation plus `aria-current` and do not use tab roles for route changes.",
-    migration: "Replace the undocumented legacy VerticalTabbar and Next Link coupling while retaining destination hrefs."
+    accessibility: "Expose navigation plus `aria-current` and do not use tab roles for route changes."
   },
   {
     id: "component.pagination",
@@ -195,7 +193,6 @@ export const viewNavigationSpecs: readonly NavigationDocSpec[] = [
     states: "Below 48rem the numbered links and gaps are hidden; Previous and Next remain. Pair them with a visible Page X of Y summary, as this example does. At the first and last page the unavailable edge is non-interactive.",
     behavior: "Native anchors preserve modified-click browser behavior. With `onPageChange`, ordinary activation updates controlled state; callback-only mode uses buttons. Current-page display does not update until the application passes the new `currentPage`.",
     content: "Keep Previous and Next labels visible and expose each numeric destination as Page plus its number.",
-    accessibility: "Name the landmark, identify the current page with `aria-current`, label page destinations, hide decorative gaps, and remove unavailable edges from interaction.",
-    migration: "Replace Next router/query access and the page-jump modal with explicit `getHref` or `onPageChange` supplied by the application."
+    accessibility: "Name the landmark, identify the current page with `aria-current`, label page destinations, hide decorative gaps, and remove unavailable edges from interaction."
   }
 ];

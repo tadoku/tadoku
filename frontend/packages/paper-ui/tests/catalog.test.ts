@@ -82,12 +82,6 @@ function document(overrides: Partial<CatalogDocument> = {}): CatalogDocument {
     },
     fixtureIds: ["button.default"],
     dependencies: { documents: [], packages: ["react"] },
-    migration: {
-      legacy: ["ui/components/Button"],
-      notes: ["Rename primary to default."],
-    },
-    changelog: [{ date: "2026-08-08", note: "Documented the Stable contract." }],
-    behaviorTestIds: ["button.activation"],
     sections: requiredSections(),
     ...overrides,
   };
@@ -195,10 +189,9 @@ describe("registry validation", () => {
     ).toHaveLength(REQUIRED_COMPONENT_SECTION_KEYS.length);
   });
 
-  it("requires Stable fixtures, behavior tests, and accessibility evidence", () => {
+  it("requires Stable fixtures and accessibility evidence", () => {
     const candidate = document({
       fixtureIds: [],
-      behaviorTestIds: [],
       accessibility: { requirements: [], keyboard: [], knownConstraints: [] },
     });
     const result = validateCatalogRegistry(registry([candidate], []));
@@ -206,7 +199,6 @@ describe("registry validation", () => {
     expect(codes(result)).toEqual(
       expect.arrayContaining([
         "missing-stable-fixture",
-        "missing-stable-behavior-test",
         "missing-stable-accessibility",
       ]),
     );
@@ -320,10 +312,7 @@ describe("registry validation", () => {
   });
 
   it("requires a registered replacement and removal guidance for Deprecated entries", () => {
-    const deprecated = document({
-      lifecycle: "Deprecated",
-      migration: { legacy: [], notes: [] },
-    });
+    const deprecated = document({ lifecycle: "Deprecated" });
     const result = validateCatalogRegistry(registry([deprecated]));
 
     expect(codes(result)).toContain("invalid-deprecation");
@@ -339,8 +328,6 @@ describe("registry validation", () => {
       route: "/components/actions/old-button",
       lifecycle: "Deprecated",
       migration: {
-        legacy: ["ui/OldButton"],
-        notes: ["Use Button."],
         replacementDocumentId: replacement.id,
         removalGuidance: "Remove after all applications migrate in Phase 8.",
       },

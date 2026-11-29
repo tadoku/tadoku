@@ -130,9 +130,6 @@ function document(spec: DocSpec): CatalogDocument {
     },
     fixtureIds: [spec.fixtureId, ...(spec.id === "component.toggle-select" ? ["toggle-select.modifiers.empty"] : []), ...(spec.id === "component.radio-select" ? ["radio-select.native"] : [])],
     dependencies: { documents: ["component.button"], packages: spec.category === "forms" ? ["paper-ui", "@tanstack/react-form"] : ["paper-ui"] },
-    migration: { legacy: [`ui ${spec.name}`], notes: [spec.migration] },
-    changelog: [{ date: REVIEW_DATE, note: `Revised ${spec.name} with complete runnable examples, state guidance, and concrete prop contracts.` }],
-    behaviorTestIds: [`${spec.id}.semantics`, `${spec.id}.behavior`],
     sections: sections(spec),
   });
 }

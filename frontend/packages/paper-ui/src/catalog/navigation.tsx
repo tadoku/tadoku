@@ -29,7 +29,6 @@ export interface NavigationDocSpec {
   readonly behavior: string;
   readonly content: string;
   readonly accessibility: string;
-  readonly migration: string;
   readonly packages?: readonly string[];
   readonly example: string;
   readonly props: NonNullable<CatalogDocument["api"]["props"]>;
@@ -92,9 +91,6 @@ function navigationDocument(spec: NavigationDocSpec): CatalogDocument {
     },
     fixtureIds: [spec.fixtureId],
     dependencies: { documents: ["foundation.iconography"], packages: spec.packages ?? ["paper-ui"] },
-    migration: { legacy: [`ui ${spec.name}`], notes: [spec.migration] },
-    changelog: [{ date: REVIEW_DATE, note: `Published router-neutral ${spec.name} as Stable.` }],
-    behaviorTestIds: [`${spec.id}.semantics`, `${spec.id}.keyboard`, `${spec.id}.router-boundary`],
     sections: navigationSections(spec),
   });
 }

@@ -20,7 +20,6 @@ export interface DocSpec {
   readonly choose: string;
   readonly behavior: string;
   readonly accessibility: string;
-  readonly migration: string;
   readonly variants?: string;
   readonly states?: string;
   readonly content?: string;

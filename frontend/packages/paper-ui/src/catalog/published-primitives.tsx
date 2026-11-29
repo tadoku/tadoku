@@ -26,8 +26,7 @@ function sections(required: RequiredComponentSections): ComponentDocumentationSe
 function document(
   input: Omit<
     CatalogDocument,
-    "kind" | "aliases" | "lifecycle" | "reviewDate" | "packageVersion" |
-      "dependencies" | "changelog"
+    "kind" | "aliases" | "lifecycle" | "reviewDate" | "packageVersion" | "dependencies"
   >,
 ): CatalogDocument {
   return defineCatalogDocument({
@@ -38,7 +37,6 @@ function document(
     reviewDate: REVIEW_DATE,
     packageVersion: PACKAGE_VERSION,
     dependencies: { documents: [], packages: ["paper-ui"] },
-    changelog: [{ date: REVIEW_DATE, note: "Published the Paper primitive." }],
   });
 }
 
@@ -126,8 +124,6 @@ export const publishedPrimitiveDocuments = [
       invalidCombinations: ["Do not use Tabs for navigation to another URL."],
     },
     fixtureIds: ["tabs.content"],
-    migration: { legacy: ["application-owned tab roles"], notes: [] },
-    behaviorTestIds: ["tabs.semantics", "tabs.keyboard", "tabs.controlled", "tabs.mounting"],
     sections: sections(tabsSections),
   }),
   document({
@@ -158,8 +154,6 @@ export const publishedPrimitiveDocuments = [
       invalidCombinations: ["Do not nest Drawer or Modal instances."],
     },
     fixtureIds: ["drawer.filters", "drawer.full-screen", "filter-menu.log-filters"],
-    migration: { legacy: ["application-owned side sheet"], notes: [] },
-    behaviorTestIds: ["drawer.semantics", "drawer.focus", "drawer.dismissal", "drawer.owner-document"],
     sections: sections(drawerSections),
   }),
 ] as const;

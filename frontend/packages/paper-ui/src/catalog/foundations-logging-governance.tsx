@@ -69,7 +69,7 @@ const changelogGuide: CatalogGuide = {
       ],
     },
     { kind: "heading", text: "Before upgrading an application" },
-    { kind: "paragraph", text: "Read the affected component’s contract and migration notes, compare the application’s current commit to the intended version, then review its actual screens in both themes and densities." },
+    { kind: "paragraph", text: "Read the affected component’s page, compare the application’s current commit to the intended version, then review its actual screens in both themes and densities." },
     { kind: "paragraph", text: "[Package commit history](https://github.com/tadoku/tadoku/commits/main/frontend/packages/paper-ui) and [styleguide commit history](https://github.com/tadoku/tadoku/commits/main/frontend/apps/paper-styleguide) contain exact changes. Container digests and deployment approvals belong in release records, not inferred from the package version." },
   ],
 };
@@ -139,8 +139,6 @@ export const loggingPatternDocuments = [
     },
     api: { react: ["Surface", "ButtonGroup", "Flash"], cssClasses: [], publicTypes: [], defaults: ["Applications own routing, data, and mutation state."], invalidCombinations: ["Patterns must not import application routers into paper-ui.", "The catalogue example is not a shared logging component."] },
     fixtureIds: ["pattern.logging-summary"], dependencies: { documents: ["component.surface", "component.button-group"], packages: ["paper-ui"] },
-    migration: { legacy: ["styleguide/pages/logging.tsx"], notes: ["Preserve the realistic information hierarchy, not the legacy local-state implementation."] },
-    changelog: [{ date: REVIEW_DATE, note: "Rebuilt logging as a product pattern." }], behaviorTestIds: ["pattern.logging.render"],
     guide: {
       heading: "Compose the reading flow",
       blocks: [
@@ -168,8 +166,6 @@ export const loggingExperimentDocuments = [
     accessibility: { requirements: ["Retain visible labels, error relationships, and explicit confirmation state."], keyboard: ["Use native form control and button behavior."], knownConstraints: ["Product validation is not complete."] },
     api: { react: ["Flash", "Button"], cssClasses: ["paper-field", "paper-input"], publicTypes: [], defaults: ["The application owns TanStack Form and submission state."], invalidCombinations: ["Do not expose the experiment as a paper-ui component."] },
     fixtureIds: ["experiment.logging-v2-entry"], dependencies: { documents: ["pattern.logging"], packages: ["paper-ui", "@tanstack/react-form"] },
-    migration: { legacy: ["styleguide/pages/logging-v2.tsx"], notes: ["Keep this visibly Experimental until a product decision promotes or removes it."] },
-    changelog: [{ date: REVIEW_DATE, note: "Preserved logging v2 as a deterministic experiment." }], behaviorTestIds: ["experiment.logging-v2.render"],
     guide: {
       heading: "Compose the reading flow",
       blocks: [

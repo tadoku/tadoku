@@ -45,12 +45,6 @@ export function guidanceDocument(options: GuidanceDocumentOptions): CatalogDocum
     },
     fixtureIds: [],
     dependencies: { documents: [], packages: ["paper-ui"] },
-    migration: {
-      legacy: [],
-      notes: [],
-    },
-    changelog: [],
-    behaviorTestIds: [],
   });
 }
 
@@ -79,8 +73,5 @@ export function governanceDocument(options: GovernanceDocumentOptions): CatalogD
     api: { react: [], cssClasses: [], publicTypes: [], defaults: [], invalidCombinations: [] },
     fixtureIds: [],
     dependencies: { documents: [], packages: [] },
-    migration: { legacy: [], notes: [] },
-    changelog: [],
-    behaviorTestIds: [],
   });
 }

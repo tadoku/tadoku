@@ -53,7 +53,6 @@ export const statusTagAndEmptyStateDocuments = [
     keywords: ["status", "tag", "badge", "label", "tone", "live"],
     sourcePath: "src/components/feedback/StatusTag/StatusTag.tsx",
     fixtureIds: ["status-tag.tones"],
-    behaviorTestIds: ["status-tag.visible-text", "status-tag.not-live-region", "status-tag.recipe"],
     sections: statusTagSections,
     commonMistakes: ["Using colour without a meaningful label.", "Turning a tag into a filter or button."],
     api: {
@@ -68,7 +67,6 @@ export const statusTagAndEmptyStateDocuments = [
       invalidCombinations: ["A tag without text does not compile."],
     },
     dependencies: ["component.flash"],
-    legacy: ["paper-playground status-tag"],
   }),
   componentDocument({
     id: "component.empty-state",
@@ -79,7 +77,6 @@ export const statusTagAndEmptyStateDocuments = [
     keywords: ["empty", "no results", "not found", "error", "zero state", "first use"],
     sourcePath: "src/components/feedback/EmptyState/EmptyState.tsx",
     fixtureIds: ["empty-state.no-results", "empty-state.first-activity", "pattern.filter-bar"],
-    behaviorTestIds: ["empty-state.heading-level", "empty-state.actions", "empty-state.alert", "empty-state.focus-heading"],
     sections: emptyStateSections,
     commonMistakes: ["Using a fixed heading level that breaks the page outline.", "Leaving focus on an action that disappears after clearing."],
     api: {
@@ -99,6 +96,5 @@ export const statusTagAndEmptyStateDocuments = [
       invalidCombinations: ["headingLevel is required."],
     },
     dependencies: ["component.loading", "component.flash", "component.table"],
-    legacy: ["paper-playground empty-state, records-empty-year and records-submission-empty"],
   }),
 ] as const;

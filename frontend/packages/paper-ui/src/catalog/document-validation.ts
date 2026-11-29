@@ -92,7 +92,6 @@ export function validateDocumentMetadata(
   validateStringList(issues, document.aliases, `${path}.aliases`);
   validateStringList(issues, document.keywords, `${path}.keywords`, { required: true });
   validateStringList(issues, document.fixtureIds, `${path}.fixtureIds`);
-  validateStringList(issues, document.behaviorTestIds, `${path}.behaviorTestIds`);
 
   if (!document.guidance || typeof document.guidance !== "object") {
     addIssue(issues, "missing-metadata", `${path}.guidance`, "is required");
@@ -159,27 +158,6 @@ export function validateDocumentMetadata(
       `${path}.dependencies.packages`,
     );
   }
-
-  if (!document.migration || typeof document.migration !== "object") {
-    addIssue(issues, "missing-metadata", `${path}.migration`, "is required");
-  } else {
-    validateStringList(issues, document.migration.legacy, `${path}.migration.legacy`);
-    validateStringList(issues, document.migration.notes, `${path}.migration.notes`);
-  }
-
-  if (!Array.isArray(document.changelog)) {
-    addIssue(issues, "missing-metadata", `${path}.changelog`, "must be an array");
-  } else {
-    document.changelog.forEach((entry, entryIndex) => {
-      const entryPath = `${path}.changelog[${entryIndex}]`;
-      if (!isCalendarDate(entry?.date)) {
-        addIssue(issues, "invalid-date", `${entryPath}.date`, "must be a real ISO date");
-      }
-      if (!isNonEmptyString(entry?.note)) {
-        addIssue(issues, "missing-metadata", `${entryPath}.note`, "must be non-empty");
-      }
-    });
-  }
 }
 
 export function validateStableDocument(
@@ -195,17 +173,6 @@ export function validateStableDocument(
       "missing-stable-fixture",
       `${path}.fixtureIds`,
       "Stable documents must reference at least one deterministic fixture",
-    );
-  }
-  if (
-    !Array.isArray(document.behaviorTestIds) ||
-    document.behaviorTestIds.length === 0
-  ) {
-    addIssue(
-      issues,
-      "missing-stable-behavior-test",
-      `${path}.behaviorTestIds`,
-      "Stable documents must identify rendered semantic or behavioral tests",
     );
   }
   if (

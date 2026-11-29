@@ -45,7 +45,6 @@ export const pageCompositionDocuments = [
     keywords: ["filters", "applied filters", "clear all", "summary", "search"],
     sourcePath: "src/components/forms/AppliedFilters/AppliedFilters.tsx",
     fixtureIds: ["applied-filters.removable", "pattern.filter-bar"],
-    behaviorTestIds: ["applied-filters.empty", "applied-filters.group-name", "applied-filters.clear", "applied-filters.localized", "applied-filters.remove", "applied-filters.remove-focus"],
     sections: appliedFiltersSections,
     commonMistakes: ["Leaving focus on Clear all, which disappears after clearing.", "Showing a summary next to filter fields that are already visible."],
     api: {
@@ -64,7 +63,6 @@ export const pageCompositionDocuments = [
       invalidCombinations: [],
     },
     dependencies: ["pattern.filter-bar", "component.filter-menu", "component.button"],
-    legacy: ["paper-playground records-applied-filters and standings-filter-summary"],
   }),
 ] as const;
 
@@ -94,9 +92,6 @@ export const pageCompositionPatternDocuments = [
     },
     fixtureIds: ["pattern.filter-bar"],
     dependencies: { documents: ["component.filter-menu", "component.applied-filters", "component.section-heading", "component.empty-state", "component.button", "component.drawer"], packages: ["paper-ui"] },
-    migration: { legacy: ["paper-playground standings and activity-log filters", "the collapsible filter panel of selects"], notes: ["Move each filter into one FilterMenu beside the section heading, keep the selection in the address, and replace the text summary with removable chips."] },
-    changelog: [{ date: REVIEW_DATE, note: "Documented from the `paper-playground` standings and activity-log filters." }, { date: "2026-11-10", note: "Replaced the collapsible panel with FilterMenu and removable chips." }],
-    behaviorTestIds: ["pattern.filter-bar.narrow", "pattern.filter-bar.clear"],
     guide: {
       heading: "Compose the filter bar",
       blocks: [

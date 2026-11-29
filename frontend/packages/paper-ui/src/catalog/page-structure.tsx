@@ -50,7 +50,6 @@ export const pageStructureDocuments = [
     keywords: ["page header", "title", "h1", "back link", "lead", "actions"],
     sourcePath: "src/components/page-structure/PageHeader/PageHeader.tsx",
     fixtureIds: ["page-header.contest-detail"],
-    behaviorTestIds: ["page-header.single-h1", "page-header.status-outside-name", "page-header.back-link-renderer", "page-header.actions-keyboard"],
     sections: pageHeaderSections,
     commonMistakes: ["Rendering a second h1 for a page section.", "Placing status text inside the heading, which changes its accessible name."],
     api: {
@@ -70,7 +69,6 @@ export const pageStructureDocuments = [
       invalidCombinations: ["Use one PageHeader per page."],
     },
     dependencies: ["component.section-heading", "component.status-tag", "component.breadcrumb"],
-    legacy: ["paper-playground page-header, page-lead and page-back-link"],
   }),
   componentDocument({
     id: "component.section-heading",
@@ -81,7 +79,6 @@ export const pageStructureDocuments = [
     keywords: ["section heading", "heading level", "h2", "h3", "outline", "actions"],
     sourcePath: "src/components/page-structure/SectionHeading/SectionHeading.tsx",
     fixtureIds: ["section-heading.profile", "description-list.contest-facts"],
-    behaviorTestIds: ["section-heading.level", "section-heading.region-label", "section-heading.status-outside-name", "section-heading.actions-keyboard"],
     sections: sectionHeadingSections,
     commonMistakes: ["Choosing a level for its size instead of its place in the outline.", "Forgetting `aria-labelledby`, which leaves the section unnamed."],
     api: {
@@ -100,6 +97,5 @@ export const pageStructureDocuments = [
       invalidCombinations: ["`level={1}` is rejected; use PageHeader."],
     },
     dependencies: ["component.page-header", "component.status-tag"],
-    legacy: ["paper-playground section-heading and records-section-heading"],
   }),
 ] as const;

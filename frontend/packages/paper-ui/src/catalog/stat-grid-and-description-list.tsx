@@ -50,7 +50,6 @@ export const statGridAndDescriptionListDocuments = [
     keywords: ["statistics", "stats", "figures", "metrics", "summary", "numbers"],
     sourcePath: "src/components/data-display/StatGrid/StatGrid.tsx",
     fixtureIds: ["stat-grid.reading-year", "stat-grid.contest-summary"],
-    behaviorTestIds: ["stat-grid.description-list", "stat-grid.detail"],
     sections: statGridSections,
     commonMistakes: ["Using StatGrid for long values or dates.", "Hiding units the reader needs to interpret a value."],
     api: {
@@ -66,7 +65,6 @@ export const statGridAndDescriptionListDocuments = [
       invalidCombinations: ["Values are not formatted by StatGrid."],
     },
     dependencies: ["component.description-list"],
-    legacy: ["paper-playground stat-grid, home-ledger-stats, records-profile-stats and records-admin-stats"],
   }),
   componentDocument({
     id: "component.description-list",
@@ -77,7 +75,6 @@ export const statGridAndDescriptionListDocuments = [
     keywords: ["description list", "facts", "key value", "dl", "details"],
     sourcePath: "src/components/data-display/DescriptionList/DescriptionList.tsx",
     fixtureIds: ["description-list.contest-facts"],
-    behaviorTestIds: ["description-list.structure", "description-list.linked-values"],
     sections: descriptionListSections,
     commonMistakes: ["Using a description list for unlabelled metadata.", "Choosing inline for long values that then wrap awkwardly."],
     api: {
@@ -93,6 +90,5 @@ export const statGridAndDescriptionListDocuments = [
       invalidCombinations: [],
     },
     dependencies: ["component.stat-grid", "component.table"],
-    legacy: ["paper-playground contest-facts, contest-eligibility, records-admin-contest and records-activity-mix"],
   }),
 ] as const;

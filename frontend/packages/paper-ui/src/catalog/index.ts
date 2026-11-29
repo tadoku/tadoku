@@ -15,7 +15,6 @@ export type {
   CatalogAccessibility,
   CatalogApiContract,
   CatalogCategory,
-  CatalogChangelogEntry,
   CatalogDependencies,
   CatalogDocument,
   CatalogDocumentationSection,

@@ -237,11 +237,6 @@ export const buttonDocument = defineCatalogDocument({
     "button.icons-disabled",
     "button.classes"
   ],
-  "behaviorTestIds": [
-    "button.semantics",
-    "button.recipe-parity",
-    "button.loading"
-  ],
   "guidance": {
     "whenToUse": [
       "Trigger an immediate operation such as saving or deleting."
@@ -342,17 +337,6 @@ export const buttonDocument = defineCatalogDocument({
       "Do not put href on Button; style a real anchor with `buttonClassName()`."
     ]
   },
-  "migration": {
-    "legacy": [
-      "ui Button",
-      "btn primary",
-      "btn secondary",
-      "btn danger"
-    ],
-    "notes": [
-      "Map intent: primary to default, secondary to outline, danger to destructive."
-    ]
-  },
   "sections": {
     "required": {
       "whenToUse": {
@@ -447,11 +431,5 @@ export const buttonDocument = defineCatalogDocument({
     "packages": [
       "paper-ui"
     ]
-  },
-  "changelog": [
-    {
-      "date": REVIEW_DATE,
-      "note": "Published the Stable Phase 2 contract."
-    }
-  ]
+  }
 });

@@ -110,19 +110,12 @@ export interface CatalogDependencies {
   readonly packages: readonly string[];
 }
 
+/** How a Deprecated document is retired. */
 export interface CatalogMigration {
-  readonly legacy: readonly string[];
-  readonly notes: readonly string[];
-  /** Required for Deprecated documents and resolved against this registry. */
-  readonly replacementDocumentId?: string;
-  /** Required for Deprecated documents. Include timing and an exit path. */
-  readonly removalGuidance?: string;
-}
-
-export interface CatalogChangelogEntry {
-  /** ISO 8601 calendar date (YYYY-MM-DD). */
-  readonly date: string;
-  readonly note: string;
+  /** A different registered document that replaces this one. */
+  readonly replacementDocumentId: string;
+  /** Include timing and an exit path. */
+  readonly removalGuidance: string;
 }
 
 export interface CatalogDocumentationSection {
@@ -187,10 +180,8 @@ export interface CatalogDocument {
   readonly api: CatalogApiContract;
   readonly fixtureIds: readonly string[];
   readonly dependencies: CatalogDependencies;
-  readonly migration: CatalogMigration;
-  readonly changelog: readonly CatalogChangelogEntry[];
-  /** Stable identifiers for rendered semantic or behavioral tests. */
-  readonly behaviorTestIds: readonly string[];
+  /** Required for Deprecated documents. */
+  readonly migration?: CatalogMigration;
   /** Component pages store the ordered instructional contract here. */
   readonly sections?: ComponentDocumentationSections;
   /** Long-form guidance for pattern, experiment and governance pages. Text may use `code` and [links](https://…). */
@@ -261,7 +252,6 @@ export type CatalogValidationCode =
   | "missing-metadata"
   | "missing-stable-section"
   | "missing-stable-fixture"
-  | "missing-stable-behavior-test"
   | "missing-stable-accessibility"
   | "invalid-section"
   | "unknown-fixture-reference"

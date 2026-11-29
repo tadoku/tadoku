@@ -13,7 +13,7 @@
     "check:generated": "test -z \"$(git status --porcelain --untracked-files=all -- src/generated)\" || { git status --short --untracked-files=all -- src/generated; echo 'Commit or discard these src/generated changes first: the check regenerates over them.' >&2; exit 1; }; pnpm run generate && git diff --exit-code -- src/generated && test -z \"$(git status --porcelain --untracked-files=all -- src/generated)\"",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "node ../../scripts/lint.mjs"
+    "lint": "tadoku-lint"
   },
   "dependencies": {
     "zod": "4.6.6"
@@ -23,6 +23,7 @@
     "@types/js-yaml": "4.0.9",
     "js-yaml": "5.4.1",
     "typescript": "6.0.3",
-    "vitest": "4.1.11"
+    "vitest": "4.1.11",
+    "@tadoku/lint": "workspace:*"
   }
 }

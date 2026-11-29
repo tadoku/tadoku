@@ -77,7 +77,7 @@ try {
     mkdirSync(dirname(file), {recursive: true})
     writeFileSync(file, source)
     const cwd = resolve(fixture, directory.split('/').slice(0, 2).join('/'))
-    const run = spawnSync(process.execPath, [resolve(root, 'scripts/lint.mjs'), '--format', 'json', '--no-error-on-unmatched-pattern', file], {cwd, encoding: 'utf8'})
+    const run = spawnSync(resolve(root, 'node_modules/.bin/tadoku-lint'), [ '--format', 'json', '--no-error-on-unmatched-pattern', file], {cwd, encoding: 'utf8'})
     const output = run.stdout + run.stderr
     assert.equal(run.error, undefined)
     const diagnostics = rule === 'lint-directives' ? [] : JSON.parse(run.stdout).diagnostics

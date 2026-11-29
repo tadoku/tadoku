@@ -8,6 +8,7 @@ RUN pnpm fetch
 COPY apps/webv3 ./apps/webv3
 COPY packages/paper-ui ./packages/paper-ui
 COPY packages/api-client ./packages/api-client
+COPY packages/lint ./packages/lint
 RUN pnpm install --frozen-lockfile --offline --filter webv3...
 ENV NODE_OPTIONS=--max-old-space-size=3072
 # The commit the browser's error reports name; see docs/docs/frontend/webv3-server-logs.md.

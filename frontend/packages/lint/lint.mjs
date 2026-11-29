@@ -1,12 +1,14 @@
+#!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 import { parseSync } from 'oxc-parser'
 
-const binary = resolve(dirname(fileURLToPath(import.meta.url)), '../node_modules/.bin/oxlint')
+const require = createRequire(import.meta.url)
+const binary = resolve(dirname(require.resolve('oxlint/package.json')), 'bin/oxlint')
 const args = process.argv.length > 2 ? process.argv.slice(2) : ['.']
-const selection = spawnSync(binary, ['--debug=files', ...args], {encoding: 'utf8'})
+const selection = spawnSync(process.execPath, [binary, '--debug=files', ...args], {encoding: 'utf8'})
 if (selection.error) throw selection.error
 if (selection.status !== 0) {
   process.stderr.write(selection.stderr + selection.stdout)
@@ -34,6 +36,6 @@ for (const file of selection.stdout.split('\n').filter(Boolean)) {
   }
 }
 if (invalid) process.exit(1)
-const result = spawnSync(binary, args, {stdio: 'inherit'})
+const result = spawnSync(process.execPath, [binary, ...args], {stdio: 'inherit'})
 if (result.error) throw result.error
 process.exit(result.status ?? 1)

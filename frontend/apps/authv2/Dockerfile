@@ -8,6 +8,7 @@ RUN pnpm fetch
 COPY apps/authv2 ./apps/authv2
 COPY packages/paper-ui ./packages/paper-ui
 COPY packages/api-client ./packages/api-client
+COPY packages/lint ./packages/lint
 RUN pnpm install --frozen-lockfile --offline --filter authv2...
 ENV NODE_OPTIONS=--max-old-space-size=3072
 RUN pnpm --filter paper-ui build && pnpm --filter authv2 build

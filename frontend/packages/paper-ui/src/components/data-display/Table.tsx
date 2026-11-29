@@ -1,7 +1,10 @@
 import { focusRing } from "../../foundations/recipes";
 import { cn, tv } from "../../foundations/variants";
 import {
+  useEffect,
   useId,
+  useRef,
+  useState,
   type HTMLAttributes,
   type Key,
   type ReactNode,
@@ -45,7 +48,7 @@ export interface TableProps<Row>
 const table = tv({
   slots: {
     region: [
-      "paper-table-region max-w-full overflow-x-auto overscroll-x-contain [background:var(--effect-table-scroll)]",
+      "paper-table-region max-w-full overflow-x-auto overscroll-x-contain",
       "focus:scroll-smooth motion-reduce:focus:scroll-auto",
     ],
     table: "paper-table w-full border-collapse border-y border-rule text-ink tabular-nums",
@@ -72,6 +75,14 @@ const alignments = {
   start: "paper-table__cell--start text-start",
   center: "paper-table__cell--center text-center",
   end: "paper-table__cell--end text-end",
+} as const;
+
+/** The mask for each pair of hidden edges, start then end; a right-to-left table hides its start on the right. */
+const fades = {
+  "false-false": "",
+  "true-false": "[mask-image:var(--effect-table-fade-left)] rtl:[mask-image:var(--effect-table-fade-right)]",
+  "false-true": "[mask-image:var(--effect-table-fade-right)] rtl:[mask-image:var(--effect-table-fade-left)]",
+  "true-true": "[mask-image:var(--effect-table-fade-both)]",
 } as const;
 
 const rowHeaderClassName = "paper-table__row-header font-semibold";
@@ -102,12 +113,38 @@ export function Table<Row>({
   const reactId = useId();
   const captionId = `paper-table-caption-${reactId.replace(/:/gu, "")}`;
   const slots = table({ captionVisibility, linkedRows });
+  const regionRef = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState({ start: false, end: false });
+
+  // oxlint-disable-next-line paper/no-effect -- Fade only the edges that hide columns, as the table scrolls or resizes; cleanup removes the listener and observer.
+  useEffect(() => {
+    const region = regionRef.current;
+    if (!region) return;
+    const measure = () => {
+      const scrolled = Math.abs(region.scrollLeft);
+      const start = scrolled > 1;
+      const end = region.scrollWidth - region.clientWidth - scrolled > 1;
+      setOverflow((current) => current.start === start && current.end === end ? current : { start, end });
+    };
+    measure();
+    region.addEventListener("scroll", measure, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    observer?.observe(region);
+    if (region.firstElementChild) observer?.observe(region.firstElementChild);
+    return () => {
+      region.removeEventListener("scroll", measure);
+      observer?.disconnect();
+    };
+  }, []);
 
   return (
     <div
       {...regionProps}
-      className={cn(slots.region(), "paper-focus-ring", focusRing(), className)}
+      ref={regionRef}
+      className={cn(slots.region(), "paper-focus-ring", focusRing(), fades[`${overflow.start}-${overflow.end}`], className)}
       style={style}
+      data-overflow-start={overflow.start}
+      data-overflow-end={overflow.end}
       role="region"
       aria-labelledby={captionId}
       tabIndex={0}

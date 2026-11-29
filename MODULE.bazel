@@ -135,7 +135,7 @@ use_repo(oci, "tadoku_dev_node22", "tadoku_dev_node22_linux_amd64")
 
 oci.pull(
     name = "tadoku_dev_postgres",
-    digest = "sha256:0d938e975177bef9f1f61f3f9dbcf2e0aa0a139568f66d3415ed8892eb97f6ac",
+    digest = "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
     image = "index.docker.io/library/postgres",
     platforms = ["linux/amd64"],
     tag = "17",

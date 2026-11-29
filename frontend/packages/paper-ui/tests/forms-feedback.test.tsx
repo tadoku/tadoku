@@ -10,6 +10,7 @@ import {
   Surface,
   ToastProvider,
   surfaceClassName,
+  type ToastManager,
   useToast,
 } from "../src";
 
@@ -43,6 +44,77 @@ function ToastTrigger() {
   const toast = useToast();
   return <Button onClick={() => toast.add({ title: "Entry saved", description: "12 pages added." })}>Show notification</Button>;
 }
+
+function ToastRunner({ run }: { readonly run: (toast: ToastManager) => void }) {
+  const toast = useToast();
+  return <Button onClick={() => run(toast)}>Notify</Button>;
+}
+
+async function notify(run: (toast: ToastManager) => void) {
+  const user = userEvent.setup();
+  render(<ToastProvider timeout={0}><ToastRunner run={run} /></ToastProvider>);
+  await user.click(screen.getByRole("button", { name: "Notify" }));
+}
+
+describe("toast variants", () => {
+  it("marks a failure with the danger rail and urgent priority", async () => {
+    await notify((toast) => toast.add({ title: "Could not sync entry", variant: "danger" }));
+    const root = await screen.findByRole("alertdialog", { hidden: true });
+    expect(root).toHaveTextContent("Could not sync entry");
+    expect(root).toHaveClass("paper-toast--danger");
+  });
+
+  it("keeps a toast without a variant neutral and polite", async () => {
+    await notify((toast) => toast.add({ title: "Entry saved" }));
+    const root = await screen.findByRole("dialog", { name: "Entry saved" });
+    expect(root.className).not.toMatch(/paper-toast--/u);
+  });
+
+  it("lets the caller lower the priority of a danger toast", async () => {
+    await notify((toast) => toast.add({ title: "Could not sync entry", variant: "danger", priority: "low" }));
+    const root = await screen.findByRole("dialog", { name: "Could not sync entry" });
+    expect(root).toHaveClass("paper-toast--danger");
+  });
+
+  it("shows a rejected promise as an urgent danger toast", async () => {
+    await notify((toast) => {
+      toast.promise(Promise.reject(new Error("offline")), { loading: "Syncing", success: "Synced", error: { title: "Could not sync entry" } }).catch(() => {});
+    });
+    const root = await screen.findByRole("alertdialog", { hidden: true });
+    expect(root).toHaveTextContent("Could not sync entry");
+    expect(root).toHaveClass("paper-toast--danger");
+  });
+
+  it("keeps the variant and icon when an update changes only the text", async () => {
+    await notify((toast) => {
+      const id = toast.add({ title: "Syncing entry", variant: "warning", icon: <svg data-testid="status-icon" /> });
+      toast.update(id, { title: "Still syncing entry" });
+    });
+    const root = await screen.findByRole("dialog", { name: "Still syncing entry" });
+    expect(root).toHaveClass("paper-toast--warning");
+    expect(within(root).getByTestId("status-icon")).toBeInTheDocument();
+  });
+
+  it("uses the polite dialog role when a failure is updated to success", async () => {
+    await notify((toast) => {
+      const id = toast.add({ title: "Could not sync entry", variant: "danger" });
+      toast.update(id, { title: "Entry synced", variant: "success" });
+    });
+    const root = await screen.findByRole("dialog", { name: "Entry synced" });
+    expect(root).toHaveClass("paper-toast--success");
+  });
+
+  it("shows an icon only when the caller passes one", async () => {
+    await notify((toast) => {
+      toast.add({ title: "Entry saved", variant: "success", icon: <svg data-testid="status-icon" /> });
+      toast.add({ title: "Settings saved", variant: "success" });
+    });
+    const withIcon = await screen.findByRole("dialog", { name: "Entry saved" });
+    const withoutIcon = screen.getByRole("dialog", { name: "Settings saved" });
+    expect(within(withIcon).getByTestId("status-icon")).toBeInTheDocument();
+    expect(withoutIcon.querySelector(".paper-toast__icon")).toBeNull();
+  });
+});
 
 describe("feedback and action compositions", () => {
   it("uses urgent and polite live-region semantics", () => {

@@ -1,9 +1,10 @@
-import { Toast } from "@base-ui/react/toast";
+import { Toast, type ToastManagerUpdateOptions } from "@base-ui/react/toast";
 import {
   type ButtonHTMLAttributes,
   type HTMLAttributes,
   type PropsWithChildren,
   type ReactNode,
+  useMemo,
 } from "react";
 import { XMarkIcon, iconClassName } from "../../icons";
 import { buttonClassName } from "../actions/Button";
@@ -55,13 +56,32 @@ const toast = tv({
   slots: {
     viewport: "paper-toast-viewport fixed bottom-4 end-4 z-toast flex w-toast flex-col gap-2 outline-none",
     root: [
-      "paper-toast grid grid-cols-content-end gap-3 p-3.4",
+      "paper-toast relative grid gap-3 p-3.4",
       motion({ enter: "slide" }),
     ],
-    content: "paper-toast__content grid gap-0.8",
+    icon: "paper-toast__icon grid size-icon place-items-center",
+    content: "paper-toast__content grid min-w-0 gap-0.8 wrap-anywhere",
     title: "paper-toast__title m-0 text-body leading-125 font-semibold",
     description: "m-0",
     close: "paper-toast__close size-8 cursor-pointer self-start border-0 bg-transparent text-muted",
+  },
+  variants: {
+    variant: {
+      information: { root: "paper-toast--information before:bg-information", icon: "text-information" },
+      success: { root: "paper-toast--success before:bg-success", icon: "text-success" },
+      warning: { root: "paper-toast--warning before:bg-warning", icon: "text-warning" },
+      danger: { root: "paper-toast--danger before:bg-danger", icon: "text-danger" },
+    },
+    rail: {
+      true: {
+        root: [
+          "ps-toast-start",
+          "before:pointer-events-none before:absolute before:-inset-y-px before:-start-px before:w-1",
+          "forced-colors:before:bg-forced-ink forced-colors:before:forced-color-adjust-none",
+        ],
+      },
+    },
+    icon: { true: { root: "grid-cols-icon-content-end" }, false: { root: "grid-cols-content-end" } },
   },
 });
 
@@ -217,7 +237,9 @@ export interface ToastOptions {
   readonly id?: string;
   readonly title?: ReactNode;
   readonly description?: ReactNode;
-  readonly type?: string;
+  /** Omit for a neutral toast. Danger is announced with high priority unless priority is set. */
+  readonly variant?: FlashVariant;
+  readonly icon?: ReactNode;
   readonly timeout?: number;
   readonly priority?: "low" | "high";
   readonly onClose?: () => void;
@@ -227,16 +249,13 @@ export interface ToastOptions {
 
 export type ToastUpdateOptions = Omit<ToastOptions, "id">;
 
+/** Each stage sets its own variant: loading is neutral, success is success and error is danger. */
+export type ToastPromiseMessage = string | (Omit<ToastUpdateOptions, "variant"> & { readonly variant?: never });
+
 export interface ToastPromiseOptions<Value> {
-  readonly loading: string | ToastUpdateOptions;
-  readonly success:
-    | string
-    | ToastUpdateOptions
-    | ((result: Value) => string | ToastUpdateOptions);
-  readonly error:
-    | string
-    | ToastUpdateOptions
-    | ((error: unknown) => string | ToastUpdateOptions);
+  readonly loading: ToastPromiseMessage;
+  readonly success: ToastPromiseMessage | ((result: Value) => ToastPromiseMessage);
+  readonly error: ToastPromiseMessage | ((error: unknown) => ToastPromiseMessage);
 }
 
 export interface ToastManager {
@@ -249,28 +268,83 @@ export interface ToastManager {
   ) => Promise<Value>;
 }
 
+interface PaperToastData {
+  readonly icon?: ReactNode;
+}
+
+type BaseToastUpdate = ToastManagerUpdateOptions<PaperToastData>;
+
+/** Leaves out unset fields, because Base UI merges an update over the current toast. A variant resets priority. */
+function toBaseToast({
+  variant,
+  icon,
+  priority = variant && (variant === "danger" ? "high" : "low"),
+  ...options
+}: ToastUpdateOptions): BaseToastUpdate {
+  return {
+    ...options,
+    ...(variant && { type: variant }),
+    ...(priority && { priority }),
+    ...(icon !== undefined && { data: { icon } }),
+  };
+}
+
+function messageOptions(message: ToastPromiseMessage): ToastUpdateOptions {
+  return typeof message === "string" ? { description: message } : message;
+}
+
+function promiseStage<Input>(
+  variant: FlashVariant,
+  message: ToastPromiseMessage | ((input: Input) => ToastPromiseMessage),
+): (input: Input) => BaseToastUpdate {
+  return (input) => {
+    const resolved = typeof message === "function" ? message(input) : message;
+    return toBaseToast({ ...messageOptions(resolved), variant });
+  };
+}
+
+/** Base UI names a rejected promise toast "error"; Paper shows it as danger. */
+function toastVariant(type: string | undefined): FlashVariant | undefined {
+  if (type === "error") return "danger";
+  return FLASH_VARIANTS.find((variant) => variant === type);
+}
+
 function PaperToastViewport() {
-  const manager = Toast.useToastManager();
-  const slots = toast();
+  const manager = Toast.useToastManager<PaperToastData>();
   return (
-    <Toast.Viewport className={slots.viewport()}>
-      {manager.toasts.map((toast) => (
-        <Toast.Root key={toast.id} toast={toast} className={cn(surface({ tone: "overlay", elevation: "floating" }), slots.root())}>
-          <Toast.Content className={slots.content()}>
-            {toast.title ? <Toast.Title className={slots.title()}>{toast.title}</Toast.Title> : null}
-            {toast.description ? <Toast.Description className={slots.description()}>{toast.description}</Toast.Description> : null}
-          </Toast.Content>
-          {toast.actionProps ? <Toast.Action className={buttonClassName({ variant: "outline" })} {...toast.actionProps} /> : null}
-          <button
-            type="button"
-            className={slots.close()}
-            aria-label="Dismiss notification"
-            onClick={() => manager.close(toast.id)}
+    <Toast.Viewport className={toast().viewport()}>
+      {manager.toasts.map((toastItem) => {
+        const variant = toastVariant(toastItem.type);
+        const icon = toastItem.data?.icon;
+        const slots = toast({ variant, rail: Boolean(variant), icon: Boolean(icon) });
+
+        return (
+          <Toast.Root
+            key={toastItem.id}
+            toast={toastItem}
+            className={cn(surface({ tone: "overlay", elevation: "floating" }), slots.root())}
           >
-            <XMarkIcon className={iconClassName("prominent")} aria-hidden="true" />
-          </button>
-        </Toast.Root>
-      ))}
+            {icon ? <span className={slots.icon()} aria-hidden="true">{icon}</span> : null}
+            <Toast.Content className={slots.content()}>
+              {toastItem.title ? <Toast.Title className={slots.title()}>{toastItem.title}</Toast.Title> : null}
+              {toastItem.description ? (
+                <Toast.Description className={slots.description()}>{toastItem.description}</Toast.Description>
+              ) : null}
+            </Toast.Content>
+            {toastItem.actionProps ? (
+              <Toast.Action className={buttonClassName({ variant: "outline" })} {...toastItem.actionProps} />
+            ) : null}
+            <button
+              type="button"
+              className={slots.close()}
+              aria-label="Dismiss notification"
+              onClick={() => manager.close(toastItem.id)}
+            >
+              <XMarkIcon className={iconClassName("prominent")} aria-hidden="true" />
+            </button>
+          </Toast.Root>
+        );
+      })}
     </Toast.Viewport>
   );
 }
@@ -288,5 +362,19 @@ export function ToastProvider({ children, timeout, limit }: ToastProviderProps) 
 export const ToastContainer = ToastProvider;
 
 export function useToast(): ToastManager {
-  return Toast.useToastManager();
+  const { add, close, update, promise } = Toast.useToastManager<PaperToastData>();
+  return useMemo(
+    () => ({
+      add: ({ id, ...options }) => add({ id, ...toBaseToast(options) }),
+      close,
+      update: (toastId, options) => update(toastId, toBaseToast(options)),
+      promise: (value, options) =>
+        promise(value, {
+          loading: toBaseToast(messageOptions(options.loading)),
+          success: promiseStage("success", options.success),
+          error: promiseStage("danger", options.error),
+        }),
+    }),
+    [add, close, update, promise],
+  );
 }

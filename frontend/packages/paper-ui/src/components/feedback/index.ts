@@ -16,6 +16,7 @@ export {
   type SurfaceProps,
   type ToastManager,
   type ToastOptions,
+  type ToastPromiseMessage,
   type ToastPromiseOptions,
   type ToastProviderProps,
   type ToastUpdateOptions,

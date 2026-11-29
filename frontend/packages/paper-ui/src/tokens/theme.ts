@@ -227,6 +227,7 @@ const spacing = {
   'check-hint': 'calc(var(--spacing-check) + var(--spacing-inline))',
   'rail-inset': 'calc(var(--spacing-field-x) + var(--spacing-rail))',
   'flash-start': 'calc(var(--spacing-4) + var(--spacing-rail))',
+  'toast-start': 'calc(var(--spacing-3_4) + var(--spacing-rail))',
   'page-title-trim': 'calc((var(--leading-page) - var(--spacing-control)) / 2)',
   'page-actions-trim': 'calc(var(--leading-page) - var(--spacing-control))',
   'compound-input': 'calc(var(--spacing-control) - 2px)',

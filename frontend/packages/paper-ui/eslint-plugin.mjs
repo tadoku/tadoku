@@ -1,4 +1,4 @@
-import { noEffect, explainedDisables } from './no-effect-rule.mjs'
+import { noEffect } from './no-effect-rule.mjs'
 
 /**
  * Keeps Paper's styling on its tokens. `paper/no-arbitrary-values` rejects Tailwind arbitrary values such as
@@ -135,6 +135,5 @@ export default {
     'no-literal-styles': noLiteralStyles,
     'motion-tokens': motionTokens,
     'no-effect': noEffect,
-    'explained-disables': explainedDisables,
   },
 }

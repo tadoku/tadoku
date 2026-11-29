@@ -603,14 +603,6 @@
     },
     {
       "files": [
-        "**/*.{js,mjs,cjs,jsx,ts,tsx}"
-      ],
-      "rules": {
-        "paper/explained-disables": "error"
-      }
-    },
-    {
-      "files": [
         "packages/paper-ui/**/*.{ts,tsx}"
       ],
       "rules": {

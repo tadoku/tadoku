@@ -61,9 +61,12 @@ Hook ordering and dependencies remain checked. Document timer, observer and
 subscription cleanup with the implementation and verify the affected journey.
 Tests and catalog fixtures use the same explicit exception mechanism.
 
-Suppressions need concrete reasons. Unused directives fail lint. Blanket
-file-level effect exceptions are rejected by
-`frontend/packages/paper-ui/no-effect-rule.mjs`.
+Suppressions need concrete reasons. Unused directives fail lint.
+`frontend/scripts/lint.mjs` checks the actual comments in the files selected by
+Oxlint before running the rules. This separate check rejects blanket disables
+and file-level effect exceptions even when a directive disables lint rules.
+The language server reports rule violations; the package command additionally
+enforces this suppression policy.
 
 ## Type-aware checks
 

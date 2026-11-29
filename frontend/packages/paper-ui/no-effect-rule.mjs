@@ -9,6 +9,22 @@ export const noEffect = {
     forbidden: 'Use a route loader, TanStack Query, an event handler, useSyncExternalStore, a key reset or a sanctioned hook. Effects and timers need a reviewed call-site exception.',
   } },
   create(context) {
+    const binding = (name, scope) => {
+      for (let current = scope; current; current = current.upper) {
+        const variable = current.set.get(name)
+        if (variable) return variable
+      }
+    }
+    const browserObject = (id, variable, visited = new Set()) => {
+      if (!variable?.defs.length) return globals.has(id.name)
+      if (visited.has(variable)) return false
+      visited.add(variable)
+      const definition = variable.defs.find(definition => definition.type === 'Variable')
+      const initial = definition?.node.init
+      return initial?.type === 'Identifier' && browserObject(
+        initial, binding(initial.name, context.sourceCode.getScope(initial)), visited,
+      )
+    }
     const report = node => context.report({node, messageId: 'forbidden'})
     const inspectNamespace = (id, forbidden, react) => {
       const parent = id.parent
@@ -46,31 +62,11 @@ export const noEffect = {
               if (specifier.type === 'ImportSpecifier') {
                 if (effects.has(propertyName(specifier.imported))) report(id)
               } else inspectNamespace(id, effects, true)
-            } else if (!variable?.defs.length) {
-              if (timers.has(id.name)) report(id)
-              if (globals.has(id.name)) inspectNamespace(id, timers, false)
-            }
+            } else if (!variable?.defs.length && timers.has(id.name)) report(id)
+            else if (browserObject(id, variable)) inspectNamespace(id, timers, false)
           }
         }
       },
     }
-  },
-}
-
-export const explainedDisables = {
-  meta: { type: 'problem', schema: [], messages: {
-    reason: 'Lint suppressions need -- followed by a concrete reason.',
-    effect: 'Effect and timer exceptions must use disable-next-line for the reviewed call only.',
-  } },
-  create(context) {
-    return { Program() {
-      for (const comment of context.sourceCode.getAllComments()) {
-        if (!/^\s*(?:eslint|oxlint)-disable\b/.test(comment.value)) continue
-        if (!/--\s*\S.{9}/.test(comment.value)) context.report({loc: comment.loc, messageId: 'reason'})
-        if (/paper\/no-effect/.test(comment.value) && !/^\s*(?:eslint|oxlint)-disable-next-line\s/.test(comment.value)) {
-          context.report({loc: comment.loc, messageId: 'effect'})
-        }
-      }
-    } }
   },
 }

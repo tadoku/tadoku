@@ -36,7 +36,7 @@
     "test:watch": "vitest",
     "build": "tsup && node scripts/build-assets.mjs",
     "pack:check": "node scripts/check-package.mjs",
-    "lint": "oxlint --report-unused-disable-directives-severity error .",
+    "lint": "node ../../scripts/lint.mjs",
     "examples:check": "node scripts/check-examples.mjs",
     "consumer:typecheck": "tsc --noEmit -p tests/consumer/tsconfig.json"
   },

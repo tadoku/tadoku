@@ -13,7 +13,7 @@
     "check:generated": "test -z \"$(git status --porcelain --untracked-files=all -- src/generated)\" || { git status --short --untracked-files=all -- src/generated; echo 'Commit or discard these src/generated changes first: the check regenerates over them.' >&2; exit 1; }; pnpm run generate && git diff --exit-code -- src/generated && test -z \"$(git status --porcelain --untracked-files=all -- src/generated)\"",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --report-unused-disable-directives-severity error ."
+    "lint": "node ../../scripts/lint.mjs"
   },
   "dependencies": {
     "zod": "4.6.6"

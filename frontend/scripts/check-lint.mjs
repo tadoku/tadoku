@@ -29,13 +29,19 @@ const effectCases = [
   ['member-timer', 'export const later = () => window.setTimeout(() => {}, 10)'],
   ['destructured-timer', 'const {setTimeout: later} = window; export const run = () => later(() => {}, 10)'],
   ['frame', 'export const later = () => requestAnimationFrame(() => {})'],
+  ['browser-alias', 'const browser = window; export const later = () => browser.setTimeout(() => {}, 10)'],
+  ['global-alias', 'const browser = globalThis; export const later = () => browser.requestAnimationFrame(() => {})'],
+  ['self-alias', 'const browser = self; export const later = () => browser.setInterval(() => {}, 10)'],
 ]
 effectCases.push(
   ['sanctioned-effect', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect -- Synchronize the committed page title with the browser DOM.\nuseEffect(() => {document.title = "Example"}, []); return null }', null],
   ['shadowed-timer', 'export function later(setTimeout: () => number) { return setTimeout() }', null],
+  ['shadowed-window', 'export function later(window: {setTimeout: () => number}) { const browser = window; return browser.setTimeout() }', null],
+  ['blanket-disable', '/* oxlint-disable -- This cannot exempt the whole file from policy. */\nimport {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }', 'lint-directives'],
+  ['self-disable', '/* oxlint-disable paper/no-effect, paper/explained-disables -- This cannot disable its own validation. */\nimport {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }', 'lint-directives'],
   ['type-only-timer', 'export type Timer = ReturnType<typeof setTimeout>', null],
-  ['unexplained-disable', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect\nuseEffect(() => {}, []); return null }', 'paper/explained-disables'],
-  ['file-effect-disable', '/* oxlint-disable paper/no-effect -- A whole file is too broad an exception. */\nimport {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }', 'paper/explained-disables'],
+  ['unexplained-disable', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect\nuseEffect(() => {}, []); return null }', 'lint-directives'],
+  ['file-effect-disable', '/* oxlint-disable paper/no-effect -- A whole file is too broad an exception. */\nimport {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }', 'lint-directives'],
   ['additional-effect', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect -- Synchronize the committed page title with the browser DOM.\nuseEffect(() => {document.title = "Example"}, []);\nuseEffect(() => {}, []); return null }'],
 )
 const cases = process.argv.includes('--effects')
@@ -54,6 +60,7 @@ const cases = process.argv.includes('--effects')
 ]
 
 if (!process.argv.includes('--effects')) cases.push(
+  ['apps/authv2/src', 'directive-string', 'export const text = "/* oxlint-disable */"', null],
   ['packages/paper-ui', 'octal', 'module.exports = 0755', 'legacy-syntax/no-octal', 'lint-acceptance.cjs'],
   ['packages/paper-ui', 'duplicate-args', 'module.exports = function(a,a) { return a }', 'legacy-syntax/no-dupe-args', 'lint-acceptance.cjs'],
   ['packages/api-client/test', 'focused-test', 'import {test} from "vitest"; test.only("focus", () => {})', 'no-focused-tests', 'lint-acceptance.test.ts'],
@@ -69,10 +76,10 @@ try {
     mkdirSync(dirname(file), {recursive: true})
     writeFileSync(file, source)
     const cwd = resolve(fixture, directory.split('/').slice(0, 2).join('/'))
-    const run = spawnSync(resolve(root, 'node_modules/.bin/oxlint'), ['--format', 'json', '--no-error-on-unmatched-pattern', file], {cwd, encoding: 'utf8'})
+    const run = spawnSync(process.execPath, [resolve(root, 'scripts/lint.mjs'), '--format', 'json', '--no-error-on-unmatched-pattern', file], {cwd, encoding: 'utf8'})
     const output = run.stdout + run.stderr
     assert.equal(run.error, undefined)
-    const diagnostics = JSON.parse(run.stdout).diagnostics
+    const diagnostics = rule === 'lint-directives' ? [] : JSON.parse(run.stdout).diagnostics
     if (rule) {
       assert.match(output, new RegExp(rule.replace('/', '[/(]')), `${name}: expected ${rule}\n${output}`)
       if (!['exhaustive-deps', 'only-export-components'].includes(rule)) assert.notEqual(run.status, 0, output)

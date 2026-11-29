@@ -13,7 +13,7 @@
     "start": "node .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "lint": "oxlint --report-unused-disable-directives-severity error ."
+    "lint": "node ../../scripts/lint.mjs"
   },
   "dependencies": {
     "@tanstack/react-form": "1.33.2",

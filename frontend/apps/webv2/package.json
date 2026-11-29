@@ -7,7 +7,7 @@
     "dev": "next dev -p 3000",
     "build": "pnpm lint && next build",
     "start": "next start",
-    "lint": "oxlint --report-unused-disable-directives-severity error .",
+    "lint": "node ../../scripts/lint.mjs",
     "test": "vitest run"
   },
   "dependencies": {

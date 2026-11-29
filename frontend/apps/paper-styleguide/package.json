@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "oxlint --report-unused-disable-directives-severity error ."
+    "lint": "node ../../scripts/lint.mjs"
   },
   "dependencies": {
     "@tanstack/react-form": "1.33.2",

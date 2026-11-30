@@ -41,8 +41,6 @@ export function categoryForKindIsValid(
       return (COMPONENT_CATEGORIES as readonly string[]).includes(category);
     case "pattern":
       return category === "patterns";
-    case "experiment":
-      return category === "experiments";
     case "governance":
       return category === "governance";
   }
@@ -56,8 +54,6 @@ export function expectedRoutePattern(document: CatalogDocument): RegExp {
       return /^\/components\/(?:actions|forms|navigation|feedback|overlays|data-display|page-structure)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
     case "pattern":
       return /^\/patterns\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
-    case "experiment":
-      return /^\/experiments\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
     case "governance":
       return /^\/(?:contributing|changelog)$/;
   }

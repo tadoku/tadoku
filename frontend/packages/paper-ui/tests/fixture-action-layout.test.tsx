@@ -44,12 +44,6 @@ describe("form fixture action layout", () => {
     },
   );
 
-  it("keeps the Logging v2 submit action from stretching with its form grid", () => {
-    renderFixture("experiment.logging-v2-entry");
-
-    expectSubmitActionRow("Review entry");
-  });
-
   it("preserves the narrow-viewport fixture as an intentional full-width button", () => {
     renderFixture("button.narrow");
 

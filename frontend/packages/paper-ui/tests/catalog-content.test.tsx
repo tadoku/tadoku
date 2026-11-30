@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   legacyStyleguideRedirects,
   loggingFixtures,
-  loggingExperimentDocuments,
   foundationDocuments,
   governanceDocuments,
   loggingPatternDocuments,
@@ -24,20 +23,15 @@ describe("Phase 3 foundation and product content", () => {
     )).toBe(true);
   });
 
-  it("keeps the logging product pattern separate from its experiment", () => {
+  it("publishes logging as a Stable product pattern", () => {
     expect(loggingPatternDocuments[0]).toMatchObject({
       kind: "pattern",
       lifecycle: "Stable",
       route: "/patterns/logging",
     });
-    expect(loggingExperimentDocuments[0]).toMatchObject({
-      kind: "experiment",
-      lifecycle: "Experimental",
-      route: "/experiments/logging-v2",
-    });
   });
 
-  it("renders both deterministic product fixtures without a router", () => {
+  it("renders the deterministic product fixtures without a router", () => {
     for (const fixture of loggingFixtures) {
       expect(renderToString(<>{fixture.render()}</>)).toContain("paper-");
     }
@@ -51,12 +45,11 @@ describe("Phase 3 foundation and product content", () => {
   });
 
   it("plans every non-root legacy styleguide route as an exact redirect", () => {
-    expect(legacyStyleguideRedirects).toHaveLength(17);
+    expect(legacyStyleguideRedirects).toHaveLength(16);
     expect(legacyStyleguideRedirects).toEqual(
       expect.arrayContaining([
         { from: "/forms", to: "/components/forms/input" },
         { from: "/navigation", to: "/components/navigation/navbar" },
-        { from: "/logging-v2", to: "/experiments/logging-v2" },
       ]),
     );
   });

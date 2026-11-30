@@ -348,7 +348,7 @@ describe('catalogue experience stability', () => {
     expect(document.getElementById('accessibility')).not.toBeNull()
   })
 
-  it('indexes product patterns and experiments as distinct catalogue sections', () => {
+  it('indexes product patterns as their own catalogue section', () => {
     render(
       <MemoryRouter>
         <CatalogIndex />
@@ -358,11 +358,7 @@ describe('catalogue experience stability', () => {
     expect(
       screen.getByRole('heading', { name: 'Patterns' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Experiments' }),
-    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Logging' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Logging v2' })).toBeInTheDocument()
   })
 
   it('renders a registered fixture for a product-pattern document', () => {

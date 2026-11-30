@@ -255,8 +255,9 @@ specs need which setup. TLS verification remains enabled. Reports, screenshots
 and recordings go outside source control. Tracing is disabled because
 authenticated network payloads contain credentials and links.
 
-The development-base E2E always builds authv2 from the tested revision and selects
-that local image through `TADOKU_BASE_AUTHV2_IMAGE`. This deliberate source check
+In CI the development-base E2E builds authv2 from the tested revision and selects
+that local image through `TADOKU_BASE_AUTHV2_IMAGE`; without it, the E2E uses the
+pinned image. This deliberate source check
 works before or after publication; other images remain published inputs. It does
 not verify authv2 publication, registry visibility or Image Updater.
 

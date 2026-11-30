@@ -109,7 +109,7 @@ credentials, caching and timeouts.
 | Application | Adapters |
 | --- | --- |
 | authv2 | `frontend/apps/authv2/src/lib/session.server.ts` reads the session. `sendIdentity()` in `frontend/apps/authv2/src/lib/identity.ts` sends every account form, from the browser or the native form route, and reads error codes with `zIdentityErrorResponse`. |
-| webv3 | The `*.server.ts` modules in `frontend/apps/webv3/src/lib/` call operations on the server with options from `sessionRequest()` in `frontend/apps/webv3/src/lib/session.server.ts`, which forwards only the visitor's Tadoku session cookies. |
+| webv3 | The `*.server.ts` modules in `frontend/apps/webv3/src/lib/` call operations on the server with options from `frontend/apps/webv3/src/lib/session.server.ts`: `sessionRequest()` sends the cookie string it is given, so a call that needs the visitor's session passes the value from `sessionCookie()`, which keeps only Tadoku session cookies. `publicReadRequest()` never sends cookies, even when the visitor has a session. |
 | webv2 | `frontend/packages/ui/identity.ts` reads the session and logs out. `browserApi()` and `apiData()` in `frontend/packages/ui/api.ts` call operations from React Query hooks and throw `Error(<status>)` for API errors. |
 
 The validators run on the package's pinned Zod 4 and use GUID validation for

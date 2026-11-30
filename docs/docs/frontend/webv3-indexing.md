@@ -70,8 +70,8 @@ module.
 
 A private or action page, such as a form, a learner's own list or a log, adds
 `noindex` from the same module, so it stays out of search results on the web
-host too. So does every page of a private contest, which anyone with the URL can
-open. `rg -l 'sharingMeta|noindex' frontend/apps/webv3/src/routes` lists the
+host too. So do a private contest's standings, activity and participant
+profiles, which anyone with the URL can open. `rg -l 'sharingMeta|noindex' frontend/apps/webv3/src/routes` lists the
 routes that set each.
 
 ## Checks

@@ -78,7 +78,7 @@ export const pageStructureDocuments = [
     summary: "Titles a page region at an explicit heading level, with optional description, status and actions.",
     keywords: ["section heading", "heading level", "h2", "h3", "outline", "actions"],
     sourcePath: "src/components/page-structure/SectionHeading/SectionHeading.tsx",
-    fixtureIds: ["section-heading.profile", "description-list.contest-facts"],
+    fixtureIds: ["section-heading.profile"],
     sections: sectionHeadingSections,
     commonMistakes: ["Choosing a level for its size instead of its place in the outline.", "Forgetting `aria-labelledby`, which leaves the section unnamed."],
     api: {

@@ -5,7 +5,6 @@ import (
 
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
 
 func (s *server) ContentAnnouncementCreate(
@@ -16,17 +15,13 @@ func (s *server) ContentAnnouncementCreate(
 	if request.Body != nil {
 		body = *request.Body
 	}
-	id := uuidx.New(ctx)
-	if body.Id != nil {
-		id = *body.Id
-	}
 	var href *string
 	if value, err := body.Href.Get(); err == nil {
 		href = &value
 	}
 
 	item, err := s.application.CreateAnnouncement(ctx, api.CreateAnnouncementParameters{
-		ID:        id,
+		ID:        body.Id,
 		Namespace: request.Namespace,
 		Title:     body.Title,
 		Content:   body.Content,

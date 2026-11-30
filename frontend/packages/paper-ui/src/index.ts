@@ -56,6 +56,7 @@ export {
   type AutocompleteInputProps,
   type AutocompleteMultiInputProps,
   type CheckboxProps,
+  type InputAction,
   type InputProps,
   type Option,
   type OptionGroup,

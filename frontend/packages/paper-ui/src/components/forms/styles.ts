@@ -238,6 +238,19 @@ export const toggleSelect = tv({
   },
 });
 
+/** An Input with a button inside its end, such as one that fills the field. */
+export const inputAction = tv({
+  slots: {
+    group: "paper-input__group relative",
+    input: "pe-combobox-end",
+    action: [
+      "paper-input__action absolute end-px top-1/2 z-lift-2 inline-grid size-compound-input -translate-y-1/2 place-items-center",
+      "cursor-pointer border-0 bg-transparent p-0 text-muted",
+      "not-disabled:hover:bg-neutral-hover not-disabled:hover:text-ink disabled:cursor-default disabled:opacity-disabled",
+    ],
+  },
+});
+
 /** Autocomplete, multi-select and tag inputs, and their popups. */
 export const combobox = tv({
   slots: {

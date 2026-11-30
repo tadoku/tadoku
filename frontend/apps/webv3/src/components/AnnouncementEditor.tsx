@@ -1,7 +1,6 @@
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
-import { Button, Flash, Modal, PageHeader, Surface, buttonClassName, usePaperForm } from 'paper-ui'
-import { TrashIcon, iconClassName } from 'paper-ui/icons'
+import { Button, Flash, Modal, PageHeader, Surface, usePaperForm } from 'paper-ui'
 import { lazy, Suspense, useId, useState } from 'react'
 import {
   announcementHref,
@@ -13,8 +12,10 @@ import {
 } from '../lib/admin-announcements'
 import { defaultNamespace, fromFieldTime, toFieldTime } from '../lib/admin-content'
 import { learnMoreHref } from '../lib/content'
+import { AnnouncementWindowTag } from './AdminAnnouncements'
 import { AdminContentBody } from './AdminContentBody'
-import { AppLink, renderLink } from './router-link'
+import { AdminPublishPanel } from './AdminPublishPanel'
+import { renderLink } from './router-link'
 
 const CodeEditor = lazy(() => import('./CodeEditor'))
 
@@ -22,8 +23,9 @@ const styleLabels: Record<AnnouncementStyle, string> = { info: 'Info', success: 
 const tones = { info: 'information', success: 'success', warning: 'warning', error: 'danger' } as const
 
 
-/** Writes a new announcement, or edits one, beside the banner members will see while it runs. */
-export function AnnouncementEditor({ namespace, announcement }: { namespace: string; announcement?: AdminAnnouncement }) {
+/** Writes a new announcement, or edits one saved by `now`, beside the banner members will see while it runs. */
+export function AnnouncementEditor({ namespace, saved }: { namespace: string; saved?: { announcement: AdminAnnouncement; now: number } }) {
+  const announcement = saved?.announcement
   const navigate = useNavigate()
   const saveAnnouncement = useSaveAnnouncement()
   const contentLabelId = useId()
@@ -68,28 +70,46 @@ export function AnnouncementEditor({ namespace, announcement }: { namespace: str
         backLink={{ href: announcementHref.list(namespace), label: 'Announcements' }}
         renderLink={renderLink}
         lead={namespace === defaultNamespace ? undefined : <>Namespace <code>{namespace}</code></>}
-        classNames={{ actions: 'max-sm:w-full' }}
-        actions={(
-          <>
-            <Button type="submit" form={formId} className="max-sm:w-full" disabled={pending}>{pending ? 'Saving…' : announcement ? 'Save announcement' : 'Create announcement'}</Button>
-            <AppLink className={buttonClassName({ variant: 'ghost' })} href={announcementHref.list(namespace)}>Cancel</AppLink>
-            {announcement ? <DeleteAnnouncement namespace={namespace} announcement={announcement} /> : null}
-          </>
-        )}
       />
       {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
-      <div className="grid grid-cols-halves items-start gap-6 max-lg:grid-cols-single">
-        <Surface className="min-w-0 p-record-inset">
-          <form.AppForm>
-            <form.Form id={formId} className="grid gap-5" aria-busy={pending}>
-              <form.AppField name="title" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a title.' }}>
-                {field => <field.Input label="Title" hint="For administrators; members see only the content." required disabled={pending} />}
-              </form.AppField>
+      <form.AppForm>
+        <form.Form id={formId} className="grid grid-cols-halves items-start gap-6 max-lg:grid-cols-single" aria-busy={pending}>
+          <Surface className="grid min-w-0 gap-5 p-record-inset">
+            <form.AppField name="title" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a title.' }}>
+              {field => <field.Input label="Title" hint="For administrators; members see only the content." required disabled={pending} />}
+            </form.AppField>
+            <form.AppField name="href">
+              {field => <field.Input label="Link (optional)" type="url" hint="Shows Learn more, for an HTTPS address or a path on Tadoku." disabled={pending} />}
+            </form.AppField>
+            <form.AppField name="content" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter the content.' }}>
+              {field => (
+                <div className="grid gap-2">
+                  <span id={contentLabelId} className="font-semibold">Content (Markdown)</span>
+                  <Suspense fallback={<div className="h-card border border-field-edge bg-field" />}>
+                    <CodeEditor
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      format="markdown"
+                      label="Content (Markdown)"
+                      placeholder="Write the announcement here…"
+                      size="short"
+                    />
+                  </Suspense>
+                  {field.state.meta.errors.length && form.state.submissionAttempts > 0
+                    ? <p role="alert" className="m-0 text-danger">{String(field.state.meta.errors[0])}</p>
+                    : null}
+                </div>
+              )}
+            </form.AppField>
+          </Surface>
+          <div className="grid min-w-0 gap-6 lg:sticky lg:top-admin-header">
+            <AdminPublishPanel
+              status={saved ? <AnnouncementWindowTag announcement={saved.announcement} now={saved.now} /> : undefined}
+              action={<Button type="submit" fullWidth disabled={pending}>{pending ? 'Saving…' : announcement ? 'Save announcement' : 'Create announcement'}</Button>}
+              remove={announcement ? <DeleteAnnouncement namespace={namespace} announcement={announcement} /> : undefined}
+            >
               <form.AppField name="style">
                 {field => <field.Select label="Style" options={announcementStyles.map(style => ({ value: style, label: styleLabels[style] }))} disabled={pending} />}
-              </form.AppField>
-              <form.AppField name="href">
-                {field => <field.Input label="Link (optional)" type="url" hint="Shows Learn more, for an HTTPS address or a path on Tadoku." disabled={pending} />}
               </form.AppField>
               <form.AppField
                 name="startsAt"
@@ -110,42 +130,22 @@ export function AnnouncementEditor({ namespace, announcement }: { namespace: str
               >
                 {field => <field.Input label="Ends at (UTC)" type="datetime-local" required disabled={pending} />}
               </form.AppField>
-              <form.AppField name="content" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter the content.' }}>
-                {field => (
-                  <div className="grid gap-2">
-                    <span id={contentLabelId} className="font-semibold">Content (Markdown)</span>
-                    <Suspense fallback={<div className="h-card border border-field-edge bg-field" />}>
-                      <CodeEditor
-                        value={field.state.value}
-                        onChange={field.handleChange}
-                        format="markdown"
-                        label="Content (Markdown)"
-                        placeholder="Write the announcement here…"
-                        size="short"
-                      />
-                    </Suspense>
-                    {field.state.meta.errors.length && form.state.submissionAttempts > 0
-                      ? <p role="alert" className="m-0 text-danger">{String(field.state.meta.errors[0])}</p>
-                      : null}
-                  </div>
-                )}
-              </form.AppField>
-            </form.Form>
-          </form.AppForm>
-        </Surface>
-        <Surface as="section" className="grid min-w-0 gap-4 p-record-inset lg:sticky lg:top-admin-header" aria-labelledby="announcement-preview">
-          <div>
-            <h2 id="announcement-preview" className="m-0 font-body text-label leading-label text-muted uppercase">Preview</h2>
-            <p className="m-0 text-metadata text-muted">As members see it above each page while it runs.</p>
+            </AdminPublishPanel>
+            <Surface as="section" className="grid min-w-0 gap-4 p-record-inset" aria-labelledby="announcement-preview">
+              <div>
+                <h2 id="announcement-preview" className="m-0 font-body text-label leading-label text-muted uppercase">Preview</h2>
+                <p className="m-0 text-metadata text-muted">As members see it above each page while it runs.</p>
+              </div>
+              {preview.content.trim() ? (
+                <Flash variant={tones[preview.style]}>
+                  <AdminContentBody body={preview.content} format="markdown" />
+                  {learnMoreHref(preview.href.trim()) ? <span className="text-link underline">Learn more</span> : null}
+                </Flash>
+              ) : <p className="text-muted">Start typing to see a preview.</p>}
+            </Surface>
           </div>
-          {preview.content.trim() ? (
-            <Flash variant={tones[preview.style]}>
-              <AdminContentBody body={preview.content} format="markdown" />
-              {learnMoreHref(preview.href.trim()) ? <span className="text-link underline">Learn more</span> : null}
-            </Flash>
-          ) : <p className="text-muted">Start typing to see a preview.</p>}
-        </Surface>
-      </div>
+        </form.Form>
+      </form.AppForm>
     </div>
   )
 }
@@ -159,7 +159,7 @@ function DeleteAnnouncement({ namespace, announcement }: { namespace: string; an
 
   return (
     <Modal
-      trigger={<Button variant="destructive-ghost" leadingIcon={<TrashIcon className={iconClassName()} />}>Delete</Button>}
+      trigger={<Button variant="destructive-ghost">Delete announcement</Button>}
       title="Delete announcement"
       open={open}
       onOpenChange={next => { if (!pending) { setOpen(next); setFailure(null) } }}

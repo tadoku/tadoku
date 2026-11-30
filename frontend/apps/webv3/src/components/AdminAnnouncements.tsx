@@ -6,6 +6,7 @@ import {
   announcementListQuery,
   announcementPageSize,
   announcementWindow,
+  type AdminAnnouncement,
   type AnnouncementWindow,
 } from '../lib/admin-announcements'
 import { formatInstant } from '../lib/admin-content'
@@ -17,6 +18,11 @@ const windowTags: Record<AnnouncementWindow, { label: string; tone: StatusTagTon
   active: { label: 'Active', tone: 'success' },
   scheduled: { label: 'Scheduled', tone: 'information' },
   ended: { label: 'Ended', tone: 'neutral' },
+}
+
+export function AnnouncementWindowTag({ announcement, now }: { announcement: Pick<AdminAnnouncement, 'startsAt' | 'endsAt'>; now: number }) {
+  const tag = windowTags[announcementWindow(announcement, now)]
+  return <StatusTag tone={tag.tone}>{tag.label}</StatusTag>
 }
 
 /** A namespace's announcements with when each shows, ended ones included. */
@@ -68,10 +74,7 @@ export function AdminAnnouncements({ namespace, page, now }: { namespace: string
                 id: 'status',
                 header: 'Status',
                 cellClassName: 'align-middle',
-                cell: announcement => {
-                  const tag = windowTags[announcementWindow(announcement, now)]
-                  return <StatusTag tone={tag.tone}>{tag.label}</StatusTag>
-                },
+                cell: announcement => <AnnouncementWindowTag announcement={announcement} now={now} />,
               },
               { id: 'starts', header: 'Starts', headerClassName: 'max-sm:hidden', cellClassName: 'align-middle max-sm:hidden', cell: announcement => formatInstant(announcement.startsAt) },
               { id: 'ends', header: 'Ends', cellClassName: 'align-middle', cell: announcement => formatInstant(announcement.endsAt) },

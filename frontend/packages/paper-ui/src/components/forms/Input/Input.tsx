@@ -1,6 +1,15 @@
 import { enterTrimmedNumber, useField } from "../field"
-import { forwardRef, useId, type InputHTMLAttributes } from "react"
-import { control, field as fieldStyles } from "../styles"
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "react"
+import { cn } from "../../../foundations/variants"
+import { control, field as fieldStyles, inputAction } from "../styles"
+
+export interface InputAction {
+  /** The button's accessible name, also shown as its tooltip. */
+  readonly label: string;
+  readonly icon: ReactNode;
+  readonly onClick: () => void;
+  readonly disabled?: boolean;
+}
 
 export interface InputProps
   extends Omit<
@@ -9,6 +18,8 @@ export interface InputProps
   > {
   readonly label: string;
   readonly hint?: string;
+  /** An icon button inside the field's end, such as one that fills the value. */
+  readonly action?: InputAction;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
@@ -20,6 +31,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     readOnly,
     disabled,
     className,
+    action,
     ...props
   },
   forwardedRef,
@@ -33,6 +45,28 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const describedBy = [hintId, errorId, props["aria-describedby"]].filter(Boolean).join(" ") || undefined;
 
   const slots = fieldStyles({ invalid: Boolean(error), disabled: Boolean(disabled) });
+  const end = inputAction();
+  const input = (
+    <input
+      {...props}
+      name={field.name}
+      value={typeof field.state.value === "number" && Number.isNaN(field.state.value) ? "" : field.state.value ?? ""}
+      onChange={event => field.handleChange(props.type === "number" ? event.currentTarget.valueAsNumber : event.currentTarget.value)}
+      onBlur={field.handleBlur}
+      onPaste={event => {
+        props.onPaste?.(event);
+        if (props.type === "number") enterTrimmedNumber(event, field.handleChange);
+      }}
+      id={id}
+      required={required}
+      readOnly={readOnly}
+      disabled={disabled}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy}
+      className={cn(control({ interactive: !readOnly && !error, readOnly: Boolean(readOnly), invalid: Boolean(error) }), action ? end.input() : undefined)}
+      ref={forwardedRef}
+    />
+  );
   return (
     <div className={slots.root({ className })}>
       <label className={slots.label()} htmlFor={id}>
@@ -43,25 +77,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           </span>
         ) : null}
       </label>
-      <input
-        {...props}
-        name={field.name}
-        value={typeof field.state.value === "number" && Number.isNaN(field.state.value) ? "" : field.state.value ?? ""}
-        onChange={event => field.handleChange(props.type === "number" ? event.currentTarget.valueAsNumber : event.currentTarget.value)}
-        onBlur={field.handleBlur}
-        onPaste={event => {
-          props.onPaste?.(event);
-          if (props.type === "number") enterTrimmedNumber(event, field.handleChange);
-        }}
-        id={id}
-        required={required}
-        readOnly={readOnly}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={control({ interactive: !readOnly && !error, readOnly: Boolean(readOnly), invalid: Boolean(error) })}
-        ref={forwardedRef}
-      />
+      {/* The group exists only with an action, so a plain Input keeps its DOM. */}
+      {action ? (
+        <div className={end.group()}>
+          {input}
+          <button
+            type="button"
+            className={end.action()}
+            aria-label={action.label}
+            title={action.label}
+            disabled={disabled || action.disabled}
+            onClick={action.onClick}
+          >
+            {action.icon}
+          </button>
+        </div>
+      ) : input}
       {hint ? (
         <p className={slots.hint()} id={hintId}>
           {hint}

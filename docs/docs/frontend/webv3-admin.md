@@ -86,20 +86,22 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   as the blog does, beside its details and version history. Publish stamps the
   current time; Unpublish, or Cancel schedule for a scheduled document, makes it a
   draft again; and an earlier version can be viewed and restored. The editor
-  writes the title, a slug made from it, the body in CodeMirror, formatted on
-  request with Prettier, and an optional publication time in UTC, beside a live
-  preview. Its save button, in the page header, names what saving does to the
-  public site: Save draft, Schedule, Publish or Update published. Saving lands
-  on the document's page, and the editor also deletes it. Statuses and save labels compare times
+  writes the title, a slug made from it and the body in CodeMirror, formatted on
+  request with Prettier. Beside the form, a publishing panel above the live
+  preview holds the saved status, the optional publication time in UTC, the save
+  button and, at its foot, when it was last saved and Delete. The save button
+  names what saving does to the public site: Save draft, Schedule, Publish or
+  Update published. Saving lands on the document's page. Statuses and save labels compare times
   against the server's clock, read by each loader and carried forward by elapsed
   time, so a browser clock set wrong doesn't change them; Publish stamps the
   server's time. `frontend/apps/webv3/src/lib/admin-content.ts` owns
   both kinds' reads and writes.
 - **Announcements** (`/admin/announcements/<namespace>`): every announcement with
   whether it is active, scheduled or ended. The editor writes the title members
-  never see, the style, an optional link, the UTC window, which must end after it
-  starts, and the Markdown content, beside the banner members will see; it also
-  deletes one. `frontend/apps/webv3/src/lib/admin-announcements.ts` owns them.
+  never see, an optional link and the Markdown content. Its publishing panel, as
+  in the CMS editor, holds the saved status, the style, the UTC window, which
+  must end after it starts, the save button and Delete, above the banner members
+  will see. `frontend/apps/webv3/src/lib/admin-announcements.ts` owns them.
 
 ## Checks
 

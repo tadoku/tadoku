@@ -3,6 +3,7 @@ import { cn } from "../foundations/variants";
 // Outline icons are the Paper default for actions and navigation.
 export {
   ArrowDownTrayIcon,
+  ArrowPathIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   ArrowRightStartOnRectangleIcon,

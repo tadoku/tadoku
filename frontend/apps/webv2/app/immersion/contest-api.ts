@@ -280,23 +280,6 @@ export const useContestProfileActivity = (
     options,
   )
 
-export const getContestLogsQueryKey = (opts: {
-  pageSize: number
-  page: number
-  includeDeleted: boolean
-  userId?: string
-  contestId: string
-}) => [
-  'contest',
-  opts.contestId,
-  'profile',
-  opts.userId,
-  'logs',
-  opts.pageSize,
-  opts.page,
-  opts.includeDeleted,
-]
-
 export const useContestLogs = (
   opts: {
     pageSize: number
@@ -308,7 +291,16 @@ export const useContestLogs = (
   options?: { enabled?: boolean },
 ) =>
   useQuery(
-    getContestLogsQueryKey(opts),
+    [
+      'contest',
+      opts.contestId,
+      'profile',
+      opts.userId,
+      'logs',
+      opts.pageSize,
+      opts.page,
+      opts.includeDeleted,
+    ],
     async (): Promise<Logs> =>
       apiData(
         immersionContestListLogs({
@@ -328,8 +320,9 @@ export const useContestLogs = (
 export const useDetachLogFromContest = (
   onSuccess: () => void,
   onError: () => void,
-) =>
-  useMutation({
+) => {
+  const queryClient = useQueryClient()
+  return useMutation({
     mutationFn: async ({
       contestId,
       logId,
@@ -347,6 +340,10 @@ export const useDetachLogFromContest = (
         }),
       )
     },
-    onSuccess,
+    onSuccess(_, { contestId }) {
+      queryClient.invalidateQueries(['contest', contestId])
+      onSuccess()
+    },
     onError,
   })
+}

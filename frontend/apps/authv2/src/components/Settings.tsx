@@ -155,9 +155,10 @@ function AvatarRow({ account, saved, fetched, error, next, reauthenticate }: {
     nativeError: error,
     reauthenticate,
     onSuccess: async () => {
-      // CSS images are no-cors requests with credentials; matching them replaces the same cache entry.
-      // oxlint-disable-next-line tadoku/no-swallowed-rejection -- Best effort: only other pages keep the old image; this one uses a fresh URL.
-      await fetch(url, { cache: 'reload', mode: 'no-cors', credentials: 'include' }).catch(() => undefined)
+      // CSS images are no-cors requests with credentials; matching them replaces the same cache entry. This page shows
+      // the new image through a fresh URL either way, so a failure only leaves other pages on the cached copy.
+      await fetch(url, { cache: 'reload', mode: 'no-cors', credentials: 'include' })
+        .catch(error => console.warn('Could not refresh the cached avatar, so other pages may show the old one.', error))
       setFetchedAt(Date.now())
       return showSaved('avatar')
     },

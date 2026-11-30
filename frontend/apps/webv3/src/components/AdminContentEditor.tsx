@@ -232,37 +232,25 @@ function DeleteContent({ kind, namespace, item }: { kind: ContentKind; namespace
   const { label } = contentKinds[kind]
   const navigate = useNavigate()
   const deleteContent = useDeleteContent()
-  const [open, setOpen] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<string | null>(null)
 
   return (
     <Modal
       trigger={<Button variant="destructive-ghost">Delete {label.toLowerCase()}</Button>}
       title={`Delete ${label.toLowerCase()}`}
-      open={open}
-      onOpenChange={next => { if (!pending) { setOpen(next); setFailure(null) } }}
-      footer={(
-        <>
-          <Button variant="ghost" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>
-          <Button
-            variant="destructive"
-            disabled={pending}
-            onClick={async () => {
-              setPending(true)
-              const result = await deleteContent(kind, namespace, item.id)
-              setPending(false)
-              if (result.ok) await navigate({ href: contentHref.list(kind, namespace) })
-              else setFailure(`The ${label.toLowerCase()} couldn’t be deleted. Try again.`)
-            }}
-          >
-            {pending ? 'Deleting…' : 'Delete'}
-          </Button>
-        </>
-      )}
+      footer={{
+        kind: 'confirm',
+        label: 'Delete',
+        pendingLabel: 'Deleting…',
+        variant: 'destructive',
+        onConfirm: async () => {
+          const result = await deleteContent(kind, namespace, item.id)
+          if (!result.ok) return `The ${label.toLowerCase()} couldn’t be deleted. Try again.`
+          await navigate({ href: contentHref.list(kind, namespace) })
+          return null
+        },
+      }}
     >
       <p>Delete “{item.title}”? This can’t be undone.</p>
-      {failure ? <p role="alert">{failure}</p> : null}
     </Modal>
   )
 }

@@ -153,37 +153,25 @@ export function AnnouncementEditor({ namespace, saved }: { namespace: string; sa
 function DeleteAnnouncement({ namespace, announcement }: { namespace: string; announcement: AdminAnnouncement }) {
   const navigate = useNavigate()
   const deleteAnnouncement = useDeleteAnnouncement()
-  const [open, setOpen] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<string | null>(null)
 
   return (
     <Modal
       trigger={<Button variant="destructive-ghost">Delete announcement</Button>}
       title="Delete announcement"
-      open={open}
-      onOpenChange={next => { if (!pending) { setOpen(next); setFailure(null) } }}
-      footer={(
-        <>
-          <Button variant="ghost" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>
-          <Button
-            variant="destructive"
-            disabled={pending}
-            onClick={async () => {
-              setPending(true)
-              const result = await deleteAnnouncement(namespace, announcement.id)
-              setPending(false)
-              if (result.ok) await navigate({ href: announcementHref.list(namespace) })
-              else setFailure('The announcement couldn’t be deleted. Try again.')
-            }}
-          >
-            {pending ? 'Deleting…' : 'Delete'}
-          </Button>
-        </>
-      )}
+      footer={{
+        kind: 'confirm',
+        label: 'Delete',
+        pendingLabel: 'Deleting…',
+        variant: 'destructive',
+        onConfirm: async () => {
+          const result = await deleteAnnouncement(namespace, announcement.id)
+          if (!result.ok) return 'The announcement couldn’t be deleted. Try again.'
+          await navigate({ href: announcementHref.list(namespace) })
+          return null
+        },
+      }}
     >
       <p>Delete “{announcement.title}”? Members stop seeing it at once. This can’t be undone.</p>
-      {failure ? <p role="alert">{failure}</p> : null}
     </Modal>
   )
 }

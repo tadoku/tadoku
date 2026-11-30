@@ -116,7 +116,7 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
       open={open}
       onOpenChange={changeOpen}
       initialFocus={inputRef}
-      footer={null}
+      footer={{ kind: 'none' }}
       trigger={
         <Button
           variant="ghost"

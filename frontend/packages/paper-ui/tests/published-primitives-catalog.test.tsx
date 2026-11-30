@@ -72,7 +72,7 @@ describe("Modal compositional catalogue extension", () => {
     expect(code).toContain("open={open}");
     expect(code).toContain("onOpenChange={setOpen}");
     expect(code).toContain("initialFocus={searchRef}");
-    expect(code).toContain("footer={null}");
+    expect(code).toContain("footer={{ kind: 'none' }}");
     expect(renderToString(<>{fixture?.render()}</>)).toContain("Search examples");
   });
 });

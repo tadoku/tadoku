@@ -46,7 +46,7 @@ export function RoleChangeDialog({ user, onClose }: { user: AdminUser; onClose: 
       open
       onOpenChange={next => { if (!next && !pending) onClose() }}
       title={banning ? 'Ban user' : 'Unban user'}
-      footer={null}
+      footer={{ kind: 'none' }}
     >
       <form.AppForm>
         <form.Form className="grid gap-5">
@@ -101,7 +101,7 @@ export function DeleteAccountDialog({ user, onClose }: { user: AdminUser; onClos
 
   if (outcome?.kind === 'filed') {
     return (
-      <Modal open onOpenChange={next => { if (!next) onClose() }} title="Delete account" footer={null}>
+      <Modal open onOpenChange={next => { if (!next) onClose() }} title="Delete account" footer={{ kind: 'none' }}>
         <div className="grid gap-5">
           <Flash variant="success" role="status">Deletion filed. The account is locked.</Flash>
           <div className="flex justify-end"><Button onClick={onClose}>Close</Button></div>
@@ -111,7 +111,7 @@ export function DeleteAccountDialog({ user, onClose }: { user: AdminUser; onClos
   }
 
   return (
-    <Modal open onOpenChange={next => { if (!next && !pending) onClose() }} title="Delete account" footer={null}>
+    <Modal open onOpenChange={next => { if (!next && !pending) onClose() }} title="Delete account" footer={{ kind: 'none' }}>
       <form.AppForm>
         <form.Form className="grid gap-5 [&_p]:m-0">
           <div className="grid gap-1">

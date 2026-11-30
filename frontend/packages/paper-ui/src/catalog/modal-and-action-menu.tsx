@@ -229,25 +229,14 @@ export const modalAndActionMenuDocuments = [
     "description": "Explain the consequence or task; associated with the dialog."
   },
   {
-    "name": "triggerLabel",
-    "type": "string",
-    "description": "Name for the standard trigger. Omit it and trigger only for a controlled dialog another control opens, such as an [ActionMenu](component.action-menu) item."
-  },
-  {
     "name": "trigger",
     "type": "ReactElement",
-    "description": "Application-owned trigger receiving dialog behavior and ARIA state."
-  },
-  {
-    "name": "triggerVariant",
-    "type": "ButtonVariant",
-    "description": "Appearance of the standard trigger.",
-    "defaultValue": "default"
+    "description": "Application-owned trigger receiving dialog behavior and ARIA state. Omit it only for a controlled dialog another control opens, such as an [ActionMenu](component.action-menu) item."
   },
   {
     "name": "open / onOpenChange",
     "type": "boolean / (open: boolean) => void",
-    "description": "Provide both for controlled state; close after successful async work. Required when the dialog has no trigger."
+    "description": "Provide both for controlled state. Required when the dialog has no trigger. A confirm footer closes through onOpenChange after success."
   },
   {
     "name": "defaultOpen",
@@ -258,40 +247,35 @@ export const modalAndActionMenuDocuments = [
   {
     "name": "initialFocus",
     "type": "boolean | RefObject<HTMLElement> | callback",
-    "description": "Choose the initial focus target; use a field ref for editing tasks."
+    "description": "Choose the initial focus target; use a field ref for editing tasks. A confirm footer focuses its Cancel button by default."
   },
   {
     "name": "closeLabel",
     "type": "string",
-    "description": "Label for header and standard footer dismissal.",
+    "description": "Accessible name of the header close button.",
     "defaultValue": "Close"
   },
   {
-    "name": "action",
-    "type": "{ label, variant?, disabled?, onAction }",
-    "description": "Optional synchronous action in the standard footer. Activation also closes the dialog."
-  },
-  {
     "name": "footer",
-    "type": "ReactNode",
-    "description": "Replace the standard footer, or pass null to omit it. Use for async actions.",
-    "defaultValue": "standard action/close footer"
+    "type": "{ kind: 'confirm', label, pendingLabel, variant?, cancelLabel?, onConfirm } | { kind: 'custom', content } | { kind: 'none' }",
+    "description": "Required. confirm renders Cancel and an action that awaits onConfirm, which resolves to null on success or to the failure message to show. custom renders application-owned actions; none omits the footer.",
+    "required": true
   }
 ],
       cssClasses: [],
       publicTypes: ["ModalProps"],
-      defaults: ["modal=true", "triggerVariant=default", "closeLabel=Close"],
-      invalidCombinations: ["Do not nest Modal instances."],
+      defaults: ["modal=true", "closeLabel=Close", "cancelLabel=Cancel"],
+      invalidCombinations: ["Do not nest Modal instances.", "Omit trigger only with open and onOpenChange."],
     },
     sections: componentSections("Modal", {
       whenToUse: section("When to use", "Use it for concise confirmations and bounded editing tasks."),
       whenNotToUse: section("When not to use", "Avoid it for passive notices, multi-step flows, or content that deserves a URL."),
       choosingBetween: section("Choose between", "Use [Flash](component.flash) for non-blocking feedback, [ActionMenu](component.action-menu) for contextual choices, and a page for sustained work."),
       anatomy: section("Anatomy", "Backdrop, viewport, titled popup, optional description, content, close affordance, and footer."),
-      recommendedExample: section("Recommended example", "Review deletion and choose Delete log to see a local confirmation. Keep log, Escape, and the header close leave the value unchanged. Search examples demonstrates controlled state, initial focus, and a footerless search field."),
-      variants: section("Variants", "Use the standard `triggerLabel` and action contract for common confirmations. Pass an application-owned trigger and footer when the task needs a composed entry point or action layout; footer=null intentionally omits the footer."),
+      recommendedExample: section("Recommended example", "Review deletion and choose Delete log to see a confirm footer. Keep log, Escape, and the header close leave the value unchanged. Search examples demonstrates controlled state, initial focus, and a footerless search field."),
+      variants: section("Variants", "Use `footer.kind` `confirm` for a confirmation whose action runs asynchronously, `custom` when the actions belong to the screen, such as a form's submit button, and `none` to omit the footer."),
       statesAndAdaptation: section("States and adaptation", "Use open with `onOpenChange` when application state or another control owns visibility. The viewport scrolls long content and remains bounded at phone, tablet, and desktop widths."),
-      behavior: section("Behavior", "Base UI manages opening, focus containment, Escape/outside dismissal, and focus return. `initialFocus` targets an application-owned field. The standard action closes immediately; for an asynchronous save, use controlled open state and a custom footer, keep errors inside the dialog, and close only after success."),
+      behavior: section("Behavior", "Base UI manages opening, focus containment, Escape/outside dismissal, and focus return. `initialFocus` targets an application-owned field. A confirm footer runs `onConfirm` once: while it is pending both buttons and the header close are disabled and Escape and outside presses are ignored. It closes when `onConfirm` resolves to null and otherwise shows the returned message as an alert in the dialog; a rejection is reported with `reportError` and unlocks the dialog."),
       contentGuidance: section("Content guidance", "Use a question for confirmation titles and put consequences in the description."),
       accessibility: section("Accessibility", "Title and description label the dialog; two close paths ensure touch-screen-reader escape."),
       implementation: section("Implementation", "Import Modal from `paper-ui`; Base UI remains a private interaction dependency."),

@@ -2,11 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useHydrated } from '@tanstack/react-router'
 import type { ImmersionLogConfigurationOptions, ImmersionScoringRule, ImmersionScoringRuleSet } from 'api-client'
 import { Button, EmptyState, Flash, Modal, PageHeader, SectionHeading, StatusTag, Surface, buttonClassName, prose } from 'paper-ui'
-import { useRef, useState } from 'react'
 import { contestsHref } from '../lib/contests'
 import { numberLocale } from '../lib/format'
 import { useLinks } from '../lib/links'
-import type { LogFailure } from '../lib/logs'
 import { contestScoringQuery, useChangeScoring, type RuleSetChange } from '../lib/scoring'
 import { useLoginUrl } from '../lib/session'
 import { AppLink, renderLink } from './router-link'
@@ -236,41 +234,23 @@ const confirmations = {
 function ConfirmChange({ change }: { change: RuleSetChange }) {
   const hydrated = useHydrated()
   const changeScoring = useChangeScoring()
-  const [open, setOpen] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<LogFailure | null>(null)
-  const cancelRef = useRef<HTMLButtonElement>(null)
   const copy = confirmations[change.action]
-
-  const confirm = async () => {
-    setPending(true)
-    setFailure(null)
-    const result = await changeScoring({ update: change })
-    setPending(false)
-    if (result.ok) setOpen(false)
-    else setFailure(result.reason)
-  }
 
   return (
     <Modal
       trigger={<Button variant={change.action === 'publish' ? 'outline' : 'default'} disabled={!hydrated}>{copy.label}</Button>}
       title={copy.title}
-      initialFocus={cancelRef}
-      open={open}
-      onOpenChange={next => {
-        if (pending) return
-        setOpen(next)
-        setFailure(null)
+      footer={{
+        kind: 'confirm',
+        label: copy.label,
+        pendingLabel: copy.pending,
+        onConfirm: async () => {
+          const result = await changeScoring({ update: change })
+          return result.ok ? null : scoringFailures(result.reason, 'Nothing changed.')
+        },
       }}
-      footer={(
-        <>
-          <Button ref={cancelRef} variant="outline" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>
-          <Button disabled={pending} onClick={() => void confirm()}>{pending ? copy.pending : copy.label}</Button>
-        </>
-      )}
     >
       <p>{copy.body}</p>
-      {failure ? <p role="alert">{scoringFailures(failure, 'Nothing changed.')}</p> : null}
     </Modal>
   )
 }

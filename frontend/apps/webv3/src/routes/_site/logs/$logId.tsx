@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { PencilSquareIcon, TrashIcon } from 'paper-ui/icons'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { Button, DescriptionList, EmptyState, entryLink, Modal, PageHeader, SectionHeading, StatGrid, Surface } from 'paper-ui'
-import { useRef, useState } from 'react'
+import { DescriptionList, EmptyState, entryLink, Modal, PageHeader, SectionHeading, StatGrid, Surface } from 'paper-ui'
+import { useState } from 'react'
 import { z } from '../../../lib/zod'
 import { formatAmount, formatDate, formatMinutes, numberFormat, pointsUnit, scoreFormat } from '../../../lib/format'
 import { useLinks } from '../../../lib/links'
@@ -108,21 +108,6 @@ function OwnerActions({ log, viewerId }: { log: ImmersionLog; viewerId: string }
   const links = useLinks()
   const deleteLog = useDeleteLog()
   const [open, setOpen] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<LogFailure | null>(null)
-  const keepRef = useRef<HTMLButtonElement>(null)
-
-  const confirm = async () => {
-    setPending(true)
-    setFailure(null)
-    const result = await deleteLog(viewerId, log)
-    if (result.ok) {
-      window.location.assign(links.profile(log.user_id))
-      return
-    }
-    setPending(false)
-    setFailure(result.reason)
-  }
 
   return (
     <>
@@ -135,39 +120,42 @@ function OwnerActions({ log, viewerId }: { log: ImmersionLog; viewerId: string }
       />
       <Modal
         title="Delete this log?"
-        initialFocus={keepRef}
         open={open}
-        onOpenChange={next => {
-          if (pending) return
-          setOpen(next)
-          setFailure(null)
+        onOpenChange={setOpen}
+        footer={{
+          kind: 'confirm',
+          label: 'Delete log',
+          pendingLabel: 'Deleting…',
+          variant: 'destructive',
+          cancelLabel: 'Keep log',
+          onConfirm: async () => {
+            const result = await deleteLog(viewerId, log)
+            if (!result.ok) return deleteFailures[result.reason]
+            window.location.assign(links.profile(log.user_id))
+            return null
+          },
         }}
-        footer={(
-          <>
-            <Button ref={keepRef} variant="outline" disabled={pending} onClick={() => setOpen(false)}>Keep log</Button>
-            <Button variant="destructive" disabled={pending} onClick={() => void confirm()}>
-              {pending ? 'Deleting…' : 'Delete log'}
-            </Button>
-          </>
-        )}
       >
         <p>
           Deletion cannot be undone. The log will be permanently removed from all contests and your personal tracking
           history.
         </p>
-        {failure ? <p role="alert">{deleteFailures[failure] ?? deleteFailures.unavailable}</p> : null}
       </Modal>
     </>
   )
 }
 
-const deleteFailures: Partial<Record<LogFailure, string>> = {
+const unconfirmedDeletion = 'We could not confirm the deletion. Reload this page to check whether the log still exists.'
+
+const deleteFailures: Record<LogFailure, string> = {
   switched: 'You are now signed in as a different account. Nothing was deleted.',
   'signed-out': 'Your session ended. Log in again, then delete the log.',
   'account-unavailable': 'Account service unavailable. Nothing was deleted. Try again later.',
   forbidden: 'This log cannot be deleted. A log submitted to a finished contest stays in its results.',
   deleting: 'Your account is being deleted.',
-  unavailable: 'We could not confirm the deletion. Reload this page to check whether the log still exists.',
+  invalid: unconfirmedDeletion,
+  'not-found': unconfirmedDeletion,
+  unavailable: unconfirmedDeletion,
 }
 
 /** Contest submissions are private: only the log's owner and administrators see them and the way to manage them. */

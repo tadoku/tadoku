@@ -18,7 +18,7 @@ export default function ComposableModalFixture() {
       open={open}
       onOpenChange={setOpen}
       initialFocus={searchRef}
-      footer={null}
+      footer={{ kind: 'none' }}
     >
       <methods.AppForm>
         <methods.AppField name="query">

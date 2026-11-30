@@ -232,8 +232,8 @@ root:
 
 - The script downloads the sqlc release pinned in `SQLC_VERSION` (generating
   pgx/v5 code), verifies its SHA-256 checksum for the host platform, and runs it
-  in every directory holding a tracked `sqlc.yaml`. It needs only `curl`, `tar`
-  and `git`, not `go`. To upgrade sqlc, change `SQLC_VERSION` and every
+  in every directory holding a tracked `sqlc.yaml`. It needs only `curl`, `tar`,
+  `git` and `sha256sum` or `shasum`, not `go`. To upgrade sqlc, change `SQLC_VERSION` and every
   platform's checksum together.
 - Queries must return explicit result columns rather than whole table rows.
   sqlc reuses a table model for `select *`, `table.*`, `returning *`, and an

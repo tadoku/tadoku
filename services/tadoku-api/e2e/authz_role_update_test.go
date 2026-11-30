@@ -17,6 +17,7 @@ func TestAuthzRoleUpdate(t *testing.T) {
 		{description: []string{"unban", "user"}, want: http.StatusOK},
 		{description: []string{"ban", "user", "multibyte", "reason"}, want: http.StatusOK},
 		{description: []string{"whitespace", "reason"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "reason"}, want: http.StatusBadRequest},
 		{description: []string{"malformed", "json"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "role"}, want: http.StatusBadRequest},
 		{description: []string{"missing", "reason"}, want: http.StatusBadRequest},

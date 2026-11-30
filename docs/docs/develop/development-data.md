@@ -28,7 +28,7 @@ tenant `tadoku/prod`. It needs `kubectl` and Bazel. It:
 - creates the two native fixture accounts, as described below;
 - grants Dev Admin `admins` on `app:root` in `tadoku/prod` under its `users`
   row lock, keeping an existing grant, and fails without granting while Dev
-  Admin is banned;
+  Admin is banned or once Dev Admin's account deletion is filed;
 - loads the fixtures in `scripts/dev/seed/` into the base `tadoku` database.
 
 Dev Admin and Dev Reader keep the UUIDs that own the seeded contests

@@ -387,3 +387,97 @@ func TestLoadConfigRejectsInvalidBranch(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadConfigRejectsOutOfBoundsSettings(t *testing.T) {
+	for key, value := range map[string]string{
+		"API_SCORING_ENGINE_ENABLED": "false",
+		"API_JWKS":                   "http://jwks.test",
+		"API_OATHKEEPER_AUTHZ_TOKEN": "callback-token",
+		"API_VALKEY_URL":             "redis://valkey:6379",
+		"API_POSTGRES_HOST":          "localhost",
+		"API_POSTGRES_DATABASE":      "tadoku",
+		"API_POSTGRES_USER":          "tadoku",
+		"API_POSTGRES_PASSWORD":      "synthetic",
+		"API_POSTGRES_SSLMODE":       "disable",
+	} {
+		t.Setenv(key, value)
+	}
+
+	for _, test := range []struct {
+		key   string
+		value string
+		field string
+	}{
+		{key: "API_PORT", value: "0", field: "Port"},
+		{key: "API_PORT", value: "-1", field: "Port"},
+		{key: "API_PORT", value: "65536", field: "Port"},
+		{key: "API_METRICS_PORT", value: "0", field: "MetricsPort"},
+		{key: "API_METRICS_PORT", value: "-1", field: "MetricsPort"},
+		{key: "API_METRICS_PORT", value: "65536", field: "MetricsPort"},
+		{key: "API_POSTGRES_MAX_CONNECTIONS", value: "0", field: "PostgresMaxConnections"},
+		{key: "API_POSTGRES_MAX_CONNECTIONS", value: "-1", field: "PostgresMaxConnections"},
+		{key: "API_POSTGRES_MAX_CONNECTIONS", value: "33", field: "PostgresMaxConnections"},
+		{key: "API_FLIPT_UPDATE_INTERVAL", value: "999ms", field: "FliptUpdateInterval"},
+		{key: "API_FLIPT_UPDATE_INTERVAL", value: "-1s", field: "FliptUpdateInterval"},
+		{key: "API_FLIPT_REQUEST_TIMEOUT", value: "999ms", field: "FliptRequestTimeout"},
+		{key: "API_FLIPT_REQUEST_TIMEOUT", value: "-1s", field: "FliptRequestTimeout"},
+		{key: "API_FLIPT_STARTUP_TIMEOUT", value: "0s", field: "FliptStartupTimeout"},
+		{key: "API_FLIPT_STARTUP_TIMEOUT", value: "-1s", field: "FliptStartupTimeout"},
+		{key: "API_VALKEY_TIMEOUT", value: "0s", field: "ValkeyTimeout"},
+		{key: "API_VALKEY_TIMEOUT", value: "-1s", field: "ValkeyTimeout"},
+		{key: "API_DIAL_TIMEOUT", value: "0s", field: "DialTimeout"},
+		{key: "API_DIAL_TIMEOUT", value: "-1s", field: "DialTimeout"},
+		{key: "API_MAX_TOKEN_AGE", value: "0s", field: "MaxTokenAge"},
+		{key: "API_MAX_TOKEN_AGE", value: "-1s", field: "MaxTokenAge"},
+		{key: "API_RESPONSE_HEADER_TIMEOUT", value: "0s", field: "ResponseHeaderTimeout"},
+		{key: "API_RESPONSE_HEADER_TIMEOUT", value: "-1s", field: "ResponseHeaderTimeout"},
+		{key: "API_REQUEST_TIMEOUT", value: "0s", field: "RequestTimeout"},
+		{key: "API_REQUEST_TIMEOUT", value: "-1s", field: "RequestTimeout"},
+		{key: "API_IDLE_TIMEOUT", value: "0s", field: "IdleTimeout"},
+		{key: "API_IDLE_TIMEOUT", value: "-1s", field: "IdleTimeout"},
+		{key: "API_SHUTDOWN_TIMEOUT", value: "0s", field: "ShutdownTimeout"},
+		{key: "API_SHUTDOWN_TIMEOUT", value: "-1s", field: "ShutdownTimeout"},
+		{key: "API_SERVICE_NAME", value: "", field: "ServiceName"},
+		{key: "API_SERVICE_ACCOUNT_TOKEN_PATH", value: "", field: "ServiceAccountTokenPath"},
+		{key: "API_OATHKEEPER_AUTHZ_TOKEN", value: "", field: "OathkeeperAuthzToken"},
+		{key: "API_VALKEY_URL", value: "", field: "ValkeyURL"},
+	} {
+		t.Run(test.key+"="+test.value, func(t *testing.T) {
+			t.Setenv(test.key, test.value)
+
+			_, err := loadConfig()
+
+			if err == nil || !strings.Contains(err.Error(), test.field) {
+				t.Errorf("%s=%q error=%v, want rejection of %s", test.key, test.value, err, test.field)
+			}
+		})
+	}
+
+	for _, key := range []string{"API_JWKS", "API_OATHKEEPER_AUTHZ_TOKEN", "API_VALKEY_URL"} {
+		t.Run(key+" unset", func(t *testing.T) {
+			t.Setenv(key, "")
+			if err := os.Unsetenv(key); err != nil {
+				t.Fatal(err)
+			}
+
+			_, err := loadConfig()
+
+			if err == nil || !strings.Contains(err.Error(), key) {
+				t.Errorf("unset %s error=%v", key, err)
+			}
+		})
+	}
+
+	t.Run("inclusive bounds", func(t *testing.T) {
+		t.Setenv("API_FLIPT_UPDATE_INTERVAL", "1s")
+		t.Setenv("API_FLIPT_REQUEST_TIMEOUT", "1s")
+		t.Setenv("API_PORT", "65535")
+		t.Setenv("API_POSTGRES_MAX_CONNECTIONS", "32")
+
+		_, err := loadConfig()
+
+		if err != nil {
+			t.Errorf("inclusive bounds rejected: %v", err)
+		}
+	})
+}

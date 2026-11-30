@@ -18,6 +18,14 @@ func (s *Service) ListLanguages(ctx context.Context) ([]Language, error) {
 	return s.languages.ListLanguages(ctx)
 }
 
+// LanguageNames omits unknown codes.
+func (s *Service) LanguageNames(ctx context.Context, codes []string) (map[string]string, error) {
+	if len(codes) == 0 {
+		return nil, nil
+	}
+	return s.languages.LanguageNames(ctx, codes)
+}
+
 func (s *Service) RequireExistingLanguages(ctx context.Context, codes []string) error {
 	if len(codes) == 0 {
 		return nil

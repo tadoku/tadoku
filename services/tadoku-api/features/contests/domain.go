@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	activitiescatalog "github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
+	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
@@ -26,10 +27,7 @@ var (
 	ErrRegistrationClosed       = errx.NewForbiddenError("contest registration closed")
 )
 
-type Language struct {
-	Code string
-	Name string
-}
+type Language = domainlanguages.Language
 
 type Activity = activitiescatalog.Activity
 
@@ -104,6 +102,14 @@ type Registration struct {
 
 	Languages []Language
 	Contest   *ContestView
+}
+
+// NameLanguages gives a code missing from names an empty name.
+func (r *Registration) NameLanguages(names map[string]string) {
+	r.Languages = make([]Language, 0, len(r.LanguageCodes))
+	for _, code := range r.LanguageCodes {
+		r.Languages = append(r.Languages, Language{Code: code, Name: names[code]})
+	}
 }
 
 func (r Registration) isEligibleForScoring(languageCode string, activityID int32) bool {

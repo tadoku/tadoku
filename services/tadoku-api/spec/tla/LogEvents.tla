@@ -20,6 +20,11 @@
 \*   services/tadoku-api/sql/logs/user_removal.sql
 \*   services/tadoku-api/sql/contests/contests.sql (DetachContestLogsForLanguages)
 \*   services/tadoku-api/sql/contestevents/contestevents.sql
+\*   services/tadoku-api/features/contests/contests_removal_service.go
+\*   services/tadoku-api/sql/contests/user_removal.sql
+\*   services/tadoku-api/features/scoring/scoring_service.go (ScoreLog)
+\*   services/tadoku-api/app/api/account_deletion.go (FileAccountDeletion)
+\*   services/tadoku-api/sql/profile/profile.sql (LockUser)
 \*   services/tadoku-api/sql/leaderboard/leaderboard.sql (OfficialLeaderboard)
 \*   docs/docs/tadoku-api/contest-events.md
 \*
@@ -34,7 +39,9 @@
 \* request reads it after it takes the lock, and only the delete job reads it
 \* before. The same reading judges contest windows for that request, except
 \* that SelectRegistrationsForScoring reads the clock again for itself. A contest
-\* finishes through its own step, so TLC tries every point. Pod clocks need not
+\* finishes through its own step, so TLC tries every point. A window is judged by
+\* the time at the reading, so pods that disagree about whether a contest has
+\* finished are out of scope; only event stamps see their skew. Pod clocks need not
 \* agree, so a reading is any value in Readings: a later transaction can read an
 \* earlier or equal time. InsertContestEvents stamps each event with that reading
 \* or one tick after the log's latest event in its contest, whichever is later.
@@ -215,8 +222,9 @@ Delete ==
 \* is nothing to do. UpdateContestRegistrations: lockMutableLog,
 \* DetachContestLog and CreateContestLog, then recomputeOfficialEligibility,
 \* which runs SetLogOfficialEligibility. Picking a contest that finished between
-\* the two readings while the log is still attached there inserts a duplicate
-\* contest_logs row, and the transaction rolls back.
+\* the two readings inserts a duplicate contest_logs row while the log is still
+\* attached there, and the transaction rolls back; otherwise it attaches the log
+\* to that finished contest.
 AttachSelect ==
     /\ pc["attach"] = "select"
     /\ \E requested \in SUBSET (registered \cap open) : picked' = [picked EXCEPT !["attach"] = requested]
@@ -405,6 +413,15 @@ DeletedUserKeepsOnlyContestHistory ==
 \* one transaction. LockUser refusing that user is what keeps every other writer
 \* away from frozen history.
 FrozenOnlyAfterDeletion == frozen => user = "deleted"
+
+\* Only moderation changes a log's attachment to a contest outside the window
+\* the committing request read; the delete job also removes a soft-deleted
+\* log's rows in finished contests.
+Changed == (attached \ attached') \cup (attached' \ attached)
+
+ChangesInsideOwnWindow ==
+    [][\A p \in Procs \ {"moderate"} :
+        pc[p] # "done" /\ pc'[p] = "done" => Changed \subseteq seen[p] \/ (p = "deleter" /\ deleted)]_vars
 
 \* The official leaderboard counts a live log of a live user exactly when the
 \* log is attached to an official contest.

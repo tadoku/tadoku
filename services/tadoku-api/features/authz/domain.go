@@ -2,6 +2,7 @@ package authz
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -45,8 +46,8 @@ func (p RoleUpdateParameters) Validate() error {
 	if reason == "" {
 		return errx.NewInvalidInputError("reason is required")
 	}
-	if len(reason) > 1000 {
-		return errx.NewInvalidInputError("reason must be at most 1000 bytes")
+	if utf8.RuneCountInString(reason) > 1000 {
+		return errx.NewInvalidInputError("reason must be at most 1000 characters")
 	}
 	return nil
 }

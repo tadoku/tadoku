@@ -10,6 +10,9 @@ overrides:
   vitest>vite: 8.1.6
 
 patchedDependencies:
+  '@base-ui/utils@0.4.0':
+    hash: db2b8cc14927603cecfbd9b4cbe6454d2418879f0531b8cc1443b3751399830c
+    path: patches/@base-ui__utils@0.4.0.patch
   '@shadcn/lint@0.2.5':
     hash: 3fb795b561cb6a35de3094b9a699707ca09ce21bbd9f0e6dcd2be6d5f1a0a1c9
     path: patches/@shadcn__lint@0.2.5.patch
@@ -5721,7 +5724,7 @@ snapshots:
   '@base-ui/react@1.8.0(@types/react@18.3.31)(react-dom@18.2.0(patch_hash=426d29ba9e52646c4884f25f1f2c42eda3bff8e949defd24496f7b6a6d531e57)(react@18.2.0))(react@18.2.0)':
     dependencies:
       '@babel/runtime': 7.29.7
-      '@base-ui/utils': 0.4.0(@types/react@18.3.31)(react-dom@18.2.0(patch_hash=426d29ba9e52646c4884f25f1f2c42eda3bff8e949defd24496f7b6a6d531e57)(react@18.2.0))(react@18.2.0)
+      '@base-ui/utils': 0.4.0(patch_hash=db2b8cc14927603cecfbd9b4cbe6454d2418879f0531b8cc1443b3751399830c)(@types/react@18.3.31)(react-dom@18.2.0(patch_hash=426d29ba9e52646c4884f25f1f2c42eda3bff8e949defd24496f7b6a6d531e57)(react@18.2.0))(react@18.2.0)
       '@floating-ui/react-dom': 2.1.9(react-dom@18.2.0(patch_hash=426d29ba9e52646c4884f25f1f2c42eda3bff8e949defd24496f7b6a6d531e57)(react@18.2.0))(react@18.2.0)
       '@floating-ui/utils': 0.2.12
       react: 18.2.0
@@ -5730,7 +5733,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 18.3.31
 
-  '@base-ui/utils@0.4.0(@types/react@18.3.31)(react-dom@18.2.0(patch_hash=426d29ba9e52646c4884f25f1f2c42eda3bff8e949defd24496f7b6a6d531e57)(react@18.2.0))(react@18.2.0)':
+  '@base-ui/utils@0.4.0(patch_hash=db2b8cc14927603cecfbd9b4cbe6454d2418879f0531b8cc1443b3751399830c)(@types/react@18.3.31)(react-dom@18.2.0(patch_hash=426d29ba9e52646c4884f25f1f2c42eda3bff8e949defd24496f7b6a6d531e57)(react@18.2.0))(react@18.2.0)':
     dependencies:
       '@babel/runtime': 7.29.7
       '@floating-ui/utils': 0.2.12

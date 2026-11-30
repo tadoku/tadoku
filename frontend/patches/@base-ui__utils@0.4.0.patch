@@ -1,0 +1,26 @@
+diff --git a/useScrollLock.js b/useScrollLock.js
+index 017f1ea2da7d067b71fcfb0cdb902182553353a2..1b5ad03e47cb88db2ca1dc2921c0a46d880cfd4f 100644
+--- a/useScrollLock.js
++++ b/useScrollLock.js
+@@ -29,7 +29,7 @@ function hasInsetScrollbars(referenceElement) {
+     return false;
+   }
+   const doc = (0, _owner.ownerDocument)(referenceElement);
+-  const win = (0, _owner.ownerWindow)(doc);
++  const win = (0, _owner.ownerWindow)(doc.documentElement);
+   return win.innerWidth - doc.documentElement.clientWidth > 0;
+ }
+ function supportsStableScrollbarGutter(referenceElement) {
+diff --git a/useScrollLock.mjs b/useScrollLock.mjs
+index 9e55121858033af7f89d6cd807e9671c8320db04..130f7d540156137eaeadd1c7d7a49b1bfd87291a 100644
+--- a/useScrollLock.mjs
++++ b/useScrollLock.mjs
+@@ -24,7 +24,7 @@ function hasInsetScrollbars(referenceElement) {
+     return false;
+   }
+   const doc = ownerDocument(referenceElement);
+-  const win = ownerWindow(doc);
++  const win = ownerWindow(doc.documentElement);
+   return win.innerWidth - doc.documentElement.clientWidth > 0;
+ }
+ function supportsStableScrollbarGutter(referenceElement) {

@@ -12,7 +12,8 @@
     },
     "patchedDependencies": {
       "react-dom@18.2.0": "patches/react-dom@18.2.0.patch",
-      "@shadcn/lint@0.2.5": "patches/@shadcn__lint@0.2.5.patch"
+      "@shadcn/lint@0.2.5": "patches/@shadcn__lint@0.2.5.patch",
+      "@base-ui/utils@0.4.0": "patches/@base-ui__utils@0.4.0.patch"
     }
   },
   "scripts": {

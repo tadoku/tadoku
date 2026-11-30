@@ -9,18 +9,27 @@
 \*   services/tadoku-api/features/leaderboard/leaderboard_repository.go
 \*   services/tadoku-api/sql/leaderboard/leaderboard.sql
 \*   services/tadoku-api/migrations/0076_leaderboard_versions.up.sql
+\*   services/tadoku-api/sql/profile/profile.sql (LockUser)
+\*   services/tadoku-api/app/tenantlifecycle/lifecycle.go (Teardown)
 \*   k8s/dev/base/data/cache.yaml (allkeys-lru, no persistence)
 \*
 \* The version triggers raise the board's version in the transaction of every
 \* write that changes it, so a write is one step that changes the board and
-\* raises its version: version v is the board after v writes. Version 0 is the
-\* empty board, which Valkey stores as an absent sorted set, so a lost set
+\* raises its version: version v is the board after v writes. The triggers pick
+\* the boards to raise by reading other rows when the write commits, before
+\* they take the tenant's lock, so a write is one step only while the writers
+\* of a user's logs, contest_logs, registrations and users row exclude each
+\* other; the application's writers do, through LockUser. Versions never go
+\* backwards: recreating a deleted test tenant, which restarts them, is out of
+\* scope. Version 0 is the board before its first raise. The model's version 0
+\* board is empty, which Valkey stores as an absent sorted set, so a lost set
 \* reads as version 0. Every other board, and a truncated set, has the same
 \* size: the worst case for the size check.
 \*
 \* A request reads the board's version (BoardVersion, one statement), then runs
-\* pageScript, which serves the page only when the ":last_updated" marker names
-\* that version and the set's size. On a miss it loads the board (one statement
+\* pageScript, or memberScript for one contest entry, which serves the page only
+\* when the ":last_updated" marker names that version and the set's size. On a
+\* miss it loads the board (one statement
 \* that sees the writes committed when it starts; ContestExists is folded into
 \* it) and runs rebuildScript, which publishes the board under the version the
 \* request read unless the marker names a later version. Reading the version

@@ -209,6 +209,27 @@ test('the sidebar collapses to an icon rail that names each section and is still
   await sidebar.getByRole('link', { name: 'Users', exact: true }).focus()
   await expect(page.getByRole('tooltip')).toHaveText('Users')
 
+  // Leaving the admin and coming back in the same tab keeps the rail.
+  await page.evaluate(() => { (window as { sameDocument?: boolean }).sameDocument = true })
+  await page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Tadoku' }).click()
+  await expect(page).toHaveURL(`${webv3}/`)
+  await page.goBack()
+  await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`)
+  expect(await page.evaluate(() => (window as { sameDocument?: boolean }).sameDocument), 'both moves are client navigations').toBe(true)
+  await expect(page.getByRole('button', { name: 'Expand sidebar' }), 'the rail is kept on return').toBeVisible()
+
+  // A new tab that opens the site and then the admin from the account menu also gets the rail.
+  const site = await adminContext.newPage()
+  await site.setViewportSize({ width: 1280, height: 800 })
+  await site.goto('/')
+  await hydrated(site)
+  await expect(site.getByRole('button', { name: 'Dev Admin', exact: true })).toBeEnabled()
+  await site.getByRole('button', { name: 'Dev Admin', exact: true }).click()
+  await site.getByRole('menuitem', { name: 'Admin', exact: true }).click()
+  await expect(site).toHaveURL(`${webv3}/admin`)
+  await expect(site.getByRole('button', { name: 'Expand sidebar' }), 'the rail opens from the site').toBeVisible()
+  await site.close()
+
   // The server renders the rail on the next load, so the page does not jump.
   const html = await (await adminContext.request.get('/admin/posts/tadoku')).text()
   expect(html, 'the server renders the rail').toContain('Expand sidebar')

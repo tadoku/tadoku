@@ -3,7 +3,7 @@ import { Outlet, createFileRoute, notFound, rootRouteId } from '@tanstack/react-
 import { AdminShell } from '../../components/AdminShell'
 import { AppShell } from '../../components/AppShell'
 import { ErrorView, NotFoundView } from '../../components/StatusViews'
-import { getSidebarCollapsed } from '../../lib/admin-sidebar'
+import { readSidebarCollapsed } from '../../lib/admin-sidebar'
 import { noindex } from '../../lib/page-meta'
 import { pageUnavailable } from '../../lib/page-status'
 import { loginRedirect, viewerQueryOptions } from '../../lib/session'
@@ -25,9 +25,7 @@ export const Route = createFileRoute('/admin')({
   },
   // Split with the page so admin reads stay out of every page's entry scripts.
   codeSplitGroupings: [['loader', 'component']],
-  // Read once per visit; toggling keeps the state in the shell and the cookie.
-  loader: async () => ({ sidebarCollapsed: await getSidebarCollapsed() }),
-  staleTime: Infinity,
+  loader: async () => ({ sidebarCollapsed: await readSidebarCollapsed() }),
   component: AdminLayout,
   notFoundComponent: () => <AdminShell><NotFoundView /></AdminShell>,
   errorComponent: props => <AppShell><ErrorView {...props} /></AppShell>,

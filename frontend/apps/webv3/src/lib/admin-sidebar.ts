@@ -5,10 +5,7 @@ const cookie = 'admin_sidebar'
 /** The longest lifetime browsers keep a cookie for. */
 const maxAge = 400 * 86_400
 
-/**
- * Whether this browser collapsed the admin sidebar to its icons, read from its cookie so the server renders the frame
- * at the width it will keep.
- */
+/** The server's read of the cookie, for the page it renders. */
 export const getSidebarCollapsed = createServerFn({ method: 'GET' })
   .middleware([adminOnly])
   .handler(async () => {
@@ -16,7 +13,16 @@ export const getSidebarCollapsed = createServerFn({ method: 'GET' })
     return getCookie(cookie) === 'collapsed'
   })
 
-/** Remembers the sidebar's state in this browser for the next page the server renders. */
+/**
+ * Whether this browser collapsed the admin sidebar to its icons. The server reads the cookie for the page it renders,
+ * so the frame starts at the width it keeps; in the browser the cookie is read directly.
+ */
+export async function readSidebarCollapsed() {
+  if (typeof document === 'undefined') return getSidebarCollapsed()
+  return document.cookie.split('; ').includes(`${cookie}=collapsed`)
+}
+
+/** Remembers the sidebar's state in this browser. The whole site sees it, since the admin opens from any page. */
 export function storeSidebarCollapsed(collapsed: boolean) {
-  document.cookie = `${cookie}=${collapsed ? 'collapsed' : 'expanded'}; path=/admin; max-age=${maxAge}; samesite=lax; secure`
+  document.cookie = `${cookie}=${collapsed ? 'collapsed' : 'expanded'}; path=/; max-age=${maxAge}; samesite=lax; secure`
 }

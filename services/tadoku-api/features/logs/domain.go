@@ -1,6 +1,7 @@
 package logs
 
 import (
+	"fmt"
 	"math"
 	"time"
 	"unicode/utf8"
@@ -86,9 +87,8 @@ type TagScore struct {
 }
 
 var (
-	ErrLogNotFound     = errx.NewNotFoundError("log not found")
-	ErrInvalidActivity = errx.NewInvalidInputError("invalid log activity")
-	ErrLogFrozen       = errx.NewConflictError("log is frozen")
+	ErrLogNotFound = errx.NewNotFoundError("log not found")
+	ErrLogFrozen   = errx.NewConflictError("log is frozen")
 )
 
 const descriptionMaxLength = 255
@@ -334,7 +334,8 @@ func findActivity(id int32) (activities.Activity, error) {
 			return activity, nil
 		}
 	}
-	return activities.Activity{}, ErrInvalidActivity
+	message := fmt.Sprintf("stored log activity %d is not in the catalog", id)
+	return activities.Activity{}, errx.NewInternalError(message)
 }
 
 type CreateResult struct {

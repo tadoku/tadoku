@@ -100,6 +100,17 @@ func validateDescription(description *string) error {
 	return nil
 }
 
+func validateDistinctRegistrations(registrationIDs []uuid.UUID) error {
+	seen := make(map[uuid.UUID]struct{}, len(registrationIDs))
+	for _, id := range registrationIDs {
+		if _, exists := seen[id]; exists {
+			return errx.NewInvalidInputError("registration_ids must not contain duplicates")
+		}
+		seen[id] = struct{}{}
+	}
+	return nil
+}
+
 func validateYear(year int) error {
 	if year < 1 || year > 9999 {
 		return errx.NewInvalidInputError("year must be between 1 and 9999")

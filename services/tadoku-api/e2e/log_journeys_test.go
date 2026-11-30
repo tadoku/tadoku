@@ -38,7 +38,7 @@ func TestLeaderboardShowsACreatedLogOnTheNextReadJourney(t *testing.T) {
 
 func TestLogCreateAtomicFailureJourney(t *testing.T) {
 	runJourneyWithHandler(t, api, scoringEnabledHandler, "LogCreateAtomicFailure", []step{
-		{request: "create_duplicate_registration", as: user, want: http.StatusInternalServerError, others: cast{guest: http.StatusUnauthorized, banned: http.StatusForbidden}},
+		{request: "create_event_id_collision", as: user, want: http.StatusInternalServerError, others: cast{guest: http.StatusUnauthorized, banned: http.StatusForbidden}},
 		{request: "failed_log_missing", as: user, want: http.StatusNotFound},
 		{verify: "rollback_keeps_user_sync"},
 	})
@@ -96,7 +96,7 @@ func TestLogOfficialEligibilityJourney(t *testing.T) {
 
 func TestLogAttachmentAtomicFailureJourney(t *testing.T) {
 	runScenarioJourney(t, scoringEnabledHandler, "LogAttachmentAtomicFailure", nil, []step{
-		{request: "replace_with_duplicate", as: user, want: http.StatusInternalServerError},
+		{request: "replace_event_id_collision", as: user, want: http.StatusInternalServerError},
 		{request: "original_attachment_remains", as: user, want: http.StatusOK},
 		{verify: "no_partial_effects"},
 	})

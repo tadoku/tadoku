@@ -41,3 +41,7 @@ insert into contest_registrations (id,contest_id,user_id,language_codes) values
  ('eeeeeeee-eeee-4eee-8eee-000000000005','f0000000-0000-4000-8000-000000000005','11111111-1111-4111-8111-111111111111','{eng}');
 
 update users set display_name='Stale Name', updated_at='2026-01-01' where id='11111111-1111-4111-8111-111111111111';
+
+-- The log takes the first generated ID and its contest event the second, so the create fails at its last write.
+insert into contest_events (id,contest_id,log_id,event,occurred_at) values
+ ('9566c74d-1003-4c4d-bbbb-0407d1e2c649','f0000000-0000-4000-8000-000000000004','d0000000-0000-4000-8000-000000000001','log.submitted','2026-01-01');

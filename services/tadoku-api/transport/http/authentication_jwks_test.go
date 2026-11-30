@@ -347,3 +347,73 @@ func TestAuthenticationCancelsRefreshWithLifetime(t *testing.T) {
 		t.Error("authentication kept waiting after its lifetime ended")
 	}
 }
+
+func TestAuthenticationReportsFailedRotationRefreshAsUnavailable(t *testing.T) {
+	oldPrivateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newPrivateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var fetches atomic.Int32
+	server := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		if fetches.Add(1) == 1 {
+			_, _ = fmt.Fprintf(w, `{"keys":[%s]}`, rsaJWK("old-key", &oldPrivateKey.PublicKey))
+			return
+		}
+		w.WriteHeader(stdhttp.StatusServiceUnavailable)
+	}))
+	t.Cleanup(server.Close)
+
+	authenticate, err := NewJWTAuthentication(
+		t.Context(),
+		server.URL,
+		time.Second,
+		24*time.Hour,
+		"",
+		tenant.Deployment{},
+		slog.Default(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	issuedAt := jwt.TimeFunc().Add(-time.Minute).UTC().Truncate(time.Second)
+	token := jwt.NewWithClaims(jwt.SigningMethodRS256, &userClaims{
+		Tenant: "tadoku/prod",
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   "66666666-6666-4666-8666-666666666666",
+			IssuedAt:  jwt.NewNumericDate(issuedAt),
+			ExpiresAt: jwt.NewNumericDate(issuedAt.Add(time.Hour)),
+		},
+	})
+	token.Header["kid"] = "new-key"
+	signed, err := token.SignedString(newPrivateKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	handler := authenticate(stdhttp.HandlerFunc(func(stdhttp.ResponseWriter, *stdhttp.Request) {
+		t.Error("unverified signing key reached downstream handler")
+	}))
+
+	request := httptest.NewRequest(stdhttp.MethodGet, "/", nil)
+	request.Header.Set("Authorization", "Bearer "+signed)
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+
+	if got := fetches.Load(); got != 2 {
+		t.Fatalf("JWKS fetched %d times, want startup and failed rotation fetches", got)
+	}
+	if response.Code != stdhttp.StatusServiceUnavailable {
+		t.Errorf(
+			"status=%d body=%s, want %d",
+			response.Code,
+			response.Body.String(),
+			stdhttp.StatusServiceUnavailable,
+		)
+	}
+}

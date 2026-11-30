@@ -107,8 +107,8 @@ Log reads that filter by language, activity or tag share the `language`,
 - A shared limit caps every request body at 64 KiB before the decoder reads it,
   so an oversized body cannot consume decoder memory ahead of the operation's
   actor authorization. A body over the limit returns 413 with an empty body.
-  Like the 401 from authentication, 413 is a boundary response the contract does
-  not document per operation.
+  Like the 401 and 503 from authentication, 413 is a boundary response the
+  contract does not document per operation.
 - CMS page and post routes allow 1 MiB because they carry a whole hand-authored
   HTML or Markdown document on every save. Every other payload is bounded by
   `maxLength` and `maxItems`; the largest is a platform scoring rule set of about

@@ -2,11 +2,13 @@ package http
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	stdhttp "net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/MicahParks/keyfunc"
@@ -42,13 +44,20 @@ func NewJWTAuthentication(
 		return nil, fmt.Errorf("logger is required")
 	}
 
+	var refreshFailed atomic.Bool
 	keys, err := keyfunc.Get(jwksURL, keyfunc.Options{
 		Ctx:              lifetime,
 		RefreshTimeout:   timeout,
 		RefreshInterval:  time.Hour,
 		RefreshRateLimit: time.Minute,
 		RefreshErrorHandler: func(err error) {
+			refreshFailed.Store(true)
 			logger.Error("jwks refresh failed", "error", err)
+		},
+		ResponseExtractor: func(ctx context.Context, response *stdhttp.Response) (json.RawMessage, error) {
+			raw, err := keyfunc.ResponseExtractorStatusOK(ctx, response)
+			refreshFailed.Store(err != nil)
+			return raw, err
 		},
 	})
 	if err != nil {
@@ -70,12 +79,17 @@ func NewJWTAuthentication(
 				defer cancelRefresh()
 
 				if err := keys.Refresh(refreshContext, keyfunc.RefreshOptions{}); err != nil {
-					return nil, err
+					return nil, fmt.Errorf("%w: %w", errJWKSUnavailable, err)
 				}
-				return keys.Keyfunc(token)
+
+				key, err = keys.Keyfunc(token)
+				if errors.Is(err, keyfunc.ErrKIDNotFound) && refreshFailed.Load() {
+					return nil, errJWKSUnavailable
+				}
+				return key, err
 			}
 
-			foundToken := false
+			foundToken, jwksUnavailable := false, false
 			for i, header := range r.Header.Values("Authorization") {
 				if len(header) <= len("Bearer ") || !strings.EqualFold(header[:len("Bearer ")], "Bearer ") {
 					continue
@@ -84,6 +98,7 @@ func NewJWTAuthentication(
 
 				claims := &userClaims{}
 				token, err := jwt.ParseWithClaims(header[len("Bearer "):], claims, keyForToken, jwt.WithValidMethods([]string{"RS256"}))
+				jwksUnavailable = jwksUnavailable || errors.Is(err, errJWKSUnavailable)
 				key, tenantErr := tenant.Parse(claims.Tenant)
 				accountID, accountErr := uuid.Parse(claims.Subject)
 				if err == nil &&
@@ -122,7 +137,10 @@ func NewJWTAuthentication(
 			}
 
 			status, message := stdhttp.StatusBadRequest, "missing or malformed jwt"
-			if foundToken {
+			switch {
+			case jwksUnavailable:
+				status, message = stdhttp.StatusServiceUnavailable, "authentication keys unavailable"
+			case foundToken:
 				status, message = stdhttp.StatusUnauthorized, "invalid or expired jwt"
 			}
 			writeJSON(w, status, struct {
@@ -131,6 +149,8 @@ func NewJWTAuthentication(
 		})
 	}, nil
 }
+
+var errJWKSUnavailable = errors.New("authentication JWKS unavailable")
 
 type userClaims struct {
 	jwt.RegisteredClaims

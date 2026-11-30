@@ -48,7 +48,11 @@ function shareTheme(choice: ThemeChoice, otherOrigin: string) {
 /** Applies a choice made in this application and remembers it here and for `otherOrigin`. */
 export function chooseTheme(choice: ThemeChoice, otherOrigin: string) {
   document.documentElement.dataset.theme = choice === 'system' ? (matchMedia(darkQuery).matches ? 'dark' : 'light') : choice
-  try { localStorage.setItem(key, choice) } catch { /* Private mode keeps the choice for this page only. */ }
+  try {
+    localStorage.setItem(key, choice)
+  } catch (error) {
+    console.warn('Could not store the theme choice; only the cookie keeps it.', error)
+  }
   shareTheme(choice, otherOrigin)
 }
 
@@ -58,5 +62,7 @@ export function adoptStoredTheme(otherOrigin: string) {
   try {
     const value = localStorage.getItem(key)
     if (isThemeChoice(value)) shareTheme(value, otherOrigin)
-  } catch { /* Private mode has nothing stored to share. */ }
+  } catch (error) {
+    console.warn('Could not read a stored theme choice to share.', error)
+  }
 }

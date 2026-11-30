@@ -1,6 +1,6 @@
 ---
 title: Identity gateway configuration
-description: Callback bearer injection, safe Oathkeeper logging, private frontend session reads, activation gates and the closed session-check latency gate.
+description: Callback bearer injection, safe Oathkeeper logging, private frontend session reads, activation gates and reference session-check latency figures.
 ---
 
 # Identity gateway configuration
@@ -44,8 +44,9 @@ identity API owns session reads, logout and CSRF.
 A source merge automatically releases the API and worker to production through
 `build-bazel.yaml`, Image Updater and Argo CD. Treat it as a real production
 release. Frontend workflows publish `prod` from `main` the same way, Webv3
-once its release gate passes, so a merge also releases every affected frontend; development reconciliation
-switches the shared callback and private SSR routes. See
+once its release gate passes, so a merge also releases every affected frontend.
+Argo CD applies callback and private SSR route changes in `k8s/dev/base/` to
+development from `main`. See
 [Production branches](../develop/production-branches.md) for branch support.
 
 Change production gateway rules only through a reviewed GitOps pull request,

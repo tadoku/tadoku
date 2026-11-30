@@ -4,7 +4,6 @@ export const CATALOG_DOCUMENT_KINDS = [
   "foundation",
   "component",
   "pattern",
-  "experiment",
   "governance",
 ] as const;
 
@@ -28,7 +27,6 @@ export const CATALOG_CATEGORIES = [
   "foundations",
   ...COMPONENT_CATEGORIES,
   "patterns",
-  "experiments",
   "governance",
 ] as const;
 
@@ -184,7 +182,7 @@ export interface CatalogDocument {
   readonly migration?: CatalogMigration;
   /** Component pages store the ordered instructional contract here. */
   readonly sections?: ComponentDocumentationSections;
-  /** Long-form guidance for pattern, experiment and governance pages. Text follows `parseCatalogText`. */
+  /** Long-form guidance for pattern and governance pages. Text follows `parseCatalogText`. */
   readonly guide?: CatalogGuide;
 }
 

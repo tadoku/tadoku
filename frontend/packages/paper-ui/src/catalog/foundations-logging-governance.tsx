@@ -1,5 +1,3 @@
-import ExperimentLoggingV2Entry from "./examples/experiment.logging-v2-entry";
-import ExperimentLoggingV2EntrySource from "./examples/experiment.logging-v2-entry.tsx?raw";
 import PatternLoggingSummary from "./examples/pattern.logging-summary";
 import PatternLoggingSummarySource from "./examples/pattern.logging-summary.tsx?raw";
 import {
@@ -124,13 +122,6 @@ export const loggingFixtures = [
     code: PatternLoggingSummarySource,
     render: () => <PatternLoggingSummary />,
   }),
-  defineCatalogFixture({
-    id: "experiment.logging-v2-entry", name: "Logging v2 entry", description: "A deterministic experiment separating saved reading from contest submission.",
-    tags: ["logging", "experiment", "form"], themes: ["light", "dark"], densities: ["comfortable", "compact"], viewports: VIEWPORTS,
-    deterministic: true,
-    code: ExperimentLoggingV2EntrySource,
-    render: () => <ExperimentLoggingV2Entry />,
-  }),
 ] as const;
 
 export const loggingPatternDocuments = [
@@ -158,33 +149,6 @@ export const loggingPatternDocuments = [
         readingFlowPreview,
         { kind: "heading", text: "Summary hierarchy" },
         { kind: "paragraph", text: "Lead with the work and reading amount, then language and date and explicit contribution status. Keep notes privacy separate from contest visibility. Use a real link for “View log” and a button for an in-place action." },
-      ],
-    },
-  }),
-] as const;
-
-export const loggingExperimentDocuments = [
-  defineCatalogDocument({
-    id: "experiment.logging-v2", route: "/experiments/logging-v2", name: "Logging v2", kind: "experiment", category: "experiments", aliases: [],
-    summary: "Explores a clearer split between saving reading, reviewing details, and submitting to contests.",
-    keywords: ["logging", "experiment", "contest", "form"], lifecycle: "Experimental", reviewDate: REVIEW_DATE,
-    sourcePath: "src/catalog/foundations-logging-governance.tsx", packageVersion: PACKAGE_VERSION,
-    guidance: {
-      whenToUse: ["Use only for evaluating the proposed logging flow."],
-      whenNotToUse: ["Do not treat this experiment as a Stable product or component contract."],
-      content: ["Keep saved, reviewed, and submitted states explicit in labels and confirmation copy."],
-      commonMistakes: ["Promoting experimental layout or copy into applications without product review."],
-    },
-    accessibility: { requirements: ["Retain visible labels, error relationships, and explicit confirmation state."], keyboard: ["Use native form control and button behavior."], knownConstraints: ["Product validation is not complete."] },
-    api: { react: ["Flash", "Button"], cssClasses: ["paper-field", "paper-input"], publicTypes: [], defaults: ["The application owns TanStack Form and submission state."], invalidCombinations: ["Do not expose the experiment as a paper-ui component."] },
-    fixtureIds: ["experiment.logging-v2-entry"], dependencies: { documents: ["pattern.logging"], packages: ["paper-ui", "@tanstack/react-form"] },
-    guide: {
-      heading: "Compose the reading flow",
-      blocks: [
-        readingFlowTable,
-        readingFlowPreview,
-        { kind: "heading", text: "Still a product decision" },
-        { kind: "paragraph", text: "Whether review is mandatory, whether saving and contest submission are separate steps, and which contests are eligible need product validation. This prototype deliberately stops at review. Its confirmation is not proof of persistence or contest submission." },
       ],
     },
   }),
@@ -223,5 +187,4 @@ export const legacyStyleguideRedirects = [
   { from: "/action-menu", to: "/components/actions/action-menu" },
   { from: "/pagination", to: "/components/navigation/pagination" },
   { from: "/logging", to: "/patterns/logging" },
-  { from: "/logging-v2", to: "/experiments/logging-v2" },
 ] as const satisfies readonly CatalogRedirect[];

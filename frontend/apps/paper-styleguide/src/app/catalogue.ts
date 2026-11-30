@@ -22,7 +22,6 @@ export const CATEGORY_LABELS: Readonly<Record<CatalogCategory, string>> = {
   'data-display': 'Data display',
   'page-structure': 'Page structure',
   patterns: 'Patterns',
-  experiments: 'Experiments',
   governance: 'Governance',
 }
 
@@ -92,7 +91,6 @@ const NAVIGATION_DOCUMENT_ORDER: Readonly<
   ],
   'page-structure': ['PageHeader', 'SectionHeading'],
   patterns: ['Logging', 'Filter bar'],
-  experiments: ['Logging v2'],
   governance: ['Contributing', 'Changelog'],
 }
 

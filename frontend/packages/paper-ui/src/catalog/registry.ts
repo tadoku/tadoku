@@ -14,7 +14,6 @@ import {
 import {
   legacyStyleguideRedirects,
   loggingFixtures,
-  loggingExperimentDocuments,
   foundationDocuments,
   governanceDocuments,
   loggingPatternDocuments,
@@ -63,7 +62,6 @@ export const catalogRegistry = createCatalogRegistry({
     ...pageCompositionDocuments,
     ...loggingPatternDocuments,
     ...pageCompositionPatternDocuments,
-    ...loggingExperimentDocuments,
     ...governanceDocuments,
   ],
   fixtures: [

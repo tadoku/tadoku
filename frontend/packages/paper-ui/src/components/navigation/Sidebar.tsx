@@ -1,4 +1,3 @@
-import { mergeProps } from "@base-ui/react/merge-props";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from "@heroicons/react/24/outline";
 import { useId, useState, type ReactElement, type ReactNode } from "react";
@@ -39,9 +38,6 @@ function sidebarSectionHeadingId(sidebarId: string, sectionId: string) {
   return `${sidebarId}-${suffix}`;
 }
 
-/** Renders the trigger element with the props the tooltip adds to it. */
-type TriggerRender = Extract<NonNullable<Tooltip.Trigger.Props["render"]>, (...args: never[]) => unknown>;
-
 /** Names a collapsed rail's icon beside it, on hover after a short delay and at once on keyboard focus. */
 function RailTip({
   label,
@@ -55,7 +51,7 @@ function RailTip({
   readonly enabled: boolean;
   readonly container: HTMLElement | null;
   readonly className: string;
-  readonly render: TriggerRender | ReactElement;
+  readonly render: ReactElement;
   readonly triggerProps?: Tooltip.Trigger.Props;
 }) {
   return (
@@ -96,9 +92,9 @@ export function Sidebar({
     <nav
       className={slots.root()}
       aria-label={label}
-      ref={(node: HTMLElement | null) => {
+      ref={rail ? (node: HTMLElement | null) => {
         if (node && node.ownerDocument.body !== portalContainer) setPortalContainer(node.ownerDocument.body);
-      }}
+      } : undefined}
     >
       {sections.map((section, index) => (
         <section key={section.id} className={slots.section()} aria-labelledby={sidebarSectionHeadingId(sidebarId, section.id)}>
@@ -125,7 +121,7 @@ export function Sidebar({
                       enabled={collapsed}
                       container={portalContainer}
                       className={slots.tip()}
-                      render={(props) => renderNavigationLink(renderLink, mergeProps<"a">(linkProps, props as Parameters<typeof mergeProps<"a">>[1]) as NavigationLinkProps)}
+                      render={renderNavigationLink(renderLink, linkProps)}
                     />
                   ) : renderNavigationLink(renderLink, linkProps)}
                 </li>

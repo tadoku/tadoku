@@ -1,0 +1,160 @@
+import type { BrowserContext, Locator, Page } from '@playwright/test'
+import { admin, api, branch, expect, test, webv3 } from './logging-fixtures'
+
+const refused =
+  'Nothing changed: this session no longer has admin access. Log in as an administrator in a new tab, return here and try again.'
+
+const adminHydrated = (page: Page) =>
+  expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 15_000 })
+
+const publishing = (page: Page) => page.getByRole('region', { name: 'Publishing' })
+
+async function proveBranch(context: BrowserContext) {
+  // Writes go to this branch's tenant only.
+  expect((await context.request.get(`${api}/authz/current-user/role`)).headers()['x-dev-selected']).toBe(branch)
+}
+
+/** Makes every write the page sends fail as an outage does, with no answer, until the returned function lifts it. */
+async function outage(page: Page) {
+  const writes = '**/_serverFn/**'
+  await page.route(writes, route => route.request().method() === 'POST' ? route.abort() : route.continue())
+  return () => page.unroute(writes)
+}
+
+/**
+ * Ends the session behind the open page, as an expiry does, so Webv3's admin check refuses the next write while the
+ * page still shows the admin. The returned function brings the session back.
+ */
+async function endSession(context: BrowserContext) {
+  const cookies = await context.cookies()
+  await context.clearCookies()
+  return () => context.addCookies(cookies)
+}
+
+/** Whether the element is on screen with nothing, such as the sticky header, drawn over its middle. */
+const uncovered = (element: Locator) => element.evaluate(node => {
+  const { left, top, width, height } = node.getBoundingClientRect()
+  return node.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+})
+
+/**
+ * Sends a write with `act` during an outage, then with the session ended, and checks that `alert` names each in view
+ * and the page keeps what was entered, then sends it once more with both lifted. Screenshots go to the test's output.
+ */
+async function failTwiceThenRetry(page: Page, name: string, alert: Locator, unavailable: string, act: () => Promise<void>) {
+  const recover = await outage(page)
+  await act()
+  await expect(alert).toHaveText(unavailable)
+  await expect.poll(() => uncovered(alert), 'the message shows, even after typing scrolled the page').toBe(true)
+  await page.screenshot({ path: test.info().outputPath(`${name}-outage.png`) })
+  await recover()
+
+  const restore = await endSession(page.context())
+  await act()
+  await expect(alert).toHaveText(refused)
+  await page.screenshot({ path: test.info().outputPath(`${name}-refused.png`) })
+  await restore()
+
+  await act()
+}
+
+test('a page\'s save, publish and delete name an outage and a lost admin session apart, and each retry succeeds', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(120_000)
+  await proveBranch(adminContext)
+  const title = `Webv3 failing page ${Date.now().toString(36)}`
+  const page = await adminContext.newPage()
+  await page.goto('/admin/pages/tadoku/new')
+  await adminHydrated(page)
+  await page.getByRole('textbox', { name: 'Title' }).fill(title)
+  const content = page.getByRole('textbox', { name: /^Content/ })
+  await content.click()
+  await page.keyboard.insertText('<p>Kept through failures</p>')
+
+  await failTwiceThenRetry(page, 'page-save', page.getByRole('alert'), 'The page couldn’t be saved. Your changes are still here; try again.', async () => {
+    await publishing(page).getByRole('button', { name: 'Save draft' }).click()
+  })
+  await expect(page).toHaveURL(/\/admin\/pages\/tadoku\/[0-9a-f-]{36}$/)
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+
+  await failTwiceThenRetry(page, 'page-publish', page.getByRole('alert'), 'It couldn’t be published. Try again.', async () => {
+    await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  })
+  await expect(page.getByText('Published', { exact: true })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Edit', exact: true }).click()
+  await publishing(page).getByRole('button', { name: 'Delete page' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Delete page' })
+  await failTwiceThenRetry(page, 'page-delete', dialog.getByRole('alert'), 'The page couldn’t be deleted. Try again.', async () => {
+    await dialog.getByRole('button', { name: 'Delete' }).click()
+  })
+  await expect(page).toHaveURL(`${webv3}/admin/pages/tadoku`)
+  await expect(page.getByRole('link', { name: title })).toHaveCount(0)
+})
+
+test('an announcement\'s save and delete name an outage and a lost admin session apart, and each retry succeeds', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(120_000)
+  await proveBranch(adminContext)
+  const title = `Webv3 failing announcement ${Date.now().toString(36)}`
+  const field = (offset: number) => new Date(Date.now() + offset).toISOString().slice(0, 16)
+  const page = await adminContext.newPage()
+  await page.goto('/admin/announcements/tadoku/new')
+  await adminHydrated(page)
+  await page.getByRole('textbox', { name: /^Title/ }).fill(title)
+  // A window in the future, so members never see it while the test runs.
+  await publishing(page).getByLabel('Starts at (UTC)').fill(field(30 * 86_400_000))
+  await publishing(page).getByLabel('Ends at (UTC)').fill(field(31 * 86_400_000))
+  const content = page.getByRole('textbox', { name: /^Content/ })
+  await content.click()
+  await page.keyboard.insertText('Kept through failures')
+
+  await failTwiceThenRetry(page, 'announcement-save', page.getByRole('alert'), 'The announcement couldn’t be saved. Your changes are still here; try again.', async () => {
+    await publishing(page).getByRole('button', { name: 'Create announcement' }).click()
+  })
+  await expect(page).toHaveURL(`${webv3}/admin/announcements/tadoku`)
+
+  await page.getByRole('row').filter({ hasText: title }).getByRole('link', { name: title }).click()
+  await publishing(page).getByRole('button', { name: 'Delete announcement' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Delete announcement' })
+  await failTwiceThenRetry(page, 'announcement-delete', dialog.getByRole('alert'), 'The announcement couldn’t be deleted. Try again.', async () => {
+    await dialog.getByRole('button', { name: 'Delete' }).click()
+  })
+  await expect(page).toHaveURL(`${webv3}/admin/announcements/tadoku`)
+  await expect(page.getByRole('row').filter({ hasText: title })).toHaveCount(0)
+})
+
+test('a ban and an account deletion name an outage and a lost admin session apart, and each retry succeeds', async ({ adminContext, learner }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(120_000)
+  await proveBranch(adminContext)
+  const page = await adminContext.newPage()
+  await page.goto('/admin/users')
+  await adminHydrated(page)
+  await page.getByRole('searchbox', { name: 'Name or email' }).fill(learner.email)
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  const row = page.getByRole('table', { name: /^Users/ }).getByRole('row').filter({ hasText: learner.name })
+
+  await page.getByRole('button', { name: `Actions for ${learner.name}` }).click()
+  await page.getByRole('menuitem', { name: 'Ban user' }).click()
+  const ban = page.getByRole('dialog', { name: 'Ban user' })
+  await ban.getByRole('textbox', { name: 'Reason' }).fill('Webv3 write failures: ban a disposable account')
+  await failTwiceThenRetry(page, 'ban', ban.getByRole('alert'), 'The change couldn’t be saved. Try again.', async () => {
+    await ban.getByRole('button', { name: 'Ban user' }).click()
+  })
+  await expect(ban).toBeHidden()
+  await expect(row.getByText('Banned', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: `Actions for ${learner.name}` }).click()
+  await page.getByRole('menuitem', { name: 'Delete account' }).click()
+  const deletion = page.getByRole('dialog', { name: 'Delete account' })
+  await deletion.getByRole('textbox', { name: 'Reason' }).fill('Webv3 write failures: delete a disposable account')
+  await deletion.getByRole('textbox', { name: /email address to confirm/ }).fill(learner.email)
+  const unconfirmed = 'The API did not confirm the filing, so the deletion may or may not be filed. Trying again is safe: '
+    + 'it files the deletion or says that it is already filed or the account no longer exists.'
+  await failTwiceThenRetry(page, 'deletion', deletion.getByRole('alert'), unconfirmed, async () => {
+    await deletion.getByRole('button', { name: 'Delete account' }).click()
+  })
+  await expect(deletion.getByText('Deletion filed. The account is locked.')).toBeVisible()
+})

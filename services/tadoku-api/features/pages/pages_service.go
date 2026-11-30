@@ -19,14 +19,20 @@ func NewService(pages *PagesRepository) *Service {
 	return &Service{pages: pages}
 }
 
-func (s *Service) CreatePage(ctx context.Context, parameters CreatePageParameters) error {
+// CreatePage requires the caller's transaction.
+func (s *Service) CreatePage(ctx context.Context, parameters CreatePageParameters) (*Page, error) {
 	if err := parameters.Validate(); err != nil {
-		return err
+		return nil, err
 	}
 
+	id := parameters.ID
+	if id == nil {
+		generated := uuidx.New(ctx)
+		id = &generated
+	}
 	now := timex.Now(ctx)
 	item := &Page{
-		ID:          parameters.ID,
+		ID:          *id,
 		Namespace:   parameters.Namespace,
 		Slug:        parameters.Slug,
 		Title:       parameters.Title,
@@ -38,10 +44,13 @@ func (s *Service) CreatePage(ctx context.Context, parameters CreatePageParameter
 
 	contentID := uuidx.New(ctx)
 	if err := s.pages.CreatePage(ctx, item, contentID); err != nil {
-		return err
+		return nil, err
+	}
+	if err := s.pages.CreatePageContent(ctx, item.ID, contentID, item.Title, item.HTML, *item.CreatedAt); err != nil {
+		return nil, err
 	}
 
-	return s.pages.CreatePageContent(ctx, item.ID, contentID, item.Title, item.HTML, *item.CreatedAt)
+	return s.pages.FindPageByID(ctx, item.Namespace, item.ID)
 }
 
 func (s *Service) DeletePage(ctx context.Context, namespace string, id uuid.UUID) error {
@@ -108,14 +117,15 @@ func (s *Service) ListPages(ctx context.Context, namespace string, includeDrafts
 	return &PageList{Pages: pages, TotalSize: totalSize, NextPageToken: nextPageToken}, nil
 }
 
-func (s *Service) UpdatePage(ctx context.Context, parameters UpdatePageParameters) error {
+// UpdatePage requires the caller's transaction.
+func (s *Service) UpdatePage(ctx context.Context, parameters UpdatePageParameters) (*Page, error) {
 	if err := parameters.Validate(); err != nil {
-		return err
+		return nil, err
 	}
 
 	item, err := s.pages.FindPageByID(ctx, parameters.Namespace, parameters.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	contentChanged := item.Title != parameters.Title || item.HTML != parameters.HTML
@@ -127,15 +137,21 @@ func (s *Service) UpdatePage(ctx context.Context, parameters UpdatePageParameter
 	item.UpdatedAt = &now
 
 	if !contentChanged {
-		return s.pages.UpdatePage(ctx, item, nil)
+		if err := s.pages.UpdatePage(ctx, item, nil); err != nil {
+			return nil, err
+		}
+		return s.pages.FindPageByID(ctx, item.Namespace, item.ID)
 	}
 
 	contentID := uuidx.New(ctx)
 	if err := s.pages.UpdatePage(ctx, item, &contentID); err != nil {
-		return err
+		return nil, err
+	}
+	if err := s.pages.CreatePageContent(ctx, item.ID, contentID, item.Title, item.HTML, *item.UpdatedAt); err != nil {
+		return nil, err
 	}
 
-	return s.pages.CreatePageContent(ctx, item.ID, contentID, item.Title, item.HTML, *item.UpdatedAt)
+	return s.pages.FindPageByID(ctx, item.Namespace, item.ID)
 }
 
 func (s *Service) GetPageVersion(

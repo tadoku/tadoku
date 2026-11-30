@@ -1,6 +1,6 @@
 ---
 title: Frontend linting
-description: Oxlint commands, rule ownership, type-aware coverage, effect and swallowed-error exceptions and the CLI acceptance checks.
+description: Oxlint commands, rule ownership, swallowed errors, type-aware coverage, effect exceptions and the CLI acceptance checks.
 ---
 
 # Frontend linting
@@ -76,18 +76,19 @@ enforces this suppression policy.
 
 ## Swallowed errors
 
-Every handwritten frontend file rejects code that drops an error unseen.
-`eslint/no-empty` with `allowEmptyCatch: false` rejects an empty `catch` block.
-`tadoku/no-swallowed-rejection`, from `frontend/packages/lint/plugin.mjs`,
-rejects a promise `.catch` whose inline callback does nothing or returns
-`undefined`, `void 0`, `null` or `{}`. Test files are exempt from the promise
-rule.
+`tadoku/no-swallowed-errors`, from `frontend/packages/lint/plugin.mjs`, rejects
+code that drops an error unseen in every handwritten frontend file except tests:
 
-Handle the failure, report it, or let it reach a caller that does. When dropping
-it is safe, for example best-effort browser storage, suppress the rule on that
-line with `oxlint-disable-next-line <rule> -- <reason>`, stating why. A comment
-inside a `catch` block also satisfies `no-empty`; prefer the suppression, which
-names the rule.
+- a `catch` block with no statements, including one that holds only comments;
+- a promise `.catch` whose inline callback does nothing or returns `undefined`,
+  `void 0`, `null` or `{}`.
+
+Handle the error, report it, or let it reach a caller that does. A failure the
+user can recover from, such as a read a page shows as unavailable, belongs in
+the state the page renders. A failure that only degrades the page, such as
+blocked browser storage, is reported with `console.warn` and what it costs.
+`tadoku-lint` rejects any directive that disables this rule.
+`eslint/no-empty` covers other empty blocks.
 
 ## Type-aware checks
 

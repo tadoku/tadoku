@@ -32,10 +32,10 @@
     "eslint/no-empty": [
       2,
       {
-        "allowEmptyCatch": false
+        "allowEmptyCatch": true
       }
     ],
-    "tadoku/no-swallowed-rejection": 2
+    "tadoku/no-swallowed-errors": 2
   },
   "settings": {
     "react": {
@@ -634,7 +634,7 @@
       ],
       "rules": {
         "vitest/no-focused-tests": "error",
-        "tadoku/no-swallowed-rejection": "off"
+        "tadoku/no-swallowed-errors": "off"
       }
     },
     {

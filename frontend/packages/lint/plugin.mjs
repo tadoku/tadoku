@@ -14,12 +14,13 @@ const discards = ({body}) => {
 export default {
   meta: {name: 'tadoku'},
   rules: {
-    'no-swallowed-rejection': {
+    'no-swallowed-errors': {
       meta: {
         type: 'problem',
         schema: [],
         messages: {
-          invalid: 'This .catch discards the error. Handle or report it, or suppress this rule with the reason the failure is safe to drop.',
+          promise: 'This .catch discards the error. Handle it, report it or let it reach a caller that does.',
+          block: 'This catch block discards the error. Handle it, report it or let it reach a caller that does.',
         },
       },
       create: context => ({
@@ -27,8 +28,12 @@ export default {
           const {callee, arguments: [handler]} = node
           if (callee.type !== 'MemberExpression' || callee.computed || callee.property.name !== 'catch') return
           if (handler && ['ArrowFunctionExpression', 'FunctionExpression'].includes(handler.type) && discards(handler)) {
-            context.report({node: handler, messageId: 'invalid'})
+            context.report({node: handler, messageId: 'promise'})
           }
+        },
+        // A comment is not handling, so a block holding only comments counts as empty.
+        CatchClause(node) {
+          if (node.body.body.length === 0) context.report({node: node.body, messageId: 'block'})
         },
       }),
     },

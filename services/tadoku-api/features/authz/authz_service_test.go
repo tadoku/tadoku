@@ -113,6 +113,20 @@ func TestRoleUpdateParametersValidation(t *testing.T) {
 			},
 			want: "reason must be at most 1000 characters",
 		},
+		{
+			name: "NUL in reason",
+			change: func(parameters *RoleUpdateParameters) {
+				parameters.Reason = "ban\x00"
+			},
+			want: "reason must be valid UTF-8 without a NUL character",
+		},
+		{
+			name: "invalid UTF-8 in reason",
+			change: func(parameters *RoleUpdateParameters) {
+				parameters.Reason = "ban\xff"
+			},
+			want: "reason must be valid UTF-8 without a NUL character",
+		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			parameters := valid

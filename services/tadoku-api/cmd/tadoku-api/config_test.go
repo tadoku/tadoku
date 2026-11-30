@@ -441,6 +441,8 @@ func TestLoadConfigRejectsOutOfBoundsSettings(t *testing.T) {
 		{key: "API_SERVICE_ACCOUNT_TOKEN_PATH", value: "", field: "ServiceAccountTokenPath"},
 		{key: "API_OATHKEEPER_AUTHZ_TOKEN", value: "", field: "OathkeeperAuthzToken"},
 		{key: "API_VALKEY_URL", value: "", field: "ValkeyURL"},
+		{key: "API_SERVICE_NAME", value: "   ", field: "ServiceName"},
+		{key: "API_VALKEY_URL", value: "   ", field: "ValkeyURL"},
 	} {
 		t.Run(test.key+"="+test.value, func(t *testing.T) {
 			t.Setenv(test.key, test.value)
@@ -472,6 +474,7 @@ func TestLoadConfigRejectsOutOfBoundsSettings(t *testing.T) {
 		t.Setenv("API_FLIPT_UPDATE_INTERVAL", "1s")
 		t.Setenv("API_FLIPT_REQUEST_TIMEOUT", "1s")
 		t.Setenv("API_PORT", "65535")
+		t.Setenv("API_METRICS_PORT", "65535")
 		t.Setenv("API_POSTGRES_MAX_CONNECTIONS", "32")
 
 		_, err := loadConfig()

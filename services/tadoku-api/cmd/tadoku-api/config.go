@@ -169,9 +169,9 @@ func between[T int | int32](name string, value, low, high T) error {
 	return nil
 }
 
-func positive[T int | time.Duration](name string, value T) error {
+func positive(name string, value time.Duration) error {
 	if value <= 0 {
-		return fmt.Errorf("%s must be positive, got %v", name, value)
+		return fmt.Errorf("%s must be positive, got %s", name, value)
 	}
 	return nil
 }

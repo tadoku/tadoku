@@ -33,6 +33,7 @@ export type RegistrationFailure =
   | 'account-unavailable'
   | 'suspended'
   | 'closed'
+  | 'forbidden'
   | 'invalid'
   | 'not-found'
   | 'deleting'

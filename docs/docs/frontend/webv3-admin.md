@@ -29,7 +29,10 @@ Only administrators reach the admin pages, and the check happens twice.
   such as on returning to the tab, ends admin access.
 - Every admin server function takes `adminOnly` from
   `frontend/apps/webv3/src/lib/admin-access.ts` as its first middleware, which
-  answers 403 unless the session belongs to an administrator. The route check
+  answers 403 unless the session belongs to an administrator, or 503 when the
+  account service can't say. An admin change refused this way shows that the
+  session no longer has admin access and keeps the page open with what was
+  entered. The route check
   only decides what renders; a server function can be called without the page.
   Tadoku API enforces its own authorization on top.
 
@@ -96,8 +99,8 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   draft again; and an earlier version can be viewed and restored. The editor
   writes the title, a slug made from it and the body in CodeMirror, formatted on
   request with Prettier. Beside the form, a publishing panel above the live
-  preview holds the saved status, the optional publication time in UTC, the save
-  button and, at its foot, when it was last saved and Delete. The save button
+  preview holds the saved status, the optional publication time in UTC, why the
+  last save failed, the save button and, at its foot, when it was last saved and Delete. The save button
   names what saving does to the public site: Save draft, Schedule, Publish or
   Update published, and Unpublish and save draft or Unpublish and schedule for
   a published document. Saving lands on the document's page. Statuses and save labels compare times
@@ -130,4 +133,8 @@ against production. `frontend/apps/webv3/e2e/admin-content.spec.ts` covers a pag
 from draft to published and public, its versions, a restore and its deletion,
 HTML sanitizing, a formatted and scheduled post, a duplicate slug, an
 announcement showing to members until it is deleted, and opening another
-namespace.
+namespace. `frontend/apps/webv3/e2e/admin-write-failures.spec.ts` fails a
+page's save, publish and delete, an announcement's save and delete, a ban and
+an account deletion once as an outage and once after the session ends behind
+the open page, checks that each names the difference and keeps what was
+entered, then retries each to success.

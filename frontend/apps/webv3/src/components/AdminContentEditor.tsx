@@ -1,6 +1,7 @@
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
-import { Button, Flash, Modal, PageHeader, Surface, usePaperForm } from 'paper-ui'
+import { Button, Modal, PageHeader, Surface, usePaperForm } from 'paper-ui'
+import { adminRefused } from './admin-refused'
 import { ArrowPathIcon, iconClassName } from 'paper-ui/icons'
 import { lazy, Suspense, useEffect, useId, useState } from 'react'
 import {
@@ -49,6 +50,7 @@ function saveFailure(reason: Extract<ContentWriteResult<unknown>, { ok: false }>
     case 'conflict': return `Another ${label.toLowerCase()} in this namespace already uses this slug.`
     case 'rejected': return 'The API rejected these fields. Check the slug, title and content.'
     case 'not-found': return `This ${label.toLowerCase()} no longer exists.`
+    case 'forbidden': return adminRefused
     case 'unavailable': return `The ${label.toLowerCase()} couldn’t be saved. Your changes are still here; try again.`
   }
 }
@@ -126,7 +128,6 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
         renderLink={renderLink}
         lead={namespace === defaultNamespace ? undefined : <>Namespace <code>{namespace}</code></>}
       />
-      {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
       <form.AppForm>
         <form.Form id={formId} className="grid grid-cols-halves items-start gap-6 max-lg:grid-cols-single" aria-busy={pending}>
           <Surface className="grid min-w-0 gap-5 p-record-inset">
@@ -199,6 +200,7 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
             <AdminPublishPanel
               status={item ? <ContentStatusTag publishedAt={item.publishedAt} now={clock} /> : undefined}
               saved={item ? formatInstant(item.updatedAt) : undefined}
+              failure={failure}
               action={<Button type="submit" fullWidth disabled={pending || formatting}>{pending ? 'Saving…' : submitLabel}</Button>}
               remove={item ? <DeleteContent kind={kind} namespace={namespace} item={item} /> : undefined}
             >
@@ -244,7 +246,7 @@ function DeleteContent({ kind, namespace, item }: { kind: ContentKind; namespace
         variant: 'destructive',
         onConfirm: async () => {
           const result = await deleteContent(kind, namespace, item.id)
-          if (!result.ok) return `The ${label.toLowerCase()} couldn’t be deleted. Try again.`
+          if (!result.ok) return result.reason === 'forbidden' ? adminRefused : `The ${label.toLowerCase()} couldn’t be deleted. Try again.`
           await navigate({ href: contentHref.list(kind, namespace) })
           return null
         },

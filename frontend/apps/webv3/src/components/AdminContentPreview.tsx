@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Button, DescriptionList, EmptyState, Flash, PageHeader, StatusTag, Surface, buttonClassName, listRows } from 'paper-ui'
+import { adminRefused } from './admin-refused'
 import { PencilSquareIcon, iconClassName } from 'paper-ui/icons'
 import { useEffect, useState } from 'react'
 import {
@@ -70,7 +71,7 @@ export function AdminContentPreview({ kind, namespace, id, now: loadedAt }: { ki
     setPending(false)
     // Publishing stamps the server's time, which counts as now even if this page's clock lags behind it.
     if (result.ok) setSavedAt(Math.max(readClock(), changes.publishedAt === 'now' && result.data.publishedAt ? Date.parse(result.data.publishedAt) : 0))
-    else setFailure(failed)
+    else setFailure(result.reason === 'forbidden' ? adminRefused : failed)
     return result.ok
   }
 

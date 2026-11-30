@@ -16,16 +16,27 @@ export interface Changed {
 }
 
 /**
- * Awaits a change and applies its outcome to the cache. A failed request is `unavailable`, because the change may or
- * may not have been made. A success invalidates what `changed` names; a refusal because the session ended or another
- * account signed in reads the viewer again. Every module's failure reasons must include `unavailable`.
+ * Why a server function call has no answer of its own. Webv3's server answers a call it refuses, such as an admin
+ * change from a session that is no longer an administrator's, with a raw 403 response, and the call resolves to that
+ * response instead of an answer: that is `forbidden`. A failed request, `undefined`, or any other raw response is
+ * `unavailable`, because the change may or may not have been made.
+ */
+export const unanswered = (response: Response | undefined) =>
+  response?.status === 403 ? 'forbidden' as const : 'unavailable' as const
+
+/**
+ * Awaits a change and applies its outcome to the cache. A call without an answer of its own is `forbidden` or
+ * `unavailable`, as `unanswered` tells them apart. A success invalidates what `changed` names; a refusal because the session ended or
+ * another account signed in reads the viewer again. Every module's failure reasons must include `forbidden` and
+ * `unavailable`.
  */
 export async function settleMutation<T extends Outcome>(
   queryClient: QueryClient,
   request: Promise<T>,
   changed: Changed | ((result: Extract<T, { ok: true }>) => Changed) = {},
-): Promise<T | { ok: false; reason: 'unavailable' }> {
-  const result = await request.catch(() => ({ ok: false, reason: 'unavailable' }) as const)
+): Promise<T | { ok: false; reason: 'forbidden' | 'unavailable' }> {
+  const answer: T | Response | undefined = await request.catch(() => undefined)
+  const result = answer === undefined || answer instanceof Response ? { ok: false, reason: unanswered(answer) } as const : answer
 
   if (result.ok) {
     const { remove = [], stale = [], refetch = [], refetchNow = [] } =

@@ -1,7 +1,7 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { adminKeys, adminOnly } from './admin-access'
-import { settleMutation } from './mutation'
+import { settleMutation, unanswered } from './mutation'
 import type { Read } from './result'
 import { z } from './zod'
 
@@ -116,8 +116,10 @@ export function useChangeRole() {
 export function useFileDeletion() {
   const queryClient = useQueryClient()
   return async (request: DeletionRequest): Promise<DeletionOutcome> => {
-    const outcome = await fileDeletion({ data: request })
-      .catch((): DeletionOutcome => ({ kind: 'refused', reason: 'unavailable' }))
+    const answer: DeletionOutcome | Response | undefined = await fileDeletion({ data: request }).catch(() => undefined)
+    const outcome: DeletionOutcome = answer === undefined || answer instanceof Response
+      ? { kind: 'refused', reason: unanswered(answer) }
+      : answer
     await queryClient.invalidateQueries({ queryKey: adminKeys.all })
     return outcome
   }

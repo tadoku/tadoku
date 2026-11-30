@@ -1,6 +1,6 @@
 ---
 title: Webv3 data reads and mutations
-description: How Webv3 parses API responses, shares read and outcome types, owns query keys per module, resets per-viewer reads when the viewer changes, and settles every mutation hook through one helper.
+description: How Webv3 parses API responses, shares read and outcome types, owns query keys per module, resets per-viewer reads when the viewer changes, settles every mutation hook through one helper, and how screens report a failed change.
 ---
 
 # Webv3 data reads and mutations
@@ -21,8 +21,22 @@ Each read module builds its query keys from key prefixes it exports, and a
 mutation in another module invalidates those reads only through them, never
 through a literal key. Every mutation hook settles its request through
 `settleMutation` in `frontend/apps/webv3/src/lib/mutation.ts`: a request that
-fails is `unavailable`, a success marks stale, refetches or removes the reads
-the hook names, and a `switched` or `signed-out` refusal reads the viewer again.
+Webv3's own server refuses with 403, such as `adminOnly`, is `forbidden`, any
+other request that fails is `unavailable`, a success marks stale, refetches or
+removes the reads the hook names, and a `switched` or `signed-out` refusal reads
+the viewer again. Every module's failure reasons therefore include `forbidden`
+and `unavailable`, and an adapter maps the API's own 403 to a refusal, never to
+`unavailable`.
+
+## Failed changes
+
+Every change tells the user when it fails, beside the action that sent it: the
+form's alert or `Flash`, or the message a confirm `Modal` shows. The screen
+maps each of its hook's reasons to its own message, keeps what the user entered
+and leaves the action enabled, so trying again is the same action. A refusal
+says nothing changed and why; `unavailable` says the outcome is unknown and
+whether retrying is safe. Admin screens show the message in
+`frontend/apps/webv3/src/components/admin-refused.ts` for `forbidden`.
 
 ## Query keys and the viewer
 

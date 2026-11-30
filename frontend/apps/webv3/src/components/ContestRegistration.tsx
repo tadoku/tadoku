@@ -223,6 +223,7 @@ function failureMessage(failure: RegistrationFailure, registered: boolean) {
     case 'signed-out': return 'Your session ended, so nothing was saved. Log in and try again.'
     case 'switched': return 'You are now signed in as a different account, so nothing was saved. Reload the page to register that account.'
     case 'account-unavailable': return 'We could not check your session, so nothing was saved. Try again in a moment.'
+    case 'forbidden': return 'This request was refused, so nothing was saved. Reload the page and try again.'
     case 'suspended': return 'Your account is suspended and cannot join contests.'
     case 'invalid': return 'This contest doesn’t accept that selection of languages. Check them and try again.'
     case 'not-found': return 'This contest no longer exists.'

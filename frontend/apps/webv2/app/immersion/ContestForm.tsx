@@ -6,7 +6,6 @@ import { z } from 'zod'
 import { date } from '@app/common/regex'
 import { ContestConfigurationOptions, useCreateContest } from './contest-api'
 import { useRouter } from 'next/router'
-import { useDebounce } from 'use-debounce'
 import { routes } from '@app/common/routes'
 
 export const ContestFormSchema = z
@@ -64,10 +63,8 @@ export const ContestForm = ({
     router.replace(routes.contestLeaderboard(id)),
   )
 
-  const [createContest] = useDebounce(createContestMutation.mutate, 2500)
-
-  const onSubmit = (data: any) => {
-    createContest(data)
+  const onSubmit = (data: ContestFormSchema) => {
+    return createContestMutation.mutateAsync(data).catch(() => {})
   }
 
   return (
@@ -149,7 +146,9 @@ export const ContestForm = ({
           <button
             type="submit"
             className="btn primary"
-            disabled={methods.formState.isSubmitting}
+            disabled={
+              methods.formState.isSubmitting || createContestMutation.isSuccess
+            }
           >
             Create
           </button>

@@ -10,7 +10,6 @@ import {
   useContestRegistrationUpdate,
 } from '@app/immersion/contest-api'
 import { useRouter } from 'next/router'
-import { useDebounce } from 'use-debounce'
 import { DateTime } from 'luxon'
 import { routes } from '@app/common/routes'
 import {
@@ -105,10 +104,8 @@ export const ContestRegistrationForm = ({ contest, data, isClosed }: Props) => {
     router.replace(routes.contestLeaderboard(contest.id!)),
   )
 
-  const [createContest] = useDebounce(createRegistrationMutation.mutate, 2500)
-
   const onSubmit = (data: ContestRegistrationFormSchema) => {
-    createContest(data)
+    return createRegistrationMutation.mutateAsync(data).catch(() => {})
   }
 
   if (!contest.id) {
@@ -177,7 +174,10 @@ export const ContestRegistrationForm = ({ contest, data, isClosed }: Props) => {
             <button
               type="submit"
               className="btn primary"
-              disabled={methods.formState.isSubmitting}
+              disabled={
+                methods.formState.isSubmitting ||
+                createRegistrationMutation.isSuccess
+              }
             >
               {defaultValues ? 'Register' : 'Update registration'}
             </button>

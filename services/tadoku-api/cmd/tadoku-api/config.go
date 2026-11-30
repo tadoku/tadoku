@@ -1,13 +1,13 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net/netip"
 	"net/url"
 	"strings"
 	"time"
 
-	"github.com/go-playground/validator/v10"
 	"github.com/kelseyhightower/envconfig"
 	"github.com/tadoku/tadoku/services/common/postgresconfig"
 	fliptclient "github.com/tadoku/tadoku/services/tadoku-api/infra/flipt"
@@ -19,14 +19,14 @@ type config struct {
 	Branch                  string `envconfig:"branch"`
 	deployment              tenant.Deployment
 	ScoringEngineEnabled    bool   `envconfig:"scoring_engine_enabled" required:"true"`
-	Port                    int    `validate:"gt=0,lte=65535" default:"8000"`
-	MetricsPort             int    `validate:"gt=0,lte=65535" envconfig:"metrics_port" default:"9090"`
-	ServiceName             string `validate:"required" envconfig:"service_name" default:"tadoku-api"`
-	JWKS                    string `validate:"required"`
+	Port                    int    `default:"8000"`
+	MetricsPort             int    `envconfig:"metrics_port" default:"9090"`
+	ServiceName             string `envconfig:"service_name" default:"tadoku-api"`
+	JWKS                    string `required:"true"`
 	JWTIssuer               string `envconfig:"jwt_issuer"`
-	OathkeeperAuthzToken    string `validate:"required" envconfig:"oathkeeper_authz_token"`
+	OathkeeperAuthzToken    string `envconfig:"oathkeeper_authz_token" required:"true"`
 	OathkeeperURL           string `envconfig:"oathkeeper_url" default:"http://oathkeeper-proxy.default:4455"`
-	ServiceAccountTokenPath string `validate:"required" envconfig:"service_account_token_path" default:"/var/run/secrets/tokens/token"`
+	ServiceAccountTokenPath string `envconfig:"service_account_token_path" default:"/var/run/secrets/tokens/token"`
 	GravatarURL             string `envconfig:"gravatar_url" default:"https://gravatar.com"`
 
 	FliptEnabled         bool          `envconfig:"flipt_enabled" default:"false"`
@@ -34,25 +34,25 @@ type config struct {
 	FliptEnvironment     string        `envconfig:"flipt_environment" default:"local"`
 	FliptTestEnvironment string        `envconfig:"flipt_test_environment" default:"test"`
 	FliptNamespace       string        `envconfig:"flipt_namespace" default:"default"`
-	FliptUpdateInterval  time.Duration `validate:"gte=1s" envconfig:"flipt_update_interval" default:"30s"`
-	FliptRequestTimeout  time.Duration `validate:"gte=1s" envconfig:"flipt_request_timeout" default:"5s"`
-	FliptStartupTimeout  time.Duration `validate:"gt=0" envconfig:"flipt_startup_timeout" default:"3s"`
+	FliptUpdateInterval  time.Duration `envconfig:"flipt_update_interval" default:"30s"`
+	FliptRequestTimeout  time.Duration `envconfig:"flipt_request_timeout" default:"5s"`
+	FliptStartupTimeout  time.Duration `envconfig:"flipt_startup_timeout" default:"3s"`
 
 	IdentityCookieDomain      string   `envconfig:"identity_cookie_domain" default:"tadoku.app"`
 	IdentityTrustedProxyCIDRs []string `envconfig:"identity_trusted_proxy_cidrs"`
 	identityTrustedProxies    []netip.Prefix
 
-	PostgresMaxConnections int32                 `validate:"gt=0,lte=32" envconfig:"postgres_max_connections" default:"4"`
+	PostgresMaxConnections int32                 `envconfig:"postgres_max_connections" default:"4"`
 	Postgres               postgresconfig.Config `ignored:"true"`
-	ValkeyURL              string                `validate:"required" envconfig:"valkey_url"`
-	ValkeyTimeout          time.Duration         `validate:"gt=0" envconfig:"valkey_timeout" default:"1s"`
+	ValkeyURL              string                `envconfig:"valkey_url" required:"true"`
+	ValkeyTimeout          time.Duration         `envconfig:"valkey_timeout" default:"1s"`
 
-	DialTimeout           time.Duration `validate:"gt=0" envconfig:"dial_timeout" default:"3s"`
-	MaxTokenAge           time.Duration `validate:"gt=0" envconfig:"max_token_age" default:"24h"`
-	ResponseHeaderTimeout time.Duration `validate:"gt=0" envconfig:"response_header_timeout" default:"10s"`
-	RequestTimeout        time.Duration `validate:"gt=0" envconfig:"request_timeout" default:"30s"`
-	IdleTimeout           time.Duration `validate:"gt=0" envconfig:"idle_timeout" default:"30s"`
-	ShutdownTimeout       time.Duration `validate:"gt=0" envconfig:"shutdown_timeout" default:"10s"`
+	DialTimeout           time.Duration `envconfig:"dial_timeout" default:"3s"`
+	MaxTokenAge           time.Duration `envconfig:"max_token_age" default:"24h"`
+	ResponseHeaderTimeout time.Duration `envconfig:"response_header_timeout" default:"10s"`
+	RequestTimeout        time.Duration `envconfig:"request_timeout" default:"30s"`
+	IdleTimeout           time.Duration `envconfig:"idle_timeout" default:"30s"`
+	ShutdownTimeout       time.Duration `envconfig:"shutdown_timeout" default:"10s"`
 }
 
 func loadConfig() (config, error) {
@@ -67,25 +67,15 @@ func loadConfig() (config, error) {
 	}
 	cfg.deployment = deployment
 
-	if err := validator.New().Struct(cfg); err != nil {
+	cfg.OathkeeperAuthzToken = strings.TrimSpace(cfg.OathkeeperAuthzToken)
+	cfg.ServiceAccountTokenPath = strings.TrimSpace(cfg.ServiceAccountTokenPath)
+	if err := cfg.validate(); err != nil {
 		return config{}, fmt.Errorf("validate config: %w", err)
 	}
 	if cfg.JWTIssuer != "" {
 		cfg.JWTIssuer = strings.TrimSpace(cfg.JWTIssuer)
 		if cfg.JWTIssuer == "" {
 			return config{}, fmt.Errorf("validate config: JWTIssuer must not be blank")
-		}
-	}
-	if cfg.OathkeeperAuthzToken != "" {
-		cfg.OathkeeperAuthzToken = strings.TrimSpace(cfg.OathkeeperAuthzToken)
-		if cfg.OathkeeperAuthzToken == "" {
-			return config{}, fmt.Errorf("validate config: OathkeeperAuthzToken must not be blank")
-		}
-	}
-	if cfg.ServiceAccountTokenPath != "" {
-		cfg.ServiceAccountTokenPath = strings.TrimSpace(cfg.ServiceAccountTokenPath)
-		if cfg.ServiceAccountTokenPath == "" {
-			return config{}, fmt.Errorf("validate config: ServiceAccountTokenPath must not be blank")
 		}
 	}
 	if cfg.FliptEnabled {
@@ -148,6 +138,56 @@ func loadConfig() (config, error) {
 	}
 
 	return cfg, nil
+}
+
+func (cfg config) validate() error {
+	return errors.Join(
+		between("Port", cfg.Port, 1, 65535),
+		between("MetricsPort", cfg.MetricsPort, 1, 65535),
+		between("PostgresMaxConnections", cfg.PostgresMaxConnections, 1, 32),
+		notBlank("ServiceName", cfg.ServiceName),
+		notBlank("OathkeeperAuthzToken", cfg.OathkeeperAuthzToken),
+		notBlank("ServiceAccountTokenPath", cfg.ServiceAccountTokenPath),
+		notBlank("ValkeyURL", cfg.ValkeyURL),
+		atLeast("FliptUpdateInterval", cfg.FliptUpdateInterval, time.Second),
+		atLeast("FliptRequestTimeout", cfg.FliptRequestTimeout, time.Second),
+		positive("FliptStartupTimeout", cfg.FliptStartupTimeout),
+		positive("ValkeyTimeout", cfg.ValkeyTimeout),
+		positive("DialTimeout", cfg.DialTimeout),
+		positive("MaxTokenAge", cfg.MaxTokenAge),
+		positive("ResponseHeaderTimeout", cfg.ResponseHeaderTimeout),
+		positive("RequestTimeout", cfg.RequestTimeout),
+		positive("IdleTimeout", cfg.IdleTimeout),
+		positive("ShutdownTimeout", cfg.ShutdownTimeout),
+	)
+}
+
+func between[T int | int32](name string, value, low, high T) error {
+	if value < low || value > high {
+		return fmt.Errorf("%s must be between %d and %d, got %d", name, low, high, value)
+	}
+	return nil
+}
+
+func positive[T int | time.Duration](name string, value T) error {
+	if value <= 0 {
+		return fmt.Errorf("%s must be positive, got %v", name, value)
+	}
+	return nil
+}
+
+func atLeast(name string, value, low time.Duration) error {
+	if value < low {
+		return fmt.Errorf("%s must be at least %s, got %s", name, low, value)
+	}
+	return nil
+}
+
+func notBlank(name, value string) error {
+	if strings.TrimSpace(value) == "" {
+		return fmt.Errorf("%s is required", name)
+	}
+	return nil
 }
 
 func providerBaseURL(name, rawURL string) (string, error) {

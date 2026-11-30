@@ -45,7 +45,7 @@ export function CodeBlock({
   return (
     // Code renders in Paper's dark theme on every page so it stands apart from prose; raised lifts it off a dark canvas.
     <div data-theme="dark" className="min-w-0 bg-raised text-ink">
-      <div className="flex flex-wrap items-center justify-end gap-x-3 border-b border-rule-subtle px-2">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 border-b border-rule-subtle bg-code-header px-2">
         <span role="status" className="text-metadata text-muted">
           {copy === 'copied'
             ? 'Code copied.'

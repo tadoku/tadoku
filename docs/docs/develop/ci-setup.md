@@ -67,7 +67,7 @@ python3 tools/ci/check_setup_inputs.py --evidence-dir /tmp/tadoku-setup-inputs
 ```
 
 Successful test XML for every executed target is retained with profiles and
-build events in the existing performance artifact in both normal and race jobs.
+build events in the `bazel-performance` artifact in both normal and race jobs.
 
 Gazelle validation runs as `//tools/ci/setup:gazelle_test` inside the existing
 full build/test invocation. The native Gazelle rule is local, unsandboxed and
@@ -78,9 +78,9 @@ separate Bazel invocation and repeats no analysis solely to run Gazelle.
 Self-hosted normal builds allow eight local test jobs within the eight-action limit.
 The wrapper supplies `--local_resources=memory=HOST_RAM*0.25` unless the invocation
 explicitly overrides it. This command-line default takes precedence over Bazel RC
-settings; container resource limits are enforced separately. Race execution keeps
-its separate profile. The performance artifact also retains runner cgroup limits, peaks and
-events plus each disposable service's cgroup peak/events. Missing counters or
+settings; container resource limits are enforced separately. Race execution sets
+its own smaller job limits in `race-bazel.yaml`. The performance artifact also
+retains runner cgroup limits, peaks and events plus each disposable service's cgroup peak/events. Missing counters or
 unavailable services remain visible in these diagnostic files. These snapshots
 include setup and the complete normal build/test phase; they do not replace a
 measurement of scheduler or runner-factory queue time.
@@ -94,4 +94,5 @@ commands remain available.
 Self-hosted normal tests use Bazel's minimal remote-output download mode.
 Local actions still receive their required inputs, and the full target set is
 built and tested. XML and logs are explicitly downloaded even for cached tests.
-Release builds and image entrypoints use their existing download behavior.
+The minimal mode applies only to `bazel test`; release builds and image entrypoints
+use Bazel's default download behavior.

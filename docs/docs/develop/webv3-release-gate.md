@@ -10,7 +10,10 @@ Read this when a Webv3 release is blocked, when you run a gate dry run, or when 
 
 On `main`, `build-frontend-webv3.yaml` tags `prod` only on an image digest
 that passed `pnpm --filter webv3 test:e2e` against a real Tadoku API, with
-Dev Reader and Dev Admin, on a fresh development tenant. Its jobs run in order:
+Dev Reader and Dev Admin, on a fresh development tenant. Every run first runs
+the `check` job, which builds the image locally and runs its typecheck, lint and
+container journeys; a pull request runs only that job. On `main` the later jobs
+run in order:
 
 1. **Publish.** A push builds the image once and pushes the commit tag and
    `latest`. A re-run builds and pushes nothing: it resolves the digest its
@@ -56,7 +59,8 @@ Dev Reader and Dev Admin, on a fresh development tenant. Its jobs run in order:
    `suite.json` for 14 days. It holds no kubeconfig. The report records typed
    values and the repository is public, so the fixture file holds only
    development fixture identities.
-3. **Promote** runs after every gate result except in a cancelled run. It
+3. **Promote** runs after every gate result once the publish job succeeded,
+   except in a cancelled run. It
    refuses unless the gate passed on the published digest and that digest is
    still `latest`, so an older run, or a re-run of one after a newer push,
    cannot move `prod`. Only a push's first attempt builds and pushes. A re-run
@@ -136,6 +140,6 @@ The files are mounted for the whole job, so any step could read them; scoping `K
 
 The job fails before it touches the cluster when either file is missing or
 the kubeconfig does not authenticate as a ServiceAccount. dev-cli is pinned in
-the workflow to `v0.13.0`. Its ServiceAccount can create branch ListenerSets
+the workflow's `DEV_CLI_VERSION`. Its ServiceAccount can create branch ListenerSets
 and certificates in `tdk-dev-routing`. The platform admission policy protects
 the canonical routes and limits certificate requests to branch hostnames.

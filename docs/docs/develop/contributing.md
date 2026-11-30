@@ -33,8 +33,9 @@ details. The rest of this page applies to maintainers and invited contributors.
 ## Migrations ship alone
 
 A schema or data migration lands on `main` in its own commit and pull request
-and is deployed before any code that depends on it. CI rejects pull requests
-that mix migration files with other changes. See
+and is deployed, compatible with the currently deployed application, before any
+code that depends on it. CI rejects pull requests that mix migration files with
+other changes. See
 [Tadoku API database](../tadoku-api/database.md).
 
 ## CMS-managed content
@@ -46,7 +47,7 @@ application code, stop and report that the edit belongs in the admin CMS.
 
 ## Bug reports
 
-1. Reproduce the bug first with the smallest useful existing test, build, lint
+1. Reproduce the bug first with the smallest useful test, build, lint
    check or manual scenario.
 2. Add a regression test when it protects meaningful behavior. If you claim a
    test fails before the fix, confirm that it compiles and fails for the

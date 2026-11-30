@@ -10,7 +10,7 @@ export {
   type NavigationDirectLink,
   type NavigationDropdown,
 } from "./Navbar";
-export { Sidebar, type SidebarProps, type SidebarSection } from "./Sidebar";
+export { Sidebar, type SidebarProps, type SidebarRail, type SidebarSection } from "./Sidebar";
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb";
 export { Tabbar, VerticalTabbar, type TabbarItem, type TabbarProps } from "./Tabbar";
 export { Pagination, type PaginationProps } from "./Pagination";

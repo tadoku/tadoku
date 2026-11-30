@@ -27,6 +27,9 @@ export const layoutSpacing = {
   'docs-navbar': '2.8125rem',
   /** The admin frame's header: a contained Navbar's control-high bar, its block padding and the band's bottom rule. */
   'admin-header': 'calc(var(--spacing-control) + 1rem + 1px)',
+  /** The admin sidebar collapsed to its icons, and the inset that centres an icon in it in both states. */
+  'admin-rail': '4rem',
+  'rail-icon': 'calc((var(--spacing-admin-rail) - var(--spacing-icon)) / 2)',
   'docs-y': 'clamp(2rem, 5vw, 5rem)',
   'docs-x': 'clamp(1rem, 5vw, 5rem)',
   'docs-wordmark': '7.9rem',
@@ -108,6 +111,7 @@ export const layoutGridTemplateColumns = {
   admin: '11rem minmax(0, 1fr)',
   /** The admin frame: its sidebar beside the content column. */
   'admin-shell': '15rem minmax(0, 1fr)',
+  'admin-shell-rail': 'var(--spacing-admin-rail) minmax(0, 1fr)',
   'admin-bottom': '1.25fr 1fr',
   'admin-record': 'minmax(0, 1fr) auto auto',
   'your-standing': 'calc(4.5rem - var(--spacing-ledger-inset) + 0.75rem) minmax(0, 1fr) auto',

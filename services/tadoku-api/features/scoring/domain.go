@@ -47,18 +47,43 @@ type Rule struct {
 }
 
 type RuleSet struct {
-	ID                uuid.UUID
-	Scope             string
-	ContestID         *uuid.UUID
-	Version           int32
-	Status            string
-	Active            bool
-	Mode              string
-	FallbackRuleSetID *uuid.UUID
-	Rules             []Rule
-	CreatedAt         time.Time
-	PublishedAt       *time.Time
+	ID        uuid.UUID
+	Scope     Scope
+	Version   int32
+	Status    Status
+	Active    bool
+	Rules     []Rule
+	CreatedAt time.Time
 }
+
+type Scope interface {
+	isScope()
+}
+
+type PlatformScope struct{}
+
+func (PlatformScope) isScope() {}
+
+type ContestScope struct {
+	ContestID     uuid.UUID
+	Configuration ContestDraftConfiguration
+}
+
+func (ContestScope) isScope() {}
+
+type Status interface {
+	isStatus()
+}
+
+type Draft struct{}
+
+func (Draft) isStatus() {}
+
+type Published struct {
+	At time.Time
+}
+
+func (Published) isStatus() {}
 
 type DraftRules struct {
 	Rules []Rule

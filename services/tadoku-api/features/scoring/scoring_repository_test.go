@@ -60,9 +60,8 @@ func TestScoringRepositoryPlatformRuleSetLifecycle(t *testing.T) {
 
 	draft, err := repository.CreateDraft(tenantCtx, RuleSet{
 		ID:        uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"),
-		Scope:     "platform",
+		Scope:     PlatformScope{},
 		Version:   version,
-		Status:    "draft",
 		CreatedAt: createdAt,
 	})
 	if err != nil {
@@ -71,9 +70,9 @@ func TestScoringRepositoryPlatformRuleSetLifecycle(t *testing.T) {
 
 	wantDraft := &RuleSet{
 		ID:      uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"),
-		Scope:   "platform",
+		Scope:   PlatformScope{},
 		Version: version,
-		Status:  "draft",
+		Status:  Draft{},
 		Rules:   []Rule{},
 	}
 	if !draft.CreatedAt.Equal(createdAt) {
@@ -86,9 +85,8 @@ func TestScoringRepositoryPlatformRuleSetLifecycle(t *testing.T) {
 
 	_, err = repository.CreateDraft(tenantCtx, RuleSet{
 		ID:        uuid.New(),
-		Scope:     "platform",
+		Scope:     PlatformScope{},
 		Version:   version,
-		Status:    "draft",
 		CreatedAt: createdAt,
 	})
 	if !errors.Is(err, ErrRuleSetAlreadyExists) || errx.KindOf(err) != errx.Conflict {
@@ -149,7 +147,7 @@ func TestScoringRepositoryPlatformRuleSetLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if published.Status != "published" || published.PublishedAt == nil || !published.PublishedAt.Equal(publishedAt) {
+	if status, isPublished := published.Status.(Published); !isPublished || !status.At.Equal(publishedAt) {
 		t.Errorf("published=%+v, want published at %s", published, publishedAt)
 	}
 
@@ -178,7 +176,7 @@ func TestScoringRepositoryPlatformRuleSetLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if found.Version != seededActive.Version || found.Status != "published" {
+	if _, isPublished := found.Status.(Published); found.Version != seededActive.Version || !isPublished {
 		t.Errorf("previous platform rule set=%+v, want unchanged published version %d", found, seededActive.Version)
 	}
 
@@ -241,12 +239,12 @@ func TestScoringRepositoryContestRuleSets(t *testing.T) {
 	}
 
 	replace, err := repository.CreateDraft(tenantCtx, RuleSet{
-		ID:        uuid.MustParse("dddddddd-dddd-4ddd-8ddd-ddddddddddd1"),
-		Scope:     "contest",
-		ContestID: &contestID,
+		ID: uuid.MustParse("dddddddd-dddd-4ddd-8ddd-ddddddddddd1"),
+		Scope: ContestScope{
+			ContestID:     contestID,
+			Configuration: Replace{},
+		},
 		Version:   1,
-		Status:    "draft",
-		Mode:      string(modeReplace),
 		CreatedAt: createdAt,
 	})
 	if err != nil {
@@ -254,28 +252,25 @@ func TestScoringRepositoryContestRuleSets(t *testing.T) {
 	}
 
 	override, err := repository.CreateDraft(tenantCtx, RuleSet{
-		ID:                uuid.MustParse("dddddddd-dddd-4ddd-8ddd-ddddddddddd2"),
-		Scope:             "contest",
-		ContestID:         &contestID,
-		Version:           2,
-		Status:            "draft",
-		Mode:              string(modeOverride),
-		FallbackRuleSetID: &replace.ID,
-		CreatedAt:         createdAt,
+		ID: uuid.MustParse("dddddddd-dddd-4ddd-8ddd-ddddddddddd2"),
+		Scope: ContestScope{
+			ContestID:     contestID,
+			Configuration: Override{FallbackRuleSetID: replace.ID},
+		},
+		Version:   2,
+		CreatedAt: createdAt,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	_, err = repository.CreateDraft(tenantCtx, RuleSet{
-		ID:        uuid.New(),
-		Scope:     "contest",
-		ContestID: &contestID,
-		Version:   3,
-		Status:    "draft",
-		Mode:      string(modeOverride),
-		CreatedAt: createdAt,
-	})
+	_, err = db.Pool.Exec(tenantCtx, `
+		insert into scoring_rule_sets (tenant, id, scope, contest_id, version, status, mode, created_at)
+		values ('tadoku/prod', $1, 'contest', $2, 3, 'draft', 'override', $3)`,
+		uuid.New(),
+		contestID,
+		createdAt,
+	)
 	assertConstraintViolation(t, err, pgerrcode.CheckViolation, "scoring_rule_sets_ownership_valid")
 
 	list, err := repository.ListContestRuleSets(tenantCtx, contestID)
@@ -285,8 +280,12 @@ func TestScoringRepositoryContestRuleSets(t *testing.T) {
 	if want := []RuleSet{*override, *replace}; !reflect.DeepEqual(list, want) {
 		t.Errorf("contest rule sets=%+v, want %+v", list, want)
 	}
-	if override.FallbackRuleSetID == nil || *override.FallbackRuleSetID != replace.ID || override.Mode != string(modeOverride) {
-		t.Errorf("override=%+v, want fallback %s", override, replace.ID)
+	wantOverrideScope := ContestScope{
+		ContestID:     contestID,
+		Configuration: Override{FallbackRuleSetID: replace.ID},
+	}
+	if override.Scope != wantOverrideScope {
+		t.Errorf("override scope=%+v, want %+v", override.Scope, wantOverrideScope)
 	}
 
 	platform, err := repository.ListPlatformRuleSets(tenantCtx)
@@ -294,7 +293,7 @@ func TestScoringRepositoryContestRuleSets(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, ruleSet := range platform {
-		if ruleSet.Scope != "platform" {
+		if ruleSet.Scope != (PlatformScope{}) {
 			t.Errorf("platform list contains %+v", ruleSet)
 		}
 	}

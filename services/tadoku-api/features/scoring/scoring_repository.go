@@ -12,6 +12,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
 type ScoringRepository struct{ db *pgxpool.Pool }
@@ -28,7 +29,7 @@ func (r *ScoringRepository) ListPlatformRuleSets(ctx context.Context) ([]RuleSet
 	if err != nil {
 		return nil, fmt.Errorf("list platform scoring rule sets: %w", err)
 	}
-	return ruleSets(rows), nil
+	return ruleSets(rows)
 }
 
 func (r *ScoringRepository) ListContestRuleSets(ctx context.Context, contestID uuid.UUID) ([]RuleSet, error) {
@@ -41,7 +42,7 @@ func (r *ScoringRepository) ListContestRuleSets(ctx context.Context, contestID u
 	if err != nil {
 		return nil, fmt.Errorf("list contest scoring rule sets: %w", err)
 	}
-	return ruleSets(rows), nil
+	return ruleSets(rows)
 }
 
 func (r *ScoringRepository) FindActivePlatformRuleSet(ctx context.Context) (*RuleSet, error) {
@@ -57,7 +58,7 @@ func (r *ScoringRepository) FindActivePlatformRuleSet(ctx context.Context) (*Rul
 	if err != nil {
 		return nil, fmt.Errorf("find active platform scoring rule set: %w", err)
 	}
-	return ruleSet(queries.FindScoringRuleSetByIDRow(row)), nil
+	return ruleSet(queries.FindScoringRuleSetByIDRow(row))
 }
 
 func (r *ScoringRepository) FindContestActiveRuleSetID(ctx context.Context, contestID uuid.UUID) (*uuid.UUID, error) {
@@ -93,7 +94,7 @@ func (r *ScoringRepository) FindRuleSetByID(ctx context.Context, id uuid.UUID) (
 	if err != nil {
 		return nil, fmt.Errorf("find scoring rule set: %w", err)
 	}
-	return ruleSet(row), nil
+	return ruleSet(row)
 }
 
 func (r *ScoringRepository) ListRules(ctx context.Context, ruleSetID uuid.UUID) ([]Rule, error) {
@@ -147,23 +148,32 @@ func (r *ScoringRepository) CreateDraft(ctx context.Context, draft RuleSet) (*Ru
 		return nil, err
 	}
 
-	row, err := q.CreateScoringRuleSet(ctx, queries.CreateScoringRuleSetParams{
-		ID:                postgres.UUID(draft.ID),
-		Scope:             draft.Scope,
-		ContestID:         postgres.NullableUUID(draft.ContestID),
-		Version:           draft.Version,
-		Status:            draft.Status,
-		Mode:              postgres.NullableNonEmptyText(&draft.Mode),
-		FallbackRuleSetID: postgres.NullableUUID(draft.FallbackRuleSetID),
-		CreatedAt:         postgres.Timestamp(draft.CreatedAt),
-	})
+	params := queries.CreateScoringRuleSetParams{
+		ID:        postgres.UUID(draft.ID),
+		Scope:     scopePlatform,
+		Version:   draft.Version,
+		Status:    statusDraft,
+		CreatedAt: postgres.Timestamp(draft.CreatedAt),
+	}
+	if contest, isContest := draft.Scope.(ContestScope); isContest {
+		params.Scope = scopeContest
+		params.ContestID = postgres.UUID(contest.ContestID)
+		mode := string(modeReplace)
+		if override, isOverride := contest.Configuration.(Override); isOverride {
+			mode = string(modeOverride)
+			params.FallbackRuleSetID = postgres.UUID(override.FallbackRuleSetID)
+		}
+		params.Mode = postgres.NullableNonEmptyText(&mode)
+	}
+
+	row, err := q.CreateScoringRuleSet(ctx, params)
 	if postgres.IsUniqueViolation(err) {
 		return nil, ErrRuleSetAlreadyExists
 	}
 	if err != nil {
 		return nil, fmt.Errorf("create scoring rule set: %w", err)
 	}
-	return ruleSet(queries.FindScoringRuleSetByIDRow(row)), nil
+	return ruleSet(queries.FindScoringRuleSetByIDRow(row))
 }
 
 func (r *ScoringRepository) CreateRule(ctx context.Context, ruleSetID uuid.UUID, rule Rule) error {
@@ -205,7 +215,7 @@ func (r *ScoringRepository) PublishRuleSet(ctx context.Context, id uuid.UUID, pu
 	if err != nil {
 		return nil, fmt.Errorf("publish scoring rule set: %w", err)
 	}
-	return ruleSet(queries.FindScoringRuleSetByIDRow(row)), nil
+	return ruleSet(queries.FindScoringRuleSetByIDRow(row))
 }
 
 func (r *ScoringRepository) ActivatePlatformRuleSet(ctx context.Context, id uuid.UUID) error {
@@ -248,36 +258,76 @@ func (r *ScoringRepository) queries(ctx context.Context) (*queries.Queries, erro
 	return queries.New(executor), nil
 }
 
-func ruleSets[T queries.ListPlatformScoringRuleSetsRow | queries.ListContestScoringRuleSetsRow](rows []T) []RuleSet {
+const (
+	scopePlatform   = "platform"
+	scopeContest    = "contest"
+	statusDraft     = "draft"
+	statusPublished = "published"
+)
+
+func ruleSets[T queries.ListPlatformScoringRuleSetsRow | queries.ListContestScoringRuleSetsRow](
+	rows []T,
+) ([]RuleSet, error) {
 	result := make([]RuleSet, len(rows))
 	for i, row := range rows {
-		result[i] = *ruleSet(queries.FindScoringRuleSetByIDRow(row))
+		set, err := ruleSet(queries.FindScoringRuleSetByIDRow(row))
+		if err != nil {
+			return nil, err
+		}
+		result[i] = *set
 	}
-	return result
+	return result, nil
 }
 
-func ruleSet(row queries.FindScoringRuleSetByIDRow) *RuleSet {
-	result := &RuleSet{
-		ID:        row.ID.Bytes,
-		Scope:     row.Scope,
-		Version:   row.Version,
-		Status:    row.Status,
-		Mode:      row.Mode.String,
-		Rules:     []Rule{},
-		CreatedAt: row.CreatedAt.Time,
+func ruleSet(row queries.FindScoringRuleSetByIDRow) (*RuleSet, error) {
+	scope, err := ruleSetScope(row)
+	if err != nil {
+		return nil, err
+	}
+	status, err := ruleSetStatus(row)
+	if err != nil {
+		return nil, err
 	}
 
-	if row.ContestID.Valid {
-		id := uuid.UUID(row.ContestID.Bytes)
-		result.ContestID = &id
+	return &RuleSet{
+		ID:        row.ID.Bytes,
+		Scope:     scope,
+		Version:   row.Version,
+		Status:    status,
+		Rules:     []Rule{},
+		CreatedAt: row.CreatedAt.Time,
+	}, nil
+}
+
+func ruleSetScope(row queries.FindScoringRuleSetByIDRow) (Scope, error) {
+	invalid := errx.NewInternalError(fmt.Sprintf("scoring rule set %s has an invalid scope", uuid.UUID(row.ID.Bytes)))
+	if row.Scope == scopePlatform &&
+		!row.ContestID.Valid &&
+		!row.Mode.Valid &&
+		!row.FallbackRuleSetID.Valid {
+		return PlatformScope{}, nil
 	}
-	if row.FallbackRuleSetID.Valid {
-		id := uuid.UUID(row.FallbackRuleSetID.Bytes)
-		result.FallbackRuleSetID = &id
+	if row.Scope != scopeContest || !row.ContestID.Valid {
+		return nil, invalid
 	}
-	if row.PublishedAt.Valid {
-		publishedAt := row.PublishedAt.Time
-		result.PublishedAt = &publishedAt
+
+	configuration, err := NewContestDraftConfiguration(row.Mode.String, postgres.UUIDPointer(row.FallbackRuleSetID))
+	if err != nil {
+		return nil, invalid
 	}
-	return result
+	return ContestScope{
+		ContestID:     row.ContestID.Bytes,
+		Configuration: configuration,
+	}, nil
+}
+
+func ruleSetStatus(row queries.FindScoringRuleSetByIDRow) (Status, error) {
+	switch {
+	case row.Status == statusDraft && !row.PublishedAt.Valid:
+		return Draft{}, nil
+	case row.Status == statusPublished && row.PublishedAt.Valid:
+		return Published{At: row.PublishedAt.Time}, nil
+	}
+
+	return nil, errx.NewInternalError(fmt.Sprintf("scoring rule set %s has an invalid status", uuid.UUID(row.ID.Bytes)))
 }

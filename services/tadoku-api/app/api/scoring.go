@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
@@ -24,6 +23,9 @@ type ScorePreviewParameters struct {
 type ScorePreview = scoring.Preview
 type ScoreEstimate = scoring.Estimate
 type ScoringRuleSet = scoring.RuleSet
+type ScoringContestScope = scoring.ContestScope
+type ScoringOverride = scoring.Override
+type ScoringPublished = scoring.Published
 type ScoringRule = scoring.Rule
 type ScoringSource = scoring.Source
 
@@ -221,14 +223,9 @@ func (a *Application) ActivateScoringRuleSet(ctx context.Context, id uuid.UUID) 
 }
 
 func (a *Application) authorizeScoringRuleSetChange(ctx context.Context, ruleSet ScoringRuleSet) error {
-	switch ruleSet.Scope {
-	case "platform":
-		return a.roles.RequireAdmin(ctx)
-	case "contest":
-		if ruleSet.ContestID == nil {
-			return errx.NewInternalError("contest scoring rule set requires contest_id")
-		}
-		contest, err := a.contests.FindContestByID(ctx, *ruleSet.ContestID, false)
+	switch scope := ruleSet.Scope.(type) {
+	case scoring.ContestScope:
+		contest, err := a.contests.FindContestByID(ctx, scope.ContestID, false)
 		if err != nil {
 			return err
 		}
@@ -237,6 +234,6 @@ func (a *Application) authorizeScoringRuleSetChange(ctx context.Context, ruleSet
 		}
 		return a.scoring.RequireContestScoringChangeable(contest.ContestStart, timex.Now(ctx))
 	default:
-		return errx.NewInternalError("scoring rule set scope is invalid")
+		return a.roles.RequireAdmin(ctx)
 	}
 }

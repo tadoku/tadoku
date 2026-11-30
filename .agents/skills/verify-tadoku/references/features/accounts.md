@@ -86,8 +86,8 @@ Backend E2Es use real, disposable providers and a tenant-aware Flipt fixture.
 
 ## Caller release smoke
 
-Follow the ordered gates in
-[Identity gateway configuration](../../../../../docs/docs/operations/identity-gateway.md#source-delivery-gates):
+Run these gates in order, alongside the post-reconciliation checks in
+[Identity gateway configuration](../../../../../docs/docs/operations/identity-gateway.md#production):
 production read-only baseline, actual-merge development image provenance, isolated
 native-v2 callback GET and invalid POST 400 with physical-database evidence, then
 canonical browser/SSR smoke with the same retained v1 sessions. Require live

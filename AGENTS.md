@@ -90,11 +90,13 @@ files in an area, read its page; those rules are as binding as this file.
 | An E2E scenario that owns its tenants | `docs/docs/tadoku-api/scenario-fixtures.md` |
 | A user journey | `docs/docs/tadoku-api/user-journeys.md` |
 | An import, package, feature or Bazel visibility | `docs/docs/tadoku-api/import-boundaries.md` |
-| Startup, environment variables, provider clients or the leaderboard worker | `docs/docs/tadoku-api/configuration.md` |
+| API startup, environment variables or provider clients | `docs/docs/tadoku-api/configuration.md` |
+| The job worker's settings, tenant scope, listeners or metrics | `docs/docs/tadoku-api/worker-configuration.md` |
 | A cross-cutting concern, or a feature's entries in one | `docs/docs/architecture/cross-cutting-concerns.md` |
 | Access rules, roles or bans | `docs/docs/architecture/authorization.md` |
 | A permission namespace, handle or relationship, or a check | `docs/docs/architecture/permission-model.md` |
 | Feature flags | `docs/docs/architecture/feature-flags.md` |
+| A call from one service to another, or an Oathkeeper token exchange | `docs/docs/architecture/service-tokens.md` |
 | webv2 or the `ui` package | `docs/docs/frontend/conventions.md` |
 | Styles or design tokens in `paper-ui` or a Paper application | `docs/docs/frontend/paper-styling.md` |
 | A frontend call to Tadoku API or `frontend/packages/api-client` | `docs/docs/frontend/api-client.md` |

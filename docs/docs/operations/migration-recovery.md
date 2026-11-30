@@ -80,12 +80,11 @@ the backup can be listed or restored in an isolated environment.
 
 ## 3. Inspect migration metadata
 
-The `/migrate-recovery` binary ships in the `tadoku-api-migrations` image. Older
-pinned digests may not contain it. Before running a recovery Job, verify that the
-chosen image contains `/migrate-recovery` and the exact SQL migration set for the
-failed release. Publish and pin a reviewed image
-with both before using this example. Do not substitute an arbitrary newer
-migration image.
+The `/migrate-recovery` binary ships in the `tadoku-api-migrations` image.
+Before running a recovery Job, verify that the chosen image contains
+`/migrate-recovery` and the exact SQL migration set for the failed release.
+Publish and pin a reviewed image with both before using this example. Do not
+substitute an arbitrary newer migration image.
 
 Use the same database owner Secret and migration source as the migration
 Job `tdk-prod-tadoku-api/tadoku-api-migrate`:
@@ -221,12 +220,12 @@ version `12`:
 
 Set `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DATABASE`, `POSTGRES_SSLMODE`,
 `POSTGRES_USER`, and `POSTGRES_PASSWORD` in the command environment. The
-command rejects both `POSTGRES_URL` and the removed `-database` URL flag so
-credentials cannot be supplied as a complete URL.
+command rejects `POSTGRES_URL` and has no `-database` URL flag, so credentials
+cannot be supplied as a complete URL.
 
 The command refuses to run if:
 
-- the database is not dirty;
+- the database has no migration version or is not dirty;
 - the observed dirty version is not `13`;
 - the target version is newer than the observed dirty version;
 - the confirmation does not match the target;

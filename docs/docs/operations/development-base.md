@@ -21,7 +21,7 @@ instead; for a map of the components, see
 | Owner | Owns |
 | --- | --- |
 | Argo CD | The always-running base defined in `k8s/dev/base/`, including automatic migration Jobs, base workloads and internal HTTPRoutes |
-| dev-cli | Branch overlays, routing overrides, lifecycle markers and short-lived tenant provisioning, worker-override and teardown tasks |
+| dev-cli | Branch overlays, routing overrides, lifecycle markers and short-lived branch database, migration, tenant, worker-override and teardown tasks |
 | Homelab infrastructure | The Argo CD Application, development Image Updater, canonical Envoy ListenerSets and HTTPRoutes, and Lab CA certificates |
 | Platform | The Postgres operator and Envoy Gateway, which must exist before the base syncs |
 
@@ -89,8 +89,8 @@ notification configuration.
 
 ## Frontend start adapter
 
-The CI-published Next.js standalone images freeze their build-time URLs in
-`server.js`. `k8s/dev/base/frontend-start.cjs` keeps their compiled assets and
+The CI-published Webv2 Next.js standalone image freezes its build-time URLs in
+`server.js`. `k8s/dev/base/frontend-start.cjs` keeps its compiled assets and
 build configuration unchanged, but supplies development-only runtime endpoints
 before starting Next. The browser receives the public
 `https://tadoku.dev.lab/api/internal` endpoint. Server-side requests use
@@ -115,7 +115,7 @@ sibling hosts; admin, guide and other product pages stay on the Webv3 host.
 
 Canonical Webv3 requests use Lab CA TLS on the Envoy edge and reach the
 shared Envoy routing Gateway. `/api/internal` uses Oathkeeper before the API, while page and asset
-requests use Webv3. Existing Tadoku subdomain admission and shared account
+requests use Webv3. Tadoku subdomain admission and shared account
 cookies cover the preview and branch hosts.
 
 Authv2 runs in `tdk-dev-frontend-auth` and uses
@@ -172,7 +172,7 @@ Full Argo CD syncs apply these waves:
 | -15 | Transfer existing Tadoku objects to `tadoku_owner` and establish runtime grants |
 | -10 | Tadoku API migrations as `tadoku_owner`, after authenticated database connectivity |
 | -5 | Reapply runtime grants and revoke writes to the newly created `schema_migrations` table |
-| 0 | Auth providers, cache, Flipt, token-reflector and Gateway routes |
+| 0 | Cache, Flipt, token-reflector and Gateway routes |
 | 10 | Oathkeeper, which publishes its JWKS before the APIs start |
 | 20 | Tadoku API and its private worker |
 | 30 | Frontends |
@@ -195,8 +195,8 @@ their own before dependent runtime code. Digest tracking does not replace
 backward-compatible schema and application releases.
 
 Base seeding is separate from migrations. On `homelab-talos-dev`, `make dev-seed`
-seeds tenant `tadoku/prod` with base fixtures and, through the canonical
-identity provider, synthetic fixture accounts. SQL seeds require the supplied
+seeds tenant `tadoku/prod` with base fixtures and, through `tadoku-tenant`,
+native fixture accounts. SQL seeds require the supplied
 tenant, set it per transaction and write it explicitly. The canonical tenant
 retains the fixture UUIDs; other tenants derive them from their tenant key.
 Caller-supplied identity UUIDs are unchanged.
@@ -227,7 +227,7 @@ imports no production data or credentials.
 3. Make sure `k8s/dev/base/` is on `main`, configure development repository
    access for the Argo CD Application, then start a **full** sync.
 4. Once the namespaces and operator-generated Secrets exist, run the bootstrap.
-   The initial sync can wait at the auth-provider wave until it supplies the
+   The initial sync can wait at the Oathkeeper wave until it supplies the
    runtime Secrets.
 5. Once the migration Jobs and base workloads are Healthy, seed.
 
@@ -288,12 +288,12 @@ kubectl --context homelab-talos-dev kustomize k8s/dev/base |
 node k8s/dev/base/e2e.cjs /tmp/tadoku-base-evidence
 ```
 
-Install the frontend's locked pnpm dependencies first; the E2E harness reuses
-its YAML parser. The harness runs the real published migration images in
-isolated, resource-bounded Docker containers, not a nested Kubernetes cluster.
-The `verify-dev-base` workflow runs the same harness for changes to development
-manifests and migration inputs, retaining `development-base-evidence` even on
-failure. It needs no cluster credentials.
+The harness needs Docker, Bazel, `kubectl` and the frontend's locked pnpm
+dependencies, whose YAML parser it reuses. It runs the real published migration
+images in isolated, resource-bounded Docker containers, not a nested Kubernetes
+cluster. The `verify-dev-base` workflow runs it and the identity-session check
+for changes to development manifests and migration inputs, retaining
+`development-base-evidence` even on failure. It needs no cluster credentials.
 
 - It records the source revision, worktree status, rendered-manifest hash,
   exact image digests, commands and results in `report.json`, with individual
@@ -315,9 +315,10 @@ failure. It needs no cluster credentials.
   hosts, a host-scoped account login, a same-host guide link on the guide page, a
   same-host activity link on the outage homepage and healthy probes during an
   API outage.
-  Authv2, built from the tested revision, proves its non-root image, Lab CA and
-  compiled assets, and that during an API outage canonical and branch hosts show
-  a retry page with a branch-preserving home link and no account-app choice.
+  Authv2, from `TADOKU_BASE_AUTHV2_IMAGE` (CI builds the tested revision) or
+  the pinned image, proves its non-root image, Lab CA and compiled assets, and
+  that during an API outage canonical and branch hosts show a retry page with a
+  branch-preserving home link and no account-app choice.
   It also checks the rendered leaderboard worker ownership and the
   [development email](#development-email) binding.
 - It cleans up only its labeled fixtures. Synthetic credentials in its fixture
@@ -348,7 +349,7 @@ exact tested revision and any substituted routing boundary.
 | Symptom | Action |
 | --- | --- |
 | A migration Job failed and later waves did not start | Diagnose the retained Job, fix forward and run another full sync. For a dirty Tadoku API schema, follow [Database migration recovery](./migration-recovery.md). |
-| The initial sync waits at the auth-provider wave | Run the bootstrap script once the namespaces and operator Secrets exist. |
+| The initial sync waits at the Oathkeeper wave | Run the bootstrap script once the namespaces and operator Secrets exist. |
 | Consumers fail after operator credentials rotated | Rerun the bootstrap script, then perform an explicitly approved consumer restart. |
 | Resources are healthy but a host serves another workload | Look for competing Ingresses or HTTPRoutes on the canonical hosts. Branch ListenerSets and HTTPRoutes labelled `dev-cli.io/managed-by=dev-cli` in `tdk-dev-routing` are expected. |
 | Leaderboards are stale | Reads do not depend on the worker; see [Leaderboard freshness](../tadoku-api/jobs-operations.md#leaderboard-freshness-and-worker-health). |

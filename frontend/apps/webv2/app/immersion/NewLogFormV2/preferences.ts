@@ -10,7 +10,8 @@ const getLocalStorage = (): StorageLike | undefined => {
 
   try {
     return window.localStorage
-  } catch {
+  } catch (error) {
+    console.warn('Local storage is unavailable, so the log form forgets its last choices.', error)
     return undefined
   }
 }
@@ -20,7 +21,8 @@ export const getLastLoggedLanguage = (
 ) => {
   try {
     return storage?.getItem(LAST_LOGGED_LANGUAGE_STORAGE_KEY) ?? null
-  } catch {
+  } catch (error) {
+    console.warn('Could not read the last logged language.', error)
     return null
   }
 }
@@ -33,7 +35,8 @@ export const getLastLoggedActivityId = (
   try {
     storedActivityId =
       storage?.getItem(LAST_LOGGED_ACTIVITY_STORAGE_KEY) ?? null
-  } catch {
+  } catch (error) {
+    console.warn('Could not read the last logged activity.', error)
     return null
   }
 
@@ -55,5 +58,7 @@ export const storeLastLoggedPreferences = (
   try {
     storage.setItem(LAST_LOGGED_LANGUAGE_STORAGE_KEY, languageCode)
     storage.setItem(LAST_LOGGED_ACTIVITY_STORAGE_KEY, activityId.toString())
-  } catch {} // oxlint-disable-line eslint/no-empty -- Blocked or full storage only loses the next form's defaults.
+  } catch (error) {
+    console.warn('Could not remember the logged language and activity for the next log.', error)
+  }
 }

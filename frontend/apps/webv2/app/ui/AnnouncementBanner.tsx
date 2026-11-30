@@ -17,8 +17,18 @@ function getDismissedIds(): string[] {
       const parsed = JSON.parse(stored)
       if (Array.isArray(parsed)) return parsed
     }
-  } catch {} // oxlint-disable-line eslint/no-empty -- Unreadable storage or JSON means nothing was dismissed.
+  } catch (error) {
+    console.warn('Could not read dismissed announcements, so all of them show.', error)
+  }
   return []
+}
+
+function storeDismissedIds(ids: string[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids))
+  } catch (error) {
+    console.warn('Could not store dismissed announcements, so they show again on the next page.', error)
+  }
 }
 
 function getPathname(href: string): string {
@@ -33,9 +43,7 @@ function dismissAnnouncement(id: string) {
   const dismissed = getDismissedIds()
   if (!dismissed.includes(id)) {
     dismissed.push(id)
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(dismissed))
-    } catch {} // oxlint-disable-line eslint/no-empty -- Blocked or full storage only forgets the dismissal.
+    storeDismissedIds(dismissed)
   }
 }
 
@@ -49,9 +57,7 @@ export default function AnnouncementBanner() {
     const activeIds = new Set(announcements.map(a => a.id))
     const dismissed = getDismissedIds().filter(id => activeIds.has(id))
     setDismissedIds(dismissed)
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(dismissed))
-    } catch {} // oxlint-disable-line eslint/no-empty -- Blocked or full storage only forgets the dismissal.
+    storeDismissedIds(dismissed)
   }, [announcements])
 
   const handleDismiss = useCallback((id: string) => {

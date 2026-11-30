@@ -250,7 +250,6 @@ func TestLogsRepositoryListUserLogsPaging(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	userID := testUserID
 	tests := []struct {
 		name           string
 		page           int
@@ -266,12 +265,12 @@ func TestLogsRepositoryListUserLogsPaging(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			list, err := repository.ListUserLogs(tenantCtx, ListParameters{
-				UserID:         &userID,
+			list, err := repository.ListUserLogs(tenantCtx, UserLogsParameters{
+				UserID:         testUserID,
 				IncludeDeleted: tt.includeDeleted,
 				PageSize:       2,
 				Page:           tt.page,
-			}, nil)
+			})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -393,9 +392,9 @@ func TestLogsRepositoryContestLogs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			list, err := repository.ListContestLogs(tenantCtx, ListParameters{
-				UserID:         tt.userID,
+			list, err := repository.ListContestLogs(tenantCtx, ContestLogsParameters{
 				ContestID:      contestID,
+				UserID:         tt.userID,
 				IncludeDeleted: tt.includeDeleted,
 				PageSize:       2,
 				Page:           tt.page,

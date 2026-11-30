@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -103,22 +102,18 @@ func (r *LogsRepository) FindLog(ctx context.Context, id uuid.UUID, includeDelet
 	}, nil
 }
 
-func (r *LogsRepository) ListUserLogs(
-	ctx context.Context,
-	parameters ListParameters,
-	createdOn *time.Time,
-) (*LogList, error) {
+func (r *LogsRepository) ListUserLogs(ctx context.Context, parameters UserLogsParameters) (*LogList, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return nil, err
 	}
 
 	rows, err := queries.New(executor).ListLogsForUser(ctx, queries.ListLogsForUserParams{
-		UserID:         postgres.NullableUUID(parameters.UserID),
-		StartFrom:      parameters.offset(),
+		UserID:         postgres.UUID(parameters.UserID),
+		StartFrom:      pageOffset(parameters.PageSize, parameters.Page),
 		PageSize:       int32(parameters.PageSize),
 		IncludeDeleted: parameters.IncludeDeleted,
-		CreatedOn:      postgres.NullableDate(createdOn),
+		CreatedOn:      postgres.NullableDate(parameters.CreatedOn),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list logs: %w", err)
@@ -148,13 +143,11 @@ func (r *LogsRepository) ListUserLogs(
 			Deleted:         row.DeletedAt.Valid,
 		})
 	}
-	if int64(parameters.offset())+int64(parameters.PageSize) < int64(result.TotalSize) {
-		result.NextPageToken = fmt.Sprint(parameters.Page + 1)
-	}
+	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, result.TotalSize)
 	return result, nil
 }
 
-func (r *LogsRepository) ListContestLogs(ctx context.Context, parameters ListParameters) (*LogList, error) {
+func (r *LogsRepository) ListContestLogs(ctx context.Context, parameters ContestLogsParameters) (*LogList, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return nil, err
@@ -166,7 +159,7 @@ func (r *LogsRepository) ListContestLogs(ctx context.Context, parameters ListPar
 		LanguageCodes:  filters.languageCodes,
 		ActivityIds:    filters.activityIDs,
 		Tags:           filters.tags,
-		StartFrom:      parameters.offset(),
+		StartFrom:      pageOffset(parameters.PageSize, parameters.Page),
 		PageSize:       int32(parameters.PageSize),
 		IncludeDeleted: parameters.IncludeDeleted,
 		ContestID:      postgres.UUID(parameters.ContestID),
@@ -200,9 +193,7 @@ func (r *LogsRepository) ListContestLogs(ctx context.Context, parameters ListPar
 			UserDisplayName: &row.UserDisplayName.String,
 		})
 	}
-	if int64(parameters.offset())+int64(parameters.PageSize) < int64(result.TotalSize) {
-		result.NextPageToken = fmt.Sprint(parameters.Page + 1)
-	}
+	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, result.TotalSize)
 	return result, nil
 }
 

@@ -19,14 +19,20 @@ func NewService(posts *PostsRepository) *Service {
 	return &Service{posts: posts}
 }
 
-func (s *Service) CreatePost(ctx context.Context, parameters CreatePostParameters) error {
+// CreatePost requires the caller's transaction.
+func (s *Service) CreatePost(ctx context.Context, parameters CreatePostParameters) (*Post, error) {
 	if err := parameters.Validate(); err != nil {
-		return err
+		return nil, err
 	}
 
+	id := parameters.ID
+	if id == nil {
+		generated := uuidx.New(ctx)
+		id = &generated
+	}
 	now := timex.Now(ctx)
 	item := &Post{
-		ID:          parameters.ID,
+		ID:          *id,
 		Namespace:   parameters.Namespace,
 		Slug:        parameters.Slug,
 		Title:       parameters.Title,
@@ -38,10 +44,20 @@ func (s *Service) CreatePost(ctx context.Context, parameters CreatePostParameter
 
 	contentID := uuidx.New(ctx)
 	if err := s.posts.CreatePost(ctx, item, contentID); err != nil {
-		return err
+		return nil, err
+	}
+	if err := s.posts.CreatePostContent(
+		ctx,
+		item.ID,
+		contentID,
+		item.Title,
+		item.Content,
+		*item.CreatedAt,
+	); err != nil {
+		return nil, err
 	}
 
-	return s.posts.CreatePostContent(ctx, item.ID, contentID, item.Title, item.Content, *item.CreatedAt)
+	return s.posts.FindPostByID(ctx, item.Namespace, item.ID)
 }
 
 func (s *Service) DeletePost(ctx context.Context, namespace string, id uuid.UUID) error {
@@ -126,18 +142,19 @@ func (s *Service) ListNamespaces(ctx context.Context) ([]NamespaceCount, error) 
 	return s.posts.ListNamespaces(ctx)
 }
 
-func (s *Service) UpdatePost(ctx context.Context, parameters UpdatePostParameters) error {
+// UpdatePost requires the caller's transaction.
+func (s *Service) UpdatePost(ctx context.Context, parameters UpdatePostParameters) (*Post, error) {
 	if err := parameters.Validate(); err != nil {
-		return err
+		return nil, err
 	}
 
 	if err := s.posts.LockPost(ctx, parameters.Namespace, parameters.ID); err != nil {
-		return err
+		return nil, err
 	}
 
 	item, err := s.posts.FindPostByID(ctx, parameters.Namespace, parameters.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	contentChanged := item.Title != parameters.Title || item.Content != parameters.Content
@@ -149,15 +166,28 @@ func (s *Service) UpdatePost(ctx context.Context, parameters UpdatePostParameter
 	item.UpdatedAt = &now
 
 	if !contentChanged {
-		return s.posts.UpdatePost(ctx, item, nil)
+		if err := s.posts.UpdatePost(ctx, item, nil); err != nil {
+			return nil, err
+		}
+		return s.posts.FindPostByID(ctx, item.Namespace, item.ID)
 	}
 
 	contentID := uuidx.New(ctx)
 	if err := s.posts.UpdatePost(ctx, item, &contentID); err != nil {
-		return err
+		return nil, err
+	}
+	if err := s.posts.CreatePostContent(
+		ctx,
+		item.ID,
+		contentID,
+		item.Title,
+		item.Content,
+		*item.UpdatedAt,
+	); err != nil {
+		return nil, err
 	}
 
-	return s.posts.CreatePostContent(ctx, item.ID, contentID, item.Title, item.Content, *item.UpdatedAt)
+	return s.posts.FindPostByID(ctx, item.Namespace, item.ID)
 }
 
 func (s *Service) GetPostVersion(

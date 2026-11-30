@@ -43,7 +43,23 @@ type PostVersion struct {
 	Version int
 }
 
-type postParameters struct {
+type CreatePostParameters struct {
+	ID          *uuid.UUID
+	Namespace   string
+	Slug        string
+	Title       string
+	Content     string
+	PublishedAt *time.Time
+}
+
+func (p CreatePostParameters) Validate() error {
+	if p.ID != nil && *p.ID == uuid.Nil {
+		return errx.NewInvalidInputError("id is required")
+	}
+	return validatePostFields(p.Namespace, p.Slug, p.Title, p.Content)
+}
+
+type UpdatePostParameters struct {
 	ID          uuid.UUID
 	Namespace   string
 	Slug        string
@@ -52,10 +68,7 @@ type postParameters struct {
 	PublishedAt *time.Time
 }
 
-type CreatePostParameters = postParameters
-type UpdatePostParameters = postParameters
-
-func (p postParameters) Validate() error {
+func (p UpdatePostParameters) Validate() error {
 	if p.ID == uuid.Nil {
 		return errx.NewInvalidInputError("id is required")
 	}

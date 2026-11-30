@@ -8,17 +8,18 @@ const activityKey = 'log-form-v2:last-logged-activity'
 export function readLastLogged(): LastLogged {
   try {
     return { languageCode: localStorage.getItem(languageKey), activityId: localStorage.getItem(activityKey) }
-  } catch {
+  } catch (error) {
+    console.warn('Could not read the last logged language and activity.', error)
     return { languageCode: null, activityId: null }
   }
 }
 
-/** Remembers a saved log's language and activity. Unavailable storage is ignored. */
+/** Remembers a saved log's language and activity. */
 export function rememberLastLogged(languageCode: string, activityId: number) {
   try {
     localStorage.setItem(languageKey, languageCode)
     localStorage.setItem(activityKey, String(activityId))
-  } catch {
-    // The form works without remembered choices.
+  } catch (error) {
+    console.warn('Could not remember the logged language and activity for the next log.', error)
   }
 }

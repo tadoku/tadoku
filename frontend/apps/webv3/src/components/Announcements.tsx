@@ -12,13 +12,18 @@ function readDismissed(): string[] {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
     return Array.isArray(stored) ? stored.filter(id => typeof id === 'string') : []
-  } catch {
+  } catch (error) {
+    console.warn('Could not read dismissed announcements, so all of them show.', error)
     return []
   }
 }
 
 function storeDismissed(ids: string[]) {
-  try { localStorage.setItem(storageKey, JSON.stringify(ids)) } catch { /* Without storage a dismissal lasts for this page. */ }
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(ids))
+  } catch (error) {
+    console.warn('Could not store dismissed announcements, so they show again on the next page.', error)
+  }
 }
 
 // Announcements render only after hydration, so the Markdown renderer loads then instead of in every page's entry.

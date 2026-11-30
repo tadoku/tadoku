@@ -43,7 +43,9 @@ successful initialization, a failed refresh retains the last valid snapshot and
 marks decisions stale. Keep test-client caching bounded and close clients on
 eviction or shutdown.
 
-Configuration and lifecycle metrics belong to the provider. See
+The provider owns its configuration and lifecycle. Its canonical client reports
+initialization, refreshes and fetch errors to the metrics in
+`services/tadoku-api/internal/featureflags/metrics.go`. See
 [Configuration](../tadoku-api/configuration.md) for its environment variables and
 startup bounds. Application snapshot reads use the evaluation service audience
 through Oathkeeper; see [Service-to-service auth](./service-tokens.md).

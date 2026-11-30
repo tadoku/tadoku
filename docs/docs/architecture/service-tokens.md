@@ -28,7 +28,7 @@ tadoku-api ── service JWT ─────────▶ Oathkeeper /flipt�
 | Tadoku API, service account `tadoku-api` | `tdk-dev-tadoku-api` | Caller; mounts a projected service account token. |
 | Oathkeeper, `oathkeeper-proxy:4455` and `oathkeeper-api:4456` | `tdk-dev-oathkeeper` | Verifies the caller, mints service JWTs, guards the Flipt routes. |
 | token-reflector (`services/token-reflector/`) | `tdk-dev-token-reflector` | Serves the cluster JWKS, checks the caller's service account, returns the minted JWT. |
-| Flipt | `tdk-dev-flipt` | Target. Its network policy admits only Oathkeeper pods and the `monitoring` namespace. |
+| Flipt | `tdk-dev-flipt` | Target. Its network policy admits only Oathkeeper pods, `tadoku-tenant` provisioning pods in `tdk-dev-data` and the `monitoring` namespace. |
 
 Manifests are in `k8s/dev/base/services/`, `k8s/dev/base/oathkeeper/` and
 `k8s/dev/base/flipt/`; exchange and target rules are in
@@ -63,7 +63,8 @@ The client lives in `services/common/client/s2s/`.
    `{"access_token": "<jwt>", "token_type": "Bearer", "expires_in": <seconds>}`,
    where `expires_in` counts down to the token's `exp`.
 6. The client rejects an empty token, a non-bearer type or a non-positive
-   expiry. It caches each target's token until five minutes before expiry.
+   expiry. It caches each target's token until five minutes before expiry, or
+   until expiry when the token lives five minutes or less.
 
 `s2s.NewAuthTransport(client, "<target>/<caller>", base)` wraps an
 `http.RoundTripper` so every request gets a current bearer token; the exchange

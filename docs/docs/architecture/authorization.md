@@ -9,7 +9,8 @@ description: How Tadoku API authenticates gateway JWTs, admits requests on every
 Read this when you add or change an operation's access rules, work with administrator or ban roles, or debug a 400, 401, 403 or 503 from Tadoku API.
 
 The public contract is in the [Authorization API reference](../api/authorization/authz-api);
-its source is `services/tadoku-api/spec/openapi.yaml`.
+its source is the fragments in `services/tadoku-api/spec/openapi/`, bundled into
+`services/tadoku-api/spec/openapi.yaml`.
 
 ## Authentication and authorization
 
@@ -181,13 +182,16 @@ the identity feature; changing gateway rules does not implement those handlers.
 
 Every business route registered through `services/tadoku-api/transport/http/router.go`
 passes two shared middlewares before its handler. Health probes (`/livez`,
-`/readyz`) are outside this pipeline.
+`/readyz`) and the Oathkeeper callback routes are outside this pipeline, and
+`GET /emails` and `GET /emails/{id}` requests that carry a `tdk_at_` bearer take
+[email token authentication](#email-access-tokens) instead.
 
 1. **JWT authentication** (`services/tadoku-api/transport/http/authentication.go`) verifies the RS256
    signature against `API_JWKS`, Oathkeeper's public key set. Startup fetches it
    and fails if it cannot. Tokens must carry `exp` and `iat`, be younger than
    `API_MAX_TOKEN_AGE` (default 24h) and, when `API_JWT_ISSUER` is set, match that
-   issuer. Tokens with `type: service` are rejected. The verified subject, email
+   issuer. Tokens with `type: service` are rejected, and the subject must be
+   `guest` or a non-nil account UUID. The verified subject, email
    and display name are placed on the request context as `identity.User`
    (`services/tadoku-api/internal/identity/`). The signed `tenant` must match
    `^[a-z0-9][a-z0-9-]{0,55}/[a-z0-9][a-z0-9-]{0,55}$`. Authentication parses it
@@ -205,7 +209,7 @@ anonymous visitors and to signed-in users without any grant:
 
 | Request | Result |
 | --- | --- |
-| Guest or empty subject | Continues without a permission query. |
+| Guest | Continues without a permission query. |
 | Signed-in user, not banned | One query; continues. |
 | Permission query error | Logged; continues with the ban state recorded as unknown. Read-only operations still run; strict checks return `503`. |
 | Signed-in user with confirmed ban | Empty `403`, including for administrators. Only `GET /authz/current-user/role` continues and reports `banned`. |
@@ -237,8 +241,7 @@ administrator checks, `*authz.Roles` (`services/tadoku-api/features/authz/`):
 | `AllowedEach` | Reports many checks for the actor, each as `Allowed` would. | `false` for every check for a guest or a banned user; `503` when the ban state is unknown or any check fails. |
 
 Checks return `401` when nobody is signed in, `403` when denied and `503` when
-the check fails or the request's ban state is unknown. A signed-in subject that
-is not a UUID has no roles.
+the check fails or the request's ban state is unknown.
 
 Feature services may inspect permissions only to expand behavior inside an
 operation the application has already authorized, and never repeat the ban
@@ -277,8 +280,9 @@ the same rows. The `tenants` and `tenant_overrides`
 registry is also shared, but only the owner `tadoku-tenant` command writes
 it. Any tenant may read shared data. Application operations that write it
 call `RequireProductionAdmin`, so an administrator acting through a test
-tenant receives `403`. Row-level security policies on the shared tables also
-reject writes from any other tenant.
+tenant receives `403`. Row-level security also rejects `languages` writes from
+any other tenant, and the registry policies let only test-tenant entries change,
+protecting the canonical production entry.
 
 ## Oathkeeper administrator callback
 
@@ -287,9 +291,9 @@ session. Oathkeeper's `remote_json` authorizer then posts the session subject to
 `POST /authz/internal/v1/proxy/admin-check`. This callback route bypasses the JWT
 and ban pipeline and never creates a user identity. It accepts only the shared
 bearer `API_OATHKEEPER_AUTHZ_TOKEN` (development Secret `dev-oathkeeper-authz`,
-also mounted into Oathkeeper). It returns `200` when `IsProductionAdmin` finds
-the subject's `admin` permit in `tadoku/prod`, whatever tenant the context
-holds, and `403` otherwise.
+which Oathkeeper also reads as `OATHKEEPER_AUTHZ_TOKEN`). It returns `200` when
+`IsProductionAdmin` finds the subject's `admin` permit in `tadoku/prod`,
+whatever tenant the context holds, and `403` otherwise.
 
 ## Error to HTTP status mapping
 
@@ -308,6 +312,10 @@ Application errors are `services/tadoku-api/internal/errx/` kinds, mapped in
 | `errx.Unavailable` (failed permission check, missing tenant, unknown ban state, [PostgreSQL outage](../tadoku-api/database.md#postgresql-errors)) | `503` |
 | `errx.InvalidInput` | `400` |
 | Request deadline exceeded | `504` |
+
+`errorStatus` in the same file maps the remaining kinds: `errx.NotFound` to
+`404`, `errx.Conflict` to `409`, `errx.Throttled` to `429` and `errx.Internal`
+to `500`.
 
 ## Seeding an administrator in development
 

@@ -25,6 +25,6 @@ const heatmapData = Interval.fromDateTimes(
 
 export default function Example() {
   return (
-    <HeatmapChart id="reading-activity" year={heatmapYear} data={heatmapData} />
+    <HeatmapChart id="reading-activity" year={heatmapYear} data={heatmapData} surface="canvas" />
   )
 }

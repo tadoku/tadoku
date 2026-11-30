@@ -656,7 +656,7 @@ with filters as not materialized (
     logs.language_code,
     languages.name as language_name,
     logs.log_activity_id as activity_id,
-    coalesce(logs.unit_key, '') as unit_key,
+    coalesce(contest_logs.unit_key, '') as unit_key,
     logs.description,
     contest_logs.amount,
     contest_logs.modifier,

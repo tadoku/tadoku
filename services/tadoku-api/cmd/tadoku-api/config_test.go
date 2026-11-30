@@ -455,17 +455,24 @@ func TestLoadConfigRejectsOutOfBoundsSettings(t *testing.T) {
 		})
 	}
 
-	for _, key := range []string{"API_JWKS", "API_OATHKEEPER_AUTHZ_TOKEN", "API_VALKEY_URL"} {
-		t.Run(key+" unset", func(t *testing.T) {
-			t.Setenv(key, "")
-			if err := os.Unsetenv(key); err != nil {
+	for _, test := range []struct {
+		key   string
+		field string
+	}{
+		{key: "API_JWKS", field: "JWKS"},
+		{key: "API_OATHKEEPER_AUTHZ_TOKEN", field: "OathkeeperAuthzToken"},
+		{key: "API_VALKEY_URL", field: "ValkeyURL"},
+	} {
+		t.Run(test.key+" unset", func(t *testing.T) {
+			t.Setenv(test.key, "")
+			if err := os.Unsetenv(test.key); err != nil {
 				t.Fatal(err)
 			}
 
 			_, err := loadConfig()
 
-			if err == nil || !strings.Contains(err.Error(), key) {
-				t.Errorf("unset %s error=%v", key, err)
+			if err == nil || !strings.Contains(err.Error(), test.field) {
+				t.Errorf("unset %s error=%v, want rejection of %s", test.key, err, test.field)
 			}
 		})
 	}

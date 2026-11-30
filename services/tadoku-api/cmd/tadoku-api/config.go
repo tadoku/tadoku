@@ -24,7 +24,7 @@ type config struct {
 	ServiceName             string `envconfig:"service_name" default:"tadoku-api"`
 	JWKS                    string `required:"true"`
 	JWTIssuer               string `envconfig:"jwt_issuer"`
-	OathkeeperAuthzToken    string `envconfig:"oathkeeper_authz_token" required:"true"`
+	OathkeeperAuthzToken    string `envconfig:"oathkeeper_authz_token"`
 	OathkeeperURL           string `envconfig:"oathkeeper_url" default:"http://oathkeeper-proxy.default:4455"`
 	ServiceAccountTokenPath string `envconfig:"service_account_token_path" default:"/var/run/secrets/tokens/token"`
 	GravatarURL             string `envconfig:"gravatar_url" default:"https://gravatar.com"`
@@ -44,7 +44,7 @@ type config struct {
 
 	PostgresMaxConnections int32                 `envconfig:"postgres_max_connections" default:"4"`
 	Postgres               postgresconfig.Config `ignored:"true"`
-	ValkeyURL              string                `envconfig:"valkey_url" required:"true"`
+	ValkeyURL              string                `envconfig:"valkey_url"`
 	ValkeyTimeout          time.Duration         `envconfig:"valkey_timeout" default:"1s"`
 
 	DialTimeout           time.Duration `envconfig:"dial_timeout" default:"3s"`

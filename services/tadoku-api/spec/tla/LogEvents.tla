@@ -39,11 +39,10 @@
 \* request reads it after it takes the lock, and only the delete job reads it
 \* before. The same reading judges contest windows for that request, except
 \* that SelectRegistrationsForScoring reads the clock again for itself. A contest
-\* finishes through its own step, so TLC tries every point. A window is judged by
-\* the time at the reading, so pods that disagree about whether a contest has
-\* finished are out of scope; only event stamps see their skew. Pod clocks need not
-\* agree, so a reading is any value in Readings: a later transaction can read an
-\* earlier or equal time. InsertContestEvents stamps each event with that reading
+\* finishes through its own step, so TLC tries every point. Windows ignore clock
+\* skew between pods; only event stamps see it. Pod clocks need not agree, so a
+\* reading is any value in Readings: a later transaction can read an earlier or
+\* equal time. InsertContestEvents stamps each event with that reading
 \* or one tick after the log's latest event in its contest, whichever is later.
 \* It orders timestamps; nothing waits for it.
 \* The FindLog a request runs before its transaction is its own step: a request
@@ -414,9 +413,8 @@ DeletedUserKeepsOnlyContestHistory ==
 \* away from frozen history.
 FrozenOnlyAfterDeletion == frozen => user = "deleted"
 
-\* Only moderation changes a log's attachment to a contest outside the window
-\* the committing request read; the delete job also removes a soft-deleted
-\* log's rows in finished contests.
+\* Only moderation, and the delete job for a soft-deleted log, change an
+\* attachment outside the window the committing request read.
 Changed == (attached \ attached') \cup (attached' \ attached)
 
 ChangesInsideOwnWindow ==

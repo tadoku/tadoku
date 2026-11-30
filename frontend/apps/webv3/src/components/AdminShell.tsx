@@ -5,7 +5,7 @@ import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon,
 import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { announcementHref } from '../lib/admin-announcements'
 import { contentHref, contentKinds, defaultNamespace } from '../lib/admin-content'
-import { storeSidebarCollapsed } from '../lib/admin-sidebar'
+import { initialSidebarCollapsed, storeSidebarCollapsed } from '../lib/admin-sidebar'
 import { viewerQueryOptions } from '../lib/session'
 import { AccountMenu, LogoutForm } from './AccountMenu'
 import { HeaderBrand, MobileAccount, routeAnnouncerId } from './AppShell'
@@ -54,7 +54,7 @@ function adminSections(currentPath: string): SidebarSection[] {
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const loaded = useMatch({ from: '/admin', shouldThrow: false })?.loaderData?.sidebarCollapsed ?? false
-  const [collapsed, setCollapsed] = useState(loaded)
+  const [collapsed, setCollapsed] = useState(() => initialSidebarCollapsed(loaded))
   const rail: SidebarRail = {
     collapsed,
     onCollapsedChange: next => {

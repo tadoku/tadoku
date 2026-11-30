@@ -13,14 +13,23 @@ export const getSidebarCollapsed = createServerFn({ method: 'GET' })
     return getCookie(cookie) === 'collapsed'
   })
 
+/** The cookie as the browser holds it, or undefined on the server. */
+const browserCollapsed = () =>
+  typeof document === 'undefined' ? undefined : document.cookie.split('; ').includes(`${cookie}=collapsed`)
+
 /**
- * Whether this browser collapsed the admin sidebar to its icons. The server reads the cookie for the page it renders,
- * so the frame starts at the width it keeps; in the browser the cookie is read directly.
+ * Whether this browser collapsed the admin sidebar to its icons, for the admin route's loader. The server reads the
+ * cookie for the page it renders, so the frame starts at the width it keeps.
  */
 export async function readSidebarCollapsed() {
-  if (typeof document === 'undefined') return getSidebarCollapsed()
-  return document.cookie.split('; ').includes(`${cookie}=collapsed`)
+  return browserCollapsed() ?? getSidebarCollapsed()
 }
+
+/**
+ * The sidebar's state when the admin shell mounts. A loader's cached answer can predate the last toggle, so the
+ * browser reads the cookie, which the server read too, and only the server's render uses `loaded`.
+ */
+export const initialSidebarCollapsed = (loaded: boolean) => browserCollapsed() ?? loaded
 
 /** Remembers the sidebar's state in this browser. The whole site sees it, since the admin opens from any page. */
 export function storeSidebarCollapsed(collapsed: boolean) {

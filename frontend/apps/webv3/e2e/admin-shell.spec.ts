@@ -152,6 +152,9 @@ test('admin pages close once the session belongs to an account that is not an ad
   await context.addCookies(readerCookies)
   await page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Tadoku' }).click()
   await expect(page).toHaveURL(`${webv3}/`)
+  // The admin frame is gone before Back, so the shell starts afresh.
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+  await expect(adminSections(page)).toHaveCount(0)
   await page.goBack()
   await expect(page).toHaveURL(`${webv3}/admin`)
   await expect(notFound).toBeVisible({ timeout: 15_000 })
@@ -213,6 +216,9 @@ test('the sidebar collapses to an icon rail that names each section and is still
   await page.evaluate(() => { (window as { sameDocument?: boolean }).sameDocument = true })
   await page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Tadoku' }).click()
   await expect(page).toHaveURL(`${webv3}/`)
+  // The admin frame is gone before Back, so the shell starts afresh.
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+  await expect(adminSections(page)).toHaveCount(0)
   await page.goBack()
   await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`)
   expect(await page.evaluate(() => (window as { sameDocument?: boolean }).sameDocument), 'both moves are client navigations').toBe(true)

@@ -1,6 +1,7 @@
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import { Button, Flash, Modal, PageHeader, Surface, usePaperForm } from 'paper-ui'
+import { ArrowPathIcon, iconClassName } from 'paper-ui/icons'
 import { lazy, Suspense, useEffect, useId, useState } from 'react'
 import {
   contentHref,
@@ -136,16 +137,23 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
             >
               {field => <field.Input label="Title" required disabled={pending} />}
             </form.AppField>
-            <div className="grid gap-2">
-              <form.AppField name="slug" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a slug.' }}>
-                {field => <field.Input label="Slug" hint="Lowercase, used in the address." required autoCapitalize="off" spellCheck={false} disabled={pending} />}
-              </form.AppField>
-              <div>
-                <Button variant="ghost" disabled={pending || !title.trim()} onClick={() => form.setFieldValue('slug', slugify(title))}>
-                  Make slug from title
-                </Button>
-              </div>
-            </div>
+            <form.AppField name="slug" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a slug.' }}>
+              {field => (
+                <field.Input
+                  label="Slug"
+                  required
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  disabled={pending}
+                  action={{
+                    label: 'Make slug from title',
+                    icon: <ArrowPathIcon className={iconClassName()} />,
+                    disabled: !title.trim(),
+                    onClick: () => form.setFieldValue('slug', slugify(title)),
+                  }}
+                />
+              )}
+            </form.AppField>
             <form.AppField name="body" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter the content.' }}>
               {field => (
                 <div className="grid gap-2">

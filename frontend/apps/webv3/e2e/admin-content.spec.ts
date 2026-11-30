@@ -109,6 +109,17 @@ test('a post is formatted, scheduled, and its slug must be unique', async ({ adm
   await adminHydrated(page)
 
   await page.getByRole('textbox', { name: 'Title' }).fill(`Webv3 post ${run}`)
+  const slug = page.getByRole('textbox', { name: 'Slug', exact: true })
+  const remake = page.getByRole('button', { name: 'Make slug from title' })
+  await expect(page.getByText('Lowercase, used in the address.')).toHaveCount(0)
+  await expect.poll(async () => {
+    const [field, button] = await Promise.all([slug.boundingBox(), remake.boundingBox()])
+    return button!.x > field!.x && button!.x + button!.width <= field!.x + field!.width
+      && button!.y >= field!.y && button!.y + button!.height <= field!.y + field!.height
+  }, { message: 'the slug button sits inside the slug input' }).toBe(true)
+  await slug.fill('hand-typed')
+  await remake.click()
+  await expect(slug).toHaveValue(`webv3-post-${run}`)
   await typeContent(page, /^Content/, `# Heading ${run}\n\n* first\n* second`)
   await page.getByRole('button', { name: 'Format' }).click()
   await expect(editor(page, /^Content/)).toContainText('- first')

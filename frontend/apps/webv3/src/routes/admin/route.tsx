@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Outlet, createFileRoute, notFound, rootRouteId } from '@tanstack/react-router'
 import { AdminShell } from '../../components/AdminShell'
 import { AppShell } from '../../components/AppShell'
-import { ErrorView, NotFoundView } from '../../components/StatusViews'
+import { ErrorView, NotFoundView, PendingView } from '../../components/StatusViews'
 import { readSidebarCollapsed } from '../../lib/admin-sidebar'
 import { noindex } from '../../lib/page-meta'
 import { pageUnavailable } from '../../lib/page-status'
@@ -27,9 +27,20 @@ export const Route = createFileRoute('/admin')({
   codeSplitGroupings: [['loader', 'component']],
   loader: async () => ({ sidebarCollapsed: await readSidebarCollapsed() }),
   component: AdminLayout,
+  pendingComponent: AdminPending,
   notFoundComponent: () => <AdminShell><NotFoundView /></AdminShell>,
   errorComponent: props => <AppShell><ErrorView {...props} /></AppShell>,
 })
+
+/**
+ * While the admin checks access and loads, an account already known as an administrator sees the admin frame, with the
+ * header's loading rail; anyone else sees the site's frame and its loading view.
+ */
+function AdminPending() {
+  const { data: viewer } = useQuery(viewerQueryOptions())
+  if (viewer?.status !== 'signed-in' || viewer.role !== 'admin') return <AppShell><PendingView /></AppShell>
+  return <AdminShell><p role="status" className="sr-only">Loading…</p></AdminShell>
+}
 
 function AdminLayout() {
   const { data: viewer, isError } = useQuery({ ...viewerQueryOptions(), refetchOnWindowFocus: 'always' })

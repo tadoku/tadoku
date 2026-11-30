@@ -56,7 +56,9 @@ keep their place, section titles become dividers, the current page shows as a
 soft tile and each icon names itself in a tooltip. The browser remembers the
 choice in the `admin_sidebar` cookie, which the admin route's loader reads
 through `frontend/apps/webv3/src/lib/admin-sidebar.ts`, so the server renders
-the frame at the width it keeps.
+the frame at the width it keeps. While the admin route checks access and loads,
+an account already known as an administrator sees the admin frame with the
+header's loading rail, and anyone else the site's frame.
 
 Admin code stays out of member pages' scripts. Admin modules are imported only
 from admin routes and other admin modules, and every admin route with a loader

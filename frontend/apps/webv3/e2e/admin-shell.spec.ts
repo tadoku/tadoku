@@ -246,3 +246,26 @@ test('the sidebar collapses to an icon rail that names each section and is still
   await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toHaveAttribute('aria-expanded', 'true')
   await expect.poll(width, { message: 'the sidebar opens again' }).toBeGreaterThan(200)
 })
+
+test('entering the admin from the site shows the admin frame while it loads', async ({ adminContext }) => {
+  test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await hydrated(page)
+  await expect(page.getByRole('button', { name: 'Dev Admin', exact: true })).toBeEnabled()
+  // Hold the admin's access check and reads until the loading frame has been checked.
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(/_serverFn|\/api\//, async route => {
+    await held
+    await route.continue()
+  })
+  await page.getByRole('button', { name: 'Dev Admin', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Admin', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toBeAttached()
+  await expect(page.getByRole('navigation', { name: 'Admin', exact: true }), 'the header shows while loading').toBeVisible()
+  await expect(adminSections(page).filter({ visible: true }), 'the sidebar shows while loading').toBeVisible()
+  release()
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible({ timeout: 20_000 })
+})

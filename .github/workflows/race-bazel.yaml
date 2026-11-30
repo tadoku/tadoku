@@ -34,7 +34,7 @@ jobs:
     # Keep these images identical to build-bazel.yaml, whose services the runner Pods pre-pull.
     services:
       postgres:
-        image: postgres:17@sha256:0d938e975177bef9f1f61f3f9dbcf2e0aa0a139568f66d3415ed8892eb97f6ac
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
         env:
           POSTGRES_DB: postgres
           POSTGRES_PASSWORD: postgres

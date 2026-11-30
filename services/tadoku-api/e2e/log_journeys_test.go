@@ -48,8 +48,8 @@ func TestLogCreateValidationSyncJourney(t *testing.T) {
 	runScenarioJourney(t, scoringEnabledHandler, "LogCreateValidationSync", nil, []step{
 		{request: "reject_invalid", as: user, want: http.StatusBadRequest, others: cast{guest: http.StatusUnauthorized, banned: http.StatusForbidden}},
 		{verify: "user_was_synchronized"},
-		{request: "unknown_language_commits_before_readback", as: user, want: http.StatusNotFound},
-		{verify: "unknown_language_log_was_committed"},
+		{request: "reject_unknown_language", as: user, want: http.StatusBadRequest},
+		{verify: "unknown_language_log_absent"},
 	})
 }
 

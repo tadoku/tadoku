@@ -61,6 +61,9 @@ func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Lo
 		if err != nil {
 			return err
 		}
+		if err := a.languages.RequireExistingLanguages(ctx, []string{input.LanguageCode}); err != nil {
+			return err
+		}
 
 		var eligible []logscore.Target
 		if len(p.RegistrationIDs) > 0 {

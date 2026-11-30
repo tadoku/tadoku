@@ -43,8 +43,8 @@ func TestImmersionLogCreate(t *testing.T) {
 		{description: []string{"retired", "unit", "key"}, want: http.StatusBadRequest},
 		{description: []string{"minute", "amount", "on", "timed", "activity"}, want: http.StatusBadRequest},
 		{description: []string{"pages", "on", "listening"}, want: http.StatusBadRequest},
+		{description: []string{"duration", "unknown", "language"}, want: http.StatusBadRequest},
 		{description: []string{"account", "deletion", "locked"}, want: http.StatusConflict},
-		{description: []string{"duration", "unknown", "language", "readback"}, want: http.StatusNotFound},
 		{description: []string{"guest", "empty", "body"}, want: http.StatusUnauthorized},
 		{description: []string{"empty", "body"}, want: http.StatusBadRequest},
 	}

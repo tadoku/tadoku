@@ -10,6 +10,14 @@
 \*   services/tadoku-api/app/worker/application.go
 \*   services/tadoku-api/app/worker/emails.go
 \*   services/tadoku-api/app/worker/runtime.go
+\*   services/tadoku-api/app/worker/dispatch.go (permanent failures)
+\*   services/tadoku-api/app/worker/account_deletion.go (Write and Enqueue)
+\*   services/tadoku-api/app/api/identity_settings.go (Write and Enqueue)
+\*   services/tadoku-api/cmd/tadoku-worker/main.go (the sender and the replay command)
+\*   services/tadoku-api/cmd/tadoku-worker/email.go
+\*   services/tadoku-api/domain/jobs/email.go (the email_id payload)
+\*   services/tadoku-api/features/email/domain.go
+\*   services/tadoku-api/infra/postgres/transaction.go
 \*   services/tadoku-api/infra/smtp/smtp.go
 \*   services/tadoku-api/sql/jobqueue/jobqueue.sql
 \*   services/tadoku-api/features/jobqueue/jobqueue_repository.go
@@ -30,10 +38,11 @@
 \* SendAttempt runs its statements outside any transaction: Find, then one
 \* Finish update. It sends a pending or failed email, so a replay resends a
 \* failed one. Finish(held) replaces only a pending row; Finish(sent) and
-\* Finish(failed) also replace a failed one. Finish runs on a
-\* detached context and is not fenced by the claim, so a handler whose lease
-\* lapsed still records its outcome; two workers let such a stale run overlap a
-\* fresh claim. A run can crash at any step, a Finish statement can fail, and the
+\* Finish(failed) also replace a failed one. Finish(sent) and Finish(failed) run
+\* on a detached context and Finish(held) on the handler's; none is fenced by
+\* the claim, so a handler whose lease lapsed still records its outcome; two
+\* workers let such a stale run overlap a fresh claim. A run can crash at any
+\* step, a Finish statement can fail, and the
 \* SMTP exchange can fail after the provider accepted the message. A handler
 \* that returns nil after its deadline is retried. ReconcileFailures is one
 \* update: its jobs subqueries read the statement's snapshot, and the emails

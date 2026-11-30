@@ -400,6 +400,12 @@ export const tableAndHeatmapChartDocuments = [
     "description": "Links each day with activity, given its YYYY-MM-DD date."
   },
   {
+    "name": "surface",
+    "type": "\"paper\" | \"canvas\"",
+    "description": "The surface the chart sits on. The pinned weekday labels repeat it to hide weeks scrolling beneath them, so set `canvas` directly on the page background.",
+    "defaultValue": "\"paper\""
+  },
+  {
     "name": "scrolls",
     "type": "boolean",
     "description": "Set when a parent region scrolls the chart sideways and leaves `pt-6` above it for first-row tooltips; otherwise the chart renders its own scroll region."

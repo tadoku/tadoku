@@ -39,15 +39,13 @@ func (a *Application) CreateAnnouncement(ctx context.Context, parameters CreateA
 
 	var result *announcements.Announcement
 	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) (err error) {
-		if err := a.announcements.CreateAnnouncement(ctx, parameters); err != nil {
-			return err
-		}
-		result, err = a.announcements.FindAnnouncementByID(ctx, parameters.Namespace, parameters.ID)
+		result, err = a.announcements.CreateAnnouncement(ctx, parameters)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+
 	return result, nil
 }
 
@@ -60,15 +58,13 @@ func (a *Application) UpdateAnnouncement(ctx context.Context, parameters UpdateA
 
 	var result *announcements.Announcement
 	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) (err error) {
-		if err := a.announcements.UpdateAnnouncement(ctx, parameters); err != nil {
-			return err
-		}
-		result, err = a.announcements.FindAnnouncementByID(ctx, parameters.Namespace, parameters.ID)
+		result, err = a.announcements.UpdateAnnouncement(ctx, parameters)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+
 	return result, nil
 }
 

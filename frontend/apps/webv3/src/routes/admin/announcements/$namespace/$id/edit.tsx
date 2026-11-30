@@ -3,7 +3,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { Button, EmptyState } from 'paper-ui'
 import { AnnouncementEditor } from '../../../../../components/AnnouncementEditor'
 import { announcementQuery } from '../../../../../lib/admin-announcements'
-import { namespacePattern } from '../../../../../lib/admin-content'
+import { namespacePattern, serverNow } from '../../../../../lib/admin-content'
 import { z } from '../../../../../lib/zod'
 
 export const Route = createFileRoute('/admin/announcements/$namespace/$id/edit')({
@@ -14,11 +14,13 @@ export const Route = createFileRoute('/admin/announcements/$namespace/$id/edit')
     if (!namespacePattern.test(params.namespace) || !z.guid().safeParse(params.id).success) throw notFound()
     const announcement = await queryClient.ensureQueryData(announcementQuery(params.namespace, params.id))
     if (announcement.kind === 'not-found') throw notFound()
+    return { now: await serverNow() }
   },
   component: function EditAnnouncement() {
     const { namespace, id } = Route.useParams()
+    const { now } = Route.useLoaderData()
     const announcement = useQuery(announcementQuery(namespace, id))
-    if (announcement.data?.kind === 'found') return <AnnouncementEditor namespace={namespace} announcement={announcement.data.data} />
+    if (announcement.data?.kind === 'found') return <AnnouncementEditor namespace={namespace} saved={{ announcement: announcement.data.data, now }} />
     return (
       <EmptyState
         headingLevel={1}

@@ -1,13 +1,13 @@
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
-import { Button, Flash, Modal, PageHeader, Surface, buttonClassName, usePaperForm } from 'paper-ui'
-import { TrashIcon, iconClassName } from 'paper-ui/icons'
+import { Button, Flash, Modal, PageHeader, Surface, usePaperForm } from 'paper-ui'
 import { lazy, Suspense, useEffect, useId, useState } from 'react'
 import {
   contentHref,
   contentKinds,
   contentStatus,
   defaultNamespace,
+  formatInstant,
   fromFieldTime,
   toFieldTime,
   useLoaderClock,
@@ -18,7 +18,9 @@ import {
   type ContentWriteResult,
 } from '../lib/admin-content'
 import { AdminContentBody } from './AdminContentBody'
-import { AppLink, renderLink } from './router-link'
+import { ContentStatusTag } from './AdminContentList'
+import { AdminPublishPanel } from './AdminPublishPanel'
+import { renderLink } from './router-link'
 
 // CodeMirror and Prettier load only with the editor, so other admin and member pages never fetch them.
 const CodeEditor = lazy(() => import('./CodeEditor'))
@@ -90,7 +92,7 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
   const title = useStore(form.store, state => state.values.title)
   const body = useStore(form.store, state => state.values.body)
   const publishedAt = useStore(form.store, state => resolvePublishedAt(state.values.publishedAt))
-  const cancelHref = item ? contentHref.item(kind, namespace, item.id) : contentHref.list(kind, namespace)
+  const backHref = item ? contentHref.item(kind, namespace, item.id) : contentHref.list(kind, namespace)
   // The button names what saving does to the public site. It starts from the loader's clock and reads the browser's
   // whenever the publication time changes.
   const outcome = publishedAt === undefined ? null : contentStatus(publishedAt, clock)
@@ -119,80 +121,79 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
       <PageHeader
         title={item ? `Edit ${label.toLowerCase()}` : `New ${label.toLowerCase()}`}
         className="mb-0"
-        backLink={item ? { href: cancelHref, label: item.title } : { href: cancelHref, label: plural }}
+        backLink={item ? { href: backHref, label: item.title } : { href: backHref, label: plural }}
         renderLink={renderLink}
         lead={namespace === defaultNamespace ? undefined : <>Namespace <code>{namespace}</code></>}
-        classNames={{ actions: 'max-sm:w-full' }}
-        actions={(
-          <>
-            <Button type="submit" form={formId} className="max-sm:w-full" disabled={pending || formatting}>{pending ? 'Saving…' : submitLabel}</Button>
-            <AppLink className={buttonClassName({ variant: 'ghost' })} href={cancelHref}>Cancel</AppLink>
-            {item ? <DeleteContent kind={kind} namespace={namespace} item={item} /> : null}
-          </>
-        )}
       />
       {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
-      <div className="grid grid-cols-halves items-start gap-6 max-lg:grid-cols-single">
-        <Surface className="min-w-0 p-record-inset">
-          <form.AppForm>
-            <form.Form id={formId} className="grid gap-5" aria-busy={pending}>
-              <form.AppField
-                name="title"
-                validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a title.' }}
-                listeners={{ onChange: ({ value }) => { if (!item) form.setFieldValue('slug', slugify(value)) } }}
-              >
-                {field => <field.Input label="Title" required disabled={pending} />}
+      <form.AppForm>
+        <form.Form id={formId} className="grid grid-cols-halves items-start gap-6 max-lg:grid-cols-single" aria-busy={pending}>
+          <Surface className="grid min-w-0 gap-5 p-record-inset">
+            <form.AppField
+              name="title"
+              validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a title.' }}
+              listeners={{ onChange: ({ value }) => { if (!item) form.setFieldValue('slug', slugify(value)) } }}
+            >
+              {field => <field.Input label="Title" required disabled={pending} />}
+            </form.AppField>
+            <div className="grid gap-2">
+              <form.AppField name="slug" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a slug.' }}>
+                {field => <field.Input label="Slug" hint="Lowercase, used in the address." required autoCapitalize="off" spellCheck={false} disabled={pending} />}
               </form.AppField>
-              <div className="grid gap-2">
-                <form.AppField name="slug" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a slug.' }}>
-                  {field => <field.Input label="Slug" hint="Lowercase, used in the address." required autoCapitalize="off" spellCheck={false} disabled={pending} />}
-                </form.AppField>
-                <div>
-                  <Button variant="ghost" disabled={pending || !title.trim()} onClick={() => form.setFieldValue('slug', slugify(title))}>
-                    Make slug from title
-                  </Button>
-                </div>
+              <div>
+                <Button variant="ghost" disabled={pending || !title.trim()} onClick={() => form.setFieldValue('slug', slugify(title))}>
+                  Make slug from title
+                </Button>
               </div>
-              <form.AppField name="body" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter the content.' }}>
-                {field => (
-                  <div className="grid gap-2">
-                    <div className="flex items-center justify-between gap-inline">
-                      <span id={bodyLabelId} className="font-semibold">Content ({format === 'html' ? 'HTML' : 'Markdown'})</span>
-                      <Button
-                        variant="ghost"
-                        disabled={pending || formatting || !field.state.value.trim()}
-                        onClick={async () => {
-                          setFormatting(true)
-                          setFailure(null)
-                          const unformatted = field.state.value
-                          try {
-                            const formatted = await formatBody(unformatted, format)
-                            // Typing while Prettier loaded wins over the format.
-                            if (field.state.value === unformatted) field.handleChange(formatted)
-                          } catch (error) {
-                            setFailure(`Format failed: ${error instanceof Error ? error.message : 'the content could not be parsed'}`)
-                          }
-                          setFormatting(false)
-                        }}
-                      >
-                        {formatting ? 'Formatting…' : 'Format'}
-                      </Button>
-                    </div>
-                    <Suspense fallback={<div className="h-code border border-field-edge bg-field" />}>
-                      <CodeEditor
-                        value={field.state.value}
-                        onChange={field.handleChange}
-                        format={format}
-                        label={`Content (${format === 'html' ? 'HTML' : 'Markdown'})`}
-                        placeholder={`Write the ${label.toLowerCase()} here…`}
-                      />
-                    </Suspense>
-                    {field.state.meta.errors.length && form.state.submissionAttempts > 0
-                      ? <p role="alert" className="m-0 text-danger">{String(field.state.meta.errors[0])}</p>
-                      : null}
+            </div>
+            <form.AppField name="body" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter the content.' }}>
+              {field => (
+                <div className="grid gap-2">
+                  <div className="flex items-center justify-between gap-inline">
+                    <span id={bodyLabelId} className="font-semibold">Content ({format === 'html' ? 'HTML' : 'Markdown'})</span>
+                    <Button
+                      variant="ghost"
+                      disabled={pending || formatting || !field.state.value.trim()}
+                      onClick={async () => {
+                        setFormatting(true)
+                        setFailure(null)
+                        const unformatted = field.state.value
+                        try {
+                          const formatted = await formatBody(unformatted, format)
+                          // Typing while Prettier loaded wins over the format.
+                          if (field.state.value === unformatted) field.handleChange(formatted)
+                        } catch (error) {
+                          setFailure(`Format failed: ${error instanceof Error ? error.message : 'the content could not be parsed'}`)
+                        }
+                        setFormatting(false)
+                      }}
+                    >
+                      {formatting ? 'Formatting…' : 'Format'}
+                    </Button>
                   </div>
-                )}
-              </form.AppField>
+                  <Suspense fallback={<div className="h-code border border-field-edge bg-field" />}>
+                    <CodeEditor
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      format={format}
+                      label={`Content (${format === 'html' ? 'HTML' : 'Markdown'})`}
+                      placeholder={`Write the ${label.toLowerCase()} here…`}
+                    />
+                  </Suspense>
+                  {field.state.meta.errors.length && form.state.submissionAttempts > 0
+                    ? <p role="alert" className="m-0 text-danger">{String(field.state.meta.errors[0])}</p>
+                    : null}
+                </div>
+              )}
+            </form.AppField>
+          </Surface>
+          <div className="grid min-w-0 gap-6 lg:sticky lg:top-admin-header">
+            <AdminPublishPanel
+              status={item ? <ContentStatusTag publishedAt={item.publishedAt} now={clock} /> : undefined}
+              saved={item ? formatInstant(item.updatedAt) : undefined}
+              action={<Button type="submit" fullWidth disabled={pending || formatting}>{pending ? 'Saving…' : submitLabel}</Button>}
+              remove={item ? <DeleteContent kind={kind} namespace={namespace} item={item} /> : undefined}
+            >
               <form.AppField
                 name="publishedAt"
                 listeners={{ onChange: () => setClock(readClock()) }}
@@ -202,19 +203,19 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
               >
                 {field => <field.Input label="Publish at (UTC)" type="datetime-local" hint="Leave empty to save a draft." disabled={pending} />}
               </form.AppField>
-            </form.Form>
-          </form.AppForm>
-        </Surface>
-        <Surface as="section" className="min-w-0 p-record-inset lg:sticky lg:top-admin-header" aria-labelledby="content-preview">
-          <h2 id="content-preview" className="mb-4 mt-0 font-body text-label leading-label text-muted uppercase">Preview</h2>
-          {title.trim() || body.trim() ? (
-            <div className="grid gap-4">
-              {title.trim() ? <p className="m-0 font-display text-section font-bold">{title}</p> : null}
-              <AdminContentBody body={body} format={format} />
-            </div>
-          ) : <p className="text-muted">Start typing to see a preview.</p>}
-        </Surface>
-      </div>
+            </AdminPublishPanel>
+            <Surface as="section" className="min-w-0 p-record-inset" aria-labelledby="content-preview">
+              <h2 id="content-preview" className="mb-4 mt-0 font-body text-label leading-label text-muted uppercase">Preview</h2>
+              {title.trim() || body.trim() ? (
+                <div className="grid gap-4">
+                  {title.trim() ? <p className="m-0 font-display text-section font-bold">{title}</p> : null}
+                  <AdminContentBody body={body} format={format} />
+                </div>
+              ) : <p className="text-muted">Start typing to see a preview.</p>}
+            </Surface>
+          </div>
+        </form.Form>
+      </form.AppForm>
     </div>
   )
 }
@@ -229,7 +230,7 @@ function DeleteContent({ kind, namespace, item }: { kind: ContentKind; namespace
 
   return (
     <Modal
-      trigger={<Button variant="destructive-ghost" leadingIcon={<TrashIcon className={iconClassName()} />}>Delete</Button>}
+      trigger={<Button variant="destructive-ghost">Delete {label.toLowerCase()}</Button>}
       title={`Delete ${label.toLowerCase()}`}
       open={open}
       onOpenChange={next => { if (!pending) { setOpen(next); setFailure(null) } }}

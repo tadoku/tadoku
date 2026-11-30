@@ -30,6 +30,7 @@ export const Route = createFileRoute('/_site/contests/$id/profile/$userId/$')({
       queryClient.ensureQueryData(viewerQueryOptions()),
       queryClient.ensureQueryData(contestProfileQuery(input)),
       queryClient.ensureQueryData(contestEntryQuery(input.contestId, input.userId)),
+      // oxlint-disable-next-line tadoku/no-swallowed-rejection -- A stay navigation doesn't wait; a failure stays in its query.
       ...(cause === 'stay' ? filtered.map(read => void read?.catch(() => undefined)) : filtered),
     ])
     if (profile.status === 'not-found') throw notFound()

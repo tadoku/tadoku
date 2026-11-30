@@ -56,7 +56,7 @@ export async function readContestHistory(userId: string, year: number, page: num
 export async function readProfileStatistics(userId: string, year: number, page: number): Promise<ProfileStatistics> {
   const path = { userId, year }
   const [profile, activity, scores, split, contests] = await Promise.all([
-    immersionProfileFindByUserId({ ...sessionRequest('immersionProfileFindByUserId'), path: { userId } }).catch(() => undefined),
+    immersionProfileFindByUserId({ ...sessionRequest('immersionProfileFindByUserId'), path: { userId } }),
     section(immersionProfileYearlyActivityByUserId({ ...sessionRequest('immersionProfileYearlyActivityByUserId'), path })),
     section(immersionProfileYearlyScoresByUserId({ ...sessionRequest('immersionProfileYearlyScoresByUserId'), path })),
     section(immersionProfileYearlyActivitySplitByUserId({ ...sessionRequest('immersionProfileYearlyActivitySplitByUserId'), path })),
@@ -87,7 +87,7 @@ export function readRecentLogs(userId: string): Promise<Read<ImmersionLogs>> {
 
 export async function readProfileActivity(userId: string, page: number, date?: string): Promise<ProfileActivity> {
   const [profile, logs] = await Promise.all([
-    immersionProfileFindByUserId({ ...sessionRequest('immersionProfileFindByUserId'), path: { userId } }).catch(() => undefined),
+    immersionProfileFindByUserId({ ...sessionRequest('immersionProfileFindByUserId'), path: { userId } }),
     section(immersionProfileListLogs({
       ...sessionRequest('immersionProfileListLogs'),
       path: { user_id: userId },

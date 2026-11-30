@@ -115,8 +115,9 @@ export async function readViewer(): Promise<Viewer> {
   const cookie = sessionCookie()
   if (!cookie) return { status: 'anonymous' }
 
-  // Starts with the session read. Its outcome counts only for an account; `catch` keeps an unused failure handled.
+  // Starts with the session read. Its outcome counts only for an account.
   const roleRead = authzRoleGet(sessionRequest('authzRoleGet', cookie))
+  // oxlint-disable-next-line tadoku/no-swallowed-rejection -- Keeps an unawaited failure handled; `await roleRead` below still throws it.
   roleRead.catch(() => {})
   const account = await readAccount(cookie)
   if (account.status !== 'account') return account

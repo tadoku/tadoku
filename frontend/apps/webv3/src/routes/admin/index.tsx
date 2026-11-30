@@ -16,6 +16,7 @@ export const Route = createFileRoute('/admin/')({
       queryClient.ensureQueryData(userCountQuery()),
       queryClient.ensureQueryData(standingsQuery({ kind: 'year', year }, 1)),
     ])
+    // oxlint-disable-next-line tadoku/no-swallowed-rejection -- The round card renders the board query's error.
     if (latest.kind === 'board') await queryClient.ensureQueryData(homeBoardQuery(latest.board.contest.id)).catch(() => null)
     return { year }
   },

@@ -25,6 +25,7 @@ func TestImmersionLogContestRegistrationUpdate(t *testing.T) {
 		{description: []string{"registration", "language"}, want: http.StatusBadRequest},
 		{description: []string{"registration", "activity"}, want: http.StatusBadRequest},
 		{description: []string{"admin", "own", "registration"}, want: http.StatusBadRequest},
+		{description: []string{"duplicate", "registration", "ids"}, want: http.StatusBadRequest},
 		{description: []string{"frozen", "mutation"}, want: http.StatusConflict},
 		{description: []string{"account", "deletion", "locked", "mutation"}, want: http.StatusConflict},
 		{description: []string{"missing", "log"}, want: http.StatusNotFound},

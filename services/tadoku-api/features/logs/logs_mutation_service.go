@@ -17,6 +17,14 @@ func (s *Service) PlanContestRegistrationUpdate(
 	targets []logscore.Target,
 	now time.Time,
 ) ([]logscore.Target, []uuid.UUID, error) {
+	registrationIDs := make([]uuid.UUID, 0, len(targets))
+	for _, target := range targets {
+		registrationIDs = append(registrationIDs, target.RegistrationID)
+	}
+	if err := validateDistinctRegistrations(registrationIDs); err != nil {
+		return nil, nil, err
+	}
+
 	desired := make(map[uuid.UUID]struct{}, len(targets))
 	for _, target := range targets {
 		desired[target.RegistrationID] = struct{}{}
@@ -171,6 +179,13 @@ func (s *Service) Create(
 	scored logscore.Result,
 ) (CreateResult, error) {
 	if err := validateDescription(description); err != nil {
+		return CreateResult{}, err
+	}
+	registrationIDs := make([]uuid.UUID, 0, len(scored.ContestTrackings))
+	for _, tracking := range scored.ContestTrackings {
+		registrationIDs = append(registrationIDs, tracking.RegistrationID)
+	}
+	if err := validateDistinctRegistrations(registrationIDs); err != nil {
 		return CreateResult{}, err
 	}
 

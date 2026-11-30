@@ -75,8 +75,8 @@ export async function faultyWebv3(appDir: string, upstream: string, env: Record<
   const close = async () => {
     try {
       process.kill(-server.pid!, 'SIGTERM')
-    } catch {
-      // Already stopped.
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
     }
     await new Promise(resolve => proxy.close(resolve))
   }

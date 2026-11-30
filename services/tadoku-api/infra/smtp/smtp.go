@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/mail"
 	stdsmtp "net/smtp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,6 +33,10 @@ func New(config Config) (*Sender, error) {
 	host, port, err := net.SplitHostPort(config.Address)
 	if err != nil || host == "" || port == "" {
 		return nil, errors.New("SMTP address must contain host and port")
+	}
+	number, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || number == 0 {
+		return nil, errors.New("SMTP port must be a number from 1 to 65535")
 	}
 	if config.Timeout <= 0 {
 		return nil, errors.New("SMTP timeout must be positive")

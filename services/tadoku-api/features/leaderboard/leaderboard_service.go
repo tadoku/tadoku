@@ -179,6 +179,9 @@ func normalize(request Request) Request {
 	if request.PageSize > 100 {
 		request.PageSize = 100
 	}
+	if request.LanguageCode != nil && *request.LanguageCode == "" {
+		request.LanguageCode = nil
+	}
 	return request
 }
 

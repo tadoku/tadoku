@@ -255,6 +255,8 @@ select tenant, id, $1, $1, $2, created_at at time zone 'UTC'
 from users
 where tenant = current_setting('tadoku.tenant')
   and id = $3
+  and deleted_at is null
+  and deletion_locked_at is null
 on conflict (tenant, user_id) do nothing
 `
 

@@ -324,8 +324,10 @@ re-run.
   under its `users` row lock, keeping an existing grant. A banned
   administrator fails the seed without a grant. Ask another administrator to
   unban them through `PUT /authz/users/{id}/role`, or remove the ban with the
-  [unban block](#granting-an-administrator), then rerun. The reader gets no
-  role.
+  [unban block](#granting-an-administrator), then rerun. An administrator
+  whose [account deletion](../tadoku-api/account-deletion.md) is filed or done
+  also fails the seed without a grant; a deletion cannot be undone. The reader
+  gets no role.
 - Loads the application seed data from `scripts/dev/seed/`.
 
 See [Development data](../develop/development-data.md#seed-data) for fixture UUIDs, reruns and branch seeding, and

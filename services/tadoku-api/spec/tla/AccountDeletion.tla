@@ -258,7 +258,8 @@ Role == RoleLockUser \/ RoleCommit
 
 \* The operator SQL and SeedDevelopmentAccounts lock the users row, grant nothing
 \* to a user being deleted and insert nothing for a banned user. The development
-\* seed takes the same lock and refuses a banned user, but checks no deletion.
+\* seed (seed_admin in scripts/dev/seed-db.sh) takes the same lock and refuses a
+\* banned or deleted user too.
 GrantLockUser ==
     /\ pc["grant"] = "start"
     /\ lockU = None

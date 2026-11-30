@@ -207,8 +207,18 @@ seed_admin() {
       -h "${DB_NAME}.${DB_NAMESPACE}" -U tadoku -d tadoku <<'SQL'
 begin;
 select set_config('tadoku.tenant', :'tenant', true) as tenant \gset
--- Bans take the users row lock too, so none commits between the check and the grant.
+-- Bans and deletion filing take the users row lock too, so neither commits between the checks and the grant.
 select id from users where tenant = :'tenant' and id = :'admin_user_id'::uuid for update \g /dev/null
+select format(
+  'do $$ begin raise exception %L; end $$',
+  'Dev Admin ' || lower(:'admin_user_id') || ' has an account deletion filed or done in ' || :'tenant'
+    || '; a deletion cannot be undone, so the seed will not make them an administrator; see'
+    || ' docs/docs/tadoku-api/account-deletion.md'
+)
+from users
+where tenant = :'tenant'
+  and id = :'admin_user_id'::uuid
+  and (deletion_locked_at is not null or deleted_at is not null) \gexec
 select format(
   'do $$ begin raise exception %L; end $$',
   'Dev Admin ' || lower(:'admin_user_id') || ' is banned in ' || :'tenant'

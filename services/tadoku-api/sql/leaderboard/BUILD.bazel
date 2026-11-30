@@ -1,13 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
-
 exports_files(
     ["leaderboard.sql"],
     visibility = ["//services/tadoku-api/features/leaderboard:__pkg__"],
-)
-
-go_library(
-    name = "leaderboard",
-    srcs = ["generate.go"],
-    importpath = "github.com/tadoku/tadoku/services/tadoku-api/sql/leaderboard",
-    visibility = ["//visibility:private"],
 )

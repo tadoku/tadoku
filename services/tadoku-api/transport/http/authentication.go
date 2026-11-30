@@ -13,7 +13,6 @@ import (
 
 	"github.com/MicahParks/keyfunc"
 	"github.com/golang-jwt/jwt/v4"
-	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
@@ -100,7 +99,7 @@ func NewJWTAuthentication(
 				token, err := jwt.ParseWithClaims(header[len("Bearer "):], claims, keyForToken, jwt.WithValidMethods([]string{"RS256"}))
 				jwksUnavailable = jwksUnavailable || errors.Is(err, errJWKSUnavailable)
 				key, tenantErr := tenant.Parse(claims.Tenant)
-				accountID, accountErr := uuid.Parse(claims.Subject)
+				actor, actorOK := identity.ParseSubject(claims.Subject)
 				if err == nil &&
 					tenantErr == nil &&
 					token.Valid &&
@@ -109,7 +108,7 @@ func NewJWTAuthentication(
 					!claims.IssuedAt.Time.Add(maxTokenAge).Before(jwt.TimeFunc()) &&
 					(issuer == "" || claims.Issuer == issuer) &&
 					claims.Type != "service" &&
-					(claims.Subject == "guest" || (accountErr == nil && accountID != uuid.Nil)) {
+					actorOK {
 					if !deployment.Serves(key) {
 						logger.Warn("tenant not served by deployment", "tenant", key.String())
 						writeJSON(w, stdhttp.StatusMisdirectedRequest, struct {
@@ -119,10 +118,10 @@ func NewJWTAuthentication(
 					}
 
 					user := &identity.User{
-						Subject:     claims.Subject,
+						Actor:       actor,
 						DisplayName: claims.Session.Identity.Traits.DisplayName,
 						Email:       claims.Session.Identity.Traits.Email,
-						CreatedAt:   claims.IssuedAt.Time,
+						IssuedAt:    claims.IssuedAt.Time,
 					}
 					if observed, ok := r.Context().Value(observedTenantKey{}).(*requestTenant); ok {
 						observed.key = key

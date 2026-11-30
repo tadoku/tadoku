@@ -15,7 +15,7 @@ func TestSynchronizeUserUnauthorizedDoesNotWrite(t *testing.T) {
 	svc := NewService(nil, nil)
 	id, err := svc.SynchronizeUser(
 		t.Context(),
-		&requestidentity.User{Subject: "not-a-uuid", DisplayName: "x"},
+		&requestidentity.User{DisplayName: "x"},
 		time.Unix(0, 0).UTC(),
 	)
 	if id != uuid.Nil {

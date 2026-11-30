@@ -17,9 +17,9 @@ func TestActorID(t *testing.T) {
 		ok   bool
 	}{
 		{name: "missing identity"},
-		{name: "guest", user: &identity.User{Subject: "guest"}},
-		{name: "nil UUID", user: &identity.User{Subject: uuid.Nil.String()}},
-		{name: "user", user: &identity.User{Subject: userID.String()}, want: userID, ok: true},
+		{name: "guest", user: &identity.User{}},
+		{name: "nil UUID", user: &identity.User{Actor: identity.Account(uuid.Nil)}},
+		{name: "user", user: &identity.User{Actor: identity.Account(userID)}, want: userID, ok: true},
 	}
 
 	for _, test := range tests {

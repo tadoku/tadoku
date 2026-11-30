@@ -43,7 +43,7 @@ func TestCheckQueryBudget(t *testing.T) {
 		users = append(users, uuid.New())
 	}
 	grantAll(t, ctx, permissions.NewRelationships(repository, refModel), relationships...)
-	asModerator := signedIn(ctx, moderator.String())
+	asModerator := signedIn(ctx, moderator)
 	roles, _ := newTestRoles(t, pool)
 
 	cases := []struct {

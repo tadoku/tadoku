@@ -8,14 +8,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 )
 
 func TestEvaluatePublicReturnsAllowlistedDecisionForAuthenticatedUser(t *testing.T) {
 	provider := &fakeProvider{result: ProviderResult{Enabled: true, Reason: "match"}}
 	evaluator := NewEvaluator(provider, nil)
-	subject := uuid.NewString()
 
-	decisions := evaluator.EvaluatePublicForSubject(context.Background(), subject)
+	decisions := evaluator.EvaluatePublic(context.Background(), identity.Account(uuid.New()))
 
 	assert.True(t, decisions.ReleaseWebV3)
 	require.Len(t, provider.requests, 1)
@@ -27,7 +27,7 @@ func TestEvaluatePublicTreatsGuestAsAnonymous(t *testing.T) {
 	observer := &recordingObserver{}
 	evaluator := NewEvaluator(provider, observer)
 
-	decisions := evaluator.EvaluatePublicForSubject(context.Background(), "guest")
+	decisions := evaluator.EvaluatePublic(context.Background(), identity.Actor{})
 
 	assert.False(t, decisions.ReleaseWebV3)
 	assert.Empty(t, provider.requests)
@@ -40,7 +40,7 @@ func TestEvaluatePublicUsesSafeDefaultWhenProviderFails(t *testing.T) {
 	provider := &fakeProvider{err: errors.New("provider unavailable")}
 	evaluator := NewEvaluator(provider, nil)
 
-	decisions := evaluator.EvaluatePublicForSubject(context.Background(), uuid.NewString())
+	decisions := evaluator.EvaluatePublic(context.Background(), identity.Account(uuid.New()))
 
 	assert.False(t, decisions.ReleaseWebV3)
 }

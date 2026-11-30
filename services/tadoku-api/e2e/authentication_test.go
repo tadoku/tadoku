@@ -136,6 +136,10 @@ func TestAuthentication(t *testing.T) {
 			description: []string{"non", "uuid", "subject"},
 			want:        http.StatusUnauthorized,
 		},
+		{
+			description: []string{"nil", "uuid", "subject"},
+			want:        http.StatusUnauthorized,
+		},
 	}
 
 	for _, test := range tests {
@@ -151,7 +155,11 @@ func observeIdentity(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Test-Tenant", key.String())
 	}
 	if user := identity.FromContext(r.Context()); user != nil {
-		writeIdentityHeaders(w.Header(), user.Subject, user.DisplayName, user.Email, user.CreatedAt)
+		subject := "guest"
+		if userID, ok := user.Actor.AccountID(); ok {
+			subject = userID.String()
+		}
+		writeIdentityHeaders(w.Header(), subject, user.DisplayName, user.Email, user.IssuedAt)
 	}
 	writeAuthenticationSuccess(w)
 }
@@ -161,11 +169,11 @@ func writeAuthenticationSuccess(w http.ResponseWriter) {
 	_, _ = w.Write([]byte("{\"status\":\"success\"}\n"))
 }
 
-func writeIdentityHeaders(header http.Header, subject, displayName, email string, createdAt time.Time) {
+func writeIdentityHeaders(header http.Header, subject, displayName, email string, issuedAt time.Time) {
 	header.Set("X-Test-Identity-Subject", subject)
 	header.Set("X-Test-Identity-Display-Name", displayName)
 	header.Set("X-Test-Identity-Email", email)
-	header.Set("X-Test-Identity-Created-At", createdAt.UTC().Format(time.RFC3339))
+	header.Set("X-Test-Identity-Created-At", issuedAt.UTC().Format(time.RFC3339))
 }
 
 func TestAuthenticationDoesNotChangeProbesOrUnknownRoutes(t *testing.T) {

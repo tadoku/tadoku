@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 )
 
 type EvaluationRequest struct {
@@ -40,7 +40,6 @@ const (
 	EvaluationReasonDisabled        EvaluationReason = "disabled"
 	EvaluationReasonOther           EvaluationReason = "other"
 	EvaluationReasonAnonymous       EvaluationReason = "anonymous"
-	EvaluationReasonInvalidIdentity EvaluationReason = "invalid_identity"
 	EvaluationReasonInvalidFlag     EvaluationReason = "invalid_flag"
 	EvaluationReasonInvalidResponse EvaluationReason = "invalid_response"
 	EvaluationReasonNotFound        EvaluationReason = "not_found"
@@ -76,7 +75,7 @@ func NewEvaluator(provider BooleanProvider, observer Observer) *Evaluator {
 	return &Evaluator{provider: provider, observer: observer, now: time.Now}
 }
 
-func (e *Evaluator) Boolean(ctx context.Context, flag BooleanFlag, subject string) bool {
+func (e *Evaluator) Boolean(ctx context.Context, flag BooleanFlag, actor identity.Actor) bool {
 	definition := flag.definition()
 	started := e.now()
 
@@ -98,12 +97,9 @@ func (e *Evaluator) Boolean(ctx context.Context, flag BooleanFlag, subject strin
 	if err := ctx.Err(); err != nil {
 		return defaultResult(EvaluationReasonCanceled, true)
 	}
-	if subject == "" || subject == "guest" {
+	userID, ok := actor.AccountID()
+	if !ok {
 		return defaultResult(EvaluationReasonAnonymous, false)
-	}
-	userID, err := uuid.Parse(subject)
-	if err != nil || userID == uuid.Nil {
-		return defaultResult(EvaluationReasonInvalidIdentity, true)
 	}
 	if e.provider == nil {
 		return defaultResult(EvaluationReasonProviderError, true)

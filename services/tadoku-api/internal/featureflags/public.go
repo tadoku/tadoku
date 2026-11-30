@@ -1,13 +1,17 @@
 package featureflags
 
-import "context"
+import (
+	"context"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
+)
 
 type PublicDecisions struct {
 	ReleaseWebV3 bool
 }
 
-func (e *Evaluator) EvaluatePublicForSubject(ctx context.Context, subject string) PublicDecisions {
+func (e *Evaluator) EvaluatePublic(ctx context.Context, actor identity.Actor) PublicDecisions {
 	return PublicDecisions{
-		ReleaseWebV3: e.Boolean(ctx, ReleaseWebV3, subject),
+		ReleaseWebV3: e.Boolean(ctx, ReleaseWebV3, actor),
 	}
 }

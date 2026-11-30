@@ -8,13 +8,38 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
-// User includes the signed guest subject used for anonymous gateway requests.
-// CreatedAt is the token's issued-at time, not an account creation timestamp.
+// Actor is a guest or a signed-in account. The zero Actor is a guest.
+type Actor struct {
+	accountID uuid.UUID
+}
+
+// Account returns a guest for uuid.Nil.
+func Account(id uuid.UUID) Actor {
+	return Actor{accountID: id}
+}
+
+// ParseSubject accepts only a verified JWT subject: guest or a non-nil account UUID.
+func ParseSubject(subject string) (Actor, bool) {
+	if subject == "guest" {
+		return Actor{}, true
+	}
+
+	id, err := uuid.Parse(subject)
+	if err != nil || id == uuid.Nil {
+		return Actor{}, false
+	}
+	return Account(id), true
+}
+
+func (a Actor) AccountID() (uuid.UUID, bool) {
+	return a.accountID, a.accountID != uuid.Nil
+}
+
 type User struct {
-	Subject     string
+	Actor       Actor
 	DisplayName string
 	Email       string
-	CreatedAt   time.Time
+	IssuedAt    time.Time
 }
 
 type userKey struct{}
@@ -33,11 +58,7 @@ func ActorID(ctx context.Context) (uuid.UUID, bool) {
 	if user == nil {
 		return uuid.Nil, false
 	}
-	userID, err := uuid.Parse(user.Subject)
-	if err != nil || userID == uuid.Nil {
-		return uuid.Nil, false
-	}
-	return userID, true
+	return user.Actor.AccountID()
 }
 
 func RequireActorID(ctx context.Context) (uuid.UUID, error) {

@@ -127,7 +127,6 @@ func boundedReason(reason EvaluationReason) EvaluationReason {
 		EvaluationReasonDisabled,
 		EvaluationReasonOther,
 		EvaluationReasonAnonymous,
-		EvaluationReasonInvalidIdentity,
 		EvaluationReasonInvalidFlag,
 		EvaluationReasonInvalidResponse,
 		EvaluationReasonNotFound,

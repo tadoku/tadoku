@@ -38,23 +38,21 @@ func TestRolesAdministrators(t *testing.T) {
 	cases := []struct {
 		name           string
 		ctx            context.Context
-		subject        string
+		userID         uuid.UUID
 		wantAdmin      bool
 		wantRequire    errx.Kind
 		wantProduction errx.Kind
 	}{
-		{"production admin in production", prodCtx, admin.String(), true, granted, granted},
-		{"user in production", prodCtx, user.String(), false, errx.Forbidden, errx.Forbidden},
-		{"production admin on a test tenant", branchCtx, admin.String(), false, errx.Forbidden, errx.Forbidden},
-		{"test tenant admin in its tenant", branchCtx, branchAdmin.String(), true, granted, errx.Forbidden},
-		{"test tenant admin in production", prodCtx, branchAdmin.String(), false, errx.Forbidden, errx.Forbidden},
-		{"nil UUID subject", prodCtx, uuid.Nil.String(), false, errx.Forbidden, errx.Forbidden},
-		{"guest", prodCtx, "guest", false, errx.Unauthorized, errx.Unauthorized},
-		{"empty subject", prodCtx, "", false, errx.Unauthorized, errx.Unauthorized},
+		{"production admin in production", prodCtx, admin, true, granted, granted},
+		{"user in production", prodCtx, user, false, errx.Forbidden, errx.Forbidden},
+		{"production admin on a test tenant", branchCtx, admin, false, errx.Forbidden, errx.Forbidden},
+		{"test tenant admin in its tenant", branchCtx, branchAdmin, true, granted, errx.Forbidden},
+		{"test tenant admin in production", prodCtx, branchAdmin, false, errx.Forbidden, errx.Forbidden},
+		{"guest", prodCtx, uuid.Nil, false, errx.Unauthorized, errx.Unauthorized},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := signedIn(tc.ctx, tc.subject)
+			ctx := signedIn(tc.ctx, tc.userID)
 
 			isAdmin, err := roles.IsAdmin(ctx)
 			orFalse := roles.IsAdminOrFalse(ctx)
@@ -146,25 +144,24 @@ func TestRolesAdmit(t *testing.T) {
 	cases := []struct {
 		name           string
 		ctx            context.Context
-		subject        string
+		userID         uuid.UUID
 		want           permissions.Admission
 		wantStatements int
 	}{
-		{"banned user", prodCtx, bannedUser.String(), permissions.Banned{}, 1},
-		{"unbanned user", prodCtx, unbanned.String(), permissions.Admitted{}, 1},
-		{"user", prodCtx, user.String(), permissions.Admitted{}, 1},
-		{"admin", prodCtx, admin.String(), permissions.Admitted{}, 1},
-		{"production ban on a test tenant", branchCtx, bannedUser.String(), permissions.Admitted{}, 1},
-		{"test tenant ban in its tenant", branchCtx, branchBanned.String(), permissions.Banned{}, 1},
-		{"test tenant ban in production", prodCtx, branchBanned.String(), permissions.Admitted{}, 1},
-		{"guest", prodCtx, "guest", permissions.Admitted{}, 0},
-		{"empty subject", prodCtx, "", permissions.Admitted{}, 0},
+		{"banned user", prodCtx, bannedUser, permissions.Banned{}, 1},
+		{"unbanned user", prodCtx, unbanned, permissions.Admitted{}, 1},
+		{"user", prodCtx, user, permissions.Admitted{}, 1},
+		{"admin", prodCtx, admin, permissions.Admitted{}, 1},
+		{"production ban on a test tenant", branchCtx, bannedUser, permissions.Admitted{}, 1},
+		{"test tenant ban in its tenant", branchCtx, branchBanned, permissions.Banned{}, 1},
+		{"test tenant ban in production", prodCtx, branchBanned, permissions.Admitted{}, 1},
+		{"guest", prodCtx, uuid.Nil, permissions.Admitted{}, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			statements.take()
 
-			got := roles.Admit(signedIn(tc.ctx, tc.subject))
+			got := roles.Admit(signedIn(tc.ctx, tc.userID))
 
 			if got != tc.want {
 				t.Errorf("Admit = %#v, want %#v", got, tc.want)
@@ -176,12 +173,12 @@ func TestRolesAdmit(t *testing.T) {
 	}
 
 	t.Run("missing tenant", func(t *testing.T) {
-		for _, subject := range []string{user.String(), "guest"} {
-			got := roles.Admit(signedIn(t.Context(), subject))
+		for _, userID := range []uuid.UUID{user, uuid.Nil} {
+			got := roles.Admit(signedIn(t.Context(), userID))
 
 			unavailable, ok := got.(permissions.Unavailable)
 			if !ok || errx.KindOf(unavailable.Err) != errx.Unavailable {
-				t.Errorf("Admit(%q) = %#v, want Unavailable with an unavailable error", subject, got)
+				t.Errorf("Admit(%v) = %#v, want Unavailable with an unavailable error", userID, got)
 			}
 		}
 	})
@@ -212,7 +209,7 @@ func TestRolesFailClosed(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			adminCtx := signedIn(tc.ctx, admin.String())
+			adminCtx := signedIn(tc.ctx, admin)
 
 			isAdmin, isAdminErr := tc.roles.IsAdmin(adminCtx)
 			requireErr := tc.roles.RequireAdmin(adminCtx)
@@ -236,7 +233,7 @@ func TestRolesFailClosed(t *testing.T) {
 			"storage error":     {broken, ctx},
 			"cancelled context": {working, cancelled},
 		} {
-			got := tc.roles.Admit(signedIn(tc.ctx, admin.String()))
+			got := tc.roles.Admit(signedIn(tc.ctx, admin))
 
 			if unknown, ok := got.(permissions.AdmittedBanUnknown); !ok || errx.KindOf(unknown.Err) != errx.Unavailable {
 				t.Errorf("%s: Admit = %#v, want AdmittedBanUnknown with an unavailable error", name, got)
@@ -349,8 +346,9 @@ func grantAdmins(t *testing.T, ctx context.Context, relationships *permissions.R
 	}
 }
 
-func signedIn(ctx context.Context, subject string) context.Context {
-	return requestidentity.WithUser(ctx, &requestidentity.User{Subject: subject})
+// signedIn signs in a guest for uuid.Nil.
+func signedIn(ctx context.Context, userID uuid.UUID) context.Context {
+	return requestidentity.WithUser(ctx, &requestidentity.User{Actor: requestidentity.Account(userID)})
 }
 
 func checkKind(t *testing.T, call string, err error, want errx.Kind) {

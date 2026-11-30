@@ -11,10 +11,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
 )
+
+var signedInUser = &identity.User{Actor: identity.Account(uuid.MustParse("11111111-1111-4111-8111-111111111111"))}
 
 func TestBanLookupFailureBlocksPrivilegeChecks(t *testing.T) {
 	providerErr := errors.New("ban lookup failed")
@@ -59,7 +62,7 @@ func TestBanLookupFailureBlocksPrivilegeChecks(t *testing.T) {
 				w.WriteHeader(stdhttp.StatusServiceUnavailable)
 			}))
 			request := httptest.NewRequest(stdhttp.MethodGet, "/test/permissions", nil)
-			request = request.WithContext(identity.WithUser(request.Context(), &identity.User{Subject: "admin"}))
+			request = request.WithContext(identity.WithUser(request.Context(), signedInUser))
 			response := httptest.NewRecorder()
 
 			handler.ServeHTTP(response, request)
@@ -128,7 +131,7 @@ func TestRejectBannedUsersAllowsOnlyRoleIntrospection(t *testing.T) {
 			}))
 			request := httptest.NewRequest(test.method, test.path, nil)
 			request.Pattern = test.pattern
-			request = request.WithContext(identity.WithUser(request.Context(), &identity.User{Subject: "banned"}))
+			request = request.WithContext(identity.WithUser(request.Context(), signedInUser))
 			response := httptest.NewRecorder()
 
 			handler.ServeHTTP(response, request)
@@ -153,7 +156,7 @@ func TestRejectBannedUsersUsesRequestContext(t *testing.T) {
 		w.WriteHeader(stdhttp.StatusNoContent)
 	})))
 	request := httptest.NewRequest(stdhttp.MethodGet, "/", nil)
-	request = request.WithContext(identity.WithUser(request.Context(), &identity.User{Subject: "user"}))
+	request = request.WithContext(identity.WithUser(request.Context(), signedInUser))
 	response := httptest.NewRecorder()
 
 	handler.ServeHTTP(response, request)
@@ -176,7 +179,7 @@ func TestRejectBannedUsersLogsAndAllowsProviderTimeout(t *testing.T) {
 		return permissions.AdmittedBanUnknown{Err: providerErr}
 	}, slog.New(slog.NewTextHandler(&logs, nil)))
 	request := httptest.NewRequest(stdhttp.MethodGet, "/", nil)
-	request = request.WithContext(identity.WithUser(request.Context(), &identity.User{Subject: "timed-out-user"}))
+	request = request.WithContext(identity.WithUser(request.Context(), signedInUser))
 	response := httptest.NewRecorder()
 
 	rejectBanned(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
@@ -186,7 +189,7 @@ func TestRejectBannedUsersLogsAndAllowsProviderTimeout(t *testing.T) {
 	if response.Code != stdhttp.StatusNoContent {
 		t.Errorf("status=%d, want %d", response.Code, stdhttp.StatusNoContent)
 	}
-	for _, text := range []string{"banned-user check unavailable", "timed-out-user", providerErr.Error()} {
+	for _, text := range []string{"banned-user check unavailable", "11111111-1111-4111-8111-111111111111", providerErr.Error()} {
 		if !strings.Contains(logs.String(), text) {
 			t.Errorf("log %q does not contain %q", logs.String(), text)
 		}

@@ -97,7 +97,7 @@ policies:
           allow: [local:services/tadoku-api/infra/..., local:services/tadoku-api/internal/..., local:services/tadoku-api/features/identity]
 
   - id: generated
-    packages: [local:services/tadoku-api/generated/..., local:services/tadoku-api/sql/...]
+    packages: [local:services/tadoku-api/generated/...]
     imports:
       default: deny
       rules:

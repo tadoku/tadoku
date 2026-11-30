@@ -63,6 +63,7 @@ go_test(
         "transaction_test.go",
     ],
     args = ["-test.parallel=4"],
+    data = glob(["testdata/**"]),
     env_inherit = ["TADOKU_TEST_POSTGRES_URL"],
     tags = [
         "no-remote-exec",

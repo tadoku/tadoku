@@ -183,9 +183,9 @@ generated diff and never edit generated files by hand.
 | API reference | Changing the OpenAPI contract, after `./scripts/generate-openapi.sh` | `pnpm api:generate` in `docs/` | `docs/docs/api/` |
 | Frontend API client | Changing the OpenAPI contract, after `./scripts/generate-openapi.sh` | `pnpm --filter api-client generate` in `frontend/` | `frontend/packages/api-client/src/generated/` |
 
-`./scripts/generate-sqlc.sh` downloads the sqlc version pinned in each query
-package's `generate.go`, so it needs only `curl` and `tar`. New query packages
-must be added to `SQLC_PACKAGES` in the script. `./scripts/generate-openapi.sh`
+`./scripts/generate-sqlc.sh` downloads the checksum-verified sqlc release pinned
+in the script and runs it for every tracked `sqlc.yaml`, so it needs only `curl`,
+`tar` and `git`. `./scripts/generate-openapi.sh`
 concatenates the contract fragments into `services/tadoku-api/spec/openapi.yaml`,
 then runs oapi-codegen through Bazel from `tools/oapi-codegen/`, which pins the same
 Bazel version as the repo root via `tools/oapi-codegen/.bazelversion`; the script

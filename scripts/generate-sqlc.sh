@@ -2,27 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SQLC_PACKAGES=(
-  "services/tadoku-api/infra/postgres/testdata/sqlc"
-  "services/tadoku-api/sql/audit"
-  "services/tadoku-api/sql/email"
-  "services/tadoku-api/sql/tokens"
-  "services/tadoku-api/sql/authz"
-  "services/tadoku-api/sql/jobqueue"
-  "services/tadoku-api/sql/tenantlifecycle"
-  "services/tadoku-api/sql/announcements"
-  "services/tadoku-api/sql/languages"
-  "services/tadoku-api/sql/logs"
-  "services/tadoku-api/sql/posts"
-  "services/tadoku-api/sql/pages"
-  "services/tadoku-api/sql/contests"
-  "services/tadoku-api/sql/contestevents"
-  "services/tadoku-api/sql/profile"
-  "services/tadoku-api/sql/identityreads"
-  "services/tadoku-api/sql/identity"
-  "services/tadoku-api/sql/leaderboard"
-  "services/tadoku-api/sql/scoring"
-)
+SQLC_VERSION="1.31.1"
 
 require_cmd() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -32,53 +12,50 @@ require_cmd() {
 }
 
 require_cmd curl
+require_cmd git
 require_cmd tar
 
-case "$(uname -s)" in
-  Linux) SQLC_OS="linux" ;;
-  Darwin) SQLC_OS="darwin" ;;
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64 | Linux-amd64)
+    SQLC_PLATFORM="linux_amd64"
+    SQLC_SHA256="497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354"
+    ;;
+  Linux-aarch64 | Linux-arm64)
+    SQLC_PLATFORM="linux_arm64"
+    SQLC_SHA256="b7cae247740d0c51a1e657479e5b2d21e6fef428f596682a01bc55bf4ab8a23d"
+    ;;
+  Darwin-x86_64)
+    SQLC_PLATFORM="darwin_amd64"
+    SQLC_SHA256="c5af76772e3785d21663a62697056b383f07629979b1bd25b93872e73dbd519b"
+    ;;
+  Darwin-arm64)
+    SQLC_PLATFORM="darwin_arm64"
+    SQLC_SHA256="21602158c99eb1f2bae197a66abfb1941d1e9e50b23125bb193349c6b1acc71e"
+    ;;
   *)
-    echo "unsupported operating system for sqlc code generation: $(uname -s)" >&2
+    echo "unsupported platform for sqlc code generation: $(uname -s) $(uname -m)" >&2
     exit 1
     ;;
 esac
 
-case "$(uname -m)" in
-  x86_64 | amd64) SQLC_ARCH="amd64" ;;
-  arm64 | aarch64) SQLC_ARCH="arm64" ;;
-  *)
-    echo "unsupported architecture for sqlc code generation: $(uname -m)" >&2
-    exit 1
-    ;;
-esac
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256_check=(sha256sum -c)
+else
+  sha256_check=(shasum -a 256 -c)
+fi
 
-SQLC_CODEGEN_TMP="$(mktemp -d)"
-trap 'rm -rf -- "$SQLC_CODEGEN_TMP"' EXIT
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
 
-sqlc_binary() {
-  local version="$1"
-  local binary="$SQLC_CODEGEN_TMP/bin/sqlc-${version}"
-  if [ ! -x "$binary" ]; then
-    local archive="$SQLC_CODEGEN_TMP/sqlc-${version}.tar.gz"
-    local extract_dir="$SQLC_CODEGEN_TMP/extract-${version}"
-    mkdir -p "$(dirname "$binary")" "$extract_dir"
-    curl --fail --silent --show-error --location \
-      "https://github.com/sqlc-dev/sqlc/releases/download/v${version}/sqlc_${version}_${SQLC_OS}_${SQLC_ARCH}.tar.gz" \
-      --output "$archive"
-    tar -xzf "$archive" -C "$extract_dir"
-    mv "$extract_dir/sqlc" "$binary"
-  fi
-  printf '%s\n' "$binary"
-}
+archive="$tmp/sqlc.tar.gz"
+curl --fail --silent --show-error --location \
+  "https://github.com/sqlc-dev/sqlc/releases/download/v${SQLC_VERSION}/sqlc_${SQLC_VERSION}_${SQLC_PLATFORM}.tar.gz" \
+  --output "$archive"
+echo "${SQLC_SHA256}  ${archive}" | "${sha256_check[@]}" >/dev/null
+tar -xzf "$archive" -C "$tmp" sqlc
 
-for package_dir in "${SQLC_PACKAGES[@]}"; do
-  sqlc_version="$(sed -nE 's#^//go:generate go install github.com/(kyleconroy|sqlc-dev)/sqlc/cmd/sqlc@v([^[:space:]]+)$#\2#p' "$ROOT/${package_dir}/generate.go")"
-  if [ -z "$sqlc_version" ]; then
-    echo "could not determine the pinned sqlc version for ${package_dir}" >&2
-    exit 1
-  fi
-
-  sqlc_bin="$(sqlc_binary "$sqlc_version")"
-  echo "generating ${package_dir} with sqlc v${sqlc_version}"
-  (cd "$ROOT/${package_dir}" && "$sqlc_bin" generate)
+git -C "$ROOT" ls-files -z '*/sqlc.yaml' | while IFS= read -r -d '' config; do
+  package_dir="$(dirname "$config")"
+  echo "generating ${package_dir} with sqlc v${SQLC_VERSION}"
+  (cd "$ROOT/${package_dir}" && "$tmp/sqlc" generate)
 done

@@ -95,4 +95,4 @@ test logs.
 
 `testdata/sqlc` contains only synthetic query-generation inputs, not application
 migrations. `internal/pgxcompat` is generated and Bazel-test-only. Regenerate with
-`./scripts/generate-sqlc.sh`; it uses this fixture's separate sqlc v1.31.1 pin. Never edit generated Go by hand.
+`./scripts/generate-sqlc.sh`, which uses the same pinned sqlc release as the query packages. Never edit generated Go by hand.

@@ -4,25 +4,28 @@ import { ContestRegistrationPage } from '../../../../components/ContestRegistrat
 import { ContestNotFound } from '../../../../components/ContestPage'
 import { contestBoardQuery } from '../../../../lib/leaderboard'
 import { contestLanguagesQuery, registrationQuery } from '../../../../lib/registration'
-import { ensureViewerData, loginRedirect, viewerKey } from '../../../../lib/session'
+import { loginRedirect, viewerQueryOptions } from '../../../../lib/session'
 import { pageUnavailable } from '../../../../lib/page-status'
 import { noindex } from '../../../../lib/page-meta'
 
 export const Route = createFileRoute('/_site/contests/$id/registration')({
   loader: async ({ context: { queryClient }, params, location }) => {
     if (!z.guid().safeParse(params.id).success) throw notFound()
-    const [viewer, board] = await ensureViewerData(queryClient, key => contestBoardQuery(params.id, key))
+    const [viewer, board] = await Promise.all([
+      queryClient.ensureQueryData(viewerQueryOptions()),
+      queryClient.ensureQueryData(contestBoardQuery(params.id)),
+    ])
     // As in Webv2, registration needs an account: anonymous visitors log in and return here.
     if (viewer.status === 'anonymous') {
       throw await loginRedirect(location)
     }
     if (board.kind === 'none') throw notFound()
-    if (board.kind === 'unavailable') pageUnavailable(queryClient, contestBoardQuery(params.id, viewerKey(viewer)))
+    if (board.kind === 'unavailable') pageUnavailable(queryClient, contestBoardQuery(params.id))
     if (viewer.status !== 'signed-in') return { title: undefined }
 
     const { contest } = board.board
     await Promise.all([
-      queryClient.ensureQueryData(registrationQuery(contest.id, viewer.userId)),
+      queryClient.ensureQueryData(registrationQuery(contest.id)),
       contest.allowed_languages?.length ? null : queryClient.ensureQueryData(contestLanguagesQuery()),
     ])
     return { title: contest.title }

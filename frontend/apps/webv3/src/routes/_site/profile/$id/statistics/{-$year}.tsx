@@ -5,7 +5,7 @@ import { z } from '../../../../../lib/zod'
 import { ProfileStatistics } from '../../../../../components/ProfileStatistics'
 import { PendingView } from '../../../../../components/StatusViews'
 import { profileStatisticsQuery, profileStatisticsInput } from '../../../../../lib/profile'
-import { ensureViewerData, viewerKey, viewerQueryOptions } from '../../../../../lib/session'
+import { viewerQueryOptions } from '../../../../../lib/session'
 import { pageUnavailable } from '../../../../../lib/page-status'
 import { sharingMeta } from '../../../../../lib/page-meta'
 
@@ -14,9 +14,9 @@ export const Route = createFileRoute('/_site/profile/$id/statistics/{-$year}')({
   loaderDeps: ({ search }) => ({ page: search.contests ?? 1 }),
   loader: async ({ context, params, deps }) => {
     const input = statisticsInput(params, deps.page, new Date().getUTCFullYear())
-    const [viewer, result] = await ensureViewerData(context.queryClient, key => profileStatisticsQuery(input, key))
+    const result = await context.queryClient.ensureQueryData(profileStatisticsQuery(input))
     if (result.status === 'not-found') throw notFound()
-    if (result.status === 'unavailable') pageUnavailable(context.queryClient, profileStatisticsQuery(input, viewerKey(viewer)))
+    if (result.status === 'unavailable') pageUnavailable(context.queryClient, profileStatisticsQuery(input))
     const name = result.profile.display_name
     return { year: input.year, name, description: `${name}’s reading, listening and other immersion statistics for ${input.year} on Tadoku.` }
   },
@@ -50,7 +50,7 @@ function statisticsInput(params: { id: string; year?: string }, page: number, cu
 function ProfileStatisticsPage() {
   const input = statisticsInput(Route.useParams(), Route.useLoaderDeps().page, Route.useLoaderData().year)
   const { data: viewer } = useQuery(viewerQueryOptions())
-  const { data: result } = useQuery(profileStatisticsQuery(input, viewerKey(viewer)))
+  const { data: result } = useQuery(profileStatisticsQuery(input))
 
   if (!result) return <PendingView />
   if (result.status !== 'found') {

@@ -12,7 +12,7 @@ import {
   useSaveRegistration,
   type RegistrationFailure,
 } from '../lib/registration'
-import { useLoginUrl, viewerKey, viewerQueryOptions } from '../lib/session'
+import { useLoginUrl, viewerQueryOptions } from '../lib/session'
 import { ContestFacts } from './ContestLeaderboard'
 import { ContestNotFound } from './ContestPage'
 import { AppLink, renderLink } from './router-link'
@@ -21,7 +21,7 @@ import { PendingView } from './StatusViews'
 export function ContestRegistrationPage({ contestId }: { contestId: string }) {
   const viewerQuery = useQuery(viewerQueryOptions())
   const viewer = viewerQuery.data
-  const board = useQuery(contestBoardQuery(contestId, viewerKey(viewer)))
+  const board = useQuery(contestBoardQuery(contestId))
   const loginUrl = useLoginUrl()
 
   switch (viewer?.status) {
@@ -68,7 +68,7 @@ export function ContestRegistrationPage({ contestId }: { contestId: string }) {
 
 function Registration({ contest, viewerId, phase }: { contest: ImmersionContestView & { id: string }; viewerId: string; phase: ContestPhase }) {
   const links = useLinks()
-  const registration = useQuery(registrationQuery(contest.id, viewerId))
+  const registration = useQuery(registrationQuery(contest.id))
   const registered = registration.data?.kind === 'registered' ? registration.data.languages : null
 
   return (
@@ -98,7 +98,7 @@ function Registration({ contest, viewerId, phase }: { contest: ImmersionContestV
 /** The form, or why it isn't offered: the registration can't be read, or the deadline Webv2 enforces has passed. */
 function RegistrationState({ contest, viewerId, phase }: { contest: ImmersionContestView & { id: string }; viewerId: string; phase: ContestPhase }) {
   const links = useLinks()
-  const registration = useQuery(registrationQuery(contest.id, viewerId))
+  const registration = useQuery(registrationQuery(contest.id))
   const restricted = Boolean(contest.allowed_languages?.length)
   const allLanguages = useQuery({ ...contestLanguagesQuery(), enabled: !restricted })
 

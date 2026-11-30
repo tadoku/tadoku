@@ -6,7 +6,7 @@ import { DraftOwnerGate } from '../../../components/DraftOwnerGate'
 import { LogForm } from '../../../components/LogForm'
 import { PendingView } from '../../../components/StatusViews'
 import { draftFromLog, logDraftSchema, toScorePreview } from '../../../lib/log-draft'
-import { logOptionsQuery, logQuery, scorePreviewQuery } from '../../../lib/logs'
+import { draftLogQuery, logOptionsQuery, scorePreviewQuery } from '../../../lib/logs'
 import { useLoginUrl, viewerQueryOptions } from '../../../lib/session'
 import { pageUnavailable } from '../../../lib/page-status'
 import { noindex } from '../../../lib/page-meta'
@@ -19,11 +19,11 @@ export const Route = createFileRoute('/_site/logs/$logId_/edit')({
     if (viewer.status !== 'signed-in') return
 
     const [log, options] = await Promise.all([
-      context.queryClient.ensureQueryData(logQuery(params.logId, viewer.userId)),
+      context.queryClient.ensureQueryData(draftLogQuery(params.logId, viewer.userId)),
       context.queryClient.ensureQueryData(logOptionsQuery(viewer.userId)),
     ])
     if (!log.ok && log.reason === 'not-found') throw notFound()
-    if (!log.ok && log.reason === 'unavailable') pageUnavailable(context.queryClient, logQuery(params.logId, viewer.userId))
+    if (!log.ok && log.reason === 'unavailable') pageUnavailable(context.queryClient, draftLogQuery(params.logId, viewer.userId))
     if (!log.ok || !options.ok) return
 
     const draft = draftFromLog(options.data, log.data)
@@ -46,7 +46,7 @@ function EditLog() {
  */
 function EditDraft({ viewerId, admin }: { viewerId: string; admin: boolean }) {
   const { logId } = Route.useParams()
-  const logResult = useQuery({ ...logQuery(logId, viewerId), staleTime: Infinity })
+  const logResult = useQuery({ ...draftLogQuery(logId, viewerId), staleTime: Infinity })
   const optionsResult = useQuery(logOptionsQuery(viewerId))
   const loginUrl = useLoginUrl()
   const log = logResult.data

@@ -16,7 +16,7 @@ import {
 } from '../lib/contests'
 import { countLabel, formatDate, formatPeriod, numberFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
-import { useLoginUrl, viewerKey, viewerQueryOptions } from '../lib/session'
+import { useLoginUrl, viewerQueryOptions } from '../lib/session'
 import { AppLink, renderLink } from './router-link'
 import { PageActions } from './PageActions'
 const tabs: { id: ContestCollection; label: string }[] = [
@@ -36,7 +36,7 @@ export function ContestsPage({ view, page }: { view: ContestView; page: number }
   const viewerQuery = useQuery(viewerQueryOptions())
   const viewer = viewerQuery.data
   const signedIn = viewer?.status === 'signed-in'
-  const canCreate = useQuery({ ...canCreateContestQuery(viewerKey(viewer)), enabled: signedIn }).data === true
+  const canCreate = useQuery({ ...canCreateContestQuery(), enabled: signedIn }).data === true
   const scope = contestScope(view, viewer)
 
   return (
@@ -88,7 +88,7 @@ function SignInPrompt({ joined }: { joined: boolean }) {
 
 function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; view: ContestView; page: number; canCreate: boolean }) {
   const { data: viewer } = useQuery(viewerQueryOptions())
-  const list = useQuery(contestsQuery(scope, page, viewerKey(viewer)))
+  const list = useQuery(contestsQuery(scope, page))
   // The route loader read the list; its read time decides each contest's phase on the server and after hydration.
   const today = new Date(list.dataUpdatedAt).toISOString().slice(0, 10)
   const result = list.data

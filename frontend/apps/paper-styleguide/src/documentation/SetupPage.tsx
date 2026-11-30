@@ -1,8 +1,8 @@
-import { Link } from 'react-router-dom'
 import { SETUP_PAGE } from '../app/catalogue'
 import { CodeBlock } from './CodeBlock'
 import { DocumentLayout, DocumentSection, Eyebrow } from './DocumentLayout'
-import { accentRail, cn, focusRing, typography } from 'paper-ui'
+import { DocumentLink } from './CatalogText'
+import { accentRail, cn, typography } from 'paper-ui'
 export function SetupPage() {
   return (
     <DocumentLayout
@@ -122,34 +122,13 @@ export function SetupPage() {
         />
         <p>
           Start with the class references for{' '}
-          <Link
-            className={cn(focusRing(), 'text-link')}
-            to="/foundations/spacing-and-density"
-          >
+          <DocumentLink id="foundation.spacing-and-density">
             spacing and density
-          </Link>
-          ,{' '}
-          <Link
-            className={cn(focusRing(), 'text-link')}
-            to="/foundations/layout"
-          >
-            layout
-          </Link>
-          ,{' '}
-          <Link
-            className={cn(focusRing(), 'text-link')}
-            to="/foundations/typography"
-          >
-            typography
-          </Link>{' '}
-          and{' '}
-          <Link
-            className={cn(focusRing(), 'text-link')}
-            to="/foundations/iconography"
-          >
-            icons
-          </Link>
-          . Component pages list CSS classes and React props in their API view.
+          </DocumentLink>
+          , <DocumentLink id="foundation.layout">layout</DocumentLink>,{' '}
+          <DocumentLink id="foundation.typography">typography</DocumentLink> and{' '}
+          <DocumentLink id="foundation.iconography">icons</DocumentLink>.
+          Component pages list CSS classes and React props in their API view.
         </p>
         <p>
           Pass <code>className</code> to adjust a component: Paper merges it
@@ -173,13 +152,7 @@ export function SetupPage() {
           }
         />
         <p>
-          The{' '}
-          <Link
-            className={cn(focusRing(), 'text-link')}
-            to="/components/forms/input"
-          >
-            Input examples
-          </Link>{' '}
+          The <DocumentLink id="component.input">Input examples</DocumentLink>{' '}
           demonstrate validation, disabled and read-only states.
         </p>
       </DocumentSection>
@@ -197,11 +170,9 @@ export function SetupPage() {
         </p>
         <p>
           See the{' '}
-          <Link className={cn(focusRing(), 'text-link')} to="/patterns/logging">
-            logging pattern
-          </Link>{' '}
-          for a reading-log summary made from Paper controls. The consuming
-          screen supplies its data and handles navigation and saving.
+          <DocumentLink id="pattern.logging">logging pattern</DocumentLink> for
+          a reading-log summary made from Paper controls. The consuming screen
+          supplies its data and handles navigation and saving.
         </p>
       </DocumentSection>
     </DocumentLayout>

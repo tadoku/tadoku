@@ -11,6 +11,7 @@ import {
 import { catalogRegistry, type CatalogDocument } from 'paper-ui/catalog'
 import { useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import { DocumentLink } from '../documentation/CatalogText'
 import { Eyebrow } from '../documentation/DocumentLayout'
 import { DocumentPage } from '../documentation/DocumentPage'
 import { SetupPage } from '../documentation/SetupPage'
@@ -48,18 +49,13 @@ export function CatalogIndex() {
             Setup
           </Link>{' '}
           to add Paper to an application, then read{' '}
-          <Link className={inlineLink} to="/foundations/spacing-and-density">
+          <DocumentLink id="foundation.spacing-and-density">
             Spacing and density
-          </Link>{' '}
-          and{' '}
-          <Link className={inlineLink} to="/foundations/layout">
-            Layout
-          </Link>{' '}
-          to compose a page. For forms,{' '}
-          <Link className={inlineLink} to="/components/forms/input">
-            Input
-          </Link>{' '}
-          shows how controls bind to TanStack Form.
+          </DocumentLink>{' '}
+          and <DocumentLink id="foundation.layout">Layout</DocumentLink> to
+          compose a page. For forms,{' '}
+          <DocumentLink id="component.input">Input</DocumentLink> shows how
+          controls bind to TanStack Form.
         </p>
       </header>
       {groups.map(group => (

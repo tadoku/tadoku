@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-import { useRouterState } from '@tanstack/react-router'
-import { Navbar, Sidebar, SkipLink, adminFrame, type NavigationLinkProps, type NavigationLinkRenderer, type SidebarSection } from 'paper-ui'
-import type { ReactNode } from 'react'
+import { useMatch, useRouterState } from '@tanstack/react-router'
+import { Navbar, Sidebar, SkipLink, adminFrame, type NavigationLinkProps, type NavigationLinkRenderer, type SidebarRail, type SidebarSection } from 'paper-ui'
+import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon, UsersIcon, iconClassName } from 'paper-ui/icons'
+import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { announcementHref } from '../lib/admin-announcements'
 import { contentHref, contentKinds, defaultNamespace } from '../lib/admin-content'
+import { storeSidebarCollapsed } from '../lib/admin-sidebar'
 import { viewerQueryOptions } from '../lib/session'
 import { AccountMenu, LogoutForm } from './AccountMenu'
 import { HeaderBrand, MobileAccount, routeAnnouncerId } from './AppShell'
 import { renderLink } from './router-link'
 
-const frame = adminFrame()
 
 /** Sidebar links mark their own section; the router's fuzzy match would also mark Dashboard on every admin page. */
 const sidebarLink: NavigationLinkRenderer = props => renderLink({ ...props, activeOptions: { exact: true } } as NavigationLinkProps)
@@ -19,32 +20,49 @@ const sidebarLink: NavigationLinkRenderer = props => renderLink({ ...props, acti
  * namespace of the CMS.
  */
 function adminSections(currentPath: string): SidebarSection[] {
-  const link = (id: string, label: string, href: string, section = href) => ({
+  const link = (id: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href: string, section = href) => ({
     id,
     label,
     href,
+    icon: <Icon className={iconClassName()} />,
     current: section === '/admin' ? currentPath === section : currentPath === section || currentPath.startsWith(`${section}/`),
   })
   return [
-    { id: 'overview', title: 'Overview', links: [link('dashboard', 'Dashboard', '/admin')] },
+    { id: 'overview', title: 'Overview', links: [link('dashboard', 'Dashboard', HomeIcon, '/admin')] },
     {
       id: 'content',
       title: 'Content',
       links: [
-        ...(['posts', 'pages'] as const).map(kind => link(kind, contentKinds[kind].plural, contentHref.list(kind, defaultNamespace), `/admin/${kind}`)),
-        link('announcements', 'Announcements', announcementHref.list(defaultNamespace), '/admin/announcements'),
+        link('posts', contentKinds.posts.plural, NewspaperIcon, contentHref.list('posts', defaultNamespace), '/admin/posts'),
+        link('pages', contentKinds.pages.plural, DocumentTextIcon, contentHref.list('pages', defaultNamespace), '/admin/pages'),
+        link('announcements', 'Announcements', MegaphoneIcon, announcementHref.list(defaultNamespace), '/admin/announcements'),
       ],
     },
-    { id: 'platform', title: 'Platform', links: [link('languages', 'Languages', '/admin/languages'), link('users', 'Users', '/admin/users')] },
+    {
+      id: 'platform',
+      title: 'Platform',
+      links: [link('languages', 'Languages', LanguageIcon, '/admin/languages'), link('users', 'Users', UsersIcon, '/admin/users')],
+    },
   ]
 }
 
 /**
  * The administration frame: the site's header band at full width, the admin sections in a sidebar, or with the account
- * in the header's menu below `lg`, and a content column without the site's maximum width. Only the admin layout route
- * renders it, after its access check.
+ * in the header's menu below `lg`, and a content column without the site's maximum width. The sidebar collapses to its
+ * icons, and the admin route's loader reads how this browser left it. Only the admin layout route renders it, after its
+ * access check.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
+  const loaded = useMatch({ from: '/admin', shouldThrow: false })?.loaderData?.sidebarCollapsed ?? false
+  const [collapsed, setCollapsed] = useState(loaded)
+  const rail: SidebarRail = {
+    collapsed,
+    onCollapsedChange: next => {
+      setCollapsed(next)
+      storeSidebarCollapsed(next)
+    },
+  }
+  const frame = adminFrame({ rail: true, collapsed })
   const currentPath = useRouterState({ select: state => state.location.pathname })
   const navigating = useRouterState({ select: state => state.status === 'pending' })
   const { data: viewer } = useQuery(viewerQueryOptions())
@@ -62,8 +80,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           isLoading={navigating}
           currentPath={currentPath}
           renderLink={renderLink}
-          // From lg the brand lines up with the sidebar's section titles.
-          classNames={{ root: 'max-w-none lg:px-4', brand: 'shrink-0', actions: 'min-w-0' }}
+          // From lg the brand lines up with the sidebar's icons and section titles.
+          classNames={{ root: 'max-w-none lg:ps-rail-icon lg:pe-4', brand: 'shrink-0', actions: 'min-w-0' }}
           actions={viewer?.status === 'signed-in' ? <AccountMenu viewer={viewer} className="max-lg:hidden" /> : null}
           // The menu closes itself when one of its links is followed.
           mobileFooter={closeMenu => <>
@@ -76,7 +94,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <p id={routeAnnouncerId} role="status" className="sr-only" />
       <div className={frame.body()}>
         <div className={frame.sidebar()}>
-          <AdminNavigation currentPath={currentPath} />
+          <AdminNavigation currentPath={currentPath} rail={rail} />
         </div>
         <main id="main-content" className={frame.content()} tabIndex={-1} aria-busy={navigating}>
           {children}
@@ -86,6 +104,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   )
 }
 
-function AdminNavigation({ currentPath }: { currentPath: string }) {
-  return <Sidebar sections={adminSections(currentPath)} renderLink={sidebarLink} label="Admin sections" />
+/** The admin sections; the desktop sidebar passes a `rail`, and the phone menu shows them in full. */
+function AdminNavigation({ currentPath, rail }: { currentPath: string; rail?: SidebarRail }) {
+  return <Sidebar sections={adminSections(currentPath)} renderLink={sidebarLink} label="Admin sections" rail={rail} />
 }

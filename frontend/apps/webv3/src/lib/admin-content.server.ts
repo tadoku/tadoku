@@ -20,14 +20,13 @@ import type {
   ContentItem,
   ContentKind,
   ContentPage,
-  ContentRead,
   ContentSave,
   ContentVersion,
   ContentVersionDetail,
   ContentWriteResult,
 } from './admin-content'
 import { contentPageSize } from './admin-content'
-import type { Read } from './leaderboard'
+import type { Content, Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
 const unanswered = { item: undefined, status: undefined }
@@ -120,7 +119,7 @@ export async function readContentList(kind: ContentKind, namespace: string, page
   return { ok: true, data: { items, total: data.total } }
 }
 
-export async function readContentItem(kind: ContentKind, namespace: string, id: string): Promise<ContentRead<ContentItem>> {
+export async function readContentItem(kind: ContentKind, namespace: string, id: string): Promise<Content<ContentItem>> {
   const { item: found, status } = await api[kind].find(namespace, id).catch(() => unanswered)
   if (found) return { kind: 'found', data: found }
   return status === 404 ? { kind: 'not-found' } : { kind: 'unavailable' }

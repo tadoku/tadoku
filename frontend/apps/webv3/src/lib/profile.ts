@@ -7,15 +7,13 @@ import type {
   ImmersionUserActivity,
   ImmersionUserProfile,
 } from 'api-client'
+import type { Read } from './result'
 import { z } from './zod'
 
 export const contestPageSize = 50
 /** Profile and contest log lists both show 25 logs per page. */
 export const activityPageSize = 25
 export const recentLogCount = 5
-
-/** One independently loaded part of a profile year; Webv2 reports each part's failure on its own. */
-export type Section<T> = { ok: true; data: T } | { ok: false }
 
 export type ContestHistory = {
   contests: { id: string; title: string; private: boolean; contest_start: string; contest_end: string; languages: string[] }[]
@@ -28,10 +26,11 @@ export type ProfileStatistics =
     /** The server's UTC date, so the year range and daily average don't depend on the browser's clock. */
     today: string
     profile: ImmersionUserProfile
-    activity: Section<ImmersionUserActivity>
-    scores: Section<ImmersionProfileScores>
-    split: Section<ImmersionActivitySplit>
-    contests: Section<ContestHistory>
+    /** Parts that load independently, as in Webv2, which reports each part's failure on its own. */
+    activity: Read<ImmersionUserActivity>
+    scores: Read<ImmersionProfileScores>
+    split: Read<ImmersionActivitySplit>
+    contests: Read<ContestHistory>
   }
   | { status: 'not-found' }
   | { status: 'unavailable' }
@@ -50,9 +49,16 @@ const getProfileStatistics = createServerFn({ method: 'GET' })
     return readProfileStatistics(data.userId, data.year, data.page)
   })
 
+/** Key prefixes of one account's profile reads, for the changes to its logs and registrations. */
+export const profileKeys = {
+  statistics: (userId: string) => ['profile-statistics', userId],
+  activity: (userId: string) => ['profile-activity', userId],
+  recentLogs: (userId: string) => ['recent-logs', userId],
+}
+
 /** A profile's year as one viewer sees it: its contest history includes private contests for their participant. */
 export const profileStatisticsQuery = (input: z.infer<typeof profileStatisticsInput>, viewerKey: string) => queryOptions({
-  queryKey: ['profile-statistics', input.userId, input.year, input.page, viewerKey],
+  queryKey: [...profileKeys.statistics(input.userId), input.year, input.page, viewerKey],
   queryFn: () => getProfileStatistics({ data: input }),
   retry: false,
   staleTime: 30_000,
@@ -60,7 +66,7 @@ export const profileStatisticsQuery = (input: z.infer<typeof profileStatisticsIn
 
 /** A page of a profile's logs, newest first; its list fails on its own while the profile header still shows. */
 export type ProfileActivity =
-  | { status: 'found'; profile: ImmersionUserProfile; logs: Section<ImmersionLogs> }
+  | { status: 'found'; profile: ImmersionUserProfile; logs: Read<ImmersionLogs> }
   | { status: 'not-found' }
   | { status: 'unavailable' }
 
@@ -87,14 +93,14 @@ const getRecentLogs = createServerFn({ method: 'GET' })
 
 /** The learner's newest logs, as the home page's recent activity shows them. */
 export const recentLogsQuery = (userId: string) => queryOptions({
-  queryKey: ['recent-logs', userId],
+  queryKey: profileKeys.recentLogs(userId),
   queryFn: () => getRecentLogs({ data: userId }),
   retry: false,
   staleTime: 30_000,
 })
 
 export const profileActivityQuery = (input: z.infer<typeof activityInput>) => queryOptions({
-  queryKey: ['profile-activity', input.userId, input.page, input.date],
+  queryKey: [...profileKeys.activity(input.userId), input.page, input.date],
   queryFn: () => getProfileActivity({ data: input }),
   retry: false,
   staleTime: 30_000,

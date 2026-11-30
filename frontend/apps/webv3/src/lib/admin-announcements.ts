@@ -1,9 +1,10 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
-import { adminOnly } from './admin-access'
-import { namespacePattern, type ContentRead, type ContentWriteResult } from './admin-content'
-import type { Read } from './leaderboard'
+import { adminKeys, adminOnly } from './admin-access'
+import { namespacePattern, type ContentWriteResult } from './admin-content'
 import { announcementsQuery } from './content'
+import { settleMutation } from './mutation'
+import type { Content, Read } from './result'
 import { z } from './zod'
 
 export const announcementStyles = ['info', 'success', 'warning', 'error'] as const
@@ -83,47 +84,40 @@ const deleteAnnouncement = createServerFn({ method: 'POST' })
     return removeAnnouncement(data.namespace, data.id)
   })
 
+/** Every read of a namespace's announcements. */
+const namespaceKey = (namespace: string) => [...adminKeys.all, 'announcements', namespace]
+
 /** One page of a namespace's announcements, ended ones included, counted from 1. */
 export const announcementListQuery = (namespace: string, page: number) => queryOptions({
-  queryKey: ['admin', 'announcements', namespace, 'list', page],
+  queryKey: [...namespaceKey(namespace), 'list', page],
   queryFn: (): Promise<Read<AnnouncementPage>> => getAnnouncements({ data: { namespace, page } }),
   staleTime: 30_000,
   retry: false,
 })
 
 export const announcementQuery = (namespace: string, id: string) => queryOptions({
-  queryKey: ['admin', 'announcements', namespace, 'item', id],
-  queryFn: (): Promise<ContentRead<AdminAnnouncement>> => getAnnouncement({ data: { namespace, id } }),
+  queryKey: [...namespaceKey(namespace), 'item', id],
+  queryFn: (): Promise<Content<AdminAnnouncement>> => getAnnouncement({ data: { namespace, id } }),
   staleTime: 30_000,
   retry: false,
 })
 
 export function useSaveAnnouncement() {
   const queryClient = useQueryClient()
-  return async (save: AnnouncementSave): Promise<ContentWriteResult<null>> => {
-    const result = await saveAnnouncement({ data: save })
-      .catch((): ContentWriteResult<null> => ({ ok: false, reason: 'unavailable' }))
-    if (result.ok) {
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'announcements', save.namespace] })
-      // Members' banner list reads the same announcements.
-      await queryClient.invalidateQueries({ queryKey: announcementsQuery().queryKey })
-    }
-    return result
-  }
+  // Members' banner list reads the same announcements.
+  return async (save: AnnouncementSave): Promise<ContentWriteResult<null>> =>
+    settleMutation(queryClient, saveAnnouncement({ data: save }), {
+      refetch: [namespaceKey(save.namespace), announcementsQuery().queryKey],
+    })
 }
 
 export function useDeleteAnnouncement() {
   const queryClient = useQueryClient()
-  return async (namespace: string, id: string): Promise<ContentWriteResult<null>> => {
-    const result = await deleteAnnouncement({ data: { namespace, id } })
-      .catch((): ContentWriteResult<null> => ({ ok: false, reason: 'unavailable' }))
-    if (result.ok) {
-      queryClient.removeQueries({ queryKey: announcementQuery(namespace, id).queryKey })
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'announcements', namespace, 'list'] })
-      await queryClient.invalidateQueries({ queryKey: announcementsQuery().queryKey })
-    }
-    return result
-  }
+  return async (namespace: string, id: string): Promise<ContentWriteResult<null>> =>
+    settleMutation(queryClient, deleteAnnouncement({ data: { namespace, id } }), {
+      remove: [announcementQuery(namespace, id).queryKey],
+      refetch: [[...namespaceKey(namespace), 'list'], announcementsQuery().queryKey],
+    })
 }
 
 export const announcementHref = {

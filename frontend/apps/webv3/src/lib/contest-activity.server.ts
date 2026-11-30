@@ -8,8 +8,8 @@ import {
 import type { ContestProfile, ContestSummary, Detach } from './contest-activity'
 import type { LogFilters } from './contest-filters'
 import { utcToday } from './format'
-import type { Read } from './leaderboard'
-import type { LogResult } from './logs'
+import type { LogFailure } from './logs'
+import type { Read, Result } from './result'
 import { draftOwnerCookie, logFailures } from './logs.server'
 import { activityPageSize } from './profile'
 import { sessionRequest } from './session.server'
@@ -73,7 +73,7 @@ export async function readContestSummary({ contestId, userId, filters }: {
 }
 
 /** Removes a log from a contest for the account that opened the page; the API decides who may moderate. */
-export async function detachLog({ viewerId, contestId, logId, reason }: Detach): Promise<LogResult<null>> {
+export async function detachLog({ viewerId, contestId, logId, reason }: Detach): Promise<Result<null, LogFailure>> {
   const session = await draftOwnerCookie(viewerId)
   if (!session.ok) return session
 

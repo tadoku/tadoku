@@ -1,9 +1,10 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { useState } from 'react'
-import { adminOnly } from './admin-access'
-import type { Read } from './leaderboard'
+import { adminKeys, adminOnly } from './admin-access'
 import { formatDate } from './format'
+import { settleMutation } from './mutation'
+import type { Content, Read, Result } from './result'
 import { z } from './zod'
 
 /** The CMS's two kinds of documents: pages hold HTML, posts hold Markdown. */
@@ -68,7 +69,7 @@ export type ContentSave = {
   publishedAt: string | 'now' | null
 }
 
-export type ContentWriteResult<T> = { ok: true; data: T } | { ok: false; reason: 'rejected' | 'conflict' | 'not-found' | 'unavailable' }
+export type ContentWriteResult<T> = Result<T, 'rejected' | 'conflict' | 'not-found' | 'unavailable'>
 
 const kind = z.enum(['pages', 'posts'])
 const namespace = z.string().regex(namespacePattern)
@@ -141,9 +142,12 @@ const deleteContent = createServerFn({ method: 'POST' })
     return removeContent(data.kind, data.namespace, data.id)
   })
 
+/** Every read of one kind's documents in a namespace. */
+const namespaceKey = (kind: ContentKind, namespace: string) => [...adminKeys.all, 'content', kind, namespace]
+
 /** One page of a namespace's documents, drafts included, counted from 1. */
 export const contentListQuery = (kind: ContentKind, namespace: string, page: number) => queryOptions({
-  queryKey: ['admin', 'content', kind, namespace, 'list', page],
+  queryKey: [...namespaceKey(kind, namespace), 'list', page],
   queryFn: (): Promise<Read<ContentPage>> => getContentList({ data: { kind, namespace, page } }),
   staleTime: 30_000,
   retry: false,
@@ -151,51 +155,41 @@ export const contentListQuery = (kind: ContentKind, namespace: string, page: num
 
 /** One document, drafts included; `not-found` when it doesn't exist in the namespace. */
 export const contentItemQuery = (kind: ContentKind, namespace: string, id: string) => queryOptions({
-  queryKey: ['admin', 'content', kind, namespace, 'item', id],
-  queryFn: (): Promise<ContentRead<ContentItem>> => getContentItem({ data: { kind, namespace, id } }),
+  queryKey: [...namespaceKey(kind, namespace), 'item', id],
+  queryFn: (): Promise<Content<ContentItem>> => getContentItem({ data: { kind, namespace, id } }),
   staleTime: 30_000,
   retry: false,
 })
 
 /** A document's saved versions, oldest first. */
 export const contentVersionsQuery = (kind: ContentKind, namespace: string, id: string) => queryOptions({
-  queryKey: ['admin', 'content', kind, namespace, 'versions', id],
+  queryKey: [...namespaceKey(kind, namespace), 'versions', id],
   queryFn: (): Promise<Read<ContentVersion[]>> => getContentVersions({ data: { kind, namespace, id } }),
   staleTime: 30_000,
   retry: false,
 })
 
 export const contentVersionQuery = (kind: ContentKind, namespace: string, id: string, versionId: string) => queryOptions({
-  queryKey: ['admin', 'content', kind, namespace, 'version', id, versionId],
+  queryKey: [...namespaceKey(kind, namespace), 'version', id, versionId],
   queryFn: (): Promise<Read<ContentVersionDetail>> => getContentVersion({ data: { kind, namespace, id, versionId } }),
   staleTime: Infinity,
   retry: false,
 })
 
-export type ContentRead<T> = { kind: 'found'; data: T } | { kind: 'not-found' } | { kind: 'unavailable' }
-
 /** Saves a document, then rereads that kind's lists, the document and its versions. */
 export function useSaveContent() {
   const queryClient = useQueryClient()
-  return async (save: ContentSave): Promise<ContentWriteResult<ContentItem>> => {
-    const result = await saveContent({ data: save })
-      .catch((): ContentWriteResult<ContentItem> => ({ ok: false, reason: 'unavailable' }))
-    if (result.ok) await queryClient.invalidateQueries({ queryKey: ['admin', 'content', save.kind, save.namespace] })
-    return result
-  }
+  return async (save: ContentSave): Promise<ContentWriteResult<ContentItem>> =>
+    settleMutation(queryClient, saveContent({ data: save }), { refetch: [namespaceKey(save.kind, save.namespace)] })
 }
 
 export function useDeleteContent() {
   const queryClient = useQueryClient()
-  return async (kind: ContentKind, namespace: string, id: string): Promise<ContentWriteResult<null>> => {
-    const result = await deleteContent({ data: { kind, namespace, id } })
-      .catch((): ContentWriteResult<null> => ({ ok: false, reason: 'unavailable' }))
-    if (result.ok) {
-      queryClient.removeQueries({ queryKey: contentItemQuery(kind, namespace, id).queryKey })
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'content', kind, namespace, 'list'] })
-    }
-    return result
-  }
+  return async (kind: ContentKind, namespace: string, id: string): Promise<ContentWriteResult<null>> =>
+    settleMutation(queryClient, deleteContent({ data: { kind, namespace, id } }), {
+      remove: [contentItemQuery(kind, namespace, id).queryKey],
+      refetch: [[...namespaceKey(kind, namespace), 'list']],
+    })
 }
 
 /** The address of a namespace's list, a document's preview, its editor and a new document. */

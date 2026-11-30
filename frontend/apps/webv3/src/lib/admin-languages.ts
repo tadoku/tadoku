@@ -1,8 +1,9 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type { ImmersionLanguage } from 'api-client'
-import { adminOnly } from './admin-access'
-import type { Read } from './leaderboard'
+import { adminKeys, adminOnly } from './admin-access'
+import { settleMutation } from './mutation'
+import type { Read } from './result'
 import { z } from './zod'
 
 /** Adding a language, whose code can't change afterwards, or renaming one. */
@@ -35,7 +36,7 @@ const saveLanguage = createServerFn({ method: 'POST' })
 
 /** Every language learners can log, in the API's order. */
 export const languagesQuery = () => queryOptions({
-  queryKey: ['admin', 'languages'],
+  queryKey: [...adminKeys.all, 'languages'],
   queryFn: (): Promise<Read<ImmersionLanguage[]>> => getLanguages(),
   staleTime: 30_000,
   retry: false,
@@ -44,9 +45,6 @@ export const languagesQuery = () => queryOptions({
 /** Adds or renames a language, then rereads the list. */
 export function useSaveLanguage() {
   const queryClient = useQueryClient()
-  return async (save: LanguageSave): Promise<LanguageSaveResult> => {
-    const result = await saveLanguage({ data: save }).catch((): LanguageSaveResult => ({ ok: false, reason: 'unavailable' }))
-    if (result.ok) await queryClient.invalidateQueries({ queryKey: languagesQuery().queryKey })
-    return result
-  }
+  return async (save: LanguageSave): Promise<LanguageSaveResult> =>
+    settleMutation(queryClient, saveLanguage({ data: save }), { refetch: [languagesQuery().queryKey] })
 }

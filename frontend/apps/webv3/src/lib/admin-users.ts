@@ -1,7 +1,8 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
-import { adminOnly } from './admin-access'
-import type { Read } from './leaderboard'
+import { adminKeys, adminOnly } from './admin-access'
+import { settleMutation } from './mutation'
+import type { Read } from './result'
 import { z } from './zod'
 
 export const usersPageSize = 20
@@ -86,9 +87,11 @@ const fileDeletion = createServerFn({ method: 'POST' })
     return fileAccountDeletion(data)
   })
 
+const usersKey = [...adminKeys.all, 'users']
+
 /** How many accounts Tadoku has. */
 export const userCountQuery = () => queryOptions({
-  queryKey: ['admin', 'user-count'],
+  queryKey: [...adminKeys.all, 'user-count'],
   queryFn: (): Promise<Read<number>> => getUserCount(),
   staleTime: 30_000,
   retry: false,
@@ -96,7 +99,7 @@ export const userCountQuery = () => queryOptions({
 
 /** One page of accounts, counted from 1, matching `query` on display name or email; every account without one. */
 export const usersQuery = (query: string, page: number) => queryOptions({
-  queryKey: ['admin', 'users', query, page],
+  queryKey: [...usersKey, query, page],
   queryFn: (): Promise<Read<UserPage>> => getUsers({ data: { query, page } }),
   staleTime: 30_000,
   retry: false,
@@ -105,11 +108,8 @@ export const usersQuery = (query: string, page: number) => queryOptions({
 /** Bans an account or lifts its ban, then rereads every user list. */
 export function useChangeRole() {
   const queryClient = useQueryClient()
-  return async (change: RoleChange): Promise<RoleChangeResult> => {
-    const result = await changeRole({ data: change }).catch((): RoleChangeResult => ({ ok: false, reason: 'unavailable' }))
-    if (result.ok) await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
-    return result
-  }
+  return async (change: RoleChange): Promise<RoleChangeResult> =>
+    settleMutation(queryClient, changeRole({ data: change }), { refetch: [usersKey] })
 }
 
 /** Files an account deletion. Every answer, a failed call included, resolves to an outcome. */
@@ -118,7 +118,7 @@ export function useFileDeletion() {
   return async (request: DeletionRequest): Promise<DeletionOutcome> => {
     const outcome = await fileDeletion({ data: request })
       .catch((): DeletionOutcome => ({ kind: 'refused', reason: 'unavailable' }))
-    await queryClient.invalidateQueries({ queryKey: ['admin'] })
+    await queryClient.invalidateQueries({ queryKey: adminKeys.all })
     return outcome
   }
 }

@@ -7,9 +7,9 @@ import {
 } from 'api-client'
 import createDOMPurify from 'dompurify'
 import { JSDOM } from 'jsdom'
-import type { Announcement, BlogPage, BlogPost, CmsPage, Content, SanitizedHtml } from './content'
+import type { Announcement, BlogPage, BlogPost, CmsPage, SanitizedHtml } from './content'
 import { blogPageSize } from './content'
-import type { Read } from './leaderboard'
+import type { Content, Read } from './result'
 import { publicReadRequest } from './session.server'
 
 const namespace = 'tadoku'

@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions, skipToken, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, skipToken, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type {
   ImmersionContestRegistration,
@@ -7,7 +7,9 @@ import type {
   ImmersionLogConfigurationOptions,
   ImmersionTagSuggestion,
 } from 'api-client'
-import { z } from './zod'
+import { contestActivityKeys } from './contest-activity'
+import { homeKeys } from './home'
+import { leaderboardKeys } from './leaderboard'
 import {
   logContestsUpdateSchema,
   logUpdateSchema,
@@ -18,7 +20,10 @@ import {
   type NewLog,
   type ScorePreviewInput,
 } from './log-draft'
-import { viewerQueryOptions } from './session'
+import { settleMutation } from './mutation'
+import { profileKeys } from './profile'
+import type { Result } from './result'
+import { z } from './zod'
 
 export type { ImmersionLog }
 
@@ -37,8 +42,6 @@ export type LogFailure =
   | 'not-found'
   | 'deleting'
   | 'unavailable'
-
-export type LogResult<T> = { ok: true; data: T } | { ok: false; reason: LogFailure }
 
 const getLogOptions = createServerFn({ method: 'GET' }).handler(async () => {
   const { readLogOptions } = await import('./logs.server')
@@ -105,12 +108,22 @@ const getTagSuggestions = createServerFn({ method: 'GET' })
     return readTagSuggestions(data)
   })
 
+/** Key prefixes of log reads, for the changes that alter logs or what the activity form offers. */
+export const logKeys = {
+  /** Every cached log. */
+  logs: ['log'],
+  log: (id: string) => [...logKeys.logs, id],
+  tagSuggestions: (viewerId: string) => ['tag-suggestions', viewerId],
+  options: (viewerId: string) => ['log-options', viewerId],
+  ownerRegistrations: (viewerId: string, ownerId: string) => ['owner-registrations', viewerId, ownerId],
+}
+
 /**
  * The viewer's suggested tags containing `query`, with how often they used each. A failed read suggests nothing; the
  * previous suggestions stay visible while the next ones load.
  */
 export const tagSuggestionsQuery = (viewerId: string, query: string) => queryOptions({
-  queryKey: ['tag-suggestions', viewerId, query],
+  queryKey: [...logKeys.tagSuggestions(viewerId), query],
   queryFn: async (): Promise<ImmersionTagSuggestion[]> => {
     const result = await getTagSuggestions({ data: query })
     return result.ok ? result.data.suggestions : []
@@ -122,7 +135,7 @@ export const tagSuggestionsQuery = (viewerId: string, query: string) => queryOpt
 
 /** The form's options for the account that started a draft; they don't change while that draft is open. */
 export const logOptionsQuery = (viewerId: string) => queryOptions({
-  queryKey: ['log-options', viewerId],
+  queryKey: logKeys.options(viewerId),
   queryFn: () => getLogOptions(),
   retry: false,
   staleTime: Infinity,
@@ -130,7 +143,7 @@ export const logOptionsQuery = (viewerId: string) => queryOptions({
 
 /** The registrations a viewer can submit a log of `ownerId` to: the owner's ongoing ones, whoever is viewing. */
 export const ownerRegistrationsQuery = (viewerId: string, ownerId: string) => queryOptions({
-  queryKey: ['owner-registrations', viewerId, ownerId],
+  queryKey: logKeys.ownerRegistrations(viewerId, ownerId),
   queryFn: () => getOwnerRegistrations({ data: { viewerId, ownerId } }),
   retry: false,
   staleTime: Infinity,
@@ -138,7 +151,7 @@ export const ownerRegistrationsQuery = (viewerId: string, ownerId: string) => qu
 
 /** A log as one viewer sees it, cached per `viewerKey`: owners also see its contest submissions. */
 export const logQuery = (id: string, viewerKey: string) => queryOptions({
-  queryKey: ['log', id, viewerKey],
+  queryKey: [...logKeys.log(id), viewerKey],
   queryFn: () => getLog({ data: id }),
   retry: false,
   staleTime: 30_000,
@@ -146,34 +159,39 @@ export const logQuery = (id: string, viewerKey: string) => queryOptions({
 
 /** What a log's owner sees of their own record, whoever changed the log: an administrator's edit changes the owner's. */
 const ownerReads = (ownerId: string): QueryKey[] => [
-  ['profile-statistics', ownerId],
-  ['profile-activity', ownerId],
-  ['recent-logs', ownerId],
-  ['tag-suggestions', ownerId],
-  ['log-options', ownerId],
+  profileKeys.statistics(ownerId),
+  profileKeys.activity(ownerId),
+  profileKeys.recentLogs(ownerId),
+  logKeys.tagSuggestions(ownerId),
+  logKeys.options(ownerId),
 ]
 
 /**
  * What a log's contest scores feed, in every contest: a mutation doesn't know all the contests a log was or is
  * submitted to, and a log in an official contest also counts on the yearly and all-time standings.
  */
-const contestReads: QueryKey[] = [['standings'], ['contest-logs'], ['contest-profile'], ['contest-entry'], ['home-board']]
+const contestReads = (): QueryKey[] => [
+  leaderboardKeys.standings,
+  contestActivityKeys.logs,
+  contestActivityKeys.profiles,
+  leaderboardKeys.entries,
+  homeKeys.boards,
+]
 
 /**
  * Saves a log, which is personal until the contest step submits it. A saved log is cached for its detail page and the
- * reads it changes are refreshed when next shown; a refusal because another account signed in refreshes the viewer. A
- * failed request is reported as `unavailable`, because the log may or may not have been saved.
+ * reads it changes are refreshed when next shown; a refusal because the session ended or another account signed in
+ * refreshes the viewer. A failed request is reported as `unavailable`, because the log may or may not have been saved.
  */
 export function useSaveLog() {
   const settle = useSettle(log => ownerReads(log.user_id))
-  return async (log: NewLog) => settle(log.viewerId, await createLog({ data: log }).catch(unconfirmed<ImmersionLog>))
+  return async (log: NewLog) => settle(log.viewerId, createLog({ data: log }))
 }
 
 /** Updates a log like `useSaveLog` saves one. The API rescores its submissions to unfinished contests. */
 export function useUpdateLog() {
-  const settle = useSettle(log => [...ownerReads(log.user_id), ...contestReads])
-  return async (change: LogUpdate) =>
-    settle(change.viewerId, await changeLog({ data: change }).catch(unconfirmed<ImmersionLog>))
+  const settle = useSettle(log => [...ownerReads(log.user_id), ...contestReads()])
+  return async (change: LogUpdate) => settle(change.viewerId, changeLog({ data: change }))
 }
 
 /**
@@ -181,42 +199,27 @@ export function useUpdateLog() {
  * Repeating the same change is safe.
  */
 export function useUpdateLogContests() {
-  const settle = useSettle(() => contestReads)
-  return async (change: LogContestsUpdate) =>
-    settle(change.viewerId, await changeLogContests({ data: change }).catch(unconfirmed<ImmersionLog>))
+  const settle = useSettle(contestReads)
+  return async (change: LogContestsUpdate) => settle(change.viewerId, changeLogContests({ data: change }))
 }
 
 /** Deletes a log for the account that viewed it. A failed request is `unavailable`: the log may or may not be gone. */
 export function useDeleteLog() {
   const queryClient = useQueryClient()
 
-  return async (viewerId: string, log: Pick<ImmersionLog, 'id' | 'user_id'>) => {
-    const result = await removeLog({ data: { viewerId, logId: log.id } }).catch(unconfirmed<null>)
-    if (result.ok) {
-      await markStale(queryClient, [['log', log.id], ...ownerReads(log.user_id), ...contestReads])
-    } else if (result.reason === 'switched') {
-      await queryClient.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
-    }
-    return result
-  }
+  // Every read is left to refetch when next shown: a log change ends on a page that shows none of them.
+  return async (viewerId: string, log: Pick<ImmersionLog, 'id' | 'user_id'>): Promise<Result<null, LogFailure>> =>
+    settleMutation(queryClient, removeLog({ data: { viewerId, logId: log.id } }), {
+      stale: [logKeys.log(log.id), ...ownerReads(log.user_id), ...contestReads()],
+    })
 }
-
-const unconfirmed = <T>(): LogResult<T> => ({ ok: false, reason: 'unavailable' })
-
-/** Leaves each read to refetch when next shown: a mutation ends on a page that shows none of them. */
-const markStale = (queryClient: QueryClient, keys: QueryKey[]) =>
-  Promise.all(keys.map(queryKey => queryClient.invalidateQueries({ queryKey, refetchType: 'none' })))
 
 function useSettle(changedReads: (log: ImmersionLog) => QueryKey[]) {
   const queryClient = useQueryClient()
 
-  return async (viewerId: string, result: LogResult<ImmersionLog>) => {
-    if (result.ok) {
-      queryClient.setQueryData(logQuery(result.data.id, viewerId).queryKey, result)
-      await markStale(queryClient, changedReads(result.data))
-    } else if (result.reason === 'switched') {
-      await queryClient.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
-    }
+  return async (viewerId: string, request: Promise<Result<ImmersionLog, LogFailure>>) => {
+    const result = await settleMutation(queryClient, request, ({ data }) => ({ stale: changedReads(data) }))
+    if (result.ok) queryClient.setQueryData(logQuery(result.data.id, viewerId).queryKey, result)
     return result
   }
 }

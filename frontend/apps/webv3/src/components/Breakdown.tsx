@@ -1,6 +1,6 @@
 import { cn, SectionHeading } from 'paper-ui'
 import { countLabel, pointsUnit, scoreFormat } from '../lib/format'
-import type { Read } from '../lib/leaderboard'
+import type { Read } from '../lib/result'
 type Row = { label: string; score: number; fill?: string }
 type TagRow = { label: string; score: number; logs: number }
 

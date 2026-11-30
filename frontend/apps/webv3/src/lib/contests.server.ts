@@ -11,8 +11,8 @@ import type { NewContest } from './contest-form'
 import type { ContestEditor, ContestList, ContestListScope } from './contests'
 import { contestsPageSize } from './contests'
 import type { Identified } from './home'
-import type { Read } from './leaderboard'
-import type { LogResult } from './logs'
+import type { LogFailure } from './logs'
+import type { Read, Result } from './result'
 import { answer, draftOwnerCookie } from './logs.server'
 import { readAsVisitor, sessionCookie, sessionRequest } from './session.server'
 
@@ -104,7 +104,7 @@ export async function readContestEditor(): Promise<ContestEditor> {
 }
 
 /** Creates a contest for the account that started the draft, and answers the new contest's ID. */
-export async function saveContest(contest: NewContest): Promise<LogResult<string>> {
+export async function saveContest(contest: NewContest): Promise<Result<string, LogFailure>> {
   const session = await draftOwnerCookie(contest.viewerId)
   if (!session.ok) return session
 

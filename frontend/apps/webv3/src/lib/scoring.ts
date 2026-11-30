@@ -2,9 +2,10 @@ import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type { ImmersionContestView, ImmersionLogConfigurationOptions, ImmersionScoringRuleSet } from 'api-client'
 import { z } from './zod'
-import type { LogResult } from './logs'
+import type { LogFailure } from './logs'
+import { settleMutation } from './mutation'
+import type { Result } from './result'
 import { newRuleSetSchema, type NewRuleSet } from './scoring-draft'
-import { viewerQueryOptions } from './session'
 
 /** What the scoring page shows an administrator: the contest, its rule-set versions and what new rules can match. */
 export type ContestScoring = {
@@ -46,27 +47,27 @@ const changeRuleSet = createServerFn({ method: 'POST' })
 /** A contest's scoring as one administrator reads it. */
 export const contestScoringQuery = (contestId: string, viewerId: string) => queryOptions({
   queryKey: ['contest-scoring', contestId, viewerId],
-  queryFn: (): Promise<LogResult<ContestScoring>> => getContestScoring({ data: contestId }),
+  queryFn: (): Promise<Result<ContestScoring, LogFailure>> => getContestScoring({ data: contestId }),
   retry: false,
   staleTime: 30_000,
 })
 
 /**
  * Creates a draft, or publishes or activates a version, for the administrator who opened the page, then reads the
- * contest's versions again. A refusal because another account signed in refreshes the viewer. A failed request is
- * `unavailable`, because the change may or may not have been made.
+ * contest's versions again. A refusal because the session ended or another account signed in refreshes the viewer. A
+ * failed request is `unavailable`, because the change may or may not have been made.
  */
 export function useChangeScoring() {
   const queryClient = useQueryClient()
 
-  return async (change: { create: NewRuleSet } | { update: RuleSetChange }): Promise<LogResult<null>> => {
+  return async (change: { create: NewRuleSet } | { update: RuleSetChange }): Promise<Result<null, LogFailure>> => {
     const { viewerId, contestId } = 'create' in change ? change.create : change.update
-    const result = await ('create' in change ? createRuleSet({ data: change.create }) : changeRuleSet({ data: change.update }))
-      .catch((): LogResult<null> => ({ ok: false, reason: 'unavailable' }))
-
-    if (!result.ok && result.reason === 'switched') {
-      await queryClient.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
-    } else {
+    const result = await settleMutation(
+      queryClient,
+      'create' in change ? createRuleSet({ data: change.create }) : changeRuleSet({ data: change.update }),
+    )
+    // A refused or failed change may still have changed the versions, so any answer but a switched account rereads them.
+    if (result.ok || result.reason !== 'switched') {
       await queryClient.invalidateQueries({ queryKey: contestScoringQuery(contestId, viewerId).queryKey })
     }
     return result

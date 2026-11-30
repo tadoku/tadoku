@@ -4,7 +4,7 @@ import {
   immersionContestRegistrationUpsert,
   type ImmersionLanguage,
 } from 'api-client'
-import type { Read } from './leaderboard'
+import type { Read } from './result'
 import type { RegistrationFailure, RegistrationRead, RegistrationResult, RegistrationSave } from './registration'
 import { readAccount, readViewer, sessionCookie, sessionRequest } from './session.server'
 

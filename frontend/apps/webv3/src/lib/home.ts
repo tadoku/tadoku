@@ -2,8 +2,9 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from './zod'
 import type { ImmersionContest, ImmersionContestSummary, ImmersionContestView, ImmersionLeaderboard } from 'api-client'
-import { latestBoardQuery, type Read } from './leaderboard'
+import { latestBoardQuery } from './leaderboard'
 import { profileStatisticsQuery, recentLogsQuery } from './profile'
+import type { Read } from './result'
 import { viewerKey, type Viewer } from './session'
 
 /** A contest with its ID. Contest bodies share the schema, so the contract leaves `id` optional. */
@@ -40,9 +41,15 @@ const getNextContest = createServerFn({ method: 'GET' }).handler(async () => {
   return readNextContest()
 })
 
+/** Key prefixes of the home page's contest boards, for the changes that move scores. */
+export const homeKeys = {
+  boards: ['home-board'],
+  board: (contestId: string) => [...homeKeys.boards, contestId],
+}
+
 /** The summary and top standings for the latest contest, read as soon as that contest is known. */
 export const homeBoardQuery = (contestId: string) => queryOptions({
-  queryKey: ['home-board', contestId],
+  queryKey: homeKeys.board(contestId),
   queryFn: () => getHomeBoard({ data: contestId }),
   staleTime: 30_000,
   retry: false,

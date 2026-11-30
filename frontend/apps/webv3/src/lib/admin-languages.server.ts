@@ -1,6 +1,6 @@
 import { immersionLanguageCreate, immersionLanguageList, immersionLanguageUpdate, type ImmersionLanguage } from 'api-client'
 import type { LanguageSave, LanguageSaveResult } from './admin-languages'
-import type { Read } from './leaderboard'
+import type { Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
 const failed = { data: undefined, response: undefined }

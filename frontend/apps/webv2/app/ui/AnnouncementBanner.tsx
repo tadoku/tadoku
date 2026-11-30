@@ -17,7 +17,7 @@ function getDismissedIds(): string[] {
       const parsed = JSON.parse(stored)
       if (Array.isArray(parsed)) return parsed
     }
-  } catch {}
+  } catch {} // oxlint-disable-line eslint/no-empty -- Unreadable storage or JSON means nothing was dismissed.
   return []
 }
 
@@ -35,7 +35,7 @@ function dismissAnnouncement(id: string) {
     dismissed.push(id)
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(dismissed))
-    } catch {}
+    } catch {} // oxlint-disable-line eslint/no-empty -- Blocked or full storage only forgets the dismissal.
   }
 }
 
@@ -51,7 +51,7 @@ export default function AnnouncementBanner() {
     setDismissedIds(dismissed)
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(dismissed))
-    } catch {}
+    } catch {} // oxlint-disable-line eslint/no-empty -- Blocked or full storage only forgets the dismissal.
   }, [announcements])
 
   const handleDismiss = useCallback((id: string) => {

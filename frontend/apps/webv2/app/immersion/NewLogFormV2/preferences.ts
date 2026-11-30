@@ -54,9 +54,6 @@ export const storeLastLoggedPreferences = (
 
   try {
     storage.setItem(LAST_LOGGED_LANGUAGE_STORAGE_KEY, languageCode)
-  } catch {}
-
-  try {
     storage.setItem(LAST_LOGGED_ACTIVITY_STORAGE_KEY, activityId.toString())
-  } catch {}
+  } catch {} // oxlint-disable-line eslint/no-empty -- Blocked or full storage only loses the next form's defaults.
 }

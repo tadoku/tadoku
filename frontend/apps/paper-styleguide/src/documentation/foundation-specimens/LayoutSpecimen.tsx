@@ -4,6 +4,7 @@ import OverflowExample from '../foundation-examples/OverflowExample'
 import OverflowExampleSource from '../foundation-examples/OverflowExample.tsx?raw'
 import { GuideCode, GuideTable } from '../FoundationGuide'
 import { FoundationExample } from './FoundationPreview'
+import { DocumentLink } from '../CatalogText'
 
 export function LayoutSpecimen() {
   return (
@@ -12,7 +13,8 @@ export function LayoutSpecimen() {
       <p>
         Give the header, main content and footer the same maximum width and
         responsive gutters. Align their content edges first, then create
-        narrower reading and form columns inside that frame. A Navbar’s internal
+        narrower reading and form columns inside that frame. A{' '}
+        <DocumentLink id="component.navbar">Navbar</DocumentLink>’s internal
         padding also counts toward its content edge.
       </p>
       <FoundationExample Example={LayoutExample} code={LayoutExampleSource} />

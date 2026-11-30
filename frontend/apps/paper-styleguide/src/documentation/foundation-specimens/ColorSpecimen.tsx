@@ -1,6 +1,6 @@
 import { Button, Flash, stack } from 'paper-ui'
 import { theme } from 'paper-ui/tokens'
-import { CatalogText } from '../CatalogText'
+import { CatalogText, DocumentLink } from '../CatalogText'
 import { GuideCode, ReferenceTable } from '../FoundationGuide'
 import { FoundationCanvas } from './FoundationPreview'
 
@@ -248,9 +248,11 @@ export function ColorSpecimen() {
         content, <code>text-ink</code> for primary text and{' '}
         <code>text-muted</code> for supporting text from{' '}
         <code>paper-ui/theme.css</code>. These classes follow the nearest theme
-        automatically. Use Button and Flash for complete action and status
-        treatments; the reference gives utilities first and the token's custom
-        property for computed values, as in a chart.
+        automatically. Use{' '}
+        <DocumentLink id="component.button">Button</DocumentLink> and{' '}
+        <DocumentLink id="component.flash">Flash</DocumentLink> for complete
+        action and status treatments; the reference gives utilities first and
+        the token's custom property for computed values, as in a chart.
       </p>
       <p>
         Choose colors by job, not by their current hex value. In dark mode,

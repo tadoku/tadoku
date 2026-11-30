@@ -12,6 +12,7 @@ import {
   tableAndHeatmapChartFixtures,
 } from "../src/catalog/table-and-heatmap-chart";
 import { REQUIRED_COMPONENT_SECTION_KEYS } from "../src/catalog/schema";
+import { catalogRegistry } from "../src/catalog/registry";
 import { validateCatalogRegistry } from "../src/catalog/validation";
 
 interface ReadingRow {
@@ -264,11 +265,7 @@ describe("Phase 3 data-display catalogue contracts", () => {
 
   it("publishes deterministic fixtures and complete valid Stable documents", () => {
     expect(
-      validateCatalogRegistry({
-        documents: tableAndHeatmapChartDocuments,
-        fixtures: tableAndHeatmapChartFixtures,
-        redirects: [],
-      }),
+      validateCatalogRegistry(catalogRegistry),
     ).toEqual({ valid: true, issues: [] });
 
     for (const document of tableAndHeatmapChartDocuments) {

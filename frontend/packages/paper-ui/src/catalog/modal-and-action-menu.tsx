@@ -231,7 +231,7 @@ export const modalAndActionMenuDocuments = [
   {
     "name": "triggerLabel",
     "type": "string",
-    "description": "Name for the standard trigger. Omit it and trigger only for a controlled dialog another control opens, such as an ActionMenu item."
+    "description": "Name for the standard trigger. Omit it and trigger only for a controlled dialog another control opens, such as an [ActionMenu](component.action-menu) item."
   },
   {
     "name": "trigger",
@@ -286,7 +286,7 @@ export const modalAndActionMenuDocuments = [
     sections: componentSections("Modal", {
       whenToUse: section("When to use", "Use it for concise confirmations and bounded editing tasks."),
       whenNotToUse: section("When not to use", "Avoid it for passive notices, multi-step flows, or content that deserves a URL."),
-      choosingBetween: section("Choose between", "Use Flash for non-blocking feedback, ActionMenu for contextual choices, and a page for sustained work."),
+      choosingBetween: section("Choose between", "Use [Flash](component.flash) for non-blocking feedback, [ActionMenu](component.action-menu) for contextual choices, and a page for sustained work."),
       anatomy: section("Anatomy", "Backdrop, viewport, titled popup, optional description, content, close affordance, and footer."),
       recommendedExample: section("Recommended example", "Review deletion and choose Delete log to see a local confirmation. Keep log, Escape, and the header close leave the value unchanged. Search examples demonstrates controlled state, initial focus, and a footerless search field."),
       variants: section("Variants", "Use the standard `triggerLabel` and action contract for common confirmations. Pass an application-owned trigger and footer when the task needs a composed entry point or action layout; footer=null intentionally omits the footer."),
@@ -295,7 +295,7 @@ export const modalAndActionMenuDocuments = [
       contentGuidance: section("Content guidance", "Use a question for confirmation titles and put consequences in the description."),
       accessibility: section("Accessibility", "Title and description label the dialog; two close paths ensure touch-screen-reader escape."),
       implementation: section("Implementation", "Import Modal from `paper-ui`; Base UI remains a private interaction dependency."),
-      relatedPatterns: section("Related patterns", "Pair with destructive Button intent only when the action is genuinely destructive."),
+      relatedPatterns: section("Related patterns", "Pair with destructive [Button](component.button) intent only when the action is genuinely destructive."),
     }),
   }),
   componentDocument({
@@ -375,16 +375,16 @@ export const modalAndActionMenuDocuments = [
     sections: componentSections("ActionMenu", {
       whenToUse: section("When to use", "Use it for several actions that operate on the same reading log or table row."),
       whenNotToUse: section("When not to use", "Do not hide the main task or global navigation in a contextual action menu."),
-      choosingBetween: section("Choose between", "Use Button for one visible action, Modal for a focused decision, and ActionMenu for a compact action set."),
+      choosingBetween: section("Choose between", "Use [Button](component.button) for one visible action, [Modal](component.modal) for a focused decision, and ActionMenu for a compact action set."),
       anatomy: section("Anatomy", "A named trigger anchors a floating menu containing text-labelled action items."),
       recommendedExample: section("Recommended example", "Open Log actions with the keyboard or pointer, select Edit log, and read the outcome below. Duplication stays disabled with its reason visible. Delete demonstrates intent only; real data deletion should request confirmation."),
-      variants: section("Variants", "The trigger may use an appropriate Button variant; destructive styling belongs to the item, not the whole menu."),
+      variants: section("Variants", "The trigger may use an appropriate [Button variant](component.button#variantsAndStates); destructive styling belongs to the item, not the whole menu."),
       statesAndAdaptation: section("States and adaptation", "Highlighted, disabled, destructive, open, and closed states retain non-color cues and density sizing."),
       behavior: section("Behavior", "Base UI owns trigger activation, placement, roving focus, typeahead, dismissal, selection, and focus return."),
       contentGuidance: section("Content guidance", "Use short parallel verb phrases, order by likely use, and place destructive actions last."),
       accessibility: section("Accessibility", "The trigger names the action set; disabled items remain identifiable but cannot be selected."),
       implementation: section("Implementation", "Pass immutable item metadata and callbacks to ActionMenu; do not expose Base UI primitives to applications."),
-      relatedPatterns: section("Related patterns", "Use Modal after selection only when the chosen action needs focused confirmation."),
+      relatedPatterns: section("Related patterns", "Use [Modal](component.modal) after selection only when the chosen action needs focused confirmation."),
     }),
   }),
 ] as const;

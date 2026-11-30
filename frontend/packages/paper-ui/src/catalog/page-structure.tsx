@@ -12,8 +12,8 @@ export const pageStructureFixtures = [
 
 const pageHeaderSections: RequiredComponentSections = {
   whenToUse: { heading: "When to use", content: ["Use PageHeader at the top of every application page: a title, an optional lead sentence, an optional way back, status for the page’s subject and the page’s main actions."] },
-  whenNotToUse: { heading: "When not to use", content: ["Do not use it for sections inside a page; use SectionHeading. Do not use it for a promotional hero whose layout is part of the page design, or for a page that is only an empty or error state; use EmptyState with `headingLevel` 1."] },
-  choosingBetween: { heading: "Choosing between", content: ["PageHeader owns the page’s h1. SectionHeading starts at h2 for regions within the page. Breadcrumb shows a hierarchy; the back link returns to the single place the reader most likely came from."] },
+  whenNotToUse: { heading: "When not to use", content: ["Do not use it for sections inside a page; use [SectionHeading](component.section-heading). Do not use it for a promotional hero whose layout is part of the page design, or for a page that is only an empty or error state; use [EmptyState](component.empty-state) with `headingLevel` 1."] },
+  choosingBetween: { heading: "Choosing between", content: ["PageHeader owns the page’s h1. SectionHeading starts at h2 for regions within the page. [Breadcrumb](component.breadcrumb) shows a hierarchy; the back link returns to the single place the reader most likely came from."] },
   anatomy: { heading: "Anatomy", content: ["In reading order: an optional back link with a leading chevron, the title, optional status tags beside it, an optional lead, optional supporting content such as a step indicator, then actions. Actions sit at the end of the title row when the text and actions fit, and wrap below the text when space runs out."] },
   recommendedExample: { heading: "Recommended example", content: ["The contest header returns to the official contests, names the round, shows that it is live and open for registration, and offers joining as the primary action with standings as the secondary one."] },
   variants: { heading: "Variants", content: ["Every part except the title is optional. Pass a lead when the title alone does not explain the page. Pass children for page-level supporting content that must stay inside the header."] },
@@ -22,12 +22,12 @@ const pageHeaderSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use the subject’s name as the title, such as a contest or log title. Keep the lead to one or two sentences. Label the back link with its destination, such as Back to official contests. Put one default-variant action first when there is a primary task."] },
   accessibility: { heading: "Accessibility", content: ["Render exactly one PageHeader per page so the page has one h1. Status tags render outside the heading so the heading’s name stays the subject’s name. The chevron is decorative; the back link’s text is its name."] },
   implementation: { heading: "Implementation", content: ["Import PageHeader from `paper-ui`. Pass `renderLink` to render the back link with your router, for example `renderLink={({ href, ...props }) => <Link to={href} {...props} />}`; the renderer must forward `className` and children. Without it a native link is rendered."] },
-  relatedPatterns: { heading: "Related patterns", content: ["Use StatusTag inside status, Button or `buttonClassName` links inside actions, and SectionHeading for each region that follows."] },
+  relatedPatterns: { heading: "Related patterns", content: ["Use [StatusTag](component.status-tag) inside status, [Button](component.button) or `buttonClassName` links inside actions, and [SectionHeading](component.section-heading) for each region that follows."] },
 };
 
 const sectionHeadingSections: RequiredComponentSections = {
   whenToUse: { heading: "When to use", content: ["Use SectionHeading at the start of each named region of a page, such as Contest history with an All contests link or Activity log with a Filters toggle."] },
-  whenNotToUse: { heading: "When not to use", content: ["Do not use it for the page title; PageHeader owns the h1. Do not use it for list-item titles inside a row or card, where heading spacing and actions would crowd the item."] },
+  whenNotToUse: { heading: "When not to use", content: ["Do not use it for the page title; [PageHeader](component.page-header) owns the h1. Do not use it for list-item titles inside a row or card, where heading spacing and actions would crowd the item."] },
   choosingBetween: { heading: "Choosing between", content: ["Choose the level from the document outline, not the visual size. Level 2 uses the section type role; levels 3 to 6 use the component type role."] },
   anatomy: { heading: "Anatomy", content: ["A heading with optional status tags beside it and an optional description below, followed by actions at the end of the row. Actions wrap below the text when the row is too narrow. The heading ends with 1rem of space; inside `stack()` the stack gap replaces it."] },
   recommendedExample: { heading: "Recommended example", content: ["Anton’s activity is a level-two section with a description and an action. Immersion rhythm is a level-three subsection inside it, with a link to the scoring guide."] },
@@ -37,7 +37,7 @@ const sectionHeadingSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use a short noun phrase for the title. Use the description for scope, such as a date range, not for instructions. Keep actions to the one or two tasks that apply to the whole section."] },
   accessibility: { heading: "Accessibility", content: ["Pass id and label the enclosing section with `aria-labelledby` so it becomes a named region. Do not skip levels. Status tags stay outside the heading’s accessible name."] },
   implementation: { heading: "Implementation", content: ["Import SectionHeading from `paper-ui` and pass level explicitly; TypeScript rejects level 1."] },
-  relatedPatterns: { heading: "Related patterns", content: ["Use PageHeader above it, StatusTag for status, and the Filter bar pattern for a Filters toggle in actions."] },
+  relatedPatterns: { heading: "Related patterns", content: ["Use [PageHeader](component.page-header) above it, [StatusTag](component.status-tag) for status, and the [Filter bar](pattern.filter-bar) pattern for a Filters toggle in actions."] },
 };
 
 export const pageStructureDocuments = [

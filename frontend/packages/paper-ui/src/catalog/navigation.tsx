@@ -69,7 +69,7 @@ function navigationDocument(spec: NavigationDocSpec): CatalogDocument {
       whenToUse: [spec.when],
       whenNotToUse: [spec.avoid],
       content: [spec.content],
-      commonMistakes: [spec.choose],
+      commonMistakes: [],
     },
     accessibility: {
       requirements: [spec.accessibility],

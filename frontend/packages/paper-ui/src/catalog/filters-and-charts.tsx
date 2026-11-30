@@ -21,22 +21,22 @@ export const filtersAndChartsFixtures = [
 
 const filterMenuSections: RequiredComponentSections = {
   whenToUse: { heading: "When to use", content: ["Use FilterMenu to narrow one list or board by a few filters with several values each, such as logs by language, activity and tag."] },
-  whenNotToUse: { heading: "When not to use", content: ["Do not use it to switch between views with their own addresses; use Tabs or Tabbar. When one or two selects fit beside the list, keep them visible instead."] },
-  choosingBetween: { heading: "Choosing between", content: ["FilterMenu chooses several values per filter. ActionMenu runs commands. ToggleSelect and RadioSelect choose one value in a form."] },
+  whenNotToUse: { heading: "When not to use", content: ["Do not use it to switch between views with their own addresses; use [Tabs](component.tabs) or [Tabbar](component.tabbar). When one or two selects fit beside the list, keep them visible instead."] },
+  choosingBetween: { heading: "Choosing between", content: ["FilterMenu chooses several values per filter. [ActionMenu](component.action-menu) runs commands. [ToggleSelect](component.toggle-select) and [RadioSelect](component.radio-select) choose one value in a form."] },
   anatomy: { heading: "Anatomy", content: ["A ghost trigger reading Filters, or Filters (n) on the selected look. Each section has an uppercase label, a Clear action while it has choices, checkbox rows with the value and its points, and Show all N after the first values. The footer holds the result label and Clear all."] },
   recommendedExample: { heading: "Recommended example", content: ["Log filters starts with Reading chosen. Tick several tags: the menu stays open, the points of the other section and the result label update, and Show all 12 reveals the remaining tags."] },
-  variants: { heading: "Variants", content: ["There is one control. From the tablet breakpoint up it is a menu; below it, the same trigger opens a full-screen Drawer with larger rows and a footer with Clear all and Show {`resultLabel`}."] },
+  variants: { heading: "Variants", content: ["There is one control. From the tablet breakpoint up it is a menu; below it, the same trigger opens a full-screen [Drawer](component.drawer) with larger rows and a footer with Clear all and Show {`resultLabel`}."] },
   statesAndAdaptation: { heading: "States and adaptation", content: ["Values without points are hidden unless chosen, so a chosen value stays listed and checked at 0. The menu lists 6 values per section and the sheet 8 before Show all; chosen values beyond that stay listed. Sections without listed values are left out."] },
   behavior: { heading: "Behavior", content: ["Ticking a value calls `onChange` with the section's new values and keeps the menu open. Clear calls `onChange` with no values for its section. Clear all calls `onClear`, closes the menu or sheet and returns focus to the trigger. Escape and an outside press close the menu and return focus to the trigger. In the sheet choices apply as they are ticked, and Show {`resultLabel`} closes it."] },
   contentGuidance: { heading: "Content guidance", content: ["Label sections with the filter's noun, such as Language or Tags. Give points the meaning they have under the other filters, and phrase `resultLabel` as a count with its noun, such as 83 logs."] },
   accessibility: { heading: "Accessibility", content: ["The menu items are menuitemcheckbox elements in groups named by their section labels. The sheet is a modal dialog named Filters with native checkboxes and rows at least 48px tall. The trigger's accessible name includes the count."] },
-  implementation: { heading: "Implementation", content: ["Import FilterMenu from `paper-ui`. The screen owns the selection, keeps it in URL search parameters, filters the results with \"any of\" within a section and \"and\" across sections, computes each value's points under the other filters and resets pagination when a filter changes. Pass a ref to focus the visible trigger after clearing from AppliedFilters."] },
-  relatedPatterns: { heading: "Related patterns", content: ["The Filter bar pattern places FilterMenu in a SectionHeading's actions with AppliedFilters removable chips below it."] },
+  implementation: { heading: "Implementation", content: ["Import FilterMenu from `paper-ui`. The screen owns the selection, keeps it in URL search parameters, filters the results with \"any of\" within a section and \"and\" across sections, computes each value's points under the other filters and resets pagination when a filter changes. Pass a ref to focus the visible trigger after clearing from [AppliedFilters](component.applied-filters)."] },
+  relatedPatterns: { heading: "Related patterns", content: ["The [Filter bar](pattern.filter-bar) pattern places FilterMenu in a [SectionHeading](component.section-heading)'s actions with [AppliedFilters](component.applied-filters) removable chips below it."] },
 };
 
 const stackedBarChartSections: RequiredComponentSections = {
   whenToUse: { heading: "When to use", content: ["Use it for activity over a contest or a year when the mix of series per day matters, such as points by activity."] },
-  whenNotToUse: { heading: "When not to use", content: ["Do not use it as the only record of the numbers: a summary, list or table must carry them as text. Use HeatmapChart for which days had activity across a year."] },
+  whenNotToUse: { heading: "When not to use", content: ["Do not use it as the only record of the numbers: a summary, list or table must carry them as text. Use [HeatmapChart](component.heatmap-chart) for which days had activity across a year."] },
   choosingBetween: { heading: "Choosing between", content: ["StackedBarChart compares amounts per day. HeatmapChart shows rhythm in calendar weeks."] },
   anatomy: { heading: "Anatomy", content: ["A points axis with gridlines at zero, half and a round maximum, one bar slot per calendar day, date labels, an optional running-total line on its own right axis, and a legend of the series with points."] },
   recommendedExample: { heading: "Recommended example", content: ["Contest activity draws three months of reading, listening and writing with the running total. Hover a day to read its date, total and series."] },
@@ -46,7 +46,7 @@ const stackedBarChartSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Name the chart for what it plots and describe the total and best day in description. Pass each series the colour readers know it by, such as the activity colours."] },
   accessibility: { heading: "Accessibility", content: ["The chart is one image named by label and described by description. Keep the same numbers available as text nearby."] },
   implementation: { heading: "Implementation", content: ["Import StackedBarChart from `paper-ui` and pass ISO dates, days with points per series id, and series with CSS colours such as var(--color-activity-reading)."] },
-  relatedPatterns: { heading: "Related patterns", content: ["Pair it with a StatGrid sheet summary above and the breakdown lists or logs it summarizes below."] },
+  relatedPatterns: { heading: "Related patterns", content: ["Pair it with a [StatGrid](component.stat-grid) sheet summary above and the breakdown lists or logs it summarizes below."] },
 };
 
 export const filtersAndChartsDocuments = [

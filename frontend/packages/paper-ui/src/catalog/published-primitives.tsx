@@ -67,8 +67,8 @@ export const publishedPrimitiveFixtures = [
 
 const tabsSections: RequiredComponentSections = {
   whenToUse: { heading: "When to use", content: ["Use Tabs to switch between peer views of the same local context, such as the summary and entries for one reading log."] },
-  whenNotToUse: { heading: "When not to use", content: ["Use Tabbar for linked destinations with their own URLs, and use ordinary headings when readers should see every section together."] },
-  choosingBetween: { heading: "Choose between", content: ["Tabs changes content in place. Tabbar and VerticalTabbar navigate to linked destinations and preserve native link behavior."] },
+  whenNotToUse: { heading: "When not to use", content: ["Use [Tabbar](component.tabbar) for linked destinations with their own URLs, and use ordinary headings when readers should see every section together."] },
+  choosingBetween: { heading: "Choose between", content: ["Tabs changes content in place. Tabbar and [VerticalTabbar](component.vertical-tabbar) navigate to linked destinations and preserve native link behavior."] },
   anatomy: { heading: "Anatomy", content: ["A Tabs root contains one labelled list, two or more tabs, and one panel for each value."] },
   recommendedExample: { heading: "Recommended example", content: ["Compare automatic horizontal selection with controlled vertical selection. The horizontal example skips disabled Moderation. The vertical example uses `activateOnFocus={false}`: arrow keys move focus without changing the panel until Enter or Space."] },
   variants: { heading: "Variants", content: ["Use horizontal orientation by default. The second example uses vertical orientation and controlled value/`onValueChange`. Vertical orientation does not collapse automatically; choose horizontal when the available width cannot fit a side list and readable panel."] },
@@ -77,13 +77,13 @@ const tabsSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use short parallel nouns such as Summary and Entries. The tab-list label should name the set, not repeat the word tabs."] },
   accessibility: { heading: "Accessibility", content: ["Give Tabs.List an accessible label, keep a panel for every tab value, and do not place linked page navigation in a tab role."] },
   implementation: { heading: "Implementation", content: ["Import Tabs from `paper-ui`; `paper-ui/theme.css` supplies its styles. Pair every Tab value with a Panel value, and supply `defaultValue` for an uncontrolled root or value plus `onValueChange` for controlled state. Do not mix these state models. Give List an `aria-label` or `aria-labelledby`."] },
-  relatedPatterns: { heading: "Related patterns", content: ["Use Tabbar for URL-backed destinations and Drawer for supporting work that temporarily covers the current view."] },
+  relatedPatterns: { heading: "Related patterns", content: ["Use [Tabbar](component.tabbar) for URL-backed destinations and [Drawer](component.drawer) for supporting work that temporarily covers the current view."] },
 };
 
 const drawerSections: RequiredComponentSections = {
   whenToUse: { heading: "When to use", content: ["Use Drawer for a supporting task such as filters, compact editing, or contextual navigation that should preserve the current page."] },
-  whenNotToUse: { heading: "When not to use", content: ["Use Modal for a small focused decision and a dedicated page for long, multi-step, or linkable work."] },
-  choosingBetween: { heading: "Choose between", content: ["Drawer allows more vertical content and page context than Modal; Sidebar remains persistent navigation rather than a modal task surface."] },
+  whenNotToUse: { heading: "When not to use", content: ["Use [Modal](component.modal) for a small focused decision and a dedicated page for long, multi-step, or linkable work."] },
+  choosingBetween: { heading: "Choose between", content: ["Drawer allows more vertical content and page context than Modal; [Sidebar](component.sidebar) remains persistent navigation rather than a modal task surface."] },
   anatomy: { heading: "Anatomy", content: ["An application-owned trigger opens a titled sheet with an optional description, scrolling body, footer, and labelled close action."] },
   recommendedExample: { heading: "Recommended example", content: ["Open Review filters, choose a language, then Apply filters: the sheet closes and the result summary updates. Cancel, Escape and outside dismissal discard the draft on next open. Reading help demonstrates start placement and a footerless sheet."] },
   variants: { heading: "Variants", content: ["Placement is start or end in logical reading direction. Prefer end for supporting tasks unless navigation hierarchy calls for start. `size=\"full\"` covers the whole viewport below the tablet breakpoint, for long lists such as filters on a phone; from the tablet breakpoint up it is the default side sheet."] },
@@ -92,7 +92,7 @@ const drawerSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use a brief noun title, add a description only when it clarifies scope, and keep persistent commit or cancel actions in the footer."] },
   accessibility: { heading: "Accessibility", content: ["Keep a visible title, supply an accurate trigger name, and preserve the close button. Tab and Shift+Tab stay within the sheet; Escape returns to the opener. Use the Phone preview to verify close and footer actions remain reachable while the body scrolls."] },
   implementation: { heading: "Implementation", content: ["Import Drawer, Button and the form controls from `paper-ui`; import `paper-ui/theme.css` once. Wrap the form in form.AppForm. The footer lives outside the body form, so give the form a unique id from `useId` and the submit button a matching form attribute. Update controlled open state after a successful submit; retain the draft and display an error if saving fails."] },
-  relatedPatterns: { heading: "Related patterns", content: ["Use Modal for compact decisions, Sidebar for persistent local navigation, and a page for durable workflows."] },
+  relatedPatterns: { heading: "Related patterns", content: ["Use [Modal](component.modal) for compact decisions, [Sidebar](component.sidebar) for persistent local navigation, and a page for durable workflows."] },
 };
 
 export const publishedPrimitiveDocuments = [
@@ -108,7 +108,7 @@ export const publishedPrimitiveDocuments = [
       whenToUse: tabsSections.whenToUse.content,
       whenNotToUse: tabsSections.whenNotToUse.content,
       content: tabsSections.contentGuidance.content,
-      commonMistakes: tabsSections.choosingBetween.content,
+      commonMistakes: [],
     },
     accessibility: {
       requirements: tabsSections.accessibility.content,
@@ -138,7 +138,7 @@ export const publishedPrimitiveDocuments = [
       whenToUse: drawerSections.whenToUse.content,
       whenNotToUse: drawerSections.whenNotToUse.content,
       content: drawerSections.contentGuidance.content,
-      commonMistakes: drawerSections.choosingBetween.content,
+      commonMistakes: [],
     },
     accessibility: {
       requirements: drawerSections.accessibility.content,
@@ -147,7 +147,7 @@ export const publishedPrimitiveDocuments = [
     },
     api: {
       react: ["Drawer", "DRAWER_PLACEMENTS", "DRAWER_SIZES"],
-      props: [{"name": "trigger", "type": "ReactElement", "required": true, "description": "A focusable button that accepts merged props and a ref; Paper Button works directly."}, {"name": "title", "type": "ReactNode", "required": true, "description": "Visible heading that names the modal dialog."}, {"name": "children", "type": "ReactNode", "required": true, "description": "Scrollable body. The application owns content and form state."}, {"name": "description", "type": "ReactNode", "description": "Optional supporting copy associated with the dialog."}, {"name": "footer", "type": "ReactNode", "description": "Optional persistent actions outside the body. Link submit buttons to a form by id."}, {"name": "placement", "type": "\"start\" | \"end\"", "defaultValue": "end", "description": "Logical side of the viewport, following reading direction."}, {"name": "size", "type": "\"default\" | \"full\"", "defaultValue": "default", "description": "`full` covers the whole viewport below the tablet breakpoint."}, {"name": "open / onOpenChange", "type": "boolean / (open: boolean) => void", "description": "Controlled open state. Apply the callback so Escape, outside press and close work."}, {"name": "defaultOpen", "type": "boolean", "defaultValue": "false", "description": "Initial open state for an uncontrolled drawer; do not combine with open."}, {"name": "closeLabel", "type": "string", "defaultValue": "Close", "description": "Accessible label for the built-in close button. Localize when needed."}],
+      props: [{"name": "trigger", "type": "ReactElement", "required": true, "description": "A focusable button that accepts merged props and a ref; Paper [Button](component.button) works directly."}, {"name": "title", "type": "ReactNode", "required": true, "description": "Visible heading that names the modal dialog."}, {"name": "children", "type": "ReactNode", "required": true, "description": "Scrollable body. The application owns content and form state."}, {"name": "description", "type": "ReactNode", "description": "Optional supporting copy associated with the dialog."}, {"name": "footer", "type": "ReactNode", "description": "Optional persistent actions outside the body. Link submit buttons to a form by id."}, {"name": "placement", "type": "\"start\" | \"end\"", "defaultValue": "end", "description": "Logical side of the viewport, following reading direction."}, {"name": "size", "type": "\"default\" | \"full\"", "defaultValue": "default", "description": "`full` covers the whole viewport below the tablet breakpoint."}, {"name": "open / onOpenChange", "type": "boolean / (open: boolean) => void", "description": "Controlled open state. Apply the callback so Escape, outside press and close work."}, {"name": "defaultOpen", "type": "boolean", "defaultValue": "false", "description": "Initial open state for an uncontrolled drawer; do not combine with open."}, {"name": "closeLabel", "type": "string", "defaultValue": "Close", "description": "Accessible label for the built-in close button. Localize when needed."}],
       cssClasses: ["paper-drawer", "paper-drawer__body", "paper-drawer__footer"],
       publicTypes: ["DrawerProps", "DrawerPlacement", "DrawerSize"],
       defaults: ["placement=end", "size=default", "closeLabel=Close", "modal=true"],

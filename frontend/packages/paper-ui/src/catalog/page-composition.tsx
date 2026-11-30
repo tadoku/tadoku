@@ -17,9 +17,9 @@ export const pageCompositionFixtures = [
 ] as const;
 
 const appliedFiltersSections: RequiredComponentSections = {
-  whenToUse: { heading: "When to use", content: ["Use AppliedFilters below the heading whose FilterMenu narrows the results, so readers can see and remove what still applies while the menu is closed."] },
-  whenNotToUse: { heading: "When not to use", content: ["Do not use it when every filter field stays visible beside the results; a Clear filters button next to the fields is enough. Do not use it for navigation between collections; use Tabbar."] },
-  choosingBetween: { heading: "Choosing between", content: ["Use removable when each value can be dropped on its own, as with FilterMenu. Use the text variant for a summary with one reset action. TagsInput edits a list of values in a form."] },
+  whenToUse: { heading: "When to use", content: ["Use AppliedFilters below the heading whose [FilterMenu](component.filter-menu) narrows the results, so readers can see and remove what still applies while the menu is closed."] },
+  whenNotToUse: { heading: "When not to use", content: ["Do not use it when every filter field stays visible beside the results; a Clear filters button next to the fields is enough. Do not use it for navigation between collections; use [Tabbar](component.tabbar)."] },
+  choosingBetween: { heading: "Choosing between", content: ["Use removable when each value can be dropped on its own, as with FilterMenu. Use the text variant for a summary with one reset action. [TagsInput](component.tags-input) edits a list of values in a form."] },
   anatomy: { heading: "Anatomy", content: ["A named group. The text variant joins the labels in one line; the removable variant lists each value as a chip button with a ×. A link-style Clear all follows, then the removable variant's optional result count at the end of the row. It renders nothing when no filter applies."] },
   recommendedExample: { heading: "Recommended example", content: ["Removable filter chips: remove Listening and focus moves to the next chip; Clear all removes the rest and returns focus to the Filters button."] },
   variants: { heading: "Variants", content: ["`variant` is `text` (default) or `removable`. `label` and `clearLabel` localize the group name and action."] },
@@ -28,7 +28,7 @@ const appliedFiltersSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use the value a reader chose, such as Japanese, and prefix free text with its field, such as Name: Anton."] },
   accessibility: { heading: "Accessibility", content: ["The group is named Applied filters, and each chip is named Remove {value}. Announce result counts in a separate `role=\"status\"` element owned by the screen."] },
   implementation: { heading: "Implementation", content: ["Import AppliedFilters from `paper-ui`. Derive filters from the same form state that filters the results."] },
-  relatedPatterns: { heading: "Related patterns", content: ["The Filter bar pattern composes FilterMenu, removable AppliedFilters, the result list and EmptyState."] },
+  relatedPatterns: { heading: "Related patterns", content: ["The [Filter bar](pattern.filter-bar) pattern composes [FilterMenu](component.filter-menu), removable AppliedFilters, the result list and [EmptyState](component.empty-state)."] },
 };
 
 export const pageCompositionDocuments = [

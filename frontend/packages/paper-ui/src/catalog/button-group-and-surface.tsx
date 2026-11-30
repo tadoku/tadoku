@@ -9,7 +9,7 @@ export const buttonGroupAndSurfaceDetails: ComponentDetails = {
   "component.button-group": {
     example: "View log follows an in-preview anchor, Edit log updates the status, and Delete log is disabled with a visible reason. These actions stay independently focusable.",
     anatomy: "A labelled `role=group` wraps real links and buttons. The wrapper has no toolbar keyboard behavior.",
-    variants: "`align` set to `start` or `end` positions the group. Individual actions take any Button variant; keep one primary action per task.",
+    variants: "`align` set to `start` or `end` positions the group. Individual actions take any [Button variant](component.button#variantsAndStates); keep one primary action per task.",
     states: "Actions wrap when width is limited. `visible=false` removes an action. Disabled buttons use native disabled; disabled links retain link semantics but block activation with `aria-disabled`.",
     content: "Name the operation, such as Edit log. The group label describes the shared subject; explain why disabled destructive operations are unavailable.",
     implementation: "Import ButtonGroup from `paper-ui`. Provide href for navigation and `onSelect` for an operation; when both exist, `onSelect` also runs before navigation. The example defines the complete actions list and updates local status.",
@@ -74,7 +74,7 @@ export const buttonGroupFixtures = [
   code: ButtonGroupEntryActionsSource, render: () => <ButtonGroupEntryActions /> }),
 ] as const;
 
-export const buttonGroupSpec: DocSpec = { id: "component.button-group", route: "/components/actions/button-group", name: "ButtonGroup", category: "actions", summary: "Keeps related visible actions together without changing link or button semantics.", fixtureId: "button-group.entry-actions", sourcePath: "src/components/feedback/feedback.tsx", react: ["ButtonGroup"], types: ["ButtonGroupProps", "ButtonGroupAction"], when: "Use for a small, stable set of related actions that should remain visible.", avoid: "Use ActionMenu when the set is contextual or too large for the available width.", choose: "ButtonGroup prioritizes visibility; ActionMenu prioritizes compact contextual access.", behavior: "Each entry remains a real anchor or button and the wrapper contributes only a labelled group.", accessibility: "Preserve native roles, express disabled links with `aria-disabled` plus blocked activation, and label the group." };
+export const buttonGroupSpec: DocSpec = { id: "component.button-group", route: "/components/actions/button-group", name: "ButtonGroup", category: "actions", summary: "Keeps related visible actions together without changing link or button semantics.", fixtureId: "button-group.entry-actions", sourcePath: "src/components/feedback/feedback.tsx", react: ["ButtonGroup"], types: ["ButtonGroupProps", "ButtonGroupAction"], when: "Use for a small, stable set of related actions that should remain visible.", avoid: "Use [ActionMenu](component.action-menu) when the set is contextual or too large for the available width.", choose: "ButtonGroup prioritizes visibility; ActionMenu prioritizes compact contextual access.", behavior: "Each entry remains a real anchor or button and the wrapper contributes only a labelled group.", accessibility: "Preserve native roles, express disabled links with `aria-disabled` plus blocked activation, and label the group." };
 
 export const surfaceFixtures = [
   defineCatalogFixture({

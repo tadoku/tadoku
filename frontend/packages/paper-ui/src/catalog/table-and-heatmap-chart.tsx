@@ -180,7 +180,7 @@ function completeSections(values: RequiredComponentSections): ComponentDocumenta
 const tableSections = completeSections({
   whenToUse: { heading: "When to use", content: ["Use Table when readers need to scan or compare several records across the same fields."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use Table for prose, a single record, or layouts whose cells do not have meaningful row and column relationships."] },
-  choosingBetween: { heading: "Choosing between", content: ["Use a list for one-dimensional content, Surface for one grouped summary, and HeatmapChart when a compact annual calendar communicates daily activity."] },
+  choosingBetween: { heading: "Choosing between", content: ["Use a list for one-dimensional content, [Surface](component.surface) for one grouped summary, and [HeatmapChart](component.heatmap-chart) when a compact annual calendar communicates daily activity."] },
   anatomy: { heading: "Anatomy", content: ["A labelled scroll region contains a native caption, column-header row, body rows, optional row headers, and an explicit empty state."] },
   recommendedExample: { heading: "Recommended example", content: ["The reading log identifies each row by title, aligns pages to the end, and uses stable IDs. Switch to Empty reading log to compare the preserved headers and empty message. On a phone, focus the labelled table region and scroll horizontally to inspect all columns."] },
   variants: { heading: "Variants", content: ["Captions may be visible or screen-reader-only; columns may align start, center, or end and one identifying column may become row headers."] },
@@ -189,13 +189,13 @@ const tableSections = completeSections({
   contentGuidance: { heading: "Content guidance", content: ["Write concise noun headers, use a caption that names the data set, format values consistently, and state an actionable empty message."] },
   accessibility: { heading: "Accessibility", content: ["Always provide a meaningful caption, mark the identifying column with `rowHeader` when rows need names, and never communicate state with alignment or color alone."] },
   implementation: { heading: "Implementation", content: ["Pass immutable rows and column definitions. Import `paper-ui/theme.css` once and keep interactive controls inside cells natively labelled."] },
-  relatedPatterns: { heading: "Related patterns", content: ["Related contracts include Surface for summaries, HeatmapChart for magnitude matrices, and ButtonGroup for a small visible set of row actions."] },
+  relatedPatterns: { heading: "Related patterns", content: ["Related contracts include [Surface](component.surface) for summaries, [HeatmapChart](component.heatmap-chart) for magnitude matrices, and [ButtonGroup](component.button-group) for a small visible set of row actions."] },
 });
 
 const heatmapSections = completeSections({
   whenToUse: { heading: "When to use", content: ["Use HeatmapChart to show the rhythm, gaps, and points-per-day intensity of dated activity across one calendar year."] },
   whenNotToUse: { heading: "When not to use", content: ["Do not use it for exact record comparison, multiple unrelated series, negative-versus-positive direction, or trends that need a continuous axis."] },
-  choosingBetween: { heading: "Choosing between", content: ["Use Table for exact multi-field records, a line chart for continuous trends, and HeatmapChart for a familiar contribution-calendar overview of daily activity."] },
+  choosingBetween: { heading: "Choosing between", content: ["Use [Table](component.table) for exact multi-field records, a line chart for continuous trends, and HeatmapChart for a familiar contribution-calendar overview of daily activity."] },
   anatomy: { heading: "Anatomy", content: ["Sparse weekday labels and month labels frame a full year of 10 by 10 pixel cells separated by 3 pixel gaps. An SVG tooltip layer stays above every cell, and a legend below the calendar names each intensity band. The calendar keeps a readable width inside a scroll region named after the year."] },
   recommendedExample: { heading: "Recommended example", content: ["Hover, touch, or Tab to a populated date to inspect its full date and points. At a narrow width, scroll the chart horizontally; the weekday labels stay pinned. Compare with Year without activity to see why empty data also needs explanatory text."] },
   variants: { heading: "Variants", content: ["The calendar geometry is intentionally fixed. Zero activity uses the neutral cell color, while positive values occupy four theme-aware bands with fixed bounds: under 30, 30, 100 and 300 points per day, so a record day never recolours earlier activity."] },
@@ -204,7 +204,7 @@ const heatmapSections = completeSections({
   contentGuidance: { heading: "Content guidance", content: ["Use ISO calendar dates and consistent numeric units. Write tooltips as short standalone descriptions, such as 42 points on January 5, 2023."] },
   accessibility: { heading: "Accessibility", content: ["The SVG has a year-specific accessible name, dated cells expose their date and value, and cells with tooltip copy or a link can receive keyboard focus. Forced-colors mode outlines the cells."] },
   implementation: { heading: "Implementation", content: ["Pass the original id, year, and data contract and import `paper-ui/theme.css` once. Keep ids unique when more than one heatmap appears on a page."] },
-  relatedPatterns: { heading: "Related patterns", content: ["Related contracts include Table for exact record comparison and the Color foundation for the semantic chart and forced-color tokens used by the calendar."] },
+  relatedPatterns: { heading: "Related patterns", content: ["Related contracts include [Table](component.table) for exact record comparison and the [Color foundation](foundation.color) for the semantic chart and forced-color tokens used by the calendar."] },
 });
 
 function componentDocument(

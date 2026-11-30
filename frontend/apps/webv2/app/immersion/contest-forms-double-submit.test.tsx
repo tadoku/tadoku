@@ -23,12 +23,35 @@ import { ContestRegistrationForm } from './ContestRegistration'
 
 const japanese = { code: 'jpn', name: 'Japanese' }
 
+const contestOptions = {
+  languages: [japanese],
+  activities: [{ id: 1, name: 'Reading', default: true }],
+  can_create_official_round: false,
+}
+
+function fillContest() {
+  fill('title', 'Double click contest')
+  fill('contest_start', '2027-01-01')
+  fill('contest_end', '2027-01-31')
+  fill('registration_end', '2027-01-20')
+}
+
 // The API never answers, like a slow network while the user clicks again.
 function stubPendingApi() {
   const writes: string[] = []
   vi.stubGlobal('fetch', (input: Request) => {
     if (input.method !== 'GET') writes.push(`${input.method} ${input.url}`)
     return new Promise<Response>(() => {})
+  })
+  return writes
+}
+
+// The API refuses every write, like an outage while creating a contest.
+function stubFailingApi() {
+  const writes: string[] = []
+  vi.stubGlobal('fetch', async (input: Request) => {
+    if (input.method !== 'GET') writes.push(`${input.method} ${input.url}`)
+    return new Response(null, { status: 500 })
   })
   return writes
 }
@@ -59,25 +82,28 @@ afterEach(() => {
 describe('submitting a contest form while the request is in flight', () => {
   it('creates one contest', async () => {
     const writes = stubPendingApi()
-    renderWithQueryClient(
-      <ContestForm
-        configurationOptions={{
-          languages: [japanese],
-          activities: [{ id: 1, name: 'Reading', default: true }],
-          can_create_official_round: false,
-        }}
-      />,
-    )
-    fill('title', 'Double click contest')
-    fill('contest_start', '2027-01-01')
-    fill('contest_end', '2027-01-31')
-    fill('registration_end', '2027-01-20')
+    renderWithQueryClient(<ContestForm configurationOptions={contestOptions} />)
+    fillContest()
 
     const create = screen.getByRole('button', { name: 'Create' })
     await clickTwice(create, writes)
 
     expect(writes).toHaveLength(1)
     expect(create).toHaveProperty('disabled', true)
+  })
+
+  it('shows a failed contest creation and lets the user retry', async () => {
+    const writes = stubFailingApi()
+    renderWithQueryClient(<ContestForm configurationOptions={contestOptions} />)
+    fillContest()
+
+    const create = screen.getByRole('button', { name: 'Create' })
+    fireEvent.click(create)
+
+    await screen.findByText('Could not create the contest, please try again later.')
+    expect(create).toHaveProperty('disabled', false)
+    fireEvent.click(create)
+    await waitFor(() => expect(writes).toHaveLength(2))
   })
 
   it('sends one registration', async () => {

@@ -1,4 +1,5 @@
-import { AutocompleteMultiInput, Input, Checkbox, TextArea } from 'ui'
+import { AutocompleteMultiInput, Input, Checkbox, TextArea, Flash } from 'ui'
+import { ExclamationCircleIcon } from '@heroicons/react/20/solid'
 import { FormProvider, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { zImmersionActivity, zImmersionLanguage } from 'api-client'
@@ -64,7 +65,7 @@ export const ContestForm = ({
   )
 
   const onSubmit = (data: ContestFormSchema) => {
-    return createContestMutation.mutateAsync(data).catch(() => {})
+    createContestMutation.mutate(data)
   }
 
   return (
@@ -139,6 +140,13 @@ export const ContestForm = ({
             <Checkbox name="private" label="Only those with link can sign up" />
           )}
         </div>
+        <Flash
+          visible={createContestMutation.isError}
+          style="error"
+          IconComponent={ExclamationCircleIcon}
+        >
+          Could not create the contest, please try again later.
+        </Flash>
         <div className="h-stack spaced justify-end">
           <a href={routes.contestListOfficial()} className="btn ghost">
             Cancel
@@ -147,7 +155,9 @@ export const ContestForm = ({
             type="submit"
             className="btn primary"
             disabled={
-              methods.formState.isSubmitting || createContestMutation.isSuccess
+              methods.formState.isSubmitting ||
+              createContestMutation.isLoading ||
+              createContestMutation.isSuccess
             }
           >
             Create

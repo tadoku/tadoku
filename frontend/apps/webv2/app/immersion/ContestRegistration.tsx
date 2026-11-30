@@ -105,7 +105,7 @@ export const ContestRegistrationForm = ({ contest, data, isClosed }: Props) => {
   )
 
   const onSubmit = (data: ContestRegistrationFormSchema) => {
-    return createRegistrationMutation.mutateAsync(data).catch(() => {})
+    createRegistrationMutation.mutate(data)
   }
 
   if (!contest.id) {
@@ -176,6 +176,7 @@ export const ContestRegistrationForm = ({ contest, data, isClosed }: Props) => {
               className="btn primary"
               disabled={
                 methods.formState.isSubmitting ||
+                createRegistrationMutation.isLoading ||
                 createRegistrationMutation.isSuccess
               }
             >

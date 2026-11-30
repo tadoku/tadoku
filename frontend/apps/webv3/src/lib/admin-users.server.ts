@@ -1,7 +1,7 @@
 import { authzRoleUpdate, profileAccountDeletionCreate, profileUsersList, zProfileErrorResponse } from 'api-client'
 import type { AdminUser, DeletionOutcome, DeletionRefusal, DeletionRequest, RoleChange, RoleChangeResult, UserPage } from './admin-users'
 import { usersPageSize } from './admin-users'
-import type { Read } from './leaderboard'
+import type { Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
 const failed = { data: undefined, error: undefined, response: undefined }

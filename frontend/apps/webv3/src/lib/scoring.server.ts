@@ -7,13 +7,14 @@ import {
   immersionScoringRuleSetListPlatform,
   immersionScoringRuleSetPublish,
 } from 'api-client'
-import type { LogResult } from './logs'
+import type { LogFailure } from './logs'
+import type { Result } from './result'
 import { answer, draftOwnerCookie } from './logs.server'
 import type { ContestScoring, RuleSetChange } from './scoring'
 import type { NewRuleSet } from './scoring-draft'
 import { sessionCookie, sessionRequest } from './session.server'
 
-export async function readContestScoring(contestId: string): Promise<LogResult<ContestScoring>> {
+export async function readContestScoring(contestId: string): Promise<Result<ContestScoring, LogFailure>> {
   const cookie = sessionCookie()
   if (!cookie) return { ok: false, reason: 'signed-out' }
 
@@ -39,7 +40,7 @@ export async function readContestScoring(contestId: string): Promise<LogResult<C
 }
 
 /** Creates a contest rule-set draft. Empty matchers match any input, so they are left out. */
-export async function saveRuleSet(draft: NewRuleSet): Promise<LogResult<null>> {
+export async function saveRuleSet(draft: NewRuleSet): Promise<Result<null, LogFailure>> {
   const session = await draftOwnerCookie(draft.viewerId, { admin: true })
   if (!session.ok) return session
 
@@ -65,7 +66,7 @@ export async function saveRuleSet(draft: NewRuleSet): Promise<LogResult<null>> {
   return result.ok ? { ok: true, data: null } : result
 }
 
-export async function updateRuleSet(change: RuleSetChange): Promise<LogResult<null>> {
+export async function updateRuleSet(change: RuleSetChange): Promise<Result<null, LogFailure>> {
   const session = await draftOwnerCookie(change.viewerId, { admin: true })
   if (!session.ok) return session
 

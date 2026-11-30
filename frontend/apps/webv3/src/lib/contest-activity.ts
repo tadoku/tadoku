@@ -3,9 +3,11 @@ import { createServerFn } from '@tanstack/react-start'
 import type { ImmersionContestProfileSummary, ImmersionContestRegistration, ImmersionContestView, ImmersionLogs, ImmersionScores } from 'api-client'
 import { z } from './zod'
 import { logFiltersSchema } from './contest-filters'
-import type { Read } from './leaderboard'
-import type { LogResult } from './logs'
-import { viewerQueryOptions } from './session'
+import { homeKeys } from './home'
+import { leaderboardKeys } from './leaderboard'
+import { logKeys, type LogFailure } from './logs'
+import { settleMutation } from './mutation'
+import type { Read, Result } from './result'
 
 /** A participant's registration with the contest it belongs to, which the contract leaves optional. */
 export type ContestEntry = ImmersionContestRegistration & { contest: ImmersionContestView & { id: string } }
@@ -74,9 +76,20 @@ const sameList = ({ contestId, userId }: { contestId: string; userId?: string })
   <T>(previous: T | undefined, query?: { queryKey: readonly unknown[] }) =>
     query?.queryKey[1] === contestId && query.queryKey[2] === userId ? previous : undefined
 
+/** Key prefixes of contest logs and participant profiles, for the changes that move scores. */
+export const contestActivityKeys = {
+  /** Every contest's logs. */
+  logs: ['contest-logs'],
+  contestLogs: (contestId: string) => [...contestActivityKeys.logs, contestId],
+  /** Every participant's profile and summaries in every contest. */
+  profiles: ['contest-profile'],
+  contestProfiles: (contestId: string) => [...contestActivityKeys.profiles, contestId],
+  profile: (contestId: string, userId: string) => [...contestActivityKeys.contestProfiles(contestId), userId],
+}
+
 /** A page of a contest's logs, newest first, counted from 1, optionally only those the filters match. */
 export const contestLogsQuery = (input: z.infer<typeof logsInput>) => queryOptions({
-  queryKey: ['contest-logs', input.contestId, input.userId, input.page, input.filters],
+  queryKey: [...contestActivityKeys.contestLogs(input.contestId), input.userId, input.page, input.filters],
   queryFn: (): Promise<Read<ImmersionLogs>> => getContestLogs({ data: input }),
   placeholderData: sameList(input),
   staleTime: 30_000,
@@ -84,7 +97,7 @@ export const contestLogsQuery = (input: z.infer<typeof logsInput>) => queryOptio
 })
 
 export const contestProfileQuery = (input: z.infer<typeof profileInput>) => queryOptions({
-  queryKey: ['contest-profile', input.contestId, input.userId],
+  queryKey: contestActivityKeys.profile(input.contestId, input.userId),
   queryFn: (): Promise<ContestProfile> => getContestProfile({ data: input }),
   staleTime: 30_000,
   retry: false,
@@ -92,7 +105,7 @@ export const contestProfileQuery = (input: z.infer<typeof profileInput>) => quer
 
 /** A participant's score, days and breakdowns over the logs the filters match; each breakdown ignores its own filter. */
 export const contestSummaryQuery = (input: z.infer<typeof summaryInput>) => queryOptions({
-  queryKey: ['contest-profile', input.contestId, input.userId, 'summary', input.filters],
+  queryKey: [...contestActivityKeys.profile(input.contestId, input.userId), 'summary', input.filters],
   queryFn: (): Promise<Read<ContestSummary>> => getContestSummary({ data: input }),
   placeholderData: sameList(input),
   staleTime: 30_000,
@@ -107,21 +120,17 @@ export const contestSummaryQuery = (input: z.infer<typeof summaryInput>) => quer
 export function useDetachLog() {
   const queryClient = useQueryClient()
 
-  return async (detach: Detach): Promise<LogResult<null>> => {
-    const result = await postDetach({ data: detach }).catch((): LogResult<null> => ({ ok: false, reason: 'unavailable' }))
+  return async (detach: Detach): Promise<Result<null, LogFailure>> => {
     const { contestId, logId } = detach
-    if (result.ok) {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['contest-logs', contestId] }),
-        queryClient.invalidateQueries({ queryKey: ['standings'] }),
-        queryClient.invalidateQueries({ queryKey: ['contest-profile', contestId] }),
-        queryClient.invalidateQueries({ queryKey: ['contest-entry', contestId] }),
-        queryClient.invalidateQueries({ queryKey: ['home-board', contestId] }),
-        queryClient.invalidateQueries({ queryKey: ['log', logId] }),
-      ])
-    } else if (result.reason === 'switched' || result.reason === 'signed-out') {
-      await queryClient.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
-    }
-    return result
+    return settleMutation(queryClient, postDetach({ data: detach }), {
+      refetch: [
+        contestActivityKeys.contestLogs(contestId),
+        leaderboardKeys.standings,
+        contestActivityKeys.contestProfiles(contestId),
+        leaderboardKeys.contestEntries(contestId),
+        homeKeys.board(contestId),
+        logKeys.log(logId),
+      ],
+    })
   }
 }

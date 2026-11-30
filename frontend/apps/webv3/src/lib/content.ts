@@ -2,10 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from './zod'
 import type { FlashVariant } from 'paper-ui'
-import type { Read } from './leaderboard'
-
-/** One content read: the parsed item, `not-found` when the API has no published item there, or `unavailable`. */
-export type Content<T> = { kind: 'found'; data: T } | { kind: 'not-found' } | { kind: 'unavailable' }
+import type { Content, Read } from './result'
 
 declare const sanitized: unique symbol
 /** CMS HTML after DOMPurify's default sanitization on the server; the only HTML Webv3 renders from the API. */

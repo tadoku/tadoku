@@ -2,7 +2,8 @@ import { buttonClassName, EmptyState, entryLink, listRows, metaLine, Pagination,
 import { activityTone } from '../lib/activity'
 import { countLabel, formatPeriod, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
-import { activeDays, contestPageSize, type ContestHistory, type ProfileStatistics as Statistics, type Section } from '../lib/profile'
+import { activeDays, contestPageSize, type ContestHistory, type ProfileStatistics as Statistics } from '../lib/profile'
+import type { Read } from '../lib/result'
 import { ActivityCalendar } from './ActivityCalendar'
 import { Breakdown } from './Breakdown'
 import { ProfileHeader } from './ProfileHeader'
@@ -111,7 +112,7 @@ function YearTabs({ statistics, year }: { statistics: Found; year: number }) {
 }
 
 function ContestHistorySection({ history, userId, year, page }: {
-  history: Section<ContestHistory>
+  history: Read<ContestHistory>
   userId: string
   year: number
   page: number

@@ -9,7 +9,8 @@ import {
   type ImmersionLeaderboard,
   type ImmersionLeaderboardEntry,
 } from 'api-client'
-import type { BoardRead, Read, StandingsScope } from './leaderboard'
+import type { BoardRead, StandingsScope } from './leaderboard'
+import type { Read } from './result'
 import { standingsPageSize } from './leaderboard'
 import { publicReadRequest, readAsVisitor, sessionRequest } from './session.server'
 

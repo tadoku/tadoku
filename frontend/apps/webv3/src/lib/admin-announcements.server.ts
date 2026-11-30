@@ -8,8 +8,8 @@ import {
 } from 'api-client'
 import type { AdminAnnouncement, AnnouncementPage, AnnouncementSave } from './admin-announcements'
 import { announcementPageSize } from './admin-announcements'
-import type { ContentRead, ContentWriteResult } from './admin-content'
-import type { Read } from './leaderboard'
+import type { ContentWriteResult } from './admin-content'
+import type { Content, Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
 const failed = { data: undefined, error: undefined, response: undefined }
@@ -29,7 +29,7 @@ export async function readAnnouncementList(namespace: string, page: number): Pro
   return { ok: true, data: { announcements: data.announcements.map(announcement).filter(each => each !== undefined), total: data.total_size } }
 }
 
-export async function readAnnouncement(namespace: string, id: string): Promise<ContentRead<AdminAnnouncement>> {
+export async function readAnnouncement(namespace: string, id: string): Promise<Content<AdminAnnouncement>> {
   const { data, response } = await contentAnnouncementFindById({ ...session('contentAnnouncementFindById'), path: { namespace, id } })
     .catch(() => failed)
   const found = data && announcement(data)

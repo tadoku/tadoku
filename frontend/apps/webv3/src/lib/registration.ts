@@ -1,9 +1,16 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type { ImmersionLanguage } from 'api-client'
-import { z } from './zod'
-import type { Read } from './leaderboard'
+import { contestActivityKeys } from './contest-activity'
+import { contestKeys } from './contests'
+import { homeKeys } from './home'
+import { leaderboardKeys } from './leaderboard'
+import { logKeys } from './logs'
+import { settleMutation } from './mutation'
+import { profileKeys } from './profile'
+import type { Read } from './result'
 import { viewerKey, viewerQueryOptions } from './session'
+import { z } from './zod'
 
 /** The signed-in viewer's registration for one contest, or `unavailable` when it can't be read. */
 export type RegistrationRead =
@@ -52,9 +59,11 @@ const putRegistration = createServerFn({ method: 'POST' })
     return saveRegistration(data)
   })
 
+const contestRegistrations = (contestId: string) => ['registration', contestId]
+
 /** The signed-in viewer `viewerKey` names's registration for the contest. */
 export const registrationQuery = (contestId: string, viewerKey: string) => queryOptions({
-  queryKey: ['registration', contestId, viewerKey],
+  queryKey: [...contestRegistrations(contestId), viewerKey],
   queryFn: (): Promise<RegistrationRead> => getRegistration({ data: contestId }),
   staleTime: 30_000,
   retry: false,
@@ -78,30 +87,24 @@ export function useSaveRegistration() {
   const queryClient = useQueryClient()
 
   return async (save: RegistrationSave): Promise<RegistrationResult> => {
-    const result = await putRegistration({ data: save })
-      .catch((): RegistrationResult => ({ ok: false, reason: 'unavailable' }))
-
-    if (result.ok) {
-      const { contestId, viewerId } = save
-      await Promise.all([
-        // Read again now, so the contest page the form returns to shows the saved registration.
-        queryClient.invalidateQueries({ queryKey: ['registration', contestId], refetchType: 'all' }),
-        // Dropping a language detaches its logs, which can move points on any board and change other participants' ranks.
-        queryClient.invalidateQueries({ queryKey: ['standings'] }),
-        queryClient.invalidateQueries({ queryKey: ['contest-logs', contestId] }),
-        queryClient.invalidateQueries({ queryKey: ['log'] }),
-        queryClient.invalidateQueries({ queryKey: ['home-board', contestId] }),
-        queryClient.invalidateQueries({ queryKey: ['contest-entry', contestId] }),
-        queryClient.invalidateQueries({ queryKey: ['contest-profile', contestId, viewerId] }),
-        queryClient.invalidateQueries({ queryKey: ['contests', { kind: 'joined' }] }),
-        queryClient.invalidateQueries({ queryKey: ['profile-statistics', viewerId] }),
-        queryClient.invalidateQueries({ queryKey: ['log-options', viewerId] }),
-        queryClient.invalidateQueries({ queryKey: ['owner-registrations', viewerId, viewerId] }),
-      ])
-    } else if (result.reason === 'switched' || result.reason === 'signed-out') {
-      await queryClient.invalidateQueries({ queryKey: ['viewer'] })
-    }
-    return result
+    const { contestId, viewerId } = save
+    return settleMutation(queryClient, putRegistration({ data: save }), {
+      // Read again now, so the contest page the form returns to shows the saved registration.
+      refetchNow: [contestRegistrations(contestId)],
+      // Dropping a language detaches its logs, which can move points on any board and change other participants' ranks.
+      refetch: [
+        leaderboardKeys.standings,
+        contestActivityKeys.contestLogs(contestId),
+        logKeys.logs,
+        homeKeys.board(contestId),
+        leaderboardKeys.contestEntries(contestId),
+        contestActivityKeys.profile(contestId, viewerId),
+        contestKeys.list({ kind: 'joined' }),
+        profileKeys.statistics(viewerId),
+        logKeys.options(viewerId),
+        logKeys.ownerRegistrations(viewerId, viewerId),
+      ],
+    })
   }
 }
 

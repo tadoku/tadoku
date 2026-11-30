@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start'
 import type { ImmersionContestView, ImmersionLeaderboard, ImmersionLeaderboardEntry } from 'api-client'
 import { z } from './zod'
 import type { Identified } from './home'
+import type { Read } from './result'
 
 /** Whose scores a standings table ranks. Global boards count official contests only. */
 export type StandingsScope =
@@ -20,9 +21,6 @@ export const leaderboardHref = {
   yearly: (year: number, page = 1) => `/leaderboard/yearly/${year}/${page}`,
   allTime: (page = 1) => `/leaderboard/all-time/${page}`,
 }
-
-/** A public read: the validated answer, or `unavailable` when the API failed or answered something unreadable. */
-export type Read<T> = { ok: true; data: T } | { ok: false }
 
 /** A contest's board: the contest whose standings and conditions the page shows. */
 export interface ContestBoard {
@@ -67,9 +65,18 @@ const getContestBoard = createServerFn({ method: 'GET' })
     return readContestBoard(data)
   })
 
+/** Key prefixes of the standings and contest places, for the changes that move scores. */
+export const leaderboardKeys = {
+  /** Every page of every board. */
+  standings: ['standings'],
+  /** Every participant's place in every contest. */
+  entries: ['contest-entry'],
+  contestEntries: (contestId: string) => [...leaderboardKeys.entries, contestId],
+}
+
 /** One page of standings, counted from 1. */
 export const standingsQuery = (scope: StandingsScope, page: number) => queryOptions({
-  queryKey: ['standings', scope, page],
+  queryKey: [...leaderboardKeys.standings, scope, page],
   queryFn: (): Promise<Read<ImmersionLeaderboard>> => getStandings({ data: { scope, page } }),
   staleTime: 30_000,
   retry: false,
@@ -77,7 +84,7 @@ export const standingsQuery = (scope: StandingsScope, page: number) => queryOpti
 
 /** A participant's place on a contest's board at any rank, or null when they aren't on it. */
 export const contestEntryQuery = (contestId: string, userId: string) => queryOptions({
-  queryKey: ['contest-entry', contestId, userId],
+  queryKey: [...leaderboardKeys.contestEntries(contestId), userId],
   queryFn: (): Promise<Read<ImmersionLeaderboardEntry | null>> => getContestEntry({ data: { contestId, userId } }),
   staleTime: 30_000,
   retry: false,

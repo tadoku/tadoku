@@ -14,12 +14,12 @@ import {
   type ContestHistory,
   type ProfileActivity,
   type ProfileStatistics,
-  type Section,
 } from './profile'
+import type { Read } from './result'
 import { readAsVisitor, sessionRequest } from './session.server'
 
 /** A generated operation's validated answer; any refusal, failure or malformed answer leaves the section unavailable. */
-async function section<T>(request: Promise<{ data?: T }>): Promise<Section<T>> {
+async function section<T>(request: Promise<{ data?: T }>): Promise<Read<T>> {
   const { data } = await request.catch(() => ({ data: undefined }))
   return data === undefined ? { ok: false } : { ok: true, data }
 }
@@ -28,7 +28,7 @@ async function section<T>(request: Promise<{ data?: T }>): Promise<Section<T>> {
  * Contest history includes private contests for their participant and administrators, so it is read with the
  * visitor's session. A rejected session cookie falls back to the public history.
  */
-export async function readContestHistory(userId: string, year: number, page: number): Promise<Section<ContestHistory>> {
+export async function readContestHistory(userId: string, year: number, page: number): Promise<Read<ContestHistory>> {
   const answer = await readAsVisitor(cookie => immersionProfileYearlyContestRegistrationsByUserId({
     ...sessionRequest('immersionProfileYearlyContestRegistrationsByUserId', cookie),
     path: { userId, year },
@@ -77,7 +77,7 @@ export async function readProfileStatistics(userId: string, year: number, page: 
 }
 
 /** The newest logs for the home page, without the profile the page's statistics already read. */
-export function readRecentLogs(userId: string): Promise<Section<ImmersionLogs>> {
+export function readRecentLogs(userId: string): Promise<Read<ImmersionLogs>> {
   return section(immersionProfileListLogs({
     ...sessionRequest('immersionProfileListLogs'),
     path: { user_id: userId },

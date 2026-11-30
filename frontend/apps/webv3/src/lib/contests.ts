@@ -4,8 +4,9 @@ import type { ImmersionContest, ImmersionContestConfigurationOptions } from 'api
 import { z } from './zod'
 import { newContestSchema, type NewContest } from './contest-form'
 import type { Identified } from './home'
-import type { Read } from './leaderboard'
-import type { LogResult } from './logs'
+import type { LogFailure } from './logs'
+import { settleMutation } from './mutation'
+import type { Read, Result } from './result'
 import { ensureViewerData, viewerKey, viewerQueryOptions, type Viewer } from './session'
 
 /**
@@ -69,12 +70,21 @@ const getCanCreateContest = createServerFn({ method: 'GET' }).handler(async () =
   return readCanCreateContest()
 })
 
+/** Key prefixes of contest lists and the creation permission, for the changes that alter them. */
+export const contestKeys = {
+  /** Every page of every list, for every viewer. */
+  lists: ['contests'],
+  list: (scope: ContestListScope) => [...contestKeys.lists, scope],
+  canCreate: ['can-create-contest'],
+  editor: ['contest-editor'],
+}
+
 /**
  * One page of a contest list, counted from 1, as the viewer `forViewer` names sees it: the API adds a signed-in
  * account's own private contests, and every private contest for administrators.
  */
 export const contestsQuery = (scope: ContestListScope, page: number, forViewer: string) => queryOptions({
-  queryKey: ['contests', scope, page, forViewer],
+  queryKey: [...contestKeys.list(scope), page, forViewer],
   queryFn: (): Promise<Read<ContestList>> => getContests({ data: { scope, page } }),
   staleTime: 30_000,
   retry: false,
@@ -82,7 +92,7 @@ export const contestsQuery = (scope: ContestListScope, page: number, forViewer: 
 
 /** Whether the signed-in viewer may create a contest, which shows the create action. */
 export const canCreateContestQuery = (forViewer: string) => queryOptions({
-  queryKey: ['can-create-contest', forViewer],
+  queryKey: [...contestKeys.canCreate, forViewer],
   queryFn: (): Promise<boolean> => getCanCreateContest(),
   staleTime: 30_000,
   retry: false,
@@ -133,7 +143,7 @@ const createContest = createServerFn({ method: 'POST' })
 
 /** The contest form for the account that started the draft; its options don't change while that draft is open. */
 export const contestEditorQuery = (viewerId: string) => queryOptions({
-  queryKey: ['contest-editor', viewerId],
+  queryKey: [...contestKeys.editor, viewerId],
   queryFn: (): Promise<ContestEditor> => getContestEditor(),
   retry: false,
   staleTime: Infinity,
@@ -141,21 +151,15 @@ export const contestEditorQuery = (viewerId: string) => queryOptions({
 
 /**
  * Creates a contest for the account that started the draft and answers its ID. A created contest marks contest lists
- * and creation permissions stale; a refusal because another account signed in refreshes the viewer. A failed request is `unavailable`, because the contest may or may not exist.
+ * and creation permissions stale; a refusal because the session ended or another account signed in refreshes the
+ * viewer. A failed request is `unavailable`, because the contest may or may not exist.
  */
 export function useCreateContest() {
   const queryClient = useQueryClient()
 
-  return async (contest: NewContest): Promise<LogResult<string>> => {
-    const result = await createContest({ data: contest })
-      .catch((): LogResult<string> => ({ ok: false, reason: 'unavailable' }))
-    if (result.ok) {
-      // Lists gain the contest and the allowance shrinks; refetch them when next shown, not under the open form.
-      await Promise.all(['contests', 'can-create-contest', 'contest-editor'].map(key =>
-        queryClient.invalidateQueries({ queryKey: [key], refetchType: 'none' })))
-    } else if (result.reason === 'switched') {
-      await queryClient.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
-    }
-    return result
-  }
+  // Lists gain the contest and the allowance shrinks; refetch them when next shown, not under the open form.
+  return async (contest: NewContest): Promise<Result<string, LogFailure>> =>
+    settleMutation(queryClient, createContest({ data: contest }), {
+      stale: [contestKeys.lists, contestKeys.canCreate, contestKeys.editor],
+    })
 }

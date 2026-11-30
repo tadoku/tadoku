@@ -73,11 +73,8 @@ in every browser locale. A countdown starts from the time its loader read the
 data in the same way. The UI calls the list of logs "activity" and one entry a
 "log".
 
-Server responses are parsed before the screen uses them. Production API null
-language lists mean unrestricted languages and normalize to empty lists; missing
-fields and malformed list members remain invalid. Missing contests,
-standings and future rounds have explicit interface states; no sample scores or
-invented schedule replace unavailable API data.
+[Data reads and mutations](webv3-data.md) covers response parsing, shared
+result types, query keys and how mutation hooks settle.
 
 The appearance toggle stays disabled until hydration
 completes and their browser handlers can respond. Ordinary links work in the

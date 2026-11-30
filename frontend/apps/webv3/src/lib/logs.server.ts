@@ -14,7 +14,8 @@ import {
   type ImmersionTagSuggestions,
 } from 'api-client'
 import type { LogContestsUpdate, LogUpdate, NewLog, ScorePreviewInput } from './log-draft'
-import type { ImmersionLog, LogFailure, LogOptions, LogResult, OwnerRegistrations, Registration } from './logs'
+import type { ImmersionLog, LogFailure, LogOptions, OwnerRegistrations, Registration } from './logs'
+import type { Result } from './result'
 import { readAccount, readAsVisitor, readViewer, sessionCookie, sessionRequest } from './session.server'
 
 export const logFailures: Partial<Record<number, LogFailure>> = {
@@ -26,7 +27,7 @@ export const logFailures: Partial<Record<number, LogFailure>> = {
 }
 
 /** A generated operation's validated answer, or the failure its status means. Anything unreadable is unavailable. */
-export async function answer<T>(request: Promise<{ data?: T; response?: Response }>): Promise<LogResult<T>> {
+export async function answer<T>(request: Promise<{ data?: T; response?: Response }>): Promise<Result<T, LogFailure>> {
   const { data, response } = await request
   if (data !== undefined) return { ok: true, data }
 
@@ -34,7 +35,7 @@ export async function answer<T>(request: Promise<{ data?: T; response?: Response
   return { ok: false, reason: (status && logFailures[status]) || 'unavailable' }
 }
 
-export async function readLogOptions(): Promise<LogResult<LogOptions>> {
+export async function readLogOptions(): Promise<Result<LogOptions, LogFailure>> {
   const cookie = sessionCookie()
   if (!cookie) return { ok: false, reason: 'signed-out' }
 
@@ -62,7 +63,7 @@ const identified = (registration: ImmersionContestRegistration): registration is
  * account, such as an administrator, reads the owner's registrations of this year and last and keeps those whose
  * contest has started and not finished by today's UTC date, as `contestwindow.Started` and `Unfinished` in the API do.
  */
-export async function readOwnerRegistrations({ viewerId, ownerId }: OwnerRegistrations): Promise<LogResult<Registration[]>> {
+export async function readOwnerRegistrations({ viewerId, ownerId }: OwnerRegistrations): Promise<Result<Registration[], LogFailure>> {
   const cookie = sessionCookie()
   if (!cookie) return { ok: false, reason: 'signed-out' }
   if (viewerId === ownerId) {
@@ -95,7 +96,7 @@ export async function readOwnerRegistrations({ viewerId, ownerId }: OwnerRegistr
 const yearlyPageSize = 50
 
 /** Reads a log as the visitor. */
-export function readLog(id: string): Promise<LogResult<ImmersionLog>> {
+export function readLog(id: string): Promise<Result<ImmersionLog, LogFailure>> {
   return answer(readAsVisitor(cookie => immersionLogFindById({ ...sessionRequest('immersionLogFindById', cookie), path: { id } })))
 }
 
@@ -104,7 +105,7 @@ export function readLog(id: string): Promise<LogResult<ImmersionLog>> {
  * `admin` is set. Another account, or none, is refused before the API is asked, so a change is never made for an
  * account that did not start it.
  */
-export async function draftOwnerCookie(viewerId: string, { admin = false } = {}): Promise<LogResult<string>> {
+export async function draftOwnerCookie(viewerId: string, { admin = false } = {}): Promise<Result<string, LogFailure>> {
   const cookie = sessionCookie()
   if (!cookie) return { ok: false, reason: 'signed-out' }
 
@@ -126,7 +127,7 @@ function measureBody(measure: NewLog['measure']) {
     : { duration_seconds: measure.seconds }
 }
 
-export async function saveLog(log: NewLog): Promise<LogResult<ImmersionLog>> {
+export async function saveLog(log: NewLog): Promise<Result<ImmersionLog, LogFailure>> {
   const session = await draftOwnerCookie(log.viewerId)
   if (!session.ok) return session
 
@@ -146,7 +147,7 @@ export async function saveLog(log: NewLog): Promise<LogResult<ImmersionLog>> {
  * Updates a log's measure, description, tags and, for a log submitted to no contest, its language. The API rescores its
  * submissions to unfinished contests.
  */
-export async function updateLog(change: LogUpdate): Promise<LogResult<ImmersionLog>> {
+export async function updateLog(change: LogUpdate): Promise<Result<ImmersionLog, LogFailure>> {
   const session = await draftOwnerCookie(change.viewerId)
   if (!session.ok) return session
 
@@ -166,7 +167,7 @@ export async function updateLog(change: LogUpdate): Promise<LogResult<ImmersionL
  * Replaces a log's submissions to unfinished contests with the chosen registrations. The API keeps submissions to finished
  * contests and their scores.
  */
-export async function updateLogContests(change: LogContestsUpdate): Promise<LogResult<ImmersionLog>> {
+export async function updateLogContests(change: LogContestsUpdate): Promise<Result<ImmersionLog, LogFailure>> {
   const session = await draftOwnerCookie(change.viewerId)
   if (!session.ok) return session
 
@@ -178,7 +179,7 @@ export async function updateLogContests(change: LogContestsUpdate): Promise<LogR
 }
 
 /** Deletes a log. A log that is already gone counts as deleted. */
-export async function deleteLog({ viewerId, logId }: { viewerId: string; logId: string }): Promise<LogResult<null>> {
+export async function deleteLog({ viewerId, logId }: { viewerId: string; logId: string }): Promise<Result<null, LogFailure>> {
   const session = await draftOwnerCookie(viewerId)
   if (!session.ok) return session
 
@@ -186,7 +187,7 @@ export async function deleteLog({ viewerId, logId }: { viewerId: string; logId: 
   return result.ok || result.reason === 'not-found' ? { ok: true, data: null } : result
 }
 
-export async function readScorePreview(input: ScorePreviewInput): Promise<LogResult<ImmersionScorePreview>> {
+export async function readScorePreview(input: ScorePreviewInput): Promise<Result<ImmersionScorePreview, LogFailure>> {
   return answer(immersionScorePreview({
     ...sessionRequest('immersionScorePreview', sessionCookie()),
     body: {
@@ -199,7 +200,7 @@ export async function readScorePreview(input: ScorePreviewInput): Promise<LogRes
 }
 
 /** The tags the viewer used most that contain `query`, with their usage counts, followed by common tags. */
-export async function readTagSuggestions(query: string): Promise<LogResult<ImmersionTagSuggestions>> {
+export async function readTagSuggestions(query: string): Promise<Result<ImmersionTagSuggestions, LogFailure>> {
   const cookie = sessionCookie()
   if (!cookie) return { ok: false, reason: 'signed-out' }
 

@@ -65,6 +65,7 @@ func (a *Application) PreviewScore(ctx context.Context, parameters ScorePreviewP
 	selected, err := a.contests.SelectRegistrationsForScoring(
 		ctx,
 		userID,
+		timex.Now(ctx),
 		parameters.RegistrationIDs,
 		parameters.LanguageCode,
 		parameters.ActivityID,

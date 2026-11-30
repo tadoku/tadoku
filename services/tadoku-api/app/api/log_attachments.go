@@ -40,14 +40,14 @@ func (a *Application) UpdateLogContestRegistrations(
 		if err != nil {
 			return err
 		}
+		now := timex.Now(ctx)
 		targets, err := a.contests.SelectRegistrationsForScoring(
-			ctx, current.UserID, registrationIDs, current.LanguageCode, current.Activity.ID,
+			ctx, current.UserID, now, registrationIDs, current.LanguageCode, current.Activity.ID,
 		)
 		if err != nil {
 			return err
 		}
 
-		now := timex.Now(ctx)
 		toAttach, detachments, err := a.logs.PlanContestRegistrationUpdate(current, targets, now)
 		if err != nil {
 			return err

@@ -231,6 +231,11 @@ exported.
   with the operation's context. This applies to services, repositories and
   background workers. A pure domain rule takes the instant as a parameter
   instead.
+- A request that judges contest windows reads business time once, after it
+  takes the users row lock, and passes that instant to its window checks,
+  registration selection and the stamps of the events they produce. A helper
+  it calls takes the instant as a parameter rather than reading the clock
+  again.
 - A context built for follow-up work, such as a job's final transition, derives
   from the operation's context with `context.WithoutCancel`, not
   `context.Background()`, so business time and the ID source carry over.

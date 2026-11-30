@@ -21,7 +21,7 @@ fix or recover a missed run.
 
 It uses the same `tadoku-ci` runner, digest-pinned services, private Bazel
 cache and Lab CA as `build-bazel.yaml`, with its own smaller `--jobs` and
-`--local_test_jobs` limits, and retains a `bazel-performance` artifact of its
+`--local_test_jobs` limits, and retains a `bazel-performance-<attempt>` artifact of its
 profile, build events and test XML. Keep its service images identical to
 `build-bazel.yaml`'s, which the runner Pods pre-pull.
 

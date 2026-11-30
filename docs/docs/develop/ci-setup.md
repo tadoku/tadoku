@@ -67,7 +67,7 @@ python3 tools/ci/check_setup_inputs.py --evidence-dir /tmp/tadoku-setup-inputs
 ```
 
 Successful test XML for every executed target is retained with profiles and
-build events in the `bazel-performance` artifact in both normal and race jobs.
+build events in the `bazel-performance-<attempt>` artifact in both normal and race jobs.
 
 Gazelle validation runs as `//tools/ci/setup:gazelle_test` inside the existing
 full build/test invocation. The native Gazelle rule is local, unsandboxed and
@@ -94,5 +94,5 @@ commands remain available.
 Self-hosted normal tests use Bazel's minimal remote-output download mode.
 Local actions still receive their required inputs, and the full target set is
 built and tested. XML and logs are explicitly downloaded even for cached tests.
-The minimal mode applies only to `bazel test`; release builds and image entrypoints
-use Bazel's default download behavior.
+The self-hosted development-image job also builds with the minimal mode; release
+builds and image entrypoints use Bazel's default download behavior.

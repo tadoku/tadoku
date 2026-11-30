@@ -11,7 +11,7 @@ import { useLinks } from '../../../lib/links'
 import { formatTracking, logName, pointsUnit, scoreFormat, utcToday } from '../../../lib/format'
 import { contestChoices } from '../../../lib/log-draft'
 import {
-  logQuery,
+  draftLogQuery,
   ownerRegistrationsQuery,
   useUpdateLogContests,
   type ImmersionLog,
@@ -33,9 +33,9 @@ export const Route = createFileRoute('/_site/logs/$logId_/contests')({
     const viewer = await context.queryClient.ensureQueryData(viewerQueryOptions())
     if (viewer.status !== 'signed-in') return { today }
 
-    const log = await context.queryClient.ensureQueryData(logQuery(params.logId, viewer.userId))
+    const log = await context.queryClient.ensureQueryData(draftLogQuery(params.logId, viewer.userId))
     if (!log.ok && log.reason === 'not-found') throw notFound()
-    if (!log.ok && log.reason === 'unavailable') pageUnavailable(context.queryClient, logQuery(params.logId, viewer.userId))
+    if (!log.ok && log.reason === 'unavailable') pageUnavailable(context.queryClient, draftLogQuery(params.logId, viewer.userId))
     if (log.ok && (log.data.user_id === viewer.userId || viewer.role === 'admin')) {
       await context.queryClient.ensureQueryData(ownerRegistrationsQuery(viewer.userId, log.data.user_id))
     }
@@ -59,7 +59,7 @@ function LogContests() {
  */
 function ContestsDraft({ viewerId, admin }: { viewerId: string; admin: boolean }) {
   const { logId } = Route.useParams()
-  const logResult = useQuery({ ...logQuery(logId, viewerId), staleTime: Infinity })
+  const logResult = useQuery({ ...draftLogQuery(logId, viewerId), staleTime: Infinity })
   const log = logResult.data
   const ownerId = log?.ok ? log.data.user_id : viewerId
   const allowed = ownerId === viewerId || admin

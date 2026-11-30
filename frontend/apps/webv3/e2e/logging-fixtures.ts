@@ -135,8 +135,9 @@ export const amountInput = (page: Page) => page.getByRole('spinbutton', { name: 
 /**
  * A new open contest created by `organizer` and joined in Japanese by `participant`, so a test need not rely on a
  * seeded round or its dates. `organizer` must be able to create contests, which rules out freshly registered accounts.
+ * An unlisted contest shows in the participant's contest history only to the participant.
  */
-export async function joinedContest(organizer: BrowserContext, participant: BrowserContext) {
+export async function joinedContest(organizer: BrowserContext, participant: BrowserContext, { unlisted = false } = {}) {
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
   const created = await organizer.request.post(`${api}/immersion/contests`, {
     data: {
@@ -145,7 +146,7 @@ export async function joinedContest(organizer: BrowserContext, participant: Brow
       contest_start: day(0),
       contest_end: day(30),
       registration_end: day(14),
-      private: false,
+      private: unlisted,
       official: false,
       language_code_allow_list: null,
       activity_type_id_allow_list: [1, 2],

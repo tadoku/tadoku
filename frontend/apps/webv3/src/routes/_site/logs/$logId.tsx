@@ -7,7 +7,7 @@ import { z } from '../../../lib/zod'
 import { formatAmount, formatDate, formatMinutes, numberFormat, pointsUnit, scoreFormat } from '../../../lib/format'
 import { useLinks } from '../../../lib/links'
 import { logQuery, useDeleteLog, type ImmersionLog, type LogFailure } from '../../../lib/logs'
-import { ensureViewerData, viewerKey, viewerQueryOptions } from '../../../lib/session'
+import { viewerQueryOptions } from '../../../lib/session'
 import { ActivityName } from '../../../components/ActivityName'
 import { Avatar } from '../../../components/Avatar'
 import { LogDescription } from '../../../components/LogDescription'
@@ -20,9 +20,9 @@ export const Route = createFileRoute('/_site/logs/$logId')({
   head: () => ({ meta: [{ title: 'Activity · Tadoku' }, noindex] }),
   loader: async ({ context, params }) => {
     if (!z.guid().safeParse(params.logId).success) throw notFound()
-    const [viewer, result] = await ensureViewerData(context.queryClient, key => logQuery(params.logId, key))
+    const result = await context.queryClient.ensureQueryData(logQuery(params.logId))
     if (!result.ok && result.reason === 'not-found') throw notFound()
-    if (!result.ok && result.reason === 'unavailable') pageUnavailable(context.queryClient, logQuery(params.logId, viewerKey(viewer)))
+    if (!result.ok && result.reason === 'unavailable') pageUnavailable(context.queryClient, logQuery(params.logId))
   },
   component: LogDetail,
 })
@@ -31,7 +31,7 @@ function LogDetail() {
   const { logId } = Route.useParams()
   const links = useLinks()
   const { data: viewer } = useQuery(viewerQueryOptions())
-  const { data: result, isPending } = useQuery(logQuery(logId, viewerKey(viewer)))
+  const { data: result, isPending } = useQuery(logQuery(logId))
 
   if (isPending) return <PendingView />
   if (!result?.ok) {

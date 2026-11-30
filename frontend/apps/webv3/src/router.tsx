@@ -5,6 +5,7 @@ import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query
 import { routeAnnouncerId } from './components/AppShell'
 import { ErrorView, PendingView } from './components/StatusViews'
 import { parseSearch, stringifySearch } from './lib/search'
+import { resetReadsOnViewerChange } from './lib/session'
 import { routeTree } from './routeTree.gen'
 
 export function getRouter() {
@@ -15,6 +16,7 @@ export function getRouter() {
       },
     },
   })
+  resetReadsOnViewerChange(queryClient)
 
   const router = createRouter({
     routeTree,

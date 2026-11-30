@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { LatestLeaderboard } from '../../../../components/ContestLeaderboard'
 import { latestBoardQuery, pageNumber, standingsQuery } from '../../../../lib/leaderboard'
 import { registrationQuery } from '../../../../lib/registration'
-import { viewerKey, viewerQueryOptions } from '../../../../lib/session'
+import { viewerQueryOptions } from '../../../../lib/session'
 
 export const Route = createFileRoute('/_site/leaderboard/latest/$')({
   head: () => ({ meta: [{ title: 'Latest leaderboard · Tadoku' }] }),
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/_site/leaderboard/latest/$')({
         ? queryClient.ensureQueryData(standingsQuery({ kind: 'contest', contestId }, pageNumber(params._splat)))
         : null)),
       Promise.all([viewerRead, contestRead]).then(([viewer, contestId]) => (viewer.status === 'signed-in' && contestId
-        ? queryClient.ensureQueryData(registrationQuery(contestId, viewerKey(viewer)))
+        ? queryClient.ensureQueryData(registrationQuery(contestId))
         : null)),
     ])
   },

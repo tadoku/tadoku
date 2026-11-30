@@ -23,6 +23,7 @@ import {
 import { settleMutation } from './mutation'
 import { profileKeys } from './profile'
 import type { Result } from './result'
+import { perViewer } from './session'
 import { z } from './zod'
 
 export type { ImmersionLog }
@@ -149,9 +150,21 @@ export const ownerRegistrationsQuery = (viewerId: string, ownerId: string) => qu
   staleTime: Infinity,
 })
 
-/** A log as one viewer sees it, cached per `viewerKey`: owners also see its contest submissions. */
-export const logQuery = (id: string, viewerKey: string) => queryOptions({
-  queryKey: [...logKeys.log(id), viewerKey],
+/** A log as the viewer sees it: owners also see its contest submissions. */
+export const logQuery = (id: string) => queryOptions({
+  ...perViewer,
+  queryKey: logKeys.log(id),
+  queryFn: () => getLog({ data: id }),
+  retry: false,
+  staleTime: 30_000,
+})
+
+/**
+ * A log as the draft's owner `ownerId` read it, for a page that edits it: it stays theirs after another account signs
+ * in, so the draft is kept rather than replaced.
+ */
+export const draftLogQuery = (id: string, ownerId: string) => queryOptions({
+  queryKey: [...logKeys.log(id), ownerId],
   queryFn: () => getLog({ data: id }),
   retry: false,
   staleTime: 30_000,
@@ -179,9 +192,10 @@ const contestReads = (): QueryKey[] => [
 ]
 
 /**
- * Saves a log, which is personal until the contest step submits it. A saved log is cached for its detail page and the
- * reads it changes are refreshed when next shown; a refusal because the session ended or another account signed in
- * refreshes the viewer. A failed request is reported as `unavailable`, because the log may or may not have been saved.
+ * Saves a log, which is personal until the contest step submits it. A saved log is cached for its contest step, its
+ * detail page reads it again and the reads it changes are refreshed when next shown; a refusal because the session
+ * ended or another account signed in refreshes the viewer. A failed request is reported as `unavailable`, because the
+ * log may or may not have been saved.
  */
 export function useSaveLog() {
   const settle = useSettle(log => ownerReads(log.user_id))
@@ -218,8 +232,11 @@ function useSettle(changedReads: (log: ImmersionLog) => QueryKey[]) {
   const queryClient = useQueryClient()
 
   return async (viewerId: string, request: Promise<Result<ImmersionLog, LogFailure>>) => {
-    const result = await settleMutation(queryClient, request, ({ data }) => ({ stale: changedReads(data) }))
-    if (result.ok) queryClient.setQueryData(logQuery(result.data.id, viewerId).queryKey, result)
+    const result = await settleMutation(queryClient, request, ({ data }) => ({
+      stale: changedReads(data),
+      remove: [logQuery(data.id).queryKey],
+    }))
+    if (result.ok) queryClient.setQueryData(draftLogQuery(result.data.id, viewerId).queryKey, result)
     return result
   }
 }

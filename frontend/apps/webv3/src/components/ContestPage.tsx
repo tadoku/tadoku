@@ -6,7 +6,6 @@ import { formatDate, formatPeriod } from '../lib/format'
 import { contestBoardQuery, contestPhase, readDay, type ContestBoard } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
 import { useParticipation } from '../lib/registration'
-import { viewerKey, viewerQueryOptions } from '../lib/session'
 import { ContestBoardBody, RoundStatus } from './ContestLeaderboard'
 import { ContestUpdates } from './ContestUpdates'
 import { PageActions } from './PageActions'
@@ -16,8 +15,7 @@ export type ContestView = 'standings' | 'updates'
 
 /** A contest's page: its standings or its updates, with the actions this viewer may take. */
 export function ContestPage({ contestId, view, page }: { contestId: string; view: ContestView; page: number }) {
-  const { data: viewer } = useQuery(viewerQueryOptions())
-  const board = useQuery(contestBoardQuery(contestId, viewerKey(viewer)))
+  const board = useQuery(contestBoardQuery(contestId))
 
   if (board.isPending) return <PendingView />
   if (board.data?.kind === 'board') {

@@ -1,4 +1,4 @@
-import { queryOptions, type FetchQueryOptions, type QueryClient, type QueryKey } from '@tanstack/react-query'
+import { hashKey, queryOptions, type Query, type QueryClient } from '@tanstack/react-query'
 import { redirect, rootRouteId, useHydrated, useLoaderData, useRouterState } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { getPageUrls } from './links'
@@ -20,30 +20,43 @@ export const viewerQueryOptions = () => queryOptions({
   staleTime: 30_000,
 })
 
-/** Identifies whose view a cache entry of personalized data holds. */
-export function viewerKey(viewer: Viewer | undefined) {
-  return viewer && 'userId' in viewer ? viewer.userId : viewer?.status ?? 'anonymous'
-}
+/**
+ * Spread into a read whose answer depends on who is signed in while its key doesn't name them, so that
+ * `resetReadsOnViewerChange` resets it for the next viewer.
+ */
+export const perViewer = { meta: { perViewer: true } }
 
 /**
- * Prefetches a read cached per viewer without waiting for the viewer: the server answers from the request's own session,
- * so only the cache key needs them. Use it in loaders so a page's public reads start alongside the viewer lookup.
+ * Resets every `perViewer` read whenever the viewer read names a different viewer than before, so no page shows data
+ * read for the previous one. Call it once for each `QueryClient`, before it reads.
  */
-export async function ensureViewerData<T, Key extends QueryKey>(
-  queryClient: QueryClient,
-  query: (key: string) => FetchQueryOptions<T, Error, T, Key>,
-): Promise<readonly [Viewer, T]> {
-  const cached = queryClient.getQueryData<Viewer>(viewerQueryOptions().queryKey)
-  if (cached) return [cached, await queryClient.ensureQueryData(query(viewerKey(cached)))]
+export function resetReadsOnViewerChange(queryClient: QueryClient) {
+  const cache = queryClient.getQueryCache()
+  const viewerHash = hashKey(viewerQueryOptions().queryKey)
+  const reset = (reads: Set<Query>) => void queryClient.resetQueries({ predicate: read => reads.has(read) })
+  // Reads in flight when the viewer changed may answer for either viewer. Their data is dropped at once and they reset
+  // again once they settle: cancelling them instead would fail a loader awaiting one.
+  const settling = new Set<Query>()
+  let current: string | undefined
 
-  const provisional = query('pending-viewer')
-  const [viewer, data] = await Promise.all([
-    queryClient.ensureQueryData(viewerQueryOptions()),
-    queryClient.ensureQueryData(provisional),
-  ])
-  queryClient.setQueryData<T>(query(viewerKey(viewer)).queryKey as QueryKey, data as T)
-  queryClient.removeQueries({ queryKey: provisional.queryKey, exact: true })
-  return [viewer, data]
+  cache.subscribe(({ query }) => {
+    if (settling.has(query) && query.state.fetchStatus === 'idle') {
+      settling.delete(query)
+      reset(new Set([query]))
+    }
+    if (query.queryHash !== viewerHash || query.state.data === undefined) return
+
+    const next = JSON.stringify(query.state.data)
+    if (current !== undefined && next !== current) {
+      const reads = cache.findAll({ predicate: read => read.meta?.perViewer === true })
+      for (const read of reads.filter(read => read.state.fetchStatus !== 'idle')) {
+        settling.add(read)
+        read.setState({ ...read.state, data: undefined, dataUpdatedAt: 0, error: null, status: 'pending' })
+      }
+      reset(new Set(reads.filter(read => !settling.has(read))))
+    }
+    current = next
+  })
 }
 
 /** The authv2 login URL on `accountUrl` that returns to `returnTo`. */

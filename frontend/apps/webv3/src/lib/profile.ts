@@ -8,6 +8,7 @@ import type {
   ImmersionUserProfile,
 } from 'api-client'
 import type { Read } from './result'
+import { perViewer } from './session'
 import { z } from './zod'
 
 export const contestPageSize = 50
@@ -57,8 +58,9 @@ export const profileKeys = {
 }
 
 /** A profile's year as one viewer sees it: its contest history includes private contests for their participant. */
-export const profileStatisticsQuery = (input: z.infer<typeof profileStatisticsInput>, viewerKey: string) => queryOptions({
-  queryKey: [...profileKeys.statistics(input.userId), input.year, input.page, viewerKey],
+export const profileStatisticsQuery = (input: z.infer<typeof profileStatisticsInput>) => queryOptions({
+  ...perViewer,
+  queryKey: [...profileKeys.statistics(input.userId), input.year, input.page],
   queryFn: () => getProfileStatistics({ data: input }),
   retry: false,
   staleTime: 30_000,

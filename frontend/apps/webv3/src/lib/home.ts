@@ -5,7 +5,7 @@ import type { ImmersionContest, ImmersionContestSummary, ImmersionContestView, I
 import { latestBoardQuery } from './leaderboard'
 import { profileStatisticsQuery, recentLogsQuery } from './profile'
 import type { Read } from './result'
-import { viewerKey, type Viewer } from './session'
+import type { Viewer } from './session'
 
 /** A contest with its ID. Contest bodies share the schema, so the contract leaves `id` optional. */
 export type Identified<T> = T & { id: string }
@@ -88,13 +88,13 @@ export function useHomeData() {
 
 /** The home page's reads for a signed-in learner: this year's statistics and their newest logs. */
 export const memberDashboardQueries = (viewer: Extract<Viewer, { status: 'signed-in' }>, year: number) => [
-  profileStatisticsQuery({ userId: viewer.userId, year, page: 1 }, viewerKey(viewer)),
+  profileStatisticsQuery({ userId: viewer.userId, year, page: 1 }),
   recentLogsQuery(viewer.userId),
 ] as const
 
 /** Last year's statistics, which the home page reads only while its activity map reaches back into last year. */
 export const lastYearStatisticsQuery = (viewer: Extract<Viewer, { status: 'signed-in' }>, year: number) =>
-  profileStatisticsQuery({ userId: viewer.userId, year: year - 1, page: 1 }, viewerKey(viewer))
+  profileStatisticsQuery({ userId: viewer.userId, year: year - 1, page: 1 })
 
 /**
  * Whether the learner cleared Getting going in any year since their account was created. Once they have, a cookie for

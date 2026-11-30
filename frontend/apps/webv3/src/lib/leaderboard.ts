@@ -4,6 +4,7 @@ import type { ImmersionContestView, ImmersionLeaderboard, ImmersionLeaderboardEn
 import { z } from './zod'
 import type { Identified } from './home'
 import type { Read } from './result'
+import { perViewer } from './session'
 
 /** Whose scores a standings table ranks. Global boards count official contests only. */
 export type StandingsScope =
@@ -97,9 +98,10 @@ export const latestBoardQuery = () => queryOptions({
   retry: false,
 })
 
-/** A contest's board as the viewer `viewerKey` names sees it: administrators can also open deleted contests. */
-export const contestBoardQuery = (contestId: string, viewerKey: string) => queryOptions({
-  queryKey: ['contest-board', contestId, viewerKey],
+/** A contest's board as the viewer sees it: administrators can also open deleted contests. */
+export const contestBoardQuery = (contestId: string) => queryOptions({
+  ...perViewer,
+  queryKey: ['contest-board', contestId],
   queryFn: (): Promise<BoardRead> => getContestBoard({ data: contestId }),
   staleTime: 30_000,
   retry: false,

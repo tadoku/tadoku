@@ -9,7 +9,7 @@ import { logKeys } from './logs'
 import { settleMutation } from './mutation'
 import { profileKeys } from './profile'
 import type { Read } from './result'
-import { viewerKey, viewerQueryOptions } from './session'
+import { perViewer, viewerQueryOptions } from './session'
 import { z } from './zod'
 
 /** The signed-in viewer's registration for one contest, or `unavailable` when it can't be read. */
@@ -61,9 +61,10 @@ const putRegistration = createServerFn({ method: 'POST' })
 
 const contestRegistrations = (contestId: string) => ['registration', contestId]
 
-/** The signed-in viewer `viewerKey` names's registration for the contest. */
-export const registrationQuery = (contestId: string, viewerKey: string) => queryOptions({
-  queryKey: [...contestRegistrations(contestId), viewerKey],
+/** The signed-in viewer's registration for the contest. */
+export const registrationQuery = (contestId: string) => queryOptions({
+  ...perViewer,
+  queryKey: contestRegistrations(contestId),
   queryFn: (): Promise<RegistrationRead> => getRegistration({ data: contestId }),
   staleTime: 30_000,
   retry: false,
@@ -115,7 +116,7 @@ export function useSaveRegistration() {
 export function useParticipation(contestId: string | undefined) {
   const { data: viewer } = useQuery(viewerQueryOptions())
   const registration = useQuery({
-    ...registrationQuery(contestId ?? '', viewerKey(viewer)),
+    ...registrationQuery(contestId ?? ''),
     enabled: contestId !== undefined && viewer?.status === 'signed-in',
   })
   return { viewer, registration: registration.data, registered: registration.data?.kind === 'registered' }

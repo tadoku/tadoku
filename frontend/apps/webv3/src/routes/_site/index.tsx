@@ -5,7 +5,7 @@ import { utcToday } from '../../lib/format'
 import { readsLastYear } from '../../lib/recent-activity'
 import { contestEntryQuery, latestBoardQuery } from '../../lib/leaderboard'
 import { registrationQuery } from '../../lib/registration'
-import { viewerKey, viewerQueryOptions } from '../../lib/session'
+import { viewerQueryOptions } from '../../lib/session'
 
 export const Route = createFileRoute('/_site/')({
   head: () => ({
@@ -39,7 +39,7 @@ export const Route = createFileRoute('/_site/')({
       // The board offers Join only to members who haven't registered, and marks their row, so both render on the server.
       Promise.all([viewerRead, contestRead]).then(([viewer, contestId]) => (viewer.status === 'signed-in' && contestId
         ? Promise.all([
-          queryClient.prefetchQuery(registrationQuery(contestId, viewerKey(viewer))),
+          queryClient.prefetchQuery(registrationQuery(contestId)),
           queryClient.prefetchQuery(contestEntryQuery(contestId, viewer.userId)),
         ])
         : null)),

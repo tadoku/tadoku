@@ -280,9 +280,9 @@ tenant; no incoming header can. Anonymous, signed-in, banned and unavailable
 states are distinct, and a
 failed or malformed answer never shows an account.
 
-Loaders start public reads alongside the viewer lookup and use the viewer only
-for cache keys and for final not-found and permission decisions; a read cached
-per viewer goes through `ensureViewerData` in `frontend/apps/webv3/src/lib/session.ts`.
+Loaders start reads alongside the viewer lookup and use the viewer only for
+final not-found and permission decisions; see
+[query keys and the viewer](webv3-data.md#query-keys-and-the-viewer).
 `readAsVisitor` reads signed out when the API rejects the visitor's session.
 A write checks that the session's account opened the form and reads the role
 only for administrator access; the API itself refuses banned accounts.

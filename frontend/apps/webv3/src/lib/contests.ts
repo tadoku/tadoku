@@ -7,7 +7,7 @@ import type { Identified } from './home'
 import type { LogFailure } from './logs'
 import { settleMutation } from './mutation'
 import type { Read, Result } from './result'
-import { ensureViewerData, viewerKey, viewerQueryOptions, type Viewer } from './session'
+import { perViewer, viewerQueryOptions, type Viewer } from './session'
 
 /**
  * Which contests a list holds. An organizer's list holds the community contests one account created; the joined list
@@ -72,7 +72,7 @@ const getCanCreateContest = createServerFn({ method: 'GET' }).handler(async () =
 
 /** Key prefixes of contest lists and the creation permission, for the changes that alter them. */
 export const contestKeys = {
-  /** Every page of every list, for every viewer. */
+  /** Every page of every list. */
   lists: ['contests'],
   list: (scope: ContestListScope) => [...contestKeys.lists, scope],
   canCreate: ['can-create-contest'],
@@ -80,19 +80,21 @@ export const contestKeys = {
 }
 
 /**
- * One page of a contest list, counted from 1, as the viewer `forViewer` names sees it: the API adds a signed-in
- * account's own private contests, and every private contest for administrators.
+ * One page of a contest list, counted from 1, as the viewer sees it: the API adds a signed-in account's own private
+ * contests, and every private contest for administrators.
  */
-export const contestsQuery = (scope: ContestListScope, page: number, forViewer: string) => queryOptions({
-  queryKey: [...contestKeys.list(scope), page, forViewer],
+export const contestsQuery = (scope: ContestListScope, page: number) => queryOptions({
+  ...perViewer,
+  queryKey: [...contestKeys.list(scope), page],
   queryFn: (): Promise<Read<ContestList>> => getContests({ data: { scope, page } }),
   staleTime: 30_000,
   retry: false,
 })
 
 /** Whether the signed-in viewer may create a contest, which shows the create action. */
-export const canCreateContestQuery = (forViewer: string) => queryOptions({
-  queryKey: [...contestKeys.canCreate, forViewer],
+export const canCreateContestQuery = () => queryOptions({
+  ...perViewer,
+  queryKey: contestKeys.canCreate,
   queryFn: (): Promise<boolean> => getCanCreateContest(),
   staleTime: 30_000,
   retry: false,
@@ -109,13 +111,14 @@ export function contestScope(view: ContestView, viewer: Viewer | undefined): Con
 export async function loadContests(queryClient: QueryClient, view: ContestView, page: number) {
   // Official and community lists don't depend on who is looking, so they start before the viewer is known.
   const publicScope = contestScope(view, undefined)
-  const viewer = publicScope
-    ? (await ensureViewerData(queryClient, key => contestsQuery(publicScope, page, key)))[0]
-    : await queryClient.ensureQueryData(viewerQueryOptions())
+  const [viewer] = await Promise.all([
+    queryClient.ensureQueryData(viewerQueryOptions()),
+    publicScope ? queryClient.ensureQueryData(contestsQuery(publicScope, page)) : null,
+  ])
   const scope = publicScope ? null : contestScope(view, viewer)
   await Promise.all([
-    scope ? queryClient.ensureQueryData(contestsQuery(scope, page, viewerKey(viewer))) : null,
-    viewer.status === 'signed-in' ? queryClient.ensureQueryData(canCreateContestQuery(viewerKey(viewer))) : null,
+    scope ? queryClient.ensureQueryData(contestsQuery(scope, page)) : null,
+    viewer.status === 'signed-in' ? queryClient.ensureQueryData(canCreateContestQuery()) : null,
   ])
 }
 

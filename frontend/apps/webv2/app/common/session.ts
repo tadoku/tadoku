@@ -3,8 +3,9 @@ import { atom, useAtom } from 'jotai'
 import { toast } from 'react-toastify'
 import { Account, logout } from 'ui/identity'
 import { useRouter } from 'next/router'
-import { useEffect, useRef } from 'react'
-import { browserApi } from 'ui/api'
+import { useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { apiData, browserApi } from 'ui/api'
 import { AppContext } from 'next/app'
 import { NextPageContext } from 'next'
 import { useCurrentLocation } from '@app/common/hooks'
@@ -13,8 +14,6 @@ import { useRoutes } from './routes'
 export type Role = AuthzUserRole['role']
 
 export const sessionAtom = atom(undefined as undefined | Account)
-
-export const userRoleAtom = atom(undefined as undefined | Role)
 
 export const useSession = () => {
   return useAtom(sessionAtom)
@@ -52,30 +51,17 @@ export const useLogoutHandler = () => {
   }
 }
 
-export const useUserRole = () => {
+export const useUserRole = (): Role | undefined => {
   const [session] = useAtom(sessionAtom)
-  const [role, setRole] = useAtom(userRoleAtom)
-  const prevUserIdRef = useRef<string | undefined>(undefined)
-
   const userId = session?.id
 
-  useEffect(() => {
-    if (!userId) {
-      prevUserIdRef.current = undefined
-      setRole(undefined)
-      return
-    }
+  const { data } = useQuery(
+    ['authz', 'role', userId],
+    async () => (await apiData(authzRoleGet(browserApi()))).role,
+    { enabled: !!userId, staleTime: Infinity },
+  )
 
-    if (userId === prevUserIdRef.current) {
-      return
-    }
-
-    prevUserIdRef.current = userId
-
-    void authzRoleGet(browserApi()).then(({ data }) => setRole(data?.role))
-  }, [userId, setRole])
-
-  return role
+  return data
 }
 
 export interface AppContextWithSession extends AppContext {

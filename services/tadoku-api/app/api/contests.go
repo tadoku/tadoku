@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
@@ -47,7 +48,7 @@ func (a *Application) CheckContestCreatePermission(ctx context.Context) error {
 		return err
 	}
 
-	return a.contests.CheckCreatePermission(ctx, userID, accountCreatedAt)
+	return a.contests.CheckCreatePermission(ctx, userID, accountCreatedAt, timex.Now(ctx))
 }
 
 func (a *Application) CreateContest(ctx context.Context, parameters CreateContestParameters) (*Contest, error) {
@@ -62,43 +63,19 @@ func (a *Application) CreateContest(ctx context.Context, parameters CreateContes
 		return nil, contests.ErrContestCreationForbidden
 	}
 
-	creator := identity.FromContext(ctx)
-	now := timex.Now(ctx)
-	creatorID, err := a.profile.SynchronizeUser(ctx, creator, now)
+	user := identity.FromContext(ctx)
+	at := timex.Now(ctx)
+	creatorID, err := a.profile.SynchronizeUser(ctx, user, at)
 	if err != nil {
 		return nil, err
 	}
 
-	parameters = parameters.Normalize()
-	if err := a.contests.ValidateContestCreation(parameters, creatorID, creator.DisplayName, admin, now); err != nil {
+	contest, err := a.prepareContest(ctx, parameters, creatorID, user.DisplayName, admin, at)
+	if err != nil {
 		return nil, err
-	}
-	if !admin {
-		accountCreatedAt, err := a.profile.FetchAccountCreatedAt(ctx, creatorID)
-		if err != nil {
-			return nil, err
-		}
-		if err := a.contests.CheckCreatePermission(ctx, creatorID, accountCreatedAt); err != nil {
-			return nil, err
-		}
 	}
 	if err := a.languages.RequireExistingLanguages(ctx, parameters.LanguageCodeAllowList); err != nil {
 		return nil, err
-	}
-	contest := contests.Contest{
-		ID:                      uuidx.New(ctx),
-		ContestStart:            parameters.ContestStart,
-		ContestEnd:              parameters.ContestEnd,
-		RegistrationEnd:         parameters.RegistrationEnd,
-		Title:                   parameters.Title,
-		Description:             parameters.Description,
-		OwnerUserID:             creatorID,
-		Official:                parameters.Official,
-		Private:                 parameters.Private,
-		LanguageCodeAllowList:   parameters.LanguageCodeAllowList,
-		ActivityTypeIDAllowList: parameters.ActivityTypeIDAllowList,
-		CreatedAt:               now,
-		UpdatedAt:               now,
 	}
 
 	var result *contests.Contest
@@ -106,11 +83,7 @@ func (a *Application) CreateContest(ctx context.Context, parameters CreateContes
 		if err := a.profile.LockUser(ctx, creatorID); err != nil {
 			return err
 		}
-		if !admin {
-			if err := a.contests.CheckYearlyCreationLimit(ctx, creatorID, now.Year()); err != nil {
-				return err
-			}
-		}
+
 		var createErr error
 		result, createErr = a.contests.CreateContest(ctx, contest)
 		return createErr
@@ -119,6 +92,31 @@ func (a *Application) CreateContest(ctx context.Context, parameters CreateContes
 		return nil, err
 	}
 	return result, nil
+}
+
+func (a *Application) prepareContest(
+	ctx context.Context,
+	parameters CreateContestParameters,
+	creatorID uuid.UUID,
+	displayName string,
+	admin bool,
+	at time.Time,
+) (contests.NewContest, error) {
+	if admin {
+		creator := contests.AdminCreator{ID: creatorID, DisplayName: displayName}
+		return a.contests.PrepareAdminContest(ctx, parameters, creator, at)
+	}
+
+	creator := contests.MemberCreator{ID: creatorID, DisplayName: displayName}
+	pending, err := a.contests.PrepareMemberContest(ctx, parameters, creator, at)
+	if err != nil {
+		return contests.NewContest{}, err
+	}
+	accountCreatedAt, err := a.profile.FetchAccountCreatedAt(ctx, creatorID)
+	if err != nil {
+		return contests.NewContest{}, err
+	}
+	return pending.CheckAccountAge(accountCreatedAt)
 }
 
 func (a *Application) ListContests(ctx context.Context, parameters ListContestsParameters) (*contests.ContestList, error) {

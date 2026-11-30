@@ -75,6 +75,20 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
   own repository calls, including related rows.
 - Do not add feature service methods that only pass a repository call through
   so an application operation can assemble that feature's write.
+- A write has one feature operation that validates, normalizes, allocates IDs
+  and builds the stored state. When some checks must fail before the
+  application opens its transaction, split it into a Prepare → Write pair:
+  `Prepare<Thing>` runs those checks outside the transaction and returns an
+  opaque value with unexported fields, and the write inside the transaction
+  accepts only that value. A write with unchecked state then cannot be built.
+- When a check needs a fact from another feature, the application reads that
+  fact and passes it in as a value. If the fact must be read only after the
+  feature's own validation, split Prepare into typed steps: the first returns a
+  value whose only method accepts the fact and returns the writable value.
+  Never pass a feature a function or interface that reaches another feature.
+- A feature write takes the application's single business-time reading as
+  `at time.Time` instead of reading the clock itself; see
+  [Business time](#business-time).
 - When several features take part in a write, the application passes shared
   domain values between them without interpreting scoring or persistence
   details. The service that owns a business decision creates its result; the
@@ -216,9 +230,9 @@ The following rules decide where each check belongs.
   one message.
 - Do not create per-validation sentinel errors or error types.
 - Use `Validate` for checks that leave request data unchanged and `Normalize`
-  for canonicalization of local service or persistence input. Do not use vague
-  names such as `Prepare`, and do not make validation functions return a
-  rewritten request.
+  for canonicalization of local service or persistence input. Do not make
+  validation functions return a rewritten request. Reserve `Prepare` for the
+  first half of a [Prepare → Write pair](#write-workflows).
 
 ## Request types
 

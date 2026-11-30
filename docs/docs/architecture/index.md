@@ -28,8 +28,9 @@ documented here.
 | PostgreSQL | Tadoku API database in an operator-managed server | `k8s/dev/base/data/postgres.yaml` |
 | Valkey | Caches and throttling counters; PostgreSQL stays the source of truth | `k8s/dev/base/data/cache.yaml` |
 
-Each component runs in its own `tdk-dev-*` namespace. `tdk-dev-routing`
-attaches the application routes to the platform Envoy Gateway.
+Components run in `tdk-dev-*` namespaces; the API and worker share
+`tdk-dev-tadoku-api`, and PostgreSQL and Valkey share `tdk-dev-data`.
+`tdk-dev-routing` attaches the application routes to the platform Envoy Gateway.
 
 ## Request paths
 
@@ -49,7 +50,7 @@ browser → Talos Envoy edge → shared dev gateway → webv2 / webv3 / authv2
   [Service-to-service authentication](./service-tokens.md).
 - **Operator routes** such as the Flipt UI on `flags.tadoku.dev.lab` require a
   native session, and Oathkeeper asks Tadoku API whether that user is an
-  administrator.
+  administrator in `tadoku/prod`.
 - **Branch routing:** Envoy sends each request to a developer's branch overlay
   when one is selected and healthy, and to the base otherwise. See
   [Development environment](../develop/environment.md).
@@ -86,8 +87,8 @@ browser → Talos Envoy edge → shared dev gateway → webv2 / webv3 / authv2
   and tie flags for both.
 - Administrator and ban relationships are tenant-owned rows in the Tadoku API
   database; see [Authorization](./authorization.md#permission-model).
-- The former Keto database and namespace are retained without a service. Their
-  removal requires a separate data-disposition decision; see
+- The `keto` database and the `tdk-dev-keto` namespace are retained without a
+  service. Their removal requires a separate data-disposition decision; see
   [Development base](../operations/development-base.md#data-safety).
 
 ## Where to go next

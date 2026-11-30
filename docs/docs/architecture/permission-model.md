@@ -36,39 +36,8 @@ Features cannot import each other, so a reference to another namespace is a
 name. A feature turns each name it uses into a handle once, in a package-level
 variable, and builds every check and relationship from handles. No other code
 can build them, and Bazel visibility keeps other features from importing a
-namespace. An example, not existing code, where a log's owner or a moderator of
-its contest may edit it:
-
-```go
-var Permissions = permissions.MustDefine(
-	"log",
-	permissions.Relations{
-		"owner":   {permissions.Users},
-		"contest": {permissions.ObjectOf("contest")},
-	},
-	permissions.Permits{
-		"edit": permissions.AnyOf(permissions.Related("owner"), permissions.Via("contest", "moderate")),
-	},
-)
-
-var (
-	edit    = Permissions.MustPermit("edit")
-	owner   = Permissions.MustUserRelation("owner")
-	contest = Permissions.MustObjectRelation("contest")
-)
-
-func EditPermission(logID uuid.UUID) permissions.Check {
-	return edit.On(logID.String())
-}
-
-func OwnerRelationship(logID, userID uuid.UUID) permissions.Relationship {
-	return owner.On(logID.String(), userID)
-}
-
-func ContestRelationship(logID, contestID uuid.UUID) permissions.Relationship {
-	return contest.On(logID.String(), contestID.String())
-}
-```
+namespace. `services/tadoku-api/features/authz/authz_permissions.go` follows
+this pattern.
 
 | Handle | Names | `On` builds |
 | --- | --- | --- |
@@ -86,8 +55,8 @@ A rule or handle that names a missing permit or relation, or a relation with
 the wrong kind of subject, panics when the package loads. Every composition
 root builds its model with `permissionmodel.New` from the namespace list in
 `services/tadoku-api/app/permissionmodel/permissionmodel.go`, which rejects a
-wrong reference across namespaces: its test fails CI and `tadoku-api` does not
-start. To add a namespace, add it to that list. Every check, write and read
+wrong reference across namespaces: its test fails CI and no composition root
+starts. To add a namespace, add it to that list. Every check, write and read
 rejects a hand-built value, such as a zero `permissions.Check`.
 
 ## Building blocks

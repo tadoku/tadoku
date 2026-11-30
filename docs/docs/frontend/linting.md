@@ -28,7 +28,9 @@ Native rules cover JavaScript correctness, TypeScript syntax, React hooks,
 refresh exports, accessibility and Next.js. Paper's token, literal-style and
 motion rules run through Oxlint's JavaScript plugin API using
 `frontend/packages/paper-ui/eslint-plugin.mjs`. Its package export stays available
-to consumers.
+to consumers. `frontend/.oxlintrc.json` extends `frontend/.oxlintrc.paper.json`,
+which configures the `@shadcn/lint` class rules described in
+[Paper styling](paper-styling.md#guard-rails).
 
 The React Hooks plugin supplies the compiler diagnostics from its recommended
 preset, preserving the upstream implementation and severity. The React plugin
@@ -46,7 +48,8 @@ continues to enforce package and stylesheet boundaries.
 
 ## Effects and timers
 
-Product code in webv3, authv2 and Paper rejects React effects and raw timers.
+Product code in webv3, authv2 and `paper-ui` (their `src/` trees) rejects React
+effects and raw timers through `paper/no-effect`.
 Prefer a route loader or Query for data, an event handler for actions,
 render-time derivation, a keyed reset, or an external-store subscription.
 Renaming an imported hook, exporting it through a wrapper, using a React

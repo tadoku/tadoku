@@ -61,18 +61,18 @@ of its own.
 
 ## Sharing metadata
 
-Pages a visitor would share, CMS pages, blog posts, contests, contest profiles
-and profiles, set their head with `sharingMeta` from
+A page a visitor would share sets its head with `sharingMeta` from
 `frontend/apps/webv3/src/lib/page-meta.ts`: the title, a description of at
 most 160 characters and the matching Open Graph and Twitter card tags. A
-description comes from the page's own content where it has some, such as a CMS
-page's text, a post's Markdown or a contest's description.
+description comes from the page's own content where it has some, through
+`htmlDescription`, `markdownDescription` or `contestDescription` in the same
+module.
 
-Private and action pages, such as forms, a learner's own lists, logs and log
-out, add `noindex` from the same module, so they stay out of search results on
-the web host too. So do a private contest's standings, activity and participant
-profiles, which anyone with the URL can open. `sharingMeta` cuts every
-description to 160 characters.
+A private or action page, such as a form, a learner's own list or a log, adds
+`noindex` from the same module, so it stays out of search results on the web
+host too. So do a private contest's standings, activity and participant
+profiles, which anyone with the URL can open. `rg -l 'sharingMeta|noindex' frontend/apps/webv3/src/routes` lists the
+routes that set each.
 
 ## Checks
 

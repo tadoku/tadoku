@@ -103,8 +103,9 @@ registering themselves:
   `authenticate` and `logOut` when the test is about signing in, signing out or
   switching accounts through authv2. Each test that takes it may sign in once.
 
-The identity API admits ten logins per account and ten registrations per tenant
-and client IP, each in 15 minutes. The fixtures keep the Dev Reader and Dev
+The identity API admits ten logins per account, fifty logins per tenant and
+client IP, and ten registrations per tenant and client IP, each in 15 minutes
+(`services/tadoku-api/features/identity/identity_service.go`). The fixtures keep the Dev Reader and Dev
 Admin sessions and the stored learner in `tadoku-webv3-e2e-sessions` under the
 system temporary directory, keyed by host, and later workers and runs reuse them
 while `GET /identity/session` still accepts them, so a failed test's restarted
@@ -142,7 +143,8 @@ and deletes it, and logs out.
 
 `frontend/apps/webv3/e2e/client-errors.spec.ts` checks that an uncaught error and
 an unhandled rejection on a page each send one report without the page's query,
-and that the report endpoint answers 400 to a body it cannot accept. The
+that the server accepts a report carrying tokens and an email address, and that
+the report endpoint answers 400 to a body it cannot accept. The
 [container smoke](webv3-container.md) then finds the error's `client_error` line
 in the container's log. `outages.spec.ts` checks that a page whose main read
 failed sends no report.

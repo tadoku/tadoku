@@ -13,8 +13,7 @@ Webv3 serves Tadoku's administration pages at `/admin` on its own host. Its
 account menu opens them, and Webv2's Admin link points at `/admin` on Webv3's
 host. `admin.tadoku.app` is a permanent redirect to `next.tadoku.app/admin`
 that keeps the path. `/admin/posts`, `/admin/pages` and `/admin/announcements`
-open the default namespace, so redirected bookmarks of the old namespace-less
-addresses land.
+redirect to the default namespace.
 
 ## Access
 
@@ -91,7 +90,8 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   preview holds the saved status, the optional publication time in UTC, the save
   button and, at its foot, when it was last saved and Delete. The save button
   names what saving does to the public site: Save draft, Schedule, Publish or
-  Update published. Saving lands on the document's page. Statuses and save labels compare times
+  Update published, and Unpublish and save draft or Unpublish and schedule for
+  a published document. Saving lands on the document's page. Statuses and save labels compare times
   against the server's clock, read by each loader and carried forward by elapsed
   time, so a browser clock set wrong doesn't change them; Publish stamps the
   server's time. `frontend/apps/webv3/src/lib/admin-content.ts` owns
@@ -108,7 +108,8 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
 `frontend/apps/webv3/e2e/admin-shell.spec.ts` covers the login redirect for a
 visitor, the 404 for Dev Reader on admin paths, the 403 from every admin server
 function without a session and as Dev Reader, admin pages closing after the
-session switches to Dev Reader, and the frame for Dev Admin: the
+session switches to Dev Reader, the bare section addresses opening the default
+namespace, and the frame for Dev Admin: the
 dashboard, the absence of the site navigation and footer, the full-width
 content column and the header menu at phone width. `frontend/apps/webv3/e2e/admin-users.spec.ts`
 covers listing, search and paging, the administrator's own row, a ban and its

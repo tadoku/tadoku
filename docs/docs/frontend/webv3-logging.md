@@ -25,7 +25,7 @@ other value is ignored. Cancel returns home, and Log activity saves.
 
 Tags are chips, at most 10. While the viewer types, and once typing pauses for
 300 ms, the tag suggestion operation offers the viewer's own tags containing the
-text with their usage counts, such as `manga (3×)`, followed by common tags; a
+text, each labelled `<tag> (<count>×)`, followed by common tags; a
 failed read suggests nothing. Beside the form on wide screens, and below the
 tags on narrow ones, the activity's score modifier and common tags toggle in
 the draft, a chosen one struck through; adding stops at 10 tags. Paper's `TagsInput` reports the typed text

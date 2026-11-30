@@ -52,8 +52,10 @@ legacy applications keep their existing compatibility.
 - `frontend/apps/webv3/src/router.tsx` creates a QueryClient per router/request and
   integrates server rendering and hydration.
 - `frontend/apps/webv3/src/lib/home.ts` owns response schemas and the homepage
-  query. `frontend/apps/webv3/src/lib/home.server.ts` makes public GET requests to
-  the configured API; it accepts no browser-supplied upstream URL or credentials.
+  query. `frontend/apps/webv3/src/lib/home.server.ts` reads the homepage from the
+  configured API. Its public reads carry no session; only the Getting going check
+  reads the signed-in account's own history. No browser-supplied value chooses the
+  upstream URL.
 - `frontend/apps/webv3/src/lib/links.ts` links every product page on the same
   host, including `/admin`. Only the account application, the log export
   download and external sites leave it.
@@ -177,10 +179,10 @@ listener. Start a second instance only after checking ownership of existing
 listeners. `predev` builds `paper-ui` before serving the application.
 Nitro's development runner uses `self` to keep SSR in the Vite process and
 avoid racing worker initialization on page requests.
-The separate SSR `noExternal` entry for `@tanstack/query-core` bundles Query's
-core into server rendering so the shared workspace builds consistently after
-adding authv2. It affects the published build; the development runner option
-does not.
+`ssr.noExternal` in `frontend/apps/webv3/vite.config.ts` bundles TanStack Query,
+the router's SSR Query integration and Zod into server rendering, so generated
+validators use the API client's pinned Zod runtime. It affects the published
+build; the development runner option does not.
 
 Local loopback runs cannot use the account cookie scoped to `tadoku.dev.lab`.
 The server uses the scheme of `TADOKU_WEB_URL` for return URLs and mutation
@@ -214,7 +216,7 @@ The overlay uses Node22 and Vite on port 3000, builds `paper-ui` initially and
 watches its source, token generator and assets while Vite provides HMR. Generated
 `.output`, `.tanstack` and `dist` files do not enter source synchronization.
 The overlay sets `NODE_OPTIONS=--max-old-space-size=768` for the initial Paper declaration
-build, within its 1536 MiB pod limit. Its watcher rebuilds JavaScript, the generated theme and
+build, within its 2560 MiB pod limit (`.dev/webv3.yaml`). Its watcher rebuilds JavaScript, the generated theme and
 assets without declaration generation or output cleaning, preserving the initial
 declaration files and avoiding a declaration worker alongside Vite. Run
 `pnpm --filter paper-ui build` after changing a Paper component's public types.

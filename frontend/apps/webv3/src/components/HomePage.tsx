@@ -76,7 +76,7 @@ export function HomePage() {
             </div>
           )}
 
-        <Surface as="section" elevation="showcase" className="me-1.25 min-w-0 p-0" aria-labelledby="home-board-title">
+        <Surface as="section" elevation="showcase" className="me-1 min-w-0 p-0" aria-labelledby="home-board-title">
           <ContestBoard data={data} phase={phase} today={today} retrying={isFetching} retry={() => void refetch()} />
         </Surface>
         {member ? <MemberDashboard viewer={member} year={year} boardContestId={contest?.id} className="col-span-full mt-8" /> : null}

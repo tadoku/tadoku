@@ -4,27 +4,29 @@ import {
   type CatalogRegistryInput,
 } from "./schema";
 import { validateCatalogRegistry } from "./validation";
-import { phaseTwoDocuments, phaseTwoFixtures } from "./phase-two";
+import { buttonDocument, buttonFixtures } from "./button";
+import { inputDocument, inputFixtures } from "./input";
+import { modalAndActionMenuDocuments, modalAndActionMenuFixtures } from "./modal-and-action-menu";
 import {
-  phaseThreeFormsFeedbackDocuments,
-  phaseThreeFormsFeedbackFixtures,
-} from "./phase-three-forms-feedback";
+  formsFeedbackDocuments,
+  formsFeedbackFixtures,
+} from "./forms-feedback";
 import {
   legacyStyleguideRedirects,
-  phaseThreeContentFixtures,
-  phaseThreeExperimentDocuments,
-  phaseThreeFoundationDocuments,
-  phaseThreeGovernanceDocuments,
-  phaseThreePatternDocuments,
-} from "./phase-three-content";
+  loggingFixtures,
+  loggingExperimentDocuments,
+  foundationDocuments,
+  governanceDocuments,
+  loggingPatternDocuments,
+} from "./foundations-logging-governance";
 import {
-  phaseThreeDataLayoutDocuments,
-  phaseThreeDataLayoutFixtures,
-} from "./phase-three-data-layout";
+  tableAndHeatmapChartDocuments,
+  tableAndHeatmapChartFixtures,
+} from "./table-and-heatmap-chart";
 import {
-  phaseThreeNavigationDocuments,
-  phaseThreeNavigationFixtures,
-} from "./phase-three-navigation";
+  navigationDocuments,
+  navigationFixtures,
+} from "./navigation";
 import {
   publishedPrimitiveDocuments,
   publishedPrimitiveFixtures,
@@ -35,8 +37,7 @@ import {
   pageCompositionPatternDocuments,
 } from "./page-composition";
 
-export const foundationDocuments = phaseThreeFoundationDocuments;
-export const governanceDocuments = phaseThreeGovernanceDocuments;
+export { foundationDocuments, governanceDocuments };
 
 export function createCatalogRegistry(input: CatalogRegistryInput): CatalogRegistry {
   const registry: CatalogRegistry = {
@@ -52,24 +53,28 @@ export function createCatalogRegistry(input: CatalogRegistryInput): CatalogRegis
 export const catalogRegistry = createCatalogRegistry({
   documents: [
     ...foundationDocuments,
-    ...phaseTwoDocuments,
-    ...phaseThreeFormsFeedbackDocuments,
-    ...phaseThreeNavigationDocuments,
+    buttonDocument,
+    inputDocument,
+    ...modalAndActionMenuDocuments,
+    ...formsFeedbackDocuments,
+    ...navigationDocuments,
     ...publishedPrimitiveDocuments,
-    ...phaseThreeDataLayoutDocuments,
+    ...tableAndHeatmapChartDocuments,
     ...pageCompositionDocuments,
-    ...phaseThreePatternDocuments,
+    ...loggingPatternDocuments,
     ...pageCompositionPatternDocuments,
-    ...phaseThreeExperimentDocuments,
+    ...loggingExperimentDocuments,
     ...governanceDocuments,
   ],
   fixtures: [
-    ...phaseTwoFixtures,
-    ...phaseThreeFormsFeedbackFixtures,
-    ...phaseThreeNavigationFixtures,
+    ...buttonFixtures,
+    ...inputFixtures,
+    ...modalAndActionMenuFixtures,
+    ...formsFeedbackFixtures,
+    ...navigationFixtures,
     ...publishedPrimitiveFixtures,
-    ...phaseThreeDataLayoutFixtures,
-    ...phaseThreeContentFixtures,
+    ...tableAndHeatmapChartFixtures,
+    ...loggingFixtures,
     ...pageCompositionFixtures,
   ],
   redirects: legacyStyleguideRedirects,

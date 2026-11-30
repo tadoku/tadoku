@@ -1,9 +1,9 @@
-import Example10 from "./examples/action-menu.recommended";
-import Example10Source from "./examples/action-menu.recommended.tsx?raw";
-import Example9 from "./examples/modal.composable-search";
-import Example9Source from "./examples/modal.composable-search.tsx?raw";
-import Example8 from "./examples/modal.recommended";
-import Example8Source from "./examples/modal.recommended.tsx?raw";
+import ActionMenuRecommended from "./examples/action-menu.recommended";
+import ActionMenuRecommendedSource from "./examples/action-menu.recommended.tsx?raw";
+import ModalComposableSearch from "./examples/modal.composable-search";
+import ModalComposableSearchSource from "./examples/modal.composable-search.tsx?raw";
+import ModalRecommended from "./examples/modal.recommended";
+import ModalRecommendedSource from "./examples/modal.recommended.tsx?raw";
 import {
 COMPONENT_PAGE_SECTION_KEYS,
 defineCatalogDocument,
@@ -11,13 +11,10 @@ defineCatalogFixture,
 type CatalogDocument,
 type ComponentCategory,
 type ComponentDocumentationSections,
-type RequiredComponentSectionKey,
+type RequiredComponentSections,
 } from "./schema";
-import { buttonDocument, buttonFixtures } from "./button";
-import { inputDocument, inputFixtures } from "./input";
+import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
-const REVIEW_DATE = "2026-09-05";
-const PACKAGE_VERSION = "0.1.0";
 
 function section(
   heading: string,
@@ -28,12 +25,7 @@ function section(
 
 function componentSections(
   name: string,
-  details: Readonly<
-    Record<
-      RequiredComponentSectionKey,
-      { readonly heading: string; readonly content: readonly string[] }
-    >
-  >,
+  details: RequiredComponentSections,
 ): ComponentDocumentationSections {
   void name;
   return { required: details, pageSections: COMPONENT_PAGE_SECTION_KEYS };
@@ -48,11 +40,9 @@ interface ComponentDocumentOptions {
   readonly keywords: readonly string[];
   readonly sourcePath: string;
   readonly fixtureIds: readonly string[];
-  readonly behaviorTestIds: readonly string[];
   readonly guidance: CatalogDocument["guidance"];
   readonly accessibility: CatalogDocument["accessibility"];
   readonly api: CatalogDocument["api"];
-  readonly migration: CatalogDocument["migration"];
   readonly sections: ComponentDocumentationSections;
 }
 
@@ -65,15 +55,10 @@ function componentDocument(options: ComponentDocumentOptions): CatalogDocument {
     reviewDate: REVIEW_DATE,
     packageVersion: PACKAGE_VERSION,
     dependencies: { documents: [], packages: ["paper-ui"] },
-    changelog: [
-      { date: REVIEW_DATE, note: "Published the Stable Phase 2 contract." },
-    ],
   });
 }
 
-export const phaseTwoFixtures = [
-  ...buttonFixtures,
-  ...inputFixtures,
+export const modalAndActionMenuFixtures = [
   defineCatalogFixture({
   "id": "modal.recommended",
   "name": "Confirm log deletion",
@@ -112,7 +97,8 @@ export const phaseTwoFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example8Source, render: () => <Example8 />
+  "minHeight": 480,
+    code: ModalRecommendedSource, render: () => <ModalRecommended />
   }),
   defineCatalogFixture({
   "id": "modal.composable-search",
@@ -154,7 +140,8 @@ export const phaseTwoFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example9Source, render: () => <Example9 />
+  "minHeight": 480,
+    code: ModalComposableSearchSource, render: () => <ModalComposableSearch />
   }),
   defineCatalogFixture({
   "id": "action-menu.recommended",
@@ -195,13 +182,12 @@ export const phaseTwoFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example10Source, render: () => <Example10 />
+  "minHeight": 480,
+    code: ActionMenuRecommendedSource, render: () => <ActionMenuRecommended />
   })
 ] as const;
 
-export const phaseTwoDocuments = [
-  buttonDocument,
-  inputDocument,
+export const modalAndActionMenuDocuments = [
   componentDocument({
     id: "component.modal",
     route: "/components/overlays/modal",
@@ -211,7 +197,6 @@ export const phaseTwoDocuments = [
     keywords: ["modal", "dialog", "overlay", "focus", "confirmation"],
     sourcePath: "src/components/overlays/Modal/Modal.tsx",
     fixtureIds: ["modal.recommended", "modal.composable-search"],
-    behaviorTestIds: ["modal.keyboard", "modal.focus-containment", "modal.focus-return"],
     guidance: {
       whenToUse: ["Require a focused decision or a short task without losing page context."],
       whenNotToUse: ["Use a page when the task is long, linkable, or needs deep navigation."],
@@ -298,27 +283,19 @@ export const phaseTwoDocuments = [
       defaults: ["modal=true", "triggerVariant=default", "closeLabel=Close"],
       invalidCombinations: ["Do not nest Modal instances."],
     },
-    migration: {
-      legacy: ["ui Modal", "Headless UI Dialog"],
-      notes: ["Paper owns the Base UI wrapper; applications do not import Base UI directly."],
-    },
     sections: componentSections("Modal", {
-      overview: section("Overview", "Modal creates a focused layer above the current task and restores context after dismissal."),
       whenToUse: section("When to use", "Use it for concise confirmations and bounded editing tasks."),
       whenNotToUse: section("When not to use", "Avoid it for passive notices, multi-step flows, or content that deserves a URL."),
       choosingBetween: section("Choose between", "Use Flash for non-blocking feedback, ActionMenu for contextual choices, and a page for sustained work."),
       anatomy: section("Anatomy", "Backdrop, viewport, titled popup, optional description, content, close affordance, and footer."),
       recommendedExample: section("Recommended example", "Review deletion and choose Delete log to see a local confirmation. Keep log, Escape, and the header close leave the value unchanged. Search examples demonstrates controlled state, initial focus, and a footerless search field."),
-      variants: section("Variants", "Use the standard triggerLabel and action contract for common confirmations. Pass an application-owned trigger and footer when the task needs a composed entry point or action layout; footer=null intentionally omits the footer."),
-      statesAndAdaptation: section("States and adaptation", "Use open with onOpenChange when application state or another control owns visibility. The viewport scrolls long content and remains bounded at phone, tablet, and desktop widths."),
-      behavior: section("Behavior", "Base UI manages opening, focus containment, Escape/outside dismissal, and focus return. initialFocus targets an application-owned field. The standard action closes immediately; for an asynchronous save, use controlled open state and a custom footer, keep errors inside the dialog, and close only after success."),
+      variants: section("Variants", "Use the standard `triggerLabel` and action contract for common confirmations. Pass an application-owned trigger and footer when the task needs a composed entry point or action layout; footer=null intentionally omits the footer."),
+      statesAndAdaptation: section("States and adaptation", "Use open with `onOpenChange` when application state or another control owns visibility. The viewport scrolls long content and remains bounded at phone, tablet, and desktop widths."),
+      behavior: section("Behavior", "Base UI manages opening, focus containment, Escape/outside dismissal, and focus return. `initialFocus` targets an application-owned field. The standard action closes immediately; for an asynchronous save, use controlled open state and a custom footer, keep errors inside the dialog, and close only after success."),
       contentGuidance: section("Content guidance", "Use a question for confirmation titles and put consequences in the description."),
       accessibility: section("Accessibility", "Title and description label the dialog; two close paths ensure touch-screen-reader escape."),
-      implementation: section("Implementation", "Import Modal from paper-ui; Base UI remains a private interaction dependency."),
-      apiReference: section("API reference", "ModalProps supports controlled or uncontrolled open state, a standard, application-owned or absent trigger, initialFocus, footer replacement or omission, title, description, content, close, and optional primary action contracts."),
+      implementation: section("Implementation", "Import Modal from `paper-ui`; Base UI remains a private interaction dependency."),
       relatedPatterns: section("Related patterns", "Pair with destructive Button intent only when the action is genuinely destructive."),
-      migration: section("Migration", "Replace legacy Dialog imports with Modal and remove application-owned portal/focus logic."),
-      lifecycle: section("Lifecycle", "Stable in Paper 0.1.0 after keyboard, containment, dismissal, and return tests."),
     }),
   }),
   componentDocument({
@@ -330,7 +307,6 @@ export const phaseTwoDocuments = [
     keywords: ["menu", "actions", "keyboard", "disabled", "destructive"],
     sourcePath: "src/components/overlays/ActionMenu/ActionMenu.tsx",
     fixtureIds: ["action-menu.recommended"],
-    behaviorTestIds: ["action-menu.keyboard", "action-menu.disabled", "action-menu.selection"],
     guidance: {
       whenToUse: ["Group three or more contextual actions for one object."],
       whenNotToUse: ["Keep a single important action visible as Button."],
@@ -345,8 +321,8 @@ export const phaseTwoDocuments = [
     api: {
       react: ["ActionMenu"],
       props: [
-  { "name": "iconOnly", "type": "boolean", "defaultValue": "false", "description": "Show a named icon instead of text and chevron, with a 44px target in both densities. Defaults to an ellipsis; use triggerIcon for a recognizable account or context icon. Give label the full action context." },
-  { "name": "trigger", "type": "ReactElement", "description": "An application-owned button. Paper preserves its markup, appearance and ref while adding menu semantics and keyboard behavior. Mutually exclusive with iconOnly, triggerIcon and triggerVariant." },
+  { "name": "iconOnly", "type": "boolean", "defaultValue": "false", "description": "Show a named icon instead of text and chevron, with a 44px target in both densities. Defaults to an ellipsis; use `triggerIcon` for a recognizable account or context icon. Give label the full action context." },
+  { "name": "trigger", "type": "ReactElement", "description": "An application-owned button. Paper preserves its markup, appearance and ref while adding menu semantics and keyboard behavior. Mutually exclusive with `iconOnly`, `triggerIcon` and `triggerVariant`." },
   { "name": "triggerIcon", "type": "ReactNode", "description": "Optional decorative replacement for the default trigger icon. Paper supplies its size and hides it from assistive technology; label supplies the accessible name." },
   { "name": "heading", "type": "string", "description": "Optional label above the items that names what they act on, such as the signed-in account beside an icon-only account trigger. It labels the items as a group for assistive technology." },
   {
@@ -358,7 +334,7 @@ export const phaseTwoDocuments = [
   {
     "name": "items",
     "type": "readonly ActionMenuItem[]",
-    "description": "Stable id, visible label and onSelect callback for each action.",
+    "description": "Stable id, visible label and `onSelect` callback for each action.",
     "required": true
   },
   {
@@ -396,12 +372,7 @@ export const phaseTwoDocuments = [
       defaults: ["triggerVariant=outline", "loopFocus=true"],
       invalidCombinations: ["Do not treat disabled items as explanatory text."],
     },
-    migration: {
-      legacy: ["ui ActionMenu", "Headless UI Menu"],
-      notes: ["Map each item to a stable id and explicit selection callback."],
-    },
     sections: componentSections("ActionMenu", {
-      overview: section("Overview", "ActionMenu keeps secondary contextual operations available without crowding the page."),
       whenToUse: section("When to use", "Use it for several actions that operate on the same reading log or table row."),
       whenNotToUse: section("When not to use", "Do not hide the main task or global navigation in a contextual action menu."),
       choosingBetween: section("Choose between", "Use Button for one visible action, Modal for a focused decision, and ActionMenu for a compact action set."),
@@ -413,10 +384,7 @@ export const phaseTwoDocuments = [
       contentGuidance: section("Content guidance", "Use short parallel verb phrases, order by likely use, and place destructive actions last."),
       accessibility: section("Accessibility", "The trigger names the action set; disabled items remain identifiable but cannot be selected."),
       implementation: section("Implementation", "Pass immutable item metadata and callbacks to ActionMenu; do not expose Base UI primitives to applications."),
-      apiReference: section("API reference", "ActionMenuItem requires id, label, and onSelect; icon, disabled, and destructive are optional."),
       relatedPatterns: section("Related patterns", "Use Modal after selection only when the chosen action needs focused confirmation."),
-      migration: section("Migration", "Replace legacy render-prop menus and implicit class ordering with explicit item intent."),
-      lifecycle: section("Lifecycle", "Stable in Paper 0.1.0 with keyboard, disabled-item, selection, and real-browser pointer evidence."),
     }),
   }),
 ] as const;

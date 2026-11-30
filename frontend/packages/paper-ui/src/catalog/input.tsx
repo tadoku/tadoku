@@ -1,10 +1,11 @@
-import Example7 from "./examples/input.error";
-import Example7Source from "./examples/input.error.tsx?raw";
-import Example5 from "./examples/input.recommended";
-import Example5Source from "./examples/input.recommended.tsx?raw";
-import Example6 from "./examples/input.states";
-import Example6Source from "./examples/input.states.tsx?raw";
+import InputError from "./examples/input.error";
+import InputErrorSource from "./examples/input.error.tsx?raw";
+import InputRecommended from "./examples/input.recommended";
+import InputRecommendedSource from "./examples/input.recommended.tsx?raw";
+import InputStates from "./examples/input.states";
+import InputStatesSource from "./examples/input.states.tsx?raw";
 import { defineCatalogDocument, defineCatalogFixture } from "./schema";
+import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
 export const inputFixtures = [
   defineCatalogFixture({
@@ -46,7 +47,7 @@ export const inputFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example5Source, render: () => <Example5 />
+    code: InputRecommendedSource, render: () => <InputRecommended />
   }),
   defineCatalogFixture({
   "id": "input.states",
@@ -86,7 +87,7 @@ export const inputFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example6Source, render: () => <Example6 />
+    code: InputStatesSource, render: () => <InputStates />
   }),
   defineCatalogFixture({
   "id": "input.error",
@@ -126,7 +127,7 @@ export const inputFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example7Source, render: () => <Example7 />
+    code: InputErrorSource, render: () => <InputError />
   }),
 ] as const;
 
@@ -149,11 +150,6 @@ export const inputDocument = defineCatalogDocument({
     "input.states",
     "input.error"
   ],
-  "behaviorTestIds": [
-    "input.associations",
-    "input.validation",
-    "input.native-states"
-  ],
   "guidance": {
     "whenToUse": [
       "Collect a short, free-form value in a TanStack Form."
@@ -175,7 +171,7 @@ export const inputDocument = defineCatalogDocument({
     ],
     "keyboard": [
       "The native input follows platform text-editing behavior.",
-      "A number pasted with surrounding whitespace into a type=\"number\" Input is entered trimmed."
+      "A number pasted with surrounding whitespace into a `type=\"number\"` Input is entered trimmed."
     ],
     "knownConstraints": [
       "Input requires a @tanstack/react-form form.AppForm."
@@ -217,7 +213,7 @@ export const inputDocument = defineCatalogDocument({
       {
         "name": "type / inputMode",
         "type": "native input attributes",
-        "description": "Use type for input semantics and inputMode for the platform keyboard.",
+        "description": "Use type for input semantics and `inputMode` for the platform keyboard.",
         "defaultValue": "text"
       },
       {
@@ -259,26 +255,12 @@ export const inputDocument = defineCatalogDocument({
       "Do not render Input outside form.AppForm."
     ]
   },
-  "migration": {
-    "legacy": [
-      "ui/components/Form Input"
-    ],
-    "notes": [
-      "Keep names and validation rules in @tanstack/react-form; replace implicit global field styling."
-    ]
-  },
   "sections": {
     "required": {
-      "overview": {
-        "heading": "Overview",
-        "content": [
-          "Input owns the complete visible and semantic field relationship."
-        ]
-      },
       "whenToUse": {
         "heading": "When to use",
         "content": [
-          "Use Input for a short free-form value that fits on one line, such as a reading-log title, page count, email address, or password. Set the appropriate native type or inputMode so platform keyboards and validation can help."
+          "Use Input for a short free-form value that fits on one line, such as a reading-log title, page count, email address, or password. Set the appropriate native type or `inputMode` so platform keyboards and validation can help."
         ]
       },
       "whenNotToUse": {
@@ -290,7 +272,7 @@ export const inputDocument = defineCatalogDocument({
       "choosingBetween": {
         "heading": "Choose between",
         "content": [
-          "A read-only value remains focusable and selectable. A disabled control prevents editing but retains its TanStack Form value. Use readOnly when users may need to inspect or copy the value; the submission handler decides which values belong in the operation."
+          "A read-only value remains focusable and selectable. A disabled control prevents editing but retains its TanStack Form value. Use `readOnly` when users may need to inspect or copy the value; the submission handler decides which values belong in the operation."
         ]
       },
       "anatomy": {
@@ -314,7 +296,7 @@ export const inputDocument = defineCatalogDocument({
       "statesAndAdaptation": {
         "heading": "States and adaptation",
         "content": [
-          "required adds the native required state and a visible marker. An invalid field sets aria-invalid and connects its alert message alongside any hint. Read-only remains operable for selection; disabled is visually muted and cannot be edited, but its form value remains available on submission."
+          "`required` adds the native required state and a visible marker. An invalid field sets `aria-invalid` and connects its alert message alongside any hint. Read-only remains operable for selection; disabled is visually muted and cannot be edited, but its form value remains available on submission."
         ]
       },
       "behavior": {
@@ -333,19 +315,13 @@ export const inputDocument = defineCatalogDocument({
       "accessibility": {
         "heading": "Accessibility",
         "content": [
-          "htmlFor, aria-describedby, aria-invalid, and role=alert connect the field anatomy without relying on color."
+          "`htmlFor`, `aria-describedby`, `aria-invalid`, and `role=alert` connect the field anatomy without relying on color."
         ]
       },
       "implementation": {
         "heading": "Implementation",
         "content": [
-          "Create form with usePaperForm(), wrap form.Form in form.AppForm, and bind each named form.AppField to field.Input."
-        ]
-      },
-      "apiReference": {
-        "heading": "API reference",
-        "content": [
-          "InputProps requires label and accepts hint and native input attributes. Put name and validators on form.AppField."
+          "Create form with `usePaperForm()`, wrap form.Form in form.AppForm, and bind each named form.AppField to field.Input."
         ]
       },
       "relatedPatterns": {
@@ -354,22 +330,10 @@ export const inputDocument = defineCatalogDocument({
           "Button submits the surrounding form; future choice controls reuse the same field anatomy."
         ]
       },
-      "migration": {
-        "heading": "Migration",
-        "content": [
-          "Move validation into AppField validators and remove application-owned label/error selectors."
-        ]
-      },
-      "lifecycle": {
-        "heading": "Lifecycle",
-        "content": [
-          "Stable in Paper 0.1.0 with deterministic associations and TanStack Form ownership."
-        ]
-      }
     },
     "pageSections": [
-      "usage",
       "examples",
+      "usage",
       "variantsAndStates",
       "behavior",
       "contentGuidance",
@@ -379,18 +343,12 @@ export const inputDocument = defineCatalogDocument({
   "kind": "component",
   "aliases": [],
   "lifecycle": "Stable",
-  "reviewDate": "2026-09-05",
-  "packageVersion": "0.1.0",
+  "reviewDate": REVIEW_DATE,
+  "packageVersion": PACKAGE_VERSION,
   "dependencies": {
     "documents": [],
     "packages": [
       "paper-ui"
     ]
-  },
-  "changelog": [
-    {
-      "date": "2026-09-05",
-      "note": "Published the Stable Phase 2 contract."
-    }
-  ]
+  }
 });

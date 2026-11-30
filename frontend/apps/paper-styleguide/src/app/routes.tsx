@@ -1,117 +1,107 @@
-import { accentRail, cn, focusRing, Surface, surfaceClassName, typography } from 'paper-ui'
-import { catalogRegistry, type CatalogKind } from 'paper-ui/catalog'
+import {
+  accentRail,
+  cn,
+  entryLink,
+  focusRing,
+  listRows,
+  StatusTag,
+  Surface,
+  typography,
+} from 'paper-ui'
+import { catalogRegistry, type CatalogDocument } from 'paper-ui/catalog'
 import { useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Eyebrow } from '../documentation/DocumentLayout'
 import { DocumentPage } from '../documentation/DocumentPage'
 import { SetupPage } from '../documentation/SetupPage'
-import { buildNavigationGroups, resolveCatalogRoute } from './catalogue'
-import { DESIGN_HISTORY_LINKS } from './designHistory'
+import {
+  buildNavigationGroups,
+  LIFECYCLE_TONES,
+  resolveCatalogRoute,
+  SETUP_PAGE,
+} from './catalogue'
 
-const INDEX_SECTIONS: readonly {
-  id: string
-  label: string
-  kind: CatalogKind
-}[] = [
-  { id: 'foundations', label: 'Foundations', kind: 'foundation' },
-  { id: 'components', label: 'Components', kind: 'component' },
-  { id: 'patterns', label: 'Patterns', kind: 'pattern' },
-  { id: 'experiments', label: 'Experiments', kind: 'experiment' },
-  { id: 'governance', label: 'Governance', kind: 'governance' },
-]
+function showsIndexStatus(document: CatalogDocument): boolean {
+  return (
+    (document.kind === 'component' || document.kind === 'pattern') &&
+    document.lifecycle !== 'Stable'
+  )
+}
 
 export function CatalogIndex() {
-  const orderedDocuments = buildNavigationGroups(catalogRegistry.documents)
-    .flatMap((group) => group.documents)
+  const groups = buildNavigationGroups(catalogRegistry.documents)
+  const rows = listRows()
+  const inlineLink = cn(focusRing(), 'text-link')
 
   return (
-    <article className="mx-auto max-w-catalogue">
-      <header className={cn(accentRail(), 'mb-16 max-w-record ps-4 max-tablet:mb-10 [&_h1]:mb-4 [&_h1]:mt-1.2 [&>p:last-child]:text-component [&>p:last-child]:leading-165 [&>p:last-child]:text-muted')}>
-        <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">Tadoku design system</p>
-        <h1 className={typography({ role: 'display' })}>Paper makes the interface legible.</h1>
-        <p>
-          Explore the visual foundations, component contracts, and product
-          patterns that keep Tadoku calm, accessible, and recognizably ours.
+    <article className="mx-auto max-w-record">
+      <header className={cn(accentRail(), 'mb-12 ps-4 max-tablet:mb-10')}>
+        <Eyebrow>Tadoku design system</Eyebrow>
+        <h1 className={cn(typography({ role: 'page' }), 'mb-4 mt-1')}>Paper</h1>
+        <p className="mb-4 mt-0 max-w-measure text-component leading-165 text-muted">
+          Paper is the set of tokens, components and page patterns that Tadoku’s
+          newer applications, such as webv3 and authv2, are built from.
+        </p>
+        <p className="m-0 max-w-measure">
+          Start with{' '}
+          <Link className={inlineLink} to={SETUP_PAGE.route}>
+            Setup
+          </Link>{' '}
+          to add Paper to an application, then read{' '}
+          <Link className={inlineLink} to="/foundations/spacing-and-density">
+            Spacing and density
+          </Link>{' '}
+          and{' '}
+          <Link className={inlineLink} to="/foundations/layout">
+            Layout
+          </Link>{' '}
+          to compose a page. For forms,{' '}
+          <Link className={inlineLink} to="/components/forms/input">
+            Input
+          </Link>{' '}
+          shows how controls bind to TanStack Form.
         </p>
       </header>
-      <section className="catalogue-index__section [&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0" aria-labelledby="getting-started-title">
-        <h2 id="getting-started-title" className={typography({ role: 'section' })}>Start using Paper</h2>
-        <p>
-          Import Paper’s theme into Tailwind once, choose a theme
-          and density, then compose pages with p-4, gap-2 and public components. Each component’s
-          Examples section includes a working preview, copyable code and a props reference.
-        </p>
-        <p>
-          <Link className={cn(focusRing(), 'text-link')} to="/setup">Set up Paper</Link>, then start with <Link className={cn(focusRing(), 'text-link')} to="/foundations/spacing-and-density">spacing and density</Link> and{' '}
-          <Link className={cn(focusRing(), 'text-link')} to="/foundations/layout">layout</Link> to compose a page.
-          For forms, the <Link className={cn(focusRing(), 'text-link')} to="/components/forms/input">Input guide</Link> includes
-          the required TanStack Form setup. Paper owns appearance and interaction;
-          your application owns routing, data and submission.
-        </p>
-      </section>
-      {INDEX_SECTIONS.map((section) => {
-        const documents = orderedDocuments.filter(
-          (document) => document.kind === section.kind,
-        )
-
-        if (documents.length === 0) return null
-
-        return (
-          <section
-            key={section.id}
-            className="catalogue-index__section [&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0"
-            aria-labelledby={`index-${section.id}-title`}
+      {groups.map(group => (
+        <section
+          key={group.id}
+          className="mt-10 first-of-type:mt-0"
+          aria-labelledby={`index-${group.id}-title`}
+        >
+          <h2
+            id={`index-${group.id}-title`}
+            className={cn(typography({ role: 'component' }), 'mb-3 mt-0')}
           >
-            <h2
-              id={`index-${section.id}-title`}
-              className={typography({ role: 'section' })}
-            >
-              {section.label}
-            </h2>
-            <div className="grid grid-cols-cards gap-4 max-tablet:gap-3">
-              {documents.map((document) => (
-                <Link
-                  key={document.id}
-                  className={surfaceClassName({
-                    elevation: 'floating',
-                    className: 'document-card min-h-card text-ink no-underline max-tablet:min-h-0 max-tablet:p-3.4 [&_small]:float-end [&_small]:text-muted [&_p]:mb-0 [&_p]:text-muted max-tablet:[&_p]:hidden focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',
-                  })}
-                  to={document.route}
-                >
-                  <span className={typography({ role: 'component' })}>{document.name}</span>
-                  <small>{document.lifecycle}</small>
-                  <p>{document.summary}</p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )
-      })}
-      <section
-        className="catalogue-index__section [&+&]:mt-14 max-tablet:[&+&]:mt-10 [&>h2]:mb-4 [&>h2]:mt-0 [&>p]:max-w-docs-section [&>p]:text-muted"
-        aria-labelledby="design-history-title"
-      >
-        <h2 id="design-history-title" className={typography({ role: 'section' })}>
-          Design history
-        </h2>
-        <p>
-          Trace the decisions, evidence, and delivery gates behind the system.
-        </p>
-        <ul className="mb-0 mt-5 grid list-none grid-cols-cards gap-4 p-0 [&_span]:mt-1.4 [&_span]:block [&_span]:text-muted">
-          {DESIGN_HISTORY_LINKS.map((entry) => (
-            <li key={entry.href}>
-              <a
-                className={surfaceClassName({
-                  className: 'design-history__link block h-full text-ink no-underline focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',
+            {group.label}
+          </h2>
+          <ul className={rows.root()}>
+            {group.documents.map(document => (
+              <li
+                key={document.id}
+                className={rows.item({
+                  className:
+                    'grid-cols-facts-inline items-baseline gap-x-6 gap-y-1 max-sm:grid-cols-1',
                 })}
-                href={entry.href}
               >
-                <strong>{entry.label}</strong>
-                <span>{entry.description}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+                <span className="flex flex-wrap items-center gap-2">
+                  <Link
+                    className={entryLink({ className: focusRing() })}
+                    to={document.route}
+                  >
+                    {document.name}
+                  </Link>
+                  {showsIndexStatus(document) ? (
+                    <StatusTag tone={LIFECYCLE_TONES[document.lifecycle]}>
+                      {document.lifecycle}
+                    </StatusTag>
+                  ) : null}
+                </span>
+                <p className="m-0 text-muted">{document.summary}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </article>
   )
 }
@@ -138,18 +128,32 @@ export function ResolvedCatalogueRoute() {
 
   const resolved = resolveCatalogRoute(location.pathname, catalogRegistry)
   if (resolved.kind === 'redirect') {
-    return <Navigate replace to={`${resolved.to}${location.search}${location.hash}`} />
+    return (
+      <Navigate
+        replace
+        to={`${resolved.to}${location.search}${location.hash}`}
+      />
+    )
   }
   if (resolved.kind === 'document') {
-    return <DocumentPage document={resolved.document} />
+    return (
+      <DocumentPage key={resolved.document.id} document={resolved.document} />
+    )
   }
 
   return (
-    <Surface as="section" accent className="not-found mx-auto mb-16 max-w-catalogue ps-4 [&_h1]:mb-4 [&_h1]:mt-1.2">
-      <p className="m-0 text-metadata font-semibold tracking-caps text-link uppercase">404 · Outside the catalogue</p>
-      <h1 className={typography({ role: 'page' })}>This Paper page does not exist.</h1>
+    <Surface
+      as="section"
+      accent
+      className="not-found mx-auto mb-16 max-w-catalogue ps-4 [&_h1]:mb-4 [&_h1]:mt-1"
+    >
+      <Eyebrow>404 · Outside the catalogue</Eyebrow>
+      <h1 className={typography({ role: 'page' })}>
+        This Paper page does not exist.
+      </h1>
       <p>
-        The registry has no document or redirect for <code>{location.pathname}</code>.
+        The registry has no document or redirect for{' '}
+        <code>{location.pathname}</code>.
       </p>
       <Link className={cn(focusRing(), 'text-link')} to="/">
         Return to the catalogue

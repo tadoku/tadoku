@@ -8,9 +8,9 @@ import {
   type TableColumn,
 } from "../src/components/data-display";
 import {
-  phaseThreeDataLayoutDocuments,
-  phaseThreeDataLayoutFixtures,
-} from "../src/catalog/phase-three-data-layout";
+  tableAndHeatmapChartDocuments,
+  tableAndHeatmapChartFixtures,
+} from "../src/catalog/table-and-heatmap-chart";
 import { REQUIRED_COMPONENT_SECTION_KEYS } from "../src/catalog/schema";
 import { validateCatalogRegistry } from "../src/catalog/validation";
 
@@ -158,12 +158,12 @@ describe("Table", () => {
 });
 
 describe("HeatmapChart", () => {
-  it("renders the requested year as the original month-by-weekday SVG calendar", () => {
+  it("renders the requested year as the original month-by-weekday calendar", () => {
     const { container } = render(<HeatmapChart {...heatmapProps} />);
 
     const svg = container.querySelector<SVGSVGElement>("svg.paper-heatmap");
     expect(svg).toBeInstanceOf(SVGSVGElement);
-    const labels = Array.from(container.querySelectorAll("text"), (label) => label.textContent);
+    const labels = Array.from(container.querySelectorAll(".paper-heatmap__axis-label"), (label) => label.textContent);
     expect(labels).toEqual(expect.arrayContaining([
       "Jan", "Feb", "Mar", "Apr", "May", "Jun",
       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -237,13 +237,13 @@ describe("HeatmapChart", () => {
 
 describe("Phase 3 data-display catalogue contracts", () => {
   it("keeps every copied data-display example self-identifying with imports", () => {
-    for (const fixture of phaseThreeDataLayoutFixtures) {
+    for (const fixture of tableAndHeatmapChartFixtures) {
       expect(fixture.code, fixture.id).toMatch(/from ['"]paper-ui['"]/);
     }
   });
 
   it("documents HeatmapChart with an original-style full-year activity fixture", () => {
-    const fixture = phaseThreeDataLayoutFixtures.find(
+    const fixture = tableAndHeatmapChartFixtures.find(
       (candidate) => candidate.id === "heatmap-chart.reading-activity",
     );
     expect(fixture).toBeDefined();
@@ -258,27 +258,26 @@ describe("Phase 3 data-display catalogue contracts", () => {
     const svg = container.querySelector<SVGSVGElement>("svg.paper-heatmap");
     expect(svg).toBeInstanceOf(SVGSVGElement);
     expect(calendarCells(svg!)).toHaveLength(53 * 7);
-    const labels = Array.from(container.querySelectorAll("text"), (label) => label.textContent);
+    const labels = Array.from(container.querySelectorAll(".paper-heatmap__axis-label"), (label) => label.textContent);
     expect(labels).toEqual(expect.arrayContaining(["Jan", "Dec"]));
   });
 
   it("publishes deterministic fixtures and complete valid Stable documents", () => {
     expect(
       validateCatalogRegistry({
-        documents: phaseThreeDataLayoutDocuments,
-        fixtures: phaseThreeDataLayoutFixtures,
+        documents: tableAndHeatmapChartDocuments,
+        fixtures: tableAndHeatmapChartFixtures,
         redirects: [],
       }),
     ).toEqual({ valid: true, issues: [] });
 
-    for (const document of phaseThreeDataLayoutDocuments) {
+    for (const document of tableAndHeatmapChartDocuments) {
       expect(document.lifecycle).toBe("Stable");
       expect(Object.keys(document.sections?.required ?? {})).toEqual(
         expect.arrayContaining([...REQUIRED_COMPONENT_SECTION_KEYS]),
       );
-      expect(Object.keys(document.sections?.required ?? {})).toHaveLength(16);
     }
-    expect(phaseThreeDataLayoutFixtures.every((fixture) => fixture.deterministic)).toBe(
+    expect(tableAndHeatmapChartFixtures.every((fixture) => fixture.deterministic)).toBe(
       true,
     );
   });

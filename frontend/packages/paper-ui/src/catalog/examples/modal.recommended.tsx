@@ -9,7 +9,7 @@ export default function DeleteLogFixture() {
         triggerLabel="Review deletion"
         triggerVariant="destructive"
         title="Delete this reading log?"
-        description="This demo only changes its local example state."
+        description="This cannot be undone."
         closeLabel="Keep log"
         action={{
           label: 'Delete log',
@@ -19,9 +19,7 @@ export default function DeleteLogFixture() {
       >
         <p>August Japanese reading · 1,240 pages</p>
       </Modal>
-      <p role="status">
-        {deleted ? 'Example log deleted' : 'Example log is available'}
-      </p>
+      <p role="status">{deleted ? 'Reading log deleted.' : null}</p>
     </>
   )
 }

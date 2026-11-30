@@ -6,7 +6,7 @@ export default function TabsExample() {
   return (
     <div className={stack()}>
       <section>
-        <h3>Automatic selection</h3>
+        <h3>Reading log</h3>
         <Tabs.Root defaultValue="summary">
           <Tabs.List aria-label="Reading log views">
             <Tabs.Tab value="summary">Summary</Tabs.Tab>
@@ -25,7 +25,7 @@ export default function TabsExample() {
         </p>
       </section>
       <section>
-        <h3>Controlled vertical tabs with manual selection</h3>
+        <h3>Reading details</h3>
         <Tabs.Root orientation="vertical" value={view} onValueChange={setView}>
           <Tabs.List aria-label="Reading details" activateOnFocus={false}>
             <Tabs.Tab value="summary">Summary</Tabs.Tab>
@@ -36,7 +36,6 @@ export default function TabsExample() {
         </Tabs.Root>
         <p>
           Use Up and Down arrows to move focus, then Enter or Space to select.
-          Selected view: {view}.
         </p>
       </section>
     </div>

@@ -79,7 +79,7 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
             <Link className="text-inherit no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" to={blogHref.post(lead.slug)}>{lead.title}</Link>
           </h2>
           <p className="mb-4 mt-1 text-metadata text-muted"><time dateTime={lead.publishedAt}>{published(lead)}</time></p>
-          <p className="mb-5 mt-0 max-w-measure-prose leading-180 wrap-break-word">{excerpt(lead.content, 500)}</p>
+          <p className="mb-5 mt-0 max-w-measure leading-180 wrap-break-word">{excerpt(lead.content, 500)}</p>
         </section>
       ) : null}
 

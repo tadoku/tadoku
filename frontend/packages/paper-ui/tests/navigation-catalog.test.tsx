@@ -11,9 +11,9 @@ import {
   type NavigationLinkRenderer,
 } from "../src/components/navigation";
 import {
-  phaseThreeNavigationDocuments,
-  phaseThreeNavigationFixtures,
-} from "../src/catalog/phase-three-navigation";
+  navigationDocuments,
+  navigationFixtures,
+} from "../src/catalog/navigation";
 import { REQUIRED_COMPONENT_SECTION_KEYS } from "../src/catalog/schema";
 
 const renderRouterLink: NavigationLinkRenderer = (props) => (
@@ -37,11 +37,11 @@ const navbarItems = [
 describe("router-neutral navigation", () => {
   it("returns the Navbar example to Home when its brand is selected", async () => {
     const user = userEvent.setup();
-    render(<>{phaseThreeNavigationFixtures.find((fixture) => fixture.id === "navigation.navbar.primary")!.render()}</>);
+    render(<>{navigationFixtures.find((fixture) => fixture.id === "navigation.navbar.primary")!.render()}</>);
     await user.click(screen.getAllByRole("link", { name: "Contests" })[0]);
-    expect(screen.getByText(/Selected destination: contests/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Contests" })[0]).toHaveAttribute("aria-current", "page");
     await user.click(screen.getAllByRole("link", { name: "Tadoku" })[0]);
-    expect(screen.getByText(/Selected destination: home/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Home" })[0]).toHaveAttribute("aria-current", "page");
   });
 
   it("renders Navbar links through the consumer adapter and restores mobile trigger focus on Escape", async () => {
@@ -319,9 +319,9 @@ describe("router-neutral navigation", () => {
   });
 
   it("ships complete Stable catalog records and deterministic fixtures", () => {
-    expect(phaseThreeNavigationDocuments).toHaveLength(6);
-    expect(phaseThreeNavigationFixtures).toHaveLength(6);
-    expect(phaseThreeNavigationDocuments.map(({ route }) => route)).toEqual([
+    expect(navigationDocuments).toHaveLength(6);
+    expect(navigationFixtures).toHaveLength(6);
+    expect(navigationDocuments.map(({ route }) => route)).toEqual([
       "/components/navigation/navbar",
       "/components/navigation/sidebar",
       "/components/navigation/breadcrumb",
@@ -330,15 +330,14 @@ describe("router-neutral navigation", () => {
       "/components/navigation/pagination",
     ]);
 
-    for (const document of phaseThreeNavigationDocuments) {
+    for (const document of navigationDocuments) {
       expect(document.lifecycle).toBe("Stable");
       expect(Object.keys(document.sections?.required ?? {})).toEqual(
         expect.arrayContaining([...REQUIRED_COMPONENT_SECTION_KEYS]),
       );
       expect(document.fixtureIds).toHaveLength(1);
-      expect(document.behaviorTestIds.length).toBeGreaterThanOrEqual(2);
     }
-    for (const fixture of phaseThreeNavigationFixtures) {
+    for (const fixture of navigationFixtures) {
       expect(fixture.deterministic).toBe(true);
       expect(fixture.code).toMatch(/from ['"]paper-ui['"]/);
     }

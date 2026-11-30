@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -24,7 +26,7 @@ function requiredSections(): ComponentDocumentationSections {
         { heading: `Heading for ${key}`, content: [`Content for ${key}.`] },
       ]),
     ) as unknown as ComponentDocumentationSections["required"],
-    pageSections: ["usage", "examples", "behavior", "accessibility"],
+    pageSections: ["examples", "usage", "behavior", "accessibility"],
   };
 }
 
@@ -80,12 +82,6 @@ function document(overrides: Partial<CatalogDocument> = {}): CatalogDocument {
     },
     fixtureIds: ["button.default"],
     dependencies: { documents: [], packages: ["react"] },
-    migration: {
-      legacy: ["ui/components/Button"],
-      notes: ["Rename primary to default."],
-    },
-    changelog: [{ date: "2026-08-08", note: "Documented the Stable contract." }],
-    behaviorTestIds: ["button.activation"],
     sections: requiredSections(),
     ...overrides,
   };
@@ -115,11 +111,8 @@ describe("the initial catalogue", () => {
     expect(routes).toContain("/changelog");
   });
 
-  it("keeps the lifecycle and 16-section sequence exact", () => {
+  it("keeps the lifecycle sequence exact", () => {
     expect(CATALOG_LIFECYCLES).toEqual(["Experimental", "Stable", "Deprecated"]);
-    expect(REQUIRED_COMPONENT_SECTION_KEYS).toHaveLength(16);
-    expect(REQUIRED_COMPONENT_SECTION_KEYS[0]).toBe("overview");
-    expect(REQUIRED_COMPONENT_SECTION_KEYS[15]).toBe("lifecycle");
   });
 
   it("does not model a project owner for catalogue documents", () => {
@@ -193,13 +186,12 @@ describe("registry validation", () => {
     expect(result.valid).toBe(false);
     expect(
       result.issues.filter((issue) => issue.code === "missing-stable-section"),
-    ).toHaveLength(16);
+    ).toHaveLength(REQUIRED_COMPONENT_SECTION_KEYS.length);
   });
 
-  it("requires Stable fixtures, behavior tests, and accessibility evidence", () => {
+  it("requires Stable fixtures and accessibility evidence", () => {
     const candidate = document({
       fixtureIds: [],
-      behaviorTestIds: [],
       accessibility: { requirements: [], keyboard: [], knownConstraints: [] },
     });
     const result = validateCatalogRegistry(registry([candidate], []));
@@ -207,7 +199,6 @@ describe("registry validation", () => {
     expect(codes(result)).toEqual(
       expect.arrayContaining([
         "missing-stable-fixture",
-        "missing-stable-behavior-test",
         "missing-stable-accessibility",
       ]),
     );
@@ -231,7 +222,7 @@ describe("registry validation", () => {
     );
   });
 
-  it("keeps component-specific content outside the required section contract", () => {
+  it("rejects sections the component page does not render", () => {
     const sections = requiredSections();
     const requiredWithExtra = {
       ...sections.required,
@@ -244,24 +235,6 @@ describe("registry validation", () => {
       registry([
         document({
           sections: { required: requiredWithExtra, pageSections: ["usage"] },
-        }),
-      ]),
-    );
-
-    expect(codes(result)).toContain("invalid-section");
-  });
-
-  it("keeps optional sections in required-sequence order", () => {
-    const result = validateCatalogRegistry(
-      registry([
-        document({
-          sections: {
-            ...requiredSections(),
-            optional: [
-              { after: "apiReference", heading: "Advanced API", content: ["Details."] },
-              { after: "anatomy", heading: "Layout", content: ["Details."] },
-            ],
-          },
         }),
       ]),
     );
@@ -339,10 +312,7 @@ describe("registry validation", () => {
   });
 
   it("requires a registered replacement and removal guidance for Deprecated entries", () => {
-    const deprecated = document({
-      lifecycle: "Deprecated",
-      migration: { legacy: [], notes: [] },
-    });
+    const deprecated = document({ lifecycle: "Deprecated" });
     const result = validateCatalogRegistry(registry([deprecated]));
 
     expect(codes(result)).toContain("invalid-deprecation");
@@ -358,8 +328,6 @@ describe("registry validation", () => {
       route: "/components/actions/old-button",
       lifecycle: "Deprecated",
       migration: {
-        legacy: ["ui/OldButton"],
-        notes: ["Use Button."],
         replacementDocumentId: replacement.id,
         removalGuidance: "Remove after all applications migrate in Phase 8.",
       },
@@ -375,5 +343,19 @@ describe("registry validation", () => {
     expect(() => createCatalogRegistry(registry([document({ fixtureIds: [] })], []))).toThrow(
       CatalogValidationError,
     );
+  });
+});
+
+describe("catalogue source links", () => {
+  it("point every document at a file that exists", () => {
+    const repositoryRoot = resolve("../../..");
+    const missing = catalogRegistry.documents
+      .map((document) => document.sourcePath)
+      .filter(
+        (path) =>
+          !existsSync(path.startsWith("docs/") ? resolve(repositoryRoot, path) : path),
+      );
+
+    expect(missing).toEqual([]);
   });
 });

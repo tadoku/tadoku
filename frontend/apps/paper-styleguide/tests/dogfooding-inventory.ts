@@ -23,7 +23,8 @@ export const CUSTOM_STYLE_ALLOWANCES: readonly CustomStyleAllowance[] = [
   {
     key: 'src/app/DocsShell.tsx:native-button#1',
     category: 'application-layout',
-    reason: 'The responsive Browse trigger uses public buttonClassName styling and Drawer behavior; its icon-only narrow layout is owned by the application.',
+    reason:
+      'The responsive Browse trigger uses public buttonClassName styling and Drawer behavior; its icon-only narrow layout is owned by the application.',
   },
   {
     key: 'src/documentation/ExampleCanvas.tsx:workbench-iframe#1',

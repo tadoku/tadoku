@@ -4,7 +4,7 @@ import { tv } from "../../foundations/variants";
 export const field = tv({
   slots: {
     required: "paper-field__required ms-1 text-danger",
-    root: "paper-field grid w-full min-w-0 content-start gap-1.4",
+    root: "paper-field grid w-full min-w-0 content-start gap-1.5",
     label: "paper-field__label text-label leading-label font-semibold text-ink",
     hint: "paper-field__hint m-0 text-metadata leading-metadata text-muted",
     error: "paper-field__error m-0 text-metadata leading-metadata font-semibold text-danger",
@@ -17,11 +17,11 @@ export const field = tv({
   },
 });
 
-/** Text inputs, text areas and selects. */
+/** Text inputs, text areas and selects. Their text stays 16px in compact density, so phones do not zoom on focus. */
 export const control = tv({
   base: [
     "paper-input min-h-control w-full rounded-none border border-field-edge bg-field px-field-x py-field-y",
-    "font-body text-body leading-125 text-ink",
+    "font-body text-base leading-125 text-ink",
     "[&::-webkit-datetime-edit-fields-wrapper]:p-0 [&::-webkit-search-cancel-button]:appearance-none",
     "placeholder:text-muted placeholder:opacity-full",
     "focus-visible:relative focus-visible:z-lift focus-visible:border-focus",
@@ -97,7 +97,7 @@ export const choice = tv({
         ],
         input: "m-0",
       },
-      false: { input: "m-0 mt-0.8" },
+      false: { input: "m-0 mt-1" },
     },
     invalid: {
       true: { input: "focus-visible:outline-danger focus-visible:inset-ring-danger" },
@@ -112,7 +112,7 @@ export const segment = tv({
   slots: {
     list: "inline-flex w-fit max-w-full flex-wrap items-stretch gap-0",
     root: [
-      "paper-radio-select__segment group/segment relative inline-grid min-h-control min-w-radio-min grow basis-28",
+      "paper-radio-select__segment group/segment relative inline-grid min-h-control min-w-radio-min grow basis-radio-min",
       "grid-cols-label-check items-center -ms-px -mt-px first:ms-0 cursor-pointer",
       "border border-field-edge bg-field px-field-x py-field-y",
       "text-body leading-125 font-semibold text-ink",
@@ -150,16 +150,16 @@ export const segment = tv({
 /** Radio cards: each option with a description. */
 export const radioCard = tv({
   slots: {
-    list: "paper-radio-cards grid grid-cols-radio-cards gap-2.6",
+    list: "paper-radio-cards grid grid-cols-radio-cards gap-2.5",
     root: [
-      "paper-radio-card grid cursor-pointer grid-cols-mark-label gap-3 border border-field-edge bg-field p-3.4",
+      "paper-radio-card grid cursor-pointer grid-cols-mark-label gap-3 border border-field-edge bg-field p-3.5",
       "has-checked:border-b-edge has-checked:border-link",
       "has-focus-visible:relative has-focus-visible:z-lift has-focus-visible:outline-halo has-focus-visible:outline-offset-0",
       "has-disabled:cursor-default has-disabled:border-rule has-disabled:bg-paper has-disabled:text-muted",
       "forced-colors:has-focus-visible:border-b-forced-highlight forced-colors:has-focus-visible:outline-forced-highlight",
     ],
     input: "mt-1 accent-action focus-visible:outline-none",
-    text: "grid gap-0.8",
+    text: "grid gap-1",
     description: "text-muted",
   },
   variants: {
@@ -262,7 +262,7 @@ export const combobox = tv({
       "disabled:cursor-default disabled:opacity-disabled",
     ],
     positioner: "paper-combobox__positioner z-popover outline-none",
-    popup: "paper-combobox__popup max-h-popup w-(--anchor-width) overflow-y-auto py-1.4",
+    popup: "paper-combobox__popup max-h-popup w-(--anchor-width) overflow-y-auto py-1.5",
     item: [
       "paper-combobox__item group/item grid min-h-control cursor-default grid-cols-item-indicator items-center",
       "px-field-x py-field-y outline-none data-highlighted:bg-action data-highlighted:text-on-action",
@@ -272,8 +272,8 @@ export const combobox = tv({
     label: "col-start-2",
     empty: "paper-combobox__empty px-field-x py-field-y text-muted empty:hidden",
     chips: [
-      "paper-combobox__chips relative flex min-h-control flex-wrap items-center gap-1.4 p-1 pe-combobox-end has-[input:disabled]:border-rule has-[input:disabled]:bg-paper",
-      "border border-field-edge bg-field font-body text-body leading-125",
+      "paper-combobox__chips relative flex min-h-control flex-wrap items-center gap-1.5 p-1 pe-combobox-end has-[input:disabled]:border-rule has-[input:disabled]:bg-paper",
+      "border border-field-edge bg-field font-body text-base leading-125",
       "has-[input:focus-visible]:z-lift",
       "has-[input:focus-visible]:outline-halo",
       "has-[input:focus-visible]:outline-offset-0",
@@ -291,7 +291,7 @@ export const combobox = tv({
       "py-0.5 ps-2 pe-0.5 text-metadata leading-150 font-medium text-ink wrap-anywhere",
     ],
     chipRemove: [
-      "inline-grid min-h-chip-target min-w-chip-target max-tablet:min-h-8 max-tablet:min-w-8 shrink-0 cursor-pointer place-items-center rounded-chip",
+      "inline-grid min-h-chip-target min-w-chip-target pointer-coarse:min-h-8 pointer-coarse:min-w-8 shrink-0 cursor-pointer place-items-center rounded-chip",
       "border-0 bg-transparent p-0 text-ink hover:bg-chip-remove-hover",
       "focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring",
     ],

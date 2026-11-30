@@ -6,12 +6,35 @@ import { ComponentWorkbench } from '../src/documentation/ComponentWorkbench'
 
 it('explains actual prop types, defaults and requirements in the API view', async () => {
   const user = userEvent.setup()
-  const document = catalogRegistry.documents.find((entry) => entry.id === 'component.button')!
-  render(<ComponentWorkbench document={{ ...document, api: { ...document.api, props: [
-    { name: 'variant', type: 'ButtonVariant', defaultValue: 'default', description: 'Choose action emphasis.' },
-    { name: 'children', type: 'ReactNode', required: true, description: 'Visible action label.' },
-  ] } }} fixtures={[]} />)
-  await user.click(screen.getByRole('tab', { name: 'API / Props' }))
+  const document = catalogRegistry.documents.find(
+    entry => entry.id === 'component.button',
+  )!
+  render(
+    <ComponentWorkbench
+      document={{
+        ...document,
+        api: {
+          ...document.api,
+          props: [
+            {
+              name: 'variant',
+              type: 'ButtonVariant',
+              defaultValue: 'default',
+              description: 'Choose action emphasis.',
+            },
+            {
+              name: 'children',
+              type: 'ReactNode',
+              required: true,
+              description: 'Visible action label.',
+            },
+          ],
+        },
+      }}
+      fixtures={[]}
+    />,
+  )
+  await user.click(screen.getByRole('tab', { name: 'API' }))
   const table = screen.getByRole('table', { name: 'Button props' })
   expect(within(table).getByText('ButtonVariant')).toBeVisible()
   expect(within(table).getByText('Choose action emphasis.')).toBeVisible()

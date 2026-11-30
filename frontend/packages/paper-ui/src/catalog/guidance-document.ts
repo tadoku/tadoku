@@ -1,4 +1,4 @@
-import { defineCatalogDocument, type CatalogDocument } from "./schema";
+import { defineCatalogDocument, type CatalogDocument, type CatalogGuide } from "./schema";
 
 export const REVIEW_DATE = "2026-09-05";
 export const PACKAGE_VERSION = "0.1.0";
@@ -7,7 +7,7 @@ interface GuidanceDocumentOptions {
   readonly id: string;
   readonly route: string;
   readonly name: string;
-  readonly kind: "foundation" | "governance";
+  readonly kind: "foundation";
   readonly summary: string;
   readonly keywords: readonly string[];
   readonly sourcePath: string;
@@ -20,36 +20,58 @@ interface GuidanceDocumentOptions {
 export function guidanceDocument(options: GuidanceDocumentOptions): CatalogDocument {
   return defineCatalogDocument({
     ...options,
-    category: options.kind === "foundation" ? "foundations" : "governance",
+    category: "foundations",
     aliases: [],
     lifecycle: "Experimental",
     reviewDate: REVIEW_DATE,
     packageVersion: PACKAGE_VERSION,
     guidance: {
       whenToUse: options.whenToUse,
-      whenNotToUse: ["Do not copy legacy presentation values when a semantic Paper role exists."],
+      whenNotToUse: [],
       content: options.content,
-      commonMistakes: ["Treating a visual sample as a new token or component contract."],
+      commonMistakes: [],
     },
     accessibility: {
       requirements: options.requirements,
       keyboard: [],
-      knownConstraints: ["Review these roles in the consuming screen; a foundation sample cannot certify an application’s accessibility."],
+      knownConstraints: [],
     },
     api: {
       react: [],
       cssClasses: [],
       publicTypes: [],
       defaults: options.publicContract,
-      invalidCombinations: ["Private palette values and package source paths are not consumer APIs."],
+      invalidCombinations: [],
     },
     fixtureIds: [],
     dependencies: { documents: [], packages: ["paper-ui"] },
-    migration: {
-      legacy: [],
-      notes: ["Apply this contract when an application completes its one-time Paper migration."],
-    },
-    changelog: [{ date: REVIEW_DATE, note: "Rebuilt from canonical Paper sources for the complete catalogue." }],
-    behaviorTestIds: [],
+  });
+}
+
+interface GovernanceDocumentOptions {
+  readonly id: string;
+  readonly route: string;
+  readonly name: string;
+  readonly summary: string;
+  readonly keywords: readonly string[];
+  readonly sourcePath: string;
+  readonly guide: CatalogGuide;
+}
+
+/** A governance page is its guide: it has no component guidance, accessibility or API sections. */
+export function governanceDocument(options: GovernanceDocumentOptions): CatalogDocument {
+  return defineCatalogDocument({
+    ...options,
+    kind: "governance",
+    category: "governance",
+    aliases: [],
+    lifecycle: "Experimental",
+    reviewDate: REVIEW_DATE,
+    packageVersion: PACKAGE_VERSION,
+    guidance: { whenToUse: [], whenNotToUse: [], content: [], commonMistakes: [] },
+    accessibility: { requirements: [], keyboard: [], knownConstraints: [] },
+    api: { react: [], cssClasses: [], publicTypes: [], defaults: [], invalidCombinations: [] },
+    fixtureIds: [],
+    dependencies: { documents: [], packages: [] },
   });
 }

@@ -54,7 +54,7 @@ export default function DrawerExample() {
           </methods.Form>
         </Drawer>
       </methods.AppForm>
-      <h3>Start placement, without a footer</h3>
+      <h3>Reading help</h3>
       <Drawer
         placement="start"
         trigger={<Button variant="outline">Reading help</Button>}

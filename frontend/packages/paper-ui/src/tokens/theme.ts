@@ -54,8 +54,8 @@ const color = {
   'rule-strong': themed(p.graphite[650], p.graphite[500]),
   /** The edge of a surface lifted by a hard offset shadow: the shadow carries the weight, so the line can be soft. */
   'surface-edge': themed(p.graphite[400], p.graphite[500]),
-  /** Field edges identify the control, so they hold 3:1 against the field and the surface around it. */
-  'field-edge': themed(p.graphite[380], p.graphite[450]),
+  /** Field edges identify the control, so they hold 3:1 against the field, paper and canvas. */
+  'field-edge': themed(p.graphite[400], p.graphite[450]),
   'field-edge-hover': themed(p.graphite[550], p.graphite[350]),
   'button-edge': themed(p.graphite[450], p.graphite[450]),
   'button-edge-hover': themed(p.graphite[650], p.graphite[400]),
@@ -65,13 +65,17 @@ const color = {
   action: themed(p.violet[600], p.violet[525]),
   'action-hover': themed(p.violet[700], p.violet[475]),
   'action-active': themed(p.violet[725], p.violet[550]),
-  'action-soft': themed(p.violet[50], p.violet[900]),
+  'action-soft': themed(p.violet[50], p.dusk[900]),
   'neutral-hover': themed(p.graphite[175], p.graphite[700]),
-  'raised-hover': themed(p.graphite[175], p.graphite[700]),
   'on-action': p.white,
   destructive: themed(p.red[500], p.red[450]),
   'destructive-hover': themed(p.red[600], p.red[400]),
   'on-destructive': p.white,
+  /**
+   * An unavailable filled action. Muted text on it measures 4.85:1 light and 4.39:1 dark; WCAG exempts disabled
+   * controls from text contrast.
+   */
+  disabled: themed(p.graphite[200], p.graphite[600]),
 
   information: themed(p.blue[600], p.blue[300]),
   success: themed(p.green[600], p.green[300]),
@@ -89,7 +93,7 @@ const color = {
   'chart-3': themed(p.amber[600], p.amber[300]),
   'chart-4': themed(p.blue[600], p.blue[300]),
   'chart-5': themed(p.red[500], p.red[300]),
-  'chart-6': themed(p.violet[625], p.violet[250]),
+  'chart-6': themed(p.dusk[600], p.dusk[300]),
   'chart-7': themed(p.teal[600], p.teal[300]),
   'chart-8': themed(p.rose[600], p.rose[300]),
 
@@ -102,12 +106,12 @@ const color = {
   'activity-study': 'var(--color-chart-4)',
   'activity-other': 'var(--color-muted)',
 
-  'heat-future': themed(p.graphite[150], p.graphite[800]),
+  'heat-future': themed(p.graphite[150], p.graphite[750]),
   'heat-0': themed(p.graphite[200], p.graphite[650]),
   'heat-1': themed(p.violet[350], p.violet[550]),
   'heat-2': themed(p.violet[525], p.violet[400]),
   'heat-3': themed(p.violet[700], p.violet[200]),
-  'heat-4': themed(p.violet[950], p.violet[25]),
+  'heat-4': themed(p.violet[950], p.violet[50]),
 
   /** Component colours: tints that one control needs and the semantic set does not name. */
   'table-shade': mix('ink', 35),
@@ -120,17 +124,11 @@ const color = {
   'destructive-soft': mix('danger', 14),
   'current-row-hover': mix('ink', 5, 'action-soft'),
   'checkbox-disabled-edge': `color-mix(in srgb, var(--color-field-edge) 85%, var(--color-rule))`,
-
-  /** The site footer sits on the paper surface and closes the page with a hairline. */
-  footer: 'var(--color-canvas)',
-  'footer-ink': 'var(--color-ink)',
-  'footer-muted': 'var(--color-muted)',
-  'footer-link': 'var(--color-ink)',
-  'footer-label': 'var(--color-muted)',
-  'footer-rule': 'var(--color-rule)',
-  'footer-accent': 'var(--color-link)',
-  'footer-hover': 'var(--color-link-hover)',
-  'footer-tint': 'var(--color-tab-hover)',
+  /** Code highlighting: hues off the link and status roles, each at least 4.5:1 on the canvas and paper. */
+  'syntax-keyword': themed(p.dusk[600], p.dusk[300]),
+  'syntax-string': themed(p.teal[600], p.teal[300]),
+  'syntax-name': themed(p.blue[600], p.blue[300]),
+  'syntax-attribute': themed(p.rose[600], p.rose[300]),
 
   /** Leaderboard podium marks behind the top three ranks. */
   'podium-1': themed(p.gold[100], p.gold[800]),
@@ -150,30 +148,17 @@ const color = {
   'forced-scrim': p.shade.forcedScrim,
 } satisfies Record<string, TokenValue>
 
-/** The 2px grid up to 16px, then 4px steps. Keys follow Tailwind's quarter-rem names: `p-3` is 12px. */
+/** 2px steps up to 24px, then multiples of 4px. Keys follow Tailwind's quarter-rem names: `p-3` is 12px. */
 const space = {
   0: '0',
   px: '1px',
   0.5: '0.125rem',
-  0.75: '0.1875rem',
-  0.8: '0.2rem',
-  1.2: '0.3rem',
   1: '0.25rem',
-  1.25: '0.3125rem',
-  1.4: '0.35rem',
   1.5: '0.375rem',
-  1.6: '0.4rem',
-  1.8: '0.45rem',
-  2.2: '0.55rem',
-  1.75: '0.4375rem',
   2: '0.5rem',
   2.5: '0.625rem',
-  2.6: '0.65rem',
   3: '0.75rem',
-  3.2: '0.8rem',
-  3.4: '0.85rem',
   3.5: '0.875rem',
-  3.6: '0.9rem',
   4: '1rem',
   4.5: '1.125rem',
   5: '1.25rem',
@@ -227,7 +212,7 @@ const spacing = {
   'check-hint': 'calc(var(--spacing-check) + var(--spacing-inline))',
   'rail-inset': 'calc(var(--spacing-field-x) + var(--spacing-rail))',
   'flash-start': 'calc(var(--spacing-4) + var(--spacing-rail))',
-  'toast-start': 'calc(var(--spacing-3_4) + var(--spacing-rail))',
+  'toast-start': 'calc(var(--spacing-3_5) + var(--spacing-rail))',
   'page-title-trim': 'calc((var(--leading-page) - var(--spacing-control)) / 2)',
   'page-actions-trim': 'calc(var(--leading-page) - var(--spacing-control))',
   'compound-input': 'calc(var(--spacing-control) - 2px)',
@@ -238,12 +223,10 @@ const spacing = {
 /** Inline sizes: measures for text and widths for floating surfaces. */
 const container = {
   'measure-label': '18ch',
-  'measure-xs': '17ch',
   'measure-sm': '47ch',
   'measure-description': '58ch',
   'measure-note': '60ch',
   measure: '65ch',
-  'measure-prose': '66ch',
   menu: '13rem',
   'filter-menu': '18rem',
   'unit-select': '6rem',
@@ -255,6 +238,8 @@ const container = {
   heatmap: '44rem',
   'heatmap-legend': 'min(100%, calc(100vw - 5rem))',
   'nav-demo': '22rem',
+  /** A field for a short value, such as a count or an amount with its unit. */
+  'field-short': '16rem',
   form: '32rem',
   'form-wide': '42rem',
   'panel-narrow': '36rem',
@@ -296,7 +281,6 @@ const text = {
   /** Plain steps; names that Tailwind also uses keep Tailwind's sizes. */
   '2xs': '0.6875rem',
   xs: '0.75rem',
-  'sm-tight': '0.8rem',
   fine: '0.8125rem',
   sm: '0.875rem',
   ui: '0.9375rem',
@@ -306,8 +290,6 @@ const text = {
   xl: '1.25rem',
   '2xl': '1.5rem',
   '3xl': '2rem',
-  'heat-axis': '9px',
-  'heat-axis-phone': '12px',
   ...layoutText,
 } satisfies Record<string, TokenValue>
 
@@ -455,7 +437,6 @@ const gridTemplateColumns = {
   filters: 'repeat(auto-fit, minmax(11rem, 1fr))',
   single: 'minmax(0, 1fr)',
   'footer-links': 'repeat(3, minmax(0, 10rem))',
-  'footer-links-narrow': 'repeat(auto-fill, minmax(9rem, 1fr))',
   ...layoutGridTemplateColumns,
 } as const
 

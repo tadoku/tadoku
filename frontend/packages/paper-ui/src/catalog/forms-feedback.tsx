@@ -56,8 +56,8 @@ import {
   textAreaFixtures,
   textAreaSpec,
 } from "./form-fields";
+import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
-const REVIEW_DATE = "2026-09-05";
 
 const details: ComponentDetails = {
   ...formFieldDetails,
@@ -69,7 +69,6 @@ const details: ComponentDetails = {
 
 function sections(spec: DocSpec): ComponentDocumentationSections {
   const required: RequiredComponentSections = {
-    overview: { heading: "Overview", content: [spec.summary] },
     whenToUse: { heading: "When to use", content: [spec.when] },
     whenNotToUse: { heading: "When not to use", content: [spec.avoid] },
     choosingBetween: { heading: "Choose between", content: [spec.choose] },
@@ -81,14 +80,10 @@ function sections(spec: DocSpec): ComponentDocumentationSections {
     contentGuidance: { heading: "Content guidance", content: [spec.content ?? details[spec.id].content] },
     accessibility: { heading: "Accessibility", content: [spec.accessibility] },
     implementation: { heading: "Implementation", content: [details[spec.id].implementation] },
-    apiReference: { heading: "API reference", content: [`Public React APIs: ${spec.react.join(", ")}. Public types: ${spec.types.join(", ") || "none"}.`] },
-    relatedPatterns: { heading: "Related patterns", content: [`Combine ${spec.name} with Button and the nearest documented form, feedback, or action pattern rather than inventing local structure.`] },
-    migration: { heading: "Migration", content: [spec.migration] },
-    lifecycle: { heading: "Lifecycle", content: ["Published in Paper 0.1.0. Review the documented limits before application migration; Stable describes API availability, not exhaustive product coverage."] },
   };
   return {
     required,
-    pageSections: spec.pageSections ?? ["usage", "examples", "variantsAndStates", "behavior", "contentGuidance", "accessibility"],
+    pageSections: spec.pageSections ?? ["examples", "usage", "variantsAndStates", "behavior", "contentGuidance", "accessibility"],
   };
 }
 
@@ -113,7 +108,7 @@ function document(spec: DocSpec): CatalogDocument {
     lifecycle: "Stable",
     reviewDate: REVIEW_DATE,
     sourcePath: spec.sourcePath,
-    packageVersion: "0.1.0",
+    packageVersion: PACKAGE_VERSION,
     guidance: {
       whenToUse: [spec.when],
       whenNotToUse: [spec.avoid],
@@ -122,8 +117,8 @@ function document(spec: DocSpec): CatalogDocument {
     },
     accessibility: {
       requirements: [spec.accessibility],
-      keyboard: [spec.behavior],
-      knownConstraints: [details[spec.id].states],
+      keyboard: [],
+      knownConstraints: [],
     },
     api: {
       react: spec.react,
@@ -133,16 +128,13 @@ function document(spec: DocSpec): CatalogDocument {
       defaults: ["Theme and density inherit from the nearest Paper root."],
       invalidCombinations: [spec.avoid],
     },
-    fixtureIds: [spec.fixtureId, ...(spec.category === "forms" ? [`${spec.fixtureId}.empty`] : []), ...(spec.id === "component.radio-select" ? ["radio-select.native"] : [])],
+    fixtureIds: [spec.fixtureId, ...(spec.id === "component.toggle-select" ? ["toggle-select.modifiers.empty"] : []), ...(spec.id === "component.radio-select" ? ["radio-select.native"] : [])],
     dependencies: { documents: ["component.button"], packages: spec.category === "forms" ? ["paper-ui", "@tanstack/react-form"] : ["paper-ui"] },
-    migration: { legacy: [`ui ${spec.name}`], notes: [spec.migration] },
-    changelog: [{ date: REVIEW_DATE, note: `Revised ${spec.name} with complete runnable examples, state guidance, and concrete prop contracts.` }],
-    behaviorTestIds: [`${spec.id}.semantics`, `${spec.id}.behavior`],
     sections: sections(spec),
   });
 }
 
-export const phaseThreeFormsFeedbackFixtures = [
+export const formsFeedbackFixtures = [
   ...toggleSelectFixtures,
   ...textAreaFixtures,
   ...selectFixtures,
@@ -179,4 +171,4 @@ const specs: readonly DocSpec[] = [
   toastSpec,
 ];
 
-export const phaseThreeFormsFeedbackDocuments = specs.map(document);
+export const formsFeedbackDocuments = specs.map(document);

@@ -55,7 +55,7 @@ export function summarizeActivity(logs: readonly SampleLog[]) {
 function ActivityRows({ logs, compact = false }: { logs: readonly SampleLog[]; compact?: boolean }) {
   return <ol className={cn("records-entries m-0 list-none p-0 [&>li]:grid [&>li]:grid-cols-record-entry [&>li]:items-start [&>li]:gap-6 [&>li]:border-b [&>li]:border-rule [&>li]:py-6 max-sm:[&>li]:grid-cols-record-entry-narrow max-sm:[&>li]:gap-x-4 max-sm:[&>li]:gap-y-1.5 max-sm:[&_.records-entry-date]:col-span-full max-sm:[&_.records-entry-date]:p-0", compact ? ' [&&>li]:grid-cols-content-end [&&>li]:gap-x-4 [&&>li]:gap-y-1 [&&>li]:py-4 [&&>li:first-child]:pt-0 max-sm:[&&>li]:grid-cols-record-entry-narrow max-sm:[&&>li]:gap-y-1.5 [&_.records-entry-date]:col-span-full [&_.records-entry-date]:p-0 [&_.records-entry-title]:text-ui' : '')}>
     {logs.map(log => <li key={log.id}>
-      <time dateTime={log.date} className="records-entry-date pt-0.75 text-fine text-muted">{formatDate(log.date)}</time>
+      <time dateTime={log.date} className="records-entry-date pt-0.5 text-fine text-muted">{formatDate(log.date)}</time>
       <div className="min-w-0">
         <Link className="records-entry-title font-semibold leading-150 decoration-hairline underline-offset-link wrap-anywhere text-link" to={`/logs/${log.id}`}>{log.title || `${log.language} ${log.activity.toLocaleLowerCase()}`}</Link>
         <p className="mb-0 mt-1.5 text-fine text-muted">{log.language} · {log.activity} · {formatNumber(log.amount)} {log.unit}</p>
@@ -145,7 +145,7 @@ export function ProfilePage({ activity = false }: { activity?: boolean }) {
         ]} />
       <div className="border-t border-rule pt-6" aria-labelledby="rhythm-heading">
         <SectionHeading level={3} id="rhythm-heading" title="Immersion rhythm" actions={<Link className="text-link" to="/guide/scoring">How scoring works</Link>} />
-        <div className={cn(focusRing(), 'max-w-full overflow-x-auto pb-3 pt-6 [&_.paper-heatmap]:block [&_.paper-heatmap]:h-auto [&_.paper-heatmap]:w-full [&_.paper-heatmap]:min-w-heatmap')} role="region" aria-label={`Daily immersion calendar for ${year}; scroll for all months`} tabIndex={0}><HeatmapChart id={`profile-${profile.id}-${year}`} year={year} data={summary.daily} /></div>
+        <div className={cn(focusRing(), 'max-w-full overflow-x-auto pb-3 pt-6')} role="region" aria-label={`Daily immersion calendar for ${year}; scroll for all months`} tabIndex={0}><HeatmapChart scrolls id={`profile-${profile.id}-${year}`} year={year} data={summary.daily} /></div>
         <p className="mb-0 mt-2 flex flex-wrap justify-between gap-x-6 gap-y-2 text-fine text-muted">{summary.days} active days · Longest streak: {summary.longestStreak} {summary.longestStreak === 1 ? 'day' : 'days'}<span>Stronger color means more activity.</span></p>
       </div></> : <EmptyState variant="plain" className="border-t border-rule" headingLevel={3} title={`No activity recorded in ${year}`} description={owner ? 'A few pages or minutes are a good place to start. Your personal record grows with every entry, whether you join a contest or read on your own.' : 'Personal scores, the activity calendar and contest history will appear after the first entry for this year.'} actions={owner ? <Link className={buttonClassName()} to="/logs/new">Log activity</Link> : null} />}</section>
       {summary.entries ? <div className="grid grid-cols-overview-columns gap-x-14 gap-y-0 *:min-w-0 *:border-t *:border-rule *:pt-7 max-tablet:grid-cols-single max-tablet:gap-0">

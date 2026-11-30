@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { catalogRegistry, type CatalogDocument } from 'paper-ui/catalog'
+import { theme } from 'paper-ui/tokens'
 import cutMeterUrl from 'paper-ui/assets/brand/cut-meter.svg?no-inline'
 import wordmarkUrl from 'paper-ui/assets/brand/wordmark-accent.svg?no-inline'
 import { MemoryRouter } from 'react-router-dom'
@@ -8,8 +9,10 @@ import { DocsShell } from '../src/app/DocsShell'
 import { CatalogIndex } from '../src/app/routes'
 import { DocumentPage } from '../src/documentation/DocumentPage'
 
+const withoutCodeMarks = (text: string) => text.split('`').join('')
+
 const foundationDocuments = catalogRegistry.documents.filter(
-  (document) => document.kind === 'foundation',
+  document => document.kind === 'foundation',
 )
 
 const FOUNDATION_LEARNING_PATH = [
@@ -26,7 +29,7 @@ const FOUNDATION_LEARNING_PATH = [
 ] as const
 
 function foundation(id: string): CatalogDocument {
-  const document = foundationDocuments.find((candidate) => candidate.id === id)
+  const document = foundationDocuments.find(candidate => candidate.id === id)
   if (!document) throw new Error(`Missing foundation catalogue document: ${id}`)
   return document
 }
@@ -67,20 +70,11 @@ const foundationSpecimens = [
   },
   {
     id: 'foundation.shape-and-borders',
-    markers: [
-      'accentRail()',
-      'border-b-edge',
-      'fieldEdge()',
-      'actionEdge()',
-    ],
+    markers: ['accentRail()', 'border-b-edge', 'fieldEdge()', 'actionEdge()'],
   },
   {
     id: 'foundation.elevation',
-    markers: [
-      'shadow-none',
-      'shadow-floating',
-      'shadow-showcase',
-    ],
+    markers: ['shadow-none', 'shadow-floating', 'shadow-showcase'],
   },
   {
     id: 'foundation.iconography',
@@ -105,7 +99,7 @@ const foundationSpecimens = [
 
 describe('foundation documents', () => {
   it('registers all ten canonical foundation routes', () => {
-    expect(foundationDocuments.map((document) => document.route).sort()).toEqual([
+    expect(foundationDocuments.map(document => document.route).sort()).toEqual([
       '/foundations/brand',
       '/foundations/color',
       '/foundations/elevation',
@@ -119,26 +113,44 @@ describe('foundation documents', () => {
     ])
   })
 
-  it.each(foundationDocuments)(
-    'renders $name guidance as authored groups rather than flattening the registry object',
-    (document) => {
+  it.each(
+    catalogRegistry.documents.filter(
+      document =>
+        document.kind !== 'component' && document.kind !== 'governance',
+    ),
+  )(
+    'renders $name guidance and accessibility as authored lists rather than flattening the registry object',
+    document => {
       render(<DocumentPage document={document} />)
 
       const guidance = screen.getByRole('region', { name: 'Guidance' })
-      expect(within(guidance).getByRole('heading', { level: 3, name: 'When to use' })).toBeVisible()
-      expect(within(guidance).getByRole('heading', { level: 3, name: 'Avoid when' })).toBeVisible()
-      expect(within(guidance).getByRole('heading', { level: 3, name: 'Guidance' })).toBeVisible()
-      expect(within(guidance).getByRole('heading', { level: 3, name: 'Common mistakes' })).toBeVisible()
-
-      const authoredItems = [
-        ...document.guidance.whenToUse,
-        ...document.guidance.whenNotToUse,
-        ...document.guidance.content,
-        ...document.guidance.commonMistakes,
-      ]
       expect(
-        within(guidance).getAllByRole('listitem').map((item) => item.textContent),
-      ).toEqual(authoredItems)
+        within(guidance)
+          .getAllByRole('listitem')
+          .map(item => item.textContent),
+      ).toEqual(
+        [
+          ...document.guidance.whenToUse,
+          ...document.guidance.whenNotToUse,
+          ...document.guidance.content,
+          ...document.guidance.commonMistakes,
+        ].map(withoutCodeMarks),
+      )
+
+      const accessibility = screen.getByRole('region', {
+        name: 'Accessibility',
+      })
+      expect(
+        within(accessibility)
+          .getAllByRole('listitem')
+          .map(item => item.textContent),
+      ).toEqual(
+        [
+          ...document.accessibility.requirements,
+          ...document.accessibility.keyboard,
+          ...document.accessibility.knownConstraints,
+        ].map(withoutCodeMarks),
+      )
     },
   )
 
@@ -160,16 +172,18 @@ describe('foundation documents', () => {
     render(<DocumentPage document={foundation('foundation.brand')} />)
 
     const specimen = screen.getByRole('region', { name: 'Brand specimen' })
-    expect(specimen.querySelector(`img[src="${cutMeterUrl}"]`)).toHaveAttribute('alt', '')
-    expect(within(specimen).getAllByRole('img', { name: 'Tadoku' })[0]).toHaveAttribute(
-      'src',
-      wordmarkUrl,
+    expect(specimen.querySelector(`img[src="${cutMeterUrl}"]`)).toHaveAttribute(
+      'alt',
+      '',
     )
+    expect(
+      within(specimen).getAllByRole('img', { name: 'Tadoku' })[0],
+    ).toHaveAttribute('src', wordmarkUrl)
   })
 
   it.each(foundationDocuments)(
     'does not show the unrelated responsive component canvas for $name',
-    (document) => {
+    document => {
       expect(document.fixtureIds).toEqual([])
       render(<DocumentPage document={document} />)
 
@@ -196,26 +210,29 @@ describe('foundation documents', () => {
         </MemoryRouter>,
       )
     } finally {
-      registryDocuments.splice(0, registryDocuments.length, ...originalDocuments)
+      registryDocuments.splice(
+        0,
+        registryDocuments.length,
+        ...originalDocuments,
+      )
     }
 
-    const indexSection = screen
+    const indexSection = within(screen.getByRole('main'))
       .getByRole('heading', { name: 'Foundations' })
       .closest('section')
     if (!indexSection) throw new Error('Missing Foundations index section')
-    const indexNames = Array.from(
-      indexSection.querySelectorAll<HTMLElement>('.paper-type-component'),
-      (name) => name.textContent,
-    )
+    const indexNames = within(indexSection)
+      .getAllByRole('link')
+      .map(link => link.textContent)
 
     const sidebar = screen.getByRole('navigation', { name: 'Paper catalogue' })
     const sidebarSection = within(sidebar)
-      .getByRole('heading', { name: 'Foundation' })
+      .getByRole('heading', { name: 'Foundations' })
       .closest('section')
-    if (!sidebarSection) throw new Error('Missing Foundation sidebar section')
+    if (!sidebarSection) throw new Error('Missing Foundations sidebar section')
     const sidebarNames = within(sidebarSection)
       .getAllByRole('link')
-      .map((link) => link.textContent)
+      .map(link => link.textContent)
 
     expect(indexNames).toEqual(sidebarNames)
     expect(indexNames).toEqual(FOUNDATION_LEARNING_PATH)
@@ -224,13 +241,57 @@ describe('foundation documents', () => {
 
 it('keeps foundation documentation outside the themed visual canvas', () => {
   render(<DocumentPage document={foundation('foundation.layout')} />)
-  const reference = screen.getByRole('table', { name: 'Public composition utilities' })
+  const reference = screen.getByRole('table', {
+    name: 'Public composition utilities',
+  })
   expect(reference.closest('[data-theme]')).toBeNull()
-  expect(screen.queryByText('Setup required by these examples')).not.toBeInTheDocument()
+  expect(
+    screen.queryByText('Setup required by these examples'),
+  ).not.toBeInTheDocument()
 })
 
-it('shows one semantic color per reference row', () => {
+it('lists every colour token once in the colour reference', () => {
   render(<DocumentPage document={foundation('foundation.color')} />)
   const colors = screen.getByRole('table', { name: 'Semantic color reference' })
-  expect(within(colors).getAllByRole('row')).toHaveLength(38)
+  const listed = within(colors)
+    .getAllByText(/^--color-/u, { selector: 'code' })
+    .map(code => code.textContent)
+  expect(listed.sort()).toEqual(
+    Object.keys(theme.color)
+      .map(token => `--color-${token}`)
+      .sort(),
+  )
+})
+
+it.each(['governance.contributing', 'governance.changelog'])(
+  'renders %s as its guide without component-shaped sections',
+  id => {
+    const document = catalogRegistry.documents.find(
+      candidate => candidate.id === id,
+    )!
+    render(<DocumentPage document={document} />)
+
+    expect(
+      within(screen.getByRole('article'))
+        .getAllByRole('heading', { level: 2 })
+        .map(heading => heading.textContent),
+    ).toEqual([document.guide!.heading])
+  },
+)
+
+it('renders a governance guide from the catalogue, with its links and code', () => {
+  const changelog = catalogRegistry.documents.find(
+    document => document.id === 'governance.changelog',
+  )!
+  render(<DocumentPage document={changelog} />)
+
+  expect(
+    screen.getByRole('link', { name: 'Package commit history' }),
+  ).toHaveAttribute(
+    'href',
+    'https://github.com/tadoku/tadoku/commits/main/frontend/packages/paper-ui',
+  )
+  expect(
+    screen.getAllByText('0.1.0', { selector: 'code' }).length,
+  ).toBeGreaterThan(0)
 })

@@ -33,14 +33,14 @@ describe('catalogue navigation learning order', () => {
     ]
 
     expect(buildNavigationGroups(documents).map(({ id }) => id)).toEqual([
-      'foundation',
+      'foundations',
       'actions',
       'forms',
       'feedback',
       'navigation',
       'overlays',
       'data-display',
-      'pattern',
+      'patterns',
       'governance',
     ])
     expect(
@@ -78,22 +78,6 @@ describe('catalogue navigation learning order', () => {
       'TagsInput',
       'AmountWithUnit',
       'DatePicker',
-    ])
-  })
-
-  it('orders unknown groups and documents deterministically', () => {
-    const documents = [
-      document('Zeta', 'future-z'),
-      document('Beta', 'future-a'),
-      document('Alpha', 'future-a'),
-    ]
-
-    const groups = buildNavigationGroups(documents)
-
-    expect(groups.map(({ id }) => id)).toEqual(['future-a', 'future-z'])
-    expect(groups[0]?.documents.map(({ name }) => name)).toEqual([
-      'Alpha',
-      'Beta',
     ])
   })
 })

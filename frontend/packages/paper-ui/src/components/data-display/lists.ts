@@ -38,7 +38,7 @@ export const entryList = tv({
       "border-t-transparent before:absolute before:-top-px before:end-0 before:start-entry-rule before:border-t",
       "before:border-rule-subtle max-sm:before:start-0",
     ],
-    date: "pt-0.75 text-metadata text-muted max-sm:col-span-full max-sm:p-0",
+    date: "pt-0.5 text-metadata text-muted max-sm:col-span-full max-sm:p-0",
     body: "col-start-2 min-w-0 max-sm:col-start-1",
     score: [
       "col-start-3 row-start-1 whitespace-nowrap text-end font-bold tabular-nums max-sm:col-start-2 max-sm:row-auto",

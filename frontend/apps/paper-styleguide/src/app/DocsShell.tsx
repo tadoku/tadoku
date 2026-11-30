@@ -1,4 +1,13 @@
-import { buttonClassName, cn, Drawer, focusRing, Navbar, type NavigationLinkRenderer, Sidebar, type SidebarSection } from 'paper-ui'
+import {
+  buttonClassName,
+  cn,
+  Drawer,
+  focusRing,
+  Navbar,
+  type NavigationLinkRenderer,
+  Sidebar,
+  type SidebarSection,
+} from 'paper-ui'
 import type { CatalogDocument } from 'paper-ui/catalog'
 import cutMeterUrl from 'paper-ui/assets/brand/cut-meter.svg?no-inline'
 import cutMeterReversedUrl from 'paper-ui/assets/brand/cut-meter-reversed.svg?no-inline'
@@ -7,7 +16,7 @@ import wordmarkReversedUrl from 'paper-ui/assets/brand/wordmark-reversed.svg?no-
 import { Bars3Icon, iconClassName } from 'paper-ui/icons'
 import { type PropsWithChildren, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { buildNavigationGroups } from './catalogue'
+import { buildNavigationGroups, SETUP_PAGE } from './catalogue'
 import { CatalogueSearch } from './CatalogueSearch'
 
 interface DocsShellProps extends PropsWithChildren {
@@ -21,15 +30,22 @@ const renderRouterLink: NavigationLinkRenderer = ({ href, ...props }) => (
 function navigationSections(
   documents: readonly CatalogDocument[],
 ): readonly SidebarSection[] {
-  return [{ id: 'getting-started', title: 'Getting started', links: [{ id: 'setup', label: 'Setup', href: '/setup' }] }, ...buildNavigationGroups(documents).map((group) => ({
-    id: group.id,
-    title: group.label,
-    links: group.documents.map((document) => ({
-      id: document.id,
-      label: document.name,
-      href: document.route,
+  return [
+    {
+      id: 'getting-started',
+      title: 'Getting started',
+      links: [{ id: 'setup', label: SETUP_PAGE.name, href: SETUP_PAGE.route }],
+    },
+    ...buildNavigationGroups(documents).map(group => ({
+      id: group.id,
+      title: group.label,
+      links: group.documents.map(document => ({
+        id: document.id,
+        label: document.name,
+        href: document.route,
+      })),
     })),
-  }))]
+  ]
 }
 
 function MobileCatalogueNavigation({
@@ -55,8 +71,7 @@ function MobileCatalogueNavigation({
     }
 
     collapsedLayout.addEventListener('change', closeOnDesktop)
-    return () =>
-      collapsedLayout.removeEventListener('change', closeOnDesktop)
+    return () => collapsedLayout.removeEventListener('change', closeOnDesktop)
   }, [])
 
   return (
@@ -69,11 +84,15 @@ function MobileCatalogueNavigation({
       trigger={
         <button
           type="button"
-          className={buttonClassName({ variant: 'ghost', className: 'mobile-nav-trigger hidden max-lg:inline-flex max-2xs:w-control max-2xs:justify-center max-2xs:px-0' })}
+          className={buttonClassName({
+            variant: 'ghost',
+            className:
+              'hidden max-lg:inline-flex max-sm:w-control max-sm:justify-center max-sm:px-0',
+          })}
           aria-label="Browse"
         >
           <Bars3Icon aria-hidden="true" className={iconClassName()} />
-          <span className="mobile-nav-trigger__label max-2xs:hidden">Browse</span>
+          <span className="max-sm:hidden">Browse</span>
         </button>
       }
     >
@@ -92,50 +111,67 @@ export function DocsShell({ documents, children }: DocsShellProps) {
   const sections = navigationSections(documents)
 
   return (
-    <div className="docs-shell grid min-h-screen grid-cols-docs-shell grid-rows-docs max-lg:block [&_code]:text-link [&_code]:wrap-anywhere">
-      <a className={cn(focusRing(), 'skip-link fixed start-inline top-inline z-skip -translate-y-offscreen bg-action px-field-x py-field-y text-inverse focus:translate-y-0 motion-safe:transition-transform motion-safe:duration-quick')} href="#main-content">
+    <div className="grid min-h-screen grid-cols-docs-shell grid-rows-docs max-lg:block [&_code]:wrap-anywhere [&_:not(pre,a)>code]:bg-paper [&_:not(pre,a)>code]:px-1 [&_:not(pre,a)>code]:text-syntax-attribute">
+      <a
+        className={cn(
+          focusRing(),
+          'fixed start-inline top-inline z-skip -translate-y-offscreen bg-action px-field-x py-field-y text-inverse focus:translate-y-0 motion-safe:transition-transform motion-safe:duration-quick',
+        )}
+        href="#main-content"
+      >
         Skip to content
       </a>
-      <header className="docs-navbar sticky top-0 z-docs-navbar col-span-full">
+      <header className="sticky top-0 z-docs-navbar col-span-full">
         <Navbar
           brandHref="/"
           navigation={[]}
           renderLink={renderRouterLink}
           mobileNavigation={false}
           brand={
-            <span className="docs-wordmark flex items-center gap-1.75" role="img" aria-label="Tadoku">
-              <img
-                className="block size-9 docs-wordmark__mark--ink dark:hidden"
-                src={cutMeterUrl}
-                alt=""
-                aria-hidden="true"
-                width={36}
-                height={36}
-              />
-              <img
-                className="block size-9 docs-wordmark__mark--reversed hidden dark:block"
-                src={cutMeterReversedUrl}
-                alt=""
-                aria-hidden="true"
-                width={36}
-                height={36}
-              />
-              <img
-                className="docs-wordmark__image block h-docs-wordmark-y w-docs-wordmark docs-wordmark__image--accent dark:hidden"
-                src={wordmarkAccentUrl}
-                alt=""
-                aria-hidden="true"
-                width={126.4}
-                height={23.2}
-              />
-              <img
-                className="docs-wordmark__image block h-docs-wordmark-y w-docs-wordmark docs-wordmark__image--reversed hidden dark:block"
-                src={wordmarkReversedUrl}
-                alt=""
-                aria-hidden="true"
-                width={126.4}
-                height={23.2}
-              />
+            <span className="flex items-center gap-3 max-sm:gap-2">
+              <span
+                className="docs-wordmark flex items-center gap-1.5"
+                role="img"
+                aria-label="Tadoku"
+              >
+                <span className="contents max-xs:hidden">
+                  <img
+                    className="block size-9 dark:hidden"
+                    src={cutMeterUrl}
+                    alt=""
+                    aria-hidden="true"
+                    width={36}
+                    height={36}
+                  />
+                  <img
+                    className="block size-9 hidden dark:block"
+                    src={cutMeterReversedUrl}
+                    alt=""
+                    aria-hidden="true"
+                    width={36}
+                    height={36}
+                  />
+                </span>
+                <img
+                  className="docs-wordmark__image block h-docs-wordmark-y w-docs-wordmark dark:hidden"
+                  src={wordmarkAccentUrl}
+                  alt=""
+                  aria-hidden="true"
+                  width={126.4}
+                  height={23.2}
+                />
+                <img
+                  className="docs-wordmark__image block h-docs-wordmark-y w-docs-wordmark hidden dark:block"
+                  src={wordmarkReversedUrl}
+                  alt=""
+                  aria-hidden="true"
+                  width={126.4}
+                  height={23.2}
+                />
+              </span>{' '}
+              <span className="border-s border-rule ps-3 font-semibold text-ink max-sm:ps-2">
+                Paper
+              </span>
             </span>
           }
           actions={
@@ -151,7 +187,10 @@ export function DocsShell({ documents, children }: DocsShellProps) {
         />
       </header>
 
-      <aside className="docs-sidebar sticky top-docs-navbar h-docs-sidebar self-start overflow-y-auto border-e border-rule-subtle bg-paper px-4 pb-12 pt-5 max-lg:hidden" data-density="compact">
+      <aside
+        className="sticky top-docs-navbar h-docs-sidebar self-start overflow-y-auto border-e border-rule-subtle bg-paper px-4 pb-12 pt-5 max-lg:hidden"
+        data-density="compact"
+      >
         <Sidebar
           sections={sections}
           currentPath={location.pathname}
@@ -160,7 +199,11 @@ export function DocsShell({ documents, children }: DocsShellProps) {
         />
       </aside>
 
-      <main id="main-content" className="min-w-0 px-docs-x pb-28 pt-docs-y max-tablet:pt-8" tabIndex={-1}>
+      <main
+        id="main-content"
+        className="min-w-0 px-docs-x pb-28 pt-docs-y max-tablet:pt-8"
+        tabIndex={-1}
+      >
         {children}
       </main>
     </div>

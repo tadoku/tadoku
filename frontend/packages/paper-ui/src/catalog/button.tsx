@@ -1,20 +1,22 @@
-import Example4 from "./examples/button.classes";
-import Example4Source from "./examples/button.classes.tsx?raw";
-import Example3 from "./examples/button.icons-disabled";
-import Example3Source from "./examples/button.icons-disabled.tsx?raw";
-import Example1 from "./examples/button.loading";
-import Example1Source from "./examples/button.loading.tsx?raw";
-import Example2 from "./examples/button.narrow";
-import Example2Source from "./examples/button.narrow.tsx?raw";
-import Example0 from "./examples/button.variants";
-import Example0Source from "./examples/button.variants.tsx?raw";
+import ButtonClasses from "./examples/button.classes";
+import ButtonClassesSource from "./examples/button.classes.tsx?raw";
+import ButtonIconsDisabled from "./examples/button.icons-disabled";
+import ButtonIconsDisabledSource from "./examples/button.icons-disabled.tsx?raw";
+import ButtonLoading from "./examples/button.loading";
+import ButtonLoadingSource from "./examples/button.loading.tsx?raw";
+import ButtonNarrow from "./examples/button.narrow";
+import ButtonNarrowSource from "./examples/button.narrow.tsx?raw";
+import ButtonVariants from "./examples/button.variants";
+import ButtonVariantsSource from "./examples/button.variants.tsx?raw";
+import { BUTTON_VARIANTS } from "../components/actions/Button/Button";
 import { defineCatalogDocument, defineCatalogFixture } from "./schema";
+import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
 export const buttonFixtures = [
   defineCatalogFixture({
   "id": "button.variants",
   "name": "Button variants",
-  "description": "The complete action hierarchy beside a semantic anchor.",
+  "description": "Each variant beside the job it does, and a link that uses `buttonClassName()`.",
   "tags": [
     "button",
     "variants",
@@ -49,7 +51,7 @@ export const buttonFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example0Source, render: () => <Example0 />
+    code: ButtonVariantsSource, render: () => <ButtonVariants />
   }),
   defineCatalogFixture({
   "id": "button.loading",
@@ -89,7 +91,7 @@ export const buttonFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example1Source, render: () => <Example1 />
+    code: ButtonLoadingSource, render: () => <ButtonLoading />
   }),
   defineCatalogFixture({
   "id": "button.narrow",
@@ -130,7 +132,7 @@ export const buttonFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example2Source, render: () => <Example2 />
+    code: ButtonNarrowSource, render: () => <ButtonNarrow />
   }),
   defineCatalogFixture({
   "id": "button.icons-disabled",
@@ -170,7 +172,7 @@ export const buttonFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example3Source, render: () => <Example3 />
+    code: ButtonIconsDisabledSource, render: () => <ButtonIconsDisabled />
   }),
   defineCatalogFixture({
   "id": "button.classes",
@@ -210,7 +212,7 @@ export const buttonFixtures = [
     }
   ],
   "deterministic": true,
-    code: Example4Source, render: () => <Example4 />
+    code: ButtonClassesSource, render: () => <ButtonClasses />
   }),
 ] as const;
 
@@ -235,11 +237,6 @@ export const buttonDocument = defineCatalogDocument({
     "button.icons-disabled",
     "button.classes"
   ],
-  "behaviorTestIds": [
-    "button.semantics",
-    "button.recipe-parity",
-    "button.loading"
-  ],
   "guidance": {
     "whenToUse": [
       "Trigger an immediate operation such as saving or deleting."
@@ -262,7 +259,7 @@ export const buttonDocument = defineCatalogDocument({
       "Enter and Space activate a button; anchors retain native Enter behavior."
     ],
     "knownConstraints": [
-      "Icon-only actions need an explicit aria-label."
+      "Icon-only actions need an explicit `aria-label`."
     ]
   },
   "api": {
@@ -272,14 +269,14 @@ export const buttonDocument = defineCatalogDocument({
     "props": [
       {
         "name": "variant",
-        "type": "\"default\" | \"outline\" | \"ghost\" | \"link\" | \"destructive\"",
+        "type": BUTTON_VARIANTS.map((variant) => `"${variant}"`).join(" | "),
         "description": "Choose emphasis by the action’s role. Link styling still renders a button.",
         "defaultValue": "default"
       },
       {
         "name": "type",
         "type": "\"button\" | \"submit\" | \"reset\"",
-        "description": "Use submit explicitly for form submission; call methods.reset() for RHF resets.",
+        "description": "Set `submit` explicitly to submit a form. Native `reset` does not reset TanStack Form state; call `form.reset()` instead.",
         "defaultValue": "button"
       },
       {
@@ -309,7 +306,7 @@ export const buttonDocument = defineCatalogDocument({
       {
         "name": "leadingIcon / trailingIcon",
         "type": "ReactNode",
-        "description": "Decorative icons; provide aria-label on icon-only actions."
+        "description": "Decorative icons; provide `aria-label` on icon-only actions."
       },
       {
         "name": "children",
@@ -337,28 +334,11 @@ export const buttonDocument = defineCatalogDocument({
       "loading=false"
     ],
     "invalidCombinations": [
-      "Do not put href on Button; style a real anchor with buttonClassName()."
-    ]
-  },
-  "migration": {
-    "legacy": [
-      "ui Button",
-      "btn primary",
-      "btn secondary",
-      "btn danger"
-    ],
-    "notes": [
-      "Map intent: primary to default, secondary to outline, danger to destructive."
+      "Do not put href on Button; style a real anchor with `buttonClassName()`."
     ]
   },
   "sections": {
     "required": {
-      "overview": {
-        "heading": "Overview",
-        "content": [
-          "Button expresses action hierarchy without changing native semantics."
-        ]
-      },
       "whenToUse": {
         "heading": "When to use",
         "content": [
@@ -368,13 +348,13 @@ export const buttonDocument = defineCatalogDocument({
       "whenNotToUse": {
         "heading": "When not to use",
         "content": [
-          "Use an anchor when activation navigates to a URL, including links styled with buttonClassName(). Do not use a disabled button as an explanation; keep the reason visible near the unavailable action."
+          "Use an anchor when activation navigates to a URL, including links styled with `buttonClassName()`. Do not use a disabled button as an explanation; keep the reason visible near the unavailable action."
         ]
       },
       "choosingBetween": {
         "heading": "Choose between",
         "content": [
-          "Default is the emphasized action, outline is a neutral alternative, ghost is a low-emphasis toolbar action, and link is an action embedded in prose. Destructive communicates irreversible intent; it does not replace a confirmation when the consequence is difficult to undo."
+          "Default is the emphasized action, outline is a neutral alternative, ghost is a low-emphasis toolbar action, and link is an action embedded in prose. Destructive communicates irreversible intent, and destructive ghost is its low-emphasis form; neither replaces a confirmation when the consequence is difficult to undo."
         ]
       },
       "anatomy": {
@@ -386,25 +366,25 @@ export const buttonDocument = defineCatalogDocument({
       "recommendedExample": {
         "heading": "Recommended example",
         "content": [
-          "Compare action emphasis, then select Loading, Icons and unavailable actions, or Native elements with public classes. The native example uses the same recipe without requiring the Button wrapper; supply native type, disabled and aria-busy attributes yourself."
+          "Compare action emphasis, then select Loading, Icons and unavailable actions, or Native elements with public classes. The native example uses the same recipe without requiring the Button wrapper; supply native type, disabled and `aria-busy` attributes yourself."
         ]
       },
       "variants": {
         "heading": "Variants",
         "content": [
-          "Use default for the main action in a task, outline for a visible alternative, ghost for compact secondary actions, link for button behavior that belongs inline with text, and destructive for a destructive operation. buttonClassName() gives a real anchor the same visual hierarchy without changing its navigation semantics."
+          "Use `default` for the main action in a task, `outline` for a visible alternative, `ghost` for compact secondary actions, `link` for button behavior that belongs inline with text, `destructive` for a destructive operation, and `destructive-ghost` for a quieter destructive action that opens a confirmation, such as Delete in an editor toolbar. `buttonClassName()` gives a real anchor the same visual hierarchy without changing its navigation semantics."
         ]
       },
       "statesAndAdaptation": {
         "heading": "States and adaptation",
         "content": [
-          "loading prevents repeat activation, sets aria-busy, keeps the original accessible name, and announces loadingLabel as a description. fullWidth is intended for constrained layouts; density changes sizing without changing hierarchy."
+          "The `loading` prop prevents repeat activation, covers the content with a spinner without changing the button's size, sets `aria-busy`, keeps the original accessible name, and announces `loadingLabel` as a description. `fullWidth` is intended for constrained layouts; density changes sizing without changing hierarchy."
         ]
       },
       "behavior": {
         "heading": "Behavior",
         "content": [
-          "Buttons activate on Enter or Space and default to type=button, preventing accidental form submission. Explicitly set type=submit inside a TanStack Form and submit through methods.handleSubmit(); use methods.reset() only for a deliberate reset workflow."
+          "Buttons activate on Enter or Space and default to `type=button`, preventing accidental form submission. Set `type=submit` explicitly on the submit button inside `form.Form`, which validates and submits through TanStack Form; call `form.reset()` only for a deliberate reset workflow."
         ]
       },
       "contentGuidance": {
@@ -422,13 +402,7 @@ export const buttonDocument = defineCatalogDocument({
       "implementation": {
         "heading": "Implementation",
         "content": [
-          "Button and buttonClassName() call the same recipe; import paper-ui/theme.css once in the application's Tailwind entry stylesheet."
-        ]
-      },
-      "apiReference": {
-        "heading": "API reference",
-        "content": [
-          "ButtonProps adds variant, loading, loadingLabel, icons, and fullWidth to native button attributes."
+          "Button and `buttonClassName()` call the same recipe; import `paper-ui/theme.css` once in the application's Tailwind entry stylesheet."
         ]
       },
       "relatedPatterns": {
@@ -437,22 +411,10 @@ export const buttonDocument = defineCatalogDocument({
           "Use Modal for focused confirmation and ActionMenu when several contextual actions compete."
         ]
       },
-      "migration": {
-        "heading": "Migration",
-        "content": [
-          "Review old primary, secondary, and danger classes by semantic job instead of renaming mechanically."
-        ]
-      },
-      "lifecycle": {
-        "heading": "Lifecycle",
-        "content": [
-          "Stable in Paper 0.1.0; behavior and variant vocabulary are migration-ready."
-        ]
-      }
     },
     "pageSections": [
-      "usage",
       "examples",
+      "usage",
       "variantsAndStates",
       "behavior",
       "contentGuidance",
@@ -462,18 +424,12 @@ export const buttonDocument = defineCatalogDocument({
   "kind": "component",
   "aliases": [],
   "lifecycle": "Stable",
-  "reviewDate": "2026-09-05",
-  "packageVersion": "0.1.0",
+  "reviewDate": REVIEW_DATE,
+  "packageVersion": PACKAGE_VERSION,
   "dependencies": {
     "documents": [],
     "packages": [
       "paper-ui"
     ]
-  },
-  "changelog": [
-    {
-      "date": "2026-09-05",
-      "note": "Published the Stable Phase 2 contract."
-    }
-  ]
+  }
 });

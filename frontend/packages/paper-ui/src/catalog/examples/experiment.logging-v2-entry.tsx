@@ -61,6 +61,7 @@ export default function LoggingExperimentFixture() {
           >
             {field => (
               <field.Input
+                className="max-w-field-short"
                 label="Pages"
                 type="number"
                 inputMode="numeric"

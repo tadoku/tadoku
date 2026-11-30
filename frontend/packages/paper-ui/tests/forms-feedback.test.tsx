@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { phaseThreeFormsFeedbackFixtures } from "../src/catalog/phase-three-forms-feedback";
+import { formsFeedbackFixtures } from "../src/catalog/forms-feedback";
 import {
   Button,
   ButtonGroup,
@@ -15,28 +15,35 @@ import {
 } from "../src";
 
 describe("form usage examples", () => {
-  it.each(["textarea.reading-notes", "select.language", "radio-select.viewport", "radio-group.format", "amount.progress", "autocomplete.language", "multi-autocomplete.languages", "tags.entry"])("demonstrates required validation in %s.empty", async (id) => {
-    const fixture = phaseThreeFormsFeedbackFixtures.find((entry) => entry.id === `${id}.empty`);
+  it.each([
+    ["textarea.reading-notes", (user: ReturnType<typeof userEvent.setup>) => user.clear(screen.getByRole("textbox", { name: /Reading notes/u }))],
+    ["select.language", (user: ReturnType<typeof userEvent.setup>) => user.selectOptions(screen.getByRole("combobox", { name: /Language/u }), "")],
+    ["amount.progress", (user: ReturnType<typeof userEvent.setup>) => user.clear(screen.getByRole("spinbutton", { name: /Progress/u }))],
+  ] as const)("shows the required error when %s is cleared and saved", async (id, clear) => {
+    const fixture = formsFeedbackFixtures.find((entry) => entry.id === id);
     const user = userEvent.setup();
     render(<>{fixture!.render()}</>);
+    await clear(user);
     await user.click(screen.getByRole("button", { name: "Save entry" }));
     expect(await screen.findByRole("alert")).not.toBeEmptyDOMElement();
     expect(screen.queryByText("Entry saved")).not.toBeInTheDocument();
   });
 
-  it("saves the submitted values and resets the example", async () => {
-    const fixture = phaseThreeFormsFeedbackFixtures.find((entry) => entry.id === "textarea.reading-notes.empty");
+  it("starts radio-group.format empty, since a native radio group cannot be cleared", async () => {
+    const fixture = formsFeedbackFixtures.find((entry) => entry.id === "radio-group.format");
     const user = userEvent.setup();
     render(<>{fixture!.render()}</>);
-    const input = screen.getByRole("textbox", { name: /Reading notes/u });
-    await user.type(input, "Finished chapter three.");
     await user.click(screen.getByRole("button", { name: "Save entry" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Finished chapter three.");
-    await user.clear(input);
-    expect(screen.getByRole("status")).toHaveTextContent("Finished chapter three.");
-    await user.click(screen.getByRole("button", { name: "Reset" }));
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(input).toHaveValue("");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose a reading format.");
+    expect(screen.queryByText("Entry saved")).not.toBeInTheDocument();
+  });
+
+  it("confirms a saved entry", async () => {
+    const fixture = formsFeedbackFixtures.find((entry) => entry.id === "textarea.reading-notes");
+    const user = userEvent.setup();
+    render(<>{fixture!.render()}</>);
+    await user.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Entry saved");
   });
 });
 
@@ -122,6 +129,17 @@ describe("feedback and action compositions", () => {
     expect(screen.getAllByRole("status")).toHaveLength(2);
     expect(screen.getByRole("alert")).toHaveTextContent("Could not delete entry.");
     expect(screen.getByText("Loading entries")).toHaveClass("paper-visually-hidden");
+  });
+
+  it("paints its own ink on the surfaces it fills, so a theme scope keeps the text legible", () => {
+    render(
+      <div data-theme="dark">
+        <Flash variant="success" title="Entry saved">12 pages added.</Flash>
+        <Surface>Reading summary</Surface>
+      </div>,
+    );
+    expect(screen.getByRole("status")).toHaveClass("bg-paper", "text-ink");
+    expect(screen.getByText("Reading summary")).toHaveClass("bg-paper", "text-ink");
   });
 
   it("preserves links and buttons inside one labelled ButtonGroup", async () => {

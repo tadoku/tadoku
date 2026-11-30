@@ -15,13 +15,14 @@ export type {
   CatalogAccessibility,
   CatalogApiContract,
   CatalogCategory,
-  CatalogChangelogEntry,
   CatalogDependencies,
   CatalogDocument,
   CatalogDocumentationSection,
   CatalogFixture,
   CatalogFixtureViewport,
   CatalogGuidance,
+  CatalogGuide,
+  CatalogGuideBlock,
   CatalogKind,
   CatalogLifecycle,
   CatalogMigration,
@@ -36,7 +37,6 @@ export type {
   ComponentPageSectionKey,
   FixtureDensity,
   FixtureTheme,
-  OptionalComponentSection,
   RequiredComponentSectionKey,
   RequiredComponentSections,
 } from "./schema";
@@ -48,13 +48,13 @@ export {
 } from "./registry";
 export { validateCatalogFixture, validateCatalogRegistry } from "./validation";
 export {
-  phaseThreeNavigationDocuments,
-  phaseThreeNavigationFixtures,
-} from "./phase-three-navigation";
+  navigationDocuments,
+  navigationFixtures,
+} from "./navigation";
 export {
-  phaseThreeDataLayoutDocuments,
-  phaseThreeDataLayoutFixtures,
-} from "./phase-three-data-layout";
+  tableAndHeatmapChartDocuments,
+  tableAndHeatmapChartFixtures,
+} from "./table-and-heatmap-chart";
 export {
   publishedPrimitiveDocuments,
   publishedPrimitiveFixtures,

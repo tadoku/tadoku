@@ -35,10 +35,7 @@ export default function SidebarExample() {
           })),
         }))}
       />
-      <p role="status">
-        Selected: {path.slice(1)}. Background jobs are unavailable while the
-        worker is offline.
-      </p>
+      <p>Background jobs are unavailable while the worker is offline.</p>
     </div>
   )
 }

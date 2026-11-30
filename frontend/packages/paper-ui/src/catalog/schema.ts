@@ -35,27 +35,19 @@ export const CATALOG_CATEGORIES = [
 export const FIXTURE_THEMES = ["light", "dark"] as const;
 export const FIXTURE_DENSITIES = ["comfortable", "compact"] as const;
 
-/**
- * The order is part of the public documentation contract. Keep additions in
- * `optionalSections`; changing this list changes the Stable-page contract.
- */
+/** Sections every Stable component page renders, in page order. */
 export const REQUIRED_COMPONENT_SECTION_KEYS = [
-  "overview",
   "whenToUse",
   "whenNotToUse",
   "choosingBetween",
   "anatomy",
   "recommendedExample",
+  "implementation",
   "variants",
   "statesAndAdaptation",
   "behavior",
   "contentGuidance",
   "accessibility",
-  "implementation",
-  "apiReference",
-  "relatedPatterns",
-  "migration",
-  "lifecycle",
 ] as const;
 
 /**
@@ -64,8 +56,8 @@ export const REQUIRED_COMPONENT_SECTION_KEYS = [
  * authors opt into only the topics whose copy is useful on the page.
  */
 export const COMPONENT_PAGE_SECTION_KEYS = [
-  "usage",
   "examples",
+  "usage",
   "variantsAndStates",
   "behavior",
   "contentGuidance",
@@ -118,19 +110,12 @@ export interface CatalogDependencies {
   readonly packages: readonly string[];
 }
 
+/** How a Deprecated document is retired. */
 export interface CatalogMigration {
-  readonly legacy: readonly string[];
-  readonly notes: readonly string[];
-  /** Required for Deprecated documents and resolved against this registry. */
-  readonly replacementDocumentId?: string;
-  /** Required for Deprecated documents. Include timing and an exit path. */
-  readonly removalGuidance?: string;
-}
-
-export interface CatalogChangelogEntry {
-  /** ISO 8601 calendar date (YYYY-MM-DD). */
-  readonly date: string;
-  readonly note: string;
+  /** A different registered document that replaces this one. */
+  readonly replacementDocumentId: string;
+  /** Include timing and an exit path. */
+  readonly removalGuidance: string;
 }
 
 export interface CatalogDocumentationSection {
@@ -140,12 +125,10 @@ export interface CatalogDocumentationSection {
 
 export type RequiredComponentSections = {
   readonly [Key in RequiredComponentSectionKey]: CatalogDocumentationSection;
+} & {
+  /** Rendered after the page sections; omit it rather than write generic copy. */
+  readonly relatedPatterns?: CatalogDocumentationSection;
 };
-
-export interface OptionalComponentSection extends CatalogDocumentationSection {
-  /** Places the section without replacing or reordering a required section. */
-  readonly after: RequiredComponentSectionKey;
-}
 
 export interface ComponentDocumentationSections {
   /**
@@ -155,7 +138,27 @@ export interface ComponentDocumentationSections {
   readonly required: Partial<RequiredComponentSections>;
   /** Ordered, intentionally curated topics rendered on the public page. */
   readonly pageSections: readonly ComponentPageSectionKey[];
-  readonly optional?: readonly OptionalComponentSection[];
+}
+
+/** One block of a document's long-form guide, rendered in order. */
+export type CatalogGuideBlock =
+  | { readonly kind: "paragraph"; readonly text: string }
+  | { readonly kind: "heading"; readonly text: string }
+  | {
+      readonly kind: "steps";
+      readonly steps: readonly { readonly title: string; readonly text: string }[];
+    }
+  | {
+      readonly kind: "table";
+      readonly caption: string;
+      readonly columns: readonly string[];
+      readonly rows: readonly (readonly string[])[];
+    }
+  | { readonly kind: "code"; readonly label: string; readonly language: string; readonly code: string };
+
+export interface CatalogGuide {
+  readonly heading: string;
+  readonly blocks: readonly CatalogGuideBlock[];
 }
 
 export interface CatalogDocument {
@@ -177,12 +180,12 @@ export interface CatalogDocument {
   readonly api: CatalogApiContract;
   readonly fixtureIds: readonly string[];
   readonly dependencies: CatalogDependencies;
-  readonly migration: CatalogMigration;
-  readonly changelog: readonly CatalogChangelogEntry[];
-  /** Stable identifiers for rendered semantic or behavioral tests. */
-  readonly behaviorTestIds: readonly string[];
+  /** Required for Deprecated documents. */
+  readonly migration?: CatalogMigration;
   /** Component pages store the ordered instructional contract here. */
   readonly sections?: ComponentDocumentationSections;
+  /** Long-form guidance for pattern, experiment and governance pages. Text may use `code` and [links](https://…). */
+  readonly guide?: CatalogGuide;
 }
 
 export interface CatalogFixtureViewport {
@@ -200,6 +203,8 @@ export interface CatalogFixture {
   readonly themes: readonly FixtureTheme[];
   readonly densities: readonly FixtureDensity[];
   readonly viewports: readonly CatalogFixtureViewport[];
+  /** Set when the example opens a dialog, menu or toast: the fitted preview is at least this many CSS pixels tall. */
+  readonly minHeight?: number;
   /**
    * An explicit review marker. Runtime validation also checks the render
    * function for known time, randomness, network, and router dependencies.
@@ -247,7 +252,6 @@ export type CatalogValidationCode =
   | "missing-metadata"
   | "missing-stable-section"
   | "missing-stable-fixture"
-  | "missing-stable-behavior-test"
   | "missing-stable-accessibility"
   | "invalid-section"
   | "unknown-fixture-reference"

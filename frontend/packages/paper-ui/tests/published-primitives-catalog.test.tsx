@@ -18,8 +18,8 @@ describe("published Tabs and Drawer catalogue contracts", () => {
     expect(document?.fixtureIds).toContain(fixtureId);
     expect(document?.sections?.pageSections.length).toBeLessThanOrEqual(6);
     expect(document?.sections?.pageSections).toEqual([
-      "usage",
       "examples",
+      "usage",
       "variantsAndStates",
       "behavior",
       "contentGuidance",
@@ -45,8 +45,8 @@ describe("segmented RadioSelect catalogue contract", () => {
 
     expect(document?.fixtureIds).toContain("radio-select.viewport");
     expect(document?.sections?.pageSections).toEqual([
-      "usage",
       "examples",
+      "usage",
       "variantsAndStates",
       "behavior",
       "contentGuidance",

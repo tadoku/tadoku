@@ -29,7 +29,6 @@ export const layoutSpacing = {
   'admin-header': 'calc(var(--spacing-control) + 1rem + 1px)',
   'docs-y': 'clamp(2rem, 5vw, 5rem)',
   'docs-x': 'clamp(1rem, 5vw, 5rem)',
-  'docs-mark': '2.25rem',
   'docs-wordmark': '7.9rem',
   'docs-wordmark-y': '1.45rem',
   /** Webv3 forms and records on a surface. */
@@ -46,9 +45,7 @@ export const layoutContainer = {
   record: '48rem',
   catalogue: '76rem',
   'content-wide': '72rem',
-  'overflow-demo': '34rem',
   'docs-section': '46rem',
-  'reference-table': '32rem',
   'form-page': '42.5rem',
   'log-editor': '43.75rem',
   'log-editor-wide': '65rem',
@@ -68,7 +65,6 @@ export const layoutContainer = {
   article: '45rem',
   'content-table': 'min(100%, 66ch)',
   'wide-table': '28rem',
-  goal: '57.75rem',
   content: '72.5rem',
   frame: 'calc(var(--container-content) + var(--spacing-gutter) * 2)',
   card: 'min(100%, 27.5rem)',
@@ -96,7 +92,6 @@ export const layoutGridTemplateColumns = {
   'guide-cards': 'repeat(auto-fit, minmax(min(100%, 15rem), 1fr))',
   tiles: 'repeat(auto-fit, minmax(min(100%, 11rem), 1fr))',
   'icon-tiles': 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))',
-  swatches: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))',
   document: 'minmax(0, 48rem) 12rem',
   'document-narrow': 'minmax(0, 48rem)',
   'metadata-list': '9rem minmax(0, 1fr)',
@@ -130,9 +125,6 @@ export const layoutGridTemplateColumns = {
   'standings-filters-yearly': 'minmax(5.5rem, 0.6fr) 1fr 1fr minmax(11.25rem, 1.25fr)',
   /** Webv3 log form beside its suggested tags. */
   log: 'minmax(0, 40rem) minmax(12rem, 16rem)',
-  /** Webv3 goal page: the form beside its summary. */
-  goal: 'minmax(0, 35rem) minmax(0, 18.75rem)',
-  'goal-narrow': 'minmax(0, 35rem)',
   /** A title with its status tags beside it. */
   'title-tags': 'minmax(0, max-content) auto',
   /** Webv3 standings: the board beside its aside. */

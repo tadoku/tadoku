@@ -52,6 +52,36 @@ describe('CatalogueSearch', () => {
     expect(screen.getByRole('button', { name: /Search Paper/u })).toHaveFocus()
   })
 
+  it('finds the Setup guide, which is not a catalogue document', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <CatalogueSearch documents={catalogRegistry.documents} />
+      </MemoryRouter>,
+    )
+
+    await user.keyboard('/')
+    await user.type(screen.getByRole('searchbox'), 'tailwind')
+    expect(screen.getByRole('link', { name: /^Setup/u })).toHaveAttribute(
+      'href',
+      '/setup',
+    )
+  })
+
+  it('says what to try when nothing matches', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <CatalogueSearch documents={catalogRegistry.documents} />
+      </MemoryRouter>,
+    )
+
+    await user.keyboard('/')
+    await user.type(screen.getByRole('searchbox'), 'qwxyz')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getByText(/No pages match “qwxyz”/u)).toBeInTheDocument()
+  })
+
   it('opens with Control-K', async () => {
     const user = userEvent.setup()
     render(
@@ -86,7 +116,9 @@ describe('CatalogueSearch', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
     await user.click(trigger)
-    expect(screen.getByRole('searchbox', { name: 'Search documents' })).toHaveValue('')
+    expect(
+      screen.getByRole('searchbox', { name: 'Search documents' }),
+    ).toHaveValue('')
   })
 
   it('closes and resets when a result navigates', async () => {
@@ -123,7 +155,9 @@ describe('CatalogueSearch', () => {
 
     await user.keyboard('/')
     await user.type(screen.getByRole('searchbox'), 'button')
-    const firstResult = within(screen.getByRole('dialog')).getAllByRole('link')[0]
+    const firstResult = within(screen.getByRole('dialog')).getAllByRole(
+      'link',
+    )[0]
     const route = firstResult.getAttribute('href')
     await user.keyboard('{Enter}')
 
@@ -179,7 +213,9 @@ describe('CatalogueSearch', () => {
     await user.keyboard('n')
     expect(input).toHaveFocus()
     expect(input).toHaveValue('button')
-    expect(within(screen.getByRole('dialog')).getAllByRole('link')[0]).toHaveAttribute('data-selected')
+    expect(
+      within(screen.getByRole('dialog')).getAllByRole('link')[0],
+    ).toHaveAttribute('data-selected')
 
     await user.keyboard('{ArrowDown}{ArrowDown}')
     expect(input).not.toHaveFocus()

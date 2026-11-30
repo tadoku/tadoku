@@ -1,36 +1,49 @@
-import type { CatalogDocument, CatalogRegistry } from 'paper-ui/catalog'
+import type {
+  CatalogCategory,
+  CatalogDocument,
+  CatalogRegistry,
+} from 'paper-ui/catalog'
 
 export type ResolvedCatalogRoute =
   | { kind: 'document'; document: CatalogDocument }
   | { kind: 'redirect'; to: string }
   | { kind: 'not-found' }
 
+// The catalogue is a learning path, not an inventory: navigation and the index
+// list these groups in this order, under these labels, so common foundations
+// and primitives come ahead of increasingly contextual material.
+export const CATEGORY_LABELS: Readonly<Record<CatalogCategory, string>> = {
+  foundations: 'Foundations',
+  actions: 'Actions',
+  forms: 'Forms',
+  feedback: 'Feedback',
+  navigation: 'Navigation',
+  overlays: 'Overlays',
+  'data-display': 'Data display',
+  'page-structure': 'Page structure',
+  patterns: 'Patterns',
+  experiments: 'Experiments',
+  governance: 'Governance',
+}
+
+export const LIFECYCLE_TONES = {
+  Experimental: 'warning',
+  Stable: 'success',
+  Deprecated: 'danger',
+} as const satisfies Record<CatalogDocument['lifecycle'], string>
+
 export interface NavigationGroup {
-  id: string
+  id: CatalogCategory
   label: string
   documents: CatalogDocument[]
 }
 
-// The catalogue is a learning path, not an inventory. Keep common foundations
-// and primitives ahead of increasingly contextual or specialized material.
-// Unknown groups and documents sort alphabetically after the curated entries,
-// so additions remain deterministic until their teaching position is chosen.
-const NAVIGATION_GROUP_ORDER = [
-  'foundation',
-  'actions',
-  'forms',
-  'feedback',
-  'navigation',
-  'overlays',
-  'data-display',
-  'page-structure',
-  'pattern',
-  'experiment',
-  'governance',
-] as const
-
-const NAVIGATION_DOCUMENT_ORDER: Readonly<Record<string, readonly string[]>> = {
-  foundation: [
+// Documents missing from their group's list sort alphabetically after it, so
+// additions stay deterministic until their teaching position is chosen.
+const NAVIGATION_DOCUMENT_ORDER: Readonly<
+  Partial<Record<CatalogCategory, readonly string[]>>
+> = {
+  foundations: [
     'Principles',
     'Color',
     'Typography',
@@ -69,10 +82,17 @@ const NAVIGATION_DOCUMENT_ORDER: Readonly<Record<string, readonly string[]>> = {
     'VerticalTabbar',
   ],
   overlays: ['Modal', 'Drawer'],
-  'data-display': ['Surface', 'Table', 'HeatmapChart', 'StackedBarChart', 'StatGrid', 'DescriptionList'],
+  'data-display': [
+    'Surface',
+    'Table',
+    'HeatmapChart',
+    'StackedBarChart',
+    'StatGrid',
+    'DescriptionList',
+  ],
   'page-structure': ['PageHeader', 'SectionHeading'],
-  pattern: ['Logging', 'Filter bar'],
-  experiment: ['Logging v2'],
+  patterns: ['Logging', 'Filter bar'],
+  experiments: ['Logging v2'],
   governance: ['Contributing', 'Changelog'],
 }
 
@@ -104,41 +124,25 @@ function normalizePath(path: string): string {
     : withLeadingSlash
 }
 
-function redirectPaths(redirect: unknown): { from?: string; to?: string } {
-  if (!redirect || typeof redirect !== 'object') return {}
-
-  const value = redirect as Record<string, unknown>
-  const from = value.from ?? value.source ?? value.path
-  const to = value.to ?? value.target ?? value.route
-
-  return {
-    from: typeof from === 'string' ? from : undefined,
-    to: typeof to === 'string' ? to : undefined,
-  }
-}
-
 export function resolveCatalogRoute(
   pathname: string,
   registry: CatalogRegistry,
 ): ResolvedCatalogRoute {
   const path = normalizePath(pathname)
   const document = registry.documents.find(
-    (candidate) => normalizePath(candidate.route) === path,
+    candidate => normalizePath(candidate.route) === path,
   )
 
   if (document) return { kind: 'document', document }
 
   for (const redirect of registry.redirects) {
-    const { from, to } = redirectPaths(redirect)
-    if (from && to && normalizePath(from) === path) {
-      return { kind: 'redirect', to: normalizePath(to) }
+    if (normalizePath(redirect.from) === path) {
+      return { kind: 'redirect', to: normalizePath(redirect.to) }
     }
   }
 
-  // Aliases are a Phase 1 convenience. The registry redirect manifest remains
-  // the canonical cutover contract when both are present.
-  const aliasOwner = registry.documents.find((candidate) =>
-    candidate.aliases.some((alias) => normalizePath(alias) === path),
+  const aliasOwner = registry.documents.find(candidate =>
+    candidate.aliases.some(alias => normalizePath(alias) === path),
   )
 
   return aliasOwner
@@ -146,86 +150,120 @@ export function resolveCatalogRoute(
     : { kind: 'not-found' }
 }
 
-function titleCase(value: string): string {
-  return value
-    .split('-')
-    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
-    .join(' ')
-}
-
 export function buildNavigationGroups(
   documents: readonly CatalogDocument[],
 ): NavigationGroup[] {
-  const groups = new Map<string, CatalogDocument[]>()
-
-  for (const document of documents) {
-    const key = document.kind === 'component' ? document.category : document.kind
-    const current = groups.get(key) ?? []
-    current.push(document)
-    groups.set(key, current)
-  }
-
-  return Array.from(groups, ([id, groupedDocuments]) => ({
-    id,
-    label: titleCase(id),
-    documents: groupedDocuments.sort((left, right) =>
-      compareByCuratedOrder(
-        left.name,
-        right.name,
-        NAVIGATION_DOCUMENT_ORDER[id] ?? [],
-      ),
-    ),
-  })).sort((left, right) =>
-    compareByCuratedOrder(left.id, right.id, NAVIGATION_GROUP_ORDER),
-  )
+  return Object.entries(CATEGORY_LABELS)
+    .map(([id, label]) => {
+      const category = id as CatalogCategory
+      return {
+        id: category,
+        label,
+        documents: documents
+          .filter(document => document.category === category)
+          .sort((left, right) =>
+            compareByCuratedOrder(
+              left.name,
+              right.name,
+              NAVIGATION_DOCUMENT_ORDER[category] ?? [],
+            ),
+          ),
+      }
+    })
+    .filter(group => group.documents.length > 0)
 }
 
-function searchableText(document: CatalogDocument): string {
+export const SETUP_PAGE = {
+  name: 'Setup',
+  route: '/setup',
+  summary:
+    'Install once, add Tailwind CSS with Paper’s theme, then compose pages from token utilities and Paper components.',
+} as const
+
+export interface SearchResult {
+  id: string
+  name: string
+  summary: string
+  route: string
+  lifecycle?: CatalogDocument['lifecycle']
+}
+
+interface SearchEntry {
+  result: SearchResult
+  terms: readonly string[]
+}
+
+function searchEntries(
+  documents: readonly CatalogDocument[],
+): readonly SearchEntry[] {
   return [
-    document.name,
-    document.summary,
-    document.route,
-    document.category,
-    document.kind,
-    document.lifecycle,
-    ...document.aliases,
-    ...document.keywords,
+    {
+      result: { id: 'setup', ...SETUP_PAGE },
+      terms: [
+        'getting started',
+        'install',
+        'pnpm',
+        'tailwind',
+        'vite',
+        'forms',
+      ],
+    },
+    ...documents.map(document => ({
+      result: {
+        id: document.id,
+        name: document.name,
+        summary: document.summary,
+        route: document.route,
+        lifecycle: document.lifecycle,
+      },
+      terms: [
+        document.route,
+        document.category,
+        document.kind,
+        document.lifecycle,
+        ...document.aliases,
+        ...document.keywords,
+      ],
+    })),
   ]
-    .join(' ')
-    .toLocaleLowerCase()
 }
 
 export function searchCatalog(
   documents: readonly CatalogDocument[],
   query: string,
-): CatalogDocument[] {
-  const terms = query
-    .trim()
-    .toLocaleLowerCase()
-    .split(/\s+/u)
-    .filter(Boolean)
+): SearchResult[] {
+  const entries = searchEntries(documents)
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean)
 
-  if (terms.length === 0) return [...documents].slice(0, 8)
+  if (terms.length === 0) {
+    return entries.slice(0, 8).map(({ result }) => result)
+  }
 
-  return documents
-    .map((document) => {
-      const haystack = searchableText(document)
-      const matches = terms.every((term) => haystack.includes(term))
-      const exactName = document.name.toLocaleLowerCase() === terms.join(' ')
-      const nameStartsWith = document.name
+  const phrase = terms.join(' ')
+  return entries
+    .map(({ result, terms: entryTerms }) => {
+      const haystack = [result.name, result.summary, ...entryTerms]
+        .join(' ')
         .toLocaleLowerCase()
-        .startsWith(terms.join(' '))
+      const name = result.name.toLocaleLowerCase()
+      const matches = terms.every(term => haystack.includes(term))
 
       return {
-        document,
-        score: matches ? (exactName ? 3 : nameStartsWith ? 2 : 1) : 0,
+        result,
+        score: matches
+          ? name === phrase
+            ? 3
+            : name.startsWith(phrase)
+              ? 2
+              : 1
+          : 0,
       }
     })
     .filter(({ score }) => score > 0)
     .sort(
       (left, right) =>
         right.score - left.score ||
-        left.document.name.localeCompare(right.document.name),
+        left.result.name.localeCompare(right.result.name),
     )
-    .map(({ document }) => document)
+    .map(({ result }) => result)
 }

@@ -6,17 +6,19 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { focusRing } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 
 const heatmap = tv({
   slots: {
-    frame: "paper-heatmap__frame flex w-full items-start",
-    weekdays: "paper-heatmap__weekdays sticky start-0 z-lift h-auto shrink-0 grow-0",
-    chart: "paper-heatmap block h-auto min-w-0 max-w-none flex-1 overflow-visible",
-    axis: "paper-heatmap__axis-label fill-ink font-body text-heat-axis max-tablet:text-heat-axis-phone",
+    scroller: "paper-heatmap__scroller max-w-full overflow-x-auto pb-3 pt-6",
+    frame: "paper-heatmap__frame relative flex w-full min-w-heatmap items-start",
+    weekdays: "paper-heatmap__weekdays sticky start-0 z-lift shrink-0 grow-0 self-stretch",
+    chart: "paper-heatmap relative block h-auto min-w-0 max-w-none flex-1 overflow-visible",
+    axis: "paper-heatmap__axis-label absolute whitespace-nowrap font-body text-2xs leading-none text-ink",
     layer: "paper-heatmap__tooltip-layer pointer-events-none",
     legend: [
-      "paper-heatmap__legend sticky start-0 m-0 mt-2 flex w-max max-w-full flex-wrap items-center gap-x-3 gap-y-2",
+      "paper-heatmap__legend sticky start-0 m-0 mt-2 flex w-max max-w-heatmap-legend flex-wrap items-center gap-x-3 gap-y-2",
       "text-metadata text-muted",
     ],
     legendTitle: "max-tablet:basis-full",
@@ -33,7 +35,6 @@ const heatmap = tv({
   },
   variants: {
     surface: { paper: { weekdays: "bg-paper" }, canvas: { weekdays: "bg-canvas" } },
-    scrolls: { true: { frame: "min-w-heatmap", legend: "max-w-heatmap-legend" } },
   },
   defaultVariants: { surface: "paper" },
 });
@@ -69,7 +70,11 @@ export interface HeatmapChartProps {
   readonly today?: string;
   /** The surface behind the chart, which the pinned weekday labels repeat. */
   readonly surface?: "paper" | "canvas";
-  /** Keeps the year at a readable width inside a sideways-scrolling region, with the legend in view. */
+  /**
+   * The year keeps a readable width and scrolls sideways when its container is narrower. Set this when the parent
+   * supplies that scrolling region, with `pt-6` above the chart so first-row tooltips are not clipped; otherwise the
+   * chart renders its own, named after the year.
+   */
   readonly scrolls?: boolean;
 }
 
@@ -94,6 +99,8 @@ const CELL_HEIGHT = 10;
 const CELL_GAP = 3;
 const OFFSET = { x: 30, y: 15 } as const;
 
+const percent = (value: number, whole: number) => `${((100 * value) / whole).toFixed(2)}%`;
+
 const WEEKDAYS = ["Mon", undefined, "Wed", undefined, "Fri", undefined, "Sun"] as const;
 
 // Fixed points-per-day bins keep a record day from recolouring earlier activity.
@@ -111,7 +118,7 @@ export const LEVELS = [
  * same dated activity records without reshaping them into a generic matrix.
  */
 export function HeatmapChart({ id, data, year, getHref, today, surface = "paper", scrolls = false }: HeatmapChartProps) {
-  const variant = heatmap({ surface, scrolls });
+  const variant = heatmap({ surface });
   const start = DateTime.fromObject({ year, month: 1, day: 1 });
   const end = DateTime.fromObject({ year, month: 12, day: 31 });
   const values = new Map<string, number>();
@@ -166,32 +173,33 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
     10;
   const height = 7 * CELL_HEIGHT + 6 * CELL_GAP + OFFSET.y;
 
-  return (
+  const chart = (
     <>
-      {/* The weekday gutter is its own SVG, sized to the same scale, so it can stay pinned while a narrow container
-          scrolls the weeks sideways. */}
+      {/* Labels are HTML placed in proportion to the calendar, so they keep their size while the cells scale. The
+          weekday gutter is pinned while a narrow container scrolls the weeks sideways; month labels pass under it.
+          The SVG is positioned so its tooltips paint over the month labels. */}
       <div className={variant.frame()}>
-        <svg
-          width={OFFSET.x}
-          height={height}
-          viewBox={`0 0 ${OFFSET.x} ${height}`}
-          className={variant.weekdays()}
-          style={{ flexBasis: `${(OFFSET.x / width) * 100}%` }}
-          aria-hidden="true"
-        >
+        <div className={variant.weekdays()} style={{ flexBasis: percent(OFFSET.x, width) }} aria-hidden="true">
           {WEEKDAYS.map((label, row) => label ? (
-            <text
+            <span
               key={label}
-              className={slots.axis()}
-              textAnchor="end"
-              x={OFFSET.x - CELL_GAP * 2}
-              y={OFFSET.y + CELL_HEIGHT * row + CELL_GAP * row}
-              dominantBaseline="hanging"
+              className={slots.axis({ className: "end-1" })}
+              style={{ top: percent(OFFSET.y + CELL_HEIGHT * row + CELL_GAP * row, height) }}
             >
               {label}
-            </text>
+            </span>
           ) : null)}
-        </svg>
+        </div>
+        {months.map((label, column) => label ? (
+          <span
+            key={label}
+            className={slots.axis({ className: "paper-heatmap__month top-0" })}
+            style={{ left: percent(OFFSET.x + CELL_WIDTH * column + CELL_GAP * column, width) }}
+            aria-hidden="true"
+          >
+            {label}
+          </span>
+        ) : null)}
       <svg
         width={width - OFFSET.x}
         height={height}
@@ -203,18 +211,6 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
         data-year={year}
       >
         <title id={titleId}>Daily activity for {year}</title>
-        {months.map((label, column) => label ? (
-          <text
-            key={label}
-            className={slots.axis()}
-            textAnchor="start"
-            x={OFFSET.x + CELL_WIDTH * column + CELL_GAP * column}
-            y={0}
-            dominantBaseline="hanging"
-          >
-            {label}
-          </text>
-        ) : null)}
         {columns.map((column, columnPosition) =>
           column.map((cell, rowPosition) => (
             <Cell
@@ -253,6 +249,13 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
       </p>
     </>
   );
+
+  if (scrolls) return chart;
+  return (
+    <div className={focusRing({ className: slots.scroller() })} role="region" aria-labelledby={titleId} tabIndex={0}>
+      {chart}
+    </div>
+  );
 }
 
 function Cell({
@@ -272,7 +275,8 @@ function Cell({
   readonly column: number;
   readonly parentWidth: number;
 }) {
-  const [mounted, setMounted] = useState(false);
+  const shapeRef = useRef<SVGRectElement>(null);
+  const [ownerDocument, setOwnerDocument] = useState<Document | null>(null);
   const [tooltipVisible, setTooltipVisible] = useState(false);
   const x = OFFSET.x + CELL_WIDTH * column + CELL_GAP * column;
   const y = OFFSET.y + CELL_HEIGHT * row + CELL_GAP * row;
@@ -295,12 +299,13 @@ function Cell({
   // oxlint-disable-next-line paper/no-effect -- Mount the SVG tooltip portal only after the browser DOM exists.
   useEffect(() => {
     // oxlint-disable-next-line hooks-compat/set-state-in-effect -- The SVG portal must wait for the browser DOM after SSR hydration.
-    setMounted(true);
-    return () => setMounted(false);
+    setOwnerDocument(shapeRef.current?.ownerDocument ?? document);
+    return () => setOwnerDocument(null);
   }, []);
 
   const shape = (
     <rect
+      ref={shapeRef}
       width={CELL_WIDTH}
       height={CELL_HEIGHT}
       x={x}
@@ -326,8 +331,8 @@ function Cell({
   );
   const rect = href ? <a href={href} className={slots.link()} {...focusProps}>{shape}</a> : shape;
 
-  if (!mounted || !tooltip) return rect;
-  const tooltipLayer = document.getElementById(tooltipLayerId);
+  if (!ownerDocument || !tooltip) return rect;
+  const tooltipLayer = ownerDocument.getElementById(tooltipLayerId);
 
   return (
     <>
@@ -381,12 +386,8 @@ function Tooltip({
     const arrowX =
       OFFSET.x + CELL_WIDTH * column + CELL_GAP * column - width / 2;
     const y = OFFSET.y + CELL_HEIGHT * row + CELL_GAP * row - height - 2;
-    let x = arrowX;
-
-    // The weekday gutter is a separate, pinned SVG; tooltips stay right of it.
-    if (x < OFFSET.x) x = OFFSET.x;
-    if (x + width > parentWidth) x = parentWidth - width;
-    x = Math.max(OFFSET.x, x);
+    const [left, right] = visibleRange(textRef.current.ownerSVGElement, parentWidth);
+    const x = Math.max(left, Math.min(arrowX, right - width));
 
     setRect({ x, y, width, height, arrowX });
   }, [children, column, parentWidth, row, visible]);
@@ -410,6 +411,24 @@ function Tooltip({
       </text>
     </g>
   );
+}
+
+/** The part of the calendar, in SVG units, that its scroll container shows right of the pinned weekday gutter. */
+function visibleRange(svg: SVGSVGElement | null, chartWidth: number): readonly [number, number] {
+  const box = svg?.getBoundingClientRect();
+  const view = svg?.ownerDocument.defaultView;
+  let scroller = svg?.parentElement ?? null;
+  while (scroller && view?.getComputedStyle(scroller).overflowX === "visible") scroller = scroller.parentElement;
+  if (!svg || !box || !scroller || box.width === 0) return [OFFSET.x, chartWidth];
+
+  const gutter = svg.parentElement?.querySelector(".paper-heatmap__weekdays")?.getBoundingClientRect().right ?? box.left;
+  const scrollerLeft = scroller.getBoundingClientRect().left + scroller.clientLeft;
+  const toUnits = (clientX: number) => OFFSET.x + ((clientX - box.left) * (chartWidth - OFFSET.x)) / box.width;
+
+  return [
+    Math.max(OFFSET.x, toUnits(Math.max(box.left, gutter))),
+    Math.min(chartWidth, toUnits(Math.min(box.right, scrollerLeft + scroller.clientWidth))),
+  ];
 }
 
 /** The tooltip box and its pointer as one outline, so the border runs around the pointer instead of across it. */

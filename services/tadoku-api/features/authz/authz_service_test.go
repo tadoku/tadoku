@@ -2,11 +2,13 @@ package authz
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
@@ -144,4 +146,73 @@ func TestRoleUpdateParametersValidation(t *testing.T) {
 	if err := valid.Validate(); err != nil {
 		t.Errorf("Validate() rejected user role: %v", err)
 	}
+}
+
+func TestRoleUpdateKeepsStorageErrorKind(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		err  error
+		want errx.Kind
+	}{
+		{name: "unclassified failure", err: errors.New("check violation"), want: errx.Unknown},
+		{name: "outage", err: errx.NewUnavailableError("database unavailable", nil), want: errx.Unavailable},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			model, err := permissions.NewModel(Permissions)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tuples := failingWrites{err: test.err}
+			roles := NewRoles(permissions.NewChecker(tuples, model), permissions.NewRelationships(tuples, model))
+			service := NewService(roles, failingUsers{err: test.err})
+			ctx := productionContext(t)
+			parameters := RoleUpdateParameters{UserID: uuid.New(), Role: RoleBanned, Reason: "moderation reason"}
+
+			_, err = service.PrepareRoleUpdate(ctx, parameters)
+			if !errors.Is(err, test.err) || errx.KindOf(err) != test.want {
+				t.Errorf("PrepareRoleUpdate() error = %v (kind %v), want kind %v", err, errx.KindOf(err), test.want)
+			}
+
+			err = service.UpdateRole(ctx, RoleUpdate{userID: parameters.UserID, banned: true})
+			if !errors.Is(err, test.err) || errx.KindOf(err) != test.want {
+				t.Errorf("UpdateRole() error = %v (kind %v), want kind %v", err, errx.KindOf(err), test.want)
+			}
+		})
+	}
+}
+
+type failingWrites struct {
+	permissions.Tuples
+	err error
+}
+
+func (failingWrites) Subjects(context.Context, []permissions.SubjectsKey) ([]permissions.Tuple, error) {
+	return nil, nil
+}
+
+func (failingWrites) Read(context.Context, permissions.TupleFilter) ([]permissions.Tuple, error) {
+	return nil, nil
+}
+
+func (w failingWrites) Insert(context.Context, []permissions.Tuple) error {
+	return w.err
+}
+
+func (w failingWrites) Delete(context.Context, []permissions.Tuple) error {
+	return w.err
+}
+
+type failingUsers struct {
+	identity.Reader
+	err error
+}
+
+func (u failingUsers) UserExists(context.Context, uuid.UUID) (bool, error) {
+	return false, u.err
 }

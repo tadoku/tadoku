@@ -136,6 +136,10 @@ func TestAuthentication(t *testing.T) {
 			description: []string{"non", "uuid", "subject"},
 			want:        http.StatusUnauthorized,
 		},
+		{
+			description: []string{"nil", "uuid", "subject"},
+			want:        http.StatusUnauthorized,
+		},
 	}
 
 	for _, test := range tests {

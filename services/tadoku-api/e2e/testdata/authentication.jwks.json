@@ -111,6 +111,14 @@
       "kid": "tadoku-production-baseline-6ef5bb55-3efe-485a-b3ef-fb53d6c0167f",
       "use": "sig",
       "alg": "RS256"
+    },
+    {
+      "kty": "RSA",
+      "n": "3uwv1OI4_UUqLkUlyQC3KeY2aJcDkS7YnPsQQEYr2cWlyVa0Ek6L46H1W-uaeY0OPJIahT8jj8S8vKWjqYWRT3vIMNE3ZSl9qh7B8qRhmsG1qYu3bMsn2zKRDoGRj9mYO05jmppdPWuD7uqg1T56GNI_21hWjp4SZ_JyCbnOwXe-WV372Ch9wUwLJQR1NQIPCgbUlRd_sieVkTcxSU0Ewu3ialODUUz3Rj1fYvgnBq-ZkohR2Fe3_WT_GqagMiUz9eRR3JQjsMMo3LI7LJZC2V_KtpUa7vcGVy__lxpXnYAMWzKyDfEcUUGH4S1YUsbaWuLcXQHzDOsgMgafljlbSw",
+      "e": "AQAB",
+      "kid": "tadoku-fixture-c653026a-33b9-48af-accb-4033d60087ce",
+      "use": "sig",
+      "alg": "RS256"
     }
   ]
 }

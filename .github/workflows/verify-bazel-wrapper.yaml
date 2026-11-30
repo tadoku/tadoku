@@ -1,0 +1,62 @@
+name: verify-bazel-wrapper
+
+on:
+  schedule:
+    # monthly at 5th of every month, to catch runner image drift
+    - cron: "0 0 5 * *"
+
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/bazel"
+      - ".bazelversion"
+      - "tools/ci/*.py"
+      - "tools/ci/run_bazel_images.sh"
+      - "BUILD.bazel"
+      - ".github/workflows/verify-bazel-wrapper.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-bazel-wrapper-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify Bazel wrapper
+    # tadoku-ci's job-started hook admits only build-bazel, race-bazel and the webv3 canary.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup hosted Bazel
+        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
+
+      - name: Ensure wrapper verification tools
+        run: |
+          if ! command -v fuser >/dev/null; then
+            sudo apt-get update --quiet
+            sudo apt-get install --yes --no-install-recommends psmisc
+          fi
+          fuser --version
+
+      - name: Verify safe Bazel execution
+        run: python3 tools/ci/check_bazel_wrapper.py --evidence-dir "$RUNNER_TEMP/bazel-wrapper"
+
+      - name: Verify image publication authentication
+        run: python3 tools/ci/check_bazel_publish.py --evidence-dir "$RUNNER_TEMP/bazel-publish"
+
+      - name: Retain Bazel wrapper evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bazel-wrapper-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/bazel-wrapper/*.json
+            ${{ runner.temp }}/bazel-wrapper/commands.jsonl
+            ${{ runner.temp }}/bazel-wrapper/*.log
+            ${{ runner.temp }}/bazel-publish/result.json
+            ${{ runner.temp }}/bazel-publish/*.log
+          retention-days: 7

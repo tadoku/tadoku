@@ -255,7 +255,8 @@ one account, allow only one success.
 
 Profile settings accept email and/or display name. Display-name changes require
 a valid session; email changes additionally require authentication within the
-last hour. A submitted email whose normalized form equals the address the
+last hour. After the recency check, both fields are validated before either is
+written. A submitted email whose normalized form equals the address the
 account's mail goes to is unchanged: nothing about the email is written and no
 recent login is needed. Any other value is a change, including one that differs
 from the stored address only in letter case or Unicode spaces, because it

@@ -58,7 +58,7 @@ func (s *Service) FindRegistrationWithContest(ctx context.Context, userID, conte
 }
 
 func (s *Service) ListOngoingRegistrations(ctx context.Context, userID uuid.UUID, languages []domainlanguages.Language) (*RegistrationList, error) {
-	registrations, err := s.listOngoingRegistrations(ctx, userID)
+	registrations, err := s.listOngoingRegistrations(ctx, userID, timex.Now(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -66,8 +66,11 @@ func (s *Service) ListOngoingRegistrations(ctx context.Context, userID uuid.UUID
 	return hydrateRegistrations(registrations, languages)
 }
 
-func (s *Service) listOngoingRegistrations(ctx context.Context, userID uuid.UUID) ([]Registration, error) {
-	now := timex.Now(ctx)
+func (s *Service) listOngoingRegistrations(
+	ctx context.Context,
+	userID uuid.UUID,
+	now time.Time,
+) ([]Registration, error) {
 	return s.contests.ListOngoingRegistrations(
 		ctx,
 		userID,
@@ -76,8 +79,15 @@ func (s *Service) listOngoingRegistrations(ctx context.Context, userID uuid.UUID
 	)
 }
 
-func (s *Service) SelectRegistrationsForScoring(ctx context.Context, userID uuid.UUID, requested []uuid.UUID, languageCode string, activityID int32) ([]logscore.Target, error) {
-	registrations, err := s.listOngoingRegistrations(ctx, userID)
+func (s *Service) SelectRegistrationsForScoring(
+	ctx context.Context,
+	userID uuid.UUID,
+	now time.Time,
+	requested []uuid.UUID,
+	languageCode string,
+	activityID int32,
+) ([]logscore.Target, error) {
+	registrations, err := s.listOngoingRegistrations(ctx, userID, now)
 	if err != nil {
 		return nil, err
 	}

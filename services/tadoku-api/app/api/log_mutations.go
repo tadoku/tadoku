@@ -67,6 +67,7 @@ func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Lo
 			eligible, err = a.contests.SelectRegistrationsForScoring(
 				ctx,
 				userID,
+				now,
 				p.RegistrationIDs,
 				input.LanguageCode,
 				input.ActivityID,

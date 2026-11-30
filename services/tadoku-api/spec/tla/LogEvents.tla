@@ -37,8 +37,7 @@
 \* What the lock does not order is the clock. Each request reads the clock of
 \* the pod it runs on with timex.Now(), and that read is its own step: every
 \* request reads it after it takes the lock, and only the delete job reads it
-\* before. The same reading judges contest windows for that request, except
-\* that SelectRegistrationsForScoring reads the clock again for itself. A contest
+\* before. The same reading judges contest windows for that request. A contest
 \* finishes through its own step, so TLC tries every point. Windows ignore clock
 \* skew between pods; only event stamps see it. Pod clocks need not agree, so a
 \* reading is any value in Readings: a later transaction can read an earlier or
@@ -161,11 +160,12 @@ TimeUnchanged == UNCHANGED <<open, now, seen, picked>>
 
 ----
 \* CreateLog reads the time after LockUser. SelectRegistrationsForScoring
-\* picks registrations in contests unfinished when it runs; Create inserts the log,
-\* its contest_logs rows and its tags, and publishes a submitted event per contest.
+\* picks registrations in contests unfinished at that time; Create inserts the
+\* log, its contest_logs rows and its tags, and publishes a submitted event per
+\* contest.
 CreateCommit ==
     /\ pc["create"] = "commit"
-    /\ \E targets \in SUBSET (registered \cap open) :
+    /\ \E targets \in SUBSET (registered \cap seen["create"]) :
         /\ row' = "present"
         /\ attached' = targets
         /\ eligible' = (targets \cap Official # {})
@@ -213,21 +213,19 @@ Delete ==
     FindLog("delete", "lock") \/ LockUser("delete", "lock", "now") \/ Now("delete", "now", "commit") \/ DeleteCommit
 
 \* UpdateLogContestRegistrations: FindLog before the transaction, then LockUser,
-\* FindLog again and SelectRegistrationsForScoring, which picks the requested
-\* registrations in contests unfinished at its own reading of the clock. Then it
-\* reads the time. PlanContestRegistrationUpdate attaches the picked
-\* registrations that are not attached in a contest unfinished at that time,
-\* detaches the attached ones there that were not picked, and stops when there
-\* is nothing to do. UpdateContestRegistrations: lockMutableLog,
-\* DetachContestLog and CreateContestLog, then recomputeOfficialEligibility,
-\* which runs SetLogOfficialEligibility. Picking a contest that finished between
-\* the two readings inserts a duplicate contest_logs row while the log is still
-\* attached there, and the transaction rolls back; otherwise it attaches the log
-\* to that finished contest.
+\* FindLog again and the time. SelectRegistrationsForScoring picks the requested
+\* registrations in contests unfinished at that time.
+\* PlanContestRegistrationUpdate attaches the picked registrations that are not
+\* attached, detaches the attached ones in contests unfinished at the same time
+\* that were not picked, and stops when there is nothing to do.
+\* UpdateContestRegistrations: lockMutableLog, DetachContestLog and
+\* CreateContestLog, then recomputeOfficialEligibility, which runs
+\* SetLogOfficialEligibility.
 AttachSelect ==
     /\ pc["attach"] = "select"
-    /\ \E requested \in SUBSET (registered \cap open) : picked' = [picked EXCEPT !["attach"] = requested]
-    /\ Goto("attach", "now")
+    /\ \E requested \in SUBSET (registered \cap seen["attach"]) :
+        picked' = [picked EXCEPT !["attach"] = requested]
+    /\ Goto("attach", "commit")
     /\ UNCHANGED <<Data, open, lockU, now, seen>>
 
 AttachCommit ==
@@ -236,7 +234,7 @@ AttachCommit ==
            add == picked["attach"] \ current
            drop == current \ picked["attach"]
            after == (attached \ drop) \cup add
-       IN IF Mutable /\ (add # {} \/ drop # {}) /\ add \cap attached = {}
+       IN IF Mutable /\ (add # {} \/ drop # {})
           THEN /\ attached' = after
                /\ eligible' = (after \cap Official # {})
                /\ Write
@@ -248,9 +246,9 @@ AttachCommit ==
 
 Attach ==
     \/ FindLog("attach", "lock")
-    \/ LockUser("attach", "lock", "select")
+    \/ LockUser("attach", "lock", "now")
+    \/ Now("attach", "now", "select")
     \/ AttachSelect
-    \/ Now("attach", "now", "commit")
     \/ AttachCommit
 
 \* DetachContestLog: FindLog before the transaction, then LockUser, the audit

@@ -142,12 +142,3 @@ tlc_test(
     config = "LogEvents_eligibility.cfg",
     spec = "LogEvents.tla",
 )
-
-# Known gap: an attachment change picks contests at its own clock reading
-# before the one it judges and stamps by, so it can attach a finished contest.
-tlc_test(
-    name = "logevents_window_test",
-    config = "LogEvents_window.cfg",
-    spec = "LogEvents.tla",
-    tags = ["manual"],
-)

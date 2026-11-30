@@ -46,11 +46,11 @@ func New(config Config) (*Sender, error) {
 	if err != nil || address.Address != config.Sender || strings.ContainsAny(config.Sender, "\r\n") {
 		return nil, errors.New("SMTP sender must be an email address")
 	}
-	if config.Username == "" || config.Password == "" {
+	if strings.TrimSpace(config.Username) == "" || strings.TrimSpace(config.Password) == "" {
 		return nil, errors.New("SMTP username and password are required")
 	}
 	for _, value := range []string{config.SourceARN, config.FromARN, config.ReturnPathARN} {
-		if value == "" || strings.ContainsAny(value, "\r\n") {
+		if strings.TrimSpace(value) == "" || strings.ContainsAny(value, "\r\n") {
 			return nil, errors.New("SMTP SES headers are required and cannot contain line breaks")
 		}
 	}

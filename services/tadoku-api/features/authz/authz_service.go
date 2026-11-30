@@ -2,6 +2,7 @@ package authz
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
@@ -54,7 +55,7 @@ func (s *Service) PrepareRoleUpdate(ctx context.Context, parameters RoleUpdatePa
 
 	exists, err := s.users.UserExists(ctx, parameters.UserID)
 	if err != nil {
-		return RoleUpdate{}, errx.NewUnavailableError("check whether target user exists", err)
+		return RoleUpdate{}, fmt.Errorf("check whether target user exists: %w", err)
 	}
 	if !exists {
 		return RoleUpdate{}, ErrUserNotFound
@@ -73,7 +74,7 @@ func (s *Service) UpdateRole(ctx context.Context, update RoleUpdate) error {
 	}
 
 	if err := s.roles.SetBanned(ctx, update.userID, update.banned); err != nil {
-		return errx.NewUnavailableError("update banned role", err)
+		return fmt.Errorf("update banned role: %w", err)
 	}
 
 	return nil

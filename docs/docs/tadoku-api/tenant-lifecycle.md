@@ -99,7 +99,8 @@ fixture-only path permits the legacy short development password. Both inserts
 are transactional. Fixture lookups and writes name the tenant explicitly because
 the development owner bypasses row-level security. Existing fixture UUIDs keep
 their branch-owned credentials, email, profile, state, timestamps and sessions;
-only missing accounts are initialized. A configured email held by another UUID
+only missing accounts are initialized. A fixture user whose account deletion is
+filed or done gets no account. A configured email held by another UUID
 for a missing fixture fails the entire pair. Account inserts handle conflicts
 only on `(tenant, user_id)`, so email collisions cannot report false success.
 New users copy the canonical fixture user's creation time by UUID when present;

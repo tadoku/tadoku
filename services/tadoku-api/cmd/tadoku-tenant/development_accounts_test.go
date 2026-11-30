@@ -290,6 +290,40 @@ func TestDevelopmentAccountsPreserveBranchChanges(t *testing.T) {
 	}
 }
 
+func TestDevelopmentAccountsSkipDeletedUser(t *testing.T) {
+	db := developmentDatabase(t)
+	args := developmentArgs(developmentTenant)
+	if err := run(t.Context(), args); err != nil {
+		t.Fatal(err)
+	}
+	_, err := db.Pool.Exec(t.Context(), `with deleted_account as (
+			delete from accounts
+			where tenant = $1 and user_id = $2::uuid
+		), deleted_relationships as (
+			delete from permission_relationships
+			where tenant = $1 and subject_id = $2::text
+		)
+		update users
+		set display_name = 'Deleted participant', deletion_locked_at = now(), deleted_at = now()
+		where tenant = $1 and id = $2`,
+		developmentTenant,
+		developmentAdmin,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := developmentSnapshot(t, db)
+
+	err = run(t.Context(), args)
+
+	if err != nil {
+		t.Fatalf("reseed after Dev Admin's deletion: %v", err)
+	}
+	if !reflect.DeepEqual(before, developmentSnapshot(t, db)) {
+		t.Fatal("reseed recreated an account or grant for the deleted Dev Admin")
+	}
+}
+
 func TestDevelopmentAccountsConcurrentSeed(t *testing.T) {
 	db := developmentDatabase(t)
 	var wg sync.WaitGroup

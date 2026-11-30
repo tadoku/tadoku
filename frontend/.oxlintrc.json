@@ -19,6 +19,7 @@
       "specifier": "eslint-plugin-react"
     },
     "./scripts/lint-compat.mjs",
+    "./packages/lint/plugin.mjs",
     "@shadcn/lint"
   ],
   "categories": {
@@ -26,6 +27,15 @@
   },
   "env": {
     "builtin": true
+  },
+  "rules": {
+    "eslint/no-empty": [
+      2,
+      {
+        "allowEmptyCatch": false
+      }
+    ],
+    "tadoku/no-swallowed-rejection": 2
   },
   "settings": {
     "react": {
@@ -82,12 +92,6 @@
         "eslint/no-delete-var": 2,
         "eslint/no-dupe-else-if": 2,
         "eslint/no-duplicate-case": 2,
-        "eslint/no-empty": [
-          2,
-          {
-            "allowEmptyCatch": false
-          }
-        ],
         "eslint/no-empty-character-class": 2,
         "eslint/no-empty-pattern": [
           2,
@@ -264,12 +268,6 @@
         "eslint/no-dupe-else-if": 2,
         "eslint/no-dupe-keys": 2,
         "eslint/no-duplicate-case": 2,
-        "eslint/no-empty": [
-          2,
-          {
-            "allowEmptyCatch": false
-          }
-        ],
         "eslint/no-empty-character-class": 2,
         "eslint/no-empty-pattern": [
           2,
@@ -635,7 +633,8 @@
         "**/*.{test,spec}.{ts,tsx,js,jsx}"
       ],
       "rules": {
-        "vitest/no-focused-tests": "error"
+        "vitest/no-focused-tests": "error",
+        "tadoku/no-swallowed-rejection": "off"
       }
     },
     {

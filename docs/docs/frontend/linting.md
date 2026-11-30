@@ -1,6 +1,6 @@
 ---
 title: Frontend linting
-description: Oxlint commands, rule ownership, type-aware coverage, effect exceptions and the CLI acceptance checks.
+description: Oxlint commands, rule ownership, type-aware coverage, effect and swallowed-error exceptions and the CLI acceptance checks.
 ---
 
 # Frontend linting
@@ -38,6 +38,8 @@ supplies the deprecated React API rule. These plugins run inside Oxlint; ESLint
 is not a second lint command. Plugin peer dependencies may still install ESLint.
 `frontend/scripts/lint-compat.mjs` preserves legacy octal and duplicate-parameter
 checks in CommonJS, where the parser permits syntax that modules reject.
+`frontend/packages/lint/plugin.mjs` holds Tadoku's own rules, under the `tadoku`
+prefix.
 Next's duplicate Head rule applies to custom document files, where Next owns
 that constraint. Route files retain their framework export exemption from the
 refresh rule. Webv3 imports Zod through its configured adapter.
@@ -71,6 +73,21 @@ Oxlint before running the rules. This separate check rejects blanket disables
 and file-level effect exceptions even when a directive disables lint rules.
 The language server reports rule violations; the package command additionally
 enforces this suppression policy.
+
+## Swallowed errors
+
+Every handwritten frontend file rejects code that drops an error unseen.
+`eslint/no-empty` with `allowEmptyCatch: false` rejects an empty `catch` block.
+`tadoku/no-swallowed-rejection`, from `frontend/packages/lint/plugin.mjs`,
+rejects a promise `.catch` whose inline callback does nothing or returns
+`undefined`, `void 0`, `null` or `{}`. Test files are exempt from the promise
+rule.
+
+Handle the failure, report it, or let it reach a caller that does. When dropping
+it is safe, for example best-effort browser storage, suppress the rule on that
+line with `oxlint-disable-next-line <rule> -- <reason>`, stating why. A comment
+inside a `catch` block also satisfies `no-empty`; prefer the suppression, which
+names the rule.
 
 ## Type-aware checks
 

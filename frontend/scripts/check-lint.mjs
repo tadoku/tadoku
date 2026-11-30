@@ -72,6 +72,17 @@ if (!process.argv.includes('--effects')) cases.push(
   ['packages/api-client/src', 'handwritten', 'export const broken: any = 1', 'no-explicit-any'],
   ['apps/authv2/src/nested', 'routeTree.gen', 'export const broken: any = missing()', null, 'routeTree.gen.ts'],
   ['apps/webv2/pages', 'next-document', 'import {Html, Head} from "next/document"; export default function Document() { return <Html><Head/><Head/></Html> }', 'no-duplicate-head', '_document.tsx'],
+  ['apps/webv3/src', 'catch-nothing', 'export const run = (p: Promise<void>) => p.catch(() => {})', 'tadoku/no-swallowed-rejection'],
+  ['apps/webv3/src', 'catch-undefined', 'export const run = (p: Promise<number>) => p.catch(() => undefined)', 'tadoku/no-swallowed-rejection'],
+  ['apps/webv3/src', 'catch-null', 'export const run = (p: Promise<number>) => p.catch(function () { return null })', 'tadoku/no-swallowed-rejection'],
+  ['apps/webv3/src', 'catch-object', 'export const run = (p: Promise<object>) => p.catch(async error => ({}))', 'tadoku/no-swallowed-rejection'],
+  ['apps/webv2/app', 'catch-return', 'export const run = (p: Promise<void>) => p.catch(() => { return })', 'tadoku/no-swallowed-rejection'],
+  ['apps/webv3/src', 'catch-handled', 'export const run = (p: Promise<number>, report: (error: unknown) => void) => p.catch(error => report(error))', null],
+  ['apps/webv3/src', 'catch-explained', 'export const run = (p: Promise<number>) =>\n// oxlint-disable-next-line tadoku/no-swallowed-rejection -- The caller renders an unavailable state for undefined.\n  p.catch(() => undefined)', null],
+  ['apps/webv3/src', 'catch-unexplained', 'export const run = (p: Promise<number>) =>\n// oxlint-disable-next-line tadoku/no-swallowed-rejection\n  p.catch(() => undefined)', 'lint-directives'],
+  ['apps/webv3/src', 'catch-test', 'export const run = (p: Promise<void>) => p.catch(() => {})', null, 'lint-acceptance.test.ts'],
+  ['apps/webv2/app', 'empty-catch', 'export const read = () => { try { return localStorage.getItem("x") } catch {} }', 'no-empty'],
+  ['packages/ui', 'empty-catch-ui', 'export const read = () => { try { return localStorage.getItem("x") } catch (error) {} }', 'no-empty'],
   ['apps/webv2/pages', 'next-branches', 'import Head from "next/head"; export default function Page({missing}: {missing:boolean}) { if(missing) return <Head><title>Missing</title></Head>; return <Head><title>Found</title></Head> }', null],
 )
 try {

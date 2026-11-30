@@ -30,6 +30,7 @@ func TestImmersionLogContestRegistrationUpdate(t *testing.T) {
 		{description: []string{"missing", "log"}, want: http.StatusNotFound},
 		{description: []string{"guest"}, want: http.StatusUnauthorized},
 		{description: []string{"empty", "body"}, want: http.StatusBadRequest},
+		{description: []string{"omitted", "registration", "ids"}, want: http.StatusBadRequest},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionLogContestRegistrationUpdate", test.want, test.description...)

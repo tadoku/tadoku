@@ -9,10 +9,13 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
+// UpdateLogContestRegistrations rejects a nil registrationIDs as a missing selection; pass an empty
+// slice to detach every ongoing contest.
 func (a *Application) UpdateLogContestRegistrations(
 	ctx context.Context,
 	logID uuid.UUID,
@@ -28,6 +31,9 @@ func (a *Application) UpdateLogContestRegistrations(
 	}
 	if err := a.requireOwnerOrAdmin(ctx, log.UserID); err != nil {
 		return nil, err
+	}
+	if registrationIDs == nil {
+		return nil, errx.NewInvalidInputError("registration_ids is required")
 	}
 
 	var updated *Log

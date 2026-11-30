@@ -104,7 +104,8 @@ and a journey by calling `runScenarioJourney` instead of `runJourney`,
   serial runner's would and a bad credential under test is never fixed.
   Session cookies named for a fixture tenant (`tadoku_session` for
   `tadoku/prod`, otherwise `tadoku_session_` plus the key with `/` replaced by
-  `_`) are renamed for the stand-in. A request that names a fixture tenant
+  `_`) are renamed for the stand-in, and a session cookie for an unmapped
+  tenant fails the case. A request that names a fixture tenant
   anywhere else, in its path, another header or its body, fails.
 - **Comparison.** Before comparing, the runner replaces each scenario tenant's
   generated route, such as `primary-1a2b3c4d` in `e2e/primary-1a2b3c4d`, with

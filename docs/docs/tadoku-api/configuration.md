@@ -27,6 +27,8 @@ environment variables. Development values are in
   shared by the service-token exchange, Flipt and Gravatar clients.
   `API_IDLE_TIMEOUT` is also the listeners' idle-connection timeout.
 - `API_SHUTDOWN_TIMEOUT` (default 10s).
+- `API_SERVICE_NAME` (default `tadoku-api`), the `service` attribute on every
+  log line and the PostgreSQL `application_name`.
 
 ### PostgreSQL
 
@@ -60,10 +62,11 @@ cache prefix is configured.
 `services/tadoku-api/infra/valkey/README.md` documents which URL options are
 accepted and how commands, timeouts, cancellation and close behave.
 
-Identity also uses tenant-prefixed Valkey keys for login throttling. Its
-15-minute fixed window permits ten attempts per normalized email and fifty per
-client IP. Valkey failures allow login attempts and log a warning. See
-[Identity](./identity.md) for session and credential behavior.
+Identity also uses tenant-prefixed Valkey keys for login, registration and
+recovery throttling. The login window permits ten attempts per normalized email
+and fifty per client IP in 15 minutes, and Valkey failures allow login attempts
+and log a warning. See [Identity](./identity.md) for the other limits, their
+failure behavior, sessions and credentials.
 
 ### Tenant deployment
 
@@ -107,12 +110,13 @@ the latter.
 ### Service tokens and feature flags
 
 - `API_OATHKEEPER_URL` (default `http://oathkeeper-proxy.default:4455`), used
-  for outgoing service-token exchange. `API_SERVICE_ACCOUNT_TOKEN_PATH`
-  defaults to the projected credential at `/var/run/secrets/tokens/token`.
-  Surrounding whitespace is trimmed; blank after trimming fails startup. A
-  non-empty value must be an HTTP(S) base URL without credentials, query or
-  fragment; trailing slashes are removed. Required when Flipt is enabled;
-  empty is allowed when Flipt is disabled.
+  for outgoing service-token exchange. A non-empty value must be an HTTP(S)
+  base URL without credentials, query or fragment; trailing slashes are
+  removed. Required when Flipt is enabled; empty is allowed when Flipt is
+  disabled.
+- `API_SERVICE_ACCOUNT_TOKEN_PATH` defaults to the projected credential at
+  `/var/run/secrets/tokens/token`. Surrounding whitespace is trimmed; blank
+  after trimming fails startup.
 - `API_FLIPT_ENABLED`, `API_FLIPT_URL`, `API_FLIPT_ENVIRONMENT`,
   `API_FLIPT_NAMESPACE`, `API_FLIPT_TEST_ENVIRONMENT`, `API_FLIPT_UPDATE_INTERVAL`,
   `API_FLIPT_REQUEST_TIMEOUT` and `API_FLIPT_STARTUP_TIMEOUT` configure evaluation.
@@ -200,8 +204,8 @@ responses. In addition:
 
 ## Identity reads
 
-Profile and moderation receive `identity.NewReader(pool)` on the API's
-PostgreSQL pool; it reads tenant-local accounts only. See
+Profile, profile avatars and authz receive `identity.NewReader(pool)` on the
+API's PostgreSQL pool; it reads tenant-local accounts only. See
 [Account reads](./identity.md#account-reads).
 
 ## Metrics
@@ -212,8 +216,10 @@ PostgreSQL pool; it reads tenant-local accounts only. See
   `tadoku_api_proxy_request_duration_seconds`, and its `route`, `upstream`,
   `mode` and `status` labels, with the additional `tenant_kind` label. Every
   route reports mode `native` and an empty upstream.
-- `tadoku_scoring_shadow_comparisons_total` also carries `tenant_kind`, alongside
-  its existing scoring outcome, operation, mode, activity and source labels.
+- `tadoku_scoring_shadow_comparisons_total` carries `outcome`, `operation`,
+  `mode`, `activity_id`, `score_source` and `tenant_kind` labels.
+  `tadoku_scoring_engine_enabled` is `1` when `API_SCORING_ENGINE_ENABLED` is
+  true.
 - The API feature-flag metrics report bounded provider initialization,
   refresh, error and evaluation labels, without user identities.
 

@@ -11,8 +11,7 @@ database schema, and need to know which page covers it.
 
 Tadoku API (`services/tadoku-api/`) is the only backend. It serves every public
 HTTP operation, which the gateway exposes under `/api/internal`. A separate
-`tadoku-worker` process executes its typed background jobs, such as sending
-email and deleting accounts.
+`tadoku-worker` process executes its typed background jobs.
 
 ## Public API domains
 
@@ -21,11 +20,11 @@ the [API reference](../api/index.md).
 
 | Domain | Covers | Features |
 | --- | --- | --- |
-| Immersion | Logs, contests, registrations, leaderboards, scoring, languages and user profiles | `logs`, `contests`, `leaderboard`, `scoring`, `languages`, `profile` |
+| Immersion | Logs, contests, registrations, contest event feeds, leaderboards, scoring, languages, user profiles and feature-flag decisions | `logs`, `contests`, `contestevents`, `leaderboard`, `scoring`, `languages`, `profile` |
 | Content | Blog posts, CMS pages and announcements | `posts`, `pages`, `announcements` |
-| Profile | The administrator user list | `profile` |
+| Profile | The administrator user list and administrator account-deletion requests | `profile` |
 | Authorization | The current user's role, role management and the administrator callback | `authz` |
-| Identity | Registration, sessions, recovery and profile/password settings | `identity` |
+| Identity | Registration, sessions, recovery, profile/password settings, self-service account deletion and the gateway session callback | `identity` |
 | Email | Transactional templates, delivery, audited reads and retention | `email` |
 
 ## Code ownership
@@ -47,17 +46,20 @@ All paths are relative to `services/tadoku-api/`.
 | `app/worker/` | Typed handlers, registration, bounded execution and feature composition. |
 | `app/permissionmodel/` | The list of every feature's permission namespace, from which composition roots build the permission model. |
 | `cmd/tadoku-worker/` | Worker composition root and private health/metrics lifecycle. |
+| `app/tenantlifecycle/` and `cmd/tadoku-tenant/` | The owner-only test-tenant lifecycle application and its command; see [Tenant lifecycle command](./tenant-lifecycle.md). |
 | `domain/<concept>/` | Business values and pure rules shared by several features. |
-| `internal/` | Technical support: errors (`errx`), request identity (`identity`), permission evaluation (`permissions`), feature-flag evaluation (`featureflags`), business time (`timex`), generated IDs (`uuidx`), callback authentication (`callbackauth`) and test fixtures (`test*`). |
-| `infra/` | Infrastructure adapters: PostgreSQL (`postgres`), Valkey (`valkey`), Flipt evaluation and management (`flipt`, `fliptmanagement`), and scoring observability (`observability`). |
+| `internal/` | Technical support: errors (`errx`), request identity (`identity`), permission evaluation (`permissions`), feature-flag evaluation (`featureflags`), tenant keys and deployment scoping (`tenant`), business time (`timex`), generated IDs (`uuidx`), callback authentication (`callbackauth`) and test fixtures (`test*`). |
+| `infra/` | Infrastructure adapters: PostgreSQL (`postgres`), Valkey (`valkey`), Flipt evaluation and management (`flipt`, `fliptmanagement`), SMTP delivery (`smtp`) and scoring observability (`observability`). |
 | `cmd/tadoku-api/` | The composition root: loads configuration, constructs and owns the pool, provider clients and HTTP resources, and wires them into the application. |
 
-The service-token exchange client and PostgreSQL migration commands remain in
-`services/common/` so another backend can use the same infrastructure contract.
+The service-token exchange client, the PostgreSQL connection configuration and
+the migration commands live in `services/common/` so another backend can use the
+same infrastructure contract.
 
 ## Contract and persistence
 
-- The canonical OpenAPI contract is `services/tadoku-api/spec/openapi.yaml`.
+- The canonical OpenAPI contract is `services/tadoku-api/spec/openapi.yaml`,
+  generated from the fragments in `services/tadoku-api/spec/openapi/`.
 - PostgreSQL holds all application data. Migrations live in
   `services/tadoku-api/migrations/`. Queries live in
   `services/tadoku-api/sql/<feature>/`, and sqlc generates Go code into
@@ -84,6 +86,10 @@ see [Contributing workflow](../develop/contributing.md#cms-managed-content).
   current contest log contents for integrations.
 - [Database and migrations](./database.md): read before writing a migration,
   changing a SQL query or opening a transaction.
+- [Identity accounts and sessions](./identity.md): read before changing account
+  or session behavior, recovery or settings.
+- [Retained email](./email.md): read before sending email from a business
+  operation, inspecting retained email or configuring delivery.
 - [Account deletion](./account-deletion.md): read before filing, following or
   replaying an account deletion, or changing how one is filed or executed.
 - [Jobs and worker](./jobs.md): read before adding background work or changing
@@ -98,6 +104,10 @@ see [Contributing workflow](../develop/contributing.md#cms-managed-content).
   that a model describes.
 - [HTTP end-to-end tests](./http-e2e.md): read before adding or changing an
   operation's golden cases, fixture tokens, relationships or local identity fixtures.
+- [HTTP email gateway fixture](./http-email-gateway.md): read before changing or
+  running the email gateway fixture.
+- [Scenario fixtures](./scenario-fixtures.md): read before writing an E2E
+  scenario that owns its tenants or making an E2E test parallel.
 - [User journeys](./user-journeys.md): read before changing a chained user
   journey or its fixtures.
 - [Import boundaries](./import-boundaries.md): read before adding an import, a
@@ -105,7 +115,7 @@ see [Contributing workflow](../develop/contributing.md#cms-managed-content).
 - [Runtime configuration](./configuration.md): read before changing startup,
   environment variables, authentication wiring or provider clients.
 - [Job worker configuration](./worker-configuration.md): read before changing
-  the leaderboard worker's settings, tenant scope or metrics.
+  the job worker's settings, tenant scope, listeners or metrics.
 - [Tenant lifecycle command](./tenant-lifecycle.md): read before changing test
   tenant provisioning, teardown or worker overrides.
 

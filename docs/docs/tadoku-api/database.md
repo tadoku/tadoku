@@ -80,9 +80,10 @@ are independently implemented with `pg_query_go`.
   `search_path` pinned the same way as the privilege-boundary functions below.
 - Use declarative database features for data integrity and performance:
   `not null`, `check`, unique and foreign-key constraints, and indexes.
-- The existing `data.create_contest_round` function, called by the scheduled
-  contest jobs described in `services/tadoku-api/migrations/README.md`, predates
-  this rule.
+- The scheduled-contest functions from migration `0004`,
+  `data.create_contest_round` and the `data.create_official_contest` it calls,
+  are an exception; the jobs that call them are described in
+  `services/tadoku-api/migrations/README.md`.
 - `copy_production_platform_scoring(text)` and
   `copy_production_published_pages(text)` are the privilege-boundary
   exceptions. Each is `security definer`, pins `search_path` to the migration
@@ -217,7 +218,7 @@ submit statements separately must use an explicit transaction.
 ## sqlc code generation
 
 Queries live in one package per feature under `services/tadoku-api/sql/<feature>/`:
-the feature's `.sql` query file, a `sqlc.yaml` that writes Go code to
+the feature's `.sql` query files, a `sqlc.yaml` that writes Go code to
 `services/tadoku-api/generated/sqlc/<feature>/`, and a `generate.go` that pins the
 sqlc version. Add a new package to `SQLC_PACKAGES` in `scripts/generate-sqlc.sh`.
 

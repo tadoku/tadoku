@@ -1,23 +1,22 @@
 ---
 title: Identity accounts and sessions
-description: Tenant-owned accounts, password/session security, recovery and settings, account reads and remaining account contracts.
+description: Tenant-owned accounts, password/session security, recovery and settings, account reads and the identity feature contracts.
 ---
 
 # Identity accounts and sessions
 
-Read this before changing account or session behavior, implementing recovery or
-settings, or moving a caller to the identity entry point.
+Read this before changing account or session behavior, recovery or settings,
+or a caller of the identity feature.
 
-Registration, login, logout, session lookup, recovery, profile/password
-settings, self-service account deletion and the Oathkeeper session callback are
-implemented. Every operation, including for guests, uses tenant-local accounts.
-Profile and moderation callers use `identity.Reader`, constructed by
-`identity.NewReader`.
+The identity feature owns registration, login, logout, session lookup,
+recovery, profile/password settings, self-service account deletion and the
+Oathkeeper session callback. Every operation, including for guests, uses
+tenant-local accounts.
 
-Account lookup and search are implemented by the separate `ReadService` used by
-profile and moderation. Users request their own deletion through identity
-settings and administrators file deletions through the profile API; the worker
-deletes the accounts. See [Account deletion](./account-deletion.md).
+Account lookup and search belong to the separate `ReadService` that
+`identity.NewReader` constructs; see [Account reads](#account-reads). Users
+request their own deletion through identity settings and administrators file
+deletions through the profile API; the worker deletes the accounts. See [Account deletion](./account-deletion.md).
 [Retained email](./email.md) provides recovery messages and old-address notices
 through transactional writes and queue publication.
 
@@ -37,9 +36,9 @@ a change would return `stale_session`. Registration and login return the same
 session shape, with `recent_login` `true`.
 
 Identity mutations require JSON and an HTTPS `Origin` on the Tadoku app
-allowlist. App hosts include the main, account, admin and Webv3 `next.` hosts,
-their preview branches and development equivalents. The former authv2 hosts
-stay accepted while `authv2.tadoku.app` redirects to `account.tadoku.app`.
+allowlist. App hosts are the main, account, admin, authv2 and Webv3 `next.`
+hosts, their preview branches and development equivalents
+(`allowedURL` in `services/tadoku-api/features/identity/identity_values.go`).
 Credentials, explicit ports and lookalike suffixes are rejected. Return URLs use the same host policy and may
 retain their path, query and fragment. Request bodies keep the shared byte cap
 and generated decoder. Logout takes no body and never reads one, but still
@@ -95,7 +94,7 @@ statement creates the user, account and session atomically. User timestamps are
 interpreted explicitly as UTC when stored on the account, independently of the
 database session time zone. The tenant-prefixed email uniqueness constraint also
 resolves concurrent registration and differently cased duplicates. A conflict
-returns `409` with `email_taken`, preserving the existing enumeration behavior.
+returns `409` with `email_taken`.
 Password hashes use bcrypt cost 12 and stay inside the identity feature. Login
 verifies stored hashes without applying a new registration policy to an imported
 password, and returns the same `wrong_password` answer for unknown, inactive,
@@ -216,7 +215,7 @@ without the spaces and tabs around it. RFC 5322 reads those as folding
 whitespace outside the mailbox, and identity responses drop them too. Letter
 case and every other character are kept, including Unicode spaces, and the
 address is never lowercased, trimmed further or truncated. The email writer then
-applies its unchanged recipient rules. An address that is not a bare mailbox of
+applies its recipient rules. An address that is not a bare mailbox of
 at most 320 bytes after that trim, such as a stored address with a leading
 vertical tab, form feed or line break or with a long Unicode-space prefix, gets
 no recovery email or notice. Recovery requests and email changes for such an
@@ -227,7 +226,7 @@ email.
 
 The link uses the configured cookie domain and parsed tenant's main API host,
 never the incoming Host. Its path is `/api/internal/identity/recovery/{token}`,
-with the validated destination in an optional `return_to` query. Destinations
+with the validated destination in its `return_to` query. Destinations
 have a 2,048-byte input ceiling and must also fit, without truncation, into
 the tenant's Settings URL as an encoded `return_to` after `edit=password`. The
 complete Settings URL must not exceed 2,048 bytes; the encoded recovery link
@@ -236,8 +235,8 @@ checked before any account lookup, identically for known and unknown emails.
 Account hosts must use the configured main API URL rather than assume they
 serve relative API paths. The token contains 256 random bits; only its SHA-256
 hash is stored in `recovery_tokens`, with a one-hour expiry. The email retains
-the usable link under the email feature's existing retention and
-authorized-read policy.
+the usable link under the email feature's retention and authorized-read
+policy.
 
 `GET /identity/recovery/{token}` validates the destination before consuming the
 token. It always redirects to that tenant's Settings root on its account host,
@@ -291,9 +290,10 @@ rows and every ID-only `email.send.v1` job commit together; a rendering or enque
 failure rolls them all back. Only a sending-enabled worker delivers, and only
 `tadoku/prod` rows; development and branch workers hold mail.
 
-## Contracts for the remaining operations
+## Feature contracts
 
-`services/tadoku-api/features/identity/` owns `Reader` and `Accounts`. Its
+`services/tadoku-api/features/identity/` owns `Service`, `ReadService` and its
+`Reader` interface, `Deletion` and `Expiry`. Its
 `CookieHeader` arguments contain the complete incoming Cookie header, including
 names, rather than a token or bearer. `RecoveryToken` contains the raw URL token.
 Recovery/profile results return `domain/mail.Message` values; application code
@@ -301,9 +301,9 @@ coordinates identity writes, email writes and queue jobs in one transaction.
 Features do not import sibling features or expose credential hashes.
 
 `features/email` owns template rendering, persistence, sending, retention and
-reads. Tenant access-token creation, listing and revocation are implemented; see
-[Email access tokens](./tenant-lifecycle.md#email-access-tokens).
-`domain/mail` declares `account.recovery` and `account.email_changed`;
+reads. `tadoku-tenant access-token` creates, lists and revokes tenant access
+tokens; see [Email access tokens](./tenant-lifecycle.md#email-access-tokens).
+`domain/mail` declares the email templates;
 `domain/jobs.SendEmailV1` carries only the email ID. Email-token routes enter
 `Application.AuthenticateEmailReader`, which verifies an unrevoked, unexpired
 `email:read` token in its own tenant; see
@@ -314,17 +314,17 @@ an invalid JWT.
 
 ## Account reads
 
-`identity.NewReader(pool)` constructs the `ReadService` that profile and authz
-receive as provider-free `Reader` values. Reads join active accounts to
+`identity.NewReader(pool)` constructs the `ReadService`. Profile receives the
+concrete `*identity.ReadService`; authz receives it as an `identity.Reader`.
+Reads join active accounts to
 undeleted users under the transaction-local tenant and do not share a
 profile-user snapshot across requests. Each reader page uses one SQL statement,
 orders by user UUID and searches display name or email with a literal
 case-insensitive substring. Cursors bind the tenant, search and last UUID. No
 password or token hash is selected.
 
-The administrator HTTP list retains numbered pages and `total_size` for
-compatibility. Its adapter uses the concrete reader's `ListAllAccounts`
-operation, which walks the tenant-bound keyset pages to count matches and
-select the requested numbered page, then resolves roles only for that page.
-This can read multiple keyset pages for a large result set; the public response
-shape is unchanged.
+The administrator HTTP list uses numbered pages and `total_size`. Profile's
+`ListUsers` calls the concrete reader's `ListAllAccounts`, which reads every
+matching account through 500-row keyset pages, counts them and slices the
+requested numbered page, then resolves roles only for that page. A large
+result set therefore reads many keyset pages.

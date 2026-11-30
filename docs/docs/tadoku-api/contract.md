@@ -54,7 +54,7 @@ Each fragment holds one part of the contract and stays at or under about 16 KB:
 - `x-tadoku-sources` defines the documentation views.
   `docs/scripts/api-contract.mjs` builds them from the canonical contract at
   documentation build time. They keep the domain sections and URLs of the
-  [API reference](../api/index.md); they are views, not four independent
+  [API reference](../api/index.md); they are views, not independent
   contracts.
 - Manually registered health and metrics endpoints are inventoried in the
   contract's `x-tadoku-operational-surfaces` metadata, not rendered as product

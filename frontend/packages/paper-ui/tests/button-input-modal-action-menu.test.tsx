@@ -95,9 +95,10 @@ describe("Modal", () => {
     const user = userEvent.setup();
     render(
       <Modal
-        triggerLabel="Review deletion"
+        trigger={<Button>Review deletion</Button>}
         title="Delete this log?"
         description="This cannot be undone."
+        footer={{ kind: "none" }}
       >
         <p>August reading log</p>
       </Modal>,
@@ -116,26 +117,6 @@ describe("Modal", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("runs an explicit primary action and closes", async () => {
-    const user = userEvent.setup();
-    const remove = vi.fn();
-    render(
-      <Modal
-        triggerLabel="Review deletion"
-        title="Delete this log?"
-        closeLabel="Keep log"
-        action={{ label: "Delete log", variant: "destructive", onAction: remove }}
-      >
-        <p>August reading log</p>
-      </Modal>,
-    );
-
-    await user.click(screen.getByRole("button", { name: "Review deletion" }));
-    await user.click(screen.getByRole("button", { name: "Delete log" }));
-    expect(remove).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
   it("keeps its portal in the trigger owner document", async () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
@@ -144,7 +125,7 @@ describe("Modal", () => {
     frameDocument.body.append(container);
     const user = userEvent.setup({ document: frameDocument });
     const { unmount } = render(
-      <Modal triggerLabel="Open details" title="Log details">
+      <Modal trigger={<Button>Open details</Button>} title="Log details" footer={{ kind: "none" }}>
         <p>Japanese · 120 pages</p>
       </Modal>,
       { container, baseElement: frameDocument.body },

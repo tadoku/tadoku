@@ -1,5 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import {
+  useRef,
   useState,
   type ReactElement,
   type ReactNode,
@@ -32,6 +33,7 @@ const modal = tv({
       "hover:border-rule hover:bg-raised hover:text-ink",
     ],
     content: "paper-modal__content p-5",
+    failure: "paper-modal__failure",
     footer: "paper-modal__footer flex justify-end gap-inline border-t border-rule-subtle px-5 py-4",
   },
 });
@@ -45,44 +47,44 @@ type ModalInitialFocus =
   | RefObject<HTMLElement | null>
   | ((openType: ModalInteractionType) => boolean | HTMLElement | null | void);
 
+/** The dialog's footer: a confirmation Paper runs, application-owned content, or none. */
+export type ModalFooter =
+  | {
+      readonly kind: "confirm";
+      readonly label: string;
+      readonly pendingLabel: string;
+      readonly variant?: ButtonVariant;
+      readonly cancelLabel?: string;
+      /**
+       * Resolves to `null` when the action succeeded, which closes the dialog, or to the failure message to show.
+       * Until it settles, both buttons are disabled and the dialog cannot be dismissed.
+       */
+      readonly onConfirm: () => Promise<string | null>;
+    }
+  | { readonly kind: "custom"; readonly content: ReactNode }
+  /** No footer; the header close button and Escape key remain available dismissal paths. */
+  | { readonly kind: "none" };
+
 interface ModalContentProps {
   readonly title: string;
   readonly description?: string;
   readonly children: ReactNode;
   readonly closeLabel?: string;
-  readonly action?: {
-    readonly label: string;
-    readonly variant?: ButtonVariant;
-    readonly disabled?: boolean;
-    readonly onAction: () => void;
-  };
-  /**
-   * Replaces the standard action/close footer. Pass `null` to omit the footer;
-   * the header close button and Escape key remain available dismissal paths.
-   */
-  readonly footer?: ReactNode;
+  readonly footer: ModalFooter;
   readonly defaultOpen?: boolean;
   readonly open?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
-  /** Determines which application-owned element receives focus when opened. */
+  /** Determines which application-owned element receives focus when opened. A confirm footer defaults to Cancel. */
   readonly initialFocus?: ModalInitialFocus;
 }
 
 type ModalTrigger =
-  | {
-      /** Label for the standard Paper button trigger. */
-      readonly triggerLabel: string;
-      readonly triggerVariant?: ButtonVariant;
-      readonly trigger?: never;
-    }
   | {
       /**
        * Application-owned trigger element. Paper adds the dialog behavior and ARIA
        * state without replacing the element's appearance or ref.
        */
       readonly trigger: ReactElement;
-      readonly triggerLabel?: never;
-      readonly triggerVariant?: never;
     }
   | {
       /**
@@ -90,8 +92,6 @@ type ModalTrigger =
        * dialog through the controlled `open` state.
        */
       readonly trigger?: never;
-      readonly triggerLabel?: never;
-      readonly triggerVariant?: never;
       readonly open: boolean;
       readonly onOpenChange: (open: boolean) => void;
     };
@@ -99,21 +99,23 @@ type ModalTrigger =
 export type ModalProps = ModalContentProps & ModalTrigger;
 
 export function Modal({
-  triggerLabel,
   trigger,
-  triggerVariant = "default",
   title,
   description,
   children,
   closeLabel = "Close",
-  action,
   footer,
-  defaultOpen,
+  defaultOpen = false,
   open,
   onOpenChange,
   initialFocus,
 }: ModalProps) {
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const pendingRef = useRef(false);
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   const captureTrigger = (node: HTMLElement | null) => {
     if (node && node.ownerDocument.body !== portalContainer) {
@@ -121,29 +123,49 @@ export function Modal({
     }
   };
 
+  const changeOpen = (next: boolean) => {
+    setFailure(null);
+    setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
+
+  const confirm = async (onConfirm: () => Promise<string | null>) => {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setPending(true);
+    setFailure(null);
+    const release = () => {
+      pendingRef.current = false;
+      setPending(false);
+    };
+
+    try {
+      const result = await onConfirm();
+      release();
+      if (result === null) changeOpen(false);
+      else setFailure(result);
+    } catch (error) {
+      release();
+      reportError(error);
+    }
+  };
+
   return (
     <Dialog.Root
-      defaultOpen={defaultOpen}
-      open={open}
-      onOpenChange={(nextOpen) => onOpenChange?.(nextOpen)}
+      open={open ?? uncontrolledOpen}
+      onOpenChange={(next, details) => {
+        if (pendingRef.current) details.cancel();
+        else changeOpen(next);
+      }}
     >
-      {trigger ? (
-        <Dialog.Trigger ref={captureTrigger} render={trigger} />
-      ) : triggerLabel ? (
-        <Dialog.Trigger
-          ref={captureTrigger}
-          className={buttonClassName({ variant: triggerVariant })}
-        >
-          {triggerLabel}
-        </Dialog.Trigger>
-      ) : null}
+      {trigger ? <Dialog.Trigger ref={captureTrigger} render={trigger} /> : null}
       {/* A trigger names the document to portal into, such as a catalogue iframe; without one, the current document. */}
-      <Dialog.Portal container={trigger || triggerLabel ? portalContainer : undefined}>
+      <Dialog.Portal container={trigger ? portalContainer : undefined}>
         <Dialog.Backdrop className={slots.backdrop()} />
         <Dialog.Viewport className={slots.viewport()}>
           <Dialog.Popup
             className={popupClassName}
-            initialFocus={initialFocus}
+            initialFocus={initialFocus ?? (footer.kind === "confirm" ? cancelRef : undefined)}
           >
             <header className={slots.header()}>
               <div>
@@ -157,29 +179,36 @@ export function Modal({
               <Dialog.Close
                 className={slots.close()}
                 aria-label={closeLabel}
+                disabled={pending}
               >
                 <XMarkIcon className={iconClassName("prominent")} aria-hidden="true" />
               </Dialog.Close>
             </header>
-            <div className={slots.content()}>{children}</div>
-            {footer === undefined ? (
+            <div className={slots.content()}>
+              {children}
+              {failure ? <p className={slots.failure()} role="alert">{failure}</p> : null}
+            </div>
+            {footer.kind === "confirm" ? (
               <footer className={slots.footer()}>
-                {action ? (
-                  <Dialog.Close
-                    className={buttonClassName({ variant: action.variant })}
-                    disabled={action.disabled}
-                    onClick={action.onAction}
-                  >
-                    {action.label}
-                  </Dialog.Close>
-                ) : null}
-                <Dialog.Close className={buttonClassName({ variant: "outline" })}>
-                  {closeLabel}
+                <Dialog.Close
+                  ref={cancelRef}
+                  className={buttonClassName({ variant: "outline" })}
+                  disabled={pending}
+                >
+                  {footer.cancelLabel ?? "Cancel"}
                 </Dialog.Close>
+                <button
+                  type="button"
+                  className={buttonClassName({ variant: footer.variant })}
+                  disabled={pending}
+                  onClick={() => void confirm(footer.onConfirm)}
+                >
+                  {pending ? footer.pendingLabel : footer.label}
+                </button>
               </footer>
-            ) : footer === null ? null : (
-              <footer className={slots.footer()}>{footer}</footer>
-            )}
+            ) : footer.kind === "custom" ? (
+              <footer className={slots.footer()}>{footer.content}</footer>
+            ) : null}
           </Dialog.Popup>
         </Dialog.Viewport>
       </Dialog.Portal>

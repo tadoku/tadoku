@@ -121,12 +121,15 @@ function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
         setFailure(null)
         if (!next) form.reset()
       }}
-      footer={(
-        <>
-          <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>
-          <Button type="submit" form={formId} variant="destructive" disabled={pending}>{pending ? 'Removing…' : 'Yes, remove it'}</Button>
-        </>
-      )}
+      footer={{
+        kind: 'custom',
+        content: (
+          <>
+            <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>
+            <Button type="submit" form={formId} variant="destructive" disabled={pending}>{pending ? 'Removing…' : 'Yes, remove it'}</Button>
+          </>
+        ),
+      }}
     >
       <form.AppForm>
         <form.Form id={formId} className="min-w-0" aria-busy={pending}>

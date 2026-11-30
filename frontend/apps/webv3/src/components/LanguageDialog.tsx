@@ -47,7 +47,7 @@ export default function LanguageDialog({ target, existingCodes, onClose }: {
   const code = useStore(form.store, state => state.values.code.trim())
 
   return (
-    <Modal open onOpenChange={next => { if (!next && !pending) onClose() }} title={adding ? 'Add language' : 'Edit language'} footer={null}>
+    <Modal open onOpenChange={next => { if (!next && !pending) onClose() }} title={adding ? 'Add language' : 'Edit language'} footer={{ kind: 'none' }}>
       <form.AppForm>
         <form.Form className="grid gap-5">
           {adding ? (

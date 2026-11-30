@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useRef, useState, type Ref } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -34,7 +34,7 @@ function ComposableModal({
         setOpen(nextOpen);
       }}
       initialFocus={inputRef}
-      footer={null}
+      footer={{ kind: "none" }}
     >
       <label>
         Search documents
@@ -95,5 +95,132 @@ describe("Modal composition", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
+  });
+});
+
+function deferred() {
+  let settle!: (result: string | null) => void;
+  let fail!: (error: unknown) => void;
+  const promise = new Promise<string | null>((resolve, reject) => {
+    settle = resolve;
+    fail = reject;
+  });
+  return { promise, settle, fail };
+}
+
+function ConfirmDeletion({ onConfirm }: { onConfirm: () => Promise<string | null> }) {
+  return (
+    <Modal
+      trigger={<button type="button">Delete post</button>}
+      title="Delete post"
+      footer={{ kind: "confirm", label: "Delete", pendingLabel: "Deleting…", variant: "destructive", onConfirm }}
+    >
+      <p>Delete “Spring reading”? This can’t be undone.</p>
+    </Modal>
+  );
+}
+
+describe("Modal confirm footer", () => {
+  it("focuses Cancel, confirms once, and holds every dismissal while pending", async () => {
+    const user = userEvent.setup();
+    const work = deferred();
+    const onConfirm = vi.fn(() => work.promise);
+    render(<ConfirmDeletion onConfirm={onConfirm} />);
+
+    const trigger = screen.getByRole("button", { name: "Delete post" });
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Delete post" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus());
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Deleting…" }));
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+
+    await user.keyboard("{Escape}");
+    await user.click(document.querySelector<HTMLElement>(".paper-modal__backdrop")!);
+    expect(dialog).toBeInTheDocument();
+
+    await act(async () => work.settle(null));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(trigger).toHaveFocus();
+  });
+
+  it("shows the failure onConfirm returns, allows a retry, and clears it when reopened", async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn()
+      .mockResolvedValueOnce("The post couldn’t be deleted. Try again.")
+      .mockResolvedValueOnce("Still failing.");
+    render(<ConfirmDeletion onConfirm={onConfirm} />);
+
+    await user.click(screen.getByRole("button", { name: "Delete post" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The post couldn’t be deleted. Try again.");
+    expect(screen.getByRole("dialog", { name: "Delete post" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Still failing."));
+    expect(onConfirm).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete post" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("reports a rejected confirm and releases the lock", async () => {
+    const user = userEvent.setup();
+    const reported = vi.fn();
+    vi.stubGlobal("reportError", reported);
+    const work = deferred();
+    render(<ConfirmDeletion onConfirm={() => work.promise} />);
+
+    await user.click(screen.getByRole("button", { name: "Delete post" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(document.querySelector<HTMLElement>(".paper-modal__backdrop")!);
+    expect(screen.getByRole("dialog", { name: "Delete post" })).toBeInTheDocument();
+    const error = new Error("network down");
+    await act(async () => work.fail(error));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled());
+    expect(reported).toHaveBeenCalledWith(error);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("closes a controlled dialog through onOpenChange after success", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    function Controlled() {
+      const [open, setOpen] = useState(true);
+      return (
+        <Modal
+          title="Delete this log?"
+          open={open}
+          onOpenChange={(next) => {
+            onOpenChange(next);
+            setOpen(next);
+          }}
+          footer={{
+            kind: "confirm",
+            label: "Delete log",
+            pendingLabel: "Deleting…",
+            cancelLabel: "Keep log",
+            onConfirm: async () => null,
+          }}
+        >
+          <p>Deletion cannot be undone.</p>
+        </Modal>
+      );
+    }
+    render(<Controlled />);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Keep log" })).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: "Delete log" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 });

@@ -8,12 +8,8 @@ import { routes } from '@app/common/routes'
 import { DateTime } from 'luxon'
 import Link from 'next/link'
 import { Logs, Log } from '@app/immersion/api'
-import {
-  useContest,
-  useDetachLogFromContest,
-  getContestLogsQueryKey,
-} from '@app/immersion/contest-api'
-import { UseQueryResult, useQueryClient } from '@tanstack/react-query'
+import { useContest, useDetachLogFromContest } from '@app/immersion/contest-api'
+import { UseQueryResult } from '@tanstack/react-query'
 import {
   colorForActivity,
   formatScore,
@@ -46,7 +42,6 @@ const LogsList = ({ logs, showUsername = false, contestId }: Props) => {
   const [session] = useSession()
   const role = useUserRole()
   const contest = useContest(contestId ?? '', { enabled: !!contestId })
-  const queryClient = useQueryClient()
   const [modalOpen, setModalOpen] = useState(false)
   const [selectedLog, setSelectedLog] = useState<Log | null>(null)
   const [reason, setReason] = useState('')
@@ -60,16 +55,6 @@ const LogsList = ({ logs, showUsername = false, contestId }: Props) => {
   const detachMutation = useDetachLogFromContest(
     () => {
       toast.success('Log removed from contest')
-      if (contestId && logs.data) {
-        queryClient.invalidateQueries(
-          getContestLogsQueryKey({
-            contestId,
-            pageSize: logs.data.total_size,
-            page: 1,
-            includeDeleted: false,
-          }),
-        )
-      }
       setModalOpen(false)
       setReason('')
       setSelectedLog(null)

@@ -197,6 +197,7 @@ export {
   type NavigationLinkRenderer,
   type PaginationProps,
   type SidebarProps,
+  type SidebarRail,
   type SidebarSection,
   type TabbarItem,
   type TabbarProps,

@@ -95,6 +95,12 @@ export const adminFrame = tv({
     ],
     content: 'min-w-0 px-gutter pb-frame-bottom pt-frame-top focus:outline-none',
   },
+  variants: {
+    /** The column holds a Sidebar with a `rail`, which owns its insets and its collapse control at the foot. */
+    rail: { true: { sidebar: 'overflow-x-hidden px-0 pb-0' } },
+    /** The rail is collapsed to its icons, so the column narrows to match. */
+    collapsed: { true: { body: 'grid-cols-admin-shell-rail' } },
+  },
 })
 
 /**

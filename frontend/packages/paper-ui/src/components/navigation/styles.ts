@@ -76,14 +76,60 @@ export const sidebar = tv({
     root: "paper-sidebar grid gap-6 compact:gap-4",
     section: "paper-sidebar__section grid gap-1",
     title: "paper-sidebar__title mb-1 mt-0 font-body text-label leading-label uppercase",
+    titleText: "",
     list: "paper-sidebar__list m-0 grid list-none gap-1 p-0",
     link: [
-      "paper-sidebar__link relative flex min-h-control items-center gap-inline pe-field-x ps-rail-inset",
+      "paper-sidebar__link group/link relative flex min-h-control items-center gap-inline pe-field-x ps-rail-inset",
       "text-muted no-underline before:absolute before:inset-y-0 before:start-0 before:w-rail before:bg-transparent",
       "not-aria-disabled:not-aria-[current=page]:hover:bg-raised not-aria-disabled:hover:text-ink",
       "aria-[current=page]:bg-action-soft aria-[current=page]:text-ink",
       "aria-[current=page]:before:bg-link aria-disabled:cursor-default aria-disabled:opacity-faded",
     ],
+    icon: navigationIcon,
+    label: "",
+    toggle: "",
+    tip: "",
+  },
+  variants: {
+    /**
+     * A sidebar that collapses to its icons. Icons sit at the same inset in both states, centred in the collapsed
+     * column, and the current-page edge and hover band run to the column's edge.
+     */
+    rail: {
+      true: {
+        root: "flex h-full flex-col",
+        title: [
+          "relative overflow-hidden ps-rail-icon",
+          "after:absolute after:inset-x-3 after:top-px after:h-px after:bg-rule after:opacity-0 after:transition-opacity after:duration-quick",
+        ],
+        titleText: "transition-opacity duration-quick",
+        // Labels never widen the column, so the collapsed rail keeps its width.
+        list: "grid-cols-single",
+        link: "ps-rail-icon transition-colors duration-quick before:transition-opacity before:duration-quick",
+        // A tile around the icon that takes only the icon's width, so the label keeps its gap.
+        icon: "paper-sidebar__icon grid size-10 -mx-2.5 flex-none place-items-center transition-colors duration-quick *:size-icon",
+        label: "min-w-0 overflow-hidden whitespace-nowrap transition-opacity duration-quick",
+        toggle: [
+          "paper-sidebar__toggle group/link relative mb-1 mt-auto flex min-h-control w-full cursor-pointer items-center gap-inline",
+          "border-0 bg-transparent pe-field-x ps-rail-icon text-start font-body text-body text-muted hover:bg-raised hover:text-ink",
+        ],
+        tip: [
+          "paper-sidebar__tip whitespace-nowrap border border-rule-strong bg-overlay px-2 py-1",
+          "font-body text-metadata leading-metadata text-ink",
+        ],
+      },
+    },
+    /** Collapsed: titles give way to dividers, labels to tooltips, and the current page's edge and band to a tile. */
+    collapsed: {
+      true: {
+        title: "after:opacity-100",
+        titleText: "opacity-0",
+        link: "not-aria-disabled:not-aria-[current=page]:hover:bg-transparent aria-[current=page]:bg-transparent aria-[current=page]:before:opacity-0",
+        icon: "group-hover/link:bg-raised group-aria-[current=page]/link:bg-action-soft group-aria-[current=page]/link:text-link",
+        label: "opacity-0",
+        toggle: "hover:bg-transparent",
+      },
+    },
   },
 });
 

@@ -24,6 +24,7 @@ const adminServerFunctions = [
   ['src/lib/admin-announcements.ts', 'getAnnouncement', 'GET'],
   ['src/lib/admin-announcements.ts', 'saveAnnouncement', 'POST'],
   ['src/lib/admin-announcements.ts', 'deleteAnnouncement', 'POST'],
+  ['src/lib/admin-sidebar.ts', 'getSidebarCollapsed', 'GET'],
 ] as const
 
 /** An admin page has hydrated once the account menu, server-rendered as a disclosure, becomes a menu button. */
@@ -151,6 +152,9 @@ test('admin pages close once the session belongs to an account that is not an ad
   await context.addCookies(readerCookies)
   await page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Tadoku' }).click()
   await expect(page).toHaveURL(`${webv3}/`)
+  // The admin frame is gone before Back, so the shell starts afresh.
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+  await expect(adminSections(page)).toHaveCount(0)
   await page.goBack()
   await expect(page).toHaveURL(`${webv3}/admin`)
   await expect(notFound).toBeVisible({ timeout: 15_000 })
@@ -174,4 +178,71 @@ test('the old admin’s bare section addresses open the default namespace', asyn
     await page.goto(`/admin/${kind}`)
     await expect(page).toHaveURL(`${webv3}/admin/${kind}/tadoku`)
   }
+})
+
+test('the sidebar collapses to an icon rail that names each section and is still collapsed after a reload', async ({ adminContext }) => {
+  test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/admin/posts/tadoku')
+  await adminHydrated(page)
+  const sidebar = adminSections(page).filter({ visible: true })
+  const posts = sidebar.getByRole('link', { name: 'Posts', exact: true })
+  const icon = posts.locator('svg')
+  const width = async () => (await sidebar.boundingBox())!.width
+  const expanded = await width()
+  const iconX = (await icon.boundingBox())!.x
+
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false')
+  await expect.poll(width, { message: 'the sidebar narrows to a rail' }).toBeLessThan(80)
+  // The icons stay where they were, the links keep their names, and the current page stays marked.
+  expect(Math.abs((await icon.boundingBox())!.x - iconX), 'the icon does not move').toBeLessThan(1)
+  await expect(posts).toHaveAttribute('aria-current', 'page')
+  await expect(sidebar.getByText('Content', { exact: true }), 'section titles give way to dividers').toHaveCSS('opacity', '0')
+  const main = (await page.getByRole('main').boundingBox())!
+  expect(main.x, 'the content takes the width').toBeLessThan(expanded)
+
+  // A section's name shows beside its icon on hover and on keyboard focus, one at a time, and Escape hides it.
+  await sidebar.getByRole('link', { name: 'Pages', exact: true }).hover()
+  await expect(page.getByRole('tooltip')).toHaveText('Pages')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('tooltip')).toHaveCount(0)
+  await page.mouse.move(main.x + main.width / 2, main.y + 200)
+  await sidebar.getByRole('link', { name: 'Users', exact: true }).focus()
+  await expect(page.getByRole('tooltip')).toHaveText('Users')
+
+  // Leaving the admin and coming back in the same tab keeps the rail.
+  await page.evaluate(() => { (window as { sameDocument?: boolean }).sameDocument = true })
+  await page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Tadoku' }).click()
+  await expect(page).toHaveURL(`${webv3}/`)
+  // The admin frame is gone before Back, so the shell starts afresh.
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+  await expect(adminSections(page)).toHaveCount(0)
+  await page.goBack()
+  await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`)
+  expect(await page.evaluate(() => (window as { sameDocument?: boolean }).sameDocument), 'both moves are client navigations').toBe(true)
+  await expect(page.getByRole('button', { name: 'Expand sidebar' }), 'the rail is kept on return').toBeVisible()
+
+  // A new tab that opens the site and then the admin from the account menu also gets the rail.
+  const site = await adminContext.newPage()
+  await site.setViewportSize({ width: 1280, height: 800 })
+  await site.goto('/')
+  await hydrated(site)
+  await expect(site.getByRole('button', { name: 'Dev Admin', exact: true })).toBeEnabled()
+  await site.getByRole('button', { name: 'Dev Admin', exact: true }).click()
+  await site.getByRole('menuitem', { name: 'Admin', exact: true }).click()
+  await expect(site).toHaveURL(`${webv3}/admin`)
+  await expect(site.getByRole('button', { name: 'Expand sidebar' }), 'the rail opens from the site').toBeVisible()
+  await site.close()
+
+  // The server renders the rail on the next load, so the page does not jump.
+  const html = await (await adminContext.request.get('/admin/posts/tadoku')).text()
+  expect(html, 'the server renders the rail').toContain('Expand sidebar')
+  await page.reload()
+  await adminHydrated(page)
+  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
+  await page.getByRole('button', { name: 'Expand sidebar' }).click()
+  await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toHaveAttribute('aria-expanded', 'true')
+  await expect.poll(width, { message: 'the sidebar opens again' }).toBeGreaterThan(200)
 })

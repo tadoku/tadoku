@@ -49,7 +49,14 @@ the header's menu offers the sections and the account's links, as the site's
 header does. The sidebar is a paper band like the header, and admin tables sit
 on a paper surface, as the leaderboard does. Tables and editors fill the column;
 give forms and other reading content their own measure. Add each area's sidebar
-link in `adminSections` when its pages land.
+link, with its icon, in `adminSections` when its pages land.
+
+The sidebar collapses to an icon rail through paper-ui's `Sidebar` `rail`: icons
+keep their place, section titles become dividers, the current page shows as a
+soft tile and each icon names itself in a tooltip. The browser remembers the
+choice in the `admin_sidebar` cookie, which the admin route's loader reads
+through `frontend/apps/webv3/src/lib/admin-sidebar.ts`, so the server renders
+the frame at the width it keeps.
 
 Admin code stays out of member pages' scripts. Admin modules are imported only
 from admin routes and other admin modules, and every admin route with a loader

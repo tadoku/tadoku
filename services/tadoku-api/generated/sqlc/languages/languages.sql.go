@@ -37,6 +37,32 @@ func (q *Queries) LanguagesExist(ctx context.Context, codes []string) (bool, err
 	return column_1, err
 }
 
+const listLanguageNames = `-- name: ListLanguageNames :many
+select code, name
+from languages
+where code = any($1::text[])
+`
+
+func (q *Queries) ListLanguageNames(ctx context.Context, codes []string) ([]Language, error) {
+	rows, err := q.db.Query(ctx, listLanguageNames, codes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Language{}
+	for rows.Next() {
+		var i Language
+		if err := rows.Scan(&i.Code, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLanguages = `-- name: ListLanguages :many
 select code, name
 from languages

@@ -174,12 +174,17 @@ func (a *Application) FindContestRegistration(ctx context.Context, contestID uui
 		return nil, err
 	}
 
-	languages, err := a.languages.ListLanguages(ctx)
+	registration, err := a.contests.FindRegistration(ctx, userID, contestID)
 	if err != nil {
 		return nil, err
 	}
 
-	return a.contests.FindRegistration(ctx, userID, contestID, languages)
+	names, err := a.languages.LanguageNames(ctx, registration.LanguageCodes)
+	if err != nil {
+		return nil, err
+	}
+	registration.NameLanguages(names)
+	return registration, nil
 }
 
 func (a *Application) ListOngoingContestRegistrations(ctx context.Context) (*ContestRegistrationList, error) {
@@ -192,12 +197,15 @@ func (a *Application) ListOngoingContestRegistrations(ctx context.Context) (*Con
 		return nil, err
 	}
 
-	languages, err := a.languages.ListLanguages(ctx)
+	registrations, err := a.contests.ListOngoingRegistrations(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 
-	return a.contests.ListOngoingRegistrations(ctx, userID, languages)
+	if err := a.nameRegistrationLanguages(ctx, registrations); err != nil {
+		return nil, err
+	}
+	return registrations, nil
 }
 
 func (a *Application) ListMyContestRegistrations(
@@ -213,12 +221,15 @@ func (a *Application) ListMyContestRegistrations(
 		return nil, err
 	}
 
-	languages, err := a.languages.ListLanguages(ctx)
+	registrations, err := a.contests.ListMyRegistrations(ctx, userID, parameters)
 	if err != nil {
 		return nil, err
 	}
 
-	return a.contests.ListMyRegistrations(ctx, userID, parameters, languages)
+	if err := a.nameRegistrationLanguages(ctx, registrations); err != nil {
+		return nil, err
+	}
+	return registrations, nil
 }
 
 func (a *Application) UpsertContestRegistration(ctx context.Context, parameters ContestRegistrationUpsertParameters) error {
@@ -240,11 +251,6 @@ func (a *Application) UpsertContestRegistration(ctx context.Context, parameters 
 		return err
 	}
 
-	languages, err := a.languages.ListLanguages(ctx)
-	if err != nil {
-		return err
-	}
-
 	return postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
 		if err := a.profile.LockUser(ctx, userID); err != nil {
 			return err
@@ -252,7 +258,7 @@ func (a *Application) UpsertContestRegistration(ctx context.Context, parameters 
 		now := timex.Now(ctx)
 
 		registrationID := uuidx.New(ctx)
-		existing, err := a.contests.FindRegistration(ctx, userID, parameters.ContestID, languages)
+		existing, err := a.contests.FindRegistration(ctx, userID, parameters.ContestID)
 		if errors.Is(err, contests.ErrRegistrationNotFound) {
 			existing = nil
 		} else if err != nil {
@@ -292,10 +298,29 @@ func (a *Application) ListYearlyContestRegistrations(
 		actorID = &id
 	}
 
-	languages, err := a.languages.ListLanguages(ctx)
+	registrations, err := a.contests.ListYearlyRegistrations(ctx, parameters, actorID, a.roles.IsAdminOrFalse(ctx))
 	if err != nil {
 		return nil, err
 	}
 
-	return a.contests.ListYearlyRegistrations(ctx, parameters, actorID, a.roles.IsAdminOrFalse(ctx), languages)
+	if err := a.nameRegistrationLanguages(ctx, registrations); err != nil {
+		return nil, err
+	}
+	return registrations, nil
+}
+
+func (a *Application) nameRegistrationLanguages(ctx context.Context, list *ContestRegistrationList) error {
+	codes := []string{}
+	for _, registration := range list.Registrations {
+		codes = append(codes, registration.LanguageCodes...)
+	}
+
+	names, err := a.languages.LanguageNames(ctx, codes)
+	if err != nil {
+		return err
+	}
+	for i := range list.Registrations {
+		list.Registrations[i].NameLanguages(names)
+	}
+	return nil
 }

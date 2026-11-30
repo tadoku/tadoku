@@ -3,6 +3,11 @@ select code, name
 from languages
 order by name asc;
 
+-- name: ListLanguageNames :many
+select code, name
+from languages
+where code = any(sqlc.arg(codes)::text[]);
+
 -- name: LanguagesExist :one
 select count(distinct languages.code) = count(distinct requested.code)
 from unnest(sqlc.arg(codes)::varchar[]) as requested(code)

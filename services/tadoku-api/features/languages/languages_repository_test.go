@@ -2,6 +2,7 @@ package languages_test
 
 import (
 	"errors"
+	"maps"
 	"testing"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/features/languages"
@@ -169,5 +170,32 @@ func TestLanguagesRepositoryChecksLanguagesExist(t *testing.T) {
 		if exist != test.want {
 			t.Errorf("%s: exist=%t, want %t", test.name, exist, test.want)
 		}
+	}
+}
+
+func TestLanguagesRepositoryNamesRequestedCodes(t *testing.T) {
+	t.Parallel()
+	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
+	db, err := testpostgres.New(tenantCtx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := db.Reset(tenantCtx); err != nil {
+		t.Fatal(err)
+	}
+
+	names, err := languages.NewLanguagesRepository(db.Pool).LanguageNames(tenantCtx, []string{"jpn", "jpn", "missing"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string]string{"jpn": "Japanese"}
+	if !maps.Equal(names, want) {
+		t.Errorf("names=%v, want %v", names, want)
 	}
 }

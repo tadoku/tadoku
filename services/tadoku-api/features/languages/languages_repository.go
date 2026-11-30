@@ -76,6 +76,23 @@ func (r *LanguagesRepository) ListLanguages(ctx context.Context) ([]Language, er
 	return result, nil
 }
 
+func (r *LanguagesRepository) LanguageNames(ctx context.Context, codes []string) (map[string]string, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := queries.New(executor).ListLanguageNames(ctx, codes)
+	if err != nil {
+		return nil, fmt.Errorf("list language names: %w", err)
+	}
+	names := make(map[string]string, len(rows))
+	for _, row := range rows {
+		names[row.Code] = row.Name
+	}
+	return names, nil
+}
+
 func (r *LanguagesRepository) LanguagesExist(ctx context.Context, codes []string) (bool, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {

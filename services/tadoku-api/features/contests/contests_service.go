@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestwindow"
-	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
@@ -37,33 +36,21 @@ func (s *Service) ValidateContestCreation(
 	return parameters.validate(creatorID, creatorDisplayName, admin, now)
 }
 
-func (s *Service) FindRegistration(ctx context.Context, userID, contestID uuid.UUID, languages []domainlanguages.Language) (*Registration, error) {
-	registration, err := s.contests.FindRegistrationForUser(ctx, userID, contestID)
-	if err != nil {
-		return nil, err
-	}
-
-	registration.Languages = registrationLanguages(registration.LanguageCodes, languageNames(languages))
-	return registration, nil
+func (s *Service) FindRegistration(ctx context.Context, userID, contestID uuid.UUID) (*Registration, error) {
+	return s.contests.FindRegistrationForUser(ctx, userID, contestID)
 }
 
-func (s *Service) FindRegistrationWithContest(ctx context.Context, userID, contestID uuid.UUID, languages []domainlanguages.Language) (*Registration, error) {
-	registration, err := s.contests.FindRegistrationWithContestForUser(ctx, userID, contestID)
-	if err != nil {
-		return nil, err
-	}
-
-	registration.Languages = registrationLanguages(registration.LanguageCodes, languageNames(languages))
-	return registration, nil
+func (s *Service) FindRegistrationWithContest(ctx context.Context, userID, contestID uuid.UUID) (*Registration, error) {
+	return s.contests.FindRegistrationWithContestForUser(ctx, userID, contestID)
 }
 
-func (s *Service) ListOngoingRegistrations(ctx context.Context, userID uuid.UUID, languages []domainlanguages.Language) (*RegistrationList, error) {
+func (s *Service) ListOngoingRegistrations(ctx context.Context, userID uuid.UUID) (*RegistrationList, error) {
 	registrations, err := s.listOngoingRegistrations(ctx, userID, timex.Now(ctx))
 	if err != nil {
 		return nil, err
 	}
 
-	return hydrateRegistrations(registrations, languages)
+	return hydrateRegistrations(registrations)
 }
 
 func (s *Service) listOngoingRegistrations(
@@ -115,7 +102,6 @@ func (s *Service) ListYearlyRegistrations(
 	parameters YearlyRegistrationsParameters,
 	actorID *uuid.UUID,
 	actorIsAdmin bool,
-	languages []domainlanguages.Language,
 ) (*RegistrationList, error) {
 	if err := parameters.Validate(); err != nil {
 		return nil, err
@@ -131,7 +117,7 @@ func (s *Service) ListYearlyRegistrations(
 		return nil, err
 	}
 
-	result, err := hydrateRegistrations(registrations, languages)
+	result, err := hydrateRegistrations(registrations)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +133,6 @@ func (s *Service) ListMyRegistrations(
 	ctx context.Context,
 	userID uuid.UUID,
 	parameters MyRegistrationsParameters,
-	languages []domainlanguages.Language,
 ) (*RegistrationList, error) {
 	if err := parameters.Validate(); err != nil {
 		return nil, err
@@ -162,7 +147,7 @@ func (s *Service) ListMyRegistrations(
 		return nil, err
 	}
 
-	result, err := hydrateRegistrations(registrations, languages)
+	result, err := hydrateRegistrations(registrations)
 	if err != nil {
 		return nil, err
 	}
@@ -172,14 +157,9 @@ func (s *Service) ListMyRegistrations(
 	return result, nil
 }
 
-func hydrateRegistrations(registrations []Registration, languages []domainlanguages.Language) (*RegistrationList, error) {
+func hydrateRegistrations(registrations []Registration) (*RegistrationList, error) {
 	if err := hydrateRegistrationActivities(registrations); err != nil {
 		return nil, err
-	}
-
-	names := languageNames(languages)
-	for i := range registrations {
-		registrations[i].Languages = registrationLanguages(registrations[i].LanguageCodes, names)
 	}
 
 	return &RegistrationList{
@@ -187,22 +167,6 @@ func hydrateRegistrations(registrations []Registration, languages []domainlangua
 		TotalSize:     len(registrations),
 		NextPageToken: "",
 	}, nil
-}
-
-func languageNames(languages []domainlanguages.Language) map[string]string {
-	names := make(map[string]string, len(languages))
-	for _, language := range languages {
-		names[language.Code] = language.Name
-	}
-	return names
-}
-
-func registrationLanguages(codes []string, names map[string]string) []Language {
-	languages := make([]Language, 0, len(codes))
-	for _, code := range codes {
-		languages = append(languages, Language{Code: code, Name: names[code]})
-	}
-	return languages
 }
 
 func hydrateRegistrationActivities(registrations []Registration) error {

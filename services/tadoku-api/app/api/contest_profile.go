@@ -14,15 +14,16 @@ type ContestProfileScores struct {
 }
 
 func (a *Application) ContestProfileScores(ctx context.Context, userID, contestID uuid.UUID) (*ContestProfileScores, error) {
-	languages, err := a.languages.ListLanguages(ctx)
+	registration, err := a.contests.FindRegistrationWithContest(ctx, userID, contestID)
 	if err != nil {
 		return nil, err
 	}
 
-	registration, err := a.contests.FindRegistrationWithContest(ctx, userID, contestID, languages)
+	names, err := a.languages.LanguageNames(ctx, registration.LanguageCodes)
 	if err != nil {
 		return nil, err
 	}
+	registration.NameLanguages(names)
 
 	scores, err := a.logs.ContestScores(ctx, userID, contestID)
 	if err != nil {

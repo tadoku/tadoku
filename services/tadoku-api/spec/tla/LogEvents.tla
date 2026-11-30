@@ -413,13 +413,14 @@ DeletedUserKeepsOnlyContestHistory ==
 \* away from frozen history.
 FrozenOnlyAfterDeletion == frozen => user = "deleted"
 
-\* Only moderation, and the delete job for a soft-deleted log, change an
-\* attachment outside the window the committing request read.
+\* Only moderation, and the delete job removing a soft-deleted log's rows, change
+\* an attachment outside the window the committing request read.
 Changed == (attached \ attached') \cup (attached' \ attached)
 
 ChangesInsideOwnWindow ==
     [][\A p \in Procs \ {"moderate"} :
-        pc[p] # "done" /\ pc'[p] = "done" => Changed \subseteq seen[p] \/ (p = "deleter" /\ deleted)]_vars
+        pc[p] # "done" /\ pc'[p] = "done" =>
+            Changed \subseteq seen[p] \/ (p = "deleter" /\ deleted /\ attached' \subseteq attached)]_vars
 
 \* The official leaderboard counts a live log of a live user exactly when the
 \* log is attached to an official contest.

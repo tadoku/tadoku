@@ -106,7 +106,9 @@ Log reads that filter by language, activity or tag share the `language`,
 - Request bodies use the generated JSON decoder.
 - A shared limit caps every request body at 64 KiB before the decoder reads it,
   so an oversized body cannot consume decoder memory ahead of the operation's
-  actor authorization. A body over the limit returns 413 with an empty body.
+  actor authorization. The first read takes in the whole body, so bytes after
+  the JSON value count toward the limit. A body over the limit returns 413 with
+  an empty body.
   Like the 401 and 503 from authentication, 413 is a boundary response the
   contract does not document per operation.
 - CMS page and post routes allow 1 MiB because they carry a whole hand-authored

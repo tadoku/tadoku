@@ -42,7 +42,7 @@ submission handlers own which values belong in the operation.
 
 ## When to extract and share
 
-Keep a section in its screen while it has one consumer and a clear local shape. Extract a named component when the section repeats, has meaningful independent states, or becomes hard to understand inside the screen. Name it for the user task or domain concept, such as `ReadingLogSummary`, rather than its layout.
+Keep a section in its screen while it has one consumer and a clear local shape. Extract a named component when the section repeats, has meaningful independent states, or becomes hard to understand inside the screen. Name it for the user task or domain concept rather than its layout.
 
 A catalogue pattern describes a product convention; it does not require a React export. Publish a component from `paper-ui` only after the same stable appearance and interaction contract is needed by more than one consumer and its API does not encode application data, routing, permissions, or business rules. Keep product-specific shared code outside `paper-ui` until there is an actual cross-application consumer and an agreed owner.
 
@@ -123,5 +123,3 @@ For each catalogue pattern, record:
 - The controls it composes and at least one consuming screen or journey.
 
 Use realistic, deterministic catalogue fixtures to illustrate the contract. Verify application behavior through the real screen; a fixture alone cannot prove data flow or persistence. When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.
-
-The logging pattern in `frontend/packages/paper-ui/src/catalog/foundations-logging-governance.tsx` illustrates this boundary. Its reading-log summary uses `Surface` and `ButtonGroup` to show the work, amount, privacy, and contest state. A consuming logs screen owns the log data, navigation, and save or submission actions. The catalogue example is guidance; it is not a shared logging implementation.

@@ -70,7 +70,8 @@ answer the page explains, such as invalid input, a rejected session that
 `readAsVisitor` retries signed out, a refusal, a missing item or an account being
 deleted. A documented success such as 204 never reaches the interceptor.
 
-The same middleware records an SSR error for a response of status 500 or above
+The `requestLogging` middleware in `frontend/apps/webv3/src/start.ts` records an
+SSR error for a response of status 500 or above
 and for a rejected request, unless the client has aborted it. An error React
 recovers from while rendering, such as one thrown by a page component, keeps the
 response's status, usually 200, and is recorded as an SSR error with its class in

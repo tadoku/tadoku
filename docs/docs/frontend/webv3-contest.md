@@ -126,8 +126,8 @@ in both lists. It asks for a reason of up to 1,000 characters before it sends
 `ImmersionContestModerationDetachLog`, which enforces the same permission. A
 removal is refused before the API call when the session ended or another account
 signed in since the page opened. The log stays in the learner's personal record;
-the contest's logs, participant profiles and places, the standings and the
-log's submissions are read again.
+the contest's logs, participant profiles and places, the standings, the
+contest's summary and the log's submissions are read again.
 
 - `frontend/apps/webv3/src/lib/contest-activity.ts` owns the contest log,
   participant and summary queries and `useDetachLog()`;

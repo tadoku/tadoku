@@ -13,7 +13,7 @@ Read this when you start frontend work and need to find the right application, p
 | Application | Purpose | Stack | Design system |
 | --- | --- | --- | --- |
 | [webv2](webv2.md) | Main site: logs, contests, leaderboards, profiles, blog and CMS pages | Next.js 13 | `ui` (legacy) |
-| [webv3](webv3.md) | Main site's successor, served on `next.tadoku.app` to accounts in the flagged release until it takes over `tadoku.app` | TanStack Start, Router, Query and Form | `paper-ui` (Paper) |
+| [webv3](webv3.md) | Main site's successor, served on `next.tadoku.app`, where webv2 sends accounts in the [flagged release](webv3-flagged-release.md) | TanStack Start, Router, Query and Form | `paper-ui` (Paper) |
 | [authv2](authv2.md) | Account app: login, registration, recovery and Settings | TanStack Start, Router, Query and Form | `paper-ui` (Paper) |
 | [paper-styleguide](paper-styleguide.md) | Catalogue for `paper-ui` | Vite, React Router | `paper-ui` (Paper) |
 | [paper-playground](paper-playground.md) | Unpublished Paper application study with sample data | Vite, React Router | `paper-ui` (Paper) |
@@ -22,7 +22,7 @@ Read this when you start frontend work and need to find the right application, p
 - `frontend/packages/ui` is the legacy design system: React components, Tailwind configuration and global CSS. The Next.js apps compile it from source through `transpilePackages`.
 - `frontend/packages/paper-ui` is the Paper design system: framework-neutral controls, typed design tokens and the Tailwind CSS theme generated from them, icons, an ESLint plugin and the catalogue registry. [Paper styling](paper-styling.md) explains how Paper code is styled. Consumers import the tsup build in `dist/`, which each Paper app's `predev` script rebuilds.
 
-`frontend/paper-boundaries.json` marks each application as `legacy` or `paper`. `pnpm check:paper-boundaries` rejects `paper-ui` in legacy applications, and rejects `ui`, Next.js and Headless UI in Paper code.
+`frontend/paper-boundaries.json` marks each application as `legacy` or `paper`. `pnpm check:paper-boundaries` rejects `paper-ui` in legacy applications; rejects `ui`, Next.js, Headless UI and legacy-only `ui` classes in Paper code; rejects imports of `paper-ui/src/`; and rejects handwritten stylesheets in Paper code.
 
 ## Commands
 

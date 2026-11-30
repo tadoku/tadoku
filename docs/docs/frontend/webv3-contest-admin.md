@@ -17,8 +17,8 @@ to 12 a year. The contest lists show their Create contest action on the same
 answer, as in Webv2.
 
 The form takes a title, an optional description, start, end and sign-up dates as
-UTC calendar days, allowed languages (none allows every language) and allowed
-activities, starting with the API's default activities. Accounts the API lets
+UTC calendar days, allowed languages (none allows every language) and at least
+one allowed activity, starting with the API's default activities. Accounts the API lets
 create official rounds can mark the contest official; community contests can
 instead be open only to those with the link. Official rounds stay public and
 allow every language.
@@ -84,9 +84,11 @@ changes.
 `frontend/apps/webv3/e2e/contest-admin.spec.ts` checks the anonymous prompt and
 scoring redirect, then, with both fixture accounts, creates a contest through the
 form after each invalid field is focused, compares it with the API and finds it
-in Organizing on returning there, shows a newly registered learner the refusal
-screen instead of the form, drafts, publishes and activates a rule set and compares it with the API, checks a
-started contest's lock, and that Dev Reader cannot reach scoring, even for its
+in Organizing on returning there, shows a stored account younger than a month
+the refusal screen instead of the form and no Create contest action in
+Organizing, drafts, publishes and activates a rule set and compares it with the
+API, checks that each version describes its own fallback and names a modifier's
+unit, checks a started contest's lock, and that Dev Reader cannot reach scoring, even for its
 own contest, and that only administrators see the contest page's Scoring rules
 menu item. Pages are checked at 390px.
 `frontend/apps/webv3/e2e/scoring-outcomes.spec.ts` previews and saves real logs in

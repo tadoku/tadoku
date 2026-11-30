@@ -40,7 +40,7 @@ Each Paper application has exactly one stylesheet, `src/styles.css`, and adds `@
 - Component recipes are `tv()` calls from `paper-ui`'s `tv`, configured with Paper's token names so `cn()` and a component's `className` replace conflicting utilities instead of competing with them. A later `text-*` size also drops an earlier `leading-*`, as Tailwind's font-size utilities set line height.
 - A bespoke trigger can own its native button markup and use the public `buttonClassName()` recipe. Use that composition when its content and responsive layout differ from Button; keep ordinary controls on Button and its variants.
 - Components with several parts take `classNames` keyed by part, such as `PageHeader classNames={{ actions: 'gap-2' }}`.
-- Shared compositions are exported as recipes and components: `stack()`, `cluster()`, `measure()`, `surface()`, `accentRail()`, `typography({ role })`, `motion({ enter })`, `appFrame()`, `adminFrame()`, `prose()`, `entryList()`, `listRows()`, `entryLink()`, `metaLine()`, `listFooter()`, `formFooter()`, `IconTile`, `SkipLink`, `SiteFooter` and `Navbar contained`. Promote a pattern to Paper when a second application needs it.
+- Shared compositions are the recipes and components exported from `frontend/packages/paper-ui/src/index.ts`; use one before repeating its utilities. Promote a pattern to Paper when a second application needs it.
 - Arbitrary variants such as `[&_a]:underline` or `has-[>input:focus-visible]:outline-halo` are fine; they select elements. Inside one, write `.class` names without underscores, because Tailwind reads `_` as a space.
 - Colours switch with `data-theme`, so `bg-paper` needs no `dark:` twin. Use `dark:` only for content that differs per theme, such as a reversed logo.
 - Add a token when a value is needed and none fits. Name it for its role, put it in the right tier and reuse it rather than adding a near duplicate.
@@ -77,7 +77,7 @@ Motion explains a change; it never decorates or delays one. These rules follow E
 | `shadcn/no-restyle` | Application overrides of Button appearance and internal spacing. Placement utilities remain allowed; Surface padding remains caller-controlled, including zero |
 | `paper/no-literal-styles` | Literal values in a JSX `style` object; computed values such as a measured width stay allowed |
 | `paper/motion-tokens` | Bare durations and delays such as `duration-150`, and `transition-all` |
-| `pnpm check:paper-boundaries` | Any `.css` file in `paper-ui` outside `dist`, a second stylesheet in a Paper application, or an entry stylesheet with anything other than `@import`, `@tailwind`, `@source`, `@layer`, `@custom-variant` and `@font-face`, or one that does not import `paper-ui/theme.css` |
+| `pnpm check:paper-boundaries` | Any `.css` file in `paper-ui` outside `dist`, a second stylesheet in a Paper application, or an entry stylesheet with anything other than `@import`, `@tailwind`, `@source`, `@layer` statements (not blocks), `@custom-variant` and `@font-face`, or one that does not import `paper-ui/theme.css` |
 
 Other utilities with bare numeric values, such as `z-10`, still compile without a token. Review catches those.
 

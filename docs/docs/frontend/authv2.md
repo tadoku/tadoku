@@ -22,9 +22,8 @@ post to `/actions/{operation}`, so every form works with JavaScript disabled or
 before hydration. On hydration the form adopts values already typed into those
 controls, and again from the live controls at submission.
 
-A hydrated form sends JSON from the browser to the identity API on the tenant's
-main host, for example `https://tadoku.app/api/internal/identity/login`, with
-credentials and the API's CORS rules. Login throttling therefore sees each
+A hydrated form sends JSON from the browser to the identity API under
+`/api/internal/identity/` on the tenant's main host, with credentials and the API's CORS rules. Login throttling therefore sees each
 visitor's own address. Branch account hosts do not route `/api/internal`. Client
 validation mirrors the API's length rules; the API's similarity rule and other
 rejections map onto the field they concern (`email_taken`, `invalid_email`,
@@ -139,10 +138,11 @@ The route's `beforeLoad` runs during server rendering as well as in the
 browser, so its redirects work without JavaScript. A guest goes to login and
 comes back. A session whose `recent_login` is false goes to `/login?reauth=1`,
 continuing to the page and its `return_to`; a `return_to` too long to nest is
-dropped, not the return to the page. `/login` with `reauth` and a session shows
-"Privileged actions require a fresh login. Log in again to continue." in place
-of the signed-in notice and prefills the account's email, also after a failed
-native login. A session without `recent_login` reaches the page, and the API's
+dropped, not the return to the page. `/login` with `reauth` and a session is titled
+**Confirm account deletion** when it continues to `/delete-account` and
+**Confirm it’s you** otherwise, shows "Enter your password to continue." in
+place of the signed-in notice and prefills the account's email, also after a
+failed native login. A session without `recent_login` reaches the page, and the API's
 `stale_session` answer applies.
 
 Before hydration and without JavaScript, the button posts to
@@ -183,10 +183,9 @@ authenticated account.
 `frontend/apps/authv2/src/lib/urls.server.ts` resolves origins per request.
 Authv2 is the account app: development serves it on `account.tadoku.dev.lab`
 and `<route>.account.tadoku.dev.lab`, production on `account.tadoku.app` and
-`<route>.account.preview.tadoku.app`. The former `authv2.` hosts are a temporary
-redirect: `authv2.tadoku.app` redirects to `account.tadoku.app`, keeping the
-path and query, and `urls.server.ts` still accepts `authv2.` branch hosts until
-that redirect is removed. A valid branch label selects the sibling Webv2 origin
+`<route>.account.preview.tadoku.app`. `urls.server.ts` also accepts
+`<route>.authv2.` branch hosts while `authv2.tadoku.app` redirects to
+`account.tadoku.app`; remove them together. A valid branch label selects the sibling Webv2 origin
 and API gateway. Other hosts retain the configured origins. Forwarded host
 headers cannot select an upstream.
 
@@ -216,26 +215,23 @@ through Vite's live connection.
 
 Use [Development environment](../develop/environment.md) to start a branch and
 obtain its authv2 link. Authv2 source changes select its deployable; shared
-`paper-ui` changes select both authv2 and Webv3. The Paper runtime uses Node 22,
+`paper-ui` changes select both authv2 and Webv3, and `api-client` or workspace
+manifest and lockfile changes select every frontend deployable. The Paper runtime uses Node 22,
 builds shared declarations initially, watches Paper assets and runs the selected
 app's Vite server on port 3000. Public Paper type changes require another full
 `paper-ui` build. API and tenant provisioning remain separate responsibilities.
 
 The base lives in `k8s/dev/base/frontend-authv2/`, with a native Nitro server,
 Lab CA trust, API-independent `/healthz` probes and canonical gateway routes
-that strip client-supplied branch headers. The development base becomes
-available only after its manifests and compatible image have been deployed.
-Public `/api/internal/identity/*` requests use Oathkeeper's anonymous
+that strip client-supplied branch headers. Public `/api/internal/identity/*` requests use Oathkeeper's anonymous
 authenticator and signed `id_token`, retaining the original Cookie for the
 identity API. They do not invoke the global session callback: the identity API
 owns session authentication and CSRF, including session reads and logout for
-banned users. Other API rules retain their existing authentication behavior.
-Both development account apps use `tdk-dev-frontend-auth`, with separate
-Deployment/Service names and selectors. Authv2 overlays set `TADOKU_WEB_URL`,
-`TADOKU_API_URL` and `NODE_EXTRA_CA_CERTS` inline and mount the existing
-`tadoku-cli-ca`; they do not need the base's `tadoku-cli-authv2` ConfigMap or
-auth's Next.js configuration. No new shared namespace or ConfigMap is required
-to verify a branch. Production retains its separate authv2 namespace.
+banned users. Other API rules keep their own authentication.
+Authv2 runs in the `tdk-dev-frontend-auth` namespace. Authv2 overlays set
+`TADOKU_WEB_URL`, `TADOKU_API_URL` and `NODE_EXTRA_CA_CERTS` inline and mount
+`tadoku-cli-ca` (see `.dev/authv2.yaml`); they do not need the base's
+`tadoku-cli-authv2` ConfigMap.
 
 ## Checks and manual browser smoke
 
@@ -249,27 +245,13 @@ pnpm check:paper-boundaries
 AUTHV2_BASE_URL=http://127.0.0.1:5184 pnpm --filter authv2 test:e2e
 ```
 
-The Playwright smoke suite is run by hand, never in CI. Use an owned tenant on
-v2 with native Dev Reader/Admin fixtures and the real API, gateway and worker.
-`credentials.spec.ts` covers JavaScript-disabled registration and login,
-delayed hydration, the browser-to-API transport, `return_to`, wrong passwords,
-throttling, field errors and mobile containment. `settings.spec.ts` covers the
-guest continuation, profile and email persistence, the old-address notice,
-password errors, foreign-origin posts, logout and, when an operator ages the
-session, stale-session reauthentication. `settings-deletion.spec.ts` covers the
-Settings link as the only entry point, deletion with and without JavaScript, a
-mistyped address, administrator refusal, mobile containment and, when an
-operator ages the session, the fresh-login redirect and banner.
-`recovery.spec.ts` follows a held recovery email's generated link through
-Settings and checks old passwords, sessions and links fail. See `frontend/apps/authv2/e2e/README.md` for setup and
-for the loopback session fixture that checks header forwarding and failure
-responses, for the registration fixture that sends controlled
-API answers, including the registration `429`, through both the hydrated and
-native registration paths, and for the Settings fixtures that serve the API's
-exact session bytes for imported addresses with control characters and check
-every Settings URL state with and without JavaScript. These fixtures prove application HTTP/SSR behavior; it
-does not prove real authentication, Oathkeeper, tenant isolation or
-shared-cluster routing. TLS verification remains enabled. Reports, screenshots
+The Playwright smoke suite in `frontend/apps/authv2/e2e/` is run by hand, never
+in CI. Its real account journeys need an owned tenant with native Dev Reader and
+Dev Admin fixtures and the real API, gateway and worker. Its local fixtures
+serve controlled API answers to a loopback server; they prove application
+HTTP/SSR behavior, not real authentication, Oathkeeper, tenant isolation or
+shared-cluster routing. `frontend/apps/authv2/e2e/README.md` describes which
+specs need which setup. TLS verification remains enabled. Reports, screenshots
 and recordings go outside source control. Tracing is disabled because
 authenticated network payloads contain credentials and links.
 
@@ -289,46 +271,11 @@ The production image defaults runtime origins to `https://tadoku.app` and
 `frontend/scripts/publish-image.sh` and `//frontend:authv2_branch_push` publish
 explicitly requested tags from committed source. The authv2 build workflow
 checks types, lint, boundaries and the container without running Playwright.
-Main publication creates commit, `latest` and `prod` tags. Production serves
+On `main` it publishes `ghcr.io/tadoku/tadoku/frontend-authv2` with the commit,
+`latest` and `prod` tags. Production serves
 authv2 at `account.tadoku.app`; the maintainer owns its manifests, DNS,
 certificates and deployment in the separate GitOps repository.
 
-The first source merge automatically starts both image publication and the
-development base's sync from `main`. The package does not exist before its
-first publication; public repository permissions do not make a GHCR package
-public. Follow this order:
-
-1. Merge reviewed source with its current-head container journeys passing.
-   The normal `build-frontend-authv2` workflow checks the image, then publishes
-   `ghcr.io/tadoku/tadoku/frontend-authv2:<merge-sha>`, `:latest` and `:prod`.
-2. After that publication succeeds, a package administrator opens
-   [authv2 package settings](https://github.com/orgs/tadoku/packages/container/tadoku%2Ffrontend-authv2/settings)
-   and changes only this new package's visibility to Public. Verify an anonymous
-   pull. Publishing and changing visibility are separate actions; no manual
-   workflow dispatch or early image upload is needed.
-3. Require authv2's Pod Ready, `tadoku-dev` Synced and Healthy and
-   `https://account.tadoku.dev.lab/login` returning 200. Authv2 shows its
-   unavailable page until the identity API is deployed.
-4. Enroll authv2 in the homelab Image Updater with the digest strategy and
-   write-back to `k8s/dev/base/kustomization.yaml`, then verify an immutable digest
-   resolution. The homelab infrastructure repository owns this configuration.
-
-Before publication or while the package remains private, the new authv2 Pod may
-stay in `ImagePullBackOff`. Its wave-30 health gate can leave the development
-Application's sync incomplete or failed. The canonical Envoy listener is
-managed separately in Homelab. Kubelet retries the same image pull after
-visibility changes. Argo recovery must be observed: the live Application has
-automated sync and self-heal but no explicit `syncPolicy.retry`; a previously
-observed operation carried a finite retry limit of five. Do not assume unlimited
-retry or authorize a manual sync from this guide. If it remains failed after the
-Pod recovers, the maintainer must assess the failed operation and approve any
-required full sync separately.
-
-Source changes to Webv3 or the workspace lockfile also trigger its normal
-publication workflow, which tags `prod` once Webv3's release gate passes.
-Production follows `frontend-webv3:prod` by
-digest: Image Updater writes to the production GitOps repository and Argo CD
-automatically rolls `next.tadoku.app`. This is a source-merge effect. Webv3's SSR bundles
-`@tanstack/query-core` to keep its build compatible with this workspace; the
-separate Nitro `devServer.runner: 'self'` setting affects development only.
-Keep `webv3 / container journeys` green on the exact source head before landing.
+The homelab Image Updater resolves the development image by digest and writes
+it to `k8s/dev/base/kustomization.yaml`; the homelab infrastructure repository
+owns that configuration.

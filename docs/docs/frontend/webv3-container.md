@@ -34,7 +34,9 @@ longer than the 8-second upstream deadline. Because it stops accepting at once,
 the Deployment needs a `preStop` delay so the edge removes the pod before it
 receives `SIGTERM`.
 The [production config contract](../develop/ci-workflows.md#production-config-contract)
-fails CI when these variables, the canonical hosts or `/healthz` are renamed or removed.
+fails CI when a Webv3 variable, host or probe path that
+`tools/ci/configcontract/contract.json` lists is renamed or removed;
+`SERVER_SHUTDOWN_TIMEOUT` and `NODE_EXTRA_CA_CERTS` are not on it.
 The only build argument, `VITE_BUILD_ID`, names the commit in
 [browser error reports](webv3-server-logs.md#browser-errors); publication sets it
 to the commit SHA, and it defaults to `dev`. Never pass credentials as build arguments. Supply any private CA certificate and
@@ -53,7 +55,8 @@ The smoke command starts its own labeled container and synthetic GET-only API
 logs and one standings learner's profile year and contest profile,
 uses nullable language lists by default (`WEBV3_LANGUAGE_FIXTURE=array` selects
 nonempty lists), checks server rendering, built assets, non-root/read-only operation and the
-existing browser journeys, then disconnects the API and checks health again.
+existing browser journeys, then disconnects the API and checks that health still
+answers 200 and a contest page answers 503 with one `ssr_error` line.
 It also checks that a container with a bad `TADOKU_API_URL`, or with
 `NODE_EXTRA_CA_CERTS` naming a directory, exits non-zero naming the variable,
 and that `docker stop` lets a page waiting 6.5 seconds on the API finish.
@@ -69,13 +72,13 @@ It reaches the built `createLog` server function at the ID
 `frontend/apps/webv3/server-function-id.mjs` gives its file and variable;
 `vite.config.ts` hands that function to TanStack Start, so a server function's
 ID changes only when its file or variable is renamed, never with the bundler's
-output. A wrong ID answers 500 instead of the expected 403 and fails the smoke.
+output. A wrong ID answers 409 instead of the expected 403 and fails the smoke.
 An ID no build has must answer 409 with `X-Tadoku-Outdated-Build` and write no
 log line.
 It retains a browser report, container log and result with source revision and
 fixture boundary. This proves container behavior; it does not verify real API,
 authentication, DNS, ingress or deployment. Docker on Linux, Node22 and installed pnpm
-are required. The command removes only its own container.
+are required. The command removes only its own containers.
 
 `.github/workflows/build-frontend-webv3.yaml` runs checks and container journeys
 on pull requests. Main publishes immutable commit and `latest` tags to

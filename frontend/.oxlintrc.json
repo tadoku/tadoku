@@ -58,7 +58,6 @@
         "apps/authv2/**/*.{ts,tsx}",
         "apps/webv3/**/*.{ts,tsx}",
         "apps/paper-styleguide/**/*.{ts,tsx}",
-        "apps/paper-playground/**/*.{ts,tsx}",
         "packages/paper-ui/**/*.{ts,tsx}",
         "packages/api-client/**/*.{ts,tsx}"
       ],
@@ -229,7 +228,6 @@
         "apps/authv2/**/*.{js,mjs,cjs}",
         "apps/webv3/**/*.{js,mjs,cjs}",
         "apps/paper-styleguide/**/*.{js,mjs,cjs}",
-        "apps/paper-playground/**/*.{js,mjs,cjs}",
         "packages/paper-ui/**/*.{js,mjs,cjs}",
         "scripts/**/*.{js,mjs,cjs}",
         "packages/api-client/**/*.{js,mjs,cjs}"
@@ -428,8 +426,7 @@
       "files": [
         "apps/authv2/**/*.{ts,tsx}",
         "apps/webv3/**/*.{ts,tsx}",
-        "apps/paper-styleguide/**/*.{ts,tsx}",
-        "apps/paper-playground/**/*.{ts,tsx}"
+        "apps/paper-styleguide/**/*.{ts,tsx}"
       ],
       "rules": {
         "react/rules-of-hooks": 2,
@@ -462,7 +459,6 @@
         "apps/authv2/src/**/*.{ts,tsx}",
         "apps/webv3/src/**/*.{ts,tsx}",
         "apps/paper-styleguide/src/**/*.{ts,tsx}",
-        "apps/paper-playground/src/**/*.{ts,tsx}",
         "packages/paper-ui/src/**/*.{ts,tsx}"
       ],
       "rules": {
@@ -524,7 +520,7 @@
     },
     {
       "files": [
-        "apps/{paper-playground,paper-styleguide}/*.cjs"
+        "apps/paper-styleguide/*.cjs"
       ],
       "rules": {
         "typescript/no-require-imports": "off"
@@ -662,7 +658,7 @@
     },
     {
       "files": [
-        "apps/{paper-styleguide,paper-playground}/*.cjs"
+        "apps/paper-styleguide/*.cjs"
       ],
       "globals": {
         "module": "readonly",

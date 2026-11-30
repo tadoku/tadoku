@@ -19,7 +19,7 @@ the development environment and verified.
 | Path | Contains |
 | --- | --- |
 | `services/` | Go services built with Bazel: `tadoku-api` (the only backend), supporting services and shared packages in `services/common/` |
-| `frontend/` | pnpm workspace: webv2, webv3 and authv2, the styleguides and Paper playground, the `ui` and `paper-ui` design systems, the generated `api-client` and the shared lint configuration |
+| `frontend/` | pnpm workspace: webv2, webv3 and authv2, the styleguides, the `ui` and `paper-ui` design systems, the generated `api-client` and the shared lint configuration |
 | `docs/` | This Docusaurus site; pages live in `docs/docs/` |
 | `k8s/` | Development-only GitOps base for Argo CD in `k8s/dev/base/` |
 | `infra/` | A development kubeconfig helper |

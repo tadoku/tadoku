@@ -5,7 +5,7 @@ description: How Paper and its applications are styled with Tailwind CSS from on
 
 # Styling with Paper tokens
 
-Read this when you style or animate anything in `paper-ui`, webv3, authv2, paper-playground or paper-styleguide, or add a design token.
+Read this when you style or animate anything in `paper-ui`, webv3, authv2 or paper-styleguide, or add a design token.
 
 Paper applications have no handwritten CSS. Every value comes from the typed tokens in `frontend/packages/paper-ui/src/tokens`, which Paper's build turns into the Tailwind CSS v4 theme, and components and screens use the utilities that theme defines.
 

@@ -304,6 +304,7 @@ Application errors are `services/tadoku-api/internal/errx/` kinds, mapped in
 | --- | --- |
 | Missing or malformed `Authorization: Bearer` header | `400`, JSON `missing or malformed jwt` |
 | Invalid, expired, too old, service JWT or invalid tenant claim | `401`, JSON `invalid or expired jwt` |
+| JWT signed with an unknown key ID while the latest JWKS refresh failed | `503`, JSON `authentication keys unavailable` |
 | Valid tenant not served by this deployment | `421`, JSON `tenant not served by this deployment` |
 | Confirmed ban | `403`, empty body |
 | Invalid or missing callback credential | `401`, empty body |

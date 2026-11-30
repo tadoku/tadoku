@@ -171,7 +171,9 @@ each environment; the development manifests set it to `false`.
   before opening listeners. Either failure aborts startup.
 - After startup, the middleware refreshes the JWKS in the background every hour
   and when a token names an unknown key ID, at most once a minute. Refresh
-  failures are logged as `jwks refresh failed`.
+  failures are logged as `jwks refresh failed`. A token whose key ID is still
+  unknown returns `503` when the latest refresh failed, because the key could
+  not be checked, and `401` when it succeeded without that key.
 - Startup always constructs and owns the raw Valkey client. Invalid Valkey
   configuration or cancelled setup aborts startup. An unavailable server logs a
   warning and starts in degraded mode; the client reconnects on a later command.

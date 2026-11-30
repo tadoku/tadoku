@@ -2,6 +2,7 @@ package contests
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -171,17 +172,19 @@ func hydrateRegistrationActivities(registrations []Registration) error {
 	return nil
 }
 
-func (s *Service) ValidateRegistrationUpsert(
+// PrepareRegistration loads the contest and checks the language codes against its allow-list.
+func (s *Service) PrepareRegistration(
 	ctx context.Context,
+	userID uuid.UUID,
 	parameters RegistrationUpsertParameters,
-) (*Contest, error) {
+) (RegistrationChange, error) {
 	contest, allowedLanguages, err := s.findContestWithLanguages(ctx, parameters.ContestID, false)
 	if err != nil {
-		return nil, err
+		return RegistrationChange{}, err
 	}
 
 	if err := parameters.Validate(); err != nil {
-		return nil, err
+		return RegistrationChange{}, err
 	}
 
 	if len(allowedLanguages) > 0 {
@@ -191,32 +194,38 @@ func (s *Service) ValidateRegistrationUpsert(
 		}
 		for _, code := range parameters.LanguageCodes {
 			if _, ok := allowed[code]; !ok {
-				return nil, errx.NewInvalidInputError("invalid contest registration LanguageCodes: contains a language not allowed by the contest")
+				return RegistrationChange{}, errx.NewInvalidInputError("invalid contest registration LanguageCodes: contains a language not allowed by the contest")
 			}
 		}
 	}
 
-	return contest, nil
+	return RegistrationChange{contest: *contest, userID: userID, languageCodes: parameters.LanguageCodes}, nil
 }
 
-func (s *Service) ApplyRegistration(
-	ctx context.Context,
-	registration Registration,
-	existing *Registration,
-	contest Contest,
-) (RegistrationResult, error) {
-	if !contestwindow.Unfinished(contest.ContestEnd, registration.UpdatedAt) {
+// UpsertRegistration requires the user's lock in the caller's transaction. It judges the contest windows at at.
+func (s *Service) UpsertRegistration(ctx context.Context, change RegistrationChange, at time.Time) (RegistrationResult, error) {
+	contest := change.contest
+	existing, err := s.contests.FindRegistrationForUser(ctx, change.userID, contest.ID)
+	if errors.Is(err, ErrRegistrationNotFound) {
+		existing = nil
+	} else if err != nil {
+		return RegistrationResult{}, err
+	}
+
+	if !contestwindow.Unfinished(contest.ContestEnd, at) {
 		return RegistrationResult{}, ErrContestEnded
 	}
-	if existing == nil && !contestwindow.RegistrationOpen(contest.RegistrationEnd, registration.UpdatedAt) {
+	if existing == nil && !contestwindow.RegistrationOpen(contest.RegistrationEnd, at) {
 		return RegistrationResult{}, ErrRegistrationClosed
 	}
 
 	result := RegistrationResult{}
 	removedLanguages := []string{}
+	var registrationID uuid.UUID
 	if existing != nil {
-		selectedLanguages := make(map[string]struct{}, len(registration.LanguageCodes))
-		for _, code := range registration.LanguageCodes {
+		registrationID = existing.ID
+		selectedLanguages := make(map[string]struct{}, len(change.languageCodes))
+		for _, code := range change.languageCodes {
 			selectedLanguages[code] = struct{}{}
 		}
 
@@ -225,28 +234,33 @@ func (s *Service) ApplyRegistration(
 				removedLanguages = append(removedLanguages, code)
 			}
 		}
+	} else {
+		registrationID = uuidx.New(ctx)
 	}
 
 	if len(removedLanguages) > 0 {
-		removedIDs, err := s.contests.DetachContestLogsForLanguages(
-			ctx,
-			registration.UserID,
-			registration.ContestID,
-			removedLanguages,
-		)
+		removedIDs, err := s.contests.DetachContestLogsForLanguages(ctx, change.userID, contest.ID, removedLanguages)
 		if err != nil {
 			return RegistrationResult{}, err
 		}
 		result.WithdrawnLogIDs = removedIDs
 		for _, id := range removedIDs {
 			result.Events = append(result.Events, contestevent.Change{
-				ContestID: registration.ContestID,
+				ContestID: contest.ID,
 				LogID:     id,
 				Type:      contestevent.Withdrawn,
 			})
 		}
 	}
 
+	registration := Registration{
+		ID:            registrationID,
+		ContestID:     contest.ID,
+		UserID:        change.userID,
+		LanguageCodes: change.languageCodes,
+		CreatedAt:     at,
+		UpdatedAt:     at,
+	}
 	if err := s.contests.UpsertRegistration(ctx, registration); err != nil {
 		return RegistrationResult{}, err
 	}

@@ -11,7 +11,7 @@
 \*   services/tadoku-api/features/logs/logs_contest_service.go
 \*   services/tadoku-api/features/logs/logs_removal_service.go
 \*   services/tadoku-api/features/logs/logs_service.go (FindLog)
-\*   services/tadoku-api/features/contests/contests_service.go (SelectRegistrationsForScoring, ApplyRegistration)
+\*   services/tadoku-api/features/contests/contests_service.go (SelectRegistrationsForScoring, UpsertRegistration)
 \*   services/tadoku-api/features/contestevents/contestevents_service.go
 \*   services/tadoku-api/features/profile/profile_service.go (LockUser, Tombstone)
 \*   services/tadoku-api/domain/contestwindow/window.go
@@ -273,7 +273,7 @@ Moderate ==
     \/ Now("moderate", "now", "commit")
     \/ ModerateCommit
 
-\* UpsertContestRegistration reads the time after LockUser. ApplyRegistration
+\* UpsertContestRegistration reads the time after LockUser. UpsertRegistration
 \* refuses a finished contest; dropping the log's language runs
 \* DetachContestLogsForLanguages, which skips soft-deleted logs and publishes a
 \* withdrawn event per detached log, then RecomputeOfficialEligibility on the

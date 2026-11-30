@@ -159,6 +159,13 @@ type RegistrationList struct {
 	NextPageToken string
 }
 
+// RegistrationChange is a checked registration upsert that only PrepareRegistration builds.
+type RegistrationChange struct {
+	contest       Contest
+	userID        uuid.UUID
+	languageCodes []string
+}
+
 type RegistrationUpsertParameters struct {
 	ContestID     uuid.UUID
 	LanguageCodes []string

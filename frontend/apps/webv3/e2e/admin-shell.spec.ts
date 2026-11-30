@@ -254,16 +254,18 @@ test('entering the admin from the site shows the admin frame while it loads', as
   await page.goto('/')
   await hydrated(page)
   await expect(page.getByRole('button', { name: 'Dev Admin', exact: true })).toBeEnabled()
-  // Slow the admin's access check and reads, so the page is still loading when it is checked.
+  // Hold the admin's access check and reads until the loading frame has been checked.
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
   await page.route(/_serverFn|\/api\//, async route => {
-    await new Promise(resolve => setTimeout(resolve, 1500))
+    await held
     await route.continue()
   })
   await page.getByRole('button', { name: 'Dev Admin', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Admin', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toBeAttached()
-  // Read at once, while the page is still loading.
-  expect(await page.getByRole('navigation', { name: 'Admin', exact: true }).isVisible(), 'the header shows while loading').toBe(true)
-  expect(await adminSections(page).filter({ visible: true }).count(), 'the sidebar shows while loading').toBe(1)
+  await expect(page.getByRole('navigation', { name: 'Admin', exact: true }), 'the header shows while loading').toBeVisible()
+  await expect(adminSections(page).filter({ visible: true }), 'the sidebar shows while loading').toBeVisible()
+  release()
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible({ timeout: 20_000 })
 })

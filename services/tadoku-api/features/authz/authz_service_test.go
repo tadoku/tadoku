@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -104,11 +105,11 @@ func TestRoleUpdateParametersValidation(t *testing.T) {
 			want: "reason is required",
 		},
 		{
-			name: "reason over byte limit",
+			name: "reason over character limit",
 			change: func(parameters *RoleUpdateParameters) {
-				parameters.Reason = strings.Repeat("é", 501)
+				parameters.Reason = strings.Repeat("あ", 1001)
 			},
-			want: "reason must be at most 1000 bytes",
+			want: "reason must be at most 1000 characters",
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -129,12 +130,13 @@ func TestRoleUpdateParametersValidation(t *testing.T) {
 		"  padded reason  ",
 		strings.Repeat("a", 1000),
 		" " + strings.Repeat("a", 1000) + " ",
-		strings.Repeat("é", 500),
+		strings.Repeat("é", 501),
+		strings.Repeat("あ", 1000),
 	} {
 		parameters := valid
 		parameters.Reason = reason
 		if err := parameters.Validate(); err != nil {
-			t.Errorf("Validate() rejected %d-byte reason: %v", len(reason), err)
+			t.Errorf("Validate() rejected %d-character reason: %v", utf8.RuneCountInString(reason), err)
 		}
 	}
 

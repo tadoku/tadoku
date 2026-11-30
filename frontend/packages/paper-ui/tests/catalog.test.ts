@@ -8,8 +8,10 @@ import {
   catalogRegistry,
   CATALOG_LIFECYCLES,
   CatalogValidationError,
+  catalogSectionId,
   createCatalogRegistry,
   defineCatalogFixture,
+  parseCatalogText,
   REQUIRED_COMPONENT_SECTION_KEYS,
   validateCatalogFixture,
   validateCatalogRegistry,
@@ -343,6 +345,132 @@ describe("registry validation", () => {
     expect(() => createCatalogRegistry(registry([document({ fixtureIds: [] })], []))).toThrow(
       CatalogValidationError,
     );
+  });
+});
+
+describe("catalogue text", () => {
+  it("parses code spans, external links and document links with an optional section", () => {
+    expect(
+      parseCatalogText(
+        "Use [Modal](component.modal#usage) or `[x](y)`, see [docs](https://example.com) and [Logging](pattern.logging).",
+      ),
+    ).toEqual([
+      { kind: "text", text: "Use " },
+      { kind: "document-link", label: "Modal", documentId: "component.modal", section: "usage" },
+      { kind: "text", text: " or " },
+      { kind: "code", text: "[x](y)" },
+      { kind: "text", text: ", see " },
+      { kind: "external-link", label: "docs", href: "https://example.com" },
+      { kind: "text", text: " and " },
+      { kind: "document-link", label: "Logging", documentId: "pattern.logging" },
+      { kind: "text", text: "." },
+    ]);
+  });
+
+  it("derives guide heading anchors from the heading text", () => {
+    expect(catalogSectionId("States the screen can reach")).toBe("states-the-screen-can-reach");
+  });
+});
+
+describe("catalogue links", () => {
+  const modal = document({
+    id: "component.modal",
+    route: "/components/overlays/modal",
+    name: "Modal",
+    category: "overlays",
+  });
+  const pattern = document({
+    id: "pattern.filter-bar",
+    route: "/patterns/filter-bar",
+    name: "Filter bar",
+    kind: "pattern",
+    category: "patterns",
+    lifecycle: "Experimental",
+    sections: undefined,
+    guide: {
+      heading: "Composition",
+      blocks: [{ kind: "heading", text: "States the screen can reach" }],
+    },
+  });
+
+  function linking(text: string, extra: Partial<CatalogDocument> = {}) {
+    const source = document({
+      guidance: { ...document().guidance, content: [text] },
+      ...extra,
+    });
+    return validateCatalogRegistry(registry([source, modal, pattern]));
+  }
+
+  it("accepts links to registered documents, their sections and external pages", () => {
+    expect(
+      linking(
+        "Use the [Modal examples](component.modal#examples), the [states](pattern.filter-bar#states-the-screen-can-reach) and [MDN](https://developer.mozilla.org).",
+      ),
+    ).toEqual({ valid: true, issues: [] });
+  });
+
+  it("rejects a link to an unregistered document", () => {
+    const result = linking("Use [Popover](component.popover).");
+    expect(result.issues).toEqual([
+      expect.objectContaining({
+        code: "unknown-document-reference",
+        path: "documents[0].guidance.content[0]",
+      }),
+    ]);
+  });
+
+  it("rejects a link from a page to itself", () => {
+    expect(codes(linking("Use [Button](component.button#usage)."))).toEqual(["invalid-link"]);
+  });
+
+  it("rejects a section the target page does not render", () => {
+    expect(codes(linking("Use [Modal](component.modal#composition)."))).toEqual(["invalid-link"]);
+  });
+
+  it("rejects route paths and other non-document targets", () => {
+    expect(codes(linking("Use [Modal](/components/overlays/modal)."))).toEqual(["invalid-link"]);
+    expect(codes(linking("Use [Modal](http://example.com)."))).toEqual(["invalid-link"]);
+  });
+
+  it("rejects linking the same page twice in one block", () => {
+    expect(
+      codes(linking("Use [Modal](component.modal) unless [Modal](component.modal#examples) is wrong.")),
+    ).toEqual(["invalid-link"]);
+  });
+
+  it("checks every rendered prose field, including guides, tables and fixture descriptions", () => {
+    const source = document({
+      sections: {
+        ...requiredSections(),
+        required: {
+          ...requiredSections().required,
+          relatedPatterns: { heading: "Related", content: ["[Gone](component.gone)"] },
+        },
+      },
+      api: {
+        ...document().api,
+        props: [{ name: "x", type: "string", description: "[Gone](component.gone)" }],
+      },
+      guide: {
+        heading: "Guide",
+        blocks: [
+          { kind: "paragraph", text: "[Gone](component.gone)" },
+          { kind: "steps", steps: [{ title: "One", text: "[Gone](component.gone)" }] },
+          { kind: "table", caption: "T", columns: ["A"], rows: [["[Gone](component.gone)"]] },
+        ],
+      },
+    });
+    const result = validateCatalogRegistry(
+      registry([source], [fixture({ description: "[Gone](component.gone)" })]),
+    );
+    expect(result.issues.map((issue) => issue.path).sort()).toEqual([
+      "documents[0].api.props[0].description",
+      "documents[0].guide.blocks[0].text",
+      "documents[0].guide.blocks[1].steps[0].text",
+      "documents[0].guide.blocks[2].rows[0][0]",
+      "documents[0].sections.required.relatedPatterns.content[0]",
+      "fixtures[0].description",
+    ]);
   });
 });
 

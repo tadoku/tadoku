@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn, typography } from 'paper-ui'
-import type { CatalogDocument } from 'paper-ui/catalog'
+import { catalogSectionId, type CatalogDocument } from 'paper-ui/catalog'
 import { CatalogText } from './CatalogText'
 import { CodeBlock } from './CodeBlock'
 export function GuideCode({
@@ -110,7 +110,15 @@ export function DocumentGuide({ document }: { document: CatalogDocument }) {
       {document.guide.blocks.map((block, index) => {
         switch (block.kind) {
           case 'heading':
-            return <h3 key={index}>{block.text}</h3>
+            return (
+              <h3
+                key={index}
+                id={catalogSectionId(block.text)}
+                className="scroll-mt-24"
+              >
+                {block.text}
+              </h3>
+            )
           case 'paragraph':
             return (
               <p key={index}>

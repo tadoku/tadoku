@@ -72,8 +72,8 @@ adjacent permission/persistence states. Repeat with separate selected/base conte
 when routing or isolation changes. Never mutate shared fixtures for a broad sweep.
 
 Token-reflector is base-only infrastructure, not a separate user journey. Paper
-playground/styleguide are design tooling, not the deployed product; they have no
-live overlays. No check here implies those previews have been verified.
+styleguide is design tooling, not the deployed product; it has no live overlay. No
+check here implies that preview has been verified.
 
 Maintain the relevant entry alongside behavior changes: entry point, prerequisites,
 observable outcome, failure/empty/permission states, traps and source anchors. Keep

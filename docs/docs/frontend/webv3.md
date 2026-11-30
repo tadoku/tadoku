@@ -11,7 +11,7 @@ Read this when you run or extend `frontend/apps/webv3`.
 Webv3 is the complete Tadoku product application. It serves every Webv2 product
 page at the same paths, so cutover is a host switch, and its links leave the host
 only for the account application, the log export download and
-external sites. Its homepage follows the Paper playground composition and reads the current official contest, summary,
+external sites. Its homepage reads the current official contest, summary,
 standings and next scheduled round from the configured Tadoku API. Guests see
 the introduction and how Tadoku works over a decorative activity grid that
 fades out behind the hero's text; signed-in learners get a plain page. A

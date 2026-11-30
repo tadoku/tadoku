@@ -3,7 +3,7 @@
   "overrides": [
     {
       "files": [
-        "apps/{authv2,webv3,paper-playground,paper-styleguide}/src/**/*.{ts,tsx}",
+        "apps/{authv2,webv3,paper-styleguide}/src/**/*.{ts,tsx}",
         "packages/paper-ui/src/**/*.{ts,tsx}"
       ],
       "rules": {
@@ -20,7 +20,7 @@
     },
     {
       "files": [
-        "apps/{authv2,webv3,paper-playground,paper-styleguide}/src/**/*.{ts,tsx}",
+        "apps/{authv2,webv3,paper-styleguide}/src/**/*.{ts,tsx}",
         "packages/paper-ui/src/catalog/**/*.{ts,tsx}"
       ],
       "rules": {
@@ -59,39 +59,6 @@
             "allow": [
               "paper-*",
               "settings-row__value"
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": [
-        "apps/paper-playground/src/**/*.{ts,tsx}"
-      ],
-      "rules": {
-        "shadcn/no-unknown-classes": [
-          "error",
-          {
-            "allow": [
-              "paper-*",
-              "contest-facts",
-              "contest-row",
-              "contest-toolbar",
-              "guide-fineprint",
-              "guide-header",
-              "home-person-link",
-              "log-editor__aside-basis",
-              "log-editor__aside-score",
-              "log-editor__fields",
-              "recent-log-picker__row",
-              "records-admin-record",
-              "records-entries",
-              "records-entry-date",
-              "records-entry-title",
-              "records-log-time",
-              "standings-header",
-              "standings-pagination",
-              "standings-table"
             ]
           }
         ]

@@ -122,7 +122,7 @@ type, or response schema by hand; see [Tadoku API client](api-client.md).
 
 ## Paper applications
 
-webv3, authv2, paper-styleguide, paper-playground and `paper-ui` follow
+webv3, authv2, paper-styleguide and `paper-ui` follow
 [Paper composition](paper-composition.md). Keep application services and
 routers out of `paper-ui`. `pnpm check:paper-boundaries` rejects `paper-ui` in
 legacy applications and `ui`, Next.js or Headless UI in Paper code.

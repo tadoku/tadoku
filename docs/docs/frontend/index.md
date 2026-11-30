@@ -16,7 +16,6 @@ Read this when you start frontend work and need to find the right application, p
 | [webv3](webv3.md) | Main site's successor, served on `next.tadoku.app`, where webv2 sends accounts in the [flagged release](webv3-flagged-release.md) | TanStack Start, Router, Query and Form | `paper-ui` (Paper) |
 | [authv2](authv2.md) | Account app: login, registration, recovery and Settings | TanStack Start, Router, Query and Form | `paper-ui` (Paper) |
 | [paper-styleguide](paper-styleguide.md) | Catalogue for `paper-ui` | Vite, React Router | `paper-ui` (Paper) |
-| [paper-playground](paper-playground.md) | Unpublished Paper application study with sample data | Vite, React Router | `paper-ui` (Paper) |
 | [styleguide](styleguide.md) | Reference for the `ui` components | Next.js 13 | `ui` (legacy) |
 
 - `frontend/packages/ui` is the legacy design system: React components, Tailwind configuration and global CSS. The Next.js apps compile it from source through `transpilePackages`.
@@ -30,7 +29,7 @@ Always use pnpm, never npm. From `frontend/`:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm webv2                     # also webv3, authv2, styleguide, paper-styleguide, paper-playground
+pnpm webv2                     # also webv3, authv2, styleguide, paper-styleguide
 pnpm --filter <app> lint
 pnpm --filter <app> test       # when the app defines it
 pnpm build                     # runs build in every workspace package that defines it

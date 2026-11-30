@@ -116,8 +116,8 @@ e2e/testdata/<operation>/
     golden.http
 ```
 
-- Every case has `request.http` and `golden.http`. Any other entry in a case
-  directory fails the case. Request bodies are JSON only; do not add non-JSON
+- Every case has `request.http` and `golden.http`. An entry outside the five names
+  above fails the case. Request bodies are JSON only; do not add non-JSON
   request fixtures.
 - `golden.http` contains the request label and the complete expected response.
 

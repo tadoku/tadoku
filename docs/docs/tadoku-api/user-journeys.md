@@ -70,7 +70,8 @@ e2e/testdata/journeys/
   columns; database-defaulted IDs and `now()` timestamps are not deterministic.
 - A `run_worker` job step has no fixture directory and fails when no eligible
   job is queued. It starts the worker against the journey's disposable
-  database, waits until every job eligible for the base worker has completed, including jobs those jobs enqueue,
+  database, waits until every job eligible for the base worker, or with `forTenant` only
+  that tenant's, has completed, including jobs those jobs enqueue,
   and stops it before the next step. The worker runs with the journey's
   context, so its jobs read the journey's clock and UUID stream.
   Tenants overridden for `tadoku-worker` remain pending. A `run_branch_worker`

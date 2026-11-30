@@ -75,12 +75,12 @@ func (s *Service) ScoreLog(
 		Operation:    string(operation),
 		Mode:         mode,
 		ActivityID:   input.ActivityID,
-		UnitKey:      base.UnitKey,
 		LanguageCode: input.LanguageCode,
 		LegacyScore:  base.Score,
 		Matched:      matched,
 	}
-	if input.Amount != nil {
+	if base.Amount != nil {
+		comparison.UnitKey = base.Amount.UnitKey
 		comparison.ScoreSource = "amount"
 	} else {
 		comparison.ScoreSource = "duration_minutes"
@@ -151,10 +151,12 @@ func legacyTracking(parameters PreviewParameters, unit *activities.Unit) logscor
 		return tracking
 	}
 
-	tracking.UnitKey = unit.Key
-	tracking.Amount = parameters.Amount
-	tracking.Modifier = &unit.Modifier
-	tracking.Score = *parameters.Amount * unit.Modifier
+	tracking.Amount = &logscore.Amount{
+		UnitKey:  unit.Key,
+		Value:    *parameters.Amount,
+		Modifier: unit.Modifier,
+	}
+	tracking.Score = tracking.Amount.Value * unit.Modifier
 	return tracking
 }
 
@@ -176,12 +178,7 @@ func trackingFromEstimate(base logscore.Tracking, estimate Estimate) logscore.Tr
 	base.Score = estimate.Score
 	base.RuleSetID = estimate.RuleSetID
 	base.Source = string(estimate.Source)
-	base.RuleIDs = nil
-	base.Rates = nil
-	for _, rule := range estimate.Rules {
-		base.RuleIDs = append(base.RuleIDs, rule.RuleID)
-		base.Rates = append(base.Rates, rule.Rate)
-	}
+	base.Rules = estimate.Rules
 	return base
 }
 
@@ -190,15 +187,17 @@ func (s *Service) ScoreLogAttachments(ctx context.Context, log logscore.Input, b
 	for _, target := range targets {
 		tracking := base
 		if s.logScoringEnabled {
-			unitKey := base.UnitKey
-			estimate, err := s.ScoreResolvedContest(ctx, PreviewParameters{
-				UnitKey:         &unitKey,
-				ActivityID:      log.ActivityID,
-				LanguageCode:    log.LanguageCode,
-				Amount:          base.Amount,
-				DurationSeconds: base.DurationSeconds,
-				Tags:            log.Tags,
-			}, target.ContestID)
+			input := scoringInput{
+				activityID:      log.ActivityID,
+				languageCode:    log.LanguageCode,
+				tags:            log.Tags,
+				durationSeconds: base.DurationSeconds,
+			}
+			if base.Amount != nil {
+				input.unitKey = base.Amount.UnitKey
+				input.amount = &base.Amount.Value
+			}
+			estimate, err := s.scoreContest(ctx, input, target.ContestID)
 			if err != nil {
 				return nil, err
 			}

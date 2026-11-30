@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/logs"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 )
@@ -45,12 +46,13 @@ func contestLogViewFromRow(row queries.ReadContestLogViewsRow) contestLogView {
 			Activity:        activities.Activity{ID: int32(row.ActivityID)},
 			UnitName:        unitName(int32(row.ActivityID), row.UnitKey, row.LanguageCode),
 			Description:     postgres.TextPointer(row.Description),
-			Amount:          row.Amount,
-			Modifier:        row.Modifier,
-			DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
-			Score:           row.Score,
 			CreatedAt:       row.CreatedAt.Time,
 			Tags:            row.Tags,
+			Tracking: logscore.Tracking{
+				Amount:          measuredAmount(row.UnitKey, row.Amount, row.Modifier),
+				DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
+				Score:           row.Score,
+			},
 		},
 	}
 }

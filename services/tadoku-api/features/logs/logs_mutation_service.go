@@ -283,8 +283,7 @@ func (s *Service) update(ctx context.Context, mutation logMutation) (MutationRes
 	if len(mutation.ContestTrackings) == 0 {
 		inherited := mutation.Tracking
 		inherited.RuleSetID = nil
-		inherited.RuleIDs = nil
-		inherited.Rates = nil
+		inherited.Rules = nil
 		inherited.Source = ""
 		if err := s.logs.UpdateOngoingContestLogs(ctx, mutation.ID, inherited, earliestUnfinishedContestEnd); err != nil {
 			return MutationResult{}, err

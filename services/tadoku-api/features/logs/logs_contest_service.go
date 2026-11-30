@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 )
 
 type contestLogView struct {
@@ -63,11 +64,17 @@ func contestLogChanges(logID uuid.UUID, before, after []contestLogView) []contes
 }
 
 func sameContestLogFields(a, b Log) bool {
-	return a.Amount == b.Amount &&
-		a.Modifier == b.Modifier &&
-		a.Score == b.Score &&
+	return sameMeasuredAmount(a.Tracking.Amount, b.Tracking.Amount) &&
+		a.Tracking.Score == b.Tracking.Score &&
 		a.UnitName == b.UnitName &&
 		reflect.DeepEqual(a.Description, b.Description) &&
-		reflect.DeepEqual(a.DurationSeconds, b.DurationSeconds) &&
+		reflect.DeepEqual(a.Tracking.DurationSeconds, b.Tracking.DurationSeconds) &&
 		slices.Equal(a.Tags, b.Tags)
+}
+
+func sameMeasuredAmount(a, b *logscore.Amount) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Value == b.Value && a.Modifier == b.Modifier
 }

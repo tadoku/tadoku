@@ -109,7 +109,7 @@ func TestEvaluateSelectsAndCombinesRules(t *testing.T) {
 	if estimate.RuleSetID == nil || *estimate.RuleSetID != ruleSetID {
 		t.Errorf("rule set ID = %v, want %v", estimate.RuleSetID, ruleSetID)
 	}
-	wantRules := []AppliedRule{
+	wantRules := []logscore.AppliedRule{
 		{
 			RuleID: baseFirst,
 			Rate:   2,

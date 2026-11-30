@@ -145,13 +145,8 @@ type Log struct {
 	LanguageCode    string
 	LanguageName    string
 	Activity        activities.Activity
-	UnitKey         string
 	UnitName        string
 	Tags            []string
-	Amount          float32
-	Modifier        float32
-	Score           float32
-	DurationSeconds *int32
 	CreatedAt       time.Time
 	Deleted         bool
 	Registrations   []RegistrationReference

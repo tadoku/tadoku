@@ -22,15 +22,23 @@ type Target struct {
 }
 
 type Tracking struct {
-	UnitKey         string
-	Amount          *float32
-	Modifier        *float32
+	Amount          *Amount
 	DurationSeconds *int32
 	Score           float32
 	RuleSetID       *uuid.UUID
-	RuleIDs         []uuid.UUID
-	Rates           []float32
+	Rules           []AppliedRule
 	Source          string
+}
+
+type Amount struct {
+	UnitKey  string
+	Value    float32
+	Modifier float32
+}
+
+type AppliedRule struct {
+	RuleID uuid.UUID
+	Rate   float32
 }
 
 type ContestTracking struct {

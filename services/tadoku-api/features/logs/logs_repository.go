@@ -53,7 +53,7 @@ func (r *LogsRepository) CreateLog(ctx context.Context, mutation logMutation) er
 		ComputedScore:               pgtype.Float4{Float32: mutation.Tracking.Score, Valid: true},
 		ScoreRuleSetID:              p.ruleSetID,
 		ScoreRuleIds:                p.ruleIDs,
-		ScoreRates:                  mutation.Tracking.Rates,
+		ScoreRates:                  p.rates,
 		ScoreSource:                 p.source,
 		EligibleOfficialLeaderboard: mutation.EligibleOfficialLeaderboard,
 		Description:                 postgres.NullableText(mutation.Description),
@@ -78,7 +78,7 @@ func (r *LogsRepository) CreateContestLog(ctx context.Context, logID uuid.UUID, 
 		ComputedScore:   pgtype.Float4{Float32: tracking.Tracking.Score, Valid: true},
 		ScoreRuleSetID:  p.ruleSetID,
 		ScoreRuleIds:    p.ruleIDs,
-		ScoreRates:      tracking.Tracking.Rates,
+		ScoreRates:      p.rates,
 		ScoreSource:     p.source,
 	})
 }
@@ -117,7 +117,7 @@ func (r *LogsRepository) UpdateLog(ctx context.Context, mutation logMutation) er
 		ComputedScore:   pgtype.Float4{Float32: mutation.Tracking.Score, Valid: true},
 		ScoreRuleSetID:  p.ruleSetID,
 		ScoreRuleIds:    p.ruleIDs,
-		ScoreRates:      mutation.Tracking.Rates,
+		ScoreRates:      p.rates,
 		ScoreSource:     p.source,
 		Description:     postgres.NullableText(mutation.Description),
 		UpdatedAt:       postgres.Timestamp(mutation.Now),
@@ -143,7 +143,7 @@ func (r *LogsRepository) UpdateContestLog(
 		ComputedScore:                pgtype.Float4{Float32: tracking.Tracking.Score, Valid: true},
 		ScoreRuleSetID:               p.ruleSetID,
 		ScoreRuleIds:                 p.ruleIDs,
-		ScoreRates:                   tracking.Tracking.Rates,
+		ScoreRates:                   p.rates,
 		ScoreSource:                  p.source,
 		LogID:                        postgres.UUID(logID),
 		ContestID:                    postgres.UUID(tracking.ContestID),
@@ -170,7 +170,7 @@ func (r *LogsRepository) UpdateOngoingContestLogs(
 		ComputedScore:                pgtype.Float4{Float32: tracking.Score, Valid: true},
 		ScoreRuleSetID:               p.ruleSetID,
 		ScoreRuleIds:                 p.ruleIDs,
-		ScoreRates:                   tracking.Rates,
+		ScoreRates:                   p.rates,
 		ScoreSource:                  p.source,
 		LogID:                        postgres.UUID(logID),
 		EarliestUnfinishedContestEnd: pgtype.Date{Time: earliestUnfinishedContestEnd, Valid: true},
@@ -184,20 +184,24 @@ type logTrackingParams struct {
 	duration  pgtype.Int4
 	ruleSetID pgtype.UUID
 	ruleIDs   []pgtype.UUID
+	rates     []float32
 	source    pgtype.Text
 }
 
 func trackingParams(t logscore.Tracking) logTrackingParams {
 	p := logTrackingParams{
-		unitKey:   postgres.NullableNonEmptyText(&t.UnitKey),
-		amount:    postgres.NullableFloat4(t.Amount),
-		modifier:  postgres.NullableFloat4(t.Modifier),
 		duration:  postgres.NullableInt4(t.DurationSeconds),
 		source:    postgres.NullableNonEmptyText(&t.Source),
 		ruleSetID: postgres.NullableUUID(t.RuleSetID),
 	}
-	for _, id := range t.RuleIDs {
-		p.ruleIDs = append(p.ruleIDs, postgres.UUID(id))
+	if t.Amount != nil {
+		p.unitKey = postgres.NullableNonEmptyText(&t.Amount.UnitKey)
+		p.amount = pgtype.Float4{Float32: t.Amount.Value, Valid: true}
+		p.modifier = pgtype.Float4{Float32: t.Amount.Modifier, Valid: true}
+	}
+	for _, rule := range t.Rules {
+		p.ruleIDs = append(p.ruleIDs, postgres.UUID(rule.RuleID))
+		p.rates = append(p.rates, rule.Rate)
 	}
 	return p
 }

@@ -266,7 +266,7 @@ export const inputDocument = defineCatalogDocument({
       "whenNotToUse": {
         "heading": "When not to use",
         "content": [
-          "Use TextArea for prose and Select, radio controls, or Autocomplete when valid choices are known. Do not use placeholder text as the label: it disappears after entry and does not provide a persistent field name."
+          "Use [TextArea](component.textarea) for prose and [Select](component.select), radio controls, or [Autocomplete](component.autocomplete) when valid choices are known. Do not use placeholder text as the label: it disappears after entry and does not provide a persistent field name."
         ]
       },
       "choosingBetween": {
@@ -327,7 +327,7 @@ export const inputDocument = defineCatalogDocument({
       "relatedPatterns": {
         "heading": "Related patterns",
         "content": [
-          "Button submits the surrounding form; future choice controls reuse the same field anatomy."
+          "[Button](component.button) submits the surrounding form; future choice controls reuse the same field anatomy."
         ]
       },
     },

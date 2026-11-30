@@ -184,7 +184,7 @@ export interface CatalogDocument {
   readonly migration?: CatalogMigration;
   /** Component pages store the ordered instructional contract here. */
   readonly sections?: ComponentDocumentationSections;
-  /** Long-form guidance for pattern, experiment and governance pages. Text may use `code` and [links](https://…). */
+  /** Long-form guidance for pattern, experiment and governance pages. Text follows `parseCatalogText`. */
   readonly guide?: CatalogGuide;
 }
 
@@ -256,6 +256,7 @@ export type CatalogValidationCode =
   | "invalid-section"
   | "unknown-fixture-reference"
   | "unknown-document-reference"
+  | "invalid-link"
   | "invalid-deprecation"
   | "invalid-fixture-marker"
   | "non-deterministic-fixture"

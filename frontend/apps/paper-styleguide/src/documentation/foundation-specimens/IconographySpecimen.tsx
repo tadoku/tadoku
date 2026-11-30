@@ -10,6 +10,7 @@ import {
 } from 'paper-ui/icons'
 import { GuideTable } from '../FoundationGuide'
 import { FoundationCanvas, FoundationExample } from './FoundationPreview'
+import { DocumentLink } from '../CatalogText'
 
 export function IconographySpecimen() {
   const icons = [
@@ -91,8 +92,10 @@ export function IconographySpecimen() {
         Outline icons represent actions/navigation; solid icons carry
         status/confirmation. Icons inherit currentColor. A visible text label is
         preferred; icon-only controls need an accessible name and a 44px target
-        independent of glyph size. Button hides leading/trailing icons from
-        assistive technology; hide decorative child SVGs explicitly.
+        independent of glyph size.{' '}
+        <DocumentLink id="component.button">Button</DocumentLink> hides
+        leading/trailing icons from assistive technology; hide decorative child
+        SVGs explicitly.
       </p>
       <p>
         The curated export includes arrows, chevrons, bars, ellipsis, search,

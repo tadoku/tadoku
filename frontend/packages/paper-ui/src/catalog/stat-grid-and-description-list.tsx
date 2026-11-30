@@ -12,7 +12,7 @@ export const statGridAndDescriptionListFixtures = [
 
 const statGridSections: RequiredComponentSections = {
   whenToUse: { heading: "When to use", content: ["Use StatGrid for two to six headline figures that summarize a page or section, such as a profile year’s personal score, entries, languages and contests."] },
-  whenNotToUse: { heading: "When not to use", content: ["Do not use it for facts whose values are sentences or dates; use DescriptionList. Do not use it to compare many records; use Table."] },
+  whenNotToUse: { heading: "When not to use", content: ["Do not use it for facts whose values are sentences or dates; use [DescriptionList](component.description-list). Do not use it to compare many records; use [Table](component.table)."] },
   choosingBetween: { heading: "Choosing between", content: ["StatGrid emphasises the value. DescriptionList emphasises the relationship between a label and a longer value."] },
   anatomy: { heading: "Anatomy", content: ["A description list. Each figure has a muted label, a large tabular value and optional detail read with the value, separated from its neighbour by a quiet leading rule."] },
   recommendedExample: { heading: "Recommended example", content: ["Reading year figures shows four profile figures; Entries and Languages add detail that explains them."] },
@@ -22,12 +22,12 @@ const statGridSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use short noun labels and formatted values with their units in the label or detail. Show zero rather than hiding a figure when zero is meaningful."] },
   accessibility: { heading: "Accessibility", content: ["Each label is a term and each value, with its detail, is its definition, so assistive technology reads them as pairs."] },
   implementation: { heading: "Implementation", content: ["Import StatGrid from `paper-ui` and pass formatted values; StatGrid does not format numbers."] },
-  relatedPatterns: { heading: "Related patterns", content: ["Pair StatGrid with SectionHeading, and with HeatmapChart or Table for the detail behind a figure."] },
+  relatedPatterns: { heading: "Related patterns", content: ["Pair StatGrid with [SectionHeading](component.section-heading), and with [HeatmapChart](component.heatmap-chart) or [Table](component.table) for the detail behind a figure."] },
 };
 
 const descriptionListSections: RequiredComponentSections = {
   whenToUse: { heading: "When to use", content: ["Use DescriptionList for the facts of one contest, log or service: dates, eligibility, moderators or status."] },
-  whenNotToUse: { heading: "When not to use", content: ["Do not use it for headline figures; use StatGrid. Do not use it for records that share columns; use Table. Do not use it for unlabelled metadata lines such as Japanese · Reading · 48 pages."] },
+  whenNotToUse: { heading: "When not to use", content: ["Do not use it for headline figures; use [StatGrid](component.stat-grid). Do not use it for records that share columns; use [Table](component.table). Do not use it for unlabelled metadata lines such as Japanese · Reading · 48 pages."] },
   choosingBetween: { heading: "Choosing between", content: ["Use stacked when values are long or the list sits in a narrow aside. Use inline for short values that readers scan down a column."] },
   anatomy: { heading: "Anatomy", content: ["Each pair is grouped. Stacked places a muted label above its value. Inline places the label at the start and the value at the end of one ruled row."] },
   recommendedExample: { heading: "Recommended example", content: ["Contest facts shows round dates stacked and a current-contest summary inline."] },
@@ -37,7 +37,7 @@ const descriptionListSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use short, parallel labels. Keep each value to the answer, such as Japanese, Korean only, and put explanations in nearby text."] },
   accessibility: { heading: "Accessibility", content: ["Pairs render as dt and dd inside a grouping div, which assistive technology reads as term and definition."] },
   implementation: { heading: "Implementation", content: ["Import DescriptionList from `paper-ui` and pass items in display order."] },
-  relatedPatterns: { heading: "Related patterns", content: ["Use StatusTag in a value for a service or contest state, and SectionHeading to name the list."] },
+  relatedPatterns: { heading: "Related patterns", content: ["Use [StatusTag](component.status-tag) in a value for a service or contest state, and [SectionHeading](component.section-heading) to name the list."] },
 };
 
 export const statGridAndDescriptionListDocuments = [

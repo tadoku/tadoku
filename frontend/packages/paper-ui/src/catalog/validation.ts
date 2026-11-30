@@ -14,6 +14,7 @@ import {
   validateStableDocument,
 } from "./document-validation";
 import { validateFixtureInto } from "./fixture-validation";
+import { validateCatalogLinks } from "./link-validation";
 import { addIssue, ID_PATTERN, isNonEmptyString, ROUTE_PATTERN } from "./validation-primitives";
 
 export function validateCatalogFixture(
@@ -268,6 +269,8 @@ export function validateCatalogRegistry(
       redirectSources.add(redirect.from);
     });
   }
+
+  validateCatalogLinks(registry, issues);
 
   return { valid: issues.length === 0, issues };
 }

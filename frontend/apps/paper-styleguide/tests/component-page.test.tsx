@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { catalogRegistry } from 'paper-ui/catalog'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { DocumentPage } from '../src/documentation/DocumentPage'
 
@@ -34,7 +35,9 @@ const acceptedPageSections = new Set([
 
 describe('Stable component documentation', () => {
   it('keeps the masthead to category, name, status and summary', () => {
-    render(<DocumentPage document={buttonDocument} />)
+    render(<DocumentPage document={buttonDocument} />, {
+      wrapper: MemoryRouter,
+    })
 
     const masthead = screen
       .getByRole('heading', { level: 1, name: 'Button' })
@@ -51,7 +54,9 @@ describe('Stable component documentation', () => {
   })
 
   it('shows a concise, user-facing outline instead of the registry schema', () => {
-    render(<DocumentPage document={buttonDocument} />)
+    render(<DocumentPage document={buttonDocument} />, {
+      wrapper: MemoryRouter,
+    })
 
     const [outline] = screen.getAllByRole('navigation', {
       name: 'On this page',
@@ -73,7 +78,7 @@ describe('Stable component documentation', () => {
       screen.getByRole('heading', { level: 2, name: 'Related patterns' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(/Use Modal for focused confirmation/u),
+      screen.getByText(/for focused confirmation and/u),
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'Overview' }),
@@ -110,7 +115,9 @@ describe('Stable component documentation', () => {
   })
 
   it('keeps the retained Button, Input, and Flash guidance actionable', () => {
-    const { rerender } = render(<DocumentPage document={buttonDocument} />)
+    const { rerender } = render(<DocumentPage document={buttonDocument} />, {
+      wrapper: MemoryRouter,
+    })
     expect(
       screen.getByText(/Use one default button for the primary action/u),
     ).toBeInTheDocument()
@@ -134,10 +141,12 @@ describe('Stable component documentation', () => {
   })
 
   it('teaches when Tabs and Drawer are the right primitives', () => {
-    const { rerender } = render(<DocumentPage document={tabsDocument} />)
+    const { rerender } = render(<DocumentPage document={tabsDocument} />, {
+      wrapper: MemoryRouter,
+    })
     expect(screen.getByText(/same local context/u)).toBeInTheDocument()
     expect(
-      screen.getByText(/^Use Tabbar for linked destinations/u),
+      screen.getByText(/for linked destinations with their own URLs/u),
     ).toBeInTheDocument()
 
     rerender(<DocumentPage document={drawerDocument} />)
@@ -149,7 +158,9 @@ describe('Stable component documentation', () => {
 
   it('switches Preview, Code and API with arrow keys', async () => {
     const user = userEvent.setup()
-    render(<DocumentPage document={buttonDocument} />)
+    render(<DocumentPage document={buttonDocument} />, {
+      wrapper: MemoryRouter,
+    })
 
     const tabs = screen.getByRole('tablist', { name: 'Example views' })
     expect(
@@ -173,7 +184,9 @@ describe('Stable component documentation', () => {
   })
 
   it('keeps keyboard and labelling rules in the page Accessibility section', () => {
-    render(<DocumentPage document={buttonDocument} />)
+    render(<DocumentPage document={buttonDocument} />, {
+      wrapper: MemoryRouter,
+    })
 
     const accessibility = screen.getByRole('region', { name: 'Accessibility' })
     expect(accessibility).toHaveTextContent(

@@ -59,7 +59,9 @@ describe('catalogue experience stability', () => {
       configurable: true,
       value: { writeText },
     })
-    render(<DocumentPage document={buttonDocument} />)
+    render(<DocumentPage document={buttonDocument} />, {
+      wrapper: MemoryRouter,
+    })
 
     await user.click(screen.getByRole('tab', { name: 'Code' }))
     await user.click(screen.getByRole('button', { name: 'Copy code' }))
@@ -70,7 +72,9 @@ describe('catalogue experience stability', () => {
 
   it('keeps all workbench panels stable while switching views', async () => {
     const user = userEvent.setup()
-    render(<DocumentPage document={buttonDocument} />)
+    render(<DocumentPage document={buttonDocument} />, {
+      wrapper: MemoryRouter,
+    })
 
     const panels = screen.getAllByRole('tabpanel', { hidden: true })
     expect(panels).toHaveLength(3)
@@ -101,7 +105,10 @@ describe('catalogue experience stability', () => {
     )
     expect(fixtures.length).toBeGreaterThan(1)
 
-    render(<ComponentWorkbench document={buttonDocument} fixtures={fixtures} />)
+    render(
+      <ComponentWorkbench document={buttonDocument} fixtures={fixtures} />,
+      { wrapper: MemoryRouter },
+    )
     const fixtureSelect = screen.getByLabelText('Fixture')
     expect(fixtureSelect).toHaveClass('paper-select')
     const settings = screen.getByRole('group', { name: 'Preview settings' })
@@ -359,7 +366,9 @@ describe('catalogue experience stability', () => {
   })
 
   it('renders a registered fixture for a product-pattern document', () => {
-    render(<DocumentPage document={loggingPatternDocument} />)
+    render(<DocumentPage document={loggingPatternDocument} />, {
+      wrapper: MemoryRouter,
+    })
 
     expect(
       screen.getByTitle('Paper responsive component preview'),
@@ -367,7 +376,9 @@ describe('catalogue experience stability', () => {
   })
 
   it('keeps component registry metadata out of the user-facing guide', () => {
-    render(<DocumentPage document={buttonDocument} />)
+    render(<DocumentPage document={buttonDocument} />, {
+      wrapper: MemoryRouter,
+    })
 
     expect(
       screen.queryByRole('link', { name: buttonDocument.sourcePath }),

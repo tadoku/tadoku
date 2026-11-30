@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Button, cluster, usePaperForm } from 'paper-ui'
 import { GuideTable } from '../FoundationGuide'
 import { FoundationCanvas, FoundationExample } from './FoundationPreview'
+import { DocumentLink } from '../CatalogText'
 
 const spaces = [
   [1, 4, 'Icon/text micro-spacing'],
@@ -153,8 +154,9 @@ export function SpacingSpecimen() {
         also has every 2px step up to 24px, such as <code>p-5</code>, a few
         larger multiples of 4px, <code>p-px</code> for hairlines, and named
         sizes such as <code>max-w-measure</code>; anything else does not
-        compile. Use spacing utilities on composition containers; Button and
-        form controls already own their internal padding.
+        compile. Use spacing utilities on composition containers;{' '}
+        <DocumentLink id="component.button">Button</DocumentLink> and form
+        controls already own their internal padding.
       </p>
       <FoundationExample
         Example={ContainerSpacingExample}

@@ -15,8 +15,8 @@ export const statusTagAndEmptyStateFixtures = [
 
 const statusTagSections: RequiredComponentSections = {
   whenToUse: { heading: "When to use", content: ["Use StatusTag beside a title or in a row to show a state that is true right now, such as Live now, Unlisted, Draft or Published."] },
-  whenNotToUse: { heading: "When not to use", content: ["Do not use it for messages that need explanation or action; use Flash. Do not use it for counts, categories or filters, and do not make it interactive."] },
-  choosingBetween: { heading: "Choosing between", content: ["StatusTag is a static label. Flash explains a change or problem. Toast confirms an action that just happened."] },
+  whenNotToUse: { heading: "When not to use", content: ["Do not use it for messages that need explanation or action; use [Flash](component.flash). Do not use it for counts, categories or filters, and do not make it interactive."] },
+  choosingBetween: { heading: "Choosing between", content: ["StatusTag is a static label. Flash explains a change or problem. [Toast](component.toast) confirms an action that just happened."] },
   anatomy: { heading: "Anatomy", content: ["A single line of text inside a quiet rule. Tone colours the text and, except for neutral, the rule."] },
   recommendedExample: { heading: "Recommended example", content: ["The example shows every tone with a realistic Tadoku state. Read each label without its colour: the text alone must still carry the meaning."] },
   variants: { heading: "Variants", content: ["Neutral is the default for descriptive states such as Unlisted. Information marks scheduled or upcoming states, success marks a live or healthy state, warning marks a state that needs attention soon, and danger marks an unavailable or failed state."] },
@@ -25,13 +25,13 @@ const statusTagSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Use one to three words in sentence case, such as Live now or Registration closed. Prefer the reader’s perspective over system terms."] },
   accessibility: { heading: "Accessibility", content: ["Visible text is required by the API, so status never relies on colour alone. Do not add `role=\"status\"` to a static tag."] },
   implementation: { heading: "Implementation", content: ["Import StatusTag from `paper-ui` and pass the label as its text child. Non-React consumers can use the `paper-status-tag` class with one `paper-status-tag--{tone}` modifier."] },
-  relatedPatterns: { heading: "Related patterns", content: ["Pass StatusTag to the status slot of PageHeader or SectionHeading, or place it in a Table cell or DescriptionList value."] },
+  relatedPatterns: { heading: "Related patterns", content: ["Pass StatusTag to the status slot of [PageHeader](component.page-header) or [SectionHeading](component.section-heading), or place it in a [Table](component.table) cell or [DescriptionList](component.description-list) value."] },
 };
 
 const emptyStateSections: RequiredComponentSections = {
   whenToUse: { heading: "When to use", content: ["Use EmptyState when a collection has no items yet, when filters or a search exclude every item, when data could not be loaded, or when a page cannot be shown, such as a missing contest."] },
-  whenNotToUse: { heading: "When not to use", content: ["Do not use it for loading; use Loading. Do not use it for a failure that leaves the rest of the content usable; use Flash. Inside Table, prefer its `emptyMessage` while the table structure still helps."] },
-  choosingBetween: { heading: "Choosing between", content: ["Use the surface variant when the state stands alone in the page. Use plain inside an existing Surface, sheet or dialog that already provides a boundary."] },
+  whenNotToUse: { heading: "When not to use", content: ["Do not use it for loading; use [Loading](component.loading). Do not use it for a failure that leaves the rest of the content usable; use [Flash](component.flash). Inside [Table](component.table), prefer its `emptyMessage` while the table structure still helps."] },
+  choosingBetween: { heading: "Choosing between", content: ["Use the surface variant when the state stands alone in the page. Use plain inside an existing [Surface](component.surface), sheet or dialog that already provides a boundary."] },
   anatomy: { heading: "Anatomy", content: ["A heading, an optional description and optional actions. The heading level is required because the state replaces content at a particular place in the outline."] },
   recommendedExample: { heading: "Recommended example", content: ["Search without results clears the search and returns focus to the search field. Empty year places a plain state inside a profile section and offers the first entry."] },
   variants: { heading: "Variants", content: ["`surface` (default) adds paper, a rule and padding. `plain` keeps only vertical spacing. `headingLevel` 1 uses the page type role, 2 the section role and 3 to 6 the component role."] },
@@ -40,7 +40,7 @@ const emptyStateSections: RequiredComponentSections = {
   contentGuidance: { heading: "Content guidance", content: ["Title the state plainly, such as No activity yet or This log couldn’t be loaded. Use the description for the reason and what will make content appear. Label the action with the outcome, such as Clear filters or Log activity."] },
   accessibility: { heading: "Accessibility", content: ["Choose `headingLevel` from the surrounding outline. Use role or `aria-live` only for states that appear in response to the reader. Return focus to the control that can change the result after clearing."] },
   implementation: { heading: "Implementation", content: ["Import EmptyState from `paper-ui`. The screen decides which state applies and supplies the actions; EmptyState does not fetch, retry or check permissions."] },
-  relatedPatterns: { heading: "Related patterns", content: ["The Filter bar pattern uses a plain EmptyState for filtered results. Use PageHeader instead when the page still has content."] },
+  relatedPatterns: { heading: "Related patterns", content: ["The [Filter bar](pattern.filter-bar) pattern uses a plain EmptyState for filtered results. Use [PageHeader](component.page-header) instead when the page still has content."] },
 };
 
 export const statusTagAndEmptyStateDocuments = [

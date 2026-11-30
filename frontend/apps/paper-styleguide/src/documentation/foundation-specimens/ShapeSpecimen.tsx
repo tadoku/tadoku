@@ -53,11 +53,11 @@ export function ShapeSpecimen() {
           ],
           [
             '`fieldEdge()`',
-            'A soft one-pixel border on every side. Appearance only; prefer Input or Select for complete controls.',
+            'A soft one-pixel border on every side. Appearance only; prefer [Input](component.input) or [Select](component.select) for complete controls.',
           ],
           [
             '`actionEdge()`',
-            'Action-colored border with a two-pixel lower edge. Appearance only; prefer Button for complete actions.',
+            'Action-colored border with a two-pixel lower edge. Appearance only; prefer [Button](component.button) for complete actions.',
           ],
         ]}
       />
@@ -70,7 +70,7 @@ export function ShapeSpecimen() {
           [
             '`border-s-rail` · `w-rail`',
             '3px',
-            'Leading accent; includes the 1px perimeter on a Surface.',
+            'Leading accent; includes the 1px perimeter on a [Surface](component.surface).',
           ],
           [
             'Geometry',

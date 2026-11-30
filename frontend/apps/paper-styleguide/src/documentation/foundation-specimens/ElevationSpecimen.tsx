@@ -3,6 +3,7 @@ import ElevationExampleSource from '../foundation-examples/ElevationExample.tsx?
 import { stack, Surface, typography } from 'paper-ui'
 import { GuideTable } from '../FoundationGuide'
 import { FoundationCanvas, FoundationExample } from './FoundationPreview'
+import { DocumentLink } from '../CatalogText'
 
 export function ElevationSpecimen() {
   return (
@@ -49,11 +50,15 @@ export function ElevationSpecimen() {
         code={ElevationExampleSource}
       />
       <p>
-        Elevation controls appearance only. A floating Surface is not a dialog
-        or menu: use Modal, Drawer or ActionMenu for focus management, dismissal
-        and positioning. Shadows take no layout space; leave room at container
-        edges and do not clip them. In forced colors, the border remains the
-        boundary.
+        Elevation controls appearance only. A floating{' '}
+        <DocumentLink id="component.surface">Surface</DocumentLink> is not a
+        dialog or menu: use{' '}
+        <DocumentLink id="component.modal">Modal</DocumentLink>,{' '}
+        <DocumentLink id="component.drawer">Drawer</DocumentLink> or{' '}
+        <DocumentLink id="component.action-menu">ActionMenu</DocumentLink> for
+        focus management, dismissal and positioning. Shadows take no layout
+        space; leave room at container edges and do not clip them. In forced
+        colors, the border remains the boundary.
       </p>
     </>
   )

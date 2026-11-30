@@ -47,6 +47,7 @@ export {
   governanceDocuments,
 } from "./registry";
 export { validateCatalogFixture, validateCatalogRegistry } from "./validation";
+export { catalogSectionId, parseCatalogText, type CatalogTextPart } from "./catalog-text";
 export {
   navigationDocuments,
   navigationFixtures,

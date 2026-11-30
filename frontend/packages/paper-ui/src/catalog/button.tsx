@@ -408,7 +408,7 @@ export const buttonDocument = defineCatalogDocument({
       "relatedPatterns": {
         "heading": "Related patterns",
         "content": [
-          "Use Modal for focused confirmation and ActionMenu when several contextual actions compete."
+          "Use [Modal](component.modal) for focused confirmation and [ActionMenu](component.action-menu) when several contextual actions compete."
         ]
       },
     },

@@ -14,6 +14,7 @@ func TestParseDisplayName(t *testing.T) {
 		{"pads trimmed", "  Reader  ", "Reader", ""},
 		{"one visible after trim", " a", "", "invalid_display_name"},
 		{"whitespace only", "   ", "", "invalid_display_name"},
+		{"embedded NUL", "Reader\x00One", "", "invalid_display_name"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := ParseDisplayName(tc.raw)

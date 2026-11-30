@@ -113,6 +113,7 @@ func TestIdentityV2RegistrationValidation(t *testing.T) {
 	}{
 		{"one character name", "anton@tadoku.app", "A", "antonreads99", 400},
 		{"33 character name", "anton@tadoku.app", strings.Repeat("A", 33), "antonreads99", 400},
+		{"NUL in name", "anton@tadoku.app", "Reader\x00One", "antonreads99", 400},
 		{"seven character password", "anton@tadoku.app", "Anton", "abc123!", 400},
 		{"over 72 bytes", "anton@tadoku.app", "Anton", strings.Repeat("界", 25), 400},
 		{"similar domain", "anton@tadoku.app", "Anton", "tadoku.app!", 400},

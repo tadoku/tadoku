@@ -32,7 +32,7 @@ func (s *Service) ListPlatformRuleSets(ctx context.Context, includeDrafts bool) 
 	}
 	published := make([]RuleSet, 0, len(sets))
 	for _, set := range sets {
-		if set.Status == "published" {
+		if _, isPublished := set.Status.(Published); isPublished {
 			published = append(published, set)
 		}
 	}
@@ -85,7 +85,9 @@ func (s *Service) validateContestDraftConfiguration(ctx context.Context, paramet
 	if err != nil {
 		return err
 	}
-	if fallback.Scope != "platform" || fallback.Status != "published" {
+	_, isPlatform := fallback.Scope.(PlatformScope)
+	_, isPublished := fallback.Status.(Published)
+	if !isPlatform || !isPublished {
 		return errx.NewInvalidInputError("fallback must be a published platform rule set")
 	}
 
@@ -98,7 +100,7 @@ func (s *Service) NormalizeDraftRules(parameters *DraftRules, languages []domain
 
 func (s *Service) CreatePlatformDraft(ctx context.Context, parameters PlatformDraftParameters) (*RuleSet, error) {
 	return s.createDraft(ctx, RuleSet{
-		Scope:     "platform",
+		Scope:     PlatformScope{},
 		Rules:     parameters.Rules,
 		CreatedAt: parameters.CreatedAt,
 	})
@@ -116,41 +118,32 @@ func (s *Service) CreateContestDraft(ctx context.Context, parameters ContestDraf
 		return nil, err
 	}
 
-	draft := RuleSet{
-		Scope:     "contest",
-		ContestID: &parameters.ContestID,
+	return s.createDraft(ctx, RuleSet{
+		Scope: ContestScope{
+			ContestID:     parameters.ContestID,
+			Configuration: parameters.Configuration,
+		},
 		Rules:     parameters.Rules,
 		CreatedAt: parameters.CreatedAt,
-	}
-	switch configuration := parameters.Configuration.(type) {
-	case Replace:
-		draft.Mode = string(modeReplace)
-	case Override:
-		draft.Mode = string(modeOverride)
-		draft.FallbackRuleSetID = &configuration.FallbackRuleSetID
-	default:
-		return nil, errx.NewInternalError("invalid contest draft configuration")
-	}
-
-	return s.createDraft(ctx, draft)
+	})
 }
 
-func (s *Service) nextDraftVersion(ctx context.Context, contestID *uuid.UUID) (int32, error) {
-	if contestID == nil {
+func (s *Service) nextDraftVersion(ctx context.Context, scope Scope) (int32, error) {
+	contest, isContest := scope.(ContestScope)
+	if !isContest {
 		return s.repository.NextPlatformDraftVersion(ctx)
 	}
-	return s.repository.NextContestDraftVersion(ctx, *contestID)
+	return s.repository.NextContestDraftVersion(ctx, contest.ContestID)
 }
 
 func (s *Service) createDraft(ctx context.Context, draft RuleSet) (*RuleSet, error) {
-	version, err := s.nextDraftVersion(ctx, draft.ContestID)
+	version, err := s.nextDraftVersion(ctx, draft.Scope)
 	if err != nil {
 		return nil, fmt.Errorf("allocate scoring rule set version: %w", err)
 	}
 
 	draft.ID = uuidx.New(ctx)
 	draft.Version = version
-	draft.Status = "draft"
 	rules := draft.Rules
 	draft.Rules = []Rule{}
 
@@ -175,7 +168,7 @@ func (s *Service) FindRuleSet(ctx context.Context, id uuid.UUID) (*RuleSet, erro
 }
 
 func (s *Service) PublishRuleSet(ctx context.Context, ruleSet RuleSet, publishedAt time.Time) (*RuleSet, error) {
-	if ruleSet.Status != "draft" {
+	if _, isDraft := ruleSet.Status.(Draft); !isDraft {
 		return nil, ErrRuleSetNotDraft
 	}
 
@@ -188,19 +181,13 @@ func (s *Service) PublishRuleSet(ctx context.Context, ruleSet RuleSet, published
 }
 
 func (s *Service) ActivateRuleSet(ctx context.Context, ruleSet RuleSet, updatedAt time.Time) error {
-	if ruleSet.Status != "published" {
+	if _, isPublished := ruleSet.Status.(Published); !isPublished {
 		return errx.NewConflictError("only published scoring rule sets can be activated")
 	}
 
-	switch ruleSet.Scope {
-	case "platform":
+	contest, isContest := ruleSet.Scope.(ContestScope)
+	if !isContest {
 		return s.repository.ActivatePlatformRuleSet(ctx, ruleSet.ID)
-	case "contest":
-		if ruleSet.ContestID == nil {
-			return errx.NewInternalError("contest scoring rule set requires contest_id")
-		}
-		return s.repository.ActivateContestRuleSet(ctx, *ruleSet.ContestID, ruleSet.ID, updatedAt)
-	default:
-		return errx.NewInternalError("scoring rule set scope is invalid")
 	}
+	return s.repository.ActivateContestRuleSet(ctx, contest.ContestID, ruleSet.ID, updatedAt)
 }

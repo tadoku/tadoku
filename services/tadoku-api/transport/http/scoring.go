@@ -160,23 +160,28 @@ func scoringRuleSetsResponse(sets []api.ScoringRuleSet) openapi.ImmersionScoring
 				Rate:         rule.Rate,
 			}
 		}
-		var mode *openapi.ImmersionScoringRuleSetMode
-		if set.Mode != "" {
-			value := openapi.ImmersionScoringRuleSetMode(set.Mode)
-			mode = &value
-		}
 		response.RuleSets[i] = openapi.ImmersionScoringRuleSet{
-			Id:                set.ID,
-			Scope:             openapi.ImmersionScoringRuleSetScope(set.Scope),
-			ContestId:         set.ContestID,
-			Version:           set.Version,
-			Status:            openapi.ImmersionScoringRuleSetStatus(set.Status),
-			Active:            set.Active,
-			Mode:              mode,
-			FallbackRuleSetId: set.FallbackRuleSetID,
-			Rules:             rules,
-			CreatedAt:         set.CreatedAt,
-			PublishedAt:       set.PublishedAt,
+			Id:        set.ID,
+			Scope:     openapi.Platform,
+			Version:   set.Version,
+			Status:    openapi.Draft,
+			Active:    set.Active,
+			Rules:     rules,
+			CreatedAt: set.CreatedAt,
+		}
+		if contest, isContest := set.Scope.(api.ScoringContestScope); isContest {
+			mode := openapi.ImmersionScoringRuleSetModeReplace
+			if override, isOverride := contest.Configuration.(api.ScoringOverride); isOverride {
+				mode = openapi.ImmersionScoringRuleSetModeOverride
+				response.RuleSets[i].FallbackRuleSetId = &override.FallbackRuleSetID
+			}
+			response.RuleSets[i].Scope = openapi.Contest
+			response.RuleSets[i].ContestId = &contest.ContestID
+			response.RuleSets[i].Mode = &mode
+		}
+		if published, isPublished := set.Status.(api.ScoringPublished); isPublished {
+			response.RuleSets[i].Status = openapi.Published
+			response.RuleSets[i].PublishedAt = &published.At
 		}
 	}
 	return response

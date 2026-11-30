@@ -57,14 +57,8 @@ func (s *Service) Preview(ctx context.Context, parameters PreviewParameters) (*P
 			if err != nil {
 				return nil, fmt.Errorf("preview contest score: %w", err)
 			}
-			if !matched && set.Mode == "override" {
-				if fallback == nil {
-					return nil, errx.NewInternalError("override scoring rule set requires a fallback")
-				}
+			if !matched && fallback != nil {
 				estimate, _, err = evaluate(input, *fallback)
-			}
-			if !matched && set.Mode != "override" && set.Mode != "replace" {
-				return nil, errx.NewInternalError("unknown contest scoring mode")
 			}
 			if err != nil {
 				return nil, fmt.Errorf("preview contest score: %w", err)
@@ -148,14 +142,8 @@ func (s *Service) scoreContest(ctx context.Context, input scoringInput, contestI
 	if err != nil {
 		return nil, err
 	}
-	if !matched && set.Mode == "override" {
-		if fallback == nil {
-			return nil, errx.NewInternalError("override scoring rule set requires a fallback")
-		}
+	if !matched && fallback != nil {
 		estimate, _, err = evaluate(input, *fallback)
-	}
-	if !matched && set.Mode != "override" && set.Mode != "replace" {
-		return nil, errx.NewInternalError("unknown contest scoring mode")
 	}
 	return &estimate, err
 }
@@ -212,10 +200,16 @@ func (s *Service) findContestRuleSets(ctx context.Context, contestID uuid.UUID) 
 		return nil, nil, err
 	}
 	set.Rules, err = s.repository.ListRules(ctx, set.ID)
-	if err != nil || set.FallbackRuleSetID == nil {
-		return set, nil, err
+	if err != nil {
+		return nil, nil, err
 	}
-	fallback, err := s.repository.FindRuleSetByID(ctx, *set.FallbackRuleSetID)
+
+	contest, _ := set.Scope.(ContestScope)
+	override, isOverride := contest.Configuration.(Override)
+	if !isOverride {
+		return set, nil, nil
+	}
+	fallback, err := s.repository.FindRuleSetByID(ctx, override.FallbackRuleSetID)
 	if err != nil {
 		return nil, nil, err
 	}

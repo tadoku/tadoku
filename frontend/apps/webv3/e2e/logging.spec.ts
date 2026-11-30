@@ -237,7 +237,7 @@ test('API rejection preserves entered activity instead of showing success', asyn
   })
 
   await saveButton(page).click()
-  await expect(page.getByRole('alert')).toContainText('could not be saved')
+  await expect(page.getByRole('alert')).toContainText('Check the language')
   expect(changed).toBe(true)
   await expect(amountInput(page)).toHaveValue('8')
   await expect(page.getByLabel(/^Description/)).toHaveValue('rejected activity draft')

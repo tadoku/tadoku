@@ -309,7 +309,7 @@ const failureMessages: Record<LogFailure, string> = {
     'Account service unavailable. Nothing was saved. Your entries are kept here; try again when the service recovers.',
   switched:
     'You are now signed in as a different account. Nothing was saved. This draft is kept for the account that started it.',
-  invalid: 'The activity was not saved. Check the amount, unit and tags, then try again.',
+  invalid: 'The activity was not saved. Check the language, amount, unit and tags, then try again.',
   'signed-out': 'Your session ended. Log in in a new tab, return here and save again. Your entries are kept here.',
   forbidden: 'Your account cannot save activity. Your entries are kept here.',
   deleting: 'Your account is being deleted. Activity cannot be saved.',

@@ -16,6 +16,8 @@ import (
 	"github.com/kelseyhightower/envconfig"
 )
 
+const drainTimeout = 55 * time.Minute
+
 type Config struct {
 	Address                string `required:"true"`
 	ImageUpdaterWebhookURL string `envconfig:"image_updater_webhook_url" required:"true"`
@@ -57,11 +59,13 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
+	drainCtx, cancelDrain := context.WithCancel(context.Background())
+	defer cancelDrain()
 	var workers sync.WaitGroup
 	workers.Add(1)
 	go func() {
 		defer workers.Done()
-		g.runWorker()
+		g.runWorker(drainCtx)
 	}()
 
 	serverErrors := make(chan error, 1)
@@ -70,24 +74,25 @@ func main() {
 		serverErrors <- server.ListenAndServe()
 	}()
 
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	signalCtx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	select {
-	case sig := <-signals:
-		slog.Info("shutdown requested; draining queued events", "signal", sig)
+	case <-signalCtx.Done():
+		slog.Info("shutdown requested; draining queued events", "deadline", drainTimeout)
 	case err := <-serverErrors:
 		if !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("webhook server stopped", "error", err)
 		}
 	}
+	stopSignals()
 
 	g.accepting.Store(false)
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	_ = server.Shutdown(shutdownCtx)
 	cancel()
+	time.AfterFunc(drainTimeout, cancelDrain)
 	close(g.queue)
 	workers.Wait()
-	slog.Info("queue drained; shutdown complete")
+	slog.Info("shutdown complete")
 }
 
 func loadConfig() (Config, error) {

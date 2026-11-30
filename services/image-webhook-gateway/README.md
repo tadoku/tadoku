@@ -74,9 +74,12 @@ return `202` without entering the queue.
 ## Shutdown and recovery
 
 On `SIGTERM`, the gateway stops accepting requests, closes its HTTP server, and
-drains the current in-memory queue before exiting. Deployment configuration must
-provide enough termination grace for the drain to complete and must avoid
-overlapping gateway replicas.
+drains the current in-memory queue before exiting. The drain stops after
+`drainTimeout` in `main.go`; the gateway then logs and drops the events it has
+not finished and exits. Deployment configuration must set
+`terminationGracePeriodSeconds` above that deadline plus the 30-second HTTP
+shutdown, and must avoid overlapping gateway replicas. A second interrupt
+signal stops the process immediately.
 
 An unexpected process or node failure can lose queued events. Image Updater's
 native periodic reconciliation is the recovery path for that case.

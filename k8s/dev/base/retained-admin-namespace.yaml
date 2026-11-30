@@ -5,3 +5,5 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-30"
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    # Ready for removal from the base: once it leaves the render, Argo CD keeps it out of the application's sync status.
+    argocd.argoproj.io/compare-options: IgnoreExtraneous

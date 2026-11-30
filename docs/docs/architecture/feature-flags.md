@@ -22,9 +22,9 @@ The contract checks beside the registries protect consistency across languages.
 
 ## Evaluation and tenancy
 
-`services/tadoku-api/internal/featureflags/` accepts verified subjects. Guests
-receive safe defaults without provider evaluation. Signed-in accounts use their
-account IDs. Product code receives a boolean decision rather than a provider
+`services/tadoku-api/internal/featureflags/` accepts the parsed
+`identity.Actor`. Guests receive safe defaults without provider evaluation.
+Signed-in accounts use their account IDs. Product code receives a boolean decision rather than a provider
 error.
 
 `services/tadoku-api/infra/flipt/` resolves the verified tenant before evaluating.

@@ -26,20 +26,19 @@ func TestCheckerRequire(t *testing.T) {
 	cases := []struct {
 		name        string
 		ctx         context.Context
-		subject     string
+		userID      uuid.UUID
 		wantAllowed bool
 		wantRequire errx.Kind
 	}{
-		{"admin in its tenant", prodCtx, admin.String(), true, granted},
-		{"user", prodCtx, user.String(), false, errx.Forbidden},
-		{"production admin on a test tenant", branchCtx, admin.String(), false, errx.Forbidden},
-		{"test tenant admin in its tenant", branchCtx, branchAdmin.String(), true, granted},
-		{"test tenant admin in production", prodCtx, branchAdmin.String(), false, errx.Forbidden},
-		{"nil UUID subject", prodCtx, uuid.Nil.String(), false, errx.Forbidden},
+		{"admin in its tenant", prodCtx, admin, true, granted},
+		{"user", prodCtx, user, false, errx.Forbidden},
+		{"production admin on a test tenant", branchCtx, admin, false, errx.Forbidden},
+		{"test tenant admin in its tenant", branchCtx, branchAdmin, true, granted},
+		{"test tenant admin in production", prodCtx, branchAdmin, false, errx.Forbidden},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := signedIn(tc.ctx, tc.subject)
+			ctx := signedIn(tc.ctx, tc.userID)
 
 			allowed, err := checker.Allowed(ctx, siteAdmin)
 			requireErr := checker.Require(ctx, siteAdmin)
@@ -93,7 +92,7 @@ func TestCheckerFailsClosed(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			adminCtx := signedIn(tc.ctx, admin.String())
+			adminCtx := signedIn(tc.ctx, admin)
 
 			allowed, allowedErr := tc.checker.Allowed(adminCtx, tc.check)
 			requireErr := tc.checker.Require(adminCtx, tc.check)
@@ -110,7 +109,7 @@ func TestCheckerFailsClosed(t *testing.T) {
 	}
 
 	t.Run("unknown ban allows only reads", func(t *testing.T) {
-		userCtx := signedIn(permissions.WithBanState(ctx, permissions.BanUnknown(lookupErr)), uuid.NewString())
+		userCtx := signedIn(permissions.WithBanState(ctx, permissions.BanUnknown(lookupErr)), uuid.New())
 		authErr := working.RequireAuthenticated(userCtx)
 		readErr := working.RequireAuthenticatedAllowingUnknownBan(userCtx)
 

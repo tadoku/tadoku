@@ -185,8 +185,7 @@ func (c *Checker) RequireAuthenticated(ctx context.Context) error {
 
 // RequireAuthenticatedAllowingUnknownBan is safe only for read-only operations.
 func (c *Checker) RequireAuthenticatedAllowingUnknownBan(ctx context.Context) error {
-	user := identity.FromContext(ctx)
-	if user == nil || user.Subject == "" || user.Subject == "guest" {
+	if _, ok := identity.ActorID(ctx); !ok {
 		return errx.NewUnauthorizedError("unauthorized")
 	}
 	return nil

@@ -28,8 +28,7 @@ func (r *Roles) RequireAdmin(ctx context.Context) error {
 }
 
 func (r *Roles) IsAdmin(ctx context.Context) (bool, error) {
-	user := requestidentity.FromContext(ctx)
-	if user == nil || user.Subject == "" || user.Subject == "guest" {
+	if _, ok := requestidentity.ActorID(ctx); !ok {
 		return false, nil
 	}
 	return r.checker.Allowed(ctx, adminPermission())

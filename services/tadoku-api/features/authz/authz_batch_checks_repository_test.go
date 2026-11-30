@@ -92,7 +92,7 @@ func TestBatchedChecksAgreeWithAllowedFor(t *testing.T) {
 			checks[i] = question.check
 		}
 		for _, user := range users {
-			allowed, err := checker.AllowedEach(signedIn(ctx, user.String()), checks...)
+			allowed, err := checker.AllowedEach(signedIn(ctx, user), checks...)
 
 			if err != nil {
 				t.Fatal(err)
@@ -190,7 +190,7 @@ func TestBatchedChecksFailClosed(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			each, eachErr := tc.checker.AllowedEach(signedIn(tc.ctx, tc.actor.String()), tc.checks...)
+			each, eachErr := tc.checker.AllowedEach(signedIn(tc.ctx, tc.actor), tc.checks...)
 			forEach, forEachErr := tc.checker.AllowedForEach(tc.ctx, tc.checks[len(tc.checks)-1], users)
 
 			for call, err := range map[string]error{"AllowedEach": eachErr, "AllowedForEach": forEachErr} {
@@ -211,7 +211,7 @@ func TestBatchedChecksFailClosed(t *testing.T) {
 		checker := permissions.NewChecker(NewRepository(pool), refModel)
 		for call, check := range map[string]func(context.Context) error{
 			"AllowedEach": func(ctx context.Context) error {
-				_, err := checker.AllowedEach(signedIn(ctx, moderator.String()), admin)
+				_, err := checker.AllowedEach(signedIn(ctx, moderator), admin)
 				return err
 			},
 			"AllowedForEach": func(ctx context.Context) error {

@@ -28,7 +28,7 @@ func (s *Service) SynchronizeUser(ctx context.Context, user *requestidentity.Use
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := s.repository.SynchronizeUser(ctx, userID, user.DisplayName, user.CreatedAt, now); err != nil {
+	if err := s.repository.SynchronizeUser(ctx, userID, user.DisplayName, user.IssuedAt, now); err != nil {
 		return uuid.Nil, err
 	}
 	return userID, nil

@@ -99,7 +99,7 @@ func TestCheckProperties(t *testing.T) {
 			}
 			name := fmt.Sprintf("AllowedEach(%d checks) as %s", len(checks), user)
 			batch(name, pairs, func() (map[pair]bool, error) {
-				allowed, err := checker.AllowedEach(signedIn(ctx, user.String()), checks...)
+				allowed, err := checker.AllowedEach(signedIn(ctx, user), checks...)
 				return pairsOf(allowed, func(check permissions.Check) pair { return pair{check, user} }), err
 			})
 		}

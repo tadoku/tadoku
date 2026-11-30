@@ -159,8 +159,9 @@ func TestAuthenticationRefreshesUnknownSigningKey(t *testing.T) {
 	called := 0
 	handler := authenticate(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		called++
+		userID, _ := identity.ActorID(r.Context())
 		user := identity.FromContext(r.Context())
-		if user == nil || user.Subject != subject || !user.CreatedAt.Equal(issuedAt) {
+		if user == nil || userID.String() != subject || !user.IssuedAt.Equal(issuedAt) {
 			t.Errorf("unexpected rotated identity: %+v", user)
 		}
 		w.WriteHeader(stdhttp.StatusNoContent)

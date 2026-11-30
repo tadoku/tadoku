@@ -12,8 +12,9 @@ import (
 
 const granted = errx.Unknown
 
-func signedIn(ctx context.Context, subject string) context.Context {
-	return identity.WithUser(ctx, &identity.User{Subject: subject})
+// signedIn signs in a guest for uuid.Nil.
+func signedIn(ctx context.Context, userID uuid.UUID) context.Context {
+	return identity.WithUser(ctx, &identity.User{Actor: identity.Account(userID)})
 }
 
 func checkKind(t *testing.T, call string, err error, want errx.Kind) {
@@ -32,8 +33,7 @@ func TestCheckerAuthentication(t *testing.T) {
 
 	for name, userCtx := range map[string]context.Context{
 		"missing identity": ctx,
-		"empty subject":    signedIn(ctx, ""),
-		"guest":            signedIn(ctx, "guest"),
+		"guest":            signedIn(ctx, uuid.Nil),
 	} {
 		authErr := checker.RequireAuthenticated(userCtx)
 		readErr := checker.RequireAuthenticatedAllowingUnknownBan(userCtx)
@@ -57,16 +57,14 @@ func TestCheckerBatchesWithoutStorage(t *testing.T) {
 
 	checker := NewChecker(nil, testModel)
 	lookupErr := errors.New("ban lookup failed")
-	userID := uuid.NewString()
+	userID := uuid.New()
 	edit := contests.MustPermit("edit").On("c1")
 
 	for name, userCtx := range map[string]context.Context{
 		"missing identity":     ctx,
-		"empty subject":        signedIn(ctx, ""),
-		"guest":                signedIn(ctx, "guest"),
-		"subject not a UUID":   signedIn(ctx, "admin"),
+		"guest":                signedIn(ctx, uuid.Nil),
 		"confirmed ban":        signedIn(WithBanState(ctx, ConfirmedBan()), userID),
-		"guest with no tenant": signedIn(t.Context(), "guest"),
+		"guest with no tenant": signedIn(t.Context(), uuid.Nil),
 	} {
 		allowed, err := checker.AllowedEach(userCtx, siteAdmin, edit)
 

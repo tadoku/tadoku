@@ -191,9 +191,11 @@ passes two shared middlewares before its handler. Health probes (`/livez`,
    and fails if it cannot. Tokens must carry `exp` and `iat`, be younger than
    `API_MAX_TOKEN_AGE` (default 24h) and, when `API_JWT_ISSUER` is set, match that
    issuer. Tokens with `type: service` are rejected, and the subject must be
-   `guest` or a non-nil account UUID. The verified subject, email
-   and display name are placed on the request context as `identity.User`
-   (`services/tadoku-api/internal/identity/`). The signed `tenant` must match
+   `guest` or a non-nil account UUID. Authentication parses the subject once
+   into an `identity.Actor`, a guest or an account ID, and places it with the
+   email, display name and token issue time on the request context as
+   `identity.User` (`services/tadoku-api/internal/identity/`). Code after this
+   step reads the parsed actor and never re-checks or re-parses the subject. The signed `tenant` must match
    `^[a-z0-9][a-z0-9-]{0,55}/[a-z0-9][a-z0-9-]{0,55}$`. Authentication parses it
    into `internal/tenant.Key` and puts it on the context beside the identity.
    Missing or malformed tenant claims are invalid credentials. A scoped

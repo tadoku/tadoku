@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 )
 
 type fakeProvider struct {
@@ -42,14 +43,14 @@ func TestEvaluatorUsesOnlyStableSubjectAndAllowlistedContext(t *testing.T) {
 	provider := &fakeProvider{result: ProviderResult{Enabled: true, Reason: "MATCH_EVALUATION_REASON"}}
 	observer := &recordingObserver{}
 	evaluator := NewEvaluator(provider, observer)
-	subject := uuid.NewString()
+	subject := uuid.New()
 
-	enabled := evaluator.Boolean(context.Background(), ReleaseWebV3, subject)
+	enabled := evaluator.Boolean(context.Background(), ReleaseWebV3, identity.Account(subject))
 
 	assert.True(t, enabled)
 	require.Len(t, provider.requests, 1)
 	assert.Equal(t, "release-webv3", provider.requests[0].FlagKey)
-	assert.Equal(t, subject, provider.requests[0].EntityID)
+	assert.Equal(t, subject.String(), provider.requests[0].EntityID)
 	assert.Equal(t, map[string]string{"authenticated": "true"}, provider.requests[0].Context)
 	assert.NotContains(t, provider.requests[0].Context, "email")
 	assert.NotContains(t, provider.requests[0].Context, "display_name")
@@ -59,27 +60,27 @@ func TestEvaluatorUsesOnlyStableSubjectAndAllowlistedContext(t *testing.T) {
 }
 
 func TestEvaluatorPreservesNamedTargetingAndStickyEntity(t *testing.T) {
-	targetedSubject := uuid.NewString()
-	otherSubject := uuid.NewString()
+	targetedSubject := uuid.New()
+	otherSubject := uuid.New()
 	provider := &fakeProvider{evaluate: func(request EvaluationRequest) (ProviderResult, error) {
 		return ProviderResult{
-			Enabled: request.EntityID == targetedSubject,
+			Enabled: request.EntityID == targetedSubject.String(),
 			Reason:  "match",
 		}, nil
 	}}
 	evaluator := NewEvaluator(provider, nil)
-	targetedUser := targetedSubject
+	targetedUser, otherUser := identity.Account(targetedSubject), identity.Account(otherSubject)
 
 	for range 3 {
 		assert.True(t, evaluator.Boolean(context.Background(), ReleaseWebV3, targetedUser))
 	}
-	assert.False(t, evaluator.Boolean(context.Background(), ReleaseWebV3, otherSubject))
+	assert.False(t, evaluator.Boolean(context.Background(), ReleaseWebV3, otherUser))
 
 	require.Len(t, provider.requests, 4)
 	for _, request := range provider.requests[:3] {
-		assert.Equal(t, targetedSubject, request.EntityID)
+		assert.Equal(t, targetedSubject.String(), request.EntityID)
 	}
-	assert.Equal(t, otherSubject, provider.requests[3].EntityID)
+	assert.Equal(t, otherSubject.String(), provider.requests[3].EntityID)
 }
 
 func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
@@ -87,21 +88,19 @@ func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
 		name       string
 		provider   BooleanProvider
 		ctx        func() context.Context
-		subject    string
+		actor      identity.Actor
 		flag       BooleanFlag
 		wantReason EvaluationReason
 		wantError  bool
 	}{
 		{name: "anonymous cold start", provider: &fakeProvider{}, ctx: context.Background, flag: ReleaseWebV3, wantReason: EvaluationReasonAnonymous},
-		{name: "invalid identity", provider: &fakeProvider{}, ctx: context.Background, subject: "not-a-uuid", flag: ReleaseWebV3, wantReason: EvaluationReasonInvalidIdentity, wantError: true},
-		{name: "nil UUID identity", provider: &fakeProvider{}, ctx: context.Background, subject: uuid.Nil.String(), flag: ReleaseWebV3, wantReason: EvaluationReasonInvalidIdentity, wantError: true},
-		{name: "provider not initialized", ctx: context.Background, subject: uuid.NewString(), flag: ReleaseWebV3, wantReason: EvaluationReasonProviderError, wantError: true},
-		{name: "empty provider missing flag", provider: &fakeProvider{err: ErrFlagNotFound}, ctx: context.Background, subject: uuid.NewString(), flag: ReleaseWebV3, wantReason: EvaluationReasonNotFound},
-		{name: "malformed provider response", provider: &fakeProvider{err: ErrInvalidResponse}, ctx: context.Background, subject: uuid.NewString(), flag: ReleaseWebV3, wantReason: EvaluationReasonInvalidResponse, wantError: true},
-		{name: "provider outage", provider: &fakeProvider{err: errors.New("connection refused")}, ctx: context.Background, subject: uuid.NewString(), flag: ReleaseWebV3, wantReason: EvaluationReasonProviderError, wantError: true},
-		{name: "provider deadline", provider: &fakeProvider{err: context.DeadlineExceeded}, ctx: context.Background, subject: uuid.NewString(), flag: ReleaseWebV3, wantReason: EvaluationReasonCanceled, wantError: true},
-		{name: "unknown flag", provider: &fakeProvider{result: ProviderResult{Enabled: true}}, ctx: context.Background, subject: uuid.NewString(), flag: BooleanFlag(200), wantReason: EvaluationReasonInvalidFlag, wantError: true},
-		{name: "canceled", provider: &fakeProvider{result: ProviderResult{Enabled: true}}, ctx: canceledContext, subject: uuid.NewString(), flag: ReleaseWebV3, wantReason: EvaluationReasonCanceled, wantError: true},
+		{name: "provider not initialized", ctx: context.Background, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonProviderError, wantError: true},
+		{name: "empty provider missing flag", provider: &fakeProvider{err: ErrFlagNotFound}, ctx: context.Background, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonNotFound},
+		{name: "malformed provider response", provider: &fakeProvider{err: ErrInvalidResponse}, ctx: context.Background, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonInvalidResponse, wantError: true},
+		{name: "provider outage", provider: &fakeProvider{err: errors.New("connection refused")}, ctx: context.Background, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonProviderError, wantError: true},
+		{name: "provider deadline", provider: &fakeProvider{err: context.DeadlineExceeded}, ctx: context.Background, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonCanceled, wantError: true},
+		{name: "unknown flag", provider: &fakeProvider{result: ProviderResult{Enabled: true}}, ctx: context.Background, actor: identity.Account(uuid.New()), flag: BooleanFlag(200), wantReason: EvaluationReasonInvalidFlag, wantError: true},
+		{name: "canceled", provider: &fakeProvider{result: ProviderResult{Enabled: true}}, ctx: canceledContext, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonCanceled, wantError: true},
 	}
 
 	for _, tt := range tests {
@@ -109,7 +108,7 @@ func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
 			observer := &recordingObserver{}
 			evaluator := NewEvaluator(tt.provider, observer)
 
-			assert.Equal(t, tt.flag.SafeDefault(), evaluator.Boolean(tt.ctx(), tt.flag, tt.subject))
+			assert.Equal(t, tt.flag.SafeDefault(), evaluator.Boolean(tt.ctx(), tt.flag, tt.actor))
 			require.Len(t, observer.observations, 1)
 			assert.Equal(t, tt.wantReason, observer.observations[0].Reason)
 			assert.Equal(t, EvaluationSourceDefault, observer.observations[0].Source)
@@ -123,7 +122,7 @@ func TestEvaluatorMarksLastKnownGoodDecisionAsStale(t *testing.T) {
 	observer := &recordingObserver{}
 	evaluator := NewEvaluator(provider, observer)
 
-	assert.True(t, evaluator.Boolean(context.Background(), ReleaseWebV3, uuid.NewString()))
+	assert.True(t, evaluator.Boolean(context.Background(), ReleaseWebV3, identity.Account(uuid.New())))
 	require.Len(t, observer.observations, 1)
 	assert.Equal(t, EvaluationSourceStaleCache, observer.observations[0].Source)
 }

@@ -104,14 +104,16 @@ The following rules decide where each check belongs.
 - The actor is the authenticated user performing an operation; audit events
   record it as `ActorID`. Read the actor's user ID with `identity.ActorID`,
   which reports no actor for a missing identity or a guest, or with
-  `identity.RequireActorID`, which returns unauthorized in those cases. Do not
-  parse the identity subject in application operations.
+  `identity.RequireActorID`, which returns unauthorized in those cases. Only
+  JWT authentication parses the token subject, with `identity.ParseSubject`;
+  pass the parsed `identity.Actor` on instead of comparing the actor against
+  `guest` or re-parsing its account ID.
 - When the owner of a resource or an administrator may act on it, call the
   application's `requireOwnerOrAdmin` with the owner's user ID after
   `RequireAuthenticated`. It passes when the actor is the owner and otherwise
   requires administrator access.
 - The checker evaluates each check in the request tenant for the verified
-  `internal/identity` subject, without caching. A feature defines permissions
+  `internal/identity` actor, without caching. A feature defines permissions
   on its own objects as the
   [permission model](../architecture/permission-model.md#namespaces-and-handles)
   describes.

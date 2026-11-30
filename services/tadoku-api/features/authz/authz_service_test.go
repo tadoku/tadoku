@@ -26,7 +26,7 @@ func TestCurrentUserRoleTreatsNilIdentityAsGuest(t *testing.T) {
 	}
 }
 
-func TestCurrentUserRoleTreatsEmptySubjectAsGuest(t *testing.T) {
+func TestCurrentUserRoleTreatsGuestActorAsGuest(t *testing.T) {
 	service := NewService(nil, nil)
 	ctx := requestidentity.WithUser(t.Context(), &requestidentity.User{})
 
@@ -52,7 +52,7 @@ func TestProxyAdminCheckRejectsNilSubject(t *testing.T) {
 }
 
 func TestCurrentUserRoleBannedTakesPrecedence(t *testing.T) {
-	ctx := requestidentity.WithUser(t.Context(), &requestidentity.User{Subject: "admin"})
+	ctx := requestidentity.WithUser(t.Context(), &requestidentity.User{Actor: requestidentity.Account(uuid.New())})
 	ctx = permissions.WithBanState(ctx, permissions.ConfirmedBan())
 	service := NewService(nil, nil)
 

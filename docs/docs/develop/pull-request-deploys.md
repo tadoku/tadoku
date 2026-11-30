@@ -36,8 +36,9 @@ same `main` commit. Pull requests into other branches never
 deploy. Its `authorize` job has no checkout, no cache and no action, and its
 token has only `pull-requests: write` and `issues: write`. Event values reach
 its script only through `env:`, and it never reads the branch name or title.
-It outputs `action` (`deploy`, `teardown` or `none`), the pinned `sha` and the
-pull request number `pr`.
+It outputs `action` (`deploy`, `teardown` or `none`), the pinned `sha`, the
+pull request number `pr` and the decision's `reason`, which the `teardown` job
+writes into the comment.
 
 ## Who is eligible
 
@@ -197,7 +198,8 @@ Its steps, in order:
    attempt needs no eligible actor, because teardown is always allowed.
 2. Write the kubeconfig and check its identity, as the `deploy` job does.
 3. Find the branch's lifecycle marker: the ConfigMap in `tdk-prod-branches`
-   labelled `dev-cli.io/lifecycle-marker=true` and `dev-cli.io/owner=gh` whose
+   labelled `dev-cli.io/managed-by=dev-cli`, `dev-cli.io/lifecycle-marker=true`
+   and `dev-cli.io/owner=gh` whose
    `dev-cli.io/owner-original` annotation is `gh` and whose
    `dev-cli.io/branch-original` annotation is `pr-<number>`. dev-cli writes the
    marker before it deploys anything and deletes it last, so without one there
@@ -206,8 +208,8 @@ Its steps, in order:
 4. Check out `main` into `tadoku/` as the local branch `pr-<number>`. dev-cli
    derives the route from the owner and the branch name, so this checkout
    addresses the same route as the deploy. Clone the infrastructure
-   repository, install dev-cli and set up Bazel with restored caches, as the
-   `deploy` job does. `dev down` queries the tenant Jobs' Bazel push target
+   repository and install dev-cli as the `deploy` job does, and set up Bazel
+   with only the bazelisk and repository caches restored. `dev down` queries the tenant Jobs' Bazel push target
    before it reuses the tenant image the deploy published. The job never logs
    in to a registry, so when that image is gone the teardown fails rather than
    publishing `main`'s tenant code under the pull request's tag.
@@ -288,7 +290,7 @@ reaches only the steps that need it.
 | `KUBE_TOKEN` | Secret | The `pr-branch-deployer` ServiceAccount token | Kubeconfig steps |
 | `ARGOCD_DEPLOY_KEY` | Secret | The private half of a read-only SSH deploy key for the infrastructure repository | Its checkouts |
 | `FEATURE_FLAGS_TOKEN` | Secret | A fine-grained token with read access to the contents of `tadoku/feature-flags` | The `deploy` job's isolation checks, as `GH_TOKEN` |
-| `DEV_CLI_VERSION` | Variable | A dev-cli release tag, such as `v0.11.1` | `go install` |
+| `DEV_CLI_VERSION` | Variable | A dev-cli release tag of the form `v<major>.<minor>.<patch>`; the jobs fail on any other value | `go install` |
 
 The ServiceAccount, its permissions and token rotation are documented in the
 infrastructure repository's production runbook.

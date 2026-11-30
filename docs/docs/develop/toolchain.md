@@ -75,9 +75,9 @@ for every started operation and returns failure if any operation fails. Publicat
 across repositories is not atomic: another image may already be published when
 one fails. There is no automatic rollback.
 
-Run the real execution checks with Python 3, Bazelisk and Linux `flock`; the
-publication check additionally needs Docker. Choose new evidence directories
-outside the repository:
+Run the real execution checks with Python 3, Bazelisk, Linux `flock` and `fuser`
+from psmisc; the publication check additionally needs Docker. Choose new evidence
+directories outside the repository:
 
 ```sh
 python3 tools/ci/check_bazel_wrapper.py --evidence-dir /tmp/tadoku-wrapper-check
@@ -92,8 +92,8 @@ bounded publication overlap, serial Docker loading and a rejected push among
 successful peers. Bounded synthetic children cover failure and unresolved-runfile
 reaping separately from the real OCI operations. Reports retain child intervals,
 exit statuses and commands. Loopback timings do not establish GHCR performance.
-It does not publish to GHCR. The build workflow retains
-the checks' reports and logs as the `bazel-wrapper` artifact for seven days.
+It does not publish to GHCR. When the build workflow runs these checks, it retains
+their reports and logs as the `bazel-wrapper-<attempt>` artifact for seven days.
 
 Tadoku API integration tests need disposable loopback PostgreSQL 17,
 PgBouncer 1.25.2 in transaction mode and Valkey 9 instances, passed as
@@ -120,18 +120,19 @@ from runtime-major upgrades.
 configuration for backend image scanning and publication, and prints the API
 and worker image digests for comparison with a local build of the same commit.
 
-The API and worker provide separate `branch_push` targets alongside their
-fixed release targets. Branch targets have no fixed repository or tags:
+Backend images that production branches deploy provide `branch_push` targets
+alongside their fixed release targets; [Production branches](./production-branches.md)
+lists them. Branch targets have no fixed repository or tags:
 
 ```sh
 bazel run --config=release //services/tadoku-api:branch_push -- \
   --repository localhost:5000/check/tadoku-api --tag check-0123456789ab
 ```
 
-Frontend workflows and the `//frontend:webv2_branch_push`,
-`//frontend:webv3_branch_push` and `//frontend:authv2_branch_push` targets use
-`frontend/scripts/publish-image.sh`. It builds `HEAD:frontend` with `git archive`,
-so ignored local environment files and uncommitted edits do not enter images.
+The `//frontend:<app>_branch_push` targets that `.dev/frontend.bzl` defines, and
+the frontend workflows that call the script, use `frontend/scripts/publish-image.sh`.
+It builds `HEAD:frontend` with `git archive`, so ignored local environment files
+and uncommitted edits do not enter images.
 Webv3 and authv2 use their standalone `frontend/apps/webv3/Dockerfile` and
 `frontend/apps/authv2/Dockerfile`; the other apps use
 `frontend/Dockerfile`. The script publishes only explicitly requested tags, on Linux amd64:
@@ -141,15 +142,12 @@ frontend/scripts/publish-image.sh webv2 \
   --repository localhost:5000/check/frontend-webv2 --tag check-0123456789ab
 ```
 
-Production tag approval remains manual.
-
 ### Gazelle
 
 Direct Go dependencies belong in the first `require` block of `go.mod` and in
 the `go_deps` `use_repo` list in `MODULE.bazel`. Promoting an existing indirect
 dependency preserves its pinned version and checksum; rerun Gazelle to wire its
-Bazel target. The Flipt seed converter uses the existing `go.yaml.in/yaml/v3`
-dependency with strict known-field decoding.
+Bazel target.
 
 Gazelle generates `BUILD.bazel` files from Go imports. Run it after adding or
 removing Go files or changing imports:
@@ -168,7 +166,8 @@ makes new libraries public; narrow their `visibility` as described in
 ### TLA+ models
 
 TLC checks the TLA+ models in `services/tadoku-api/spec/tla/` as ordinary Bazel
-tests, so `bazel test //...` includes them. TLC is a pinned jar in
+tests, so `bazel test //...` includes them, except targets tagged `manual`, which
+run only by name. TLC is a pinned jar in
 `MODULE.bazel` and runs on the remote JDK set in `.bazelrc`. See
 [TLA+ models](../tadoku-api/formal-specs.md).
 
@@ -189,7 +188,8 @@ package's `generate.go`, so it needs only `curl` and `tar`. New query packages
 must be added to `SQLC_PACKAGES` in the script. `./scripts/generate-openapi.sh`
 concatenates the contract fragments into `services/tadoku-api/spec/openapi.yaml`,
 then runs oapi-codegen through Bazel from `tools/oapi-codegen/`, which pins the same
-Bazel version as the repo root via `tools/oapi-codegen/.bazelversion`. CI exposes
+Bazel version as the repo root via `tools/oapi-codegen/.bazelversion`; the script
+fails when the two versions differ. CI exposes
 the host SDK resolved by `bazel run @rules_go//go -- env GOROOT` on `PATH` so
 oapi-codegen's formatter uses the Bazel-configured Go executable. See
 [Tadoku API contract](../tadoku-api/contract.md).
@@ -199,10 +199,12 @@ oapi-codegen's formatter uses the Bazel-configured Go executable. See
 `frontend/` and `docs/` are separate pnpm projects with their own lockfiles.
 Always use `pnpm`, never `npm`. Use pnpm 10.10.0: `frontend/package.json` and
 `docs/package.json` pin it as `packageManager`. Keep that pin equal to the
-version CI, the Dockerfiles and the dev image install. Dependabot regenerates
-lockfiles with the pinned version; newer pnpm majors drop the `pnpm` settings in
-`frontend/package.json` and write a lockfile CI rejects. CI uses Node 20, and
-Node 22 for webv3, authv2 and the API client check.
+version CI, the Dockerfiles, the dev image and Renovate's `constraints.pnpm` in
+`renovate.json` install. Renovate and Dependabot regenerate lockfiles with the
+pinned version; newer pnpm majors drop the `pnpm` settings in
+`frontend/package.json` and write a lockfile CI rejects. Each workflow sets its
+Node major with `node-version`: Node 22 for webv3, authv2, the frontend lint, the
+API client check and the Webv3 canary, and Node 20 elsewhere.
 
 pnpm 10 cannot apply Dependabot's update of an indirect dependency, so Dependabot
 reports those security updates as not possible. Bump one by hand: add the fixed
@@ -211,11 +213,9 @@ version to `pnpm.overrides` in `frontend/package.json`, run
 lockfile keeps the new version and changes nothing else.
 
 `frontend/patches/` holds pnpm `patchedDependencies`, declared in
-`frontend/package.json`. `react-dom@18.2.0.patch` applies React 19.0.0's fix to
-the Node stream encoder in `renderToPipeableStream`, which otherwise writes a NUL
-into the HTML when a multi-byte character meets its 2 KB buffer boundary. React 18
-has no release with the fix; delete the patch when the frontend moves to React 19.
-Image builds and dev-cli copy `frontend/patches/` with the lockfile.
+`frontend/package.json`. A patch applies to the exact version its entry names;
+delete the patch and its entry when the dependency no longer needs it. Image
+builds and dev-cli copy `frontend/patches/` with the lockfile.
 
 ### Frontend checks
 

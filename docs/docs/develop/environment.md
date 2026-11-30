@@ -123,6 +123,8 @@ every other service keeps using the base.
 - Webv2-only and shared `packages/ui` edits select only webv2. Webv3-only
   edits select Webv3;
   authv2-only edits select authv2. Shared `packages/paper-ui` edits select both.
+  Shared `packages/api-client`, `patches/` and the workspace root files select
+  every frontend; `.dev/frontend.bzl` defines each app's source set.
 - Unknown paths conservatively select every deployable.
 - `--base <ref>` changes the comparison ref.
 - `--service <name>` adds a deployable to the affected set; it does not filter
@@ -222,9 +224,11 @@ browser → Envoy edge → Envoy routing Gateway → webv2 / webv3 / authv2
   development Oathkeeper, which uses development-only signing credentials and
   auth providers, signs tenant `tadoku/<route>` from that trusted selection.
   Unselected requests carry `tadoku/prod`.
-- Base and branch frontends send server-side rendering requests through the
-  same public branch host and gateway with Lab CA trust, so an API-only
-  selection also applies to server-rendered pages.
+- Webv3 and authv2 send server-side requests through the request's public
+  branch host and gateway with Lab CA trust. Webv2 sends them to the
+  in-cluster Oathkeeper, forwarding `X-Dev-Branch`, and Oathkeeper reaches the
+  API through the routing Gateway. Either way an API-only selection also
+  applies to server-rendered pages.
 - Oathkeeper allows the development hosts and every `*.tadoku.dev.lab`
   branch host as CORS origins; no temporary auth allowlist is needed.
 
@@ -310,11 +314,8 @@ pnpm build
 
 For browser verification on your branch, follow the verification skill in
 `.agents/skills/verify-tadoku/SKILL.md`. Changes to routing or synchronization
-must also pass the live gates in `.dev/acceptance.md`: frontend HMR without
-navigation, backend live edits, separate owners and browser profiles, API-only
-frontend fallback, branch-host isolation, spoofed headers, a real Navbar login
-and a rendered leaderboard. Keep one-off browser verification programs outside
-source control.
+must also pass the live gates in `.dev/acceptance.md`. Keep one-off browser
+verification programs outside source control.
 
 Merging to `main` can publish new images through the path-filtered CI
 workflows. Development cluster access does not authorize publishing or rolling

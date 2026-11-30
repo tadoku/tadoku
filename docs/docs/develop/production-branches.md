@@ -110,12 +110,11 @@ target with fixed `latest` or `prod` tags cannot be used for a branch.
 ## Routes, tenants and hosts
 
 A route identifies one branch deployment. It has the form
-`<owner-prefix>-<branch-slug>-<8 hex>`, for example
-`974796-anton-prod-dry-run-c66ea12d`.
+`<owner-prefix>-<branch-slug>-<8 hex>`.
 
 | Item | Value |
 | --- | --- |
-| Test tenant | `tadoku/<route>`, for example `tadoku/974796-anton-prod-dry-run-c66ea12d` |
+| Test tenant | `tadoku/<route>` |
 | Production tenant | `tadoku/prod`, never used by a branch's lifecycle Jobs |
 | App host | `<route>.preview.tadoku.app` |
 | Webv3 host | `<route>.next.preview.tadoku.app`, with administration at `/admin` |
@@ -160,7 +159,7 @@ documents the command, the role and its refusals of `tadoku/prod`.
 
 Anyone can use a branch. Its pages load for anonymous visitors, and its API
 admits guests and every signed-in user without any grant. Pages that need a
-session, such as `/logs/new`, redirect to the branch's login page on its
+session redirect to the branch's login page on its
 account host. Only a ban stored in the branch tenant refuses a signed-in user.
 [Authorization](../architecture/authorization.md#request-pipeline) lists the
 admission rules.
@@ -177,8 +176,8 @@ admission rules.
   the operator SQL. Their passwords
   exist only in the maintainer's local accounts file.
 - **Disposable accounts.** To test a signed-in journey on a branch with an API
-  overlay, register an account on its account host with a synthetic address,
-  such as one under `example.com`. The account exists only in the branch
+  overlay, register an account on its account host with a synthetic address on a
+  reserved domain. The account exists only in the branch
   tenant, its email is held rather than sent, and teardown deletes it with the
   tenant.
 

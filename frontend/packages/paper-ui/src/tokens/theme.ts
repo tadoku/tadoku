@@ -358,6 +358,7 @@ const shadow = {
   'current-bar-start': 'inset 3px 0 0 var(--color-link)',
   'rule-bottom': 'inset 0 -1px 0 var(--color-rule)',
   'rule-start': 'inset 1px 0 0 var(--color-rule)',
+  'rule-end': 'inset -1px 0 0 var(--color-rule)',
   'rail-focus': 'inset 3px 0 0 var(--color-focus)',
 } as const
 

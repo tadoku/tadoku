@@ -20,18 +20,18 @@ export const Route = createFileRoute('/_site/contests/$id/profile/$userId/$')({
     const input = profileInput(params)
     const page = pageNumber(params._splat)
     const filters = toLogFilters(deps.filters)
-    const filtered = [
+    // A filter or page change keeps showing the current figures while the page's queries load the new ones, so an open
+    // Filters menu stays.
+    const filtered = cause === 'stay' ? [] : [
       queryClient.ensureQueryData(contestSummaryQuery({ ...input, filters })),
       filterCount(deps.filters) ? queryClient.ensureQueryData(contestSummaryQuery({ ...input, filters: toLogFilters(noFilters) })) : null,
       queryClient.ensureQueryData(contestLogsQuery({ ...input, page, filters })),
     ]
-    // A filter or page change keeps showing the current figures while the new ones load, so an open Filters menu stays.
     const [, profile] = await Promise.all([
       queryClient.ensureQueryData(viewerQueryOptions()),
       queryClient.ensureQueryData(contestProfileQuery(input)),
       queryClient.ensureQueryData(contestEntryQuery(input.contestId, input.userId)),
-      // oxlint-disable-next-line tadoku/no-swallowed-rejection -- A stay navigation doesn't wait; a failure stays in its query.
-      ...(cause === 'stay' ? filtered.map(read => void read?.catch(() => undefined)) : filtered),
+      ...filtered,
     ])
     if (profile.status === 'not-found') throw notFound()
     if (profile.status === 'unavailable') pageUnavailable(queryClient, contestProfileQuery(input))

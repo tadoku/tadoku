@@ -110,6 +110,24 @@ test('choosing an activity in Filters narrows the address, summary, logs and lis
   await page.screenshot({ path: testInfo.outputPath('filtered-activity.png'), fullPage: true })
 })
 
+test('a filter change whose reads fail says the activity could not load, and Try again loads it', async ({ page, request, profile }) => {
+  await page.goto(path(profile))
+  await expectUnfiltered(page, request, profile)
+  await hydrated(page)
+
+  const reads = '**/_serverFn/**'
+  await page.route(reads, route => route.request().method() === 'GET' ? route.abort() : route.continue())
+  await choose(page, ['Reading'])
+  await expect(page).toHaveURL(/\?activity=reading$/)
+  await expect(page.getByRole('heading', { name: 'Could not load activity' })).toBeVisible()
+
+  await page.unroute(reads)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  const logs = await contestLogs(request, profile.contest.id, 1, profile.userId, { activity: [1] })
+  await expect.poll(() => logLinks(page).evaluateAll(links => links.map(link => link.getAttribute('href'))))
+    .toEqual(logs.logs.map(log => `/logs/${log.id}`))
+})
+
 test('two tags match either, and an activity narrows them further', async ({ page, request, profile }) => {
   await page.goto(path(profile))
   await expectUnfiltered(page, request, profile)

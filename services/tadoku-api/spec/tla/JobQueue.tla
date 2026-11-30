@@ -4,10 +4,14 @@
 \* Sources:
 \*   services/tadoku-api/sql/jobqueue/jobqueue.sql
 \*   services/tadoku-api/migrations/0031_async_outbox.up.sql
+\*   services/tadoku-api/migrations/0032_rename_async_outbox_to_jobs.up.sql
 \*   services/tadoku-api/features/jobqueue/jobqueue_repository.go
 \*   services/tadoku-api/features/jobqueue/jobqueue_service.go
 \*   services/tadoku-api/app/worker/application.go
 \*   services/tadoku-api/app/worker/runtime.go
+\*   services/tadoku-api/app/worker/dispatch.go (permanent and transient failures)
+\*   services/tadoku-api/infra/postgres/transaction.go (RunInTransaction)
+\*   services/tadoku-api/cmd/tadoku-worker/main.go (the replay command)
 \*
 \* Each action is named after the query or worker step it models. Time is
 \* abstract: a lease lapses through Expire. A successful Renew changes nothing
@@ -17,8 +21,13 @@
 \* MaxReplays, and replay op inserts into slot NumJobs + Prior + op. A replay is
 \* one transaction: it locks the root of the failed job's lineage, then inserts
 \* only when that job has no replay yet and no job in the lineage is pending,
-\* running or completed. Every worker uses the same MaxAttempts; a rolling
-\* deploy that changes it is out of scope.
+\* running or completed. The lock spans both statements only because the
+\* worker's replay runs them in one RunInTransaction, and the insert sees jobs
+\* committed while it waited only because that transaction is READ COMMITTED.
+\* Every worker uses the same MaxAttempts; a rolling deploy that changes it is
+\* out of scope. So is tenant deletion, whose cascade removes a tenant's jobs in
+\* any state: a worker holding one sees its fenced statements match no row,
+\* which is Drop.
 \*
 \* With ForkedHistory, the model may also start from a lineage that replays made
 \* before the guard: failed original 1 with two replays, one failed and one
@@ -232,7 +241,7 @@ LockHolder(op, r) == opPc[op] \in {"locked", "checked"} /\ Root(opTarget[op]) = 
 \* LockReplayLineage: walks replay_of_id up from a failed job of a supported type
 \* and runs select ... for update on the root. It waits while another replay
 \* holds that lock; a job that is not failed is refused without a step.
-ReplayLock(op, j) ==
+LockReplayLineage(op, j) ==
     /\ opPc[op] = "idle"
     /\ state[j] = "failed"
     /\ \A other \in Operators : ~LockHolder(other, Root(j))
@@ -286,7 +295,7 @@ Next ==
     \/ Done
     \/ \E w \in Workers : WorkerStep(w) \/ Crash(w)
     \/ \E j \in Ids : Expire(j) \/ FailExhausted(j) \/ CleanupCompleted(j)
-    \/ \E op \in Operators : ReplayCheck(op) \/ ReplayInsert(op) \/ \E j \in Ids : ReplayLock(op, j)
+    \/ \E op \in Operators : ReplayCheck(op) \/ ReplayInsert(op) \/ \E j \in Ids : LockReplayLineage(op, j)
 
 \* Workers keep working, leases eventually lapse, the exhaustion sweep runs and
 \* a started replay commits. Crashes, cleanup and starting an operator replay

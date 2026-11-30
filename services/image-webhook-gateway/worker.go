@@ -26,37 +26,39 @@ type gateway struct {
 	pollEvery time.Duration
 }
 
-func (g *gateway) runWorker() {
+// runWorker processes queued events until the queue closes. Cancelling ctx abandons the current event and
+// drops the rest of the queue.
+func (g *gateway) runWorker(ctx context.Context) {
 	for event := range g.queue {
-		g.process(event)
+		if err := g.process(ctx, event); err != nil {
+			slog.Error("drain deadline passed; abandoning webhook", "delivery", event.delivery, "error", err)
+		}
 	}
 }
 
-func (g *gateway) process(event webhookEvent) {
+func (g *gateway) process(ctx context.Context, event webhookEvent) error {
 	for {
-		baseline, err := g.waitUntilIdle(context.Background())
+		baseline, err := g.waitUntilIdle(ctx)
 		if err != nil {
-			slog.Error("wait for ImageUpdater idle state", "error", err)
-			time.Sleep(retryDelay)
-			continue
+			return err
 		}
-		if err := g.forward(context.Background(), event); err != nil {
+		if err := g.forward(ctx, event); err != nil {
 			slog.Error("forward webhook", "delivery", event.delivery, "error", err)
-			time.Sleep(retryDelay)
+			if err := wait(ctx, retryDelay); err != nil {
+				return err
+			}
 			continue
 		}
-		status, err := g.waitForCompletion(context.Background(), baseline)
+		status, err := g.waitForCompletion(ctx, baseline)
 		if err != nil {
-			slog.Error("wait for webhook reconciliation", "delivery", event.delivery, "error", err)
-			time.Sleep(retryDelay)
-			continue
+			return err
 		}
 		slog.Info("serialized webhook reconciliation completed",
 			"delivery", event.delivery,
 			"lastCheckedAt", status.Status.LastCheckedAt,
 			"readyReason", conditionReason(status, "Ready"),
 		)
-		return
+		return nil
 	}
 }
 

@@ -55,6 +55,9 @@ func (s *Service) FindPageBySlug(ctx context.Context, namespace, slug string) (*
 	if slug == "" {
 		return nil, errx.NewInvalidInputError("slug is required")
 	}
+	if !storableText(namespace) || !storableText(slug) {
+		return nil, ErrPageNotFound
+	}
 
 	page, err := s.pages.FindPageBySlug(ctx, namespace, slug)
 	if err != nil {
@@ -68,6 +71,10 @@ func (s *Service) FindPageBySlug(ctx context.Context, namespace, slug string) (*
 }
 
 func (s *Service) FindPageByID(ctx context.Context, namespace string, id uuid.UUID) (*Page, error) {
+	if !storableText(namespace) {
+		return nil, ErrPageNotFound
+	}
+
 	return s.pages.FindPageByID(ctx, namespace, id)
 }
 

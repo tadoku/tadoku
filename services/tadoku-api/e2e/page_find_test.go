@@ -23,6 +23,9 @@ func TestFindPageBySlug(t *testing.T) {
 		{description: []string{"guest", "id"}, want: http.StatusUnauthorized},
 		{description: []string{"non", "admin", "id"}, want: http.StatusForbidden},
 		{description: []string{"uuid", "slug", "priority"}, want: http.StatusOK},
+		{description: []string{"nul", "slug"}, want: http.StatusNotFound},
+		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusNotFound},
+		{description: []string{"invalid", "utf8", "namespace", "id"}, want: http.StatusNotFound},
 	}
 
 	for _, test := range tests {

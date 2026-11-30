@@ -75,6 +75,8 @@ func TestListActiveAnnouncements(t *testing.T) {
 		{description: []string{"unicode", "namespace"}, want: http.StatusOK},
 		{description: []string{"without", "announcements"}, want: http.StatusOK},
 		{description: []string{"active", "undeleted", "newest", "ten"}, want: http.StatusOK},
+		{description: []string{"nul", "namespace"}, want: http.StatusOK},
+		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusOK},
 	}
 
 	for _, test := range tests {

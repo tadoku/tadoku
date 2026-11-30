@@ -114,3 +114,8 @@ func (p announcementParameters) Validate() error {
 	}
 	return nil
 }
+
+// storableText reports whether PostgreSQL text can hold s, which excludes NUL and invalid UTF-8.
+func storableText(s string) bool {
+	return utf8.ValidString(s) && strings.IndexByte(s, 0) < 0
+}

@@ -28,6 +28,9 @@ func (s *Service) ListActiveAnnouncements(ctx context.Context, namespace string)
 	if namespace == "" {
 		return nil, errx.NewInvalidInputError("namespace is required")
 	}
+	if !storableText(namespace) {
+		return []Announcement{}, nil
+	}
 
 	return s.announcements.ListActiveAnnouncements(ctx, namespace, timex.Now(ctx), 10)
 }

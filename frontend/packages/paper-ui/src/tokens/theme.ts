@@ -124,6 +124,8 @@ const color = {
   'destructive-soft': mix('danger', 14),
   'current-row-hover': mix('ink', 5, 'action-soft'),
   'checkbox-disabled-edge': `color-mix(in srgb, var(--color-field-edge) 85%, var(--color-rule))`,
+  /** A code block's header row: a step off the raised code below it, clear of the ghost button's hover fill. */
+  'code-header': themed(p.graphite[25], p.graphite[650]),
   /** Code highlighting: hues off the link and status roles, each at least 4.5:1 on the canvas and paper. */
   'syntax-keyword': themed(p.dusk[600], p.dusk[300]),
   'syntax-string': themed(p.teal[600], p.teal[300]),

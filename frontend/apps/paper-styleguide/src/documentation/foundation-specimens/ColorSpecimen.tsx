@@ -59,6 +59,7 @@ const usage: Partial<Record<ColorToken, string>> = {
   'destructive-soft': 'Hover and press of destructive ghost actions.',
   'current-row-hover': 'Hovered current row in a list.',
   'checkbox-disabled-edge': 'The edge of an unavailable checkbox.',
+  'code-header': 'The header row above highlighted code.',
 }
 
 const listed: readonly {
@@ -136,6 +137,7 @@ const listed: readonly {
       'destructive-soft',
       'current-row-hover',
       'checkbox-disabled-edge',
+      'code-header',
     ],
   },
 ]
@@ -207,6 +209,7 @@ const colorClasses: Partial<Record<ColorToken, string>> = {
   'destructive-soft': 'hover:bg-destructive-soft',
   'current-row-hover': 'hover:bg-current-row-hover',
   'checkbox-disabled-edge': 'outline-checkbox-disabled-edge',
+  'code-header': 'bg-code-header',
 }
 
 function utility(token: ColorToken) {

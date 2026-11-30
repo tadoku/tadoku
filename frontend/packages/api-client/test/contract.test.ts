@@ -67,6 +67,7 @@ describe('generated client against recorded Tadoku API responses', () => {
   it('accepts every documented response the API actually returns', async () => {
     const counts = {
       success: 0, error: 0, emptyError: 0, undocumented: 0, redirect: 0, download: 0, callback: 0, unrouted: 0,
+      undecodable: 0,
     }
     const failures: string[] = []
 
@@ -102,7 +103,14 @@ describe('generated client against recorded Tadoku API responses', () => {
         continue
       }
       const match = route.pattern.exec(pathname)!
-      const path = Object.fromEntries(route.names.map((name, index) => [name, decodeURIComponent(match[index + 1])]))
+      let path: Record<string, string>
+      try {
+        path = Object.fromEntries(route.names.map((name, index) => [name, decodeURIComponent(match[index + 1])]))
+      } catch {
+        // Path parameters are strings, so the client can never send a segment that is not UTF-8, such as %FF.
+        counts.undecodable++
+        continue
+      }
       const empty = exchange.body === '' || [204, 205].includes(exchange.status)
       const result = await fn({
         baseUrl: 'https://api.test',

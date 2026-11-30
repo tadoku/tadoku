@@ -233,6 +233,11 @@ export const inputDocument = defineCatalogDocument({
         "defaultValue": "false"
       },
       {
+        "name": "action",
+        "type": "InputAction",
+        "description": "An icon button inside the field's end that acts on the value, such as making it from another field. Its label is the accessible name and tooltip."
+      },
+      {
         "name": "id / ref",
         "type": "string / Ref<HTMLInputElement>",
         "description": "Optional explicit ID or imperative focus target."
@@ -243,7 +248,8 @@ export const inputDocument = defineCatalogDocument({
       "paper-input"
     ],
     "publicTypes": [
-      "InputProps"
+      "InputProps",
+      "InputAction"
     ],
     "defaults": [
       "Native text input behavior",

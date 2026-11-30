@@ -1,4 +1,4 @@
-export { Input, type InputProps } from "./Input";
+export { Input, type InputAction, type InputProps } from "./Input";
 export { ToggleSelect, type ToggleSelectProps } from "./ToggleSelect";
 export { type Option, type OptionGroup } from "./field";
 export {

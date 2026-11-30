@@ -49,6 +49,7 @@ TADOKU_TEST_EMAIL_GATEWAY_RENDER="$SCRATCH/oathkeeper.yaml" \
   --test_filter=TestEmailGatewayCookieAndBearer --cache_test_results=no --test_output=all
 ```
 
-Use the disposable PostgreSQL and Valkey settings above. This local production
+Use the disposable PostgreSQL and Valkey settings in
+[Testing](./testing.md#test-infrastructure). This local production
 configuration check deploys nothing and does not replace public branch-host
 verification after the rules are released.

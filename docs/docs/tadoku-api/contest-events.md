@@ -100,18 +100,18 @@ the event's occurrence time. No log contents are embedded in event records.
 
 ## Access and history
 
-Both reads use the existing ordinary contest-log access rules and the shared
+Both reads use the ordinary contest-log access rules and the shared
 authentication and ban pipeline. Public reads work anonymously. There is no
 feed registration, opt-in or separate consent flow. A cursor grants no extra
 access. Responses use `Cache-Control: private, no-store`.
 
 Recorded events remain available for the lifetime of the contest, including
 after a submission is withdrawn or its source log is deleted. Deleting the
-contest makes its feed unavailable. Recording begins when event publication is
-enabled; older logs do not receive fabricated historical submitted events.
+contest makes its feed unavailable. Logs whose submission predates event
+recording have no `log.submitted` event; none is fabricated.
 
 The feed describes recorded changes rather than a complete initial snapshot.
-The existing page-number contest log list can shift under concurrent changes,
+The page-number contest log list can shift under concurrent changes,
 so enumerating it and then replaying events does not guarantee a complete
 initial replica. Personal feeds, historical content snapshots and a consistent
 full-state bootstrap are outside this API.

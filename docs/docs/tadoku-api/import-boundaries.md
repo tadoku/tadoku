@@ -71,7 +71,7 @@ boundaries described in [Code ownership](./index.md#code-ownership).
   new dependency direction in the PR.
 
 Profile and authz use the provider-free `identity.Reader` contract through
-their existing exact visibility exception. The generated read queries under
+exact `__pkg__` entries in the `features/identity` library's visibility. The generated read queries under
 `generated/sqlc/identity/reads` are visible only to identity. General
 cross-feature composition remains in the application.
 
@@ -132,7 +132,7 @@ so their source and tests are covered.
 ## Known gaps
 
 - Visibility is owned by the imported target, so Bazel does not restrict Tadoku
-  API imports from the retained public `services/common` infrastructure packages.
+  API imports from the public `services/common` infrastructure packages.
 - A normal build does not inspect Go files excluded by the active build
   configuration.
 - The CI visibility guard prevents a new public library but cannot tell whether

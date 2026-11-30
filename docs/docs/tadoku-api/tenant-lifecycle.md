@@ -1,6 +1,6 @@
 ---
 title: Tenant lifecycle command
-description: The tadoku-tenant command that provisions, tears down and overrides test tenants, its database role, settings, image and idempotency.
+description: The tadoku-tenant command that provisions, tears down and overrides test tenants, seeds development accounts, inspects teardown and manages email access tokens, with its database role, settings, image and idempotency.
 sidebar_position: 9.2
 ---
 
@@ -42,9 +42,10 @@ Credentials come from `TENANT_POSTGRES_HOST`,
 `production`. The Flipt management URL must be absolute HTTP(S) without
 credentials, query or fragment; trailing slashes are removed. Use the direct
 provisioning-authorized Flipt endpoint, rather than the API's restricted
-service-token route. Override commands need only PostgreSQL.
-The only registered override component is `jobqueue.WorkerComponent`, currently
-`tadoku-worker`.
+service-token route. Override commands need only PostgreSQL. `override set` requires an existing
+test registry row; `override clear` also succeeds when the row is gone. The
+only accepted override component is `jobqueue.WorkerComponent`
+(`tadoku-worker`).
 
 `//services/tadoku-api/cmd/tadoku-tenant:image` packages the command for
 branch provisioning outside development: a distroless base with the CA bundle
@@ -92,7 +93,11 @@ emails/passwords from `TADOKU_DEV_ADMIN_EMAIL`, `TADOKU_DEV_ADMIN_PASSWORD`,
 `TADOKU_DEV_READER_EMAIL` and `TADOKU_DEV_READER_PASSWORD`; defaults are
 `dev@tadoku.app`, `reader@tadoku.app` and the documented development password.
 It fixes display names to Dev Admin and Dev Reader. The owner supplies their
-existing dev base UUIDs; public registration never accepts fixture UUIDs.
+existing dev base UUIDs; public registration never accepts fixture UUIDs. In the
+same transaction it grants the admin fixture the tenant's administrator role
+under that user's row lock; a banned admin fixture fails the command, and one
+whose deletion is in progress gets no grant
+(`services/tadoku-api/app/tenantlifecycle/development_accounts.go`).
 
 The command hashes passwords at bcrypt cost 12 in the identity feature. Its
 fixture-only path permits the legacy short development password. Both inserts
@@ -107,8 +112,7 @@ new accounts use their own tenant user's creation time. This reads no canonical
 account or credential, changes no canonical row or provider identity, and creates
 no session.
 
-The development base seed uses a separate entry point for the canonical tenant
-when it uses native accounts:
+The development base seed uses a separate entry point for the canonical tenant:
 
 ```sh
 TENANT_PRODUCTION=false tadoku-tenant canonical-development-accounts \
@@ -118,9 +122,10 @@ TENANT_PRODUCTION=false tadoku-tenant canonical-development-accounts \
 It takes no tenant and always writes `tadoku/prod`; `development-accounts`
 keeps refusing that tenant, so the branch task cannot reach it. It has the same
 host, `TENANT_PRODUCTION=false`, fixture and insert-missing rules, in one
-transaction, and needs only `users` and `accounts` DML. `scripts/dev/seed-db.sh`
-runs it with the runtime role over a loopback port-forward only after the base
-API reports v2, so row-level security scopes every statement; see
+transaction, grants no role, and needs only `users` and `accounts` DML.
+`scripts/dev/seed-db.sh` runs it with the runtime role over a loopback
+port-forward once the `users`, `accounts` and `contests` tables exist, so
+row-level security scopes every statement; see
 [Seed data](../develop/development-data.md#seed-data).
 
 `inspect` accepts only parsed test keys and registry-management credentials.

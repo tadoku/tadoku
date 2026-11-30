@@ -17,15 +17,11 @@ handwritten seed between them, business time can move between steps, and one
 user can observe another's writes. Journeys keep the functionality users expect
 working, so cover every important user journey in the application.
 
-Journeys are grouped by domain, one explicit Go step table per journey passed
-to `runJourney` or `runScenarioJourney`:
-
-| File | Journeys |
-| --- | --- |
-| `services/tadoku-api/e2e/user_journeys_test.go` | Tenant isolation, languages, contests, registrations and scoring rule sets |
-| `services/tadoku-api/e2e/log_journeys_test.go` | Logs and leaderboard jobs |
-| `services/tadoku-api/e2e/access_journeys_test.go` | Roles, bans, the user list and account deletion |
-| `services/tadoku-api/e2e/content_journeys_test.go` | Announcements, pages and posts |
+Journeys are grouped by domain in `services/tadoku-api/e2e/`, one explicit Go
+step table per journey passed to `runJourney` or `runScenarioJourney`. Put a
+journey in the `*_journeys_test.go` file for its domain;
+`rg -l 'run(Scenario)?Journey' services/tadoku-api/e2e` finds the files that
+run journeys.
 
 Journeys keep dependent steps in one scenario and run the production API router
 and, where needed, the worker application in process. Fixtures live under
@@ -48,8 +44,9 @@ e2e/testdata/journeys/
 
 ### Steps
 
-- Steps are numbered by their position in the table. Each step is exactly one of
-  a request, verify, Valkey snapshot or job step.
+- Steps are numbered by their position in the table, so a step's directory is
+  `<NN>_<name>`, and names match `[a-z0-9_]+`. Each step is exactly one of a
+  request, verify, Valkey snapshot or job step.
 - A request step names the cast member that sends `request.http`; the runner
   injects that member's token, and `none` sends no credentials. Do not embed
   tokens in journey `request.http` files.
@@ -71,9 +68,10 @@ e2e/testdata/journeys/
   request or a repository test.
 - Verify queries end with `order by` and select only application-supplied
   columns; database-defaulted IDs and `now()` timestamps are not deterministic.
-- A `run_worker` job step has no fixture directory. It starts the worker against
-  the journey's disposable database and Valkey fixture, waits until every job
-  eligible for the base worker has completed, including jobs those jobs enqueue,
+- A `run_worker` job step has no fixture directory and fails when no eligible
+  job is queued. It starts the worker against the journey's disposable
+  database, waits until every job eligible for the base worker, or with `forTenant` only
+  that tenant's, has completed, including jobs those jobs enqueue,
   and stops it before the next step. The worker runs with the journey's
   context, so its jobs read the journey's clock and UUID stream.
   Tenants overridden for `tadoku-worker` remain pending. A `run_branch_worker`
@@ -81,9 +79,10 @@ e2e/testdata/journeys/
   only that tenant's jobs.
 - A Valkey snapshot step uses `valkey: "<name>"` and a directory containing only
   `verify.json`. It checks ownership of the suite's leased Valkey database,
-  scans leaderboard keys, removes duplicate scan results and compares the
-  sorted names with the golden. Snapshots include tenant prefixes and cache
-  markers; they exclude the lease key.
+  scans the leaderboard, identity and profile key patterns that a reset clears,
+  removes duplicate scan results and compares the sorted names with the
+  golden. Snapshots include tenant prefixes and cache markers; they exclude
+  the lease key.
 
 ### Reset and time
 
@@ -105,20 +104,23 @@ e2e/testdata/journeys/
   replay and worker step. A step's `at`, by default the fixture instant, sets
   the clock before the step runs.
 - The stream follows a fixed seed. A journey whose goldens name specific
-  generated IDs passes its own bytes to `runJourneyWithSetup`.
+  generated IDs passes its own bytes to `runJourneyWithSetup` or
+  `runScenarioJourney`.
 - The runner stops at the first failing step. Unknown entries in a journey or
   step directory fail the journey.
 
 ### Cast
 
-- Cast members are `guest`, `user`, `user2`, `admin` and `banned`, plus the
-  implicit `none`. `admin` and `banned` hold their roles on `tadoku/prod`
-  through the shared `relationships.json`. Tenant variants use the same
-  subjects in signed tokens with a different tenant claim, and hold a role
-  there only through a relationship for that tenant.
+- Cast members are the keys of `cast.json` plus the implicit `none`, which
+  `cast.json` must not define. `admin` and `banned` hold their
+  roles on `tadoku/prod` through the shared `relationships.json`. Tenant
+  variants, prefixed `alpha_`, use the same subjects in signed tokens for
+  `e2e/alpha-0000000a`, and hold a role there only through a relationship for
+  that tenant.
 - To add a member, sign a token with the
   [fixture recipe](./http-e2e.md#signing-a-new-fixture-token), append its public key when you
-  use a new signing key, and add the token to `cast.json` and any relationship
+  use a new signing key, add the token to `cast.json` and its `member`
+  constant to `services/tadoku-api/e2e/journey_test.go`, and add any relationship
   to `relationships.json`.
 
 ### Tenant isolation

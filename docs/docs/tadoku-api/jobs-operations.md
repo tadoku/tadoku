@@ -260,7 +260,7 @@ separate PR and deployment gate before dependent code.
 
 The worker performs tenant-scoped email retention at startup and daily, with
 the periods in [Retained email](./email.md#retention-and-operations). A branch
-worker cleans only its branch. Every fifteen seconds it also
+worker cleans only its branch. At startup and every fifteen seconds it also
 reconciles pending email rows whose send jobs exhausted their attempts. This
 is independent of the 90-day successful-job cleanup. See
 [Retained email](./email.md) for inspection, production audit records and SMTP

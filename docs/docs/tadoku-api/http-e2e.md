@@ -12,10 +12,10 @@ The general test principles are in [Testing](./testing.md).
 
 ## HTTP E2E suite
 
-- Each Bazel shard's `TestMain` creates its own disposable database, applies
-  migrations and constructs the production HTTP router once, with real JWT verification, ban checks and
-  PostgreSQL-backed permissions. There is no second bypass router or injected
-  administrator identity. Handlers run in process, without HTTP listeners.
+- Each Bazel shard's `TestMain` clones its own disposable migrated database
+  and constructs the production HTTP router once, with real JWT verification,
+  ban checks and PostgreSQL-backed permissions. Handlers run in process,
+  without HTTP listeners.
 - The production router, profile-service resets, alternate scoring/dependency
   routers and real worker journeys all use the restricted `AppPool`.
   Fixture reset and verification SQL use the owner `Pool`; an owner-pool
@@ -40,9 +40,10 @@ The general test principles are in [Testing](./testing.md).
   mutable tables to truncate with `restart identity`. Add newly tested mutable
   tables to that one file. Do not discover tables automatically or use
   `cascade`.
-- Migration-seeded static tables and `schema_migrations` are preserved. When a
-  preserved table's foreign key makes PostgreSQL reject `truncate`, use
-  `delete` instead and document the exception in `cleanup.sql`.
+- `schema_migrations` and migration-seeded reference rows are preserved;
+  `cleanup.sql` restores changed reference tables from `testpostgres`'s
+  baseline snapshots. When a preserved table's foreign key makes PostgreSQL
+  reject `truncate`, use `delete` instead and document the exception there.
 - Cases load their starting data from their own SQL and relationship files;
   fixtures are not generated in Go.
 - Reset and seeding commit before requests run, so requests use normal
@@ -56,8 +57,6 @@ The general test principles are in [Testing](./testing.md).
   request fixture is checked in.
 - Lifecycle tests stay focused on startup and shutdown; keep endpoint
   assertions out of them.
-- The [email gateway fixture](#email-gateway-fixture) checks cookie and bearer
-  routing with real local providers; it supplements the live branch-host gate.
 - Unrelated gateway infrastructure stays outside these in-process tests.
 
 ## Tenant feature-flag isolation
@@ -72,9 +71,9 @@ relationships and the non-owner application pool, and preserves the opposite
 tenant's decisions.
 The Flipt fixture is an explicit provider simulation: it stores independent
 members and revisions per environment/namespace and uses the production
-`Targets` mapping. `SeedTenant` provisions another parsed test tenant for a
-journey after reset. Separate Flipt SDK integration and operator verification
-exercise the provider HTTP boundary.
+`Targets` mapping. The fixture's `SeedTenant` provisions another parsed test
+tenant for a journey after reset. Separate Flipt SDK integration and operator
+verification exercise the provider HTTP boundary.
 
 ## HTTP golden cases
 
@@ -93,6 +92,10 @@ response with its golden.
   to keep in sync.
 - Add a case by adding a descriptive table row and its request and golden files.
   Do not discover cases from directories.
+- Declare each operation's access level in
+  `services/tadoku-api/e2e/access_level_test.go`. A protected operation then
+  needs `401_…` cases (`401_guest…` when authenticated) and, for
+  administrators, `403_…` cases.
 - Cover each operation's response mapping, input handling, business rules and
   relevant boundaries.
 
@@ -113,8 +116,9 @@ e2e/testdata/<operation>/
     golden.http
 ```
 
-- Every case has `request.http` and `golden.http`. Request bodies are JSON
-  only; do not add non-JSON request fixtures.
+- Every case has `request.http` and `golden.http`. An entry outside the five names
+  above fails the case. Request bodies are JSON only; do not add non-JSON
+  request fixtures.
 - `golden.http` contains the request label and the complete expected response.
 
 ### Seed resolution
@@ -138,8 +142,9 @@ fail the scenario.
 
 ### Relationship files
 
-`relationships.json` is an array of permission relationships; unknown fields
-fail decoding:
+`relationships.json` is an array of permission relationships. Each row needs
+a `relation` and `type:id` `object` and `subject`, and the serial harness also
+requires its `tenant`; unknown fields fail decoding:
 
 ```json
 [
@@ -165,10 +170,9 @@ instead of `setup.sql`; see
 
 ### Comparison
 
-- Tests parse `request.http` with `net/http`, run the production handler at the
-  operation's minimum required access level, check the status against `want`,
-  and compare the entire response, including status, headers and body, with the
-  golden.
+- Tests parse `request.http` with `net/http`, run the production handler,
+  check the status against `want`, and compare the entire response, including
+  status, headers and body, with the golden.
 - Compare directly; do not decode the response into the generated types the
   handler uses.
 - Explicit seed IDs, a per-case UUID source and frozen business time make
@@ -269,8 +273,8 @@ TADOKU_GOLDEN_SOURCE_ROOT="$PWD/services/tadoku-api/e2e/testdata" \
   its clock, or `timex.Advance` inside a `TheWorld` scope. Release whatever the
   request waits on and wait for it to finish before the scope returns, on
   failure paths too.
-- Tests that use `timex.TheWorld` or `uuid.SetRand` or override
-  `jwt.TimeFunc`, and their parent tests, must not call `t.Parallel`.
+- Tests that use `timex.TheWorld`, `uuid.SetRand` or `jwt.TimeFunc`, and
+  their parents, must not call `t.Parallel`.
 
 Latency-padding checks use `testing/synctest` with controlled processing delays
 below and above the floor. Keep the real router, restricted database role,
@@ -373,8 +377,7 @@ use the real router, PostgreSQL and Valkey. Registration, credential-storage,
 password-policy and real-clock timing controls keep production cost 12.
 
 Ordinary golden and journey resets load case SQL before the account seed.
-Explicit user/account primary-key conflicts preserve existing rows, including
-case-specific names, timestamps, inactive accounts and deleted or locked users.
+Explicit user/account primary-key conflicts preserve the case's existing rows.
 Repeating the seed is safe; other constraint failures fail setup. Optional
 `finalize.sql` uses the same case/operation resolution and runs after the cast
 in the reset transaction. Put final absence mutations there so the default cast

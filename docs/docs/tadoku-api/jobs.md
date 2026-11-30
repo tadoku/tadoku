@@ -80,8 +80,8 @@ func (SendEmailV1) Type() Type { return EmailSendV1 }
 ```
 
 Name exported constants after the full persisted name in PascalCase, including
-the version: `EmailSendV1` and `AccountDeleteV1`. Keep the version in payload type names and
-persisted strings too, so multiple contract versions can coexist.
+the version. Keep the version in payload type names and persisted strings too,
+so multiple contract versions can coexist.
 
 The message contract includes its fields, validation, meaning and side effects.
 Keep each published version stable. A different interpretation of an existing
@@ -232,35 +232,9 @@ invalid policies: `Concurrency` must be 1–100, `Timeout` positive and
 drives claiming, dispatch, backlog metrics and replay eligibility, so the queue
 needs no job-specific change when a handler is added.
 
-`cmd/tadoku-worker` constructs and runs the application:
-
-```go
-scope, err := jobqueue.AllTenantsExcept(jobqueue.WorkerComponent)
-if err != nil {
-    return err
-}
-
-application, err := worker.NewApplication(
-    worker.Dependencies{
-        DB:          pool,
-        JobQueue:    queue,
-        Leaderboard: leaderboardService,
-        Email:       emailService,
-        // One field for each other feature service a handler or maintenance uses.
-    },
-    worker.Config{
-        Scope:           scope,
-        Concurrency:     cfg.Concurrency,
-        ShutdownTimeout: cfg.ShutdownTimeout,
-        Logger:          logger,
-        Metrics:         metrics,
-    },
-)
-if err != nil {
-    return err
-}
-return application.Run(ctx)
-```
+`cmd/tadoku-worker/main.go` loads the configuration and queue scope, constructs
+every feature service, passes them to `worker.NewApplication` with a
+`worker.Config`, and calls `Run`.
 
 `worker.Dependencies` lists each feature service the handlers and maintenance
 use, once. Every dependency is required: `NewApplication` rejects a nil one, so
@@ -346,7 +320,7 @@ see [Inspect and replay retained work](./jobs-operations.md#inspect-and-replay-r
 
 On `SIGTERM` the worker stops claiming and reports not ready. It waits up to
 `WORKER_SHUTDOWN_TIMEOUT` for running handlers, then cancels the rest and waits
-for them to return before closing its database and Valkey clients. A handler
+for them to return before closing its database pool. A handler
 that does not honor cancellation delays exit.
 
 ## Exercise job effects in end-to-end tests
@@ -358,9 +332,10 @@ HTTP [user journey](./user-journeys.md):
    transaction commits the business rows and the jobs together.
 2. Add a `run_worker` step, or `run_branch_worker` with `forTenant` for a test
    tenant. The step runs `worker.NewApplication` with the real queue and feature
-   services against the journey's PostgreSQL and Valkey fixtures. It waits up to
-   ten seconds for every eligible job to complete, fails immediately on a
-   terminal failure, and stops the worker before the next step.
+   services against the journey's PostgreSQL fixture. The step fails when the
+   producer enqueued no eligible job. It waits up to ten seconds for every
+   eligible job to complete, fails immediately on a terminal failure, and stops
+   the worker before the next step.
 3. Send the follow-up request and compare its golden response to prove the
    user-visible effect. Verify effects without a read endpoint through the real
    provider or a verify step. Queue completion alone does not prove the effect.

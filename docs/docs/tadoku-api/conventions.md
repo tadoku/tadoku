@@ -25,7 +25,10 @@ the application retains actor authorization and cross-feature coordination.
 - Application operations compose features. Feature services own business
   decisions; repositories only query and map rows.
 - Compose independent features in the application layer. Features never import
-  or call sibling features.
+  or call sibling features, except that a feature named exactly in the
+  `features/identity` library's visibility may read accounts through the
+  provider-free `identity.Reader`; see
+  [Import boundaries](./import-boundaries.md#adding-a-package).
 
 ## Shared domain packages
 
@@ -143,9 +146,6 @@ The following rules decide where each check belongs.
 - Caches and stores are concrete structs in the same feature package, in
   `<feature>_cache.go` or `<feature>_store.go`. They reach only their own
   provider, such as Valkey, and never import PostgreSQL, pgx or sqlc packages.
-  For example, the leaderboard feature's `Cache` in
-  `services/tadoku-api/features/leaderboard/leaderboard_cache.go` holds the
-  Valkey leaderboard caches.
 - A repository and a cache or store never call each other. The feature service
   composes them and owns the policy between them, such as cache selection,
   rebuilds and fallback to the repository. The composition root constructs the

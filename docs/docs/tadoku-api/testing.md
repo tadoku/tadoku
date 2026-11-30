@@ -111,19 +111,17 @@ Never point tests at shared development or production services.
   `TADOKU_TEST_VALKEY_URL` in the exact form `redis://127.0.0.1:<port>` (or
   `localhost`) for a disposable Valkey 9 service. They never flush the shared
   instance. Logical databases are reserved per suite: HTTP E2E shards use
-  15, 14, 12, 11 and 10, and the leaderboard cache fence and worker tests use 13.
+  15, 14, 12, 11 and 10, and the cache tests in
+  `services/tadoku-api/features/leaderboard/` use 13.
   Unsharded HTTP E2Es use 15. Invalid or incomplete Bazel shard coordinates,
-  including more than five shards, fail before opening fixtures. The HTTP E2E fixtures lease their database. Tests sharing database 13
-  use unique parsed `e2e/<id>` tenants: the fence and cross-tenant tests create
-  and delete only their named tenant keys; worker cache tests register a unique
-  test tenant, persist it on jobs and delete only that tenant's matching keys.
-  The worker's extra marker outside its tenant prefix also embeds the unique
-  key and is deleted by exact name. No test sharing database 13 flushes it.
-  The leased HTTP E2E database refuses pre-existing leaderboard, identity
-  throttle or profile avatar keys. It resets only legacy/tenant-derived leaderboard
-  patterns and tenant-derived identity login, registration and recovery and profile
-  patterns while holding its lease, including leaderboard keys created by arbitrary
-  test-tenant jobs.
+  including more than five shards, fail before opening fixtures. The HTTP E2E
+  fixtures lease their database. Tests sharing database 13 use unique parsed
+  `e2e/<id>` tenants and create and delete only their own named keys; no test
+  sharing database 13 flushes it.
+  The leased HTTP E2E database refuses pre-existing leaderboard, identity or
+  profile keys. While holding its lease, each reset deletes only keys matching
+  the legacy `leaderboard:*` pattern and the tenant-derived leaderboard,
+  identity and profile patterns.
 
 ## HTTP shard coverage
 

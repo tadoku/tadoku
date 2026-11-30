@@ -15,7 +15,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/go-playground/validator/v10"
 	"github.com/kelseyhightower/envconfig"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
@@ -43,13 +42,13 @@ type config struct {
 	Branch                 string `envconfig:"branch"`
 	Component              string `envconfig:"component"`
 	scope                  jobqueue.Scope
-	Concurrency            int                   `validate:"gt=0" envconfig:"concurrency" default:"4"`
-	Port                   int                   `validate:"gt=0,lte=65535" default:"8000"`
-	MetricsPort            int                   `validate:"gt=0,lte=65535" envconfig:"metrics_port" default:"9090"`
+	Concurrency            int                   `envconfig:"concurrency" default:"4"`
+	Port                   int                   `default:"8000"`
+	MetricsPort            int                   `envconfig:"metrics_port" default:"9090"`
 	Postgres               postgresconfig.Config `ignored:"true"`
-	PostgresMaxConnections int32                 `validate:"gt=0,lte=32" envconfig:"postgres_max_connections" default:"4"`
-	DialTimeout            time.Duration         `validate:"gt=0" envconfig:"dial_timeout" default:"3s"`
-	ShutdownTimeout        time.Duration         `validate:"gt=0" envconfig:"shutdown_timeout" default:"15s"`
+	PostgresMaxConnections int32                 `envconfig:"postgres_max_connections" default:"4"`
+	DialTimeout            time.Duration         `envconfig:"dial_timeout" default:"3s"`
+	ShutdownTimeout        time.Duration         `envconfig:"shutdown_timeout" default:"15s"`
 }
 
 func loadConfig() (config, error) {
@@ -73,7 +72,7 @@ func loadConfig() (config, error) {
 		}
 	}
 
-	if err := validator.New().Struct(cfg); err != nil {
+	if err := cfg.validate(); err != nil {
 		return config{}, fmt.Errorf("validate worker config: %w", err)
 	}
 
@@ -83,6 +82,31 @@ func loadConfig() (config, error) {
 	}
 
 	return cfg, nil
+}
+
+func (cfg config) validate() error {
+	return errors.Join(
+		positive("Concurrency", cfg.Concurrency),
+		between("Port", cfg.Port, 1, 65535),
+		between("MetricsPort", cfg.MetricsPort, 1, 65535),
+		between("PostgresMaxConnections", cfg.PostgresMaxConnections, 1, 32),
+		positive("DialTimeout", cfg.DialTimeout),
+		positive("ShutdownTimeout", cfg.ShutdownTimeout),
+	)
+}
+
+func between[T int | int32](name string, value, low, high T) error {
+	if value < low || value > high {
+		return fmt.Errorf("%s must be between %d and %d, got %d", name, low, high, value)
+	}
+	return nil
+}
+
+func positive[T int | time.Duration](name string, value T) error {
+	if value <= 0 {
+		return fmt.Errorf("%s must be positive, got %v", name, value)
+	}
+	return nil
 }
 
 func run(ctx context.Context, cfg config, logger *slog.Logger) error {

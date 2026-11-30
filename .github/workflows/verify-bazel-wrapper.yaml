@@ -25,13 +25,13 @@ concurrency:
 jobs:
   verify:
     name: Verify Bazel wrapper
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'tadoku-ci' || 'ubuntu-latest' }}
+    # tadoku-ci's job-started hook admits only build-bazel, race-bazel and the webv3 canary.
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup hosted Bazel
-        if: runner.environment == 'github-hosted'
         uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
 
       - name: Ensure wrapper verification tools

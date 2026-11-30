@@ -16,14 +16,15 @@ module and policy files directly, while standard-library classification uses
 the pinned SDK's source tree without spawning `go list` for external imports.
 
 `verify-bazel-wrapper.yaml` runs `tools/ci/check_bazel_wrapper.py` and
-`tools/ci/check_bazel_publish.py` against the real runner. They exercise the
+`tools/ci/check_bazel_publish.py` on a GitHub-hosted runner, because the
+`tadoku-ci` pool admits only the build, race and Webv3 canary workflows. They exercise the
 Bazel hook's locking, resource defaults, environment and signal handling, and
 the image publication path with a disposable registry. The workflow runs on
 pull requests that change their inputs (the hook, `.bazelversion`, the CI Python
 checks, `tools/ci/run_bazel_images.sh` or the root `BUILD.bazel`), monthly to
-catch runner image drift, and on manual dispatch. Each run uploads its reports
+catch hosted runner image drift, and on manual dispatch. Each run uploads its reports
 as the `bazel-wrapper` artifact. A change that affects the hook through another
-path, such as a new runner image, waits for the monthly run unless you dispatch
+path, such as a new hosted runner image, waits for the monthly run unless you dispatch
 the workflow.
 
 The build job checks the frozen module graph with

@@ -100,6 +100,7 @@ func TestIdentitySettingsValidationAndTenantIsolation(t *testing.T) {
 		{"PATCH", "/identity/settings/profile", `{}`, "identity-a", cookie, 400},
 		{"PATCH", "/identity/settings/profile", `{"display_name":"x"}`, "identity-a", cookie, 400},
 		{"PATCH", "/identity/settings/profile", `{"email":"invalid"}`, "identity-a", cookie, 400},
+		{"PATCH", "/identity/settings/profile", `{"display_name":"Reader\u0000One"}`, "identity-a", cookie, 400},
 		{"PUT", "/identity/settings/password", `{"password":"short"}`, "identity-a", cookie, 400},
 		{"PUT", "/identity/settings/password", `{"password":"reader@example.test!"}`, "identity-a", cookie, 400},
 		{

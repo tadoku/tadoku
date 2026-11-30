@@ -81,8 +81,8 @@ address `net/mail` cannot read, such as a stored address with a leading
 vertical tab, is written unchanged. The contract therefore types the account
 `email` in identity responses and the session callback as a plain string
 containing `@`, not `format: email`.
-Display names contain 2–32 Unicode characters and at least one visible
-character. Passwords contain at least 8 characters and at most 72 UTF-8 bytes,
+Display names contain 2–32 Unicode characters, at least one visible character
+and no NUL (U+0000), which PostgreSQL text cannot store. Passwords contain at least 8 characters and at most 72 UTF-8 bytes,
 the bcrypt limit. Compared in lowercase with the email, a password is rejected
 when their Levenshtein distance is below 5 or their longest common substring is
 longer than half the password length. Minimum length and similarity measure

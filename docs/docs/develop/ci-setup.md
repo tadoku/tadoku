@@ -1,12 +1,12 @@
 ---
 title: CI setup verification
-description: Exact-input setup verification receipts, runtime invalidation and cache trust boundaries in backend CI.
+description: How backend CI verifies its runner setup, the Bazel wrapper and image publication, frozen dependencies, OpenAPI generation, Gazelle and workspace policies.
 sidebar_position: 4
 ---
 
 # CI setup verification
 
-Read this when changing backend setup checks or investigating a setup cache hit.
+Read this when changing backend setup checks or the Bazel wrapper.
 
 Service health probes run every second during startup, then every ten seconds.
 PostgreSQL readiness uses loopback TCP so its temporary first-boot Unix socket
@@ -15,56 +15,22 @@ CI runs depolicy with `GO111MODULE=off`: its import-only parser still reads the
 module and policy files directly, while standard-library classification uses
 the pinned SDK's source tree without spawning `go list` for external imports.
 
-Push and PR builds can reuse successful wrapper/publication and dependency/OpenAPI
-checks through exact GitHub Actions cache lookups. `lookup-only` restores no files:
-checked-in generated outputs stay in place. A receipt is saved only after a
-successful job; missing receipts, probe failures, cache errors and partial key
-matches run the checks. There are no fallback restore keys. Cache entries are
-immutable, and GitHub's branch scope prevents main from reading PR merge-ref or
-fork-written entries. See [GitHub cache scope](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache).
+`verify-bazel-wrapper.yaml` runs `tools/ci/check_bazel_wrapper.py` and
+`tools/ci/check_bazel_publish.py` against the real runner. They exercise the
+Bazel hook's locking, resource defaults, environment and signal handling, and
+the image publication path with a disposable registry. The workflow runs on
+pull requests that change their inputs (the hook, `.bazelversion`, the CI Python
+checks, `tools/ci/run_bazel_images.sh` or the root `BUILD.bazel`), monthly to
+catch runner image drift, and on manual dispatch. Each run uploads its reports
+as the `bazel-wrapper` artifact. A change that affects the hook through another
+path, such as a new runner image, waits for the monthly run unless you dispatch
+the workflow.
 
-| Receipt | Closed inputs hashed by the workflow |
-| --- | --- |
-| Wrapper and publication | Bazel hook and version, CI Python checks and their embedded fixtures, image runner, workflow and native runtime |
-| Frozen dependencies and OpenAPI | All contract inputs and generated outputs, generator script and isolated workspace, root SDK/module/lock/build/rule/patch metadata, hook and versions, workflow and native runtime |
-
-Source keys include the selected tracked paths, Git blob identities, actual file
-modes and raw file bytes. Content-only hashes can miss same-byte renames.
-Dirty tracked inputs, untracked selected inputs and symlinks whose targets are
-outside the selected closure disable reuse. The successful receipt contains no
-source or generated output archive.
-Ignored untracked inputs also disable reuse: generation can read files Git ignores.
-
-`tools/ci/setup_fingerprint.py` identifies the runtime using installed package
-versions, native executable hashes and versions, Python version, kernel and
-architecture, UID, relevant tool/locale environment, Bazel and Go configuration,
-Docker client/server/runtime/security/storage configuration and resource limits.
-It rejects RC imports because they can refer to files outside the known input
-set. The RC digest ignores only the value of the exact
-`common --remote_upload_local_results=true|false` line, which differs between
-PR and push events and none of the cached checks read, so PRs can reuse
-receipts from `main`; any other RC change invalidates them. Unsupported hosts rerun the checks. Do not add an external input to a
-cached check without extending its fingerprint. The OpenAPI receipt includes
-the frozen module graph and checked-in outputs, so a hand-edited generated file
-forces regeneration and the existing diff check. New untracked generated files also fail validation.
-The dependency check uses the same frozen graph: Bazel's
-[`error` lockfile mode](https://bazel.build/external/lockfile#lockfile-usage)
-performs no registry network requests during resolution. Builds and tests still
-use that mode on every run.
-
-The cache action logs the exact matched key and originating cache scope is
-inspectable through GitHub's cache API. On a miss, `bazel-wrapper` retains the
-real execution reports; the OpenAPI receipt records its run and revision in
-`bazel-performance`. On a hit, consult the successful seed run for those reports.
-
-Run the fingerprint's native stability, invalidation and unavailable-tool check
-with Python 3, Docker, Bazelisk and the wrapper utilities installed and no
-other Bazel client holding the per-UID lock:
-
-```sh
-python3 tools/ci/check_setup_fingerprint.py --evidence-dir /tmp/tadoku-setup-fingerprint
-python3 tools/ci/check_setup_inputs.py --evidence-dir /tmp/tadoku-setup-inputs
-```
+The build job checks the frozen module graph with
+`bazel mod deps --lockfile_mode=error`, regenerates the OpenAPI bundle and Go
+code, and fails on any diff, on every run. The workflow already runs only for
+backend inputs, and the regeneration also depends on the root module metadata
+and on hand edits to checked-in output, which a narrower path filter would miss.
 
 Successful test XML for every executed target is retained with profiles and
 build events in the `bazel-performance-<attempt>` artifact in both normal and race jobs.

@@ -171,71 +171,7 @@ jobs:
             --cacert /usr/local/share/ca-certificates/ca.crt \
             https://bazel-cache.lab/status | tee "$RUNNER_TEMP/bazel-cache-before.json"
 
-      - name: Ensure wrapper verification tools
-        run: |
-          if ! command -v fuser >/dev/null; then
-            sudo apt-get update --quiet
-            sudo apt-get install --yes --no-install-recommends psmisc
-          fi
-          fuser --version
-
-      - name: Fingerprint setup runtime
-        id: setup-runtime
-        continue-on-error: true
-        run: |
-          fingerprint="$(python3 tools/ci/setup_fingerprint.py)"
-          wrapper_inputs="$(python3 tools/ci/setup_fingerprint.py --inputs wrapper)"
-          openapi_inputs="$(python3 tools/ci/setup_fingerprint.py --inputs openapi)"
-          printf 'fingerprint=%s\nwrapper_inputs=%s\nopenapi_inputs=%s\n' \
-            "$fingerprint" "$wrapper_inputs" "$openapi_inputs" >> "$GITHUB_OUTPUT"
-
-      # Existence-only lookup: no generated files or executable outputs are restored.
-      # GitHub scopes PR writes to refs/pull/.../merge; main cannot read them.
-      - name: Look up successful wrapper verification
-        id: wrapper-cache
-        if: steps.setup-runtime.outcome == 'success'
-        continue-on-error: true
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          key: setup-wrapper-v2-${{ steps.setup-runtime.outputs.fingerprint }}-${{ steps.setup-runtime.outputs.wrapper_inputs }}
-          path: |
-            ${{ runner.temp }}/bazel-wrapper/result.json
-            ${{ runner.temp }}/bazel-publish/result.json
-          lookup-only: true
-
-      - name: Verify safe Bazel execution
-        if: steps.wrapper-cache.outcome != 'success' || steps.wrapper-cache.outputs.cache-hit != 'true' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: python3 tools/ci/check_bazel_wrapper.py --evidence-dir "$RUNNER_TEMP/bazel-wrapper"
-
-      - name: Verify image publication authentication
-        if: steps.wrapper-cache.outcome != 'success' || steps.wrapper-cache.outputs.cache-hit != 'true' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: python3 tools/ci/check_bazel_publish.py --evidence-dir "$RUNNER_TEMP/bazel-publish"
-
-      - name: Retain Bazel wrapper evidence
-        if: always() && (steps.wrapper-cache.outcome != 'success' || steps.wrapper-cache.outputs.cache-hit != 'true' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: bazel-wrapper-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/bazel-wrapper/*.json
-            ${{ runner.temp }}/bazel-wrapper/commands.jsonl
-            ${{ runner.temp }}/bazel-wrapper/*.log
-            ${{ runner.temp }}/bazel-publish/result.json
-            ${{ runner.temp }}/bazel-publish/*.log
-          retention-days: 7
-
-      - name: Look up successful dependency and OpenAPI verification
-        id: openapi-cache
-        if: steps.setup-runtime.outcome == 'success'
-        continue-on-error: true
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          key: setup-openapi-v2-${{ steps.setup-runtime.outputs.fingerprint }}-${{ steps.setup-runtime.outputs.openapi_inputs }}
-          path: ${{ runner.temp }}/openapi-verification.json
-          lookup-only: true
-
       - name: Verify frozen Bazel dependencies
-        if: steps.openapi-cache.outcome != 'success' || steps.openapi-cache.outputs.cache-hit != 'true' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: bazel mod deps --lockfile_mode=error
 
       - name: Check changed forward migrations for risky SQL
@@ -256,19 +192,16 @@ jobs:
         run: ./tools/ci/check_tadoku_api_provider_deps.sh
 
       - name: Expose Bazel Go SDK for OpenAPI formatting
-        if: steps.openapi-cache.outcome != 'success' || steps.openapi-cache.outputs.cache-hit != 'true' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           go_root="$(bazel run --lockfile_mode=error @rules_go//go -- env GOROOT)"
           test -x "$go_root/bin/go"
           printf '%s/bin\n' "$go_root" >> "$GITHUB_PATH"
 
       - name: Verify Tadoku API OpenAPI generation
-        if: steps.openapi-cache.outcome != 'success' || steps.openapi-cache.outputs.cache-hit != 'true' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           ./scripts/generate-openapi.sh
           git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi
           test -z "$(git ls-files --others --exclude-standard -- services/tadoku-api/generated/openapi)"
-          printf '{"run_id":"%s","revision":"%s"}\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > "$RUNNER_TEMP/openapi-verification.json"
 
       - name: Check load_images covers all production oci_load targets
         run: |
@@ -384,7 +317,6 @@ jobs:
             ${{ runner.temp }}/bazel-*.profile
             ${{ runner.temp }}/bazel-*.json
             ${{ runner.temp }}/bazel-cgroup-*
-            ${{ runner.temp }}/openapi-verification.json
             bazel-testlogs/**/test.xml
           retention-days: 7
 

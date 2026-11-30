@@ -55,12 +55,11 @@ receipt means repository fetches completed; service-image pulls are best effort.
 Local action outputs and service data are disposable per runner. Fork pull
 requests retain GitHub-hosted isolation and cannot use the private runner pool.
 Manual dispatch can select the hosted control for an equivalent-workload
-comparison. Both scheduled and manual builds execute the wrapper, publication
-authentication and OpenAPI checks even when their successful receipts exist. `bazel-performance` artifacts retain build profiles and build-event
+comparison. `bazel-performance` artifacts retain build profiles and build-event
 JSON; include queue/setup time and publication when comparing complete CI runs.
 
-See [CI setup verification](./ci-setup.md) for exact-input receipt keys, runtime
-invalidation, cache scope and the fingerprint check command.
+See [CI setup verification](./ci-setup.md) for the Bazel wrapper and
+publication checks and the setup checks in the build job.
 
 When the test step fails, `build-bazel.yaml` uploads the available HTTP
 E2E target's `test.log` and `test.xml` as a workflow artifact for seven days.
@@ -72,6 +71,7 @@ console output; they include assertion output and fixture cleanup errors.
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
 | `build-bazel.yaml` | PRs and `main` pushes touching Bazel or Go inputs, monthly, and manual dispatch | Frozen lockfile, changed forward migration risk check on PRs (the **Migration safety** check, which an approval of the `migration-safety-override` environment can override for one run), Gazelle diff, visibility, provider-dependency, repository, Go comment and `.depolicy.yaml` import checks, OpenAPI bundle and generation diff, build, image target coverage, tests and, in a parallel job, development images; scans and publishes backend images from `main` |
+| `verify-bazel-wrapper.yaml` | Monthly, manual dispatch and PRs changing the Bazel hook, `.bazelversion`, the CI Python checks, the image runner or the root `BUILD.bazel` | Bazel wrapper safety and image publication authentication on the real runner. See [CI setup verification](./ci-setup.md) |
 | `race-bazel.yaml` | Daily, manual dispatch and PRs changing it | Race-instrumented Tadoku API tests; alerts through Notify when a scheduled or manual run does not succeed. See [Race tests](./race-tests.md) |
 | `verify-sqlc.yaml` | Every PR | Reruns `./scripts/generate-sqlc.sh` and fails on any change |
 | `verify-frontend-api-client.yaml` | PRs and `main` pushes touching the contract, recorded HTTP golden responses, the client package or the frontend lockfile | Regenerates the [frontend API client](../frontend/api-client.md), fails on any change, then typechecks it and replays the recorded responses through it |

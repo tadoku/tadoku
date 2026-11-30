@@ -13,6 +13,16 @@
 \*   services/tadoku-api/features/identity/identity_service.go
 \*   services/tadoku-api/features/identity/identity_settings_service.go
 \*   services/tadoku-api/features/identity/identity_deletion_service.go
+\*   services/tadoku-api/features/identity/identity_deletion_repository.go
+\*   services/tadoku-api/features/identity/identity_repository.go (CreateSession's row count)
+\*   services/tadoku-api/features/identity/identity_recovery_service.go
+\*   services/tadoku-api/features/profile/profile_repository.go
+\*   services/tadoku-api/app/api/identity.go (sign-in outside a transaction)
+\*   services/tadoku-api/app/api/identity_settings.go (the settings transaction)
+\*   services/tadoku-api/app/worker/application.go (one execution, MaxAttempts and Replay)
+\*   services/tadoku-api/app/worker/dispatch.go (a refusal is a permanent failure)
+\*   services/tadoku-api/sql/jobqueue/jobqueue.sql
+\*   services/tadoku-api/migrations/0052_identity_v2.up.sql (sessions reference users)
 \*   services/tadoku-api/features/authz/authz_service.go
 \*   services/tadoku-api/features/authz/roles.go
 \*   services/tadoku-api/sql/identity/identity.sql
@@ -33,7 +43,11 @@
 \* execution at a time; concurrent duplicate runs are JobQueue.tla's concern.
 \* The self-service filing's settings-session prefix is folded into its first
 \* steps. Completing a password recovery creates its session while it holds the
-\* account row, so it inserts nothing after the lock; it is not modelled. The ban
+\* account row, so it inserts nothing after the lock; it is not modelled.
+\* Requesting one, LockRecoveryAccount, has CreateSession's gap: it can store a
+\* recovery token after the lock, which the delete job removes and which no
+\* completion accepts, since completing takes the account row with a fresh
+\* snapshot. It is not modelled either. The ban
 \* stands for every writer that locks only the users row, such as log, contest
 \* and attachment writes through profile.LockUser.
 \* A later request's FindSession is one statement that reads the latest

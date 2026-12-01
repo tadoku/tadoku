@@ -135,44 +135,6 @@ func TestCheckContestCreationYearlyLimit(t *testing.T) {
 	}
 }
 
-func TestCheckYearlyCreationLimit(t *testing.T) {
-	t.Parallel()
-	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	db, err := testpostgres.New(tenantCtx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-
-	year := time.Now().UTC().Year()
-	ownerID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
-	seedContestsCreatedThisYear(t, tenantCtx, db, ownerID, year, contestCreationYearlyLimit-1)
-
-	service := NewService(NewContestsRepository(db.Pool))
-	if err := service.checkYearlyCreationLimit(tenantCtx, ownerID, year); err != nil {
-		t.Fatalf("below limit error=%v, want nil", err)
-	}
-
-	seedContestsCreatedThisYear(t, tenantCtx, db, ownerID, year, 1)
-	if err := service.checkYearlyCreationLimit(tenantCtx, ownerID, year); !errors.Is(err, ErrContestCreationForbidden) {
-		t.Fatalf("at limit error=%v, want %v", err, ErrContestCreationForbidden)
-	}
-
-	now := time.Date(year, time.September, 12, 12, 0, 0, 0, time.UTC)
-	admin := AdminCreator{ID: ownerID, DisplayName: "Owner"}
-	contest, err := service.PrepareAdminContest(tenantCtx, yearlyLimitContest(year, "Admin over limit"), admin, now)
-	if err != nil {
-		t.Fatalf("PrepareAdminContest error=%v, want nil", err)
-	}
-	if _, err := service.CreateContest(tenantCtx, contest); err != nil {
-		t.Fatalf("CreateContest admin at limit error=%v, want nil", err)
-	}
-}
-
 func yearlyLimitContest(year int, title string) CreateContestParameters {
 	return CreateContestParameters{
 		ContestStart:            time.Date(year, time.October, 1, 0, 0, 0, 0, time.UTC),

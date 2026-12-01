@@ -18,11 +18,11 @@ export interface Changed {
 /**
  * Why a server function call has no answer of its own. Webv3's server answers a call it refuses, such as an admin
  * change from a session that is no longer an administrator's, with a raw 403 response, and the call resolves to that
- * response instead of an answer: that is `forbidden`. A failed request, `undefined`, or any other raw response is
- * `unavailable`, because the change may or may not have been made.
+ * response instead of an answer: that is `forbidden`. A failed request, or any other raw response, is `unavailable`,
+ * because the change may or may not have been made.
  */
-export const unanswered = (response: Response | undefined) =>
-  response?.status === 403 ? 'forbidden' as const : 'unavailable' as const
+export const unanswered = (cause: unknown) =>
+  cause instanceof Response && cause.status === 403 ? 'forbidden' as const : 'unavailable' as const
 
 /**
  * Awaits a change and applies its outcome to the cache. A call without an answer of its own is `forbidden` or
@@ -35,8 +35,10 @@ export async function settleMutation<T extends Outcome>(
   request: Promise<T>,
   changed: Changed | ((result: Extract<T, { ok: true }>) => Changed) = {},
 ): Promise<T | { ok: false; reason: 'forbidden' | 'unavailable' }> {
-  const answer: T | Response | undefined = await request.catch(() => undefined)
-  const result = answer === undefined || answer instanceof Response ? { ok: false, reason: unanswered(answer) } as const : answer
+  const result = await request.then(
+    (answer: T | Response) => answer instanceof Response ? { ok: false, reason: unanswered(answer) } as const : answer,
+    (failure: unknown) => ({ ok: false, reason: unanswered(failure) } as const),
+  )
 
   if (result.ok) {
     const { remove = [], stale = [], refetch = [], refetchNow = [] } =

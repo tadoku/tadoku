@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -85,6 +86,12 @@ func (s *Service) List(ctx context.Context, filter Filter) (Page, error) {
 	}
 	if utf8.RuneCountInString(string(filter.Template)) > 100 {
 		return Page{}, errx.NewInvalidInputError("email template filter must be at most 100 characters")
+	}
+	if !utf8.ValidString(string(filter.Template)) || strings.ContainsRune(string(filter.Template), 0) {
+		return Page{}, errx.NewInvalidInputError("email template filter must be valid UTF-8 without a NUL character")
+	}
+	if !utf8.ValidString(filter.Recipient) || strings.ContainsRune(filter.Recipient, 0) {
+		return Page{}, errx.NewInvalidInputError("email recipient filter must be valid UTF-8 without a NUL character")
 	}
 
 	var before *cursor

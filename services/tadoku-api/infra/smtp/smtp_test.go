@@ -129,3 +129,23 @@ func serveAuthRejectSMTP(listener net.Listener, cert tls.Certificate) {
 		}(conn)
 	}
 }
+
+func TestNewRejectsOutOfRangePort(t *testing.T) {
+	t.Parallel()
+
+	for _, port := range []string{"0", "65536"} {
+		_, err := smtpinfra.New(smtpinfra.Config{
+			Address:       "smtp.example.test:" + port,
+			Username:      "smtp-user",
+			Password:      "smtp-pass",
+			Sender:        "no-reply@tadoku.app",
+			SourceARN:     "arn:source",
+			FromARN:       "arn:from",
+			ReturnPathARN: "arn:return",
+			Timeout:       time.Second,
+		})
+		if err == nil {
+			t.Errorf("New accepted SMTP port %s", port)
+		}
+	}
+}

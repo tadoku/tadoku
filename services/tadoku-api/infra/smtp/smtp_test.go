@@ -149,3 +149,42 @@ func TestNewRejectsOutOfRangePort(t *testing.T) {
 		}
 	}
 }
+
+func TestNewRejectsBlankCredentialsAndHeaders(t *testing.T) {
+	t.Parallel()
+
+	valid := smtpinfra.Config{
+		Address:       "127.0.0.1:587",
+		Username:      "smtp-user",
+		Password:      "smtp-pass",
+		Sender:        "no-reply@tadoku.app",
+		SourceARN:     "arn:source",
+		FromARN:       "arn:from",
+		ReturnPathARN: "arn:return",
+		Timeout:       time.Second,
+	}
+	cases := []struct {
+		name  string
+		blank func(*smtpinfra.Config)
+	}{
+		{"username", func(c *smtpinfra.Config) { c.Username = "   " }},
+		{"password", func(c *smtpinfra.Config) { c.Password = "   " }},
+		{"source_arn", func(c *smtpinfra.Config) { c.SourceARN = " " }},
+		{"from_arn", func(c *smtpinfra.Config) { c.FromARN = "\t" }},
+		{"return_path_arn", func(c *smtpinfra.Config) { c.ReturnPathARN = " " }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			config := valid
+			tc.blank(&config)
+
+			_, err := smtpinfra.New(config)
+
+			if err == nil {
+				t.Errorf("New with blank %s = nil error; want startup rejection", tc.name)
+			}
+		})
+	}
+}

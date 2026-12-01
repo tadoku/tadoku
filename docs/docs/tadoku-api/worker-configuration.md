@@ -106,8 +106,9 @@ Even when enabled, only `tadoku/prod` rows can send. Configure:
 - `WORKER_EMAIL_TIMEOUT`: positive per-send bound, default 10s, including
   connection, TLS, authentication and response reads.
 
-Enabled deployments reject missing SMTP credentials, malformed addresses,
-missing SES headers or non-positive timeout before opening runtime resources.
+Enabled deployments reject missing or blank SMTP credentials, malformed
+addresses, missing or blank SES headers or non-positive timeout before opening
+runtime resources.
 Production manifests and the namespace-local Secret prerequisite belong in
 `tadoku-argocd`; the maintainer controls activation. The development base and
 branch workers bind `WORKER_EMAIL_ENABLED=false` explicitly; see

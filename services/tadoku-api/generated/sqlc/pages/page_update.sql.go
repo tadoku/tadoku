@@ -11,6 +11,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const lockPage = `-- name: LockPage :one
+select id
+from pages
+where id = $1
+  and namespace = $2
+  and deleted_at is null
+for update
+`
+
+type LockPageParams struct {
+	ID        pgtype.UUID
+	Namespace string
+}
+
+func (q *Queries) LockPage(ctx context.Context, arg LockPageParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, lockPage, arg.ID, arg.Namespace)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const updatePage = `-- name: UpdatePage :one
 update pages
 set

@@ -9,3 +9,11 @@ where id = sqlc.arg('id')
   and namespace = sqlc.arg('namespace')
   and deleted_at is null
 returning id;
+
+-- name: LockPage :one
+select id
+from pages
+where id = sqlc.arg('id')
+  and namespace = sqlc.arg('namespace')
+  and deleted_at is null
+for update;

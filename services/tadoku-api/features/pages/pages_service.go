@@ -120,6 +120,10 @@ func (s *Service) UpdatePage(ctx context.Context, parameters UpdatePageParameter
 		return err
 	}
 
+	if err := s.pages.LockPage(ctx, parameters.Namespace, parameters.ID); err != nil {
+		return err
+	}
+
 	item, err := s.pages.FindPageByID(ctx, parameters.Namespace, parameters.ID)
 	if err != nil {
 		return err

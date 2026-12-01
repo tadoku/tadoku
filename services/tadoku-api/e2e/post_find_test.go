@@ -33,6 +33,9 @@ func TestFindPostBySlug(t *testing.T) {
 		{description: []string{"unpublished", "uuid", "slug", "fallback"}, want: http.StatusOK},
 		{description: []string{"escaped", "slug"}, want: http.StatusOK},
 		{description: []string{"escaped", "namespace"}, want: http.StatusOK},
+		{description: []string{"nul", "slug"}, want: http.StatusNotFound},
+		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusNotFound},
+		{description: []string{"invalid", "utf8", "namespace", "id"}, want: http.StatusNotFound},
 	}
 
 	for _, test := range tests {

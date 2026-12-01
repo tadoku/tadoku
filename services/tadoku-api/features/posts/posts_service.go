@@ -55,6 +55,9 @@ func (s *Service) FindPostBySlug(ctx context.Context, namespace, slug string) (*
 	if slug == "" {
 		return nil, errx.NewInvalidInputError("slug is required")
 	}
+	if !storableText(namespace) || !storableText(slug) {
+		return nil, ErrPostNotFound
+	}
 
 	post, err := s.posts.FindPostBySlug(ctx, namespace, slug)
 	if err != nil {
@@ -68,6 +71,10 @@ func (s *Service) FindPostBySlug(ctx context.Context, namespace, slug string) (*
 }
 
 func (s *Service) FindPostByID(ctx context.Context, namespace string, id uuid.UUID) (*Post, error) {
+	if !storableText(namespace) {
+		return nil, ErrPostNotFound
+	}
+
 	return s.posts.FindPostByID(ctx, namespace, id)
 }
 
@@ -80,6 +87,9 @@ func (s *Service) ListPosts(ctx context.Context, namespace string, includeDrafts
 	}
 	if page < 0 {
 		return nil, errx.NewInvalidInputError("page must not be negative")
+	}
+	if !storableText(namespace) {
+		return &PostList{}, nil
 	}
 	if pageSize == 0 {
 		pageSize = 10

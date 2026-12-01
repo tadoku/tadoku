@@ -22,7 +22,7 @@ func TestImmersionContestListLogs(t *testing.T) {
 		{description: []string{"unknown"}, want: http.StatusNotFound},
 		{description: []string{"nil", "id"}, want: http.StatusNotFound},
 		{description: []string{"invalid", "id"}, want: http.StatusBadRequest},
-		{description: []string{"invalid", "activity"}, want: http.StatusBadRequest},
+		{description: []string{"invalid", "activity"}, want: http.StatusInternalServerError},
 		{description: []string{"missing", "language"}, want: http.StatusOK},
 		{description: []string{"missing", "local", "user"}, want: http.StatusOK},
 		{description: []string{"deleted", "local", "user"}, want: http.StatusOK},

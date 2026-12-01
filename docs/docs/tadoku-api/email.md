@@ -88,8 +88,8 @@ See [Execution guarantees](./jobs.md#execution-and-failure-guarantees).
 request tenant. The gateway must expose these API routes; an environment without
 its email rule returns 404 before reaching the API. Administrator cookie requests
 require the gateway's `cookie_session` authentication and `id_token` mutation.
-The list accepts exact recipient, template and status filters,
-`since` (inclusive), `limit` (1–100; default 100) and `cursor`. Results are newest
+The list accepts exact recipient, template (at most 100 characters) and status
+filters, `since` (inclusive), `limit` (1–100; default 100) and `cursor`. Results are newest
 first, with ID as a deterministic tie-breaker. Continue with the opaque
 `next_cursor`; cursors belong to one tenant and never change request scope.
 Both endpoints return rendered content and params, so treat the response as

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"maps"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
@@ -84,6 +85,9 @@ func (s *Service) List(ctx context.Context, filter Filter) (Page, error) {
 	case "", StatusPending, StatusSent, StatusHeld, StatusFailed:
 	default:
 		return Page{}, errx.NewInvalidInputError("invalid email status")
+	}
+	if utf8.RuneCountInString(string(filter.Template)) > 100 {
+		return Page{}, errx.NewInvalidInputError("email template filter must be at most 100 characters")
 	}
 
 	var before *cursor

@@ -39,6 +39,7 @@ func TestImmersionFetchLeaderboardGlobal(t *testing.T) {
 		{description: []string{"cache", "hit", "maximum", "page"}, want: http.StatusOK, cache: "hit"},
 		{description: []string{"overflowing", "activity"}, want: http.StatusBadRequest},
 		{description: []string{"negative", "overflowing", "activity"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "language", "code"}, want: http.StatusBadRequest},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionFetchLeaderboardGlobal", test.want, test.description...)
@@ -71,6 +72,7 @@ func TestImmersionFetchLeaderboardForYear(t *testing.T) {
 		{description: []string{"int32", "wrapped", "year"}, want: http.StatusBadRequest},
 		{description: []string{"zero", "year"}, want: http.StatusBadRequest},
 		{description: []string{"negative", "year"}, want: http.StatusBadRequest},
+		{description: []string{"invalid", "utf8", "language", "code"}, want: http.StatusBadRequest},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionFetchLeaderboardForYear", test.want, test.description...)
@@ -108,6 +110,7 @@ func TestImmersionContestFetchLeaderboard(t *testing.T) {
 		{description: []string{"cache", "hit", "offset", "overflow"}, want: http.StatusOK, cache: "hit"},
 		{description: []string{"overflowing", "activity"}, want: http.StatusBadRequest},
 		{description: []string{"negative", "overflowing", "activity"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "language", "code"}, want: http.StatusBadRequest},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionContestFetchLeaderboard", test.want, test.description...)

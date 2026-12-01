@@ -106,6 +106,9 @@ func clientOption(rawURL string, timeout time.Duration) (valkeygo.ClientOption, 
 	if option.DialCtxFn != nil {
 		return valkeygo.ClientOption{}, errors.New("valkey URL must use TCP")
 	}
+	if option.SelectDB < 0 {
+		return valkeygo.ClientOption{}, errors.New("valkey URL database must not be negative")
+	}
 
 	option.Dialer.Timeout = timeout
 	option.Dialer.KeepAlive = timeout

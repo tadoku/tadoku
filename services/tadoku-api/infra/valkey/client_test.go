@@ -371,6 +371,7 @@ func TestClientOptionRejectsInvalidConfigurationWithoutLeakingCredentials(t *tes
 		{name: "sentinel", rawURL: "redis://127.0.0.1:6379?master_set=main", timeout: time.Second},
 		{name: "Unix socket", rawURL: "unix:///tmp/valkey.sock", timeout: time.Second},
 		{name: "malformed secret", rawURL: "redis://user:do-not-log-%zz@127.0.0.1:6379", timeout: time.Second},
+		{name: "negative database", rawURL: "redis://127.0.0.1:6379/-1", timeout: time.Second},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			_, err := clientOption(test.rawURL, test.timeout)

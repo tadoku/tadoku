@@ -81,8 +81,9 @@ code that drops an error unseen in every handwritten frontend file except tests:
 
 - a `catch` block with no statements other than `console` calls and a bare
   `return`, counting a block of only comments as empty;
-- a promise `.catch` whose inline callback does nothing, only calls `console`,
-  or returns `undefined`, `void 0`, `null` or `{}`.
+- an inline promise rejection handler, in `.catch` or as `.then`'s second
+  argument, that does nothing, only calls `console`, or returns `undefined`,
+  `void 0`, `null` or `{}`.
 
 Logging to the console is not handling: visitors don't read it and nothing
 collects it. When something the user did fails or doesn't stick, tell them in

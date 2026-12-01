@@ -26,14 +26,16 @@ export default {
         type: 'problem',
         schema: [],
         messages: {
-          promise: `This .catch discards the error or only logs it. ${advice}`,
+          promise: `This rejection handler discards the error or only logs it. ${advice}`,
           block: `This catch block discards the error or only logs it. ${advice}`,
         },
       },
       create: context => ({
+        // The rejection handler is `.catch`'s first argument and `.then`'s second.
         CallExpression(node) {
-          const {callee, arguments: [handler]} = node
-          if (callee.type !== 'MemberExpression' || callee.computed || callee.property.name !== 'catch') return
+          const {callee} = node
+          if (callee.type !== 'MemberExpression' || callee.computed) return
+          const handler = {catch: node.arguments[0], then: node.arguments[1]}[callee.property.name]
           if (handler && ['ArrowFunctionExpression', 'FunctionExpression'].includes(handler.type) && discards(handler)) {
             context.report({node: handler, messageId: 'promise'})
           }

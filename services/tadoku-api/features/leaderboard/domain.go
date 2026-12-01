@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -33,6 +35,9 @@ func (r Request) Validate() error {
 	}
 	if r.Page < 0 {
 		return errx.NewInvalidInputError("page must not be negative")
+	}
+	if r.LanguageCode != nil && (!utf8.ValidString(*r.LanguageCode) || strings.ContainsRune(*r.LanguageCode, 0)) {
+		return errx.NewInvalidInputError("language_code must be valid UTF-8 without a NUL character")
 	}
 	return validateActivity(r.ActivityID)
 }

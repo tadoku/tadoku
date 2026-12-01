@@ -5334,14 +5334,6 @@ func (response ContentAnnouncementDelete403Response) VisitContentAnnouncementDel
 	return nil
 }
 
-type ContentAnnouncementDelete404Response struct {
-}
-
-func (response ContentAnnouncementDelete404Response) VisitContentAnnouncementDeleteResponse(w http.ResponseWriter) error {
-	w.WriteHeader(404)
-	return nil
-}
-
 type ContentAnnouncementFindByIDRequestObject struct {
 	Namespace string `json:"namespace"`
 	Id        string `json:"id"`
@@ -5514,14 +5506,6 @@ func (response ContentPageVersionList403Response) VisitContentPageVersionListRes
 	return nil
 }
 
-type ContentPageVersionList404Response struct {
-}
-
-func (response ContentPageVersionList404Response) VisitContentPageVersionListResponse(w http.ResponseWriter) error {
-	w.WriteHeader(404)
-	return nil
-}
-
 type ContentPageVersionGetRequestObject struct {
 	Namespace string             `json:"namespace"`
 	Id        string             `json:"id"`
@@ -5584,14 +5568,6 @@ type ContentPageDelete403Response struct {
 
 func (response ContentPageDelete403Response) VisitContentPageDeleteResponse(w http.ResponseWriter) error {
 	w.WriteHeader(403)
-	return nil
-}
-
-type ContentPageDelete404Response struct {
-}
-
-func (response ContentPageDelete404Response) VisitContentPageDeleteResponse(w http.ResponseWriter) error {
-	w.WriteHeader(404)
 	return nil
 }
 
@@ -5767,14 +5743,6 @@ func (response ContentPostVersionList403Response) VisitContentPostVersionListRes
 	return nil
 }
 
-type ContentPostVersionList404Response struct {
-}
-
-func (response ContentPostVersionList404Response) VisitContentPostVersionListResponse(w http.ResponseWriter) error {
-	w.WriteHeader(404)
-	return nil
-}
-
 type ContentPostVersionGetRequestObject struct {
 	Namespace string             `json:"namespace"`
 	Id        string             `json:"id"`
@@ -5837,14 +5805,6 @@ type ContentPostDelete403Response struct {
 
 func (response ContentPostDelete403Response) VisitContentPostDeleteResponse(w http.ResponseWriter) error {
 	w.WriteHeader(403)
-	return nil
-}
-
-type ContentPostDelete404Response struct {
-}
-
-func (response ContentPostDelete404Response) VisitContentPostDeleteResponse(w http.ResponseWriter) error {
-	w.WriteHeader(404)
 	return nil
 }
 

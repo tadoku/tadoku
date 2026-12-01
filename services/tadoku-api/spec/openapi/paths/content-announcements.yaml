@@ -166,6 +166,9 @@ paths:
       x-legacy-operation-id: announcementUpdate
     delete:
       summary: Deletes an existing announcement
+      description: >-
+        Requires a tenant administrator. Soft-deletes the announcement and is idempotent:
+        it returns 204 whether or not a live announcement with this ID exists in the namespace.
       operationId: ContentAnnouncementDelete
       tags:
         - announcements
@@ -188,8 +191,6 @@ paths:
           description: successful operation
         "403":
           description: Not allowed
-        "404":
-          description: Announcement not found
       x-tadoku-source: Content
       x-tadoku-exposure: public
       x-legacy-path: /announcements/{namespace}/{id}

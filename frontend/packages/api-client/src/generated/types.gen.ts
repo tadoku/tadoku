@@ -778,10 +778,6 @@ export type ContentPageDeleteErrors = {
      * Not allowed
      */
     403: unknown;
-    /**
-     * Page not found
-     */
-    404: unknown;
 };
 
 export type ContentPageDeleteResponses = {
@@ -928,10 +924,6 @@ export type ContentPageVersionListErrors = {
      * Not allowed
      */
     403: unknown;
-    /**
-     * Page not found
-     */
-    404: unknown;
 };
 
 export type ContentPageVersionListResponses = {
@@ -998,10 +990,6 @@ export type ContentPostDeleteErrors = {
      * Not allowed
      */
     403: unknown;
-    /**
-     * Post not found
-     */
-    404: unknown;
 };
 
 export type ContentPostDeleteResponses = {
@@ -1148,10 +1136,6 @@ export type ContentPostVersionListErrors = {
      * Not allowed
      */
     403: unknown;
-    /**
-     * Post not found
-     */
-    404: unknown;
 };
 
 export type ContentPostVersionListResponses = {
@@ -1286,10 +1270,6 @@ export type ContentAnnouncementDeleteErrors = {
      * Not allowed
      */
     403: unknown;
-    /**
-     * Announcement not found
-     */
-    404: unknown;
 };
 
 export type ContentAnnouncementDeleteResponses = {

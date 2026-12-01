@@ -1,11 +1,11 @@
 ---
 id: post-delete
 title: "Deletes an existing post"
-description: "Deletes an existing post"
+description: "Requires a tenant administrator. Soft-deletes the post and is idempotent: it returns 204 whether or not a live post with this ID exists in the namespace."
 sidebar_label: "Deletes an existing post"
 hide_title: true
 hide_table_of_contents: true
-api: eJydU8Fu2zAM/RWDpw3Q4mzrSbehzSFYVwxrdwqCgbGYWIgsqZLcNTD07wPtOE3SbBh6sWTpkU98j+zAeQqYtLNzBRK8i+mGDCUCAQk3EeSiP4ywFBCpaoNOO5CLDirntpq+tKkGuVjmpQCPARtKFGIPsNgQSNAKBGjLyTHVIEBRrIL2zAkS5jeFWxdMAQICPbY6kAKZQksCYlVTgyA7SDvPyWIK2m4gZ3HIz0v0WNEZzf/nWjI4emcjRb7/NL3i5fSdsa0qinHdmuIgGWQBV9PPr8F3LhVojPtNasBcSPjdxVRYl4q1a63iks4Agw+xQFvQs45J282oU0OpduyXGr3qi5ZQ9l6V3UGUXHZaZWDvwtPoTBsMSKhT8lGWZULltu0EvS/R61LbRMGiKStnE9lUQj6y/p5VHGQ6boCDqOj1V9qNVgwQEKNXA9WvSDH28mXGrV0fr5OhPqRn/YBegwCjK7KRGLBP8W3+AOKsgo1OdbuaVK7ZFzMuK+NWZYPalrfz69nd/YzdYBkGhT9OppMpH7FqDdojmn+If+LSofBEz6n0BnXfFf37ur0r4wQJkMfNKrXioao5q1xA160w0s9gcubjx5YCD9pSwBMGjStWZ9GB0pH3CuQaTaRXz9nrBxLe/dhPwPviZMguPni0z7J3T2ha/gMBW9oNM8wT9ybutzG+CJWX+ajhb2a3s4cZCMBXfbft+26/YakuMpy14MjHXy7xYkzXDW2d8wE/XP01oiZUFF70s1xGzn8ABcTWMA==
+api: eJzNlE1v2zAMhv+KwNMGqHHW9aTbsOQQrOth7U5BMCgWExOxJVei0xaG//tAO07TtBuGnnbxh8zPh3zdgsOUR6qZggcDP/C+oYhJWcXorWdlXUWeEkfLIU7UbdjwhcMSGZPiAlUdEivrnaKkyGFVB0bPRhGriNxEn9Tl9Eo9FMgFRhWi8oGVVSXtD84PxIXigpJazBQ+UuKkyPfBva0w1TbHCWgINUYrdS4cGBDXWV8HaGC7TWCW/WGClYaEeROJn8AsW8hD2BF+abgAs1x1Kw21jbZCxph6A0kDBsiBBhIMteUC9BmbxUyFTV8yaIgDKAeGY4MaUl5gZcG0wE+1BEscyW+h6/Qx/rGbszT/HmslxqkOPmGS75fTK7m9rDM1eY4pbZpSHZFBp+Fq+vm18Y0MoyzDAzqpFSrkIghfN7LtizSQ9Wyz9thEl7XkOhDWcT+SbGIJBgrmOpksY+vCrpnYus5sTRl5xuhtmeXBy5Jk0J2M6la6Hto6HdgRgq3pGz6N6AYT0CPbIdWvhCn17XZitwm9P3GJvUuf9cLWBBpKytEnFINDiO+LO9BnHWyJi2Y9yUN1aGa8rcuwzipLPrtefJ3f3M6FsGAYsH6aTCdTORJqlfUnaWYH8Vg/LDv57bhUL0bTjgX/57I8jIfxkbO6tNTvWk+xPezOqEsN5lQChpxItZDezRLadm0T/oxl18nxfYNR5LvSsLeR7FpmuGzBUZJnB2Zjy4R/gfbhQM19VC+k+2bB45J52bC9LRt5Aw07fBr+DKLjd+V+X8ZnUN3qVJaz+fX8bg4a7Ct17Hp1HB4E1ZsZzoQy5pOrtPimT9sO4uu6o/3w6Y8eBVqH8Zmflza67jcOODLH
 sidebar_class_name: "delete api-method"
 info_path: api/content/content-api
 custom_edit_url: null
@@ -38,7 +38,7 @@ import Translate from "@docusaurus/Translate";
 
 
 
-Deletes an existing post
+Requires a tenant administrator. Soft-deletes the post and is idempotent: it returns 204 whether or not a live post with this ID exists in the namespace.
 
 <Heading
   id={"request"}

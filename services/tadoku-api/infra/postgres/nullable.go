@@ -35,13 +35,6 @@ func NullableInt4(value *int32) pgtype.Int4 {
 	return pgtype.Int4{Int32: *value, Valid: true}
 }
 
-func NullableFloat4(value *float32) pgtype.Float4 {
-	if value == nil {
-		return pgtype.Float4{}
-	}
-	return pgtype.Float4{Float32: *value, Valid: true}
-}
-
 func NullableDate(value *time.Time) pgtype.Date {
 	if value == nil {
 		return pgtype.Date{}
@@ -72,13 +65,6 @@ func Int4Pointer(value pgtype.Int4) *int32 {
 		return nil
 	}
 	return &value.Int32
-}
-
-func Float4Pointer(value pgtype.Float4) *float32 {
-	if !value.Valid {
-		return nil
-	}
-	return &value.Float32
 }
 
 func UUIDPointer(value pgtype.UUID) *uuid.UUID {

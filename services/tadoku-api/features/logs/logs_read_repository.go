@@ -66,19 +66,12 @@ func (r *LogsRepository) FindLog(ctx context.Context, id uuid.UUID, includeDelet
 	}
 
 	tracking := logscore.Tracking{
+		Amount:          measuredAmount(row.UnitKey, row.Amount, row.Modifier),
 		DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
 		Score:           row.Score.Float32,
 		RuleSetID:       postgres.UUIDPointer(row.ScoreRuleSetID),
-		RuleIDs:         postgres.UUIDs(row.ScoreRuleIds),
-		Rates:           row.ScoreRates,
-	}
-	if row.ScoreSource.Valid {
-		tracking.Source = row.ScoreSource.String
-	}
-	if row.Amount.Valid && row.Modifier.Valid {
-		tracking.UnitKey = row.UnitKey
-		tracking.Amount = postgres.Float4Pointer(row.Amount)
-		tracking.Modifier = postgres.Float4Pointer(row.Modifier)
+		Rules:           appliedRules(row.ScoreRuleIds, row.ScoreRates),
+		Source:          row.ScoreSource.String,
 	}
 
 	return &Log{
@@ -88,13 +81,8 @@ func (r *LogsRepository) FindLog(ctx context.Context, id uuid.UUID, includeDelet
 		LanguageCode:    row.LanguageCode,
 		LanguageName:    row.LanguageName,
 		Activity:        activities.Activity{ID: int32(row.ActivityID)},
-		UnitKey:         row.UnitKey,
 		UnitName:        unitName(int32(row.ActivityID), row.UnitKey, row.LanguageCode),
 		Tags:            row.Tags,
-		Amount:          row.Amount.Float32,
-		Modifier:        row.Modifier.Float32,
-		Score:           row.Score.Float32,
-		DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
 		CreatedAt:       row.CreatedAt.Time,
 		Deleted:         row.DeletedAt.Valid,
 		UserDisplayName: &row.UserDisplayName,
@@ -126,21 +114,21 @@ func (r *LogsRepository) ListUserLogs(ctx context.Context, parameters UserLogsPa
 			continue
 		}
 		result.Logs = append(result.Logs, Log{
-			ID:              uuid.UUID(row.ID.Bytes),
-			UserID:          uuid.UUID(row.UserID.Bytes),
-			Description:     postgres.TextPointer(row.Description),
-			LanguageCode:    row.LanguageCode.String,
-			LanguageName:    row.LanguageName.String,
-			Activity:        activities.Activity{ID: int32(row.ActivityID.Int16)},
-			UnitKey:         row.UnitKey.String,
-			UnitName:        unitName(int32(row.ActivityID.Int16), row.UnitKey.String, row.LanguageCode.String),
-			Tags:            row.Tags,
-			Amount:          row.Amount.Float32,
-			Modifier:        row.Modifier.Float32,
-			Score:           row.Score.Float32,
-			DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
-			CreatedAt:       row.CreatedAt.Time,
-			Deleted:         row.DeletedAt.Valid,
+			ID:           uuid.UUID(row.ID.Bytes),
+			UserID:       uuid.UUID(row.UserID.Bytes),
+			Description:  postgres.TextPointer(row.Description),
+			LanguageCode: row.LanguageCode.String,
+			LanguageName: row.LanguageName.String,
+			Activity:     activities.Activity{ID: int32(row.ActivityID.Int16)},
+			UnitName:     unitName(int32(row.ActivityID.Int16), row.UnitKey.String, row.LanguageCode.String),
+			Tags:         row.Tags,
+			CreatedAt:    row.CreatedAt.Time,
+			Deleted:      row.DeletedAt.Valid,
+			Tracking: logscore.Tracking{
+				Amount:          measuredAmount(row.UnitKey.String, row.Amount, row.Modifier),
+				DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
+				Score:           row.Score.Float32,
+			},
 		})
 	}
 	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, result.TotalSize)
@@ -181,16 +169,16 @@ func (r *LogsRepository) ListContestLogs(ctx context.Context, parameters Contest
 			LanguageCode:    row.LanguageCode.String,
 			LanguageName:    row.LanguageName.String,
 			Activity:        activities.Activity{ID: int32(row.ActivityID.Int16)},
-			UnitKey:         row.UnitKey.String,
 			UnitName:        unitName(int32(row.ActivityID.Int16), row.UnitKey.String, row.LanguageCode.String),
 			Tags:            row.Tags,
-			Amount:          row.Amount.Float32,
-			Modifier:        row.Modifier.Float32,
-			Score:           row.Score.Float32,
-			DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
 			CreatedAt:       row.CreatedAt.Time,
 			Deleted:         row.DeletedAt.Valid,
 			UserDisplayName: &row.UserDisplayName.String,
+			Tracking: logscore.Tracking{
+				Amount:          measuredAmount(row.UnitKey.String, row.Amount, row.Modifier),
+				DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
+				Score:           row.Score.Float32,
+			},
 		})
 	}
 	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, result.TotalSize)
@@ -244,4 +232,19 @@ func (r *LogsRepository) ListActiveUserLogsAfter(
 		result = append(result, log)
 	}
 	return result, nil
+}
+
+func measuredAmount(unitKey string, amount, modifier pgtype.Float4) *logscore.Amount {
+	if !amount.Valid || !modifier.Valid {
+		return nil
+	}
+	return &logscore.Amount{UnitKey: unitKey, Value: amount.Float32, Modifier: modifier.Float32}
+}
+
+func appliedRules(ruleIDs []pgtype.UUID, rates []float32) []logscore.AppliedRule {
+	var rules []logscore.AppliedRule
+	for i, id := range ruleIDs {
+		rules = append(rules, logscore.AppliedRule{RuleID: uuid.UUID(id.Bytes), Rate: rates[i]})
+	}
+	return rules
 }

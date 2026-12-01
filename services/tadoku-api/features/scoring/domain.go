@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
@@ -205,12 +206,7 @@ type Estimate struct {
 	Score     float32
 	Source    Source
 	RuleSetID *uuid.UUID
-	Rules     []AppliedRule
-}
-
-type AppliedRule struct {
-	RuleID uuid.UUID
-	Rate   float32
+	Rules     []logscore.AppliedRule
 }
 
 type ContestEstimate struct {
@@ -287,20 +283,20 @@ func evaluate(input scoringInput, ruleSet RuleSet) (Estimate, bool, error) {
 	estimate := Estimate{
 		Score:  0,
 		Source: source,
-		Rules:  []AppliedRule{},
+		Rules:  []logscore.AppliedRule{},
 	}
 	if base == nil {
 		return estimate, false, nil
 	}
 	estimate.Score = value * base.Rate
 	estimate.RuleSetID = &ruleSet.ID
-	estimate.Rules = append(estimate.Rules, AppliedRule{
+	estimate.Rules = append(estimate.Rules, logscore.AppliedRule{
 		RuleID: base.ID,
 		Rate:   base.Rate,
 	})
 	for _, rule := range modifiers {
 		estimate.Score *= rule.Rate
-		estimate.Rules = append(estimate.Rules, AppliedRule{
+		estimate.Rules = append(estimate.Rules, logscore.AppliedRule{
 			RuleID: rule.ID,
 			Rate:   rule.Rate,
 		})

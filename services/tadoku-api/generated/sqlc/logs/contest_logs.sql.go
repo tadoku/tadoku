@@ -22,8 +22,8 @@ select
   logs.log_activity_id as activity_id,
   coalesce(contest_logs.unit_key, '')::text as unit_key,
   logs.description,
-  coalesce(contest_logs.amount, 0)::real as amount,
-  coalesce(contest_logs.modifier, 0)::real as modifier,
+  contest_logs.amount,
+  contest_logs.modifier,
   contest_logs.duration_seconds,
   coalesce(contest_logs.computed_score, contest_logs.score, 0)::real as score,
   logs.created_at,
@@ -56,8 +56,8 @@ type ReadContestLogViewsRow struct {
 	ActivityID      int16
 	UnitKey         string
 	Description     pgtype.Text
-	Amount          float32
-	Modifier        float32
+	Amount          pgtype.Float4
+	Modifier        pgtype.Float4
 	DurationSeconds pgtype.Int4
 	Score           float32
 	CreatedAt       pgtype.Timestamp

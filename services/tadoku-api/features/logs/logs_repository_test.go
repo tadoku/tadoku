@@ -79,19 +79,23 @@ func TestLogsRepositoryFindLogMapsRows(t *testing.T) {
 	durationLogID := uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2")
 	createdAt := time.Date(2026, 9, 1, 12, 30, 0, 0, time.UTC)
 	description := "Chapter 3"
-	amount := float32(12.5)
-	modifier := float32(1)
 	ruleID := uuid.MustParse("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1")
 
 	tracking := logscore.Tracking{
-		UnitKey:   "pages",
-		Amount:    &amount,
-		Modifier:  &modifier,
+		Amount: &logscore.Amount{
+			UnitKey:  "pages",
+			Value:    12.5,
+			Modifier: 1,
+		},
 		Score:     20,
 		RuleSetID: &ruleSetID,
-		RuleIDs:   []uuid.UUID{ruleID},
-		Rates:     []float32{1.6},
-		Source:    "amount",
+		Rules: []logscore.AppliedRule{
+			{
+				RuleID: ruleID,
+				Rate:   1.6,
+			},
+		},
+		Source: "amount",
 	}
 
 	err := repository.CreateLog(tenantCtx, logMutation{
@@ -128,12 +132,8 @@ func TestLogsRepositoryFindLogMapsRows(t *testing.T) {
 		LanguageCode:    "jpn",
 		LanguageName:    "Japanese",
 		Activity:        activities.Activity{ID: 1},
-		UnitKey:         "pages",
 		UnitName:        "Page",
 		Tags:            []string{"book", "fiction"},
-		Amount:          amount,
-		Modifier:        modifier,
-		Score:           20,
 		CreatedAt:       found.CreatedAt,
 		Tracking:        tracking,
 	}
@@ -159,13 +159,10 @@ func TestLogsRepositoryFindLogMapsRows(t *testing.T) {
 		LanguageName:    "Japanese",
 		Activity:        activities.Activity{ID: 2},
 		Tags:            []string{},
-		Score:           4,
-		DurationSeconds: &duration,
 		CreatedAt:       found.CreatedAt,
 		Tracking: logscore.Tracking{
 			DurationSeconds: &duration,
 			Score:           4,
-			RuleIDs:         []uuid.UUID{},
 		},
 	}
 	if !reflect.DeepEqual(found, want) {
@@ -409,8 +406,14 @@ func TestLogsRepositoryContestLogs(t *testing.T) {
 				if log.Deleted != (log.ID == deleted) {
 					t.Errorf("log %s deleted=%t", log.ID, log.Deleted)
 				}
-				if log.Score != 7 || log.DurationSeconds == nil || *log.DurationSeconds != duration {
-					t.Errorf("log %s score=%v duration=%v, want contest tracking", log.ID, log.Score, log.DurationSeconds)
+				tracking := log.Tracking
+				if tracking.Score != 7 || tracking.DurationSeconds == nil || *tracking.DurationSeconds != duration {
+					t.Errorf(
+						"log %s score=%v duration=%v, want contest tracking",
+						log.ID,
+						tracking.Score,
+						tracking.DurationSeconds,
+					)
 				}
 				wantName := "Reader"
 				if log.UserID == testOtherUserID {

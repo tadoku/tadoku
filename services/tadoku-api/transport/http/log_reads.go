@@ -21,8 +21,8 @@ func (s *server) ImmersionLogFindByID(ctx context.Context, request openapi.Immer
 
 func logDetailResponse(log api.Log) openapi.ImmersionLog {
 	response := logResponse(log)
-	if log.UnitKey != "" {
-		response.UnitKey = &log.UnitKey
+	if amount := log.Tracking.Amount; amount != nil && amount.UnitKey != "" {
+		response.UnitKey = &amount.UnitKey
 	}
 	refs := make([]openapi.ImmersionContestRegistrationReference, 0, len(log.Registrations))
 	for _, ref := range log.Registrations {
@@ -117,6 +117,11 @@ func logListResponse(result *api.LogList) openapi.ImmersionLogs {
 
 func logResponse(log api.Log) openapi.ImmersionLog {
 	inputType := openapi.ImmersionActivityInputType(log.Activity.InputType)
+	var amount, modifier float32
+	if log.Tracking.Amount != nil {
+		amount = log.Tracking.Amount.Value
+		modifier = log.Tracking.Amount.Modifier
+	}
 	return openapi.ImmersionLog{
 		Id: log.ID,
 		Activity: openapi.ImmersionActivity{
@@ -128,10 +133,10 @@ func logResponse(log api.Log) openapi.ImmersionLog {
 			Code: log.LanguageCode,
 			Name: log.LanguageName,
 		},
-		Amount:          log.Amount,
-		Modifier:        log.Modifier,
-		Score:           log.Score,
-		DurationSeconds: log.DurationSeconds,
+		Amount:          amount,
+		Modifier:        modifier,
+		Score:           log.Tracking.Score,
+		DurationSeconds: log.Tracking.DurationSeconds,
 		Tags:            log.Tags,
 		UnitName:        log.UnitName,
 		UserId:          log.UserID,

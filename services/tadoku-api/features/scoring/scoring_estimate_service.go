@@ -117,19 +117,6 @@ func (s *Service) ScoreContest(ctx context.Context, parameters PreviewParameters
 	return *estimate, nil
 }
 
-func (s *Service) ScoreResolvedContest(ctx context.Context, parameters PreviewParameters, contestID uuid.UUID) (*Estimate, error) {
-	input := scoringInput{
-		activityID:      parameters.ActivityID,
-		unitKey:         stringValue(parameters.UnitKey),
-		languageCode:    parameters.LanguageCode,
-		tags:            parameters.Tags,
-		amount:          parameters.Amount,
-		durationSeconds: parameters.DurationSeconds,
-	}
-
-	return s.scoreContest(ctx, input, contestID)
-}
-
 func (s *Service) scoreContest(ctx context.Context, input scoringInput, contestID uuid.UUID) (*Estimate, error) {
 	set, fallback, err := s.findContestRuleSets(ctx, contestID)
 	if err != nil {
@@ -181,13 +168,6 @@ func resolveUnitKey(parameters PreviewParameters) (string, error) {
 		return "", err
 	}
 	return unit.Key, nil
-}
-
-func stringValue(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
 }
 
 func (s *Service) findContestRuleSets(ctx context.Context, contestID uuid.UUID) (*RuleSet, *RuleSet, error) {

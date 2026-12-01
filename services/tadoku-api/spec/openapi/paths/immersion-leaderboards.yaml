@@ -39,6 +39,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ImmersionLeaderboard"
+        "400":
+          description: >-
+            year or a query parameter is malformed, or a query parameter is repeated; year is not between 1 and 9999;
+            page or page_size is negative; activity_id is unknown; or language_code is not valid UTF-8 or contains a NUL
+            character
         "404":
           description: not found
         "500":
@@ -82,6 +87,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ImmersionLeaderboard"
+        "400":
+          description: >-
+            a query parameter is malformed or repeated; page or page_size is negative; activity_id is unknown; or
+            language_code is not valid UTF-8 or contains a NUL character
         "404":
           description: not found
         "500":
@@ -122,6 +131,8 @@ paths:
                 $ref: "#/components/schemas/ImmersionLeaderboardEntry"
         "204":
           description: the user is not a participant of this contest
+        "400":
+          description: contest ID or user ID is not a valid UUID
         "404":
           description: not found
         "500":

@@ -26,6 +26,8 @@ func TestCreatePost(t *testing.T) {
 		{description: []string{"short", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"slug", "too", "long"}, want: http.StatusBadRequest},
 		{description: []string{"namespace", "too", "long"}, want: http.StatusBadRequest},
+		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "title"}, want: http.StatusBadRequest},
 		{description: []string{"uppercase", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"one", "rune", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"empty", "title"}, want: http.StatusBadRequest},

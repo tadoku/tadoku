@@ -88,11 +88,20 @@ func (p announcementParameters) Validate() error {
 	if utf8.RuneCountInString(p.Namespace) > namespaceMaxLength {
 		return errx.NewInvalidInputError("namespace must be at most 50 characters")
 	}
+	if !storableText(p.Namespace) {
+		return errx.NewInvalidInputError("namespace must be valid UTF-8 without a NUL character")
+	}
 	if p.Title == "" {
 		return errx.NewInvalidInputError("title is required")
 	}
+	if !storableText(p.Title) {
+		return errx.NewInvalidInputError("title must be valid UTF-8 without a NUL character")
+	}
 	if p.Content == "" {
 		return errx.NewInvalidInputError("content is required")
+	}
+	if !storableText(p.Content) {
+		return errx.NewInvalidInputError("content must be valid UTF-8 without a NUL character")
 	}
 	if !isValidAnnouncementStyle(p.Style) {
 		return errx.NewInvalidInputError("style must be one of success, warning, error or info")

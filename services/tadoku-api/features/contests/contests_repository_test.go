@@ -67,8 +67,8 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(items) != 1 || items[0].Title != "Public official" || total != 2 {
-		t.Errorf("public list=%+v total=%d, want one visible contest and the orphan counted", items, total)
+	if len(items) != 1 || items[0].Title != "Public official" || total != 1 {
+		t.Errorf("public list=%+v total=%d, want one visible contest and the orphan excluded", items, total)
 	}
 
 	parameters.Page = 1
@@ -76,8 +76,8 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(items) != 0 || total != 2 {
-		t.Errorf("out-of-range list=%+v total=%d, want empty page with two visible matches", items, total)
+	if len(items) != 0 || total != 1 {
+		t.Errorf("out-of-range list=%+v total=%d, want empty page with one visible match", items, total)
 	}
 
 	items, total, err = repository.ListContests(
@@ -123,8 +123,8 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(items) != 0 || total != 1 {
-		t.Errorf("orphan-only list=%+v total=%d, want empty page with one orphan match", items, total)
+	if len(items) != 0 || total != 0 {
+		t.Errorf("orphan-only list=%+v total=%d, want empty page and the orphan excluded from total", items, total)
 	}
 
 	ownerID := uuid.MustParse("11111111-1111-4111-8111-111111111111")

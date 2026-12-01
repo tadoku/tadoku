@@ -53,12 +53,18 @@ func AdminAccountDeletion(userID, adminID uuid.UUID, email, reason string) (Acco
 	if strings.TrimSpace(email) == "" {
 		return AccountDeletionRequest{}, errx.NewInvalidInputError("email is required")
 	}
+	if !utf8.ValidString(email) || strings.ContainsRune(email, 0) {
+		return AccountDeletionRequest{}, errx.NewInvalidInputError("email must be valid UTF-8 without a NUL character")
+	}
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
 		return AccountDeletionRequest{}, errx.NewInvalidInputError("reason is required")
 	}
 	if utf8.RuneCountInString(reason) > 1000 {
 		return AccountDeletionRequest{}, errx.NewInvalidInputError("reason must be at most 1000 characters")
+	}
+	if !utf8.ValidString(reason) || strings.ContainsRune(reason, 0) {
+		return AccountDeletionRequest{}, errx.NewInvalidInputError("reason must be valid UTF-8 without a NUL character")
 	}
 	return AccountDeletionRequest{
 		userID:  userID,

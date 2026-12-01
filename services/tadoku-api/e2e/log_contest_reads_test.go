@@ -75,6 +75,10 @@ func TestImmersionContestListLogs(t *testing.T) {
 		{description: []string{"too", "many", "tags"}, want: http.StatusBadRequest},
 		{description: []string{"too", "many", "languages"}, want: http.StatusBadRequest},
 		{description: []string{"long", "tag"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "language"}, want: http.StatusBadRequest},
+		{description: []string{"invalid", "utf8", "language"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "tag"}, want: http.StatusBadRequest},
+		{description: []string{"invalid", "utf8", "tag"}, want: http.StatusBadRequest},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionContestListLogs", test.want, test.description...)

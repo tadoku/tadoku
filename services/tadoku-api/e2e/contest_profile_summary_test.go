@@ -43,6 +43,10 @@ func TestImmersionContestProfileFetchSummary(t *testing.T) {
 		{description: []string{"filter", "no", "match"}, want: http.StatusOK},
 		{description: []string{"malformed", "activity", "filter"}, want: http.StatusBadRequest},
 		{description: []string{"long", "tag"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "language"}, want: http.StatusBadRequest},
+		{description: []string{"invalid", "utf8", "language"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "tag"}, want: http.StatusBadRequest},
+		{description: []string{"invalid", "utf8", "tag"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "user"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "contest"}, want: http.StatusBadRequest},
 	}

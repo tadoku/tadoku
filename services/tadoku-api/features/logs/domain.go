@@ -3,6 +3,7 @@ package logs
 import (
 	"fmt"
 	"math"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -240,6 +241,9 @@ func (f Filters) Validate() error {
 		if length < 1 || length > maxLanguageCodeLength {
 			return errx.NewInvalidInputError("language must be 1 to 10 characters")
 		}
+		if !validText(code) {
+			return errx.NewInvalidInputError("language must be valid UTF-8 without a NUL character")
+		}
 	}
 
 	if len(f.ActivityIDs) > maxActivityFilterValues {
@@ -259,8 +263,15 @@ func (f Filters) Validate() error {
 		if length < 1 || length > maxTagLength {
 			return errx.NewInvalidInputError("tag must be 1 to 50 characters")
 		}
+		if !validText(tag) {
+			return errx.NewInvalidInputError("tag must be valid UTF-8 without a NUL character")
+		}
 	}
 	return nil
+}
+
+func validText(value string) bool {
+	return utf8.ValidString(value) && !strings.ContainsRune(value, 0)
 }
 
 type queryFilters struct {

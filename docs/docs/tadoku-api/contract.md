@@ -93,8 +93,9 @@ Log reads that filter by language, activity or tag share the `language`,
 - Several values of one filter combine with "or", so a tag filter matches logs
   with any of its tags. Different filters combine with "and". An absent filter
   applies no restriction.
-- The feature domain validates the counts and lengths the contract declares
-  and returns 400 for a violation. Malformed values fail request decoding with
+- The feature domain validates the counts and lengths the contract declares,
+  and that each language and tag is valid UTF-8 without a NUL (U+0000), and
+  returns 400 for a violation. Malformed values fail request decoding with
   400.
 - A response that pairs filtered totals with a breakdown by language, activity
   or tag applies every filter except the breakdown's own, so the breakdown

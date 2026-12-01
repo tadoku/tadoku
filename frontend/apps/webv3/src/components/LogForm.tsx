@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useStore } from '@tanstack/react-form'
 import { Link, useHydrated, useNavigate } from '@tanstack/react-router'
-import { Button, cn, formFooter, type Option, type OptionGroup, PageHeader, Surface, usePaperForm, withPaperForm } from 'paper-ui'
+import { Button, cn, formFooter, type Option, type OptionGroup, PageHeader, Surface, usePaperForm, useToast, withPaperForm } from 'paper-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   draftFromLog,
@@ -33,9 +33,12 @@ import { TagsSidebar, maxTags } from './TagsSidebar'
 /** A new activity, or a change to a saved one, whose activity and contest submissions stay fixed. */
 export type LogFormTarget = { kind: 'new'; amount?: number } | { kind: 'edit'; log: ImmersionLog }
 
+const choicesLost = "Your log is saved, but we couldn't remember its language and activity for next time. Your browser might be blocking this site from saving data."
+
 export function LogForm({ options, viewerId, target }: { options: LogOptions; viewerId: string; target: LogFormTarget }) {
   const hydrated = useHydrated()
   const navigate = useNavigate()
+  const toast = useToast()
   const saveLog = useSaveLog()
   const updateLog = useUpdateLog()
   const [failure, setFailure] = useState<LogFailure | null>(null)
@@ -55,7 +58,11 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
       const result = await saveLog(toNewLog(value, options, viewerId))
       if (!result.ok) return setFailure(result.reason)
       const { id, language, activity } = result.data
-      rememberLastLogged(language.code, activity.id)
+      try {
+        rememberLastLogged(language.code, activity.id)
+      } catch {
+        toast.add({ variant: 'warning', description: choicesLost })
+      }
       // As in Webv2, contests are chosen in a separate step after saving.
       return options.registrations.length
         ? navigate({ to: '/logs/$logId/contests', params: { logId: id }, search: { preselect: 1 }, replace: true })

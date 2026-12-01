@@ -5,7 +5,7 @@ import { AppShell } from '../components/AppShell'
 import { ErrorView, NotFoundView, PendingView } from '../components/StatusViews'
 import { getPageUrls } from '../lib/links'
 import { viewerQueryOptions } from '../lib/session'
-import { bodyClassName, documentClassName, themeBootScript } from 'paper-ui'
+import { bodyClassName, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
 import '../styles.css'
 import merriweather700 from 'paper-ui/assets/fonts/merriweather-700.woff2?url'
 import openSans400 from 'paper-ui/assets/fonts/open-sans-400.woff2?url'
@@ -55,7 +55,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body className={bodyClassName}>
-        {children}
+        <ToastProvider>{children}</ToastProvider>
         <Scripts />
       </body>
     </html>

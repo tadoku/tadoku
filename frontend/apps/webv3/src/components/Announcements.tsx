@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useHydrated, useRouterState } from '@tanstack/react-router'
-import { Button, Flash } from 'paper-ui'
+import { Button, Flash, useToast } from 'paper-ui'
 import { XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { lazy, Suspense, useState } from 'react'
 import { announcementsQuery, learnMoreHref } from '../lib/content'
@@ -8,23 +8,17 @@ import { announcementsQuery, learnMoreHref } from '../lib/content'
 // Webv2's key, so dismissals carry over when the host switches.
 const storageKey = 'dismissed_announcements'
 
+// Blocked or unreadable storage reads as nothing dismissed; the next dismissal tells the visitor if it can't be kept.
 function readDismissed(): string[] {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
     return Array.isArray(stored) ? stored.filter(id => typeof id === 'string') : []
-  } catch (error) {
-    console.warn('Could not read dismissed announcements, so all of them show.', error)
+  } catch {
     return []
   }
 }
 
-function storeDismissed(ids: string[]) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(ids))
-  } catch (error) {
-    console.warn('Could not store dismissed announcements, so they show again on the next page.', error)
-  }
-}
+const dismissalLost = "We couldn't remember that you closed this announcement, so you may see it again later. Your browser might be blocking this site from saving data."
 
 // Announcements render only after hydration, so the Markdown renderer loads then instead of in every page's entry.
 const Markdown = lazy(() => import('./Markdown'))
@@ -36,25 +30,21 @@ function pathOf(href: string) {
 /** The CMS's running announcements, each until this browser dismisses it. */
 export function Announcements() {
   const hydrated = useHydrated()
-  const query = announcementsQuery()
-  const { data: announcements = [] } = useQuery({
-    ...query,
-    queryFn: async context => {
-      const items = await query.queryFn!(context)
-      // Forget dismissals of announcements that have ended; an empty or failed read keeps them.
-      if (items.length) storeDismissed(readDismissed().filter(id => items.some(item => item.id === id)))
-      return items
-    },
-    enabled: hydrated,
-  })
+  const toast = useToast()
+  const { data: announcements = [] } = useQuery({ ...announcementsQuery(), enabled: hydrated })
   const currentPath = useRouterState({ select: state => state.location.pathname })
   // The query waits for hydration, so this browser-only read never changes server-rendered output.
   const [dismissed, setDismissed] = useState(readDismissed)
 
   const dismiss = (id: string) => {
     const next = [...dismissed, id]
-    storeDismissed(next)
     setDismissed(next)
+    try {
+      // Dismissals of announcements that have ended are forgotten here.
+      localStorage.setItem(storageKey, JSON.stringify(next.filter(kept => announcements.some(item => item.id === kept))))
+    } catch {
+      toast.add({ variant: 'warning', description: dismissalLost })
+    }
   }
 
   const visible = announcements.filter(announcement => !dismissed.includes(announcement.id))

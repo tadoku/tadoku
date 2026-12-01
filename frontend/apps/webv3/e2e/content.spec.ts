@@ -271,7 +271,7 @@ test('published content an administrator adds appears, sanitized and paginated, 
   await context.close()
 })
 
-test('active announcements show above pages until this browser dismisses them', async ({ page, adminContext }, testInfo) => {
+test('active announcements show above pages until this browser dismisses them', async ({ page, adminContext, browser }, testInfo) => {
   test.skip(!api || !admin.email, 'Set TADOKU_API_URL and E2E_SECOND_EMAIL')
   const content = `Webv3 announcement check ${randomUUID().slice(0, 8)}`
   const created = await adminContext.request.post(`${api}/content/announcements/tadoku`, {
@@ -298,17 +298,30 @@ test('active announcements show above pages until this browser dismisses them', 
     await page.goto('/blog/1')
     const banner = page.getByRole('main').getByRole('status').filter({ hasText: content })
     await expect(banner).toBeVisible()
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('dismissed_announcements')), 'ended dismissal forgotten')
-      .toBe('[]')
     await expect(banner.getByRole('link', { name: 'Learn more' })).toHaveAttribute('href', '/pages/manual')
     await page.screenshot({ path: testInfo.outputPath('announcement.png') })
 
     await banner.getByRole('button', { name: 'Dismiss announcement' }).click()
     await expect(banner).toHaveCount(0)
-    expect(JSON.parse((await page.evaluate(() => localStorage.getItem('dismissed_announcements')))!)).toContain(id)
+    // Storing the dismissal forgets the one for the announcement that ended.
+    expect(JSON.parse((await page.evaluate(() => localStorage.getItem('dismissed_announcements')))!)).toEqual([id])
     await page.reload()
     await hydrated(page)
     await expect(banner).toHaveCount(0)
+
+    // A browser that blocks storage still closes the announcement, and says it may come back.
+    const blocked = await browser.newContext()
+    await blocked.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Storage disabled', 'SecurityError') } })
+    })
+    const blockedPage = await blocked.newPage()
+    await blockedPage.goto('/blog/1')
+    const blockedBanner = blockedPage.getByRole('main').getByRole('status').filter({ hasText: content })
+    await blockedBanner.getByRole('button', { name: 'Dismiss announcement' }).click()
+    await expect(blockedBanner).toHaveCount(0)
+    await expect(blockedPage.getByText("We couldn't remember that you closed this announcement", { exact: false })).toBeVisible()
+    await blockedPage.screenshot({ path: testInfo.outputPath('announcement-not-remembered.png') })
+    await blocked.close()
   } finally {
     await adminContext.request.delete(`${api}/content/announcements/tadoku/${id}`)
   }

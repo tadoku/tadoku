@@ -20,7 +20,8 @@ environment variables. Development values are in
 
 ### Server and outgoing HTTP transport
 
-- `API_PORT` (default 8000) and `API_METRICS_PORT` (default 9090).
+- `API_PORT` (default 8000) and `API_METRICS_PORT` (default 9090). They must
+  differ.
 - `API_REQUEST_TIMEOUT` (default 30s), the shared request deadline.
 - `API_DIAL_TIMEOUT` (default 3s), `API_RESPONSE_HEADER_TIMEOUT` (default 10s)
   and `API_IDLE_TIMEOUT` (default 30s) bound the owned outgoing HTTP transport

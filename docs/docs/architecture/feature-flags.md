@@ -34,10 +34,13 @@ A missing tenant must never fall back to canonical state. Preserve the parsed
 tenant-key restrictions that make this mapping collision-free.
 
 The provider polls evaluation snapshots and evaluates in process. Accept only
-snapshots that identify the requested namespace and satisfy the SDK's required
-fields. Cap evaluation snapshot response bodies at 1 MiB, matching management
-response decoding; an oversize body is a failed fetch. Install an SDK only after
-its own initial fetch and engine initialization succeed. Failed initialization
+snapshots that identify the requested namespace, satisfy the SDK's required
+fields and load into the SDK's engine. The SDK's polling updater ignores the
+engine's result, so load each update into a separate engine first and treat a
+rejected update as a failed fetch. Cap evaluation snapshot response bodies at
+1 MiB, matching management response decoding; an oversize body is a failed
+fetch. Install an SDK only after its own initial fetch and engine
+initialization succeed. Failed initialization
 must not install an empty fallback snapshot; retry through a fresh SDK. After
 successful initialization, a failed refresh retains the last valid snapshot and
 marks decisions stale. Keep test-client caching bounded and close clients on

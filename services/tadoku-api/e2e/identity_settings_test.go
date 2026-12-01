@@ -14,6 +14,7 @@ func TestIdentitySettingsStaleSessions(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ method, path, body string }{
 		{"PATCH", "/identity/settings/profile", `{"email":"changed@example.test"}`},
+		{"PATCH", "/identity/settings/profile", `{"email":"changed@example.test","display_name":"x"}`},
 		{"PUT", "/identity/settings/password", `{"password":"Replacement-839!"}`},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
@@ -275,5 +276,27 @@ func TestIdentitySettingsEmailUniqueness(t *testing.T) {
 				t.Fatal("foreign tenant email blocked a legitimate change")
 			}
 		})
+	}
+}
+
+func TestIdentitySettingsInvalidDisplayNameWithTakenEmail(t *testing.T) {
+	t.Parallel()
+	s := newIdentityScenario(t)
+	cookie := s.identityLoginCookie(t, "identity-a")
+
+	response := s.identityRequest(
+		t,
+		api.handler,
+		"identity-a",
+		"PATCH",
+		"/identity/settings/profile",
+		`{"email":"user2@example.test","display_name":"x"}`,
+		cookie,
+		nil,
+	)
+
+	requireIdentityStatus(t, response, http.StatusBadRequest)
+	if !strings.Contains(response.Body.String(), `"code":"invalid_display_name"`) {
+		t.Errorf("invalid display name error=%s", response.Body)
 	}
 }

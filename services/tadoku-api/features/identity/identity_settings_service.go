@@ -27,42 +27,51 @@ func (s *Service) UpdateProfile(
 	}
 
 	account := session.Account
-	var messages []mail.Message
+	var email *Email
 	if settings.Email != nil {
-		email, err := ParseEmail(*settings.Email)
+		parsed, err := ParseEmail(*settings.Email)
 		if err != nil {
 			return ProfileResult{}, err
 		}
-		if email.value != account.Email.recipient() {
+		if parsed.value != account.Email.recipient() {
 			if err := recentSession(ctx, session); err != nil {
 				return ProfileResult{}, err
 			}
-			if err := s.repository.updateEmail(ctx, account.ID, email, timex.Now(ctx)); err != nil {
-				return ProfileResult{}, err
-			}
-			if err := s.repository.invalidateRecoveryTokens(ctx, account.ID, timex.Now(ctx)); err != nil {
-				return ProfileResult{}, err
-			}
-			messages = []mail.Message{{
-				Template:  mail.AccountEmailChanged,
-				Recipient: account.Email.recipient(),
-				Params: map[string]string{
-					"new_email":  email.value,
-					"changed_at": timex.Now(ctx).Format(time.RFC3339),
-				},
-			}}
-			account.Email = email
+			email = &parsed
 		}
 	}
+	var name *DisplayName
 	if settings.DisplayName != nil {
-		name, err := ParseDisplayName(*settings.DisplayName)
+		parsed, err := ParseDisplayName(*settings.DisplayName)
 		if err != nil {
 			return ProfileResult{}, err
 		}
-		if err := s.repository.updateDisplayName(ctx, account.ID, name, timex.Now(ctx)); err != nil {
+		name = &parsed
+	}
+
+	var messages []mail.Message
+	if email != nil {
+		if err := s.repository.updateEmail(ctx, account.ID, *email, timex.Now(ctx)); err != nil {
 			return ProfileResult{}, err
 		}
-		account.DisplayName = name
+		if err := s.repository.invalidateRecoveryTokens(ctx, account.ID, timex.Now(ctx)); err != nil {
+			return ProfileResult{}, err
+		}
+		messages = []mail.Message{{
+			Template:  mail.AccountEmailChanged,
+			Recipient: account.Email.recipient(),
+			Params: map[string]string{
+				"new_email":  email.value,
+				"changed_at": timex.Now(ctx).Format(time.RFC3339),
+			},
+		}}
+		account.Email = *email
+	}
+	if name != nil {
+		if err := s.repository.updateDisplayName(ctx, account.ID, *name, timex.Now(ctx)); err != nil {
+			return ProfileResult{}, err
+		}
+		account.DisplayName = *name
 	}
 	return ProfileResult{Account: account, Emails: messages}, nil
 }

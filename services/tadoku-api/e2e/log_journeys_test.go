@@ -101,3 +101,14 @@ func TestLogAttachmentAtomicFailureJourney(t *testing.T) {
 		{verify: "no_partial_effects"},
 	})
 }
+
+func TestContestLogUnitAfterCloseJourney(t *testing.T) {
+	closed := time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC)
+	runScenarioJourney(t, api.handler, "ContestLogUnitAfterClose", nil, []step{
+		{request: "create", as: user, want: http.StatusOK},
+		{request: "update_unit_after_close", as: user, want: http.StatusOK, at: closed},
+		{request: "read_contest_log", as: user, want: http.StatusOK, at: closed},
+		{request: "list_contest_logs", as: user, want: http.StatusOK, at: closed},
+		{request: "feed_has_only_submission", as: guest, want: http.StatusOK, at: closed},
+	})
+}

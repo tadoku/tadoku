@@ -7,7 +7,7 @@ select
   logs.language_code,
   languages.name as language_name,
   logs.log_activity_id as activity_id,
-  coalesce(logs.unit_key, '')::text as unit_key,
+  coalesce(contest_logs.unit_key, '')::text as unit_key,
   logs.description,
   coalesce(contest_logs.amount, 0)::real as amount,
   coalesce(contest_logs.modifier, 0)::real as modifier,

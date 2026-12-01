@@ -34,11 +34,12 @@ attached. Deleting an account withdraws its logs from unfinished contests and
 updates its logs kept in finished contests, whose description and tags it
 clears.
 
-Updates describe the fields visible in the contest. A personal score change can
-leave a closed contest's score frozen and produce no event there; shared
-content changes such as description or tags still produce updates. No-op and
-failed writes produce no events. Renaming users or activity labels and
-recalculating a leaderboard are outside this feed.
+Updates describe the fields visible in the contest. A personal change to the
+amount, unit, duration or score leaves a closed contest's recorded values
+unchanged and produces no event there; shared content changes such as
+description or tags still produce updates. No-op and failed writes produce no
+events. Renaming users or activity labels and recalculating a leaderboard are
+outside this feed.
 
 The response contains `events`, `next_cursor` and `has_more`. Events arrive in
 occurrence order, oldest first, with the event UUID breaking equal-timestamp
@@ -80,9 +81,10 @@ GET /api/internal/immersion/contests/{id}/logs/{logId}
 ```
 
 Use the contest ID from the feed URL and the log ID from the event. This read
-returns the ordinary contest log representation, including the contest's score
-and tracking values. It omits other contest registrations. The generic personal
-log endpoint is not a substitute because its score can differ.
+returns the ordinary contest log representation, including the score, amount,
+unit, modifier and duration the contest recorded. It omits other contest
+registrations. The generic personal log endpoint is not a substitute because
+its values can differ.
 
 A board consumer can refresh a log for any of the three events:
 

@@ -75,9 +75,6 @@ func (s *Service) List(ctx context.Context, filter Filter) (Page, error) {
 	if !ok {
 		return Page{}, errx.NewUnavailableError("email tenant missing", nil)
 	}
-	if filter.Limit == 0 {
-		filter.Limit = 100
-	}
 	if filter.Limit < 1 || filter.Limit > 100 {
 		return Page{}, errx.NewInvalidInputError("email limit must be 1 to 100")
 	}

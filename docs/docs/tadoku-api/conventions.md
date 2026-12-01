@@ -166,7 +166,10 @@ The following rules decide where each check belongs.
   service or application layer, inside an application-owned transaction when
   the operation must commit atomically. `tools/ci/repopolicy` enforces this in
   CI: handwritten repository functions issue at most one database statement and
-  never allocate IDs or control transactions.
+  never allocate IDs or control transactions. Statements reached through calls
+  to package functions or methods on the same receiver, in any repository file
+  of the package, count toward the caller, so a repository method cannot
+  delegate a second statement to another repository method.
 
 ## Dependencies
 

@@ -305,7 +305,7 @@ func TestClientNeverReportsMissingFlagsFromTheStartupFallbackEngine(t *testing.T
 	assert.NotErrorIs(t, err, featureflags.ErrFlagNotFound)
 }
 
-func TestClientNeverInstallsAFailedStartAfterARejectedUpdateClearsItsError(t *testing.T) {
+func TestClientNeverInstallsAFailedStartAfterARejectedUpdate(t *testing.T) {
 	rejected := strings.Replace(booleanSnapshot(nil), `"rollouts": []`, `"rollouts": {}`, 1)
 	enabled := strings.Replace(booleanSnapshot(nil), `"enabled": false`, `"enabled": true`, 1)
 	const (
@@ -359,7 +359,7 @@ func TestClientNeverInstallsAFailedStartAfterARejectedUpdateClearsItsError(t *te
 	}
 	require.Error(t, first.Err(), "the first SDK client must start from a failed fetch")
 	mode.Store(rejecting)
-	require.Eventually(t, func() bool { return rejections.Load() > 0 && first.Err() == nil }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return rejections.Load() > 0 }, 5*time.Second, 10*time.Millisecond)
 	release()
 	require.Eventually(t, func() bool {
 		statuses, _, _ := observer.snapshot()
@@ -374,7 +374,7 @@ func TestClientNeverInstallsAFailedStartAfterARejectedUpdateClearsItsError(t *te
 		require.Error(t, err, when)
 		require.NotErrorIs(t, err, featureflags.ErrFlagNotFound, when)
 	}
-	requireNoMissingFlag("after the failed start cleared its error")
+	requireNoMissingFlag("after the failed start received a rejected update")
 
 	attempts := opens.Load()
 	require.Eventually(t, func() bool { return opens.Load() > attempts+1 }, 5*time.Second, 10*time.Millisecond)
@@ -455,5 +455,76 @@ func TestClientKeepsItsDecisionWhenAnUpdateFailsValidation(t *testing.T) {
 				return err == nil && result.Enabled && !result.Stale
 			}, 5*time.Second, 20*time.Millisecond)
 		})
+	}
+}
+
+func TestClientMarksItsDecisionStaleWhenTheEngineRejectsAnUpdate(t *testing.T) {
+	enabled := strings.Replace(booleanSnapshot(nil), `"enabled": false`, `"enabled": true`, 1)
+	rejected := strings.Replace(booleanSnapshot(nil), `"rollouts": []`, `"rollouts": {}`, 1)
+	var replaced atomic.Bool
+	var replacements atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+		if replaced.Load() {
+			replacements.Add(1)
+			_, _ = response.Write([]byte(rejected))
+			return
+		}
+		_, _ = response.Write([]byte(enabled))
+	}))
+	t.Cleanup(server.Close)
+
+	observer := &recordingObserver{}
+	client, err := New(context.Background(), Config{
+		URL:            server.URL,
+		Environment:    "local",
+		Namespace:      "default",
+		UpdateInterval: time.Second,
+		RequestTimeout: time.Second,
+		StartupTimeout: time.Second,
+	}, observer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := client.Close(context.Background()); err != nil {
+			t.Error(err)
+		}
+	})
+
+	evaluate := func() (featureflags.ProviderResult, error) {
+		return client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
+			FlagKey:  "fixture-flag",
+			EntityID: "4c47b265-6987-4bc1-8933-006168a31793",
+		})
+	}
+	result, err := evaluate()
+	if err != nil || !result.Enabled || result.Stale {
+		t.Fatalf("initial result=%+v error=%v", result, err)
+	}
+
+	replaced.Store(true)
+	deadline := time.Now().Add(10 * time.Second)
+	for replacements.Load() < 3 && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if replacements.Load() < 3 {
+		t.Fatalf("rejected update served %d times", replacements.Load())
+	}
+
+	_, refreshesBefore, _ := observer.snapshot()
+	result, err = evaluate()
+	_, refreshesAfter, _ := observer.snapshot()
+
+	if err != nil {
+		t.Fatalf("evaluate after rejected update: %v", err)
+	}
+	if !result.Enabled {
+		t.Errorf("rejected update replaced the last good decision: %+v", result)
+	}
+	if !result.Stale {
+		t.Errorf("result after an engine-rejected update is not stale: %+v", result)
+	}
+	if refreshesAfter != refreshesBefore {
+		t.Errorf("engine-rejected update recorded a refresh: before=%d after=%d", refreshesBefore, refreshesAfter)
 	}
 }

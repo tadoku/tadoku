@@ -353,7 +353,11 @@ func (t *observedTransport) RoundTrip(request *http.Request) (*http.Response, er
 		response.Body = io.NopCloser(bytes.NewReader(body))
 		if t.state != nil {
 			fetch, initial := request.Context().Value(initialFetchKey{}).(*initialFetch)
-			if err := t.state.acceptSnapshot(body); err != nil {
+			err := t.state.acceptSnapshot(body)
+			if err == nil && !initial {
+				err = loadSnapshot(request.Context(), t.state.namespace, body)
+			}
+			if err != nil {
 				t.state.failed()
 				if !initial {
 					return nil, fmt.Errorf("reject Flipt snapshot update: %w", err)
@@ -423,6 +427,33 @@ func (s *providerFetchState) acceptSnapshot(payload []byte) error {
 	}
 
 	return nil
+}
+
+// loadSnapshot loads an update into a separate engine before the SDK applies it. The SDK's polling updater discards
+// the engine's result, so an update the engine rejects would otherwise keep the previous snapshot while counting as a
+// successful refresh. An initial fetch needs no check: the SDK's own engine initialization rejects it.
+func loadSnapshot(ctx context.Context, namespace string, payload []byte) error {
+	engine, err := fliptsdk.NewClient(
+		ctx,
+		fliptsdk.WithURL("http://flipt.invalid"),
+		fliptsdk.WithNamespace(namespace),
+		fliptsdk.WithHTTPClient(&http.Client{Transport: staticSnapshot(payload)}),
+	)
+	if err != nil {
+		return fmt.Errorf("load Flipt snapshot: %w", err)
+	}
+	return engine.Close(context.Background())
+}
+
+type staticSnapshot []byte
+
+func (s staticSnapshot) RoundTrip(request *http.Request) (*http.Response, error) {
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     make(http.Header),
+		Body:       io.NopCloser(bytes.NewReader(s)),
+		Request:    request,
+	}, nil
 }
 
 func (s *providerFetchState) snapshotReceived(etag string) {

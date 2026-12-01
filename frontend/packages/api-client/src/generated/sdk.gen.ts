@@ -54,6 +54,8 @@ export const authzRoleUpdate = <ThrowOnError extends boolean = false>(options: O
 
 /**
  * Deletes an existing page
+ *
+ * Requires a tenant administrator. Soft-deletes the page and is idempotent: it returns 204 whether or not a live page with this ID exists in the namespace.
  */
 export const contentPageDelete = <ThrowOnError extends boolean = false>(options: Options<ContentPageDeleteData, ThrowOnError>): RequestResult<ContentPageDeleteResponses, ContentPageDeleteErrors, ThrowOnError> => (options.client ?? client).delete<ContentPageDeleteResponses, ContentPageDeleteErrors, ThrowOnError>({
     responseValidator: async (data) => await zContentPageDeleteResponse.parseAsync(data),
@@ -131,6 +133,8 @@ export const contentPageCreate = <ThrowOnError extends boolean = false>(options:
 
 /**
  * Lists all versions of a page
+ *
+ * Requires a tenant administrator. Returns an empty list when no live page with this ID exists in the namespace.
  */
 export const contentPageVersionList = <ThrowOnError extends boolean = false>(options: Options<ContentPageVersionListData, ThrowOnError>): RequestResult<ContentPageVersionListResponses, ContentPageVersionListErrors, ThrowOnError> => (options.client ?? client).get<ContentPageVersionListResponses, ContentPageVersionListErrors, ThrowOnError>({
     responseValidator: async (data) => await zContentPageVersionListResponse.parseAsync(data),
@@ -161,6 +165,8 @@ export const contentPageVersionGet = <ThrowOnError extends boolean = false>(opti
 
 /**
  * Deletes an existing post
+ *
+ * Requires a tenant administrator. Soft-deletes the post and is idempotent: it returns 204 whether or not a live post with this ID exists in the namespace.
  */
 export const contentPostDelete = <ThrowOnError extends boolean = false>(options: Options<ContentPostDeleteData, ThrowOnError>): RequestResult<ContentPostDeleteResponses, ContentPostDeleteErrors, ThrowOnError> => (options.client ?? client).delete<ContentPostDeleteResponses, ContentPostDeleteErrors, ThrowOnError>({
     responseValidator: async (data) => await zContentPostDeleteResponse.parseAsync(data),
@@ -232,6 +238,8 @@ export const contentPostCreate = <ThrowOnError extends boolean = false>(options:
 
 /**
  * Lists all versions of a post
+ *
+ * Requires a tenant administrator. Returns an empty list when no live post with this ID exists in the namespace.
  */
 export const contentPostVersionList = <ThrowOnError extends boolean = false>(options: Options<ContentPostVersionListData, ThrowOnError>): RequestResult<ContentPostVersionListResponses, ContentPostVersionListErrors, ThrowOnError> => (options.client ?? client).get<ContentPostVersionListResponses, ContentPostVersionListErrors, ThrowOnError>({
     responseValidator: async (data) => await zContentPostVersionListResponse.parseAsync(data),
@@ -305,6 +313,8 @@ export const contentAnnouncementCreate = <ThrowOnError extends boolean = false>(
 
 /**
  * Deletes an existing announcement
+ *
+ * Requires a tenant administrator. Soft-deletes the announcement and is idempotent: it returns 204 whether or not a live announcement with this ID exists in the namespace.
  */
 export const contentAnnouncementDelete = <ThrowOnError extends boolean = false>(options: Options<ContentAnnouncementDeleteData, ThrowOnError>): RequestResult<ContentAnnouncementDeleteResponses, ContentAnnouncementDeleteErrors, ThrowOnError> => (options.client ?? client).delete<ContentAnnouncementDeleteResponses, ContentAnnouncementDeleteErrors, ThrowOnError>({
     responseValidator: async (data) => await zContentAnnouncementDeleteResponse.parseAsync(data),

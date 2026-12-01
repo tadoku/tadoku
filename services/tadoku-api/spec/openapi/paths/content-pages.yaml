@@ -73,6 +73,9 @@ paths:
       x-legacy-operation-id: pageUpdate
     delete:
       summary: Deletes an existing page
+      description: >-
+        Requires a tenant administrator. Soft-deletes the page and is idempotent:
+        it returns 204 whether or not a live page with this ID exists in the namespace.
       operationId: ContentPageDelete
       tags:
         - pages
@@ -95,8 +98,6 @@ paths:
           description: successful operation
         "403":
           description: Not allowed
-        "404":
-          description: Page not found
       x-tadoku-source: Content
       x-tadoku-exposure: public
       x-legacy-path: /pages/{namespace}/{id}
@@ -179,6 +180,9 @@ paths:
   "/content/pages/{namespace}/{id}/versions":
     get:
       summary: Lists all versions of a page
+      description: >-
+        Requires a tenant administrator. Returns an empty list when no live page
+        with this ID exists in the namespace.
       operationId: ContentPageVersionList
       tags:
         - pages
@@ -205,8 +209,6 @@ paths:
                 $ref: "#/components/schemas/ContentPageVersions"
         "403":
           description: Not allowed
-        "404":
-          description: Page not found
       x-tadoku-source: Content
       x-tadoku-exposure: public
       x-legacy-path: /pages/{namespace}/{id}/versions

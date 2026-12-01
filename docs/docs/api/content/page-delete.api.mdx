@@ -1,11 +1,11 @@
 ---
 id: page-delete
 title: "Deletes an existing page"
-description: "Deletes an existing page"
+description: "Requires a tenant administrator. Soft-deletes the page and is idempotent: it returns 204 whether or not a live page with this ID exists in the namespace."
 sidebar_label: "Deletes an existing page"
 hide_title: true
 hide_table_of_contents: true
-api: eJydU02P0zAQ/SvRnEAyTYE9+YbYHiqWFWKXU1WhaTxtrCa213aWrSL/dzROU/oFEnuJE+fN13vzerCOPEZtzVyBBIcbuqWGIoGAiJsAcpEvAywFBKo6r+MO5KKHytqtpk9drEEulmkpwKHHliL5kAEGWwKZj+Cw4oza5BqxBgGenjrtSYGMviMBoaqpRZA9xJ3jwBC9NhtISRxyaXWWRFGovHbcP0iY3xZ2XXC7/5V/yeDgrAkU+P+H6Q0fp7lDV1UUwrprigNlkATcTD9egu9tLLBp7C9SA+ZKwm+4ocLYWKxtZxSPeQYYdAgFmoJedIjabMbZWoq1Zb3UqFXmQ0KZtSr7A+mp7LVKwNr551GZzjcgoY7RBVmWEZXddhN0rkSnS20ieYNNWVkTycQS0pH0D8ziQNPxAhxIRae/0G5UaYCAGPUbSv0MFEKmLzFubXO8jg3lkFz1HToNAhpdkQnEgH2Kr/NHEGcTbHSsu9Wksu1+mPFYNXZVtqhNeTf/PLt/mLEaTMPA8PvJdDLlK2dDbNEclfkH+ScqHQaP9BJL16DOW5H76/eqjA4SII/NILViU9U2RMb0/QoD/fBNSnz91JFnoy0FPKPXuGJ2Fj0oHfhdgVxjE+iinT1/IOHN970D3hZs5mttjqIZVuwZm46/QMCWdifOZQu+qvCJI1/RglaQlulo4W9nd7PHGQjAi73b5r3bvzBVV1OfreBYiJ885dWYvh/WOqUDfvj114iaUJH/M4bhMVL6DVVT1L8=
+api: eJzNlEtv2zAMx7+KwNMGqHHW9eTbsOQQrOth7U5FMCgWExOxJVWk0waGv/sgO86SPgasp138kPn8kX+3YJGLSEHIO8jhBz40FJGVUYLOOFHG1uSIJRrxcaJu/VouLFYoyEpKVMFsUBlnFbEii3Xwgk5yRaIiShMdq8vplXosUUqMykflvCijKtodnB9JSiUlsVrMFD4RCytyfXBnauRgCpyABh8wmlTnwkIOyXXW1wEaxGwY8vv+kGGpgbFoIske8vsWCu+3hF8aKSG/X3ZLDcFEU6Ng5N4gpYEcjtlAA7k+h5SgIQ5QLOQSG9TARYm1gbwF2YfkyBLJbaDr9DEW2WdBzjkvZsqv+/b/Kf4yGXPwjpHT98vpVbqdx+amKJB53VTqiAw6DVfTzy+Nb9Iwqso/ok31Q41S+sTXjmz7+nPIerZZe4TUZS3ZDhLruBtJNrGCHEqRwHmWibF+20xMCJkJlJETjM5UWeFdWpIMupNR3aauh7ZOB3aEYAJ9w/1IdTABPfIeUv1iZO7b7ZLd2vf+JBX2Ln3WCxMINFRUoGNMBocQ3xd3oJ91sCEpm9Wk8PWhmfG2qvwqqw257HrxdX5zO0+EE4YB66fJdDJNR8Gz1MadpJkdxGPcsOzkNuMinI2mHQv+z2V5GI/gk2ShMtTvWk+xPezOqEsN+anEcrJJqqVnSTZtuzKMP2PVden4ocGY5LvUsDORzCrN8L4FS5yeLeRrUzH+BdqHAzX7Ub1V5rhaLu3VzlRNegMNW9yf/Q+SsN+V+Ezn7yiBLHTLU1nO5tfzuzloMC/Use3VcXhIqF4N/UwoY6J0TV2+6tO2g/i67mg/fHrTo0RjMf5pw6U2uu43gJAxBA==
 sidebar_class_name: "delete api-method"
 info_path: api/content/content-api
 custom_edit_url: null
@@ -38,7 +38,7 @@ import Translate from "@docusaurus/Translate";
 
 
 
-Deletes an existing page
+Requires a tenant administrator. Soft-deletes the page and is idempotent: it returns 204 whether or not a live page with this ID exists in the namespace.
 
 <Heading
   id={"request"}

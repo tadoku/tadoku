@@ -73,6 +73,9 @@ paths:
       x-legacy-operation-id: postUpdate
     delete:
       summary: Deletes an existing post
+      description: >-
+        Requires a tenant administrator. Soft-deletes the post and is idempotent:
+        it returns 204 whether or not a live post with this ID exists in the namespace.
       operationId: ContentPostDelete
       tags:
         - posts
@@ -95,8 +98,6 @@ paths:
           description: successful operation
         "403":
           description: Not allowed
-        "404":
-          description: Post not found
       x-tadoku-source: Content
       x-tadoku-exposure: public
       x-legacy-path: /posts/{namespace}/{id}
@@ -177,6 +178,9 @@ paths:
   "/content/posts/{namespace}/{id}/versions":
     get:
       summary: Lists all versions of a post
+      description: >-
+        Requires a tenant administrator. Returns an empty list when no live post
+        with this ID exists in the namespace.
       operationId: ContentPostVersionList
       tags:
         - posts
@@ -203,8 +207,6 @@ paths:
                 $ref: "#/components/schemas/ContentPostVersions"
         "403":
           description: Not allowed
-        "404":
-          description: Post not found
       x-tadoku-source: Content
       x-tadoku-exposure: public
       x-legacy-path: /posts/{namespace}/{id}/versions

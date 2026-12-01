@@ -1,11 +1,11 @@
 ---
 id: announcement-delete
 title: "Deletes an existing announcement"
-description: "Deletes an existing announcement"
+description: "Requires a tenant administrator. Soft-deletes the announcement and is idempotent: it returns 204 whether or not a live announcement with this ID exists in the namespace."
 sidebar_label: "Deletes an existing announcement"
 hide_title: true
 hide_table_of_contents: true
-api: eJydVE2P2jAQ/SvRnFrJJbTdk2+rwgF1u4fu9oRQZeKBWCS2157QRZH/ezUJoeGjUrsXHOI3X+/NSwvOY1BknF1okKCsdY0tsEZLM6yQEASQ2kaQy7PLCCsBEYsmGDqAXLZQOLczeN9QCXK5SisBXgVVI2GIHcCqGkF2R/Sq4MzGggSvqAQBAV8aE1CDpNCggFiUWCuQLdDBc2CkYOwWUhKnXEZfJNEYi2A8zwMSFrPMbbJx2/9VZ8Xg6J2NGPn+0/SOj/MasSkKjHHTVNmJSkgC7qafr8GPjjJVVe4X6h5zI+H9qN3MOso2rrGax74A9vrETNkMX00kY7eXs9ZIpWNd9aBlx5OE/EzLvD2JkvLW6ASsbdgPyjWhAgklkY8yz0lpt2smyvtceZMbSxisqvLCWUJLOaTRajwxuz194wU5ka28+YqHQcUeAmLQty/1M2KMHa2JcRvXxRuqsAvpqn5Q3oCAyhRoIzLgmOLb4hnExQRbQ2WznhSuPg4zHOvKrfNaGZs/LL7MH5/mrBLT0DP+cTKdTPmVd5FqZUdl/kGMM/VOBBC+Uu4rZbqt6fpsjypdOk6AHJtHGs0mLF0kxrbtWkX8EaqU+PVLg4GNuRKwV8GoNbO1bEGbyM8a5EZVEa/aOvIJEt59PzrlfcYfgVvtDiJaVnCvqob/gYAdHs6czpZ9U+GbDn5DK0ZDWqWRIWbzh/nzHASoq33cdft4fGDKbqa+WM2hEP/ytDdj2rZf95RO+P7qrxElKo3hzxiWx0jpN2r2850=
+api: eJzVVMFu2zAM/RWBpw1Q46zrybdhySFY18PanYJgUCwmJmJLqkSnDQz/+0A7yZK0HbDedokdi+Tje+RTCxZTESkweQc5/MDHhiImZRSjM46VsTU5ShwN+zhS937FVxYrZEyKS1TGOd+4AmuUYGcVJUUW6+AZHeeKWEXkJrqkrsc36qlELjEqH5XzrIyqaHtR5Im4VFxSUrOJwmdKnBS5HsyZGlMwBY5Agw8YjfQ9s5DDaYlJ3x9oYLNOkM/PDhMsNCQsmki8g3zeQuH9hvBLwyXk80W30BBMNDUyxtQHCCzkcEQHDSRqBcMlaIiDaBZyjg1qSEWJtYG8Bd4FSUwcya2h6/SxFtmLIudzmE2UX53J8k84CwlOwbuESc6vxzfyOMdITVFgSqumUkcpodNwM/78MvhOhlVV/gmt8IAaufSiuz1o3fPIITvTOmuPonVZS7YD0T5uD8o2sYIcSuaQ8ixjY/2mGZkQMhMoI8cYnamywjtZpgy6k9HdC/uB3ukAj2KYQN9wd1B5CAF90H+A+pUwpZ52J3Er3+cTV9in9KhXJhBoqKhAl1AC9iW+zx5AXzBYE5fNclT4ek/m8FhWfpnVhlx2O/s6vbufitIiwyDvp9F4NJZPwSeujTuBmezNZtxgBnLry8U4G1V7aPw/s/N+bIzPnIXKUL+LvbrtfrcufawhP7VkTlasXfrEEtu2S5PwZ6y6Tj4/NhjF7gsNWxPJLGXG8xYsJXm3kK9MlfAvYn7Yq2k/qrfaPayek73bmqqRf6Bhg7uz+0MugncBv3ovvKMVstAtTm08md5OH6agwbxw0aZ30f5FJHu19IWhDkDyK2xfzWnbwaRdd4wfjt7MKNFYjH9oOKHRdb8BxVRWvg==
 sidebar_class_name: "delete api-method"
 info_path: api/content/content-api
 custom_edit_url: null
@@ -38,7 +38,7 @@ import Translate from "@docusaurus/Translate";
 
 
 
-Deletes an existing announcement
+Requires a tenant administrator. Soft-deletes the announcement and is idempotent: it returns 204 whether or not a live announcement with this ID exists in the namespace.
 
 <Heading
   id={"request"}

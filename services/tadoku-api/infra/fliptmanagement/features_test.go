@@ -90,6 +90,14 @@ func TestParseFeaturesRejectsInvalidInput(t *testing.T) {
   - {type: STRING_COMPARISON_TYPE, property: user, operator: eq, value: {bad: value}}
 `,
 		"unsupported flag type": valid + "flags:\n- key: flag\n  type: NOT_A_FLAG\n",
+		"missing rollout segment": valid + `segments:
+- key: release-webv3
+flags:
+- key: release-webv3
+  type: BOOLEAN_FLAG_TYPE
+  rollouts:
+  - segment: {keys: [release-webv3-access], operator: OR_SEGMENT_OPERATOR, value: true}
+`,
 	}
 	for name, input := range cases {
 		t.Run(name, func(t *testing.T) {

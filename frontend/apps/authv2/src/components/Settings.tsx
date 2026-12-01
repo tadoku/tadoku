@@ -1,5 +1,5 @@
 import { Link, useLocation, useRouter } from '@tanstack/react-router'
-import { cn, Button, PageHeader, Surface, Tabbar, buttonClassName, type NavigationLinkProps } from 'paper-ui'
+import { cn, Button, PageHeader, Surface, Tabbar, buttonClassName, useToast, type NavigationLinkProps } from 'paper-ui'
 import { ArrowLeftIcon, iconClassName } from 'paper-ui/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -146,6 +146,7 @@ function AvatarRow({ account, saved, fetched, error, next, reauthenticate }: {
 }) {
   const { api } = useIdentity()
   const showSaved = useShowSaved(next)
+  const toast = useToast()
   const [fetchedAt, setFetchedAt] = useState<number>()
   const url = `${api}/immersion/users/${encodeURIComponent(account.id)}/avatar`
   const { form, formProps, pending, problem } = useAccountForm({
@@ -157,8 +158,10 @@ function AvatarRow({ account, saved, fetched, error, next, reauthenticate }: {
     onSuccess: async () => {
       // CSS images are no-cors requests with credentials; matching them replaces the same cache entry. This page shows
       // the new image through a fresh URL either way, so a failure only leaves other pages on the cached copy.
-      await fetch(url, { cache: 'reload', mode: 'no-cors', credentials: 'include' })
-        .catch(error => console.warn('Could not refresh the cached avatar, so other pages may show the old one.', error))
+      await fetch(url, { cache: 'reload', mode: 'no-cors', credentials: 'include' }).catch(() => toast.add({
+        variant: 'warning',
+        description: 'We fetched your latest avatar, but other Tadoku pages may show your old one for a while.',
+      }))
       setFetchedAt(Date.now())
       return showSaved('avatar')
     },

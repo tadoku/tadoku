@@ -5,7 +5,7 @@ import { avatarImage, expectContained, settingRow, waitForHydration } from './su
 // Failure modes: the header showing Webv3's site navigation instead of the account header (brand, Account, name, Log
 // out), or overflowing a phone; the Avatar row missing, pointing at another account's image or missing its Gravatar
 // instructions; Fetch latest not refreshing through the API, without JavaScript or once hydrated, or not keeping
-// return_to; the page still showing the old image after a fetch; an API failure or ended session not shown in the
+// return_to; the page still showing the old image after a fetch, or not saying other pages may still show it when the reload fails; an API failure or ended session not shown in the
 // Avatar row. Runs on the Settings fixture's server (see e2e/README.md). The browser's calls to the web host's API are
 // answered in the test; the native route's call reaches the fixture below.
 const enabled = process.env.AUTHV2_SETTINGS_FIXTURE === 'true'
@@ -121,6 +121,17 @@ test('a hydrated Fetch latest refreshes through the API and reloads the image', 
   expect(await backgroundUrl(page)).toMatch(new RegExp(`^url\\("${avatar}\\?v=\\d+"\\)$`))
   expect(errors).toEqual([])
   await page.screenshot({ path: test.info().outputPath('fetched.png') })
+})
+
+test('a hydrated Fetch latest whose image reload fails says other pages may show the old avatar', async ({ page }) => {
+  await answerBrowser(page)
+  await page.route(avatar, route => route.abort())
+  await page.goto('/settings')
+  await waitForHydration(page)
+  await settingRow(page, 'Avatar').getByRole('button', { name: 'Fetch latest avatar' }).click()
+  await expect(settingRow(page, 'Avatar').getByRole('status')).toHaveText('Fetched your latest avatar.')
+  await expect(page.getByText('We fetched your latest avatar, but other Tadoku pages may show your old one for a while.')).toBeVisible()
+  await page.screenshot({ path: test.info().outputPath('reload-failed.png') })
 })
 
 test('a hydrated Fetch latest shows a failure in the Avatar row', async ({ page }) => {

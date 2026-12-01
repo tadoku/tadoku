@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { Shell } from '../components/Shell'
 import { NotFound, Unavailable } from '../components/StatusViews'
 import { getSession } from '../lib/session'
-import { cn, bodyClassName, documentClassName, themeBootScript } from 'paper-ui'
+import { cn, bodyClassName, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
 import '../styles.css'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -36,7 +36,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body className={bodyClassName}>
-        {children}
+        <ToastProvider>{children}</ToastProvider>
         <Scripts />
       </body>
     </html>

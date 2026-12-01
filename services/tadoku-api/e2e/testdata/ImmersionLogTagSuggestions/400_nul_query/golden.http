@@ -1,0 +1,4 @@
+>>> GET /immersion/logs/tag-suggestions?query=%00
+HTTP/1.1 400 Bad Request
+Content-Length: 0
+

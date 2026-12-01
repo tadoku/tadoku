@@ -101,6 +101,8 @@ Log reads that filter by language, activity or tag share the `language`,
   or tag applies every filter except the breakdown's own, so the breakdown
   lists the alternatives to the values selected in that filter. A log counts
   toward each of its tags, so tag scores overlap.
+- The tag suggestion `query` follows the same text rule: a value that is not
+  valid UTF-8 or contains a NUL returns 400.
 
 ## Request decoding
 

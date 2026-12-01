@@ -32,6 +32,8 @@ func TestImmersionLogTagSuggestions(t *testing.T) {
 		{description: []string{"limit_without_default"}, want: http.StatusOK},
 		{description: []string{"default_fill_to_limit"}, want: http.StatusOK},
 		{description: []string{"guest"}, want: http.StatusUnauthorized},
+		{description: []string{"nul_query"}, want: http.StatusBadRequest},
+		{description: []string{"invalid_utf8_query"}, want: http.StatusBadRequest},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionLogTagSuggestions", test.want, test.description...)

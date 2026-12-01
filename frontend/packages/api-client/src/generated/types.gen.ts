@@ -2292,6 +2292,13 @@ export type ImmersionLogTagSuggestionsData = {
     url: '/immersion/logs/tag-suggestions';
 };
 
+export type ImmersionLogTagSuggestionsErrors = {
+    /**
+     * query is not valid UTF-8 or contains a NUL character
+     */
+    400: unknown;
+};
+
 export type ImmersionLogTagSuggestionsResponses = {
     /**
      * successful operation

@@ -1,11 +1,14 @@
 package jobqueue
 
 import (
+	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
@@ -240,5 +243,36 @@ func TestCleanupCompletedKeepsReplaysAndPreservesOtherStates(t *testing.T) {
 	}
 	if retained != 6 {
 		t.Errorf("retained %d failed, active, replay and referenced jobs, want 6", retained)
+	}
+}
+
+func TestReplayCountsActorAndReasonLimitsInCharacters(t *testing.T) {
+	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
+	db := jobTestDB(t)
+	var id int64
+	if err := db.Pool.QueryRow(tenantCtx, `
+		insert into jobs (tenant, task_type, payload, state, failed_at)
+		values ('tadoku/prod', 'future.job.v2', '{}', 'failed', clock_timestamp())
+		returning id`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	actor := strings.Repeat("再", 200)
+	reason := strings.Repeat("再", 500)
+
+	var replayID int64
+	err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+		var err error
+		replayID, err = NewService(NewRepository(db.Pool)).Replay(ctx, id, actor, reason, []jobs.Type{"future.job.v2"})
+		return err
+	})
+
+	if err != nil || replayID <= id {
+		t.Fatalf(
+			"replay with %d-byte actor and %d-byte reason at the character limits = %d, %v; want a new job",
+			len(actor),
+			len(reason),
+			replayID,
+			err,
+		)
 	}
 }

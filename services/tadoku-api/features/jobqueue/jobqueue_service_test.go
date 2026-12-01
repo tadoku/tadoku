@@ -46,12 +46,20 @@ func TestServiceRejectsInvalidInputsBeforePersistence(t *testing.T) {
 		{"replay_id", func() error { _, err := queue.Replay(ctx, 0, "operator", "reason", nil); return err }, "failed job ID must be positive"},
 		{"replay_actor_empty", func() error { _, err := queue.Replay(ctx, 1, " ", "reason", nil); return err }, "replay actor must be 1 to 200 characters after trimming whitespace"},
 		{"replay_actor_long", func() error { _, err := queue.Replay(ctx, 1, strings.Repeat("a", 201), "reason", nil); return err }, "replay actor must be 1 to 200 characters after trimming whitespace"},
+		{"replay_actor_long_multibyte", func() error {
+			_, err := queue.Replay(ctx, 1, strings.Repeat("再", 201), "reason", nil)
+			return err
+		}, "replay actor must be 1 to 200 characters after trimming whitespace"},
 		{"replay_actor_long_padded", func() error {
 			_, err := queue.Replay(ctx, 1, " "+strings.Repeat("a", 201)+" ", "reason", nil)
 			return err
 		}, "replay actor must be 1 to 200 characters after trimming whitespace"},
 		{"replay_reason_empty", func() error { _, err := queue.Replay(ctx, 1, "operator", " ", nil); return err }, "replay reason must be 1 to 500 characters after trimming whitespace"},
 		{"replay_reason_long", func() error { _, err := queue.Replay(ctx, 1, "operator", strings.Repeat("a", 501), nil); return err }, "replay reason must be 1 to 500 characters after trimming whitespace"},
+		{"replay_reason_long_multibyte", func() error {
+			_, err := queue.Replay(ctx, 1, "operator", strings.Repeat("再", 501), nil)
+			return err
+		}, "replay reason must be 1 to 500 characters after trimming whitespace"},
 		{"replay_reason_long_padded", func() error {
 			_, err := queue.Replay(ctx, 1, "operator", " "+strings.Repeat("a", 501)+" ", nil)
 			return err

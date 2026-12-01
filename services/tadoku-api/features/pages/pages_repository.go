@@ -188,6 +188,28 @@ func (r *PagesRepository) ListPages(ctx context.Context, namespace string, inclu
 	return result, total, nil
 }
 
+// LockPage holds a row lock until the caller's transaction ends, so call it inside one before reading the
+// page it changes.
+func (r *PagesRepository) LockPage(ctx context.Context, namespace string, id uuid.UUID) error {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return err
+	}
+
+	_, err = queries.New(executor).LockPage(ctx, queries.LockPageParams{
+		ID:        postgres.UUID(id),
+		Namespace: namespace,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrPageNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("lock page: %w", err)
+	}
+
+	return nil
+}
+
 func (r *PagesRepository) UpdatePage(ctx context.Context, item *Page, contentID *uuid.UUID) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {

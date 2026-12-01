@@ -191,6 +191,28 @@ func (r *PostsRepository) ListPosts(ctx context.Context, namespace string, inclu
 	return result, total, nil
 }
 
+// LockPost holds a row lock until the caller's transaction ends, so call it inside one before reading the
+// post it changes.
+func (r *PostsRepository) LockPost(ctx context.Context, namespace string, id uuid.UUID) error {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return err
+	}
+
+	_, err = queries.New(executor).LockPost(ctx, queries.LockPostParams{
+		ID:        postgres.UUID(id),
+		Namespace: namespace,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrPostNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("lock post: %w", err)
+	}
+
+	return nil
+}
+
 func (r *PostsRepository) UpdatePost(ctx context.Context, item *Post, contentID *uuid.UUID) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {

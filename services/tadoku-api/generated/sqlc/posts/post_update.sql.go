@@ -11,6 +11,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const lockPost = `-- name: LockPost :one
+select id
+from posts
+where id = $1
+  and namespace = $2
+  and deleted_at is null
+for update
+`
+
+type LockPostParams struct {
+	ID        pgtype.UUID
+	Namespace string
+}
+
+func (q *Queries) LockPost(ctx context.Context, arg LockPostParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, lockPost, arg.ID, arg.Namespace)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const updatePost = `-- name: UpdatePost :one
 update posts
 set

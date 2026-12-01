@@ -127,6 +127,10 @@ func (s *Service) UpdatePost(ctx context.Context, parameters UpdatePostParameter
 		return err
 	}
 
+	if err := s.posts.LockPost(ctx, parameters.Namespace, parameters.ID); err != nil {
+		return err
+	}
+
 	item, err := s.posts.FindPostByID(ctx, parameters.Namespace, parameters.ID)
 	if err != nil {
 		return err

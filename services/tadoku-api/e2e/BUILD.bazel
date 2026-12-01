@@ -29,6 +29,7 @@ go_test(
         "authz_role_update_test.go",
         "banned_users_test.go",
         "content_journeys_test.go",
+        "content_update_locks_test.go",
         "contest_configuration_test.go",
         "contest_create_permission_test.go",
         "contest_create_test.go",

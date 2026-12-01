@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -119,10 +120,10 @@ func (s *Service) Replay(ctx context.Context, failedID int64, actor, reason stri
 	}
 	actor = strings.TrimSpace(actor)
 	reason = strings.TrimSpace(reason)
-	if len(actor) < 1 || len(actor) > 200 {
+	if actor == "" || utf8.RuneCountInString(actor) > 200 {
 		return 0, errx.NewInvalidInputError("replay actor must be 1 to 200 characters after trimming whitespace")
 	}
-	if len(reason) < 1 || len(reason) > 500 {
+	if reason == "" || utf8.RuneCountInString(reason) > 500 {
 		return 0, errx.NewInvalidInputError("replay reason must be 1 to 500 characters after trimming whitespace")
 	}
 

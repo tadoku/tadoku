@@ -66,7 +66,10 @@ func check(root string, out io.Writer) error {
 		return fmt.Errorf("run with bazel run //tools/ci/repopolicy")
 	}
 
-	var files, repositories, violations int
+	fset := token.NewFileSet()
+	packages := map[string][]*ast.File{}
+	var findings []finding
+	var files, repositories int
 	err := filepath.WalkDir(filepath.Join(root, "services/tadoku-api"), func(filePath string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -84,7 +87,6 @@ func check(root string, out io.Writer) error {
 			return nil
 		}
 
-		fset := token.NewFileSet()
 		file, err := parser.ParseFile(fset, filePath, nil, parser.ParseComments)
 		if err != nil {
 			return err
@@ -93,14 +95,10 @@ func check(root string, out io.Writer) error {
 			return nil
 		}
 
-		findings := analyzeImports(path.Base(rel), file)
+		findings = append(findings, analyzeImports(path.Base(rel), file)...)
 		if repository {
-			findings = append(findings, analyze(file)...)
+			packages[path.Dir(rel)] = append(packages[path.Dir(rel)], file)
 			repositories++
-		}
-		for _, f := range findings {
-			violations++
-			fmt.Fprintf(out, "%s:%d: %s: %s\n", rel, fset.Position(f.pos).Line, f.rule, f.message)
 		}
 		files++
 		return nil
@@ -108,6 +106,20 @@ func check(root string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+
+	for _, packageFiles := range packages {
+		findings = append(findings, analyze(packageFiles...)...)
+	}
+	sort.Slice(findings, func(i, j int) bool { return findings[i].pos < findings[j].pos })
+	for _, f := range findings {
+		position := fset.Position(f.pos)
+		rel, err := filepath.Rel(root, position.Filename)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "%s:%d: %s: %s\n", filepath.ToSlash(rel), position.Line, f.rule, f.message)
+	}
+	violations := len(findings)
 
 	if repositories == 0 {
 		return fmt.Errorf("expected Tadoku API repository files under %s", root)
@@ -193,7 +205,32 @@ func hasPathPrefix(importPath, prefix string) bool {
 	return importPath == prefix || strings.HasPrefix(importPath, prefix+"/")
 }
 
-func analyze(file *ast.File) []finding {
+// analyze must receive every handwritten repository file of one package:
+// statements reached through package functions and methods on the same
+// receiver count toward the caller.
+func analyze(files ...*ast.File) []finding {
+	var findings []finding
+	var funcs []*funcStatements
+	for _, file := range files {
+		fileFindings, fileFuncs := analyzeFile(file)
+		findings = append(findings, fileFindings...)
+		funcs = append(funcs, fileFuncs...)
+	}
+
+	pkg := packageStatements{funcs: map[string]*funcStatements{}, counts: map[string]int{}}
+	for _, fn := range funcs {
+		pkg.funcs[fn.key] = fn
+	}
+	for _, fn := range funcs {
+		if f, ok := pkg.singleStatement(fn); ok {
+			findings = append(findings, f)
+		}
+	}
+	sort.Slice(findings, func(i, j int) bool { return findings[i].pos < findings[j].pos })
+	return findings
+}
+
+func analyzeFile(file *ast.File) ([]finding, []*funcStatements) {
 	a := fileAnalysis{
 		sqlc:         map[string]bool{},
 		uuid:         map[string]bool{},
@@ -230,13 +267,104 @@ func analyze(file *ast.File) []finding {
 	}
 
 	var findings []finding
+	var funcs []*funcStatements
 	for _, decl := range file.Decls {
 		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil {
-			findings = append(findings, a.analyzeFunc(fn)...)
+			fnFindings, statements := a.analyzeFunc(fn)
+			findings = append(findings, fnFindings...)
+			funcs = append(funcs, statements)
 		}
 	}
-	sort.Slice(findings, func(i, j int) bool { return findings[i].pos < findings[j].pos })
-	return findings
+	return findings, funcs
+}
+
+type funcStatements struct {
+	key   string
+	name  string
+	steps []statementStep
+}
+
+// statementStep is a direct statement when callee is empty, otherwise a call to
+// the package function or receiver method with that key. Steps in loops repeat.
+type statementStep struct {
+	pos    token.Pos
+	callee string
+	repeat bool
+}
+
+type packageStatements struct {
+	funcs  map[string]*funcStatements
+	counts map[string]int
+}
+
+func (p packageStatements) count(key string) int {
+	if n, ok := p.counts[key]; ok {
+		return n
+	}
+	fn := p.funcs[key]
+	if fn == nil {
+		return 0
+	}
+
+	p.counts[key] = 0
+	n := 0
+	for _, step := range fn.steps {
+		n += p.stepCount(step)
+	}
+	p.counts[key] = min(n, 2)
+	return p.counts[key]
+}
+
+func (p packageStatements) stepCount(step statementStep) int {
+	n := 1
+	if step.callee != "" {
+		n = p.count(step.callee)
+	}
+	if step.repeat {
+		n *= 2
+	}
+	return n
+}
+
+func (p packageStatements) singleStatement(fn *funcStatements) (finding, bool) {
+	total := 0
+	var pos token.Pos
+	var callee string
+	for _, step := range fn.steps {
+		n := p.stepCount(step)
+		if n > 0 && step.callee != "" && callee == "" {
+			callee = p.funcs[step.callee].name
+		}
+		total += n
+		if total > 1 && pos == token.NoPos {
+			pos = step.pos
+		}
+	}
+	if total <= 1 {
+		return finding{}, false
+	}
+
+	message := fmt.Sprintf(
+		"%s issues more than one database statement (statements in loops count repeatedly)",
+		fn.name,
+	)
+	if callee != "" {
+		message = fmt.Sprintf(
+			"%s issues more than one database statement, including through its call to %s "+
+				"(statements in loops count repeatedly)",
+			fn.name,
+			callee,
+		)
+	}
+	return finding{
+		pos:  pos,
+		rule: "single-statement",
+		message: fmt.Sprintf(
+			"%s; compose statements in the feature service or application layer (%s)",
+			message,
+			convention,
+		),
+	}, true
 }
 
 type fileAnalysis struct {
@@ -248,7 +376,13 @@ type fileAnalysis struct {
 	queryVars    map[string]bool
 }
 
-func (a *fileAnalysis) analyzeFunc(fn *ast.FuncDecl) []finding {
+func (a *fileAnalysis) analyzeFunc(fn *ast.FuncDecl) ([]finding, *funcStatements) {
+	statements := &funcStatements{key: fn.Name.Name, name: fn.Name.Name}
+	receiverType, receiverVar := receiver(fn)
+	if receiverType != "" {
+		statements.key = receiverType + "." + fn.Name.Name
+	}
+
 	a.queryVars = map[string]bool{}
 	for _, field := range fn.Type.Params.List {
 		if a.isQueriesType(field.Type) {
@@ -266,7 +400,6 @@ func (a *fileAnalysis) analyzeFunc(fn *ast.FuncDecl) []finding {
 			message: fmt.Sprintf("%s converts primitive PostgreSQL values; use shared helpers in infra/postgres (%s)", fn.Name.Name, convention),
 		})
 	}
-	var statements []token.Pos
 	var stack []ast.Node
 	ast.Inspect(fn.Body, func(n ast.Node) bool {
 		if n == nil {
@@ -290,6 +423,13 @@ func (a *fileAnalysis) analyzeFunc(fn *ast.FuncDecl) []finding {
 				}
 			}
 		case *ast.CallExpr:
+			if ident, ok := ast.Unparen(n.Fun).(*ast.Ident); ok {
+				statements.steps = append(statements.steps, statementStep{
+					pos:    n.Pos(),
+					callee: ident.Name,
+					repeat: inLoop(stack),
+				})
+			}
 			sel, ok := ast.Unparen(n.Fun).(*ast.SelectorExpr)
 			if !ok {
 				return true
@@ -307,24 +447,38 @@ func (a *fileAnalysis) analyzeFunc(fn *ast.FuncDecl) []finding {
 					rule:    "id-allocation",
 					message: fmt.Sprintf("%s must not allocate IDs; the feature service allocates them and passes them in (%s)", fn.Name.Name, convention),
 				})
+			case isIdent(sel.X, receiverVar):
+				statements.steps = append(statements.steps, statementStep{
+					pos:    n.Pos(),
+					callee: receiverType + "." + sel.Sel.Name,
+					repeat: inLoop(stack),
+				})
 			case executorMethods[sel.Sel.Name] || (sel.Sel.Name != "WithTx" && a.isQueries(sel.X)):
-				statements = append(statements, n.Pos())
-				if inLoop(stack) {
-					statements = append(statements, n.Pos())
-				}
+				statements.steps = append(statements.steps, statementStep{pos: n.Pos(), repeat: inLoop(stack)})
 			}
 		}
 		return true
 	})
+	return findings, statements
+}
 
-	if len(statements) > 1 {
-		findings = append(findings, finding{
-			pos:     statements[1],
-			rule:    "single-statement",
-			message: fmt.Sprintf("%s issues more than one database statement (statements in loops count repeatedly); compose statements in the feature service or application layer (%s)", fn.Name.Name, convention),
-		})
+func receiver(fn *ast.FuncDecl) (string, string) {
+	if fn.Recv == nil || len(fn.Recv.List) == 0 {
+		return "", ""
 	}
-	return findings
+	field := fn.Recv.List[0]
+	expr := field.Type
+	if star, ok := expr.(*ast.StarExpr); ok {
+		expr = star.X
+	}
+	ident, ok := expr.(*ast.Ident)
+	if !ok {
+		return "", ""
+	}
+	if len(field.Names) == 0 {
+		return ident.Name, ""
+	}
+	return ident.Name, field.Names[0].Name
 }
 
 func (a *fileAnalysis) isPrimitiveConversion(fn *ast.FuncType) bool {
@@ -416,6 +570,11 @@ func (a *fileAnalysis) isQueriesType(expr ast.Expr) bool {
 	}
 	sel, ok := expr.(*ast.SelectorExpr)
 	return ok && sel.Sel.Name == "Queries" && isPackage(sel.X, a.sqlc)
+}
+
+func isIdent(expr ast.Expr, name string) bool {
+	ident, ok := expr.(*ast.Ident)
+	return ok && ident.Name == name
 }
 
 func isPackage(expr ast.Expr, names map[string]bool) bool {

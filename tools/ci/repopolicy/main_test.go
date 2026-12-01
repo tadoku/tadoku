@@ -4,6 +4,7 @@ import (
 	"go/parser"
 	"go/token"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -200,6 +201,91 @@ func (r *Repository) Touch(ctx context.Context, executor postgres.DBTX) error {
 			want: []string{"single-statement"},
 		},
 		{
+			name: "statement then receiver method that issues a statement",
+			source: `
+func (r *Repository) FindForUpdate(ctx context.Context, executor postgres.DBTX) error {
+	if err := pagesdb.New(executor).LockPage(ctx); err != nil {
+		return err
+	}
+	return r.Find(ctx, executor)
+}
+func (r *Repository) Find(ctx context.Context, executor postgres.DBTX) error {
+	return pagesdb.New(executor).FindPage(ctx)
+}`,
+			want: []string{"single-statement"},
+		},
+		{
+			name: "statement reached through a chain of receiver methods",
+			source: `
+func (r *Repository) Save(ctx context.Context, executor postgres.DBTX) error {
+	if err := pagesdb.New(executor).TouchPage(ctx); err != nil {
+		return err
+	}
+	return r.update(ctx, executor)
+}
+func (r *Repository) update(ctx context.Context, executor postgres.DBTX) error {
+	return r.write(ctx, executor)
+}
+func (r *Repository) write(ctx context.Context, executor postgres.DBTX) error {
+	return pagesdb.New(executor).UpdatePage(ctx)
+}`,
+			want: []string{"single-statement"},
+		},
+		{
+			name: "receiver method that issues a statement called in a loop",
+			source: `
+func (r *Repository) CreateAll(ctx context.Context, executor postgres.DBTX, ids []string) error {
+	for range ids {
+		if err := r.Create(ctx, executor); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+func (r *Repository) Create(ctx context.Context, executor postgres.DBTX) error {
+	return pagesdb.New(executor).CreatePage(ctx)
+}`,
+			want: []string{"single-statement"},
+		},
+		{
+			name: "statement then package function that issues a statement",
+			source: `
+func (r *Repository) Create(ctx context.Context, executor postgres.DBTX) error {
+	if err := pagesdb.New(executor).CreatePage(ctx); err != nil {
+		return err
+	}
+	return createContent(ctx, executor)
+}
+func createContent(ctx context.Context, executor postgres.DBTX) error {
+	return pagesdb.New(executor).CreatePageContent(ctx)
+}`,
+			want: []string{"single-statement"},
+		},
+		{
+			name: "receiver method that delegates its one statement",
+			source: `
+func (r *Repository) FindDefault(ctx context.Context, executor postgres.DBTX) error {
+	return r.Find(ctx, executor)
+}
+func (r *Repository) Find(ctx context.Context, executor postgres.DBTX) error {
+	return pagesdb.New(executor).FindPage(ctx)
+}`,
+		},
+		{
+			name: "statement and receiver helpers that issue no statement",
+			source: `
+func (r *Repository) Find(ctx context.Context) error {
+	q, err := r.queries(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = q.FindPage(ctx)
+	return r.wrap(err)
+}
+func (r *Repository) wrap(err error) error { return r.unwrap(err) }
+func (r *Repository) unwrap(err error) error { return r.wrap(err) }`,
+		},
+		{
 			name: "ID allocation",
 			source: `
 func (r *Repository) Create(ctx context.Context, executor postgres.DBTX) error {
@@ -246,6 +332,45 @@ func (r *Repository) Create(ctx context.Context) error {
 				t.Errorf("rules = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestAnalyzeAcrossPackageFiles(t *testing.T) {
+	fset := token.NewFileSet()
+	write, err := parser.ParseFile(fset, "pages_repository.go", fixtureHeader+`
+func (r *Repository) FindForUpdate(ctx context.Context, executor postgres.DBTX) error {
+	if err := pagesdb.New(executor).LockPage(ctx); err != nil {
+		return err
+	}
+	return r.FindByID(ctx, executor)
+}`, parser.ParseComments)
+	if err != nil {
+		t.Fatalf("parse write fixture: %v", err)
+	}
+	read, err := parser.ParseFile(fset, "pages_read_repository.go", `package pages
+
+import (
+	"context"
+
+	pagesdb "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/pages"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+)
+
+func (r *Repository) FindByID(ctx context.Context, executor postgres.DBTX) error {
+	return pagesdb.New(executor).FindPage(ctx)
+}`, parser.ParseComments)
+	if err != nil {
+		t.Fatalf("parse read fixture: %v", err)
+	}
+
+	findings := analyze(write, read)
+
+	if len(findings) != 1 || findings[0].rule != "single-statement" {
+		t.Fatalf("findings = %+v, want one single-statement finding", findings)
+	}
+	message := findings[0].message
+	if !strings.Contains(message, "FindForUpdate") || !strings.Contains(message, "FindByID") {
+		t.Errorf("message = %q, want it to name FindForUpdate and FindByID", message)
 	}
 }
 

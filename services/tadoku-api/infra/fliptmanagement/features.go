@@ -124,6 +124,7 @@ func ParseFeatures(reader io.Reader) ([]Resource, error) {
 		return nil
 	}
 
+	segments := make(map[string]bool, len(file.Segments))
 	for _, segment := range file.Segments {
 		payload, err := convertSegment(segment)
 		if err != nil {
@@ -132,9 +133,10 @@ func ParseFeatures(reader io.Reader) ([]Resource, error) {
 		if err := appendResource(payload.Type, segment.Key, payload); err != nil {
 			return nil, err
 		}
+		segments[segment.Key] = true
 	}
 	for _, flag := range file.Flags {
-		payload, err := convertFlag(flag)
+		payload, err := convertFlag(flag, segments)
 		if err != nil {
 			return nil, err
 		}
@@ -205,7 +207,7 @@ func constraintValue(node yaml.Node) (string, error) {
 	return string(encoded), nil
 }
 
-func convertFlag(flag seedFlag) (flagPayload, error) {
+func convertFlag(flag seedFlag, segments map[string]bool) (flagPayload, error) {
 	if flag.Type != "BOOLEAN_FLAG_TYPE" {
 		return flagPayload{}, errors.New("Flipt features require boolean flags")
 	}
@@ -229,6 +231,11 @@ func convertFlag(flag seedFlag) (flagPayload, error) {
 			if len(segment.Keys) == 0 || (segment.Operator != "OR_SEGMENT_OPERATOR" &&
 				segment.Operator != "AND_SEGMENT_OPERATOR") {
 				return flagPayload{}, errors.New("Flipt segment rollout requires keys and a valid operator")
+			}
+			for _, key := range segment.Keys {
+				if !segments[key] {
+					return flagPayload{}, fmt.Errorf("Flipt segment rollout references undeclared segment %q", key)
+				}
 			}
 			converted.Type = "SEGMENT_ROLLOUT_TYPE"
 			converted.Segment = &segmentRolloutPayload{

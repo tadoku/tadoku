@@ -9,7 +9,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 oversized=$(
   git ls-files -z --cached --others --exclude-standard |
-    xargs -0 stat -c '%s %n' 2>/dev/null |
+    while IFS= read -r -d '' path; do [[ ! -e $path ]] || printf '%s\0' "$path"; done |
+    xargs -0 stat -c '%s %n' |
     while read -r size path; do
       ((size > limit)) || continue
       grep -Iq . "$path" || continue

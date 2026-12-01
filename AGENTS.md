@@ -119,17 +119,15 @@ files in an area, read its page; those rules are as binding as this file.
 
 ## Checks before a pull request
 
-- Every change: `./tools/ci/check_file_sizes.sh`. A handwritten file over
-  20,000 bytes fails; split it as its error message describes.
-- Backend: `gofmt -w services/`, `bazel run //:gazelle`,
-  `bazel run //tools/ci/commentpolicy`, then
-  `bazel build //services/... && bazel test //services/...`.
-- Frontend, from `frontend/`: `pnpm --filter <app> exec tsc --noEmit`,
-  `pnpm --filter <app> lint`, then `pnpm build`.
-- Docs, from `docs/`: `pnpm build` and `pnpm docs:check`.
+Run `scripts/check` before every push. The files changed since your branch
+left `origin/main`, including uncommitted and untracked files, select the
+checks; it stops at the first failure. Generators such as `gofmt`, Gazelle,
+sqlc and the OpenAPI scripts fail the check when they change files; review and
+commit their output. `--dry-run` prints the plan and `--all` runs every check.
+The script is the source of truth for which change runs which check.
 
-`docs/docs/develop/verifying-changes.md` lists the checks for each kind of
-change, including code generation.
+`docs/docs/develop/verifying-changes.md` lists what the script needs and the
+checks it cannot run.
 
 ## Enforced rules
 

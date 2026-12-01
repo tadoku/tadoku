@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Runs the checks a change needs before a push and stops at the first failure.
+# The files changed since the merge base with origin/main, including uncommitted
+# and untracked files, select the checks. Generators fail when they change files.
+# Usage: scripts/check [--all] [--dry-run]
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+all=false
+dry_run=false
+for arg; do
+  case $arg in
+    --all) all=true ;;
+    --dry-run) dry_run=true ;;
+    *)
+      echo "usage: scripts/check [--all] [--dry-run]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+base="$(git merge-base origin/main HEAD)"
+changed="$(
+  git diff --name-only "$base"
+  git ls-files --others --exclude-standard
+)"
+touches() { $all || grep -Eq "$1" <<<"$changed"; }
+
+tree_state() {
+  git diff HEAD --binary
+  git ls-files --others --exclude-standard
+  git ls-files -z --others --exclude-standard | xargs -0 git hash-object --
+}
+no_diff() {
+  local before
+  before="$(tree_state | git hash-object --stdin)"
+  "$@" || return
+  [[ "$(tree_state | git hash-object --stdin)" == "$before" ]] && return
+  echo "$* changed files; review and commit them:" >&2
+  git status --short >&2
+  return 1
+}
+with_bazel_go() { PATH="$(bazel run --lockfile_mode=error @rules_go//go -- env GOROOT)/bin:$PATH" "$@"; }
+
+bazel_paths='^(services|k8s/dev|scripts/dev|tools/(ci/[^/]+|oapi-codegen|queryclimb))/|(^|/)BUILD\.bazel$|\.bzl$'
+bazel_paths+='|^(scripts/check-tadoku-api-visibility\.sh|tools/ci/(run_bazel_images\.sh|check_tadoku_api_provider_deps\.sh|dev_image_targets))$'
+bazel_paths+='|^(MODULE\.bazel(\.lock)?|REPO\.bazel|go\.(mod|sum)|\.bazelrc|\.bazelversion|\.depolicy\.yaml)$'
+sqlc_paths='^services/tadoku-api/(sql|migrations|generated/sqlc)/|sqlc\.yaml$|^scripts/generate-sqlc\.sh$'
+openapi_paths='^services/tadoku-api/(spec/openapi|spec/[^/]*codegen\.yaml$|generated/openapi/)|^tools/oapi-codegen/'
+openapi_paths+='|^scripts/generate-openapi\.sh$|^docs/docs/api/|^frontend/packages/api-client/src/generated/'
+client_paths="$openapi_paths|^frontend/packages/api-client/"
+migrations="$(grep -E '^services/tadoku-api/migrations/.*\.up\.sql$' <<<"$changed" | while read -r f; do
+  [[ -e $f ]] && printf ' %s' "$f"
+done || true)"
+if $all || [[ -n "$(grep -Ev '^frontend/apps/' <<<"$changed" | grep '^frontend/' || true)" ]]; then
+  apps="$(ls frontend/apps)"
+else
+  apps="$(grep -Eo '^frontend/apps/[^/]+' <<<"$changed" | cut -d/ -f3 | sort -u || true)"
+fi
+
+plan=(./tools/ci/check_file_sizes.sh)
+touches '\.md$|^docs/|^\.agents/' && plan+=("node --test docs/scripts/docs-check.test.mjs")
+touches '\.go$' && plan+=("no_diff gofmt -w services/")
+touches "$sqlc_paths" && plan+=("no_diff ./scripts/generate-sqlc.sh")
+touches "$openapi_paths" && plan+=("no_diff with_bazel_go ./scripts/generate-openapi.sh")
+if touches "$bazel_paths"; then
+  plan+=(
+    "no_diff bazel run --lockfile_mode=error //:gazelle"
+    ./scripts/check-tadoku-api-visibility.sh
+    ./tools/ci/check_tadoku_api_provider_deps.sh
+  )
+  [[ -n $migrations ]] && plan+=("bazel run --lockfile_mode=error //tools/ci/migrationsafety/cmd --$migrations")
+fi
+if [[ -n $apps ]] || touches "$client_paths"; then
+  plan+=("(cd frontend && pnpm install --frozen-lockfile)")
+  touches "$client_paths" && plan+=(
+    "(cd frontend && no_diff pnpm --filter api-client generate)"
+    "(cd frontend && pnpm --filter api-client test)"
+  )
+  [[ -n $apps ]] && plan+=("(cd frontend && pnpm build)")
+  for app in $apps; do
+    plan+=("(cd frontend && pnpm --filter $app exec tsc --noEmit && pnpm --filter $app lint)")
+  done
+fi
+if touches "^docs/|$openapi_paths"; then
+  plan+=("(cd docs && pnpm install --frozen-lockfile)")
+  touches "$openapi_paths" && plan+=("(cd docs && no_diff pnpm api:generate)")
+  touches '^docs/' && plan+=("(cd docs && pnpm build)")
+fi
+touches "$bazel_paths" && plan+=(
+  'bazel test --lockfile_mode=error --nobuild_tests_only --test_output=errors -- //... $(sed "s/^/-/" tools/ci/dev_image_targets)'
+)
+
+echo "scripts/check plan:"
+printf '  %s\n' "${plan[@]}"
+$dry_run && exit 0
+
+for step in "${plan[@]}"; do
+  echo "==> $step"
+  eval "$step" || {
+    echo "scripts/check: failed: $step" >&2
+    exit 1
+  }
+done
+echo "scripts/check: all ${#plan[@]} checks passed"

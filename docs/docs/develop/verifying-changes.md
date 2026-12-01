@@ -47,19 +47,21 @@ HMR, rebuild latency and owner-scoped teardown.
 
 ## Checks before a pull request
 
-Run the checks for what you changed. [Toolchain and repository](./toolchain.md)
-explains each command.
+Run `scripts/check` before every push. It selects the checks from the files
+changed since the merge base with `origin/main`, including uncommitted and
+untracked files, runs them and stops at the first failure. `--dry-run` prints
+the plan and `--all` runs every check. The script maps each kind of change to
+its checks; [Toolchain and repository](./toolchain.md) explains each command.
 
-| Changed | Run |
-| --- | --- |
-| Go code | `gofmt -w services/`, `bazel run //:gazelle`, `bazel run //tools/ci/commentpolicy`, then `bazel build //services/... && bazel test //services/...` |
-| Go imports or packages | `bazel run //:gazelle -- -mode=diff`, `./scripts/check-tadoku-api-visibility.sh`, `./tools/ci/check_tadoku_api_provider_deps.sh`, `bazel run //tools/ci/repopolicy`, `bazel run //tools/ci/depolicy`, `bazel build //services/tadoku-api/...` |
-| SQL queries | `./scripts/generate-sqlc.sh` and commit the full output |
-| A TLA+ model, or code a model describes | Update the model, run `bazel test //services/tadoku-api/spec/tla/...`, and confirm each new property fails against a deliberate bug as described in [TLA+ models](../tadoku-api/formal-specs.md#write-a-model) |
-| OpenAPI contract | Edit the fragments in `services/tadoku-api/spec/openapi/`, run `./scripts/generate-openapi.sh`, then `pnpm api:generate` in `docs/` and `pnpm --filter api-client generate` and `pnpm --filter api-client test` in `frontend/`; commit the bundled `openapi.yaml` and all generated outputs |
-| Frontend | In `frontend/`: `pnpm --filter <app> exec tsc --noEmit`, `pnpm --filter <app> lint`, then `pnpm build` |
-| Docs | In `docs/`: `pnpm build` and `pnpm docs:check` |
-| Any file | `./tools/ci/check_file_sizes.sh`; see [Splitting a long file](../architecture/module-design.md#splitting-a-long-file) |
+- Generated code is checked in. Each generator fails the check when it changes
+  files; review and commit the complete output.
+- Bazel tests need the disposable services described in
+  [Tadoku API testing](../tadoku-api/testing.md#test-infrastructure).
+- When a file is too large, see
+  [Splitting a long file](../architecture/module-design.md#splitting-a-long-file).
+- For a TLA+ model, or code a model describes, update the model and confirm
+  each new property fails against a deliberate bug as described in
+  [TLA+ models](../tadoku-api/formal-specs.md#write-a-model).
 
 For tenant image, overlay or lifecycle changes, also run:
 

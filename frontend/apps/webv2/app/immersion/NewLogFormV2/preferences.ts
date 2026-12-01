@@ -3,6 +3,7 @@ const LAST_LOGGED_ACTIVITY_STORAGE_KEY = 'log-form-v2:last-logged-activity'
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
+// Blocked storage reads as nothing remembered; saving a log then says the choices couldn't be remembered.
 const getLocalStorage = (): StorageLike | undefined => {
   if (typeof window === 'undefined') {
     return undefined
@@ -10,8 +11,7 @@ const getLocalStorage = (): StorageLike | undefined => {
 
   try {
     return window.localStorage
-  } catch (error) {
-    console.warn('Local storage is unavailable, so the log form forgets its last choices.', error)
+  } catch {
     return undefined
   }
 }
@@ -21,8 +21,7 @@ export const getLastLoggedLanguage = (
 ) => {
   try {
     return storage?.getItem(LAST_LOGGED_LANGUAGE_STORAGE_KEY) ?? null
-  } catch (error) {
-    console.warn('Could not read the last logged language.', error)
+  } catch {
     return null
   }
 }
@@ -35,8 +34,7 @@ export const getLastLoggedActivityId = (
   try {
     storedActivityId =
       storage?.getItem(LAST_LOGGED_ACTIVITY_STORAGE_KEY) ?? null
-  } catch (error) {
-    console.warn('Could not read the last logged activity.', error)
+  } catch {
     return null
   }
 
@@ -46,19 +44,12 @@ export const getLastLoggedActivityId = (
   )
 }
 
+/** Throws when the browser blocks storage. */
 export const storeLastLoggedPreferences = (
   languageCode: string,
   activityId: number,
-  storage: StorageLike | undefined = getLocalStorage(),
+  storage: StorageLike = window.localStorage,
 ) => {
-  if (storage === undefined) {
-    return
-  }
-
-  try {
-    storage.setItem(LAST_LOGGED_LANGUAGE_STORAGE_KEY, languageCode)
-    storage.setItem(LAST_LOGGED_ACTIVITY_STORAGE_KEY, activityId.toString())
-  } catch (error) {
-    console.warn('Could not remember the logged language and activity for the next log.', error)
-  }
+  storage.setItem(LAST_LOGGED_LANGUAGE_STORAGE_KEY, languageCode)
+  storage.setItem(LAST_LOGGED_ACTIVITY_STORAGE_KEY, activityId.toString())
 }

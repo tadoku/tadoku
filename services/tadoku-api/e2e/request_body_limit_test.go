@@ -58,6 +58,12 @@ func TestRequestBodyLimit(t *testing.T) {
 			body:    pageJSONBody(documentedContentRequestBodyLimit + 1),
 			want:    http.StatusRequestEntityTooLarge,
 		},
+		{
+			name:    "CMS document padded with whitespace over the content allowance",
+			fixture: APITestName("CreatePage", http.StatusCreated, "admin"),
+			body:    pageJSONBody(1<<10) + strings.Repeat(" ", documentedContentRequestBodyLimit+1-(1<<10)),
+			want:    http.StatusRequestEntityTooLarge,
+		},
 	}
 
 	for _, test := range tests {

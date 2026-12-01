@@ -1,6 +1,8 @@
 package http
 
 import (
+	"bytes"
+	"io"
 	stdhttp "net/http"
 	"strings"
 )
@@ -12,10 +14,29 @@ const (
 
 func withRequestBodyLimit(next stdhttp.Handler) stdhttp.Handler {
 	return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-		r.Body = stdhttp.MaxBytesReader(w, r.Body, requestBodyLimit(r.Pattern))
+		r.Body = &wholeBody{ReadCloser: stdhttp.MaxBytesReader(w, r.Body, requestBodyLimit(r.Pattern))}
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+type wholeBody struct {
+	io.ReadCloser
+	unread *bytes.Reader
+	err    error
+}
+
+func (b *wholeBody) Read(p []byte) (int, error) {
+	if b.unread == nil {
+		var body []byte
+		body, b.err = io.ReadAll(b.ReadCloser)
+		b.unread = bytes.NewReader(body)
+	}
+	if b.err != nil {
+		return 0, b.err
+	}
+
+	return b.unread.Read(p)
 }
 
 func requestBodyLimit(pattern string) int64 {

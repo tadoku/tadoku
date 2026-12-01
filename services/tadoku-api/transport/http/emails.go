@@ -14,7 +14,7 @@ func (s *server) EmailList(
 	ctx context.Context,
 	request openapi.EmailListRequestObject,
 ) (openapi.EmailListResponseObject, error) {
-	filter := api.EmailFilter{Since: request.Params.Since}
+	filter := api.EmailFilter{Since: request.Params.Since, Limit: 100}
 	if request.Params.Recipient != nil {
 		filter.Recipient = string(*request.Params.Recipient)
 	}

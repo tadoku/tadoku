@@ -105,7 +105,7 @@ func emailReadAuthorizationAuditAndPagination(t *testing.T) {
 		t.Fatalf("next=%s err=%v", raw, err)
 	}
 	emailRequest(t, tokens["admin"], http.MethodGet, "/emails/"+second.String(), "", 200)
-	for _, filter := range []string{"limit=101", "limit=-1", "cursor=invalid", "status=bad"} {
+	for _, filter := range []string{"limit=101", "limit=0", "limit=-1", "cursor=invalid", "status=bad"} {
 		emailRequest(t, tokens["admin"], http.MethodGet, "/emails?"+filter, "", 400)
 	}
 	var count int

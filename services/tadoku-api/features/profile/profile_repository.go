@@ -37,7 +37,7 @@ func (r *Repository) SynchronizeUser(
 	_, err = queries.New(executor).SynchronizeUser(ctx, queries.SynchronizeUserParams{
 		ID:               postgres.UUID(userID),
 		DisplayName:      displayName,
-		SessionCreatedAt: pgtype.Timestamp{Time: sessionCreatedAt, Valid: true},
+		SessionCreatedAt: postgres.Timestamp(sessionCreatedAt),
 		CreatedAt:        postgres.Timestamp(now),
 		UpdatedAt:        postgres.Timestamp(now),
 	})

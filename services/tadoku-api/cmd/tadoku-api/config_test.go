@@ -481,13 +481,24 @@ func TestLoadConfigRejectsOutOfBoundsSettings(t *testing.T) {
 		t.Setenv("API_FLIPT_UPDATE_INTERVAL", "1s")
 		t.Setenv("API_FLIPT_REQUEST_TIMEOUT", "1s")
 		t.Setenv("API_PORT", "65535")
-		t.Setenv("API_METRICS_PORT", "65535")
+		t.Setenv("API_METRICS_PORT", "65534")
 		t.Setenv("API_POSTGRES_MAX_CONNECTIONS", "32")
 
 		_, err := loadConfig()
 
 		if err != nil {
 			t.Errorf("inclusive bounds rejected: %v", err)
+		}
+	})
+
+	t.Run("equal ports", func(t *testing.T) {
+		t.Setenv("API_PORT", "8000")
+		t.Setenv("API_METRICS_PORT", "8000")
+
+		_, err := loadConfig()
+
+		if err == nil || !strings.Contains(err.Error(), "Port and MetricsPort must differ") {
+			t.Errorf("equal ports error=%v, want rejection", err)
 		}
 	})
 }

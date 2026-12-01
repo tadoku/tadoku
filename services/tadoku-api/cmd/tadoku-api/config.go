@@ -144,6 +144,7 @@ func (cfg config) validate() error {
 	return errors.Join(
 		between("Port", cfg.Port, 1, 65535),
 		between("MetricsPort", cfg.MetricsPort, 1, 65535),
+		portsMustDiffer(cfg.Port, cfg.MetricsPort),
 		between("PostgresMaxConnections", cfg.PostgresMaxConnections, 1, 32),
 		notBlank("ServiceName", cfg.ServiceName),
 		notBlank("OathkeeperAuthzToken", cfg.OathkeeperAuthzToken),
@@ -165,6 +166,13 @@ func (cfg config) validate() error {
 func between[T int | int32](name string, value, low, high T) error {
 	if value < low || value > high {
 		return fmt.Errorf("%s must be between %d and %d, got %d", name, low, high, value)
+	}
+	return nil
+}
+
+func portsMustDiffer(port, metricsPort int) error {
+	if port == metricsPort {
+		return fmt.Errorf("Port and MetricsPort must differ, got %d", port)
 	}
 	return nil
 }

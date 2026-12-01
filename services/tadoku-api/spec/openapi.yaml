@@ -2032,6 +2032,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ImmersionTagSuggestions"
+        "400":
+          description: query is not valid UTF-8 or contains a NUL character
       x-tadoku-source: Immersion
       x-tadoku-exposure: public
       x-legacy-path: /logs/tag-suggestions

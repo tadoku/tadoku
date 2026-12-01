@@ -8487,6 +8487,14 @@ func (response ImmersionLogTagSuggestions200JSONResponse) VisitImmersionLogTagSu
 	return err
 }
 
+type ImmersionLogTagSuggestions400Response struct {
+}
+
+func (response ImmersionLogTagSuggestions400Response) VisitImmersionLogTagSuggestionsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ImmersionLogDeleteByIDRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }

@@ -6,6 +6,10 @@ supplies the evidence; GitHub hosts the media. Do not add screenshots, videos
 or one-off capture scripts to source commits, and do not create another upload
 service. Posting evidence does not authorize merging the PR.
 
+Every PR with a visible change carries this evidence, whether it was verified on
+the development cluster or locally, such as in the Paper styleguide. Show the
+changed state itself, not just the page it lives on.
+
 ## Capture the behavior
 
 - Record the tested commit, any uncommitted changes, branch/owner, selected

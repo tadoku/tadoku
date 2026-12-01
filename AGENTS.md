@@ -60,6 +60,13 @@ files in an area, read its page; those rules are as binding as this file.
   one commit per page, service or domain area.
 - **Keep plans, work-in-progress notes and verification evidence out of the
   repository.** Attach evidence to the pull request.
+- **Show every UI change in its pull request.** Capture the changed states,
+  before and after, and upload them into the description with
+  `gh pr edit <number> --attach`, as
+  [Publishing PR evidence](.agents/skills/verify-tadoku/references/pr-evidence.md)
+  describes. GitHub CLI supports uploads, so "could not upload" is not an
+  outcome: if an upload fails, report its exact error. When a change has no
+  visible effect, say so in the description instead.
 - **Never commit credentials, private keys or kubeconfigs.**
 - **Fix bugs from a reproduction.** Reproduce first with the smallest useful
   test, build, lint check or manual scenario. Add a regression test when it
@@ -106,6 +113,7 @@ files in an area, read its page; those rules are as binding as this file.
 | Deploying a branch to production | `docs/docs/develop/production-branches.md` |
 | Using dev-cli for live branch edits | `.agents/skills/dev-cli/SKILL.md` |
 | Proving a change works | `.agents/skills/verify-tadoku/SKILL.md`, then its feature map |
+| Opening a pull request that changes UI | `.agents/skills/verify-tadoku/references/pr-evidence.md` |
 | `k8s/dev/base/` or the development base | `docs/docs/operations/development-base.md` |
 | A docs page | `docs/docs/index.md` |
 
@@ -122,6 +130,16 @@ files in an area, read its page; those rules are as binding as this file.
 
 `docs/docs/develop/verifying-changes.md` lists the checks for each kind of
 change, including code generation.
+
+## Enforced rules
+
+When a correction repeats, enforce its rule with a check and add it here.
+
+| Rule | Enforced by |
+| --- | --- |
+| Handwritten files stay under 20,000 bytes | `.github/workflows/verify-file-sizes.yaml` runs `tools/ci/check_file_sizes.sh` |
+| Migrations ship in a standalone pull request | `.github/workflows/verify-standalone-migrations.yaml` |
+| Go comments follow the comment policy | `.github/workflows/build-bazel.yaml` runs `//tools/ci/setup:policies_test` |
 
 ## How the docs are organized
 

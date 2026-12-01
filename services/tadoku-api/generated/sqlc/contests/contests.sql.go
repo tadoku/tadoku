@@ -469,6 +469,11 @@ with matches as materialized (
       or $5::boolean
       or owner_user_id = $6::uuid
     )
+    and exists (
+      select 1
+      from users
+      where users.id = contests.owner_user_id
+    )
 ), page as (
   select
     matches.id,

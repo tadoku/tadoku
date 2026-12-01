@@ -41,6 +41,7 @@ func TestListContests(t *testing.T) {
 		{description: []string{"upcoming", "none"}, want: http.StatusOK},
 		{description: []string{"upcoming", "false", "keeps", "created", "order"}, want: http.StatusOK},
 		{description: []string{"malformed", "upcoming"}, want: http.StatusBadRequest},
+		{description: []string{"missing", "owner", "excluded", "from", "total"}, want: http.StatusOK},
 	}
 
 	for _, test := range tests {

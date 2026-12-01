@@ -85,7 +85,10 @@ if (!process.argv.includes('--effects')) cases.push(
   ['apps/webv2/app', 'empty-catch', 'export const read = () => { try { return localStorage.getItem("x") } catch {} }', 'tadoku/no-swallowed-errors'],
   ['packages/ui', 'empty-catch-ui', 'export const read = () => { try { return localStorage.getItem("x") } catch (error) {} }', 'tadoku/no-swallowed-errors'],
   ['apps/authv2/src', 'commented-catch', 'export const read = () => { try { return localStorage.getItem("x") } catch { /* storage may be blocked */ } }', 'tadoku/no-swallowed-errors'],
-  ['apps/webv2/app', 'handled-catch', 'export const read = () => { try { return localStorage.getItem("x") } catch (error) { console.warn(error); return null } }', null],
+  ['apps/webv2/app', 'logged-catch', 'export const read = () => { try { return localStorage.getItem("x") } catch (error) { console.warn(error) } }', 'tadoku/no-swallowed-errors'],
+  ['apps/webv3/src', 'logged-promise', 'export const run = (p: Promise<void>) => p.catch(error => console.error(error))', 'tadoku/no-swallowed-errors'],
+  ['apps/webv2/app', 'bare-return-catch', 'export const run = (save: () => void) => { try { save() } catch { return } }', 'tadoku/no-swallowed-errors'],
+  ['apps/webv2/app', 'handled-catch', 'export const read = (tell: (message: string) => void) => { try { return localStorage.getItem("x") } catch { tell("We could not read that."); return null } }', null],
   ['apps/webv2/app', 'empty-block', 'export const run = (ready: boolean) => { if (ready) {} }', 'no-empty'],
   ['apps/webv2/pages', 'next-branches', 'import Head from "next/head"; export default function Page({missing}: {missing:boolean}) { if(missing) return <Head><title>Missing</title></Head>; return <Head><title>Found</title></Head> }', null],
 )

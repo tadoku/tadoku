@@ -79,14 +79,20 @@ enforces this suppression policy.
 `tadoku/no-swallowed-errors`, from `frontend/packages/lint/plugin.mjs`, rejects
 code that drops an error unseen in every handwritten frontend file except tests:
 
-- a `catch` block with no statements, including one that holds only comments;
-- a promise `.catch` whose inline callback does nothing or returns `undefined`,
-  `void 0`, `null` or `{}`.
+- a `catch` block with no statements other than `console` calls and a bare
+  `return`, counting a block of only comments as empty;
+- a promise `.catch` whose inline callback does nothing, only calls `console`,
+  or returns `undefined`, `void 0`, `null` or `{}`.
 
-Handle the error, report it, or let it reach a caller that does. A failure the
-user can recover from, such as a read a page shows as unavailable, belongs in
-the state the page renders. A failure that only degrades the page, such as
-blocked browser storage, is reported with `console.warn` and what it costs.
+Logging to the console is not handling: visitors don't read it and nothing
+collects it. When something the user did fails or doesn't stick, tell them in
+plain words what happened and what it means for them, without error codes or
+jargon. A failure the page shows as unavailable belongs in the state the page
+renders. A failure that only loses part of an action, such as blocked browser
+storage, gets a warning toast: Paper's `useToast` in Paper applications, or
+`react-toastify` in webv2. A read of a stored preference may fall back to its
+default when the write that stores it tells the user. Otherwise rethrow, or let
+the error reach a caller that handles it.
 `tadoku-lint` rejects any directive that disables this rule.
 `eslint/no-empty` covers other empty blocks.
 

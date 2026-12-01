@@ -4,12 +4,19 @@ const empty = node => (node.type === 'Identifier' && node.name === 'undefined')
   || (node.type === 'Literal' && node.raw === 'null')
   || (node.type === 'ObjectExpression' && node.properties.length === 0)
 
+// Writing to the console tells nobody: users don't read it and nothing collects it.
+const logs = node => node.type === 'CallExpression' && node.callee.type === 'MemberExpression'
+  && node.callee.object.type === 'Identifier' && node.callee.object.name === 'console'
+
+const handling = statements => statements.filter(statement => !(statement.type === 'ExpressionStatement' && logs(statement.expression)))
+
 const discards = ({body}) => {
-  if (body.type !== 'BlockStatement') return empty(body)
-  if (body.body.length === 0) return true
-  const [statement] = body.body
-  return body.body.length === 1 && statement.type === 'ReturnStatement' && (!statement.argument || empty(statement.argument))
+  if (body.type !== 'BlockStatement') return empty(body) || logs(body)
+  const [statement, ...more] = handling(body.body)
+  return !statement || (!more.length && statement.type === 'ReturnStatement' && (!statement.argument || empty(statement.argument)))
 }
+
+const advice = 'Tell the user in plain words what did not work, recover, or let the error reach a caller that does.'
 
 export default {
   meta: {name: 'tadoku'},
@@ -19,8 +26,8 @@ export default {
         type: 'problem',
         schema: [],
         messages: {
-          promise: 'This .catch discards the error. Handle it, report it or let it reach a caller that does.',
-          block: 'This catch block discards the error. Handle it, report it or let it reach a caller that does.',
+          promise: `This .catch discards the error or only logs it. ${advice}`,
+          block: `This catch block discards the error or only logs it. ${advice}`,
         },
       },
       create: context => ({
@@ -31,9 +38,12 @@ export default {
             context.report({node: handler, messageId: 'promise'})
           }
         },
-        // A comment is not handling, so a block holding only comments counts as empty.
+        // Comments are not handling, so a block holding only comments counts as empty.
         CatchClause(node) {
-          if (node.body.body.length === 0) context.report({node: node.body, messageId: 'block'})
+          const [statement, ...more] = handling(node.body.body)
+          if (!statement || (!more.length && statement.type === 'ReturnStatement' && !statement.argument)) {
+            context.report({node: node.body, messageId: 'block'})
+          }
         },
       }),
     },

@@ -29,7 +29,7 @@ func (r *Repository) insert(ctx context.Context, row Email) error {
 		return err
 	}
 	if _, ok := executor.(pgx.Tx); !ok {
-		return errors.New("email write requires an enclosing business transaction")
+		return errx.NewInternalError("email write requires an enclosing business transaction")
 	}
 	params, err := json.Marshal(row.Params)
 	if err != nil {
@@ -111,7 +111,7 @@ func (r *Repository) finish(ctx context.Context, id uuid.UUID, delivery Delivery
 		args.Status = string(StatusFailed)
 		args.Error = postgres.NullableText(&value.Error)
 	default:
-		return fmt.Errorf("invalid email completion %T", delivery)
+		return errx.NewInternalError(fmt.Sprintf("invalid email completion %T", delivery))
 	}
 	return queries.New(executor).Finish(ctx, args)
 }
@@ -167,7 +167,7 @@ func emailFromRow(row queries.FindRow) (Email, error) {
 	case StatusFailed:
 		result.Delivery = Failed{Error: row.Error.String}
 	default:
-		return Email{}, fmt.Errorf("invalid email status %q", row.Status)
+		return Email{}, errx.NewInternalError(fmt.Sprintf("invalid email status %q", row.Status))
 	}
 	return result, nil
 }

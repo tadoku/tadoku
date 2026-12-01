@@ -48,21 +48,18 @@ function shareTheme(choice: ThemeChoice, otherOrigin: string) {
 /** Applies a choice made in this application and remembers it here and for `otherOrigin`. */
 export function chooseTheme(choice: ThemeChoice, otherOrigin: string) {
   document.documentElement.dataset.theme = choice === 'system' ? (matchMedia(darkQuery).matches ? 'dark' : 'light') : choice
-  try {
-    localStorage.setItem(key, choice)
-  } catch (error) {
-    console.warn('Could not store the theme choice; only the cookie keeps it.', error)
-  }
   shareTheme(choice, otherOrigin)
 }
 
 /** Shares a theme stored before the cookie existed. An existing cookie is newer, so it is left alone. */
 export function adoptStoredTheme(otherOrigin: string) {
   if (cookieTheme(document.cookie)) return
+  let value: string | null
   try {
-    const value = localStorage.getItem(key)
-    if (isThemeChoice(value)) shareTheme(value, otherOrigin)
-  } catch (error) {
-    console.warn('Could not read a stored theme choice to share.', error)
+    value = localStorage.getItem(key)
+  } catch {
+    // Blocked storage holds no choice. Browsers block cookies with it, so there would be nowhere to share one anyway.
+    value = null
   }
+  if (isThemeChoice(value)) shareTheme(value, otherOrigin)
 }

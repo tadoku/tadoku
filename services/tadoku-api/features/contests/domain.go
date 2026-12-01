@@ -1,6 +1,7 @@
 package contests
 
 import (
+	"fmt"
 	"math"
 	"sort"
 	"strconv"
@@ -22,7 +23,6 @@ var (
 	ErrContestCreationForbidden = errx.NewForbiddenError("contest creation forbidden")
 	ErrContestCreatorTooYoung   = errx.NewForbiddenError("contest creator account too young")
 	ErrContestEnded             = errx.NewForbiddenError("contest has ended")
-	ErrInvalidActivity          = errx.NewInvalidInputError("invalid contest activity")
 	ErrRegistrationNotFound     = errx.NewNotFoundError("contest registration not found")
 	ErrRegistrationClosed       = errx.NewForbiddenError("contest registration closed")
 )
@@ -396,7 +396,8 @@ func hydrateActivitiesInOrder(ids []int32) ([]Activity, error) {
 	result := make([]Activity, 0, len(ids))
 	for _, id := range ids {
 		if id < 1 || int(id) > len(activities) || activities[id-1].ID != id {
-			return nil, ErrInvalidActivity
+			message := fmt.Sprintf("stored contest activity %d is not in the catalog", id)
+			return nil, errx.NewInternalError(message)
 		}
 		result = append(result, activities[id-1])
 	}

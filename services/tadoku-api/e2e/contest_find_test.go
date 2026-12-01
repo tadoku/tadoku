@@ -16,7 +16,7 @@ func TestFindContestByID(t *testing.T) {
 		{description: []string{"guest", "cannot", "see", "deleted"}, want: http.StatusNotFound},
 		{description: []string{"admin", "sees", "deleted", "and", "deleted", "organizer"}, want: http.StatusOK},
 		{description: []string{"missing"}, want: http.StatusNotFound},
-		{description: []string{"invalid", "stored", "activity"}, want: http.StatusBadRequest},
+		{description: []string{"invalid", "stored", "activity"}, want: http.StatusInternalServerError},
 		{
 			description: []string{"invalid", "path", "id"},
 			want:        http.StatusBadRequest,

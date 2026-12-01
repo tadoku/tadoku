@@ -25,7 +25,7 @@ func TestListYearlyContestRegistrations(t *testing.T) {
 		{description: []string{"deleted", "contests", "and", "registrations"}, want: http.StatusOK},
 		{description: []string{"stored", "ordering", "and", "hydration"}, want: http.StatusOK},
 		{description: []string{"empty", "stored", "arrays"}, want: http.StatusOK},
-		{description: []string{"invalid", "stored", "activity"}, want: http.StatusBadRequest},
+		{description: []string{"invalid", "stored", "activity"}, want: http.StatusInternalServerError},
 		{description: []string{"hidden", "invalid", "activity"}, want: http.StatusOK},
 		{description: []string{"first", "page", "has", "next", "page", "token"}, want: http.StatusOK},
 		{description: []string{"last", "page", "omits", "next", "page", "token"}, want: http.StatusOK},

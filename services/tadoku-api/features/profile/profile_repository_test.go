@@ -104,3 +104,45 @@ func TestRepositorySynchronizesAndLocksLocalUsers(t *testing.T) {
 		t.Errorf("lock missing user error=%v, want local user not found", err)
 	}
 }
+
+func TestRepositorySynchronizeComparesSessionInstantAcrossZones(t *testing.T) {
+	t.Parallel()
+	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
+
+	db, err := testpostgres.New(tenantCtx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	repository := NewRepository(db.Pool)
+	userID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	updatedAt := time.Date(2026, time.September, 12, 10, 0, 0, 0, time.UTC)
+	if err := repository.SynchronizeUser(tenantCtx, userID, "Current name", updatedAt, updatedAt); err != nil {
+		t.Fatal(err)
+	}
+	staleSession := updatedAt.Add(-30 * time.Minute).In(time.FixedZone("JST", 9*60*60))
+
+	err = repository.SynchronizeUser(tenantCtx, userID, "Stale name", staleSession, updatedAt.Add(time.Hour))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	var storedDisplayName string
+	err = db.Pool.QueryRow(tenantCtx, `select display_name from users where id = $1`, userID).Scan(&storedDisplayName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if storedDisplayName != "Current name" {
+		t.Errorf(
+			"session issued at %s synchronized over update at %s: display_name=%q, want %q",
+			staleSession.UTC(),
+			updatedAt,
+			storedDisplayName,
+			"Current name",
+		)
+	}
+}

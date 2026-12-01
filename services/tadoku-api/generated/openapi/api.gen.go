@@ -9185,6 +9185,14 @@ func (response ProfileUsersList200JSONResponse) VisitProfileUsersListResponse(w 
 	return err
 }
 
+type ProfileUsersList400Response struct {
+}
+
+func (response ProfileUsersList400Response) VisitProfileUsersListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ProfileUsersList401Response struct {
 }
 

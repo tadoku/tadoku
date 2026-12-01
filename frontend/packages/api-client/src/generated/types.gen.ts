@@ -2961,6 +2961,10 @@ export type ProfileUsersListData = {
 
 export type ProfileUsersListErrors = {
     /**
+     * invalid request, such as a negative page size or a search query that is not valid UTF-8 or contains a NUL character
+     */
+    400: unknown;
+    /**
      * unauthorized
      */
     401: unknown;

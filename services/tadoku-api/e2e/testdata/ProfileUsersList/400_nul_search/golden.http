@@ -1,0 +1,4 @@
+>>> GET /profile/users?query=reader%00
+HTTP/1.1 400 Bad Request
+Content-Length: 0
+

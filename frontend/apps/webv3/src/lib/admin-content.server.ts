@@ -143,7 +143,11 @@ export async function readContentVersion(
 }
 
 const refusal = (status: number | undefined) =>
-  status === 400 ? 'rejected' : status === 409 ? 'conflict' : status === 404 ? 'not-found' : 'unavailable'
+  status === 400 ? 'rejected'
+    : status === 403 ? 'forbidden'
+    : status === 404 ? 'not-found'
+    : status === 409 ? 'conflict'
+    : 'unavailable'
 
 export async function writeContent(save: ContentSave): Promise<ContentWriteResult<ContentItem>> {
   const { item: saved, status } = await (save.mode === 'create' ? api[save.kind].create(save) : api[save.kind].update(save))

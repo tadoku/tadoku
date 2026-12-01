@@ -10,6 +10,7 @@ import {
   type DeletionRefusal,
   type RoleChangeResult,
 } from '../lib/admin-users'
+import { adminRefused } from './admin-refused'
 
 const reasonProblem = (reason: string) => {
   const length = Array.from(reason.trim()).length
@@ -19,7 +20,7 @@ const reasonProblem = (reason: string) => {
 }
 
 const roleFailures: Record<Extract<RoleChangeResult, { ok: false }>['reason'], string> = {
-  forbidden: 'You no longer have permission to change roles. Nothing changed.',
+  forbidden: adminRefused,
   'not-found': 'This account no longer exists.',
   unavailable: 'The change couldn’t be saved. Try again.',
 }
@@ -81,10 +82,13 @@ const refusalMessages: Record<DeletionRefusal, string> = {
   not_found: 'This account no longer exists. It may already be deleted.',
   rejected: 'The request was rejected. Check the email address and that the reason has 1–1,000 characters.',
   unauthorized: 'Your session has expired. Log in again and retry.',
-  forbidden: 'You no longer have permission to delete accounts.',
+  forbidden: adminRefused,
   unavailable: 'The API did not confirm the filing, so the deletion may or may not be filed. Trying again is safe: '
     + 'it files the deletion or says that it is already filed or the account no longer exists.',
 }
+
+/** Scrolls a refusal into view once it appears: the dialog can be taller than the screen, with the message at its foot. */
+const reveal = (node: HTMLDivElement | null) => node?.scrollIntoView({ block: 'nearest' })
 
 const sameAddress = (typed: string, stored: string) => typed.trim().toLowerCase() === stored.trim().toLowerCase()
 
@@ -160,7 +164,7 @@ export function DeleteAccountDialog({ user, onClose }: { user: AdminUser; onClos
               />
             )}
           </form.AppField>
-          {outcome?.kind === 'refused' ? <Flash variant="danger" role="alert">{refusalMessages[outcome.reason]}</Flash> : null}
+          {outcome?.kind === 'refused' ? <div ref={reveal}><Flash variant="danger" role="alert">{refusalMessages[outcome.reason]}</Flash></div> : null}
           <div className="flex flex-wrap justify-end gap-inline">
             <Button variant="ghost" disabled={pending} onClick={onClose}>Cancel</Button>
             <Button type="submit" variant="destructive" disabled={!ready || pending}>

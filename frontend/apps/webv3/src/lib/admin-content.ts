@@ -69,7 +69,7 @@ export type ContentSave = {
   publishedAt: string | 'now' | null
 }
 
-export type ContentWriteResult<T> = Result<T, 'rejected' | 'conflict' | 'not-found' | 'unavailable'>
+export type ContentWriteResult<T> = Result<T, 'rejected' | 'forbidden' | 'conflict' | 'not-found' | 'unavailable'>
 
 const kind = z.enum(['pages', 'posts'])
 const namespace = z.string().regex(namespacePattern)

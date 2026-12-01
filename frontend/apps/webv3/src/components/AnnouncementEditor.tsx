@@ -1,6 +1,7 @@
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import { Button, Flash, Modal, PageHeader, Surface, usePaperForm } from 'paper-ui'
+import { adminRefused } from './admin-refused'
 import { lazy, Suspense, useId, useState } from 'react'
 import {
   announcementHref,
@@ -54,9 +55,9 @@ export function AnnouncementEditor({ namespace, saved }: { namespace: string; sa
         endsAt: fromFieldTime(value.endsAt)!,
       })
       if (result.ok) await navigate({ href: announcementHref.list(namespace) })
-      else setFailure(result.reason === 'rejected'
-        ? 'The API rejected this announcement. Check the link and the dates.'
-        : 'The announcement couldn’t be saved. Your changes are still here; try again.')
+      else if (result.reason === 'rejected') setFailure('The API rejected this announcement. Check the link and the dates.')
+      else if (result.reason === 'forbidden') setFailure(adminRefused)
+      else setFailure('The announcement couldn’t be saved. Your changes are still here; try again.')
     },
   })
   const pending = useStore(form.store, state => state.isSubmitting)
@@ -71,7 +72,6 @@ export function AnnouncementEditor({ namespace, saved }: { namespace: string; sa
         renderLink={renderLink}
         lead={namespace === defaultNamespace ? undefined : <>Namespace <code>{namespace}</code></>}
       />
-      {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
       <form.AppForm>
         <form.Form id={formId} className="grid grid-cols-halves items-start gap-6 max-lg:grid-cols-single" aria-busy={pending}>
           <Surface className="grid min-w-0 gap-5 p-record-inset">
@@ -105,6 +105,7 @@ export function AnnouncementEditor({ namespace, saved }: { namespace: string; sa
           <div className="grid min-w-0 gap-6 lg:sticky lg:top-admin-header">
             <AdminPublishPanel
               status={saved ? <AnnouncementWindowTag announcement={saved.announcement} now={saved.now} /> : undefined}
+              failure={failure}
               action={<Button type="submit" fullWidth disabled={pending}>{pending ? 'Saving…' : announcement ? 'Save announcement' : 'Create announcement'}</Button>}
               remove={announcement ? <DeleteAnnouncement namespace={namespace} announcement={announcement} /> : undefined}
             >
@@ -165,7 +166,7 @@ function DeleteAnnouncement({ namespace, announcement }: { namespace: string; an
         variant: 'destructive',
         onConfirm: async () => {
           const result = await deleteAnnouncement(namespace, announcement.id)
-          if (!result.ok) return 'The announcement couldn’t be deleted. Try again.'
+          if (!result.ok) return result.reason === 'forbidden' ? adminRefused : 'The announcement couldn’t be deleted. Try again.'
           await navigate({ href: announcementHref.list(namespace) })
           return null
         },

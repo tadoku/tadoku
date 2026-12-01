@@ -307,3 +307,21 @@ func emailRequest(t *testing.T, token, method, path, body string, want int) []by
 	}
 	return response.Body.Bytes()
 }
+
+func TestEmailListTemplateLengthCountsCharacters(t *testing.T) {
+	api.reset(t, "")
+	err := resetRelationships(t.Context(),
+		api.db.Pool,
+		"testdata/journeys/relationships.json",
+		"testdata/journeys/TenantIsolation/relationships.json",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeEmail(t, tenant.WithKey(t.Context(), tenant.Production()), emailService(), recoveryMail())
+	admin := emailTokens(t)["admin"]
+
+	emailRequest(t, admin, http.MethodGet, "/emails?template="+url.QueryEscape(strings.Repeat("é", 100)), "", 200)
+
+	emailRequest(t, admin, http.MethodGet, "/emails?template="+strings.Repeat("a", 101), "", 400)
+}

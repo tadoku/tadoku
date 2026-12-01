@@ -191,6 +191,11 @@ type AdminViewer struct{}
 
 func (AdminViewer) isViewer() {}
 
+func mayViewDeleted(viewer Viewer) bool {
+	_, isAdmin := viewer.(AdminViewer)
+	return isAdmin
+}
+
 func mayViewRegistrations(viewer Viewer, ownerID uuid.UUID) bool {
 	switch viewer := viewer.(type) {
 	case AdminViewer:
@@ -202,14 +207,17 @@ func mayViewRegistrations(viewer Viewer, ownerID uuid.UUID) bool {
 	}
 }
 
-type FindForViewerParameters struct {
-	Viewer         Viewer
+type UserLogsParameters struct {
+	UserID         uuid.UUID
+	CreatedOn      *time.Time
 	IncludeDeleted bool
+	PageSize       int
+	Page           int
 }
 
-type ListParameters struct {
-	UserID         *uuid.UUID
+type ContestLogsParameters struct {
 	ContestID      uuid.UUID
+	UserID         *uuid.UUID
 	Filters        Filters
 	IncludeDeleted bool
 	PageSize       int
@@ -302,34 +310,46 @@ type LogList struct {
 	NextPageToken string
 }
 
-func (p ListParameters) Validate() error {
+func (p UserLogsParameters) Validate() error {
+	return validatePage(p.PageSize, p.Page)
+}
+
+func (p ContestLogsParameters) Validate() error {
 	if err := p.Filters.Validate(); err != nil {
 		return err
 	}
-	if p.PageSize < 0 {
+	return validatePage(p.PageSize, p.Page)
+}
+
+func validatePage(pageSize, page int) error {
+	if pageSize < 0 {
 		return errx.NewInvalidInputError("page_size must not be negative")
 	}
-	if p.Page < 0 {
+	if page < 0 {
 		return errx.NewInvalidInputError("page must not be negative")
 	}
 	return nil
 }
 
-func (p ListParameters) normalized() ListParameters {
-	if p.PageSize == 0 {
-		p.PageSize = 50
+func normalizedPageSize(pageSize int) int {
+	if pageSize == 0 {
+		return 50
 	}
-	if p.PageSize > 100 {
-		p.PageSize = 100
-	}
-	return p
+	return min(pageSize, 100)
 }
 
-func (p ListParameters) offset() int32 {
-	if p.PageSize > 0 && p.Page > math.MaxInt32/p.PageSize {
+func pageOffset(pageSize, page int) int32 {
+	if pageSize > 0 && page > math.MaxInt32/pageSize {
 		return math.MaxInt32
 	}
-	return int32(p.Page * p.PageSize)
+	return int32(page * pageSize)
+}
+
+func nextPageToken(pageSize, page, total int) string {
+	if int64(pageOffset(pageSize, page))+int64(pageSize) < int64(total) {
+		return fmt.Sprint(page + 1)
+	}
+	return ""
 }
 
 func unitName(activityID int32, key, languageCode string) string {

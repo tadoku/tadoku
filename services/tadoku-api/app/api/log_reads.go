@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
@@ -12,39 +11,32 @@ import (
 
 type Log = logs.Log
 type LogList = logs.LogList
-type LogListParameters = logs.ListParameters
+type UserLogsParameters = logs.UserLogsParameters
+type ContestLogsParameters = logs.ContestLogsParameters
 type LogFilters = logs.Filters
 type ExportedLog = logs.ExportedLog
 
 func (a *Application) FindLog(ctx context.Context, id uuid.UUID) (*Log, error) {
 	actorID, hasActor := identity.ActorID(ctx)
-	isAdmin := hasActor && a.roles.IsAdminOrFalse(ctx)
 	var viewer logs.Viewer = logs.GuestViewer{}
 	switch {
-	case isAdmin:
+	case hasActor && a.roles.IsAdminOrFalse(ctx):
 		viewer = logs.AdminViewer{}
 	case hasActor:
 		viewer = logs.UserViewer{UserID: actorID}
 	}
 
-	return a.logs.FindLogForViewer(ctx, id, logs.FindForViewerParameters{
-		Viewer:         viewer,
-		IncludeDeleted: isAdmin,
-	})
+	return a.logs.FindLogForViewer(ctx, id, viewer)
 }
 
-func (a *Application) ListUserLogs(
-	ctx context.Context,
-	parameters LogListParameters,
-	createdOn *time.Time,
-) (*LogList, error) {
+func (a *Application) ListUserLogs(ctx context.Context, parameters UserLogsParameters) (*LogList, error) {
 	if parameters.IncludeDeleted && !a.roles.IsAdminOrFalse(ctx) {
 		return nil, errx.NewForbiddenError("include_deleted requires administrator access")
 	}
-	return a.logs.ListUserLogs(ctx, parameters, createdOn)
+	return a.logs.ListUserLogs(ctx, parameters)
 }
 
-func (a *Application) ListContestLogs(ctx context.Context, parameters LogListParameters) (*LogList, error) {
+func (a *Application) ListContestLogs(ctx context.Context, parameters ContestLogsParameters) (*LogList, error) {
 	if parameters.IncludeDeleted && !a.roles.IsAdminOrFalse(ctx) {
 		return nil, errx.NewForbiddenError("include_deleted requires administrator access")
 	}

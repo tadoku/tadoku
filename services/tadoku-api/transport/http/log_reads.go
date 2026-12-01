@@ -2,7 +2,6 @@ package http
 
 import (
 	"context"
-	"time"
 
 	openapiTypes "github.com/oapi-codegen/runtime/types"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
@@ -42,8 +41,7 @@ func logDetailResponse(log api.Log) openapi.ImmersionLog {
 }
 
 func (s *server) ImmersionProfileListLogs(ctx context.Context, request openapi.ImmersionProfileListLogsRequestObject) (openapi.ImmersionProfileListLogsResponseObject, error) {
-	parameters := api.LogListParameters{}
-	parameters.UserID = &request.UserId
+	parameters := api.UserLogsParameters{UserID: request.UserId}
 	if request.Params.PageSize != nil {
 		parameters.PageSize = *request.Params.PageSize
 	}
@@ -53,12 +51,11 @@ func (s *server) ImmersionProfileListLogs(ctx context.Context, request openapi.I
 	if request.Params.IncludeDeleted != nil {
 		parameters.IncludeDeleted = *request.Params.IncludeDeleted
 	}
-	var createdOn *time.Time
 	if request.Params.Date != nil {
-		createdOn = &request.Params.Date.Time
+		parameters.CreatedOn = &request.Params.Date.Time
 	}
 
-	result, err := s.application.ListUserLogs(ctx, parameters, createdOn)
+	result, err := s.application.ListUserLogs(ctx, parameters)
 	if err != nil {
 		s.logOperationError(ctx, "list user logs", err)
 		return nil, err
@@ -68,10 +65,11 @@ func (s *server) ImmersionProfileListLogs(ctx context.Context, request openapi.I
 }
 
 func (s *server) ImmersionContestListLogs(ctx context.Context, request openapi.ImmersionContestListLogsRequestObject) (openapi.ImmersionContestListLogsResponseObject, error) {
-	parameters := api.LogListParameters{}
-	parameters.ContestID = request.Id
-	parameters.UserID = request.Params.UserId
-	parameters.Filters = logFilters(request.Params.Language, request.Params.Activity, request.Params.Tag)
+	parameters := api.ContestLogsParameters{
+		ContestID: request.Id,
+		UserID:    request.Params.UserId,
+		Filters:   logFilters(request.Params.Language, request.Params.Activity, request.Params.Tag),
+	}
 	if request.Params.PageSize != nil {
 		parameters.PageSize = *request.Params.PageSize
 	}

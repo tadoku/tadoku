@@ -4,7 +4,6 @@ import (
 	"context"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -187,13 +186,13 @@ func (s *Service) FindLog(ctx context.Context, id uuid.UUID) (*Log, error) {
 	return log, nil
 }
 
-func (s *Service) FindLogForViewer(ctx context.Context, id uuid.UUID, parameters FindForViewerParameters) (*Log, error) {
-	log, err := s.logs.FindLog(ctx, id, parameters.IncludeDeleted)
+func (s *Service) FindLogForViewer(ctx context.Context, id uuid.UUID, viewer Viewer) (*Log, error) {
+	log, err := s.logs.FindLog(ctx, id, mayViewDeleted(viewer))
 	if err != nil {
 		return nil, err
 	}
 
-	if mayViewRegistrations(parameters.Viewer, log.UserID) {
+	if mayViewRegistrations(viewer, log.UserID) {
 		log.Registrations, err = s.logs.AttachedRegistrations(ctx, id)
 		if err != nil {
 			return nil, err
@@ -205,12 +204,13 @@ func (s *Service) FindLogForViewer(ctx context.Context, id uuid.UUID, parameters
 	return log, nil
 }
 
-func (s *Service) ListUserLogs(ctx context.Context, parameters ListParameters, createdOn *time.Time) (*LogList, error) {
+func (s *Service) ListUserLogs(ctx context.Context, parameters UserLogsParameters) (*LogList, error) {
 	if err := parameters.Validate(); err != nil {
 		return nil, err
 	}
 
-	result, err := s.logs.ListUserLogs(ctx, parameters.normalized(), createdOn)
+	parameters.PageSize = normalizedPageSize(parameters.PageSize)
+	result, err := s.logs.ListUserLogs(ctx, parameters)
 	if err != nil {
 		return nil, err
 	}
@@ -222,12 +222,13 @@ func (s *Service) ListUserLogs(ctx context.Context, parameters ListParameters, c
 	return result, nil
 }
 
-func (s *Service) ListContestLogs(ctx context.Context, parameters ListParameters) (*LogList, error) {
+func (s *Service) ListContestLogs(ctx context.Context, parameters ContestLogsParameters) (*LogList, error) {
 	if err := parameters.Validate(); err != nil {
 		return nil, err
 	}
 
-	result, err := s.logs.ListContestLogs(ctx, parameters.normalized())
+	parameters.PageSize = normalizedPageSize(parameters.PageSize)
+	result, err := s.logs.ListContestLogs(ctx, parameters)
 	if err != nil {
 		return nil, err
 	}

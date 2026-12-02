@@ -2,6 +2,7 @@ package logs
 
 import (
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -9,6 +10,47 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
+
+func TestValidateDescription(t *testing.T) {
+	t.Parallel()
+
+	valid := "  chapter 3  "
+	if err := validateDescription(nil); err != nil {
+		t.Errorf("nil: error = %v, want nil", err)
+	}
+	if err := validateDescription(&valid); err != nil {
+		t.Errorf("valid: error = %v, want nil", err)
+	}
+	if valid != "  chapter 3  " {
+		t.Errorf("valid description changed to %q", valid)
+	}
+
+	const wantText = "description must be valid UTF-8 without a NUL character"
+	for _, test := range []struct {
+		name  string
+		value string
+		want  string
+	}{
+		{
+			name:  "too long",
+			value: strings.Repeat("あ", descriptionMaxLength+1),
+			want:  "description must be at most 255 characters",
+		},
+		{name: "NUL", value: "hi\x00", want: wantText},
+		{name: "invalid UTF-8", value: "hi\xff", want: wantText},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			value := test.value
+			err := validateDescription(&value)
+			if errx.KindOf(err) != errx.InvalidInput {
+				t.Errorf("error kind = %v, want invalid input", errx.KindOf(err))
+			}
+			if err == nil || err.Error() != test.want {
+				t.Errorf("error = %v, want %q", err, test.want)
+			}
+		})
+	}
+}
 
 func TestYearlyStatisticsRejectOutOfRangeYears(t *testing.T) {
 	t.Parallel()

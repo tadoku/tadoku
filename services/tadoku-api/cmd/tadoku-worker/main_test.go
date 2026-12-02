@@ -215,6 +215,17 @@ func TestLoadConfigRejectsInvalidWorkerSettings(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("equal ports", func(t *testing.T) {
+		t.Setenv("WORKER_PORT", "8000")
+		t.Setenv("WORKER_METRICS_PORT", "8000")
+
+		_, err := loadConfig()
+
+		if err == nil || !strings.Contains(err.Error(), "Port and MetricsPort must differ") {
+			t.Errorf("equal ports error=%v, want rejection", err)
+		}
+	})
 }
 
 func TestEmailPasswordIsSecret(t *testing.T) {

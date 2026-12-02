@@ -41,7 +41,7 @@ requires the `jobs` row-level security policy, so keep this variable unset when 
 and lease transition still uses the tenant persisted on its claimed job.
 
 Private health and metrics listeners default to `WORKER_PORT=8000` and
-`WORKER_METRICS_PORT=9090`. It has no public route. The API and worker must use
+`WORKER_METRICS_PORT=9090`. They must differ. It has no public route. The API and worker must use
 the same database. Development branches use
 their route's full tenant key even when a migration profile selects a private
 database.

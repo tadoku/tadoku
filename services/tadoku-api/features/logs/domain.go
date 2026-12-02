@@ -95,8 +95,14 @@ var (
 const descriptionMaxLength = 255
 
 func validateDescription(description *string) error {
-	if description != nil && utf8.RuneCountInString(*description) > descriptionMaxLength {
+	if description == nil {
+		return nil
+	}
+	if utf8.RuneCountInString(*description) > descriptionMaxLength {
 		return errx.NewInvalidInputError("description must be at most 255 characters")
+	}
+	if !validText(*description) {
+		return errx.NewInvalidInputError("description must be valid UTF-8 without a NUL character")
 	}
 	return nil
 }

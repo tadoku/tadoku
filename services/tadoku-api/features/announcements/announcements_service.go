@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
 
 type Service struct {
@@ -77,14 +78,19 @@ func (s *Service) ListAnnouncements(ctx context.Context, namespace string, pageS
 	}, nil
 }
 
-func (s *Service) CreateAnnouncement(ctx context.Context, parameters CreateAnnouncementParameters) error {
+func (s *Service) CreateAnnouncement(ctx context.Context, parameters CreateAnnouncementParameters) (*Announcement, error) {
 	if err := parameters.Validate(); err != nil {
-		return err
+		return nil, err
 	}
 
+	id := parameters.ID
+	if id == nil {
+		generated := uuidx.New(ctx)
+		id = &generated
+	}
 	now := timex.Now(ctx)
 	item := &Announcement{
-		ID:        parameters.ID,
+		ID:        *id,
 		Namespace: parameters.Namespace,
 		Title:     parameters.Title,
 		Content:   parameters.Content,
@@ -95,19 +101,23 @@ func (s *Service) CreateAnnouncement(ctx context.Context, parameters CreateAnnou
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	return s.announcements.CreateAnnouncement(ctx, item)
+	if err := s.announcements.CreateAnnouncement(ctx, item); err != nil {
+		return nil, err
+	}
+
+	return s.announcements.FindAnnouncementByID(ctx, item.Namespace, item.ID)
 }
 
 func (s *Service) DeleteAnnouncement(ctx context.Context, namespace string, id uuid.UUID) error {
 	return s.announcements.DeleteAnnouncement(ctx, namespace, id, timex.Now(ctx))
 }
 
-func (s *Service) UpdateAnnouncement(ctx context.Context, parameters UpdateAnnouncementParameters) error {
+func (s *Service) UpdateAnnouncement(ctx context.Context, parameters UpdateAnnouncementParameters) (*Announcement, error) {
 	if err := parameters.Validate(); err != nil {
-		return err
+		return nil, err
 	}
 
-	return s.announcements.UpdateAnnouncement(ctx, &Announcement{
+	err := s.announcements.UpdateAnnouncement(ctx, &Announcement{
 		ID:        parameters.ID,
 		Namespace: parameters.Namespace,
 		Title:     parameters.Title,
@@ -118,4 +128,9 @@ func (s *Service) UpdateAnnouncement(ctx context.Context, parameters UpdateAnnou
 		EndsAt:    parameters.EndsAt,
 		UpdatedAt: timex.Now(ctx),
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	return s.announcements.FindAnnouncementByID(ctx, parameters.Namespace, parameters.ID)
 }

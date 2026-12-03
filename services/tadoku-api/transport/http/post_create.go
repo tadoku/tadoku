@@ -6,7 +6,6 @@ import (
 
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
 
 func (s *server) ContentPostCreate(
@@ -17,10 +16,6 @@ func (s *server) ContentPostCreate(
 	if request.Body != nil {
 		body = *request.Body
 	}
-	id := uuidx.New(ctx)
-	if body.Id != nil {
-		id = *body.Id
-	}
 	var publishedAt *time.Time
 	if body.PublishedAt != nil {
 		instant := body.PublishedAt.UTC()
@@ -28,7 +23,7 @@ func (s *server) ContentPostCreate(
 	}
 
 	item, err := s.application.CreatePost(ctx, api.CreatePostParameters{
-		ID:          id,
+		ID:          body.Id,
 		Namespace:   request.Namespace,
 		Slug:        body.Slug,
 		Title:       body.Title,

@@ -39,6 +39,8 @@ func TestImmersionLogCreate(t *testing.T) {
 		{description: []string{"duplicate", "registration", "ids"}, want: http.StatusBadRequest},
 		{description: []string{"description", "too", "long"}, want: http.StatusBadRequest},
 		{description: []string{"nul", "description"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "language", "code"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "tag"}, want: http.StatusBadRequest},
 		{description: []string{"language", "code", "too", "long"}, want: http.StatusBadRequest},
 		{description: []string{"old", "unit", "key"}, want: http.StatusBadRequest},
 		{description: []string{"retired", "unit", "key"}, want: http.StatusBadRequest},

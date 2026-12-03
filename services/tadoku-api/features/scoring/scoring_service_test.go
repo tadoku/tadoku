@@ -475,3 +475,55 @@ func TestNormalizeLogInputRejectsLanguageCodeOutsideRuneLimit(t *testing.T) {
 		)
 	}
 }
+
+func TestNormalizeLogInputRejectsInvalidUTF8AndNUL(t *testing.T) {
+	t.Parallel()
+
+	service := NewService(nil, false, nil)
+	const wantLanguage = "language_code must be valid UTF-8 without a NUL character"
+	const wantTag = "tag must be valid UTF-8 without a NUL character"
+
+	for _, test := range []struct {
+		name  string
+		input logscore.Input
+		want  string
+	}{
+		{
+			name: "NUL language_code",
+			input: logscore.Input{
+				ActivityID:   1,
+				LanguageCode: "en\x00",
+			},
+			want: wantLanguage,
+		},
+		{
+			name: "invalid UTF-8 language_code",
+			input: logscore.Input{
+				ActivityID:   1,
+				LanguageCode: "en\xff",
+			},
+			want: wantLanguage,
+		},
+		{
+			name: "NUL tag",
+			input: logscore.Input{
+				ActivityID:   1,
+				LanguageCode: "eng",
+				Tags:         []string{"book\x00"},
+			},
+			want: wantTag,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := service.NormalizeLogInput(test.input)
+			if errx.KindOf(err) != errx.InvalidInput || err.Error() != test.want {
+				t.Errorf(
+					"NormalizeLogInput error = %v (%v), want invalid input %q",
+					err,
+					errx.KindOf(err),
+					test.want,
+				)
+			}
+		})
+	}
+}

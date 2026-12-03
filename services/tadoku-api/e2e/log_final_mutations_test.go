@@ -98,6 +98,7 @@ func TestImmersionContestModerationDetachLog(t *testing.T) {
 		{description: []string{"target", "owner", "account", "locked"}, want: http.StatusConflict},
 		{description: []string{"guest", "existing"}, want: http.StatusUnauthorized},
 		{description: []string{"empty", "body"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "reason"}, want: http.StatusBadRequest},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionContestModerationDetachLog", test.want, test.description...)

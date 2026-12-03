@@ -73,7 +73,10 @@ go_library(
 
 go_test(
     name = "api_test",
-    srcs = ["email_token_test.go"],
+    srcs = [
+        "email_token_test.go",
+        "log_attachments_test.go",
+    ],
     embed = [":api"],
     deps = ["//services/tadoku-api/internal/errx"],
 )

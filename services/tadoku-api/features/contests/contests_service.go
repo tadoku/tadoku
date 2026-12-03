@@ -10,6 +10,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
 
 type Service struct {
@@ -24,16 +25,6 @@ func NewService(repository *ContestsRepository) *Service {
 
 func (s *Service) FetchContestSummary(ctx context.Context, contestID uuid.UUID) (*ContestSummary, error) {
 	return s.contests.FetchContestSummary(ctx, contestID)
-}
-
-func (s *Service) ValidateContestCreation(
-	parameters CreateContestParameters,
-	creatorID uuid.UUID,
-	creatorDisplayName string,
-	admin bool,
-	now time.Time,
-) error {
-	return parameters.validate(creatorID, creatorDisplayName, admin, now)
 }
 
 func (s *Service) FindRegistration(ctx context.Context, userID, contestID uuid.UUID) (*Registration, error) {
@@ -262,24 +253,87 @@ func (s *Service) ApplyRegistration(
 	return result, nil
 }
 
-func (s *Service) CreateContest(ctx context.Context, contest Contest) (*Contest, error) {
-	if err := s.contests.CreateContest(ctx, contest); err != nil {
-		return nil, err
+func (s *Service) PrepareAdminContest(
+	ctx context.Context,
+	parameters CreateContestParameters,
+	creator AdminCreator,
+	at time.Time,
+) (NewContest, error) {
+	contest, err := prepareContest(ctx, parameters, creator.ID, creator.DisplayName, true, at)
+	if err != nil {
+		return NewContest{}, err
 	}
-
-	return s.contests.FindContestByID(ctx, findParameters{ID: contest.ID})
+	return NewContest{contest: contest}, nil
 }
 
-func (s *Service) CheckCreatePermission(ctx context.Context, userID uuid.UUID, accountCreatedAt time.Time) error {
-	now := timex.Now(ctx)
-	if err := checkContestCreatorAccountAge(accountCreatedAt, now); err != nil {
+func (s *Service) PrepareMemberContest(
+	ctx context.Context,
+	parameters CreateContestParameters,
+	creator MemberCreator,
+	at time.Time,
+) (MemberContest, error) {
+	contest, err := prepareContest(ctx, parameters, creator.ID, creator.DisplayName, false, at)
+	if err != nil {
+		return MemberContest{}, err
+	}
+	return MemberContest{contest: contest}, nil
+}
+
+func prepareContest(
+	ctx context.Context,
+	parameters CreateContestParameters,
+	ownerID uuid.UUID,
+	ownerDisplayName string,
+	admin bool,
+	at time.Time,
+) (Contest, error) {
+	parameters = parameters.normalize()
+	if err := parameters.validate(ownerID, ownerDisplayName, admin, at); err != nil {
+		return Contest{}, err
+	}
+
+	return Contest{
+		ID:                      uuidx.New(ctx),
+		ContestStart:            parameters.ContestStart,
+		ContestEnd:              parameters.ContestEnd,
+		RegistrationEnd:         parameters.RegistrationEnd,
+		Title:                   parameters.Title,
+		Description:             parameters.Description,
+		OwnerUserID:             ownerID,
+		Official:                parameters.Official,
+		Private:                 parameters.Private,
+		LanguageCodeAllowList:   parameters.LanguageCodeAllowList,
+		ActivityTypeIDAllowList: parameters.ActivityTypeIDAllowList,
+		CreatedAt:               at,
+		UpdatedAt:               at,
+	}, nil
+}
+
+// CreateContest requires the creator's user lock in the caller's transaction. It enforces the yearly limit for
+// members before inserting.
+func (s *Service) CreateContest(ctx context.Context, contest NewContest) (*Contest, error) {
+	stored := contest.contest
+	if contest.member {
+		if err := s.checkYearlyCreationLimit(ctx, stored.OwnerUserID, stored.CreatedAt.Year()); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := s.contests.CreateContest(ctx, stored); err != nil {
+		return nil, err
+	}
+	return s.contests.FindContestByID(ctx, findParameters{ID: stored.ID})
+}
+
+func (s *Service) CheckCreatePermission(ctx context.Context, userID uuid.UUID, accountCreatedAt, at time.Time) error {
+	if err := checkContestCreatorAccountAge(accountCreatedAt, at); err != nil {
 		return err
 	}
 
-	return s.CheckYearlyCreationLimit(ctx, userID, now.Year())
+	return s.checkYearlyCreationLimit(ctx, userID, at.Year())
 }
 
-func (s *Service) CheckYearlyCreationLimit(ctx context.Context, userID uuid.UUID, year int) error {
+func (s *Service) checkYearlyCreationLimit(ctx context.Context, userID uuid.UUID, year int) error {
 	count, err := s.contests.CountContestsCreatedByUserForYear(ctx, userID, int32(year))
 	if err != nil {
 		return err

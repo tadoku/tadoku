@@ -193,7 +193,35 @@ type CreateContestParameters struct {
 	ActivityTypeIDAllowList []int32
 }
 
-func (p CreateContestParameters) Normalize() CreateContestParameters {
+type AdminCreator struct {
+	ID          uuid.UUID
+	DisplayName string
+}
+
+type MemberCreator struct {
+	ID          uuid.UUID
+	DisplayName string
+}
+
+// NewContest is a validated contest that only PrepareAdminContest or MemberContest.CheckAccountAge builds.
+type NewContest struct {
+	contest Contest
+	member  bool
+}
+
+// MemberContest is a validated member contest that still needs CheckAccountAge.
+type MemberContest struct {
+	contest Contest
+}
+
+func (c MemberContest) CheckAccountAge(accountCreatedAt time.Time) (NewContest, error) {
+	if err := checkContestCreatorAccountAge(accountCreatedAt, c.contest.CreatedAt); err != nil {
+		return NewContest{}, err
+	}
+	return NewContest{contest: c.contest, member: true}, nil
+}
+
+func (p CreateContestParameters) normalize() CreateContestParameters {
 	p.Title = strings.TrimSpace(p.Title)
 	return p
 }

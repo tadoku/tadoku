@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -13,7 +12,6 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
 
 type ListContestsParameters = contests.ListParameters
@@ -241,7 +239,7 @@ func (a *Application) UpsertContestRegistration(ctx context.Context, parameters 
 		return err
 	}
 
-	contest, err := a.contests.ValidateRegistrationUpsert(ctx, parameters)
+	change, err := a.contests.PrepareRegistration(ctx, userID, parameters)
 	if err != nil {
 		return err
 	}
@@ -253,37 +251,16 @@ func (a *Application) UpsertContestRegistration(ctx context.Context, parameters 
 		if err := a.profile.LockUser(ctx, userID); err != nil {
 			return err
 		}
-		now := timex.Now(ctx)
+		at := timex.Now(ctx)
 
-		registrationID := uuidx.New(ctx)
-		existing, err := a.contests.FindRegistration(ctx, userID, parameters.ContestID)
-		if errors.Is(err, contests.ErrRegistrationNotFound) {
-			existing = nil
-		} else if err != nil {
-			return err
-		}
-
-		if existing != nil {
-			registrationID = existing.ID
-		}
-
-		registration := contests.Registration{
-			ID:            registrationID,
-			ContestID:     parameters.ContestID,
-			UserID:        userID,
-			LanguageCodes: parameters.LanguageCodes,
-			CreatedAt:     now,
-			UpdatedAt:     now,
-		}
-
-		result, err := a.contests.ApplyRegistration(ctx, registration, existing, *contest)
+		result, err := a.contests.UpsertRegistration(ctx, change, at)
 		if err != nil {
 			return err
 		}
-		if err := a.logs.RecomputeOfficialEligibility(ctx, result.WithdrawnLogIDs, now); err != nil {
+		if err := a.logs.RecomputeOfficialEligibility(ctx, result.WithdrawnLogIDs, at); err != nil {
 			return err
 		}
-		return a.contestEvents.Append(ctx, result.Events, now)
+		return a.contestEvents.Append(ctx, result.Events, at)
 	})
 }
 

@@ -17,13 +17,15 @@ const versionsPerPage = 10
 
 /**
  * A saved document's versions. Choosing an earlier one shows it as the public site would, and `restore` saves its title
- * and body as the current ones, resolving to why it failed or null. Over unsaved changes, restoring asks first.
+ * and body as the current ones, resolving to why it failed or null. Restoring asks first while `unsaved()` is true,
+ * and waits while the editor is `writing`.
  */
-export function AdminContentVersions({ kind, namespace, id, dirty, restore }: {
+export function AdminContentVersions({ kind, namespace, id, unsaved, writing, restore }: {
   kind: ContentKind
   namespace: string
   id: string
-  dirty: boolean
+  unsaved: () => boolean
+  writing: boolean
   restore: (version: ContentVersionDetail) => Promise<string | null>
 }) {
   const format = contentKinds[kind].body
@@ -32,6 +34,7 @@ export function AdminContentVersions({ kind, namespace, id, dirty, restore }: {
   const version = useQuery({ ...contentVersionQuery(kind, namespace, id, selected?.id ?? ''), enabled: selected !== null })
   const viewing = selected && version.data?.ok ? version.data.data : null
   const [restoring, setRestoring] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const restoreViewing = async () => {
     if (!viewing) return null
@@ -42,11 +45,6 @@ export function AdminContentVersions({ kind, namespace, id, dirty, restore }: {
     if (!failed) setSelected(null)
     return failed
   }
-  const restoreButton = (
-    <Button variant="outline" disabled={!viewing || restoring} onClick={dirty ? undefined : async () => setFailure(await restoreViewing())}>
-      {restoring ? 'Restoring…' : 'Restore this version'}
-    </Button>
-  )
 
   if (versions.data?.ok === false) {
     return (
@@ -81,15 +79,21 @@ export function AdminContentVersions({ kind, namespace, id, dirty, restore }: {
             </h2>
             <div className="flex flex-wrap gap-inline">
               <Button variant="ghost" disabled={restoring} onClick={() => setSelected(null)}>Back to current</Button>
-              {dirty ? (
-                <Modal
-                  trigger={restoreButton}
-                  title="Replace unsaved changes?"
-                  footer={{ kind: 'confirm', label: 'Restore', pendingLabel: 'Restoring…', onConfirm: restoreViewing }}
-                >
-                  <p>Restoring version {selected.version} saves it as the current one and discards the changes you haven’t saved.</p>
-                </Modal>
-              ) : restoreButton}
+              <Button
+                variant="outline"
+                disabled={!viewing || restoring || writing}
+                onClick={async () => unsaved() ? setConfirming(true) : setFailure(await restoreViewing())}
+              >
+                {restoring ? 'Restoring…' : 'Restore this version'}
+              </Button>
+              <Modal
+                open={confirming}
+                onOpenChange={setConfirming}
+                title="Replace unsaved changes?"
+                footer={{ kind: 'confirm', label: 'Restore', pendingLabel: 'Restoring…', onConfirm: restoreViewing }}
+              >
+                <p>Restoring version {selected.version} saves it as the current one and discards the changes you haven’t saved.</p>
+              </Modal>
             </div>
           </div>
           {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}

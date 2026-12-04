@@ -223,6 +223,24 @@ export const contentHref = {
   create: (kind: ContentKind, namespace: string) => `/admin/${kind}/${namespace}/new`,
 }
 
+/** A slug made from a title: lowercase letters, digits and single hyphens. */
+export const slugify = (title: string) => title.toLowerCase()
+  .replace(/[^a-z0-9\s-]/g, '')
+  .replace(/\s+/g, '-')
+  .replace(/-+/g, '-')
+  .replace(/^-|-$/g, '')
+
+/** Formats a body with Prettier's HTML or Markdown printer at 80 columns. */
+export async function formatBody(body: string, format: 'html' | 'markdown') {
+  const { format: print } = await import('prettier/standalone')
+  if (format === 'html') {
+    const html = await import('prettier/plugins/html')
+    return print(body.replace(/\\"/g, '"'), { parser: 'html', plugins: [html], tabWidth: 2, printWidth: 80 })
+  }
+  const markdown = await import('prettier/plugins/markdown')
+  return print(body, { parser: 'markdown', plugins: [markdown], tabWidth: 2, proseWrap: 'always', printWidth: 80 })
+}
+
 /** An instant as a UTC day and time, such as `21 Sept 2026, 09:30 UTC`. */
 export const formatInstant = (iso: string) => `${formatDate(iso.slice(0, 10))}, ${iso.slice(11, 16)} UTC`
 

@@ -9,8 +9,10 @@ import {
   contentKinds,
   contentStatus,
   defaultNamespace,
+  formatBody,
   formatInstant,
   fromFieldTime,
+  slugify,
   toFieldTime,
   useLoaderClock,
   useSaveContent,
@@ -24,7 +26,7 @@ import { adminRefused } from './admin-refused'
 import { AdminContentBody } from './AdminContentBody'
 import { ContentStatusTag } from './AdminContentList'
 import { AdminContentDelete } from './AdminContentDelete'
-import { contentFields, UnsavedChangesPrompt, useSavedContent } from './AdminContentDraft'
+import { contentFields, UnsavedChangesPrompt, useSavedContent, writePending } from './AdminContentDraft'
 import { AdminContentVersions } from './AdminContentVersions'
 import { AdminDetail, InspectorSection } from './AdminListDetail'
 import { AdminPublishPanel } from './AdminPublishPanel'
@@ -35,23 +37,6 @@ const CodeEditor = lazy(() => import('./CodeEditor'))
 
 /** From this width the editor shows the preview beside what is written instead of on its own tab. */
 const splitWidth = 900
-
-const slugify = (title: string) => title.toLowerCase()
-  .replace(/[^a-z0-9\s-]/g, '')
-  .replace(/\s+/g, '-')
-  .replace(/-+/g, '-')
-  .replace(/^-|-$/g, '')
-
-/** Formats a body with Prettier's HTML or Markdown printer at 80 columns. */
-async function formatBody(body: string, format: 'html' | 'markdown') {
-  const { format: print } = await import('prettier/standalone')
-  if (format === 'html') {
-    const html = await import('prettier/plugins/html')
-    return print(body.replace(/\\"/g, '"'), { parser: 'html', plugins: [html], tabWidth: 2, printWidth: 80 })
-  }
-  const markdown = await import('prettier/plugins/markdown')
-  return print(body, { parser: 'markdown', plugins: [markdown], tabWidth: 2, proseWrap: 'always', printWidth: 80 })
-}
 
 function saveFailure(reason: Extract<ContentWriteResult<unknown>, { ok: false }>['reason'], label: string) {
   switch (reason) {
@@ -115,7 +100,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
   const [defaultValues] = useState(() => contentFields(item))
   const form = usePaperForm({
     defaultValues,
-    onSubmit: async ({ value }) => {
+    onSubmit: ({ value }) => exclusive(async () => {
       setFailure(null)
       setConfirmation(null)
       const id = saved?.id ?? crypto.randomUUID()
@@ -134,7 +119,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
         adopt(result.data, 'replace')
         setConfirmation('Saved.')
       } else await navigate({ href: contentHref.item(kind, namespace, id), ignoreBlocker: true })
-    },
+    }),
     // Title and body errors show only with the editing tab, which Save may not be on.
     onSubmitInvalid: ({ formApi }) => {
       const title = formApi.getFieldMeta('title')?.errors.length
@@ -144,8 +129,8 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
       if (!title) document.getElementById(formId)?.querySelector<HTMLElement>('.cm-content')?.focus()
     },
   })
-  const { saved, edited, adopt, write, writing: acting } = useSavedContent(kind, namespace, item, form)
-  const dirty = useStore(form.store, state => edited(state.values).length > 0)
+  const { saved, edited, adopt, write, exclusive, writing } = useSavedContent(kind, namespace, item, form)
+  const unsaved = () => edited(form.state.values).length > 0 || timeIsIncomplete()
   const pending = useStore(form.store, state => state.isSubmitting)
   const title = useStore(form.store, state => state.values.title)
   const body = useStore(form.store, state => state.values.body)
@@ -182,6 +167,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
     setFailure(null)
     setConfirmation(null)
     const result = await write(document, { publishedAt: document.publishedAt ? null : 'now' }, 'keep')
+    if (!result) return setFailure(writePending)
     if (!result.ok) {
       const failed = document.publishedAt ? 'It couldn’t be made a draft. Try again.' : 'It couldn’t be published. Try again.'
       return setFailure(result.reason === 'forbidden' ? adminRefused : failed)
@@ -193,6 +179,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
     setFailure(null)
     setConfirmation(null)
     const result = await write(document, { title: version.title, body: version.body }, 'replace')
+    if (!result) return writePending
     if (!result.ok) return result.reason === 'forbidden' ? adminRefused : 'The version couldn’t be restored. Try again.'
     setTab('write')
     return null
@@ -212,7 +199,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
 
   return (
     <form.AppForm>
-      <form.Form id={formId} aria-label={saved ? `Edit ${label.toLowerCase()}` : `New ${label.toLowerCase()}`} aria-busy={pending || acting}>
+      <form.Form id={formId} aria-label={saved ? `Edit ${label.toLowerCase()}` : `New ${label.toLowerCase()}`} aria-busy={writing}>
         <AdminDetail
           label={`${label} views`}
           flush
@@ -224,9 +211,9 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
               failure={failure ?? stale}
               confirmation={confirmation}
               action={<>
-                <Button type="submit" fullWidth disabled={pending || formatting || acting}>{pending ? 'Saving…' : submitLabel}</Button>
+                <Button type="submit" fullWidth disabled={writing || formatting}>{pending ? 'Saving…' : submitLabel}</Button>
                 {saved ? (
-                  <Button variant="outline" fullWidth disabled={pending || acting} onClick={() => void publish(saved)}>
+                  <Button variant="outline" fullWidth disabled={writing} onClick={() => void publish(saved)}>
                     {!saved.publishedAt ? 'Publish' : savedStatus === 'scheduled' ? 'Cancel schedule' : 'Unpublish'}
                   </Button>
                 ) : null}
@@ -244,11 +231,11 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
                     required
                     autoCapitalize="off"
                     spellCheck={false}
-                    disabled={pending}
+                    readOnly={writing}
                     action={{
                       label: 'Make slug from title',
                       icon: <ArrowPathIcon className={iconClassName()} />,
-                      disabled: !title.trim(),
+                      disabled: writing || !title.trim(),
                       onClick: () => form.setFieldValue('slug', slugify(title)),
                     }}
                   />
@@ -261,12 +248,12 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
                   onSubmit: ({ value }) => timeIsIncomplete() || resolvePublishedAt(value) === undefined ? 'Enter a valid date and time.' : undefined,
                 }}
               >
-                {field => <field.Input label="Publish at (UTC)" type="datetime-local" hint="Leave empty to save a draft." disabled={pending} />}
+                {field => <field.Input label="Publish at (UTC)" type="datetime-local" hint="Leave empty to save a draft." readOnly={writing} />}
               </form.AppField>
             </AdminPublishPanel>
             {saved ? (
               <InspectorSection id="content-danger" title="Danger zone">
-                <AdminContentDelete kind={kind} namespace={namespace} item={saved} />
+                <AdminContentDelete kind={kind} namespace={namespace} item={saved} writing={writing} exclusive={exclusive} />
               </InspectorSection>
             ) : null}
           </>}
@@ -295,7 +282,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
                   {current => (
                     <Button
                       variant="ghost"
-                      disabled={pending || formatting || !current.trim()}
+                      disabled={writing || formatting || !current.trim()}
                       onClick={async () => {
                         setFormatting(true)
                         setFailure(null)
@@ -330,7 +317,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
                         aria-invalid={field.state.meta.errors.length > 0 && form.state.submissionAttempts > 0}
                         placeholder="Untitled"
                         required
-                        disabled={pending}
+                        readOnly={writing}
                         value={field.state.value}
                         onChange={event => field.handleChange(event.target.value)}
                         onBlur={field.handleBlur}
@@ -353,6 +340,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
                           value={field.state.value}
                           onChange={field.handleChange}
                           format={format}
+                          readOnly={writing}
                           label={`Content (${formatName})`}
                           placeholder={`Write the ${label.toLowerCase()} here…`}
                           flat
@@ -374,7 +362,8 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
                   kind={kind}
                   namespace={namespace}
                   id={saved.id}
-                  dirty={dirty}
+                  unsaved={unsaved}
+                  writing={writing}
                   restore={version => restore(saved, version)}
                 />
               </Tabs.Panel>
@@ -382,7 +371,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
           </Tabs.Root>
         </AdminDetail>
       </form.Form>
-      <UnsavedChangesPrompt label={label} unsaved={() => edited(form.state.values).length > 0} />
+      <UnsavedChangesPrompt label={label} unsaved={unsaved} />
     </form.AppForm>
   )
 }

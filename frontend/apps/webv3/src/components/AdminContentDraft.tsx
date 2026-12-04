@@ -25,11 +25,18 @@ interface ContentForm {
   setFieldValue: (name: keyof ContentFields, value: string, options: { dontUpdateMeta: true; dontRunListeners: true }) => void
 }
 
+/** Why a write didn't start: another one was still pending. */
+export const writePending = 'Another change is still being saved. Try again once it finishes.'
+
 /**
  * The document behind an editor's form, as last read or written. `edited` names the fields whose values differ from
  * it, which hold unsaved changes. A newer `item` becomes the saved document and fills the fields without unsaved
  * changes. `write` saves the saved document with `changes`, leaving the form out, then fills the form from the result:
  * keeping unsaved changes, or replacing them.
+ *
+ * Every write replaces the whole document, so the editor runs one at a time: `exclusive` runs a write unless another
+ * is pending, and otherwise resolves to undefined without running it. `writing` is true while one is pending; the
+ * editor's writes and fields wait for it.
  */
 export function useSavedContent(kind: ContentKind, namespace: string, item: ContentItem | undefined, form: ContentForm) {
   const saveContent = useSaveContent()
@@ -40,6 +47,7 @@ export function useSavedContent(kind: ContentKind, namespace: string, item: Cont
     if (item) setSaved(item)
   }
   const [writing, setWriting] = useState(false)
+  const held = useRef(false)
   const edited = useCallback((values: ContentFields) => {
     const baseline = contentFields(saved)
     return fieldNames.filter(name => values[name] !== baseline[name])
@@ -57,17 +65,26 @@ export function useSavedContent(kind: ContentKind, namespace: string, item: Cont
     fill(contentFields(saved), fieldNames.filter(name => form.state.values[name] === before[name]))
   })
 
-  const write = async (
+  const exclusive = async <T,>(run: () => Promise<T>) => {
+    if (held.current) return undefined
+    held.current = true
+    setWriting(true)
+    try {
+      return await run()
+    } finally {
+      held.current = false
+      setWriting(false)
+    }
+  }
+  const write = (
     document: ContentItem,
     changes: Partial<Pick<ContentSave, 'title' | 'body' | 'publishedAt'>>,
     unsaved: 'keep' | 'replace',
-  ) => {
-    setWriting(true)
+  ) => exclusive(async () => {
     const result = await saveContent({ kind, namespace, mode: 'update', ...document, ...changes })
-    setWriting(false)
     if (result.ok) adopt(result.data, unsaved)
     return result
-  }
+  })
   /**
    * Makes the written `next` the saved document, as a save that the form's values produced does with `replace`. A
    * write answers without timestamps, so they stay those of the latest read.
@@ -81,7 +98,7 @@ export function useSavedContent(kind: ContentKind, namespace: string, item: Cont
     }))
   }
 
-  return { saved, edited, adopt, write, writing }
+  return { saved, edited, adopt, write, exclusive, writing }
 }
 
 /**

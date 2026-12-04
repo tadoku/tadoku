@@ -1,5 +1,5 @@
 import { EditorView, basicSetup } from 'codemirror'
-import { EditorState, type Extension } from '@codemirror/state'
+import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { placeholder as placeholderText } from '@codemirror/view'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { html } from '@codemirror/lang-html'
@@ -52,7 +52,7 @@ const minHeights = { default: '27rem', short: '12rem' }
  * A source editor for CMS HTML or Markdown. It owns the document while mounted and reports every change; a `value`
  * that differs from the document, such as after Format, replaces it. The default export lets editors load it lazily.
  */
-export default function CodeEditor({ value, onChange, format, label, placeholder, size = 'default', flat = false }: {
+export default function CodeEditor({ value, onChange, format, label, placeholder, size = 'default', flat = false, readOnly = false }: {
   value: string
   onChange: (value: string) => void
   format: 'html' | 'markdown'
@@ -62,14 +62,17 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
   size?: 'default' | 'short'
   /** Blends into the surface it fills, such as the CMS editor's. */
   flat?: boolean
+  /** Ignores typing, pasting and dropping while true, such as while the document is being saved. */
+  readOnly?: boolean
 }) {
   const container = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
-  const latest = useRef({ value, onChange })
+  const latest = useRef({ value, onChange, readOnly })
+  const editable = useRef(new Compartment())
 
   // oxlint-disable-next-line paper/no-effect -- Give CodeMirror's callbacks the latest props without recreating it.
   useEffect(() => {
-    latest.current = { value, onChange }
+    latest.current = { value, onChange, readOnly }
   })
 
   // oxlint-disable-next-line paper/no-effect -- CodeMirror is an imperative widget that must mount into the DOM.
@@ -86,6 +89,7 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
           paperTheme(minHeights[size]),
           paperHighlighting,
           EditorView.lineWrapping,
+          editable.current.of(EditorView.editable.of(!latest.current.readOnly)),
           EditorView.contentAttributes.of({ 'aria-label': label }),
           ...(placeholder ? [placeholderText(placeholder)] : []),
           EditorView.updateListener.of(update => {
@@ -100,6 +104,11 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
       view.current = null
     }
   }, [format, label, placeholder, size, flat])
+
+  // oxlint-disable-next-line paper/no-effect -- CodeMirror holds whether it is editable.
+  useEffect(() => {
+    view.current?.dispatch({ effects: editable.current.reconfigure(EditorView.editable.of(!readOnly)) })
+  }, [readOnly])
 
   // oxlint-disable-next-line paper/no-effect -- Replace CodeMirror's document when the value changes from outside it.
   useEffect(() => {

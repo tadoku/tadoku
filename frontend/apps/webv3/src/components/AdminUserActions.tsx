@@ -1,6 +1,6 @@
 import { useStore } from '@tanstack/react-form'
-import { Button, Flash, SectionHeading, usePaperForm } from 'paper-ui'
-import { useState, type ReactNode } from 'react'
+import { Button, Flash, usePaperForm } from 'paper-ui'
+import { useState } from 'react'
 import {
   reasonLimit,
   useChangeRole,
@@ -11,22 +11,13 @@ import {
   type RoleChangeResult,
 } from '../lib/admin-users'
 import { adminRefused } from './admin-refused'
+import { InspectorSection } from './AdminListDetail'
 
 const reasonProblem = (reason: string) => {
   const length = Array.from(reason.trim()).length
   if (length === 0) return 'Enter a reason.'
   if (length > reasonLimit) return 'The reason can be at most 1,000 characters.'
   return undefined
-}
-
-/** An inspector section, named by its heading. */
-function InspectorSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="grid min-w-0 content-start gap-4">
-      <SectionHeading level={2} id={id} title={title} className="mb-0" />
-      {children}
-    </section>
-  )
 }
 
 const roleFailures: Record<Extract<RoleChangeResult, { ok: false }>['reason'], string> = {

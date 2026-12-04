@@ -107,7 +107,7 @@ export function AnnouncementEditor({ namespace, saved }: { namespace: string; sa
               status={saved ? <AnnouncementWindowTag announcement={saved.announcement} now={saved.now} /> : undefined}
               failure={failure}
               action={<Button type="submit" fullWidth disabled={pending}>{pending ? 'Saving…' : announcement ? 'Save announcement' : 'Create announcement'}</Button>}
-              remove={announcement ? <DeleteAnnouncement namespace={namespace} announcement={announcement} /> : undefined}
+              secondary={announcement ? <DeleteAnnouncement namespace={namespace} announcement={announcement} /> : undefined}
             >
               <form.AppField name="style">
                 {field => <field.Select label="Style" options={announcementStyles.map(style => ({ value: style, label: styleLabels[style] }))} disabled={pending} />}

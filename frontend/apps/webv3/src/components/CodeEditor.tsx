@@ -25,6 +25,15 @@ const paperTheme = (minHeight: string) => EditorView.theme({
   '.cm-placeholder': { color: 'var(--color-muted)' },
 })
 
+// A flat editor is part of the surface around it: no frame, no gutters and no focus ring beyond the caret.
+const flatTheme = EditorView.theme({
+  '&': { border: '0', backgroundColor: 'transparent' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-content': { padding: '0' },
+  '.cm-line': { padding: '0' },
+  '.cm-gutters': { display: 'none' },
+})
+
 // Syntax colours from Paper's semantic tokens, readable on the field in both appearances.
 const paperHighlighting = syntaxHighlighting(HighlightStyle.define([
   { tag: [tags.tagName, tags.heading], color: 'var(--color-link)', fontWeight: '600' },
@@ -43,7 +52,7 @@ const minHeights = { default: '27rem', short: '12rem' }
  * A source editor for CMS HTML or Markdown. It owns the document while mounted and reports every change; a `value`
  * that differs from the document, such as after Format, replaces it. The default export lets editors load it lazily.
  */
-export default function CodeEditor({ value, onChange, format, label, placeholder, size = 'default' }: {
+export default function CodeEditor({ value, onChange, format, label, placeholder, size = 'default', flat = false }: {
   value: string
   onChange: (value: string) => void
   format: 'html' | 'markdown'
@@ -51,6 +60,8 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
   placeholder?: string
   /** `short` for a few lines of text, such as an announcement. */
   size?: 'default' | 'short'
+  /** Blends into the surface it fills, such as the CMS editor's. */
+  flat?: boolean
 }) {
   const container = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -70,6 +81,8 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
         extensions: [
           basicSetup,
           languageExtensions[format],
+          // Earlier extensions take precedence, so the flat theme comes before the one it overrides.
+          ...(flat ? [flatTheme] : []),
           paperTheme(minHeights[size]),
           paperHighlighting,
           EditorView.lineWrapping,
@@ -86,7 +99,7 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
       editor.destroy()
       view.current = null
     }
-  }, [format, label, placeholder, size])
+  }, [format, label, placeholder, size, flat])
 
   // oxlint-disable-next-line paper/no-effect -- Replace CodeMirror's document when the value changes from outside it.
   useEffect(() => {

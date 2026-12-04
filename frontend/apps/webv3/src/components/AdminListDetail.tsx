@@ -1,5 +1,5 @@
 import { useRouterState } from '@tanstack/react-router'
-import { Tabbar, cn, type TabbarItem } from 'paper-ui'
+import { SectionHeading, Tabbar, cn, type TabbarItem } from 'paper-ui'
 import type { ReactNode } from 'react'
 import { renderLink } from './router-link'
 
@@ -26,12 +26,14 @@ export function AdminListDetail({ list, open, children }: { list: ReactNode; ope
 
 /**
  * The selected item in an `AdminListDetail`: a tab bar when it has more than one view, the view, and an optional
- * inspector of actions that sits beside the view from `xl` and below it under `xl`.
+ * inspector of actions that sits beside the view from `xl` and below it under `xl`. A `flush` view, such as an
+ * editor, fills the column edge to edge and at least its height, and brings its own tabs.
  */
-export function AdminDetail({ label, tabs = [], inspector, children }: {
+export function AdminDetail({ label, tabs = [], flush = false, inspector, children }: {
   /** Names the tab bar, such as "User sections". */
   label: string
   tabs?: TabbarItem[]
+  flush?: boolean
   inspector?: ReactNode
   children: ReactNode
 }) {
@@ -39,7 +41,7 @@ export function AdminDetail({ label, tabs = [], inspector, children }: {
 
   return (
     <div className={cn('grid min-w-0', inspector && 'xl:grid-cols-admin-inspector')}>
-      <div className="min-w-0 px-gutter pb-frame-bottom pt-frame-top">
+      <div className={flush ? 'flex min-w-0 flex-col' : 'min-w-0 px-gutter pb-frame-bottom pt-frame-top'}>
         {tabs.length > 1 ? <Tabbar links={tabs} label={label} currentPath={currentPath} renderLink={renderLink} className="mb-6" /> : null}
         {children}
       </div>
@@ -54,5 +56,15 @@ export function AdminDetail({ label, tabs = [], inspector, children }: {
         </div>
       ) : null}
     </div>
+  )
+}
+
+/** A section of an `AdminDetail` inspector, named by its heading. */
+export function InspectorSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="grid min-w-0 content-start gap-4">
+      <SectionHeading level={2} id={id} title={title} className="mb-0" />
+      {children}
+    </section>
   )
 }

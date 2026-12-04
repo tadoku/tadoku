@@ -202,7 +202,7 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
               saved={item ? formatInstant(item.updatedAt) : undefined}
               failure={failure}
               action={<Button type="submit" fullWidth disabled={pending || formatting}>{pending ? 'Saving…' : submitLabel}</Button>}
-              remove={item ? <DeleteContent kind={kind} namespace={namespace} item={item} /> : undefined}
+              secondary={item ? <DeleteContent kind={kind} namespace={namespace} item={item} /> : undefined}
             >
               <form.AppField
                 name="publishedAt"

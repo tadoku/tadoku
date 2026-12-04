@@ -15,6 +15,9 @@ async function search(page: Page, query: string) {
   await page.getByRole('searchbox', { name: 'Name or email' }).fill(query)
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(page).toHaveURL(url => url.searchParams.get('q') === query)
+  // The address changes a moment before the list does, and the old list's links don't carry the search.
+  await expect(page.getByRole('list', { name: `Users matching “${query}”` }).or(page.getByText('No users match this search.')))
+    .toBeVisible()
 }
 
 async function openUsers(page: Page) {

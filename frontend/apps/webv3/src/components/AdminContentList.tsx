@@ -153,7 +153,7 @@ function NamespacePicker({ kind, namespace }: { kind: ContentKind; namespace: st
   const entries = listed.some(entry => entry.namespace === namespace) ? listed : [{ namespace, count: 0 }, ...listed]
 
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 gap-2">
       <button
         type="button"
         aria-expanded={open}
@@ -161,7 +161,7 @@ function NamespacePicker({ kind, namespace }: { kind: ContentKind; namespace: st
         onClick={() => setOpen(!open)}
         className={cn(buttonClassName({ variant: 'outline' }), 'w-full justify-between')}
       >
-        <span className="truncate">Namespace: <strong>{namespace}</strong></span>
+        <span className="min-w-0 truncate">Namespace: <strong>{namespace}</strong></span>
         <ChevronDownIcon className={iconClassName('compact')} aria-hidden="true" />
       </button>
       {open ? (
@@ -180,7 +180,7 @@ function NamespacePicker({ kind, namespace }: { kind: ContentKind; namespace: st
                     aria-current={entry.namespace === namespace ? 'page' : undefined}
                     className="flex items-center justify-between gap-3 px-2 py-1 text-sm text-ink no-underline hover:bg-neutral-hover aria-[current=page]:bg-action-soft aria-[current=page]:font-semibold"
                   >
-                    <span className="truncate">{entry.namespace}</span>{' '}
+                    <span className="min-w-0 truncate">{entry.namespace}</span>{' '}
                     <span className="text-metadata text-muted">
                       {entry.count}
                       <span className="sr-only"> {(entry.count === 1 ? label : plural).toLowerCase()}</span>

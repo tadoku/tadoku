@@ -50,6 +50,8 @@ export interface ContentVersionDetail extends ContentVersion {
 export interface ContentPage {
   items: ContentItem[]
   total: number
+  /** The server's time when it read the page, which its documents' statuses compare against. */
+  readAt: number
 }
 
 /** A draft, a document whose publication is still ahead, or a published one. */

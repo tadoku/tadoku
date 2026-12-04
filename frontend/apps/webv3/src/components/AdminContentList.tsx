@@ -37,25 +37,24 @@ export function ContentStatusTag({ publishedAt, now }: { publishedAt: string | n
  * A namespace's pages or posts, drafts included and newest first as the API lists them, beside the open document or a
  * new one. The namespace and the list's page are in the address of every document.
  */
-export function AdminContentList({ kind, namespace, page, now }: { kind: ContentKind; namespace: string; page: number; now: number }) {
+export function AdminContentList({ kind, namespace, page }: { kind: ContentKind; namespace: string; page: number }) {
   const path = useRouterState({ select: state => state.location.pathname })
   const listPath = contentHref.list(kind, namespace)
 
   return (
     <AdminListDetail
       open={path !== listPath}
-      list={<DocumentList kind={kind} namespace={namespace} page={page} now={now} path={path} open={path !== listPath} />}
+      list={<DocumentList kind={kind} namespace={namespace} page={page} path={path} open={path !== listPath} />}
     >
       <Outlet />
     </AdminListDetail>
   )
 }
 
-function DocumentList({ kind, namespace, page, now, path, open }: {
+function DocumentList({ kind, namespace, page, path, open }: {
   kind: ContentKind
   namespace: string
   page: number
-  now: number
   path: string
   open: boolean
 }) {
@@ -63,6 +62,8 @@ function DocumentList({ kind, namespace, page, now, path, open }: {
   const headingId = useId()
   const list = useQuery(contentListQuery(kind, namespace, page))
   const pages = list.data?.ok ? Math.ceil(list.data.data.total / contentPageSize) : 0
+  // Statuses compare against the server's time at the read, so a refetch after a write shows its outcome.
+  const readAt = list.data?.ok ? list.data.data.readAt : 0
   const search = page > 1 ? stringifySearch({ page }) : ''
   // The list's title is the page's while no document is open.
   const Heading = open ? 'h2' : 'h1'
@@ -94,7 +95,7 @@ function DocumentList({ kind, namespace, page, now, path, open }: {
                 const href = contentHref.item(kind, namespace, item.id)
                 return (
                   <li key={item.id}>
-                    <DocumentRow item={item} now={now} current={path === href} href={`${href}${search}`} />
+                    <DocumentRow item={item} now={readAt} current={path === href} href={`${href}${search}`} />
                   </li>
                 )
               })}

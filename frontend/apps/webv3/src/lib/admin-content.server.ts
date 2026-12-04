@@ -126,7 +126,7 @@ export async function readContentList(kind: ContentKind, namespace: string, page
   const data = await api[kind].list(namespace, page).catch(() => undefined)
   if (!data) return { ok: false }
   const items = data.items.filter(each => each !== undefined)
-  return { ok: true, data: { items, total: data.total } }
+  return { ok: true, data: { items, total: data.total, readAt: Date.now() } }
 }
 
 export async function readContentItem(kind: ContentKind, namespace: string, id: string): Promise<Content<ContentItem>> {

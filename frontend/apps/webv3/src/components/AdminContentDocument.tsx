@@ -1,16 +1,26 @@
 import { useQuery } from '@tanstack/react-query'
 import { Button, EmptyState, buttonClassName } from 'paper-ui'
-import { contentHref, contentItemQuery, contentKinds, type ContentKind } from '../lib/admin-content'
+import { useState } from 'react'
+import { contentHref, contentItemQuery, contentKinds, type ContentItem, type ContentKind } from '../lib/admin-content'
 import { AdminContentEditor } from './AdminContentEditor'
 import { AdminDetail } from './AdminListDetail'
 import { AppLink } from './router-link'
 
-/** A saved document's editor, or why it can't be shown. */
+/** A saved document's editor, or why it can't be shown. A read that fails once the editor is open keeps it open. */
 export function AdminContentDocument({ kind, namespace, id, now }: { kind: ContentKind; namespace: string; id: string; now: number }) {
   const { label, plural } = contentKinds[kind]
   const item = useQuery(contentItemQuery(kind, namespace, id))
+  const found = item.data?.kind === 'found' ? item.data.data : undefined
+  const [loaded, setLoaded] = useState<ContentItem>()
+  if (found && found !== loaded) setLoaded(found)
+  const shown = found ?? (loaded?.id === id ? loaded : undefined)
 
-  if (item.data?.kind === 'found') return <AdminContentEditor key={id} kind={kind} namespace={namespace} item={item.data.data} now={now} />
+  if (shown) {
+    const stale = found || !item.data ? null
+      : item.data.kind === 'not-found' ? `This ${label.toLowerCase()} no longer exists.`
+      : `The latest copy of this ${label.toLowerCase()} couldn’t be loaded.`
+    return <AdminContentEditor key={id} kind={kind} namespace={namespace} item={shown} now={now} stale={stale} />
+  }
   if (!item.data) return null
   const missing = item.data.kind === 'not-found'
   return (

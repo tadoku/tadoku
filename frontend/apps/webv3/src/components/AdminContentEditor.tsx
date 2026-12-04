@@ -1,8 +1,9 @@
 import { useStore } from '@tanstack/react-form'
-import { useNavigate } from '@tanstack/react-router'
-import { Button, Modal, Tabs, cn, usePaperForm } from 'paper-ui'
-import { ArrowPathIcon, ArrowTopRightOnSquareIcon, ChevronLeftIcon, ClockIcon, iconClassName } from 'paper-ui/icons'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Button, Tabs, cn, usePaperForm } from 'paper-ui'
+import { ArrowPathIcon, ArrowTopRightOnSquareIcon, ChevronLeftIcon, iconClassName } from 'paper-ui/icons'
 import { lazy, Suspense, useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import {
   contentHref,
   contentKinds,
@@ -12,15 +13,18 @@ import {
   fromFieldTime,
   toFieldTime,
   useLoaderClock,
-  useDeleteContent,
   useSaveContent,
   type ContentItem,
   type ContentKind,
+  type ContentVersionDetail,
   type ContentWriteResult,
 } from '../lib/admin-content'
+import { stringifySearch } from '../lib/search'
 import { adminRefused } from './admin-refused'
 import { AdminContentBody } from './AdminContentBody'
 import { ContentStatusTag } from './AdminContentList'
+import { AdminContentDelete } from './AdminContentDelete'
+import { contentFields, UnsavedChangesPrompt, useSavedContent } from './AdminContentDraft'
 import { AdminContentVersions } from './AdminContentVersions'
 import { AdminDetail, InspectorSection } from './AdminListDetail'
 import { AdminPublishPanel } from './AdminPublishPanel'
@@ -74,12 +78,20 @@ function useWiderThan(element: RefObject<HTMLElement | null>, width: number) {
 /**
  * Writes a new document, or edits a saved one, on one flat surface: the title and body, with the preview beside them
  * once the editor is `splitWidth` wide and on its own tab below that, and a saved document's versions on another tab.
- * The inspector publishes it, and deletes a saved one.
+ * The inspector saves the form, and publishes, unpublishes or deletes the saved document. `stale` says why `item` may
+ * be out of date.
  */
-export function AdminContentEditor({ kind, namespace, item, now }: { kind: ContentKind; namespace: string; item?: ContentItem; now: number }) {
+export function AdminContentEditor({ kind, namespace, item, now, stale }: {
+  kind: ContentKind
+  namespace: string
+  item?: ContentItem
+  now: number
+  stale?: string | null
+}) {
   const { label, plural, body: format } = contentKinds[kind]
   const formatName = format === 'html' ? 'HTML' : 'Markdown'
   const navigate = useNavigate()
+  const listPage = useSearch({ strict: false, select: search => search.page })
   const saveContent = useSaveContent()
   const formId = useId()
   const previewId = useId()
@@ -95,27 +107,22 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
   const [formatting, setFormatting] = useState(false)
   // An unchanged field keeps the saved instant, seconds included, rather than the minute the field shows.
   const resolvePublishedAt = (value: string) =>
-    item?.publishedAt && value === toFieldTime(item.publishedAt) ? item.publishedAt : fromFieldTime(value)
+    saved?.publishedAt && value === toFieldTime(saved.publishedAt) ? saved.publishedAt : fromFieldTime(value)
   // A half-typed time reads as empty; only a cleared field may save a draft.
   const timeIsIncomplete = () =>
     document.getElementById(formId)?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.validity.badInput ?? false
-  // The editor stays open after saving, so later reads of the document don't reset what it shows.
-  const [defaultValues] = useState(() => ({
-    title: item?.title ?? '',
-    slug: item?.slug ?? '',
-    body: item?.body ?? '',
-    publishedAt: toFieldTime(item?.publishedAt ?? null),
-  }))
+  // Stays the first document read: `saved` is the baseline, and new defaults would reset an untouched form.
+  const [defaultValues] = useState(() => contentFields(item))
   const form = usePaperForm({
     defaultValues,
     onSubmit: async ({ value }) => {
       setFailure(null)
       setConfirmation(null)
-      const id = item?.id ?? crypto.randomUUID()
+      const id = saved?.id ?? crypto.randomUUID()
       const result = await saveContent({
         kind,
         namespace,
-        mode: item ? 'update' : 'create',
+        mode: saved ? 'update' : 'create',
         id,
         slug: value.slug.trim().toLowerCase(),
         title: value.title.trim(),
@@ -123,10 +130,22 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
         publishedAt: resolvePublishedAt(value.publishedAt) ?? null,
       })
       if (!result.ok) setFailure(saveFailure(result.reason, label))
-      else if (item) setConfirmation('Saved.')
-      else await navigate({ href: contentHref.item(kind, namespace, id) })
+      else if (saved) {
+        adopt(result.data, 'replace')
+        setConfirmation('Saved.')
+      } else await navigate({ href: contentHref.item(kind, namespace, id), ignoreBlocker: true })
+    },
+    // Title and body errors show only with the editing tab, which Save may not be on.
+    onSubmitInvalid: ({ formApi }) => {
+      const title = formApi.getFieldMeta('title')?.errors.length
+      if (!title && !formApi.getFieldMeta('body')?.errors.length) return
+      flushSync(() => setTab('write'))
+      // Paper's form focuses an invalid input after this; CodeMirror's content isn't one.
+      if (!title) document.getElementById(formId)?.querySelector<HTMLElement>('.cm-content')?.focus()
     },
   })
+  const { saved, edited, adopt, write, writing: acting } = useSavedContent(kind, namespace, item, form)
+  const dirty = useStore(form.store, state => edited(state.values).length > 0)
   const pending = useStore(form.store, state => state.isSubmitting)
   const title = useStore(form.store, state => state.values.title)
   const body = useStore(form.store, state => state.values.body)
@@ -134,7 +153,7 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
   // The button names what saving does to the public site. It starts from the loader's clock and reads the browser's
   // whenever the publication time changes.
   const outcome = publishedAt === undefined ? null : contentStatus(publishedAt, clock)
-  const nextChange = [publishedAt, item?.publishedAt ?? null]
+  const nextChange = [publishedAt, saved?.publishedAt ?? null]
     .map(instant => instant ? Date.parse(instant) : NaN)
     .filter(time => time > clock)
     .sort((a, b) => a - b)[0]
@@ -148,15 +167,36 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
     const timer = setTimeout(() => setClock(Math.max(clock + delay, readClock())), delay)
     return () => clearTimeout(timer)
   }, [nextChange, clock, readClock])
-  const live = item?.publishedAt ? contentStatus(item.publishedAt, clock) === 'published' : false
+  const savedStatus = contentStatus(saved?.publishedAt ?? null, clock)
+  const live = savedStatus === 'published'
   const submitLabel = outcome === null ? 'Save'
     : outcome === 'draft' ? (live ? 'Unpublish and save draft' : 'Save draft')
     : outcome === 'scheduled' ? (live ? 'Unpublish and schedule' : 'Schedule')
     : live ? `Update published ${label.toLowerCase()}` : `Publish ${label.toLowerCase()}`
   // The public site shows the default namespace's documents.
-  const publicHref = item && live && namespace === defaultNamespace
-    ? (kind === 'pages' ? `/pages/${item.slug}` : `/blog/posts/${item.slug}`)
+  const publicHref = saved && live && namespace === defaultNamespace
+    ? (kind === 'pages' ? `/pages/${saved.slug}` : `/blog/posts/${saved.slug}`)
     : null
+
+  const publish = async (document: ContentItem) => {
+    setFailure(null)
+    setConfirmation(null)
+    const result = await write(document, { publishedAt: document.publishedAt ? null : 'now' }, 'keep')
+    if (!result.ok) {
+      const failed = document.publishedAt ? 'It couldn’t be made a draft. Try again.' : 'It couldn’t be published. Try again.'
+      return setFailure(result.reason === 'forbidden' ? adminRefused : failed)
+    }
+    // Publishing stamps the server's time, which counts as now even if this page's clock lags behind it.
+    setClock(Math.max(readClock(), result.data.publishedAt ? Date.parse(result.data.publishedAt) : 0))
+  }
+  const restore = async (document: ContentItem, version: ContentVersionDetail) => {
+    setFailure(null)
+    setConfirmation(null)
+    const result = await write(document, { title: version.title, body: version.body }, 'replace')
+    if (!result.ok) return result.reason === 'forbidden' ? adminRefused : 'The version couldn’t be restored. Try again.'
+    setTab('write')
+    return null
+  }
 
   const preview = (
     <section aria-labelledby={previewId} className={cn('grid min-w-0 content-start gap-4 bg-paper px-gutter py-6', split && 'border-s border-rule-subtle')}>
@@ -172,18 +212,25 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
 
   return (
     <form.AppForm>
-      <form.Form id={formId} aria-label={item ? `Edit ${label.toLowerCase()}` : `New ${label.toLowerCase()}`} aria-busy={pending}>
+      <form.Form id={formId} aria-label={saved ? `Edit ${label.toLowerCase()}` : `New ${label.toLowerCase()}`} aria-busy={pending || acting}>
         <AdminDetail
           label={`${label} views`}
           flush
           inspector={<>
             <AdminPublishPanel
               placement="inspector"
-              status={item ? <ContentStatusTag publishedAt={item.publishedAt} now={clock} /> : undefined}
-              saved={item ? formatInstant(item.updatedAt) : undefined}
-              failure={failure}
+              status={saved ? <ContentStatusTag publishedAt={saved.publishedAt} now={clock} /> : undefined}
+              saved={saved ? formatInstant(saved.updatedAt) : undefined}
+              failure={failure ?? stale}
               confirmation={confirmation}
-              action={<Button type="submit" fullWidth disabled={pending || formatting}>{pending ? 'Saving…' : submitLabel}</Button>}
+              action={<>
+                <Button type="submit" fullWidth disabled={pending || formatting || acting}>{pending ? 'Saving…' : submitLabel}</Button>
+                {saved ? (
+                  <Button variant="outline" fullWidth disabled={pending || acting} onClick={() => void publish(saved)}>
+                    {!saved.publishedAt ? 'Publish' : savedStatus === 'scheduled' ? 'Cancel schedule' : 'Unpublish'}
+                  </Button>
+                ) : null}
+              </>}
               secondary={publicHref ? (
                 <a href={publicHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover">
                   View on site<ArrowTopRightOnSquareIcon className={iconClassName('compact')} aria-hidden="true" />
@@ -216,31 +263,17 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
               >
                 {field => <field.Input label="Publish at (UTC)" type="datetime-local" hint="Leave empty to save a draft." disabled={pending} />}
               </form.AppField>
-              <Button
-                variant="ghost"
-                className="justify-self-start"
-                leadingIcon={<ClockIcon />}
-                disabled={pending}
-                // The server's clock carried forward, so a browser clock set wrong doesn't schedule it.
-                onClick={() => {
-                  const at = readClock()
-                  setClock(at)
-                  form.setFieldValue('publishedAt', toFieldTime(new Date(at).toISOString()))
-                }}
-              >
-                Set to now
-              </Button>
             </AdminPublishPanel>
-            {item ? (
+            {saved ? (
               <InspectorSection id="content-danger" title="Danger zone">
-                <DeleteContent kind={kind} namespace={namespace} item={item} />
+                <AdminContentDelete kind={kind} namespace={namespace} item={saved} />
               </InspectorSection>
             ) : null}
           </>}
         >
-          <h1 className="sr-only">{item ? `Edit ${label.toLowerCase()}` : `New ${label.toLowerCase()}`}</h1>
+          <h1 className="sr-only">{saved ? `Edit ${label.toLowerCase()}` : `New ${label.toLowerCase()}`}</h1>
           <AppLink
-            href={contentHref.list(kind, namespace)}
+            href={`${contentHref.list(kind, namespace)}${listPage ? stringifySearch({ page: listPage }) : ''}`}
             className="inline-flex items-center gap-1 px-gutter pt-4 text-sm text-link underline underline-offset-link hover:text-link-hover lg:hidden"
           >
             <ChevronLeftIcon className={iconClassName('compact')} aria-hidden="true" />{plural}
@@ -255,7 +288,7 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
               <Tabs.List aria-label={`${label} views`} className="w-auto shadow-none">
                 <Tabs.Tab value="write">{split ? 'Write' : 'Edit'}</Tabs.Tab>
                 {split ? null : <Tabs.Tab value="preview">Preview</Tabs.Tab>}
-                {item ? <Tabs.Tab value="versions">Versions</Tabs.Tab> : null}
+                {saved ? <Tabs.Tab value="versions">Versions</Tabs.Tab> : null}
               </Tabs.List>
               {shown === 'write' ? (
                 <form.Subscribe selector={state => state.values.body}>
@@ -288,12 +321,13 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
                 <form.AppField
                   name="title"
                   validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a title.' }}
-                  listeners={{ onChange: ({ value }) => { if (!item) form.setFieldValue('slug', slugify(value)) } }}
+                  listeners={{ onChange: ({ value }) => { if (!saved) form.setFieldValue('slug', slugify(value)) } }}
                 >
                   {field => (
                     <div className="grid gap-1">
                       <input
                         aria-label="Title"
+                        aria-invalid={field.state.meta.errors.length > 0 && form.state.submissionAttempts > 0}
                         placeholder="Untitled"
                         required
                         disabled={pending}
@@ -334,50 +368,21 @@ export function AdminContentEditor({ kind, namespace, item, now }: { kind: Conte
               {split ? preview : null}
             </Tabs.Panel>
             {split ? null : <Tabs.Panel value="preview" className="flex-1 bg-paper p-0 [&[hidden]]:hidden">{preview}</Tabs.Panel>}
-            {item ? (
+            {saved ? (
               <Tabs.Panel value="versions" className="flex-1 bg-paper px-gutter py-6 [&[hidden]]:hidden">
                 <AdminContentVersions
                   kind={kind}
                   namespace={namespace}
-                  id={item.id}
-                  restore={version => {
-                    form.setFieldValue('title', version.title)
-                    form.setFieldValue('body', version.body)
-                    setTab('write')
-                  }}
+                  id={saved.id}
+                  dirty={dirty}
+                  restore={version => restore(saved, version)}
                 />
               </Tabs.Panel>
             ) : null}
           </Tabs.Root>
         </AdminDetail>
       </form.Form>
+      <UnsavedChangesPrompt label={label} unsaved={() => edited(form.state.values).length > 0} />
     </form.AppForm>
-  )
-}
-
-function DeleteContent({ kind, namespace, item }: { kind: ContentKind; namespace: string; item: ContentItem }) {
-  const { label } = contentKinds[kind]
-  const navigate = useNavigate()
-  const deleteContent = useDeleteContent()
-
-  return (
-    <Modal
-      trigger={<Button variant="destructive-ghost" className="justify-self-start">Delete {label.toLowerCase()}</Button>}
-      title={`Delete ${label.toLowerCase()}`}
-      footer={{
-        kind: 'confirm',
-        label: 'Delete',
-        pendingLabel: 'Deleting…',
-        variant: 'destructive',
-        onConfirm: async () => {
-          const result = await deleteContent(kind, namespace, item.id)
-          if (!result.ok) return result.reason === 'forbidden' ? adminRefused : `The ${label.toLowerCase()} couldn’t be deleted. Try again.`
-          await navigate({ href: contentHref.list(kind, namespace) })
-          return null
-        },
-      }}
-    >
-      <p>Delete “{item.title}”? This can’t be undone.</p>
-    </Modal>
   )
 }

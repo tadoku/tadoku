@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, EmptyState, Flash, StatusTag, listRows } from 'paper-ui'
+import { Button, EmptyState, Flash, Modal, StatusTag, listRows } from 'paper-ui'
 import { useState } from 'react'
 import {
   contentKinds,
@@ -16,20 +16,37 @@ const rows = listRows()
 const versionsPerPage = 10
 
 /**
- * A saved document's versions. Choosing an earlier one shows it as the public site would, and restoring it hands its
- * title and body to the editor, where saving makes it current.
+ * A saved document's versions. Choosing an earlier one shows it as the public site would, and `restore` saves its title
+ * and body as the current ones, resolving to why it failed or null. Over unsaved changes, restoring asks first.
  */
-export function AdminContentVersions({ kind, namespace, id, restore }: {
+export function AdminContentVersions({ kind, namespace, id, dirty, restore }: {
   kind: ContentKind
   namespace: string
   id: string
-  restore: (version: ContentVersionDetail) => void
+  dirty: boolean
+  restore: (version: ContentVersionDetail) => Promise<string | null>
 }) {
   const format = contentKinds[kind].body
   const versions = useQuery(contentVersionsQuery(kind, namespace, id))
   const [selected, setSelected] = useState<ContentVersion | null>(null)
   const version = useQuery({ ...contentVersionQuery(kind, namespace, id, selected?.id ?? ''), enabled: selected !== null })
   const viewing = selected && version.data?.ok ? version.data.data : null
+  const [restoring, setRestoring] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  const restoreViewing = async () => {
+    if (!viewing) return null
+    setRestoring(true)
+    setFailure(null)
+    const failed = await restore(viewing)
+    setRestoring(false)
+    if (!failed) setSelected(null)
+    return failed
+  }
+  const restoreButton = (
+    <Button variant="outline" disabled={!viewing || restoring} onClick={dirty ? undefined : async () => setFailure(await restoreViewing())}>
+      {restoring ? 'Restoring…' : 'Restore this version'}
+    </Button>
+  )
 
   if (versions.data?.ok === false) {
     return (
@@ -53,6 +70,7 @@ export function AdminContentVersions({ kind, namespace, id, restore }: {
           // Choosing the version again retries a read that failed.
           if (choice && choice.id === selected?.id && (version.isError || version.data?.ok === false)) void version.refetch()
           setSelected(choice)
+          setFailure(null)
         }}
       />
       {selected ? (
@@ -62,20 +80,19 @@ export function AdminContentVersions({ kind, namespace, id, restore }: {
               {viewing?.title ?? selected.title} (version {selected.version})
             </h2>
             <div className="flex flex-wrap gap-inline">
-              <Button variant="ghost" onClick={() => setSelected(null)}>Back to current</Button>
-              <Button
-                variant="outline"
-                disabled={!viewing}
-                onClick={() => {
-                  if (!viewing) return
-                  restore(viewing)
-                  setSelected(null)
-                }}
-              >
-                Restore this version
-              </Button>
+              <Button variant="ghost" disabled={restoring} onClick={() => setSelected(null)}>Back to current</Button>
+              {dirty ? (
+                <Modal
+                  trigger={restoreButton}
+                  title="Replace unsaved changes?"
+                  footer={{ kind: 'confirm', label: 'Restore', pendingLabel: 'Restoring…', onConfirm: restoreViewing }}
+                >
+                  <p>Restoring version {selected.version} saves it as the current one and discards the changes you haven’t saved.</p>
+                </Modal>
+              ) : restoreButton}
             </div>
           </div>
+          {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
           {viewing
             ? <AdminContentBody body={viewing.body} format={format} />
             : !version.isFetching && (version.isError || version.data?.ok === false)

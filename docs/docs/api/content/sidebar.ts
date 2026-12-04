@@ -12,6 +12,12 @@ const sidebar: SidebarsConfig = {
       items: [
         {
           type: "doc",
+          id: "api/content/page-namespace-list",
+          label: "Lists the namespaces that have pages",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api/content/page-find-by-slug",
           label: "Returns page content for a given slug",
           className: "api-method get",
@@ -58,6 +64,12 @@ const sidebar: SidebarsConfig = {
       type: "category",
       label: "posts",
       items: [
+        {
+          type: "doc",
+          id: "api/content/post-namespace-list",
+          label: "Lists the namespaces that have posts",
+          className: "api-method get",
+        },
         {
           type: "doc",
           id: "api/content/post-find-by-slug",

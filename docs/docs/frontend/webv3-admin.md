@@ -124,16 +124,25 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   Write tab; below that, Edit and Preview are tabs of their own. The preview
   sanitizes page HTML with DOMPurify's defaults and renders post Markdown as
   the blog does. A saved document's Versions tab lists its versions; an earlier
-  one can be viewed, and restoring it puts its title and body in the editor to
-  save. The inspector's Publishing section holds the saved status, the slug,
-  made from the title for a new document, and the optional publication time in
-  UTC, which Set to now fills from the server's clock; why the last save failed
-  or that it succeeded; the save button; when it was last saved; and View on
-  site for a published document in the `tadoku` namespace, which the site
-  shows. Its Danger zone deletes the document. The save button names what
-  saving does to the public site: Save draft, Schedule, Publish or Update
+  one can be viewed, and restoring it saves its title and body as the current
+  ones at once, after asking when the editor holds unsaved changes. The
+  inspector's Publishing section holds the saved status, the slug, made from
+  the title for a new document, and the optional publication time in UTC; why
+  the last change failed or that a save succeeded; the save button; Publish,
+  Cancel schedule or Unpublish; when it was last saved; and View on site for a
+  published document in the `tadoku` namespace, which the site shows. Its
+  Danger zone deletes the document. The save button writes the form and names
+  what that does to the public site: Save draft, Schedule, Publish or Update
   published, and Unpublish and save draft or Unpublish and schedule for a
-  published document. A new document's save lands on its editor. Statuses and
+  published document. Publish, Cancel schedule and Unpublish change only the
+  saved document's publication, Publish at the server's current time, and leave
+  unsaved changes in the form. After a save the form holds the document as the
+  API returned it, and a newer read of the document fills every field without
+  unsaved changes. Leaving the document with unsaved changes, through the list,
+  the namespace picker, the back link or by closing the tab, asks first; a read
+  that fails while the editor is open keeps it open and says so. Saving with an
+  empty title or body opens the tab that shows it. A new document's save lands
+  on its editor. Statuses and
   save labels compare times against the server's clock, read by each loader and
   carried forward by elapsed time, so a browser clock set wrong doesn't change
   them. `frontend/apps/webv3/src/lib/admin-content.ts` owns both kinds' reads
@@ -168,7 +177,11 @@ HTML sanitizing, a formatted and scheduled post, a duplicate slug, the old edit
 address, the editor's split and tabs at a wide and a narrower width, the
 namespace picker's counts, opening a namespace that isn't listed, editing a
 post opened from the list across a reload, and the list and a post as separate
-pages on a phone. `frontend/apps/webv3/e2e/admin-announcements.spec.ts` covers an
+pages on a phone. `frontend/apps/webv3/e2e/admin-content-drafts.spec.ts` covers
+a save from the Preview tab opening the empty title, leaving unsaved changes
+through the list, the namespace picker and closing the tab, restoring a version
+over them, discarding them, and a failed read after a save keeping the editor
+open. `frontend/apps/webv3/e2e/admin-announcements.spec.ts` covers an
 announcement showing to members until it is deleted.
 `frontend/apps/webv3/e2e/admin-write-failures.spec.ts` fails a
 page's save, publish and delete, an announcement's save and delete, a ban and

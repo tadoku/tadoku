@@ -32,7 +32,8 @@ Webv3 host.
   neither gains management rights through a visible button.
 - Content: create an owned draft with a unique slug/title, preview, edit, save
   and reload. Check the editor's split at 1920px and tabs at 1440px, and the
-  list and editor as separate pages at phone width. Exercise publish/unpublish/delete only when in task scope, and
+  list and editor as separate pages at phone width, and that leaving unsaved
+  changes asks first. Exercise publish/unpublish/delete only when in task scope, and
   confirm the corresponding [public page/post](content.md) in that branch.
   Pages use HTML content; posts use the editor's Markdown path. Exercise empty
   fields, cancel and publication state rather than only a success toast.

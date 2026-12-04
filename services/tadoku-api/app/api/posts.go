@@ -46,6 +46,14 @@ func (a *Application) ListPosts(ctx context.Context, namespace string, includeDr
 	return a.posts.ListPosts(ctx, namespace, includeDrafts, pageSize, page)
 }
 
+func (a *Application) ListPostNamespaces(ctx context.Context) ([]posts.NamespaceCount, error) {
+	if err := a.roles.RequireAdmin(ctx); err != nil {
+		return nil, err
+	}
+
+	return a.posts.ListNamespaces(ctx)
+}
+
 type CreatePostParameters = posts.CreatePostParameters
 
 func (a *Application) CreatePost(ctx context.Context, parameters CreatePostParameters) (*posts.Post, error) {

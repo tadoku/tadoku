@@ -4,6 +4,7 @@
 export const successResponses: Readonly<Record<string, Readonly<Record<number, boolean>>>> = {
   'GET /authz/current-user/role': { 200: true },
   'PUT /authz/users/{id}/role': { 200: false },
+  'GET /content/pages': { 200: true },
   'GET /content/pages/{namespace}/{slug}': { 200: true },
   'PUT /content/pages/{namespace}/{slug}': { 200: true },
   'DELETE /content/pages/{namespace}/{slug}': { 204: false },
@@ -11,6 +12,7 @@ export const successResponses: Readonly<Record<string, Readonly<Record<number, b
   'GET /content/pages/{namespace}': { 200: true },
   'GET /content/pages/{namespace}/{id}/versions': { 200: true },
   'GET /content/pages/{namespace}/{id}/versions/{contentId}': { 200: true },
+  'GET /content/posts': { 200: true },
   'GET /content/posts/{namespace}/{slug}': { 200: true },
   'PUT /content/posts/{namespace}/{slug}': { 200: true },
   'DELETE /content/posts/{namespace}/{slug}': { 204: false },

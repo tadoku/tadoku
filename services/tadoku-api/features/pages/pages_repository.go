@@ -188,6 +188,25 @@ func (r *PagesRepository) ListPages(ctx context.Context, namespace string, inclu
 	return result, total, nil
 }
 
+func (r *PagesRepository) ListNamespaces(ctx context.Context) ([]NamespaceCount, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := queries.New(executor).ListPageNamespaces(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list page namespaces: %w", err)
+	}
+
+	namespaces := make([]NamespaceCount, 0, len(rows))
+	for _, row := range rows {
+		namespaces = append(namespaces, NamespaceCount{Namespace: row.Namespace, Count: int(row.DocumentCount)})
+	}
+
+	return namespaces, nil
+}
+
 // LockPage holds a row lock until the caller's transaction ends, so call it inside one before reading the
 // page it changes.
 func (r *PagesRepository) LockPage(ctx context.Context, namespace string, id uuid.UUID) error {

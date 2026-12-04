@@ -25,6 +25,7 @@ go_library(
 go_test(
     name = "pages_test",
     srcs = [
+        "pages_namespaces_repository_test.go",
         "pages_repository_test.go",
         "pages_service_test.go",
         "pages_update_repository_test.go",

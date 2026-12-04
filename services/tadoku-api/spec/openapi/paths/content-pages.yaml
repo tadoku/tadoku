@@ -1,4 +1,29 @@
 paths:
+  "/content/pages":
+    get:
+      summary: Lists the namespaces that have pages
+      description: >-
+        Requires a tenant administrator. Returns every namespace with at least one live
+        page, sorted by namespace, with its count of live pages including drafts
+        and scheduled pages.
+      operationId: ContentPageNamespaceList
+      tags:
+        - pages
+      security:
+        - ContentcookieAuth: []
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentNamespaces"
+        "403":
+          description: Not allowed
+      x-tadoku-source: Content
+      x-tadoku-exposure: public
+      x-legacy-path: /pages
+      x-legacy-operation-id: pageNamespaceList
   "/content/pages/{namespace}/{slug}":
     get:
       summary: Returns page content for a given slug

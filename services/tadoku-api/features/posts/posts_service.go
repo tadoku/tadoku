@@ -122,6 +122,10 @@ func (s *Service) ListPosts(ctx context.Context, namespace string, includeDrafts
 	}, nil
 }
 
+func (s *Service) ListNamespaces(ctx context.Context) ([]NamespaceCount, error) {
+	return s.posts.ListNamespaces(ctx)
+}
+
 func (s *Service) UpdatePost(ctx context.Context, parameters UpdatePostParameters) error {
 	if err := parameters.Validate(); err != nil {
 		return err

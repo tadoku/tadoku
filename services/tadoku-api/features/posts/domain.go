@@ -91,6 +91,11 @@ func validatePostFields(namespace, slug, title, content string) error {
 	return nil
 }
 
+type NamespaceCount struct {
+	Namespace string
+	Count     int
+}
+
 type PostList struct {
 	Posts         []Post
 	TotalSize     int

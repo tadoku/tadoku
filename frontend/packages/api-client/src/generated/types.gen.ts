@@ -46,6 +46,18 @@ export type ContentPosts = ContentPaginatedList & {
     posts: Array<ContentPost>;
 };
 
+export type ContentNamespaces = {
+    namespaces: Array<ContentNamespace>;
+};
+
+export type ContentNamespace = {
+    namespace: string;
+    /**
+     * Live documents in the namespace, including drafts and scheduled ones
+     */
+    count: number;
+};
+
 export type ContentPageVersion = {
     /**
      * Content ID of this version
@@ -760,6 +772,29 @@ export type AuthzRoleUpdateResponses = {
     200: unknown;
 };
 
+export type ContentPageNamespaceListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/content/pages';
+};
+
+export type ContentPageNamespaceListErrors = {
+    /**
+     * Not allowed
+     */
+    403: unknown;
+};
+
+export type ContentPageNamespaceListResponses = {
+    /**
+     * successful operation
+     */
+    200: ContentNamespaces;
+};
+
+export type ContentPageNamespaceListResponse = ContentPageNamespaceListResponses[keyof ContentPageNamespaceListResponses];
+
 export type ContentPageDeleteData = {
     body?: never;
     path: {
@@ -971,6 +1006,29 @@ export type ContentPageVersionGetResponses = {
 };
 
 export type ContentPageVersionGetResponse = ContentPageVersionGetResponses[keyof ContentPageVersionGetResponses];
+
+export type ContentPostNamespaceListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/content/posts';
+};
+
+export type ContentPostNamespaceListErrors = {
+    /**
+     * Not allowed
+     */
+    403: unknown;
+};
+
+export type ContentPostNamespaceListResponses = {
+    /**
+     * successful operation
+     */
+    200: ContentNamespaces;
+};
+
+export type ContentPostNamespaceListResponse = ContentPostNamespaceListResponses[keyof ContentPostNamespaceListResponses];
 
 export type ContentPostDeleteData = {
     body?: never;

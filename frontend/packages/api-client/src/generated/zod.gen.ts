@@ -41,6 +41,15 @@ export const zContentPost = z.object({
     updated_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/).optional()
 });
 
+export const zContentNamespace = z.object({
+    namespace: z.string(),
+    count: z.int()
+});
+
+export const zContentNamespaces = z.object({
+    namespaces: z.array(zContentNamespace)
+});
+
 export const zContentPageVersion = z.object({
     id: z.string().guid(),
     version: z.int(),
@@ -601,6 +610,11 @@ export const zAuthzRoleUpdatePath = z.object({
     id: z.string().guid()
 });
 
+/**
+ * successful operation
+ */
+export const zContentPageNamespaceListResponse = zContentNamespaces;
+
 export const zContentPageDeletePath = z.object({
     namespace: z.string(),
     slug: z.string()
@@ -679,6 +693,11 @@ export const zContentPageVersionGetPath = z.object({
  * successful operation
  */
 export const zContentPageVersionGetResponse = zContentPageVersion;
+
+/**
+ * successful operation
+ */
+export const zContentPostNamespaceListResponse = zContentNamespaces;
 
 export const zContentPostDeletePath = z.object({
     slug: z.string(),

@@ -115,6 +115,10 @@ func (s *Service) ListPages(ctx context.Context, namespace string, includeDrafts
 	return &PageList{Pages: pages, TotalSize: totalSize, NextPageToken: nextPageToken}, nil
 }
 
+func (s *Service) ListNamespaces(ctx context.Context) ([]NamespaceCount, error) {
+	return s.pages.ListNamespaces(ctx)
+}
+
 func (s *Service) UpdatePage(ctx context.Context, parameters UpdatePageParameters) error {
 	if err := parameters.Validate(); err != nil {
 		return err

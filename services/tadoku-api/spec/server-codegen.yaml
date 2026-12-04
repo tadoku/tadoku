@@ -12,6 +12,7 @@ output-options:
     - ProfileAccountDeletionCreate
     - ContentPageFindBySlug
     - ContentPageList
+    - ContentPageNamespaceList
     - ContentPageCreate
     - ContentPageDelete
     - ContentPageUpdate
@@ -27,6 +28,7 @@ output-options:
     - ContentPostDelete
     - ContentPostFindBySlug
     - ContentPostList
+    - ContentPostNamespaceList
     - ContentPostUpdate
     - ContentPostVersionGet
     - ContentPostVersionList

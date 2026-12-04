@@ -40,6 +40,14 @@ func (a *Application) ListPages(ctx context.Context, namespace string, includeDr
 	return a.pages.ListPages(ctx, namespace, includeDrafts, pageSize, page)
 }
 
+func (a *Application) ListPageNamespaces(ctx context.Context) ([]pages.NamespaceCount, error) {
+	if err := a.roles.RequireAdmin(ctx); err != nil {
+		return nil, err
+	}
+
+	return a.pages.ListNamespaces(ctx)
+}
+
 type CreatePageParameters = pages.CreatePageParameters
 
 func (a *Application) CreatePage(ctx context.Context, parameters CreatePageParameters) (*pages.Page, error) {

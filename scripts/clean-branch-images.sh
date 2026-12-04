@@ -37,7 +37,7 @@ for image in "${IMAGES[@]}"; do
     <<<"$versions" | sort -u)"
 
   # Kept image indexes still need their platform and attestation manifests.
-  token="$(curl -fsS "https://ghcr.io/token?scope=repository:${repository}:pull" | jq -r .token)"
+  token="$(curl -fsS -u "token:${GH_TOKEN}" "https://ghcr.io/token?scope=repository:${repository}:pull" | jq -r .token)"
   children="$(for digest in $keep; do
     curl -fsS -H "Authorization: Bearer $token" -H "Accept: $MANIFEST_TYPES" \
       "https://ghcr.io/v2/${repository}/manifests/${digest}" | jq -r '.manifests[]?.digest'

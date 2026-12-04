@@ -1,6 +1,9 @@
 package languages
 
 import (
+	"strings"
+	"unicode/utf8"
+
 	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
@@ -34,4 +37,9 @@ func (p languageParameters) Validate() error {
 		return errx.NewInvalidInputError("name must be at most 100 bytes")
 	}
 	return nil
+}
+
+// storableText reports whether PostgreSQL text can hold s, which excludes NUL and invalid UTF-8.
+func storableText(s string) bool {
+	return utf8.ValidString(s) && strings.IndexByte(s, 0) < 0
 }

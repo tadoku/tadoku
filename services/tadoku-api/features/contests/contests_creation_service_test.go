@@ -108,6 +108,53 @@ func TestCreateContestParametersTitleMaxLength(t *testing.T) {
 	}
 }
 
+func TestCreateContestParametersRejectsNonStorableTitleAndDescription(t *testing.T) {
+	now := time.Date(2026, time.September, 12, 12, 0, 0, 0, time.UTC)
+	ownerID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	base := CreateContestParameters{
+		ContestStart:            now,
+		ContestEnd:              now,
+		RegistrationEnd:         now,
+		Title:                   "Valid title",
+		ActivityTypeIDAllowList: []int32{1},
+	}
+	wantTitle := "invalid contest Title: must be valid UTF-8 without a NUL character"
+	wantDescription := "invalid contest Description: must be valid UTF-8 without a NUL character"
+	nulDescription := "hi\x00"
+	invalidDescription := "hi\xff"
+	validDescription := "ok"
+
+	for _, test := range []struct {
+		name        string
+		title       string
+		description *string
+		want        string
+	}{
+		{name: "NUL title", title: "NUL\x00 title", want: wantTitle},
+		{name: "invalid UTF-8 title", title: "bad\xff title", want: wantTitle},
+		{name: "NUL description", title: "Valid title", description: &nulDescription, want: wantDescription},
+		{name: "invalid UTF-8 description", title: "Valid title", description: &invalidDescription, want: wantDescription},
+		{name: "nil description", title: "Valid title"},
+		{name: "valid description", title: "Valid title", description: &validDescription},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			parameters := base
+			parameters.Title = test.title
+			parameters.Description = test.description
+			err := parameters.validate(ownerID, "Reader One", false, now)
+			if test.want == "" {
+				if err != nil {
+					t.Errorf("validate error=%v, want nil", err)
+				}
+				return
+			}
+			if errx.KindOf(err) != errx.InvalidInput || err.Error() != test.want {
+				t.Errorf("validate error=%v, want invalid input %q", err, test.want)
+			}
+		})
+	}
+}
+
 func TestCheckContestCreationYearlyLimit(t *testing.T) {
 	tests := []struct {
 		name            string

@@ -77,9 +77,8 @@ test('a page\'s save, publish and delete name an outage and a lost admin session
   await expect(page).toHaveURL(/\/admin\/pages\/tadoku\/[0-9a-f-]{36}$/)
   await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue(title)
 
-  await publishing(page).getByRole('button', { name: 'Set to now' }).click()
-  await failTwiceThenRetry(page, 'page-publish', page.getByRole('alert'), 'The page couldn’t be saved. Your changes are still here; try again.', async () => {
-    await publishing(page).getByRole('button', { name: 'Publish page' }).click()
+  await failTwiceThenRetry(page, 'page-publish', page.getByRole('alert'), 'It couldn’t be published. Try again.', async () => {
+    await publishing(page).getByRole('button', { name: 'Publish', exact: true }).click()
   })
   await expect(publishing(page).getByText('Published', { exact: true })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)

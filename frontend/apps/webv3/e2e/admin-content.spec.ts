@@ -1,54 +1,22 @@
-import type { Page } from '@playwright/test'
-import { admin, api, branch, expect, reader, test, webv3 } from './logging-fixtures'
-
-const adminHydrated = (page: Page) =>
-  expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 15_000 })
-
-const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-const editor = (page: Page, name: RegExp) => page.getByRole('textbox', { name })
-const titleBox = (page: Page) => page.getByRole('textbox', { name: 'Title', exact: true })
-const publishing = (page: Page) => page.getByRole('region', { name: 'Publishing' })
-const dangerZone = (page: Page) => page.getByRole('region', { name: 'Danger zone' })
-const preview = (page: Page) => page.getByRole('region', { name: 'Preview' })
-const adminSections = (page: Page) => page.getByRole('navigation', { name: 'Admin sections' })
-const documents = (page: Page, plural: string) => page.getByRole('list', { name: plural })
-const documentLink = (page: Page, plural: string, title: string) =>
-  documents(page, plural).getByRole('link', { name: new RegExp(`^${title}\\b`) })
-const namespaceButton = (page: Page) => page.getByRole('button', { name: /^Namespace: / })
-const namespaceList = (page: Page) => page.getByRole('list', { name: 'Namespaces' })
-const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
-
-/** Replaces CodeMirror's document the way a person does: select everything, then type. */
-async function typeContent(page: Page, name: RegExp, text: string) {
-  const box = editor(page, name)
-  await box.click()
-  await page.keyboard.press('ControlOrMeta+a')
-  await page.keyboard.insertText(text)
-}
-
-async function proveBranch(context: { request: { get: (url: string) => Promise<{ headers: () => Record<string, string> }> } }) {
-  // Writes go to this branch's tenant only.
-  expect((await context.request.get(`${api}/authz/current-user/role`)).headers()['x-dev-selected']).toBe(branch)
-}
-
-/** Writes a new post in `namespace` from its list's New post action, saves it as a draft and returns its address. */
-async function draftPost(page: Page, namespace: string, title: string, body: string) {
-  await page.goto(`/admin/posts/${namespace}`)
-  await adminHydrated(page)
-  await page.getByRole('link', { name: 'New post' }).click()
-  await expect(page).toHaveURL(`${webv3}/admin/posts/${namespace}/new`)
-  await expect(publishing(page).getByText('Not saved yet')).toBeVisible()
-  await titleBox(page).fill(title)
-  await typeContent(page, /^Content/, body)
-  await publishing(page).getByRole('button', { name: 'Save draft' }).click()
-  await expect(page).toHaveURL(new RegExp(`/admin/posts/${namespace}/[0-9a-f-]{36}$`))
-  return new URL(page.url()).pathname
-}
-
-async function deleteOpen(page: Page, kind: 'post' | 'page') {
-  await dangerZone(page).getByRole('button', { name: `Delete ${kind}` }).click()
-  await page.getByRole('dialog', { name: `Delete ${kind}` }).getByRole('button', { name: 'Delete' }).click()
-}
+import {
+  adminHydrated,
+  adminSections,
+  deleteOpen,
+  documentLink,
+  documents,
+  draftPost,
+  editor,
+  fits,
+  namespaceButton,
+  namespaceList,
+  preview,
+  proveBranch,
+  publishing,
+  titleBox,
+  typeContent,
+  unique,
+} from './admin-content-helpers'
+import { admin, api, expect, reader, test, webv3 } from './logging-fixtures'
 
 test('a page goes from draft to published, keeps its versions, restores one and is deleted', async ({ adminContext, readerContext }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development fixture credentials')
@@ -90,11 +58,10 @@ test('a page goes from draft to published, keeps its versions, restores one and 
 
   const reading = await readerContext.newPage()
   expect((await reading.goto(`/pages/webv3-page-${run}`))?.status(), 'a draft is not public').toBe(404)
-  // Publishing now stamps the server's current time into the field.
-  await publishing(page).getByRole('button', { name: 'Set to now' }).click()
-  await publishing(page).getByRole('button', { name: 'Publish page' }).click()
+  // Publish acts on the saved page in one click, stamping the server's time.
+  await publishing(page).getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(publishing(page).getByText('Published', { exact: true })).toBeVisible()
-  await expect(listed.getByText('Published', { exact: true })).toBeVisible()
+  await expect(publishing(page).getByRole('button', { name: 'Unpublish', exact: true })).toBeVisible()
   await expect(publishing(page).getByRole('link', { name: /^View on site/ })).toHaveAttribute('href', `/pages/webv3-page-${run}`)
   await expect.poll(async () => (await reading.goto(`/pages/webv3-page-${run}`))?.status(), { message: 'the published page is public', timeout: 15_000 })
     .toBe(200)
@@ -107,7 +74,7 @@ test('a page goes from draft to published, keeps its versions, restores one and 
   await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
   await expect(documentLink(page, 'Pages', `Webv3 page ${run} renamed`)).toHaveAttribute('aria-current', 'page')
 
-  // Creating and renaming each saved a version; restoring the oldest puts it back in the editor to save.
+  // Creating and renaming each saved a version; restoring the oldest saves it at once.
   await page.getByRole('tab', { name: 'Versions' }).click()
   const history = page.getByRole('region', { name: 'Version history' })
   await expect.poll(() => history.getByRole('button').count()).toBeGreaterThanOrEqual(2)
@@ -116,11 +83,11 @@ test('a page goes from draft to published, keeps its versions, restores one and 
   await expect(page.getByRole('heading', { name: new RegExp(`^Webv3 page ${run} \\(version \\d+\\)$`) })).toBeVisible()
   await page.getByRole('button', { name: 'Restore this version' }).click()
   await expect(titleBox(page)).toHaveValue(`Webv3 page ${run}`)
-  await publishing(page).getByRole('button', { name: 'Update published page' }).click()
-  await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(documentLink(page, 'Pages', `Webv3 page ${run}`)).toHaveAttribute('aria-current', 'page')
   await page.reload()
   await adminHydrated(page)
   await expect(titleBox(page)).toHaveValue(`Webv3 page ${run}`)
+  await expect(listed.getByText('Published', { exact: true })).toBeVisible()
 
   await deleteOpen(page, 'page')
   await expect(page).toHaveURL(`${webv3}/admin/pages/tadoku`)
@@ -303,6 +270,10 @@ test('on a phone the list and a post are separate pages, with a way back', async
   await documentLink(page, 'Posts', `Webv3 phone ${run}`).click()
   await expect(page).toHaveURL(`${webv3}${item}`)
   await expect(titleBox(page)).toHaveValue(`Webv3 phone ${run}`)
+  await page.goto(`${item}?page=2`)
+  await adminHydrated(page)
+  await expect(page.getByRole('link', { name: 'Posts', exact: true }).filter({ visible: true }).first(), 'the way back keeps the list’s page')
+    .toHaveAttribute('href', '/admin/posts/tadoku?page=2')
   await deleteOpen(page, 'post')
   await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`)
 })

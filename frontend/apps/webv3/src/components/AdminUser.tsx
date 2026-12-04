@@ -32,9 +32,10 @@ export function AdminUser({ id }: { id: string }) {
           headingLevel={1}
           title={missing ? 'User not found' : 'This user couldn’t be loaded'}
           description={missing ? 'The account doesn’t exist, or its deletion has completed.' : 'Try loading it again.'}
-          actions={missing
-            ? <AppLink href={backLink.href} className={buttonClassName({ variant: 'outline' })}>Back to users</AppLink>
-            : <Button loading={user.isFetching} onClick={() => void user.refetch()}>Try again</Button>}
+          actions={<>
+            {missing ? null : <Button loading={user.isFetching} onClick={() => void user.refetch()}>Try again</Button>}
+            <AppLink href={backLink.href} className={buttonClassName({ variant: 'outline' })}>Back to users</AppLink>
+          </>}
         />
       </AdminDetail>
     )

@@ -97,10 +97,11 @@ const fileDeletion = createServerFn({ method: 'POST' })
 
 const usersKey = [...adminKeys.all, 'users']
 const userKey = [...adminKeys.all, 'user']
+const userCountKey = [...adminKeys.all, 'user-count']
 
 /** How many accounts Tadoku has. */
 export const userCountQuery = () => queryOptions({
-  queryKey: [...adminKeys.all, 'user-count'],
+  queryKey: userCountKey,
   queryFn: (): Promise<Read<number>> => getUserCount(),
   staleTime: 30_000,
   retry: false,
@@ -129,7 +130,10 @@ export function useChangeRole() {
     settleMutation(queryClient, changeRole({ data: change }), { refetch: [usersKey, userKey] })
 }
 
-/** Files an account deletion. Every answer, a failed call included, resolves to an outcome. */
+/**
+ * Files an account deletion. Every answer, a failed call included, resolves to an outcome. A filing rereads the lists
+ * but not the open account, so its confirmation stays on screen while the worker deletes it.
+ */
 export function useFileDeletion() {
   const queryClient = useQueryClient()
   return async (request: DeletionRequest): Promise<DeletionOutcome> => {
@@ -137,7 +141,9 @@ export function useFileDeletion() {
     const outcome: DeletionOutcome = answer === undefined || answer instanceof Response
       ? { kind: 'refused', reason: unanswered(answer) }
       : answer
-    await queryClient.invalidateQueries({ queryKey: adminKeys.all })
+    if (outcome.kind === 'filed') {
+      await Promise.all([usersKey, userCountKey].map(queryKey => queryClient.invalidateQueries({ queryKey })))
+    }
     return outcome
   }
 }

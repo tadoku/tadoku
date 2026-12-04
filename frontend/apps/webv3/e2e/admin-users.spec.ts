@@ -148,6 +148,8 @@ test('a ban needs a reason, suspends the account, and lifting it restores the si
   await access(page).getByRole('textbox', { name: 'Reason' }).fill('Webv3 admin journey: lift the ban')
   await access(page).getByRole('button', { name: 'Unban user' }).click()
   await expect(access(page).getByText('Ban lifted.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Profile' }).getByText('User', { exact: true })).toBeVisible()
+  await expect(userRows(page).first().getByText('Banned', { exact: true })).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('region', { name: 'Profile' }).getByText('User', { exact: true })).toBeVisible()
   await expect(access(page).getByRole('button', { name: 'Ban user' })).toBeVisible()
@@ -179,8 +181,8 @@ test('deleting an account refuses another address, needs a reason, and files the
   await expect.poll(async () => {
     await page.goto(`/admin/users?q=${encodeURIComponent(learner.email)}`)
     await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible()
-    return userRows(page).count()
-  }, { timeout: 30_000 }).toBe(0)
+    return page.getByText('No users match this search.').isVisible()
+  }, { timeout: 30_000 }).toBe(true)
 })
 
 test('on a phone the list and a user are separate pages, with a way back', async ({ adminContext }) => {

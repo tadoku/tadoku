@@ -62,7 +62,7 @@ function UserList({ selected }: { selected: string | undefined }) {
               ))}
             </ul>
           )}
-          {pastEnd ? <Navigate to="/admin/users" search={search(Math.max(1, pages))} replace /> : null}
+          {pastEnd ? <Navigate to="." search={search(Math.max(1, pages))} replace /> : null}
           {pages > 1 && !pastEnd ? (
             <Pagination
               label="User pages"

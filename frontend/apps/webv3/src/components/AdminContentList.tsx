@@ -1,20 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import { useStore } from '@tanstack/react-form'
-import { useNavigate } from '@tanstack/react-router'
-import { Button, EmptyState, PageHeader, Pagination, StatusTag, Table, buttonClassName, usePaperForm, type StatusTagTone } from 'paper-ui'
-import { PlusIcon, iconClassName } from 'paper-ui/icons'
+import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import { Button, EmptyState, Pagination, StatusTag, buttonClassName, cn, usePaperForm, type StatusTagTone } from 'paper-ui'
+import { ChevronDownIcon, PlusIcon, iconClassName } from 'paper-ui/icons'
+import { useId, useState } from 'react'
 import {
   contentHref,
   contentKinds,
   contentListQuery,
+  contentNamespacesQuery,
   contentPageSize,
   contentStatus,
   formatInstant,
   namespacePattern,
+  type ContentItem,
   type ContentKind,
   type ContentStatus,
 } from '../lib/admin-content'
 import { stringifySearch } from '../lib/search'
+import { AdminListDetail } from './AdminListDetail'
 import { AppLink, renderLink } from './router-link'
 
 const statusTags: Record<ContentStatus, { label: string; tone: StatusTagTone }> = {
@@ -29,78 +33,177 @@ export function ContentStatusTag({ publishedAt, now }: { publishedAt: string | n
   return <StatusTag tone={status.tone}>{status.label}</StatusTag>
 }
 
-/** A namespace's pages or posts, drafts included, newest first as the API lists them. */
-export function AdminContentList({ kind, namespace, page, now }: { kind: ContentKind; namespace: string; page: number; now: number }) {
-  const { label, plural } = contentKinds[kind]
-  const list = useQuery(contentListQuery(kind, namespace, page))
-  const pages = list.data?.ok ? Math.ceil(list.data.data.total / contentPageSize) : 0
+/**
+ * A namespace's pages or posts, drafts included and newest first as the API lists them, beside the open document or a
+ * new one. The namespace and the list's page are in the address of every document.
+ */
+export function AdminContentList({ kind, namespace, page }: { kind: ContentKind; namespace: string; page: number }) {
+  const path = useRouterState({ select: state => state.location.pathname })
+  const listPath = contentHref.list(kind, namespace)
 
   return (
-    <div className="grid min-w-0 gap-6">
-      <PageHeader
-        title={plural}
-        className="mb-0"
-        actions={(
-          <AppLink className={buttonClassName()} href={contentHref.create(kind, namespace)}>
-            <PlusIcon className={iconClassName()} />New {label.toLowerCase()}
-          </AppLink>
-        )}
-      />
-      <NamespaceForm namespace={namespace} listHref={namespace => contentHref.list(kind, namespace)} />
+    <AdminListDetail
+      open={path !== listPath}
+      list={<DocumentList kind={kind} namespace={namespace} page={page} path={path} open={path !== listPath} />}
+    >
+      <Outlet />
+    </AdminListDetail>
+  )
+}
+
+function DocumentList({ kind, namespace, page, path, open }: {
+  kind: ContentKind
+  namespace: string
+  page: number
+  path: string
+  open: boolean
+}) {
+  const { label, plural } = contentKinds[kind]
+  const headingId = useId()
+  const list = useQuery(contentListQuery(kind, namespace, page))
+  const pages = list.data?.ok ? Math.ceil(list.data.data.total / contentPageSize) : 0
+  // Statuses compare against the server's time at the read, so a refetch after a write shows its outcome.
+  const readAt = list.data?.ok ? list.data.data.readAt : 0
+  const search = page > 1 ? stringifySearch({ page }) : ''
+  // The list's title is the page's while no document is open.
+  const Heading = open ? 'h2' : 'h1'
+
+  return (
+    <section aria-labelledby={headingId} className="grid min-w-0 content-start gap-5 px-gutter py-frame-top lg:px-4 lg:py-5">
+      <NamespacePicker key={namespace} kind={kind} namespace={namespace} />
+      <div className="flex items-center justify-between gap-inline">
+        <Heading id={headingId} className="m-0 font-display text-section font-bold leading-section">{plural}</Heading>
+        <AppLink className={buttonClassName()} href={contentHref.create(kind, namespace)}>
+          <PlusIcon className={iconClassName()} />New {label.toLowerCase()}
+        </AppLink>
+      </div>
       {list.data?.ok === false ? (
         <EmptyState
           headingLevel={2}
+          variant="plain"
           title={`${plural} couldn’t be loaded`}
           description="Try loading them again."
           actions={<Button loading={list.isFetching} onClick={() => void list.refetch()}>Try again</Button>}
         />
       ) : list.data ? (
         <>
-          <Table
-            caption={plural}
-            captionVisibility="screen-reader"
-            rows={list.data.data.items}
-            getRowKey={item => item.id}
-            emptyMessage={`No ${plural.toLowerCase()} in this namespace yet.`}
-            minWidth="0"
-            className="border border-rule bg-paper"
-            tableClassName="border-y-0 [&_tbody_tr:last-child>*]:border-b-0"
-            columns={[
-              {
-                id: 'title',
-                header: 'Title',
-                rowHeader: true,
-                cellClassName: 'align-middle wrap-anywhere',
-                cell: item => <AppLink className="text-link hover:text-link-hover" href={contentHref.item(kind, namespace, item.id)}>{item.title}</AppLink>,
-              },
-              { id: 'slug', header: 'Slug', headerClassName: 'max-sm:hidden', cellClassName: 'align-middle wrap-anywhere max-sm:hidden', cell: item => <code>{item.slug}</code> },
-              {
-                id: 'status',
-                header: 'Status',
-                cellClassName: 'align-middle',
-                cell: item => <ContentStatusTag publishedAt={item.publishedAt} now={now} />,
-              },
-              { id: 'updated', header: 'Updated', headerClassName: 'max-sm:hidden', cellClassName: 'align-middle max-sm:hidden', cell: item => item.updatedAt ? formatInstant(item.updatedAt) : '–' },
-            ]}
-          />
+          {list.data.data.items.length === 0 ? (
+            <p className="m-0 text-sm text-muted">No {plural.toLowerCase()} in this namespace yet.</p>
+          ) : (
+            <ul aria-label={plural} className="m-0 grid list-none gap-1 p-0 lg:-mx-2">
+              {list.data.data.items.map(item => {
+                const href = contentHref.item(kind, namespace, item.id)
+                return (
+                  <li key={item.id}>
+                    <DocumentRow item={item} now={readAt} current={path === href} href={`${href}${search}`} />
+                  </li>
+                )
+              })}
+            </ul>
+          )}
           {pages > 1 ? (
             <Pagination
               label={`${label} pages`}
               totalPages={pages}
               currentPage={Math.min(page, pages)}
-              getHref={target => `${contentHref.list(kind, namespace)}${stringifySearch({ page: target })}`}
+              getHref={target => `${path}${stringifySearch({ page: target })}`}
               renderLink={renderLink}
               classNames={{ list: 'flex-wrap' }}
             />
           ) : null}
         </>
       ) : null}
+    </section>
+  )
+}
+
+/** A document in the list: its title, slug and when it last changed, and its status. */
+function DocumentRow({ item, now, current, href }: { item: ContentItem; now: number; current: boolean; href: string }) {
+  return (
+    <AppLink
+      href={href}
+      aria-current={current ? 'page' : undefined}
+      className={cn(
+        'flex items-center gap-3 px-2 py-2 text-ink no-underline',
+        'not-aria-[current=page]:hover:bg-raised aria-[current=page]:bg-action-soft aria-[current=page]:shadow-current-bar-start',
+      )}
+    >
+      <span className="grid min-w-0 flex-1">
+        <span className="truncate text-sm font-semibold">{item.title}</span>
+        <span className="truncate text-metadata text-muted">
+          {item.slug}{item.updatedAt ? ` · ${formatInstant(item.updatedAt)}` : null}
+        </span>
+      </span>
+      <ContentStatusTag publishedAt={item.publishedAt} now={now} />
+    </AppLink>
+  )
+}
+
+/**
+ * Switches the list to another namespace: every namespace that holds this kind of document with how many it holds,
+ * the current one marked, and a form for a namespace that holds none yet.
+ */
+function NamespacePicker({ kind, namespace }: { kind: ContentKind; namespace: string }) {
+  const { label, plural } = contentKinds[kind]
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
+  const namespaces = useQuery(contentNamespacesQuery(kind))
+  const listed = namespaces.data?.ok ? namespaces.data.data : []
+  // A namespace without documents isn't listed, but is still the one open.
+  const entries = listed.some(entry => entry.namespace === namespace) ? listed : [{ namespace, count: 0 }, ...listed]
+
+  return (
+    <div className="grid min-w-0 grid-cols-1 gap-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen(!open)}
+        className={cn(buttonClassName({ variant: 'outline' }), 'w-full min-w-0 justify-between')}
+      >
+        <span className="min-w-0 truncate">Namespace: <strong>{namespace}</strong></span>
+        <ChevronDownIcon className={iconClassName('compact')} aria-hidden="true" />
+      </button>
+      {open ? (
+        <div id={panelId} className="grid min-w-0 grid-cols-1 gap-3 border border-rule bg-raised p-2">
+          {namespaces.data?.ok === false ? (
+            <div className="flex flex-wrap items-center justify-between gap-inline px-2">
+              <p className="m-0 text-sm text-muted">Namespaces couldn’t be loaded.</p>
+              <Button variant="ghost" loading={namespaces.isFetching} onClick={() => void namespaces.refetch()}>Try again</Button>
+            </div>
+          ) : (
+            <ul aria-label="Namespaces" className="m-0 grid list-none grid-cols-1 gap-1 p-0">
+              {entries.map(entry => (
+                <li key={entry.namespace}>
+                  <AppLink
+                    href={contentHref.list(kind, entry.namespace)}
+                    aria-current={entry.namespace === namespace ? 'page' : undefined}
+                    className="flex items-center justify-between gap-3 px-2 py-1 text-sm text-ink no-underline hover:bg-neutral-hover aria-[current=page]:bg-action-soft aria-[current=page]:font-semibold"
+                  >
+                    <span className="min-w-0 truncate">{entry.namespace}</span>{' '}
+                    <span className="text-metadata text-muted">
+                      {entry.count}
+                      <span className="sr-only"> {(entry.count === 1 ? label : plural).toLowerCase()}</span>
+                    </span>
+                  </AppLink>
+                </li>
+              ))}
+            </ul>
+          )}
+          <NamespaceForm namespace="" label="Open another namespace" submitLabel="Open" listHref={next => contentHref.list(kind, next)} />
+        </div>
+      ) : null}
     </div>
   )
 }
 
 /** Opens another namespace's list. Namespaces hold lowercase letters, digits and hyphens. */
-export function NamespaceForm({ namespace, listHref }: { namespace: string; listHref: (namespace: string) => string }) {
+export function NamespaceForm({ namespace, listHref, label = 'Namespace', submitLabel = 'Switch namespace' }: {
+  namespace: string
+  listHref: (namespace: string) => string
+  label?: string
+  submitLabel?: string
+}) {
   const navigate = useNavigate()
   const form = usePaperForm({
     defaultValues: { namespace },
@@ -110,16 +213,16 @@ export function NamespaceForm({ namespace, listHref }: { namespace: string; list
 
   return (
     <form.AppForm>
-      <form.Form aria-label="Namespace" className="flex flex-wrap items-end gap-inline">
+      <form.Form aria-label={label} className="flex flex-wrap items-end gap-inline">
         <form.AppField
           name="namespace"
           validators={{
             onSubmit: ({ value }) => namespacePattern.test(value.trim()) ? undefined : 'Use lowercase letters, digits and hyphens.',
           }}
         >
-          {field => <field.Input label="Namespace" className="min-w-0 max-w-filter-search-max flex-1" autoCapitalize="off" spellCheck={false} />}
+          {field => <field.Input label={label} className="min-w-0 max-w-filter-search-max flex-1" autoCapitalize="off" spellCheck={false} />}
         </form.AppField>
-        <Button type="submit" variant="outline" disabled={pending}>Switch namespace</Button>
+        <Button type="submit" variant="outline" disabled={pending}>{submitLabel}</Button>
       </form.Form>
     </form.AppForm>
   )

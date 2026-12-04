@@ -1,0 +1,141 @@
+import {
+  adminHydrated,
+  dangerZone,
+  deleteOpen,
+  documentLink,
+  draftPost,
+  editor,
+  namespaceButton,
+  namespaceList,
+  proveBranch,
+  publishing,
+  titleBox,
+  unique,
+} from './admin-content-helpers'
+import { admin, api, expect, test, webv3 } from './logging-fixtures'
+
+test('an editor keeps unsaved changes until the administrator discards them, and survives a failed refresh', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(120_000)
+  await proveBranch(adminContext)
+  const run = unique()
+  const namespace = `drafts-${run}`
+  const page = await adminContext.newPage()
+  // The editor is under 900px wide here, so Edit, Preview and Versions are tabs.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const first = await draftPost(page, namespace, `Webv3 kept ${run}`, `Kept body ${run}`)
+  const second = await draftPost(page, namespace, `Webv3 other ${run}`, `Other body ${run}`)
+  // The list moves rows once it rereads the new post.
+  await expect(documentLink(page, 'Posts', `Webv3 other ${run}`)).toHaveAttribute('aria-current', 'page')
+  await documentLink(page, 'Posts', `Webv3 kept ${run}`).click()
+  await expect(page).toHaveURL(`${webv3}${first}`)
+  await expect(titleBox(page)).toHaveValue(`Webv3 kept ${run}`)
+  await titleBox(page).fill(`Webv3 kept ${run} v2`)
+  await publishing(page).getByRole('button', { name: 'Save draft' }).click()
+  await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(publishing(page).getByText(/^Last saved \d{1,2} \S+ \d{4}, \d{2}:\d{2} UTC$/)).toBeVisible()
+
+  // Saving from another tab shows the field that needs fixing.
+  await titleBox(page).fill('')
+  await page.getByRole('tab', { name: 'Preview' }).click()
+  await publishing(page).getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByRole('tab', { name: 'Edit' })).toHaveAttribute('aria-selected', 'true')
+  await expect(titleBox(page)).toBeFocused()
+  await expect(page.getByText('Enter a title.')).toBeVisible()
+
+  // Leaving unsaved changes asks first, and keeping them stays.
+  await titleBox(page).fill(`Webv3 kept ${run} unsaved`)
+  const leave = page.getByRole('dialog', { name: 'Discard unsaved changes?' })
+  await documentLink(page, 'Posts', `Webv3 other ${run}`).click()
+  await leave.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(leave).toBeHidden()
+  await namespaceButton(page).click()
+  await namespaceList(page).getByRole('link', { name: /^tadoku \d+ posts?$/ }).click()
+  await leave.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page).toHaveURL(`${webv3}${first}`)
+  await expect(titleBox(page)).toHaveValue(`Webv3 kept ${run} unsaved`)
+  const asked = page.waitForEvent('dialog')
+  await page.close({ runBeforeUnload: true })
+  const unload = await asked
+  expect(unload.type(), 'closing the tab asks too').toBe('beforeunload')
+  await unload.dismiss()
+  await expect(titleBox(page)).toHaveValue(`Webv3 kept ${run} unsaved`)
+
+  // Restoring a version over unsaved changes asks, then saves it at once.
+  await page.getByRole('tab', { name: 'Versions' }).click()
+  const history = page.getByRole('region', { name: 'Version history' })
+  await expect(history.getByRole('button')).toHaveCount(2)
+  await history.getByRole('button').last().click()
+  await page.getByRole('button', { name: 'Restore this version' }).click()
+  await page.getByRole('dialog', { name: 'Replace unsaved changes?' }).getByRole('button', { name: 'Restore', exact: true }).click()
+  await expect(titleBox(page)).toHaveValue(`Webv3 kept ${run}`)
+  await page.reload()
+  await adminHydrated(page)
+  await expect(titleBox(page)).toHaveValue(`Webv3 kept ${run}`)
+
+  // A half-typed publish time is an unsaved change too.
+  await publishing(page).getByLabel('Publish at (UTC)').focus()
+  await page.keyboard.type('01')
+  await documentLink(page, 'Posts', `Webv3 other ${run}`).click()
+  await leave.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page).toHaveURL(`${webv3}${first}`)
+
+  // Discarding leaves.
+  await titleBox(page).fill(`Webv3 kept ${run} dropped`)
+  await documentLink(page, 'Posts', `Webv3 other ${run}`).click()
+  await leave.getByRole('button', { name: 'Discard changes' }).click()
+  await expect(page).toHaveURL(`${webv3}${second}`)
+  await expect(titleBox(page)).toHaveValue(`Webv3 other ${run}`)
+
+  // A refresh that fails after saving keeps the editor open and says so.
+  await page.route('**/_serverFn/**', route => route.request().method() === 'GET'
+    ? route.fulfill({ status: 503, headers: { 'x-tss-raw': 'true' }, body: 'Unavailable' })
+    : route.continue())
+  await titleBox(page).fill(`Webv3 other ${run} saved`)
+  await publishing(page).getByRole('button', { name: 'Save draft' }).click()
+  await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(page.getByText('The latest copy of this post couldn’t be loaded.')).toBeVisible()
+  await expect(titleBox(page)).toHaveValue(`Webv3 other ${run} saved`)
+  await page.unrouteAll()
+  await page.reload()
+  await adminHydrated(page)
+  await expect(page.getByText('The latest copy of this post couldn’t be loaded.')).toBeHidden()
+  // So does a refresh whose request fails outright.
+  await page.route('**/_serverFn/**', route => route.request().method() === 'GET' ? route.abort('failed') : route.continue())
+  await titleBox(page).fill(`Webv3 other ${run} saved again`)
+  await publishing(page).getByRole('button', { name: 'Save draft' }).click()
+  await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(page.getByText('The latest copy of this post couldn’t be loaded.')).toBeVisible()
+  await expect(titleBox(page)).toHaveValue(`Webv3 other ${run} saved again`)
+  await page.unrouteAll()
+
+  // One write runs at a time: while Publish is pending, the other writes and every field wait for it.
+  let answer!: () => void
+  const answered = new Promise<void>(resolve => { answer = resolve })
+  await page.route('**/_serverFn/**', async route => {
+    if (route.request().method() === 'POST') await answered
+    await route.continue()
+  })
+  await publishing(page).getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect(publishing(page).getByRole('button', { name: 'Publish', exact: true })).toBeDisabled()
+  await expect(publishing(page).getByRole('button', { name: 'Save draft' })).toBeDisabled()
+  await expect(dangerZone(page).getByRole('button', { name: 'Delete post' })).toBeDisabled()
+  await expect(titleBox(page)).not.toBeEditable()
+  await expect(editor(page, /^Content/)).toHaveAttribute('contenteditable', 'false')
+  await expect(publishing(page).getByRole('textbox', { name: 'Slug', exact: true })).not.toBeEditable()
+  await expect(publishing(page).getByLabel('Publish at (UTC)')).not.toBeEditable()
+  await page.getByRole('tab', { name: 'Versions' }).click()
+  await page.getByRole('region', { name: 'Version history' }).getByRole('button').last().click()
+  await expect(page.getByRole('button', { name: 'Restore this version' })).toBeDisabled()
+  answer()
+  await expect(publishing(page).getByRole('button', { name: 'Unpublish', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Restore this version' })).toBeEnabled()
+  await page.unrouteAll()
+
+  await deleteOpen(page, 'post')
+  await expect(page).toHaveURL(`${webv3}/admin/posts/${namespace}`)
+  await page.goto(first)
+  await adminHydrated(page)
+  await deleteOpen(page, 'post')
+  await expect(page).toHaveURL(`${webv3}/admin/posts/${namespace}`)
+})

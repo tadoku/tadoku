@@ -66,7 +66,7 @@ test('a page\'s save, publish and delete name an outage and a lost admin session
   const page = await adminContext.newPage()
   await page.goto('/admin/pages/tadoku/new')
   await adminHydrated(page)
-  await page.getByRole('textbox', { name: 'Title' }).fill(title)
+  await page.getByRole('textbox', { name: 'Title', exact: true }).fill(title)
   const content = page.getByRole('textbox', { name: /^Content/ })
   await content.click()
   await page.keyboard.insertText('<p>Kept through failures</p>')
@@ -75,22 +75,21 @@ test('a page\'s save, publish and delete name an outage and a lost admin session
     await publishing(page).getByRole('button', { name: 'Save draft' }).click()
   })
   await expect(page).toHaveURL(/\/admin\/pages\/tadoku\/[0-9a-f-]{36}$/)
-  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue(title)
 
   await failTwiceThenRetry(page, 'page-publish', page.getByRole('alert'), 'It couldn’t be published. Try again.', async () => {
-    await page.getByRole('button', { name: 'Publish', exact: true }).click()
+    await publishing(page).getByRole('button', { name: 'Publish', exact: true }).click()
   })
-  await expect(page.getByText('Published', { exact: true })).toBeVisible()
+  await expect(publishing(page).getByText('Published', { exact: true })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 
-  await page.getByRole('link', { name: 'Edit', exact: true }).click()
-  await publishing(page).getByRole('button', { name: 'Delete page' }).click()
+  await page.getByRole('region', { name: 'Danger zone' }).getByRole('button', { name: 'Delete page' }).click()
   const dialog = page.getByRole('dialog', { name: 'Delete page' })
   await failTwiceThenRetry(page, 'page-delete', dialog.getByRole('alert'), 'The page couldn’t be deleted. Try again.', async () => {
     await dialog.getByRole('button', { name: 'Delete' }).click()
   })
   await expect(page).toHaveURL(`${webv3}/admin/pages/tadoku`)
-  await expect(page.getByRole('link', { name: title })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Pages' }).getByRole('link', { name: new RegExp(`^${title}`) })).toHaveCount(0)
 })
 
 test('an announcement\'s save and delete name an outage and a lost admin session apart, and each retry succeeds', async ({ adminContext }) => {

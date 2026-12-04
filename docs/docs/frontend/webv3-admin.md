@@ -13,7 +13,7 @@ Webv3 serves Tadoku's administration pages at `/admin` on its own host. Its
 account menu opens them, and Webv2's Admin link points at `/admin` on Webv3's
 host. `admin.tadoku.app` is a permanent redirect to `next.tadoku.app/admin`
 that keeps the path. `/admin/posts`, `/admin/pages` and `/admin/announcements`
-redirect to the default namespace.
+redirect to the default namespace, `tadoku`.
 
 ## Access
 
@@ -73,7 +73,9 @@ without its collapse control, and the `admin_sidebar` cookie keeps the choice
 made on other pages. From `lg` a list column sits beside the record, whose
 route is a child of the list's. The record has a tab bar only when it has more
 than one view, and its optional inspector of actions sits beside it from `xl`
-and below it under `xl`. Below `lg` the list is the page, the record opens as
+and below it under `xl`. A `flush` record, such as the CMS editor, fills its
+column edge to edge and brings its own tabs, and its inspector's sections use
+`InspectorSection`. Below `lg` the list is the page, the record opens as
 its own page and its header links back to the list. Keep the list's search and
 page in the address of every record link.
 
@@ -107,24 +109,48 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   `frontend/apps/webv3/src/lib/iso639-3.ts` is generated, and the dialog that uses
   it loads only when it opens.
 - **Posts and pages** (`/admin/posts/<namespace>`, `/admin/pages/<namespace>`):
-  each namespace's documents, drafts included, with their status: a draft, a
-  scheduled document whose publication time is ahead, or a published one. Another
-  namespace opens by name. A document's page shows it as the public site renders
-  it, sanitizing page HTML with DOMPurify's defaults and rendering post Markdown
-  as the blog does, beside its details and version history. Publish stamps the
-  current time; Unpublish, or Cancel schedule for a scheduled document, makes it a
-  draft again; and an earlier version can be viewed and restored. The editor
-  writes the title, a slug made from it and the body in CodeMirror, formatted on
-  request with Prettier. Beside the form, a publishing panel above the live
-  preview holds the saved status, the optional publication time in UTC, why the
-  last save failed, the save button and, at its foot, when it was last saved and Delete. The save button
-  names what saving does to the public site: Save draft, Schedule, Publish or
-  Update published, and Unpublish and save draft or Unpublish and schedule for
-  a published document. Saving lands on the document's page. Statuses and save labels compare times
-  against the server's clock, read by each loader and carried forward by elapsed
-  time, so a browser clock set wrong doesn't change them; Publish stamps the
-  server's time. `frontend/apps/webv3/src/lib/admin-content.ts` owns
-  both kinds' reads and writes.
+  list and detail pages. The list holds a namespace's documents, drafts
+  included, 20 to a page, each with its slug, when it was last saved and its
+  status: a draft, a scheduled document whose publication time is ahead, or a
+  published one. Above it a namespace picker lists every namespace that holds
+  that kind of document with how many it holds, read from `GET /content/posts`
+  and `GET /content/pages`, marks the current one, and opens one that isn't
+  listed by name. A document opens in its editor at
+  `/admin/<kind>/<namespace>/<id>`, a new one at `/admin/<kind>/<namespace>/new`;
+  the old `/<id>/edit` address redirects to the editor. The editor is one flat
+  surface: a borderless title and the body in CodeMirror, formatted on request
+  with Prettier. While the editor is at least 900px wide, measured on the editor
+  itself rather than the viewport, the preview sits beside the body under a
+  Write tab; below that, Edit and Preview are tabs of their own. The preview
+  sanitizes page HTML with DOMPurify's defaults and renders post Markdown as
+  the blog does. A saved document's Versions tab lists its versions; an earlier
+  one can be viewed, and restoring it saves its title and body as the current
+  ones at once, after asking when the editor holds unsaved changes. The
+  inspector's Publishing section holds the saved status, the slug, made from
+  the title for a new document, and the optional publication time in UTC; why
+  the last change failed or that a save succeeded; the save button; Publish,
+  Cancel schedule or Unpublish; when it was last saved; and View on site for a
+  published document in the `tadoku` namespace, which the site shows. Its
+  Danger zone deletes the document. The save button writes the form and names
+  what that does to the public site: Save draft, Schedule, Publish or Update
+  published, and Unpublish and save draft or Unpublish and schedule for a
+  published document. Publish, Cancel schedule and Unpublish change only the
+  saved document's publication, Publish at the server's current time, and leave
+  unsaved changes in the form. Every save, publication change, restore and
+  delete replaces the whole document, so the editor runs one at a time: while
+  one is pending, the others are disabled and the title, body and inspector
+  fields are read-only. After a save the form holds the document as the
+  API returned it, and a newer read of the document fills every field without
+  unsaved changes. Leaving the document with unsaved changes, including a
+  half-typed publication time, through the list, the namespace picker, the back
+  link or by closing the tab, asks first; a read that fails or never answers
+  while the editor is open keeps it open and says so. Saving with an
+  empty title or body opens the tab that shows it. A new document's save lands
+  on its editor. The editor's statuses and save labels compare times against
+  the server's clock, read by its loader and carried forward by elapsed time,
+  so a browser clock set wrong doesn't change them; the list's statuses compare
+  against the server's time at each read of the list, which a write rereads. `frontend/apps/webv3/src/lib/admin-content.ts` owns both kinds' reads
+  and writes.
 - **Announcements** (`/admin/announcements/<namespace>`): every announcement with
   whether it is active, scheduled or ended. The editor writes the title members
   never see, an optional link and the Markdown content. Its publishing panel, as
@@ -150,10 +176,19 @@ and the list and a user as separate pages on a phone. `frontend/apps/webv3/e2e/a
 covers filtering, the ISO 639-3 picker, field validation and the refusal of
 adding and renaming in a branch tenant. A successful change can only run
 against production. `frontend/apps/webv3/e2e/admin-content.spec.ts` covers a page
-from draft to published and public, its versions, a restore and its deletion,
-HTML sanitizing, a formatted and scheduled post, a duplicate slug, an
-announcement showing to members until it is deleted, and opening another
-namespace. `frontend/apps/webv3/e2e/admin-write-failures.spec.ts` fails a
+from draft to published and public, in the editor and its list row at once, its versions, a restore and its deletion,
+HTML sanitizing, a formatted and scheduled post, a duplicate slug, the old edit
+address, the editor's split and tabs at a wide and a narrower width, the
+namespace picker's counts, opening a namespace that isn't listed, editing a
+post opened from the list across a reload, and the list and a post as separate
+pages on a phone. `frontend/apps/webv3/e2e/admin-content-drafts.spec.ts` covers
+a save from the Preview tab opening the empty title, leaving unsaved changes
+through the list, the namespace picker and closing the tab, restoring a version
+over them, a half-typed publication time counting as one, discarding them, a
+read after a save that fails or never answers keeping the editor open, and
+every other write and field waiting while Publish is pending. `frontend/apps/webv3/e2e/admin-announcements.spec.ts` covers an
+announcement showing to members until it is deleted.
+`frontend/apps/webv3/e2e/admin-write-failures.spec.ts` fails a
 page's save, publish and delete, an announcement's save and delete, a ban and
 an account deletion once as an outage and once after the session ends behind
 the open page, checks that each names the difference and keeps what was

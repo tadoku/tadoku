@@ -3,6 +3,7 @@ import {
   contentPageDelete,
   contentPageFindBySlug,
   contentPageList,
+  contentPageNamespaceList,
   contentPageUpdate,
   contentPageVersionGet,
   contentPageVersionList,
@@ -10,6 +11,7 @@ import {
   contentPostDelete,
   contentPostFindBySlug,
   contentPostList,
+  contentPostNamespaceList,
   contentPostUpdate,
   contentPostVersionGet,
   contentPostVersionList,
@@ -19,6 +21,7 @@ import {
 import type {
   ContentItem,
   ContentKind,
+  ContentNamespace,
   ContentPage,
   ContentSave,
   ContentVersion,
@@ -57,6 +60,7 @@ const writtenFields = (save: ContentSave) => ({
 /** The generated operations behind each kind, mapped onto content items. Lookups by ID go through the slug route. */
 const api = {
   pages: {
+    namespaces: () => contentPageNamespaceList(session('contentPageNamespaceList')).then(({ data }) => data?.namespaces),
     list: (namespace: string, page: number) => contentPageList({
       ...session('contentPageList'),
       path: { namespace },
@@ -84,6 +88,7 @@ const api = {
     }).then(({ data }) => data && { ...data, body: data.html ?? '' }),
   },
   posts: {
+    namespaces: () => contentPostNamespaceList(session('contentPostNamespaceList')).then(({ data }) => data?.namespaces),
     list: (namespace: string, page: number) => contentPostList({
       ...session('contentPostList'),
       path: { namespace },
@@ -112,11 +117,16 @@ const api = {
   },
 } satisfies Record<ContentKind, unknown>
 
+export async function readContentNamespaces(kind: ContentKind): Promise<Read<ContentNamespace[]>> {
+  const namespaces = await api[kind].namespaces().catch(() => undefined)
+  return namespaces ? { ok: true, data: namespaces } : { ok: false }
+}
+
 export async function readContentList(kind: ContentKind, namespace: string, page: number): Promise<Read<ContentPage>> {
   const data = await api[kind].list(namespace, page).catch(() => undefined)
   if (!data) return { ok: false }
   const items = data.items.filter(each => each !== undefined)
-  return { ok: true, data: { items, total: data.total } }
+  return { ok: true, data: { items, total: data.total, readAt: Date.now() } }
 }
 
 export async function readContentItem(kind: ContentKind, namespace: string, id: string): Promise<Content<ContentItem>> {

@@ -25,7 +25,9 @@ import { Route as SitePagesSlugRouteImport } from './routes/_site/pages/$slug'
 import { Route as SitePagesManualRouteImport } from './routes/_site/pages/manual'
 import { Route as AdminAnnouncementsIndexRouteImport } from './routes/admin/announcements/index'
 import { Route as AdminPagesIndexRouteImport } from './routes/admin/pages/index'
+import { Route as AdminPagesNamespaceRouteImport } from './routes/admin/pages/$namespace'
 import { Route as AdminPostsIndexRouteImport } from './routes/admin/posts/index'
+import { Route as AdminPostsNamespaceRouteImport } from './routes/admin/posts/$namespace'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
 import { Route as AdminUsersIdRouteImport } from './routes/admin/users/$id'
 import { Route as SiteBlogPostsSlugRouteImport } from './routes/_site/blog/posts/$slug'
@@ -136,9 +138,19 @@ const AdminPagesIndexRoute = AdminPagesIndexRouteImport.update({
   path: '/pages/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminPagesNamespaceRoute = AdminPagesNamespaceRouteImport.update({
+  id: '/pages/$namespace',
+  path: '/pages/$namespace',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminPostsIndexRoute = AdminPostsIndexRouteImport.update({
   id: '/posts/',
   path: '/posts/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPostsNamespaceRoute = AdminPostsNamespaceRouteImport.update({
+  id: '/posts/$namespace',
+  path: '/posts/$namespace',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
@@ -226,25 +238,25 @@ const AdminAnnouncementsNamespaceNewRoute =
   } as any)
 const AdminPagesNamespaceIndexRoute =
   AdminPagesNamespaceIndexRouteImport.update({
-    id: '/pages/$namespace/',
-    path: '/pages/$namespace/',
-    getParentRoute: () => AdminRouteRoute,
+    id: '/',
+    path: '/',
+    getParentRoute: () => AdminPagesNamespaceRoute,
   } as any)
 const AdminPagesNamespaceNewRoute = AdminPagesNamespaceNewRouteImport.update({
-  id: '/pages/$namespace/new',
-  path: '/pages/$namespace/new',
-  getParentRoute: () => AdminRouteRoute,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AdminPagesNamespaceRoute,
 } as any)
 const AdminPostsNamespaceIndexRoute =
   AdminPostsNamespaceIndexRouteImport.update({
-    id: '/posts/$namespace/',
-    path: '/posts/$namespace/',
-    getParentRoute: () => AdminRouteRoute,
+    id: '/',
+    path: '/',
+    getParentRoute: () => AdminPostsNamespaceRoute,
   } as any)
 const AdminPostsNamespaceNewRoute = AdminPostsNamespaceNewRouteImport.update({
-  id: '/posts/$namespace/new',
-  path: '/posts/$namespace/new',
-  getParentRoute: () => AdminRouteRoute,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AdminPostsNamespaceRoute,
 } as any)
 const SiteContestsIdLeaderboardSplatRoute =
   SiteContestsIdLeaderboardSplatRouteImport.update({
@@ -284,27 +296,27 @@ const AdminAnnouncementsNamespaceIdEditRoute =
   } as any)
 const AdminPagesNamespaceIdIndexRoute =
   AdminPagesNamespaceIdIndexRouteImport.update({
-    id: '/pages/$namespace/$id/',
-    path: '/pages/$namespace/$id/',
-    getParentRoute: () => AdminRouteRoute,
+    id: '/$id/',
+    path: '/$id/',
+    getParentRoute: () => AdminPagesNamespaceRoute,
   } as any)
 const AdminPagesNamespaceIdEditRoute =
   AdminPagesNamespaceIdEditRouteImport.update({
-    id: '/pages/$namespace/$id/edit',
-    path: '/pages/$namespace/$id/edit',
-    getParentRoute: () => AdminRouteRoute,
+    id: '/$id/edit',
+    path: '/$id/edit',
+    getParentRoute: () => AdminPagesNamespaceRoute,
   } as any)
 const AdminPostsNamespaceIdIndexRoute =
   AdminPostsNamespaceIdIndexRouteImport.update({
-    id: '/posts/$namespace/$id/',
-    path: '/posts/$namespace/$id/',
-    getParentRoute: () => AdminRouteRoute,
+    id: '/$id/',
+    path: '/$id/',
+    getParentRoute: () => AdminPostsNamespaceRoute,
   } as any)
 const AdminPostsNamespaceIdEditRoute =
   AdminPostsNamespaceIdEditRouteImport.update({
-    id: '/posts/$namespace/$id/edit',
-    path: '/posts/$namespace/$id/edit',
-    getParentRoute: () => AdminRouteRoute,
+    id: '/$id/edit',
+    path: '/$id/edit',
+    getParentRoute: () => AdminPostsNamespaceRoute,
   } as any)
 const SiteContestsIdProfileUserIdSplatRoute =
   SiteContestsIdProfileUserIdSplatRouteImport.update({
@@ -326,6 +338,8 @@ export interface FileRoutesByFullPath {
   '/logs/new': typeof SiteLogsNewRoute
   '/pages/$slug': typeof SitePagesSlugRoute
   '/pages/manual': typeof SitePagesManualRoute
+  '/admin/pages/$namespace': typeof AdminPagesNamespaceRouteWithChildren
+  '/admin/posts/$namespace': typeof AdminPostsNamespaceRouteWithChildren
   '/admin/users/$id': typeof AdminUsersIdRoute
   '/contests/': typeof SiteContestsIndexRoute
   '/admin/announcements/': typeof AdminAnnouncementsIndexRoute
@@ -422,6 +436,8 @@ export interface FileRoutesById {
   '/_site/logs/new': typeof SiteLogsNewRoute
   '/_site/pages/$slug': typeof SitePagesSlugRoute
   '/_site/pages/manual': typeof SitePagesManualRoute
+  '/admin/pages/$namespace': typeof AdminPagesNamespaceRouteWithChildren
+  '/admin/posts/$namespace': typeof AdminPostsNamespaceRouteWithChildren
   '/admin/users/$id': typeof AdminUsersIdRoute
   '/_site/contests/': typeof SiteContestsIndexRoute
   '/admin/announcements/': typeof AdminAnnouncementsIndexRoute
@@ -472,6 +488,8 @@ export interface FileRouteTypes {
     | '/logs/new'
     | '/pages/$slug'
     | '/pages/manual'
+    | '/admin/pages/$namespace'
+    | '/admin/posts/$namespace'
     | '/admin/users/$id'
     | '/contests/'
     | '/admin/announcements/'
@@ -567,6 +585,8 @@ export interface FileRouteTypes {
     | '/_site/logs/new'
     | '/_site/pages/$slug'
     | '/_site/pages/manual'
+    | '/admin/pages/$namespace'
+    | '/admin/posts/$namespace'
     | '/admin/users/$id'
     | '/_site/contests/'
     | '/admin/announcements/'
@@ -722,11 +742,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPagesIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/pages/$namespace': {
+      id: '/admin/pages/$namespace'
+      path: '/pages/$namespace'
+      fullPath: '/admin/pages/$namespace'
+      preLoaderRoute: typeof AdminPagesNamespaceRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/posts/': {
       id: '/admin/posts/'
       path: '/posts'
       fullPath: '/admin/posts/'
       preLoaderRoute: typeof AdminPostsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/posts/$namespace': {
+      id: '/admin/posts/$namespace'
+      path: '/posts/$namespace'
+      fullPath: '/admin/posts/$namespace'
+      preLoaderRoute: typeof AdminPostsNamespaceRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/users/': {
@@ -836,31 +870,31 @@ declare module '@tanstack/react-router' {
     }
     '/admin/pages/$namespace/': {
       id: '/admin/pages/$namespace/'
-      path: '/pages/$namespace'
+      path: '/'
       fullPath: '/admin/pages/$namespace/'
       preLoaderRoute: typeof AdminPagesNamespaceIndexRouteImport
-      parentRoute: typeof AdminRouteRoute
+      parentRoute: typeof AdminPagesNamespaceRoute
     }
     '/admin/pages/$namespace/new': {
       id: '/admin/pages/$namespace/new'
-      path: '/pages/$namespace/new'
+      path: '/new'
       fullPath: '/admin/pages/$namespace/new'
       preLoaderRoute: typeof AdminPagesNamespaceNewRouteImport
-      parentRoute: typeof AdminRouteRoute
+      parentRoute: typeof AdminPagesNamespaceRoute
     }
     '/admin/posts/$namespace/': {
       id: '/admin/posts/$namespace/'
-      path: '/posts/$namespace'
+      path: '/'
       fullPath: '/admin/posts/$namespace/'
       preLoaderRoute: typeof AdminPostsNamespaceIndexRouteImport
-      parentRoute: typeof AdminRouteRoute
+      parentRoute: typeof AdminPostsNamespaceRoute
     }
     '/admin/posts/$namespace/new': {
       id: '/admin/posts/$namespace/new'
-      path: '/posts/$namespace/new'
+      path: '/new'
       fullPath: '/admin/posts/$namespace/new'
       preLoaderRoute: typeof AdminPostsNamespaceNewRouteImport
-      parentRoute: typeof AdminRouteRoute
+      parentRoute: typeof AdminPostsNamespaceRoute
     }
     '/_site/contests/$id/leaderboard/$': {
       id: '/_site/contests/$id/leaderboard/$'
@@ -906,31 +940,31 @@ declare module '@tanstack/react-router' {
     }
     '/admin/pages/$namespace/$id/': {
       id: '/admin/pages/$namespace/$id/'
-      path: '/pages/$namespace/$id'
+      path: '/$id'
       fullPath: '/admin/pages/$namespace/$id/'
       preLoaderRoute: typeof AdminPagesNamespaceIdIndexRouteImport
-      parentRoute: typeof AdminRouteRoute
+      parentRoute: typeof AdminPagesNamespaceRoute
     }
     '/admin/pages/$namespace/$id/edit': {
       id: '/admin/pages/$namespace/$id/edit'
-      path: '/pages/$namespace/$id/edit'
+      path: '/$id/edit'
       fullPath: '/admin/pages/$namespace/$id/edit'
       preLoaderRoute: typeof AdminPagesNamespaceIdEditRouteImport
-      parentRoute: typeof AdminRouteRoute
+      parentRoute: typeof AdminPagesNamespaceRoute
     }
     '/admin/posts/$namespace/$id/': {
       id: '/admin/posts/$namespace/$id/'
-      path: '/posts/$namespace/$id'
+      path: '/$id'
       fullPath: '/admin/posts/$namespace/$id/'
       preLoaderRoute: typeof AdminPostsNamespaceIdIndexRouteImport
-      parentRoute: typeof AdminRouteRoute
+      parentRoute: typeof AdminPostsNamespaceRoute
     }
     '/admin/posts/$namespace/$id/edit': {
       id: '/admin/posts/$namespace/$id/edit'
-      path: '/posts/$namespace/$id/edit'
+      path: '/$id/edit'
       fullPath: '/admin/posts/$namespace/$id/edit'
       preLoaderRoute: typeof AdminPostsNamespaceIdEditRouteImport
-      parentRoute: typeof AdminRouteRoute
+      parentRoute: typeof AdminPostsNamespaceRoute
     }
     '/_site/contests/$id/profile/$userId/$': {
       id: '/_site/contests/$id/profile/$userId/$'
@@ -1020,45 +1054,67 @@ const AdminUsersRouteWithChildren = AdminUsersRoute._addFileChildren(
   AdminUsersRouteChildren,
 )
 
+interface AdminPagesNamespaceRouteChildren {
+  AdminPagesNamespaceNewRoute: typeof AdminPagesNamespaceNewRoute
+  AdminPagesNamespaceIndexRoute: typeof AdminPagesNamespaceIndexRoute
+  AdminPagesNamespaceIdEditRoute: typeof AdminPagesNamespaceIdEditRoute
+  AdminPagesNamespaceIdIndexRoute: typeof AdminPagesNamespaceIdIndexRoute
+}
+
+const AdminPagesNamespaceRouteChildren: AdminPagesNamespaceRouteChildren = {
+  AdminPagesNamespaceNewRoute: AdminPagesNamespaceNewRoute,
+  AdminPagesNamespaceIndexRoute: AdminPagesNamespaceIndexRoute,
+  AdminPagesNamespaceIdEditRoute: AdminPagesNamespaceIdEditRoute,
+  AdminPagesNamespaceIdIndexRoute: AdminPagesNamespaceIdIndexRoute,
+}
+
+const AdminPagesNamespaceRouteWithChildren =
+  AdminPagesNamespaceRoute._addFileChildren(AdminPagesNamespaceRouteChildren)
+
+interface AdminPostsNamespaceRouteChildren {
+  AdminPostsNamespaceNewRoute: typeof AdminPostsNamespaceNewRoute
+  AdminPostsNamespaceIndexRoute: typeof AdminPostsNamespaceIndexRoute
+  AdminPostsNamespaceIdEditRoute: typeof AdminPostsNamespaceIdEditRoute
+  AdminPostsNamespaceIdIndexRoute: typeof AdminPostsNamespaceIdIndexRoute
+}
+
+const AdminPostsNamespaceRouteChildren: AdminPostsNamespaceRouteChildren = {
+  AdminPostsNamespaceNewRoute: AdminPostsNamespaceNewRoute,
+  AdminPostsNamespaceIndexRoute: AdminPostsNamespaceIndexRoute,
+  AdminPostsNamespaceIdEditRoute: AdminPostsNamespaceIdEditRoute,
+  AdminPostsNamespaceIdIndexRoute: AdminPostsNamespaceIdIndexRoute,
+}
+
+const AdminPostsNamespaceRouteWithChildren =
+  AdminPostsNamespaceRoute._addFileChildren(AdminPostsNamespaceRouteChildren)
+
 interface AdminRouteRouteChildren {
   AdminLanguagesRoute: typeof AdminLanguagesRoute
   AdminUsersRoute: typeof AdminUsersRouteWithChildren
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminPagesNamespaceRoute: typeof AdminPagesNamespaceRouteWithChildren
+  AdminPostsNamespaceRoute: typeof AdminPostsNamespaceRouteWithChildren
   AdminAnnouncementsIndexRoute: typeof AdminAnnouncementsIndexRoute
   AdminPagesIndexRoute: typeof AdminPagesIndexRoute
   AdminPostsIndexRoute: typeof AdminPostsIndexRoute
   AdminAnnouncementsNamespaceNewRoute: typeof AdminAnnouncementsNamespaceNewRoute
-  AdminPagesNamespaceNewRoute: typeof AdminPagesNamespaceNewRoute
-  AdminPostsNamespaceNewRoute: typeof AdminPostsNamespaceNewRoute
   AdminAnnouncementsNamespaceIndexRoute: typeof AdminAnnouncementsNamespaceIndexRoute
-  AdminPagesNamespaceIndexRoute: typeof AdminPagesNamespaceIndexRoute
-  AdminPostsNamespaceIndexRoute: typeof AdminPostsNamespaceIndexRoute
   AdminAnnouncementsNamespaceIdEditRoute: typeof AdminAnnouncementsNamespaceIdEditRoute
-  AdminPagesNamespaceIdEditRoute: typeof AdminPagesNamespaceIdEditRoute
-  AdminPostsNamespaceIdEditRoute: typeof AdminPostsNamespaceIdEditRoute
-  AdminPagesNamespaceIdIndexRoute: typeof AdminPagesNamespaceIdIndexRoute
-  AdminPostsNamespaceIdIndexRoute: typeof AdminPostsNamespaceIdIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminLanguagesRoute: AdminLanguagesRoute,
   AdminUsersRoute: AdminUsersRouteWithChildren,
   AdminIndexRoute: AdminIndexRoute,
+  AdminPagesNamespaceRoute: AdminPagesNamespaceRouteWithChildren,
+  AdminPostsNamespaceRoute: AdminPostsNamespaceRouteWithChildren,
   AdminAnnouncementsIndexRoute: AdminAnnouncementsIndexRoute,
   AdminPagesIndexRoute: AdminPagesIndexRoute,
   AdminPostsIndexRoute: AdminPostsIndexRoute,
   AdminAnnouncementsNamespaceNewRoute: AdminAnnouncementsNamespaceNewRoute,
-  AdminPagesNamespaceNewRoute: AdminPagesNamespaceNewRoute,
-  AdminPostsNamespaceNewRoute: AdminPostsNamespaceNewRoute,
   AdminAnnouncementsNamespaceIndexRoute: AdminAnnouncementsNamespaceIndexRoute,
-  AdminPagesNamespaceIndexRoute: AdminPagesNamespaceIndexRoute,
-  AdminPostsNamespaceIndexRoute: AdminPostsNamespaceIndexRoute,
   AdminAnnouncementsNamespaceIdEditRoute:
     AdminAnnouncementsNamespaceIdEditRoute,
-  AdminPagesNamespaceIdEditRoute: AdminPagesNamespaceIdEditRoute,
-  AdminPostsNamespaceIdEditRoute: AdminPostsNamespaceIdEditRoute,
-  AdminPagesNamespaceIdIndexRoute: AdminPagesNamespaceIdIndexRoute,
-  AdminPostsNamespaceIdIndexRoute: AdminPostsNamespaceIdIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(

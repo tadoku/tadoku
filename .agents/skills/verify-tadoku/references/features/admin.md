@@ -8,8 +8,14 @@ Sign in as a development administrator on the Webv3 host, then user menu →
 sections are Overview (Dashboard at `/admin`), Content (Posts, Pages and
 Announcements) and Platform (Languages and Users). Content routes use namespace
 `tadoku`: `/admin/posts/tadoku`, `/admin/pages/tadoku`,
-`/admin/announcements/tadoku`, each with `/new` and record edit routes; the bare
+`/admin/announcements/tadoku`, each with `/new`; the bare
 `/admin/posts`, `/admin/pages` and `/admin/announcements` open that namespace.
+Posts and pages are list and detail pages: a document opens in its editor at
+`/admin/posts/<namespace>/<id>` beside the list, with Write or Edit and
+Preview, and Versions, as tabs, and Publishing and Danger zone in its
+inspector; the old `/<id>/edit` address redirects there. The list's namespace
+picker counts each namespace's documents and opens another by name.
+Announcements keep `/<id>/edit`.
 Platform/moderation routes are `/admin/languages` and `/admin/users`; a user
 opens at `/admin/users/<id>`, keeping the list's `?q=` and `?page=`. Its
 inspector's Access section bans or lifts the ban of a non-admin user, and its
@@ -25,7 +31,9 @@ Webv3 host.
   not-found page on `/admin` paths, an anonymous visitor is sent to login, and
   neither gains management rights through a visible button.
 - Content: create an owned draft with a unique slug/title, preview, edit, save
-  and reload. Exercise publish/unpublish/delete only when in task scope, and
+  and reload. Check the editor's split at 1920px and tabs at 1440px, and the
+  list and editor as separate pages at phone width, and that leaving unsaved
+  changes asks first. Exercise publish/unpublish/delete only when in task scope, and
   confirm the corresponding [public page/post](content.md) in that branch.
   Pages use HTML content; posts use the editor's Markdown path. Exercise empty
   fields, cancel and publication state rather than only a success toast.
@@ -61,6 +69,7 @@ deleting data you did not create.
 
 [Admin routes](../../../../../frontend/apps/webv3/src/routes/admin/),
 [sidebar](../../../../../frontend/apps/webv3/src/components/AdminShell.tsx),
+[content list](../../../../../frontend/apps/webv3/src/components/AdminContentList.tsx),
 [content editor](../../../../../frontend/apps/webv3/src/components/AdminContentEditor.tsx),
 [admin server functions](../../../../../frontend/apps/webv3/src/lib/).
 

@@ -48,13 +48,13 @@ const paperHighlighting = syntaxHighlighting(HighlightStyle.define([
 
 const minHeights = { default: '27rem', short: '12rem' }
 
+/** Stops typing and every editing command, such as undo and drops, not just focus. */
+const lock = (readOnly: boolean) => [EditorView.editable.of(!readOnly), EditorState.readOnly.of(readOnly)]
+
 /**
  * A source editor for CMS HTML or Markdown. It owns the document while mounted and reports every change; a `value`
  * that differs from the document, such as after Format, replaces it. The default export lets editors load it lazily.
  */
-/** Stops typing and every editing command, such as undo and drops, not just focus. */
-const lock = (readOnly: boolean) => [EditorView.editable.of(!readOnly), EditorState.readOnly.of(readOnly)]
-
 export default function CodeEditor({ value, onChange, format, label, placeholder, size = 'default', flat = false, readOnly = false }: {
   value: string
   onChange: (value: string) => void

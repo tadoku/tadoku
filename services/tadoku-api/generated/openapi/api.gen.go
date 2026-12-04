@@ -479,6 +479,22 @@ type ContentAnnouncements struct {
 	Announcements []ContentAnnouncement `json:"announcements"`
 }
 
+// ContentNamespace defines model for ContentNamespace.
+type ContentNamespace struct {
+	// Count Live documents in the namespace, including drafts and scheduled ones
+	//
+	// Example: 12
+	Count int `json:"count"`
+
+	// Namespace Example: blog
+	Namespace string `json:"namespace"`
+}
+
+// ContentNamespaces defines model for ContentNamespaces.
+type ContentNamespaces struct {
+	Namespaces []ContentNamespace `json:"namespaces"`
+}
+
 // ContentPage defines model for ContentPage.
 type ContentPage struct {
 	// CreatedAt Example: 2022-12-14T19:48:00Z
@@ -1790,6 +1806,9 @@ type ServerInterface interface {
 	// ContentAnnouncementUpdate Updates an existing announcement
 	// (PUT /content/announcements/{namespace}/{id})
 	ContentAnnouncementUpdate(w http.ResponseWriter, r *http.Request, namespace string, id string)
+	// ContentPageNamespaceList Lists the namespaces that have pages
+	// (GET /content/pages)
+	ContentPageNamespaceList(w http.ResponseWriter, r *http.Request)
 	// ContentPageList lists all pages
 	// (GET /content/pages/{namespace})
 	ContentPageList(w http.ResponseWriter, r *http.Request, namespace string, params ContentPageListParams)
@@ -1811,6 +1830,9 @@ type ServerInterface interface {
 	// ContentPageUpdate Updates an existing page
 	// (PUT /content/pages/{namespace}/{slug})
 	ContentPageUpdate(w http.ResponseWriter, r *http.Request, namespace string, slug string)
+	// ContentPostNamespaceList Lists the namespaces that have posts
+	// (GET /content/posts)
+	ContentPostNamespaceList(w http.ResponseWriter, r *http.Request)
 	// ContentPostList lists all posts
 	// (GET /content/posts/{namespace})
 	ContentPostList(w http.ResponseWriter, r *http.Request, namespace string, params ContentPostListParams)
@@ -2284,6 +2306,20 @@ func (siw *ServerInterfaceWrapper) ContentAnnouncementUpdate(w http.ResponseWrit
 	handler.ServeHTTP(w, r)
 }
 
+// ContentPageNamespaceList operation middleware
+func (siw *ServerInterfaceWrapper) ContentPageNamespaceList(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ContentPageNamespaceList(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ContentPageList operation middleware
 func (siw *ServerInterfaceWrapper) ContentPageList(w http.ResponseWriter, r *http.Request) {
 
@@ -2553,6 +2589,20 @@ func (siw *ServerInterfaceWrapper) ContentPageUpdate(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ContentPageUpdate(w, r, namespace, slug)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ContentPostNamespaceList operation middleware
+func (siw *ServerInterfaceWrapper) ContentPostNamespaceList(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ContentPostNamespaceList(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5058,6 +5108,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/authz/current-user/role", wrapper.AuthzRoleGet)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/authz/users/{id}/role", wrapper.AuthzRoleUpdate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/pages", wrapper.ContentPageNamespaceList)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/content/pages/{namespace}/{slug}", wrapper.ContentPageDelete)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/pages/{namespace}/{slug}", wrapper.ContentPageFindBySlug)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/content/pages/{namespace}/{slug}", wrapper.ContentPageUpdate)
@@ -5065,6 +5116,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/content/pages/{namespace}", wrapper.ContentPageCreate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/pages/{namespace}/{id}/versions", wrapper.ContentPageVersionList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/pages/{namespace}/{id}/versions/{contentId}", wrapper.ContentPageVersionGet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/posts", wrapper.ContentPostNamespaceList)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/content/posts/{namespace}/{slug}", wrapper.ContentPostDelete)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/posts/{namespace}/{slug}", wrapper.ContentPostFindBySlug)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/content/posts/{namespace}/{slug}", wrapper.ContentPostUpdate)
@@ -5443,6 +5495,35 @@ func (response ContentAnnouncementUpdate404Response) VisitContentAnnouncementUpd
 	return nil
 }
 
+type ContentPageNamespaceListRequestObject struct {
+}
+
+type ContentPageNamespaceListResponseObject interface {
+	VisitContentPageNamespaceListResponse(w http.ResponseWriter) error
+}
+
+type ContentPageNamespaceList200JSONResponse ContentNamespaces
+
+func (response ContentPageNamespaceList200JSONResponse) VisitContentPageNamespaceListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ContentPageNamespaceList403Response struct {
+}
+
+func (response ContentPageNamespaceList403Response) VisitContentPageNamespaceListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
 type ContentPageListRequestObject struct {
 	Namespace string `json:"namespace"`
 	Params    ContentPageListParams
@@ -5677,6 +5758,35 @@ type ContentPageUpdate409Response struct {
 
 func (response ContentPageUpdate409Response) VisitContentPageUpdateResponse(w http.ResponseWriter) error {
 	w.WriteHeader(409)
+	return nil
+}
+
+type ContentPostNamespaceListRequestObject struct {
+}
+
+type ContentPostNamespaceListResponseObject interface {
+	VisitContentPostNamespaceListResponse(w http.ResponseWriter) error
+}
+
+type ContentPostNamespaceList200JSONResponse ContentNamespaces
+
+func (response ContentPostNamespaceList200JSONResponse) VisitContentPostNamespaceListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ContentPostNamespaceList403Response struct {
+}
+
+func (response ContentPostNamespaceList403Response) VisitContentPostNamespaceListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
 	return nil
 }
 
@@ -9382,6 +9492,9 @@ type StrictServerInterface interface {
 	// ContentAnnouncementUpdate Updates an existing announcement
 	// (PUT /content/announcements/{namespace}/{id})
 	ContentAnnouncementUpdate(ctx context.Context, request ContentAnnouncementUpdateRequestObject) (ContentAnnouncementUpdateResponseObject, error)
+	// ContentPageNamespaceList Lists the namespaces that have pages
+	// (GET /content/pages)
+	ContentPageNamespaceList(ctx context.Context, request ContentPageNamespaceListRequestObject) (ContentPageNamespaceListResponseObject, error)
 	// ContentPageList lists all pages
 	// (GET /content/pages/{namespace})
 	ContentPageList(ctx context.Context, request ContentPageListRequestObject) (ContentPageListResponseObject, error)
@@ -9403,6 +9516,9 @@ type StrictServerInterface interface {
 	// ContentPageUpdate Updates an existing page
 	// (PUT /content/pages/{namespace}/{slug})
 	ContentPageUpdate(ctx context.Context, request ContentPageUpdateRequestObject) (ContentPageUpdateResponseObject, error)
+	// ContentPostNamespaceList Lists the namespaces that have posts
+	// (GET /content/posts)
+	ContentPostNamespaceList(ctx context.Context, request ContentPostNamespaceListRequestObject) (ContentPostNamespaceListResponseObject, error)
 	// ContentPostList lists all posts
 	// (GET /content/posts/{namespace})
 	ContentPostList(ctx context.Context, request ContentPostListRequestObject) (ContentPostListResponseObject, error)
@@ -9891,6 +10007,30 @@ func (sh *strictHandler) ContentAnnouncementUpdate(w http.ResponseWriter, r *htt
 	}
 }
 
+// ContentPageNamespaceList operation middleware
+func (sh *strictHandler) ContentPageNamespaceList(w http.ResponseWriter, r *http.Request) {
+	var request ContentPageNamespaceListRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ContentPageNamespaceList(ctx, request.(ContentPageNamespaceListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ContentPageNamespaceList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ContentPageNamespaceListResponseObject); ok {
+		if err := validResponse.VisitContentPageNamespaceListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ContentPageList operation middleware
 func (sh *strictHandler) ContentPageList(w http.ResponseWriter, r *http.Request, namespace string, params ContentPageListParams) {
 	var request ContentPageListRequestObject
@@ -10093,6 +10233,30 @@ func (sh *strictHandler) ContentPageUpdate(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ContentPageUpdateResponseObject); ok {
 		if err := validResponse.VisitContentPageUpdateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ContentPostNamespaceList operation middleware
+func (sh *strictHandler) ContentPostNamespaceList(w http.ResponseWriter, r *http.Request) {
+	var request ContentPostNamespaceListRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ContentPostNamespaceList(ctx, request.(ContentPostNamespaceListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ContentPostNamespaceList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ContentPostNamespaceListResponseObject); ok {
+		if err := validResponse.VisitContentPostNamespaceListResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

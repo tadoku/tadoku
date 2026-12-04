@@ -91,6 +91,28 @@ components:
               maxItems: 100
               items:
                 $ref: "#/components/schemas/ContentPost"
+    ContentNamespaces:
+      type: object
+      required:
+        - namespaces
+      properties:
+        namespaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentNamespace"
+    ContentNamespace:
+      type: object
+      required:
+        - namespace
+        - count
+      properties:
+        namespace:
+          type: string
+          example: blog
+        count:
+          type: integer
+          description: Live documents in the namespace, including drafts and scheduled ones
+          example: 12
     ContentPageVersion:
       type: object
       required:

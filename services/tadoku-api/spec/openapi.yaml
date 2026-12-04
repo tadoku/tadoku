@@ -180,6 +180,31 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /users/{id}/role
       x-legacy-operation-id: roleUpdate
+  "/content/pages":
+    get:
+      summary: Lists the namespaces that have pages
+      description: >-
+        Requires a tenant administrator. Returns every namespace with at least one live
+        page, sorted by namespace, with its count of live pages including drafts
+        and scheduled pages.
+      operationId: ContentPageNamespaceList
+      tags:
+        - pages
+      security:
+        - ContentcookieAuth: []
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentNamespaces"
+        "403":
+          description: Not allowed
+      x-tadoku-source: Content
+      x-tadoku-exposure: public
+      x-legacy-path: /pages
+      x-legacy-operation-id: pageNamespaceList
   "/content/pages/{namespace}/{slug}":
     get:
       summary: Returns page content for a given slug
@@ -436,6 +461,31 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /pages/{namespace}/{id}/versions/{contentId}
       x-legacy-operation-id: pageVersionGet
+  "/content/posts":
+    get:
+      summary: Lists the namespaces that have posts
+      description: >-
+        Requires a tenant administrator. Returns every namespace with at least one live
+        post, sorted by namespace, with its count of live posts including drafts
+        and scheduled posts.
+      operationId: ContentPostNamespaceList
+      tags:
+        - posts
+      security:
+        - ContentcookieAuth: []
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentNamespaces"
+        "403":
+          description: Not allowed
+      x-tadoku-source: Content
+      x-tadoku-exposure: public
+      x-legacy-path: /posts
+      x-legacy-operation-id: postNamespaceList
   "/content/posts/{namespace}/{slug}":
     get:
       summary: Returns page content for a given slug
@@ -3837,6 +3887,28 @@ components:
               maxItems: 100
               items:
                 $ref: "#/components/schemas/ContentPost"
+    ContentNamespaces:
+      type: object
+      required:
+        - namespaces
+      properties:
+        namespaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentNamespace"
+    ContentNamespace:
+      type: object
+      required:
+        - namespace
+        - count
+      properties:
+        namespace:
+          type: string
+          example: blog
+        count:
+          type: integer
+          description: Live documents in the namespace, including drafts and scheduled ones
+          example: 12
     ContentPageVersion:
       type: object
       required:

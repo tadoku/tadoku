@@ -91,6 +91,11 @@ func validatePageFields(namespace, slug, title, html string) error {
 	return nil
 }
 
+type NamespaceCount struct {
+	Namespace string
+	Count     int
+}
+
 type PageList struct {
 	Pages         []Page
 	TotalSize     int

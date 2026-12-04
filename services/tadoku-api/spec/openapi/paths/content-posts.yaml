@@ -1,4 +1,29 @@
 paths:
+  "/content/posts":
+    get:
+      summary: Lists the namespaces that have posts
+      description: >-
+        Requires a tenant administrator. Returns every namespace with at least one live
+        post, sorted by namespace, with its count of live posts including drafts
+        and scheduled posts.
+      operationId: ContentPostNamespaceList
+      tags:
+        - posts
+      security:
+        - ContentcookieAuth: []
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentNamespaces"
+        "403":
+          description: Not allowed
+      x-tadoku-source: Content
+      x-tadoku-exposure: public
+      x-legacy-path: /posts
+      x-legacy-operation-id: postNamespaceList
   "/content/posts/{namespace}/{slug}":
     get:
       summary: Returns page content for a given slug

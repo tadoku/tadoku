@@ -1,0 +1,6 @@
+>>> GET /content/pages
+HTTP/1.1 200 OK
+Content-Length: 79
+Content-Type: application/json; charset=UTF-8
+
+{"namespaces":[{"count":1,"namespace":"blog"},{"count":3,"namespace":"main"}]}

@@ -1,3 +1,4 @@
+import type { Request } from '@playwright/test'
 import {
   adminHydrated,
   dangerZone,
@@ -87,9 +88,11 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await expect(page).toHaveURL(`${webv3}${second}`)
   await expect(titleBox(page)).toHaveValue(`Webv3 other ${run}`)
 
-  // A refresh that fails after saving keeps the editor open and says so.
-  await page.route('**/_serverFn/**', route => route.request().method() === 'GET'
-    ? route.fulfill({ status: 503, headers: { 'x-tss-raw': 'true' }, body: 'Unavailable' })
+  // A refresh that fails after saving keeps the editor open and says so. Only this namespace's reads fail: a failed
+  // viewer read closes admin pages by design, and a hover preload or a stale query may read it at any time.
+  const contentRead = (request: Request) => request.method() === 'GET' && request.url().includes(namespace)
+  await page.route('**/_serverFn/**', route => contentRead(route.request())
+    ? route.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' })
     : route.continue())
   await titleBox(page).fill(`Webv3 other ${run} saved`)
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
@@ -101,7 +104,7 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await adminHydrated(page)
   await expect(page.getByText('The latest copy of this post couldn’t be loaded.')).toBeHidden()
   // So does a refresh whose request fails outright.
-  await page.route('**/_serverFn/**', route => route.request().method() === 'GET' ? route.abort('failed') : route.continue())
+  await page.route('**/_serverFn/**', route => contentRead(route.request()) ? route.abort('failed') : route.continue())
   await titleBox(page).fill(`Webv3 other ${run} saved again`)
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
   await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()

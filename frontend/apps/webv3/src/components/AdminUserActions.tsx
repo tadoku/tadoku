@@ -143,6 +143,11 @@ function DeleteAccountForm({ user, onCancel, onFiled }: { user: AdminUser; onCan
       else setOutcome(result)
     },
   })
+  // An edit clears its field's blur error, which would otherwise vanish on the next press and move the buttons from under it.
+  const edited = ({ fieldApi }: { fieldApi: { setErrorMap: (errors: { onBlur: undefined }) => void } }) => {
+    setOutcome(null)
+    fieldApi.setErrorMap({ onBlur: undefined })
+  }
   const pending = useStore(form.store, state => state.isSubmitting)
   const ready = useStore(form.store, state => sameAddress(state.values.email, user.email) && !reasonProblem(state.values.reason))
 
@@ -162,7 +167,7 @@ function DeleteAccountForm({ user, onCancel, onFiled }: { user: AdminUser; onCan
         </ul>
         <form.AppField
           name="email"
-          listeners={{ onChange: () => setOutcome(null) }}
+          listeners={{ onChange: edited }}
           validators={{
             onBlur: ({ value }) => value.trim() === '' ? 'Enter the account’s email address.'
               : sameAddress(value, user.email) ? undefined : 'This does not match the account’s email address.',
@@ -180,7 +185,7 @@ function DeleteAccountForm({ user, onCancel, onFiled }: { user: AdminUser; onCan
         </form.AppField>
         <form.AppField
           name="reason"
-          listeners={{ onChange: () => setOutcome(null) }}
+          listeners={{ onChange: edited }}
           validators={{ onBlur: ({ value }) => reasonProblem(value) }}
         >
           {field => (

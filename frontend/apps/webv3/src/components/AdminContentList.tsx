@@ -172,7 +172,7 @@ function NamespacePicker({ kind, namespace }: { kind: ContentKind; namespace: st
               <Button variant="ghost" loading={namespaces.isFetching} onClick={() => void namespaces.refetch()}>Try again</Button>
             </div>
           ) : (
-            <ul aria-label="Namespaces" className="m-0 grid list-none gap-1 p-0">
+            <ul aria-label="Namespaces" className="m-0 grid list-none grid-cols-1 gap-1 p-0">
               {entries.map(entry => (
                 <li key={entry.namespace}>
                   <AppLink

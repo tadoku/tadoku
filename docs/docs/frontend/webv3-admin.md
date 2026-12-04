@@ -136,16 +136,20 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   published, and Unpublish and save draft or Unpublish and schedule for a
   published document. Publish, Cancel schedule and Unpublish change only the
   saved document's publication, Publish at the server's current time, and leave
-  unsaved changes in the form. After a save the form holds the document as the
+  unsaved changes in the form. Every save, publication change, restore and
+  delete replaces the whole document, so the editor runs one at a time: while
+  one is pending, the others are disabled and the title, body and inspector
+  fields are read-only. After a save the form holds the document as the
   API returned it, and a newer read of the document fills every field without
-  unsaved changes. Leaving the document with unsaved changes, through the list,
-  the namespace picker, the back link or by closing the tab, asks first; a read
-  that fails while the editor is open keeps it open and says so. Saving with an
+  unsaved changes. Leaving the document with unsaved changes, including a
+  half-typed publication time, through the list, the namespace picker, the back
+  link or by closing the tab, asks first; a read that fails or never answers
+  while the editor is open keeps it open and says so. Saving with an
   empty title or body opens the tab that shows it. A new document's save lands
-  on its editor. Statuses and
-  save labels compare times against the server's clock, read by each loader and
-  carried forward by elapsed time, so a browser clock set wrong doesn't change
-  them. `frontend/apps/webv3/src/lib/admin-content.ts` owns both kinds' reads
+  on its editor. The editor's statuses and save labels compare times against
+  the server's clock, read by its loader and carried forward by elapsed time,
+  so a browser clock set wrong doesn't change them; the list's statuses compare
+  against the server's time at each read of the list, which a write rereads. `frontend/apps/webv3/src/lib/admin-content.ts` owns both kinds' reads
   and writes.
 - **Announcements** (`/admin/announcements/<namespace>`): every announcement with
   whether it is active, scheduled or ended. The editor writes the title members
@@ -172,7 +176,7 @@ and the list and a user as separate pages on a phone. `frontend/apps/webv3/e2e/a
 covers filtering, the ISO 639-3 picker, field validation and the refusal of
 adding and renaming in a branch tenant. A successful change can only run
 against production. `frontend/apps/webv3/e2e/admin-content.spec.ts` covers a page
-from draft to published and public, its versions, a restore and its deletion,
+from draft to published and public, in the editor and its list row at once, its versions, a restore and its deletion,
 HTML sanitizing, a formatted and scheduled post, a duplicate slug, the old edit
 address, the editor's split and tabs at a wide and a narrower width, the
 namespace picker's counts, opening a namespace that isn't listed, editing a
@@ -180,8 +184,9 @@ post opened from the list across a reload, and the list and a post as separate
 pages on a phone. `frontend/apps/webv3/e2e/admin-content-drafts.spec.ts` covers
 a save from the Preview tab opening the empty title, leaving unsaved changes
 through the list, the namespace picker and closing the tab, restoring a version
-over them, discarding them, and a failed read after a save keeping the editor
-open. `frontend/apps/webv3/e2e/admin-announcements.spec.ts` covers an
+over them, a half-typed publication time counting as one, discarding them, a
+read after a save that fails or never answers keeping the editor open, and
+every other write and field waiting while Publish is pending. `frontend/apps/webv3/e2e/admin-announcements.spec.ts` covers an
 announcement showing to members until it is deleted.
 `frontend/apps/webv3/e2e/admin-write-failures.spec.ts` fails a
 page's save, publish and delete, an announcement's save and delete, a ban and

@@ -9,6 +9,7 @@ const clientHeaders = { 'x-tsr-serverFn': 'true', accept: 'application/x-tss-fra
 const adminServerFunctions = [
   ['src/lib/admin-users.ts', 'getUserCount', 'GET'],
   ['src/lib/admin-users.ts', 'getUsers', 'GET'],
+  ['src/lib/admin-users.ts', 'getUser', 'GET'],
   ['src/lib/admin-users.ts', 'changeRole', 'POST'],
   ['src/lib/admin-users.ts', 'fileDeletion', 'POST'],
   ['src/lib/admin-languages.ts', 'getLanguages', 'GET'],

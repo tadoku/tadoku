@@ -134,27 +134,26 @@ test('a ban and an account deletion name an outage and a lost admin session apar
   await adminHydrated(page)
   await page.getByRole('searchbox', { name: 'Name or email' }).fill(learner.email)
   await page.getByRole('button', { name: 'Search', exact: true }).click()
-  const row = page.getByRole('table', { name: /^Users/ }).getByRole('row').filter({ hasText: learner.name })
+  await page.getByRole('list', { name: /^Users/ }).getByRole('link', { name: new RegExp(`^${learner.name}`) }).click()
+  await expect(page.getByRole('heading', { level: 1, name: learner.name })).toBeVisible()
 
-  await page.getByRole('button', { name: `Actions for ${learner.name}` }).click()
-  await page.getByRole('menuitem', { name: 'Ban user' }).click()
-  const ban = page.getByRole('dialog', { name: 'Ban user' })
+  const ban = page.getByRole('region', { name: 'Access' })
+  await ban.getByRole('button', { name: 'Ban user' }).click()
   await ban.getByRole('textbox', { name: 'Reason' }).fill('Webv3 write failures: ban a disposable account')
   await failTwiceThenRetry(page, 'ban', ban.getByRole('alert'), 'The change couldn’t be saved. Try again.', async () => {
     await ban.getByRole('button', { name: 'Ban user' }).click()
   })
-  await expect(ban).toBeHidden()
-  await expect(row.getByText('Banned', { exact: true })).toBeVisible()
+  await expect(ban.getByText('User banned.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Profile' }).getByText('Banned', { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: `Actions for ${learner.name}` }).click()
-  await page.getByRole('menuitem', { name: 'Delete account' }).click()
-  const deletion = page.getByRole('dialog', { name: 'Delete account' })
+  const deletion = page.getByRole('region', { name: 'Danger zone' })
+  await deletion.getByRole('button', { name: 'Delete account…' }).click()
   await deletion.getByRole('textbox', { name: 'Reason' }).fill('Webv3 write failures: delete a disposable account')
   await deletion.getByRole('textbox', { name: /email address to confirm/ }).fill(learner.email)
   const unconfirmed = 'The API did not confirm the filing, so the deletion may or may not be filed. Trying again is safe: '
     + 'it files the deletion or says that it is already filed or the account no longer exists.'
   await failTwiceThenRetry(page, 'deletion', deletion.getByRole('alert'), unconfirmed, async () => {
-    await deletion.getByRole('button', { name: 'Delete account' }).click()
+    await deletion.getByRole('button', { name: 'Delete account', exact: true }).click()
   })
   await expect(deletion.getByText('Deletion filed. The account is locked.')).toBeVisible()
 })

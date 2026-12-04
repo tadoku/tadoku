@@ -10,9 +10,10 @@ Announcements) and Platform (Languages and Users). Content routes use namespace
 `tadoku`: `/admin/posts/tadoku`, `/admin/pages/tadoku`,
 `/admin/announcements/tadoku`, each with `/new` and record edit routes; the bare
 `/admin/posts`, `/admin/pages` and `/admin/announcements` open that namespace.
-Platform/moderation routes are `/admin/languages` and `/admin/users`. User row
-action menus contain ban or lift ban for non-admin users and Delete account,
-disabled for administrators. Webv2's Admin link opens the same `/admin` on the
+Platform/moderation routes are `/admin/languages` and `/admin/users`; a user
+opens at `/admin/users/<id>`, keeping the list's `?q=` and `?page=`. Its
+inspector's Access section bans or lifts the ban of a non-admin user, and its
+Danger zone files the account's deletion; administrators get neither. Webv2's Admin link opens the same `/admin` on the
 Webv3 host.
 
 ## Verify
@@ -33,7 +34,8 @@ Webv3 host.
 - Languages: filter by name/code, check no-match and clear, open Add/Edit Language
   and cancel. For authorized write tests, use an owned branch record; verify
   validation and persisted display name. Existing language codes aren't editable.
-- Users: search by name/email, clear and verify empty results. For moderation changes, use a disposable identity, confirm/cancel the action,
+- Users: search by name/email, clear and verify empty results, then open a user
+  from the list and check the profile, and below `lg` the way back. For moderation changes, use a disposable identity, confirm/cancel the action,
   reload, and verify the affected user's real journey in another context. Record
   both UI state and API result. Do not ban shared fixture users or alter their roles.
 - Delete only accounts you registered in the branch tenant, never fixture

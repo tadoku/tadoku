@@ -1,7 +1,8 @@
-import { authzRoleUpdate, profileAccountDeletionCreate, profileUsersList, zProfileErrorResponse } from 'api-client'
+import { authzRoleUpdate, profileAccountDeletionCreate, profileUserFindById, profileUsersList, zProfileErrorResponse } from 'api-client'
+import type { ProfileUserListEntry } from 'api-client'
 import type { AdminUser, DeletionOutcome, DeletionRefusal, DeletionRequest, RoleChange, RoleChangeResult, UserPage } from './admin-users'
 import { usersPageSize } from './admin-users'
-import type { Read } from './result'
+import type { Content, Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
 const failed = { data: undefined, error: undefined, response: undefined }
@@ -23,16 +24,26 @@ export async function readUsers(query: string, page: number): Promise<Read<UserP
   }).catch(() => failed)
   if (!data) return { ok: false }
 
-  const users = data.users.map((user): AdminUser => ({
-    id: user.id,
-    displayName: user.display_name,
-    email: user.email,
-    createdOn: user.created_at.slice(0, 10),
-    // The API names every other account `user` or leaves the role out.
-    role: user.role && roles.has(user.role) ? user.role as AdminUser['role'] : 'user',
-  }))
-  return { ok: true, data: { users, total: data.total_size } }
+  return { ok: true, data: { users: data.users.map(adminUser), total: data.total_size } }
 }
+
+export async function readUser(id: string): Promise<Content<AdminUser>> {
+  const { data, response } = await profileUserFindById({
+    ...sessionRequest('profileUserFindById', sessionCookie()),
+    path: { id },
+  }).catch(() => failed)
+  if (data) return { kind: 'found', data: adminUser(data) }
+  return response?.status === 404 ? { kind: 'not-found' } : { kind: 'unavailable' }
+}
+
+const adminUser = (user: ProfileUserListEntry): AdminUser => ({
+  id: user.id,
+  displayName: user.display_name,
+  email: user.email,
+  createdOn: user.created_at.slice(0, 10),
+  // The API names every other account `user` or leaves the role out.
+  role: user.role && roles.has(user.role) ? user.role as AdminUser['role'] : 'user',
+})
 
 export async function saveRoleChange({ userId, to, reason }: RoleChange): Promise<RoleChangeResult> {
   const { response } = await authzRoleUpdate({

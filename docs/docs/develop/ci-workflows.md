@@ -26,6 +26,9 @@ tests. Main publication runs only after the tests and image scanning succeed.
 Image scanning uses the Trivy that the runner image puts on `PATH`;
 GitHub-hosted runs install the same version before scanning. The scan step
 asserts the version in both environments.
+The scan reads `.trivyignore` at the repository root. Give each ignored
+vulnerability a reason and an `exp:` date, and remove it once the base image
+ships the fix; an expired entry fails the scan again.
 Race tests run separately and never gate publication; see [Race tests](./race-tests.md).
 ARC admits at most five Tadoku build runners, and each backend run takes two;
 resource reservations may keep excess jobs queued.

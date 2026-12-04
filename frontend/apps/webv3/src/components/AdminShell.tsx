@@ -16,7 +16,7 @@ import { renderLink } from './router-link'
 const sidebarLink: NavigationLinkRenderer = props => renderLink({ ...props, activeOptions: { exact: true } } as NavigationLinkProps)
 
 /** Sections laid out as a list beside the selected item, which need the rail's room; see `AdminListDetail`. */
-const listDetailSections = ['/admin/users']
+const listDetailSections = ['/admin/users', '/admin/posts', '/admin/pages']
 
 const inSection = (path: string, section: string) => path === section || path.startsWith(`${section}/`)
 

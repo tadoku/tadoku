@@ -15,6 +15,7 @@ const adminServerFunctions = [
   ['src/lib/admin-languages.ts', 'getLanguages', 'GET'],
   ['src/lib/admin-languages.ts', 'saveLanguage', 'POST'],
   ['src/lib/admin-content.ts', 'getServerNow', 'GET'],
+  ['src/lib/admin-content.ts', 'getContentNamespaces', 'GET'],
   ['src/lib/admin-content.ts', 'getContentList', 'GET'],
   ['src/lib/admin-content.ts', 'getContentItem', 'GET'],
   ['src/lib/admin-content.ts', 'getContentVersions', 'GET'],
@@ -185,11 +186,11 @@ test('the sidebar collapses to an icon rail that names each section and is still
   test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
   const page = await adminContext.newPage()
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/admin/posts/tadoku')
+  await page.goto('/admin/announcements/tadoku')
   await adminHydrated(page)
   const sidebar = adminSections(page).filter({ visible: true })
-  const posts = sidebar.getByRole('link', { name: 'Posts', exact: true })
-  const icon = posts.locator('svg')
+  const announcements = sidebar.getByRole('link', { name: 'Announcements', exact: true })
+  const icon = announcements.locator('svg')
   const width = async () => (await sidebar.boundingBox())!.width
   const expanded = await width()
   const iconX = (await icon.boundingBox())!.x
@@ -199,7 +200,7 @@ test('the sidebar collapses to an icon rail that names each section and is still
   await expect.poll(width, { message: 'the sidebar narrows to a rail' }).toBeLessThan(80)
   // The icons stay where they were, the links keep their names, and the current page stays marked.
   expect(Math.abs((await icon.boundingBox())!.x - iconX), 'the icon does not move').toBeLessThan(1)
-  await expect(posts).toHaveAttribute('aria-current', 'page')
+  await expect(announcements).toHaveAttribute('aria-current', 'page')
   await expect(sidebar.getByText('Content', { exact: true }), 'section titles give way to dividers').toHaveCSS('opacity', '0')
   const main = (await page.getByRole('main').boundingBox())!
   expect(main.x, 'the content takes the width').toBeLessThan(expanded)
@@ -221,7 +222,7 @@ test('the sidebar collapses to an icon rail that names each section and is still
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
   await expect(adminSections(page)).toHaveCount(0)
   await page.goBack()
-  await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`)
+  await expect(page).toHaveURL(`${webv3}/admin/announcements/tadoku`)
   expect(await page.evaluate(() => (window as { sameDocument?: boolean }).sameDocument), 'both moves are client navigations').toBe(true)
   await expect(page.getByRole('button', { name: 'Expand sidebar' }), 'the rail is kept on return').toBeVisible()
 
@@ -238,7 +239,7 @@ test('the sidebar collapses to an icon rail that names each section and is still
   await site.close()
 
   // The server renders the rail on the next load, so the page does not jump.
-  const html = await (await adminContext.request.get('/admin/posts/tadoku')).text()
+  const html = await (await adminContext.request.get('/admin/announcements/tadoku')).text()
   expect(html, 'the server renders the rail').toContain('Expand sidebar')
   await page.reload()
   await adminHydrated(page)

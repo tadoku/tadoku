@@ -1,6 +1,6 @@
 ---
 title: Webv3 admin
-description: The administration pages Webv3 serves at /admin, who can reach them, the full-width admin frame, and how the admin.tadoku.app host redirects to them.
+description: The administration pages Webv3 serves at /admin, who can reach them, the full-width admin frame and its list and detail pages, and how the admin.tadoku.app host redirects to them.
 sidebar_position: 3
 ---
 
@@ -63,6 +63,20 @@ the frame at the width it keeps. While the admin route checks access and loads,
 an account already known as an administrator sees the admin frame with the
 header's loading rail, and anyone else the site's frame.
 
+### List and detail pages
+
+A section whose records are browsed one at a time lays out as a list beside
+the selected record with `AdminListDetail` and `AdminDetail` in
+`frontend/apps/webv3/src/components/AdminListDetail.tsx`, and names its path in
+`listDetailSections` in `AdminShell`. There the sidebar stays on its icon rail
+without its collapse control, and the `admin_sidebar` cookie keeps the choice
+made on other pages. From `lg` a list column sits beside the record, whose
+route is a child of the list's. The record has a tab bar only when it has more
+than one view, and its optional inspector of actions sits beside it from `xl`
+and below it under `xl`. Below `lg` the list is the page, the record opens as
+its own page and its header links back to the list. Keep the list's search and
+page in the address of every record link.
+
 Admin code stays out of member pages' scripts. Admin modules are imported only
 from admin routes and other admin modules, and every admin route with a loader
 sets `codeSplitGroupings: [['loader', 'component']]`: TanStack Router keeps loaders
@@ -74,13 +88,16 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
 - **Dashboard** (`/admin`): the account count, the latest official round's
   participants, languages and score, and the top five of that round and of the
   current year. Each card shows its own failure state.
-- **Users** (`/admin/users`): every account, 20 to a page, searchable by name or
-  email through `?q=`, with its role and creation day. A row's actions ban the
-  account or lift its ban, with a reason the audit log keeps, and file its
-  deletion once the administrator retypes its email address and gives a reason,
-  as [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
-  describes. Administrators' rows offer no ban, and their deletion is disabled.
-  `frontend/apps/webv3/src/lib/admin-users.ts` owns the reads and writes.
+- **Users** (`/admin/users`): a list and detail page. The list holds every
+  account, 20 to a page, searchable by name or email through `?q=`, with
+  administrators' and banned accounts tagged. A user's page
+  (`/admin/users/<id>`) shows their profile: display name, email, creation day,
+  role and ID. Its inspector bans the account or lifts its ban, with a reason
+  the audit log keeps, and files its deletion once the administrator retypes
+  its email address and gives a reason, as
+  [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
+  describes. Administrators get neither. `frontend/apps/webv3/src/lib/admin-users.ts`
+  owns the reads and writes.
 - **Languages** (`/admin/languages`): the languages learners can log, filtered
   by name or code in the browser. Adding one picks it from ISO 639-3 or takes a
   typed code, which can't change afterwards; editing renames it. Every tenant
@@ -124,9 +141,12 @@ session switches to Dev Reader, the bare section addresses opening the default
 namespace, and the frame for Dev Admin: the
 dashboard, the absence of the site navigation and footer, the full-width
 content column and the header menu at phone width. `frontend/apps/webv3/e2e/admin-users.spec.ts`
-covers listing, search and paging, the administrator's own row, a ban and its
-lifting on a newly registered account, whose pages show the suspended screen in
-between, and filing that account's deletion. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
+covers listing, search and paging, the rail the users pages keep without
+changing the stored choice, opening a user with the list's search and page kept,
+an unknown user, the administrator's own account, a ban and its lifting on a
+newly registered account, whose pages show the suspended screen in between, the
+deletion form refusing another address and then filing that account's deletion,
+and the list and a user as separate pages on a phone. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
 covers filtering, the ISO 639-3 picker, field validation and the refusal of
 adding and renaming in a branch tenant. A successful change can only run
 against production. `frontend/apps/webv3/e2e/admin-content.spec.ts` covers a page

@@ -124,7 +124,7 @@ test('an administrator’s own account offers no ban and no deletion', async ({ 
   await expect(dangerZone(page).getByRole('button')).toHaveCount(0)
 })
 
-test('a ban needs a reason, suspends the account, and lifting it restores the site', async ({ adminContext, learner }) => {
+test('a ban needs a reason and lifting it restores the site, then deleting the account refuses another address, needs a reason and files it', async ({ adminContext, learner }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   // Prove the administrator's requests reach this branch's tenant before changing a role.
   expect((await adminContext.request.get(`${api}/authz/current-user/role`)).headers()['x-dev-selected']).toBe(branch)
@@ -158,15 +158,9 @@ test('a ban needs a reason, suspends the account, and lifting it restores the si
   await expect(access(page).getByRole('button', { name: 'Ban user' })).toBeVisible()
   await learnerPage.reload()
   await expect(learnerPage.getByRole('heading', { name: 'Your account is suspended' })).toHaveCount(0)
-})
 
-test('deleting an account refuses another address, needs a reason, and files the deletion', async ({ adminContext, learner }) => {
-  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
-  expect((await adminContext.request.get(`${api}/authz/current-user/role`)).headers()['x-dev-selected']).toBe(branch)
-  const page = await adminContext.newPage()
-  await openUsers(page)
-  await openUser(page, learner.email, learner.name)
-
+  // One account for both: the release gate registers at most ten per 15 minutes, and the lifted ban leaves it as new.
+  await adminHydrated(page)
   await dangerZone(page).getByRole('button', { name: 'Delete account…' }).click()
   const confirm = dangerZone(page).getByRole('button', { name: 'Delete account', exact: true })
   const email = dangerZone(page).getByRole('textbox', { name: /email address to confirm/ })

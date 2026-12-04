@@ -115,8 +115,12 @@ in 15 minutes the fixtures register a replacement. Switch to Dev Admin with
 fixture account spends from a budget no replacement can restore. A complete run
 must stay repeatable straight away on the same tenant: a test that adds a
 registration or a login with a fixture account on every run must keep two
-consecutive runs within both budgets. Delete that directory to force new
-sign-ins.
+consecutive runs within both budgets. The release gate runs the whole suite in
+one tenant from one runner within minutes, so across both browser projects it
+may register at most ten accounts, counting every `learner` and the stored
+learner. Where a journey leaves its `learner` reusable, continue it on that
+account rather than add a test that takes another. Delete that directory to
+force new sign-ins.
 
 Two contests a run cannot create come from the `tenant` hook's seed, and
 `frontend/apps/webv3/e2e/seeded.ts` derives their IDs from the branch tenant as

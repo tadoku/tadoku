@@ -16,7 +16,8 @@ export function AdminContentDocument({ kind, namespace, id, now }: { kind: Conte
   const shown = found ?? (loaded?.id === id ? loaded : undefined)
 
   if (shown) {
-    const stale = found || !item.data ? null
+    // A refresh that fails outright keeps the last copy it read.
+    const stale = (found && !item.isRefetchError) || !item.data ? null
       : item.data.kind === 'not-found' ? `This ${label.toLowerCase()} no longer exists.`
       : `The latest copy of this ${label.toLowerCase()} couldn’t be loaded.`
     return <AdminContentEditor key={id} kind={kind} namespace={namespace} item={shown} now={now} stale={stale} />

@@ -15,6 +15,11 @@ import { renderLink } from './router-link'
 /** Sidebar links mark their own section; the router's fuzzy match would also mark Dashboard on every admin page. */
 const sidebarLink: NavigationLinkRenderer = props => renderLink({ ...props, activeOptions: { exact: true } } as NavigationLinkProps)
 
+/** Sections laid out as a list beside the selected item, which need the rail's room; see `AdminListDetail`. */
+const listDetailSections = ['/admin/users']
+
+const inSection = (path: string, section: string) => path === section || path.startsWith(`${section}/`)
+
 /**
  * The admin sections, in sidebar order. `current` marks a section's link on every page under `section`, such as each
  * namespace of the CMS.
@@ -25,7 +30,7 @@ function adminSections(currentPath: string): SidebarSection[] {
     label,
     href,
     icon: <Icon className={iconClassName()} />,
-    current: section === '/admin' ? currentPath === section : currentPath === section || currentPath.startsWith(`${section}/`),
+    current: section === '/admin' ? currentPath === section : inSection(currentPath, section),
   })
   return [
     { id: 'overview', title: 'Overview', links: [link('dashboard', 'Dashboard', HomeIcon, '/admin')] },
@@ -55,15 +60,17 @@ function adminSections(currentPath: string): SidebarSection[] {
 export function AdminShell({ children }: { children: ReactNode }) {
   const loaded = useMatch({ from: '/admin', shouldThrow: false })?.loaderData?.sidebarCollapsed ?? false
   const [collapsed, setCollapsed] = useState(() => initialSidebarCollapsed(loaded))
-  const rail: SidebarRail = {
+  const currentPath = useRouterState({ select: state => state.location.pathname })
+  // List and detail pages keep the rail collapsed without a toggle, and leave the stored choice as it is.
+  const listDetail = listDetailSections.some(section => inSection(currentPath, section))
+  const rail: SidebarRail = listDetail ? { collapsed: true } : {
     collapsed,
     onCollapsedChange: next => {
       setCollapsed(next)
       storeSidebarCollapsed(next)
     },
   }
-  const frame = adminFrame({ rail: true, collapsed })
-  const currentPath = useRouterState({ select: state => state.location.pathname })
+  const frame = adminFrame({ rail: true, collapsed: rail.collapsed })
   const navigating = useRouterState({ select: state => state.status === 'pending' })
   const { data: viewer } = useQuery(viewerQueryOptions())
 
@@ -96,7 +103,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <div className={frame.sidebar()}>
           <AdminNavigation currentPath={currentPath} rail={rail} />
         </div>
-        <main id="main-content" className={frame.content()} tabIndex={-1} aria-busy={navigating}>
+        <main id="main-content" className={frame.content({ class: listDetail && 'p-0' })} tabIndex={-1} aria-busy={navigating}>
           {children}
         </main>
       </div>

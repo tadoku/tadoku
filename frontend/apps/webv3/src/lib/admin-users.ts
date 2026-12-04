@@ -2,7 +2,7 @@ import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { adminKeys, adminOnly } from './admin-access'
 import { settleMutation, unanswered } from './mutation'
-import type { Read } from './result'
+import type { Content, Read } from './result'
 import { z } from './zod'
 
 export const usersPageSize = 20
@@ -71,6 +71,14 @@ const getUsers = createServerFn({ method: 'GET' })
     return readUsers(data.query, data.page)
   })
 
+const getUser = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ id: z.guid() }))
+  .handler(async ({ data }) => {
+    const { readUser } = await import('./admin-users.server')
+    return readUser(data.id)
+  })
+
 const changeRole = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .inputValidator(z.object({ userId: z.guid(), to: z.enum(['banned', 'user']), reason }))
@@ -88,6 +96,7 @@ const fileDeletion = createServerFn({ method: 'POST' })
   })
 
 const usersKey = [...adminKeys.all, 'users']
+const userKey = [...adminKeys.all, 'user']
 
 /** How many accounts Tadoku has. */
 export const userCountQuery = () => queryOptions({
@@ -105,11 +114,19 @@ export const usersQuery = (query: string, page: number) => queryOptions({
   retry: false,
 })
 
-/** Bans an account or lifts its ban, then rereads every user list. */
+/** One account, or `not-found` once it is deleted or never existed. */
+export const userQuery = (id: string) => queryOptions({
+  queryKey: [...userKey, id],
+  queryFn: (): Promise<Content<AdminUser>> => getUser({ data: { id } }),
+  staleTime: 30_000,
+  retry: false,
+})
+
+/** Bans an account or lifts its ban, then rereads every user list and account. */
 export function useChangeRole() {
   const queryClient = useQueryClient()
   return async (change: RoleChange): Promise<RoleChangeResult> =>
-    settleMutation(queryClient, changeRole({ data: change }), { refetch: [usersKey] })
+    settleMutation(queryClient, changeRole({ data: change }), { refetch: [usersKey, userKey] })
 }
 
 /** Files an account deletion. Every answer, a failed call included, resolves to an outcome. */

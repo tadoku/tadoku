@@ -68,10 +68,17 @@ export function useSavedContent(kind: ContentKind, namespace: string, item: Cont
     if (result.ok) adopt(result.data, unsaved)
     return result
   }
-  /** Makes `next` the saved document, as a save that the form's values produced does with `replace`. */
+  /**
+   * Makes the written `next` the saved document, as a save that the form's values produced does with `replace`. A
+   * write answers without timestamps, so they stay those of the latest read.
+   */
   const adopt = (next: ContentItem, unsaved: 'keep' | 'replace' = 'keep') => {
     if (unsaved === 'replace') fill(contentFields(next), fieldNames)
-    setSaved(next)
+    setSaved(read => ({
+      ...next,
+      createdAt: next.createdAt || (read?.createdAt ?? ''),
+      updatedAt: next.updatedAt || (read?.updatedAt ?? ''),
+    }))
   }
 
   return { saved, edited, adopt, write, writing }

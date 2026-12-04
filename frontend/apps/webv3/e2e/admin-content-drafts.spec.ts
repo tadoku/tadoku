@@ -31,6 +31,7 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await titleBox(page).fill(`Webv3 kept ${run} v2`)
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
   await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(publishing(page).getByText(/^Last saved \d{1,2} \S+ \d{4}, \d{2}:\d{2} UTC$/)).toBeVisible()
 
   // Saving from another tab shows the field that needs fixing.
   await titleBox(page).fill('')

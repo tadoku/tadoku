@@ -117,6 +117,7 @@ go_test(
         "profile_avatar_test.go",
         "profile_lookup_test.go",
         "profile_scores_test.go",
+        "profile_user_find_test.go",
         "profile_users_list_test.go",
         "relationships_test.go",
         "request_body_limit_test.go",

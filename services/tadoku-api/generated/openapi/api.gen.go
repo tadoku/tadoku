@@ -2015,6 +2015,9 @@ type ServerInterface interface {
 	// ProfileUsersList Lists all users (admin only)
 	// (GET /profile/users)
 	ProfileUsersList(w http.ResponseWriter, r *http.Request, params ProfileUsersListParams)
+	// ProfileUserFindByID Finds one user by ID (admin only)
+	// (GET /profile/users/{id})
+	ProfileUserFindByID(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ProfileAccountDeletionCreate Request the deletion of a user's account (admin only)
 	// (POST /profile/users/{id}/account-deletion)
 	ProfileAccountDeletionCreate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -4881,6 +4884,32 @@ func (siw *ServerInterfaceWrapper) ProfileUsersList(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ProfileUserFindByID operation middleware
+func (siw *ServerInterfaceWrapper) ProfileUserFindByID(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileUserFindByID(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProfileAccountDeletionCreate operation middleware
 func (siw *ServerInterfaceWrapper) ProfileAccountDeletionCreate(w http.ResponseWriter, r *http.Request) {
 
@@ -5099,6 +5128,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/immersion/languages", wrapper.ImmersionLanguageCreate)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/immersion/languages/{code}", wrapper.ImmersionLanguageUpdate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users", wrapper.ProfileUsersList)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}", wrapper.ProfileUserFindByID)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/profile/users/{id}/account-deletion", wrapper.ProfileAccountDeletionCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/registration", wrapper.IdentityRegistrationCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/login", wrapper.IdentityLoginCreate)
@@ -9201,6 +9231,60 @@ func (response ProfileUsersList403Response) VisitProfileUsersListResponse(w http
 	return nil
 }
 
+type ProfileUserFindByIDRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ProfileUserFindByIDResponseObject interface {
+	VisitProfileUserFindByIDResponse(w http.ResponseWriter) error
+}
+
+type ProfileUserFindByID200JSONResponse ProfileUserListEntry
+
+func (response ProfileUserFindByID200JSONResponse) VisitProfileUserFindByIDResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileUserFindByID400Response struct {
+}
+
+func (response ProfileUserFindByID400Response) VisitProfileUserFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ProfileUserFindByID401Response struct {
+}
+
+func (response ProfileUserFindByID401Response) VisitProfileUserFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileUserFindByID403Response struct {
+}
+
+func (response ProfileUserFindByID403Response) VisitProfileUserFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileUserFindByID404Response struct {
+}
+
+func (response ProfileUserFindByID404Response) VisitProfileUserFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
 type ProfileAccountDeletionCreateRequestObject struct {
 	Id   openapi_types.UUID `json:"id"`
 	Body *ProfileAccountDeletionCreateJSONRequestBody
@@ -9523,6 +9607,9 @@ type StrictServerInterface interface {
 	// ProfileUsersList Lists all users (admin only)
 	// (GET /profile/users)
 	ProfileUsersList(ctx context.Context, request ProfileUsersListRequestObject) (ProfileUsersListResponseObject, error)
+	// ProfileUserFindByID Finds one user by ID (admin only)
+	// (GET /profile/users/{id})
+	ProfileUserFindByID(ctx context.Context, request ProfileUserFindByIDRequestObject) (ProfileUserFindByIDResponseObject, error)
 	// ProfileAccountDeletionCreate Request the deletion of a user's account (admin only)
 	// (POST /profile/users/{id}/account-deletion)
 	ProfileAccountDeletionCreate(ctx context.Context, request ProfileAccountDeletionCreateRequestObject) (ProfileAccountDeletionCreateResponseObject, error)
@@ -11900,6 +11987,32 @@ func (sh *strictHandler) ProfileUsersList(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ProfileUsersListResponseObject); ok {
 		if err := validResponse.VisitProfileUsersListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileUserFindByID operation middleware
+func (sh *strictHandler) ProfileUserFindByID(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ProfileUserFindByIDRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileUserFindByID(ctx, request.(ProfileUserFindByIDRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileUserFindByID")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileUserFindByIDResponseObject); ok {
+		if err := validResponse.VisitProfileUserFindByIDResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

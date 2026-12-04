@@ -16,6 +16,14 @@ func (a *Application) ListUsers(ctx context.Context, pageSize, page int, query s
 	return a.profile.ListUsers(ctx, pageSize, page, query, a.roleNames)
 }
 
+func (a *Application) FindUser(ctx context.Context, userID uuid.UUID) (profile.User, error) {
+	if err := a.roles.RequireAdmin(ctx); err != nil {
+		return profile.User{}, err
+	}
+
+	return a.profile.FindUser(ctx, userID, a.roleNames)
+}
+
 func (a *Application) roleNames(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]string, error) {
 	roles, err := a.roles.UserRoles(ctx, userIDs)
 	if err != nil {

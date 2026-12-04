@@ -52,6 +52,9 @@ const minHeights = { default: '27rem', short: '12rem' }
  * A source editor for CMS HTML or Markdown. It owns the document while mounted and reports every change; a `value`
  * that differs from the document, such as after Format, replaces it. The default export lets editors load it lazily.
  */
+/** Stops typing and every editing command, such as undo and drops, not just focus. */
+const lock = (readOnly: boolean) => [EditorView.editable.of(!readOnly), EditorState.readOnly.of(readOnly)]
+
 export default function CodeEditor({ value, onChange, format, label, placeholder, size = 'default', flat = false, readOnly = false }: {
   value: string
   onChange: (value: string) => void
@@ -89,7 +92,7 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
           paperTheme(minHeights[size]),
           paperHighlighting,
           EditorView.lineWrapping,
-          editable.current.of(EditorView.editable.of(!latest.current.readOnly)),
+          editable.current.of(lock(latest.current.readOnly)),
           EditorView.contentAttributes.of({ 'aria-label': label }),
           ...(placeholder ? [placeholderText(placeholder)] : []),
           EditorView.updateListener.of(update => {
@@ -107,7 +110,7 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
 
   // oxlint-disable-next-line paper/no-effect -- CodeMirror holds whether it is editable.
   useEffect(() => {
-    view.current?.dispatch({ effects: editable.current.reconfigure(EditorView.editable.of(!readOnly)) })
+    view.current?.dispatch({ effects: editable.current.reconfigure(lock(readOnly)) })
   }, [readOnly])
 
   // oxlint-disable-next-line paper/no-effect -- Replace CodeMirror's document when the value changes from outside it.

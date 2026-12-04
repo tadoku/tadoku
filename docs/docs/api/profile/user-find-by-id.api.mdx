@@ -1,0 +1,70 @@
+---
+id: user-find-by-id
+title: "Finds one user by ID (admin only)"
+description: "Returns the user in the same shape as an entry of the user list. A user who does not exist in the tenant, or whose deletion has completed, is not found. A user locked for deletion is found until the deletion completes, as in the list."
+sidebar_label: "Finds one user by ID (admin only)"
+hide_title: true
+hide_table_of_contents: true
+api: eJzlVM1y2zYQfhXMnuwZVHTanHhzayejadpDUp80Gg9ErMyNSADBLt2oHL57Z0lKViy5L9ALCWC//f92e/DIVaYkFAOU8Bmly4GN1Gg6xmwojGd2LRquXULj2LhgMEjem7h9QTbEsjC30+XvOhofkU2IYvA7sRwsCQYXxJo4ghiNxwbVu6kdmyq2qUFBbw1NytvYBX+028Rqh95sY37RI55ApgtCzejkKDvYY6txzyGMkYKFmDA7hS09lKD2P1Dwv+6Xd2BB3BNDuQLnWwqwtsBYdZlkD+WqhyrGHeFtJzWUq/WwtpBcdi0KZh4BwbUIJZAHC6SVTU5qsJDxW0cZPZSSO7TAVY2tg7IH2SfVYMkUnsDCNubWiQbWkYdBfWTkFAMjK/7nmxv9/dg/7qoKmbddY47ZgYUqBsEgincpNVSNguIrq1J/HkTcfMVKfgh3NeXiiVPj9o9jfhawddSog4xO0D860VKlrM6FpkDJn6c3vLJ0CTDZviQ58XZJnGNzyeJgQUhUBA+M+ROx3CuLYRhU9v5SPZUuy7sDF515eFjewQh+dw7uguukjpn+QT+BfjkHbWPekPcYzNVoUul1PaHfXzCppD+OwZhDi1JHJewTaodGXpVQKJKLnvwAytX8fGBilxsooRZJXBaFOB933cKlVLhEBQXBHFxTpBy31GABwwnVvygvpiaeEv5YWZfod9wfGD5BwB64P7l6ZGTWZDR2Cts46s99mL3+5BKBhYYqDDy2bjbxx/IvsK8yeCKpu82iiu2czOG3aeKmaB2F4tPyt/s/v9xrVbUMUynfLW4WN/qUIkvrwokbHXs2McybbLPXnl+NrTExNPtrJf5pX/qXifp/rcy58YLfpUiNo6AFHfvTz0xcjZxlsFCS12VQRxZ97vuNY3zIzTDo87cOs+7StYVnl8ltlBCrXteCnj2UW9cw/kfhrz7Py+navBXZgadBSfrsmk5vYGGH+2k5D+vBQo3OYx69T4LbqsIkJypnS1On5DiIH++Vpe5sNnbjbMwHtX4xnFdjcghOv4N9Q6fvp9EbhiN+Er2pMed4TF1TGIbhX2sJvCM=
+sidebar_class_name: "get api-method"
+info_path: api/profile/profile-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Finds one user by ID (admin only)"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/users/{id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Returns the user in the same shape as an entry of the user list. A user who does not exist in the tenant, or whose deletion has completed, is not found. A user locked for deletion is found until the deletion completes, as in the list.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./user-find-by-id.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./user-find-by-id.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./user-find-by-id.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

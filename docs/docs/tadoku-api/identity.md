@@ -147,7 +147,7 @@ unusable rows, so they never wait on a deletion worker.
 
 Two statements apply other rules on purpose:
 
-- Account reads, including the admin user list, show active accounts of
+- Account reads, including the admin user list and user read, show active accounts of
   undeleted users, so a user locked for deletion stays listed until the job
   completes.
 - Filing's account lock skips deleted and deletion-locked users in any

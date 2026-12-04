@@ -22,7 +22,7 @@ the [API reference](../api/index.md).
 | --- | --- | --- |
 | Immersion | Logs, contests, registrations, contest event feeds, leaderboards, scoring, languages, user profiles and feature-flag decisions | `logs`, `contests`, `contestevents`, `leaderboard`, `scoring`, `languages`, `profile` |
 | Content | Blog posts, CMS pages and announcements | `posts`, `pages`, `announcements` |
-| Profile | The administrator user list and administrator account-deletion requests | `profile` |
+| Profile | The administrator user list and user read, and administrator account-deletion requests | `profile` |
 | Authorization | The current user's role, role management and the administrator callback | `authz` |
 | Identity | Registration, sessions, recovery, profile/password settings, self-service account deletion and the gateway session callback | `identity` |
 | Email | Transactional templates, delivery, audited reads and retention | `email` |

@@ -1315,6 +1315,15 @@ export const zProfileUsersListQuery = z.object({
  */
 export const zProfileUsersListResponse = zProfileUserList;
 
+export const zProfileUserFindByIdPath = z.object({
+    id: z.string().guid()
+});
+
+/**
+ * successful operation
+ */
+export const zProfileUserFindByIdResponse = zProfileUserListEntry;
+
 export const zProfileAccountDeletionCreateBody = zProfileAccountDeletionRequest;
 
 export const zProfileAccountDeletionCreatePath = z.object({

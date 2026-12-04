@@ -18,6 +18,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api/profile/user-find-by-id",
+          label: "Finds one user by ID (admin only)",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api/profile/account-deletion-create",
           label: "Request the deletion of a user's account (admin only)",
           className: "api-method post",

@@ -2979,6 +2979,43 @@ export type ProfileUsersListResponses = {
 
 export type ProfileUsersListResponse = ProfileUsersListResponses[keyof ProfileUsersListResponses];
 
+export type ProfileUserFindByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/profile/users/{id}';
+};
+
+export type ProfileUserFindByIdErrors = {
+    /**
+     * the ID is not a UUID
+     */
+    400: unknown;
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * user not found
+     */
+    404: unknown;
+};
+
+export type ProfileUserFindByIdResponses = {
+    /**
+     * successful operation
+     */
+    200: ProfileUserListEntry;
+};
+
+export type ProfileUserFindByIdResponse = ProfileUserFindByIdResponses[keyof ProfileUserFindByIdResponses];
+
 export type ProfileAccountDeletionCreateData = {
     body: ProfileAccountDeletionRequest;
     path: {

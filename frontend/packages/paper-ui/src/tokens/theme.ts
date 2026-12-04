@@ -424,6 +424,7 @@ const breakpoint = {
   md: '40rem',
   tablet: '48rem',
   lg: '64rem',
+  xl: '80rem',
 } as const
 
 const gridTemplateColumns = {

@@ -112,6 +112,9 @@ export const layoutGridTemplateColumns = {
   /** The admin frame: its sidebar beside the content column. */
   'admin-shell': '15rem minmax(0, 1fr)',
   'admin-shell-rail': 'var(--spacing-admin-rail) minmax(0, 1fr)',
+  /** An admin list and detail page: the list column beside the selected item, and the item beside its inspector. */
+  'admin-list-detail': '17.5rem minmax(0, 1fr)',
+  'admin-inspector': 'minmax(0, 1fr) 19rem',
   'admin-bottom': '1.25fr 1fr',
   'admin-record': 'minmax(0, 1fr) auto auto',
   'your-standing': 'calc(4.5rem - var(--spacing-ledger-inset) + 0.75rem) minmax(0, 1fr) auto',

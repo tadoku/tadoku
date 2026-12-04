@@ -19,10 +19,13 @@ export interface SidebarSection {
   readonly links: readonly NavigationItem[];
 }
 
-/** Lets a sidebar collapse to its icons. Give every link an `icon`; the caller owns the state and remembers it. */
+/**
+ * Lets a sidebar collapse to its icons. Give every link an `icon`; the caller owns the state and remembers it. Without
+ * `onCollapsedChange` the rail stays as `collapsed` says and shows no Collapse control.
+ */
 export interface SidebarRail {
   readonly collapsed: boolean;
-  readonly onCollapsedChange: (collapsed: boolean) => void;
+  readonly onCollapsedChange?: (collapsed: boolean) => void;
 }
 
 export interface SidebarProps {
@@ -130,7 +133,7 @@ export function Sidebar({
           </ul>
         </section>
       ))}
-      {rail ? (
+      {rail?.onCollapsedChange ? (
         <RailTip
           label="Expand sidebar"
           enabled={collapsed}
@@ -141,7 +144,7 @@ export function Sidebar({
             className: slots.toggle(),
             "aria-expanded": !collapsed,
             "aria-label": collapsed ? "Expand sidebar" : "Collapse sidebar",
-            onClick: () => rail.onCollapsedChange(!collapsed),
+            onClick: () => rail.onCollapsedChange?.(!collapsed),
             children: (
               <>
                 <span className={slots.icon()} aria-hidden="true">

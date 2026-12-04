@@ -56,6 +56,7 @@ go_library(
         "profile_account_deletion.go",
         "profile_avatar.go",
         "profile_statistics.go",
+        "profile_user_find.go",
         "profile_users_list.go",
         "request_body_limit.go",
         "router.go",

@@ -122,16 +122,34 @@ func (s *Service) ListUsers(
 
 	result := make([]User, 0, len(users))
 	for _, user := range users {
-		result = append(result, User{
-			ID:          user.ID.String(),
-			DisplayName: user.DisplayName.String(),
-			Email:       user.Email.String(),
-			CreatedAt:   formatAccountCreatedAt(user.CreatedAt),
-			Role:        userRoles[user.ID],
-		})
+		result = append(result, newUser(user, userRoles[user.ID]))
 	}
 
 	return &UserList{Users: result, TotalSize: totalSize}, nil
+}
+
+func (s *Service) FindUser(ctx context.Context, userID uuid.UUID, roles RoleLookup) (User, error) {
+	account, err := s.identities.FindAccount(ctx, userID)
+	if err != nil {
+		return User{}, err
+	}
+
+	userRoles, err := roles(ctx, []uuid.UUID{userID})
+	if err != nil {
+		return User{}, errx.NewUnavailableError("find user role", err)
+	}
+
+	return newUser(account, userRoles[userID]), nil
+}
+
+func newUser(account identity.Account, role string) User {
+	return User{
+		ID:          account.ID.String(),
+		DisplayName: account.DisplayName.String(),
+		Email:       account.Email.String(),
+		CreatedAt:   formatAccountCreatedAt(account.CreatedAt),
+		Role:        role,
+	}
 }
 
 func normalizeUserPage(pageSize, page int) (int, int, error) {

@@ -39,6 +39,44 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /users
       x-legacy-operation-id: usersList
+  "/profile/users/{id}":
+    get:
+      summary: Finds one user by ID (admin only)
+      description: >-
+        Returns the user in the same shape as an entry of the user list. A user who does not exist in the tenant,
+        or whose deletion has completed, is not found. A user locked for deletion is found until the deletion
+        completes, as in the list.
+      operationId: ProfileUserFindByID
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileUserListEntry"
+        "400":
+          description: the ID is not a UUID
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: user not found
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{id}
+      x-legacy-operation-id: userFindByID
   "/profile/users/{id}/account-deletion":
     post:
       summary: Request the deletion of a user's account (admin only)

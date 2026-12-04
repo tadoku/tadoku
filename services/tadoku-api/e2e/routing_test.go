@@ -204,7 +204,11 @@ func TestRetiredProfileProxyRoutesAreNotForwarded(t *testing.T) {
 		{method: http.MethodGet, path: "/profile/internal/v1/ping", want: http.StatusNotFound},
 		{method: http.MethodHead, path: "/profile/internal/v1/ping", want: http.StatusNotFound},
 		{method: http.MethodPost, path: "/profile/users", want: http.StatusMethodNotAllowed},
-		{method: http.MethodGet, path: "/profile/users/unknown", want: http.StatusNotFound},
+		{
+			method: http.MethodGet,
+			path:   "/profile/users/11111111-1111-4111-8111-111111111111/unknown",
+			want:   http.StatusNotFound,
+		},
 	}
 
 	for _, test := range tests {

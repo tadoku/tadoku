@@ -153,19 +153,19 @@ function NamespacePicker({ kind, namespace }: { kind: ContentKind; namespace: st
   const entries = listed.some(entry => entry.namespace === namespace) ? listed : [{ namespace, count: 0 }, ...listed]
 
   return (
-    <div className="grid min-w-0 gap-2">
+    <div className="grid min-w-0 grid-cols-1 gap-2">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen(!open)}
-        className={cn(buttonClassName({ variant: 'outline' }), 'w-full justify-between')}
+        className={cn(buttonClassName({ variant: 'outline' }), 'w-full min-w-0 justify-between')}
       >
         <span className="min-w-0 truncate">Namespace: <strong>{namespace}</strong></span>
         <ChevronDownIcon className={iconClassName('compact')} aria-hidden="true" />
       </button>
       {open ? (
-        <div id={panelId} className="grid gap-3 border border-rule bg-raised p-2">
+        <div id={panelId} className="grid min-w-0 grid-cols-1 gap-3 border border-rule bg-raised p-2">
           {namespaces.data?.ok === false ? (
             <div className="flex flex-wrap items-center justify-between gap-inline px-2">
               <p className="m-0 text-sm text-muted">Namespaces couldn’t be loaded.</p>

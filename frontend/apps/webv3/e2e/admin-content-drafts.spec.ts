@@ -1,8 +1,10 @@
 import {
   adminHydrated,
+  dangerZone,
   deleteOpen,
   documentLink,
   draftPost,
+  editor,
   namespaceButton,
   namespaceList,
   proveBranch,
@@ -71,6 +73,13 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await adminHydrated(page)
   await expect(titleBox(page)).toHaveValue(`Webv3 kept ${run}`)
 
+  // A half-typed publish time is an unsaved change too.
+  await publishing(page).getByLabel('Publish at (UTC)').focus()
+  await page.keyboard.type('01')
+  await documentLink(page, 'Posts', `Webv3 other ${run}`).click()
+  await leave.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page).toHaveURL(`${webv3}${first}`)
+
   // Discarding leaves.
   await titleBox(page).fill(`Webv3 kept ${run} dropped`)
   await documentLink(page, 'Posts', `Webv3 other ${run}`).click()
@@ -87,6 +96,40 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
   await expect(page.getByText('The latest copy of this post couldn’t be loaded.')).toBeVisible()
   await expect(titleBox(page)).toHaveValue(`Webv3 other ${run} saved`)
+  await page.unrouteAll()
+  await page.reload()
+  await adminHydrated(page)
+  await expect(page.getByText('The latest copy of this post couldn’t be loaded.')).toBeHidden()
+  // So does a refresh whose request fails outright.
+  await page.route('**/_serverFn/**', route => route.request().method() === 'GET' ? route.abort('failed') : route.continue())
+  await titleBox(page).fill(`Webv3 other ${run} saved again`)
+  await publishing(page).getByRole('button', { name: 'Save draft' }).click()
+  await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(page.getByText('The latest copy of this post couldn’t be loaded.')).toBeVisible()
+  await expect(titleBox(page)).toHaveValue(`Webv3 other ${run} saved again`)
+  await page.unrouteAll()
+
+  // One write runs at a time: while Publish is pending, the other writes and every field wait for it.
+  let answer!: () => void
+  const answered = new Promise<void>(resolve => { answer = resolve })
+  await page.route('**/_serverFn/**', async route => {
+    if (route.request().method() === 'POST') await answered
+    await route.continue()
+  })
+  await publishing(page).getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect(publishing(page).getByRole('button', { name: 'Publish', exact: true })).toBeDisabled()
+  await expect(publishing(page).getByRole('button', { name: 'Save draft' })).toBeDisabled()
+  await expect(dangerZone(page).getByRole('button', { name: 'Delete post' })).toBeDisabled()
+  await expect(titleBox(page)).not.toBeEditable()
+  await expect(editor(page, /^Content/)).toHaveAttribute('contenteditable', 'false')
+  await expect(publishing(page).getByRole('textbox', { name: 'Slug', exact: true })).not.toBeEditable()
+  await expect(publishing(page).getByLabel('Publish at (UTC)')).not.toBeEditable()
+  await page.getByRole('tab', { name: 'Versions' }).click()
+  await page.getByRole('region', { name: 'Version history' }).getByRole('button').last().click()
+  await expect(page.getByRole('button', { name: 'Restore this version' })).toBeDisabled()
+  answer()
+  await expect(publishing(page).getByRole('button', { name: 'Unpublish', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Restore this version' })).toBeEnabled()
   await page.unrouteAll()
 
   await deleteOpen(page, 'post')

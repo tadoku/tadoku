@@ -102,6 +102,101 @@ components:
           type: string
           description: The User-Agent header, cut to 512 bytes; null when the request had none.
           nullable: true
+    ProfileAuditEventList:
+      type: object
+      required:
+        - counts
+        - events
+        - total_size
+        - next_page_token
+      properties:
+        counts:
+          $ref: "#/components/schemas/ProfileAuditEventCounts"
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileAuditEvent"
+        total_size:
+          type: integer
+          description: Number of events in the selected category.
+        next_page_token:
+          type: string
+          description: is empty if there's no next page
+          example: "1"
+    ProfileAuditEventCounts:
+      type: object
+      required:
+        - all
+        - bans
+        - deletion
+      properties:
+        all:
+          type: integer
+        bans:
+          type: integer
+        deletion:
+          type: integer
+    ProfileAuditEvent:
+      type: object
+      required:
+        - id
+        - occurred_at
+        - action
+        - actor
+        - subject
+        - reason
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum:
+            - ban_user
+            - unban_user
+            - request_account_deletion
+            - detach_log
+            - read_email
+        actor:
+          $ref: "#/components/schemas/ProfileAuditEventUser"
+        subject:
+          type: object
+          x-go-type-name: ProfileAuditEventSubject
+          description: >-
+            The user the action was taken on; null when the entry records none, such as an email read of an
+            email with no recipient user.
+          nullable: true
+          required:
+            - id
+            - display_name
+          properties:
+            id:
+              type: string
+              format: uuid
+            display_name:
+              type: string
+              description: null once the user's deletion has completed.
+              nullable: true
+        reason:
+          type: string
+          description: The reason recorded with the action; null when none was given.
+          nullable: true
+    ProfileAuditEventUser:
+      type: object
+      required:
+        - id
+        - display_name
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          description: null once the user's deletion has completed.
+          nullable: true
     ProfileAccountDeletionRequest:
       type: object
       required:

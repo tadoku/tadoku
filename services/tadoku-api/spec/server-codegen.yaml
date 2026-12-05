@@ -10,6 +10,7 @@ output-options:
     - ProfileUsersList
     - ProfileUserFindByID
     - ProfileUserSignInsList
+    - ProfileUserAuditEventsList
     - ProfileAccountDeletionCreate
     - ContentPageFindBySlug
     - ContentPageList

@@ -359,6 +359,33 @@ func (e ImmersionScoringRuleSetDraftMode) Valid() bool {
 	}
 }
 
+// Defines values for ProfileAuditEventAction.
+const (
+	BanUser                ProfileAuditEventAction = "ban_user"
+	DetachLog              ProfileAuditEventAction = "detach_log"
+	ReadEmail              ProfileAuditEventAction = "read_email"
+	RequestAccountDeletion ProfileAuditEventAction = "request_account_deletion"
+	UnbanUser              ProfileAuditEventAction = "unban_user"
+)
+
+// Valid indicates whether the value is a known member of the ProfileAuditEventAction enum.
+func (e ProfileAuditEventAction) Valid() bool {
+	switch e {
+	case BanUser:
+		return true
+	case DetachLog:
+		return true
+	case ReadEmail:
+		return true
+	case RequestAccountDeletion:
+		return true
+	case UnbanUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProfileErrorResponseError.
 const (
 	ProfileErrorResponseErrorAccountDeletionInProgress ProfileErrorResponseError = "account_deletion_in_progress"
@@ -476,6 +503,27 @@ func (e ImmersionLogExportParamsFormat) Valid() bool {
 	case Csv:
 		return true
 	case Json:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileUserAuditEventsListParamsCategory.
+const (
+	All      ProfileUserAuditEventsListParamsCategory = "all"
+	Bans     ProfileUserAuditEventsListParamsCategory = "bans"
+	Deletion ProfileUserAuditEventsListParamsCategory = "deletion"
+)
+
+// Valid indicates whether the value is a known member of the ProfileUserAuditEventsListParamsCategory enum.
+func (e ProfileUserAuditEventsListParamsCategory) Valid() bool {
+	switch e {
+	case All:
+		return true
+	case Bans:
+		return true
+	case Deletion:
 		return true
 	default:
 		return false
@@ -1483,6 +1531,58 @@ type ProfileAccountDeletionRequest struct {
 	Reason string `json:"reason"`
 }
 
+// ProfileAuditEvent defines model for ProfileAuditEvent.
+type ProfileAuditEvent struct {
+	Action     ProfileAuditEventAction `json:"action"`
+	Actor      ProfileAuditEventUser   `json:"actor"`
+	Id         openapi_types.UUID      `json:"id"`
+	OccurredAt time.Time               `json:"occurred_at"`
+
+	// Reason The reason recorded with the action; null when none was given.
+	Reason nullable.Nullable[string] `json:"reason"`
+
+	// Subject The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
+	Subject nullable.Nullable[ProfileAuditEventSubject] `json:"subject"`
+}
+
+// ProfileAuditEventAction defines model for ProfileAuditEvent.Action.
+type ProfileAuditEventAction string
+
+// ProfileAuditEventSubject The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
+type ProfileAuditEventSubject struct {
+	// DisplayName null once the user's deletion has completed.
+	DisplayName nullable.Nullable[string] `json:"display_name"`
+	Id          openapi_types.UUID        `json:"id"`
+}
+
+// ProfileAuditEventCounts defines model for ProfileAuditEventCounts.
+type ProfileAuditEventCounts struct {
+	All      int `json:"all"`
+	Bans     int `json:"bans"`
+	Deletion int `json:"deletion"`
+}
+
+// ProfileAuditEventList defines model for ProfileAuditEventList.
+type ProfileAuditEventList struct {
+	Counts ProfileAuditEventCounts `json:"counts"`
+	Events []ProfileAuditEvent     `json:"events"`
+
+	// NextPageToken is empty if there's no next page
+	//
+	// Example: 1
+	NextPageToken string `json:"next_page_token"`
+
+	// TotalSize Number of events in the selected category.
+	TotalSize int `json:"total_size"`
+}
+
+// ProfileAuditEventUser defines model for ProfileAuditEventUser.
+type ProfileAuditEventUser struct {
+	// DisplayName null once the user's deletion has completed.
+	DisplayName nullable.Nullable[string] `json:"display_name"`
+	Id          openapi_types.UUID        `json:"id"`
+}
+
 // ProfileErrorResponse defines model for ProfileErrorResponse.
 type ProfileErrorResponse struct {
 	Error ProfileErrorResponseError `json:"error"`
@@ -1776,6 +1876,21 @@ type ProfileUsersListParams struct {
 	// Query Fuzzy search on display name and email
 	Query *string `form:"query,omitempty" json:"query,omitempty"`
 }
+
+// ProfileUserAuditEventsListParams defines parameters for ProfileUserAuditEventsList.
+type ProfileUserAuditEventsListParams struct {
+	// Category all (the default), bans for ban_user and unban_user, or deletion for request_account_deletion
+	Category *ProfileUserAuditEventsListParamsCategory `form:"category,omitempty" json:"category,omitempty"`
+
+	// Page Zero-based page number.
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize 20 when 0 or absent, at most 100.
+	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
+}
+
+// ProfileUserAuditEventsListParamsCategory defines parameters for ProfileUserAuditEventsList.
+type ProfileUserAuditEventsListParamsCategory string
 
 // ProfileUserSignInsListParams defines parameters for ProfileUserSignInsList.
 type ProfileUserSignInsListParams struct {
@@ -2186,6 +2301,9 @@ type ServerInterface interface {
 	// ProfileAccountDeletionCreate Request the deletion of a user's account (admin only)
 	// (POST /profile/users/{id}/account-deletion)
 	ProfileAccountDeletionCreate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ProfileUserAuditEventsList Lists the audit events by and on one user (admin only)
+	// (GET /profile/users/{id}/audit-events)
+	ProfileUserAuditEventsList(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserAuditEventsListParams)
 	// ProfileUserSignInsList Lists a user's sign-ins of the last 90 days (admin only)
 	// (GET /profile/users/{id}/sign-ins)
 	ProfileUserSignInsList(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserSignInsListParams)
@@ -5132,6 +5250,74 @@ func (siw *ServerInterfaceWrapper) ProfileAccountDeletionCreate(w http.ResponseW
 	handler.ServeHTTP(w, r)
 }
 
+// ProfileUserAuditEventsList operation middleware
+func (siw *ServerInterfaceWrapper) ProfileUserAuditEventsList(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProfileUserAuditEventsListParams
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileUserAuditEventsList(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProfileUserSignInsList operation middleware
 func (siw *ServerInterfaceWrapper) ProfileUserSignInsList(w http.ResponseWriter, r *http.Request) {
 
@@ -5383,6 +5569,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users", wrapper.ProfileUsersList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}", wrapper.ProfileUserFindByID)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/sign-ins", wrapper.ProfileUserSignInsList)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/audit-events", wrapper.ProfileUserAuditEventsList)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/profile/users/{id}/account-deletion", wrapper.ProfileAccountDeletionCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/registration", wrapper.IdentityRegistrationCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/login", wrapper.IdentityLoginCreate)
@@ -9796,6 +9983,69 @@ func (response ProfileAccountDeletionCreate503Response) VisitProfileAccountDelet
 	return nil
 }
 
+type ProfileUserAuditEventsListRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params ProfileUserAuditEventsListParams
+}
+
+type ProfileUserAuditEventsListResponseObject interface {
+	VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error
+}
+
+type ProfileUserAuditEventsList200JSONResponse ProfileAuditEventList
+
+func (response ProfileUserAuditEventsList200JSONResponse) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileUserAuditEventsList400Response struct {
+}
+
+func (response ProfileUserAuditEventsList400Response) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ProfileUserAuditEventsList401Response struct {
+}
+
+func (response ProfileUserAuditEventsList401Response) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileUserAuditEventsList403Response struct {
+}
+
+func (response ProfileUserAuditEventsList403Response) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileUserAuditEventsList404Response struct {
+}
+
+func (response ProfileUserAuditEventsList404Response) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ProfileUserAuditEventsList503Response struct {
+}
+
+func (response ProfileUserAuditEventsList503Response) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
 type ProfileUserSignInsListRequestObject struct {
 	Id     openapi_types.UUID `json:"id"`
 	Params ProfileUserSignInsListParams
@@ -10122,6 +10372,9 @@ type StrictServerInterface interface {
 	// ProfileAccountDeletionCreate Request the deletion of a user's account (admin only)
 	// (POST /profile/users/{id}/account-deletion)
 	ProfileAccountDeletionCreate(ctx context.Context, request ProfileAccountDeletionCreateRequestObject) (ProfileAccountDeletionCreateResponseObject, error)
+	// ProfileUserAuditEventsList Lists the audit events by and on one user (admin only)
+	// (GET /profile/users/{id}/audit-events)
+	ProfileUserAuditEventsList(ctx context.Context, request ProfileUserAuditEventsListRequestObject) (ProfileUserAuditEventsListResponseObject, error)
 	// ProfileUserSignInsList Lists a user's sign-ins of the last 90 days (admin only)
 	// (GET /profile/users/{id}/sign-ins)
 	ProfileUserSignInsList(ctx context.Context, request ProfileUserSignInsListRequestObject) (ProfileUserSignInsListResponseObject, error)
@@ -12606,6 +12859,33 @@ func (sh *strictHandler) ProfileAccountDeletionCreate(w http.ResponseWriter, r *
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ProfileAccountDeletionCreateResponseObject); ok {
 		if err := validResponse.VisitProfileAccountDeletionCreateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileUserAuditEventsList operation middleware
+func (sh *strictHandler) ProfileUserAuditEventsList(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserAuditEventsListParams) {
+	var request ProfileUserAuditEventsListRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileUserAuditEventsList(ctx, request.(ProfileUserAuditEventsListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileUserAuditEventsList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileUserAuditEventsListResponseObject); ok {
+		if err := validResponse.VisitProfileUserAuditEventsListResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

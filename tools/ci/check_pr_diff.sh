@@ -2,9 +2,9 @@
 # Usage: tools/ci/check_pr_diff.sh [base]  (default: merge-base with origin/main)
 # Rejects added Go lines over 120 columns (tab = 4), added private keys or kubeconfig credentials, added plan,
 # notes or media files outside asset directories, and changes to a TLA+ model's sources without a change to the
-# model's .tla file; the tla-unaffected label (TLA_UNAFFECTED=true) allows the change. Also rejects changing or
-# renaming a released job payload golden (domain/jobs/testdata) and adding an omitempty or omitzero field to a
-# released payload type.
+# model's .tla file; the tla-unaffected label (TLA_UNAFFECTED=true) allows the change. Also rejects changing a
+# released job payload golden (domain/jobs/testdata) and adding an omitempty or omitzero field to a released payload
+# type.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -61,7 +61,7 @@ while read -r path; do
   echo "::error file=$path::$path is the stored payload of a released job version; add a new versioned type with \
 its own golden instead of changing it."
   status=1
-done < <(tree_diff -M --name-only --diff-filter=MRT "$base" -- 'services/tadoku-api/domain/jobs/testdata/*.json')
+done < <(tree_diff --no-renames --name-only --diff-filter=MT "$base" -- 'services/tadoku-api/domain/jobs/testdata/*.json')
 # A field omitted when empty is invisible to the payload golden; a new versioned type may still use one. A payload
 # is released when the base has a golden for the type its Type method returns, whatever the struct is called.
 jobs_go=(services/tadoku-api/domain/jobs/*.go)
@@ -74,10 +74,11 @@ while IFS=: read -r path line; do
     "${jobs_go[@]}" | head -n1)
   if [[ -n $persisted ]]; then
     git cat-file -e "$base:services/tadoku-api/domain/jobs/testdata/$persisted.json" 2>/dev/null || continue
-  else
+  elif [[ -n $type ]]; then
     git grep -qE "^type $type struct" "$base" -- services/tadoku-api/domain/jobs/ || continue
   fi
-  echo "::error file=$path,line=$line::$path:$line adds an omitted-when-empty field to released job payload $type, \
+  echo "::error file=$path,line=$line::$path:$line adds an omitted-when-empty field to released job payload \
+${type:-<a struct declared in a type block, which this check cannot name>}, \
 which strict decoding in older workers rejects and its golden cannot see; add a new versioned type instead."
   status=1
 done < <(tree_diff -U0 "$base" -- 'services/tadoku-api/domain/jobs/*.go' ':!*_test.go' |

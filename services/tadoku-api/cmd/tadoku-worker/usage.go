@@ -25,8 +25,10 @@ version retirement counts them all.
 
 With --type it also lists that type's jobs that are not completed, with attempts, due and lease times,
 last_error, replay_of_id and payload. A type ending in "." matches every version, for example
---type leaderboard.invalidate_contest. With --id it shows that one job in any state instead, completed
-included.
+
+  --type leaderboard.invalidate_contest.
+
+With --id it shows that one job in any state instead, completed included.
 
 An email.send.v1 payload holds the email ID; GET /emails/{id} returns that email's status and provider
 message ID.

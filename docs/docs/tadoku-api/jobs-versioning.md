@@ -38,7 +38,9 @@ write v1 meanwhile, which is safe while v1 is registered.
 is the drain, decision and retirement procedure. The rollback conditions below
 must also hold.
 
-Delete the v1 `handle` entry and its `registrations` parameter. Failed v1 rows
+Delete the v1 `handle` entry, its `registrations` parameter, its type constant
+and struct, and its payload golden; deleting the golden makes the pull request
+require the `## Retire check` output. Failed v1 rows
 remain as history; replaying one later requires releasing a worker that
 registers v1 again. An archive or conversion workflow requires its own review
 and preserves history and replay lineage.

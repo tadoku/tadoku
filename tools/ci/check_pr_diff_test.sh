@@ -95,7 +95,8 @@ jobs_contract() {
 
 jobs_contract fail "released payload golden edited" 'printf "{\"year\": 2026}\n" >testdata/a.v1.json'
 jobs_contract fail "released payload golden edited and staged" 'printf "{\"year\": 1}\n" >testdata/a.v1.json; git add -A'
-jobs_contract fail "released payload golden renamed to another version" 'git mv testdata/a.v1.json testdata/a.v2.json'
+jobs_contract pass "released golden retired while a similar new version is added" \
+  'git mv testdata/a.v1.json testdata/a.v3.json'
 jobs_contract pass "payload golden deleted with its retired type" 'rm testdata/a.v1.json'
 jobs_contract pass "new version golden added" 'printf "{\"year\": 2025, \"month\": 1}\n" >testdata/a.v2.json'
 jobs_contract fail "payload field added with omitempty" \
@@ -106,6 +107,8 @@ jobs_contract fail "released payload struct renamed and given an omitempty field
   'sed -i "s/\bA\b/Renamed/g; s/^}$/\tNote string \`json:\"note,omitempty\"\`\n}/" jobs.go'
 jobs_contract pass "new versioned type with an omitempty field" \
   'printf "\nconst BV1 Type = \"b.v1\"\n\ntype B struct {\n\tNote string \`json:\"note,omitempty\"\`\n}\n\nfunc (B) Type() Type { return BV1 }\n" >>jobs.go'
+jobs_contract fail "omitempty field added to a struct in a type block" \
+  'printf "package jobs\n\ntype (\n\tC struct {\n\t\tNote string \`json:\"note,omitempty\"\`\n\t}\n)\n" >other.go'
 jobs_contract pass "payload field added without omission" 'sed -i "s/^}$/\tNote string \`json:\"note\"\`\n}/" jobs.go'
 
 tla() {

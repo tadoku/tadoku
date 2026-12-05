@@ -19,6 +19,8 @@ func main() {
 	}
 }
 
+// run dispatches a command. Commands that measure nothing, such as run.sh's exec lock wrapper, may run the
+// checkout's own build.
 func run(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet("queryclimb", flag.ContinueOnError)
 	root := flags.String("root", ".", "repository to read; never modified except by explicit sqlc command")
@@ -34,7 +36,6 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	command := flags.Arg(0)
-	// Commands that measure nothing, such as run.sh's exec lock wrapper, may run the checkout's own build.
 	if !map[string]bool{"exec": true, "inventory": true, "selfcheck": true, "sqlc": true, "dashboard": true}[command] {
 		if err := frozenBinary(rootPath); err != nil {
 			return err
@@ -110,14 +111,14 @@ func output(value any) error {
 	return enc.Encode(value)
 }
 
-// evidenceFlags name the cases, results and reports a command reads or writes; templates are databases.
 var evidenceFlags = map[string]bool{
 	"cases": true, "output": true, "page-oracles": true, "aa-calibration": true, "baseline": true,
 	"candidate": true, "latency": true, "buffer-proof": true, "calibration": true, "state": true,
 	"input": true, "map": true, "metrics": true,
 }
 
-// parseFlags keeps evidence outside Git and the binary outside every measured checkout.
+// parseFlags keeps evidence outside Git and the binary outside every measured checkout. evidenceFlags name the
+// cases, results and reports a command reads or writes; templates are databases.
 func parseFlags(flags *flag.FlagSet, args []string) error {
 	if err := flags.Parse(args); err != nil {
 		return err

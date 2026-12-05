@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Failure modes: evidence written into a Git checkout, a binary built inside the measured
+// Test safety: the failure modes are evidence written into a Git checkout, a binary built inside the measured
 // checkout, a template built before origin/main gained a migration, rows kept in timed cases
 // without page evidence, and a raw A/A failure overwritten by a rerun.
 

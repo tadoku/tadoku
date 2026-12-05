@@ -247,6 +247,11 @@ change fail "CA certificate copied into an image" - frontend/apps/webv3/Dockerfi
 change fail "PEM file added to an image" - frontend/apps/authv2/Dockerfile 'FROM node:22\nADD certs/ca.pem /etc/\n'
 change fail "NODE_EXTRA_CA_CERTS baked into an image" - frontend/apps/webv3/Dockerfile 'ENV NODE_EXTRA_CA_CERTS=/ca.crt\n'
 change fail "build argument declared after another instruction" - frontend/apps/webv3/Dockerfile 'RUN true\n  ARG SESSION_SECRET=x\n'
+change fail "lowercase build argument" - frontend/apps/webv3/Dockerfile 'arg API_TOKEN\n'
+change fail "second build argument on the VITE_BUILD_ID line" - frontend/apps/webv3/Dockerfile 'ARG VITE_BUILD_ID API_TOKEN\n'
+change fail "JSON-form COPY of a certificate" - frontend/apps/webv3/Dockerfile 'COPY ["lab.crt", "/certs/lab.crt"]\n'
+change fail "NODE_EXTRA_CA_CERTS on an ENV continuation line" - frontend/apps/webv3/Dockerfile 'ENV PORT=3000 \\\n    NODE_EXTRA_CA_CERTS=/ca.crt\n'
+change pass "a runtime CA path the image does not set" - frontend/apps/webv3/Dockerfile 'ENV PORT=3000\nCMD ["node", "server.mjs"]\n'
 change pass "a workflow's build arguments are not this rule's" - .github/workflows/build.yaml '      build-args: |\n        TOKEN=y\n'
 
 [[ $failures -eq 0 ]] && echo "check_pr_diff: all cases pass"

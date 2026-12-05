@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Serves stand-in Webv3, Webv2 and account hosts on loopback ports for webv3-cutover_test.sh.
 
-Usage: server.py <sites.json>. The file maps a site name to {path: {status, headers, body}}; "{origin}" in a body is
-replaced with the site's own origin. Prints one `name=origin` line per site, then serves until killed.
+Usage: server.py <sites.json>. The file maps a site name to {path: {status, headers, body}}, or to a list of them
+that successive requests cycle through; "{origin}" in a body is replaced with the site's own origin. Prints one
+`name=origin` line per site, then serves until killed.
 """
+import itertools
 import json
 import sys
 import threading
@@ -11,9 +13,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 def serve(routes):
+    routes = {path: itertools.cycle(r) if isinstance(r, list) else itertools.repeat(r) for path, r in routes.items()}
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            route = routes.get(self.path, {'status': 404})
+            route = next(routes.get(self.path, iter([{'status': 404}])))
             body = route.get('body', '').replace('{origin}', origin).encode()
             self.send_response(route['status'])
             for name, value in route.get('headers', {}).items():

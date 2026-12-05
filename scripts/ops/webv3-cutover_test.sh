@@ -59,13 +59,14 @@ cat >"$STUB/sites.json" <<EOF
   },
   "webv2": {"/": {"status": 200, "body": "<html>Webv2</html>"}},
   "account": {"/login": {"status": 200}},
-  "outage": {"/": {"status": 503}}
+  "outage": {"/": {"status": 503}},
+  "recovering": {"/": [{"status": 503}, {"status": 200, "headers": {$csp}}]}
 }
 EOF
 coproc SERVER { exec python3 "$data/server.py" "$STUB/sites.json"; }
 server=$SERVER_PID
 declare -A site
-for _ in 1 2 3 4 5 6; do
+for _ in 1 2 3 4 5 6 7; do
   IFS='=' read -r name origin <&"${SERVER[0]}"
   site[$name]=$origin
 done
@@ -97,6 +98,8 @@ check "serves-webv3 refuses Webv2" says 'not served by Webv3' "$tool" serves-web
 check "serves-webv3 lets a 503 through to the journey" prints 'does not answer' "$tool" serves-webv3 "${site[outage]}"
 check "serves-webv3 lets a refused connection through to the journey" prints 'does not answer' \
   "$tool" serves-webv3 http://127.0.0.1:1
+check "serves-webv3 judges one answer, not a 503 then a 200" prints 'does not answer' \
+  "$tool" serves-webv3 "${site[recovering]}"
 check "serves-webv3 needs a URL" says 'takes a URL' "$tool" serves-webv3
 
 check "verify passes once the apex serves Webv3" prints 'ok    an /api/internal read answers 200' "$tool" verify
@@ -108,14 +111,21 @@ check "verify fails when next is indexable" says 'robots.txt disallows /' \
   env WEBV3_CUTOVER_NEXT="${site[webv3]}" "$tool" verify
 
 # route <app> <generation> <gateway> <observed generation> <ResolvedRefs status>
+# A same-named Gateway in another namespace admits every route; only tdk-prod-gateway's counts.
 route() {
   jq -n --argjson g "$2" --arg gw "$3" --argjson o "$4" --arg r "$5" '{metadata: {generation: $g}, status: {parents: [
-    {parentRef: {name: "other", sectionName: "https-apex"}, conditions: [{type: "Accepted", status: "True", observedGeneration: $g},
+    {parentRef: {name: "tadoku", namespace: "elsewhere", sectionName: "https-apex"},
+      conditions: [{type: "Accepted", status: "True", observedGeneration: $g},
       {type: "ResolvedRefs", status: "True", observedGeneration: $g}]},
-    {parentRef: {name: $gw, sectionName: "https-apex"}, conditions: [{type: "Accepted", status: "True", observedGeneration: $o},
-      {type: "ResolvedRefs", status: $r, observedGeneration: $o}]}]}}' >"$STUB/httproute-frontend-$1"
+    {parentRef: {name: $gw, namespace: "tdk-prod-gateway", sectionName: "https-apex"},
+      conditions: [{type: "Accepted", status: "True", observedGeneration: $o}]},
+    {parentRef: {name: $gw, namespace: "tdk-prod-gateway", sectionName: "https-apex"},
+      conditions: [{type: "ResolvedRefs", status: $r, observedGeneration: $o}]}]}}' >"$STUB/httproute-frontend-$1"
 }
 route webv3 2 tadoku 2 True
+check "check-admission needs both conditions on one parent" says 'not admitted' "$tool" check-admission webv3
+jq '.status.parents[1].conditions += .status.parents[2].conditions | del(.status.parents[2])' \
+  "$STUB/httproute-frontend-webv3" >"$STUB/route" && mv "$STUB/route" "$STUB/httproute-frontend-webv3"
 check "check-admission passes an admitted route" prints 'ResolvedRefs=True' "$tool" check-admission webv3
 route webv2 2 tadoku 2 False
 check "check-admission refuses unresolved refs" says 'not admitted on https-apex' "$tool" check-admission webv2
@@ -147,7 +157,10 @@ check "canary --execute fails with a red run" says 'Canary run 4 failed' "$tool"
 echo 0 >"$STUB/watch-status"
 journey skipped
 check "canary --execute fails when the journey did not run" says 'journey did not pass' "$tool" canary --execute
-check "each --execute dispatched once" test "$(dispatched)" = 3
+touch "$STUB/second-dispatch"
+check "canary --execute refuses to pick between two new runs" says 'cannot tell which' "$tool" canary --execute
+check "each --execute dispatched once" test "$(dispatched)" = 4
+check "canary --execute lists only the caller's runs" grep -q -- '--user canary-operator' "$STUB/calls"
 
 touch "$STUB/deployment-frontend-webv2"
 before=$(tree before "${site[next]}")

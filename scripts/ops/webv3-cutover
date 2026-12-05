@@ -15,7 +15,8 @@ Commands:
                             still deployed. Exits 1 when the canary points at a host Webv3 does not serve.
   check-admission webv3|webv2
                             Exits 0 only when that HTTPRoute is Accepted=True and ResolvedRefs=True for Gateway
-                            tadoku's https-apex listener, as observed at the route's current generation.
+                            tdk-prod-gateway/tadoku's https-apex listener, as observed at the route's current
+                            generation.
   serves-webv3 <url>        Exits 1 when another app serves <url>: it answers 2xx/3xx without Webv3's
                             Content-Security-Policy-Report-Only header, which Webv2 never sends. A 5xx or no
                             answer passes, so the canary's journey still runs and reports the outage.
@@ -129,11 +130,13 @@ verify() {
 check_admission() {
   local app=$1 conditions
   [[ $app == webv3 || $app == webv2 ]] || fail "check-admission takes webv3 or webv2; see --help."
+  # One line per status parent for tdk-prod-gateway/tadoku's https-apex: its conditions at the current generation.
   conditions=$(kubectl -n "tdk-prod-frontend-$app" get httproute "frontend-$app" -o json | jq -r '.metadata.generation as $g
-    | .status.parents[]? | select(.parentRef.name == "tadoku" and .parentRef.sectionName == "https-apex")
-    | .conditions[] | select(.observedGeneration == $g) | "\(.type)=\(.status)"')
+    | .status.parents[]? | select(.parentRef | .name == "tadoku" and .namespace == "tdk-prod-gateway"
+      and .sectionName == "https-apex")
+    | [.conditions[] | select(.observedGeneration == $g) | "\(.type)=\(.status)"] | sort | join(" ")')
   echo "${conditions:-no https-apex conditions}"
-  grep -qx 'Accepted=True' <<<"$conditions" && grep -qx 'ResolvedRefs=True' <<<"$conditions" ||
+  grep -qE '(^| )Accepted=True( .*)? ResolvedRefs=True( |$)' <<<"$conditions" ||
     fail "frontend-$app is not admitted on https-apex; fix that before the next step."
 }
 
@@ -155,19 +158,23 @@ canary() {
     echo "dry run: would run gh workflow run $workflow -R $repo --ref main, then wait for it; nothing changed"
     return
   fi
-  local before id=''
-  newest() {
-    gh run list -R "$repo" --workflow "$workflow" --event workflow_dispatch --branch main --limit 1 --json databaseId |
-      jq -r '.[0].databaseId // ""'
+  local me before new=() id=''
+  me=$(gh api user --jq .login)
+  # gh workflow run returns no run ID: the run is the one new dispatch on main by this user, and two is ambiguous.
+  dispatches() {
+    gh run list -R "$repo" --workflow "$workflow" --event workflow_dispatch --branch main --user "$me" --limit 10 \
+      --json databaseId | jq -r --argjson before "${before:-0}" '.[].databaseId | select(. > $before)'
   }
-  before=$(newest)
+  before=$(dispatches | sort -n | tail -n1)
   gh workflow run "$workflow" -R "$repo" --ref main
   for _ in $(seq 1 "${WEBV3_CUTOVER_DISPATCH_POLLS:-30}"); do
-    id=$(newest)
-    [[ -n $id && $id != "$before" ]] && break
-    id=''
+    mapfile -t new < <(dispatches)
+    ((${#new[@]} == 0)) || break
     sleep "${WEBV3_CUTOVER_POLL_SECONDS:-5}"
   done
+  ((${#new[@]} < 2)) || fail "Runs ${new[*]} were dispatched by $me at once, so this cannot tell which is the canary" \
+    "it started; watch them with gh run watch."
+  id=${new[0]:-}
   [[ -n $id ]] || fail "The dispatched canary run did not appear; see gh run list --workflow $workflow."
   gh run watch "$id" -R "$repo" --exit-status || fail "Canary run $id failed."
   # A run whose canary job is skipped, as while WEBV3_CANARY_ENABLED is not true, also ends green.
@@ -211,9 +218,11 @@ case ${1:-} in
   check-admission) check_admission "${2:-}" ;;
   serves-webv3)
     [[ -n ${2:-} ]] || fail "serves-webv3 takes a URL; see --help."
-    if serves_webv3 "${2%/}"; then
+    # One answer decides, so a 503 followed by a healthy 200 cannot read as another app.
+    answer=$(headers "${2%/}/" 2>/dev/null) || true
+    if has_header content-security-policy-report-only "$answer"; then
       echo "${2%/} is served by Webv3."
-    elif [[ $(status_of "${2%/}/" 2>/dev/null) =~ ^[23] ]]; then
+    elif [[ $(head -n1 <<<"$answer") =~ ^HTTP/[0-9.]+\ [23] ]]; then
       fail "${2%/} is not served by Webv3: no Content-Security-Policy-Report-Only header."
     else
       echo "${2%/} does not answer, so no other app serves it; the journey reports the outage."

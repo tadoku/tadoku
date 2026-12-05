@@ -135,11 +135,12 @@ done < <(tree_diff -U0 "$base" -- 'frontend/apps/*/Dockerfile' |
   awk '
     /^\+\+\+ / { file = substr($0, 7); next }
     !/^\+/ { next }
-    /^\+[ \t]*ARG[ \t]/ && $2 !~ /^VITE_BUILD_ID(=|$)/ {
-      print file ":adds build argument " $2 "; never pass credentials at build time, the only one is VITE_BUILD_ID." }
-    /^\+[ \t]*(COPY|ADD)[ \t].*\.(crt|pem)([ \t]|$)/ {
-      print file ":copies a certificate into the image; supply a private CA at runtime." }
-    /^\+[ \t]*ENV[ \t].*NODE_EXTRA_CA_CERTS/ {
+    { line = toupper(substr($0, 2)) }
+    line ~ /^[ \t]*ARG[ \t]/ && line !~ /^[ \t]*ARG[ \t]+VITE_BUILD_ID(=[^ \t]*)?[ \t]*$/ {
+      print file ":adds a build argument other than VITE_BUILD_ID; never pass credentials at build time." }
+    line ~ /\.(CRT|PEM)([^A-Z0-9_]|$)/ && line !~ /^[ \t]*#/ {
+      print file ":names a certificate file; never copy one into the image, supply a private CA at runtime." }
+    line ~ /NODE_EXTRA_CA_CERTS/ && line !~ /^[ \t]*#/ {
       print file ":sets NODE_EXTRA_CA_CERTS in the image; set it at runtime." }')
 # A model lists its sources in a "\* Sources:" header block; docs pages it cites are background, not sources.
 for model in services/tadoku-api/spec/tla/*.tla; do

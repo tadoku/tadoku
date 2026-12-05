@@ -189,7 +189,7 @@ preflight() {
   done < <(certutil -L -d "sql:$HOME/.pki/nssdb" | tail -n +5 |
     sed -nE 's/^(.*[^[:space:]])[[:space:]]+([^[:space:],]*),[^[:space:]]*,[^[:space:]]*[[:space:]]*$/\1\t\2/p')
   $found || fail "The NSS database $HOME/.pki/nssdb does not trust the Lab CA for SSL, so Chromium rejects branch hosts; add it" \
-    "in the runner image with certutil -A -d sql:$HOME/.pki/nssdb -t C,, -i $NODE_EXTRA_CA_CERTS."
+    "in the runner image with certutil -A -d sql:$HOME/.pki/nssdb -n 'Lab CA Root' -t C,, -i $NODE_EXTRA_CA_CERTS."
   # Retries ride out the development base rolling to the candidate; exit 60 is an untrusted certificate.
   local base=${GATE_BASE_URL:-https://next.tadoku.dev.lab} code=0
   curl --silent --show-error --fail --max-time 15 --retry 3 --retry-delay 2 --retry-connrefused --output /dev/null \

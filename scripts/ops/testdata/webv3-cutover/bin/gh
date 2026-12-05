@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Stand-in gh: runs come from $STUB/runs.json, main's head from $STUB/main-sha, and `run watch` exits with
 # $STUB/watch-status. `workflow run` queues a dispatched run that the second `run list` after it shows, as GitHub
-# lists a new run only after a moment. Logs every call.
+# lists a new run only after a moment; with $STUB/second-dispatch someone else's dispatch lands at the same time.
+# Logs every call.
 echo "gh $*" >>"$STUB/calls"
 case "$1 $2" in
+  "api user") echo canary-operator ;;
   "api repos/tadoku/tadoku/commits/main") jq -n --arg sha "$(cat "$STUB/main-sha")" '{sha: $sha}' ;;
   "run list")
     if [[ " $* " == *" --event workflow_dispatch "* ]]; then
@@ -20,6 +22,9 @@ case "$1 $2" in
   "workflow run")
     jq --arg sha "$(cat "$STUB/main-sha")" '{databaseId: ((map(.databaseId) | max) + 1),
       event: "workflow_dispatch", status: "queued", headSha: $sha}' "$STUB/runs.json" >"$STUB/pending"
+    if [[ -f $STUB/second-dispatch ]]; then
+      jq '.databaseId += 1' "$STUB/pending" >>"$STUB/pending"
+    fi
     ;;
   "run watch") exit "$(cat "$STUB/watch-status")" ;;
   "run view") cat "$STUB/jobs.json" ;;

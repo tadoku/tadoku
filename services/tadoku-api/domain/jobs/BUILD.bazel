@@ -11,3 +11,12 @@ go_library(
     visibility = ["//services/tadoku-api:domain_consumers"],
     deps = ["@com_github_google_uuid//:uuid"],
 )
+
+filegroup(
+    name = "contract",
+    srcs = glob([
+        "*.go",
+        "testdata/*.json",
+    ]),
+    visibility = ["//services/tadoku-api/app/worker:__pkg__"],
+)

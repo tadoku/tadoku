@@ -40,6 +40,7 @@ go_test(
     name = "worker_test",
     srcs = [
         "email_contract_test.go",
+        "job_contract_test.go",
         "worker_fixture_test.go",
         "worker_housekeeping_test.go",
         "worker_lifecycle_test.go",
@@ -51,6 +52,7 @@ go_test(
         "worker_test.go",
         "worker_transition_log_test.go",
     ],
+    data = ["//services/tadoku-api/domain/jobs:contract"],
     embed = [":worker"],
     env_inherit = [
         "TADOKU_TEST_POSTGRES_URL",
@@ -84,5 +86,6 @@ go_test(
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_prometheus_client_golang//prometheus",
+        "@rules_go//go/tools/bazel",
     ],
 )

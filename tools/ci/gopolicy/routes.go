@@ -13,7 +13,8 @@ var probeRoutes = map[string]bool{"GET /livez": true, "GET /readyz": true}
 // productionRoutes rejects a route that production code registers by hand: business routes come only from the
 // generated OpenAPI handlers, so a test or temporary endpoint can only live on a test router in a test file. A pattern
 // is a string literal or constant the rule can read, or a string parameter that transport/http/router.go forwards. A
-// pattern the rule cannot read counts only in a file importing net/http, so a log handler's Handle(ctx, record) passes.
+// pattern the rule cannot read counts only in transport/ or a file importing net/http, so a log handler's
+// Handle(ctx, record) passes.
 func productionRoutes(s *source) {
 	httpCode := slices.Contains(slices.Collect(maps.Values(s.imports)), "net/http")
 	ast.Inspect(s.file, func(node ast.Node) bool {
@@ -23,7 +24,9 @@ func productionRoutes(s *source) {
 			return true
 		}
 		pattern, kind := routePattern(call.Args[0])
-		if kind == notPattern || kind == unreadable && !httpCode || kind == forwarded && s.in(routeRegistrar) ||
+		if kind == notPattern ||
+			kind == unreadable && !httpCode && !s.in("transport/") ||
+			kind == forwarded && s.in(routeRegistrar) ||
 			kind == constant && probeRoutes[pattern] {
 			return true
 		}

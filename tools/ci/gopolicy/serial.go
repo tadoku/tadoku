@@ -82,11 +82,15 @@ func directGuards(s *source, function *ast.FuncType, body *ast.BlockStmt) []toke
 	return guards
 }
 
-// testParams returns the names of a function type's *testing.T and testing.TB parameters.
+// testParams returns the names of a function type's *testing.T and testing.TB parameters, with _ for an unnamed one:
+// a function taking an unnamed test still owns its mutations, but no guard can pass that test.
 func testParams(s *source, function *ast.FuncType) []string {
 	var names []string
 	for _, param := range function.Params.List {
 		if s.is(starOf(param.Type), "testing", "T") || s.is(param.Type, "testing", "TB") {
+			if len(param.Names) == 0 {
+				names = append(names, "_")
+			}
 			for _, name := range param.Names {
 				names = append(names, name.Name)
 			}

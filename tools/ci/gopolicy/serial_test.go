@@ -67,6 +67,13 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			want: []string{"serial-mutation"},
 		},
 		{
+			name: "a guarded parent's callback taking an unnamed test",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" + guard +
+				"\trunParallel(t, func(*testing.T) {\n\t\tuuid.SetRand(nil)\n\t})\n}\n",
+			want: []string{"serial-mutation"},
+		},
+		{
 			name: "a subtest's own guard, and cleanups and helpers of a guarded test",
 			path: api + "e2e/x_test.go",
 			source: header + "func TestX(t *testing.T) {\n" +

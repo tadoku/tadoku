@@ -28,6 +28,13 @@ func TestAnalyzeProductionRoutes(t *testing.T) {
 			want: []string{"production-route"},
 		},
 		{
+			name: "a route constant from another file in HTTP code without the net/http import",
+			path: api + "transport/http/debug.go",
+			source: "package http\n\nfunc f(router *Router, handler Handler) {\n" +
+				"\trouter.Handle(debugRoute, handler)\n}\n",
+			want: []string{"production-route"},
+		},
+		{
 			name: "a log handler forwarding a derived context outside HTTP code",
 			path: api + "infra/observability/handler.go",
 			source: "package observability\n\nimport \"log/slog\"\n\n" +

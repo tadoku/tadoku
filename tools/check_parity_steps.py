@@ -118,6 +118,8 @@ STEPS = {
     "build-bazel.yaml build: Record queue, setup and total time @a5b1e0fc": "ci-only: records runner timing",
     "verify-file-sizes.yaml verify: Reject tokens signed with keys other than fixture keys @1937b8b6": [
         "tools/ci/check_fixture_tokens_test.py", "tools/ci/check_fixture_tokens.py"],
+    "verify-file-sizes.yaml verify: Reject breaking API contract changes @9f2f1dca": [
+        "tools/ci/check_api_compat_test.sh", "tools/ci/check_api_compat.sh"],
     "verify-file-sizes.yaml verify: Keep the dev-cli version only in .dev/dev-cli-version @d306114d": [
         "tools/ci/check_dev_cli_version_test.sh", "tools/ci/check_dev_cli_version.sh"],
     "build-frontend-webv3.yaml gate: Install dev-cli @4955f5e1": "ci-only: main only",

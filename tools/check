@@ -20,8 +20,9 @@
 # which allows a migration to create a database function, procedure or trigger, TLA_UNAFFECTED=true the
 # tla-unaffected label, which allows a TLA+ model source change without its model, LEGACY_FIX=true the legacy-fix
 # label, which allows new files in webv2, the legacy ui package and styleguide, REFORMAT=true the reformat label
-# (whitespace-only changes) and AUTH_BUNDLED=true the auth-bundled label (an authentication or ban enforcement
-# change bundled with other code); see tools/ci/check_pr_diff.sh.
+# (whitespace-only changes), AUTH_BUNDLED=true the auth-bundled label (an authentication or ban enforcement
+# change bundled with other code; see tools/ci/check_pr_diff.sh) and API_BREAKING=true the api-breaking label,
+# which allows an incompatible OpenAPI contract change.
 set -euo pipefail
 
 dry_run=false all=false base=''
@@ -71,6 +72,7 @@ run tools/ci/check_pr_diff.sh "$base"
 run tools/ci/check_repo_rules.py
 run tools/ci/check_dev_cli_version.sh
 run tools/ci/check_fixture_tokens.py
+run tools/ci/check_api_compat.sh "$base"
 run node --test tools/ci/commands.test.mjs
 if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$|/feature-flags/registry\.gen\.ts$'; then
   run scripts/generate-feature-flags_test.sh
@@ -99,6 +101,7 @@ if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_migration_edits_test.sh
   run tools/ci/check_pr_body_test.py
   run tools/ci/check_fixture_tokens_test.py
+  run tools/ci/check_api_compat_test.sh
   run tools/ci/summarize_test_failures_test.py
   run tools/ci/check_race_tags_test.sh
   run tools/ci/check_dev_cli_version_test.sh

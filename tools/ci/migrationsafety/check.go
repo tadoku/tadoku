@@ -13,12 +13,12 @@ import (
 )
 
 var approvedDBObjects = map[string][]string{
-	"0004: called by the pg_cron contest-round jobs": {"create_official_contest", "create_contest_round"},
-	"0050, 0051, 0069: copy production data into a new tenant": {
-		"copy_production_platform_scoring",
-		"copy_production_published_pages",
-	},
-	"0076: leaderboard versions": {
+	"0004_automate_official_contest.up.sql":                 {"create_official_contest", "create_contest_round"},
+	"0050_copy_production_platform_scoring.up.sql":          {"copy_production_platform_scoring"},
+	"0051_copy_production_published_pages.up.sql":           {"copy_production_published_pages"},
+	"0069_copy_production_platform_scoring_tenant.up.sql":   {"copy_production_platform_scoring"},
+	"0069_copy_production_platform_scoring_tenant.down.sql": {"copy_production_platform_scoring"},
+	"0076_leaderboard_versions.up.sql": {
 		"raise_leaderboard_versions",
 		"leaderboard_versions_from_logs", "leaderboard_versions_from_contest_logs",
 		"leaderboard_versions_from_contest_registrations", "leaderboard_versions_from_users",
@@ -27,17 +27,6 @@ var approvedDBObjects = map[string][]string{
 		"leaderboard_versions_contest_registrations", "leaderboard_versions_users",
 		"leaderboard_versions_contests",
 	},
-}
-
-// approvedDBObject reports whether name is a function or trigger that existed before new ones needed the
-// db-object-approved pull request label.
-func approvedDBObject(name string) bool {
-	for _, names := range approvedDBObjects {
-		if slices.Contains(names, name) {
-			return true
-		}
-	}
-	return false
 }
 
 // Query is one statement of an sqlc query file and the identifiers it mentions.
@@ -96,8 +85,10 @@ type Finding struct {
 }
 
 // Check reports migration patterns that require review before deployment.
+// file is the migration's base name; functions and triggers that existed before new ones needed the
+// db-object-approved pull request label are approved only in the migration that created them.
 // queries are the application's SQL statements, to find dropped names still in use.
-func Check(sql string, queries []Query) ([]Finding, error) {
+func Check(file, sql string, queries []Query) ([]Finding, error) {
 	parsed, err := pg_query.Parse(sql)
 	if err != nil {
 		return nil, fmt.Errorf("parse migration: %w", err)
@@ -133,12 +124,12 @@ func Check(sql string, queries []Query) ([]Finding, error) {
 				}
 			}
 		}
-		if index := stmt.GetIndexStmt(); index != nil {
-			if index.GetConcurrent() && len(parsed.Stmts) > 1 {
-				add("concurrently-inside-transaction", "CREATE INDEX CONCURRENTLY must be the only statement in its migration file")
-			} else if !index.GetConcurrent() {
-				add("create-index-without-concurrently", "CREATE INDEX without CONCURRENTLY blocks writes")
-			}
+		if index := stmt.GetIndexStmt(); index != nil && !index.GetConcurrent() {
+			add("create-index-without-concurrently", "CREATE INDEX without CONCURRENTLY blocks writes")
+		}
+		if nonTransactional(stmt) && len(parsed.Stmts) > 1 {
+			add("concurrently-inside-transaction",
+				"a CONCURRENTLY statement must be the only statement in its migration file")
 		}
 		if alter := stmt.GetAlterTableStmt(); alter != nil {
 			for _, command := range alter.GetCmds() {
@@ -168,7 +159,7 @@ func Check(sql string, queries []Query) ([]Finding, error) {
 			add("non-transactional-without-header", "a statement that runs outside a transaction needs a leading "+
 				"comment saying why it runs outside a transaction and how to detect and repair a partial run")
 		}
-		if name := dbObject(stmt); name != "" && !approvedDBObject(name) {
+		if name := dbObject(stmt); name != "" && !slices.Contains(approvedDBObjects[file], name) {
 			add("db-object", "creating a function, procedure or trigger needs the db-object-approved pull request "+
 				"label; keep business behavior in the application")
 		}
@@ -198,11 +189,17 @@ func Check(sql string, queries []Query) ([]Finding, error) {
 				}
 			}
 		})
+		for _, arg := range stmt.GetDoStmt().GetArgs() {
+			if option := arg.GetDefElem(); option.GetDefname() == "as" {
+				checkBlock(option.GetArg().GetString_().GetSval(), add)
+			}
+		}
 		if stmt.GetCreateRoleStmt() != nil ||
 			stmt.GetAlterRoleStmt() != nil ||
 			stmt.GetAlterRoleSetStmt() != nil ||
 			stmt.GetGrantStmt().GetIsGrant() ||
-			stmt.GetGrantRoleStmt().GetIsGrant() {
+			stmt.GetGrantRoleStmt().GetIsGrant() ||
+			stmt.GetAlterDefaultPrivilegesStmt().GetAction().GetIsGrant() {
 			add("role-or-grant", "roles and grants come from the production infrastructure hook, not migrations")
 		}
 		if stmt.GetTruncateStmt() != nil {
@@ -213,6 +210,56 @@ func Check(sql string, queries []Query) ([]Finding, error) {
 		}
 	}
 	return findings, nil
+}
+
+// checkBlock scans the PL/pgSQL body of a DO block, which the parser keeps as a string, for jobs rewrites,
+// pg_cron calls and grants.
+func checkBlock(body string, add func(string, string)) {
+	scanned, err := pg_query.Scan(body)
+	if err != nil {
+		add("unparsed-block", fmt.Sprintf("cannot scan the DO block: %v", err))
+		return
+	}
+	var tokens []*pg_query.ScanToken
+	for _, token := range scanned.GetTokens() {
+		if token.GetToken() != pg_query.Token_SQL_COMMENT && token.GetToken() != pg_query.Token_C_COMMENT {
+			tokens = append(tokens, token)
+		}
+	}
+	kind := func(i int) pg_query.Token {
+		if i < len(tokens) {
+			return tokens[i].GetToken()
+		}
+		return pg_query.Token_NUL
+	}
+	text := func(i int) string {
+		return strings.ToLower(strings.Trim(body[tokens[i].GetStart():tokens[i].GetEnd()], `"`))
+	}
+	relation := func(i int) string {
+		if kind(i) == pg_query.Token_ONLY {
+			i++
+		}
+		for kind(i+1) == pg_query.Token_ASCII_46 {
+			i += 2
+		}
+		if i < len(tokens) {
+			return text(i)
+		}
+		return ""
+	}
+	for i := range tokens {
+		switch {
+		case kind(i) == pg_query.Token_UPDATE && relation(i+1) == "jobs",
+			kind(i) == pg_query.Token_DELETE_P && kind(i+1) == pg_query.Token_FROM && relation(i+2) == "jobs":
+			add("jobs-rewrite", "stored jobs are never rewritten or deleted by migrations")
+		case kind(i) == pg_query.Token_IDENT && text(i) == "cron" && kind(i+1) == pg_query.Token_ASCII_46:
+			add("cron", cronJobs)
+		case kind(i) == pg_query.Token_GRANT,
+			kind(i) == pg_query.Token_ROLE && i > 0 &&
+				(kind(i-1) == pg_query.Token_CREATE || kind(i-1) == pg_query.Token_ALTER):
+			add("role-or-grant", "roles and grants come from the production infrastructure hook, not migrations")
+		}
+	}
 }
 
 func checkAlter(cmd *pg_query.AlterTableCmd, add func(string, string)) {

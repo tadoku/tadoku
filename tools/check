@@ -59,6 +59,10 @@ if has '\.go$|BUILD\.bazel$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^to
   if [[ -n $migrations ]]; then
     run "bazel run //tools/ci/migrationsafety/cmd -- $migrations"
   fi
+  down_migrations=$(grep -E '^services/tadoku-api/migrations/.*\.down\.sql$' <<<"$changed" | paste -sd' ' || true)
+  if [[ -n $down_migrations ]]; then
+    run bazel run //tools/ci/migrationsafety/cmd -- -only db-object $down_migrations
+  fi
   services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
   [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
   run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --test_output=errors -- //... "${excluded[@]/#/-}"'

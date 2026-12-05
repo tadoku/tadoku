@@ -64,24 +64,6 @@ func TestCheck(t *testing.T) {
 			[]string{"db-object"},
 		},
 		{"event trigger", `create event trigger e on ddl_command_start execute function f();`, []string{"db-object"}},
-		{
-			"allowlisted function",
-			`create or replace function copy_production_platform_scoring(target_tenant text) returns void ` +
-				`language sql as 'select 1';`,
-			nil,
-		},
-		{
-			"allowlisted qualified function",
-			`create function data.create_contest_round(round_number int, contest_year int) returns void language ` +
-				`sql as 'select 1';`,
-			nil,
-		},
-		{
-			"allowlisted trigger",
-			`create constraint trigger leaderboard_versions_logs after insert on logs deferrable initially ` +
-				`deferred for each row execute function leaderboard_versions_from_logs();`,
-			nil,
-		},
 		{"cron function", `select cron.schedule('round', '0 1 21 12 *', 'select 1');`, []string{"cron"}},
 		{
 			"cron job insert",
@@ -96,6 +78,39 @@ func TestCheck(t *testing.T) {
 		{"create role", `create role tadoku_reader nologin;`, []string{"role-or-grant"}},
 		{"alter role", `alter role tadoku_api set search_path = data;`, []string{"role-or-grant"}},
 		{"revoke", `revoke execute on function f(text) from public;`, nil},
+		{
+			"default privileges",
+			`alter default privileges grant select on tables to tadoku_tenant_lifecycle;`,
+			[]string{"role-or-grant"},
+		},
+		{"revoke default privileges", `alter default privileges revoke execute on functions from public;`, nil},
+		{
+			"grant in do block",
+			`do $$ begin grant select on logs to tadoku_tenant_lifecycle; end $$;`,
+			[]string{"role-or-grant"},
+		},
+		{
+			"cron in do block",
+			`do $$ begin perform cron.schedule('r', '0 1 * * *', 'select 1'); end $$;`,
+			[]string{"cron"},
+		},
+		{"jobs delete in do block", `do $$ begin delete from jobs; end $$;`, []string{"jobs-rewrite"}},
+		{
+			"jobs update in do block",
+			`do $body$ begin update only data.jobs set payload = '{}'; end $body$;`,
+			[]string{"jobs-rewrite"},
+		},
+		{
+			"role in do block",
+			`do $$ begin execute 'select 1'; create role tadoku_reader; end $$;`,
+			[]string{"role-or-grant"},
+		},
+		{"unscannable do block", `do $$ begin raise notice 'open; end $$;`, []string{"unparsed-block"}},
+		{
+			"jobs read in do block",
+			`do $$ begin if exists (select 1 from jobs) then raise exception 'jobs remain'; end if; end $$;`,
+			nil,
+		},
 		{
 			"jobs update",
 			`update jobs set task_type = 'email.v2' where task_type = 'email.v1';`,
@@ -122,6 +137,11 @@ func TestCheck(t *testing.T) {
 		{
 			"concurrent index with other statements",
 			`create table x (id int); create index concurrently x_id on x(id);`,
+			[]string{"concurrently-inside-transaction"},
+		},
+		{
+			"concurrent drop with other statements",
+			`select 1; drop index concurrently users_email;`,
 			[]string{"concurrently-inside-transaction"},
 		},
 		{
@@ -231,7 +251,7 @@ func TestCheck(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			findings, err := Check(tt.sql, queries)
+			findings, err := Check("0200_change.up.sql", tt.sql, queries)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -253,12 +273,43 @@ func TestCheckReportsLineAndParseError(t *testing.T) {
 		"select 1;\n-- add an index\n\ncreate index users_email on users(email);":    4,
 		"-- header\n/* block\ncomment */\ncreate index users_email on users(email);": 4,
 	} {
-		findings, err := Check(sql, nil)
+		findings, err := Check("0200_change.up.sql", sql, nil)
 		if err != nil || len(findings) != 1 || findings[0].Line != want {
 			t.Errorf("%q: findings=%v, err=%v; want one finding on line %d", sql, findings, err, want)
 		}
 	}
-	if _, err := Check("alter table users add", nil); err == nil || !strings.Contains(err.Error(), "syntax error") {
+	_, err := Check("0200_change.up.sql", "alter table users add", nil)
+	if err == nil || !strings.Contains(err.Error(), "syntax error") {
 		t.Fatalf("parse error=%v, want syntax error", err)
+	}
+}
+
+func TestCheckApprovesDBObjectsOnlyInTheirMigration(t *testing.T) {
+	function := `create or replace function copy_production_platform_scoring(target_tenant text) returns void ` +
+		`language sql as 'select 1';`
+	qualified := `create function data.create_contest_round(round_number int, contest_year int) returns void ` +
+		`language sql as 'select 1';`
+	trigger := `create constraint trigger leaderboard_versions_logs after insert on logs deferrable initially ` +
+		`deferred for each row execute function leaderboard_versions_from_logs();`
+	overload := `create function create_contest_round(skip boolean) returns int language sql as 'select 1';`
+	tests := []struct {
+		file, sql string
+		want      int
+	}{
+		{"0069_copy_production_platform_scoring_tenant.up.sql", function, 0},
+		{"0069_copy_production_platform_scoring_tenant.down.sql", function, 0},
+		{"0004_automate_official_contest.up.sql", qualified, 0},
+		{"0076_leaderboard_versions.up.sql", trigger, 0},
+		{"0200_change.up.sql", function, 1},
+		{"0200_change.up.sql", trigger, 1},
+		{"0200_change.up.sql", overload, 1},
+		{"0076_leaderboard_versions.up.sql", overload, 1},
+	}
+	for _, tt := range tests {
+		findings, err := Check(tt.file, tt.sql, nil)
+		if err != nil || len(findings) != tt.want {
+			t.Errorf("%s %q: findings=%v, err=%v; want %d db-object finding(s)",
+				tt.file, tt.sql, findings, err, tt.want)
+		}
 	}
 }

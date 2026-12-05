@@ -64,7 +64,7 @@ func run(args []string, stderr io.Writer) int {
 			failed = true
 			continue
 		}
-		findings, err := migrationsafety.Check(string(sql), queries)
+		findings, err := migrationsafety.Check(filepath.Base(path), string(sql), queries)
 		if err != nil {
 			fmt.Fprintf(stderr, "%s: %v\n", path, err)
 			failed = true

@@ -30,8 +30,8 @@ case_() {
 
 case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,test-services.sh,bazel test" "pnpm,docs-check,generate-sqlc"
 case_ "untracked go change" services/new/new.go "bazel test" "pnpm"
-case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd,check_migration_edits" "pnpm"
-case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_migration_edits" "migrationsafety/cmd"
+case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd -- services,check_migration_edits" "pnpm,-only db-object"
+case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_migration_edits,migrationsafety/cmd -- -only db-object services/tadoku-api/migrations/0001_x.down.sql" "cmd -- services"
 case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc" "migrationsafety"
 case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,pnpm install --frozen-lockfile && pnpm api:check,pnpm install --frozen-lockfile && pnpm --filter api-client" "migrationsafety,check_migration_edits"
 case_ "client codegen config" services/tadoku-api/spec/x-client-codegen.yaml "generate-openapi" "migrationsafety"

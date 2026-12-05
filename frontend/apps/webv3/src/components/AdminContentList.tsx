@@ -3,7 +3,7 @@ import { useStore } from '@tanstack/react-form'
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Button, EmptyState, Pagination, buttonClassName, cn, usePaperForm } from 'paper-ui'
 import { ChevronDownIcon, PlusIcon, iconClassName } from 'paper-ui/icons'
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import {
   contentHref,
   contentKinds,
@@ -74,7 +74,7 @@ function DocumentList({ kind, namespace, page, path, open }: {
 
   return (
     <section aria-labelledby={headingId} className="grid min-w-0 content-start gap-5 px-gutter py-frame-top lg:px-4 lg:py-5">
-      <NamespacePicker key={namespace} kind={kind} namespace={namespace} />
+      <ContentNamespacePicker key={namespace} kind={kind} namespace={namespace} />
       <div className="flex items-center justify-between gap-inline">
         <Heading id={headingId} className="m-0 font-display text-section font-bold leading-section">{plural}</Heading>
         <AppLink className={buttonClassName()} href={contentHref.create(kind, namespace)}>
@@ -146,18 +146,55 @@ function DocumentRow({ item, now, current, href }: { item: ContentSummary; now: 
   )
 }
 
-/**
- * Switches the list to another namespace: every namespace that holds this kind of document with how many it holds,
- * the current one marked, and a form for a namespace that holds none yet.
- */
-function NamespacePicker({ kind, namespace }: { kind: ContentKind; namespace: string }) {
+/** Every namespace that holds this kind of document with how many it holds, read when the list opens. */
+function ContentNamespacePicker({ kind, namespace }: { kind: ContentKind; namespace: string }) {
   const { label, plural } = contentKinds[kind]
-  const [open, setOpen] = useState(false)
-  const panelId = useId()
   const namespaces = useQuery(contentNamespacesQuery(kind))
   const listed = namespaces.data?.ok ? namespaces.data.data : []
   // A namespace without documents isn't listed, but is still the one open.
   const entries = listed.some(entry => entry.namespace === namespace) ? listed : [{ namespace, count: 0 }, ...listed]
+
+  return (
+    <NamespacePicker namespace={namespace} listHref={next => contentHref.list(kind, next)}>
+      {namespaces.data?.ok === false ? (
+        <div className="flex flex-wrap items-center justify-between gap-inline px-2">
+          <p className="m-0 text-sm text-muted">Namespaces couldn’t be loaded.</p>
+          <Button variant="ghost" loading={namespaces.isFetching} onClick={() => void namespaces.refetch()}>Try again</Button>
+        </div>
+      ) : (
+        <ul aria-label="Namespaces" className="m-0 grid list-none grid-cols-1 gap-1 p-0">
+          {entries.map(entry => (
+            <li key={entry.namespace}>
+              <AppLink
+                href={contentHref.list(kind, entry.namespace)}
+                aria-current={entry.namespace === namespace ? 'page' : undefined}
+                className="flex items-center justify-between gap-3 px-2 py-1 text-sm text-ink no-underline hover:bg-neutral-hover aria-[current=page]:bg-action-soft aria-[current=page]:font-semibold"
+              >
+                <span className="min-w-0 truncate">{entry.namespace}</span>{' '}
+                <span className="text-metadata text-muted">
+                  {entry.count}
+                  <span className="sr-only"> {(entry.count === 1 ? label : plural).toLowerCase()}</span>
+                </span>
+              </AppLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </NamespacePicker>
+  )
+}
+
+/**
+ * Switches an admin list to another namespace: a button naming the current one opens the `children`, such as the
+ * namespaces that hold records, above a form that opens any namespace by name.
+ */
+export function NamespacePicker({ namespace, listHref, children }: {
+  namespace: string
+  listHref: (namespace: string) => string
+  children?: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-2">
@@ -173,31 +210,8 @@ function NamespacePicker({ kind, namespace }: { kind: ContentKind; namespace: st
       </button>
       {open ? (
         <div id={panelId} className="grid min-w-0 grid-cols-1 gap-3 border border-rule bg-raised p-2">
-          {namespaces.data?.ok === false ? (
-            <div className="flex flex-wrap items-center justify-between gap-inline px-2">
-              <p className="m-0 text-sm text-muted">Namespaces couldn’t be loaded.</p>
-              <Button variant="ghost" loading={namespaces.isFetching} onClick={() => void namespaces.refetch()}>Try again</Button>
-            </div>
-          ) : (
-            <ul aria-label="Namespaces" className="m-0 grid list-none grid-cols-1 gap-1 p-0">
-              {entries.map(entry => (
-                <li key={entry.namespace}>
-                  <AppLink
-                    href={contentHref.list(kind, entry.namespace)}
-                    aria-current={entry.namespace === namespace ? 'page' : undefined}
-                    className="flex items-center justify-between gap-3 px-2 py-1 text-sm text-ink no-underline hover:bg-neutral-hover aria-[current=page]:bg-action-soft aria-[current=page]:font-semibold"
-                  >
-                    <span className="min-w-0 truncate">{entry.namespace}</span>{' '}
-                    <span className="text-metadata text-muted">
-                      {entry.count}
-                      <span className="sr-only"> {(entry.count === 1 ? label : plural).toLowerCase()}</span>
-                    </span>
-                  </AppLink>
-                </li>
-              ))}
-            </ul>
-          )}
-          <NamespaceForm namespace="" label="Open another namespace" submitLabel="Open" listHref={next => contentHref.list(kind, next)} />
+          {children}
+          <NamespaceForm namespace="" label="Open another namespace" submitLabel="Open" listHref={listHref} />
         </div>
       ) : null}
     </div>
@@ -205,7 +219,7 @@ function NamespacePicker({ kind, namespace }: { kind: ContentKind; namespace: st
 }
 
 /** Opens another namespace's list. Namespaces hold lowercase letters, digits and hyphens. */
-export function NamespaceForm({ namespace, listHref, label = 'Namespace', submitLabel = 'Switch namespace' }: {
+function NamespaceForm({ namespace, listHref, label = 'Namespace', submitLabel = 'Switch namespace' }: {
   namespace: string
   listHref: (namespace: string) => string
   label?: string

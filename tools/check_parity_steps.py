@@ -9,7 +9,7 @@ step's script and in `tools/check --dry-run --all`; "X => Y" means the step runs
 STEPS = {
     "build-bazel.yaml build: Configure private Bazel cache and resource budget @9e906f67": "ci-only: runner cache configuration",
     "build-bazel.yaml build: Verify frozen Bazel dependencies @3c1f9f7e": ["bazel mod deps --lockfile_mode=error"],
-    "build-bazel.yaml build: Check changed forward migrations for risky SQL @03411f1c": [
+    "build-bazel.yaml build: Check changed forward migrations for risky SQL @7cf2f20d": [
         "//tools/ci/migrationsafety/cmd -- -skip db-object"],
     "build-bazel.yaml build: Verify Tadoku API Go library visibility @767d7e7d": ["./scripts/check-tadoku-api-visibility.sh"],
     "build-bazel.yaml build: Verify Tadoku API provider dependencies @4b5f8a44": ["./tools/ci/check_tadoku_api_provider_deps.sh"],
@@ -101,6 +101,7 @@ STEPS = {
     "race-bazel.yaml race: Configure private Bazel cache and resource budget @6f0a4fb0": "ci-only: runner cache configuration",
     "race-bazel.yaml race: Race-test Tadoku API and helpers @84284f45": ["--@rules_go//go/config:race"],
     "race-bazel.yaml race: Show PgBouncer regression evidence @2a796c2b": "ci-only: prints a test log",
+    "race-bazel.yaml race: Summarize failed tests @78d64082": "ci-only: writes the job summary",
     "race-bazel.yaml alert: Send Notify alert @57175191": "ci-only: not on pull requests",
     "verify-bazel-wrapper.yaml verify: Ensure wrapper verification tools @c0bf2722": "ci-only: installs fuser on the runner",
     "verify-bazel-wrapper.yaml verify: Verify safe Bazel execution @71425ea4": ["tools/ci/check_bazel_wrapper.py"],

@@ -198,6 +198,10 @@ case("runtime file with a space changed after the evidence", "fail", go, body=ch
      after={"services/tadoku-api/features/logs/a b.go": "package logs\n"}, message="features/logs/a b.go")
 case("backend change with only a tested-on bullet", "fail", go,
      body=lambda sha: f"## Verification\n\n- Tested on `{sha}`.\n", message="one line per check")
+case("runtime file renamed to a test after the evidence", "fail", go, body=checks,
+     after={"services/tadoku-api/features/logs/service.go": None,
+            "services/tadoku-api/features/logs/service_test.go": go["services/tadoku-api/features/logs/service.go"]},
+     message="features/logs/service.go")
 case("runtime entry point renamed to a test", "fail",
      {"frontend/apps/webv3/src/page.tsx": None, "frontend/apps/webv3/src/page.test.tsx": "export {}\n"},
      title="fix(webv3): x", message="## Verification")

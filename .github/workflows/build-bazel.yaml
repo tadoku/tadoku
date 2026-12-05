@@ -190,7 +190,8 @@ jobs:
         if: github.event_name == 'pull_request'
         continue-on-error: true
         run: |
-          mapfile -d '' -t migrations < <(git diff -z --name-only --diff-filter=ACMR HEAD^1 HEAD -- 'services/tadoku-api/migrations/*.up.sql')
+          git diff -z --name-only --diff-filter=ACMR HEAD^1 HEAD -- 'services/tadoku-api/migrations/*.up.sql' > "$RUNNER_TEMP/migrations"
+          mapfile -d '' -t migrations < "$RUNNER_TEMP/migrations"
           if ((${#migrations[@]})); then
             bazel run --lockfile_mode=error //tools/ci/migrationsafety/cmd -- -skip db-object "${migrations[@]}"
           fi

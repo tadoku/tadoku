@@ -24,7 +24,7 @@ def main():
     if not failed:
         return
     print(f"### {len(failed)} failed test case{'s' * (len(failed) != 1)}\n")
-    print(f"Full test.log and test.xml files: [workflow artifacts]({artifacts}).\n")
+    print(f"The HTTP E2E target's test.log and test.xml are in the [workflow artifacts]({artifacts}).\n")
     for target, name, output in failed:
         print(f"<details><summary><code>{target}</code> {name}</summary>\n\n~~~text\n{output}\n~~~\n</details>\n")
 

@@ -108,6 +108,9 @@ TADOKU_GOLDEN_SOURCE_ROOT="$PWD/services/tadoku-api/e2e/testdata" \
   --test_output=all
 ```
 
+Review every rewritten path and the complete Git diff before explaining the
+change.
+
 ## Authentication in E2Es
 
 - Endpoint E2Es run through the production JWT and ban middleware and the real

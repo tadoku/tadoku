@@ -15,6 +15,10 @@ BASE_FILES = {
     "services/tadoku-api/features/logs/BUILD.bazel": 'go_library(\n    visibility = ["//services/tadoku-api/app:__pkg__"],\n)\n',
     "services/tadoku-api/e2e/testdata/Logs/created/golden.http": "HTTP/1.1 201\n",
     "services/tadoku-api/e2e/testdata/Logs/listed/verify.json": "[]\n",
+    "services/tadoku-api/e2e/testdata/Logs/created_twice/golden.http": "HTTP/1.1 201\n",
+    "services/tadoku-api/app/worker/BUILD.bazel":
+        'go_library(\n    visibility = [\n        "//services/tadoku-api/cmd:__pkg__",\n    ],\n)\n',
+    "services/tadoku-api/BUILD.bazel": 'package_group(\n    name = "app",\n    packages = ["//services/tadoku-api/app/..."],\n)\n',
     "frontend/apps/webv3/src/page.tsx": "export {}\n",
     "frontend/packages/paper-ui/src/button.tsx": "export {}\n",
     "frontend/packages/lint/plugin.mjs": "export {}\n",
@@ -49,18 +53,26 @@ def verification(sha, shots=0, host="https://pr-1-abcd1234.preview.tadoku.app/lo
             f"| Log | Pass | [Recording]({SHOT}9999) |\n\n> [!WARNING]\n> **Coverage limits:** none.\n\n{media}")
 
 
-def case(name, want, change, title="fix(tadoku-api): x", body="", message="", before=None, after=None):
+def case(name, want, change, title="fix(tadoku-api): x", body="", message="", before=None, after=None, side=None,
+         commits=None):
     """Commits change on top of the base files, then runs the check with title and the body body(sha)."""
     global failures
     with tempfile.TemporaryDirectory() as repo:
         git(repo, "init", "-q")
         base = commit(repo, BASE_FILES | (before or {}))
+        if side:
+            git(repo, "switch", "-qc", "side")
+            side_commit = commit(repo, side)
+            git(repo, "switch", "-q", "-")
         evidence = head = commit(repo, change)
         if after:
             head = commit(repo, after)
-        text = body(evidence) if callable(body) else body
+        text = body(side_commit if side else evidence) if callable(body) else body
+        env = {"PR_TITLE": title, "PR_BODY": text}
+        if commits:
+            env["PR_COMMITS"] = git(repo, "rev-list", f"{base}..{head}")
         result = subprocess.run([sys.executable, str(SCRIPT), base, head, head], cwd=repo, capture_output=True,
-                                text=True, env=os.environ | {"PR_TITLE": title, "PR_BODY": text})
+                                text=True, env={k: v for k, v in os.environ.items() if k != "PR_COMMITS"} | env)
         got = "pass" if result.returncode == 0 else "fail"
         output = result.stdout + result.stderr
         if got != want or message not in output:
@@ -124,6 +136,9 @@ case("rewritten golden explained", "pass", golden, title="test(tadoku-api): x",
      body="## Golden changes\n\n- Logs/created: creating a log now returns 200.\n")
 case("golden named outside the section", "fail", golden, title="test(tadoku-api): x",
      body="Logs/created changed.\n\n## Golden changes\n\n- none\n", message="Logs/created")
+both = golden | {"services/tadoku-api/e2e/testdata/Logs/created_twice/golden.http": "HTTP/1.1 200\n"}
+case("golden named only as a prefix of another", "fail", both, title="test(tadoku-api): x",
+     body="## Golden changes\n\n- Logs/created_twice: now 200.\n", message="Logs/created\n")
 case("new golden needs no explanation", "pass", {"services/tadoku-api/e2e/testdata/Logs/new/golden.http": "HTTP/1.1 200\n"},
      title="test(tadoku-api): x")
 
@@ -136,6 +151,12 @@ case("visibility change explained", "pass", visibility, title="build(tadoku-api)
      body="## Import boundaries\n\nlogs is now visible to the whole service because the worker reads it.\n")
 case("depolicy change without explanation", "fail", {".depolicy.yaml": "policies: [x]\n"}, title="build(repo): x",
      message="## Import boundaries")
+case("one label changed in a multiline visibility list", "fail", {"services/tadoku-api/app/worker/BUILD.bazel":
+     BASE_FILES["services/tadoku-api/app/worker/BUILD.bazel"].replace("cmd:__pkg__", "cmd/x:__pkg__")},
+     title="build(tadoku-api): x", message="## Import boundaries")
+case("package_group membership changed", "fail", {"services/tadoku-api/BUILD.bazel":
+     BASE_FILES["services/tadoku-api/BUILD.bazel"].replace('"]', '", "//services/tadoku-api/cmd/..."]')},
+     title="build(tadoku-api): x", message="## Import boundaries")
 case("BUILD change without visibility", "pass",
      {"services/tadoku-api/features/logs/BUILD.bazel": BASE_FILES["services/tadoku-api/features/logs/BUILD.bazel"]
       + "# deps\n"}, title="build(tadoku-api): x")
@@ -156,6 +177,16 @@ case("verification on localhost", "fail", go, body=lambda sha: verification(sha,
      message="branch")
 case("verification on a dev branch host", "pass", go,
      body=lambda sha: verification(sha, host="https://antonve-x-1a2b3c4d.tadoku.dev.lab/"))
+case("evidence from a commit outside the pull request", "fail", go, body=verification, side=go | docs, message="not a commit")
+case("abbreviated evidence commit listed by the pull request", "pass", go, body=lambda sha: verification(sha[:9]),
+     commits=True)
+case("results table without a row", "fail", go,
+     body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |\n", ""),
+     message="Check | Result")
+case("coverage alert without text", "fail", go,
+     body=lambda sha: verification(sha).replace("> **Coverage limits:** none.\n", ""), message="[!WARNING]")
+case("branch host as a prefix of another domain", "fail", go,
+     body=lambda sha: verification(sha, host="https://pr-1-abcd1234.preview.tadoku.app.example.com/"), message="branch")
 case("evidence older than a later runtime change", "fail", go, body=verification,
      after={"services/tadoku-api/features/logs/service.go": "package logs\n\nfunc G() {}\n"}, message="rerun")
 case("evidence older than later docs and tests only", "pass", go, body=verification,

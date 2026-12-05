@@ -24,6 +24,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import urlparse
 
 TYPES = "build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test"
 TADOKU_API = ["services/tadoku-api/", "frontend/packages/api-client/", ".depolicy.yaml"]
@@ -43,8 +44,9 @@ RUNTIME = re.compile(r"^(services/|frontend/apps/|frontend/packages/(api-client|
 NOT_RUNTIME = re.compile(r"(_test\.go|\.(test|spec|stories)\.[cm]?[jt]sx?|\.md|\.tla|\.cfg|(^|/)BUILD\.bazel)$"
                          r"|/(e2e|testdata|tests?|__tests__)/")
 UI = re.compile(r"^frontend/(apps/|packages/(paper-ui|ui)/)")
-BRANCH_HOST = re.compile(r"https://[a-z0-9.-]+\.(tadoku\.dev\.lab|preview\.tadoku\.app)\b")
-LOCAL_HOST = re.compile(r"https?://(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])\b")
+BRANCH_HOSTS = (".tadoku.dev.lab", ".preview.tadoku.app")
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
+BOUNDARY = re.compile(r"visibility\s*=\s*(?:\[[^\]]*\]|[^,\n)]+)|package_group\((?:[^()]|\([^()]*\))*\)")
 EVIDENCE = ".agents/skills/verify-tadoku/references/pr-evidence.md"
 
 
@@ -122,7 +124,7 @@ def check_goldens(body, base, merge):
     if not rewritten:
         return []
     explained = section(body, "Golden changes") or ""
-    missing = [case for case in rewritten if case not in explained]
+    missing = [case for case in rewritten if not re.search(rf"(?<![\w/-]){re.escape(case)}(?![\w/-])", explained)]
     if not missing:
         return []
     return ["Review each rewritten HTTP golden and its full diff, then name its case directory under "
@@ -130,15 +132,19 @@ def check_goldens(body, base, merge):
 
 
 def check_boundaries(body, base, merge, changed):
-    diff = git("diff", "-U0", base, merge, "--", "*BUILD.bazel", "*BUILD").stdout
-    visibility = any(re.match(r"^[+-](?![+-]).*visibility", line) for line in diff.splitlines())
+    def declarations(revision, path):
+        text = git("show", f"{revision}:{path}", check=False).stdout
+        return sorted(" ".join(match.split()) for match in BOUNDARY.findall(text))
+
+    builds = [path for path in changed if re.search(r"(^|/)BUILD(\.bazel)?$", path)]
+    visibility = any(declarations(base, path) != declarations(merge, path) for path in builds)
     if not (visibility or ".depolicy.yaml" in changed) or (section(body, "Import boundaries") or "").strip():
         return []
     return ["This pull request changes .depolicy.yaml or a BUILD visibility. Add an \"## Import boundaries\" "
             "section that explains the new dependency direction and why the boundary changes."]
 
 
-def check_verification(body, head, changed):
+def check_verification(body, base, head, changed):
     runtime = [path for path in changed if RUNTIME.match(path) and not NOT_RUNTIME.search(path)]
     if not runtime:
         return []
@@ -149,24 +155,27 @@ def check_verification(body, head, changed):
                 "visible result, persisted effect and the empty, failure or permission state, a \"> [!WARNING]\" "
                 "coverage-limits alert, and the branch URLs it used."]
     errors = []
-    if not re.search(r"^\|\s*Check\s*\|\s*Result\s*\|\s*Proof\s*\|", proof, re.M):
+    if not re.search(r"^\|\s*Check\s*\|\s*Result\s*\|\s*Proof\s*\|.*\n\|[\s:|-]+\|\s*\n\|.*[^\s|]", proof, re.M):
         errors.append("## Verification needs a | Check | Result | Proof | table, one row per check, failures and "
                       "skips included.")
-    if "> [!WARNING]" not in proof:
+    if not re.search(r"^> \[!WARNING\]\s*\n>.*\S", proof, re.M):
         errors.append("## Verification needs a \"> [!WARNING]\" alert naming what was not verified (or none).")
-    if not BRANCH_HOST.search(proof) or LOCAL_HOST.search(proof):
+    hosts = {urlparse(url).hostname or "" for url in re.findall(r"https?://[^\s)<>\]\"'`]+", proof)}
+    if not any(host.endswith(BRANCH_HOSTS) for host in hosts) or hosts & LOCAL_HOSTS:
         errors.append("## Verification must link the branch URLs it used (*.tadoku.dev.lab or *.preview.tadoku.app) "
                       "and no localhost URL: verify through dev url with the real login, gateway and API, no mocks.")
     tested = re.search(r"`([0-9a-f]{7,40})`", proof)
     if not tested:
         errors.append("## Verification names no tested commit; put its SHA in backticks.")
     else:
-        sha = tested.group(1)
-        if not exists(sha, ""):
-            git("fetch", "--quiet", "--depth=1", "origin", sha, check=False)
-        if not exists(sha, ""):
-            errors.append(f"## Verification names commit {sha}, which this repository does not have.")
+        commits = os.environ.get("PR_COMMITS") or git("rev-list", f"{base}..{head}").stdout
+        matches = [commit for commit in commits.split() if commit.startswith(tested.group(1))]
+        sha = matches[0] if len(matches) == 1 else tested.group(1)
+        if len(matches) != 1:
+            errors.append(f"## Verification names {sha}, which is not a commit of this pull request.")
         else:
+            if not exists(sha, ""):
+                git("fetch", "--quiet", "--depth=1", "origin", sha)
             later = [path for path in git("diff", "--name-only", sha, head).stdout.splitlines()
                      if RUNTIME.match(path) and not NOT_RUNTIME.search(path)]
             if later:
@@ -185,7 +194,7 @@ def main():
     title, body = os.environ.get("PR_TITLE", ""), os.environ.get("PR_BODY", "").replace("\r\n", "\n")
     changed = git("diff", "--name-only", base, merge).stdout.splitlines()
     errors = (check_title(title, changed, head) + check_stamp(body, head) + check_goldens(body, base, merge)
-              + check_boundaries(body, base, merge, changed) + check_verification(body, head, changed))
+              + check_boundaries(body, base, merge, changed) + check_verification(body, base, head, changed))
     for error in errors:
         print(f"::error::{error}")
     return 1 if errors else 0

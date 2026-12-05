@@ -31,11 +31,13 @@ case_() {
 case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,test-services.sh,bazel test" "pnpm,docs-check,generate-sqlc"
 case_ "untracked go change" services/new/new.go "bazel test" "pnpm"
 case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd" "pnpm"
-case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc" "migrationsafety"
-case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,api:check,api-client" "migrationsafety"
+case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc" "generate-openapi"
+case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,api:check,api-client" "generate-sqlc"
 case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build,pnpm -r --if-present typecheck" "bazel test,docs-check"
+case_ "bundled spec" services/tadoku-api/spec/openapi.yaml "api:check,api-client check:generated" "generate-openapi"
+case_ "HTTP golden" services/tadoku-api/e2e/testdata/Logs/a/golden.http "api-client check:generated" "generate-openapi"
 case_ "api-client generator config" frontend/packages/api-client/openapi-ts.config.mjs "check:generated" "generate-openapi"
-case_ "docs page" docs/docs/page.md "docs-check,pnpm build,pnpm typecheck" "bazel test,pnpm lint"
+case_ "docs page" docs/docs/page.md "docs-check,pnpm build,pnpm typecheck,pnpm api:check &&" "bazel test,pnpm lint"
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"
 case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check" "bazel,docs-check,pnpm"
 
@@ -51,6 +53,15 @@ if ! out=$(cd "$repo" && tools/check --dry-run 2>&1) || ! grep -q docs-check <<<
   failures=$((failures + 1))
 fi
 rm -rf "$repo"
+
+if "$source_dir/check" --dry-run HEAD extra >/dev/null 2>&1; then
+  echo "FAIL: a second base argument was accepted"
+  failures=$((failures + 1))
+fi
+if ! (cd "$source_dir/.." && "$source_dir/check" HEAD --dry-run | grep '^+ tools/ci/check_file_sizes.sh' >/dev/null); then
+  echo "FAIL: an option after the base was not applied"
+  failures=$((failures + 1))
+fi
 
 if ! "$source_dir/check" --help | grep -q '^Usage: tools/check'; then
   echo "FAIL: --help prints no usage"

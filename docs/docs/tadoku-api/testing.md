@@ -31,7 +31,8 @@ Read this when you add or change a Tadoku API test. HTTP golden cases are in
 
 ## Running tests
 
-Tag a target `no-cache` only when its result depends on something
+Pass `--nocache_test_results` after changing services you started yourself
+whose URLs stay the same. Tag a target `no-cache` only when its result depends on something
 outside its inputs, such as property tests' fresh seeds.
 
 ## Test infrastructure

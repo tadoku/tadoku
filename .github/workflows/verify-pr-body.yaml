@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: verify-pr-body-${{ github.event.pull_request.number }}
@@ -27,7 +28,13 @@ jobs:
       - name: Check the pull request title and body
         if: github.event.pull_request.user.type != 'Bot'
         env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
-        # HEAD is the PR merge commit; its parents are the base branch tip and the PR head.
-        run: tools/ci/check_pr_body.py HEAD^1 HEAD HEAD^2
+        run: |
+          # The checkout is shallow, so the pull request's commits come from the API.
+          PR_COMMITS="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --jq '.[].sha')"
+          export PR_COMMITS
+          # HEAD is the PR merge commit; its parents are the base branch tip and the PR head.
+          tools/ci/check_pr_body.py HEAD^1 HEAD HEAD^2

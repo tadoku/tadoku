@@ -10,6 +10,7 @@ A new CI step therefore fails this test until tools/check runs it or it is decla
 
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -126,7 +127,7 @@ STEPS = {
     "verify-file-sizes.yaml verify: Reject handwritten files over the size limit": ["tools/ci/check_file_sizes.sh"],
     "verify-file-sizes.yaml verify: Reject long added Go lines and stray plan, notes or media files": [
         "tools/ci/check_pr_diff_test.sh", "tools/check_test.sh", "tools/check_parity_test.py",
-        "tools/ci/check_file_sizes_test.sh", "tools/ci/check_pr_diff.sh"],
+        "tools/ci/check_file_sizes_test.sh", "tools/ci/check_generated_test.sh", "tools/ci/check_pr_diff.sh"],
     "verify-frontend-api-client.yaml verify: pnpm install --frozen-lockfile --filter frontend --filter api-client...": [
         "pnpm install --frozen-lockfile"],
     "verify-frontend-api-client.yaml verify: Verify generated code is current": ["pnpm --filter api-client check:generated"],
@@ -142,7 +143,7 @@ STEPS = {
     "verify-pr-body.yaml verify: Check the pull request title and body": "ci-only: reads the pull request",
     "verify-sqlc.yaml verify: Regenerate sqlc code": ["./scripts/generate-sqlc.sh"],
     "verify-sqlc.yaml verify: Verify generated code is current": [
-        "git status --porcelain => git diff --exit-code -- services/tadoku-api/generated"],
+        "git status --porcelain => tools/ci/check_generated.sh ./scripts/generate-sqlc.sh"],
     "verify-standalone-migrations.yaml verify: Reject migrations bundled with other changes": [
         "tools/ci/check_standalone_migrations.sh"],
     "verify-standalone-migrations.yaml verify: Reject edits to applied migrations": [
@@ -151,18 +152,30 @@ STEPS = {
 
 
 def ci_steps(workflows):
+    """Returns {key: (working directory, script)} for every run step of a workflow with a pull_request trigger."""
     steps = {}
-    for path in sorted(workflows.glob("*.yaml")):
+    for path in sorted([*workflows.glob("*.yaml"), *workflows.glob("*.yml")]):
         workflow = yaml.safe_load(path.read_text())
         triggers = workflow.get(True) or workflow.get("on")
-        if not isinstance(triggers, dict) or "pull_request" not in triggers:
+        if "pull_request" not in ([triggers] if isinstance(triggers, str) else triggers or []):
             continue
         for job_id, job in workflow["jobs"].items():
+            directory = (job.get("defaults") or workflow.get("defaults") or {}).get("run", {}).get("working-directory", "")
             for step in job.get("steps") or []:
                 if "run" in step:
                     name = step.get("name") or step["run"].strip().splitlines()[0]
-                    steps[f"{path.name} {job_id}: {name}"] = step["run"]
+                    steps[f"{path.name} {job_id}: {name}"] = (step.get("working-directory", directory), step["run"])
     return steps
+
+
+def runs(lines, directory, command):
+    """Whether a tools/check line in the directory runs the command as a whole command, not a prefix of another."""
+    pattern = re.compile(rf"(?<![\w:/.-]){re.escape(command.replace(' ./', ' ').removeprefix('./'))}(?![\w:/.-])")
+    for line in (line.replace(" ./", " ") for line in lines):
+        match = re.match(r"\+ cd (\S+) && ", line)
+        if (match.group(1) if match else "") == directory and pattern.search(line):
+            return True
+    return False
 
 
 def main():
@@ -170,17 +183,20 @@ def main():
     steps = ci_steps(root / ".github/workflows")
     check = subprocess.run([str(root / "tools/check"), "--dry-run", "--all"], cwd=root, text=True,
                            capture_output=True, check=True, env=os.environ | {"TADOKU_TEST_POSTGRES_URL": ""}).stdout
+    lines = [line for line in check.splitlines() if line.startswith("+ ")]
     errors = [f"{key}: classify this CI step in tools/check_parity_test.py" for key in steps.keys() - STEPS.keys()]
     errors += [f"{key}: no such CI step; remove it from tools/check_parity_test.py" for key in STEPS.keys() - steps.keys()]
     for key in sorted(steps.keys() & STEPS.keys()):
         if isinstance(STEPS[key], str):
             continue
+        directory, script = steps[key]
         for command in STEPS[key]:
             ci, _, local = (part.strip() for part in command.partition("=>"))
-            if ci not in steps[key]:
+            if ci not in script:
                 errors.append(f"{key}: the step no longer runs {ci!r}; update tools/check_parity_test.py")
-            if (local or ci) not in check:
-                errors.append(f"{key}: tools/check --all does not run {local or ci!r}")
+            if not runs(lines, directory, local or ci):
+                where = f" in {directory}/" if directory else ""
+                errors.append(f"{key}: tools/check --all does not run {local or ci!r}{where}")
     for error in errors:
         print(f"FAIL: {error}")
     if not errors:

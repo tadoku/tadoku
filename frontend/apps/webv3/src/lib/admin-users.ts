@@ -108,6 +108,42 @@ export type UserContestPage = {
 
 export const userContestsPageSize = 20
 
+/** A user in an audit event; `name` is null once their deletion has completed. */
+export interface AuditUser {
+  id: string
+  name: string | null
+}
+
+export const auditCategories = ['all', 'bans', 'deletion'] as const
+
+export type AuditCategory = (typeof auditCategories)[number]
+
+/** A moderation action by or on a user, as the Audit log tab lists it. */
+export interface AuditEvent {
+  id: string
+  /** RFC 3339 timestamp. */
+  occurredAt: string
+  action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email'
+  actor: AuditUser
+  /** Who the action was taken on; null when the entry records none, such as an email read of an email with no recipient user. */
+  subject: AuditUser | null
+  reason: string | null
+}
+
+export interface AuditEventPage {
+  /** The category these events are from. */
+  category: AuditCategory
+  /** The page these events are, counted from 1. */
+  page: number
+  /** Every category's count, whichever is open. */
+  counts: Record<AuditCategory, number>
+  events: AuditEvent[]
+  /** The open category's count. */
+  total: number
+}
+
+export const auditEventsPageSize = 20
+
 /** A ban or the lifting of one, with the reason the audit log keeps. Administrators' roles never change here. */
 export interface RoleChange {
   userId: string
@@ -188,6 +224,14 @@ const getUserContests = createServerFn({ method: 'GET' })
     return readUserContests(data.id, data.filter, data.page)
   })
 
+const getUserAuditEvents = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ id: z.guid(), category: z.enum(auditCategories), page: z.int().min(1) }))
+  .handler(async ({ data }) => {
+    const { readUserAuditEvents } = await import('./admin-users.server')
+    return readUserAuditEvents(data.id, data.category, data.page)
+  })
+
 const changeRole = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .inputValidator(z.object({ userId: z.guid(), to: z.enum(['banned', 'user']), reason }))
@@ -207,6 +251,7 @@ const fileDeletion = createServerFn({ method: 'POST' })
 const usersKey = [...adminKeys.all, 'users']
 const userKey = [...adminKeys.all, 'user']
 const userCountKey = [...adminKeys.all, 'user-count']
+const userAuditKey = [...adminKeys.all, 'user-audit-events']
 
 /** How many accounts Tadoku has. */
 export const userCountQuery = () => queryOptions({
@@ -271,16 +316,36 @@ export const userContestsQuery = (id: string, filter: UserContestFilter, page: n
   retry: false,
 })
 
-/** Bans an account or lifts its ban, then rereads every user list and account. */
+/**
+ * One page of the moderation actions by and on a user, counted from 1, newest first, in one category. While another
+ * page or category of the same user loads, the last page that loaded stays, so the counts and pager keep their place;
+ * the tab shows another category's rows as loading. A refusal reads the viewer again, as the Contests tab's does.
+ */
+export const userAuditEventsQuery = (id: string, category: AuditCategory, page: number) => queryOptions({
+  queryKey: [...userAuditKey, id, category, page],
+  queryFn: async ({ client }): Promise<Read<AuditEventPage>> => {
+    const answer: Read<AuditEventPage> | Response = await getUserAuditEvents({ data: { id, category, page } })
+    if (!(answer instanceof Response)) return answer
+
+    if (answer.status === 403) await client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
+    return { ok: false }
+  },
+  // A failed read stands in for nothing: the next one shows loading rows, not the old error.
+  placeholderData: (previous, query) => (previous?.ok && query?.queryKey[2] === id ? previous : undefined),
+  staleTime: 30_000,
+  retry: false,
+})
+
+/** Bans an account or lifts its ban, then rereads every user list, account and audit log. */
 export function useChangeRole() {
   const queryClient = useQueryClient()
   return async (change: RoleChange): Promise<RoleChangeResult> =>
-    settleMutation(queryClient, changeRole({ data: change }), { refetch: [usersKey, userKey] })
+    settleMutation(queryClient, changeRole({ data: change }), { refetch: [usersKey, userKey, userAuditKey] })
 }
 
 /**
  * Files an account deletion. Every answer, a failed call included, resolves to an outcome. A filing rereads the lists
- * but not the open account, so its confirmation stays on screen while the worker deletes it.
+ * and audit logs but not the open account, so its confirmation stays on screen while the worker deletes it.
  */
 export function useFileDeletion() {
   const queryClient = useQueryClient()
@@ -291,7 +356,7 @@ export function useFileDeletion() {
       (failure: unknown): DeletionOutcome => ({ kind: 'refused', reason: unanswered(failure) }),
     )
     if (outcome.kind === 'filed') {
-      await Promise.all([usersKey, userCountKey].map(queryKey => queryClient.invalidateQueries({ queryKey })))
+      await Promise.all([usersKey, userCountKey, userAuditKey].map(queryKey => queryClient.invalidateQueries({ queryKey })))
     }
     return outcome
   }

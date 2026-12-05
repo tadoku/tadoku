@@ -214,7 +214,7 @@ change() {
   git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
   while (($#)); do
     mkdir -p "$(dirname "$repo/$1")"
-    printf '%b' "$2" >>"$repo/$1"
+    if [[ $2 == DELETE ]]; then rm "$repo/$1"; else printf '%b' "$2" >>"$repo/$1"; fi
     shift 2
   done
   [[ $vars == - ]] && vars=''
@@ -239,6 +239,11 @@ change pass "effect exception with its journey's spec" - frontend/apps/webv3/src
   frontend/apps/webv3/e2e/page.spec.ts 'test("title")\n'
 change pass "paper-ui effect exception with its component test" - frontend/packages/paper-ui/src/Table.tsx "$effect" \
   frontend/packages/paper-ui/tests/table.test.tsx 'x\n'
+change fail "effect exception that deletes its journey's only spec" - frontend/apps/webv3/src/page.tsx "$effect" \
+  frontend/apps/webv3/e2e/page.spec.ts DELETE
+change fail "effect exception with another app's spec" - frontend/apps/webv3/src/page.tsx "$effect" \
+  frontend/apps/authv2/e2e/login.spec.ts 'test("login")\n'
+change pass "an exception fixture in frontend tooling" - frontend/scripts/check-lint.mjs "$effect"
 change fail "effect exception with only a unit test" - frontend/apps/webv3/src/page.tsx "$effect" \
   frontend/apps/webv3/src/page.test.ts 'x\n'
 change fail "build argument other than VITE_BUILD_ID" - frontend/apps/webv3/Dockerfile 'ARG API_TOKEN\n'

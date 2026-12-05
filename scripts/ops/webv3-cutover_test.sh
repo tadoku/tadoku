@@ -49,7 +49,7 @@ cat >"$STUB/sites.json" <<EOF
   "noindex": {
     "/": {"status": 200, "headers": {$csp, "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex"},
       "body": "<link rel=\"canonical\" href=\"{origin}/\" nonce=\"n\"/>"},
-    "/robots.txt": {"status": 200, "body": "User-agent: *\r\nDisallow: /\r\n"},
+    "/robots.txt": {"status": 200, "body": "User-agent: *\r\nDisallow:  /  # prelaunch\r\n"},
     "/healthz": {"status": 200},
     "/api/internal/immersion/contests/configuration-options": {"status": 200}
   },
@@ -107,7 +107,7 @@ check "verify fails while the apex serves Webv2" says "FAIL  ${site[webv2]}/ sen
   with_apex "${site[webv2]}" "$tool" verify
 check "verify fails on a noindex apex" says "FAIL  ${site[noindex]}/ sends no X-Robots-Tag" \
   with_apex "${site[noindex]}" "$tool" verify
-check "verify reads a CRLF robots.txt that blocks crawlers" says "FAIL  ${site[noindex]}/robots.txt allows crawlers" \
+check "verify reads a robots.txt that blocks crawlers with a comment and CRLF" says "FAIL  ${site[noindex]}/robots.txt allows crawlers" \
   with_apex "${site[noindex]}" "$tool" verify
 check "verify fails when next is indexable" says 'robots.txt disallows /' \
   env WEBV3_CUTOVER_NEXT="${site[webv3]}" "$tool" verify

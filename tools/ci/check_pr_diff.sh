@@ -6,8 +6,8 @@
 # released job payload golden (domain/jobs/testdata) and adding an omitempty or omitzero field to a released payload
 # type.
 # Frontend: new files in the legacy ui package, webv2 or styleguide need the legacy-fix label (LEGACY_FIX=true);
-# new work goes on paper-ui. An added paper/no-effect exception needs a change to an e2e spec of the journey it
-# affects, or to a package's tests/. Frontend images declare no build argument but VITE_BUILD_ID, and take no
+# new work goes on paper-ui. An added paper/no-effect exception needs an added or changed e2e spec in the same app,
+# or tests/ in the same package. Frontend images declare no build argument but VITE_BUILD_ID, and take no
 # private CA or NODE_EXTRA_CA_CERTS: supply those at runtime.
 set -euo pipefail
 tools_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -114,17 +114,22 @@ legacy-fix label (LEGACY_FIX=true locally) for a fix to webv2 or its ui package.
     frontend/apps/styleguide)
 fi
 
-if ! grep -qE '^frontend/(apps/[^/]+/e2e|packages/[^/]+/tests)/' <<<"$changed"; then
-  while IFS=: read -r path line; do
-    [[ -n $path ]] || continue
-    echo "::error file=$path,line=$line::$path:$line adds a paper/no-effect exception; change the e2e spec of the \
-journey it affects (a package's tests/ for a package) in the same pull request, so the journey is verified."
-    status=1
-  done < <(tree_diff -U0 "$base" -- 'frontend/*' | awk '
-    /^\+\+\+ / { file = substr($0, 7); next }
-    /^@@/ { split($3, hunk, ","); line = substr(hunk[1], 2); next }
-    /^\+/ { if ($0 ~ /disable.*paper\/no-effect/) print file ":" line; line++ }')
-fi
+# An added paper/no-effect exception in an app or package needs an added or changed e2e spec of that app (tests/ of
+# that package) in the same pull request; a deletion does not verify a journey.
+specs=$(tree_diff --no-renames --name-only --diff-filter=AM "$base" -- frontend)
+while IFS=: read -r path line; do
+  [[ -n $path ]] || continue
+  owner=$(cut -d/ -f1-3 <<<"$path")
+  tests=$owner/e2e
+  [[ $owner == frontend/packages/* ]] && tests=$owner/tests
+  grep -q "^$tests/" <<<"$specs" && continue
+  echo "::error file=$path,line=$line::$path:$line adds a paper/no-effect exception; add or change a spec in $tests/ \
+for the journey it affects in the same pull request, so the journey is verified."
+  status=1
+done < <(tree_diff -U0 "$base" -- 'frontend/apps/*' 'frontend/packages/*' | awk '
+  /^\+\+\+ / { file = substr($0, 7); next }
+  /^@@/ { split($3, hunk, ","); line = substr(hunk[1], 2); next }
+  /^\+/ { if ($0 ~ /disable.*paper\/no-effect/) print file ":" line; line++ }')
 
 while IFS=: read -r path reason; do
   [[ -n $path ]] || continue

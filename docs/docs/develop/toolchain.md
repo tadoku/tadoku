@@ -1,4 +1,5 @@
 ---
+slug: /
 title: Toolchain and repository
 description: The build tools, code generators and package managers in the Tadoku monorepo, with the commands to run each one.
 sidebar_position: 1
@@ -12,17 +13,6 @@ pull request is in [CI workflows](./ci-workflows.md).
 Run every command from the repository root unless a directory is given.
 
 ## Bazel
-
-Bazel builds and tests all Go code and the [TypeScript services](#typescript-services).
-Install [Bazelisk](https://github.com/bazelbuild/bazelisk); it runs the version
-pinned in `.bazelversion`.
-
-```sh
-bazel build //services/...
-bazel test //services/...                        # everything
-bazel test //services/tadoku-api/e2e:e2e_test    # one target
-bazel test //services/tadoku-api/e2e:e2e_test --test_filter=TestAuthentication
-```
 
 ### Safe execution
 
@@ -39,17 +29,6 @@ bazel --host_jvm_args=-Xmx2048m --max_idle_secs=120 build \
 Do not put secrets in Bazel flags or RC files: explicit values there can be
 recorded in logs. The test-service URL variables reach Bazel tests and must
 contain disposable credentials.
-
-Image publication across repositories is not atomic and never rolls back:
-another image may already be published when one fails.
-
-To exercise the hook and image publication locally, run these with Python 3,
-Bazelisk, Linux `flock`, `fuser` and, for publication, Docker:
-
-```sh
-python3 tools/ci/check_bazel_wrapper.py --evidence-dir /tmp/tadoku-wrapper-check
-python3 tools/ci/check_bazel_publish.py --evidence-dir /tmp/tadoku-publish-check
-```
 
 Tadoku API integration tests need disposable PostgreSQL, PgBouncer and Valkey;
 start them with `eval "$(tools/test-services.sh up)"`. See
@@ -120,15 +99,6 @@ Things that go wrong:
 
 ### Release and branch image entrypoints
 
-Branch push targets take an explicit repository and tag:
-
-```sh
-bazel run --config=release //services/tadoku-api:branch_push -- \
-  --repository localhost:5000/check/tadoku-api --tag check-0123456789ab
-frontend/scripts/publish-image.sh webv2 \
-  --repository localhost:5000/check/frontend-webv2 --tag check-0123456789ab
-```
-
 ### Gazelle
 
 Direct Go dependencies belong in the first `require` block of `go.mod` and in
@@ -140,11 +110,6 @@ Go files or imports, then narrow new libraries' `visibility` as described in
 ```sh
 bazel run //:gazelle
 ```
-
-### TLA+ models
-
-TLC checks the models in `services/tadoku-api/spec/tla/` as Bazel tests; see
-[TLA+ models](../tadoku-api/formal-specs.md).
 
 ## Code generation
 
@@ -175,11 +140,3 @@ hand: add the fixed version to `pnpm.overrides` in `frontend/package.json`, run
 
 Delete a patch in `frontend/patches/` and its `patchedDependencies` entry when
 the dependency no longer needs it.
-
-`tools/check` runs the frontend and docs checks for the paths you changed; the
-scripts are in each project's `package.json`.
-
-## SQL performance measurements
-
-Use the frozen CLI in `tools/queryclimb/`; read
-[SQL performance measurements](./query-climb.md).

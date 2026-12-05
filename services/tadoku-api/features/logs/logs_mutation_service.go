@@ -101,7 +101,8 @@ func (s *Service) lockMutableLog(ctx context.Context, logID uuid.UUID) (owner uu
 	return locked.UserID, nil
 }
 
-// RecomputeOfficialEligibility must run in the transaction that detached the logs from their contests.
+// RecomputeOfficialEligibility must run in the transaction that detached the logs from their contests. Nothing
+// recomputes the stored flag in bulk: a stale flag is corrected only when the log's contest attachments next change.
 func (s *Service) RecomputeOfficialEligibility(ctx context.Context, logIDs []uuid.UUID, now time.Time) error {
 	for _, logID := range logIDs {
 		if err := s.recomputeOfficialEligibility(ctx, logID, now); err != nil {

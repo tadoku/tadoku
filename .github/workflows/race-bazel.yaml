@@ -1,7 +1,8 @@
 name: race-bazel
 
 # Race-instrumented Tadoku API tests, kept off the push, pull-request and image
-# publication path. See docs/docs/develop/race-tests.md.
+# publication path. See docs/docs/develop/race-tests.md. Run it manually to validate a fix
+# or recover a skipped scheduled run: gh workflow run race-bazel.yaml --ref main
 
 on:
   schedule:

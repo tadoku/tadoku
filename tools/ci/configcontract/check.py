@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Fail when a production config contract item no longer appears where the code consumes it.
 
+Production manifests outside this repository depend on names this repository defines: runtime environment
+variables, ingress hosts, probe paths, the auth cookie domain and feature flag keys. verify-config-contract.yaml
+runs self_check.py and this check on every pull request.
+
 Each entry in contract.json names an item, a repository file and the text that must appear in it.
 It must not be followed by a name character (a letter, digit, `_`, `$` or `-`). Text that starts with a name
 character must not be preceded by one or a `.`, and text that ends with one must not be followed by a `.`

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Real Bazelisk/Bazel integration."""
+"""Real Bazelisk/Bazel integration.
+
+Exercises the tools/bazel hook locally. Needs Python 3, Bazelisk, Linux flock and fuser:
+python3 tools/ci/check_bazel_wrapper.py --evidence-dir /tmp/tadoku-wrapper-check
+"""
 
 import argparse
 import hashlib

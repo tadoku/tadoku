@@ -8,7 +8,6 @@ import profileApiSidebar from './docs/api/profile/sidebar';
 
 const sidebars: SidebarsConfig = {
   docs: [
-    'index',
     {
       type: 'category',
       label: 'Develop',
@@ -96,10 +95,6 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'Operations',
-      link: {
-        type: 'doc',
-        id: 'operations/index',
-      },
       items: [
         'operations/development-base',
         'operations/development-credentials',

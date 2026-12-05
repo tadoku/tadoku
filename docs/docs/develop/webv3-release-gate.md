@@ -7,19 +7,6 @@ description: How a Webv3 image reaches the prod tag only after the credentialed 
 
 Read this when a Webv3 release is blocked, when you run a gate dry run, or when you change `.github/workflows/build-frontend-webv3.yaml`, `scripts/webv3-release-gate.sh` or the gate's runner.
 
-On `main`, `build-frontend-webv3.yaml` tags `prod` only on an image digest
-that passed `pnpm --filter webv3 test:e2e` against a real Tadoku API, with
-Dev Reader and Dev Admin, on a fresh development tenant. The jobs and their
-conditions are in the workflow; the gate's steps (`deploy`, `test`, `verify`,
-`down`) are in `scripts/webv3-release-gate.sh`.
-
-- A `workflow_dispatch` gates `latest`, not `main`'s head, because `main`'s
-  head often publishes no Webv3 image.
-- Development follows `latest`, so a bad candidate runs on the shared
-  development base before the gate has tested it.
-- The gate deploys only `tadoku-api` on its branch: frontend overlays need
-  `kubectl exec`, which the gate's ServiceAccount may not do. The branch's
-  Webv3 host is served by the base.
 - The skip allowlist at the top of the script holds only tests that need an
   environment no branch tenant has.
 - The report records typed values and the repository is public, so the

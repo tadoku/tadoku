@@ -44,17 +44,9 @@ fixture passwords, profiles or canonical roles.
 
 ## Branch tenants
 
-`tdk-dev-data/tadoku-dev-db` is the only Postgres server. An ordinary branch
-uses the base `tadoku` database with its own tenant, `tadoku/<route>`; the
-`tenant` hook in `.dev/config.yaml` provisions and seeds it with the same
-fixture accounts and IDs, and down removes it. If the canonical fixture users
-are missing, ask the operator to run `make dev-seed`; the branch task never
+If the canonical fixture users are missing, ask the operator to run `make dev-seed`; the branch task never
 seeds the base. Supply custom fixture credentials privately, through an ignored
 task-template override or Secret references.
-
-`.dev/seed.sql` adds branch-only contest data that the API cannot create,
-because it attaches logs only to started, unfinished contests and locks scoring
-from a contest's first day.
 
 Provisioning or seeding failure prevents overlay startup; retrying is safe.
 Reseed your branch tenant explicitly with:
@@ -71,10 +63,7 @@ branch API. Fixture accounts come only from the native fixture command;
 ## Migration branches
 
 Schema changes follow the standalone migration release contract in
-[Database](../tadoku-api/database.md). A changed path under
-`services/tadoku-api/migrations/`, including an uncommitted scratch migration,
-selects profile `isolated-database`, which migrates a branch database
-`tadoku-<route>` and keeps the same tenant. A migration-only change selects no
+[Database](../tadoku-api/database.md). A migration-only change selects no
 deployable; add the API explicitly, which also selects its private worker:
 
 ```sh
@@ -92,15 +81,6 @@ After the migration merges and deploys to the shared base, rebase onto updated
 
 ## Leaderboards on shared Valkey
 
-- Leaderboard keys and jobs are scoped by tenant, so branches share Valkey and
-  the job queue with the base.
-- A frontend-only branch uses the base API and base worker on its tenant.
-  Selecting a branch API or worker starts both, and the branch worker claims
-  only its tenant's jobs.
-- Jobs the base claimed before the branch worker started may finish there;
-  compare job tenant and worker evidence when verifying ownership.
 - Follow [Migrate a job contract from v1 to v2](../tadoku-api/jobs-versioning.md)
   before changing a payload; pairing workloads does not make incompatible
   versions safe.
-- To check your worker's readiness, metrics and job rows, follow
-  [Run jobs on your development branch](../tadoku-api/jobs-operations.md#run-jobs-on-your-development-branch).

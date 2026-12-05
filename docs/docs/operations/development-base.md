@@ -13,21 +13,7 @@ recovery.
 **Never apply it to another Kubernetes context.** Production is deployed from a
 private repository and is not affected by these manifests. To run and verify
 your own branch, use [Development environment](../develop/environment.md)
-instead; for a map of the components, see
-[System architecture](../architecture/index.md).
-
-## Ownership
-
-| Owner | Owns |
-| --- | --- |
-| Argo CD | The always-running base defined in `k8s/dev/base/`, including automatic migration Jobs, base workloads and internal HTTPRoutes |
-| dev-cli | Branch overlays, routing overrides, lifecycle markers and short-lived branch database, migration, tenant, worker-override and teardown tasks; see `.dev/config.yaml` |
-| Homelab infrastructure | The Argo CD Application, development Image Updater, canonical Envoy ListenerSets and HTTPRoutes, and Lab CA certificates |
-| Platform | The Postgres operator and Envoy Gateway, which must exist before the base syncs |
-
-Migrations run as the owner role `tadoku_owner`; API, worker and seed processes
-use the non-owner `tadoku` role. `k8s/dev/base/e2e/migrations.cjs` asserts the
-grants.
+instead.
 
 ## Topology
 
@@ -49,8 +35,6 @@ production data, external backups or notification configuration.
   (clusters/talos/dev/root/tadoku-dev.yaml) owns the tag selections. Change
   them there; Image Updater reverts a selection edited only in the
   Kustomization.
-- Authv2 follows merge → publish → public pulls → base readiness → Image Updater.
-  Delayed public visibility can block its Pod and later sync waves.
 - Hook migration images need Image Updater's `force-update`, because successful
   Jobs are removed from the live resource list. Kustomize mirrors the migration
   digest into an API Deployment annotation so a migration-only update triggers a
@@ -68,19 +52,6 @@ deployment adapter, not a source-sync server or reusable CLI runtime. See
 [Identity gateway configuration](identity-gateway.md) covers credentials,
 logging, private SSR and activation.
 
-## Asynchronous worker ownership
-
-The base `tadoku-worker` consumes `jobs` in the base database across tenants
-unless dev-cli has set a `tadoku-worker` override for a branch.
-[Operate jobs and the worker](../tadoku-api/jobs-operations.md#leaderboard-freshness-and-worker-health)
-describes its readiness, metrics, failures and replay.
-
-## Development email
-
-The base sends no email: workers bind `WORKER_EMAIL_ENABLED=false`. Manifests
-alone do not prove a cluster sends no email; that needs restarted worker Pods
-with the binding.
-
 ## Automatic migrations
 
 Full Argo CD syncs apply the resources in the order of their
@@ -95,10 +66,6 @@ before the API and frontends.
   [Database migration recovery](./migration-recovery.md).
 - **Never use selective resource sync to release an application**: it skips
   Argo CD hooks. Do not configure `ApplyOutOfSyncOnly=true`.
-
-Base seeding is separate from migrations: `make dev-seed` seeds `tadoku/prod`.
-Branch tenants are seeded by dev-cli; see
-[Development data](../develop/development-data.md).
 
 ## Credentials
 

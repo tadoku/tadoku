@@ -61,13 +61,6 @@ addresses. That runner accepts only jobs from `pr-branch.yaml` or
 DNS, public HTTPS and public TCP/6379 for the isolation check's Valkey reads.
 The homelab repository defines the runner set and its image.
 
-The deploy job brackets `dev up` with the infrastructure repository's
-`argocd/scripts/branch-isolation-check.sh`. A failed `dev up` tears nothing
-down; push a fix or relabel to retry. An isolation FAIL is the only failure
-that tears down, as `torn down by containment`; UNVERIFIED checks are a
-warning. There is no fixed limit on concurrent branches; cluster capacity is
-the limit.
-
 ## The teardown job
 
 The teardown job runs only `main`'s code and finds the branch through its

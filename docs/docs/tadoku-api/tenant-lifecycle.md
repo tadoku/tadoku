@@ -38,6 +38,4 @@ tadoku-tenant access-token create --tenant tadoku/branch-0123abcd \
   --scope email:read --name email-debug --expires-in 24h
 ```
 
-Only a development deployment may set `TENANT_PRODUCTION=false`. Token format
-and use are in
-[Email access tokens](../architecture/authorization.md#email-access-tokens).
+Only a development deployment may set `TENANT_PRODUCTION=false`.

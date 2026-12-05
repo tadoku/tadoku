@@ -9,8 +9,9 @@ import (
 
 const UserSubjectType = "user"
 
-// Tuple is one stored relationship. A user subject has SubjectType UserSubjectType, the user's UUID as SubjectID and
-// an empty SubjectRelation. A linked object also has an empty SubjectRelation.
+// Tuple is one stored relationship, a Zanzibar-style relation tuple owned by a tenant. A user subject has SubjectType
+// UserSubjectType, the user's UUID as SubjectID and an empty SubjectRelation. A linked object also has an empty
+// SubjectRelation.
 type Tuple struct {
 	ObjectType      string
 	ObjectID        string

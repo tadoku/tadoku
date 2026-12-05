@@ -16,16 +16,6 @@ short-lived service JWT scoped to one target, and Oathkeeper guards the target
 routes with that JWT. The projected token's audience identifies the caller, not
 the target.
 
-```text
-tadoku-api ── projected SA token ──▶ Oathkeeper /token-exchange/<target>/<caller>
-           ◀──── service JWT ─────── (returned by token-reflector)
-tadoku-api ── service JWT ─────────▶ Oathkeeper /flipt… ──▶ Flipt
-```
-
-The client is `services/common/client/s2s/`; token-reflector is
-`services/token-reflector/`; exchange and target rules are in
-`k8s/dev/base/oathkeeper/rules.yaml`.
-
 ## Adding a target
 
 Add an `s2s:` exchange rule with the caller's audience, the exact

@@ -7,9 +7,6 @@ description: How to run the frozen queryclimb SQL measurement tooling, how to re
 
 Read this before collecting SQL measurements or judging a candidate with queryclimb.
 
-`tools/queryclimb/` holds the measurement CLI; its source is the reference for
-its isolation, fingerprint, calibration and gate rules.
-
 - Keep the queryclimb binary and source revision frozen outside the checkout
   whose SQL it measures. Store cases, templates, results and reports outside Git.
 - The baseline is always `origin/main`. Rebuild templates with `init` after

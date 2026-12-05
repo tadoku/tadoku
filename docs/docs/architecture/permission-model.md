@@ -8,13 +8,6 @@ description: How a Tadoku API feature defines its permission namespace and handl
 Read this when you define a feature's permissions, write or read its
 relationships, or check a permit.
 
-The model follows
-[Zanzibar](https://research.google/pubs/zanzibar-googles-consistent-global-authorization-system/):
-relation tuples are tenant-owned rows, checked by the core logic in
-`services/tadoku-api/internal/permissions/`, whose Go doc describes each rule,
-handle, filter and building block. The `app` namespace and its roles are in
-[Authentication and authorization](./authorization.md#permission-model).
-
 ## Namespaces and handles
 
 - To add a namespace, add it to the list in
@@ -22,11 +15,6 @@ handle, filter and building block. The `app` namespace and its roles are in
   rejects a wrong reference across namespaces.
 
 ## Building blocks
-
-Use `Checker` (`services/tadoku-api/internal/permissions/checker.go`) for checks
-and `Relationships` (`services/tadoku-api/internal/permissions/relationships.go`)
-for writes, cleanup and reads. Each runs in the context tenant, joins the
-context's transaction and fails closed.
 
 - Call `RevokeObject` from `app/` in the transaction that deletes the object.
 - `Read` returns stored relationships without evaluating rules; use a check

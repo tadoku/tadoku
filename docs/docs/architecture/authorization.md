@@ -1,16 +1,13 @@
 ---
 sidebar_position: 3
 title: Authentication and authorization
-description: How Tadoku API authenticates gateway JWTs, admits requests on every tenant, checks tenant-scoped administrator and ban permits stored in PostgreSQL, decides who sees private contests and restricts shared-data writes to production.
+description: How Tadoku API authenticates gateway JWTs, admits requests on every tenant, checks tenant-scoped administrator and ban permits stored in PostgreSQL and restricts shared-data writes to production.
 ---
 
 # Authentication and authorization
 
 Read this when you add or change an operation's access rules, work with administrator or ban roles, or debug a 400, 401, 403 or 503 from Tadoku API.
 
-The public contract is in the [Authorization API reference](../api/authorization/authz-api);
-its source is the fragments in `services/tadoku-api/spec/openapi/`, bundled into
-`services/tadoku-api/spec/openapi.yaml`.
 
 ## Authentication and authorization
 
@@ -24,22 +21,12 @@ its source is the fragments in `services/tadoku-api/spec/openapi/`, bundled into
   tenant. They are read on every request that needs them, never cached and
   never put in the token.
 
-## Email access tokens
-
-Only the email list and detail routes accept tenant access tokens; the backend
-verifies them in `services/tadoku-api/features/authz/tokens/`, and proxy
-admission never grants email access. See
-[Tenant lifecycle command](../tadoku-api/tenant-lifecycle.md#email-access-tokens)
-for issuance and revocation.
 
 ## Permission model
 
 Features define permissions as [Permission model](./permission-model.md)
 describes; `services/tadoku-api/features/authz/authz_permissions.go` defines
-the `app` namespace with its `admins` and `banned` relations. Nothing is
-inherited between tenants: a test or branch tenant starts with no
-administrators and no bans. The API can ban and unban, but no API grants
-`admins`.
+the `app` namespace with its `admins` and `banned` relations.
 
 ### Granting an administrator
 
@@ -119,12 +106,6 @@ Every business route passes JWT authentication
 (`services/tadoku-api/transport/http/authentication.go`), then the tenant
 admission and ban gate (`services/tadoku-api/transport/http/banned_users.go`).
 
-Every tenant admits requests by the same rules, so test tenants are open to
-anonymous visitors and to signed-in users without any grant. A confirmed ban
-returns an empty `403`, also for administrators, except on
-`GET /authz/current-user/role`. A failed ban lookup leaves the ban state
-unknown: read-only operations still run, and strict checks return `503`.
-
 Public `/api/internal/identity/*` gateway rules use only the anonymous
 authenticator, so a banned account can read its session and log out. Do not
 exempt identity paths from the backend ban middleware instead.
@@ -141,11 +122,6 @@ and `*authz.Roles` in `services/tadoku-api/features/authz/roles.go`.
 - `authz.Roles.UserRoles` reports other users' roles and never authorizes the
   actor.
 
-## Private contests
-
-A private contest is unlisted: reads by ID ignore privacy, and only listings
-hide it from users other than its owner and administrators. The contests
-service in `services/tadoku-api/features/contests/` decides visibility.
 
 ## Shared data
 
@@ -155,12 +131,6 @@ shared data call `RequireProductionAdmin`, so an administrator acting through a
 test tenant receives `403`; row-level security also rejects `languages` writes
 from other tenants.
 
-## Oathkeeper administrator callback
-
-Operator routes, such as the Flipt UI, require a native session; Oathkeeper
-then asks `POST /authz/internal/v1/proxy/admin-check` whether the subject is an
-administrator in `tadoku/prod`. The callback bypasses the JWT and ban pipeline
-and accepts only the shared `API_OATHKEEPER_AUTHZ_TOKEN` bearer.
 
 ## Error to HTTP status mapping
 

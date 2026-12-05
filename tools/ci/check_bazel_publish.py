@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Exercise CI's real OCI runner against a disposable authenticated registry."""
+"""Exercise CI's real OCI runner against a disposable authenticated registry.
+
+Needs Python 3, Bazelisk, Linux flock, fuser and Docker:
+python3 tools/ci/check_bazel_publish.py --evidence-dir /tmp/tadoku-publish-check
+"""
 
 import argparse
 import base64

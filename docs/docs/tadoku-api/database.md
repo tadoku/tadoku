@@ -6,11 +6,6 @@ sidebar_position: 4
 
 # Database and migrations
 
-## Migrations
-
-Each migration in `services/tadoku-api/migrations/` ships as a standalone
-change; CI rejects mixed or edited migrations.
-
 ## Schema design
 
 - Do not create application-defined database functions, stored procedures or
@@ -86,19 +81,10 @@ commit;
 
 ## sqlc code generation
 
-Queries live in `services/tadoku-api/sql/<feature>/`. Regenerate after
-changing a query, from the repository root:
-
-```sh
-./scripts/generate-sqlc.sh
-```
-
 - Queries return explicit result columns, not whole table rows. sqlc reuses a
   table model for `select *`, `table.*`, `returning *` and an equivalent
   complete list in table order, so adding a column would change generated code
   that a standalone migration PR cannot contain.
-- Commit the complete generated diff. If it is unexpected, investigate the
-  query inputs and the pinned sqlc version; do not discard it.
 
 ## Transactions
 

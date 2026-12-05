@@ -8,9 +8,6 @@ sidebar_position: 3
 
 ## Canonical contract
 
-- `services/tadoku-api/spec/openapi.yaml` is the one canonical contract. It is
-  generated from the fragments in `services/tadoku-api/spec/openapi/`; edit the
-  fragments, never `openapi.yaml`.
 - Each operation records its documentation source (`x-tadoku-source`) and an
   `x-tadoku-exposure` (`public`, `internal` or `callback`) equal to its
   source's `exposure`, which decides whether the source's view is published.
@@ -20,13 +17,6 @@ sidebar_position: 3
 
 ## Contract fragments
 
-- Fragments are `root.yaml`, `components.yaml`, `paths/<source>[-<area>].yaml`
-  and `schemas/<source>[-<area>].yaml`. List a new fragment in
-  `scripts/generate-openapi.sh` in contract order, which is also the operation
-  order of the documentation views; the script names the header each fragment
-  needs.
-- Keep each fragment at or under about 16 KB; split a larger one along its API
-  areas.
 
 ## Compatibility
 

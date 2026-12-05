@@ -10,28 +10,14 @@ sidebar_position: 5.5
 
 A model's header must name every source file it describes.
 
-## Run the checks
-
-```sh
-bazel test //services/tadoku-api/spec/tla/...              # every CI model
-bazel test //services/tadoku-api/spec/tla:<model>_test     # one model
-```
-
-Targets tagged `manual` are not part of `//...`; run them by name. Add targets
-with the `tlc_test` macro in `services/tadoku-api/spec/tla/tlc.bzl`.
-
 ## Write a model
 
-- Write plain TLA+, not PlusCal.
-- Start the module with a comment naming every source file it describes.
 - Give each SQL query or Go transition one action with the same name.
 - Model one SQL statement that locks its rows as one action. Split a
   transaction that takes several locks into one action per step, tracked by a
   program counter, so other transactions can run between the steps. Split a
   statement that reads before it writes without taking a lock, such as an
   `insert … select`, into a read action and a write action.
-- Leave clocks out. Let a lease or deadline lapse through its own action, so
-  TLC tries it at every point.
 - Keep CI bounds small, such as two workers and two jobs, so each model checks
   in seconds. Put larger bounds in a `manual` configuration
   (`<Name>_<purpose>.cfg`).

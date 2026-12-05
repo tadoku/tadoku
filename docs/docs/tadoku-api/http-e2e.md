@@ -15,8 +15,7 @@ The general test principles are in [Testing](./testing.md).
 - Application routers and worker journeys use the restricted `AppPool`.
   Fixture reset and verification SQL use the owner `Pool`; an owner-pool
   application router would bypass the policies the suite must exercise.
-- `reset` runs `services/tadoku-api/internal/testpostgres/cleanup.sql`. Do not
-  discover tables automatically or use `cascade` there.
+- `reset` runs `services/tadoku-api/internal/testpostgres/cleanup.sql`.
 - Cases load their starting data from their own SQL and relationship files;
   fixtures are not generated in Go.
 - Lifecycle tests stay focused on startup and shutdown; keep endpoint

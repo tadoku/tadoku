@@ -26,15 +26,9 @@ a `SIGKILL`, stop the leftover `kubectl port-forward` yourself.
 See [Authorization](../architecture/authorization.md#seeding-an-administrator-in-development)
 for the role details.
 
-Override the emails and passwords
-outside Git with `TADOKU_DEV_ADMIN_EMAIL`, `TADOKU_DEV_ADMIN_PASSWORD`,
-`TADOKU_DEV_READER_EMAIL` and `TADOKU_DEV_READER_PASSWORD`. Do not change shared
-fixture passwords, profiles or canonical roles.
+Do not change shared fixture passwords, profiles or canonical roles.
 
 ## Branch tenants
-
-Supply custom fixture credentials privately, through an ignored
-task-template override or Secret references.
 
 Provisioning or seeding failure prevents overlay startup; retrying is safe.
 Reseed your branch tenant explicitly with:

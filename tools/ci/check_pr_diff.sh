@@ -76,8 +76,8 @@ for model in services/tadoku-api/spec/tla/*.tla; do
     if [[ $canonical == false ]]; then
       echo "::error file=$model::$model names $source; write sources as repository-relative paths."
       status=1
-    elif [[ ! -e $source ]]; then
-      echo "::error file=$model::$model names $source, which does not exist; update the model's header."
+    elif [[ ! -f $source ]]; then
+      echo "::error file=$model::$model names $source, which is not a file; update the model's header."
       status=1
     elif [[ $model_changed == false && ${TLA_UNAFFECTED:-} != true ]] && grep -qxF "$source" <<<"$changed"; then
       echo "::error file=$source::$source is a source of $model; update the model in the same pull request and run \

@@ -100,6 +100,8 @@ tla() {
       printf '%s\n' '---- MODULE Jobs ----' '\* Sources:' '\*' '====' >"$repo/services/tadoku-api/spec/tla/Jobs.tla"
     elif [[ $path == dot-source ]]; then
       sed -i 's|   go.mod|   ./go.mod|' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    elif [[ $path == directory-source ]]; then
+      sed -i 's|   k8s/cache.yaml|   k8s|' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
     elif [[ $path == double-slash-source ]]; then
       sed -i 's|   k8s/cache.yaml|   k8s//cache.yaml|' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
     elif [[ $path == rm:* ]]; then
@@ -129,6 +131,7 @@ tla fail "model without a Sources block" false no-sources
 tla fail "model with an empty Sources block" false empty-sources
 tla fail "model source written with a ./ component" false dot-source
 tla fail "model source written with an empty component" false double-slash-source
+tla fail "model source names a directory" false directory-source
 tla fail "model names a source that no longer exists" false \
   rm:services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
 

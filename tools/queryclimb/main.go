@@ -140,8 +140,8 @@ func outsideGit(path string) error {
 	}
 	for dir := abs; ; dir = filepath.Dir(dir) {
 		if _, err := os.Lstat(filepath.Join(dir, ".git")); err == nil {
-			return fmt.Errorf("%s is inside the Git checkout %s; keep queryclimb cases, results and reports outside Git",
-				path, dir)
+			return fmt.Errorf(
+				"%s is inside the Git checkout %s; keep queryclimb cases, results and reports outside Git", path, dir)
 		}
 		if dir == filepath.Dir(dir) {
 			return nil

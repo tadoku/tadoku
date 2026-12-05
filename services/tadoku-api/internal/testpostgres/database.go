@@ -146,7 +146,8 @@ func adminConfig() (*pgxpool.Config, error) {
 	raw := os.Getenv("TADOKU_TEST_POSTGRES_URL")
 	u, err := url.Parse(raw)
 	if err != nil || u == nil || u.User == nil {
-		return nil, errors.New("TADOKU_TEST_POSTGRES_URL must be a disposable loopback PostgreSQL DSN (start the test services with: eval \"$(tools/test-services.sh up)\")")
+		return nil, errors.New("TADOKU_TEST_POSTGRES_URL must be a disposable loopback PostgreSQL DSN " +
+			"(start the test services with: eval \"$(tools/test-services.sh up)\")")
 	}
 
 	password, _ := u.User.Password()

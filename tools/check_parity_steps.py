@@ -125,6 +125,9 @@ STEPS = {
         "python3 tools/ci/configcontract/self_check.py"],
     "verify-config-contract.yaml verify: Reject removed or renamed production config items @d0b9b2f1": [
         "python3 tools/ci/configcontract/check.py"],
+    "verify-dev-base-static.yaml verify: Validate the rendered base against Kubernetes schemas @1d9f475f": [
+        '"$RUNNER_TEMP/kubeconform" -strict -summary -ignore-missing-schemas => '
+        'kubeconform -strict -summary -ignore-missing-schemas'],
     "verify-dev-base-static.yaml verify: Install locked YAML parser dependencies @ec5cf318": [
         "pnpm install --frozen-lockfile --ignore-scripts"],
     "verify-dev-base-static.yaml verify: Check the rendered base, gateway rules and flag policy @71d4e8a4": [

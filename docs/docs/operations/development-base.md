@@ -122,12 +122,10 @@ After activation, run the live acceptance gates listed under
 
 ## Verification
 
-Offline checks; CI's `verify-dev-base.yaml` runs the harness but not
-kubeconform:
+CI's `verify-dev-base.yaml` runs the offline harness, and
+`verify-dev-base-static.yaml` validates the rendered base with kubeconform:
 
 ```sh
-kubectl --context homelab-talos-dev kustomize k8s/dev/base |
-  kubeconform -strict -summary -ignore-missing-schemas
 node k8s/dev/base/e2e.cjs /tmp/tadoku-base-evidence
 ```
 

@@ -82,6 +82,7 @@ fi
 # Like verify-dev-base-static.yaml, which has no path filter: its checks grep the whole repository.
 run "cd frontend && pnpm install --frozen-lockfile --ignore-scripts"
 run node k8s/dev/base/e2e/static.cjs
+run 'kubectl --context homelab-talos-dev kustomize k8s/dev/base | kubeconform -strict -summary -ignore-missing-schemas'
 run python3 tools/ci/configcontract/check.py
 run python3 tools/ci/configcontract/self_check.py
 if has '^tools/|^\.github/workflows/'; then

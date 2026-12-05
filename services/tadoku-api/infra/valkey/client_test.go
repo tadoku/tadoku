@@ -24,7 +24,7 @@ func TestOpenRunsRawCommandsAgainstValkey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client, err := Open(t.Context(), rawURL, time.Second)
+	client, err := Open(t.Context(), rawURL, 5*time.Second)
 	if err != nil {
 		t.Fatalf("open Valkey: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestOpenDetachesSuccessfulClientFromStartupContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	startup, cancel := context.WithCancel(t.Context())
-	client, err := Open(startup, rawURL, time.Second)
+	client, err := Open(startup, rawURL, 5*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -53,9 +53,7 @@ path and push targets that set neither a repository nor fixed tags.
 
 ## Who can use a branch
 
-Anyone can use a branch; see
-[Authorization](../architecture/authorization.md#request-pipeline) for the
-admission rules.
+Anyone can use a branch.
 
 - **Administrators.** A branch tenant has none, production administrators
   included, until one is granted with the

@@ -67,7 +67,8 @@ exact unmet prerequisite; do not broaden access or erase data to make a check pa
 
 Verify on production branch hosts only when asked to verify a branch the
 maintainer deployed. [Production branches](../../../docs/docs/develop/production-branches.md)
-describes the hosts, tenant and access, and
+describes the images and access (`dev url` and the deploy comment give the
+hosts), and
 [Pull-request deploys](../../../docs/docs/develop/pull-request-deploys.md)
 describes the `deploy` label. Never run `dev up`, `task`, `down` or `cleanup`
 with the production configuration, and never add or remove the `deploy` label

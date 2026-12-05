@@ -19,8 +19,9 @@ the target.
 ## Adding a target
 
 Add an `s2s:` exchange rule with the caller's audience, the exact
-`expected_subject` and an `id_token` mutator setting `aud` to the target; add
-target rules that require that audience; and wrap the client with
+`expected_subject` and an `id_token` mutator setting `aud` to the target in
+`k8s/dev/base/oathkeeper/rules.yaml`; add target rules that require that
+audience; and wrap the client with
 `s2s.NewAuthTransport`.
 
 ## Failure modes

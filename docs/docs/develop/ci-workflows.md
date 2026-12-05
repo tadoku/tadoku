@@ -7,8 +7,8 @@ description: What each GitHub Actions workflow checks and when it runs, how back
 
 Read this when you need to know what CI checks on a pull request, why a
 workflow ran, how backend CI caches its work or how a Webv3 image reaches
-`prod`. The commands each workflow runs
-are explained in [Toolchain and repository](./toolchain.md).
+`prod`. Gazelle and code generation commands are in
+[Toolchain and repository](./toolchain.md).
 
 All workflows live in `.github/workflows/`.
 

@@ -31,3 +31,4 @@ node_modules/
 .dev/local/
 
 .next
+__pycache__/

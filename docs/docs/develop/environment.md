@@ -1,6 +1,6 @@
 ---
 title: Development environment
-description: How to install dev-cli and run, open, verify and clean up your branch of Tadoku on the shared Talos development cluster.
+description: How to install dev-cli and run, verify and clean up your branch of Tadoku on the shared Talos development cluster.
 ---
 
 # Development environment
@@ -74,9 +74,7 @@ relative to the merge base with `origin/main`, including uncommitted edits;
 every deployable. Discovery happens once at startup: restart the loop to add a
 service.
 
-## Open and inspect your branch
-
-### Routing headers
+## Routing headers
 
 | Header | Meaning |
 | --- | --- |
@@ -88,11 +86,8 @@ Check `X-Dev-Backend` before testing overlay behavior: the base can serve
 requests for a while after `dev up` prints a link. A frontend-only branch uses
 the base API with its branch tenant, so a base backend header alone does not
 mean canonical data. For writes, verify `X-Dev-Selected` and the persisted
-tenant as well.
-
-### How requests reach your overlay
-
-The branch hostname wins over any routing header a client supplies.
+tenant as well. The branch hostname wins over any routing header a client
+supplies.
 
 ## Clean up
 

@@ -49,6 +49,8 @@ select
     where tenant = target.tenant and user_id = target.id) as sessions,
   (select count(*) from recovery_tokens
     where tenant = target.tenant and user_id = target.id) as recovery_tokens,
+  (select count(*) from sign_ins
+    where tenant = target.tenant and user_id = target.id) as sign_ins,
   (select count(*) from contests
     where tenant = target.tenant
       and owner_user_id = target.id

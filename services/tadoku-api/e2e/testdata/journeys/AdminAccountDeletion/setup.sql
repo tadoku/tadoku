@@ -16,6 +16,17 @@ insert into sessions (tenant, token_hash, user_id, authenticated_at, expires_at,
   ('tadoku/prod', 'user2-session', '44444444-4444-4444-8444-444444444444', '2026-09-12 11:00:00Z',
    '2026-09-19 11:00:00Z', '2026-09-12 11:00:00Z');
 
+-- The account matches testdata/accounts.sql, which then keeps it, so the sign-in below references a real account that
+-- the deletion removes.
+insert into accounts (tenant, user_id, email, email_normalized, password_hash, created_at, updated_at) values
+  ('tadoku/prod', '33333333-3333-4333-8333-333333333333', 'banned@example.test', 'banned@example.test',
+   '$2b$04$Kr8WFdLSHO4NBQGmsmwqMe.2VlUTBQIIIXxP6HTw2nPq4IhuQ/P1W', '2026-09-12 12:00:00Z', '2026-09-12 12:00:00Z');
+
+insert into sign_ins (tenant, user_id, signed_in_at, method, browser, browser_major_version, os, ip_address, user_agent)
+values
+  ('tadoku/prod', '33333333-3333-4333-8333-333333333333', '2026-09-12 11:00:00Z', 'password', 'chrome', 128, 'windows',
+   '2001:db8::7', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36');
+
 insert into recovery_tokens (tenant, token_hash, user_id, expires_at) values
   ('tadoku/prod', 'banned-recovery', '33333333-3333-4333-8333-333333333333', '2026-09-12 13:00:00Z'),
   ('tadoku/prod', 'user2-recovery', '44444444-4444-4444-8444-444444444444', '2026-09-12 13:00:00Z');

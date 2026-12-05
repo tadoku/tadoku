@@ -36,6 +36,7 @@ func (a *Application) IdentityRequestRecovery(ctx context.Context, recovery iden
 func (a *Application) IdentityConsumeRecovery(
 	ctx context.Context,
 	token identity.RecoveryToken,
+	device identity.Device,
 	returnTo *string,
 ) (identity.RecoveryLogin, error) {
 	redirect, err := a.identity.RecoverySettingsURL(ctx, returnTo)
@@ -45,7 +46,7 @@ func (a *Application) IdentityConsumeRecovery(
 	var result identity.RecoveryLogin
 	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var err error
-		result, err = a.identity.ConsumeRecovery(ctx, token)
+		result, err = a.identity.ConsumeRecovery(ctx, token, device)
 		return err
 	})
 	result.RedirectTo = redirect

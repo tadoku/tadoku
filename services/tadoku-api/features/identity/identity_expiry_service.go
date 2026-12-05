@@ -2,11 +2,16 @@ package identity
 
 import (
 	"context"
+	"time"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
-const expiryBatchSize = 100
+const (
+	expiryBatchSize      = 100
+	signInRetention      = 90 * 24 * time.Hour
+	signInPurgeBatchSize = 5000
+)
 
 type Expiry struct{ repository *Repository }
 
@@ -29,4 +34,10 @@ func (e *Expiry) RemoveExpired(ctx context.Context) error {
 			return nil
 		}
 	}
+}
+
+// PurgeSignIns requires a tenant context. It deletes at most one batch of sign-ins older than the retention period,
+// skipping rows a concurrent transaction holds; call it again on the next run for any remainder.
+func (e *Expiry) PurgeSignIns(ctx context.Context) error {
+	return e.repository.purgeSignIns(ctx, timex.Now(ctx).Add(-signInRetention), signInPurgeBatchSize)
 }

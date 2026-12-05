@@ -122,4 +122,6 @@ email content with unaudited operator SQL as a substitute for its read API.
 
 `identity.Expiry.RemoveExpired` removes expired sessions and recovery tokens
 hourly. The tables have no expiry index; add one only when measured query plans
-show the need.
+show the need. After every tenant's credential removal, the same run purges
+sign-ins older than 90 days; see
+[Sign-in recording](./sign-ins.md#privacy-and-retention).

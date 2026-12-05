@@ -163,16 +163,10 @@ func seedEveryTenantTable(t *testing.T, db *testpostgres.Database, key string) {
 		}
 	}
 
-	var hasSignIns bool
-	if err := tx.QueryRow(t.Context(), "select to_regclass('sign_ins') is not null").Scan(&hasSignIns); err != nil {
+	_, err = tx.Exec(t.Context(), `insert into sign_ins (tenant, user_id, signed_in_at, method, browser, os)
+		values ($1, uuid_generate_v5(uuid_nil(), $1 || '/user'), now(), 'password', 'other', 'other')`, key)
+	if err != nil {
 		t.Fatal(err)
-	}
-	if hasSignIns {
-		_, err := tx.Exec(t.Context(), `insert into sign_ins (tenant, user_id, signed_in_at, method, browser, os)
-			values ($1, uuid_generate_v5(uuid_nil(), $1 || '/user'), now(), 'password', 'other', 'other')`, key)
-		if err != nil {
-			t.Fatal(err)
-		}
 	}
 
 	var hasEmailContents bool

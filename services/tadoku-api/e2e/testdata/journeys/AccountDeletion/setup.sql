@@ -9,6 +9,16 @@ insert into sessions (token_hash, user_id, authenticated_at, expires_at, created
   ('4458ef18ed1e6d9b4aca3df642ae4e4a2ccac196ff001e453b60c5cf2859c519',
    '11111111-1111-4111-8111-111111111111', '2026-09-12 11:30:00Z', '2026-10-12 11:30:00Z', '2026-09-12 11:30:00Z');
 
+-- The account matches the account cast, which then keeps it, so the sign-in below references a real account that the
+-- deletion removes.
+insert into accounts (user_id, email, email_normalized, password_hash, created_at, updated_at) values
+  ('11111111-1111-4111-8111-111111111111', 'reader@example.test', 'reader@example.test',
+   '$2b$04$Kr8WFdLSHO4NBQGmsmwqMe.2VlUTBQIIIXxP6HTw2nPq4IhuQ/P1W', '2025-01-01 00:00:00Z', '2025-01-01 00:00:00Z');
+
+insert into sign_ins (user_id, signed_in_at, method, browser, browser_major_version, os, ip_address, user_agent) values
+  ('11111111-1111-4111-8111-111111111111', '2026-09-12 11:30:00Z', 'password', 'firefox', 130, 'linux',
+   '203.0.113.7', 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0');
+
 insert into contests (
   id, owner_user_id, owner_user_display_name, private, contest_start, contest_end,
   registration_end, title, language_code_allow_list, activity_type_id_allow_list, official,

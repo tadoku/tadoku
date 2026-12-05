@@ -93,7 +93,7 @@ func (s *Service) WriteRecovery(ctx context.Context, request RecoveryRequest) (R
 }
 
 // ConsumeRecovery requires the application's business transaction through the new session write.
-func (s *Service) ConsumeRecovery(ctx context.Context, raw RecoveryToken) (RecoveryLogin, error) {
+func (s *Service) ConsumeRecovery(ctx context.Context, raw RecoveryToken, device Device) (RecoveryLogin, error) {
 	if !validSessionToken(string(raw)) {
 		return RecoveryLogin{}, ErrInvalidRecoveryToken
 	}
@@ -119,7 +119,7 @@ func (s *Service) ConsumeRecovery(ctx context.Context, raw RecoveryToken) (Recov
 		return RecoveryLogin{}, err
 	}
 
-	login, err := s.loginSession(ctx, credential)
+	login, err := s.loginSession(ctx, credential, signInRecoveryLink, device)
 	if err != nil {
 		return RecoveryLogin{}, err
 	}

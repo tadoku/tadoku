@@ -7,6 +7,7 @@ package identity
 
 import (
 	"context"
+	"net/netip"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -49,29 +50,50 @@ func (q *Queries) CreateRecoveryToken(ctx context.Context, arg CreateRecoveryTok
 }
 
 const createSession = `-- name: CreateSession :execrows
-insert into sessions (token_hash, user_id, authenticated_at, expires_at, created_at)
-select $1, a.user_id, $2, $3, $2
-from accounts a
-join users u on u.tenant = a.tenant
-  and u.id = a.user_id
-where a.user_id = $4
-  and a.state = 'active'
-  and u.deleted_at is null
-  and u.deletion_locked_at is null
-  and a.password_hash = $5
-for update of a
+with new_session as (
+  insert into sessions (token_hash, user_id, authenticated_at, expires_at, created_at)
+  select $7, a.user_id, $8, $9, $8
+  from accounts a
+  join users u on u.tenant = a.tenant
+    and u.id = a.user_id
+  where a.user_id = $10
+    and a.state = 'active'
+    and u.deleted_at is null
+    and u.deletion_locked_at is null
+    and a.password_hash = $11
+  for update of a
+  returning tenant, user_id, authenticated_at
+)
+insert into sign_ins (
+  tenant, user_id, signed_in_at, method, browser, browser_major_version, os, ip_address, user_agent
+)
+select tenant, user_id, authenticated_at, $1, $2,
+  $3, $4, $5, $6
+from new_session
 `
 
 type CreateSessionParams struct {
-	TokenHash       string
-	AuthenticatedAt pgtype.Timestamptz
-	ExpiresAt       pgtype.Timestamptz
-	UserID          pgtype.UUID
-	PasswordHash    string
+	Method              string
+	Browser             string
+	BrowserMajorVersion pgtype.Int4
+	Os                  string
+	IpAddress           *netip.Addr
+	UserAgent           pgtype.Text
+	TokenHash           string
+	AuthenticatedAt     pgtype.Timestamptz
+	ExpiresAt           pgtype.Timestamptz
+	UserID              pgtype.UUID
+	PasswordHash        string
 }
 
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (int64, error) {
 	result, err := q.db.Exec(ctx, createSession,
+		arg.Method,
+		arg.Browser,
+		arg.BrowserMajorVersion,
+		arg.Os,
+		arg.IpAddress,
+		arg.UserAgent,
 		arg.TokenHash,
 		arg.AuthenticatedAt,
 		arg.ExpiresAt,
@@ -424,6 +446,29 @@ func (q *Queries) LockRecoveryAccount(ctx context.Context, emailNormalized strin
 	return i, err
 }
 
+const purgeSignIns = `-- name: PurgeSignIns :exec
+delete from sign_ins as expired
+where expired.signed_in_at < $1
+  and (expired.tenant, expired.user_id, expired.signed_in_at, expired.id) in (
+    select old.tenant, old.user_id, old.signed_in_at, old.id
+    from sign_ins as old
+    where old.signed_in_at < $1
+    order by old.signed_in_at
+    limit $2::integer
+    for update skip locked
+  )
+`
+
+type PurgeSignInsParams struct {
+	Cutoff    pgtype.Timestamptz
+	BatchSize int32
+}
+
+func (q *Queries) PurgeSignIns(ctx context.Context, arg PurgeSignInsParams) error {
+	_, err := q.db.Exec(ctx, purgeSignIns, arg.Cutoff, arg.BatchSize)
+	return err
+}
+
 const recoveryAccount = `-- name: RecoveryAccount :one
 select user_id from recovery_tokens where token_hash = $1
 `
@@ -438,43 +483,64 @@ func (q *Queries) RecoveryAccount(ctx context.Context, tokenHash string) (pgtype
 const registerAccount = `-- name: RegisterAccount :exec
 with new_user as (
   insert into users (id, display_name, created_at, updated_at)
-  values ($4, $5, $6, $6)
+  values ($7, $8, $9, $9)
   returning tenant, id, created_at, updated_at
 ), new_account as (
   insert into accounts (tenant, user_id, email, email_normalized, password_hash, created_at, updated_at)
-  select tenant, id, $7, $8, $9,
+  select tenant, id, $10, $11, $12,
     created_at at time zone 'UTC', updated_at at time zone 'UTC'
   from new_user
   returning tenant, user_id
+), new_session as (
+  insert into sessions (tenant, token_hash, user_id, authenticated_at, expires_at, created_at)
+  select tenant, $13, user_id, $14, $15,
+    $14
+  from new_account
+  returning tenant, user_id, authenticated_at
 )
-insert into sessions (tenant, token_hash, user_id, authenticated_at, expires_at, created_at)
-select tenant, $1, user_id, $2, $3, $2
-from new_account
+insert into sign_ins (
+  tenant, user_id, signed_in_at, method, browser, browser_major_version, os, ip_address, user_agent
+)
+select tenant, user_id, authenticated_at, $1, $2,
+  $3, $4, $5, $6
+from new_session
 `
 
 type RegisterAccountParams struct {
-	TokenHash       string
-	AuthenticatedAt pgtype.Timestamptz
-	ExpiresAt       pgtype.Timestamptz
-	UserID          pgtype.UUID
-	DisplayName     string
-	Now             pgtype.Timestamp
-	Email           string
-	EmailNormalized string
-	PasswordHash    string
+	Method              string
+	Browser             string
+	BrowserMajorVersion pgtype.Int4
+	Os                  string
+	IpAddress           *netip.Addr
+	UserAgent           pgtype.Text
+	UserID              pgtype.UUID
+	DisplayName         string
+	Now                 pgtype.Timestamp
+	Email               string
+	EmailNormalized     string
+	PasswordHash        string
+	TokenHash           string
+	AuthenticatedAt     pgtype.Timestamptz
+	ExpiresAt           pgtype.Timestamptz
 }
 
 func (q *Queries) RegisterAccount(ctx context.Context, arg RegisterAccountParams) error {
 	_, err := q.db.Exec(ctx, registerAccount,
-		arg.TokenHash,
-		arg.AuthenticatedAt,
-		arg.ExpiresAt,
+		arg.Method,
+		arg.Browser,
+		arg.BrowserMajorVersion,
+		arg.Os,
+		arg.IpAddress,
+		arg.UserAgent,
 		arg.UserID,
 		arg.DisplayName,
 		arg.Now,
 		arg.Email,
 		arg.EmailNormalized,
 		arg.PasswordHash,
+		arg.TokenHash,
+		arg.AuthenticatedAt,
+		arg.ExpiresAt,
 	)
 	return err
 }

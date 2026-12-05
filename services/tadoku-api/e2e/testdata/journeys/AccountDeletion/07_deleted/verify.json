@@ -13,6 +13,7 @@
     "accounts": 0,
     "sessions": 0,
     "recovery_tokens": 0,
+    "sign_ins": 1,
     "named_contests": 0
   }
 ]

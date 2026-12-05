@@ -35,7 +35,13 @@ func (s *server) IdentityRecoveryConsume(
 		value := *request.Params.ReturnTo
 		returnTo = &value
 	}
-	result, err := s.application.IdentityConsumeRecovery(ctx, api.IdentityRecoveryToken(request.Token), returnTo)
+	metadata := ctx.Value(identityRequestKey{}).(identityRequestMetadata)
+	result, err := s.application.IdentityConsumeRecovery(
+		ctx,
+		api.IdentityRecoveryToken(request.Token),
+		metadata.device,
+		returnTo,
+	)
 	if err != nil {
 		s.logOperationError(ctx, "consume account recovery", err)
 		return nil, err

@@ -27,7 +27,7 @@ func TestTenantSubcommandsRefuseProductionAndBareKeys(t *testing.T) {
 		"development-accounts": {
 			"development-accounts", "--admin-id", developmentAdmin, "--reader-id", developmentReader,
 		},
-		"grant-admin": {"grant-admin", "--user", developmentAdmin},
+		"grant-admin": {"grant-admin", "--user", developmentAdmin, "--execute"},
 	}
 	tenantRefusal := regexp.MustCompile(`test tenant id must be|tenant key must contain`)
 	for name, args := range subcommands {

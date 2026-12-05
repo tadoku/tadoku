@@ -26,10 +26,12 @@ reset() { rm -f "$STUB"/*; touch "$STUB/calls"; }
 deletes() { grep -c 'DELETE' "$STUB/calls" || true; }
 
 reset
-check "--help documents retention and DRY_RUN" bash -c "'$tool' --help | grep -q RETENTION_DAYS && '$tool' --help | grep -q DRY_RUN"
+check "--help documents retention and --execute" bash -c "'$tool' --help | grep -q RETENTION_DAYS && '$tool' --help | grep -q -- --execute"
 check "a dry run with public packages passes" "$tool"
 check "the dry run deleted nothing" test "$(deletes)" = 0
-check "a real run deletes the old untagged version" env DRY_RUN=false "$tool"
+check "an exported DRY_RUN=false without --execute still deletes nothing" env DRY_RUN=false "$tool"
+check "the environment did not turn the dry run into deletions" test "$(deletes)" = 0
+check "a real run deletes the old untagged version" "$tool" --execute
 check "the real run deleted one version per package" test "$(deletes)" = 7
 reset
 echo tenant >"$STUB/private"
@@ -39,7 +41,7 @@ reset
 touch "$STUB/forbid"
 forbidden() {
   local out
-  out=$(DRY_RUN=false "$tool" 2>&1) && return 1
+  out=$("$tool" --execute 2>&1) && return 1
   [[ $out == *'Admin role'* && $out == *'Manage Actions access'* && $out == *'packages/container/tadoku%2Fbranches%2Ftadoku-api/settings'* ]]
 }
 check "a 403 on delete names the settings fix" forbidden

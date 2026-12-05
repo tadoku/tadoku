@@ -3,6 +3,9 @@
 # normalized <dump>: a pg_dump --schema-only file without comments, settings, blank and session-specific lines.
 normalized() { grep -vE '^(--|SET |SELECT pg_catalog\.set_config|\\(un)?restrict |[[:space:]]*$)' "$1" || true; }
 
+# schema_hash <dump>: the hash of a normalized dump, which the assessment records and force compares.
+schema_hash() { normalized "$1" | sha256sum | cut -d' ' -f1; }
+
 # scratch_url <database>: the --scratch-url server's URL for another database on it.
 scratch_url() {
   local base=${scratch%%\?*} query=''
@@ -68,7 +71,7 @@ assess() {
     *) state=uncertain targets='' ;;
   esac
   printf 'version=%s previous=%s state=%s targets=%s schema=%s\n' "$version" "$previous" "$state" "${targets// /,}" \
-    "$(sha256sum <"$dir/schema-actual.sql" | cut -d' ' -f1)" | tee "$dir/assessment"
+    "$(schema_hash "$dir/schema-actual.sql")" | tee "$dir/assessment"
   case $state in
     completed) echo "The schema matches $version: verify every intended data effect of migration $version, then force $version." >&2 ;;
     rolled-back) echo "The schema matches $previous, the version before $version: check no data effect of $version remains, then force $previous." >&2 ;;
@@ -86,6 +89,14 @@ require_assessment() {
   [[ ${BASH_REMATCH[1]} == "$1" ]] || die "the assessment is of version ${BASH_REMATCH[1]}, not $1; assess again"
   [[ ${BASH_REMATCH[3]} != uncertain ]] || die "the assessment found the physical state uncertain: restore from backup or PITR; never force it"
   [[ ,${BASH_REMATCH[4]}, == *,$2,* ]] || die "the assessment (${BASH_REMATCH[3]}) allows target ${BASH_REMATCH[4]//,/ or }, not $2"
+}
+
+# assessed_schema_unchanged: dumps the schema again and refuses when it differs from the assessed one.
+assessed_schema_unchanged() {
+  run_job schema
+  $execute || return 0
+  [[ $(cat "$dir/assessment") == *" schema=$(schema_hash "$last_log")" ]] ||
+    die "the schema changed since the assessment; assess again before force (see $last_log)"
 }
 
 # reviewed <what>: records --reviewed-by with what the reviewer approved.

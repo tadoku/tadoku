@@ -37,7 +37,9 @@ check "--help names the approval" help_names_approval
 check "without --approved-by it refuses" says 'needs --approved-by' bootstrap
 check "an empty --approved-by refuses" says 'needs --approved-by' bootstrap --approved-by ''
 check "a refused bootstrap writes nothing" test "$(writes)" = 0
-check "bootstrap with approval" bootstrap --approved-by alice
+preview() { local out; out=$(bootstrap --approved-by alice) && [[ $out == *"Dry run"* ]] && test "$(writes)" = 0; }
+check "with approval but without --execute it lists the writes and makes none" preview
+check "bootstrap with approval and --execute" bootstrap --approved-by alice --execute
 annotated() {
   local n=0 file
   for file in "$STUB"/secrets/tdk-dev-tadoku-api/*.json "$STUB"/secrets/tdk-dev-oathkeeper/*.json; do

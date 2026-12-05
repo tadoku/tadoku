@@ -24,8 +24,9 @@ says() {
   if out=$("${@:2}" 2>&1); then return 1; fi
   [[ $out == *"$1"* ]] || { echo "unexpected failure: $out"; return 1; }
 }
-app() { jq -n --arg rev "${1:-main}" --arg phase "${2:-Succeeded}" \
-  '{spec: {source: {path: "k8s/dev/base", targetRevision: $rev}}, status: {operationState: {phase: $phase}}}' >"$STUB/app.json"; }
+app() { jq -n --arg rev "${1:-main}" --arg phase "${2:-Succeeded}" --arg server "${3:-https://omni.lab:8100}" \
+  '{metadata: {uid: "u-1"}, spec: {source: {path: "k8s/dev/base", targetRevision: $rev}, destination: {server: $server}},
+    status: {operationState: {phase: $phase}}}' >"$STUB/app.json"; }
 reset() {
   rm -rf "$STUB"/*
   touch "$STUB/calls"
@@ -58,6 +59,15 @@ check "a refused activation changes nothing" bash -c "! grep -q . '$STUB/calls'"
 
 app feature-branch
 check "an Application not syncing k8s/dev/base from main refuses" says 'main' "$activate" --approved-by alice
+reset
+app main Succeeded https://prod.example:6443
+check "an Application deploying to another cluster refuses" says 'destination' "$activate" --approved-by alice
+app main Succeeded https://kubernetes.default.svc
+echo '{"items": [{"metadata": {"uid": "u-other"}}]}' >"$STUB/applications.json"
+check "an in-cluster Application of an Argo CD outside the development cluster refuses" says 'destination' \
+  "$activate" --approved-by alice
+echo '{"items": [{"metadata": {"uid": "u-1"}}]}' >"$STUB/applications.json"
+check "an in-cluster Application of the development cluster's Argo CD runs" "$activate" --approved-by alice
 reset
 echo '{"items": [{"kind": "Ingress", "metadata": {"namespace": "legacy", "name": "tadoku"},
   "spec": {"rules": [{"host": "tadoku.dev.lab"}]}}]}' >"$STUB/routes.json"

@@ -52,7 +52,8 @@
 #   force --expected-version V --target-version T --confirm-target-version T --backup-id <id> --reviewed-by <name>
 #                Sets schema_migrations to version T, dirty=false, then runs a separate inspect that must
 #                print version=T dirty=false. T must be a version the latest assessment matched: force changes
-#                only schema_migrations, never tables or data, so it cannot make an error go away.
+#                only schema_migrations, never tables or data, so it cannot make an error go away. force dumps
+#                the schema again and refuses if it changed since the assessment; collect discards the assessment.
 #                repair and force refuse while another session holds or waits for golang-migrate's lock on the
 #                database, and append --reviewed-by, the person who reviewed the assessment, the repair SQL and
 #                the target version, to <dir>/reviews.log with the SQL hash or assessment.
@@ -265,7 +266,7 @@ contain() {
 
 collect() {
   local name image
-  if $execute; then rm -f "$dir/collected" "$dir/missing-evidence.txt"; fi
+  if $execute; then rm -f "$dir/collected" "$dir/missing-evidence.txt" "$dir/assessment"; fi
   save job.json failed_job
   require_contained
   name=$(jq -r .metadata.name "$dir/job.json")
@@ -313,6 +314,7 @@ force() {
   require_backup
   require_assessment "${opt[expected-version]}" "${opt[target-version]}"
   no_migration_lock
+  assessed_schema_unchanged
   reviewed "$(cat "$dir/assessment")"
   if $execute; then rm -f "$dir/manual-sync-finished"; fi
   run_job force

@@ -22,6 +22,10 @@ check "assess finds the schema rolled back to 77" state rolled-back 77
 check "assess kept the schema diffs" test -e "$incident/assess-78/vs-77.diff"
 check "force to a version the schema does not match refuses" says 'allows target 77, not 78' force 78 --reviewed-by ops --execute
 check "force needs a reviewer" says 'needs --reviewed-by' force 77 --execute
+sql 'create table drift (id int)' >/dev/null
+check "force refuses when the schema changed after the assessment" says 'schema changed since' force 77 --reviewed-by ops --execute
+check "the refused force changed nothing" test "$(version)" = '78|t'
+sql 'drop table drift' >/dev/null
 
 key=$(python3 -c 'import sys, zlib; print(zlib.crc32(b"public\0schema_migrations\0" + sys.argv[1].encode()) * 1486364155 % 2**32)' "$database")
 check "the lock key matches golang-migrate's" test "$(python3 -c 'import zlib; print(zlib.crc32(b"public\0schema_migrations\0tadoku") * 1486364155 % 2**32)')" = 894755172
@@ -61,5 +65,6 @@ check "collect refuses when inspect and schema_migrations disagree" says 'check 
 check "a disagreeing collect does not unlock later commands" says 'collect has not completed' prod inspect --execute
 mv "$STUB/job-ok.json" "$STUB/cluster/jobs/tadoku-api-migrate.json"
 check "collect when they agree" prod collect --execute
+check "collect discards the assessment" test ! -e "$incident/assessment"
 [[ $failures -eq 0 ]] && echo "migration-incident assess: all cases pass"
 exit "$failures"

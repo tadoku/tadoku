@@ -52,5 +52,21 @@ other=${pids[-1]}
 check "seed with a different port-forward" seed
 check "a port-forward with another command line is left alone" alive "$other"
 
+lockfile=$SEED_ROOT/.dev/local/seed.lock
+leftover kubectl --context homelab-talos-dev -n tdk-dev-data port-forward --address 127.0.0.1 pod/tadoku-dev-db-0 :5432
+forward=${pids[-1]}
+bash -c 'exec -a "$0" sleep 30' "$SEED_ROOT/scripts/dev/seed-db.sh" &
+running=$!
+pids+=("$running")
+echo "$running" >"$lockfile"
+refused() { local out; ! out=$(seed 2>&1) && [[ $out == *"another seed"* ]]; }
+check "a second seed while one runs in this worktree refuses" refused
+check "the running seed's port-forward is left alone" alive "$forward"
+kill "$running"
+wait "$running" 2>/dev/null || true
+check "seed after the running seed was killed" seed
+check "the killed seed's port-forward was stopped" stopped "$forward"
+check "the seed released its lock" test ! -e "$lockfile"
+
 [[ $failures -eq 0 ]] && echo "seed-db: all cases pass"
 exit "$failures"

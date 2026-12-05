@@ -7,7 +7,7 @@
 #
 #   secrets      The runtime Secrets exist. Symptom: the initial sync waits at the Oathkeeper wave.
 #                Action: once the namespaces and operator Secrets exist, run
-#                bash scripts/dev/bootstrap-gitops-secrets.sh --approved-by <name>.
+#                bash scripts/dev/bootstrap-gitops-secrets.sh --approved-by <name> --execute.
 #   credentials  The copies of the operator database credentials and the Oathkeeper token match their sources.
 #                Symptom: consumers fail after operator credentials rotated.
 #                Action: see docs/docs/operations/development-credentials.md.
@@ -53,7 +53,7 @@ tdk-dev-oathkeeper dev-oathkeeper-jwks
 tdk-dev-oathkeeper dev-oathkeeper-authz
 tdk-dev-tadoku-api dev-oathkeeper-authz
 EOF
-  ((ok == 0)) || echo "Action: once the namespaces and operator Secrets exist, run bash scripts/dev/bootstrap-gitops-secrets.sh --approved-by <name>."
+  ((ok == 0)) || echo "Action: once the namespaces and operator Secrets exist, run bash scripts/dev/bootstrap-gitops-secrets.sh --approved-by <name> --execute."
   return "$ok"
 }
 
@@ -61,7 +61,14 @@ check_credentials() {
   local ok=0 from to name source copy
   while read -r from to name; do
     source=$(data "$from" "$name") && copy=$(data "$to" "$name") || { echo "cannot read $name"; ok=1; continue; }
-    [[ -z $source || -z $copy || $source == "$copy" ]] || { echo "$to/$name differs from $from/$name"; ok=1; }
+    if [[ -z $source || -z $copy ]]; then
+      [[ -n $source ]] || echo "missing $from/$name"
+      [[ -n $copy ]] || echo "missing $to/$name"
+      ok=1
+    elif [[ $source != "$copy" ]]; then
+      echo "$to/$name differs from $from/$name"
+      ok=1
+    fi
   done <<EOF
 tdk-dev-data tdk-dev-tadoku-api tadoku.$db
 tdk-dev-data tdk-dev-tadoku-api tadoku-owner.$db

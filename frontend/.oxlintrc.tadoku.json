@@ -124,6 +124,22 @@
                 "message": "Define server functions in a src/lib data module; screens use its hooks and query options."
               },
               {
+                "source": "^@tanstack/react-query$",
+                "names": [
+                  "useQueryClient",
+                  "QueryClient",
+                  "queryOptions",
+                  "infiniteQueryOptions",
+                  "useMutation"
+                ],
+                "owners": [
+                  "apps/*/src/lib/**",
+                  "apps/*/src/router.tsx"
+                ],
+                "typesAnywhere": true,
+                "message": "Keep query options, cache access and invalidation in a src/lib data module; screens read through its hooks and query options."
+              },
+              {
                 "source": "^(react-markdown|rehype-sanitize)$",
                 "owners": [
                   "apps/webv3/src/components/Markdown.tsx"

@@ -28,6 +28,8 @@ export const tadokuCases = [
   ['apps/authv2/src/lib', 'client-identity-adapter', 'import {identitySessionGet} from "api-client"; export const read = identitySessionGet', null, 'identity.ts'],
   ['apps/webv3/src/routes', 'server-fn-in-route', 'import {createServerFn} from "@tanstack/react-start"; export const read = createServerFn({method: "GET"})', 'tadoku/import-owners'],
   ['apps/webv3/src/routes', 'start-in-route', 'import {useServerFn} from "@tanstack/react-start"; export const use = useServerFn', null],
+  ['apps/webv3/src/components', 'cache-in-screen', 'import {useQueryClient} from "@tanstack/react-query"; export const useReset = () => useQueryClient()', 'tadoku/import-owners'],
+  ['apps/authv2/src/routes', 'query-in-route', 'import {useQuery, type QueryClient} from "@tanstack/react-query"; export type Context = {queryClient: QueryClient}; export const use = useQuery', null],
   ['apps/webv3/src/components', 'raw-markdown', 'import rehypeRaw from "rehype-raw"; export const plugins = [rehypeRaw]', 'tadoku/import-owners'],
   ['apps/webv3/src/components', 'markdown-elsewhere', 'import ReactMarkdown from "react-markdown"; export const Example = () => <ReactMarkdown>x</ReactMarkdown>', 'tadoku/import-owners'],
   ['apps/webv3/src/components', 'markdown-owner', 'import ReactMarkdown from "react-markdown"; export default function Markdown() { return <ReactMarkdown>x</ReactMarkdown> }', null, 'Markdown.tsx'],

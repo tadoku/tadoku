@@ -293,6 +293,7 @@ jobs:
             ghcr.io/tadoku/tadoku/tadoku-api:latest
             ghcr.io/tadoku/tadoku/tadoku-worker:latest
             ghcr.io/tadoku/tadoku/tadoku-api-migrations:latest
+            ghcr.io/tadoku/tadoku/tadoku-email:latest
             ghcr.io/tadoku/tadoku/token-reflector:latest
         run: |
           trivy --version | grep -F -x 'Version: 0.72.0'

@@ -39,6 +39,7 @@ func workerTestDatabase(t *testing.T) *testpostgres.Database {
 	t.Setenv("WORKER_POSTGRES_USER", app.User)
 	t.Setenv("WORKER_POSTGRES_PASSWORD", app.Password)
 	t.Setenv("WORKER_POSTGRES_SSLMODE", "disable")
+	t.Setenv("WORKER_EMAIL_RENDERER_URL", "http://127.0.0.1:8080")
 	return db
 }
 

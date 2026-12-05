@@ -1,6 +1,6 @@
 ---
 title: Webv3
-description: The Tadoku product application on TanStack Start, its navigation and shell, request-scoped API and sibling links, dev-cli overlays, container and preview deployment workflow.
+description: The Tadoku product application on TanStack Start, its navigation and shell, request-scoped API and sibling links, dev-cli overlays and account sessions.
 sidebar_position: 3
 ---
 

@@ -26,7 +26,11 @@ so the account's activity and every standing stay unchanged. Keep it that way.
 
 ## Reading the result
 
-Only the journey's own result reaches the gauges: a run that fails before the
+Dashboards read the `conclusion` of the newest completed run at
+`GET https://api.github.com/repos/tadoku/tadoku/actions/workflows/webv3-production-canary.yaml/runs?branch=main&status=completed&per_page=1`;
+`success` is green and anything else is red.
+
+Only the journey's own result reaches the workflow's homelab gauges: a run that fails before the
 journey, or is cancelled, reports nothing there. A red gauge fires
 `TadokuWebv3CanaryFailed`, which opens an SRE incident; while Webv2 is still
 deployed it reports to the owner and never rolls Webv3 back, and after that it

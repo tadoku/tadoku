@@ -1,6 +1,6 @@
 ---
 title: Webv3 activity logging
-description: Native Webv3 activity creation, tags and their suggestions, remembered choices, saved detail, edits, deletion, contest submissions and the score estimate, their draft owners, session safety and browser journeys.
+description: Native Webv3 activity creation, tags and their suggestions, remembered choices, saved detail, edits, deletion, contest submissions and the score estimate, session safety and the draft owner gate.
 sidebar_position: 3
 ---
 

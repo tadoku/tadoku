@@ -19,6 +19,10 @@ and sends JSON instead. Both paths go through `sendIdentity()` in
 `frontend/apps/authv2/src/lib/identity.ts`, which sends only that form's fields
 and maps the API's error codes onto fields or the form.
 
+Branch account hosts do not route `/api/internal`. Native logins reach the API
+from the authv2 server, so the login throttle counts them under that server's
+address.
+
 The `/actions/{operation}` route accepts only same-origin, bounded,
 single-valued forms. Passwords, typed addresses and other account values never
 enter URLs; failures redirect with a public error code only.
@@ -78,3 +82,8 @@ The Playwright suite in `frontend/apps/authv2/e2e/` is run by hand, never in
 CI; its `README.md` says which specs need which setup. Keep TLS verification
 on, keep reports outside source control, and leave tracing disabled because
 payloads contain credentials.
+
+## Images and deployment
+
+Production serves authv2 at `account.tadoku.app`; the maintainer owns its
+manifests, DNS, certificates and deployment in the separate GitOps repository.

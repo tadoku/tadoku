@@ -1,6 +1,6 @@
 ---
 title: Webv3 server logs
-description: The structured JSON log lines Webv3's server writes for upstream failures, rendering errors, errors browsers report and slow upstream calls and responses, their fields, the slow thresholds, which statuses count as failures, what they can never contain, the request deadline and the signed-out read cache.
+description: The structured JSON log lines Webv3's server writes for upstream failures, rendering errors, errors browsers report and slow upstream calls and responses, their fields, which statuses count as failures, what they can never contain, the request deadline and the signed-out read cache.
 ---
 
 # Webv3 server logs

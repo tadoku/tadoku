@@ -49,7 +49,7 @@ production data, external backups or notification configuration.
   (clusters/talos/dev/root/tadoku-dev.yaml) owns the tag selections. Change
   them there; Image Updater reverts a selection edited only in the
   Kustomization.
-- Authv2 follows merge → publish → public pulls → base readiness → Image Updater.
+- Authv2 follows [merge → publish → public pulls → base readiness → Image Updater](../frontend/authv2.md#images-and-deployment).
   Delayed public visibility can block its Pod and later sync waves.
 - Hook migration images need Image Updater's `force-update`, because successful
   Jobs are removed from the live resource list. Kustomize mirrors the migration

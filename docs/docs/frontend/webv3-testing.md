@@ -19,8 +19,8 @@ pnpm check:paper-boundaries
 NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/lab-root-ca.crt pnpm --filter webv3 test:e2e
 ```
 
-The browser suite lives in `frontend/apps/webv3/e2e/`; each feature page's
-checks section says what its spec covers. A spec
+The browser suite lives in `frontend/apps/webv3/e2e/`, one spec per feature
+area; each feature page's checks section says what its spec covers. A spec
 reads `WEBV3_BASE_URL` for the server under test and `TADOKU_API_URL` to compare
 pages with the API, and skips what its environment cannot run rather than
 failing. A skip names a missing environment variable, never missing tenant data:
@@ -101,7 +101,7 @@ registering themselves:
 
 The identity API admits ten logins per account, fifty logins per tenant and
 client IP, and ten registrations per tenant and client IP, each in 15 minutes
-(`services/tadoku-api/features/identity/identity_service.go`). The stored learner also records its logins; after eight
+(`services/tadoku-api/features/identity/identity_service.go`). The stored learner records its logins; after eight
 in 15 minutes the fixtures register a replacement. Switch to Dev Admin with
 `adminCookies` rather than typing its password, because every login with a shared
 fixture account spends from a budget no replacement can restore. A complete run

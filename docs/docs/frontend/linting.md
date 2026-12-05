@@ -1,6 +1,6 @@
 ---
 title: Frontend linting
-description: Oxlint commands, rule ownership, swallowed errors, type-aware coverage, effect exceptions and the CLI acceptance checks.
+description: Rule ownership, swallowed errors, type-aware coverage, effect exceptions and the CLI acceptance checks.
 ---
 
 # Frontend linting

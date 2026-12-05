@@ -41,5 +41,7 @@ container behavior only, not the real API, authentication, DNS, ingress or
 deployment. It needs Docker on Linux and Node22, and removes only its own
 containers.
 
-Require `webv3 / container journeys` on the exact reviewed source head before landing
+Merging source that matches the Webv3 workflow's paths, including the shared
+lockfile, rolls production once the release gate passes. Require
+`webv3 / container journeys` on the exact reviewed source head before landing
 such changes.

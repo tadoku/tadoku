@@ -157,7 +157,8 @@ After Argo CD syncs:
 
 The Webv3 alerts open an SRE incident that investigates and reports to the
 owner with its evidence. While Webv2 is still deployed, none of them rolls
-Webv3 back; after that, they roll it back to the previous image automatically.
+Webv3 back; after that, a Webv3 5xx burst or a red canary rolls Webv3 back to
+the previous image automatically.
 
 - **Check Tadoku API's health first.** An API outage makes Webv3's pages answer
   503 ([status codes](webv3-status-codes.md)), which fires

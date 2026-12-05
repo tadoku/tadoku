@@ -574,6 +574,37 @@ export type ProfileUserListEntry = {
     role?: string;
 };
 
+export type ProfileUser = ({
+    state: 'active';
+} & ProfileActiveUser) | ({
+    state: 'deleted';
+} & ProfileDeletedUser);
+
+export type ProfileActiveUser = {
+    state: 'active';
+    id: string;
+    display_name: string;
+    email: string;
+    created_at: string;
+    role?: string;
+};
+
+/**
+ * A user whose deletion has completed. The deletion removes their email address and role.
+ */
+export type ProfileDeletedUser = {
+    state: 'deleted';
+    id: string;
+    /**
+     * The deleted-user label that replaced the user's name.
+     */
+    display_name: string;
+    /**
+     * When the deletion completed, in UTC.
+     */
+    deleted_at: string;
+};
+
 export type ProfileSignInList = {
     sign_ins: Array<ProfileSignIn>;
     /**
@@ -3287,7 +3318,7 @@ export type ProfileUserFindByIdResponses = {
     /**
      * successful operation
      */
-    200: ProfileUserListEntry;
+    200: ProfileUser;
 };
 
 export type ProfileUserFindByIdResponse = ProfileUserFindByIdResponses[keyof ProfileUserFindByIdResponses];

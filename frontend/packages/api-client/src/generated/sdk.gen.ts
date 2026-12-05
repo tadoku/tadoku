@@ -1108,7 +1108,7 @@ export const profileUsersList = <ThrowOnError extends boolean = false>(options?:
 /**
  * Finds one user by ID (admin only)
  *
- * Returns the user in the same shape as an entry of the user list. A user who does not exist in the tenant, or whose deletion has completed, is not found. A user locked for deletion is found until the deletion completes, as in the list.
+ * Returns an active user, with the fields of an entry of the user list, or a user whose deletion has completed, with what the deletion keeps of them. `state` tells them apart. A user locked for deletion is active until the deletion completes, as in the list. A user who does not exist in the tenant is not found.
  */
 export const profileUserFindById = <ThrowOnError extends boolean = false>(options: Options<ProfileUserFindByIdData, ThrowOnError>): RequestResult<ProfileUserFindByIdResponses, ProfileUserFindByIdErrors, ThrowOnError> => (options.client ?? client).get<ProfileUserFindByIdResponses, ProfileUserFindByIdErrors, ThrowOnError>({
     responseValidator: async (data) => await zProfileUserFindByIdResponse.parseAsync(data),

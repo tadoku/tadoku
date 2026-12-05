@@ -359,6 +359,21 @@ func (e ImmersionScoringRuleSetDraftMode) Valid() bool {
 	}
 }
 
+// Defines values for ProfileActiveUserState.
+const (
+	Active ProfileActiveUserState = "active"
+)
+
+// Valid indicates whether the value is a known member of the ProfileActiveUserState enum.
+func (e ProfileActiveUserState) Valid() bool {
+	switch e {
+	case Active:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProfileAuditEventAction.
 const (
 	BanUser                ProfileAuditEventAction = "ban_user"
@@ -380,6 +395,21 @@ func (e ProfileAuditEventAction) Valid() bool {
 	case RequestAccountDeletion:
 		return true
 	case UnbanUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileDeletedUserState.
+const (
+	Deleted ProfileDeletedUserState = "deleted"
+)
+
+// Valid indicates whether the value is a known member of the ProfileDeletedUserState enum.
+func (e ProfileDeletedUserState) Valid() bool {
+	switch e {
+	case Deleted:
 		return true
 	default:
 		return false
@@ -1531,6 +1561,19 @@ type ProfileAccountDeletionRequest struct {
 	Reason string `json:"reason"`
 }
 
+// ProfileActiveUser defines model for ProfileActiveUser.
+type ProfileActiveUser struct {
+	CreatedAt   string                 `json:"created_at"`
+	DisplayName string                 `json:"display_name"`
+	Email       string                 `json:"email"`
+	Id          string                 `json:"id"`
+	Role        *string                `json:"role,omitempty"`
+	State       ProfileActiveUserState `json:"state"`
+}
+
+// ProfileActiveUserState defines model for ProfileActiveUser.State.
+type ProfileActiveUserState string
+
 // ProfileAuditEvent defines model for ProfileAuditEvent.
 type ProfileAuditEvent struct {
 	Action     ProfileAuditEventAction `json:"action"`
@@ -1583,6 +1626,20 @@ type ProfileAuditEventUser struct {
 	Id          openapi_types.UUID        `json:"id"`
 }
 
+// ProfileDeletedUser A user whose deletion has completed. The deletion removes their email address and role.
+type ProfileDeletedUser struct {
+	// DeletedAt When the deletion completed, in UTC.
+	DeletedAt string `json:"deleted_at"`
+
+	// DisplayName The deleted-user label that replaced the user's name.
+	DisplayName string                  `json:"display_name"`
+	Id          string                  `json:"id"`
+	State       ProfileDeletedUserState `json:"state"`
+}
+
+// ProfileDeletedUserState defines model for ProfileDeletedUser.State.
+type ProfileDeletedUserState string
+
 // ProfileErrorResponse defines model for ProfileErrorResponse.
 type ProfileErrorResponse struct {
 	Error ProfileErrorResponseError `json:"error"`
@@ -1630,6 +1687,11 @@ type ProfileSignInList struct {
 
 	// TotalSize Number of the user's sign-ins in the last 90 days.
 	TotalSize int `json:"total_size"`
+}
+
+// ProfileUser defines model for ProfileUser.
+type ProfileUser struct {
+	union json.RawMessage
 }
 
 // ProfileUserContestCounts defines model for ProfileUserContestCounts.
@@ -2108,6 +2170,107 @@ func (t IdentityProxySession) MarshalJSON() ([]byte, error) {
 }
 
 func (t *IdentityProxySession) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsProfileActiveUser returns the union data inside the ProfileUser as a ProfileActiveUser
+func (t ProfileUser) AsProfileActiveUser() (ProfileActiveUser, error) {
+	var body ProfileActiveUser
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProfileActiveUser overwrites any union data inside the ProfileUser as the provided ProfileActiveUser
+func (t *ProfileUser) FromProfileActiveUser(v ProfileActiveUser) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"state":"active"}`))
+	t.union = b
+	return err
+}
+
+// MergeProfileActiveUser performs a merge with any union data inside the ProfileUser, using the provided ProfileActiveUser
+func (t *ProfileUser) MergeProfileActiveUser(v ProfileActiveUser) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"state":"active"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsProfileDeletedUser returns the union data inside the ProfileUser as a ProfileDeletedUser
+func (t ProfileUser) AsProfileDeletedUser() (ProfileDeletedUser, error) {
+	var body ProfileDeletedUser
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProfileDeletedUser overwrites any union data inside the ProfileUser as the provided ProfileDeletedUser
+func (t *ProfileUser) FromProfileDeletedUser(v ProfileDeletedUser) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"state":"deleted"}`))
+	t.union = b
+	return err
+}
+
+// MergeProfileDeletedUser performs a merge with any union data inside the ProfileUser, using the provided ProfileDeletedUser
+func (t *ProfileUser) MergeProfileDeletedUser(v ProfileDeletedUser) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"state":"deleted"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ProfileUser) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"state"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ProfileUser) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "active":
+		return t.AsProfileActiveUser()
+	case "deleted":
+		return t.AsProfileDeletedUser()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ProfileUser) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ProfileUser) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -10058,7 +10221,15 @@ type ProfileUserFindByIDResponseObject interface {
 	VisitProfileUserFindByIDResponse(w http.ResponseWriter) error
 }
 
-type ProfileUserFindByID200JSONResponse ProfileUserListEntry
+type ProfileUserFindByID200JSONResponse ProfileUser
+
+func (t ProfileUserFindByID200JSONResponse) MarshalJSON() ([]byte, error) {
+	return ProfileUser(t).MarshalJSON()
+}
+
+func (t *ProfileUserFindByID200JSONResponse) UnmarshalJSON(b []byte) error {
+	return (*ProfileUser)(t).UnmarshalJSON(b)
+}
 
 func (response ProfileUserFindByID200JSONResponse) VisitProfileUserFindByIDResponse(w http.ResponseWriter) error {
 

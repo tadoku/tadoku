@@ -2916,9 +2916,9 @@ paths:
     get:
       summary: Finds one user by ID (admin only)
       description: >-
-        Returns the user in the same shape as an entry of the user list. A user who does not exist in the tenant,
-        or whose deletion has completed, is not found. A user locked for deletion is found until the deletion
-        completes, as in the list.
+        Returns an active user, with the fields of an entry of the user list, or a user whose deletion has
+        completed, with what the deletion keeps of them. `state` tells them apart. A user locked for deletion is
+        active until the deletion completes, as in the list. A user who does not exist in the tenant is not found.
       operationId: ProfileUserFindByID
       tags:
         - admin
@@ -2937,7 +2937,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProfileUserListEntry"
+                $ref: "#/components/schemas/ProfileUser"
         "400":
           description: the ID is not a UUID
         "401":
@@ -5383,6 +5383,59 @@ components:
           type: string
         role:
           type: string
+    ProfileUser:
+      oneOf:
+        - $ref: "#/components/schemas/ProfileActiveUser"
+        - $ref: "#/components/schemas/ProfileDeletedUser"
+      discriminator:
+        propertyName: state
+        mapping:
+          active: "#/components/schemas/ProfileActiveUser"
+          deleted: "#/components/schemas/ProfileDeletedUser"
+    ProfileActiveUser:
+      type: object
+      required:
+        - state
+        - id
+        - display_name
+        - email
+        - created_at
+      properties:
+        state:
+          type: string
+          enum:
+            - active
+        id:
+          type: string
+        display_name:
+          type: string
+        email:
+          type: string
+        created_at:
+          type: string
+        role:
+          type: string
+    ProfileDeletedUser:
+      type: object
+      description: A user whose deletion has completed. The deletion removes their email address and role.
+      required:
+        - state
+        - id
+        - display_name
+        - deleted_at
+      properties:
+        state:
+          type: string
+          enum:
+            - deleted
+        id:
+          type: string
+        display_name:
+          type: string
+          description: The deleted-user label that replaced the user's name.
+        deleted_at:
+          type: string
+          description: When the deletion completed, in UTC.
     ProfileSignInList:
       type: object
       required:

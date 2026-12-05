@@ -43,7 +43,7 @@ func harnessRules(s *source, function *ast.FuncDecl, reported map[token.Pos]bool
 					"the owner pool runs fixture reset and verification SQL only; give application code api.db.AppPool")
 			}
 			if node.Sel.Name == "DSN" && lastName(node.X) == "db" ||
-				node.Sel.Name == "pool" && !receiverNamed(function, "fixtureSQL") {
+				node.Sel.Name == "pool" && !fixtureSQLMethod(function) {
 				s.report(node.Pos(), "e2e-owner-pool",
 					"reach the owner role only through fixture SQL methods; never its DSN or fixtureSQL's pool")
 			}
@@ -177,6 +177,9 @@ func bubbleRules(s *source, bubble *ast.FuncLit, reported map[token.Pos]bool, e2
 				report(node, "a bubble opens and closes its own pools; never use one opened outside it")
 			}
 		case *ast.CallExpr:
+			if s.is(node.Fun, "net", "Listen", "ListenTCP") || isIdent(node.Fun, "emailSMTPServer") {
+				report(node, "start listeners such as the SMTP fixture outside the bubble")
+			}
 			if !e2e {
 				return true
 			}
@@ -187,8 +190,6 @@ func bubbleRules(s *source, bubble *ast.FuncLit, reported map[token.Pos]bool, e2
 				report(node, "build a bubble's router with newBubbleRouter")
 			case isSelectorNamed(node.Fun, "serve"):
 				report(node, "serve bubble requests through newBubbleRouter with s.serveWith, never a shared router")
-			case s.is(node.Fun, "net", "Listen", "ListenTCP") || isIdent(node.Fun, "emailSMTPServer"):
-				report(node, "start listeners such as the SMTP fixture outside the bubble")
 			case isSelectorNamed(node.Fun, "serveWith") && len(node.Args) > 1:
 				serves = append(serves, node.Args[1])
 			case isSelectorNamed(node.Fun, "ServeHTTP"):
@@ -228,6 +229,12 @@ func capturedPool(s *source, ident *ast.Ident) bool {
 	return false
 }
 
+// fixtureSQLMethod reports whether function is one of fixtureSQL's SQL methods, the only code that reads its pool.
+func fixtureSQLMethod(function *ast.FuncDecl) bool {
+	name := function.Name.Name
+	return receiverNamed(function, "fixtureSQL") && (name == "Exec" || name == "Query" || name == "QueryRow")
+}
+
 // testDatabase reports whether expr names a test database: the suite's db, or a test's database fixture.
 func testDatabase(expr ast.Expr) bool {
 	name := lastName(expr)
@@ -241,6 +248,7 @@ func poolSource(s *source, expr ast.Expr) bool {
 	}
 	call, ok := expr.(*ast.CallExpr)
 	return ok && (s.is(call.Fun, "github.com/jackc/pgx/v5/pgxpool", "New", "NewWithConfig") ||
+		s.is(call.Fun, "github.com/valkey-io/valkey-go", "NewClient") ||
 		isIdent(call.Fun, "bubbleAppPool") || isIdent(call.Fun, "bubbleOwnerPool") ||
 		isIdent(call.Fun, "openBubblePool"))
 }

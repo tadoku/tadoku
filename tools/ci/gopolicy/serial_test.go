@@ -151,7 +151,22 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			path: api + "infra/flipt/x_test.go",
 			source: "package flipt\n\nimport \"testing\"\n\nvar createRealClient = New\n\n" +
 				"func TestX(t *testing.T) {\n\tt.Parallel()\n\t_, _ = createRealClient(t.Context(), cfg, nil)\n}\n",
+			want: []string{"serial-mutation", "serial-mutation"},
+		},
+		{
+			name: "a Flipt constructor alias for other files",
+			path: api + "infra/flipt/fixtures_test.go",
+			source: "package flipt\n\nimport fliptsdk \"go.flipt.io/flipt-client\"\n\n" +
+				"var openClient = fliptsdk.NewClient\n",
 			want: []string{"serial-mutation"},
+		},
+		{
+			name: "production helpers that open a real SDK engine",
+			path: api + "infra/flipt/x_test.go",
+			source: "package flipt\n\nimport \"testing\"\n\n" +
+				"func TestX(t *testing.T) {\n\tt.Parallel()\n\ttransport := &observedTransport{state: state}\n" +
+				"\t_ = loadSnapshot(t.Context(), \"default\", payload)\n\tuse(transport)\n}\n",
+			want: []string{"serial-mutation", "serial-mutation"},
 		},
 		{
 			name: "a configuration that enables Flipt",

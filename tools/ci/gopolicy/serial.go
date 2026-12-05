@@ -49,6 +49,10 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 			if isIdent(node.Key, "FliptEnabled") && !isIdent(node.Value, "false") {
 				mutations = append(mutations, node)
 			}
+		case *ast.CompositeLit:
+			if s.in("infra/flipt/") && isIdent(node.Type, "observedTransport") {
+				mutations = append(mutations, node)
+			}
 		case *ast.CallExpr:
 			switch {
 			case s.is(node.Fun, "github.com/google/uuid", "SetRand") || fliptConstructor(s, node.Fun) ||
@@ -159,6 +163,26 @@ func sharedFixtureCall(s *source, call *ast.CallExpr) bool {
 	return s.is(call.Fun, apiModule+"app/worker", "NewApplication")
 }
 
+// fliptAliases flags package-level test variables that hold a Flipt constructor: the function calling one in another
+// file can't be matched to the guard it needs.
+func fliptAliases(s *source) {
+	for _, decl := range s.file.Decls {
+		general, ok := decl.(*ast.GenDecl)
+		if !ok || general.Tok != token.VAR {
+			continue
+		}
+		for _, spec := range general.Specs {
+			for _, value := range spec.(*ast.ValueSpec).Values {
+				if fliptConstructor(s, value) {
+					s.report(value.Pos(), "serial-mutation",
+						"call the Flipt constructor in the test that guards it with serialtest.Require, not through a "+
+							"package-level variable")
+				}
+			}
+		}
+	}
+}
+
 // fliptConstructor reports a function that may create a real Flipt SDK client, called or passed on as a factory:
 // concurrent clients race in the SDK's WebAssembly runtime, so a test that creates one, or enables Flipt in a
 // configuration it starts, stays serial.
@@ -167,7 +191,8 @@ func fliptConstructor(s *source, function ast.Expr) bool {
 		s.is(function, apiModule+"infra/flipt", "New", "NewProvider") {
 		return true
 	}
-	if s.in("infra/flipt/") && (isIdent(function, "New") || isIdent(function, "NewProvider")) {
+	if s.in("infra/flipt/") && (isIdent(function, "New") || isIdent(function, "NewProvider") ||
+		isIdent(function, "loadSnapshot") || isIdent(function, "withObservability")) {
 		return true
 	}
 	ident, ok := function.(*ast.Ident)

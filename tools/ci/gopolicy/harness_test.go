@@ -15,6 +15,14 @@ func TestAnalyzeBubblesOutsideE2E(t *testing.T) {
 			want: []string{"e2e-bubble", "e2e-bubble", "e2e-bubble"},
 		},
 		{
+			name: "an SMTP test listening inside its bubble",
+			path: api + "infra/smtp/smtp_test.go",
+			source: "package smtp_test\n\nimport (\n\t\"net\"\n\t\"testing\"\n\t\"testing/synctest\"\n)\n\n" +
+				"func TestX(t *testing.T) {\n\tsynctest.Test(t, func(t *testing.T) {\n" +
+				"\t\tlistener, _ := net.Listen(\"tcp\", \"127.0.0.1:0\")\n\t\tuse(listener)\n\t})\n}\n",
+			want: []string{"e2e-bubble"},
+		},
+		{
 			name: "a repository or transport test bubble with its own pool and handler",
 			path: api + "features/logs/logs_repository_test.go",
 			source: "package logs\n\nimport (\n\t\"testing\"\n\t\"testing/synctest\"\n\n" +
@@ -174,6 +182,14 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 				"\tdeps := workerDependencies(t, owner.pool)\n" +
 				"\tpool, _ := pgxpool.New(t.Context(), api.db.DSN)\n\tuse(deps, pool)\n}\n",
 			want: []string{"e2e-owner-pool", "e2e-owner-pool"},
+		},
+		{
+			name: "a Valkey client opened before the bubble, and a fixtureSQL pool getter",
+			path: path,
+			source: header + "func (f fixtureSQL) Raw() *pgxpool.Pool {\n\treturn f.pool\n}\n\n" +
+				"func TestX(t *testing.T) {\n\tclient, _ := valkeygo.NewClient(option)\n" +
+				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(client)\n\t})\n}\n",
+			want: []string{"e2e-owner-pool", "e2e-bubble"},
 		},
 		{
 			name: "a suite Valkey client handed to a bubble as a parameter",

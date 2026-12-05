@@ -88,6 +88,7 @@ run python3 tools/ci/configcontract/check.py
 run python3 tools/ci/configcontract/self_check.py
 if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_pr_diff_test.sh
+  run tools/ci/check_pr_diff_edit_test.sh
   run tools/ci/check_repo_rules_test.py
   run tools/check_test.sh
   run tools/check_parity_test.py

@@ -48,6 +48,7 @@ jobs:
           AUTH_BUNDLED: ${{ contains(github.event.pull_request.labels.*.name, 'auth-bundled') }}
         run: |
           tools/ci/check_pr_diff_test.sh
+          tools/ci/check_pr_diff_edit_test.sh
           tools/check_test.sh
           tools/check_parity_test.py
           tools/ci/check_file_sizes_test.sh

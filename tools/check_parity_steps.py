@@ -137,8 +137,9 @@ STEPS = {
     "verify-file-sizes.yaml verify: Check repository-wide rules @9c8cf2fa": [
         "tools/ci/check_repo_rules_test.py", "tools/ci/check_repo_rules.py"],
     "verify-file-sizes.yaml verify: Reject handwritten files over the size limit @4ef1bc97": ["tools/ci/check_file_sizes.sh"],
-    "verify-file-sizes.yaml verify: Reject long added Go lines, stray plan, notes or media files and stale TLA+ models @4d636045": [
-        "tools/ci/check_pr_diff_test.sh", "tools/check_test.sh", "tools/check_parity_test.py",
+    "verify-file-sizes.yaml verify: Reject long added Go lines, stray plan, notes or media files and stale TLA+ models @131738e7": [
+        "tools/ci/check_pr_diff_test.sh", "tools/ci/check_pr_diff_edit_test.sh", "tools/check_test.sh",
+        "tools/check_parity_test.py",
         "tools/ci/check_file_sizes_test.sh", "tools/ci/check_race_tags_test.sh",
         "tools/ci/summarize_test_failures_test.py", "tools/ci/check_pr_diff.sh"],
     "verify-frontend-api-client.yaml verify: pnpm install --frozen-lockfile --filter frontend --filter api-client... @66535542": [

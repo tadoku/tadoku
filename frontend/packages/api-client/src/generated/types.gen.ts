@@ -705,8 +705,18 @@ export type EmailMessage = {
     tenant: string;
     template: string;
     recipient: string;
-    subject: string;
-    body: string;
+    /**
+     * The rendered subject, or before rendering the plain-text subject written with the email.
+     */
+    subject?: string;
+    /**
+     * The plain-text part, or before rendering the plain-text message written with the email.
+     */
+    body?: string;
+    /**
+     * The HTML part. Absent until the email is rendered, and for a plain-text render.
+     */
+    html?: string;
     params: {
         [key: string]: string;
     };

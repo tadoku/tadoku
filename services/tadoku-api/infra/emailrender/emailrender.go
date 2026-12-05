@@ -1,0 +1,55 @@
+package emailrender
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"time"
+
+	client "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/emailrender"
+)
+
+type Renderer struct{ client *client.ClientWithResponses }
+
+func New(baseURL string, timeout time.Duration) (*Renderer, error) {
+	parsed, err := url.Parse(baseURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return nil, errors.New("email renderer URL must be an absolute http or https URL")
+	}
+	if timeout <= 0 {
+		return nil, errors.New("email renderer timeout must be positive")
+	}
+
+	api, err := client.NewClientWithResponses(baseURL, client.WithHTTPClient(&http.Client{Timeout: timeout}))
+	if err != nil {
+		return nil, err
+	}
+	return &Renderer{client: api}, nil
+}
+
+// Render leaves the renderer's error body out of the returned error, which is stored with the email.
+func (r *Renderer) Render(
+	ctx context.Context,
+	template string,
+	params map[string]string,
+) (string, string, *string, error) {
+	name := client.TemplateName(template)
+	if !name.Valid() {
+		return "", "", nil, fmt.Errorf("email renderer has no template %q", template)
+	}
+
+	response, err := r.client.RenderWithResponse(ctx, client.RenderRequest{Template: name, Data: params})
+	if err != nil {
+		return "", "", nil, err
+	}
+	content := response.JSON200
+	if content == nil {
+		return "", "", nil, fmt.Errorf("email renderer returned %s", response.Status())
+	}
+	if content.Subject == "" || content.Html == "" || content.Text == "" {
+		return "", "", nil, errors.New("email renderer returned empty content")
+	}
+	return content.Subject, content.Text, &content.Html, nil
+}

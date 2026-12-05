@@ -12,10 +12,15 @@ import (
 )
 
 const find = `-- name: Find :one
-select id, tenant, template, recipient, subject, body, params, created_at,
-  status, sent_at, provider_message_id, error, recipient_user_id
-from emails
-where id = $1
+select e.id, e.tenant, e.template, e.recipient, e.params, e.created_at,
+  e.status, e.sent_at, e.provider_message_id, e.error, e.recipient_user_id,
+  e.subject as legacy_subject, e.body as legacy_body,
+  c.subject, c.text, c.html
+from emails as e
+left join email_contents as c
+  on c.tenant = e.tenant
+  and c.email_id = e.id
+where e.id = $1
 `
 
 type FindRow struct {
@@ -23,8 +28,6 @@ type FindRow struct {
 	Tenant            string
 	Template          string
 	Recipient         string
-	Subject           string
-	Body              string
 	Params            []byte
 	CreatedAt         pgtype.Timestamptz
 	Status            string
@@ -32,6 +35,11 @@ type FindRow struct {
 	ProviderMessageID pgtype.Text
 	Error             pgtype.Text
 	RecipientUserID   pgtype.UUID
+	LegacySubject     string
+	LegacyBody        string
+	Subject           pgtype.Text
+	Text              pgtype.Text
+	Html              pgtype.Text
 }
 
 func (q *Queries) Find(ctx context.Context, id pgtype.UUID) (FindRow, error) {
@@ -42,8 +50,6 @@ func (q *Queries) Find(ctx context.Context, id pgtype.UUID) (FindRow, error) {
 		&i.Tenant,
 		&i.Template,
 		&i.Recipient,
-		&i.Subject,
-		&i.Body,
 		&i.Params,
 		&i.CreatedAt,
 		&i.Status,
@@ -51,6 +57,11 @@ func (q *Queries) Find(ctx context.Context, id pgtype.UUID) (FindRow, error) {
 		&i.ProviderMessageID,
 		&i.Error,
 		&i.RecipientUserID,
+		&i.LegacySubject,
+		&i.LegacyBody,
+		&i.Subject,
+		&i.Text,
+		&i.Html,
 	)
 	return i, err
 }
@@ -59,10 +70,7 @@ const finish = `-- name: Finish :exec
 update emails
 set status = $2, sent_at = $3, provider_message_id = $4, error = $5
 where id = $1
-  and (
-    status = 'pending'
-    or (status = 'failed' and $2 in ('sent', 'failed'))
-  )
+  and status in ('pending', 'failed')
 `
 
 type FinishParams struct {
@@ -114,17 +122,45 @@ func (q *Queries) Insert(ctx context.Context, arg InsertParams) error {
 	return err
 }
 
+const insertContent = `-- name: InsertContent :exec
+insert into email_contents (email_id, subject, text, html)
+values ($1, $2, $3, $4)
+on conflict (tenant, email_id) do nothing
+`
+
+type InsertContentParams struct {
+	EmailID pgtype.UUID
+	Subject string
+	Text    string
+	Html    pgtype.Text
+}
+
+func (q *Queries) InsertContent(ctx context.Context, arg InsertContentParams) error {
+	_, err := q.db.Exec(ctx, insertContent,
+		arg.EmailID,
+		arg.Subject,
+		arg.Text,
+		arg.Html,
+	)
+	return err
+}
+
 const list = `-- name: List :many
-select id, tenant, template, recipient, subject, body, params, created_at,
-  status, sent_at, provider_message_id, error, recipient_user_id
-from emails
-where ($1::text = '' or recipient = $1::text)
-  and ($2::text = '' or template = $2::text)
-  and ($3::text = '' or status = $3::text)
-  and ($4::timestamptz is null or created_at >= $4::timestamptz)
+select e.id, e.tenant, e.template, e.recipient, e.params, e.created_at,
+  e.status, e.sent_at, e.provider_message_id, e.error, e.recipient_user_id,
+  e.subject as legacy_subject, e.body as legacy_body,
+  c.subject, c.text, c.html
+from emails as e
+left join email_contents as c
+  on c.tenant = e.tenant
+  and c.email_id = e.id
+where ($1::text = '' or e.recipient = $1::text)
+  and ($2::text = '' or e.template = $2::text)
+  and ($3::text = '' or e.status = $3::text)
+  and ($4::timestamptz is null or e.created_at >= $4::timestamptz)
   and ($5::timestamptz is null
-    or (created_at, id) < ($5::timestamptz, $6::uuid))
-order by created_at desc, id desc
+    or (e.created_at, e.id) < ($5::timestamptz, $6::uuid))
+order by e.created_at desc, e.id desc
 limit $7::integer
 `
 
@@ -143,8 +179,6 @@ type ListRow struct {
 	Tenant            string
 	Template          string
 	Recipient         string
-	Subject           string
-	Body              string
 	Params            []byte
 	CreatedAt         pgtype.Timestamptz
 	Status            string
@@ -152,6 +186,11 @@ type ListRow struct {
 	ProviderMessageID pgtype.Text
 	Error             pgtype.Text
 	RecipientUserID   pgtype.UUID
+	LegacySubject     string
+	LegacyBody        string
+	Subject           pgtype.Text
+	Text              pgtype.Text
+	Html              pgtype.Text
 }
 
 func (q *Queries) List(ctx context.Context, arg ListParams) ([]ListRow, error) {
@@ -176,8 +215,6 @@ func (q *Queries) List(ctx context.Context, arg ListParams) ([]ListRow, error) {
 			&i.Tenant,
 			&i.Template,
 			&i.Recipient,
-			&i.Subject,
-			&i.Body,
 			&i.Params,
 			&i.CreatedAt,
 			&i.Status,
@@ -185,6 +222,11 @@ func (q *Queries) List(ctx context.Context, arg ListParams) ([]ListRow, error) {
 			&i.ProviderMessageID,
 			&i.Error,
 			&i.RecipientUserID,
+			&i.LegacySubject,
+			&i.LegacyBody,
+			&i.Subject,
+			&i.Text,
+			&i.Html,
 		); err != nil {
 			return nil, err
 		}

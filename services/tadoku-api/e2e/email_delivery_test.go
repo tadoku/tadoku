@@ -166,7 +166,7 @@ func TestEmailWorkerDelivery(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				service := email.NewService(email.NewRepository(pool), sender)
+				service := email.NewService(email.NewRepository(pool), sender, nil)
 				key := tenant.Production()
 				if !tc.production {
 					key, _ = tenant.Parse("e2e/email-worker")
@@ -317,7 +317,7 @@ func TestEmailGuessedJobTenant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := email.NewService(email.NewRepository(api.db.AppPool), sender)
+	service := email.NewService(email.NewRepository(api.db.AppPool), sender, nil)
 	productionCtx := tenant.WithKey(t.Context(), tenant.Production())
 	id := writeEmail(t, productionCtx, service, recoveryMail())
 	key, _ := tenant.Parse("e2e/email-guess")
@@ -355,7 +355,7 @@ func TestEmailDeliveryAfterSettlement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := email.NewService(email.NewRepository(api.db.AppPool), sender)
+	service := email.NewService(email.NewRepository(api.db.AppPool), sender, nil)
 	ctx := tenant.WithKey(t.Context(), tenant.Production())
 	id := writeEmail(t, ctx, service, recoveryMail())
 
@@ -411,7 +411,7 @@ func TestEmailReplayResendsFailedEmail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := email.NewService(email.NewRepository(api.db.AppPool), sender)
+	service := email.NewService(email.NewRepository(api.db.AppPool), sender, nil)
 	ctx := tenant.WithKey(t.Context(), tenant.Production())
 	id := writeEmail(t, ctx, service, recoveryMail())
 

@@ -371,7 +371,7 @@ func TestMaintainEmailsStopsAfterBoundedCancellation(t *testing.T) {
 	runtime := &runner{
 		scope:  baseWorkerScope(t),
 		queue:  jobqueue.NewService(jobqueue.NewRepository(pool)),
-		email:  email.NewService(email.NewRepository(pool), nil),
+		email:  email.NewService(email.NewRepository(pool), nil, nil),
 		logger: slog.New(slog.NewJSONHandler(&logs, nil)),
 	}
 
@@ -406,7 +406,7 @@ func TestMaintainEmailsOmitsCanceledTenantListError(t *testing.T) {
 	runtime := &runner{
 		scope:  baseWorkerScope(t),
 		queue:  jobqueue.NewService(jobqueue.NewRepository(database.AppPool)),
-		email:  email.NewService(email.NewRepository(database.AppPool), nil),
+		email:  email.NewService(email.NewRepository(database.AppPool), nil, nil),
 		logger: slog.New(slog.NewJSONHandler(&logs, nil)),
 	}
 

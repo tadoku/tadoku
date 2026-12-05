@@ -260,7 +260,7 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 	apiApplication := api.New(api.Dependencies{
 		Tokens:           tokens.NewService(tokens.NewRepository(pool), cfg.Production),
 		Deployment:       cfg.deployment,
-		Email:            email.NewService(email.NewRepository(pool), nil),
+		Email:            email.NewService(email.NewRepository(pool), nil, nil),
 		JobQueue:         jobQueue,
 		Announcements:    announcementsService,
 		Audit:            auditService,

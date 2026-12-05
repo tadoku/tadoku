@@ -58,7 +58,8 @@ restarted with `WORKER_EMAIL_ENABLED=false`.
 route. Its NetworkPolicy admits only base and dev-cli branch worker Pods from
 `tdk-dev-tadoku-api`, on port 8080, to every Pod in the namespace. Image Updater
 does not track its `latest` image yet, so a new publication reaches the base
-only when its Pod restarts.
+only when its Pod restarts. Base and branch workers render through this Service
+with `WORKER_EMAIL_RENDERER_URL`.
 
 ## Automatic migrations
 

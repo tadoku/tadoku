@@ -18,8 +18,6 @@ func TestEmailFromRowRejectsUnknownStatus(t *testing.T) {
 		Tenant:    tenant.Production().String(),
 		Template:  "account_recovery",
 		Recipient: "reader@example.com",
-		Subject:   "subject",
-		Body:      "body",
 		Params:    []byte(`{}`),
 		CreatedAt: pgtype.Timestamptz{Valid: true},
 		Status:    "not-a-status",

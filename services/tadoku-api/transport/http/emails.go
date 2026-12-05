@@ -61,13 +61,21 @@ func (s *server) EmailGet(
 }
 
 func emailResponse(row api.Email) openapi.EmailMessage {
+	var subject, body, html *string
+	if row.Content != nil {
+		subject, body, html = &row.Content.Subject, &row.Content.Text, row.Content.HTML
+	} else if row.Text != nil {
+		subject, body = &row.Text.Subject, &row.Text.Text
+	}
+
 	result := openapi.EmailMessage{
 		Id:                row.ID,
 		Tenant:            row.Tenant.String(),
 		Template:          string(row.Template),
 		Recipient:         openapitypes.Email(row.Recipient),
-		Subject:           row.Subject,
-		Body:              row.Body,
+		Subject:           subject,
+		Body:              body,
+		Html:              html,
 		Params:            row.Params,
 		CreatedAt:         row.CreatedAt,
 		SentAt:            nullable.NewNullNullable[time.Time](),

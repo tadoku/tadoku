@@ -122,6 +122,10 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("configure worker email: %w", err)
 	}
+	renderer, err := cfg.Email.renderer()
+	if err != nil {
+		return fmt.Errorf("configure worker email renderer: %w", err)
+	}
 	startupCtx, cancelStartup := context.WithTimeout(ctx, cfg.DialTimeout)
 	pool, err := postgres.Open(
 		startupCtx,
@@ -150,7 +154,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 		worker.Dependencies{
 			DB:               pool,
 			JobQueue:         jobqueue.NewService(jobqueue.NewRepository(pool)),
-			Email:            email.NewService(email.NewRepository(pool), sender),
+			Email:            email.NewService(email.NewRepository(pool), sender, renderer),
 			IdentityExpiry:   identity.NewExpiry(identity.NewRepository(pool)),
 			IdentityDeletion: identity.NewDeletion(identity.NewRepository(pool)),
 			Profile:          profile.NewService(profile.NewRepository(pool), identity.NewReader(pool)),

@@ -13,13 +13,16 @@ select
       'template', emails.template,
       'recipient', emails.recipient,
       'recipient_user_id', emails.recipient_user_id,
-      'subject', emails.subject,
-      'body', emails.body,
+      'subject', contents.subject,
+      'text', contents.text,
+      'html', contents.html,
       'params', emails.params,
       'status', emails.status,
       'created_at', emails.created_at
     ) order by emails.created_at)
     from emails
+    left join email_contents as contents
+      on contents.tenant = emails.tenant and contents.email_id = emails.id
     where emails.tenant = tenants.key) as emails,
   (select json_agg(json_build_object(
       'task_type', jobs.task_type,

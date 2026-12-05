@@ -7,7 +7,7 @@ description: Rule ownership, swallowed errors, effect exceptions and the CLI acc
 
 Read this when changing frontend lint policy or investigating a lint failure.
 
-`frontend/.oxlintrc.json` owns fast linting. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
+`frontend/.oxlintrc.json` and the configs it extends own fast linting. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
 
 ## Effects and timers
 

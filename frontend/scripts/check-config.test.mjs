@@ -16,7 +16,7 @@ function check(changes = {}) {
     'package.json': json({pnpm: {overrides: {react: '18.2.0', 'react-dom': '18.2.0'}}, devDependencies: {'oxlint-tsgolint': '7.0.2009'}}),
     'pnpm-lock.yaml': "packages:\n  oxlint-tsgolint@7.0.2009:\n    resolution: {}\n",
     '.oxlintrc.json': json({categories: {correctness: 'off'}, overrides: [{files: ['apps/**'], rules: {}}]}),
-    '.oxlintrc.types.json': json({rules: unsafeRules, overrides: [{files: ['apps/webv3/src/lib/legacy.ts'], rules: {'typescript/no-unsafe-call': 'off'}}]}),
+    '.oxlintrc.types.json': json({categories: {correctness: 'off'}, rules: unsafeRules, overrides: [{files: ['apps/webv3/src/lib/legacy.ts'], rules: {'typescript/no-unsafe-call': 'off'}}]}),
     'apps/webv3/package.json': json({dependencies: {'api-client': 'workspace:*', zod: '4.6.6'}}),
     'apps/webv3/src/lib/zod.ts': 'export { z } from "zod/mini"\n',
     'apps/webv3/vite.config.ts': "export default { ssr: { noExternal: ['@tanstack/react-query', 'zod'] } }\n",
@@ -48,6 +48,8 @@ test('accepts a workspace that follows every rule', () => {
 })
 
 test('rejects a lint category that is turned on, at the top or in an override', () => {
+  fails(check({'.oxlintrc.json': json({overrides: [{files: ['apps/**'], rules: {}}]})}), /\.oxlintrc\.json: .*correctness/)
+  fails(check({'apps/webv3/.oxlintrc.json': json({categories: {correctness: 'off'}})}), /apps\/webv3\/\.oxlintrc\.json/)
   fails(check({'.oxlintrc.json': json({categories: {correctness: 'error'}})}), /\.oxlintrc\.json: .*categor/)
   fails(check({'.oxlintrc.paper.json': json({overrides: [{files: ['**'], categories: {suspicious: 'warn'}}]})}), /\.oxlintrc\.paper\.json: .*categor/)
 })
@@ -60,12 +62,15 @@ test('requires an exact oxlint-tsgolint version and no tsrs', () => {
 
 test('rejects turning an unsafe-value check off for a whole application or package', () => {
   for (const files of [['apps/webv3/**'], ['apps/webv3/src/**/*.{ts,tsx}'], ['packages/*/**'], ['**/*.ts'], ['apps/**/*.{ts,tsx}'], ['apps/**'], ['{apps,packages}/**']]) {
-    fails(check({'.oxlintrc.types.json': json({rules: unsafeRules, overrides: [{files, rules: {'typescript/no-unsafe-member-access': 'off'}}]})}), /no-unsafe-member-access/)
+    fails(check({'.oxlintrc.types.json': json({categories: {correctness: 'off'}, rules: unsafeRules, overrides: [{files, rules: {'typescript/no-unsafe-member-access': 'off'}}]})}), /no-unsafe-member-access/)
   }
-  fails(check({'.oxlintrc.types.json': json({rules: {...unsafeRules, 'typescript/no-unsafe-return': 0}})}), /no-unsafe-return/)
+  for (const [rule, level, files] of [['@typescript-eslint/no-unsafe-call', 'off', ['apps/**']], ['no-unsafe-call', 'off', ['*.tsx']], ['typescript/no-unsafe-call', 'warn', ['apps/**']]]) {
+    fails(check({'.oxlintrc.types.json': json({categories: {correctness: 'off'}, rules: unsafeRules, overrides: [{files, rules: {[rule]: level}}]})}), /no-unsafe-call/)
+  }
+  fails(check({'.oxlintrc.types.json': json({categories: {correctness: 'off'}, rules: {...unsafeRules, 'typescript/no-unsafe-return': 0}})}), /no-unsafe-return/)
   const {'typescript/no-unsafe-return': removed, ...withoutReturn} = unsafeRules
   void removed
-  fails(check({'.oxlintrc.types.json': json({rules: withoutReturn})}), /no-unsafe-return/)
+  fails(check({'.oxlintrc.types.json': json({categories: {correctness: 'off'}, rules: withoutReturn})}), /no-unsafe-return/)
 })
 
 test('requires an application to declare zod exactly when its own code imports it', () => {
@@ -77,6 +82,7 @@ test('requires an application to declare zod exactly when its own code imports i
 test('requires webv3 to bundle zod into its server build', () => {
   fails(check({'apps/webv3/vite.config.ts': "export default { ssr: { noExternal: ['@tanstack/react-query'] } }\n"}), /noExternal/)
   fails(check({'apps/webv3/vite.config.ts': "export default { ssr: {\n  // noExternal: ['@tanstack/react-query', 'zod'],\n} }\n"}), /noExternal/)
+  fails(check({'apps/webv3/vite.config.ts': "export default { ssr: { noExternal: [] }, environments: { client: { resolve: { noExternal: ['zod'] } } } }\n"}), /noExternal/)
 })
 
 test('requires React to be pinned to 18.2.0 for the whole workspace', () => {

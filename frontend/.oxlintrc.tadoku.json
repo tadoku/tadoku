@@ -92,8 +92,7 @@
                   "apps/{webv3,authv2}/src/**"
                 ],
                 "owners": [
-                  "apps/*/src/lib/**",
-                  "apps/*/src/router.tsx"
+                  "apps/*/src/lib/**"
                 ],
                 "message": "Define query options in the read module under src/lib and pass them to useQuery or ensureQueryData; screens and routes do not build their own."
               }
@@ -104,7 +103,7 @@
     },
     {
       "files": [
-        "apps/**/*.{ts,tsx}",
+        "apps/**/*.{js,jsx,mjs,cjs,ts,tsx}",
         "packages/paper-ui/src/**/*.{ts,tsx}"
       ],
       "rules": {
@@ -178,7 +177,7 @@
     },
     {
       "files": [
-        "packages/ui/**/*.{ts,tsx}"
+        "packages/ui/**/*.{js,jsx,mjs,cjs,ts,tsx}"
       ],
       "rules": {
         "tadoku/no-raw-api-call": "error"
@@ -251,7 +250,7 @@
       "files": [
         "apps/*/e2e/**",
         "**/*.{test,spec}.{ts,tsx}",
-        "apps/*/*.config.ts"
+        "apps/*/*.config.{js,mjs,cjs,ts}"
       ],
       "rules": {
         "tadoku/no-raw-api-call": "off",

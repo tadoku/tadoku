@@ -18,6 +18,7 @@ export const tadokuDataCases = [
   ['apps/webv3/src/lib', 'clock-server-module', component('return Date.now()'), null, 'home.server.ts'],
   ['apps/webv3/src/components', 'clock-handler-name-in-render', 'const handleTimestamp = () => Date.now(); ' + component('return <p>{handleTimestamp()}</p>'), 'tadoku/no-clock-in-render'],
   ['apps/webv3/src/components', 'clock-helper-as-handler', 'const timestamp = () => Date.now(); ' + component('return <button type="button" onClick={timestamp}>x</button>'), null],
+  ['apps/webv3/src/routes', 'clock-exported-helper', 'declare const route: (options: object) => object; export const currentYear = () => new Date().getUTCFullYear(); export const Route = route({ loader: () => currentYear() })', 'tadoku/no-clock-in-render'],
 
   // tadoku/query-keys
   ['apps/webv3/src/lib', 'literal-invalidate', 'import type {QueryClient} from "@tanstack/react-query"; export const reset = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: ["contests", "list"] })', 'tadoku/query-keys'],
@@ -25,6 +26,8 @@ export const tadokuDataCases = [
   ['apps/webv3/src/lib', 'literal-set-data', 'import type {QueryClient} from "@tanstack/react-query"; export const save = (queryClient: QueryClient) => queryClient.setQueryData(["log", "1"], 1)', 'tadoku/query-keys'],
   ['apps/webv3/src/lib', 'literal-changed-type', 'type Changed = {stale?: unknown[]}; export const changed: Changed = { stale: [["log"]] }', 'tadoku/query-keys'],
   ['apps/webv3/src/lib', 'literal-changed-variable', 'declare const settleMutation: (...args: unknown[]) => unknown; const changed = { stale: [["log"]] }; export const save = (send: Promise<{ok: true}>) => settleMutation(null, send, changed)', 'tadoku/query-keys'],
+  ['apps/webv3/src/lib', 'literal-changed-satisfies', 'type Changed = {stale?: unknown[]}; declare const settleMutation: (...args: unknown[]) => unknown; const changed = { stale: [["log"]] } satisfies Changed; export const save = (send: Promise<{ok: true}>) => settleMutation(null, send, changed)', 'tadoku/query-keys'],
+  ['apps/webv3/src/lib', 'literal-changed-returned', 'type Changed = {stale?: unknown[]}; export const changed = (id: string): Changed => { if (!id) return {}; return { stale: [["log", id]] } }', 'tadoku/query-keys'],
   ['apps/webv3/src/lib', 'owned-invalidate', 'import type {QueryClient} from "@tanstack/react-query"; import {contestKeys} from "./contests"; declare const settleMutation: (...args: unknown[]) => unknown; const namespaceKey = (id: string) => ["admin", id]; export const reset = (queryClient: QueryClient, send: Promise<{ok: true}>) => [queryClient.invalidateQueries({ queryKey: contestKeys.lists }), settleMutation(queryClient, send, { stale: [contestKeys.lists, [...namespaceKey("x"), "list"]] })]', null],
   ['apps/webv3/src/lib', 'key-definition', 'import {queryOptions} from "@tanstack/react-query"; export const contestKeys = { all: ["contests"] }; export const latest = () => queryOptions({ queryKey: ["latest-board"], queryFn: () => 1 })', null],
   ['apps/webv3/src/lib', 'viewer-key', 'import {queryOptions} from "@tanstack/react-query"; export const editor = (viewerId: string) => queryOptions({ queryKey: ["editor", viewerId], queryFn: () => 1 })', 'tadoku/query-keys'],
@@ -37,6 +40,7 @@ export const tadokuDataCases = [
   ['apps/webv3/src/lib', 'reviewer-key', 'import {queryOptions} from "@tanstack/react-query"; export const reviews = (reviewerId: string) => queryOptions({ queryKey: ["reviews", reviewerId], queryFn: () => 1 })', null],
   ['apps/webv3/src/components', 'inline-query', 'import {useQuery} from "@tanstack/react-query"; export const useThing = () => useQuery({ queryKey: ["thing"], queryFn: () => 1 })', 'tadoku/owned-names'],
   ['apps/authv2/src/routes', 'inline-ensure', 'declare const client: {ensureQueryData: (options: object) => unknown}; export const load = () => client.ensureQueryData({ queryKey: ["session"], queryFn: () => 1 })', 'tadoku/owned-names'],
+  ['apps/webv3/src', 'router-query-key', 'export const options = { queryKey: ["viewer-session"], queryFn: () => 1 }', 'tadoku/owned-names', 'router.tsx'],
 
   // tadoku/settle-mutation
   ['apps/webv3/src/lib', 'unsettled-write', 'declare const createServerFn: (options: {method: string}) => {handler: (f: () => Promise<{ok: true}>) => (input: object) => Promise<{ok: true}>}; const save = createServerFn({ method: "POST" }).handler(async () => ({ok: true})); export const useSave = () => async () => save({})', 'tadoku/settle-mutation'],
@@ -44,6 +48,7 @@ export const tadokuDataCases = [
   ['apps/webv3/src/lib', 'unsettled-read', 'declare const createServerFn: (options: {method: string}) => {handler: (f: () => Promise<number>) => () => Promise<number>}; const read = createServerFn({ method: "GET" }).handler(async () => 1); export const run = () => read()', null],
   ['apps/webv3/src/lib', 'exported-write', 'declare const createServerFn: (options: {method: string}) => {handler: (f: () => Promise<{ok: true}>) => (input: object) => Promise<{ok: true}>}; export const save = createServerFn({ method: "POST" }).handler(async () => ({ok: true}))', 'tadoku/settle-mutation'],
   ['apps/webv3/src/lib', 'exported-write-specifier', 'declare const createServerFn: (options: {method: string}) => {handler: (f: () => Promise<{ok: true}>) => (input: object) => Promise<{ok: true}>}; const save = createServerFn({ method: "POST" }).handler(async () => ({ok: true})); export { save }', 'tadoku/settle-mutation'],
+  ['apps/webv3/src/lib', 'write-returned', 'declare const createServerFn: (options: {method: string}) => {handler: (f: () => Promise<{ok: true}>) => (input: object) => Promise<{ok: true}>}; const write = createServerFn({ method: "POST" }).handler(async () => ({ok: true})); export const useSave = () => write', 'tadoku/settle-mutation'],
 
   // tadoku/server-fn-middleware
   ['apps/webv3/src/lib', 'admin-without-guard', 'import {createServerFn} from "@tanstack/react-start"; export const read = createServerFn({ method: "GET" }).handler(async () => 1)', 'tadoku/server-fn-middleware', 'admin-users.ts'],

@@ -20,6 +20,7 @@ export const tadokuCases = [
   ['apps/webv3/src/lib', 'log-recorder', 'import {recordSsrError} from "./log.server"; export const record = recordSsrError', 'tadoku/import-owners', 'contests.server.ts'],
   ['apps/webv3/src/lib', 'log-session-adapter', 'import {upstreamCall} from "./log.server"; export const call = upstreamCall', null, 'session.server.ts'],
   ['apps/webv3/src/components', 'hash-avatar', 'import md5 from "md5"; export const hash = md5', 'tadoku/import-owners'],
+  ['apps/webv3/src/components', 'cache-dynamic', 'export const load = async () => { const { useQueryClient } = await import("@tanstack/react-query"); return useQueryClient }', 'tadoku/import-owners'],
   ['apps/webv3/src/components', 'cache-namespace', 'import * as Query from "@tanstack/react-query"; export const useReset = () => Query.useQueryClient()', 'tadoku/import-owners'],
 
   // tadoku/no-raw-api-call
@@ -30,6 +31,8 @@ export const tadokuCases = [
   ['apps/webv3/src/lib', 'axios', 'import axios from "axios"; export const read = () => axios.get("/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/lib', 'fetch-alias', 'const request = fetch; export const read = () => request("/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/lib', 'fetch-type', 'export type Request = typeof fetch', null],
+  ['apps/webv3/src/lib', 'fetch-satisfies', 'const request = fetch satisfies typeof fetch; export const read = () => request("/immersion/logs")', 'tadoku/no-raw-api-call'],
+  ['apps/webv2/app', 'legacy-js-fetch', 'export const read = () => fetch("/immersion/logs")', 'tadoku/no-raw-api-call', 'lint-acceptance.js'],
   ['apps/webv2/app', 'legacy-fetch', 'export const read = () => fetch("/api/internal/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/styleguide', 'styleguide-fetch', 'export const read = () => fetch("/immersion/logs")', 'tadoku/no-raw-api-call', 'lint-acceptance.tsx'],
   ['packages/ui', 'ui-fetch', 'export const read = () => fetch("/immersion/logs")', 'tadoku/no-raw-api-call', 'lint-acceptance.tsx'],
@@ -58,11 +61,15 @@ export const tadokuCases = [
   // tadoku/markdown-plugins
   ['apps/webv3/src/components', 'markdown-bare', 'import ReactMarkdown from "react-markdown"; export default function Markdown() { return <ReactMarkdown>x</ReactMarkdown> }', 'tadoku/markdown-plugins', 'Markdown.tsx'],
   ['apps/webv3/src/components', 'markdown-schema', 'import ReactMarkdown from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; const schema = {}; export default function Markdown() { return <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[[rehypeSanitize, schema]]}>x</ReactMarkdown> }', 'tadoku/markdown-plugins', 'Markdown.tsx'],
+  ['apps/webv3/src/components', 'markdown-default-alias', 'import { default as ReactMarkdown } from "react-markdown"; export default function Markdown() { return <ReactMarkdown>x</ReactMarkdown> }', 'tadoku/markdown-plugins', 'Markdown.tsx'],
+  ['apps/webv3/src/components', 'markdown-spread', 'import ReactMarkdown, { type Options } from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; export default function Markdown(props: Options) { return <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} {...props} /> }', 'tadoku/markdown-plugins', 'Markdown.tsx'],
 
   // tadoku/no-module-urls
   ['apps/webv2/app', 'module-urls', 'import {browserAppUrls} from "ui"; export const account = browserAppUrls().account', 'tadoku/no-module-urls'],
   ['apps/webv3/src/lib', 'module-urls-invoked', 'import {browserAppUrls} from "ui"; export const urls = (() => browserAppUrls())()', 'tadoku/no-module-urls'],
   ['apps/webv3/src/lib', 'module-urls-helper', 'import {browserAppUrls} from "ui"; const resolve = () => browserAppUrls(); export const urls = resolve()', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-map', 'import {appUrlsForHost} from "ui"; export const urls = ["tadoku.app"].map(host => appUrlsForHost(host))', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-handler', 'import {appUrlsForHost} from "ui"; declare const fn: {handler: (f: () => unknown) => unknown}; export const read = fn.handler(() => appUrlsForHost("tadoku.app"))', null],
   ['packages/ui', 'request-urls', 'import {useAppUrls} from "ui"; export const AccountLink = () => <a href={useAppUrls().account}>Account</a>', null, 'lint-acceptance.tsx'],
 
   // tadoku-lint: a paper/no-effect exception names a specific reason, not a generic one.

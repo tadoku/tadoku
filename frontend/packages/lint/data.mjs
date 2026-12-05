@@ -12,6 +12,11 @@ function deferredPosition(node) {
   return false
 }
 
+/** Whether a function is exported, by its declaration or through an export of its name. */
+const exported = (fn, references) => [fn.parent, fn.parent.parent].some(each => each?.type === 'ExportNamedDeclaration' || each?.type === 'ExportDefaultDeclaration')
+  || fn.parent.parent?.parent?.type === 'ExportNamedDeclaration'
+  || references.some(reference => ['ExportSpecifier', 'ExportDefaultDeclaration'].includes(reference.parent.type))
+
 /**
  * `tadoku/no-clock-in-render`: the server and the hydrating browser render the same answer only when render reads no
  * clock. A clock read (`new Date()`, `Date.now()` or a helper named in `clocks`) is allowed only inside a function that
@@ -38,7 +43,8 @@ export const noClockInRender = {
       const id = fn.type === 'FunctionDeclaration' ? fn.id : fn.parent.type === 'VariableDeclarator' ? fn.parent.id : undefined
       if (id?.type === 'Identifier' && clocks.has(id.name)) return true
       const references = functionReferences(context, fn)
-      if (!references?.length) return false
+      // An exported function has callers this file cannot see; only a helper named in `clocks` may read the clock.
+      if (!references?.length || exported(fn, references)) return false
       visiting.add(fn)
       try {
         return references.every(reference => deferredPosition(reference) || insideDeferred(reference))
@@ -65,6 +71,25 @@ const literalKey = node => node?.type === 'ArrayExpression' && (node.elements[0]
 const property = (object, name) => object?.type === 'ObjectExpression'
   ? object.properties.find(each => each.type === 'Property' && propertyName(each.key) === name)?.value
   : undefined
+
+/** An expression without the TypeScript wrappers (`satisfies`, `as`, `!`) that leave its value unchanged. */
+const unwrap = node => ['TSSatisfiesExpression', 'TSAsExpression', 'TSNonNullExpression'].includes(node?.type) ? unwrap(node.expression) : node
+
+/** The values a function returns: its expression body, or the arguments of its own return statements. */
+function returned(fn) {
+  if (fn.body.type !== 'BlockStatement') return [fn.body]
+  const values = []
+  const visit = node => {
+    if (node !== fn.body && isFunction(node)) return
+    if (node.type === 'ReturnStatement') return node.argument && values.push(node.argument)
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'parent') continue
+      for (const child of Array.isArray(value) ? value : [value]) if (child && typeof child.type === 'string') visit(child)
+    }
+  }
+  visit(fn.body)
+  return values
+}
 
 /** The values a query key is built from: array elements, spread prefixes and key factory arguments. */
 function* keyParts(node) {
@@ -93,13 +118,16 @@ export const queryKeys = {
   create(context) {
     const literal = node => literalKey(node) && context.report({node, messageId: 'literal'})
     const changed = node => {
-      if (node?.type === 'Identifier') node = initializer(context, node)
-      const object = node?.type === 'ArrowFunctionExpression' ? node.body : node
+      node = unwrap(node)
+      if (node?.type === 'Identifier') node = unwrap(initializer(context, node))
+      if (isFunction(node)) return returned(node).forEach(changed)
       for (const name of changedLists) {
-        const list = property(object, name)
+        const list = property(node, name)
         if (list?.type === 'ArrayExpression') list.elements.forEach(literal)
       }
     }
+    const isChanged = type => type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && type.typeName.name === 'Changed'
+    const typedFunction = node => isChanged(node.returnType?.typeAnnotation) && returned(node).forEach(changed)
     return {
       CallExpression(node) {
         const name = calleeName(node)
@@ -109,9 +137,11 @@ export const queryKeys = {
         } else if (name === 'settleMutation') changed(node.arguments[2])
       },
       VariableDeclarator(node) {
-        const type = node.id.typeAnnotation?.typeAnnotation
-        if (type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && type.typeName.name === 'Changed') changed(node.init)
+        if (isChanged(node.id.typeAnnotation?.typeAnnotation) || isChanged(node.init?.typeAnnotation)) changed(node.init)
       },
+      ArrowFunctionExpression: typedFunction,
+      FunctionExpression: typedFunction,
+      FunctionDeclaration: typedFunction,
       Property(node) {
         if (propertyName(node.key) !== 'queryKey') return
         for (const part of keyParts(node.value)) {
@@ -137,6 +167,19 @@ function serverFnRoot(node) {
 }
 
 /**
+ * Whether an identifier uses the value it names, rather than declaring or exporting it, naming a property or
+ * appearing in a type.
+ */
+function handsOn(node) {
+  const {parent} = node
+  if (parent.type === 'VariableDeclarator' && parent.id === node) return false
+  if (['ExportSpecifier', 'ExportDefaultDeclaration'].includes(parent.type)) return false
+  if (parent.type === 'MemberExpression' && parent.property === node && !parent.computed) return false
+  if (parent.type === 'Property' && parent.key === node && !parent.computed && !parent.shorthand) return false
+  return !parent.type.startsWith('TS') || parent.expression === node
+}
+
+/**
  * `tadoku/settle-mutation`: every call of a write server function is the request `settleMutation` settles. A write
  * server function stays private to the module that settles it, so every call is in a file this rule reads.
  */
@@ -147,7 +190,7 @@ export const settleMutation = {
   }},
   create(context) {
     const writes = new Set()
-    const calls = []
+    const references = []
     const exported = []
     const settled = node => {
       for (let current = node; current.parent && !isFunction(current.parent); current = current.parent) {
@@ -165,9 +208,14 @@ export const settleMutation = {
       },
       ExportSpecifier: node => !node.parent.source && exported.push(node),
       ExportDefaultDeclaration: node => node.declaration.type === 'Identifier' && exported.push({local: node.declaration, node}),
-      CallExpression: node => node.callee.type === 'Identifier' && calls.push(node),
+      Identifier: node => references.push(node),
       'Program:exit'() {
-        for (const call of calls) if (writes.has(call.callee.name) && !settled(call)) context.report({node: call, messageId: 'unsettled'})
+        for (const node of references) {
+          if (!writes.has(node.name) || !handsOn(node)) continue
+          const {parent} = node
+          const call = parent.type === 'CallExpression' && parent.callee === node ? parent : undefined
+          if (!call || !settled(call)) context.report({node: call ?? node, messageId: 'unsettled'})
+        }
         for (const each of exported) if (writes.has(each.local.name)) context.report({node: each.node ?? each, messageId: 'exported'})
       },
     }

@@ -175,7 +175,6 @@ function RuleTables({ ruleSetId, rules, options }: {
   )
 }
 
-
 const unitName = (unitKey: string, options: ImmersionLogConfigurationOptions) =>
   options.units.find(unit => unit.unit_key === unitKey)?.name ?? unitKey.replaceAll('_', ' ')
 

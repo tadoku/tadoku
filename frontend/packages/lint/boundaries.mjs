@@ -43,9 +43,10 @@ export const importOwners = {
         const module = restriction(node.source.value)
         if (module && !typeOnly(module, node)) report(node, module)
       },
+      // A dynamic import can reach any export, so it counts as importing the restricted ones.
       ImportExpression(node) {
         const module = restriction(node.source.value)
-        if (module && !module.names) report(node, module)
+        if (module) report(node, module)
       },
     }
   },
@@ -64,7 +65,7 @@ export const noRawApiCall = {
     // Any reference counts, not only a call: `const send = fetch` hands the global on.
     const named = ({parent}, node) => (parent.type === 'MemberExpression' && parent.property === node && !parent.computed)
       || (['Property', 'MethodDefinition', 'PropertyDefinition'].includes(parent.type) && parent.key === node && !parent.computed)
-      || parent.type.startsWith('TS')
+      || (parent.type.startsWith('TS') && parent.expression !== node)
     return {
       Identifier(node) {
         if (node.name === 'fetch' && !named(node, node) && !isBound(context, node, 'fetch')) report(node)
@@ -124,6 +125,9 @@ export const ownedNames = {
 }
 
 const urlResolvers = new Set(['useAppUrls', 'browserAppUrls', 'appUrlsForHost'])
+const synchronousCallees = new Set(['map', 'flatMap', 'forEach', 'filter', 'reduce', 'reduceRight', 'find', 'findLast', 'some', 'every', 'sort', 'from', 'fromEntries'])
+/** A callback that the call it is passed to runs before returning, such as an array method's. */
+const synchronousCallback = fn => fn.parent.type === 'CallExpression' && fn.parent.arguments.includes(fn) && synchronousCallees.has(calleeName(fn.parent))
 
 /** `tadoku/no-module-urls`: cross-app URLs are resolved per request or browser call, never once for the module. */
 export const noModuleUrls = {
@@ -134,7 +138,7 @@ export const noModuleUrls = {
     // function of the file that module-level code calls.
     const atLoad = node => {
       for (let current = node.parent; current; current = current.parent) {
-        if (!isFunction(current) || isImmediatelyInvoked(current)) continue
+        if (!isFunction(current) || isImmediatelyInvoked(current) || synchronousCallback(current)) continue
         if (visiting.has(current)) return false
         visiting.add(current)
         try {
@@ -169,12 +173,15 @@ export const markdownPlugins = {
     }
     return {
       ImportDeclaration(node) {
-        const local = node.specifiers.find(each => each.type === 'ImportDefaultSpecifier')?.local.name
+        const local = node.specifiers.find(each => each.type === 'ImportDefaultSpecifier'
+          || (each.type === 'ImportSpecifier' && propertyName(each.imported) === 'default'))?.local.name
         if (local && ['react-markdown', 'remark-gfm', 'rehype-sanitize'].includes(node.source.value)) locals.set(node.source.value, local)
       },
       JSXOpeningElement(node) {
         if (node.name.type !== 'JSXIdentifier' || node.name.name !== locals.get('react-markdown')) return
-        if (!plugins(node, 'remarkPlugins').includes(locals.get('remark-gfm') ?? '')
+        // A spread could replace either list, so the element names both itself.
+        if (node.attributes.some(each => each.type === 'JSXSpreadAttribute')
+          || !plugins(node, 'remarkPlugins').includes(locals.get('remark-gfm') ?? '')
           || !plugins(node, 'rehypePlugins').includes(locals.get('rehype-sanitize') ?? '')) context.report({node, messageId: 'plugins'})
       },
     }

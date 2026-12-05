@@ -62,7 +62,8 @@ so.
   and when, and the reason as a quote. An action on another user names them
   and links to their page; a user whose deletion has completed shows as a
   deleted user. Its filters are All, Bans for bans and unbans, and Deletion for
-  deletion requests, each with its count of the user's events.
+  deletion requests, each with its count of the user's events. A refused read
+  reads the viewer again, as the Contests read does.
 
 The inspector stays beside every tab. Its Access row shows Active, Banned or
 Administrator, with Ban… or Unban…, which opens a dialog that asks for a reason
@@ -100,9 +101,10 @@ address or user agent; an empty tab; and its loading rows and failed read.
 
 `frontend/apps/webv3/e2e/admin-user-audit.spec.ts` covers the ban journey and
 the Audit log tab. On a newly registered account it checks the Logs and
-Contests tabs' and every audit filter's empty state, a ban and its lifting,
-whose pages show the suspended screen in between, each joining the open Audit
-log tab without a reload, with Dev Admin, the UTC minute and the quoted reason,
+Contests tabs' and every audit filter's empty state, a ban from Profile,
+whose pages then show the suspended screen, joining the Audit log tab read
+before it, and its lifting from the inspector joining the open tab, both
+without a reload, with Dev Admin, the UTC minute and the quoted reason,
 also on a phone; Dev Admin's own log linking to the account, two pages of
 further bans with the second across a reload, a page past the end of a full and
 of an empty filter, and then the deletion form refusing another address and

@@ -70,6 +70,7 @@ async function render(template: string, data: Record<string, string>) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ template, data }),
   })
+  expect(response.headers.get('content-type')).toBe('application/json')
   return { status: response.status, body: await response.json() }
 }
 
@@ -133,13 +134,14 @@ describe.each(templateNames)('%s', (name) => {
 it('has snapshots only for templates in the spec', () => {
   const files = templateNames.flatMap((name) => [`${name}.html`, `${name}.txt`])
 
-  expect(readdirSync('snapshots').sort()).toEqual(files.sort())
+  expect(readdirSync(snapshotRoot ?? 'snapshots').sort()).toEqual(files.sort())
 })
 
 // tadoku-api validates the data; the renderer must accept everything it accepts.
 it.each([
   ['account.email_changed', { new_email: 'first!last@example.com', changed_at: '2026-12-05t06:30:00z' }],
   ['account.email_changed', { new_email: '"first last"@example.com', changed_at: '2026-12-05T15:30:00.5+09:00' }],
+  ['account.email_changed', { new_email: 'first\u200blast@example.com', changed_at: '2026-12-05T06:30:00Z' }],
   ['account.deleted', { deleted_at: '2026-12-05t06:30:00z' }],
 ])('renders %s with %j', async (template, data) => {
   const { status, body } = await render(template, data)

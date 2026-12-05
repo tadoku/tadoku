@@ -18,6 +18,9 @@ type TemplateModule<Props extends Record<string, string>> = {
   PreviewProps: Props
 }
 
+// html-to-text's default whitespace without U+200B, so a zero-width space in a value, such as an address, survives.
+const textOptions = { whitespaceCharacters: ' \t\r\n\f' }
+
 type Entry = {
   render: (data: Record<string, string>) => Promise<RenderResult>
   previewData: Record<string, string>
@@ -33,7 +36,8 @@ function entry<Props extends Record<string, string>>(template: TemplateModule<Pr
       }
 
       const html = await render(createElement(template.default, parsed.data))
-      return { ok: true, email: { subject: template.subject(parsed.data), html, text: toPlainText(html) } }
+      const text = toPlainText(html, textOptions)
+      return { ok: true, email: { subject: template.subject(parsed.data), html, text } }
     },
     previewData: template.PreviewProps,
   }

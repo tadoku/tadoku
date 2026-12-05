@@ -138,7 +138,7 @@ Every service follows the shape of `services/tadoku-email/BUILD.bazel`:
 
 ```sh
 pnpm install                                  # after any package.json change; commit pnpm-lock.yaml
-bazel test //services/tadoku-email/...        # typecheck and vitest
+bazel test //services/tadoku-email/...        # typecheck, generated-type check, vitest and render E2E
 bazel run //services/tadoku-email             # run the service
 bazel run //services/tadoku-email:load        # load the image into local Docker
 ```

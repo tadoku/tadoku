@@ -1,63 +1,29 @@
 package email
 
 import (
-	"bytes"
-	"context"
 	"net/url"
 	"strings"
-	"text/template"
 	"time"
 
-	"github.com/tadoku/tadoku/services/tadoku-api/domain/deleteduser"
 	domainmail "github.com/tadoku/tadoku/services/tadoku-api/domain/mail"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
-type emailTemplate struct {
-	params  []string
-	subject string
-	body    *template.Template
-}
-
-var templates = map[domainmail.Template]emailTemplate{
-	domainmail.AccountRecovery: {
-		params:  []string{"recovery_url"},
-		subject: "Recover your Tadoku account",
-		body: template.Must(template.New("recovery").Parse(
-			"Recover your Tadoku account using this link:\n\n{{.recovery_url}}\n\n" +
-				"This link expires in one hour. If you did not request it, you can ignore this email.\n",
-		)),
-	},
-	domainmail.AccountEmailChanged: {
-		params:  []string{"new_email", "changed_at"},
-		subject: "Your Tadoku email address changed",
-		body: template.Must(template.New("changed").Parse(
-			"Your Tadoku email address changed to {{.new_email}} at {{.changed_at}}.\n\n" +
-				"If you did not make this change, recover your account or contact Tadoku support.\n",
-		)),
-	},
-	domainmail.AccountDeleted: {
-		params:  []string{"deleted_at"},
-		subject: "Your Tadoku account was deleted",
-		body: template.Must(template.New("deleted").Parse(
-			"Your Tadoku account was deleted at {{.deleted_at}}.\n\n" +
-				"Your sign-in, your logs outside finished contests and your registrations in running contests " +
-				"were removed. Finished contests keep your scores as \"" + deleteduser.ParticipantName +
-				"\", and contests you organized continue under \"" + deleteduser.OrganizerName + "\".\n\n" +
-				"If you did not ask for this, contact Tadoku support.\n",
-		)),
-	},
+var templateParams = map[domainmail.Template][]string{
+	domainmail.AccountRecovery:     {"recovery_url"},
+	domainmail.AccountEmailChanged: {"new_email", "changed_at"},
+	domainmail.AccountDeleted:      {"deleted_at"},
 }
 
 func validate(message domainmail.Message) error {
-	entry, ok := templates[message.Template]
+	params, ok := templateParams[message.Template]
 	if !ok {
 		return errx.NewInvalidInputError("unknown email template")
 	}
 	if !domainmail.ValidAddress(message.Recipient) {
 		return errx.NewInvalidInputError("invalid email recipient")
 	}
-	for _, name := range entry.params {
+	for _, name := range params {
 		if strings.TrimSpace(message.Params[name]) == "" {
 			return errx.NewInvalidInputError("missing email parameter: " + name)
 		}
@@ -65,7 +31,7 @@ func validate(message domainmail.Message) error {
 			return errx.NewInvalidInputError("email parameter exceeds 4096 bytes: " + name)
 		}
 	}
-	if len(message.Params) != len(entry.params) {
+	if len(message.Params) != len(params) {
 		return errx.NewInvalidInputError("unexpected email parameters")
 	}
 	switch message.Template {
@@ -86,25 +52,6 @@ func validate(message domainmail.Message) error {
 		}
 	}
 	return nil
-}
-
-// textRenderer is the plain-text fallback for a worker without a renderer URL.
-type textRenderer struct{}
-
-func (textRenderer) Render(
-	_ context.Context,
-	template string,
-	params map[string]string,
-) (string, string, *string, error) {
-	entry, ok := templates[domainmail.Template(template)]
-	if !ok {
-		return "", "", nil, errx.NewInvalidInputError("unknown email template")
-	}
-	var body bytes.Buffer
-	if err := entry.body.Execute(&body, params); err != nil {
-		return "", "", nil, err
-	}
-	return entry.subject, body.String(), nil, nil
 }
 
 func allowedRecoveryURL(value string) bool {

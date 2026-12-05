@@ -21,21 +21,20 @@ Set `RecipientUserID` to the user the message is written to when it has one.
 The writer stores it as `emails.recipient_user_id`, never in the template
 parameters, and email-read audits name it as their subject.
 
-`Write` validates the message and makes no network call inside the
-transaction. It stores the Go plain-text message in `emails.subject` and
-`emails.body`, which workers that predate `email_contents` send, so the API and
-the worker can roll out in either order. Workers that render ignore those
-columns.
+`Write` validates the message, makes no network call inside the transaction
+and stores no content: the first send attempt renders it. It leaves the
+legacy `emails.subject` and `emails.body` columns empty, and this version never
+reads them.
 
 ## Render on the first send attempt
 
 The first send attempt renders the email and stores its subject, plain text and
 HTML in `email_contents`, before it applies the hold, so a held email still has
 content. Later attempts and replays reuse the stored content and never render
-again. The worker renders through `tadoku-email` when
-[a renderer URL is set](./worker-configuration.md#email-delivery), and otherwise
-falls back to the Go plain-text templates in `features/email/templates.go`,
-which store no HTML.
+again. The worker renders through `tadoku-email` at
+[its required renderer URL](./worker-configuration.md#email-delivery). Content
+that earlier workers stored with their plain-text fallback has no HTML and is
+sent as plain text.
 
 A renderer error, timeout or unreachable renderer is retried like an SMTP error
 and recorded only on the final attempt, which leaves the email `failed` with no
@@ -56,10 +55,9 @@ investigate a delivered message with the recorded provider message ID.
 ## Read retained messages
 
 `GET /emails` and `GET /emails/{id}` return rendered content and params, so
-treat the response as sensitive even in development. Before the email is
-rendered, `subject` and `body` (the plain text) report the plain-text message
-`Write` stored and `html` is absent; `html` is also absent for a plain-text
-fallback render.
+treat the response as sensitive even in development. `subject`, `body` (the
+plain text) and `html` are absent until the email is rendered, and `html` is
+also absent for content stored by the earlier plain-text fallback.
 Each `tadoku/prod` read records a `read_email` audit entry whose subject is
 the email's `recipient_user_id`, or none when the email was written without
 one. Token access is in

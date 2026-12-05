@@ -804,15 +804,15 @@ export type EmailMessage = {
     template: string;
     recipient: string;
     /**
-     * The rendered subject, or before rendering the plain-text subject written with the email.
+     * The rendered subject. Absent until the email is rendered.
      */
     subject?: string;
     /**
-     * The plain-text part, or before rendering the plain-text message written with the email.
+     * The rendered plain-text part. Absent until the email is rendered.
      */
     body?: string;
     /**
-     * The HTML part. Absent until the email is rendered, and for a plain-text render.
+     * The rendered HTML part. Absent until the email is rendered, and for content stored by the retired plain-text fallback.
      */
     html?: string;
     params: {

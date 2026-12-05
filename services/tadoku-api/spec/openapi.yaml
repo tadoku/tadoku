@@ -5923,15 +5923,15 @@ components:
         subject:
           type: string
           maxLength: 1000
-          description: The rendered subject, or before rendering the plain-text subject written with the email.
+          description: The rendered subject. Absent until the email is rendered.
         body:
           type: string
           maxLength: 262144
-          description: The plain-text part, or before rendering the plain-text message written with the email.
+          description: The rendered plain-text part. Absent until the email is rendered.
         html:
           type: string
           maxLength: 1048576
-          description: The HTML part. Absent until the email is rendered, and for a plain-text render.
+          description: The rendered HTML part. Absent until the email is rendered, and for content stored by the retired plain-text fallback.
         params:
           type: object
           additionalProperties:

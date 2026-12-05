@@ -18,7 +18,6 @@
 \*   services/tadoku-api/cmd/tadoku-worker/email.go
 \*   services/tadoku-api/domain/jobs/email.go (the email_id payload)
 \*   services/tadoku-api/features/email/domain.go
-\*   services/tadoku-api/features/email/templates.go (the text fallback renderer)
 \*   services/tadoku-api/infra/emailrender/emailrender.go
 \*   services/tadoku-api/infra/postgres/transaction.go
 \*   services/tadoku-api/infra/smtp/smtp.go
@@ -40,9 +39,10 @@
 \*
 \* SendAttempt runs its statements outside any transaction: Find, then, for an
 \* email without content, the render call, InsertContent and a second Find,
-\* then one Finish update. Write stores no email_contents row (its plain-text
-\* columns serve only workers that predate rendering), so the first attempt
-\* renders, before the hold check, and later attempts reuse what is stored.
+\* then one Finish update. Write stores no content, so the first attempt
+\* renders, before the hold check, and later attempts reuse what is stored. The
+\* worker does not start without a renderer URL, so every render calls
+\* tadoku-email.
 \* InsertContent does nothing on conflict and the second Find reads the stored
 \* content back, so a racing attempt keeps the first content; the model folds
 \* that Find into InsertContent because content never changes once stored. A

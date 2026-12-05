@@ -107,9 +107,8 @@ func seedEveryTenantTable(t *testing.T, db *testpostgres.Database, key string) {
 		insert into recovery_tokens (tenant, token_hash, user_id, expires_at)
 		values ($1, 'synthetic-recovery-hash', uuid_generate_v5(uuid_nil(), $1 || '/user'),
 			now() + interval '1 hour');
-		insert into emails (tenant, id, template, recipient, subject, body, params)
-		values ($1, uuid_generate_v5(uuid_nil(), $1 || '/email'), 'account.recovery', 'lifecycle@example.test',
-			'Lifecycle', 'Fixture', '{}');
+		insert into emails (tenant, id, template, recipient, params)
+		values ($1, uuid_generate_v5(uuid_nil(), $1 || '/email'), 'account.recovery', 'lifecycle@example.test', '{}');
 		insert into access_tokens (tenant, name, token_hash, scopes, expires_at)
 		values ($1, 'Lifecycle', 'synthetic-access-hash', array['email:read'], now() + interval '1 day');
 		insert into permission_relationships (tenant, object_type, object_id, relation, subject_type, subject_id)

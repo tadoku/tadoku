@@ -44,10 +44,8 @@ path and push targets that set neither a repository nor fixed tags.
 
 Anyone can use a branch.
 
-- **Administrators.** A branch tenant has none, production administrators
-  included, until one is granted with the
-  [operator SQL](../architecture/authorization.md#granting-an-administrator)
-  for `tadoku/<route>`.
+- **Administrators.** Grant one with `tadoku-tenant grant-admin`; see
+  `tadoku-tenant --help`.
 - **Disposable accounts.** To test a signed-in journey on a branch with an API
   overlay, register an account on its account host with a synthetic address on
   a reserved domain. Its email is held rather than sent, and teardown deletes it

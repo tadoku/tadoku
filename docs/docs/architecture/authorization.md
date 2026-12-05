@@ -95,7 +95,8 @@ commit;
 Unlike the API, the unban writes no `moderation_audit_log` entry.
 
 These blocks name the tenant only in `set_config`; for a production branch
-tenant, use its key instead of `tadoku/prod`. Development branch tenants get
+tenant, use its key instead of `tadoku/prod`, or grant with
+`tadoku-tenant grant-admin`. Development branch tenants get
 Dev Admin from `tadoku-tenant development-accounts`; see
 [Development data](../develop/development-data.md#branch-tenants).
 

@@ -25,7 +25,8 @@ identities and base data. Reruns keep existing rows, including user edits.
 See [Authorization](../architecture/authorization.md#seeding-an-administrator-in-development)
 for the role details.
 
-Do not change shared fixture passwords, profiles or canonical roles.
+Do not change shared fixture passwords, profiles or canonical roles;
+`tadoku-tenant canonical-development-accounts verify` reports drift.
 
 ## Branch tenants
 

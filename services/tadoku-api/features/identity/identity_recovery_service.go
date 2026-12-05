@@ -85,9 +85,10 @@ func (s *Service) WriteRecovery(ctx context.Context, request RecoveryRequest) (R
 		return RecoveryResult{}, err
 	}
 	return RecoveryResult{Emails: []mail.Message{{
-		Template:  mail.AccountRecovery,
-		Recipient: credential.account.Email.recipient(),
-		Params:    map[string]string{"recovery_url": request.link},
+		Template:        mail.AccountRecovery,
+		Recipient:       credential.account.Email.recipient(),
+		RecipientUserID: &credential.account.ID,
+		Params:          map[string]string{"recovery_url": request.link},
 	}}}, nil
 }
 

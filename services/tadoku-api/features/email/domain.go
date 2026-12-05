@@ -43,6 +43,7 @@ type Email struct {
 	Tenant                   tenant.Key
 	Template                 mail.Template
 	Recipient, Subject, Body string
+	RecipientUserID          *uuid.UUID
 	Params                   map[string]string
 	Delivery                 Delivery
 	CreatedAt                time.Time

@@ -96,23 +96,6 @@ func (r *Repository) credentials(ctx context.Context, email Email) (credentials,
 	}, nil
 }
 
-func (r *Repository) userIDsByEmail(ctx context.Context, normalized []string) (map[string]uuid.UUID, error) {
-	db, err := postgres.Executor(ctx, r.pool)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := queries.New(db).FindUserIDsByEmail(ctx, normalized)
-	if err != nil {
-		return nil, fmt.Errorf("find user IDs by email: %w", err)
-	}
-
-	userIDs := make(map[string]uuid.UUID, len(rows))
-	for _, row := range rows {
-		userIDs[row.EmailNormalized] = uuid.UUID(row.UserID.Bytes)
-	}
-	return userIDs, nil
-}
-
 func (r *Repository) createSession(
 	ctx context.Context,
 	session AuthenticatedSession,

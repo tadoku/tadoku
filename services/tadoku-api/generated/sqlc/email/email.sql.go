@@ -13,7 +13,7 @@ import (
 
 const find = `-- name: Find :one
 select id, tenant, template, recipient, subject, body, params, created_at,
-  status, sent_at, provider_message_id, error
+  status, sent_at, provider_message_id, error, recipient_user_id
 from emails
 where id = $1
 `
@@ -31,6 +31,7 @@ type FindRow struct {
 	SentAt            pgtype.Timestamptz
 	ProviderMessageID pgtype.Text
 	Error             pgtype.Text
+	RecipientUserID   pgtype.UUID
 }
 
 func (q *Queries) Find(ctx context.Context, id pgtype.UUID) (FindRow, error) {
@@ -49,6 +50,7 @@ func (q *Queries) Find(ctx context.Context, id pgtype.UUID) (FindRow, error) {
 		&i.SentAt,
 		&i.ProviderMessageID,
 		&i.Error,
+		&i.RecipientUserID,
 	)
 	return i, err
 }
@@ -83,18 +85,19 @@ func (q *Queries) Finish(ctx context.Context, arg FinishParams) error {
 }
 
 const insert = `-- name: Insert :exec
-insert into emails (id, template, recipient, subject, body, params, created_at)
-values ($1, $2, $3, $4, $5, $6, $7)
+insert into emails (id, template, recipient, subject, body, params, created_at, recipient_user_id)
+values ($1, $2, $3, $4, $5, $6, $7, $8)
 `
 
 type InsertParams struct {
-	ID        pgtype.UUID
-	Template  string
-	Recipient string
-	Subject   string
-	Body      string
-	Params    []byte
-	CreatedAt pgtype.Timestamptz
+	ID              pgtype.UUID
+	Template        string
+	Recipient       string
+	Subject         string
+	Body            string
+	Params          []byte
+	CreatedAt       pgtype.Timestamptz
+	RecipientUserID pgtype.UUID
 }
 
 func (q *Queries) Insert(ctx context.Context, arg InsertParams) error {
@@ -106,13 +109,14 @@ func (q *Queries) Insert(ctx context.Context, arg InsertParams) error {
 		arg.Body,
 		arg.Params,
 		arg.CreatedAt,
+		arg.RecipientUserID,
 	)
 	return err
 }
 
 const list = `-- name: List :many
 select id, tenant, template, recipient, subject, body, params, created_at,
-  status, sent_at, provider_message_id, error
+  status, sent_at, provider_message_id, error, recipient_user_id
 from emails
 where ($1::text = '' or recipient = $1::text)
   and ($2::text = '' or template = $2::text)
@@ -147,6 +151,7 @@ type ListRow struct {
 	SentAt            pgtype.Timestamptz
 	ProviderMessageID pgtype.Text
 	Error             pgtype.Text
+	RecipientUserID   pgtype.UUID
 }
 
 func (q *Queries) List(ctx context.Context, arg ListParams) ([]ListRow, error) {
@@ -179,6 +184,7 @@ func (q *Queries) List(ctx context.Context, arg ListParams) ([]ListRow, error) {
 			&i.SentAt,
 			&i.ProviderMessageID,
 			&i.Error,
+			&i.RecipientUserID,
 		); err != nil {
 			return nil, err
 		}

@@ -17,6 +17,10 @@ PostgreSQL transaction, and persist every returned `WriteResult.Jobs` through
 enqueue after commit. The job payload contract is in
 [Jobs and worker](./jobs.md#email-message-contract).
 
+Set `RecipientUserID` to the user the message is written to when it has one.
+The writer stores it as `emails.recipient_user_id`, never in the template
+parameters, and email-read audits name it as their subject.
+
 ## Delivery and failures
 
 Delivery is at least once. A crash after SMTP acceptance, an SMTP error after
@@ -31,7 +35,9 @@ investigate a delivered message with the recorded provider message ID.
 ## Read retained messages
 
 `GET /emails` and `GET /emails/{id}` return rendered content and params, so
-treat the response as sensitive even in development. Token access is in
+treat the response as sensitive even in development. Each `tadoku/prod` read
+records a `read_email` audit entry whose subject is the email's
+`recipient_user_id`, or none when the email was written without one. Token access is in
 [access-token commands](./tenant-lifecycle.md#email-access-tokens).
 
 ## Retention and operations

@@ -55,6 +55,7 @@ func (s *Service) Write(ctx postgres.TxContext, message mail.Message) (WriteResu
 		Delivery:  Pending{},
 		CreatedAt: timex.Now(ctx),
 	}
+	row.RecipientUserID = message.RecipientUserID
 	if err := s.repository.insert(ctx, row); err != nil {
 		return WriteResult{}, err
 	}

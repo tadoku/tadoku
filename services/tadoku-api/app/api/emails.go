@@ -80,6 +80,7 @@ func (a *Application) auditEmailRead(ctx postgres.TxContext, row Email) error {
 	}
 	return a.audit.Record(ctx, audit.Event{
 		ActorID:  actor,
+		Subject:  row.RecipientUserID,
 		Action:   "read_email",
 		Metadata: metadata,
 	})

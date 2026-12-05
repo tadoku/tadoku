@@ -253,37 +253,6 @@ func (q *Queries) FindSession(ctx context.Context, arg FindSessionParams) (FindS
 	return i, err
 }
 
-const findUserIDsByEmail = `-- name: FindUserIDsByEmail :many
-select email_normalized, user_id
-from accounts
-where email_normalized = any($1::text[])
-`
-
-type FindUserIDsByEmailRow struct {
-	EmailNormalized string
-	UserID          pgtype.UUID
-}
-
-func (q *Queries) FindUserIDsByEmail(ctx context.Context, emailsNormalized []string) ([]FindUserIDsByEmailRow, error) {
-	rows, err := q.db.Query(ctx, findUserIDsByEmail, emailsNormalized)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []FindUserIDsByEmailRow{}
-	for rows.Next() {
-		var i FindUserIDsByEmailRow
-		if err := rows.Scan(&i.EmailNormalized, &i.UserID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const insertDevelopmentAccount = `-- name: InsertDevelopmentAccount :exec
 insert into accounts (tenant, user_id, email, email_normalized, password_hash, created_at)
 select tenant, id, $1, $1, $2, created_at at time zone 'UTC'

@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
@@ -128,27 +127,6 @@ func (s *Service) Session(ctx context.Context, header CookieHeader) (Session, er
 		return GuestSession{}, nil
 	}
 	return s.session(ctx, value)
-}
-
-// UserIDsByEmail keys each user ID by the address as given. Addresses match accounts the way sign-in matches them,
-// ignoring case and surrounding spaces; an address without an account is absent.
-func (s *Service) UserIDsByEmail(ctx context.Context, addresses []string) (map[string]uuid.UUID, error) {
-	normalized := make([]string, len(addresses))
-	for i, address := range addresses {
-		normalized[i] = normalizeEmail(address)
-	}
-	byNormalized, err := s.repository.userIDsByEmail(ctx, normalized)
-	if err != nil {
-		return nil, err
-	}
-
-	userIDs := make(map[string]uuid.UUID, len(byNormalized))
-	for i, address := range addresses {
-		if userID, ok := byNormalized[normalized[i]]; ok {
-			userIDs[address] = userID
-		}
-	}
-	return userIDs, nil
 }
 
 func (s *Service) session(ctx context.Context, token string) (Session, error) {

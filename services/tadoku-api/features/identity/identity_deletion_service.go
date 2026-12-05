@@ -56,8 +56,9 @@ func (d *Deletion) DeleteAccount(
 	}
 
 	return mail.Message{
-		Template:  mail.AccountDeleted,
-		Recipient: email.recipient(),
-		Params:    map[string]string{"deleted_at": deletedAt.Format(time.RFC3339)},
+		Template:        mail.AccountDeleted,
+		Recipient:       email.recipient(),
+		RecipientUserID: &userID,
+		Params:          map[string]string{"deleted_at": deletedAt.Format(time.RFC3339)},
 	}, true, nil
 }

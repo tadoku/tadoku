@@ -84,7 +84,8 @@ func TestCheckTree(t *testing.T) {
 					"select a.email, (select 1 from sessions s where s.token_hash = $1 limit 1)\n" +
 					"from accounts a\n`\n\n" +
 					"const sessionExists = `-- name: SessionExists :one\n" +
-					"select exists (select * from sessions where user_id = $1)\n`\n",
+					"select exists (select * from sessions where user_id = $1)\n`\n\n" +
+					"const textColumn = `-- name: TextColumn :one\nselect c.text from comments c\n`\n",
 				api + "e2e/access_level_test.go": e2eHeader +
 					"var _ openapi.StrictServerInterface\n\n" +
 					"var _, _ = json.Marshal(openapi.LogCreateJSONRequestBody{})\n",

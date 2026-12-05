@@ -30,7 +30,7 @@ var (
 	moduleComment    = regexp.MustCompile(`(?m)#.*$`)
 	pullDigest       = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
 	majorVersion     = regexp.MustCompile(`^[0-9]+$`)
-	wholeRowFunction = regexp.MustCompile(`(?i)^(to_jsonb?|row_to_json|text|hstore)$`)
+	wholeRowFunction = regexp.MustCompile(`(?i)^(to_jsonb?|row_to_json|hstore)$`)
 )
 
 type declaration struct {

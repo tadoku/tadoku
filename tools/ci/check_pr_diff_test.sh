@@ -71,5 +71,39 @@ if (cd "$repo/docs" && "$script" HEAD >/dev/null 2>&1); then
 fi
 rm -rf "$repo"
 
+tla() {
+  local want=$1 name=$2 unaffected=$3
+  shift 3
+  local repo
+  repo=$(mktemp -d)
+  git -C "$repo" init -q
+  mkdir -p "$repo/services/tadoku-api/spec/tla" "$repo/services/tadoku-api/app"
+  printf '%s\n' '---- MODULE Jobs ----' '\* Sources:' '\*   services/tadoku-api/app/run.go (Claim)' '====' \
+    >"$repo/services/tadoku-api/spec/tla/Jobs.tla"
+  printf 'INIT Init\n' >"$repo/services/tadoku-api/spec/tla/Jobs_large.cfg"
+  printf 'package app\n' >"$repo/services/tadoku-api/app/run.go"
+  printf 'package app\n' >"$repo/services/tadoku-api/app/other.go"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+  local path
+  for path in "$@"; do
+    printf '\n' >>"$repo/$path"
+  done
+  local got=pass
+  (cd "$repo" && TLA_UNAFFECTED=$unaffected "$script" HEAD >/dev/null 2>&1) || got=fail
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: $name: got $got, want $want"
+    failures=$((failures + 1))
+  fi
+  rm -rf "$repo"
+}
+
+tla fail "model source changed without its model" false services/tadoku-api/app/run.go
+tla pass "model source changed with its model" false services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
+tla pass "model source changed with a model config" false \
+  services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs_large.cfg
+tla pass "model source changed under the tla-unaffected label" true services/tadoku-api/app/run.go
+tla pass "file no model names" false services/tadoku-api/app/other.go
+
 [[ $failures -eq 0 ]] && echo "check_pr_diff: all cases pass"
 exit "$failures"

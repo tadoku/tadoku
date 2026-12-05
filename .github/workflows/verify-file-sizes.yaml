@@ -2,6 +2,7 @@ name: verify-file-sizes
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
@@ -20,8 +21,10 @@ jobs:
       - name: Reject handwritten files over the size limit
         run: ./tools/ci/check_file_sizes.sh
 
-      - name: Reject long added Go lines and stray plan, notes or media files
+      - name: Reject long added Go lines, stray plan, notes or media files and stale TLA+ models
         if: github.event_name == 'pull_request'
+        env:
+          TLA_UNAFFECTED: ${{ contains(github.event.pull_request.labels.*.name, 'tla-unaffected') }}
         run: |
           tools/ci/check_pr_diff_test.sh
           tools/check_test.sh

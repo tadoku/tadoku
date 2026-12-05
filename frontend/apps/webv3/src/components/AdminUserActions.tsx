@@ -1,6 +1,7 @@
 import { useStore } from '@tanstack/react-form'
-import { Button, Flash, usePaperForm } from 'paper-ui'
-import { useState } from 'react'
+import { Button, Flash, Modal, usePaperForm } from 'paper-ui'
+import { TrashIcon, iconClassName } from 'paper-ui/icons'
+import { useId, useState } from 'react'
 import {
   reasonLimit,
   useChangeRole,
@@ -11,7 +12,7 @@ import {
   type RoleChangeResult,
 } from '../lib/admin-users'
 import { adminRefused } from './admin-refused'
-import { InspectorSection } from './AdminListDetail'
+import { InspectorAction, InspectorRow, inspectorFootAction } from './AdminListDetail'
 
 const reasonProblem = (reason: string) => {
   const length = Array.from(reason.trim()).length
@@ -26,30 +27,30 @@ const roleFailures: Record<Extract<RoleChangeResult, { ok: false }>['reason'], s
   unavailable: 'The change couldn’t be saved. Try again.',
 }
 
-/** Bans the account, or lifts its ban, with a reason for the audit log. Administrators are never banned here. */
-export function AccessSection({ user }: { user: AdminUser }) {
-  const [open, setOpen] = useState(false)
-  const [done, setDone] = useState<string | null>(null)
+const accessLabels = { admin: 'Administrator', banned: 'Banned', user: 'Active' } as const
+
+/** The account's access, with the ban or unban that changes it. Administrators are never banned here. */
+export function AccessRow({ user }: { user: AdminUser }) {
   const banned = user.role === 'banned'
 
   return (
-    <InspectorSection id="admin-user-access" title="Access">
-      {done ? <Flash variant="success" role="status">{done}</Flash> : null}
-      {user.role === 'admin' ? (
-        <p className="m-0 text-sm text-muted">Administrators can’t be banned here.</p>
-      ) : open ? (
-        <RoleChangeForm user={user} onCancel={() => setOpen(false)} onChanged={message => { setOpen(false); setDone(message) }} />
-      ) : (
-        <Button variant={banned ? 'outline' : 'destructive-ghost'} className="justify-self-start" onClick={() => { setDone(null); setOpen(true) }}>
-          {banned ? 'Unban user' : 'Ban user'}
-        </Button>
-      )}
-    </InspectorSection>
+    <InspectorRow label="Access" actions={user.role === 'admin' ? null : <RoleChangeDialog user={user} />}>
+      <p className="m-0 flex items-center gap-2 font-semibold">
+        <span
+          aria-hidden="true"
+          className={`size-2 shrink-0 rounded-full ${banned ? 'bg-danger' : user.role === 'admin' ? 'bg-information' : 'bg-success'}`}
+        />
+        {accessLabels[user.role]}
+      </p>
+    </InspectorRow>
   )
 }
 
-function RoleChangeForm({ user, onCancel, onChanged }: { user: AdminUser; onCancel: () => void; onChanged: (message: string) => void }) {
+/** Bans the account, or lifts its ban, in a dialog that asks for a reason for the audit log. */
+function RoleChangeDialog({ user }: { user: AdminUser }) {
   const changeRole = useChangeRole()
+  const formId = useId()
+  const [open, setOpen] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const banning = user.role !== 'banned'
   const name = user.displayName || 'this user'
@@ -58,30 +59,48 @@ function RoleChangeForm({ user, onCancel, onChanged }: { user: AdminUser; onCanc
     onSubmit: async ({ value }) => {
       setFailure(null)
       const result = await changeRole({ userId: user.id, to: banning ? 'banned' : 'user', reason: value.reason.trim() })
-      if (result.ok) onChanged(banning ? 'User banned.' : 'Ban lifted.')
+      if (result.ok) setOpen(false)
       else setFailure(roleFailures[result.reason])
     },
   })
   const pending = useStore(form.store, state => state.isSubmitting)
+  const changeOpen = (next: boolean) => {
+    if (pending) return
+    if (next) {
+      form.reset()
+      setFailure(null)
+    }
+    setOpen(next)
+  }
 
   return (
-    <form.AppForm>
-      <form.Form className="grid gap-4">
-        <p className="m-0">
-          {banning ? `Ban ${name}? They will no longer be able to use Tadoku.` : `Unban ${name}? They will be able to use Tadoku again.`}
-        </p>
-        <form.AppField name="reason" validators={{ onSubmit: ({ value }) => reasonProblem(value) }}>
-          {field => <field.TextArea label="Reason" hint="Kept in the audit log." required rows={4} disabled={pending} />}
-        </form.AppField>
-        {failure ? <div ref={reveal}><Flash variant="danger" role="alert">{failure}</Flash></div> : null}
-        <div className="flex flex-wrap justify-end gap-inline">
-          <Button variant="ghost" disabled={pending} onClick={onCancel}>Cancel</Button>
-          <Button type="submit" variant={banning ? 'destructive' : 'default'} disabled={pending}>
+    <Modal
+      trigger={<InspectorAction>{banning ? 'Ban…' : 'Unban…'}</InspectorAction>}
+      open={open}
+      onOpenChange={changeOpen}
+      title={banning ? `Ban ${name}?` : `Unban ${name}?`}
+      footer={{
+        kind: 'custom',
+        content: <>
+          <Button variant="outline" disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button type="submit" form={formId} variant={banning ? 'destructive' : 'default'} disabled={pending}>
             {pending ? (banning ? 'Banning…' : 'Unbanning…') : banning ? 'Ban user' : 'Unban user'}
           </Button>
-        </div>
-      </form.Form>
-    </form.AppForm>
+        </>,
+      }}
+    >
+      <form.AppForm>
+        <form.Form id={formId} className="grid gap-4">
+          <p className="m-0">
+            {banning ? 'They are signed out and can’t use Tadoku until the ban is lifted.' : 'They can sign in and use Tadoku again.'}
+          </p>
+          <form.AppField name="reason" validators={{ onSubmit: ({ value }) => reasonProblem(value) }}>
+            {field => <field.TextArea label="Reason" hint="Kept in the audit log." required rows={4} disabled={pending} />}
+          </form.AppField>
+          {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
+        </form.Form>
+      </form.AppForm>
+    </Modal>
   )
 }
 
@@ -97,41 +116,25 @@ const refusalMessages: Record<DeletionRefusal, string> = {
     + 'it files the deletion or says that it is already filed or the account no longer exists.',
 }
 
-/** Scrolls a message into view once it appears: the form can reach below the screen, with the message at its foot. */
-const reveal = (node: HTMLDivElement | null) => node?.scrollIntoView({ block: 'nearest' })
-
 const sameAddress = (typed: string, stored: string) => typed.trim().toLowerCase() === stored.trim().toLowerCase()
 
-/** Files the account's deletion. Administrators' accounts can't be deleted until they lose the role. */
-export function DangerZoneSection({ user }: { user: AdminUser }) {
+/**
+ * The inspector foot's account deletion: a dialog that files it once the administrator retypes the account's email
+ * address and gives a reason. Administrators' accounts offer none until they lose the role.
+ */
+export function DeleteAccountAction({ user }: { user: AdminUser }) {
+  const fileDeletion = useFileDeletion()
+  const formId = useId()
   const [open, setOpen] = useState(false)
   const [filed, setFiled] = useState(false)
-
-  return (
-    <InspectorSection id="admin-user-danger" title="Danger zone">
-      {filed ? (
-        <Flash variant="success" role="status">Deletion filed. The account is locked.</Flash>
-      ) : user.role === 'admin' ? (
-        <p className="m-0 text-sm text-muted">Remove the admin role before deleting this account.</p>
-      ) : open ? (
-        <DeleteAccountForm user={user} onCancel={() => setOpen(false)} onFiled={() => setFiled(true)} />
-      ) : (
-        <Button variant="destructive-ghost" className="justify-self-start" onClick={() => setOpen(true)}>Delete account…</Button>
-      )}
-    </InspectorSection>
-  )
-}
-
-/** Files the deletion once the administrator retypes the account's email address and gives a reason. */
-function DeleteAccountForm({ user, onCancel, onFiled }: { user: AdminUser; onCancel: () => void; onFiled: () => void }) {
-  const fileDeletion = useFileDeletion()
   const [outcome, setOutcome] = useState<DeletionOutcome | null>(null)
   const form = usePaperForm({
     defaultValues: { email: '', reason: '' },
     onSubmit: async ({ value }) => {
       const result = await fileDeletion({ userId: user.id, email: value.email, reason: value.reason.trim() })
-      if (result.kind === 'filed') onFiled()
-      else setOutcome(result)
+      if (result.kind !== 'filed') return setOutcome(result)
+      setFiled(true)
+      setOpen(false)
     },
   })
   // An edit clears its field's blur error, which would otherwise vanish on the next press and move the buttons from under it.
@@ -141,61 +144,78 @@ function DeleteAccountForm({ user, onCancel, onFiled }: { user: AdminUser; onCan
   }
   const pending = useStore(form.store, state => state.isSubmitting)
   const ready = useStore(form.store, state => sameAddress(state.values.email, user.email) && !reasonProblem(state.values.reason))
+  const changeOpen = (next: boolean) => {
+    if (pending) return
+    if (next) {
+      form.reset()
+      setOutcome(null)
+    }
+    setOpen(next)
+  }
 
+  if (filed) return <p role="status" className="m-0 py-2 text-sm text-muted">Deletion filed. The account is locked.</p>
+  if (user.role === 'admin') return null
   return (
-    <form.AppForm>
-      <form.Form className="grid gap-4 [&_p]:m-0">
-        <p>
-          Delete the account of <strong>{user.displayName || 'this user'}</strong>? This cannot be undone. The account is
-          locked at once and its data is deleted in the background.
-        </p>
-        <ul className="m-0 grid gap-2 ps-5 text-sm">
-          <li>Deleted: sign-in, sessions, the email address, logs outside finished contests and registrations in unfinished contests.</li>
-          <li>
-            Kept: logs in finished contests, anonymised as “Deleted participant” without descriptions or tags, and
-            contests the user owns, shown under “Deleted organizer”.
-          </li>
-        </ul>
-        <form.AppField
-          name="email"
-          listeners={{ onChange: edited }}
-          validators={{
-            onBlur: ({ value }) => value.trim() === '' ? 'Enter the account’s email address.'
-              : sameAddress(value, user.email) ? undefined : 'This does not match the account’s email address.',
-          }}
-        >
-          {field => (
-            <field.Input
-              label="Type the account’s email address to confirm"
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              disabled={pending}
-            />
-          )}
-        </form.AppField>
-        <form.AppField
-          name="reason"
-          listeners={{ onChange: edited }}
-          validators={{ onBlur: ({ value }) => reasonProblem(value) }}
-        >
-          {field => (
-            <field.TextArea
-              label="Reason"
-              hint="Kept in the audit log. Leave out the email address and display name."
-              rows={3}
-              disabled={pending}
-            />
-          )}
-        </form.AppField>
-        {outcome?.kind === 'refused' ? <div ref={reveal}><Flash variant="danger" role="alert">{refusalMessages[outcome.reason]}</Flash></div> : null}
-        <div className="flex flex-wrap justify-end gap-inline">
-          <Button variant="ghost" disabled={pending} onClick={onCancel}>Cancel</Button>
-          <Button type="submit" variant="destructive" disabled={!ready || pending}>
+    <Modal
+      trigger={(
+        <Button variant="destructive-ghost" className={inspectorFootAction} leadingIcon={<TrashIcon className={iconClassName('compact')} />}>
+          Delete account…
+        </Button>
+      )}
+      open={open}
+      onOpenChange={changeOpen}
+      title={`Delete ${user.displayName || 'this user'}’s account?`}
+      footer={{
+        kind: 'custom',
+        content: <>
+          <Button variant="outline" disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button type="submit" form={formId} variant="destructive" disabled={!ready || pending}>
             {pending ? 'Filing deletion…' : 'Delete account'}
           </Button>
-        </div>
-      </form.Form>
-    </form.AppForm>
+        </>,
+      }}
+    >
+      <form.AppForm>
+        <form.Form id={formId} className="grid gap-4 [&_p]:m-0">
+          <p>The account is locked at once and its data is deleted in the background. This can’t be undone.</p>
+          <ul className="m-0 grid gap-2 ps-5 text-sm">
+            <li>Deleted: sign-in, sessions, the email address, logs outside finished contests and registrations in unfinished contests.</li>
+            <li>
+              Kept: logs in finished contests, anonymised as “Deleted participant” without descriptions or tags, and
+              contests the user owns, shown under “Deleted organizer”.
+            </li>
+          </ul>
+          <form.AppField
+            name="email"
+            listeners={{ onChange: edited }}
+            validators={{
+              onBlur: ({ value }) => value.trim() === '' ? 'Enter the account’s email address.'
+                : sameAddress(value, user.email) ? undefined : 'This does not match the account’s email address.',
+            }}
+          >
+            {field => (
+              <field.Input
+                label={`Type ${user.email} to confirm`}
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                disabled={pending}
+              />
+            )}
+          </form.AppField>
+          <form.AppField name="reason" listeners={{ onChange: edited }} validators={{ onBlur: ({ value }) => reasonProblem(value) }}>
+            {field => (
+              <field.TextArea
+                label="Reason"
+                hint="Kept in the audit log. Leave out the email address and display name."
+                rows={3}
+                disabled={pending}
+              />
+            )}
+          </form.AppField>
+          {outcome?.kind === 'refused' ? <Flash variant="danger" role="alert">{refusalMessages[outcome.reason]}</Flash> : null}
+        </form.Form>
+      </form.AppForm>
+    </Modal>
   )
 }

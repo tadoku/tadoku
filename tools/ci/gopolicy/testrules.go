@@ -64,8 +64,9 @@ func testRules(s *source) {
 		}
 		scenarioParallel(s, function)
 		serialMutations(s, function)
+		reported := bubbles(s, function)
 		if e2e {
-			harnessRules(s, function)
+			harnessRules(s, function, reported)
 		}
 		for _, statement := range function.Body.List {
 			if deferred, ok := statement.(*ast.DeferStmt); ok && isSelectorNamed(deferred.Call.Fun, "Close") &&

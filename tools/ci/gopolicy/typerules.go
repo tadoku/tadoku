@@ -48,6 +48,7 @@ func typeRules(s *source, rel string) {
 			}
 		}
 	}
+	normalized := map[ast.Expr]bool{}
 	var stack []ast.Node
 	ast.Inspect(s.file, func(node ast.Node) bool {
 		if node == nil {
@@ -84,6 +85,10 @@ func typeRules(s *source, rel string) {
 			if isSelectorNamed(node.Fun, "Reveal") && len(node.Args) == 0 && !s.test && !hasPrefix(rel, revealers) {
 				s.report(node.Pos(), "secret-reveal", revealMessage)
 			}
+			if isSelectorNamed(node.Fun, "Reveal") && len(node.Args) == 0 && !s.test && hasPrefix(rel, revealers) &&
+				!strings.HasPrefix(rel, "services/common/postgresconfig/") && !passedDirectly(parent, node) {
+				s.report(node.Pos(), "secret-reveal", "hand a revealed secret straight to its consumer as an argument")
+			}
 			if !s.test && hasPrefix(rel, revealers) && s.writesText(node) {
 				ast.Inspect(node, func(inner ast.Node) bool {
 					if call, ok := inner.(*ast.CallExpr); ok && isSelectorNamed(call.Fun, "Reveal") {
@@ -99,13 +104,23 @@ func typeRules(s *source, rel string) {
 					strings.HasSuffix(text, "/serviceaccount/token")) {
 				s.report(node.Pos(), "service-token", serviceTokenMessage)
 			}
+		case *ast.AssignStmt:
+			for i, lhs := range node.Lhs {
+				if isSelectorNamed(lhs, "ServiceAccountTokenPath") && i < len(node.Rhs) {
+					if call, ok := node.Rhs[i].(*ast.CallExpr); ok && s.is(call.Fun, "strings", "TrimSpace") &&
+						len(call.Args) == 1 && isSelectorNamed(call.Args[0], "ServiceAccountTokenPath") {
+						normalized[call.Args[0]] = true
+					}
+				}
+			}
 		case *ast.SelectorExpr:
 			if node.Sel.Name == "Reveal" && !s.test && !strings.HasPrefix(rel, "services/common/postgresconfig/") {
 				if call, ok := parent.(*ast.CallExpr); !ok || call.Fun != node {
 					s.report(node.Pos(), "secret-reveal", revealMessage)
 				}
 			}
-			if node.Sel.Name == "ServiceAccountTokenPath" && tokenUser(s, rel) && !s.validatesTokenPath(node, parent) {
+			if node.Sel.Name == "ServiceAccountTokenPath" && tokenUser(s, rel) && !normalized[node] &&
+				!s.validatesTokenPath(node, parent) {
 				s.report(node.Pos(), "service-token", serviceTokenMessage)
 			}
 		}
@@ -143,17 +158,22 @@ func (s *source) writesText(call *ast.CallExpr) bool {
 		(logMethods[selector.Sel.Name] || logMethods[strings.TrimSuffix(selector.Sel.Name, "Context")])
 }
 
-// validatesTokenPath reports a use of the configured token path that only declares, trims or validates it, or hands
-// it to s2s.WithTokenPath.
+// validatesTokenPath reports a use of the configured token path that only assigns or validates it, or hands it to
+// s2s.WithTokenPath; typeRules allows the trim that normalizes it in place separately.
 func (s *source) validatesTokenPath(path *ast.SelectorExpr, parent ast.Node) bool {
 	switch parent := parent.(type) {
 	case *ast.AssignStmt:
 		return slices.Contains(parent.Lhs, ast.Expr(path))
 	case *ast.CallExpr:
-		return s.is(parent.Fun, s2sPackage, "WithTokenPath") || s.is(parent.Fun, "strings", "TrimSpace") ||
-			isIdent(parent.Fun, "notBlank")
+		return s.is(parent.Fun, s2sPackage, "WithTokenPath") || isIdent(parent.Fun, "notBlank")
 	}
 	return false
+}
+
+// passedDirectly reports whether call is an argument of parent, another call.
+func passedDirectly(parent ast.Node, call *ast.CallExpr) bool {
+	outer, ok := parent.(*ast.CallExpr)
+	return ok && slices.Contains(outer.Args, ast.Expr(call))
 }
 
 func tokenUser(s *source, rel string) bool {

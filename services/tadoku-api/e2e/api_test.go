@@ -428,6 +428,7 @@ func (s *suite) resetDatabase(t testing.TB, ctx context.Context, postgresSeeds [
 	if liveScenarios.Load() != 0 {
 		t.Fatalf("a scenario never resets the shared database; seed its own tenants with s.seed")
 	}
+	databaseResets.Add(1)
 	serialtest.Require(t, "the shared database reset")
 	if err := s.db.Reset(ctx, postgresSeeds...); err != nil {
 		t.Fatal(err)

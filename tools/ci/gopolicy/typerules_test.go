@@ -76,6 +76,13 @@ func TestAnalyzeTypeRules(t *testing.T) {
 			want: []string{"secret-reveal", "secret-reveal"},
 		},
 		{
+			name: "a provider keeping the plaintext in a variable",
+			path: api + "infra/postgres/pool.go",
+			source: "package postgres\n\nfunc Open(ctx context.Context, url Secret) {\n\traw := url.Reveal()\n" +
+				"\tslog.InfoContext(ctx, \"open\", \"url\", raw)\n}\n",
+			want: []string{"secret-reveal"},
+		},
+		{
 			name:   "a Reveal method value",
 			path:   api + "cmd/tadoku-api/main.go",
 			source: "package main\n\nfunc f() { use(cfg.Password.Reveal) }\n",
@@ -131,6 +138,13 @@ func TestAnalyzeTypeRules(t *testing.T) {
 				"func (cfg *config) token() { _, _ = os.ReadFile(cfg.ServiceAccountTokenPath) }\n\n" +
 				"const kubernetes = \"/var/run/secrets/kubernetes.io/serviceaccount/token\"\n",
 			want: []string{"service-token", "service-token"},
+		},
+		{
+			name: "the trimmed path read outside the normalization",
+			path: api + "cmd/tadoku-api/main.go",
+			source: "package main\n\nimport (\n\t\"os\"\n\t\"strings\"\n)\n\n" +
+				"func f() { _, _ = os.ReadFile(strings.TrimSpace(cfg.ServiceAccountTokenPath)) }\n",
+			want: []string{"service-token"},
 		},
 		{
 			name:   "other secret mounts",

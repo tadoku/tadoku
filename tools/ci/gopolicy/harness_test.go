@@ -2,6 +2,19 @@ package main
 
 import "testing"
 
+func TestAnalyzeBubblesOutsideE2E(t *testing.T) {
+	runRuleCases(t, []ruleCase{
+		{
+			name: "a repository test sharing a pool with its bubble",
+			path: api + "features/logs/logs_repository_test.go",
+			source: "package logs\n\nimport (\n\t\"testing\"\n\t\"testing/synctest\"\n)\n\n" +
+				"func TestX(t *testing.T) {\n\tdb := newDatabase(t)\n\tpool := db.AppPool\n" +
+				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(pool)\n\t})\n}\n",
+			want: []string{"e2e-bubble"},
+		},
+	})
+}
+
 func TestAnalyzeHarnessRules(t *testing.T) {
 	const header = "package e2e_test\n\nimport (\n\t\"net\"\n\t\"testing\"\n\t\"testing/synctest\"\n\n" +
 		"\t\"github.com/golang-jwt/jwt/v4\"\n\t\"github.com/jackc/pgx/v5\"\n\t\"github.com/jackc/pgx/v5/pgxpool\"\n" +
@@ -85,6 +98,29 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 				"\t\tbubble := newBubbleRouter(t, nil, jwks)\n\t\tother := timingHandler(t, jwks)\n" +
 				"\t\ts.serveWith(t, other, \"a\", guest, request)\n\t\tuse(bubble)\n\t})\n}\n",
 			want: []string{"e2e-bubble"},
+		},
+		{
+			name: "the raw bubble pool constructor and a repository test bubble",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\tsynctest.Test(t, func(t *testing.T) {\n" +
+				"\t\tdeps := workerDependencies(t, openBubblePool(t, api.db.Pool.Config(), nil))\n" +
+				"\t\tuse(deps)\n\t})\n}\n",
+			want: []string{"e2e-bubble"},
+		},
+		{
+			name: "a reset method value",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\tserialtest.Require(t, \"x\")\n" +
+				"\treset := api.db.Reset\n\t_ = reset(t.Context())\n}\n",
+			want: []string{"e2e-reset"},
+		},
+		{
+			name: "a baseline case seeded from Go",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `insert into languages (code) values ('x')`)\n" +
+				"\trunBaselineCase(t, name, 200, impl, productionAdmin)\n}\n",
+			want: []string{"e2e-case-seed"},
 		},
 		{
 			name: "the suite database escaping its fields",

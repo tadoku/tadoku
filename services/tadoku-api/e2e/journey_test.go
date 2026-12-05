@@ -98,6 +98,12 @@ func runJourneyWithSetup(
 	directory, names, tokens := prepareJourney(t, name, steps)
 
 	resetJourney(t, s, directory)
+	resets := databaseResets.Load()
+	t.Cleanup(func() {
+		if databaseResets.Load() != resets {
+			t.Errorf("a serial journey is reset once, before its first step; something reset the database again")
+		}
+	})
 	if afterReset != nil {
 		t.Cleanup(func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -352,11 +358,11 @@ func runJobStep(t *testing.T, fixture journeyFixture, current step) {
 	}
 }
 
-// checkStepFiles requires exactly want in a step directory; with update, a missing golden.http or verify.json is
-// allowed, since the run records it.
+// checkStepFiles requires exactly want in a step directory; with update, a missing golden.http or verify.json, or the
+// missing directory of a step that has only those, is allowed, since the run records it.
 func checkStepFiles(directory string, want []string, update bool) error {
 	entries, err := os.ReadDir(directory)
-	if err != nil {
+	if err != nil && !(update && errors.Is(err, os.ErrNotExist)) {
 		return err
 	}
 
@@ -677,6 +683,18 @@ func TestCheckJourneyFiles(t *testing.T) {
 		remove(t, filepath.Join(directory, "01_create", "request.http"))
 		if err := checkJourneyFiles(directory, steps, names, true); err == nil {
 			t.Error("-update-goldens accepted a step without its request")
+		}
+	})
+
+	t.Run("new output-only step without its directory", func(t *testing.T) {
+		directory := journey(t)
+		steps := append(slices.Clone(steps), step{valkey: "cache_keys"})
+		names := append(slices.Clone(names), "03_cache_keys")
+		if err := checkJourneyFiles(directory, steps, names, false); err == nil {
+			t.Error("a missing step directory accepted outside -update-goldens")
+		}
+		if err := checkJourneyFiles(directory, steps, names, true); err != nil {
+			t.Errorf("-update-goldens refused an output-only step it records: %v", err)
 		}
 	})
 }

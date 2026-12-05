@@ -65,6 +65,8 @@ change.
 
 ### Time in tests
 
+- Only a test whose tokens are signed at another time than the fixtures calls
+  `withJWTTime`.
 - A test outside the golden and journey runners that needs fixed business time
   attaches a `timex.Clock` to its requests' contexts with `timex.WithClock`, or
   wraps them in `timex.TheWorld` (`atFixtureInstant` for the fixture instant).

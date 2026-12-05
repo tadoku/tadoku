@@ -170,6 +170,9 @@ func reconcileGolden(path, got string, update bool) (bool, error) {
 		return false, fmt.Errorf("read golden: %w", err)
 	}
 	if update {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return false, fmt.Errorf("create golden directory: %w", err)
+		}
 		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
 			return false, fmt.Errorf("write golden: %w", err)
 		}
@@ -397,6 +400,16 @@ func TestReconcileHTTPGolden(t *testing.T) {
 		}
 		if _, statErr := os.Stat(missing); !os.IsNotExist(statErr) {
 			t.Fatalf("missing golden stat error=%v, want not exist", statErr)
+		}
+	})
+
+	t.Run("update records a fixture in a missing directory", func(t *testing.T) {
+		missing := filepath.Join(directory, "03_cache_keys", "verify.json")
+		if _, err := reconcileGolden(missing, "[]\n", true); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := os.ReadFile(missing); err != nil || string(got) != "[]\n" {
+			t.Errorf("recorded golden=%q, %v, want %q", got, err, "[]\n")
 		}
 	})
 

@@ -11,7 +11,7 @@ import (
 var (
 	ownerPoolMethods = setOf("Begin", "BeginTx", "Config", "CopyFrom", "Exec", "Query", "QueryRow", "SendBatch")
 	ownerPoolUsers   = setOf("bubblePool", "checkProductionBaseline", "resetRelationships")
-	goldenRunners    = setOf("runCase", "runCaseAt", "runScenarioCase", "runScenarioCaseAt")
+	goldenRunners    = setOf("runBaselineCase", "runCase", "runCaseAt", "runScenarioCase", "runScenarioCaseAt")
 	seedStatement    = regexp.MustCompile(`(?is)^\s*(insert\s+into|update\s+\w+\s+set|delete\s+from)\b`)
 )
 
@@ -20,21 +20,7 @@ var (
 // the suite database only through its fields, synctest bubbles that build their own pools and router, one PostgreSQL
 // reset that restores the relationship baseline, jwt.TimeFunc only through withJWTTime, and golden cases seeded only
 // from their files.
-func harnessRules(s *source, function *ast.FuncDecl) {
-	reported := map[token.Pos]bool{}
-	ast.Inspect(function.Body, func(node ast.Node) bool {
-		call, ok := node.(*ast.CallExpr)
-		if !ok || !s.is(call.Fun, "testing/synctest", "Test") || len(call.Args) != 2 {
-			return true
-		}
-		if bubble, ok := call.Args[1].(*ast.FuncLit); ok {
-			bubbleRules(s, bubble, reported)
-		} else {
-			s.report(call.Args[1].Pos(), "e2e-bubble",
-				"pass synctest.Test a function literal, so the bubble is checked")
-		}
-		return true
-	})
+func harnessRules(s *source, function *ast.FuncDecl, reported map[token.Pos]bool) {
 	var stack []ast.Node
 	ast.Inspect(function.Body, func(node ast.Node) bool {
 		if node == nil {
@@ -56,14 +42,17 @@ func harnessRules(s *source, function *ast.FuncDecl) {
 				s.report(node.Pos(), "e2e-owner-pool",
 					"the owner pool runs fixture reset and verification SQL only; give application code api.db.AppPool")
 			}
+			if node.Sel.Name == "Reset" && lastName(node.X) == "db" && function.Name.Name != "resetDatabase" {
+				s.report(node.Pos(), "e2e-reset",
+					"reset PostgreSQL with resetDatabase, which also restores the relationship baseline")
+			}
 		case *ast.CallExpr:
 			if s.is(node.Fun, apiModule+"internal/testpostgres", "New") && function.Name.Name != "newTestAPI" {
 				s.report(node.Pos(), "e2e-db", dbMessage)
 			}
-			if isSelectorNamed(node.Fun, "Reset") && lastName(node.Fun.(*ast.SelectorExpr).X) == "db" &&
-				function.Name.Name != "resetDatabase" {
-				s.report(node.Pos(), "e2e-reset",
-					"reset PostgreSQL with resetDatabase, which also restores the relationship baseline")
+			if isIdent(node.Fun, "openBubblePool") && function.Name.Name != "bubbleAppPool" &&
+				function.Name.Name != "bubbleOwnerPool" {
+				s.report(node.Pos(), "e2e-bubble", "open bubble pools with bubbleAppPool or bubbleOwnerPool")
 			}
 		case *ast.AssignStmt:
 			for _, target := range node.Lhs {
@@ -85,6 +74,26 @@ func harnessRules(s *source, function *ast.FuncDecl) {
 			return true
 		})
 	}
+}
+
+// bubbles checks every testing/synctest bubble in an API test function with bubbleRules and returns the positions it
+// reported.
+func bubbles(s *source, function *ast.FuncDecl) map[token.Pos]bool {
+	reported := map[token.Pos]bool{}
+	ast.Inspect(function.Body, func(node ast.Node) bool {
+		call, ok := node.(*ast.CallExpr)
+		if !ok || !s.is(call.Fun, "testing/synctest", "Test") || len(call.Args) != 2 {
+			return true
+		}
+		if bubble, ok := call.Args[1].(*ast.FuncLit); ok {
+			bubbleRules(s, bubble, reported)
+		} else {
+			s.report(call.Args[1].Pos(), "e2e-bubble",
+				"pass synctest.Test a function literal, so the bubble is checked")
+		}
+		return true
+	})
+	return reported
 }
 
 const dbMessage = "use the suite's database only through its fields and methods; reset it with resetDatabase"

@@ -20,6 +20,7 @@ import (
 )
 
 var (
+	databaseResets    atomic.Int64
 	liveScenarios     atomic.Int64
 	parallelScenarios atomic.Int64
 	inFlight          atomic.Int64
@@ -119,8 +120,9 @@ var parallelBaseline = sync.OnceValue(func() error {
 var migrationSchema []string
 
 // schemaObjects lists the public schema's functions with a hash of their bodies, triggers with their enabled state,
-// constraints and row security policies with a hash of their definitions, and each table's row security settings, in
-// order, so a fault that adds, replaces, disables or drops one of them shows up.
+// constraints and row security policies with a hash of their definitions, table columns with their type, nullability
+// and default, and each table's row security settings, in order, so a fault that adds, replaces, disables or drops
+// one of them shows up.
 func schemaObjects(ctx context.Context) ([]string, error) {
 	var objects []string
 	err := api.db.Pool.QueryRow(ctx, `select coalesce(array_agg(object order by object), '{}')
@@ -146,6 +148,21 @@ func schemaObjects(ctx context.Context) ([]string, error) {
 			from pg_policy p
 			join pg_class c on c.oid = p.polrelid
 			where c.relnamespace = 'public'::regnamespace
+			union all
+			select 'column ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod)
+				|| case
+					when a.attnotnull then ' not null'
+					else ''
+				end
+				|| coalesce(' default ' || pg_get_expr(d.adbin, d.adrelid), '')
+			from pg_attribute a
+			join pg_class c on c.oid = a.attrelid
+			left join pg_attrdef d on d.adrelid = a.attrelid
+				and d.adnum = a.attnum
+			where c.relnamespace = 'public'::regnamespace
+				and c.relkind in ('r', 'p')
+				and a.attnum > 0
+				and not a.attisdropped
 			union all
 			select 'table ' || c.relname || ' row security ' || c.relrowsecurity || ' forced ' || c.relforcerowsecurity
 			from pg_class c
@@ -324,6 +341,24 @@ func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 				})
 				_, err := api.db.Pool.Exec(t.Context(), `alter table logs disable trigger leaderboard_versions_logs`)
 				if err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
+		{
+			name: "column default",
+			want: "added [column languages.name character varying(100) not null " +
+				"default 'leftover'::character varying]",
+			leave: func(t *testing.T) {
+				serialtest.Require(t, "a schema fault")
+				t.Cleanup(func() {
+					restore := `alter table languages alter column name drop default`
+					if _, err := api.db.Pool.Exec(context.Background(), restore); err != nil {
+						t.Error(err)
+					}
+				})
+				fault := `alter table languages alter column name set default 'leftover'`
+				if _, err := api.db.Pool.Exec(t.Context(), fault); err != nil {
 					t.Fatal(err)
 				}
 			},

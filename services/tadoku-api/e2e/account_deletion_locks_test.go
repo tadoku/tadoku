@@ -15,7 +15,7 @@ func TestAccountDeletionFilingWaitsForAccountWrites(t *testing.T) {
 	tokens := resetAccountDeletion(t)
 	holder := holdRow(t, "select 1 from accounts where user_id = $1 for update", readerUserID)
 
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		filed := serveAsync(readerDeletion(tokens))
 		waitForLockWaiters(t, 1, filed)
 
@@ -37,7 +37,7 @@ func TestAccountDeletionConfirmsTheLockedAddress(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		filed := serveAsync(readerDeletion(tokens))
 		waitForLockWaiters(t, 1, filed)
 
@@ -58,7 +58,7 @@ func TestAccountDeletionQueuedSettingsWriteFails(t *testing.T) {
 		`{"display_name":"Renamed Reader"}`, login.Result().Cookies()[0].String(), nil)
 	holder := holdRow(t, "select 1 from users where id = $1 for update", readerUserID)
 
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		filed := serveAsync(readerDeletion(tokens))
 		waitForLockWaiters(t, 1, filed)
 		renamed := serveAsync(rename)
@@ -84,7 +84,7 @@ func TestAccountDeletionRefilingDoesNotWaitForTheWorker(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		refiled := serveAsync(readerDeletion(tokens))
 
 		select {
@@ -108,7 +108,7 @@ func TestAccountDeletionFilingQueuedBehindFilingTakesNoUserLock(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		filed := serveAsync(readerDeletion(tokens))
 		waitForLockWaiters(t, 1, filed)
 		usersHolder := holdRowAsync(t, "select 1 from users where id = $1 for update", readerUserID)
@@ -137,7 +137,7 @@ func TestAccountDeletionWorkerLocksTheAccountBeforeTheUser(t *testing.T) {
 	fileReaderDeletion(t, tokens)
 	login := holdRow(t, "select 1 from accounts where user_id = $1 for update", readerUserID)
 
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		stop := startWorker(t, t.Context(), api, "")
 		defer stop()
 		waitForLockWaiters(t, 1, nil)
@@ -177,7 +177,7 @@ func TestAccountDeletionRoleChangeWaitsForTheWorker(t *testing.T) {
 	ban.Header.Set("Content-Type", "application/json")
 	authorize(ban, admin, tokens)
 
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		roleChanged := serveAsync(ban)
 		waitForLockWaiters(t, 1, roleChanged)
 
@@ -223,7 +223,7 @@ func TestAccountDeletionFilingSeesARoleChangeHoldingTheUser(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			atFixtureInstant(func() {
+			atFixtureInstant(t, func() {
 				filed := serveAsync(request)
 				waitForLockWaiters(t, 1, filed)
 

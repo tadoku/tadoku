@@ -18,7 +18,7 @@ func TestIdentityAccountDeletionQueuedBehindFilingFails(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		served := serveAsync(request)
 		waitForLockWaiters(t, 1, served)
 

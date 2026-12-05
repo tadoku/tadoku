@@ -79,6 +79,13 @@ func (f *Fixture) SetUnavailable(unavailable bool) {
 	f.unavailable = unavailable
 }
 
+// Available reports whether the fixture answers, as it does until SetUnavailable(true).
+func (f *Fixture) Available() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return !f.unavailable
+}
+
 func (f *Fixture) EvaluateBoolean(
 	ctx context.Context,
 	request featureflags.EvaluationRequest,

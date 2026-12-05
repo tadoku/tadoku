@@ -29,12 +29,14 @@ import (
 	"github.com/bazelbuild/rules_go/go/runfiles"
 	"github.com/golang-jwt/jwt/v4"
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"go.yaml.in/yaml/v3"
 	"golang.org/x/crypto/bcrypt"
 )
 
 func TestEmailGatewayCookieAndBearer(t *testing.T) {
+	serialtest.Require(t, "jwt.TimeFunc")
 	previous := jwt.TimeFunc
 	jwt.TimeFunc = time.Now
 	t.Cleanup(func() { jwt.TimeFunc = previous })

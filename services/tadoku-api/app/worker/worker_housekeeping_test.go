@@ -241,7 +241,7 @@ func TestWorkerCleanupRetainsNinetyDaysAndFailures(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	timex.TheWorld(now, func() { runtime.cleanupCompleted(tenantCtx) })
+	timex.TheWorld(t, now, func() { runtime.cleanupCompleted(tenantCtx) })
 
 	var expired int
 	err := f.db.QueryRow(

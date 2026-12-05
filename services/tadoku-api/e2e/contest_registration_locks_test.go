@@ -23,7 +23,7 @@ func TestContestRegistrationEditWaitingPastContestEndIsRefused(t *testing.T) {
 	authorize(request, user, tokens)
 	holder := holdRow(t, "select 1 from users where id = $1 for update", readerUserID)
 
-	timex.TheWorld(lastSecond, func() {
+	theWorld(t, lastSecond, func() {
 		served := make(chan *httptest.ResponseRecorder, 1)
 		finished := make(chan struct{})
 		go func() {

@@ -3,6 +3,8 @@ package e2e_test
 import (
 	"net/http"
 	"testing"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 type featureFlagCase struct {
@@ -25,7 +27,7 @@ func TestImmersionFeatureFlagDecisions(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			handler := http.Handler(api.handler)
 			if test.unavailable {
-				handler = withFliptUnavailable(handler)
+				handler = withFliptUnavailable(t, handler)
 			}
 			impl := implementation{name: "tadoku-api", handler: handler}
 			if test.unavailable || test.canonical {
@@ -38,7 +40,8 @@ func TestImmersionFeatureFlagDecisions(t *testing.T) {
 	}
 }
 
-func withFliptUnavailable(next http.Handler) http.Handler {
+func withFliptUnavailable(t *testing.T, next http.Handler) http.Handler {
+	serialtest.Require(t, "Flipt unavailability")
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		flipt.SetUnavailable(true)
 		defer flipt.SetUnavailable(false)

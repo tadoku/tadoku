@@ -117,6 +117,7 @@ func newScenario(t testing.TB, roles ...string) *scenario {
 		t.Fatal("a scenario needs at least one tenant role")
 	}
 
+	enterScenario(t)
 	s := &scenario{tenants: make(map[string]tenant.TestKey, len(roles)), clock: timex.NewClock(fixtureInstant)}
 	keys := make([]tenant.TestKey, 0, len(roles))
 	for _, role := range roles {
@@ -427,7 +428,7 @@ func (s *scenario) runWorker(t testing.TB, role string) {
 }
 
 func (s *scenario) executionContext(ctx context.Context) context.Context {
-	return uuidx.WithSource(timex.WithClock(ctx, s.clock), s.ids)
+	return context.WithValue(uuidx.WithSource(timex.WithClock(ctx, s.clock), s.ids), scenarioRequestKey{}, true)
 }
 
 func (s *scenario) stopWorkers(t testing.TB) {

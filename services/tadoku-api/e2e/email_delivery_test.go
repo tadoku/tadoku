@@ -23,6 +23,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/email"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
 	smtpinfra "github.com/tadoku/tadoku/services/tadoku-api/infra/smtp"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
@@ -127,6 +128,7 @@ func (s *emailSMTP) serve(conn net.Conn, cert tls.Certificate) {
 }
 
 func TestEmailWorkerDelivery(t *testing.T) {
+	serialtest.Require(t, "a worker outside a scenario")
 	for _, tc := range []struct {
 		name                        string
 		enabled, production, reject bool

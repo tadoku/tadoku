@@ -76,7 +76,7 @@ func TestNowPrefersTheContextClockOverTheWorld(t *testing.T) {
 	clock := timex.NewClock(time.Date(2026, time.September, 12, 12, 0, 0, 0, time.UTC))
 	world := time.Date(1999, time.December, 31, 23, 59, 59, 0, time.UTC)
 
-	timex.TheWorld(world, func() {
+	timex.TheWorld(t, world, func() {
 		if got, want := timex.Now(timex.WithClock(context.Background(), clock)), clock.Now(); got != want {
 			t.Errorf("Now(with clock) = %#v, want %#v", got, want)
 		}

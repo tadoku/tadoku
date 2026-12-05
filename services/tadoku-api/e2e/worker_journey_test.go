@@ -21,6 +21,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
 	featureprofile "github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
@@ -48,6 +49,7 @@ func runWorkerStep(t *testing.T, ctx context.Context, s *suite, forTenant string
 // that scope open until stop returns.
 func startWorker(t *testing.T, ctx context.Context, s *suite, forTenant string) (stop func()) {
 	t.Helper()
+	serialtest.Require(t, "a worker outside a scenario")
 	scope, err := jobqueue.AllTenantsExcept(jobqueue.WorkerComponent)
 	if err != nil {
 		t.Fatal(err)

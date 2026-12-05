@@ -33,7 +33,7 @@ func jobTestDB(t *testing.T) *testpostgres.Database {
 
 func at(t *testing.T, instant time.Time, work func()) {
 	t.Helper()
-	timex.TheWorld(instant, work)
+	timex.TheWorld(t, instant, work)
 }
 
 // insertJob inserts the job in its own transaction.

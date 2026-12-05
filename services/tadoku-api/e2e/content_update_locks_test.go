@@ -52,7 +52,7 @@ func TestContentReplaceQueuedBehindContentChangeKeepsItsTitle(t *testing.T) {
 			rename := put("writer-y-slug", "Revised title")
 			holder := holdRow(t, test.holder, id)
 
-			atFixtureInstant(func() {
+			atFixtureInstant(t, func() {
 				retitled := serveAsync(retitle)
 				waitForLockWaiters(t, 1, retitled)
 				renamed := serveAsync(rename)

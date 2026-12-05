@@ -9,10 +9,12 @@ import (
 	"github.com/google/uuid"
 	fliptclient "github.com/tadoku/tadoku/services/tadoku-api/infra/flipt"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/fliptmanagement"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
 func TestFliptTenantIsolation(t *testing.T) {
+	serialtest.Require(t, "the shared database reset")
 	api.reset(t, "")
 	if err := api.db.Reset(t.Context(), "testdata/FliptTenantIsolation/setup.sql"); err != nil {
 		t.Fatal(err)
@@ -57,7 +59,7 @@ func TestFliptTenantIsolation(t *testing.T) {
 		{name: "test_disabled", change: true, key: testTenant},
 		{name: "production_still_disabled"},
 	}
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		for _, test := range cases {
 			t.Run(test.name, func(t *testing.T) {
 				if test.change {

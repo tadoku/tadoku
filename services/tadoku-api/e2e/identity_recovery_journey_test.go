@@ -39,7 +39,7 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 		t.Fatal(err)
 	}
 	application := emailWorker(t, emailService(), api.db.AppPool, scope)
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		ctx, cancel := context.WithCancel(t.Context())
 		done := make(chan error, 1)
 		go func() { done <- application.Run(ctx) }()

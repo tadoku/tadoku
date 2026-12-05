@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
@@ -183,6 +184,7 @@ func TestScenarioWorkerClaimsOnlyItsTenant(t *testing.T) {
 }
 
 func TestScenarioCleanupAfterAbortedSetup(t *testing.T) {
+	serialtest.Require(t, "Flipt unavailability")
 	active := newScenario(t, "primary")
 	populateScenario(t, active, "primary")
 	activeKey := active.tenant(t, "primary")

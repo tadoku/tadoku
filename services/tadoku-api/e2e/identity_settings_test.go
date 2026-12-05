@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 func TestIdentitySettingsStaleSessions(t *testing.T) {
@@ -136,6 +138,7 @@ func TestIdentitySettingsDisplayNameDoesNotRequireFreshLogin(t *testing.T) {
 }
 
 func TestIdentityRecoveryAndEmailSettingsRollbackOnQueueFailure(t *testing.T) {
+	serialtest.Require(t, "a schema fault")
 	for _, operation := range []string{"recovery", "email settings"} {
 		t.Run(operation, func(t *testing.T) {
 			resetIdentity(t)

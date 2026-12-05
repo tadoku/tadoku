@@ -42,6 +42,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/observability"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testflipt"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
@@ -143,7 +144,7 @@ func runTests(m *testing.M) (code int) {
 type suite struct {
 	db          *testpostgres.Database
 	flipt       *testflipt.Fixture
-	handler     *transport.Router
+	handler     http.Handler
 	profile     *featureprofile.Service
 	leaderboard *leaderboard.Service
 }
@@ -179,7 +180,7 @@ func newTestAPI(ctx context.Context) (_ *suite, err error) {
 	api := &suite{
 		db:          db,
 		flipt:       flipt,
-		handler:     handler,
+		handler:     sharedRouter{next: handler},
 		profile:     profileService,
 		leaderboard: leaderboardService,
 	}
@@ -379,6 +380,7 @@ func newTestRouterWithLeaderboardService(
 
 func (s *suite) reset(t *testing.T, caseDir string) {
 	t.Helper()
+	serialtest.Require(t, "the shared database, Valkey and Flipt reset")
 	requireKnownCaseFiles(t, caseDir)
 	if caseDir != "" {
 		for _, file := range roleSetups(t, caseDir) {

@@ -16,6 +16,7 @@ import (
 	"github.com/golang-jwt/jwt/v4"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
@@ -63,6 +64,7 @@ func TestAuthenticationRequiresConfiguration(t *testing.T) {
 }
 
 func TestAuthenticationTokenPolicy(t *testing.T) {
+	serialtest.Require(t, "jwt.TimeFunc")
 	oldTimeFunc := jwt.TimeFunc
 	now := time.Date(2026, 9, 18, 12, 0, 0, 0, time.UTC)
 	jwt.TimeFunc = func() time.Time { return now }

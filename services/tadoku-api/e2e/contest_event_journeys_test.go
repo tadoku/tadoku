@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 func contestEventUUIDs() io.Reader {
@@ -99,6 +101,7 @@ func TestContestEventFrozenScoresJourney(t *testing.T) {
 }
 
 func TestContestEventRollbackJourney(t *testing.T) {
+	serialtest.Require(t, "a schema fault")
 	runJourneyWithSetup(t, api, scoringEnabledHandler, "ContestEventRollback", func(t *testing.T) {
 		t.Cleanup(func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

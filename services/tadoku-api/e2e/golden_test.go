@@ -52,10 +52,6 @@ func (r repeatingByteReader) Read(buffer []byte) (int, error) {
 	return len(buffer), nil
 }
 
-func atFixtureInstant(fn func()) {
-	timex.TheWorld(fixtureInstant, fn)
-}
-
 // scenarioContext gives one scenario its own business clock and UUID stream; every request and worker of the scenario
 // derives its context from it.
 func scenarioContext(t *testing.T, clock *timex.Clock, ids io.Reader) context.Context {

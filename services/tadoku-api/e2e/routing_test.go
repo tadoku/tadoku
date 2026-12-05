@@ -15,7 +15,7 @@ import (
 func TestRouterServesBusinessRoutesAndProbes(t *testing.T) {
 	dir := filepath.Join("testdata", APITestName("ListActiveAnnouncements", http.StatusOK, "guest"))
 	api.reset(t, dir)
-	atFixtureInstant(func() { checkHTTPGolden(t, api.handler, dir, http.StatusOK, *updateGoldens) })
+	atFixtureInstant(t, func() { checkHTTPGolden(t, api.handler, dir, http.StatusOK, *updateGoldens) })
 
 	for _, test := range []struct {
 		name   string
@@ -78,7 +78,7 @@ func TestContentHeadUsesGetRoute(t *testing.T) {
 	request.Method = http.MethodHead
 	response := httptest.NewRecorder()
 
-	atFixtureInstant(func() { api.handler.ServeHTTP(response, request) })
+	atFixtureInstant(t, func() { api.handler.ServeHTTP(response, request) })
 
 	if response.Code != http.StatusOK {
 		t.Errorf("status=%d, want %d", response.Code, http.StatusOK)
@@ -93,7 +93,7 @@ func TestProfileHeadUsesGetRoute(t *testing.T) {
 	request.Method = http.MethodHead
 	response := httptest.NewRecorder()
 
-	atFixtureInstant(func() { api.handler.ServeHTTP(response, request) })
+	atFixtureInstant(t, func() { api.handler.ServeHTTP(response, request) })
 
 	if response.Code != http.StatusOK {
 		t.Errorf("status=%d, want %d", response.Code, http.StatusOK)
@@ -108,7 +108,7 @@ func TestImmersionHeadUsesGetRoute(t *testing.T) {
 	request.Method = http.MethodHead
 	response := httptest.NewRecorder()
 
-	atFixtureInstant(func() { api.handler.ServeHTTP(response, request) })
+	atFixtureInstant(t, func() { api.handler.ServeHTTP(response, request) })
 
 	if response.Code != http.StatusOK {
 		t.Errorf("status=%d, want %d", response.Code, http.StatusOK)

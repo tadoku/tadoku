@@ -125,6 +125,7 @@ STEPS = {
     "race-bazel.yaml race: Summarize failed tests @78d64082": "ci-only: writes the job summary",
     "race-bazel.yaml alert: Send Notify alert @57175191": "ci-only: not on pull requests",
     "verify-bazel-wrapper.yaml verify: Ensure wrapper verification tools @c0bf2722": "ci-only: installs fuser on the runner",
+    "verify-bazel-wrapper.yaml verify: Verify the wrapper refuses remote test services and secret flags @7018b48d": ["tools/bazel_test.sh"],
     "verify-bazel-wrapper.yaml verify: Verify safe Bazel execution @71425ea4": ["tools/ci/check_bazel_wrapper.py"],
     "verify-bazel-wrapper.yaml verify: Verify image publication authentication @8dd0f429": ["tools/ci/check_bazel_publish.py"],
     "verify-config-contract.yaml verify: Prove the checker catches a renamed or removed item @dcf0a904": [

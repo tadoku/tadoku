@@ -77,10 +77,11 @@ var (
 	transactionStarts = []string{"TRANS_STMT_BEGIN", "TRANS_STMT_START", "TRANS_STMT_SAVEPOINT", "TRANS_STMT_RELEASE"}
 	bodyWrite         = regexp.MustCompile(
 		`(?is)\b(insert\s+into|update|delete\s+from|merge\s+into|truncate(?:\s+table)?)\s+` +
-			`(?:only\s+)?(?:\w+\.)?(\w+)([^;]*)`,
+			`(?:only\s+)?(?:"?\w+"?\.)?"?(\w+)"?([^;]*)`,
 	)
 	conflictUpdate     = regexp.MustCompile(`(?is)\bon\s+conflict\b.*\bdo\s+update\b`)
 	word               = regexp.MustCompile(`\w+`)
+	bodyText           = regexp.MustCompile(`'(?:[^']|'')*'|--[^\n]*`)
 	seedAccountMessage = "seed accounts are extra participants with an @example.invalid address and the " +
 		"unusable password hash '!'; fixture accounts come from the fixture command"
 )
@@ -172,7 +173,8 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 				}
 			case "DoStmt", "CreateFunctionStmt":
 				walk(n, func(_ string, s node) {
-					for _, m := range bodyWrite.FindAllStringSubmatch(str(s["sval"]), -1) {
+					code := bodyText.ReplaceAllString(str(s["sval"]), "''")
+					for _, m := range bodyWrite.FindAllStringSubmatch(code, -1) {
 						verb := strings.ToLower(strings.Fields(m[1])[0])
 						tables := []string{m[2]}
 						if verb == "truncate" {
@@ -392,7 +394,8 @@ func unqualified(rv node) bool {
 	return schema == "" || schema == "public"
 }
 
-// tenantConfig reports whether a set_config call sets tadoku.tenant or tadoku.all_tenants for the transaction.
+// tenantConfig reports whether a set_config call selects a tenant (tadoku.tenant, or tadoku.all_tenants = 'on')
+// for the transaction.
 func tenantConfig(call node) bool {
 	args := list(call["args"])
 	if len(args) != 3 {
@@ -401,7 +404,15 @@ func tenantConfig(call node) bool {
 	setting := constant(args[0])
 	local, _ := args[2]["A_Const"].(node)
 	value, _ := local["boolval"].(node)
-	return (setting == "tadoku.tenant" || setting == "tadoku.all_tenants") && value["boolval"] == true
+	_, literal := args[1]["A_Const"].(node)
+	switch {
+	case value["boolval"] != true:
+		return false
+	case setting == "tadoku.all_tenants":
+		return constant(args[1]) == "on"
+	default:
+		return setting == "tadoku.tenant" && !(literal && constant(args[1]) == "")
+	}
 }
 
 // seedAccounts reports whether every account row an insert writes has an

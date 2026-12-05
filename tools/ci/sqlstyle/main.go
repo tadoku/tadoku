@@ -208,7 +208,6 @@ func checkGo(rel string, content []byte, add func(int, string, string)) error {
 	}
 	lines := strings.Split(string(content), "\n")
 	tableQueries := !strings.HasSuffix(rel, "_test.go") && !strings.Contains(rel, "/internal/testpostgres/")
-	checked := map[*ast.BasicLit]bool{}
 	ast.Inspect(file, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
@@ -232,13 +231,12 @@ func checkGo(rel string, content []byte, add func(int, string, string)) error {
 		}
 		for _, arg := range args {
 			lit, sql := literal(arg)
-			if lit == nil || !parses(sql) || checked[lit] || (!executor && len(tables(sql)) == 0) {
+			if lit == nil || !parses(sql) || (!executor && len(tables(sql)) == 0) {
 				continue
 			}
-			checked[lit] = true
 			start := fset.Position(lit.Pos())
 			_, concatenated := arg.(*ast.BinaryExpr)
-			multiLine := fset.Position(arg.End()).Line > start.Line
+			multiLine := fset.Position(arg.End()).Line > fset.Position(arg.Pos()).Line
 			if (concatenated && multiLine) || (lit.Value[0] == '"' && strings.Contains(sql, "\n")) {
 				add(start.Line, "go-raw-string", "write a multi-line statement as a multi-line raw string")
 			}

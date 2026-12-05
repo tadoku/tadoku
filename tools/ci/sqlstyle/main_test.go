@@ -195,6 +195,10 @@ func TestCheck(t *testing.T) {
 			"package logs\n\nconst cols = \"id, user_id\"\n\n" +
 				"func f() { db.Query(ctx, \"select \"+cols+\" from logs where id = $1\", id) }\n",
 			""},
+		{"go constant reused in another statement", "services/tadoku-api/infra/postgres/x.go",
+			"package postgres\n\nconst base = \"select 1\"\n\nfunc f() {\n\ttx.QueryRow(ctx, base)\n" +
+				"\ttx.QueryRow(ctx, base+\" from logs\")\n}\n",
+			"3: table-query"},
 		{"go statement built at run time", goTest,
 			goFile("\tdb.QueryRow(ctx, \"select count(*) \"+where)"),
 			""},
@@ -370,6 +374,19 @@ func TestCheck(t *testing.T) {
 			"select set_config('tadoku.all_tenants', 'on', true);\n" +
 				"do $$ begin update pages_content set html = 'x'; end $$;\n",
 			"2: page-copy"},
+		{"quoted table in a do block", migration,
+			"select set_config('tadoku.all_tenants', 'on', true);\n" +
+				"do $$ begin delete from \"scoring_rules\"; end $$;\n",
+			"2: published-rule-set"},
+		{"notice text in a do block", migration,
+			"do $$ begin raise notice 'update pages after deployment'; end $$;\n",
+			""},
+		{"all tenants switched off", migration,
+			"select set_config('tadoku.all_tenants', 'off', true);\ndelete from logs;\n",
+			"2: migration-tenant"},
+		{"empty tenant", migration,
+			"select set_config('tadoku.tenant', '', true);\ndelete from logs;\n",
+			"2: migration-tenant"},
 		{"page copy in a migration", migration,
 			"select set_config('tadoku.tenant', 'tadoku/prod', true);\nupdate pages set html = 'x';\n",
 			"2: page-copy"},

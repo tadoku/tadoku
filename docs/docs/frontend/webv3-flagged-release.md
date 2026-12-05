@@ -24,6 +24,3 @@ describes:
 - **To turn the release off,** remove the ID, or empty the list. Webv2 serves
   the account again once the API loads its next Flipt snapshot
   (`API_FLIPT_UPDATE_INTERVAL`). No deployment is needed.
-
-`frontend/apps/webv3/e2e/webv2-release-redirect.spec.ts` covers this; it needs
-`E2E_FLIPT_URL` set to a port-forward of the development Flipt.

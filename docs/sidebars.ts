@@ -81,12 +81,9 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'Frontend',
-      link: {
-        type: 'doc',
-        id: 'frontend/index',
-      },
       items: [
         'frontend/conventions',
+        'frontend/linting',
         'frontend/api-client',
         'frontend/webv2',
         'frontend/webv3',

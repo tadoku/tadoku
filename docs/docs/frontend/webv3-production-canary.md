@@ -9,17 +9,6 @@ sidebar_position: 3
 Read this when you change the production canary, create its account or read its
 result.
 
-`.github/workflows/webv3-production-canary.yaml` signs in through authv2 on
-`WEBV3_BASE_URL` and runs `frontend/apps/webv3/e2e/production-canary.spec.ts`.
-[Webv3 cutover runbook](webv3-cutover.md) says when the base URL changes.
-
-## When it runs
-
-The workflow runs hourly, the same interval as the production Image Updater, so
-a run follows each sync. It runs Chromium only: WebKit would need apt on every
-hourly run, whose failures would page. The
-[release gate](../develop/webv3-release-gate.md) runs the same spec in WebKit.
-
 ## Account and secrets
 
 | Item | Where | Value |
@@ -36,12 +25,6 @@ The journey refuses every request that is not a read, except the login POST,
 so the account's activity and every standing stay unchanged. Keep it that way.
 
 ## Reading the result
-
-| Reader | Source |
-| --- | --- |
-| Dashboards | `conclusion` of the newest completed run at `GET https://api.github.com/repos/tadoku/tadoku/actions/workflows/webv3-production-canary.yaml/runs?branch=main&status=completed&per_page=1`; `success` is green and anything else is red |
-| Alerts | Notify topic `webv3-production-canary`: severity `info` for green and `critical` for red, each linking to the run |
-| Homelab alerts | Gauges `tadoku_webv3_canary_success` and `tadoku_webv3_canary_last_run_timestamp_seconds`, sent to the homelab's Alloy gateway after every run that reached a result |
 
 Only the journey's own result reaches the gauges: a run that fails before the
 journey, or is cancelled, reports nothing there. A red gauge fires

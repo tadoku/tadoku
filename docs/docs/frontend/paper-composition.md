@@ -7,14 +7,6 @@ description: How Tadoku Paper splits UI into paper-ui controls, documented produ
 
 Read this when you build or review a screen in a Paper application or change `paper-ui`.
 
-Paper uses three levels of composition. They describe ownership, not mandatory directory names.
-
-| Level | Owns | Location |
-| --- | --- | --- |
-| Controls | Reusable appearance, semantics, and interaction without Tadoku business state | `frontend/packages/paper-ui/src/components/` |
-| Product patterns | The content order, states, and actions of a recognizable Tadoku task section | Documented in the Paper catalogue; code starts beside its consuming screen |
-| Screens | Routes, data fetching, permissions, form state, mutations, and arrangement of task sections | The consuming application |
-
 Screens may import local pattern components and `paper-ui` controls. Pattern components may import `paper-ui`. `paper-ui` must not import an application, router, API client, or product service. An application passes data, links, and callbacks into any extracted pattern component; it still owns their effects.
 
 ## Form composition
@@ -37,8 +29,7 @@ leave the input empty. A caller's `onPaste` runs first
 and can cancel it; a disabled or read-only control, and text that is not a
 number once trimmed, are left to the browser.
 Autocomplete values are selected objects or arrays, and `ToggleSelect` stores
-an empty array or one selected value. Disabled controls retain their values;
-submission handlers own which values belong in the operation.
+an empty array or one selected value.
 
 ## When to extract and share
 

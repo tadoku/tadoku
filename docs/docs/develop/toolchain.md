@@ -181,8 +181,7 @@ Delete a patch in `frontend/patches/` and its `patchedDependencies` entry when
 the dependency no longer needs it.
 
 `tools/check` runs the frontend and docs checks for the paths you changed; the
-scripts are in each project's `package.json`. See
-[Frontend overview](../frontend/index.md) for per-application commands.
+scripts are in each project's `package.json`.
 
 ## SQL performance measurements
 

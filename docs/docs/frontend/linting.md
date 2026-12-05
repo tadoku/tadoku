@@ -7,7 +7,7 @@ description: Oxlint commands, rule ownership, swallowed errors, type-aware cover
 
 Read this when changing frontend lint policy or investigating a lint failure.
 
-`frontend/package.json` defines `lint`, the type-aware `lint:types` and the CLI acceptance checks in `check:lint`. `frontend/.oxlintrc.json` owns fast linting and lists explicit rules rather than an evolving all-rules preset. TypeScript compilation remains the authority for type errors; lint does not replace package typechecks. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
+`frontend/.oxlintrc.json` owns fast linting and lists explicit rules rather than an evolving all-rules preset. TypeScript compilation remains the authority for type errors; lint does not replace package typechecks. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
 
 ## Effects and timers
 
@@ -17,9 +17,6 @@ browser storage or a clock needs review: keep it with its owning hook or
 component, give the `oxlint-disable-next-line paper/no-effect -- <reason>`
 exception a specific reason, document timer, observer and subscription cleanup
 with the implementation and verify the affected journey.
-
-The editor's language server reports rule violations only; `pnpm lint` also
-enforces the suppression policy in `frontend/packages/lint/lint.mjs`.
 
 ## Swallowed errors
 
@@ -47,8 +44,7 @@ the error reach a caller that handles it.
 ## Type-aware checks
 
 `oxlint-tsgolint` is the pinned type-aware backend; do not also install `tsrs`.
-Expand typed lint to a package only after its findings are fixed or explicitly
-scoped; never disable unsafe-value checks for a whole application.
+Never disable unsafe-value checks for a whole application.
 
 ## Changing policy
 

@@ -136,10 +136,7 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   list's header opens a form at `/admin/languages/new-language`, an address no
   code can take, that picks the language from ISO 639-3 or takes a typed code,
   other than `.` or `..`, which can't change afterwards; Add language tops its
-  inspector, and the added language opens with a toast, outside any search. Languages have no deletion. Every tenant shares
-  the language list, so only production administrators can change it, and any
-  other tenant's change is refused with that explanation beside what was
-  entered; see [Shared data](../architecture/authorization.md#shared-data). The
+  inspector, and the added language opens with a toast, outside any search. Languages have no deletion. The
   ISO 639-3 list in `frontend/apps/webv3/src/lib/iso639-3.ts` is generated, and
   only a language's page and the new-language form load it.
 - **Posts and pages** (`/admin/posts/<namespace>`, `/admin/pages/<namespace>`):

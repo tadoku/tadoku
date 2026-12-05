@@ -16,7 +16,7 @@ Catalogue entries, examples and pattern guidance live in `paper-ui`, in `fronten
 
 ## Catalogue prose
 
-`parseCatalogText` in `frontend/packages/paper-ui/src/catalog/catalog-text.ts` defines the prose syntax, and `frontend/packages/paper-ui/src/catalog/link-validation.ts` rejects bad links. Links are explicit; link a page at its first mention in a section, not on every repeat. Prose the styleguide writes itself links pages with `DocumentLink` from `frontend/apps/paper-styleguide/src/documentation/CatalogText.tsx`; do not hand-write catalogue routes.
+Links are explicit; link a page at its first mention in a section, not on every repeat. Prose the styleguide writes itself links pages with `DocumentLink` from `frontend/apps/paper-styleguide/src/documentation/CatalogText.tsx`; do not hand-write catalogue routes.
 
 ## Development
 

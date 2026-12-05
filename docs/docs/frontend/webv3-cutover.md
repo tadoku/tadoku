@@ -153,22 +153,11 @@ After Argo CD syncs:
   rollback is possible. If Webv3 itself is at fault, also empty the
   `release-webv3-access` segment, or flagged accounts are sent back to it.
 
-  Webv2 answers a Webv3 tab's `/_serverFn/*` and `/assets/*` requests with a
-  404 and no outdated-build header, so the
-  [outdated-build reload](webv3-status-codes.md) does not happen: navigation can
-  show the error page and saves fail until the visitor reloads, losing unsaved
-  input.
-- **A broken release.** While Webv2 is still deployed, rolling Webv3 back is the
-  owner's decision. Once Webv2 is retired, a Webv3 5xx burst or a red canary
-  rolls Webv3 back to the previous image automatically. The homelab's Tadoku web alerts runbook gives the rollback for
-  each phase: the `release-webv3-access` segment before the host switch, the
-  previous image after it.
-
 ## When a Webv3 alert fires
 
 The Webv3 alerts open an SRE incident that investigates and reports to the
 owner with its evidence. While Webv2 is still deployed, none of them rolls
-Webv3 back; after that, see [A broken release](#rollback).
+Webv3 back; after that, they roll it back to the previous image automatically.
 
 - **Check Tadoku API's health first.** An API outage makes Webv3's pages answer
   503 ([status codes](webv3-status-codes.md)), which fires

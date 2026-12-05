@@ -19,10 +19,8 @@ only then follows the browser's clock.
 
 ## Activity and participant profiles
 
-`frontend/apps/webv3/src/lib/contest-activity.ts` owns the contest log,
-participant and summary queries and log moderation. Filters are repeated search
+Filters are repeated search
 parameters parsed at the route by `frontend/apps/webv3/src/lib/contest-filters.ts`,
 and the server redirects to the cleaned address;
 `frontend/apps/webv3/src/lib/search.ts` writes list parameters as repeated keys
-so links and the no-JavaScript form give the same address. The filter UI
-follows the [Paper filter pattern](paper-composition.md#filters).
+so links and the no-JavaScript form give the same address.

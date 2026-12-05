@@ -10,4 +10,4 @@ Tadoku monorepo.
 | `tools/`, `scripts/` | Checks, code generation and dev helpers |
 
 Use `pnpm`, never `npm`; use `bazel` for builds and tests. Before a pull request, run `tools/check`.
-Architecture, backend conventions and testing guidelines are in `docs/docs/`; start at `docs/docs/tadoku-api/index.md` or `docs/docs/frontend/index.md`.
+Architecture, backend conventions and testing guidelines are in `docs/docs/`; start at `docs/docs/tadoku-api/index.md` or `docs/docs/frontend/conventions.md`.

@@ -43,13 +43,6 @@ answer the page explains are not recorded; an outdated build's 409 records
 nothing ([status codes](webv3-status-codes.md)). The framework also writes its
 own unstructured errors to stderr; that stream is outside this contract.
 
-## Slow calls
-
-`slow_upstream` and `slow_request` record calls that succeeded but took long;
-the thresholds are constants in `log.server.ts`. Tadoku API answers a read in
-milliseconds, so the upstream threshold sits well below the
-[request deadline](#request-deadline) and still flags degradation.
-
 ## Browser errors
 
 `frontend/apps/webv3/src/lib/client-errors.ts` reports errors only the page can

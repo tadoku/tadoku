@@ -11,8 +11,7 @@ Read this when you add or change an operation's access rules, work with administ
 ## Authentication and authorization
 
 - **Permissions** record who is an administrator and who is banned in each
-  tenant. They are read on every request that needs them, never cached and
-  never put in the token.
+  tenant.
 
 
 Admin reads of one user under `/profile/users/{id}` call `Roles.RequireAdmin`
@@ -23,8 +22,8 @@ such user, so a deleted user's retained sign-ins stay readable.
 
 ## Permission model
 
-Features define permissions as [Permission model](./permission-model.md)
-describes; `services/tadoku-api/features/authz/authz_permissions.go` defines
+Each feature defines its own permission namespace;
+`services/tadoku-api/features/authz/authz_permissions.go` defines
 the `app` namespace with its `admins` and `banned` relations.
 
 ### Granting an administrator
@@ -105,16 +104,9 @@ Every business route passes JWT authentication
 (`services/tadoku-api/transport/http/authentication.go`), then the tenant
 admission and ban gate (`services/tadoku-api/transport/http/banned_users.go`).
 
-Public `/api/internal/identity/*` gateway rules use only the anonymous
-authenticator, so a banned account can read its session and log out. Do not
-exempt identity paths from the backend ban middleware instead.
-
 ## Checks in application operations
 
-Application operations authorize the actor. Two limits apply:
-
-- `authz.Roles.UserRoles` reports other users' roles and never authorizes the
-  actor.
+Application operations authorize the actor.
 
 ## Shared data
 

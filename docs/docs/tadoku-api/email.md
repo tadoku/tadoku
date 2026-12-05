@@ -7,15 +7,9 @@ description: Transactional email writes, rendering on the first send attempt, SM
 
 Read this when a business operation sends email, when inspecting retained email,
 or when configuring delivery. The writer, templates, delivery, reads and
-retention live in `services/tadoku-api/features/email/`.
-
-## Write inside the business transaction
-
-Pass a `domain/mail.Message` to `email.Service.Write` inside the caller's existing
-PostgreSQL transaction, and persist every returned `WriteResult.Jobs` through
-`jobqueue.Service.Enqueue` before committing that same transaction. Never
-enqueue after commit. The job payload contract is in
-[Jobs and worker](./jobs.md#email-message-contract).
+retention live in `services/tadoku-api/features/email/`. A business operation
+sends email by passing a `domain/mail.Message` to `email.Service.Write`. The job
+payload contract is in [Jobs and worker](./jobs.md#email-message-contract).
 
 Set `RecipientUserID` to the user the message is written to when it has one.
 The writer stores it as `emails.recipient_user_id`, never in the template
@@ -70,8 +64,6 @@ one. Token access is in
 Retention settings are in
 [Worker configuration](./worker-configuration.md#email-delivery).
 
-Live branch verification uses an already approved session or branch-owned
-account fixture and confirms the selected API backend. Creating a
-shared-provider session requires explicit maintainer authorization. Never add
-a permanent public send endpoint or change shared provider identities to
-manufacture verification.
+Live branch verification confirms the selected API backend. Creating a
+shared-provider session requires explicit maintainer authorization. Never
+change shared provider identities to manufacture verification.

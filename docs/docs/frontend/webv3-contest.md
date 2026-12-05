@@ -12,10 +12,9 @@ profiles, log moderation or contest registration.
 The contest routes live under `frontend/apps/webv3/src/routes/_site/contests/$id/`. The
 board query in `frontend/apps/webv3/src/lib/leaderboard.ts` reads as the
 visitor, because administrators can also open deleted contests. Registration
-reads and saves live in `frontend/apps/webv3/src/lib/registration.ts`; the API
-owns registration deadlines and language rules. The countdown starts from the
-time the board was read, so the server and hydration render the same text, and
-only then follows the browser's clock.
+reads and saves live in `frontend/apps/webv3/src/lib/registration.ts`. The
+countdown starts from the time the board was read, so the server and hydration
+render the same text, and only then follows the browser's clock.
 
 ## Activity and participant profiles
 

@@ -14,9 +14,6 @@ stored job contract. Paths on this page are relative to `services/tadoku-api/`.
 
 ## Ownership
 
-The application persists the feature write and every job it returns in one
-transaction.
-
 See [Job worker configuration](./worker-configuration.md) for scope selection.
 
 ## Define a message
@@ -25,14 +22,6 @@ Name a job's exported constant after its full persisted name in PascalCase,
 including the version, and keep the version in the payload type name.
 
 The message contract includes its fields, validation, meaning and side effects.
-A different interpretation of an existing field can require a new version even
-when its JSON shape does not change.
-
-Choose the smallest sufficient facts:
-
-- Use an ID when the handler should read current state.
-- Define an explicit snapshot when it needs facts as they were at publication.
-  The producing feature copies its data into those fields.
 
 Keep secrets out of payloads.
 
@@ -42,25 +31,15 @@ Keep secrets out of payloads.
 tenant comes from the queue row, and recipients, rendered content and
 credentials stay in the email feature.
 
-## Publish atomically
-
-Every caller of a job-producing operation, including worker handlers, enqueues
-all returned jobs inside the business write's transaction and propagates
-errors from the callback, so business rows and jobs roll back together. Never
-enqueue after commit, and report success only after commit succeeds. See
-[Transactions](./database.md#transactions).
-
 ## Execution and failure guarantees
 
 Delivery is at least once: a process can complete an external effect and crash
-before recording success. Make effects idempotent, use a stable effect key when
-needed, and tolerate reordering; there is no global FIFO guarantee.
+before recording success, and there is no global FIFO guarantee.
 
-Concurrency limits apply per process, so replicas multiply them. Handlers must
-bound provider calls and honor cancellation: one that ignores it keeps running
-after its lease expires and can run concurrently with its retry. Leases,
-retry backoff and the `last_error` codes are in `app/worker/runtime.go` and
-`app/worker/dispatch.go`.
+Concurrency limits apply per process, so replicas multiply them. A handler
+that ignores cancellation keeps running after its lease expires and can run
+concurrently with its retry. Leases, retry backoff and the `last_error` codes
+are in `app/worker/runtime.go` and `app/worker/dispatch.go`.
 
 ## Exercise job effects in end-to-end tests
 

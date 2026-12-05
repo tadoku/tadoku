@@ -78,9 +78,7 @@ finished contest is one whose end date is before the current UTC date, the rule
 that closes log editing and registration.
 `services/tadoku-api/domain/contestwindow` owns that rule, the rule that a
 contest has started from its start date and the rule that new registrations
-close after the `registration_end` date. Go code calls its predicates; SQL that
-filters by the window binds the date bounds it computes instead of the current
-time.
+close after the `registration_end` date.
 
 | Data | Effect |
 | --- | --- |

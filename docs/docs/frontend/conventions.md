@@ -31,8 +31,7 @@ libraries.
 In Paper forms, use `form.reset(values, { keepDefaultValues: true })` to load
 another draft without replacing the hook's default values on the next render.
 
-In legacy forms, wrap custom inputs such as the code editor with
-`useController()`, and submit with `methods.handleSubmit()` so validation runs.
+In legacy forms, submit with `methods.handleSubmit()` so validation runs.
 
 ## Cross-app URLs
 

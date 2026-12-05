@@ -1,6 +1,6 @@
 ---
 title: Contributing workflow
-description: The change rules and CMS-managed content.
+description: The change rules.
 sidebar_position: 4
 ---
 
@@ -19,8 +19,3 @@ covers proving a change works.
 - Design for callers: small interfaces that hide real complexity, and types
   that make invalid states unrepresentable. See
   [Module design](../architecture/module-design.md).
-
-## CMS-managed content
-
-Public page copy, such as the Contact and About pages, is edited in the admin
-CMS only, never as a frontend change or SQL rewrite.

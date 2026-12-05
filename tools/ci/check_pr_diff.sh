@@ -15,7 +15,7 @@ cp "$(git rev-parse --git-path index)" "$tmp/index" 2>/dev/null || true
 export GIT_INDEX_FILE=$tmp/index
 git add -A
 # Fixed output format, whatever the user's git config says.
-tree_diff() { git diff --cached --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$@"; }
+tree_diff() { git -c core.quotePath=false diff --cached --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$@"; }
 
 long_lines=$(
   tree_diff -U0 "$base" -- '*.go' ':!**/generated/**' |

@@ -15,7 +15,8 @@ Posts and pages are list and detail pages: a document opens in its editor at
 Preview, and Versions, as tabs, and Publishing and Danger zone in its
 inspector; the old `/<id>/edit` address redirects there. The list's namespace
 picker counts each namespace's documents and opens another by name.
-Announcements keep `/<id>/edit`.
+Announcements are list and detail pages the same way, with their window,
+style and link in the inspector.
 Platform/moderation routes are `/admin/languages` and `/admin/users`; a user
 opens at `/admin/users/<id>`, keeping the list's `?q=` and `?page=`. Its
 inspector's Access section bans or lifts the ban of a non-admin user, and its

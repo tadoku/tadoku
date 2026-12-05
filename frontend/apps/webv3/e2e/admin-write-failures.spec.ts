@@ -7,7 +7,6 @@ const refused =
 const adminHydrated = (page: Page) =>
   expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 15_000 })
 
-const publishing = (page: Page) => page.getByRole('region', { name: 'Publishing' })
 const pageInspector = (page: Page) => page.getByRole('complementary', { name: 'Publishing' })
 
 async function proveBranch(context: BrowserContext) {
@@ -102,27 +101,27 @@ test('an announcement\'s save and delete name an outage and a lost admin session
   const page = await adminContext.newPage()
   await page.goto('/admin/announcements/tadoku/new')
   await adminHydrated(page)
-  await page.getByRole('textbox', { name: /^Title/ }).fill(title)
+  await page.getByRole('textbox', { name: 'Title', exact: true }).fill(title)
   // A window in the future, so members never see it while the test runs.
-  await publishing(page).getByLabel('Starts at (UTC)').fill(field(30 * 86_400_000))
-  await publishing(page).getByLabel('Ends at (UTC)').fill(field(31 * 86_400_000))
+  await pageInspector(page).getByLabel('Starts at (UTC)').fill(field(30 * 86_400_000))
+  await pageInspector(page).getByLabel('Ends at (UTC)').fill(field(31 * 86_400_000))
   const content = page.getByRole('textbox', { name: /^Content/ })
   await content.click()
   await page.keyboard.insertText('Kept through failures')
 
   await failTwiceThenRetry(page, 'announcement-save', page.getByRole('alert'), 'The announcement couldn’t be saved. Your changes are still here; try again.', async () => {
-    await publishing(page).getByRole('button', { name: 'Create announcement' }).click()
+    await pageInspector(page).getByRole('button', { name: 'Create announcement' }).click()
   })
-  await expect(page).toHaveURL(`${webv3}/admin/announcements/tadoku`)
+  await expect(page).toHaveURL(/\/admin\/announcements\/tadoku\/[0-9a-f-]{36}$/)
+  await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue(title)
 
-  await page.getByRole('row').filter({ hasText: title }).getByRole('link', { name: title }).click()
-  await publishing(page).getByRole('button', { name: 'Delete announcement' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Delete announcement' })
+  await pageInspector(page).getByRole('button', { name: 'Delete announcement…' }).click()
+  const dialog = page.getByRole('dialog', { name: `Delete “${title}”?` })
   await failTwiceThenRetry(page, 'announcement-delete', dialog.getByRole('alert'), 'The announcement couldn’t be deleted. Try again.', async () => {
-    await dialog.getByRole('button', { name: 'Delete' }).click()
+    await dialog.getByRole('button', { name: 'Delete announcement', exact: true }).click()
   })
   await expect(page).toHaveURL(`${webv3}/admin/announcements/tadoku`)
-  await expect(page.getByRole('row').filter({ hasText: title })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Announcements' }).getByRole('link', { name: new RegExp(`^${title}`) })).toHaveCount(0)
 })
 
 test('a ban and an account deletion name an outage and a lost admin session apart, and each retry succeeds', async ({ adminContext, learner }) => {

@@ -1,97 +1,142 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, EmptyState, PageHeader, Pagination, StatusTag, Table, buttonClassName, type StatusTagTone } from 'paper-ui'
+import { Outlet, useRouterState } from '@tanstack/react-router'
+import { Button, EmptyState, Pagination, buttonClassName, cn } from 'paper-ui'
 import { PlusIcon, iconClassName } from 'paper-ui/icons'
+import { useId } from 'react'
 import {
   announcementHref,
   announcementListQuery,
   announcementPageSize,
   announcementWindow,
+  announcementWindowLabels,
   type AdminAnnouncement,
   type AnnouncementWindow,
 } from '../lib/admin-announcements'
 import { formatInstant } from '../lib/admin-content'
 import { stringifySearch } from '../lib/search'
-import { NamespaceForm } from './AdminContentList'
+import { NamespacePicker } from './AdminContentList'
+import { AdminListDetail } from './AdminListDetail'
 import { AppLink, renderLink } from './router-link'
 
-const windowTags: Record<AnnouncementWindow, { label: string; tone: StatusTagTone }> = {
-  active: { label: 'Active', tone: 'success' },
-  scheduled: { label: 'Scheduled', tone: 'information' },
-  ended: { label: 'Ended', tone: 'neutral' },
+const windowDots: Record<AnnouncementWindow, string> = { active: 'bg-success', scheduled: 'bg-information', ended: 'bg-muted' }
+
+/** An announcement's window as a coloured dot, named by its tooltip. Its text goes beside it or in the accessible name. */
+export function AnnouncementWindowDot({ state, className }: { state: AnnouncementWindow; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      title={announcementWindowLabels[state]}
+      className={cn('inline-block size-2 shrink-0 rounded-pill', windowDots[state], className)}
+    />
+  )
 }
 
-export function AnnouncementWindowTag({ announcement, now }: { announcement: Pick<AdminAnnouncement, 'startsAt' | 'endsAt'>; now: number }) {
-  const tag = windowTags[announcementWindow(announcement, now)]
-  return <StatusTag tone={tag.tone}>{tag.label}</StatusTag>
-}
-
-/** A namespace's announcements with when each shows, ended ones included. */
-export function AdminAnnouncements({ namespace, page, now }: { namespace: string; page: number; now: number }) {
-  const list = useQuery(announcementListQuery(namespace, page))
-  const pages = list.data?.ok ? Math.ceil(list.data.data.total / announcementPageSize) : 0
+/**
+ * A namespace's announcements, ended ones included, beside the open announcement or a new one. The namespace and the
+ * list's page are in the address of every announcement.
+ */
+export function AdminAnnouncements({ namespace, page }: { namespace: string; page: number }) {
+  const path = useRouterState({ select: state => state.location.pathname })
+  const open = path !== announcementHref.list(namespace)
 
   return (
-    <div className="grid min-w-0 gap-6">
-      <PageHeader
-        title="Announcements"
-        className="mb-0"
-        actions={(
-          <AppLink className={buttonClassName()} href={announcementHref.create(namespace)}>
-            <PlusIcon className={iconClassName()} />New announcement
-          </AppLink>
-        )}
-      />
-      <NamespaceForm namespace={namespace} listHref={announcementHref.list} />
+    <AdminListDetail open={open} list={<AnnouncementList namespace={namespace} page={page} path={path} open={open} />}>
+      <Outlet />
+    </AdminListDetail>
+  )
+}
+
+function AnnouncementList({ namespace, page, path, open }: { namespace: string; page: number; path: string; open: boolean }) {
+  const headingId = useId()
+  const list = useQuery(announcementListQuery(namespace, page))
+  const pages = list.data?.ok ? Math.ceil(list.data.data.total / announcementPageSize) : 0
+  // Windows compare against the server's time at the read, so a refetch after a write shows its outcome.
+  const readAt = list.data?.ok ? list.data.data.readAt : 0
+  const search = page > 1 ? stringifySearch({ page }) : ''
+  // The list's title is the page's while no announcement is open.
+  const Heading = open ? 'h2' : 'h1'
+
+  return (
+    <section aria-labelledby={headingId} className="grid min-w-0 content-start gap-5 px-gutter py-frame-top lg:px-4 lg:py-5">
+      <NamespacePicker key={namespace} namespace={namespace} listHref={announcementHref.list} />
+      <div className="flex items-center justify-between gap-inline">
+        <Heading id={headingId} className="m-0 font-display text-section font-bold leading-section">Announcements</Heading>
+        {/* The list column is too narrow for the whole name beside the heading. */}
+        <AppLink className={buttonClassName()} href={announcementHref.create(namespace)}>
+          <PlusIcon className={iconClassName()} />New<span className="sr-only"> announcement</span>
+        </AppLink>
+      </div>
       {list.data?.ok === false ? (
         <EmptyState
           headingLevel={2}
+          variant="plain"
           title="Announcements couldn’t be loaded"
           description="Try loading them again."
           actions={<Button loading={list.isFetching} onClick={() => void list.refetch()}>Try again</Button>}
         />
       ) : list.data ? (
         <>
-          <Table
-            caption="Announcements"
-            captionVisibility="screen-reader"
-            rows={list.data.data.announcements}
-            getRowKey={announcement => announcement.id}
-            emptyMessage="No announcements in this namespace yet."
-            minWidth="0"
-            className="border border-rule bg-paper"
-            tableClassName="border-y-0 [&_tbody_tr:last-child>*]:border-b-0"
-            columns={[
-              {
-                id: 'title',
-                header: 'Title',
-                rowHeader: true,
-                cellClassName: 'align-middle wrap-anywhere',
-                cell: announcement => (
-                  <AppLink className="text-link hover:text-link-hover" href={announcementHref.edit(namespace, announcement.id)}>{announcement.title}</AppLink>
-                ),
-              },
-              {
-                id: 'status',
-                header: 'Status',
-                cellClassName: 'align-middle',
-                cell: announcement => <AnnouncementWindowTag announcement={announcement} now={now} />,
-              },
-              { id: 'starts', header: 'Starts', headerClassName: 'max-sm:hidden', cellClassName: 'align-middle max-sm:hidden', cell: announcement => formatInstant(announcement.startsAt) },
-              { id: 'ends', header: 'Ends', cellClassName: 'align-middle', cell: announcement => formatInstant(announcement.endsAt) },
-            ]}
-          />
+          {list.data.data.announcements.length === 0 ? (
+            <p className="m-0 text-sm text-muted">No announcements in this namespace yet.</p>
+          ) : (
+            <ul aria-label="Announcements" className="m-0 grid list-none gap-1 p-0 lg:-mx-2">
+              {list.data.data.announcements.map(announcement => {
+                const href = announcementHref.item(namespace, announcement.id)
+                return (
+                  <li key={announcement.id}>
+                    <AnnouncementRow announcement={announcement} now={readAt} current={path === href} href={`${href}${search}`} />
+                  </li>
+                )
+              })}
+            </ul>
+          )}
           {pages > 1 ? (
             <Pagination
               label="Announcement pages"
               totalPages={pages}
               currentPage={Math.min(page, pages)}
-              getHref={target => `${announcementHref.list(namespace)}${stringifySearch({ page: target })}`}
+              getHref={target => `${path}${stringifySearch({ page: target })}`}
               renderLink={renderLink}
               classNames={{ list: 'flex-wrap' }}
             />
           ) : null}
         </>
       ) : null}
-    </div>
+    </section>
+  )
+}
+
+/**
+ * An announcement in the list: its window dot, title, and when it starts, ends or ended. Its window ends its
+ * accessible name.
+ */
+function AnnouncementRow({ announcement, now, current, href }: {
+  announcement: AdminAnnouncement
+  now: number
+  current: boolean
+  href: string
+}) {
+  const state = announcementWindow(announcement, now)
+  const when = state === 'scheduled' ? `Starts ${formatInstant(announcement.startsAt)}`
+    : state === 'active' ? `Ends ${formatInstant(announcement.endsAt)}`
+    : `Ended ${formatInstant(announcement.endsAt)}`
+
+  return (
+    <AppLink
+      href={href}
+      aria-current={current ? 'page' : undefined}
+      className={cn(
+        'flex items-start gap-2 px-2 py-2 text-ink no-underline',
+        'not-aria-[current=page]:hover:bg-raised aria-[current=page]:bg-action-soft',
+      )}
+    >
+      {/* Centred on the title's line. */}
+      <AnnouncementWindowDot state={state} className="mt-2" />
+      <span className="grid min-w-0 flex-1">
+        <span className="truncate text-sm font-semibold">{announcement.title}</span>
+        <span className="truncate text-metadata text-muted">{when}</span>
+      </span>
+      <span className="sr-only">, {announcementWindowLabels[state]}</span>
+    </AppLink>
   )
 }

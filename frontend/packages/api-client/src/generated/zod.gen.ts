@@ -562,6 +562,50 @@ export const zProfileErrorResponse = z.object({
     error: z.enum(['admin_account', 'account_deletion_in_progress'])
 });
 
+export const zProfileUserContestCounts = z.object({
+    participating: z.int(),
+    organizing: z.int()
+});
+
+export const zProfileUserParticipatingContest = z.object({
+    id: z.string().guid(),
+    title: z.string(),
+    official: z.boolean(),
+    private: z.boolean(),
+    contest_start: z.iso.date(),
+    contest_end: z.iso.date(),
+    language_codes: z.array(z.string()),
+    standing: z.object({
+        score: z.number(),
+        rank: z.int(),
+        is_tie: z.boolean()
+    }).nullable()
+});
+
+export const zProfileUserParticipatingContests = z.object({
+    counts: zProfileUserContestCounts,
+    contests: z.array(zProfileUserParticipatingContest),
+    total_size: z.int(),
+    next_page_token: z.string()
+});
+
+export const zProfileUserOrganizedContest = z.object({
+    id: z.string().guid(),
+    title: z.string(),
+    official: z.boolean(),
+    private: z.boolean(),
+    contest_start: z.iso.date(),
+    contest_end: z.iso.date(),
+    registered_count: z.int()
+});
+
+export const zProfileUserOrganizedContests = z.object({
+    counts: zProfileUserContestCounts,
+    contests: z.array(zProfileUserOrganizedContest),
+    total_size: z.int(),
+    next_page_token: z.string()
+});
+
 export const zIdentityErrorResponse = z.object({
     message: z.string().regex(/^[\s\S]{0,1000}$/u),
     code: z.enum([
@@ -1454,6 +1498,34 @@ export const zProfileAccountDeletionCreateBody = zProfileAccountDeletionRequest;
 export const zProfileAccountDeletionCreatePath = z.object({
     id: z.string().guid()
 });
+
+export const zProfileUserContestsParticipatingPath = z.object({
+    id: z.string().guid()
+});
+
+export const zProfileUserContestsParticipatingQuery = z.object({
+    page_size: z.int().optional(),
+    page: z.int().optional()
+});
+
+/**
+ * successful operation
+ */
+export const zProfileUserContestsParticipatingResponse = zProfileUserParticipatingContests;
+
+export const zProfileUserContestsOrganizingPath = z.object({
+    id: z.string().guid()
+});
+
+export const zProfileUserContestsOrganizingQuery = z.object({
+    page_size: z.int().optional(),
+    page: z.int().optional()
+});
+
+/**
+ * successful operation
+ */
+export const zProfileUserContestsOrganizingResponse = zProfileUserOrganizedContests;
 
 export const zIdentityRegistrationCreateBody = zIdentityRegistration;
 

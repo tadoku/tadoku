@@ -858,6 +858,220 @@ func (q *Queries) ListOngoingContestRegistrations(ctx context.Context, arg ListO
 	return items, nil
 }
 
+const listUserContestsOrganizing = `-- name: ListUserContestsOrganizing :many
+with matches as materialized (
+  select
+    contests.id,
+    contests.title,
+    contests.official,
+    contests.private,
+    contests.contest_start,
+    contests.contest_end
+  from contests
+  where
+    contests.owner_user_id = $1
+    and contests.deleted_at is null
+), page as (
+  select
+    matches.id,
+    matches.title,
+    matches.official,
+    matches.private,
+    matches.contest_start,
+    matches.contest_end
+  from matches
+  order by matches.contest_start desc, matches.id
+  limit $3
+  offset $2
+), total as (
+  select
+    count(*) as total_size,
+    (
+      select count(*)
+      from contest_registrations
+      inner join contests
+        on contests.id = contest_registrations.contest_id
+      where
+        contest_registrations.user_id = $1
+        and contest_registrations.deleted_at is null
+        and contests.deleted_at is null
+    ) as participating_count
+  from matches
+)
+select
+  page.id,
+  page.title,
+  page.official,
+  page.private,
+  page.contest_start,
+  page.contest_end,
+  (
+    select count(*)
+    from contest_registrations
+    where
+      contest_registrations.contest_id = page.id
+      and contest_registrations.deleted_at is null
+  ) as registered_count,
+  total.total_size,
+  total.participating_count
+from total
+left join page on true
+order by page.contest_start desc, page.id
+`
+
+type ListUserContestsOrganizingParams struct {
+	UserID    pgtype.UUID
+	StartFrom int32
+	PageSize  int32
+}
+
+type ListUserContestsOrganizingRow struct {
+	ID                 pgtype.UUID
+	Title              pgtype.Text
+	Official           pgtype.Bool
+	Private            pgtype.Bool
+	ContestStart       pgtype.Date
+	ContestEnd         pgtype.Date
+	RegisteredCount    int64
+	TotalSize          int64
+	ParticipatingCount int64
+}
+
+func (q *Queries) ListUserContestsOrganizing(ctx context.Context, arg ListUserContestsOrganizingParams) ([]ListUserContestsOrganizingRow, error) {
+	rows, err := q.db.Query(ctx, listUserContestsOrganizing, arg.UserID, arg.StartFrom, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUserContestsOrganizingRow{}
+	for rows.Next() {
+		var i ListUserContestsOrganizingRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Official,
+			&i.Private,
+			&i.ContestStart,
+			&i.ContestEnd,
+			&i.RegisteredCount,
+			&i.TotalSize,
+			&i.ParticipatingCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserContestsParticipating = `-- name: ListUserContestsParticipating :many
+with matches as materialized (
+  select
+    contests.id,
+    contests.title,
+    contests.official,
+    contests.private,
+    contests.contest_start,
+    contests.contest_end,
+    contest_registrations.language_codes
+  from contest_registrations
+  inner join contests
+    on contests.id = contest_registrations.contest_id
+  where
+    contest_registrations.user_id = $1
+    and contest_registrations.deleted_at is null
+    and contests.deleted_at is null
+), page as (
+  select
+    matches.id,
+    matches.title,
+    matches.official,
+    matches.private,
+    matches.contest_start,
+    matches.contest_end,
+    matches.language_codes
+  from matches
+  order by matches.contest_start desc, matches.id
+  limit $3
+  offset $2
+), total as (
+  select
+    count(*) as total_size,
+    (
+      select count(*)
+      from contests
+      where
+        contests.owner_user_id = $1
+        and contests.deleted_at is null
+    ) as organizing_count
+  from matches
+)
+select
+  page.id,
+  page.title,
+  page.official,
+  page.private,
+  page.contest_start,
+  page.contest_end,
+  page.language_codes,
+  total.total_size,
+  total.organizing_count
+from total
+left join page on true
+order by page.contest_start desc, page.id
+`
+
+type ListUserContestsParticipatingParams struct {
+	UserID    pgtype.UUID
+	StartFrom int32
+	PageSize  int32
+}
+
+type ListUserContestsParticipatingRow struct {
+	ID              pgtype.UUID
+	Title           pgtype.Text
+	Official        pgtype.Bool
+	Private         pgtype.Bool
+	ContestStart    pgtype.Date
+	ContestEnd      pgtype.Date
+	LanguageCodes   []string
+	TotalSize       int64
+	OrganizingCount int64
+}
+
+func (q *Queries) ListUserContestsParticipating(ctx context.Context, arg ListUserContestsParticipatingParams) ([]ListUserContestsParticipatingRow, error) {
+	rows, err := q.db.Query(ctx, listUserContestsParticipating, arg.UserID, arg.StartFrom, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUserContestsParticipatingRow{}
+	for rows.Next() {
+		var i ListUserContestsParticipatingRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Official,
+			&i.Private,
+			&i.ContestStart,
+			&i.ContestEnd,
+			&i.LanguageCodes,
+			&i.TotalSize,
+			&i.OrganizingCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listYearlyContestRegistrations = `-- name: ListYearlyContestRegistrations :many
 with matches as materialized (
   select

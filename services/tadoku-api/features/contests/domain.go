@@ -438,3 +438,63 @@ func hydrateActivitiesInOrder(ids []int32) ([]Activity, error) {
 	}
 	return result, nil
 }
+
+const (
+	userContestsDefaultPageSize       = 20
+	userContestsMaxPageSize           = 100
+	userParticipatingContestsPageSize = 20
+)
+
+// UserContestsParameters pages one user's contests. A PageSize of 0 means 20, and the service caps larger sizes.
+type UserContestsParameters struct {
+	UserID   uuid.UUID
+	PageSize int
+	Page     int
+}
+
+func (p UserContestsParameters) offset() int32 {
+	return pageOffset(p.PageSize, p.Page)
+}
+
+func (p UserContestsParameters) normalize(maximum int) (UserContestsParameters, error) {
+	if err := validatePage(p.PageSize, p.Page); err != nil {
+		return UserContestsParameters{}, err
+	}
+	if p.PageSize == 0 {
+		p.PageSize = userContestsDefaultPageSize
+	}
+	p.PageSize = min(p.PageSize, maximum)
+	return p, nil
+}
+
+type UserContestCounts struct {
+	Participating int
+	Organizing    int
+}
+
+type UserContestPage[T any] struct {
+	Contests      []T
+	Counts        UserContestCounts
+	TotalSize     int
+	NextPageToken string
+}
+
+type ParticipatingContest struct {
+	ID            uuid.UUID
+	Title         string
+	Official      bool
+	Private       bool
+	ContestStart  time.Time
+	ContestEnd    time.Time
+	LanguageCodes []string
+}
+
+type OrganizedContest struct {
+	ID              uuid.UUID
+	Title           string
+	Official        bool
+	Private         bool
+	ContestStart    time.Time
+	ContestEnd      time.Time
+	RegisteredCount int
+}

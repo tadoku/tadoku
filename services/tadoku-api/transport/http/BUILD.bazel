@@ -59,6 +59,7 @@ go_library(
         "profile_avatar.go",
         "profile_statistics.go",
         "profile_user_audit_events.go",
+        "profile_user_contests.go",
         "profile_user_find.go",
         "profile_user_sign_ins.go",
         "profile_users_list.go",

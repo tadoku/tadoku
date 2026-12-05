@@ -438,3 +438,39 @@ func (s *Service) RequireExistingContest(ctx context.Context, id uuid.UUID) erro
 	_, err := s.contests.FindContestByID(ctx, findParameters{ID: id})
 	return err
 }
+
+// ListUserParticipating includes private contests, so callers must require an administrator.
+func (s *Service) ListUserParticipating(
+	ctx context.Context,
+	parameters UserContestsParameters,
+) (*UserContestPage[ParticipatingContest], error) {
+	parameters, err := parameters.normalize(userParticipatingContestsPageSize)
+	if err != nil {
+		return nil, err
+	}
+
+	page, err := s.contests.ListUserParticipating(ctx, parameters)
+	if err != nil {
+		return nil, err
+	}
+	page.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, page.TotalSize)
+	return page, nil
+}
+
+// ListUserOrganizing includes private contests, so callers must require an administrator.
+func (s *Service) ListUserOrganizing(
+	ctx context.Context,
+	parameters UserContestsParameters,
+) (*UserContestPage[OrganizedContest], error) {
+	parameters, err := parameters.normalize(userContestsMaxPageSize)
+	if err != nil {
+		return nil, err
+	}
+
+	page, err := s.contests.ListUserOrganizing(ctx, parameters)
+	if err != nil {
+		return nil, err
+	}
+	page.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, page.TotalSize)
+	return page, nil
+}

@@ -30,6 +30,7 @@ func TestImmersionProfileListLogs(t *testing.T) {
 		{description: []string{"include", "deleted", "user"}, want: http.StatusForbidden},
 		{description: []string{"include", "deleted", "user2"}, want: http.StatusForbidden},
 		{description: []string{"include", "deleted", "admin"}, want: http.StatusOK},
+		{description: []string{"include", "deleted", "admin", "page", "size", "20"}, want: http.StatusOK},
 		{description: []string{"explicit", "false"}, want: http.StatusOK},
 		{description: []string{"empty"}, want: http.StatusOK},
 		{description: []string{"page", "one"}, want: http.StatusOK},

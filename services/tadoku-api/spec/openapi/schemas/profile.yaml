@@ -227,3 +227,126 @@ components:
           enum:
             - admin_account
             - account_deletion_in_progress
+    ProfileUserContestCounts:
+      type: object
+      required:
+        - participating
+        - organizing
+      properties:
+        participating:
+          type: integer
+        organizing:
+          type: integer
+    ProfileUserParticipatingContest:
+      type: object
+      required:
+        - id
+        - title
+        - official
+        - private
+        - contest_start
+        - contest_end
+        - language_codes
+        - standing
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        official:
+          type: boolean
+        private:
+          type: boolean
+        contest_start:
+          type: string
+          format: date
+        contest_end:
+          type: string
+          format: date
+        language_codes:
+          type: array
+          items:
+            type: string
+          description: The languages the user registered with.
+        standing:
+          type: object
+          x-go-type-name: ProfileUserContestStanding
+          description: The user's place on the contest leaderboard, or null when it has none.
+          nullable: true
+          required:
+            - score
+            - rank
+            - is_tie
+          properties:
+            score:
+              type: number
+              format: float
+            rank:
+              type: integer
+            is_tie:
+              type: boolean
+    ProfileUserParticipatingContests:
+      type: object
+      required:
+        - counts
+        - contests
+        - total_size
+        - next_page_token
+      properties:
+        counts:
+          $ref: "#/components/schemas/ProfileUserContestCounts"
+        contests:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileUserParticipatingContest"
+        total_size:
+          type: integer
+        next_page_token:
+          type: string
+    ProfileUserOrganizedContest:
+      type: object
+      required:
+        - id
+        - title
+        - official
+        - private
+        - contest_start
+        - contest_end
+        - registered_count
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        official:
+          type: boolean
+        private:
+          type: boolean
+        contest_start:
+          type: string
+          format: date
+        contest_end:
+          type: string
+          format: date
+        registered_count:
+          type: integer
+    ProfileUserOrganizedContests:
+      type: object
+      required:
+        - counts
+        - contests
+        - total_size
+        - next_page_token
+      properties:
+        counts:
+          $ref: "#/components/schemas/ProfileUserContestCounts"
+        contests:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileUserOrganizedContest"
+        total_size:
+          type: integer
+        next_page_token:
+          type: string

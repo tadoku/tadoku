@@ -1,0 +1,6 @@
+>>> GET /profile/users/44444444-4444-4444-8444-444444444444/contests/organizing
+HTTP/1.1 200 OK
+Content-Length: 96
+Content-Type: application/json; charset=UTF-8
+
+{"contests":[],"counts":{"organizing":0,"participating":4},"next_page_token":"","total_size":0}

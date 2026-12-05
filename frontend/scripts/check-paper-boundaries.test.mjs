@@ -193,6 +193,7 @@ test('counts a test hook only in the app that allows it', async () => {
     '.oxlintrc.paper.json': lintConfig(['row-hook', 'smoke-hook']),
     'apps/other/tests/rows.test.tsx': 'container.querySelector(".row-hook")',
     'scripts/smoke.mjs': 'page.locator(".smoke-hook")',
+    'scripts/lint-cases-example.mjs': 'export const cases = ["row-hook"]',
   })
   assert.equal(result.status, 1)
   assert.match(result.stderr, /allows row-hook, which no test selects/)

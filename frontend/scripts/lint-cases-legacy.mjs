@@ -15,6 +15,7 @@ export const legacyCases = [
   ['apps/webv2/pages', 'legacy-guarded-const-page', 'import {useSessionOrRedirect} from "@app/common/session"; const Page = () => { useSessionOrRedirect(); return <h1>Mine</h1> }; export default Page', null, 'mine.tsx'],
   ['apps/webv2/app', 'legacy-important-fill', 'export const Rows = () => <div className="table-container"><table className="default"><tbody><tr className="!bg-white"><td className="bg-slate-100" /></tr></tbody></table></div>', 'legacy/table-container'],
   ['apps/webv2/app', 'legacy-important-button', 'export const Save = () => <button type="button" className="btn !p-4">Save</button>', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-table-image', 'export const Rows = () => <div className="table-container"><table className="default bg-cover bg-center bg-no-repeat"><tbody /></table></div>', null],
   ['apps/webv2/app', 'legacy-raw-submit', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); return <form onSubmit={save} /> }', 'legacy/handle-submit'],
   ['apps/webv2/app', 'legacy-handle-submit', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); return <form onSubmit={methods.handleSubmit(save)} /> }', null],
   ['apps/webv2/pages', 'legacy-unguarded-page', 'export default function Page() { return <h1>Mine</h1> }', 'legacy/session-or-redirect', 'mine.tsx'],

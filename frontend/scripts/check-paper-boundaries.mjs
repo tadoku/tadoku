@@ -171,7 +171,7 @@ try {
 
 // An app may allow a class shadcn/no-unknown-classes does not know only as a hook a test selects.
 const frontendRoot = new URL('..', import.meta.url).pathname
-// Tests and e2e specs of each app, plus frontend tooling scripts (the check-* scripts hold lint fixtures, not hooks).
+// Tests and e2e specs of each app, plus frontend tooling scripts (check-* and lint-cases-* hold lint fixtures, not hooks).
 async function hookSources(application) {
   const tests = []
   try {
@@ -180,7 +180,7 @@ async function hookSources(application) {
   } catch (error) {
     if (error?.code !== 'ENOENT') throw error
   }
-  const scripts = (await sourceFiles(join(frontendRoot, 'scripts'))).filter((file) => !/\/check-[^/]*$/.test(file))
+  const scripts = (await sourceFiles(join(frontendRoot, 'scripts'))).filter((file) => !/\/(check|lint-cases)-[^/]*$/.test(file))
   return Promise.all([...tests, ...scripts].map((file) => readFile(file, 'utf8')))
 }
 const applicationsOf = (glob) => {

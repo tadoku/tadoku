@@ -1,5 +1,5 @@
 // Rules for the legacy applications (webv2, styleguide), which style through the `ui` package's classes.
-// Retiring an application deletes its override in .oxlintrc.json.
+// Retiring an application deletes its override in .oxlintrc.legacy.json.
 
 const attribute = (opening, name) => opening.attributes.find(item => item.type === 'JSXAttribute' && item.name.name === name)
 
@@ -49,7 +49,8 @@ const btnClasses = {
 }
 
 const tableParts = new Set(['table', 'thead', 'tbody', 'tr', 'th', 'td'])
-const opaque = token => /^bg-/.test(token) && !token.includes('/') && token !== 'bg-transparent'
+// Background colours only: size, position, repeat, attachment, clip, origin and image utilities paint no fill.
+const opaque = token => /^bg-/.test(token) && !token.includes('/') && !/^bg-(transparent|none|cover|contain|auto|fixed|local|scroll|center|top|bottom|left|right|(left|right)-(top|bottom)|(no-)?repeat(-[xy]|-round|-space)?|clip-.+|origin-.+|(linear|radial|conic|gradient)-.+)$/.test(token)
 
 const tableContainer = {
   meta: {type: 'problem', docs: {description: 'Legacy tables sit in .table-container and stay transparent'}, schema: []},

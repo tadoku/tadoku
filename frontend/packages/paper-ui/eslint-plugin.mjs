@@ -43,8 +43,8 @@ const utilityOf = (candidate) => partsOf(candidate).utility
 
 /** Elements a descendant selector such as `[&_.prose_a]` may name after an underscore, which Tailwind reads as a space. */
 const descendantTags = new Set(['a', 'p', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'div', 'svg', 'path', 'img', 'button', 'input', 'label', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'form', 'section', 'strong', 'em', 'iframe', 'dl', 'dt', 'dd', 'select', 'textarea', 'small', 'time', 'nav', 'header', 'footer', 'main', 'aside', 'article', 'figure', 'figcaption', 'hr', 'blockquote', 'summary', 'details'])
-const untokenedScale = /^-?(z|opacity|scale(-[xy])?|rotate|stroke)-\d+$/
-const fullScale = new Set(['z-0', 'opacity-0', 'opacity-100', 'scale-100', 'rotate-0', 'stroke-0'])
+const untokenedScale = /^-?(z|opacity|scale(-[xy])?|rotate|stroke|border(-[xytrbse])?|outline|outline-offset)-\d+(\.\d+)?$/
+const fullScale = /^(z|opacity|rotate|stroke|border(-[xytrbse])?|outline|outline-offset)-0$|^(opacity|scale)-100$/
 
 /** A class name inside an arbitrary variant that contains `_`, which Tailwind turns into a space. */
 function underscoreClassProblem(candidate) {
@@ -62,7 +62,7 @@ function underscoreClassProblem(candidate) {
 
 export function arbitraryValueProblem(candidate) {
   const utility = utilityOf(candidate)
-  if (untokenedScale.test(utility) && !fullScale.has(utility.replace(/^-/, ''))) {
+  if (untokenedScale.test(utility) && !fullScale.test(utility.replace(/^-/, ''))) {
     return `${candidate} is a bare numeric scale; use a Paper token such as z-lift, opacity-faded, rotate-flip or stroke-ring, or add one in paper-ui/src/tokens`
   }
   const underscore = underscoreClassProblem(candidate)
@@ -156,7 +156,12 @@ function suppliesClass(node) {
     if (parent.type === 'ConditionalExpression') { if (parent.test === current) return false; continue }
     if (parent.type === 'LogicalExpression') { if (parent.operator === '&&' && parent.left === current) return false; continue }
     if (['ArrayExpression', 'TemplateLiteral', 'SpreadElement'].includes(parent.type)) continue
-    if (parent.type === 'Property' && parent.value === current) continue
+    // An object's values are classes in a classNames slot map or under a *class* key; elsewhere they are options.
+    if (parent.type === 'Property' && parent.value === current) {
+      const slots = parent.parent?.parent?.type === 'JSXExpressionContainer'
+      if (!slots && !/[cC]lass/.test(parent.key?.name ?? parent.key?.value ?? '')) return false
+      continue
+    }
     if (parent.type === 'ObjectExpression') continue
     return false
   }

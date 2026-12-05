@@ -63,8 +63,8 @@ bazel test //services/tadoku-email:vitest \
 
 ## Logo
 
-Gmail and Outlook do not render SVG or `data:` images, so the header loads a PNG from
-`https://tadoku.app/email/logo.png`. It is Webv3's header lockup, paper-ui's
+Gmail and Outlook do not render SVG or `data:` images, so the email logo is a PNG
+served at `https://tadoku.app/email/logo.png`. It is Webv3's header lockup, paper-ui's
 `cut-meter.svg` and `wordmark-accent.svg`, at 2x on a white tile that keeps it
 readable when a dark-mode client darkens the email but not its images. Both
 Webv2 and Webv3 serve the same file from `public/email/logo.png`, so the URL

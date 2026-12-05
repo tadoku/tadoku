@@ -4,9 +4,9 @@ import type { AddressInfo } from 'node:net'
 
 /**
  * A failure, or a stand-in `json` answer, the proxy gives in place of the API for requests whose path and query match
- * `path`, counting each one in `hits`.
+ * `path`, counting each one in `hits`. A stand-in answer keeps each request's body in `bodies`.
  */
-export type Fault = { path: RegExp; hits?: number } & (
+export type Fault = { path: RegExp; hits?: number; bodies?: string[] } & (
   | { kind: 'status'; status: number }
   | { kind: 'reset' }
   | { kind: 'malformed'; body: string }
@@ -31,9 +31,10 @@ const freePort = () => new Promise<number>((resolve, reject) => {
 /**
  * Runs this checkout's Webv3 development server with its API behind a local proxy that forwards to `upstream` and
  * answers with `faults` instead, so the server's own upstream reads, including those of server rendering, meet them.
- * The browser cannot reach those reads, and the deployed branch's server cannot reach this machine.
+ * The browser cannot reach those reads, and the deployed branch's server cannot reach this machine. `env` adds to the
+ * server's environment.
  */
-export async function faultyWebv3(appDir: string, upstream: string) {
+export async function faultyWebv3(appDir: string, upstream: string, env: Record<string, string> = {}) {
   const faults: Fault[] = []
   const proxy = createServer(async (request, response) => {
     const path = request.url!.replace(/^\/api\/internal/, '')
@@ -42,7 +43,10 @@ export async function faultyWebv3(appDir: string, upstream: string) {
     if (fault?.kind === 'reset') return request.socket.destroy()
     if (fault?.kind === 'status') return response.writeHead(fault.status, { 'Content-Type': 'application/json' }).end('{}')
     if (fault?.kind === 'malformed') return response.writeHead(200, { 'Content-Type': 'application/json' }).end(fault.body)
-    if (fault?.kind === 'json') return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(fault.body))
+    if (fault?.kind === 'json') {
+      fault.bodies = [...fault.bodies ?? [], (await read(request)).toString()]
+      return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(fault.body))
+    }
     if (fault?.kind === 'slow') await new Promise(resolve => setTimeout(resolve, fault.delayMs))
 
     try {
@@ -64,7 +68,7 @@ export async function faultyWebv3(appDir: string, upstream: string) {
     cwd: appDir,
     detached: true,
     stdio: 'ignore',
-    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), TADOKU_API_URL: apiUrl },
+    env: { ...process.env, ...env, HOST: '127.0.0.1', PORT: String(port), TADOKU_API_URL: apiUrl },
   })
   const url = `http://127.0.0.1:${port}`
   const close = async () => {

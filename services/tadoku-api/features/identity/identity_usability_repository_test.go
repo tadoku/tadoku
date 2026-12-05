@@ -124,9 +124,19 @@ func TestUsabilityGuardsMatchDomainRule(t *testing.T) {
 				email := fmt.Sprintf("usability-%d@example.test", n)
 				if _, err := db.Pool.Exec(ctx, `
 					insert into users (tenant, id, display_name, created_at, updated_at, deleted_at, deletion_locked_at)
-					values ('tadoku/prod', $1, $2, $3, $3,
-						case when $4::boolean then $3::timestamp end,
-						case when $5::boolean then $3::timestamp end)`,
+					values (
+						'tadoku/prod',
+						$1,
+						$2,
+						$3,
+						$3,
+						case
+							when $4::boolean then $3::timestamp
+						end,
+						case
+							when $5::boolean then $3::timestamp
+						end
+					)`,
 					id, fmt.Sprintf("Usability %d", n), now, deleted, locked); err != nil {
 					t.Fatal(err)
 				}

@@ -23,8 +23,11 @@ func TestCleanupCoversEveryMutableTable(t *testing.T) {
 		}
 	})
 
-	rows, err := db.Pool.Query(t.Context(), `select table_name from information_schema.tables
-		where table_schema = 'public' and table_type = 'BASE TABLE'`)
+	statements := regexp.MustCompile(`--[^\n]*`).ReplaceAllString(cleanupSQL, "")
+	rows, err := db.Pool.Query(t.Context(), `select table_name
+		from information_schema.tables
+		where table_schema = 'public'
+			and table_type = 'BASE TABLE'`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +37,7 @@ func TestCleanupCoversEveryMutableTable(t *testing.T) {
 		if err := rows.Scan(&table); err != nil {
 			t.Fatal(err)
 		}
-		if kept[table] == "" && !regexp.MustCompile(`\bpublic\.`+table+`\b`).MatchString(cleanupSQL) {
+		if kept[table] == "" && !regexp.MustCompile(`\bpublic\.`+table+`\b`).MatchString(statements) {
 			t.Errorf("Reset leaves table %s untouched; add it to cleanup.sql", table)
 		}
 	}

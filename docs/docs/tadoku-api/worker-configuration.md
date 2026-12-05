@@ -8,8 +8,8 @@ sidebar_position: 9.1
 
 `tadoku-worker --help` lists its environment variables and their defaults.
 
-Readiness reports whether the execution loop can operate, not whether jobs
-succeed, so monitor queued and failed jobs: queued email and account deletions
+The API and worker must use the same database. Readiness reports whether the
+execution loop can operate, not whether jobs succeed, so monitor queued and failed jobs: queued email and account deletions
 wait until they complete.
 
 ## Worker metrics

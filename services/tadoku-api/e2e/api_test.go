@@ -114,7 +114,7 @@ func runTests(m *testing.M) (code int) {
 		return 1
 	}
 
-	scoringEnabledHandler, _, err = newTestRouterWithLeaderboardService(
+	scoringRouter, _, err := newTestRouterWithLeaderboardService(
 		ctx,
 		api.db.AppPool,
 		api.db.AppPool,
@@ -123,6 +123,7 @@ func runTests(m *testing.M) (code int) {
 		api.leaderboard,
 		tenant.Deployment{},
 	)
+	scoringEnabledHandler = sharedRouter{next: scoringRouter}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

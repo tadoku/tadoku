@@ -30,3 +30,5 @@ log, CI step or API. Store the printed token privately; it cannot be recovered.
 tadoku-tenant access-token create --tenant tadoku/branch-0123abcd \
   --scope email:read --name email-debug --expires-in 24h
 ```
+
+Only a development deployment may set `TENANT_PRODUCTION=false`.

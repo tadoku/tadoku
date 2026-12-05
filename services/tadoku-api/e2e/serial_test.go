@@ -111,20 +111,32 @@ func leftoverSharedState(ctx context.Context) error {
 	var baseline bool
 	err := pgx.BeginTxFunc(ctx, api.db.Pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `select count(*)
-from (
-	(select code, name from languages except select code, name from tadoku_test_language_baseline)
-	union all
-	(select code, name from tadoku_test_language_baseline except select code, name from languages)
-) changed`).Scan(&languages)
+			from (
+				(
+					select code, name
+					from languages
+					except
+					select code, name
+					from tadoku_test_language_baseline
+				)
+				union all
+				(
+					select code, name
+					from tadoku_test_language_baseline
+					except
+					select code, name
+					from languages
+				)
+			) changed`).Scan(&languages)
 		if err != nil {
 			return err
 		}
 		return tx.QueryRow(ctx, `select count(*) = 2
-from permission_relationships
-where tenant = 'tadoku/prod'
-	and object_type = 'app'
-	and object_id = 'root'
-	and (relation, subject_type, subject_id) in (($1, 'user', $2), ($3, 'user', $4))`,
+			from permission_relationships
+			where tenant = 'tadoku/prod'
+				and object_type = 'app'
+				and object_id = 'root'
+				and (relation, subject_type, subject_id) in (($1, 'user', $2), ($3, 'user', $4))`,
 			productionAdmin.Relation, strings.TrimPrefix(productionAdmin.Subject, "user:"),
 			productionBan.Relation, strings.TrimPrefix(productionBan.Subject, "user:"),
 		).Scan(&baseline)

@@ -35,5 +35,9 @@ last serial reset leaves the baseline for the parallel phase.
 
 ## Parallel scenarios
 
+A parallel test sends every request through its scenario, also through a
+private router (`s.serveWith`). The shared routers refuse other requests while
+a parallel scenario is live; private routers cannot tell.
+
 Raise the E2E target's `-test.parallel` only with measured
 memory, CPU and connection headroom.

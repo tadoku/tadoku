@@ -503,7 +503,8 @@ with matches as materialized (
     case
       when $1::date is not null then matches.contest_start
     end asc,
-    matches.created_at desc
+    matches.created_at desc,
+    matches.id desc
   limit $9
   offset $8
 ), total as (
@@ -533,7 +534,8 @@ order by
   case
     when $1::date is not null then page.contest_start
   end asc,
-  page.created_at desc
+  page.created_at desc,
+  page.id desc
 `
 
 type ListContestsParams struct {
@@ -787,6 +789,7 @@ where contest_registrations.user_id = $2
   and contests.contest_start <= $3
   and contests.contest_end >= $4
   and contest_registrations.deleted_at is null
+order by contests.contest_start, contest_registrations.id
 `
 
 type ListOngoingContestRegistrationsParams struct {

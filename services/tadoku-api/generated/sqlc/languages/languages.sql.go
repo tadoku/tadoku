@@ -66,7 +66,7 @@ func (q *Queries) ListLanguageNames(ctx context.Context, codes []string) ([]Lang
 const listLanguages = `-- name: ListLanguages :many
 select code, name
 from languages
-order by name asc
+order by name asc, code asc
 `
 
 func (q *Queries) ListLanguages(ctx context.Context) ([]Language, error) {

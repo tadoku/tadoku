@@ -12,16 +12,5 @@ Read this before collecting SQL measurements or judging a candidate with querycl
 - A failed noise, equivalence, interface or global-work gate cannot authorize a
   performance change.
 
-Run the qualification journeys with the frozen binary and a new external
-evidence directory:
-
-```sh
-python3 tools/queryclimb/qualification_journey.py <binary> <evidence-dir>
-python3 tools/queryclimb/baseline_buffer_journey.py <binary> <evidence-dir>
-python3 tools/queryclimb/aa_calibration_journey.py <binary> <evidence-dir>
-python3 tools/queryclimb/aa_page_journey.py <binary> <repo-root> <evidence-dir> \
-  <source-db> <candidate-db> <single-case-file> <source-oracle-file>
-python3 tools/queryclimb/isolation_journey.py <binary> <repo-root> <evidence-dir> <template>
-python3 tools/queryclimb/page_journey.py <binary> <repo-root> <evidence-dir> <template> <cases>
-python3 tools/queryclimb/migration_journey.py <binary> <repo-root> <evidence-dir> <template>
-```
+Run the qualification journeys with `tools/queryclimb/qualify.sh`; its `--help`
+lists the arguments.

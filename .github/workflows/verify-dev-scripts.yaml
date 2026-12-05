@@ -13,6 +13,8 @@ on:
       - frontend/scripts/bump-transitive*
       - frontend/scripts/testdata/bump-transitive/**
       - .github/workflows/pr-branch.yaml
+      - tools/queryclimb/qualify*
+      - tools/queryclimb/testdata/qualify/**
       - .claude/hooks/**
       - .github/workflows/verify-dev-scripts.yaml
 
@@ -28,4 +30,4 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Run each script test
-        run: for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh frontend/scripts/bump-transitive_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done
+        run: for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh frontend/scripts/bump-transitive_test.sh tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done

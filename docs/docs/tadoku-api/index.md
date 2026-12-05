@@ -6,12 +6,8 @@ sidebar_position: 1
 
 # Tadoku API
 
-Read this when you change backend behavior, the public HTTP contract or the
-database schema, and need to know which page covers it.
-
 Tadoku API (`services/tadoku-api/`) is the only backend. It serves every public
-HTTP operation, which the gateway exposes under `/api/internal`. A separate
-`tadoku-worker` process executes its typed background jobs.
+HTTP operation, which the gateway exposes under `/api/internal`.
 
 ## Public API domains
 
@@ -41,7 +37,6 @@ All paths are relative to `services/tadoku-api/`.
 | --- | --- |
 | `transport/http/` | The router (`router.go`) with standard method/path registrations, request deadlines and health checks; JWT authentication and the ban gate; mapping application errors to HTTP statuses. |
 | `app/api/` | API application operations: actor authorization, cross-feature locks and transactions, and composition of feature results. |
-| `features/<feature>/` | One feature: a service that owns its business decisions, a repository that queries and maps its rows and, where needed, a cache or store for non-authoritative data. |
 | `generated/` | Generated code: sqlc queries per feature (`generated/sqlc/<feature>/`) and HTTP bindings (`generated/openapi/`). |
 | `app/worker/` | Typed handlers, registration, bounded execution and feature composition. |
 | `app/permissionmodel/` | The list of every feature's permission namespace, from which composition roots build the permission model. |
@@ -118,6 +113,3 @@ see [Contributing workflow](../develop/contributing.md#cms-managed-content).
   the job worker's settings, tenant scope, listeners or metrics.
 - [Tenant lifecycle command](./tenant-lifecycle.md): read before changing test
   tenant provisioning, teardown or worker overrides.
-
-Access rules for operations are documented in
-[Authorization](../architecture/authorization.md).

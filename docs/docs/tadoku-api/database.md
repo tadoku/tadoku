@@ -6,8 +6,6 @@ sidebar_position: 4
 
 # Database and migrations
 
-Read this when you write a migration, change a SQL query or open a transaction.
-
 ## Migrations
 
 Migrations live in `services/tadoku-api/migrations/` as numbered pairs,
@@ -94,11 +92,6 @@ lookups.
 
 ## Tenancy
 
-Physical database names and roles are independent of tenant keys
-(`services/tadoku-api/internal/tenant`). `TestTenancySchemaGuard` in
-`services/tadoku-api/infra/postgres/tenancy_schema_test.go` checks the tenant
-column, default and row-level security policy of every tenant-owned table.
-
 For each new tenant-owned table:
 
 - Add a non-null `tenant` column with the transaction tenant default and a
@@ -128,7 +121,7 @@ commit;
 
 Never set the tenant per session, in pool startup parameters, on a role or on
 a database; PgBouncer transaction pooling hands the server session to other
-clients. `pg_cron` commands follow `services/tadoku-api/migrations/README.md`.
+clients.
 
 ## sqlc code generation
 
@@ -166,15 +159,8 @@ return queries.New(db).InsertItem(ctx, params)
 - Finish all work and row iteration before the callback returns. Do not run
   parallel SQL on one transaction or hold it across network or cache
   operations.
-- A commit transport error can leave the persistence outcome uncertain.
-
-The helper's own test setup is described in
-`services/tadoku-api/infra/postgres/README.md`.
 
 ## PostgreSQL errors
-
-`services/tadoku-api/infra/postgres/errors.go` classifies errors and
-`services/tadoku-api/transport/http/errors.go` maps them to responses.
 
 - A repository translates `pgx.ErrNoRows` into the operation's own error.
 - Check a SQLSTATE in a repository only where the operation gives that

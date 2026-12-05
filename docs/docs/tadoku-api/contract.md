@@ -6,10 +6,6 @@ sidebar_position: 3
 
 # Contract and OpenAPI
 
-Read this when you change the OpenAPI contract in
-`services/tadoku-api/spec/openapi/`, a request or response shape, or generated
-HTTP code.
-
 ## Canonical contract
 
 - `services/tadoku-api/spec/openapi.yaml` is the one canonical contract. It is
@@ -31,13 +27,6 @@ HTTP code.
   needs.
 - Keep each fragment at or under about 16 KB; split a larger one along its API
   areas.
-
-## Documentation views
-
-`x-tadoku-sources` in `root.yaml` defines the documentation views, which
-`docs/scripts/api-contract.mjs` builds at documentation build time. They keep
-the domain sections and URLs of the [API reference](../api/index.md); they are
-views, not independent contracts.
 
 ## Compatibility
 
@@ -68,8 +57,7 @@ After changing a contract fragment, run `./scripts/generate-openapi.sh` from
 the repository root, then `pnpm api:generate` in `docs/` and
 `pnpm --filter api-client generate` in `frontend/` (see
 [frontend API client](../frontend/api-client.md)). CI fails if any output is
-stale. Read the oapi-codegen version from `tools/oapi-codegen/go.mod`; the
-generated file header does not carry it.
+stale.
 
 Declare a response `format` only if every stored value satisfies it, such as an
 account's stored email; otherwise omit it and map the value to its wire form in

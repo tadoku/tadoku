@@ -65,21 +65,14 @@ separately.
 
 ## Repository and package tests
 
-- Test code follows [Go style](./go-style.md), and database tests in feature
-  packages follow the
-  [feature package layout](./conventions.md#feature-package-layout).
 - Database helpers take contexts and return errors, with explicit `Close`
   cleanup instead of depending on `testing.TB`.
 - Raw owner-pool fixture inserts name the tenant column explicitly; a context
   value alone does not scope raw pool SQL.
-- Repository and transaction tests own their databases and may run in
-  parallel; use `--local_test_jobs=1` if local targets contend.
 - Rules for parallel tests and process-wide state are in
   [Time in tests](./http-e2e.md#time-in-tests). Split a slow serial target with
   `shard_count`. Tests that create real Flipt SDK clients stay serial within a
   process, because concurrent clients race in the SDK's WebAssembly runtime.
-- The `services/tadoku-api/infra/postgres/` helper tests have their own setup in
-  `services/tadoku-api/infra/postgres/README.md`.
 - Tests using `testing/synctest` create and close every database pool used in
   the bubble inside it, copying the fixture pool configuration; shared pools can
   abort the process. Keep SMTP listeners outside the bubble.
@@ -101,13 +94,9 @@ separately.
 - A database property keeps one disposable database and deletes its rows at
   the start of each case.
 - A target with property tests is tagged `no-cache` and passes
-  `-rapid.nofailfile` in its `args`. Replay a failure with
-  `bazel test <target> --test_filter=<Test> --test_arg=-rapid.seed=<seed>`.
+  `-rapid.nofailfile` in its `args`.
 
 ## Tenancy guard and isolation
-
-`services/tadoku-api/infra/postgres/tenancy_schema_test.go` fails until a new
-table has row-level security, a tenant column and its canonical policy.
 
 Exercise changes to `scripts/dev/seed/` against a disposable migrated database
 with canonical and test tenant keys, and retain the command and row comparison.

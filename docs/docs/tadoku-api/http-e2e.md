@@ -38,9 +38,6 @@ golden.
   beside it; persistence assertions belong in repository tests.
 - Add a case by adding a descriptive table row and its request and golden files.
   Do not discover cases from directories.
-- Declare each operation's access level in
-  `services/tadoku-api/e2e/access_level_test.go`; it names the `401_` and
-  `403_` cases the operation needs.
 - Cover each operation's response mapping, input handling, business rules and
   relevant boundaries.
 
@@ -100,8 +97,8 @@ then: for a test tenant, insert its registry row in the case's `setup.sql` with
 
 ### Regenerating goldens
 
-Tests never rewrite goldens by default. To regenerate existing goldens
-intentionally, run this uncached command from the repository root:
+To regenerate existing goldens intentionally, run this uncached command from
+the repository root:
 
 ```sh
 TADOKU_GOLDEN_SOURCE_ROOT="$PWD/services/tadoku-api/e2e/testdata" \
@@ -113,9 +110,8 @@ TADOKU_GOLDEN_SOURCE_ROOT="$PWD/services/tadoku-api/e2e/testdata" \
   --test_output=all
 ```
 
-It rewrites only existing goldens with an expected status. Review every
-rewritten path and the complete Git diff, then explain the intentional contract
-change in the PR body.
+Review every rewritten path and the complete Git diff, then explain the
+intentional contract change in the PR body.
 
 ## Authentication in E2Es
 
@@ -213,12 +209,4 @@ jq -r .token "$fixture_output"
 with cheap cost-4 hashes; timing, throttle and password-policy checks keep
 production cost 12. Golden-case resets load the case `setup.sql` before the
 cast and the resolved `finalize.sql` after it, so put final absence mutations in
-`finalize.sql` to stop the cast resurrecting a user the case removes. Journeys
-do not load `finalize.sql`; scenarios that need a different account population
-reset PostgreSQL with their own explicit seed.
-
-## Email gateway fixture
-
-[HTTP email gateway fixture](./http-email-gateway.md) covers cookie and bearer
-routing through checksum-pinned Oathkeeper, including local checks of rendered
-production gateway rules.
+`finalize.sql` to stop the cast resurrecting a user the case removes.

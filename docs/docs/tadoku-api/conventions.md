@@ -6,16 +6,6 @@ sidebar_position: 2
 
 # Conventions
 
-Read this when you add or change an application operation, a feature service or
-repository, or a shared domain package.
-
-These rules apply to every operation. The layers themselves are summarized in
-[Code ownership](./index.md#code-ownership).
-
-Apply [Module design](../architecture/module-design.md) when shaping these
-boundaries: a feature operation should hide its own rules and sequencing while
-the application retains actor authorization and cross-feature coordination.
-
 ## Applications and features
 
 - Group feature operations by the business data they own, not by the page or
@@ -93,7 +83,6 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
   domain values between them without interpreting scoring or persistence
   details. The service that owns a business decision creates its result; the
   service that owns the data translates that result into its stored rows.
-- Transaction mechanics are in [Transactions](./database.md#transactions).
 
 ### Auditing a write
 
@@ -103,8 +92,6 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
 
 ## Routes and actor authorization
 
-[Authorization](../architecture/authorization.md) documents the shared JWT and ban
-pipeline, the `permissions.Checker` methods and the error-to-status mapping.
 The following rules decide where each check belongs.
 
 - Register application routes through the router's `Handle` or `HandleFunc`
@@ -166,9 +153,7 @@ The following rules decide where each check belongs.
   composes them and owns the policy between them, such as cache selection,
   rebuilds and fallback to the repository. The composition root constructs the
   cache or store and passes it to the service, so the service never receives a
-  provider client that it would only pass through. `tools/ci/repopolicy`
-  checks these import rules by file name; see
-  [Import boundaries](./import-boundaries.md#repository-and-store-files).
+  provider client that it would only pass through.
 - Primitive PostgreSQL conversions, including nullable values, UUIDs and
   timestamps, belong in `services/tadoku-api/infra/postgres/`. Repository
   files use those shared helpers; only feature domain and sqlc row mappings
@@ -260,7 +245,7 @@ exported.
   `context.Background()`, so business time and the ID source carry over.
 - Tests control business time by attaching a `timex.Clock` with
   `timex.WithClock`, or for code without such a context with the process-wide
-  `timex.TheWorld`; see [Time in tests](./http-e2e.md#time-in-tests).
+  `timex.TheWorld`.
 - Real time that only drives expiry, deadlines or latency, such as token-cache
   expiry or request duration, reads `time.Now()` and stays independent of
   business time.

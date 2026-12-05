@@ -6,12 +6,6 @@ sidebar_position: 9
 
 # Runtime configuration
 
-Read this when you change startup, an environment variable, authentication
-wiring or a provider client.
-[Job worker configuration](./worker-configuration.md) covers the job
-worker, and [Tenant lifecycle command](./tenant-lifecycle.md) covers
-`tadoku-tenant`.
-
 ## Environment variables
 
 The struct tags and validation in `services/tadoku-api/cmd/tadoku-api/config.go`
@@ -25,21 +19,10 @@ are in `k8s/dev/base/services/tadoku-api.yaml`.
 - List in `API_IDENTITY_TRUSTED_PROXY_CIDRS` only proxies whose edge overwrites
   `X-Real-IP`; clients behind an unlisted proxy share its peer-IP login budget.
 
-### Valkey {#valkey-and-leaderboard-caches}
-
-`services/tadoku-api/infra/valkey/README.md` documents the accepted URL
-options and how commands, timeouts, cancellation and close behave.
-
 ## Startup
 
 Provider availability and cache refresh are not startup or health-check gates,
 and startup and health checks never mutate provider state.
-
-## Authentication
-
-[Authorization](../architecture/authorization.md) documents JWT verification, the
-ban gate, the checker methods, the administrator callback and their error
-responses.
 
 ## Metrics
 

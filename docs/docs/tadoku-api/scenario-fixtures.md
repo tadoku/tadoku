@@ -11,24 +11,17 @@ instead of resetting the whole database, or make an E2E test parallel. Golden-ca
 [HTTP end-to-end tests](./http-e2e.md) and journeys in
 [User journeys](./user-journeys.md).
 
-`services/tadoku-api/e2e/scenario_test.go` gives one independent scenario its
-own tenants, seeds, signed cast, scoped workers, business clock and UUID
-stream, and tears them down. A scenario never calls `reset`. Call
-`newScenario` after any `t.Parallel`, and move time with `s.clock`, never
-`timex.TheWorld`. Scenario seeds run through `testpostgres.Database.SeedTenant`,
-which confines every statement to the role's tenant, so let column defaults
-supply the tenant.
+A scenario never calls `reset`. Call `newScenario` after any `t.Parallel`, and
+move time with `s.clock`, never `timex.TheWorld`. Scenario seeds run through
+`testpostgres.Database.SeedTenant`, which confines every statement to the
+role's tenant, so let column defaults supply the tenant.
 
 ## Golden cases and journeys as scenarios
 
-`services/tadoku-api/e2e/fixture_scenario_test.go` runs a checked-in golden
-case or journey in its own scenario: switch `runCase` to `runScenarioCase` and
-`runJourney` to `runScenarioJourney`. The `primary` role stands in for
-`tadoku/prod`, and every other fixture tenant a case names needs a
-`fixtureTenant` mapping to its own role. Only the rules for
-[parallel scenarios](#parallel-scenarios) decide whether a case may switch;
-cases with process-wide fixtures and journeys with an `afterReset` fault stay on
-the serial runners.
+Only the rules for [parallel scenarios](#parallel-scenarios) decide whether a
+case may switch to `runScenarioCase` or `runScenarioJourney`; cases with
+process-wide fixtures and journeys with an `afterReset` fault stay on the
+serial runners.
 
 Identical IDs in different tenants are safe only in tables keyed by tenant.
 
@@ -47,8 +40,6 @@ last serial reset leaves the baseline for the parallel phase.
   case instead of passing without testing anything.
 - Scenarios only read the baseline, and no test writes it or reuses its
   subjects.
-- A case about a test tenant's grant or ban not reaching production needs no
-  baseline; the `primary` role stands in for `tadoku/prod`.
 
 ## Parallel scenarios
 

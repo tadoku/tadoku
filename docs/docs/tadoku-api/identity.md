@@ -5,14 +5,6 @@ description: Tenant-owned accounts, password/session security, recovery and sett
 
 # Identity accounts and sessions
 
-Read this before changing account or session behavior, recovery or settings,
-or a caller of the identity feature.
-
-The feature lives in `services/tadoku-api/features/identity/`; its throttle
-limits and windows are constants in `identity_service.go` there. Account
-deletion is described in [Account deletion](./account-deletion.md), and
-recovery and notice mail in [Retained email](./email.md).
-
 ## HTTP boundaries
 
 Return URLs and mutation `Origin` headers must be on the app host allowlist,

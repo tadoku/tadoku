@@ -284,7 +284,7 @@ func TestEmailPasswordIsSecret(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := reflect.ValueOf(sender).Elem().FieldByName("config").FieldByName("Password").String()
+	got := reflect.ValueOf(sender).Elem().FieldByName("config").FieldByName("Password").FieldByName("value").String()
 	if got != sentinel {
 		t.Errorf("smtp config password = %q, want %q", got, sentinel)
 	}

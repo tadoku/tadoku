@@ -32,6 +32,7 @@ go_test(
     shard_count = 3,
     deps = [
         "//services/tadoku-api/internal/featureflags",
+        "//services/tadoku-api/internal/serialtest",
         "//services/tadoku-api/internal/tenant",
         "@io_flipt_go_flipt_client//:flipt-client",
     ],

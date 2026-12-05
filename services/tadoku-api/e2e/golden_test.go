@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -162,12 +163,16 @@ func reconcileHTTPGolden(path, got string, gotStatus, wantStatus int, update boo
 	return reconcileGolden(path, got, update)
 }
 
+// reconcileGolden compares got with the golden at path, or with update writes it there, creating a missing golden.
 func reconcileGolden(path, got string, update bool) (bool, error) {
 	want, err := os.ReadFile(path)
-	if err != nil {
+	if err != nil && (!update || !errors.Is(err, os.ErrNotExist)) {
 		return false, fmt.Errorf("read golden: %w", err)
 	}
 	if update {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return false, fmt.Errorf("create golden directory: %w", err)
+		}
 		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
 			return false, fmt.Errorf("write golden: %w", err)
 		}
@@ -388,17 +393,37 @@ func TestReconcileHTTPGolden(t *testing.T) {
 		}
 	})
 
-	t.Run("missing fixture is not created", func(t *testing.T) {
+	t.Run("missing fixture fails comparison", func(t *testing.T) {
 		missing := filepath.Join(directory, "missing.http")
-		updated, err := reconcileHTTPGolden(missing, "new", http.StatusOK, http.StatusOK, true)
-		if err == nil {
-			t.Fatal("missing golden update succeeded")
-		}
-		if updated {
-			t.Error("missing golden reported an update")
+		if _, err := reconcileHTTPGolden(missing, "new", http.StatusOK, http.StatusOK, false); err == nil {
+			t.Fatal("missing golden comparison succeeded")
 		}
 		if _, statErr := os.Stat(missing); !os.IsNotExist(statErr) {
 			t.Fatalf("missing golden stat error=%v, want not exist", statErr)
+		}
+	})
+
+	t.Run("update records a fixture in a missing directory", func(t *testing.T) {
+		missing := filepath.Join(directory, "03_cache_keys", "verify.json")
+		if _, err := reconcileGolden(missing, "[]\n", true); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := os.ReadFile(missing); err != nil || string(got) != "[]\n" {
+			t.Errorf("recorded golden=%q, %v, want %q", got, err, "[]\n")
+		}
+	})
+
+	t.Run("update records a missing fixture", func(t *testing.T) {
+		missing := filepath.Join(directory, "recorded.http")
+		updated, err := reconcileHTTPGolden(missing, "new", http.StatusOK, http.StatusOK, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !updated {
+			t.Error("recorded golden was not reported as updated")
+		}
+		if got, err := os.ReadFile(missing); err != nil || string(got) != "new" {
+			t.Errorf("recorded golden=%q, %v, want %q", got, err, "new")
 		}
 	})
 }

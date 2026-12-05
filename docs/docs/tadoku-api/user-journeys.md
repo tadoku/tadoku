@@ -40,9 +40,7 @@ registered account's ID. Put it in a `<domain>_<name>_journey_test.go` file;
 
 ### Reset and time
 
-- A serial journey is reset once, with no resets between steps; see
-  [Relationship files](./http-e2e.md#relationship-files). A journey may seed an
-  external cache or install a fault after reset; it removes a fault in cleanup.
+- A serial journey removes in its cleanup any fault it installs after reset.
 
 ### Tenant isolation
 
@@ -50,9 +48,3 @@ Flipt evaluation and management in journeys use the suite's tenant-aware
 protocol fixture, so they verify application routing and independent flag
 state, not the Flipt server's storage or SDK snapshot behavior. Those boundaries
 require separate real-provider verification.
-
-### Regenerating journey goldens
-
-`-update-goldens` also covers journey `golden.http` and `verify.json` files but
-never creates a missing file, so add empty placeholders before recording a new
-journey.

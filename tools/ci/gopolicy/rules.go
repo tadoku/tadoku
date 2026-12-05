@@ -177,6 +177,9 @@ func analyzeRules(rel string, file *ast.File) []finding {
 			return true
 		})
 	}
+	if strings.HasPrefix(rel, "services/") {
+		typeRules(s, rel)
+	}
 	return s.out
 }
 

@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 type roundTripperFunc func(*http.Request) (*http.Response, error)
@@ -16,6 +18,7 @@ func (f roundTripperFunc) RoundTrip(request *http.Request) (*http.Response, erro
 }
 
 func TestObservedTransportTracksRefreshesAndBoundedFetchErrors(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK engine")
 	observer := &recordingObserver{}
 	statuses := []int{http.StatusOK, http.StatusNotModified, http.StatusServiceUnavailable}
 	transport := &observedTransport{
@@ -59,6 +62,7 @@ func TestObservedTransportTracksRefreshesAndBoundedFetchErrors(t *testing.T) {
 }
 
 func TestObservedTransportRejectsOversizeSnapshotAndKeepsLastGood(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK engine")
 	observer := &recordingObserver{}
 	state := newProviderFetchState("default", observer)
 	bodies := []string{
@@ -143,6 +147,7 @@ func TestObservedTransportRejectsOversizeSnapshotAndKeepsLastGood(t *testing.T) 
 }
 
 func TestObservedTransportConfirmsRecoveredSnapshotOnMatchingNotModified(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK engine")
 	observer := &recordingObserver{}
 	statuses := []int{http.StatusOK, http.StatusNotModified, http.StatusNotModified}
 	state := newProviderFetchState("default", observer)

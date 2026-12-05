@@ -67,13 +67,14 @@ func TestCheckTree(t *testing.T) {
 					"var _ = jobs.SendEmailV1{}\nvar _ = mail.MaxLength\n\nfunc NewService() {}\n",
 				api + "features/profile/profile_service.go": "package profile\n\n" + imports +
 					"var _ = jobs.DeleteAccountV1{}\nvar _ = mail.MaxLength\n\n" +
-					"const pageSize = 50\n",
-				api + "features/logs/logs_service.go": "package logs\n\nconst pageSize = 20\n",
+					"const pageSize = 50\n\nvar retries = 0\n",
+				api + "features/logs/logs_service.go": "package logs\n\nconst pageSize = 20\n\nvar retries = 0\n",
 				api + "generated/sqlc/identity/reads/models.go": sqlcHeader +
 					"type Account struct{ ID, Email string }\n",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go": sqlcHeader +
 					"const findAccount = `-- name: FindAccount :one\n" +
-					"select a.user_id, a.email from accounts a where a.token_hash = $1\n`\n",
+					"select a.user_id, a.email from accounts a where a.token_hash = $1\n`\n\n" +
+					"const countAccounts = `-- name: CountAccounts :one\nselect count(*) from accounts\n`\n",
 				api + "e2e/access_level_test.go": e2eHeader +
 					"var _ openapi.StrictServerInterface\n\n" +
 					"var _, _ = json.Marshal(openapi.LogCreateJSONRequestBody{})\n",
@@ -103,7 +104,8 @@ func TestCheckTree(t *testing.T) {
 					"type Account struct {\n\tID           string\n\tPasswordHash []byte\n}\n",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go": sqlcHeader +
 					"const findHash = `-- name: FindHash :one\n" +
-					"select password_hash from accounts where user_id = $1\n`\n",
+					"select password_hash from accounts where user_id = $1\n`\n\n" +
+					"const findAll = `-- name: FindAll :many\nselect a.* from accounts a\n`\n",
 				api + "e2e/logs_test.go": e2eHeader +
 					"func f(raw []byte, d decoder) {\n\tvar logs []openapi.Log\n\t_ = json.Unmarshal(raw, &logs)\n" +
 					"\tone := new(openapi.Log)\n\t_ = d.Decode(one)\n\t_ = json.Unmarshal(raw, &openapi.Log{})\n" +
@@ -123,6 +125,7 @@ func TestCheckTree(t *testing.T) {
 				api + "features/email/email_sender_service.go extra-service",
 				api + "features/email/email_sender_service.go optional-dependency",
 				api + "features/posts/posts_service.go duplicated-constant",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/models.go secret-read",
 			},

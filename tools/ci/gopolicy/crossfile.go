@@ -20,14 +20,15 @@ var (
 		"features/identity.NewReader":   true,
 		"features/profile.NewAvatars":   true,
 	}
-	secretColumn  = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
-	devImagePull  = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
-	pullName      = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
-	pullTag       = regexp.MustCompile(`\btag = "([^"]*)"`)
-	selectList    = regexp.MustCompile(`(?is)\bselect\b(.*?)\bfrom\b`)
-	moduleComment = regexp.MustCompile(`(?m)#.*$`)
-	pullDigest    = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
-	majorVersion  = regexp.MustCompile(`^[0-9]+$`)
+	secretColumn   = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
+	devImagePull   = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
+	pullName       = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
+	pullTag        = regexp.MustCompile(`\btag = "([^"]*)"`)
+	wildcardColumn = regexp.MustCompile(`(^|,)\s*(\w+\.)?\*`)
+	selectList     = regexp.MustCompile(`(?is)\bselect\b(.*?)\bfrom\b`)
+	moduleComment  = regexp.MustCompile(`(?m)#.*$`)
+	pullDigest     = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
+	majorVersion   = regexp.MustCompile(`^[0-9]+$`)
 )
 
 type declaration struct {
@@ -96,7 +97,8 @@ func (x *index) add(rel string, fset *token.FileSet, file *ast.File) {
 							x.domain = append(x.domain, at(name.Pos(), name.Name, ""))
 						}
 						if feature && len(spec.Values) == len(spec.Names) {
-							if value := constantText(s, spec.Values[i]); value != "" {
+							value := constantText(s, spec.Values[i])
+							if value != "" && (decl.Tok == token.CONST || strings.HasPrefix(value, "regexp ")) {
 								x.constants = append(x.constants, at(name.Pos(), name.Name, value))
 							}
 						}
@@ -235,7 +237,7 @@ func analyzeGenerated(rel string, file *ast.File) []finding {
 			}
 		case *ast.BasicLit:
 			for _, projection := range selectList.FindAllStringSubmatch(node.Value, -1) {
-				if secretColumn.MatchString(projection[1]) || strings.Contains(projection[1], "*") {
+				if secretColumn.MatchString(projection[1]) || wildcardColumn.MatchString(projection[1]) {
 					secret(node.Pos())
 				}
 			}

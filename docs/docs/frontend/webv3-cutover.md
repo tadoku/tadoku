@@ -63,11 +63,19 @@ redirect to `next.tadoku.app/admin` as they are.
   route does not rewrite the `Host` header and that `TADOKU_WEB_URL` uses
   `https`.
 - **A Webv2 tab opened before the switch.** Before host switch step 3
-  (`scripts/ops/webv3-cutover --help`), open a Webv2 tab on `tadoku.app`, signed out or with an account outside the `release-webv3-access`
-  segment, since Webv2 sends accounts in it to `next.tadoku.app`. After that step,
-  reload it: it must show Webv3. Before a reload such a tab keeps rendering
+  (`scripts/ops/webv3-cutover --help`), open a Webv2 tab on `tadoku.app`,
+  signed out or with an account outside the `release-webv3-access` segment,
+  since Webv2 sends accounts in it to `next.tadoku.app`. After that step, reload
+  it: it must show Webv3. Before a reload such a tab keeps rendering
   Webv2 pages it already loaded; a link to a page it has not loaded gets a 404
   for its `/_next/static/*` script and falls back to a full load on Webv3.
+
+## Rollback
+
+The rollback steps are in `scripts/ops/webv3-cutover --help`. They need Webv2
+still deployed at its last image, so do not retire it while a rollback is
+possible. If Webv3 itself is at fault, also empty the `release-webv3-access`
+segment, or flagged accounts are sent back to it.
 
 ## When a Webv3 alert fires
 

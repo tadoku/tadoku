@@ -1,30 +1,16 @@
 #!/usr/bin/env bash
 # Stand-in gh: runs come from $STUB/runs.json, main's head from $STUB/main-sha, and `run watch` exits with
-# $STUB/watch-status. `workflow run` queues a dispatched run that the second `run list` after it shows, as GitHub
-# lists a new run only after a moment; with $STUB/second-dispatch someone else's dispatch lands at the same time.
+# $STUB/watch-status. `workflow run` prints the created run's URL, numbered from 3, unless $STUB/no-run-url exists.
 # Logs every call.
 echo "gh $*" >>"$STUB/calls"
 case "$1 $2" in
-  "api user") echo canary-operator ;;
   "api repos/tadoku/tadoku/commits/main") jq -n --arg sha "$(cat "$STUB/main-sha")" '{sha: $sha}' ;;
-  "run list")
-    if [[ " $* " == *" --event workflow_dispatch "* ]]; then
-      jq '[.[] | select(.event == "workflow_dispatch")] | sort_by(-.databaseId)' "$STUB/runs.json"
-      if [[ -f $STUB/pending ]]; then
-        runs=$(jq --slurpfile new "$STUB/pending" '. + $new' "$STUB/runs.json")
-        printf '%s\n' "$runs" >"$STUB/runs.json"
-        rm "$STUB/pending"
-      fi
-    else
-      cat "$STUB/runs.json"
-    fi
-    ;;
+  "run list") cat "$STUB/runs.json" ;;
   "workflow run")
-    jq --arg sha "$(cat "$STUB/main-sha")" '{databaseId: ((map(.databaseId) | max) + 1),
-      event: "workflow_dispatch", status: "queued", headSha: $sha}' "$STUB/runs.json" >"$STUB/pending"
-    if [[ -f $STUB/second-dispatch ]]; then
-      jq '.databaseId += 1' "$STUB/pending" >>"$STUB/pending"
-    fi
+    id=$(($(cat "$STUB/last-run" 2>/dev/null || echo 2) + 1))
+    echo "$id" >"$STUB/last-run"
+    echo "Created workflow_dispatch event for webv3-production-canary.yaml at main"
+    [[ -f $STUB/no-run-url ]] || echo "https://github.com/tadoku/tadoku/actions/runs/$id"
     ;;
   "run watch") exit "$(cat "$STUB/watch-status")" ;;
   "run view") cat "$STUB/jobs.json" ;;

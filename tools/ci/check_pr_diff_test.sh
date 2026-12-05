@@ -248,6 +248,8 @@ change fail "PEM file added to an image" - frontend/apps/authv2/Dockerfile 'FROM
 change fail "NODE_EXTRA_CA_CERTS baked into an image" - frontend/apps/webv3/Dockerfile 'ENV NODE_EXTRA_CA_CERTS=/ca.crt\n'
 change fail "build argument declared after another instruction" - frontend/apps/webv3/Dockerfile 'RUN true\n  ARG SESSION_SECRET=x\n'
 change pass "indented VITE_BUILD_ID build argument" - frontend/apps/webv3/Dockerfile 'RUN true\n  ARG VITE_BUILD_ID\n'
+change fail "build argument whose name only differs in case" - frontend/apps/webv3/Dockerfile 'ARG vite_build_id\n'
+change pass "lowercase instruction for VITE_BUILD_ID" - frontend/apps/webv3/Dockerfile 'arg VITE_BUILD_ID=dev\n'
 change fail "lowercase build argument" - frontend/apps/webv3/Dockerfile 'arg API_TOKEN\n'
 change fail "second build argument on the VITE_BUILD_ID line" - frontend/apps/webv3/Dockerfile 'ARG VITE_BUILD_ID API_TOKEN\n'
 change fail "JSON-form COPY of a certificate" - frontend/apps/webv3/Dockerfile 'COPY ["lab.crt", "/certs/lab.crt"]\n'

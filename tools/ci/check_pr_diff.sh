@@ -136,7 +136,8 @@ done < <(tree_diff -U0 "$base" -- 'frontend/apps/*/Dockerfile' |
     /^\+\+\+ / { file = substr($0, 7); next }
     !/^\+/ { next }
     { line = toupper(substr($0, 2)) }
-    line ~ /^[ \t]*ARG[ \t]/ && line !~ /^[ \t]*ARG[ \t]+VITE_BUILD_ID(=[^ \t]*)?[ \t]*$/ {
+    # Instructions are case-insensitive; argument names are not.
+    line ~ /^[ \t]*ARG[ \t]/ && substr($0, 2) !~ /^[ \t]*[Aa][Rr][Gg][ \t]+VITE_BUILD_ID(=[^ \t]*)?[ \t]*$/ {
       print file ":adds a build argument other than VITE_BUILD_ID; never pass credentials at build time." }
     line ~ /\.(CRT|PEM)([^A-Z0-9_]|$)/ && line !~ /^[ \t]*#/ {
       print file ":names a certificate file; never copy one into the image, supply a private CA at runtime." }

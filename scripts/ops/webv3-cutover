@@ -88,7 +88,7 @@ headers() { curl --silent --show-error --max-time 15 --output /dev/null --dump-h
 status_of() { headers "$1" | head -n1 | awk '{print $2}'; }
 has_header() { sed '/^\r\{0,1\}$/q' <<<"$2" | grep -qi "^$1:"; }
 lacks_header() { ! has_header "$@"; }
-disallows_all() { grep -qiE '^disallow: */\r?$' <<<"$1"; }
+disallows_all() { grep -qiE '^disallow: */$' <<<"${1//$'\r'/}"; }
 allows_all() { ! disallows_all "$1"; }
 
 # kind <url>: webv3, other (2xx/3xx without Webv3's header) or down, judged from one response.
@@ -170,24 +170,11 @@ canary() {
     echo "dry run: would run gh workflow run $workflow -R $repo --ref main, then wait for it; nothing changed"
     return
   fi
-  local me before new=() id=''
-  me=$(gh api user --jq .login)
-  # gh workflow run returns no run ID: the run is the one new dispatch on main by this user, and two is ambiguous.
-  dispatches() {
-    gh run list -R "$repo" --workflow "$workflow" --event workflow_dispatch --branch main --user "$me" --limit 10 \
-      --json databaseId | jq -r --argjson before "${before:-0}" '.[].databaseId | select(. > $before)'
-  }
-  before=$(dispatches | sort -n | tail -n1)
-  gh workflow run "$workflow" -R "$repo" --ref main
-  for _ in $(seq 1 "${WEBV3_CUTOVER_DISPATCH_POLLS:-30}"); do
-    mapfile -t new < <(dispatches)
-    ((${#new[@]} == 0)) || break
-    sleep "${WEBV3_CUTOVER_POLL_SECONDS:-5}"
-  done
-  ((${#new[@]} < 2)) || fail "Runs ${new[*]} were dispatched by $me at once, so this cannot tell which is the canary" \
-    "it started; watch them with gh run watch."
-  id=${new[0]:-}
-  [[ -n $id ]] || fail "The dispatched canary run did not appear; see gh run list --workflow $workflow."
+  local id
+  # gh workflow run prints the created run's URL; without it the run cannot be told from someone else's.
+  id=$(gh workflow run "$workflow" -R "$repo" --ref main | sed -nE 's|.*/actions/runs/([0-9]+).*|\1|p' | tail -n1)
+  [[ -n $id ]] || fail "gh returned no run URL for the dispatch (a current gh prints it); find the run in" \
+    "gh run list --workflow $workflow and watch it by hand."
   gh run watch "$id" -R "$repo" --exit-status || fail "Canary run $id failed."
   # A run whose canary job is skipped, as while WEBV3_CANARY_ENABLED is not true, also ends green.
   gh run view "$id" -R "$repo" --json jobs |

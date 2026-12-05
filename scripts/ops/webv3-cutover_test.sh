@@ -49,13 +49,13 @@ cat >"$STUB/sites.json" <<EOF
   "noindex": {
     "/": {"status": 200, "headers": {$csp, "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex"},
       "body": "<link rel=\"canonical\" href=\"{origin}/\" nonce=\"n\"/>"},
-    "/robots.txt": {"status": 200, "body": "User-agent: *\nAllow: /\n"},
+    "/robots.txt": {"status": 200, "body": "User-agent: *\r\nDisallow: /\r\n"},
     "/healthz": {"status": 200},
     "/api/internal/immersion/contests/configuration-options": {"status": 200}
   },
   "next": {
     "/": {"status": 200, "headers": {$csp, "X-Robots-Tag": "noindex, nofollow"}},
-    "/robots.txt": {"status": 200, "body": "User-agent: *\nDisallow: /\n"}
+    "/robots.txt": {"status": 200, "body": "User-agent: *\r\nDisallow: /\r\n"}
   },
   "webv2": {"/": {"status": 200, "body": "<html>Webv2</html>"}},
   "account": {"/login": {"status": 200}},
@@ -70,7 +70,7 @@ for _ in 1 2 3 4 5 6 7; do
   IFS='=' read -r name origin <&"${SERVER[0]}"
   site[$name]=$origin
 done
-export WEBV3_CUTOVER_POLL_SECONDS=0 WEBV3_CUTOVER_APEX=${site[webv3]} WEBV3_CUTOVER_NEXT=${site[next]} WEBV3_CUTOVER_ACCOUNT=${site[account]}
+export WEBV3_CUTOVER_APEX=${site[webv3]} WEBV3_CUTOVER_NEXT=${site[next]} WEBV3_CUTOVER_ACCOUNT=${site[account]}
 
 # status reads the canary's host from the workflow beside the script, so each case gets its own tree.
 tree() {
@@ -106,6 +106,8 @@ check "verify passes once the apex serves Webv3" prints 'ok    an /api/internal 
 check "verify fails while the apex serves Webv2" says "FAIL  ${site[webv2]}/ sends Webv3's Content-Security" \
   with_apex "${site[webv2]}" "$tool" verify
 check "verify fails on a noindex apex" says "FAIL  ${site[noindex]}/ sends no X-Robots-Tag" \
+  with_apex "${site[noindex]}" "$tool" verify
+check "verify reads a CRLF robots.txt that blocks crawlers" says "FAIL  ${site[noindex]}/robots.txt allows crawlers" \
   with_apex "${site[noindex]}" "$tool" verify
 check "verify fails when next is indexable" says 'robots.txt disallows /' \
   env WEBV3_CUTOVER_NEXT="${site[webv3]}" "$tool" verify
@@ -151,16 +153,15 @@ journey success
 check "canary without --execute dispatches nothing" prints 'dry run' "$tool" canary
 check "the dry run made no gh call" test "$(dispatched)" = 0
 echo 0 >"$STUB/watch-status"
-check "canary --execute dispatches and waits for the new run" prints 'Canary run 3 passed' "$tool" canary --execute
+check "canary --execute watches the run its dispatch created" prints 'Canary run 3 passed' "$tool" canary --execute
 echo 1 >"$STUB/watch-status"
 check "canary --execute fails with a red run" says 'Canary run 4 failed' "$tool" canary --execute
 echo 0 >"$STUB/watch-status"
 journey skipped
 check "canary --execute fails when the journey did not run" says 'journey did not pass' "$tool" canary --execute
-touch "$STUB/second-dispatch"
-check "canary --execute refuses to pick between two new runs" says 'cannot tell which' "$tool" canary --execute
+touch "$STUB/no-run-url"
+check "canary --execute refuses to guess the run when gh returns no URL" says 'no run URL' "$tool" canary --execute
 check "each --execute dispatched once" test "$(dispatched)" = 4
-check "canary --execute lists only the caller's runs" grep -q -- '--user canary-operator' "$STUB/calls"
 
 touch "$STUB/deployment-frontend-webv2"
 before=$(tree before "${site[next]}")

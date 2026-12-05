@@ -1,0 +1,70 @@
+---
+id: user-sign-ins-list
+title: "Lists a user's sign-ins of the last 90 days (admin only)"
+description: "Returns the user's session-creating sign-ins, newest first: registrations, password logins and recovery links. Sign-ins are kept for 90 days, and older ones are never listed or counted. The total stays set on a page past the end. Times are UTC."
+sidebar_label: "Lists a user's sign-ins of the last 90 days (admin only)"
+hide_title: true
+hide_table_of_contents: true
+api: eJzlV99v20YM/leIe1kLKLbTtQPmPhVtMRjriqJtXhYYBq2jrGukO/WOcuIa+t8H3kn+ETtLCuxtL3Ys8ciPvI8fma3SFHJvGjbOqqn6TNx6G4BLgjaQ/yVAoBCMsxe5J2RjVxDMyl4YGzKwdEuBoTA+8BQ8rUxgj+IqZNBgCLfOa6jcytgAaDV4yt2a/AYqY2/CCL70rgA9wQ01DIXz8PsENG5CFo+4SpMHZykZWVqTh8oEJg3OQ+5ay6RH8LUkYMdYQWDcCGwGZwGhwRUJGI5JkRVbU/furr6+HalMuYYS7plWUyWJC7KZDR9MYJUpxlVQ02uFujZWzTMVKG+94Y2aXm9V7tyNoTctl2p6Pe/mmWrQY01MPkQDizWpqTJaZcpImRvkUmXK0/fWeNJqyr6lTIW8pBrVdKt408iJwN7YlcpU4XyNLNhao1XXZTunkt7g9ntLfnPkt8AqUHbvkv8m7y6WGEin4ti2XpKXOpwAMJZpRf4k4iKYHz8b9sUEbkuyMJF7w2UgyxkgQ+0Cw+Vk8giAuQQIjbOBghi8mEzk6zhGaPOcQijaCnZ3qjKVO8tkWeyxaSqTxxfjb0EObU+juuU3yvkopWslvF8YG4QPQrShBpbueBGLwu6GIj0aL9HZJKS7g/sA6D1KyQxTHZ4SmPTC2AXKq5q4dEKlpXe3gfz+r0WN35xfrMmHlLcTsKZZoNaegvwQbi9wJcU4i3MX599IqJHpgk1NqtvBOWNPtq0F/6AEMa29RsSfSQ8Wogdq3u1zOuPu+Kal33tjKLA21QY8oYbCuzp2+lUgf/FGMn0NjkvyiX3WWYIaOS9Jjw5A5qV3tVwn6dhQhfFUuDvhJBbozaAS8UEdWrtaCDe9JbmTGOAwgXtXcUro+/nYtqoSwmPwsMI1gXUQHULvUJDLCVxWlNSji7f9pLL1nSFSvglM9X9Sv1tjtbsVitWYJ97FT7Tau6h8qcLxYWVse3dUtgOSPimHvDJSnNkn6I9lMPu0finSMvu0/u017OsZEeeurTQsZRL4kJCf1O+gN56E4eCSSkJNPoO8ZWAHry5fwHLDFA5xSFGlrWVklqgjrjM4ukyxYfmp0hBS8dFecR7n0sco6OCKozk+zFqToFQyEvtRO5JGvq9jj9bABKC64Q2YGMjTL0GIKn6gH0t0h3UTc7lUp5nF6dp18uLlOTU3do2V0UPVMghtXgIGQLC0QjZrShPM+fQt9YnTxcLsHXCJDEYwMSBcXc3eqRjp8jRSa7Hl0nnzg3Qy+vXUqHB+abQmC8+iS1kGnifrl2dcijKJXeFaG3cVrKTDNqCpIk5xXp2LM0CJKgmtxTWaxJDuQG/VKipPXCWmaizhwnhrdDceblqkivx62EJaX6mpKpmbMB2PGbW7aUfYNGNszDhpGVbjxrvCVDRW3cGa80UGZBoSh8vOfpw15k/aDPtAMhFmp4UhhVr0i2RMwtjCxfM9H/qoF9iYKA852RCZ3rv4a/ZVhtdRBivDZbsc5a7ukxm+lpVbjms0dvxh9vb9xy/vpdI7JVaXo8loIo8aF7hGexBGCCnsut8yfScdtgw8i/cPzlab5/dbY7vfOP6vK3XPDKY7HjcVGisVjxe47Tl7HVtEWDqN82FH23mmShdYLLZb2VOvfNV18jhtmkJmbYJ0xAO75mH9H952z0K8oc1+q15j1YqJkvX36SGfsuk+EnxYLvcI5vLDmzQpfqoCzz73y+RzeCjw0Md2cxhzACT/csiQTlMuRk8v3uQ5NXxw5GS7Ftg7xfrjvXQxnmjHTdSO/g/xfhbOPRkZwMmnXM/ZM9ttkqau29mnVw+e6HPcpS4pdF33D0//Ni8=
+sidebar_class_name: "get api-method"
+info_path: api/profile/profile-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Lists a user's sign-ins of the last 90 days (admin only)"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/users/{id}/sign-ins"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Returns the user's session-creating sign-ins, newest first: registrations, password logins and recovery links. Sign-ins are kept for 90 days, and older ones are never listed or counted. The total stays set on a page past the end. Times are UTC.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./user-sign-ins-list.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./user-sign-ins-list.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./user-sign-ins-list.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

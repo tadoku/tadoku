@@ -24,6 +24,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api/profile/user-sign-ins-list",
+          label: "Lists a user's sign-ins of the last 90 days (admin only)",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api/profile/account-deletion-create",
           label: "Request the deletion of a user's account (admin only)",
           className: "api-method post",

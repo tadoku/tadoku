@@ -14,6 +14,7 @@ type IdentitySession = identity.Session
 type IdentityAuthenticatedSession = identity.AuthenticatedSession
 type IdentityError = identity.Error
 type IdentityDevice = identity.Device
+type IdentityListSignIns = identity.ListSignIns
 
 func NewIdentityDevice(userAgent, ip string) IdentityDevice { return identity.NewDevice(userAgent, ip) }
 

@@ -185,6 +185,52 @@ where expired.signed_in_at < sqlc.arg(cutoff)
     for update skip locked
   );
 
+-- name: ListSignIns :many
+with recent as (
+  select
+    sign_ins.id,
+    sign_ins.signed_in_at,
+    sign_ins.method,
+    sign_ins.browser,
+    sign_ins.browser_major_version,
+    sign_ins.os,
+    sign_ins.ip_address,
+    sign_ins.user_agent
+  from sign_ins
+  where
+    sign_ins.user_id = sqlc.arg(user_id)
+    and sign_ins.signed_in_at >= sqlc.arg(cutoff)
+), page as (
+  select
+    recent.id,
+    recent.signed_in_at,
+    recent.method,
+    recent.browser,
+    recent.browser_major_version,
+    recent.os,
+    recent.ip_address,
+    recent.user_agent
+  from recent
+  order by recent.signed_in_at desc, recent.id desc
+  limit sqlc.arg(page_size)::integer
+  offset sqlc.arg(start_from)::integer
+), total as (
+  select count(*) as total_size
+  from recent
+)
+select
+  page.signed_in_at,
+  page.method,
+  page.browser,
+  page.browser_major_version,
+  page.os,
+  page.ip_address,
+  page.user_agent,
+  total.total_size
+from total
+left join page on true
+order by page.signed_in_at desc, page.id desc;
+
 -- name: UpdateAccountEmail :exec
 update accounts
 set email = sqlc.arg(email), email_normalized = sqlc.arg(email), updated_at = sqlc.arg(now)

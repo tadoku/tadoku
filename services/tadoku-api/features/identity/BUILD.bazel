@@ -16,6 +16,8 @@ go_library(
         "identity_repository.go",
         "identity_service.go",
         "identity_settings_service.go",
+        "identity_sign_ins_repository.go",
+        "identity_sign_ins_service.go",
         "identity_throttle_store.go",
         "identity_values.go",
     ],

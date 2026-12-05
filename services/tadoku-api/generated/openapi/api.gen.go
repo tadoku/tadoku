@@ -377,6 +377,93 @@ func (e ProfileErrorResponseError) Valid() bool {
 	}
 }
 
+// Defines values for ProfileSignInBrowser.
+const (
+	ProfileSignInBrowserChrome          ProfileSignInBrowser = "chrome"
+	ProfileSignInBrowserEdge            ProfileSignInBrowser = "edge"
+	ProfileSignInBrowserFirefox         ProfileSignInBrowser = "firefox"
+	ProfileSignInBrowserOpera           ProfileSignInBrowser = "opera"
+	ProfileSignInBrowserOther           ProfileSignInBrowser = "other"
+	ProfileSignInBrowserSafari          ProfileSignInBrowser = "safari"
+	ProfileSignInBrowserSamsungInternet ProfileSignInBrowser = "samsung_internet"
+)
+
+// Valid indicates whether the value is a known member of the ProfileSignInBrowser enum.
+func (e ProfileSignInBrowser) Valid() bool {
+	switch e {
+	case ProfileSignInBrowserChrome:
+		return true
+	case ProfileSignInBrowserEdge:
+		return true
+	case ProfileSignInBrowserFirefox:
+		return true
+	case ProfileSignInBrowserOpera:
+		return true
+	case ProfileSignInBrowserOther:
+		return true
+	case ProfileSignInBrowserSafari:
+		return true
+	case ProfileSignInBrowserSamsungInternet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileSignInMethod.
+const (
+	Password     ProfileSignInMethod = "password"
+	RecoveryLink ProfileSignInMethod = "recovery_link"
+	Registration ProfileSignInMethod = "registration"
+)
+
+// Valid indicates whether the value is a known member of the ProfileSignInMethod enum.
+func (e ProfileSignInMethod) Valid() bool {
+	switch e {
+	case Password:
+		return true
+	case RecoveryLink:
+		return true
+	case Registration:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileSignInOs.
+const (
+	ProfileSignInOsAndroid  ProfileSignInOs = "android"
+	ProfileSignInOsChromeos ProfileSignInOs = "chromeos"
+	ProfileSignInOsIos      ProfileSignInOs = "ios"
+	ProfileSignInOsLinux    ProfileSignInOs = "linux"
+	ProfileSignInOsMacos    ProfileSignInOs = "macos"
+	ProfileSignInOsOther    ProfileSignInOs = "other"
+	ProfileSignInOsWindows  ProfileSignInOs = "windows"
+)
+
+// Valid indicates whether the value is a known member of the ProfileSignInOs enum.
+func (e ProfileSignInOs) Valid() bool {
+	switch e {
+	case ProfileSignInOsAndroid:
+		return true
+	case ProfileSignInOsChromeos:
+		return true
+	case ProfileSignInOsIos:
+		return true
+	case ProfileSignInOsLinux:
+		return true
+	case ProfileSignInOsMacos:
+		return true
+	case ProfileSignInOsOther:
+		return true
+	case ProfileSignInOsWindows:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImmersionLogExportParamsFormat.
 const (
 	Csv  ImmersionLogExportParamsFormat = "csv"
@@ -1398,6 +1485,47 @@ type ProfileErrorResponse struct {
 // ProfileErrorResponseError defines model for ProfileErrorResponse.Error.
 type ProfileErrorResponseError string
 
+// ProfileSignIn defines model for ProfileSignIn.
+type ProfileSignIn struct {
+	// Browser The browser family read from the User-Agent; other when none matched.
+	Browser ProfileSignInBrowser `json:"browser"`
+
+	// BrowserMajorVersion null when the User-Agent gave no major version.
+	BrowserMajorVersion nullable.Nullable[int] `json:"browser_major_version"`
+
+	// IpAddress The client IP address, IPv4 or IPv6; null when none could be parsed.
+	IpAddress nullable.Nullable[string] `json:"ip_address"`
+	Method    ProfileSignInMethod       `json:"method"`
+
+	// Os The operating system family read from the User-Agent; other when none matched.
+	Os         ProfileSignInOs `json:"os"`
+	SignedInAt time.Time       `json:"signed_in_at"`
+
+	// UserAgent The User-Agent header, cut to 512 bytes; null when the request had none.
+	UserAgent nullable.Nullable[string] `json:"user_agent"`
+}
+
+// ProfileSignInBrowser The browser family read from the User-Agent; other when none matched.
+type ProfileSignInBrowser string
+
+// ProfileSignInMethod defines model for ProfileSignIn.Method.
+type ProfileSignInMethod string
+
+// ProfileSignInOs The operating system family read from the User-Agent; other when none matched.
+type ProfileSignInOs string
+
+// ProfileSignInList defines model for ProfileSignInList.
+type ProfileSignInList struct {
+	// NextPageToken is empty if there's no next page
+	//
+	// Example: 1
+	NextPageToken string          `json:"next_page_token"`
+	SignIns       []ProfileSignIn `json:"sign_ins"`
+
+	// TotalSize Number of the user's sign-ins in the last 90 days.
+	TotalSize int `json:"total_size"`
+}
+
 // ProfileUserList defines model for ProfileUserList.
 type ProfileUserList struct {
 	TotalSize int                    `json:"total_size"`
@@ -1641,6 +1769,15 @@ type ProfileUsersListParams struct {
 
 	// Query Fuzzy search on display name and email
 	Query *string `form:"query,omitempty" json:"query,omitempty"`
+}
+
+// ProfileUserSignInsListParams defines parameters for ProfileUserSignInsList.
+type ProfileUserSignInsListParams struct {
+	// Page Zero-based page number.
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize 20 when 0 or absent, at most 100.
+	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
 }
 
 // AuthzRoleUpdateJSONRequestBody defines body for AuthzRoleUpdate for application/json ContentType.
@@ -2043,6 +2180,9 @@ type ServerInterface interface {
 	// ProfileAccountDeletionCreate Request the deletion of a user's account (admin only)
 	// (POST /profile/users/{id}/account-deletion)
 	ProfileAccountDeletionCreate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ProfileUserSignInsList Lists a user's sign-ins of the last 90 days (admin only)
+	// (GET /profile/users/{id}/sign-ins)
+	ProfileUserSignInsList(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserSignInsListParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -4986,6 +5126,61 @@ func (siw *ServerInterfaceWrapper) ProfileAccountDeletionCreate(w http.ResponseW
 	handler.ServeHTTP(w, r)
 }
 
+// ProfileUserSignInsList operation middleware
+func (siw *ServerInterfaceWrapper) ProfileUserSignInsList(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProfileUserSignInsListParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileUserSignInsList(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -5181,6 +5376,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/immersion/languages/{code}", wrapper.ImmersionLanguageUpdate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users", wrapper.ProfileUsersList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}", wrapper.ProfileUserFindByID)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/sign-ins", wrapper.ProfileUserSignInsList)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/profile/users/{id}/account-deletion", wrapper.ProfileAccountDeletionCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/registration", wrapper.IdentityRegistrationCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/login", wrapper.IdentityLoginCreate)
@@ -9594,6 +9790,69 @@ func (response ProfileAccountDeletionCreate503Response) VisitProfileAccountDelet
 	return nil
 }
 
+type ProfileUserSignInsListRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params ProfileUserSignInsListParams
+}
+
+type ProfileUserSignInsListResponseObject interface {
+	VisitProfileUserSignInsListResponse(w http.ResponseWriter) error
+}
+
+type ProfileUserSignInsList200JSONResponse ProfileSignInList
+
+func (response ProfileUserSignInsList200JSONResponse) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileUserSignInsList400Response struct {
+}
+
+func (response ProfileUserSignInsList400Response) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ProfileUserSignInsList401Response struct {
+}
+
+func (response ProfileUserSignInsList401Response) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileUserSignInsList403Response struct {
+}
+
+func (response ProfileUserSignInsList403Response) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileUserSignInsList404Response struct {
+}
+
+func (response ProfileUserSignInsList404Response) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ProfileUserSignInsList503Response struct {
+}
+
+func (response ProfileUserSignInsList503Response) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// AuthzRoleGet Fetches the role of the current user
@@ -9857,6 +10116,9 @@ type StrictServerInterface interface {
 	// ProfileAccountDeletionCreate Request the deletion of a user's account (admin only)
 	// (POST /profile/users/{id}/account-deletion)
 	ProfileAccountDeletionCreate(ctx context.Context, request ProfileAccountDeletionCreateRequestObject) (ProfileAccountDeletionCreateResponseObject, error)
+	// ProfileUserSignInsList Lists a user's sign-ins of the last 90 days (admin only)
+	// (GET /profile/users/{id}/sign-ins)
+	ProfileUserSignInsList(ctx context.Context, request ProfileUserSignInsListRequestObject) (ProfileUserSignInsListResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -12338,6 +12600,33 @@ func (sh *strictHandler) ProfileAccountDeletionCreate(w http.ResponseWriter, r *
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ProfileAccountDeletionCreateResponseObject); ok {
 		if err := validResponse.VisitProfileAccountDeletionCreateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileUserSignInsList operation middleware
+func (sh *strictHandler) ProfileUserSignInsList(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserSignInsListParams) {
+	var request ProfileUserSignInsListRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileUserSignInsList(ctx, request.(ProfileUserSignInsListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileUserSignInsList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileUserSignInsListResponseObject); ok {
+		if err := validResponse.VisitProfileUserSignInsListResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

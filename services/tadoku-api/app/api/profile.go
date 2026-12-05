@@ -4,8 +4,9 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
+	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 )
 
 func (a *Application) ListUsers(ctx context.Context, pageSize, page int, query string) (*profile.UserList, error) {
@@ -22,6 +23,20 @@ func (a *Application) FindUser(ctx context.Context, userID uuid.UUID) (profile.U
 	}
 
 	return a.profile.FindUser(ctx, userID, a.roleNames)
+}
+
+func (a *Application) ListUserSignIns(
+	ctx context.Context,
+	query identity.ListSignIns,
+) (identity.SignInPage, error) {
+	if err := a.roles.RequireAdmin(ctx); err != nil {
+		return identity.SignInPage{}, err
+	}
+
+	if _, err := a.profile.FindProfile(ctx, query.UserID); err != nil {
+		return identity.SignInPage{}, err
+	}
+	return a.identity.ListSignIns(ctx, query)
 }
 
 func (a *Application) roleNames(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]string, error) {
@@ -50,7 +65,7 @@ func (a *Application) RefreshOwnAvatar(ctx context.Context) error {
 		return err
 	}
 
-	actorID, err := identity.RequireActorID(ctx)
+	actorID, err := requestidentity.RequireActorID(ctx)
 	if err != nil {
 		return err
 	}

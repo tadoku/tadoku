@@ -129,7 +129,7 @@ func analyzeRepo(rel string, file *ast.File) []finding {
 		case *ast.SelectorExpr:
 			importPath, name := ref(node)
 			switch {
-			case importPath == apiImport+"infra/postgres" && name == "RunInTransaction" &&
+			case importPath == apiImport+"infra/postgres" && (name == "RunInTransaction" || name == "RunReadOnly") &&
 				!in("app/", "cmd/", "infra/postgres/", "internal/test"):
 				report(node.Pos(), "transaction-owner", transactionOwner)
 			case importPath == apiImport+"internal/identity" && name == "ParseSubject" &&

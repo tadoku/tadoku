@@ -71,6 +71,38 @@ if (cd "$repo/docs" && "$script" HEAD >/dev/null 2>&1); then
 fi
 rm -rf "$repo"
 
+jobs_contract() {
+  local want=$1 name=$2 change=$3
+  local repo dir
+  repo=$(mktemp -d)
+  git -C "$repo" init -q
+  dir=$repo/services/tadoku-api/domain/jobs
+  mkdir -p "$dir/testdata"
+  printf '{"year": 2025}\n' >"$dir/testdata/a.v1.json"
+  printf 'package jobs\n\ntype A struct {\n\tYear int `json:"year"`\n}\n' >"$dir/jobs.go"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+  (cd "$dir" && eval "$change")
+  local got=pass
+  (cd "$repo" && "$script" HEAD >/dev/null 2>&1) || got=fail
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: $name: got $got, want $want"
+    failures=$((failures + 1))
+  fi
+  rm -rf "$repo"
+}
+
+jobs_contract fail "released payload golden edited" 'printf "{\"year\": 2026}\n" >testdata/a.v1.json'
+jobs_contract fail "released payload golden edited and staged" 'printf "{\"year\": 1}\n" >testdata/a.v1.json; git add -A'
+jobs_contract fail "released payload golden renamed to another version" 'git mv testdata/a.v1.json testdata/a.v2.json'
+jobs_contract pass "payload golden deleted with its retired type" 'rm testdata/a.v1.json'
+jobs_contract pass "new version golden added" 'printf "{\"year\": 2025, \"month\": 1}\n" >testdata/a.v2.json'
+jobs_contract fail "payload field added with omitempty" \
+  'sed -i "s/^}$/\tNote string \`json:\"note,omitempty\"\`\n}/" jobs.go'
+jobs_contract fail "payload field added with omitzero" \
+  'sed -i "s/^}$/\tAt int \`json:\"at,omitzero\"\`\n}/" jobs.go'
+jobs_contract pass "payload field added without omission" 'sed -i "s/^}$/\tNote string \`json:\"note\"\`\n}/" jobs.go'
+
 tla() {
   local want=$1 name=$2 unaffected=$3
   shift 3

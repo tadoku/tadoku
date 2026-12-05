@@ -74,7 +74,12 @@ export async function handleNativeAction(request: Request, name: string) {
 
   const values = Object.fromEntries(form)
   if (name === 'recover') values.return_to = next ?? urls.webUrl
-  const forwarded: Record<string, string> = { Accept: 'application/json', Origin: urls.origin }
+  // Always set user-agent: when it is missing, Node's fetch sends its own, which the API would record as the browser's.
+  const forwarded: Record<string, string> = {
+    Accept: 'application/json',
+    Origin: urls.origin,
+    'user-agent': getRequestHeader('user-agent') ?? '',
+  }
   for (const header of ['cookie', 'x-dev-branch']) {
     const value = getRequestHeader(header)
     if (value) forwarded[header] = value

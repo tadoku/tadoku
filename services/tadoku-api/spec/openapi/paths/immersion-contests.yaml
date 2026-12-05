@@ -295,6 +295,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ImmersionLeaderboard"
+        "400":
+          description: >-
+            contest ID is not a valid UUID; a query parameter is malformed or repeated; page or page_size is negative;
+            activity_id is unknown; or language_code is not valid UTF-8 or contains a NUL character
         "404":
           description: not found
         "500":

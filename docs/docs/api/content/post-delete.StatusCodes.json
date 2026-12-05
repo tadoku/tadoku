@@ -1,1 +1,1 @@
-{"responses":{"204":{"description":"successful operation"},"403":{"description":"Not allowed"}}}
+{"responses":{"204":{"description":"successful operation"},"400":{"description":"Post ID is not a valid UUID"},"403":{"description":"Not allowed"}}}

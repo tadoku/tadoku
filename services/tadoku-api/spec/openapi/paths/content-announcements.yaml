@@ -86,6 +86,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ContentAnnouncementList"
+        "400":
+          description: A query parameter is malformed or repeated, or page or page_size is negative
       x-tadoku-source: Content
       x-tadoku-exposure: public
       x-legacy-path: /announcements/{namespace}
@@ -117,6 +119,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ContentAnnouncement"
+        "400":
+          description: Announcement ID is not a valid UUID
         "403":
           description: Not allowed
         "404":
@@ -189,6 +193,8 @@ paths:
       responses:
         "204":
           description: successful operation
+        "400":
+          description: Announcement ID is not a valid UUID
         "403":
           description: Not allowed
       x-tadoku-source: Content

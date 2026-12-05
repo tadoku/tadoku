@@ -308,7 +308,8 @@ func emailRequest(t *testing.T, token, method, path, body string, want int) []by
 	return response.Body.Bytes()
 }
 
-func TestEmailListTemplateLengthCountsCharacters(t *testing.T) {
+func emailListFixture(t *testing.T) string {
+	t.Helper()
 	api.reset(t, "")
 	err := resetRelationships(t.Context(),
 		api.db.Pool,
@@ -319,9 +320,23 @@ func TestEmailListTemplateLengthCountsCharacters(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeEmail(t, tenant.WithKey(t.Context(), tenant.Production()), emailService(), recoveryMail())
-	admin := emailTokens(t)["admin"]
+	return emailTokens(t)["admin"]
+}
+
+func TestEmailListTemplateLengthCountsCharacters(t *testing.T) {
+	admin := emailListFixture(t)
 
 	emailRequest(t, admin, http.MethodGet, "/emails?template="+url.QueryEscape(strings.Repeat("é", 100)), "", 200)
 
 	emailRequest(t, admin, http.MethodGet, "/emails?template="+strings.Repeat("a", 101), "", 400)
+}
+
+func TestEmailListRejectsNULFilters(t *testing.T) {
+	admin := emailListFixture(t)
+
+	for _, query := range []string{"template=%00", "recipient=reader%00%40example.test"} {
+		t.Run(query, func(t *testing.T) {
+			emailRequest(t, admin, http.MethodGet, "/emails?"+query, "", 400)
+		})
+	}
 }

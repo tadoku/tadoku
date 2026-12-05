@@ -252,6 +252,11 @@ func TestAdminAccountDeletionJourney(t *testing.T) {
 			as:      admin,
 			want:    http.StatusOK,
 		},
+		{
+			request: "deleted_user_read_only",
+			as:      admin,
+			want:    http.StatusOK,
+		},
 	})
 }
 

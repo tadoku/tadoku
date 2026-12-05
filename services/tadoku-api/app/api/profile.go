@@ -18,9 +18,13 @@ func (a *Application) ListUsers(ctx context.Context, pageSize, page int, query s
 	return a.profile.ListUsers(ctx, pageSize, page, query, a.roleNames)
 }
 
-func (a *Application) FindUser(ctx context.Context, userID uuid.UUID) (profile.User, error) {
+type FoundUser = profile.FoundUser
+type ActiveUser = profile.User
+type DeletedUser = profile.DeletedUser
+
+func (a *Application) FindUser(ctx context.Context, userID uuid.UUID) (FoundUser, error) {
 	if err := a.roles.RequireAdmin(ctx); err != nil {
-		return profile.User{}, err
+		return nil, err
 	}
 
 	return a.profile.FindUser(ctx, userID, a.roleNames)
@@ -52,7 +56,7 @@ func (a *Application) ListUserAuditEvents(
 		return nil, err
 	}
 
-	if _, err := a.profile.FindProfile(ctx, parameters.UserID); err != nil {
+	if err := a.profile.RequireUser(ctx, parameters.UserID); err != nil {
 		return nil, err
 	}
 	return a.audit.ListUserEvents(ctx, parameters)

@@ -191,9 +191,8 @@ func seed(ctx context.Context, args []string) error {
 		`insert into access_tokens (tenant, id, name, token_hash, scopes, created_at, expires_at)
          values ('tadoku/prod', md5('token-1')::uuid, 'Synthetic token', 'access-token',
           array['email:read'], '2026-01-01', '2100-01-01')`,
-		`insert into emails (tenant, id, template, recipient, subject, body, params, created_at)
-         select 'tadoku/prod', md5('email-' || i)::uuid, 'recovery', 'learner@example.invalid',
-          'Synthetic subject', 'Synthetic body', '{}'::jsonb,
+		`insert into emails (tenant, id, template, recipient, params, created_at)
+         select 'tadoku/prod', md5('email-' || i)::uuid, 'recovery', 'learner@example.invalid', '{}'::jsonb,
           '2026-01-01'::timestamp + i * interval '1 minute'
          from generate_series(1, 50 * SCALE) i`,
 		`insert into permission_relationships

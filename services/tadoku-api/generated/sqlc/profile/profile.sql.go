@@ -11,6 +11,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const findDeletedUser = `-- name: FindDeletedUser :one
+select display_name, deleted_at
+from users
+where id = $1
+  and deleted_at is not null
+`
+
+type FindDeletedUserRow struct {
+	DisplayName string
+	DeletedAt   pgtype.Timestamp
+}
+
+func (q *Queries) FindDeletedUser(ctx context.Context, id pgtype.UUID) (FindDeletedUserRow, error) {
+	row := q.db.QueryRow(ctx, findDeletedUser, id)
+	var i FindDeletedUserRow
+	err := row.Scan(&i.DisplayName, &i.DeletedAt)
+	return i, err
+}
+
 const findUserDisplayNames = `-- name: FindUserDisplayNames :many
 select id, display_name from users where id = any($1::uuid[])
 `

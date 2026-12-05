@@ -41,8 +41,8 @@ func TestRenderReturnsContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if subject != "Recover" || text != "Recover" || html == nil || *html != "<p>Recover</p>" {
-		t.Errorf("content=%q %q %v, want the renderer's content", subject, text, html)
+	if subject != "Recover" || text != "Recover" || html != "<p>Recover</p>" {
+		t.Errorf("content=%q %q %q, want the renderer's content", subject, text, html)
 	}
 	if request.Template != "account.recovery" || request.Data["recovery_url"] != recoveryData["recovery_url"] {
 		t.Errorf("request=%+v, want the template and its data", request)

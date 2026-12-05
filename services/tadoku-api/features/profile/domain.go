@@ -37,6 +37,21 @@ type User struct {
 	Role        string
 }
 
+func (User) isFoundUser() {}
+
+type DeletedUser struct {
+	ID          uuid.UUID
+	DisplayName string
+	DeletedAt   time.Time
+}
+
+func (DeletedUser) isFoundUser() {}
+
+// FoundUser is a User, whose account exists, or a DeletedUser, whose deletion has completed.
+type FoundUser interface {
+	isFoundUser()
+}
+
 type UserList struct {
 	Users     []User
 	TotalSize int

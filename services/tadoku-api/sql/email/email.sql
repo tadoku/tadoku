@@ -1,11 +1,10 @@
 -- name: Insert :exec
-insert into emails (id, template, recipient, subject, body, params, created_at, recipient_user_id)
-values ($1, $2, $3, $4, $5, $6, $7, $8);
+insert into emails (id, template, recipient, params, created_at, recipient_user_id)
+values ($1, $2, $3, $4, $5, $6);
 
 -- name: Find :one
 select e.id, e.tenant, e.template, e.recipient, e.params, e.created_at,
   e.status, e.sent_at, e.provider_message_id, e.error, e.recipient_user_id,
-  e.subject as legacy_subject, e.body as legacy_body,
   c.subject, c.text, c.html
 from emails as e
 left join email_contents as c
@@ -16,7 +15,6 @@ where e.id = $1;
 -- name: List :many
 select e.id, e.tenant, e.template, e.recipient, e.params, e.created_at,
   e.status, e.sent_at, e.provider_message_id, e.error, e.recipient_user_id,
-  e.subject as legacy_subject, e.body as legacy_body,
   c.subject, c.text, c.html
 from emails as e
 left join email_contents as c

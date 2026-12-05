@@ -39,6 +39,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/posts"
 	featureprofile "github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/emailrender"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/observability"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
@@ -56,6 +57,7 @@ var authenticationJWKS *httptest.Server
 var flipt *testflipt.Fixture
 var leaderboardValkey *leaderboardValkeyFixture
 var gravatar *gravatarFixture
+var emailRendering *emailrender.Renderer
 
 const callbackToken = "test-oathkeeper-callback-token"
 
@@ -96,6 +98,13 @@ func runTests(m *testing.M) (code int) {
 	defer flipt.Close()
 	gravatar = newGravatarFixture()
 	defer gravatar.close()
+	renderer := newEmailRenderer()
+	defer renderer.close()
+	emailRendering, err = emailrender.New(renderer.url, 5*time.Second)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	leaderboardValkey, err = newLeaderboardValkeyFixture(ctx)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

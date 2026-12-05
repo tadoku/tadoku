@@ -60,6 +60,8 @@ func TestServiceRejectsInvalidInputsBeforePersistence(t *testing.T) {
 			_, err := queue.Replay(ctx, 1, " "+strings.Repeat("a", 201)+" ", "reason", nil)
 			return err
 		}, "replay actor must be 1 to 200 characters after trimming whitespace"},
+		{"replay_actor_nul", func() error { _, err := queue.Replay(ctx, 1, "oper\x00ator", "reason", nil); return err }, "replay actor must be valid UTF-8 without a NUL character"},
+		{"replay_actor_invalid_utf8", func() error { _, err := queue.Replay(ctx, 1, "oper\xffator", "reason", nil); return err }, "replay actor must be valid UTF-8 without a NUL character"},
 		{"replay_reason_empty", func() error { _, err := queue.Replay(ctx, 1, "operator", " ", nil); return err }, "replay reason must be 1 to 500 characters after trimming whitespace"},
 		{"replay_reason_long", func() error { _, err := queue.Replay(ctx, 1, "operator", strings.Repeat("a", 501), nil); return err }, "replay reason must be 1 to 500 characters after trimming whitespace"},
 		{"replay_reason_long_multibyte", func() error {
@@ -70,6 +72,8 @@ func TestServiceRejectsInvalidInputsBeforePersistence(t *testing.T) {
 			_, err := queue.Replay(ctx, 1, "operator", " "+strings.Repeat("a", 501)+" ", nil)
 			return err
 		}, "replay reason must be 1 to 500 characters after trimming whitespace"},
+		{"replay_reason_nul", func() error { _, err := queue.Replay(ctx, 1, "operator", "re\x00pair", nil); return err }, "replay reason must be valid UTF-8 without a NUL character"},
+		{"replay_reason_invalid_utf8", func() error { _, err := queue.Replay(ctx, 1, "operator", "re\xffpair", nil); return err }, "replay reason must be valid UTF-8 without a NUL character"},
 		{"cleanup_limit_zero", func() error { _, err := queue.CleanupCompleted(ctx, 0); return err }, "cleanup limit must be between 1 and 1000"},
 		{"cleanup_limit_high", func() error { _, err := queue.CleanupCompleted(ctx, 1001); return err }, "cleanup limit must be between 1 and 1000"},
 		{"stats_type", func() error { _, err := queue.Stats(ctx, ""); return err }, "job type must not be empty"},

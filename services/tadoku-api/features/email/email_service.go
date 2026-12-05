@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/mail"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/emailrender"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
@@ -24,24 +25,16 @@ type Sender interface {
 	Send(ctx context.Context, id uuid.UUID, recipient, subject, text string, html *string) (string, error)
 }
 
-// Every Render error is retryable.
-type Renderer interface {
-	Render(
-		ctx context.Context,
-		template string,
-		params map[string]string,
-	) (subject, text, html string, err error)
-}
-
 type Service struct {
 	repository *Repository
 	sender     Sender
-	renderer   Renderer
+	renderer   *emailrender.Renderer
 }
 
 // A nil sender holds every email. Supply a sender only in deployments that enable delivery. A nil renderer fails
-// every send attempt of an email that has no content, so supply one wherever emails are sent.
-func NewService(repository *Repository, sender Sender, renderer Renderer) *Service {
+// every send attempt of an email that has no content, so supply one wherever emails are sent. A render error is
+// retried like a send error.
+func NewService(repository *Repository, sender Sender, renderer *emailrender.Renderer) *Service {
 	return &Service{repository: repository, sender: sender, renderer: renderer}
 }
 

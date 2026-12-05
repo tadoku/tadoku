@@ -14,6 +14,7 @@ go_library(
         "//services/tadoku-api/domain/jobs",
         "//services/tadoku-api/domain/mail",
         "//services/tadoku-api/generated/sqlc/email",
+        "//services/tadoku-api/infra/emailrender",
         "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/tenant",

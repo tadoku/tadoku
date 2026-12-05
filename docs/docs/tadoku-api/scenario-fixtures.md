@@ -11,15 +11,13 @@ instead of resetting the whole database, or make an E2E test parallel. Golden-ca
 [HTTP end-to-end tests](./http-e2e.md) and journeys in
 [User journeys](./user-journeys.md).
 
-A scenario never calls `reset`. Move time with `s.clock`, never
-`timex.TheWorld`.
+A scenario never calls `reset`.
 
 ## Golden cases and journeys as scenarios
 
-Only the rules for [parallel scenarios](#parallel-scenarios) decide whether a
-case may switch to `runScenarioCase` or `runScenarioJourney`; cases with
-process-wide fixtures and journeys with an `afterReset` fault stay on the
-serial runners.
+Cases with process-wide fixtures and journeys with an `afterReset` fault stay
+on the serial runners; the other cases may switch to `runScenarioCase` or
+`runScenarioJourney`.
 
 ### Production baseline
 
@@ -36,23 +34,6 @@ last serial reset leaves the baseline for the parallel phase.
   case instead of passing without testing anything.
 
 ## Parallel scenarios
-
-A top-level E2E test may call `t.Parallel` only when all of these hold:
-
-- It calls `newScenario` after `t.Parallel` and sends every request and runs
-  every worker through that scenario.
-- It reaches no process-wide or shared mutation: no `reset`, `resetIdentity`
-  or `db.Reset`, no Flipt `Reset` or `SetUnavailable`, none of the clock, UUID
-  or JWT-time writes in [Time in tests](./http-e2e.md#time-in-tests), no
-  `t.Setenv`, no schema, trigger or sequence fault, and no write to shared
-  reference data or the canonical tenant.
-- It does not depend on process-wide fixture state a serial test may leave
-  behind, such as the Flipt fixture's unavailable mode.
-
-Go starts parallel top-level tests only after every serial top-level test has
-returned; that barrier is the only exclusion. A serial test that writes shared
-reference data, such as `languages`, restores it before it returns with
-`resetAfter` or cleanup.
 
 Raise the E2E target's `-test.parallel` only with measured
 memory, CPU and connection headroom.

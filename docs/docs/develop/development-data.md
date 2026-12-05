@@ -23,10 +23,7 @@ accounts. The first run, and any run that repairs missing fixtures, changes shar
 identities and base data. Reruns keep existing rows, including user edits. After
 a `SIGKILL`, stop the leftover `kubectl port-forward` yourself.
 
-Dev Admin and Dev Reader keep the UUIDs that own the seeded contests. Only the
-seed creates these contests and their owner never changes, so a registered
-account cannot become a fixture. See
-[Authorization](../architecture/authorization.md#seeding-an-administrator-in-development)
+See [Authorization](../architecture/authorization.md#seeding-an-administrator-in-development)
 for the role details.
 
 Override the emails and passwords
@@ -36,8 +33,7 @@ fixture passwords, profiles or canonical roles.
 
 ## Branch tenants
 
-If the canonical fixture users are missing, ask the operator to run `make dev-seed`; the branch task never
-seeds the base. Supply custom fixture credentials privately, through an ignored
+Supply custom fixture credentials privately, through an ignored
 task-template override or Secret references.
 
 Provisioning or seeding failure prevents overlay startup; retrying is safe.

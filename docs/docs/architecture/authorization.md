@@ -10,12 +10,6 @@ Read this when you add or change an operation's access rules, work with administ
 
 ## Authentication and authorization
 
-- **Identity:** Oathkeeper replaces the native session with an RS256 JWT whose
-  `sub` is the account UUID, or `guest`, and whose signed `tenant` claim is
-  `tadoku/prod`, or `tadoku/<route>` when a trusted branch selection reaches
-  Oathkeeper. The edge removes client branch headers, so only branch hosts and
-  in-cluster callers forwarding the selection choose a test tenant; production
-  Oathkeeper signs an empty, rejected tenant for a malformed route.
 - **Permissions** record who is an administrator and who is banned in each
   tenant. They are read on every request that needs them, never cached and
   never put in the token.

@@ -20,13 +20,6 @@ direct provisioning-authorized Flipt endpoint, not the API's restricted
 service-token route. Commands sharing a tenant must be serialized by the
 caller's route lease.
 
-## Development accounts and cleanup inspection
-
-The development hook runs `development-accounts` before fixture seeding, and
-`scripts/dev/seed-db.sh` runs `canonical-development-accounts` for
-`tadoku/prod`; see [Seed data](../develop/development-data.md#seed-data). After
-teardown, `tadoku-tenant inspect --tenant <key>` prints `"exists":false`.
-
 ## Email access tokens
 
 Run `tadoku-tenant access-token` attached to a cluster shell with the intended
@@ -37,5 +30,3 @@ log, CI step or API. Store the printed token privately; it cannot be recovered.
 tadoku-tenant access-token create --tenant tadoku/branch-0123abcd \
   --scope email:read --name email-debug --expires-in 24h
 ```
-
-Only a development deployment may set `TENANT_PRODUCTION=false`.

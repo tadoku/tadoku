@@ -32,9 +32,7 @@ sidebar_position: 3
 
 Every operation must preserve its documented inputs, outputs and business
 behavior, including response status, headers, field shapes, nullability, empty
-results, filtering, ordering and limits. Prove it with HTTP golden cases
-against the production router, using real authentication, authorization and
-persistence; see [HTTP golden cases](./http-e2e.md#http-golden-cases).
+results, filtering, ordering and limits.
 
 ## Request decoding
 

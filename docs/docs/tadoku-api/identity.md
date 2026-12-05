@@ -14,33 +14,11 @@ The Oathkeeper session callback resolves the tenant only from the trusted
 branch selection. Its caller must forward the complete Cookie header and that
 selection; neither a frontend host nor another cookie may change the tenant.
 
-A new identity path is unreachable from browsers until the gateway rules in
-`k8s/dev/base/oathkeeper/rules.yaml` expose it.
-
 ## Accounts and passwords
 
 The contract types the account `email` as a plain string, not `format: email`,
 because responses carry the stored address, which may be an imported address
 that is not RFC-valid.
-
-Registration admission fails closed because it bounds the bcrypt work one
-address can cause. Recovery admission charges known and unknown addresses
-identically, so neither the answer nor the budget reveals whether an account
-exists.
-
-## Usable accounts
-
-Usability is decided in `services/tadoku-api/features/identity/domain.go`, and
-atomic guards in `services/tadoku-api/sql/identity/identity.sql` mirror it;
-change them together.
-
-Two statements apply other rules on purpose:
-
-- Account reads, including the admin user list and user read, show active accounts of
-  undeleted users, so a user locked for deletion stays listed until the job
-  completes.
-- Filing's account lock skips deleted and deletion-locked users in any
-  account state, so an inactive account can be filed for deletion.
 
 ## Sessions and cookies
 

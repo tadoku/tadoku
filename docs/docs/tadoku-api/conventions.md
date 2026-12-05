@@ -91,10 +91,7 @@ The following rules decide where each check belongs.
   `RequireAuthenticated`. It passes when the actor is the owner and otherwise
   requires administrator access.
 - The checker evaluates each check in the request tenant for the verified
-  `internal/identity` actor, without caching. A feature defines permissions
-  on its own objects as the
-  [permission model](../architecture/permission-model.md#namespaces-and-handles)
-  describes.
+  `internal/identity` actor, without caching.
 - Code that invokes an application operation outside the application
   router must provide an equivalent baseline ban policy.
 - A feature service may inspect authorization facts only to expand behavior

@@ -47,12 +47,6 @@ persistence; see [HTTP golden cases](./http-e2e.md#http-golden-cases).
 
 ## Code generation
 
-After changing a contract fragment, run `./scripts/generate-openapi.sh` from
-the repository root, then `pnpm api:generate` in `docs/` and
-`pnpm --filter api-client generate` in `frontend/` (see
-[frontend API client](../frontend/api-client.md)). CI fails if any output is
-stale.
-
 Declare a response `format` only if every stored value satisfies it, such as an
 account's stored email; otherwise omit it and map the value to its wire form in
 the handler, so writing the response cannot reject a stored value.

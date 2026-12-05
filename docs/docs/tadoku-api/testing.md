@@ -31,15 +31,7 @@ Read this when you add or change a Tadoku API test. HTTP golden cases are in
 
 ## Running tests
 
-```sh
-eval "$(tools/test-services.sh up)"
-bazel test //services/tadoku-api/... --test_output=errors
-bazel test //services/tadoku-api/e2e:e2e_test --test_filter=TestAuthentication
-```
-
-`tools/test-services.sh` starts the disposable PostgreSQL, PgBouncer and Valkey
-that tests require. Pass `--nocache_test_results` after changing your local
-services. Tag a target `no-cache` only when its result depends on something
+Tag a target `no-cache` only when its result depends on something
 outside its inputs, such as property tests' fresh seeds.
 
 ## Test infrastructure

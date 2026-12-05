@@ -50,13 +50,6 @@ JSON; include queue/setup time and publication when comparing complete CI runs.
 See [CI setup verification](./ci-setup.md) for the Bazel wrapper and
 publication checks and the setup checks in the build job.
 
-When the test step fails, `build-bazel.yaml` uploads the available HTTP
-E2E target's `test.log` and `test.xml` as a workflow artifact for seven days.
-Artifact names include the job and run attempt, as `http-e2e-build-<attempt>`;
-`race-bazel.yaml` uploads the same files as `http-e2e-race-<attempt>`.
-Download these files from the workflow run when Bazel suppresses oversized
-console output; they include assertion output and fixture cleanup errors.
-
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
 | `build-bazel.yaml` | PRs and `main` pushes touching Bazel, Go or root pnpm workspace inputs, monthly, and manual dispatch | Frozen lockfile, changed forward migration risk check on PRs (the **Migration safety** check, which an approval of the `migration-safety-override` environment can override for one run), Gazelle diff, visibility, provider-dependency, repository, Go comment and `.depolicy.yaml` import checks, OpenAPI bundle and generation diff, build, image target coverage, tests and, in a parallel job, development images; scans and publishes backend images from `main` |
@@ -69,7 +62,7 @@ console output; they include assertion output and fixture cleanup errors.
 | `verify-docs.yaml` | Every PR | Runs `docs/scripts/docs-check.test.mjs`, so removing code that the docs still name fails |
 | `verify-dev-base.yaml` | PRs and `main` pushes touching development manifests, migration inputs, the frontend lockfile or its workflow | Builds authv2 from the tested revision and runs `k8s/dev/base/e2e.cjs` against it and the other real published images with disposable Docker fixtures, checking profiles and owner/runtime separation; runs `k8s/dev/base/e2e/identity-session.cjs` against the pinned Oathkeeper configuration with a disposable callback stand-in; uploads the report and logs |
 | `verify-config-contract.yaml` | Every PR | Runs the [production config contract](#production-config-contract) self-check and checker |
-| `verify-file-sizes.yaml` | Every PR | Runs `./tools/ci/check_file_sizes.sh`, which fails when a handwritten text file is over 20,000 bytes; see [Splitting a long file](../architecture/module-design.md#splitting-a-long-file) |
+| `verify-file-sizes.yaml` | Every PR | Runs `./tools/ci/check_file_sizes.sh`, which fails when a handwritten text file is over 20,000 bytes |
 | `verify-http-error-mapping.yaml` | Every PR | Rejects literal 5xx responses in `services/tadoku-api/transport/http/`; `services/tadoku-api/transport/http/errors.go` maps errors to statuses |
 | `build-frontend-webv2.yaml` | Pushes touching webv2, `ui`, the API client or the lockfile, monthly, and manual dispatch | Tests and builds webv2; publishes its image from `main` and `dev/` branches |
 | `build-frontend-styleguide.yaml` | Pushes touching styleguide, `ui` or the lockfile, monthly, and manual dispatch | Builds the `ui` styleguide; publishes its image from `main` |

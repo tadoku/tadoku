@@ -93,11 +93,3 @@ applications.
 Build a second service from the feature's repository rather than making the
 main service's dependencies optional for that caller. The feature still owns
 the business decisions either way.
-
-## Splitting a long file
-
-`./tools/ci/check_file_sizes.sh` fails when a handwritten file is over 20,000
-bytes, because agents and reviewers read a file whole. Its failure message says
-how to split each kind of file. The limit prompts a split; it does not choose
-the boundary: split along responsibilities the file already has, keep its
-interface, and keep each operation readable in one place.

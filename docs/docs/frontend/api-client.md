@@ -14,9 +14,7 @@ a Tadoku API operation by hand.
 
 ## Regenerate and verify
 
-After changing the contract and running `./scripts/generate-openapi.sh`, run the
-package's `generate` script and commit the complete output; never edit
-`src/generated/` by hand. Generation needs Node 22.18 or later.
+Generation needs Node 22.18 or later.
 
 ## What a response must satisfy
 

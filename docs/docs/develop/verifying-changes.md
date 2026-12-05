@@ -15,11 +15,6 @@ lists the journeys for each area; agents follow the verify-tadoku skill.
 
 ## Run it in the development environment
 
-Start a dev-cli branch overlay as described in
-[Development environment](./environment.md), then drive the journey in a
-real browser through the printed `dev url` links. Keep the real login,
-frontend, gateway and API path: no mocked API, injected identity or auth bypass.
-
 - Before a write, check `X-Dev-Selected` on the API response for your route.
   A frontend-only branch uses the base API with its branch tenant; require an
   overlay `X-Dev-Backend` only when verifying changed API code. Confirm the
@@ -34,8 +29,7 @@ Changes to dev-cli routing or synchronization must also pass the gates in
 
 ## Checks before a pull request
 
-Run `tools/check`; it runs the CI checks that apply to the paths you changed.
-For a TLA+ model, also confirm each new property fails against a deliberate bug
+For a TLA+ model, confirm each new property fails against a deliberate bug
 as described in [TLA+ models](../tadoku-api/formal-specs.md#write-a-model).
 
 When a TypeScript service's `package.json` changes, run `pnpm install` at the
@@ -50,11 +44,3 @@ kubectl --context homelab-talos-dev kustomize k8s/dev/base |
 ```
 
 Complete the applicable live gates in `.dev/acceptance.md`.
-
-## Evidence on the pull request
-
-Record the tested commit, the steps, and expected versus actual results, and
-name anything unverified. A UI change shows its changed states before and after,
-uploaded to the PR description with `gh pr edit <number> --attach`. If the code
-changes after recording, rerun the affected checks or label the evidence with
-the commit it proves.

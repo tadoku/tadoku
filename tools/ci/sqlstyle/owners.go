@@ -81,6 +81,7 @@ var (
 	)
 	conflictUpdate     = regexp.MustCompile(`(?is)\bon\s+conflict\b.*\bdo\s+update\b`)
 	word               = regexp.MustCompile(`\w+`)
+	bodySetsTenant     = regexp.MustCompile(`(?is)set_config\s*\(\s*'tadoku\.(?:tenant|all_tenants)'`)
 	bodyText           = regexp.MustCompile(`'(?:[^']|'')*'|--[^\n]*`)
 	seedAccountMessage = "seed accounts are extra participants with an @example.invalid address and the " +
 		"unusable password hash '!'; fixture accounts come from the fixture command"
@@ -173,6 +174,7 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 				}
 			case "DoStmt", "CreateFunctionStmt":
 				walk(n, func(_ string, s node) {
+					bodyTenant := tenantSet || key == "CreateFunctionStmt" || bodySetsTenant.MatchString(str(s["sval"]))
 					code := bodyText.ReplaceAllString(str(s["sval"]), "''")
 					for _, m := range bodyWrite.FindAllStringSubmatch(code, -1) {
 						verb := strings.ToLower(strings.Fields(m[1])[0])
@@ -183,7 +185,7 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 						for _, table := range tables {
 							if owners[table] != nil {
 								checkBodyWrite(kind, name, table, verb != "insert" || conflictUpdate.MatchString(m[3]),
-									tenantSet, func(rule, message string) { add(line, rule, message) })
+									bodyTenant, func(rule, message string) { add(line, rule, message) })
 							}
 						}
 					}

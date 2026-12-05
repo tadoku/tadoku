@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Runs tools/review/review.py in throwaway repositories against fake codex and claude CLIs, and checks the stamp it
+prints with tools/ci/check_pr_body.py, the check CI runs on the pull request body."""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+SCRIPT = HERE / "review.py"
+sys.path.insert(0, str(HERE.parent / "ci"))
+sys.dont_write_bytecode = True
+import check_pr_body  # noqa: E402
+
+RULES = "# Review rules\n\n- api1-11: A rule.\n- arch-53: Another rule.\n"
+FINDING = {"findings": [{"rule": "arch-53", "file": "services/a.go", "line": 7, "problem": "decides access"}]}
+# The fakes log each prompt to $FAKE_LOG and answer as $FAKE_<CLI> says: pass, finding, error or garbage.
+FAKE_CODEX = r"""#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+prompt = sys.stdin.read()
+open(os.environ["FAKE_LOG"], "a").write("codex\n" + prompt + "\0")
+mode = os.environ.get("FAKE_CODEX", "pass")
+schema = json.load(open(args[args.index("--output-schema") + 1]))
+assert "arch-53" in schema["properties"]["findings"]["items"]["properties"]["rule"]["enum"]
+if mode == "error":
+    sys.exit("not logged in")
+answer = {"pass": '{"findings": []}', "finding": json.dumps(FINDING), "garbage": "I could not decide."}[mode]
+open(args[args.index("-o") + 1], "w").write(answer)
+""".replace("FINDING", repr(FINDING))
+FAKE_CLAUDE = r"""#!/usr/bin/env python3
+import json, os, sys
+prompt = sys.stdin.read()
+open(os.environ["FAKE_LOG"], "a").write("claude\n" + prompt + "\0")
+mode = os.environ.get("FAKE_CLAUDE", "pass")
+if mode == "error":
+    print(json.dumps({"type": "result", "is_error": True, "result": "Not logged in"}))
+    sys.exit(1)
+print(json.dumps({"type": "result", "is_error": False, "structured_output": {"findings": []}}))
+"""
+failures = 0
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def write(repo, files):
+    for path, content in files.items():
+        Path(repo, path).parent.mkdir(parents=True, exist_ok=True)
+        Path(repo, path).write_text(content)
+
+
+def repository(work):
+    repo = os.path.join(work, "repo")
+    os.mkdir(repo)
+    git(repo, "init", "-q")
+    write(repo, {"tools/review/rules.md": RULES, "services/a.go": "package a\n", ".gitignore": "ignored.txt\n"})
+    git(repo, "add", "-A")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "base")
+    return repo
+
+
+def tools(work, clis):
+    """A PATH with git, python3 and only the named fake CLIs."""
+    bin_dir = os.path.join(work, "bin")
+    os.makedirs(bin_dir, exist_ok=True)
+    for tool in ("git", "python3"):
+        os.symlink(shutil.which(tool), os.path.join(bin_dir, tool))
+    for name in clis:
+        Path(bin_dir, name).write_text({"codex": FAKE_CODEX, "claude": FAKE_CLAUDE}[name])
+        Path(bin_dir, name).chmod(0o755)
+    return bin_dir
+
+
+def run(repo, bin_dir, log, env=None):
+    clean = {k: v for k, v in os.environ.items() if k not in ("PR_TITLE", "PR_BODY", "PATH")}
+    return subprocess.run([sys.executable, str(SCRIPT), "HEAD"], cwd=repo, capture_output=True, text=True,
+                          env=clean | {"PATH": bin_dir, "FAKE_LOG": log} | (env or {}))
+
+
+def stamp_errors(repo, output):
+    """Commits the working tree as reviewed and checks the printed stamp against that commit, as CI does."""
+    git(repo, "add", "-A")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "reviewed")
+    here = os.getcwd()
+    os.chdir(repo)
+    try:
+        return check_pr_body.check_stamp(output, git(repo, "rev-parse", "HEAD"))
+    finally:
+        os.chdir(here)
+
+
+def case(name, clis, env=None, want_code=0, want=(), unwanted=(), stamped=False, calls=None, check=None):
+    global failures
+    with tempfile.TemporaryDirectory() as work:
+        repo = repository(work)
+        log = os.path.join(work, "prompts")
+        Path(log).touch()
+        write(repo, {"services/a.go": "package a\n\nfunc Changed() {}\n", "services/new.go": "package a // untracked\n",
+                     "services/tadoku-api/generated/sqlc/q.go": "package q // GENERATED-MARKER\n",
+                     "ignored.txt": "IGNORED-MARKER\n"})
+        result = run(repo, tools(work, clis), log, env)
+        output = result.stdout + result.stderr
+        prompts = [p for p in Path(log).read_text().split("\0") if p]
+        problems = []
+        if result.returncode != want_code:
+            problems.append(f"exit {result.returncode}, want {want_code}")
+        problems += [f"missing {w!r}" for w in want if w not in output]
+        problems += [f"unexpected {u!r}" for u in unwanted if u in output]
+        if stamped != ("Review-Stamp:" in result.stdout):
+            problems.append("stamp printed" if not stamped else "no stamp")
+        if calls is not None and [p.split("\n", 1)[0] for p in prompts] != calls:
+            problems.append(f"model calls {[p.split(chr(10), 1)[0] for p in prompts]}, want {calls}")
+        if stamped and not problems:
+            problems += stamp_errors(repo, result.stdout)
+        if check and not problems:
+            problems += check(repo, work, output, prompts, clis)
+        if problems:
+            print(f"FAIL: {name}:\n  " + "\n  ".join(problems) + f"\n  output:\n{output}")
+            failures += 1
+
+
+def prompt_contents(repo, work, output, prompts, clis):
+    prompt = prompts[0]
+    expected = ["api1-11: A rule.", "+func Changed() {}", "services/new.go", "fix(x): the title\n\nthe body"]
+    return ([f"prompt lacks {e!r}" for e in expected if e not in prompt]
+            + [f"prompt has {u!r}" for u in ("GENERATED-MARKER", "IGNORED-MARKER") if u in prompt])
+
+
+def cached(repo, work, output, prompts, clis):
+    """A second run on the same tree passes from the cache; a change asks the model again."""
+    log = os.path.join(work, "prompts")
+    second = run(repo, os.path.join(work, "bin"), log)
+    problems = [] if "Review-Stamp:" in second.stdout and len(Path(log).read_text().split("\0")) == 2 else [
+        "second run on the same tree asked the model again or printed no stamp"]
+    write(repo, {"services/a.go": "package a\n\nfunc Changed2() {}\n"})
+    third = run(repo, os.path.join(work, "bin"), log)
+    if third.returncode or len([p for p in Path(log).read_text().split("\0") if p]) != 2:
+        problems.append("a changed tree did not ask the model again")
+    return problems
+
+
+case("no model CLI skips with a warning and no stamp", [], want=["skipped", "no Review-Stamp"])
+case("passing review prints the stamp CI accepts", ["codex"], stamped=True, calls=["codex"],
+     env={"PR_TITLE": "fix(x): the title", "PR_BODY": "the body"}, check=prompt_contents)
+case("finding fails with rule ID and location", ["codex"], env={"FAKE_CODEX": "finding"}, want_code=1,
+     want=["arch-53", "services/a.go:7", "decides access"])
+case("codex unavailable falls back to claude", ["codex", "claude"], env={"FAKE_CODEX": "error"}, stamped=True,
+     calls=["codex", "claude"])
+case("unreadable answer and no fallback skip with a warning", ["codex", "claude"],
+     env={"FAKE_CODEX": "garbage", "FAKE_CLAUDE": "error"}, want=["skipped"], calls=["codex", "claude"])
+case("claude alone", ["claude"], stamped=True, calls=["claude"])
+case("a passed tree is cached", ["codex"], stamped=True, calls=["codex"], check=cached)
+
+if failures == 0:
+    print("review: all cases pass")
+sys.exit(failures)

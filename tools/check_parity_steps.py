@@ -148,7 +148,8 @@ STEPS = {
     "verify-frontend-lint.yaml lint: pnpm lint:types | tee lint-types.log @e6af9319": ["pnpm lint:types"],
     "verify-frontend-lint.yaml lint: pnpm check:lint | tee lint-acceptance.log @ffc57c06": ["pnpm check:lint"],
     "verify-http-error-mapping.yaml verify: Reject literal 5xx handler responses @8a2d426d": ["tools/ci/check_http_error_mapping.sh"],
-    "verify-pr-body.yaml verify: Test the pull request title and body checks @859bc851": ["tools/ci/check_pr_body_test.py"],
+    "verify-pr-body.yaml verify: Test the pull request title and body checks @f1fec307": [
+        "tools/ci/check_pr_body_test.py", "tools/review/review_test.py"],
     "verify-pr-body.yaml verify: Check the pull request title and body @7c2032d6": "ci-only: reads the pull request",
     "verify-sqlc.yaml verify: Regenerate sqlc code @be6e88ad": ["./scripts/generate-sqlc.sh"],
     "verify-sqlc.yaml verify: Verify generated code is current @455a2bcc": [

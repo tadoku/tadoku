@@ -19,6 +19,10 @@
 # MIGRATION_MOVE=true to check one locally. Likewise DB_OBJECT_APPROVED=true mirrors the db-object-approved label,
 # which allows a migration to create a database function, procedure or trigger, and TLA_UNAFFECTED=true the
 # tla-unaffected label, which allows a TLA+ model source change without its model.
+#
+# When every check passes, tools/review/review.py reviews the change against tools/review/rules.md with a local
+# model (codex or claude) and prints the Review-Stamp line the pull request body needs. The stamp names the
+# working tree, untracked files included, so commit exactly that. Without a model it warns and prints no stamp.
 set -euo pipefail
 
 dry_run=false all=false base=''
@@ -90,6 +94,7 @@ if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_file_sizes_test.sh
   run tools/ci/check_migration_edits_test.sh
   run tools/ci/check_pr_body_test.py
+  run tools/review/review_test.py
   run tools/ci/summarize_test_failures_test.py
   run tools/ci/check_race_tags_test.sh
   run tools/ci/check_dev_cli_version_test.sh
@@ -158,6 +163,8 @@ if has '^frontend/|^scripts/webv3-release-gate\.sh$|^\.github/workflows/(build-f
     "&& pnpm --filter paper-ui examples:check && pnpm --filter paper-ui consumer:typecheck" \
     "&& pnpm --filter paper-ui pack:check"
 fi
+# Last, and only when everything else passed: the local model review prints the Review-Stamp for the PR body.
+((${#failed[@]})) || run tools/review/review.py "$base"
 if ((${#failed[@]})); then
   printf 'FAILED: %s\n' "${failed[@]}" >&2
   exit 1

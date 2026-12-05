@@ -166,6 +166,14 @@ database-name inventory before startup.
 Keep the database owner, marker and version, persisted log, refusal output and
 cleanup scans with the PR evidence.
 
+## Email renderer
+
+Run `dev up --owner <owner> --service tadoku-email --service tadoku-worker`.
+The tadoku-email overlay must become Ready through `/healthz`. From the branch
+worker Pod, `/healthz` on the email Pod IP must return 200; from the branch API
+Pod it must time out. Delete the email Pod: dev-cli must log
+`tadoku-email: synced` and report healthy sync.
+
 After any down, the branch URL must stop serving and its HTTPRoutes,
 ListenerSet, Certificate and TLS Secret must be gone. Run browsers with Lab CA
 trust; report any TLS verification bypass.

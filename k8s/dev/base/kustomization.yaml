@@ -83,6 +83,9 @@ replacements:
         options:
           create: true
 images:
+  - name: tadoku-email-image
+    newName: ghcr.io/tadoku/tadoku/tadoku-email
+    newTag: latest
   - name: tadoku-api-migrations-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api-migrations
     newTag: latest

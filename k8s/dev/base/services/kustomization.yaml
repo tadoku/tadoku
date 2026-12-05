@@ -3,4 +3,5 @@ kind: Kustomization
 resources:
   - tadoku-api.yaml
   - tadoku-worker.yaml
+  - tadoku-email.yaml
   - token-reflector.yaml

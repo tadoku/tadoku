@@ -26,7 +26,7 @@ func attempt(ctx context.Context, root string, args []string) error {
 	dir := flags.String("output", "", "new attempt evidence directory")
 	aaFiles := flags.String("aa-calibration", "", "existing raw baseline A/A calibration files, one per scale")
 	iterations := flags.Int("iterations", 0, "executions per latency batch; zero chooses automatically")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	if *candidate == "" || *target == "" || *dir == "" || *aaFiles == "" {
@@ -276,7 +276,7 @@ func recordAttempt(args []string) error {
 	flags := flag.NewFlagSet("record", flag.ContinueOnError)
 	state := flags.String("state", "", "dashboard state directory")
 	input := flags.String("input", "", "attempt JSON; kept result must name a passing gate file")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	var row map[string]string

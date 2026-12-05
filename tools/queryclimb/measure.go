@@ -66,7 +66,7 @@ func inspect(ctx context.Context, root string, args []string) error {
 	database := flags.String("name", "qc_schema", "database to inspect")
 	casesPath := flags.String("cases", "", "JSON case definitions with text-format arguments")
 	diagnostic := flags.Bool("diagnostic", false, "continue after case failures; never use this output as a passing gate")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	conn, err := connect(ctx, *raw, *database, "tadoku")

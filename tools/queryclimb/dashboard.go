@@ -107,7 +107,7 @@ func dashboard(args []string) error {
 	state := flags.String("state", "", "directory containing status, triage, results, playbook, PRs and decisions")
 	out := flags.String("output", "", "self-contained HTML output file")
 	publish := flags.Bool("publish", false, "publish exact-base revision to Draft and record its version")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	if *state == "" {

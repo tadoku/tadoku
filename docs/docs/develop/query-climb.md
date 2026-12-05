@@ -7,16 +7,10 @@ description: How to run the frozen queryclimb SQL measurement tooling, how to re
 
 Read this before collecting SQL measurements or judging a candidate with queryclimb.
 
-- Keep the queryclimb binary and source revision frozen outside the checkout
-  whose SQL it measures. Store cases, templates, results and reports outside Git.
-- The baseline is always `origin/main`. Rebuild templates with `init` after
-  `main` gains a migration.
 - Wrap external builds, tests and data loads in `tools/queryclimb/run.sh` so they
   share the host lock with timed batches.
 - A failed noise, equivalence, interface or global-work gate cannot authorize a
-  performance change. When a baseline varies against itself, keep its raw
-  failures.
-- Enable `include_rows` only in the inspection cases that need page evidence.
+  performance change.
 
 Run the qualification journeys with the frozen binary and a new external
 evidence directory:

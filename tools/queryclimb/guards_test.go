@@ -1,0 +1,106 @@
+package main
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Failure modes: evidence written into a Git checkout, a binary built inside the measured
+// checkout, a template built before origin/main gained a migration, rows kept in timed cases
+// without page evidence, and a raw A/A failure overwritten by a rerun.
+
+func write(t *testing.T, path, body string) string {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func refused(t *testing.T, err error, want string) {
+	t.Helper()
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("want refusal containing %q, got %v", want, err)
+	}
+}
+
+func notRefused(t *testing.T, err error, refusal string) {
+	t.Helper()
+	if err != nil && strings.Contains(err.Error(), refusal) {
+		t.Fatalf("unexpected refusal: %v", err)
+	}
+}
+
+const metric = `[{"query":"q.Read","case":"c","fingerprint":"f"}]`
+
+func TestGateRefusesFilesInsideGit(t *testing.T) {
+	checkout := t.TempDir()
+	if err := os.Mkdir(filepath.Join(checkout, ".git"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	inside := write(t, filepath.Join(checkout, "evidence", "metrics.json"), metric)
+	refused(t, gate([]string{"--baseline", inside, "--candidate", inside,
+		"--output", filepath.Join(checkout, "evidence", "gate.json")}), "inside the Git checkout")
+
+	outside := write(t, filepath.Join(t.TempDir(), "metrics.json"), metric)
+	if err := gate([]string{"--baseline", outside, "--candidate", outside,
+		"--output", filepath.Join(t.TempDir(), "gate.json")}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestBinaryMustBeOutsideMeasuredCheckout(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused(t, frozenBinary(filepath.Dir(executable)), "outside the measured checkout")
+
+	bazelBuilt := t.TempDir()
+	if err := os.Symlink(filepath.Dir(executable), filepath.Join(bazelBuilt, "bazel-out")); err != nil {
+		t.Fatal(err)
+	}
+	refused(t, frozenBinary(bazelBuilt), "outside the measured checkout")
+
+	if err := frozenBinary(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTemplateMustMatchOriginMainMigrations(t *testing.T) {
+	main := map[string]string{"0001_a.up.sql": "1", "0002_b.up.sql": "2"}
+	stale := map[string]string{"0001_a.up.sql": "1"}
+	refused(t, compareTemplateManifest("qc_template", main, stale), "rebuild it with init")
+	if err := compareTemplateManifest("qc_template", main, main); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTimedCasesKeepRowsOnlyForPageEvidence(t *testing.T) {
+	ctx := context.Background()
+	rows := write(t, filepath.Join(t.TempDir(), "cases.json"),
+		`[{"name":"c","query":"q.Read","tenant":"t","args":[],"include_rows":true}]`)
+	_, err := collectBaseline(ctx, t.TempDir(), t.TempDir(), "qc_a", "qc_a", rows, 0, 15, "", "")
+	refused(t, err, "include_rows")
+
+	oracle := write(t, filepath.Join(t.TempDir(), "oracle.json"),
+		`[{"query":"q.Read","case":"c","tenant":"t","args":[],"tie_columns":[0],"offset_arg":0,"limit_arg":1,`+
+			`"sql_hash":"`+strings.Repeat("0", 64)+`","database":"qc_a","rows":[]}]`)
+	_, err = collectBaseline(ctx, t.TempDir(), t.TempDir(), "qc_a", "qc_a", rows, 0, 15, "", oracle)
+	notRefused(t, err, "include_rows")
+}
+
+func TestBaselineKeepsEarlierRawResults(t *testing.T) {
+	ctx := context.Background()
+	kept := write(t, filepath.Join(t.TempDir(), "aa.json"), "[]")
+	refused(t, baseline(ctx, t.TempDir(), []string{"--output", kept}), "already exists")
+
+	fresh := filepath.Join(t.TempDir(), "aa.json")
+	notRefused(t, baseline(ctx, t.TempDir(), []string{"--output", fresh}), "already exists")
+}

@@ -26,6 +26,11 @@ jobs:
           tools/ci/check_dev_cli_version_test.sh
           tools/ci/check_dev_cli_version.sh
 
+      - name: Check repository-wide rules
+        run: |
+          tools/ci/check_repo_rules_test.py
+          tools/ci/check_repo_rules.py
+
       - name: Smoke-test the commands whose help replaced documentation
         run: node --test tools/ci/commands.test.mjs
 
@@ -39,8 +44,11 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           TLA_UNAFFECTED: ${{ contains(github.event.pull_request.labels.*.name, 'tla-unaffected') }}
+          REFORMAT: ${{ contains(github.event.pull_request.labels.*.name, 'reformat') }}
+          AUTH_BUNDLED: ${{ contains(github.event.pull_request.labels.*.name, 'auth-bundled') }}
         run: |
           tools/ci/check_pr_diff_test.sh
+          tools/ci/check_pr_diff_edit_test.sh
           tools/check_test.sh
           tools/check_parity_test.py
           tools/ci/check_file_sizes_test.sh

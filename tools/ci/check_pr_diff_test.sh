@@ -3,6 +3,8 @@
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/check_pr_diff.sh"
+# CI exports the pull request's labels; each case sets the overrides it tests.
+unset REFORMAT AUTH_BUNDLED TLA_UNAFFECTED
 failures=0
 
 expect() {
@@ -174,7 +176,7 @@ tla() {
     fi
   done
   local got=pass
-  (cd "$repo" && TLA_UNAFFECTED=$unaffected "$script" HEAD >/dev/null 2>&1) || got=fail
+  (cd "$repo" && REFORMAT=true TLA_UNAFFECTED=$unaffected "$script" HEAD >/dev/null 2>&1) || got=fail
   if [[ $got != "$want" ]]; then
     echo "FAIL: $name: got $got, want $want"
     failures=$((failures + 1))

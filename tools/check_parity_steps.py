@@ -16,6 +16,8 @@ STEPS = {
     "build-bazel.yaml build: Verify Tadoku API Go library visibility @767d7e7d": ["./scripts/check-tadoku-api-visibility.sh"],
     "build-bazel.yaml build: Verify Tadoku API provider dependencies @4b5f8a44": ["./tools/ci/check_tadoku_api_provider_deps.sh"],
     "build-bazel.yaml build: Expose Bazel Go SDK for OpenAPI formatting @efd7a1a1": "ci-only: puts Bazel's Go on the runner's PATH",
+    "build-bazel.yaml build: Require a tidy go.mod, direct dependencies in its first require block @f00d3a15": [
+        "go mod tidy -diff => @rules_go//go -- mod tidy -diff"],
     "build-bazel.yaml build: Verify Tadoku API OpenAPI generation @6b345394": ["./scripts/generate-openapi.sh"],
     "build-bazel.yaml build: Check image aggregates cover all production image targets @e37912e5": [
         "tools/ci/check_image_targets.sh"],
@@ -132,9 +134,12 @@ STEPS = {
     "verify-dev-base.yaml verify: Run real-image migration, ownership and frontend E2E @061db9b2": "ci-only: image build",
     "verify-docs.yaml verify: Check descriptions, repository paths and links @83ba46d4": [
         "node --test docs/scripts/docs-check.test.mjs"],
+    "verify-file-sizes.yaml verify: Check repository-wide rules @9c8cf2fa": [
+        "tools/ci/check_repo_rules_test.py", "tools/ci/check_repo_rules.py"],
     "verify-file-sizes.yaml verify: Reject handwritten files over the size limit @4ef1bc97": ["tools/ci/check_file_sizes.sh"],
-    "verify-file-sizes.yaml verify: Reject long added Go lines, stray plan, notes or media files and stale TLA+ models @4d636045": [
-        "tools/ci/check_pr_diff_test.sh", "tools/check_test.sh", "tools/check_parity_test.py",
+    "verify-file-sizes.yaml verify: Reject long added Go lines, stray plan, notes or media files and stale TLA+ models @131738e7": [
+        "tools/ci/check_pr_diff_test.sh", "tools/ci/check_pr_diff_edit_test.sh", "tools/check_test.sh",
+        "tools/check_parity_test.py",
         "tools/ci/check_file_sizes_test.sh", "tools/ci/check_race_tags_test.sh",
         "tools/ci/summarize_test_failures_test.py", "tools/ci/check_pr_diff.sh"],
     "verify-frontend-api-client.yaml verify: pnpm install --frozen-lockfile --filter frontend --filter api-client... @66535542": [

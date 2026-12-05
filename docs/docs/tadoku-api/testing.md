@@ -32,8 +32,7 @@ Read this when you add or change a Tadoku API test. HTTP golden cases are in
 ## Running tests
 
 Pass `--nocache_test_results` after changing services you started yourself
-whose URLs stay the same. Tag a target `no-cache` only when its result depends on something
-outside its inputs, such as property tests' fresh seeds.
+whose URLs stay the same.
 
 ## Test infrastructure
 
@@ -81,8 +80,6 @@ separately.
   [`T.Repeat`](https://pkg.go.dev/pgregory.net/rapid#T.Repeat) against an
   in-memory model of the expected state; storage stays real.
 - A database property deletes its rows at the start of each case.
-- A target with property tests is tagged `no-cache` and passes
-  `-rapid.nofailfile` in its `args`.
 
 ## Tenancy guard and isolation
 

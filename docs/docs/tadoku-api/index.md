@@ -6,7 +6,7 @@ sidebar_position: 1
 
 # Tadoku API
 
-Tadoku API (`services/tadoku-api/`) is the only backend. It serves every public
+Tadoku API (`services/tadoku-api/`) serves every public
 HTTP operation, which the gateway exposes under `/api/internal`.
 
 ## Public API domains

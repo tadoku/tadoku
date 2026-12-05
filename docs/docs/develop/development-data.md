@@ -1,12 +1,12 @@
 ---
 title: Development data
-description: How to seed fixture accounts, reseed a branch tenant, run a branch that changes a migration and change job payloads safely on a branch.
+description: How to seed fixture accounts, reseed a branch tenant and run a branch that changes a migration.
 ---
 
 # Development data
 
-Read this when you seed the shared base or your branch tenant, run a branch that
-changes a migration, or change a job payload. [Development environment](./environment.md) covers
+Read this when you seed the shared base or your branch tenant, or run a branch that
+changes a migration. [Development environment](./environment.md) covers
 installing dev-cli and starting, opening and cleaning up a branch.
 
 ## Shared base data
@@ -26,15 +26,9 @@ a `SIGKILL`, stop the leftover `kubectl port-forward` yourself.
 See [Authorization](../architecture/authorization.md#seeding-an-administrator-in-development)
 for the role details.
 
-Override the emails and passwords
-outside Git with `TADOKU_DEV_ADMIN_EMAIL`, `TADOKU_DEV_ADMIN_PASSWORD`,
-`TADOKU_DEV_READER_EMAIL` and `TADOKU_DEV_READER_PASSWORD`. Do not change shared
-fixture passwords, profiles or canonical roles.
+Do not change shared fixture passwords, profiles or canonical roles.
 
 ## Branch tenants
-
-Supply custom fixture credentials privately, through an ignored
-task-template override or Secret references.
 
 Provisioning or seeding failure prevents overlay startup; retrying is safe.
 Reseed your branch tenant explicitly with:
@@ -64,9 +58,3 @@ it or drop it to make startup pass.
 
 After the migration merges and deploys to the shared base, rebase onto updated
 `main`, run `dev down --owner alice`, then `dev up --owner alice`.
-
-## Jobs on a branch
-
-- Follow [Migrate a job contract from v1 to v2](../tadoku-api/jobs-versioning.md)
-  before changing a payload; pairing workloads does not make incompatible
-  versions safe.

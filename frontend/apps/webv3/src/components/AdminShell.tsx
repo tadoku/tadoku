@@ -23,7 +23,7 @@ const inSection = (path: string, section: string) => path === section || path.st
  * namespace of the CMS.
  */
 /** Sections laid out edge to edge as a list beside the selected item; see `AdminListDetail`. */
-const listDetailSections = ['/admin/users', '/admin/posts', '/admin/pages']
+const listDetailSections = ['/admin/users', '/admin/posts', '/admin/pages', '/admin/announcements']
 
 function adminSections(currentPath: string): SidebarSection[] {
   const link = (id: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href: string, section = href) => ({

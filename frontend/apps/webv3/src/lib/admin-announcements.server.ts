@@ -26,7 +26,7 @@ export async function readAnnouncementList(namespace: string, page: number): Pro
     query: { page_size: announcementPageSize, page: page - 1 },
   }).catch(() => failed)
   if (!data) return { ok: false }
-  return { ok: true, data: { announcements: data.announcements.map(announcement).filter(each => each !== undefined), total: data.total_size } }
+  return { ok: true, data: { announcements: data.announcements.map(announcement).filter(each => each !== undefined), total: data.total_size, readAt: Date.now() } }
 }
 
 export async function readAnnouncement(namespace: string, id: string): Promise<Content<AdminAnnouncement>> {

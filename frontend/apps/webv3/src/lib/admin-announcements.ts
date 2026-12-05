@@ -26,10 +26,14 @@ export interface AdminAnnouncement {
 export interface AnnouncementPage {
   announcements: AdminAnnouncement[]
   total: number
+  /** The server's time at the read, which the list's windows compare against. */
+  readAt: number
 }
 
 /** Showing now, still ahead, or over, at `now`. */
 export type AnnouncementWindow = 'active' | 'scheduled' | 'ended'
+
+export const announcementWindowLabels: Record<AnnouncementWindow, string> = { active: 'Active', scheduled: 'Scheduled', ended: 'Ended' }
 
 export function announcementWindow({ startsAt, endsAt }: Pick<AdminAnnouncement, 'startsAt' | 'endsAt'>, now: number): AnnouncementWindow {
   if (Date.parse(startsAt) > now) return 'scheduled'
@@ -122,6 +126,6 @@ export function useDeleteAnnouncement() {
 
 export const announcementHref = {
   list: (namespace: string) => `/admin/announcements/${namespace}`,
-  edit: (namespace: string, id: string) => `/admin/announcements/${namespace}/${id}/edit`,
+  item: (namespace: string, id: string) => `/admin/announcements/${namespace}/${id}`,
   create: (namespace: string) => `/admin/announcements/${namespace}/new`,
 }

@@ -170,12 +170,28 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   so a browser clock set wrong doesn't change them; the list's statuses compare
   against the server's time at each read of the list, which a write rereads. `frontend/apps/webv3/src/lib/admin-content.ts` owns both kinds' reads
   and writes.
-- **Announcements** (`/admin/announcements/<namespace>`): every announcement with
-  whether it is active, scheduled or ended. The editor writes the title members
-  never see, an optional link and the Markdown content. Its publishing panel, as
-  in the CMS editor, holds the saved status, the style, the UTC window, which
-  must end after it starts, the save button and Delete, above the banner members
-  will see. `frontend/apps/webv3/src/lib/admin-announcements.ts` owns them.
+- **Announcements** (`/admin/announcements/<namespace>`): a list and detail
+  page. The list holds a namespace's announcements, ended ones included, 20 to
+  a page, each with its window as a coloured dot, named by its tooltip and the
+  end of the row's accessible name: active, scheduled while its start is ahead,
+  or ended; and when it starts, ends or ended. Windows compare against the
+  server's time at each read of the list. The namespace picker opens another
+  namespace by name; there is no list of namespaces that hold announcements. An
+  announcement opens in its editor at `/admin/announcements/<namespace>/<id>`, a
+  new one at `/admin/announcements/<namespace>/new`; the old `/<id>/edit`
+  address redirects to the editor. The editor holds a borderless title, which
+  members never see, and the Markdown content in CodeMirror, above a preview of
+  the banner members will see. The inspector, the Publishing landmark, starts
+  with Create announcement or Save changes, then why the last save failed; what
+  it did shows as a toast. The Status row shows Active, Scheduled or Ended with
+  the window's UTC start and end, and its Edit opens both times as fields with
+  Cancel; a new announcement's fields are open from the start. The window must
+  end after it starts. The Banner row holds the style and the optional link,
+  which shows Learn more for an HTTPS address or a path on Tadoku. The foot's
+  Delete announcement… deletes it after a dialog that names it. Leaving it with
+  unsaved changes asks first, and a new announcement's save lands on its
+  editor. `frontend/apps/webv3/src/lib/admin-announcements.ts` owns the reads
+  and writes.
 
 ## Checks
 
@@ -207,7 +223,10 @@ through the list, the namespace picker and closing the tab, restoring a version
 over them, a half-typed publication time counting as one, discarding them, a
 read after a save that fails or never answers keeping the editor open, and
 every other write and field waiting while Publish is pending. `frontend/apps/webv3/e2e/admin-announcements.spec.ts` covers an
-announcement showing to members until it is deleted.
+announcement from creation to showing to members, its window validation, link
+preview and an edit kept across a reload and the old edit address, until its
+deletion hides it; leaving unsaved changes; and the list and an announcement as
+separate pages on a phone.
 `frontend/apps/webv3/e2e/admin-write-failures.spec.ts` fails a
 page's save, publish and delete, an announcement's save and delete, a ban and
 an account deletion once as an outage and once after the session ends behind

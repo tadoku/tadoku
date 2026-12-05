@@ -1,39 +1,56 @@
-import type { Page } from '@playwright/test'
-import { admin, api, branch, expect, reader, test, webv3 } from './logging-fixtures'
+import type { BrowserContext, Page } from '@playwright/test'
+import {
+  adminHydrated,
+  documentLink,
+  documents,
+  fits,
+  preview,
+  proveBranch,
+  publishing,
+  statusRow,
+  titleBox,
+  toasted,
+  typeContent,
+  unique,
+} from './admin-content-helpers'
+import { admin, api, expect, reader, test, webv3 } from './logging-fixtures'
 
-const adminHydrated = (page: Page) =>
-  expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 15_000 })
+const hour = 3_600_000
+/** A `datetime-local` value, read as UTC, `offset` from now. */
+const field = (offset: number) => new Date(Date.now() + offset).toISOString().slice(0, 16)
+const announcementLink = (page: Page, title: string) => documentLink(page, 'Announcements', title)
 
-const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-const publishing = (page: Page) => page.getByRole('region', { name: 'Publishing' })
-
-/** Replaces CodeMirror's document the way a person does: select everything, then type. */
-async function typeContent(page: Page, name: RegExp, text: string) {
-  const box = page.getByRole('textbox', { name })
-  await box.click()
-  await page.keyboard.press('ControlOrMeta+a')
-  await page.keyboard.insertText(text)
+/** Creates an announcement through the API that members see only a month from now, and returns its editor's address. */
+async function futureAnnouncement(context: BrowserContext, title: string) {
+  const created = await context.request.post(`${api}/content/announcements/tadoku`, {
+    data: {
+      title,
+      content: `Content of ${title}`,
+      style: 'info',
+      href: null,
+      starts_at: new Date(Date.now() + 720 * hour).toISOString(),
+      ends_at: new Date(Date.now() + 744 * hour).toISOString(),
+    },
+  })
+  expect(created.ok(), `announcement creation answered ${created.status()}`).toBe(true)
+  return `/admin/announcements/tadoku/${(await created.json() as { id: string }).id}`
 }
 
-async function proveBranch(context: { request: { get: (url: string) => Promise<{ headers: () => Record<string, string> }> } }) {
-  // Writes go to this branch's tenant only.
-  expect((await context.request.get(`${api}/authz/current-user/role`)).headers()['x-dev-selected']).toBe(branch)
-}
-
-test('an announcement shows to members while it runs and stops once deleted', async ({ adminContext, readerContext }) => {
+test('an announcement shows to members while it runs, keeps its edits and stops once deleted', async ({ adminContext, readerContext }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development fixture credentials')
   test.setTimeout(90_000)
   await proveBranch(adminContext)
   const run = unique()
-  const hour = 3_600_000
-  const field = (offset: number) => new Date(Date.now() + offset).toISOString().slice(0, 16)
+  const title = `Webv3 announcement ${run}`
   const page = await adminContext.newPage()
   await page.goto('/admin/announcements/tadoku')
   await adminHydrated(page)
+  await expect(page.getByRole('heading', { name: 'Select an announcement' })).toBeVisible()
   await page.getByRole('link', { name: 'New announcement' }).click()
+  await expect(page).toHaveURL(`${webv3}/admin/announcements/tadoku/new`)
 
-  await page.getByRole('textbox', { name: /^Title/ }).fill(`Webv3 announcement ${run}`)
-  await expect(publishing(page).getByText('Not saved yet')).toBeVisible()
+  await titleBox(page).fill(title)
+  await expect(statusRow(page).getByText('Not saved yet')).toBeVisible()
   await publishing(page).getByLabel('Style').selectOption('warning')
   await publishing(page).getByLabel('Starts at (UTC)').fill(field(-hour))
   await publishing(page).getByLabel('Ends at (UTC)').fill(field(-2 * hour))
@@ -41,29 +58,143 @@ test('an announcement shows to members while it runs and stops once deleted', as
   await publishing(page).getByRole('button', { name: 'Create announcement' }).click()
   await expect(page.getByText('It must end after it starts.')).toBeVisible()
   await publishing(page).getByLabel('Ends at (UTC)').fill(field(hour))
-  const preview = page.getByRole('region', { name: 'Preview' })
-  await page.getByRole('textbox', { name: /^Link/ }).fill('http://example.com/plain')
-  await expect(preview.getByText(`Banner ${run}`)).toBeVisible()
-  await expect(preview.getByText('Learn more'), 'members get no link for plain HTTP').toHaveCount(0)
-  await page.getByRole('textbox', { name: /^Link/ }).fill('/pages/manual')
-  await expect(preview.getByText('Learn more')).toBeVisible()
+  const link = publishing(page).getByRole('textbox', { name: /^Link/ })
+  await link.fill('http://example.com/plain')
+  await expect(preview(page).getByText(`Banner ${run}`)).toBeVisible()
+  await expect(preview(page).getByText('Learn more'), 'members get no link for plain HTTP').toHaveCount(0)
+  await link.fill('/pages/manual')
+  await expect(preview(page).getByText('Learn more')).toBeVisible()
   await publishing(page).getByRole('button', { name: 'Create announcement' }).click()
 
-  await expect(page).toHaveURL(`${webv3}/admin/announcements/tadoku`)
-  const row = page.getByRole('row').filter({ hasText: `Webv3 announcement ${run}` })
-  await expect(row.getByText('Active', { exact: true })).toBeVisible()
+  // A new announcement's save lands on its editor, beside its row in the list.
+  await expect(toasted(page, 'Created.')).toBeVisible()
+  await expect(page).toHaveURL(/\/admin\/announcements\/tadoku\/[0-9a-f-]{36}$/)
+  const item = new URL(page.url()).pathname
+  await expect(announcementLink(page, title)).toHaveAccessibleName(new RegExp(`, Active$`))
+  await expect(announcementLink(page, title)).toHaveAttribute('aria-current', 'page')
+  await expect(statusRow(page).getByText('Active', { exact: true })).toBeVisible()
+  await expect(statusRow(page).getByText(/^Started /)).toBeVisible()
+  await expect(publishing(page).getByLabel('Starts at (UTC)'), 'a saved window shows as its times').toHaveCount(0)
 
   const reading = await readerContext.newPage()
   await reading.goto('/blog/1')
   await expect(reading.getByRole('main').getByRole('status').filter({ hasText: `Banner ${run}` })).toBeVisible()
 
-  await row.getByRole('link', { name: `Webv3 announcement ${run}` }).click()
-  await expect(publishing(page).getByText('Active', { exact: true })).toBeVisible()
-  await expect(publishing(page).getByLabel('Style')).toHaveValue('warning')
-  await publishing(page).getByRole('button', { name: 'Delete announcement' }).click()
-  await page.getByRole('dialog', { name: 'Delete announcement' }).getByRole('button', { name: 'Delete' }).click()
+  // The window opens for editing and Cancel puts the saved times back.
+  await statusRow(page).getByRole('button', { name: 'Edit window' }).click()
+  await publishing(page).getByLabel('Ends at (UTC)').fill(field(3 * hour))
+  await statusRow(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(statusRow(page).getByText(/^Ends /)).toBeVisible()
+
+  await publishing(page).getByLabel('Style').selectOption('error')
+  await publishing(page).getByRole('button', { name: 'Save changes' }).click()
+  await expect(toasted(page, 'Saved.')).toBeVisible()
+  await page.goto(`${item}/edit`)
+  await expect(page, 'the old edit address opens the editor').toHaveURL(`${webv3}${item}`)
+  await adminHydrated(page)
+  await expect(publishing(page).getByLabel('Style')).toHaveValue('error')
+  await expect(publishing(page).getByRole('textbox', { name: /^Link/ })).toHaveValue('/pages/manual')
+  await expect(titleBox(page)).toHaveValue(title)
+
+  await publishing(page).getByRole('button', { name: 'Delete announcement…' }).click()
+  await page.getByRole('dialog', { name: `Delete “${title}”?` }).getByRole('button', { name: 'Delete announcement' }).click()
   await expect(page).toHaveURL(`${webv3}/admin/announcements/tadoku`)
-  await expect(page.getByRole('row').filter({ hasText: `Webv3 announcement ${run}` })).toHaveCount(0)
+  await expect(toasted(page, 'Deleted.')).toBeVisible()
+  await expect(announcementLink(page, title)).toHaveCount(0)
   await reading.reload()
   await expect(reading.getByRole('main').getByRole('status').filter({ hasText: `Banner ${run}` })).toHaveCount(0)
+})
+
+test('leaving an announcement with unsaved changes asks first', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(60_000)
+  await proveBranch(adminContext)
+  const title = `Webv3 unsaved announcement ${unique()}`
+  const item = await futureAnnouncement(adminContext, title)
+  const page = await adminContext.newPage()
+  try {
+    await page.goto(item)
+    await adminHydrated(page)
+    await titleBox(page).fill(`${title} edited`)
+    await page.getByRole('link', { name: 'New announcement' }).click()
+    const prompt = page.getByRole('dialog', { name: 'Discard unsaved changes?' })
+    await prompt.getByRole('button', { name: 'Keep editing' }).click()
+    await expect(page).toHaveURL(`${webv3}${item}`)
+    await expect(titleBox(page)).toHaveValue(`${title} edited`)
+    await page.getByRole('link', { name: 'New announcement' }).click()
+    await prompt.getByRole('button', { name: 'Discard changes' }).click()
+    await expect(page).toHaveURL(`${webv3}/admin/announcements/tadoku/new`)
+  } finally {
+    await adminContext.request.delete(`${api}/content/announcements/tadoku/${item.split('/').pop()}`)
+  }
+})
+
+test('saving another field keeps a window that another administrator changed while the editor was open', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(90_000)
+  await proveBranch(adminContext)
+  const title = `Webv3 window ${unique()}`
+  const item = await futureAnnouncement(adminContext, title)
+  const url = `${api}/content/announcements/tadoku/${item.split('/').pop()}`
+  const endsAt = new Date(Date.now() + 800 * hour)
+  endsAt.setUTCSeconds(0, 0)
+  const page = await adminContext.newPage()
+  try {
+    await page.goto(item)
+    await adminHydrated(page)
+    const opened = await statusRow(page).textContent()
+    const current = await (await adminContext.request.get(url)).json() as Record<string, unknown>
+    const changed = await adminContext.request.put(url, { data: { ...current, ends_at: endsAt.toISOString() } })
+    expect(changed.ok(), `the other administrator's change answered ${changed.status()}`).toBe(true)
+    // The editor's read goes stale after 30 seconds and refreshes when the page regains focus.
+    await expect.poll(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+      return statusRow(page).textContent()
+    }, { timeout: 60_000, intervals: [2_000] }).not.toBe(opened)
+    // Opening the window starts from the refreshed one.
+    await publishing(page).getByRole('button', { name: 'Edit window' }).click()
+    await expect(publishing(page).getByLabel('Ends at (UTC)')).toHaveValue(endsAt.toISOString().slice(0, 16))
+    await publishing(page).getByRole('button', { name: 'Cancel' }).click()
+    await titleBox(page).fill(`${title} renamed`)
+    await publishing(page).getByRole('button', { name: 'Save changes' }).click()
+    await expect(toasted(page, 'Saved.')).toBeVisible()
+    const saved = await (await adminContext.request.get(url)).json() as { title: string; ends_at: string }
+    expect(saved.title).toBe(`${title} renamed`)
+    expect(Date.parse(saved.ends_at)).toBe(endsAt.getTime())
+  } finally {
+    await adminContext.request.delete(url)
+  }
+})
+
+test('on a phone the list and an announcement are separate pages, with a way back', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(60_000)
+  await proveBranch(adminContext)
+  const title = `Webv3 phone announcement ${unique()}`
+  const item = await futureAnnouncement(adminContext, title)
+  const page = await adminContext.newPage()
+  try {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/admin/announcements/tadoku')
+    await adminHydrated(page)
+    await expect(page.getByRole('heading', { level: 1, name: 'Announcements' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Select an announcement' })).toBeHidden()
+    expect(await fits(page), 'the list fits 390px').toBe(true)
+
+    await announcementLink(page, title).click()
+    await expect(page).toHaveURL(`${webv3}${item}`)
+    await expect(documents(page, 'Announcements')).toBeHidden()
+    await expect(titleBox(page)).toHaveValue(title)
+    await expect(statusRow(page).getByText('Scheduled', { exact: true })).toBeVisible()
+    expect(await fits(page), 'the announcement fits 390px').toBe(true)
+
+    await page.getByRole('link', { name: 'Announcements', exact: true }).filter({ visible: true }).first().click()
+    await expect(page).toHaveURL(`${webv3}/admin/announcements/tadoku`)
+    await page.goto(`${item}?page=2`)
+    await adminHydrated(page)
+    await expect(page.getByRole('link', { name: 'Announcements', exact: true }).filter({ visible: true }).first(), 'the way back keeps the list’s page')
+      .toHaveAttribute('href', '/admin/announcements/tadoku?page=2')
+  } finally {
+    await adminContext.request.delete(`${api}/content/announcements/tadoku/${item.split('/').pop()}`)
+  }
 })

@@ -23,7 +23,8 @@ var (
 	}
 	tokenUsers      = []string{apiDir, "services/common/"}
 	featureSetField = regexp.MustCompile(
-		`^((Actor|Requester|Admin|Caller)[A-Z0-9]\w*|Now|RecordedAt|BusinessTime|BusinessYear|CurrentYear)$`,
+		`^((Actor|Requester|Caller)([A-Z0-9]\w*)?|Admin(ID|UserID)` +
+			`|Now|RecordedAt|BusinessTime|BusinessYear|CurrentYear)$`,
 	)
 )
 

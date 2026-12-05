@@ -150,19 +150,21 @@ func TestAnalyzeTypeRules(t *testing.T) {
 		{
 			name: "feature request fields only the feature sets",
 			path: api + "features/logs/domain.go",
-			source: "package logs\n\ntype CreateRequest struct {\n\tActorID uuid.UUID\n\tRequesterID uuid.UUID\n" +
+			source: "package logs\n\ntype CreateRequest struct {\n\tActor uuid.UUID\n\tActorID uuid.UUID\n" +
+				"\tRequesterID uuid.UUID\n" +
 				"\tAdminID uuid.UUID\n\tNow time.Time\n\tRecordedAt time.Time\n\tBusinessYear int\n" +
 				"\tLanguageCode string\n}\n",
 			want: []string{
 				"feature-request", "feature-request", "feature-request", "feature-request", "feature-request",
-				"feature-request",
+				"feature-request", "feature-request",
 			},
 		},
 		{
 			name: "client-set request fields and unexported derived ones",
 			path: api + "features/leaderboard/domain.go",
 			source: "package leaderboard\n\ntype YearlyRequest struct {\n\tRequest\n\tYear int\n\tUserID uuid.UUID\n" +
-				"\tactorID uuid.UUID\n\tnow time.Time\n}\n\ntype Entry struct {\n\tActorID uuid.UUID\n}\n",
+				"\tactorID uuid.UUID\n\tnow time.Time\n\tAdminNote string\n}\n\n" +
+				"type Entry struct {\n\tActorID uuid.UUID\n}\n",
 		},
 		{
 			name: "goroutines in transactional code",

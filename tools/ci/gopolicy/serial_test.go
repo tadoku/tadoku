@@ -131,6 +131,14 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 				"\t_, _ = NewTargets(\"local\", \"default\", \"test\")\n}\n",
 		},
 		{
+			name: "a configuration that enables Flipt",
+			path: api + "cmd/tadoku-api/main_test.go",
+			source: "package main\n\nimport \"testing\"\n\n" +
+				"func TestX(t *testing.T) {\n\tcfg := validConfig(t)\n\tcfg.FliptEnabled = true\n" +
+				"\tother := config{FliptEnabled: true}\n\tcfg.FliptEnabled = false\n\tuse(other)\n}\n",
+			want: []string{"serial-mutation", "serial-mutation"},
+		},
+		{
 			name: "a real Flipt provider in another package",
 			path: api + "e2e/x_test.go",
 			source: "package e2e_test\n\nimport (\n\t\"testing\"\n\n" +

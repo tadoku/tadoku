@@ -36,10 +36,15 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 				guards[node] = directGuards(s, node.Type, node.Body)
 			}
 		case *ast.AssignStmt:
-			for _, target := range node.Lhs {
-				if s.is(target, "github.com/golang-jwt/jwt/v4", "TimeFunc") {
+			for i, target := range node.Lhs {
+				if s.is(target, "github.com/golang-jwt/jwt/v4", "TimeFunc") ||
+					isSelectorNamed(target, "FliptEnabled") && i < len(node.Rhs) && isIdent(node.Rhs[i], "true") {
 					mutations = append(mutations, node)
 				}
+			}
+		case *ast.KeyValueExpr:
+			if isIdent(node.Key, "FliptEnabled") && isIdent(node.Value, "true") {
+				mutations = append(mutations, node)
 			}
 		case *ast.CallExpr:
 			switch {
@@ -151,7 +156,7 @@ func sharedFixtureCall(s *source, call *ast.CallExpr) bool {
 }
 
 // fliptSDKClient reports a call that may create a real Flipt SDK client: concurrent clients race in the SDK's
-// WebAssembly runtime, so a test that creates one stays serial.
+// WebAssembly runtime, so a test that creates one, or enables Flipt in a configuration it starts, stays serial.
 func fliptSDKClient(s *source, call *ast.CallExpr) bool {
 	if s.is(call.Fun, "go.flipt.io/flipt-client", "NewClient") ||
 		s.is(call.Fun, apiModule+"infra/flipt", "New", "NewProvider") {

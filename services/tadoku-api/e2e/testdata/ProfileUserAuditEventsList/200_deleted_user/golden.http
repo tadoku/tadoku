@@ -1,0 +1,6 @@
+>>> GET /profile/users/44444444-4444-4444-8444-444444444444/audit-events
+HTTP/1.1 200 OK
+Content-Length: 378
+Content-Type: application/json; charset=UTF-8
+
+{"counts":{"all":1,"bans":1,"deletion":0},"events":[{"action":"ban_user","actor":{"display_name":null,"id":"44444444-4444-4444-8444-444444444444"},"id":"a0000000-0000-4000-8000-000000000001","occurred_at":"2025-03-01T09:00:00Z","reason":"Old spam report","subject":{"display_name":"Reader One","id":"11111111-1111-4111-8111-111111111111"}}],"next_page_token":"","total_size":1}

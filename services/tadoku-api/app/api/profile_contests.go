@@ -75,6 +75,5 @@ func (a *Application) requireAdminForUser(ctx context.Context, userID uuid.UUID)
 		return err
 	}
 
-	_, err := a.profile.FindProfile(ctx, userID)
-	return err
+	return a.profile.RequireUser(ctx, userID)
 }

@@ -19,6 +19,18 @@ export interface AdminUser {
   role: UserRole
 }
 
+/** An account as its page shows it: active, or deleted and shown read-only. */
+export type UserAccount =
+  | ({ state: 'active' } & AdminUser)
+  | {
+    state: 'deleted'
+    id: string
+    /** The label that replaced the name, such as `Deleted participant`. */
+    displayName: string
+    /** UTC calendar day, `YYYY-MM-DD`. */
+    deletedOn: string
+  }
+
 export interface UserPage {
   users: AdminUser[]
   total: number
@@ -269,10 +281,10 @@ export const usersQuery = (query: string, page: number) => queryOptions({
   retry: false,
 })
 
-/** One account, or `not-found` once it is deleted or never existed. */
+/** One account, active or deleted, or `not-found` when it never existed. */
 export const userQuery = (id: string) => queryOptions({
   queryKey: [...userKey, id],
-  queryFn: (): Promise<Content<AdminUser>> => getUser({ data: { id } }),
+  queryFn: (): Promise<Content<UserAccount>> => getUser({ data: { id } }),
   staleTime: 30_000,
   retry: false,
 })

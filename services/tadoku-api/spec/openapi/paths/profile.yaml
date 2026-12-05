@@ -47,9 +47,9 @@ paths:
     get:
       summary: Finds one user by ID (admin only)
       description: >-
-        Returns the user in the same shape as an entry of the user list. A user who does not exist in the tenant,
-        or whose deletion has completed, is not found. A user locked for deletion is found until the deletion
-        completes, as in the list.
+        Returns an active user, with the fields of an entry of the user list, or a user whose deletion has
+        completed, with what the deletion keeps of them. `state` tells them apart. A user locked for deletion is
+        active until the deletion completes, as in the list. A user who does not exist in the tenant is not found.
       operationId: ProfileUserFindByID
       tags:
         - admin
@@ -68,7 +68,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProfileUserListEntry"
+                $ref: "#/components/schemas/ProfileUser"
         "400":
           description: the ID is not a UUID
         "401":
@@ -140,8 +140,8 @@ paths:
         Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans,
         account deletion requests, log detachments and the email reads of a signed-in administrator. Email reads
         through an access token and completed account deletions are not listed. The counts cover every event of
-        the user in each category, whichever category is selected, and stay set on a page past the end. Times are
-        UTC.
+        the user in each category, whichever category is selected, and stay set on a page past the end. A deleted
+        user's events stay listed. Times are UTC.
       operationId: ProfileUserAuditEventsList
       tags:
         - admin
@@ -193,7 +193,7 @@ paths:
         "403":
           description: forbidden (not admin)
         "404":
-          description: user not found or already deleted
+          description: user not found
         "503":
           description: authorization unavailable
       x-tadoku-source: Profile
@@ -261,6 +261,7 @@ paths:
         Pages the user's registrations in every year, including private and official contests, newest contest
         start first. Each row carries the user's standing on the contest leaderboard, or null when the leaderboard
         has none. A page holds at most 20 contests. The counts cover all of the user's contests, whatever the page.
+        A deleted user's kept registrations stay listed.
       operationId: ProfileUserContestsParticipating
       tags:
         - admin
@@ -311,7 +312,7 @@ paths:
       summary: Lists the contests a user organizes (admin only)
       description: >-
         Pages the contests the user owns, including private ones, newest contest start first. The counts cover all
-        of the user's contests, whatever the page.
+        of the user's contests, whatever the page. A deleted user's kept contests stay listed.
       operationId: ProfileUserContestsOrganizing
       tags:
         - admin

@@ -30,6 +30,59 @@ components:
           type: string
         role:
           type: string
+    ProfileUser:
+      oneOf:
+        - $ref: "#/components/schemas/ProfileActiveUser"
+        - $ref: "#/components/schemas/ProfileDeletedUser"
+      discriminator:
+        propertyName: state
+        mapping:
+          active: "#/components/schemas/ProfileActiveUser"
+          deleted: "#/components/schemas/ProfileDeletedUser"
+    ProfileActiveUser:
+      type: object
+      required:
+        - state
+        - id
+        - display_name
+        - email
+        - created_at
+      properties:
+        state:
+          type: string
+          enum:
+            - active
+        id:
+          type: string
+        display_name:
+          type: string
+        email:
+          type: string
+        created_at:
+          type: string
+        role:
+          type: string
+    ProfileDeletedUser:
+      type: object
+      description: A user whose deletion has completed. The deletion removes their email address and role.
+      required:
+        - state
+        - id
+        - display_name
+        - deleted_at
+      properties:
+        state:
+          type: string
+          enum:
+            - deleted
+        id:
+          type: string
+        display_name:
+          type: string
+          description: The deleted-user label that replaced the user's name.
+        deleted_at:
+          type: string
+          description: When the deletion completed, in UTC.
     ProfileSignInList:
       type: object
       required:

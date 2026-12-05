@@ -41,14 +41,8 @@ container behavior only, not the real API, authentication, DNS, ingress or
 deployment. It needs Docker on Linux and Node22, and removes only its own
 containers.
 
-A server function's ID comes from its file and variable name
-(`frontend/apps/webv3/server-function-id.mjs`), so renaming either makes open
-tabs call an unknown ID; see [Webv3 status codes](webv3-status-codes.md).
-
-`next.tadoku.app` follows the `prod` digest automatically through Image Updater
-and Argo CD, against the same production backend as Webv2. Merging source that
-matches the Webv3 workflow's paths, including the shared lockfile, therefore
-republishes the image and rolls production once the
+Merging source that matches the Webv3 workflow's paths, including the shared
+lockfile, rolls production once the
 [release gate](../develop/webv3-release-gate.md) passes. Require
 `webv3 / container journeys` on the exact reviewed source head before landing
 such changes.

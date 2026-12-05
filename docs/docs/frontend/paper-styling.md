@@ -1,6 +1,6 @@
 ---
 title: Paper styling
-description: How Paper and its applications are styled with Tailwind CSS from one typed token source, how themes, density, breakpoints and reduced motion switch, the motion rules, and which checks keep styles on tokens.
+description: How Paper and its applications are styled with Tailwind CSS from one typed token source, how themes, density, breakpoints and reduced motion switch, and the motion rules.
 ---
 
 # Styling with Paper tokens
@@ -53,4 +53,4 @@ Motion explains a change; it never decorates or delays one. The rules follow Emi
 
 ## Guard rails
 
-The Paper lint rules in `frontend/.oxlintrc.json` and `frontend/.oxlintrc.paper.json` and `pnpm check:paper-boundaries` keep styles on tokens. Add a `shadcn/no-unknown-classes` marker only when it names a test or tooling hook. Bare numeric utilities such as `z-10` still compile without a token; review catches those. The class checks validate only the literal strings they can extract, not imported recipes or runtime class values.
+Add a `shadcn/no-unknown-classes` marker only when it names a test or tooling hook. Bare numeric utilities such as `z-10` still compile without a token; review catches those.

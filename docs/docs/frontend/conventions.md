@@ -14,7 +14,7 @@ in data hooks; screens own product state and effects.
 ## Legacy applications
 
 webv2 and styleguide use the `ui` package; never write custom button or form
-styles there. [styleguide](styleguide.md) shows the components and button classes.
+styles there.
 
 Wrap every table in `.table-container`. Keep the table and its rows transparent
 (translucent tints are fine) so its scroll shadows show. When the table has no
@@ -59,8 +59,3 @@ webv3, authv2, paper-styleguide and `paper-ui` follow
 [Paper composition](paper-composition.md), which also describes
 `pnpm check:paper-boundaries`. Keep application services and routers out of
 `paper-ui`.
-
-## Lint policy
-
-[Frontend linting](linting.md) defines the shared Oxlint configuration, effect
-and timer exceptions, separate type-aware checks and rule acceptance gates.

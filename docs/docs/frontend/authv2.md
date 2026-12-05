@@ -19,10 +19,9 @@ and sends JSON instead. Both paths go through `sendIdentity()` in
 `frontend/apps/authv2/src/lib/identity.ts`, which sends only that form's fields
 and maps the API's error codes onto fields or the form.
 
-Hydrated forms call the identity API under `/api/internal/identity/` on the
-tenant's main host, so login throttling sees each visitor's own address. Branch
-account hosts do not route `/api/internal`. Native logins reach the API from
-the authv2 server, so the throttle counts them under that server's address.
+Branch account hosts do not route `/api/internal`. Native logins reach the API
+from the authv2 server, so the login throttle counts them under that server's
+address.
 
 The `/actions/{operation}` route accepts only same-origin, bounded,
 single-valued forms. Passwords, typed addresses and other account values never
@@ -36,15 +35,14 @@ An incoming `return_to` is external input. `continuation()` in
 `frontend/apps/authv2/src/lib/identity.ts` accepts only HTTPS URLs on the
 identity API's host allowlist that still fit the recovery redirect's 2,048-byte
 budget when nested in the longest Settings URL; anything else is ignored and
-never rendered. `settingsView()` in `frontend/apps/authv2/src/lib/search.ts`
-decides which Settings tab and editor a URL opens.
+never rendered.
 
 ## Account deletion
 
 `/delete-account` redirects in `beforeLoad`, which runs during server rendering
 too, so guests and sessions without a recent login are sent to login without
-JavaScript. The identity API makes the authoritative email comparison. `/deleted`
-reads no account, and the root loader skips the session read there.
+JavaScript. `/deleted` reads no account, and the root loader skips the session
+read there.
 
 ## Session
 
@@ -72,25 +70,20 @@ NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/lab-root-ca.crt pnpm authv2
 The CA, listener and Nitro runner notes in
 [Webv3 local development](webv3.md#local-development) apply here too.
 
-## Branch overlays and base
+## Branch overlays
 
 Use [Development environment](../develop/environment.md) to start a branch and
 obtain its authv2 link. Changes to a Paper component's public types need a full
-`pnpm --filter paper-ui build`. The base lives in `k8s/dev/base/frontend-authv2/`.
+`pnpm --filter paper-ui build`.
 
 ## Checks and manual browser smoke
 
 The Playwright suite in `frontend/apps/authv2/e2e/` is run by hand, never in
-CI; its `README.md` says which specs need which setup. Real account journeys
-need an owned tenant with native Dev Reader and Dev Admin fixtures; the local
-fixtures prove HTTP and SSR behaviour only, not authentication, Oathkeeper,
-tenant isolation or routing. Keep TLS verification on, keep reports outside
-source control, and leave tracing disabled because payloads contain
-credentials.
+CI; its `README.md` says which specs need which setup. Keep TLS verification
+on, keep reports outside source control, and leave tracing disabled because
+payloads contain credentials.
 
 ## Images and deployment
 
 Production serves authv2 at `account.tadoku.app`; the maintainer owns its
 manifests, DNS, certificates and deployment in the separate GitOps repository.
-The homelab Image Updater writes the development image digest to
-`k8s/dev/base/kustomization.yaml`.

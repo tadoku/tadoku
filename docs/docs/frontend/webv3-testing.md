@@ -79,10 +79,6 @@ or using it, measure a layout until content that arrives after hydration, such
 as announcements, has settled, and after a client navigation wait for the new
 page's content before counting what it does or does not show.
 
-The `tenant` hook also seeds sixty participants, with high scores, into the
-branch tenant's Dev Tadoku Round, so a `learner` who joins it and logs a little
-ranks below the first standings page. Pull-request deploys do not have them.
-
 Specs get accounts only from the fixtures in
 `frontend/apps/webv3/e2e/logging-fixtures.ts`, never by signing in or
 registering themselves:
@@ -105,11 +101,7 @@ registering themselves:
 
 The identity API admits ten logins per account, fifty logins per tenant and
 client IP, and ten registrations per tenant and client IP, each in 15 minutes
-(`services/tadoku-api/features/identity/identity_service.go`). The fixtures keep the Dev Reader and Dev
-Admin sessions and the stored learner in `tadoku-webv3-e2e-sessions` under the
-system temporary directory, keyed by host, and later workers and runs reuse them
-while `GET /identity/session` still accepts them, so a failed test's restarted
-worker spends nothing. The stored learner also records its logins; after eight
+(`services/tadoku-api/features/identity/identity_service.go`). The stored learner records its logins; after eight
 in 15 minutes the fixtures register a replacement. Switch to Dev Admin with
 `adminCookies` rather than typing its password, because every login with a shared
 fixture account spends from a budget no replacement can restore. A complete run
@@ -119,18 +111,10 @@ consecutive runs within both budgets. The release gate runs the whole suite in
 one tenant from one runner within minutes, so across both browser projects it
 may register at most ten accounts, counting every `learner` and the stored
 learner. Where a journey leaves its `learner` reusable, continue it on that
-account rather than add a test that takes another. Delete that directory to
-force new sign-ins.
+account rather than add a test that takes another.
 
-Two contests a run cannot create come from the `tenant` hook's seed, and
-`frontend/apps/webv3/e2e/seeded.ts` derives their IDs from the branch tenant as
-the seed does: Dev Finished Round, which ended before the run and holds a Dev
-Reader log, and Dev Scoring Round, which has started and scores with its own
-override rule set. A spec may change the seeded log, since the finished round
-keeps its saved score. Development clusters run Tadoku API's scoring engine in
-shadow mode, so saved scores follow the legacy rules and only the score preview
-applies rule sets; `scoring-outcomes.spec.ts` reads the mode from the logging
-configuration and expects the saved scores that mode produces.
+A spec may change Dev Finished Round's seeded Dev Reader log, since the round
+keeps its saved score.
 
 A page's own upstream reads happen on the server, out of the browser's reach,
 and the deployed branch's server cannot reach the machine running the suite.

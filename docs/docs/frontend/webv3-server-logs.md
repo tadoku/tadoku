@@ -1,6 +1,6 @@
 ---
 title: Webv3 server logs
-description: The structured JSON log lines Webv3's server writes for upstream failures, rendering errors, errors browsers report and slow upstream calls and responses, their fields, the slow thresholds, which statuses count as failures, what they can never contain, the request deadline and the signed-out read cache.
+description: The structured JSON log lines Webv3's server writes for upstream failures, rendering errors, errors browsers report and slow upstream calls and responses, their fields, which statuses count as failures, what they can never contain, the request deadline and the signed-out read cache.
 ---
 
 # Webv3 server logs
@@ -42,13 +42,6 @@ so adapters record nothing themselves. Statuses that adapters turn into an
 answer the page explains are not recorded; an outdated build's 409 records
 nothing ([status codes](webv3-status-codes.md)). The framework also writes its
 own unstructured errors to stderr; that stream is outside this contract.
-
-## Slow calls
-
-`slow_upstream` and `slow_request` record calls that succeeded but took long;
-the thresholds are constants in `log.server.ts`. Tadoku API answers a read in
-milliseconds, so the upstream threshold sits well below the
-[request deadline](#request-deadline) and still flags degradation.
 
 ## Browser errors
 

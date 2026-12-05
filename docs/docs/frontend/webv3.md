@@ -1,6 +1,6 @@
 ---
 title: Webv3
-description: The Tadoku product application on TanStack Start, its navigation and shell, request-scoped API and sibling links, dev-cli overlays, container and preview deployment workflow.
+description: The Tadoku product application on TanStack Start, its navigation and shell, request-scoped API and sibling links, dev-cli overlays and account sessions.
 sidebar_position: 3
 ---
 
@@ -41,17 +41,13 @@ result types, query keys and how mutation hooks settle.
 
 ## Navigation and shell
 
-Each shell is a pathless layout route: `frontend/apps/webv3/src/routes/_site/route.tsx`
-for member pages and `/admin` for admin pages. Navigation and menus must work
-in server-rendered HTML before hydration.
+Navigation and menus must work in server-rendered HTML before hydration.
 
 Same-host links go through the router: typed routes use the router's `Link`,
 while Paper components take `renderLink` and href strings use `AppLink`, both
 from `frontend/apps/webv3/src/components/router-link.tsx`, which keep query and
 fragment and leave other origins as plain links. A link that must start a fresh
 document, such as a new draft for another account, stays plain.
-
-The theme is chosen in authv2; see [Authv2](authv2.md#forms-and-recovery).
 
 ### Avatars
 
@@ -97,16 +93,6 @@ shared across requests.
 [Flagged release](webv3-flagged-release.md) covers sending named accounts from
 Webv2 to Webv3 before the host switch, and how to turn it off.
 
-## Checks
-
-[Webv3 checks and browser tests](webv3-testing.md) lists the checks, the
-browser suite and the fixture accounts its specs use.
-
-## Production container and CI
-
-[Webv3 production container](webv3-container.md) covers the image, its runtime
-variables, startup checks and shutdown, the image smoke check and publication.
-
 ## Account sessions
 
 `frontend/apps/webv3/src/lib/session.server.ts` reads the session and tenant
@@ -116,26 +102,8 @@ account. Loaders use the viewer only for final not-found and permission
 decisions; see [query keys and the viewer](webv3-data.md#query-keys-and-the-viewer).
 
 A write checks that the session's account opened the form and reads the role
-only for administrator access; the API itself refuses banned accounts. Log in
-opens authv2 on the sibling account host with the current page as `return_to`,
-which authv2 follows only on the identity API's
-[app host allowlist](../tadoku-api/identity.md#http-boundaries).
+only for administrator access; the API itself refuses banned accounts.
 
 Logout and every non-GET server function require an exact Origin and reject
 non-same-origin Fetch Metadata. Personalized documents and server-function
 responses send `Cache-Control: private, no-store` and `Vary: Cookie`.
-
-## Cutover
-
-[Webv3 cutover runbook](webv3-cutover.md) covers moving `tadoku.app` from Webv2
-to Webv3: what to change before and during the host switch, how to verify it,
-how to roll it back and what to check when a Webv3 alert fires.
-
-## Headers, indexing and sharing
-
-[Headers, indexing and sharing](webv3-indexing.md) covers the security headers
-and report-only CSP, canonical URLs, robots and link-preview metadata.
-
-## Server logs
-
-Server failures are recorded as [structured JSON lines](webv3-server-logs.md).

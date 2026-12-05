@@ -205,7 +205,8 @@ func TestAccessTokenCanonicalDeploymentAndAudit(t *testing.T) {
 		where tenant='tadoku/prod'
 		  and action='read_email'
 		  and user_id=$1
-		  and metadata->>'access_token_id'=$2`, tokenID, tokenID.String()).Scan(&audits)
+		  and metadata->>'access_token_id'=$2
+		  and target_user_id='11111111-1111-4111-8111-111111111111'`, tokenID, tokenID.String()).Scan(&audits)
 	if err != nil || audits != 1 {
 		t.Errorf("canonical token audit count=%d error=%v, want 1", audits, err)
 	}

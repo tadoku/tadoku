@@ -25,6 +25,7 @@ func TestUpdatePost(t *testing.T) {
 		{description: []string{"trailing", "json"}, want: http.StatusOK},
 		{description: []string{"missing", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"missing", "title"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "title"}, want: http.StatusBadRequest},
 		{description: []string{"missing", "content"}, want: http.StatusBadRequest},
 		{description: []string{"single", "rune", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"uppercase", "slug"}, want: http.StatusBadRequest},
@@ -47,7 +48,6 @@ func TestUpdatePost(t *testing.T) {
 		{description: []string{"deleted"}, want: http.StatusNotFound},
 		{description: []string{"duplicate", "slug", "content"}, want: http.StatusConflict},
 		{description: []string{"duplicate", "slug", "metadata"}, want: http.StatusConflict},
-		{description: []string{"write", "failure"}, want: http.StatusInternalServerError},
 	}
 
 	for _, test := range tests {

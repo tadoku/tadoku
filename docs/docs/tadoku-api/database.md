@@ -10,8 +10,7 @@ sidebar_position: 4
 
 - Do not create application-defined database functions, stored procedures or
   triggers. Keep business behavior in the application and domain layers.
-- A trigger needs the maintainer's explicit approval, recorded in its pull
-  request. It must meet all of these conditions:
+- A trigger must meet all of these conditions:
   - It maintains derived data that every writer of its source tables must keep
     consistent, including writers outside the application, such as operator
     SQL and cascades.

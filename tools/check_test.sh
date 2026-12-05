@@ -71,7 +71,7 @@ git -C "$repo" add -A
 git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
 git -C "$repo" mv services/tadoku-api/migrations/0001_a.up.sql 0001_a.up.sql
 out=$(cd "$repo" && tools/check --dry-run HEAD)
-if ! grep -q check_migration_edits <<<"$out" || grep -q 'migrationsafety/cmd -- services' <<<"$out"; then
+if ! grep -q check_migration_edits <<<"$out" || grep -q 'migrationsafety/cmd' <<<"$out"; then
   echo "FAIL: migration moved out of its directory: want check_migration_edits and no migrationsafety on the old path"
   failures=$((failures + 1))
 fi
@@ -85,8 +85,8 @@ git -C "$repo" add -A
 git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
 weird='services/tadoku-api/migrations/0002_a b;touch pwned.up.sql'
 touch "$repo/$weird"
-line=$(cd "$repo" && tools/check --dry-run HEAD | grep 'migrationsafety/cmd --')
-got=$(cd "$repo" && eval "args=(${line#*-- })" 2>/dev/null && printf '%s|' "${args[@]}") || got=unparsable
+line=$(cd "$repo" && tools/check --dry-run HEAD | grep 'migrationsafety/cmd -- -skip db-object')
+got=$(cd "$repo" && eval "args=(${line#*-- -skip db-object })" 2>/dev/null && printf '%s|' "${args[@]}") || got=unparsable
 if [[ $got != "$weird|" ]]; then
   echo "FAIL: migration path with shell metacharacters is not passed as one argument: $got"
   failures=$((failures + 1))

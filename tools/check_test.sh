@@ -36,7 +36,7 @@ case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,mi
 DB_OBJECT_APPROVED=true case_ "approved db object" services/tadoku-api/migrations/0001_x.up.sql "-skip db-object" "-only db-object"
 case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_migration_edits,-only db-object" "pnpm"
 case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc,sqlstyle" "pnpm lint,pnpm typecheck"
-case_ "dev seed" .dev/seed.sql "sqlstyle" "bazel test,generate-sqlc"
+case_ "dev seed" .dev/seed.sql "sqlstyle,bazel test" "generate-sqlc,pnpm"
 case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,api:check,api-client" "generate-sqlc"
 case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build,pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck,pnpm --filter paper-ui --filter paper-styleguide test" "bazel test,pnpm -r"
 case_ "bundled spec" services/tadoku-api/spec/openapi.yaml "generate-openapi,api:check,api-client check:generated" "generate-sqlc"

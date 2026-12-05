@@ -58,8 +58,6 @@ func TestSendAuthRejectionPreservesCause(t *testing.T) {
 	}
 }
 
-// Test safety: acceptAuth false rejects AUTH with 535. Otherwise the channel receives each DATA payload as sent on the
-// wire, with CRLF line endings and dot-stuffing intact.
 func startSMTPFixture(t *testing.T, acceptAuth bool) (smtpinfra.Config, <-chan []byte) {
 	t.Helper()
 
@@ -139,14 +137,14 @@ func serveSMTP(listener net.Listener, cert tls.Certificate, acceptAuth bool, mes
 					_ = peer.PrintfLine("354 data")
 					var raw []byte
 					for {
-						line, err := peer.R.ReadBytes('\n')
+						chunk, err := peer.R.ReadBytes('\n')
 						if err != nil {
 							return
 						}
-						if string(line) == ".\r\n" {
+						if string(chunk) == ".\r\n" {
 							break
 						}
-						raw = append(raw, line...)
+						raw = append(raw, chunk...)
 					}
 					messages <- raw
 					_ = peer.PrintfLine("250 Ok fixture-message-id")

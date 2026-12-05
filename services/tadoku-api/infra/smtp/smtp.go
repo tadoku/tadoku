@@ -68,7 +68,7 @@ func New(config Config) (*Sender, error) {
 }
 
 // Send delivers text alone when html is nil, and otherwise a multipart/alternative message with the text part before
-// the HTML part. A non-nil html must not be empty.
+// the HTML part.
 func (s *Sender) Send(
 	ctx context.Context,
 	id uuid.UUID,
@@ -78,9 +78,6 @@ func (s *Sender) Send(
 	parsed, err := mail.ParseAddress(recipient)
 	if err != nil || parsed.Address != recipient || strings.ContainsAny(recipient+subject, "\r\n") {
 		return "", errors.New("invalid SMTP message headers")
-	}
-	if html != nil && *html == "" {
-		return "", errors.New("SMTP HTML body cannot be empty")
 	}
 	message, err := s.message(id, recipient, subject, text, html)
 	if err != nil {
@@ -153,7 +150,8 @@ func (s *Sender) Send(
 	return fields[len(fields)-1], nil
 }
 
-// Keep every part quoted-printable: its output never contains "=_", so the "=_" boundary cannot collide with a part.
+// Keep every part quoted-printable, so the "=_" boundary cannot collide with a part, and pass each part through
+// lineBreaks first: Go's quotedprintable.Writer drops the LF of "\r<non-ASCII>\n".
 func (s *Sender) message(id uuid.UUID, recipient, subject, text string, html *string) ([]byte, error) {
 	var message bytes.Buffer
 	parts := multipart.NewWriter(&message)
@@ -166,9 +164,8 @@ func (s *Sender) message(id uuid.UUID, recipient, subject, text string, html *st
 		{"Content-Transfer-Encoding", "quoted-printable"},
 	}
 	if html != nil {
-		content = [][2]string{
-			{"Content-Type", mime.FormatMediaType("multipart/alternative", map[string]string{"boundary": parts.Boundary()})},
-		}
+		contentType := mime.FormatMediaType("multipart/alternative", map[string]string{"boundary": parts.Boundary()})
+		content = [][2]string{{"Content-Type", contentType}}
 	}
 	for _, header := range append([][2]string{
 		{"From", s.config.Sender},
@@ -201,7 +198,7 @@ func (s *Sender) message(id uuid.UUID, recipient, subject, text string, html *st
 		if err != nil {
 			return nil, err
 		}
-		if err := writeQuotedPrintable(writer, part[1]); err != nil {
+		if err := writeQuotedPrintable(writer, lineBreaks.Replace(part[1])); err != nil {
 			return nil, err
 		}
 	}
@@ -210,6 +207,8 @@ func (s *Sender) message(id uuid.UUID, recipient, subject, text string, html *st
 	}
 	return message.Bytes(), nil
 }
+
+var lineBreaks = strings.NewReplacer("\r\n", "\n", "\r", "\n")
 
 func writeQuotedPrintable(destination io.Writer, body string) error {
 	encoder := quotedprintable.NewWriter(destination)

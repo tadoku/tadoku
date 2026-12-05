@@ -63,7 +63,7 @@ Use the recorded provider message ID to investigate a delivered message.
 The SMTP sender (`services/tadoku-api/infra/smtp/`) sends a plain-text
 message as a single UTF-8 quoted-printable part. Given HTML as well, it sends
 `multipart/alternative` with the text part first and the HTML part second,
-each UTF-8 quoted-printable. Delivery passes no HTML yet, so every email is
+each UTF-8 quoted-printable. Delivery passes only text, so every email is
 plain text.
 A failed SMTP attempt leaves the email unchanged until the fifth attempt, which
 records `failed` and its error. Worker maintenance also reconciles pending rows

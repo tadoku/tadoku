@@ -92,8 +92,14 @@ func TestSendMultipartAlternative(t *testing.T) {
 			html: "<p>読者</p>\n.<br>\n<p>" + strings.Repeat("<span>long</span>", 200) + "</p>",
 		},
 		{
+			name: "bare carriage return before non-ascii",
+			text: "a\r読\nb",
+			html: "<p>a\r読\nb</p>",
+		},
+		{
 			name: "boundary and header lookalikes",
-			text: "--" + boundary + "\r\nContent-Type: text/html\r\n\r\nBcc: attacker@example.com\n--" + boundary + "--",
+			text: "--" + boundary + "\r\nContent-Type: text/html\r\n\r\n" +
+				"Bcc: attacker@example.com\n--" + boundary + "--",
 			html: "--" + boundary + "--\n<p>\r\n\r\nBcc: attacker@example.com</p>",
 		},
 	}
@@ -109,14 +115,14 @@ func TestSendMultipartAlternative(t *testing.T) {
 	}
 }
 
-func TestSendRejectsUnsafeMessagesBeforeConnecting(t *testing.T) {
+func TestSendRejectsHeaderInjection(t *testing.T) {
 	t.Parallel()
 	config, messages := startSMTPFixture(t, true)
 	sender, err := smtpinfra.New(config)
 	if err != nil {
 		t.Fatal(err)
 	}
-	html, empty := "<p>Hi</p>", ""
+	html := "<p>Hi</p>"
 
 	cases := []struct {
 		name, recipient, subject string
@@ -124,7 +130,6 @@ func TestSendRejectsUnsafeMessagesBeforeConnecting(t *testing.T) {
 	}{
 		{"subject line break", "reader@example.com", "Hi\r\nBcc: attacker@example.com", &html},
 		{"recipient line break", "reader@example.com\r\nBcc: attacker@example.com", "Hi", &html},
-		{"empty html", "reader@example.com", "Hi", &empty},
 	}
 	for _, tc := range cases {
 		_, err := sender.Send(context.Background(), messageID, tc.recipient, tc.subject, "Hi", tc.html)
@@ -224,7 +229,7 @@ func sendMultipart(
 }
 
 func normalizeLineBreaks(value string) string {
-	return strings.ReplaceAll(value, "\r\n", "\n")
+	return strings.ReplaceAll(strings.ReplaceAll(value, "\r\n", "\n"), "\r", "\n")
 }
 
 func receive(t *testing.T, messages <-chan []byte) []byte {

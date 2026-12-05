@@ -413,20 +413,18 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 	mutators["id_token"].(map[string]any)["config"].(map[string]any)["jwks_url"] = "file://" + jwksPath
 
 	rulesPath := filepath.Join(configDir, "rules.yaml")
-	rules := strings.ReplaceAll(
-		string(rulesRaw),
-		"http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local",
-		backend,
+	upstreams := strings.NewReplacer(
+		"http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local", backend,
+		"http://tadoku-api-internal.tdk-prod-oathkeeper.svc.cluster.local", backend,
 	)
-	rules = strings.ReplaceAll(rules, "http://tadoku-api-internal.tdk-prod-oathkeeper.svc.cluster.local", backend)
-	if err := os.WriteFile(rulesPath, []byte(rules), 0600); err != nil {
+	if err := os.WriteFile(rulesPath, []byte(upstreams.Replace(string(rulesRaw))), 0600); err != nil {
 		t.Fatal(err)
 	}
 
 	config["access_rules"].(map[string]any)["repositories"] = []string{"file://" + rulesPath}
 	configPath := filepath.Join(configDir, "oathkeeper.json")
 	write(configPath, config)
-	rewrittenOnlyAddressesAndKeys(t, configRaw, config)
+	rewrittenOnlyAddressesAndKeys(t, configRaw, configPath, rulesRaw, rulesPath, upstreams)
 
 	command := exec.CommandContext(
 		t.Context(), resolve(binary), "serve", "--sqa-opt-out", "--config", configPath,
@@ -492,29 +490,51 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 	return "", ""
 }
 
-// rewrittenOnlyAddressesAndKeys fails when the local gateway configuration differs from the rendered one outside
-// listener and upstream addresses, ports and signing keys, so matching, authenticators, mutators and logging run as
-// rendered.
-func rewrittenOnlyAddressesAndKeys(t *testing.T, renderedRaw []byte, rewritten map[string]any) {
+// rewrittenOnlyAddressesAndKeys fails when the local gateway files differ from the rendered ones outside listener and
+// upstream addresses, ports and signing keys, so matching, authenticators, mutators and logging run as rendered. The
+// rules may differ only by upstreams, the configuration only at the listed address and key fields.
+func rewrittenOnlyAddressesAndKeys(
+	t *testing.T,
+	renderedConfig []byte,
+	configPath string,
+	renderedRules []byte,
+	rulesPath string,
+	upstreams *strings.Replacer,
+) {
 	t.Helper()
-	var rendered, local map[string]any
-	if err := yaml.Unmarshal(renderedRaw, &rendered); err != nil {
-		t.Fatal(err)
+	parse := func(raw []byte) (value any) {
+		t.Helper()
+		if err := yaml.Unmarshal(raw, &value); err != nil {
+			t.Fatal(err)
+		}
+		return value
 	}
-	raw, err := json.Marshal(rewritten)
-	if err != nil {
-		t.Fatal(err)
+	read := func(path string) []byte {
+		t.Helper()
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
 	}
-	if err := yaml.Unmarshal(raw, &local); err != nil {
-		t.Fatal(err)
+
+	expectedRules := parse([]byte(upstreams.Replace(string(renderedRules))))
+	if !reflect.DeepEqual(expectedRules, parse(read(rulesPath))) {
+		t.Fatalf("the local gateway rules differ from the render beyond upstream addresses")
 	}
+
+	rendered, local := parse(renderedConfig).(map[string]any), parse(read(configPath)).(map[string]any)
 	for _, config := range []map[string]any{rendered, local} {
 		serve, _ := config["serve"].(map[string]any)
-		proxy, _ := serve["proxy"].(map[string]any)
-		delete(proxy, "host")
-		delete(proxy, "port")
-		delete(serve, "api")
-		delete(serve, "prometheus")
+		for _, listener := range []string{"proxy", "api", "prometheus"} {
+			if fields, ok := serve[listener].(map[string]any); ok {
+				delete(fields, "host")
+				delete(fields, "port")
+				if len(fields) == 0 {
+					delete(serve, listener)
+				}
+			}
+		}
 		delete(
 			config["authenticators"].(map[string]any)["cookie_session"].(map[string]any)["config"].(map[string]any),
 			"check_session_url",

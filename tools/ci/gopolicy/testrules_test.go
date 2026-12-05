@@ -77,7 +77,7 @@ func TestAnalyzeTestRules(t *testing.T) {
 			path: api + "e2e/golden_test.go",
 			source: "package e2e\n\nimport (\n\t\"time\"\n\n" +
 				"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/timex\"\n)\n\n" +
-				"func serve(fn func()) { timex.TheWorld(time.Time{}, fn) }\n",
+				"func theWorld(fn func()) { timex.TheWorld(time.Time{}, fn) }\n",
 		},
 		{
 			name: "scenario before t.Parallel",

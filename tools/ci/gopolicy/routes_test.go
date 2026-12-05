@@ -12,6 +12,19 @@ func TestAnalyzeProductionRoutes(t *testing.T) {
 			want: []string{"production-route", "production-route"},
 		},
 		{
+			name: "routes hidden behind constants, variables and other packages",
+			path: api + "transport/http/router.go",
+			source: "package http\n\nconst prefix = \"GET /test\"\n\nconst route = prefix + \"/x\"\n\n" +
+				"var dynamic = \"GET /y\"\n\nfunc f(mux *Mux) {\n\tmux.Handle(route, nil)\n" +
+				"\tmux.Handle(dynamic, nil)\n\tmux.Handle(routes.Admin, nil)\n}\n",
+			want: []string{"production-route", "production-route", "production-route"},
+		},
+		{
+			name:   "a probe behind a constant",
+			path:   api + "transport/http/router.go",
+			source: "package http\n\nconst live = \"GET /livez\"\n\nfunc f(mux *Mux) {\n\tmux.Handle(live, nil)\n}\n",
+		},
+		{
 			name: "probes, generated routes and test routers",
 			path: api + "transport/http/router.go",
 			source: "package http\n\nfunc f(mux *Mux, pattern string) {\n\tmux.HandleFunc(\"GET /livez\", nil)\n" +

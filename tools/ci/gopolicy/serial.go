@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 	"regexp"
+	"slices"
 	"strconv"
 )
 
@@ -11,17 +12,20 @@ var schemaChange = regexp.MustCompile(
 	`(?i)\b(create|alter|drop)\s+(or\s+replace\s+)?(table|trigger|function|sequence)\b|\bsetval\s*\(`,
 )
 
-// serialMutations requires serialtest.Require in every test function that changes process-wide state, so the runtime
-// guard fails the test if it or a parent runs in parallel. timex.TheWorld takes the test itself and needs no rule.
+// serialMutations requires serialtest.Require before every process-wide change in a test function, in the change's own
+// function literal or one enclosing it, so the runtime guard fails the test if it or a parent runs in parallel. In
+// e2e, timex.TheWorld runs only through the theWorld wrapper, which also checks scenarios and in-flight requests.
 func serialMutations(s *source, function *ast.FuncDecl) {
 	if takesTestingM(s, function) || receiverNamed(function, "scenario") {
 		return
 	}
 	e2e := s.in("e2e/")
-	guarded := false
-	var mutations []ast.Node
+	scopes := []ast.Node{function}
+	var guards, mutations []ast.Node
 	ast.Inspect(function.Body, func(node ast.Node) bool {
 		switch node := node.(type) {
+		case *ast.FuncLit:
+			scopes = append(scopes, node)
 		case *ast.AssignStmt:
 			for _, target := range node.Lhs {
 				if s.is(target, "github.com/golang-jwt/jwt/v4", "TimeFunc") {
@@ -31,26 +35,41 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 		case *ast.CallExpr:
 			switch {
 			case s.is(node.Fun, apiModule+"internal/serialtest", "Require"):
-				guarded = true
+				guards = append(guards, node)
 			case s.is(node.Fun, "github.com/google/uuid", "SetRand"):
 				mutations = append(mutations, node)
 			case e2e && sharedFixtureCall(s, node):
 				mutations = append(mutations, node)
+			case e2e && function.Name.Name != "theWorld" && s.is(node.Fun, apiModule+"internal/timex", "TheWorld"):
+				s.report(node.Pos(), "e2e-the-world", "call theWorld or atFixtureInstant, never timex.TheWorld, in e2e")
 			}
 		}
 		return true
 	})
-	if guarded {
-		return
-	}
 	for _, mutation := range mutations {
-		s.report(
-			mutation.Pos(),
-			"serial-mutation",
-			"call serialtest.Require(t, ...) in this function: it changes process-wide state, "+
-				"so the test and its parents must not call t.Parallel",
-		)
+		if !slices.ContainsFunc(guards, func(guard ast.Node) bool {
+			scope := innermostScope(scopes, guard.Pos())
+			return guard.Pos() < mutation.Pos() && scope.Pos() <= mutation.Pos() && mutation.End() <= scope.End()
+		}) {
+			s.report(
+				mutation.Pos(),
+				"serial-mutation",
+				"call serialtest.Require(t, ...) before this change, in its function or one enclosing it: it changes "+
+					"process-wide state, so the test and its parents must not call t.Parallel",
+			)
+		}
 	}
+}
+
+// innermostScope returns the narrowest of scopes, a function and its function literals, that contains pos.
+func innermostScope(scopes []ast.Node, pos token.Pos) ast.Node {
+	innermost := scopes[0]
+	for _, scope := range scopes[1:] {
+		if scope.Pos() <= pos && pos < scope.End() && scope.Pos() >= innermost.Pos() {
+			innermost = scope
+		}
+	}
+	return innermost
 }
 
 // sharedFixtureCall reports E2E calls that reset or fault the shared database, Flipt fixture or schema, or start a

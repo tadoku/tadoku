@@ -18,9 +18,9 @@ import (
 )
 
 var (
-	liveScenarios atomic.Int64
-	inFlight      atomic.Int64
-	parallelPhase atomic.Bool
+	liveScenarios     atomic.Int64
+	parallelScenarios atomic.Int64
+	inFlight          atomic.Int64
 )
 
 type scenarioRequestKey struct{}
@@ -32,31 +32,33 @@ func atFixtureInstant(t testing.TB, fn func()) {
 }
 
 // theWorld is timex.TheWorld for E2E tests. It fails a test that holds a scenario, which moves time with s.clock, and
-// a scope that returns while a request it sent through the shared router is still in flight.
+// a scope that ends, even through t.Fatal, while a request it sent through the shared router is still in flight.
 func theWorld(t testing.TB, instant time.Time, fn func()) {
 	t.Helper()
 	if liveScenarios.Load() != 0 {
 		t.Fatalf("move scenario time with s.clock, never timex.TheWorld")
 	}
 	timex.TheWorld(t, instant, func() {
+		defer func() {
+			if requests := inFlight.Load(); requests != 0 {
+				t.Errorf(
+					"%d requests are still in flight as the TheWorld scope returns; release and await them first",
+					requests,
+				)
+			}
+		}()
 		fn()
-		if requests := inFlight.Load(); requests != 0 {
-			t.Errorf(
-				"%d requests are still in flight as the TheWorld scope returns; release and await them first",
-				requests,
-			)
-		}
 	})
 }
 
-// sharedRouter counts the requests the shared test router serves and, once parallel tests run, refuses a request
-// that does not come from a scenario: a parallel test sends every request through its own scenario.
+// sharedRouter counts the requests the shared test router serves and, while a parallel scenario is live, refuses a
+// request that does not come from a scenario: a parallel test sends every request through its own scenario.
 type sharedRouter struct{ next http.Handler }
 
 func (router sharedRouter) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	inFlight.Add(1)
 	defer inFlight.Add(-1)
-	if parallelPhase.Load() && request.Context().Value(scenarioRequestKey{}) == nil {
+	if parallelScenarios.Load() != 0 && request.Context().Value(scenarioRequestKey{}) == nil {
 		http.Error(
 			response,
 			"E2E guard: a parallel test sent a request outside its scenario; use s.serve",
@@ -67,17 +69,22 @@ func (router sharedRouter) ServeHTTP(response http.ResponseWriter, request *http
 	router.next.ServeHTTP(response, request)
 }
 
-// enterScenario counts the scenario as live until t ends. A parallel top-level test starts the parallel phase, which
-// Go begins only after every serial top-level test returned, after checking that those tests left the process-wide
-// fixtures at their baseline. Parallel subtests of a serial test run before that barrier and leave the phase alone.
+// enterScenario counts the scenario as live until t ends, and as a parallel scenario when t or a parent runs in
+// parallel. A parallel top-level test runs only after every serial top-level test returned, so the first one checks
+// that those tests left the process-wide fixtures at their baseline; runTests checks it again after the run, which
+// covers filtered runs and parallel tests whose scenarios live in subtests.
 func enterScenario(t testing.TB) {
 	t.Helper()
 	liveScenarios.Add(1)
 	t.Cleanup(func() { liveScenarios.Add(-1) })
-	if strings.Contains(t.Name(), "/") || !runsInParallel(t) {
+	if !runsInParallel(t) {
 		return
 	}
-	parallelPhase.Store(true)
+	parallelScenarios.Add(1)
+	t.Cleanup(func() { parallelScenarios.Add(-1) })
+	if strings.Contains(t.Name(), "/") {
+		return
+	}
 	if err := parallelBaseline(); err != nil {
 		t.Fatal(err)
 	}
@@ -199,8 +206,8 @@ func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 
 func TestSharedRouterRefusesParallelRequestsOutsideScenarios(t *testing.T) {
 	serialtest.Require(t, "the parallel-phase flag")
-	parallelPhase.Store(true)
-	t.Cleanup(func() { parallelPhase.Store(false) })
+	parallelScenarios.Add(1)
+	t.Cleanup(func() { parallelScenarios.Add(-1) })
 
 	outside := httptest.NewRecorder()
 	api.handler.ServeHTTP(outside, httptest.NewRequest(http.MethodGet, "/livez", nil))
@@ -268,6 +275,20 @@ func TestTheWorldRefusesUnsettledScopes(t *testing.T) {
 	served.Wait()
 	if len(failures) != 1 || !strings.Contains(failures[0], "1 requests are still in flight") {
 		t.Errorf("scope with a request in flight: failures %q, want the in-flight refusal", failures)
+	}
+
+	release = make(chan struct{})
+	failures = observeWorld(t, func() {
+		served.Go(func() { blocked.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil)) })
+		for inFlight.Load() == 0 {
+			time.Sleep(time.Millisecond)
+		}
+		panic(recordedFatal{})
+	})
+	close(release)
+	served.Wait()
+	if len(failures) != 1 || !strings.Contains(failures[0], "1 requests are still in flight") {
+		t.Errorf("failing scope with a request in flight: failures %q, want the in-flight refusal", failures)
 	}
 
 	t.Run("scenario", func(t *testing.T) {

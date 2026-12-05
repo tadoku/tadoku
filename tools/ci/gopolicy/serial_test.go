@@ -5,7 +5,8 @@ import "testing"
 func TestAnalyzeSerialMutations(t *testing.T) {
 	const header = "package e2e\n\nimport (\n\t\"testing\"\n\n\t\"github.com/golang-jwt/jwt/v4\"\n" +
 		"\t\"github.com/google/uuid\"\n\t\"github.com/tadoku/tadoku/services/tadoku-api/app/worker\"\n" +
-		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n)\n\n"
+		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n" +
+		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/timex\"\n)\n\n"
 	const guard = "\tserialtest.Require(t, \"x\")\n"
 	runRuleCases(t, []ruleCase{
 		{
@@ -38,6 +39,28 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 				"\t_, _ = api.db.Pool.Exec(t.Context(), `insert into languages (code) values ('x')`)\n}\n\n" +
 				"func (s *scenario) startWorker(t testing.TB) {\n\t_, _ = worker.NewApplication(deps, config)\n}\n\n" +
 				"func runTests(m *testing.M) int {\n\tjwt.TimeFunc = nil\n\treturn m.Run()\n}\n",
+		},
+		{
+			name: "a guard in a sibling subtest or after the mutation",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\tt.Run(\"serial\", func(t *testing.T) {\n\t" + guard + "\t})\n" +
+				"\tt.Run(\"parallel\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\tuuid.SetRand(nil)\n\t})\n" +
+				"\tjwt.TimeFunc = nil\n" + guard + "}\n",
+			want: []string{"serial-mutation", "serial-mutation"},
+		},
+		{
+			name: "a guard in an enclosing function covers its subtests",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" + guard +
+				"\tt.Run(\"sub\", func(t *testing.T) {\n\t\tuuid.SetRand(nil)\n\t})\n}\n",
+		},
+		{
+			name: "e2e TheWorld outside the wrapper",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n\ttimex.TheWorld(t, instant, func() {})\n}\n\n" +
+				"func theWorld(t testing.TB, instant time.Time, fn func()) {\n\ttimex.TheWorld(t, instant, fn)\n}\n",
+			want: []string{"e2e-the-world"},
 		},
 		{
 			name: "clock and UUID writes outside e2e",

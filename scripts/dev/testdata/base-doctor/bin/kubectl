@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Stand-in kubectl for base-doctor_test.sh and activate-base_test.sh. Serves $STUB/routes.json and $STUB/worker.json,
+# records waits, and leaves Secrets and the bootstrap's calls to testdata/bootstrap-gitops-secrets/bin/kubectl.
+set -euo pipefail
+
+[[ $1 == --context && $2 == homelab-talos-dev ]] || { echo "kubectl stub: wrong context" >&2; exit 1; }
+args=("${@:3}")
+[[ ${args[0]} == -n ]] && args=("${args[@]:2}")
+case "${args[0]} ${args[1]:-}" in
+  "get ingress,httproute") echo "kubectl $*" >>"$STUB/calls"; cat "$STUB/routes.json" ;;
+  "get deployment") echo "kubectl $*" >>"$STUB/calls"; cat "$STUB/worker.json" ;;
+  "wait "*) echo "kubectl $*" >>"$STUB/calls" ;;
+  *) exec "$(dirname "$0")/../../bootstrap-gitops-secrets/bin/kubectl" "$@" ;;
+esac

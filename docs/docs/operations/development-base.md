@@ -138,12 +138,5 @@ in `.dev/acceptance.md`.
 
 ## Recovery
 
-| Symptom | Action |
-| --- | --- |
-| The initial sync waits at the Oathkeeper wave | Run the bootstrap script once the namespaces and operator Secrets exist. |
-| Consumers fail after operator credentials rotated | See [Development credentials](development-credentials.md). |
-| Resources are healthy but a host serves another workload | Look for competing Ingresses or HTTPRoutes on the canonical hosts. Branch ListenerSets and HTTPRoutes labelled `dev-cli.io/managed-by=dev-cli` in `tdk-dev-routing` are expected. |
-| Leaderboards are stale | Reads do not depend on the worker; see [Leaderboard freshness](../tadoku-api/jobs-operations.md#leaderboard-freshness-and-worker-health). |
-
-Do not restart shared services or delete databases as a troubleshooting
-shortcut, and do not delete old resources or data without explicit approval.
+`scripts/dev/base-doctor.sh --help` lists each symptom, the read-only check
+for it and the recovery action.

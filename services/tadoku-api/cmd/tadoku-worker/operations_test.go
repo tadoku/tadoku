@@ -298,10 +298,10 @@ func TestDeletionsListsPendingDeletionsWithTheirJobs(t *testing.T) {
 	other := insertUser(t, db, otherTenant, true, false)
 	_, err := db.Pool.Exec(
 		t.Context(),
-		`insert into moderation_audit_log (tenant, user_id, action, metadata, description)
+		`insert into moderation_audit_log (tenant, user_id, target_user_id, action, metadata, description)
 		values
-			('tadoku/prod', $1, 'request_account_deletion', jsonb_build_object('target_user_id', $2::text), 'filed'),
-			('tadoku/prod', $1, 'ban_user', jsonb_build_object('target_user_id', $2::text), 'spam')`,
+			('tadoku/prod', $1, $2, 'request_account_deletion', jsonb_build_object('target_user_id', $2::text), 'filed'),
+			('tadoku/prod', $1, $2, 'ban_user', jsonb_build_object('target_user_id', $2::text), 'spam')`,
 		uuid.New(), done,
 	)
 	if err != nil {

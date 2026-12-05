@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions, skipToken, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, skipToken, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type {
   ImmersionContestRegistration,
@@ -20,7 +20,7 @@ import {
   type NewLog,
   type ScorePreviewInput,
 } from './log-draft'
-import { settleMutation } from './mutation'
+import { settleMutation, type Changed } from './mutation'
 import { profileKeys } from './profile'
 import type { Result } from './result'
 import { perViewer } from './session'
@@ -114,17 +114,17 @@ export const logKeys = {
   /** Every cached log. */
   logs: ['log'],
   log: (id: string) => [...logKeys.logs, id],
-  tagSuggestions: (viewerId: string) => ['tag-suggestions', viewerId],
-  options: (viewerId: string) => ['log-options', viewerId],
-  ownerRegistrations: (viewerId: string, ownerId: string) => ['owner-registrations', viewerId, ownerId],
+  tagSuggestions: (accountId: string) => ['tag-suggestions', accountId],
+  options: (accountId: string) => ['log-options', accountId],
+  ownerRegistrations: (accountId: string, ownerId: string) => ['owner-registrations', accountId, ownerId],
 }
 
 /**
- * The viewer's suggested tags containing `query`, with how often they used each. A failed read suggests nothing; the
+ * The suggested tags of the draft's account containing `query`, with how often they used each. A failed read suggests nothing; the
  * previous suggestions stay visible while the next ones load.
  */
-export const tagSuggestionsQuery = (viewerId: string, query: string) => queryOptions({
-  queryKey: [...logKeys.tagSuggestions(viewerId), query],
+export const tagSuggestionsQuery = (accountId: string, query: string) => queryOptions({
+  queryKey: [...logKeys.tagSuggestions(accountId), query],
   queryFn: async (): Promise<ImmersionTagSuggestion[]> => {
     const result = await getTagSuggestions({ data: query })
     return result.ok ? result.data.suggestions : []
@@ -135,17 +135,17 @@ export const tagSuggestionsQuery = (viewerId: string, query: string) => queryOpt
 })
 
 /** The form's options for the account that started a draft; they don't change while that draft is open. */
-export const logOptionsQuery = (viewerId: string) => queryOptions({
-  queryKey: logKeys.options(viewerId),
+export const logOptionsQuery = (accountId: string) => queryOptions({
+  queryKey: logKeys.options(accountId),
   queryFn: () => getLogOptions(),
   retry: false,
   staleTime: Infinity,
 })
 
-/** The registrations a viewer can submit a log of `ownerId` to: the owner's ongoing ones, whoever is viewing. */
-export const ownerRegistrationsQuery = (viewerId: string, ownerId: string) => queryOptions({
-  queryKey: logKeys.ownerRegistrations(viewerId, ownerId),
-  queryFn: () => getOwnerRegistrations({ data: { viewerId, ownerId } }),
+/** The registrations the draft's account can submit a log of `ownerId` to: the owner's ongoing ones, whoever is viewing. */
+export const ownerRegistrationsQuery = (accountId: string, ownerId: string) => queryOptions({
+  queryKey: logKeys.ownerRegistrations(accountId, ownerId),
+  queryFn: () => getOwnerRegistrations({ data: { viewerId: accountId, ownerId } }),
   retry: false,
   staleTime: Infinity,
 })
@@ -198,14 +198,16 @@ const contestReads = (): QueryKey[] => [
  * log may or may not have been saved.
  */
 export function useSaveLog() {
-  const settle = useSettle(log => ownerReads(log.user_id))
-  return async (log: NewLog) => settle(log.viewerId, createLog({ data: log }))
+  const queryClient = useQueryClient()
+  return async (log: NewLog) => cacheDraft(queryClient, log.viewerId,
+    await settleMutation(queryClient, createLog({ data: log }), logChanged(saved => ownerReads(saved.user_id))))
 }
 
 /** Updates a log like `useSaveLog` saves one. The API rescores its submissions to unfinished contests. */
 export function useUpdateLog() {
-  const settle = useSettle(log => [...ownerReads(log.user_id), ...contestReads()])
-  return async (change: LogUpdate) => settle(change.viewerId, changeLog({ data: change }))
+  const queryClient = useQueryClient()
+  return async (change: LogUpdate) => cacheDraft(queryClient, change.viewerId,
+    await settleMutation(queryClient, changeLog({ data: change }), logChanged(log => [...ownerReads(log.user_id), ...contestReads()])))
 }
 
 /**
@@ -213,8 +215,9 @@ export function useUpdateLog() {
  * Repeating the same change is safe.
  */
 export function useUpdateLogContests() {
-  const settle = useSettle(contestReads)
-  return async (change: LogContestsUpdate) => settle(change.viewerId, changeLogContests({ data: change }))
+  const queryClient = useQueryClient()
+  return async (change: LogContestsUpdate) => cacheDraft(queryClient, change.viewerId,
+    await settleMutation(queryClient, changeLogContests({ data: change }), logChanged(contestReads)))
 }
 
 /** Deletes a log for the account that viewed it. A failed request is `unavailable`: the log may or may not be gone. */
@@ -228,17 +231,16 @@ export function useDeleteLog() {
     })
 }
 
-function useSettle(changedReads: (log: ImmersionLog) => QueryKey[]) {
-  const queryClient = useQueryClient()
+/** What a saved log changes: the reads `changedReads` names go stale and its detail page reads it again. */
+const logChanged = (changedReads: (log: ImmersionLog) => QueryKey[]) => ({ data }: { data: ImmersionLog }): Changed => ({
+  stale: changedReads(data),
+  remove: [logQuery(data.id).queryKey],
+})
 
-  return async (viewerId: string, request: Promise<Result<ImmersionLog, LogFailure>>) => {
-    const result = await settleMutation(queryClient, request, ({ data }) => ({
-      stale: changedReads(data),
-      remove: [logQuery(data.id).queryKey],
-    }))
-    if (result.ok) queryClient.setQueryData(draftLogQuery(result.data.id, viewerId).queryKey, result)
-    return result
-  }
+/** Caches a saved log for its contest step, as the account that saved it reads it there. */
+function cacheDraft<T extends Result<ImmersionLog, LogFailure>>(queryClient: QueryClient, viewerId: string, result: T) {
+  if (result.ok) queryClient.setQueryData(draftLogQuery(result.data.id, viewerId).queryKey, result)
+  return result
 }
 
 /** The API's estimate for a complete draft. The previous estimate stays visible while the next one loads. */

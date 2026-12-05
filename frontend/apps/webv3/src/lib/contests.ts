@@ -145,8 +145,8 @@ const createContest = createServerFn({ method: 'POST' })
   })
 
 /** The contest form for the account that started the draft; its options don't change while that draft is open. */
-export const contestEditorQuery = (viewerId: string) => queryOptions({
-  queryKey: [...contestKeys.editor, viewerId],
+export const contestEditorQuery = (accountId: string) => queryOptions({
+  queryKey: [...contestKeys.editor, accountId],
   queryFn: (): Promise<ContestEditor> => getContestEditor(),
   retry: false,
   staleTime: Infinity,

@@ -2,7 +2,7 @@ import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { adminKeys, adminOnly } from './admin-access'
 import { settleMutation, unanswered } from './mutation'
-import type { Content, Read } from './result'
+import type { Content, Read, Result } from './result'
 import { viewerQueryOptions } from './session'
 import { z } from './zod'
 
@@ -134,7 +134,7 @@ export type DeletionRefusal =
   | 'forbidden'
   | 'unavailable'
 
-export type DeletionOutcome = { kind: 'filed' } | { kind: 'refused'; reason: DeletionRefusal }
+export type DeletionOutcome = Result<null, DeletionRefusal>
 
 /** How many characters a reason may have once trimmed, as the API counts them. */
 export const reasonLimit = 1000
@@ -284,15 +284,6 @@ export function useChangeRole() {
  */
 export function useFileDeletion() {
   const queryClient = useQueryClient()
-  return async (request: DeletionRequest): Promise<DeletionOutcome> => {
-    const outcome = await fileDeletion({ data: request }).then(
-      (answer: DeletionOutcome | Response): DeletionOutcome =>
-        answer instanceof Response ? { kind: 'refused', reason: unanswered(answer) } : answer,
-      (failure: unknown): DeletionOutcome => ({ kind: 'refused', reason: unanswered(failure) }),
-    )
-    if (outcome.kind === 'filed') {
-      await Promise.all([usersKey, userCountKey].map(queryKey => queryClient.invalidateQueries({ queryKey })))
-    }
-    return outcome
-  }
+  return async (request: DeletionRequest): Promise<DeletionOutcome> =>
+    settleMutation(queryClient, fileDeletion({ data: request }), { refetch: [usersKey, userCountKey] })
 }

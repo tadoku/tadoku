@@ -45,8 +45,8 @@ const changeRuleSet = createServerFn({ method: 'POST' })
   })
 
 /** A contest's scoring as one administrator reads it. */
-export const contestScoringQuery = (contestId: string, viewerId: string) => queryOptions({
-  queryKey: ['contest-scoring', contestId, viewerId],
+export const contestScoringQuery = (contestId: string, accountId: string) => queryOptions({
+  queryKey: ['contest-scoring', contestId, accountId],
   queryFn: (): Promise<Result<ContestScoring, LogFailure>> => getContestScoring({ data: contestId }),
   retry: false,
   staleTime: 30_000,

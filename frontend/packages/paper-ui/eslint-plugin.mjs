@@ -43,7 +43,7 @@ const utilityOf = (candidate) => partsOf(candidate).utility
 
 /** Elements a descendant selector such as `[&_.prose_a]` may name after an underscore, which Tailwind reads as a space. */
 const descendantTags = new Set(['a', 'p', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'div', 'svg', 'path', 'img', 'button', 'input', 'label', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'form', 'section', 'strong', 'em', 'iframe', 'dl', 'dt', 'dd', 'select', 'textarea', 'small', 'time', 'nav', 'header', 'footer', 'main', 'aside', 'article', 'figure', 'figcaption', 'hr', 'blockquote', 'summary', 'details'])
-const untokenedScale = /^-?(z|opacity|scale(-[xy])?|rotate|stroke|border(-[xytrbsel])?|outline|outline-offset)-\d+(\.\d+)?$/
+const untokenedScale = /^-?(z|opacity|scale(-[xy])?|rotate|stroke|border(-[xytrbsel])?|outline|outline-offset|decoration|underline-offset)-\d+(\.\d+)?$/
 const fullScale = /^(z|opacity|rotate|stroke|border(-[xytrbsel])?|outline|outline-offset)-0$|^(opacity|scale)-100$/
 
 /** A class name inside an arbitrary variant that contains `_`, which Tailwind turns into a space. */
@@ -63,7 +63,7 @@ function underscoreClassProblem(candidate) {
 export function arbitraryValueProblem(candidate) {
   const utility = utilityOf(candidate)
   if (untokenedScale.test(utility) && !fullScale.test(utility.replace(/^-/, ''))) {
-    return `${candidate} is a bare numeric scale; use a Paper token such as z-lift, opacity-faded, rotate-flip or stroke-ring, or add one in paper-ui/src/tokens`
+    return `${candidate} is a bare numeric scale; use a Paper token such as z-lift, opacity-faded, rotate-flip, stroke-ring or decoration-hairline, or add one in paper-ui/src/tokens`
   }
   const underscore = underscoreClassProblem(candidate)
   if (underscore) return underscore
@@ -192,19 +192,13 @@ const noClassFragments = {
   meta: { type: 'problem', docs: { description: 'Disallow class-string constants and class fragments' }, schema: [] },
   create(context) {
     const report = (node) => context.report({ node, message: `${node.id.name} stores static classes; write them in the JSX that uses them, or use cn() with complete class strings` })
-    const strings = new Map()
-    const classReads = new Set()
     return {
       VariableDeclarator(node) {
         if (node.id.type !== 'Identifier' || !isStaticString(node.init)) return
-        if (staticClassName.test(node.id.name)) report(node)
-        else strings.set(node.id.name, node)
-      },
-      Identifier(node) {
-        if (suppliesClass(node) && isClassContext(node)) classReads.add(node.name)
-      },
-      'Program:exit'() {
-        for (const [name, node] of strings) if (classReads.has(name)) report(node)
+        if (staticClassName.test(node.id.name)) return report(node)
+        // Only reads of this binding count, not of another variable with the same name in a different scope.
+        const reads = context.sourceCode.getDeclaredVariables(node).flatMap((variable) => variable.references)
+        if (reads.some(({ identifier }) => suppliesClass(identifier) && isClassContext(identifier))) report(node)
       },
       TemplateLiteral(node) {
         if (!node.expressions.length || !isClassContext(node)) return

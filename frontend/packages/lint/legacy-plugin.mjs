@@ -20,6 +20,28 @@ function classTokens(value) {
   return strings.join(' ').split(/\s+/).filter(Boolean)
 }
 
+// The utilities a className attribute produces on every branch: a conditional or `&&` adds only what all its outcomes share.
+function requiredTokens(node) {
+  if (!node) return []
+  const split = text => text.split(/\s+/).filter(Boolean)
+  switch (node.type) {
+    case 'Literal': return typeof node.value === 'string' ? split(node.value) : []
+    case 'JSXExpressionContainer': return requiredTokens(node.expression)
+    case 'TemplateLiteral': return [...node.quasis.flatMap(quasi => split(quasi.value.cooked ?? '')), ...node.expressions.flatMap(requiredTokens)]
+    case 'CallExpression': return node.arguments.flatMap(requiredTokens)
+    case 'ConditionalExpression': {
+      const other = requiredTokens(node.alternate)
+      return requiredTokens(node.consequent).filter(token => other.includes(token))
+    }
+    case 'LogicalExpression': {
+      if (node.operator === '&&') return []
+      const other = requiredTokens(node.right)
+      return requiredTokens(node.left).filter(token => other.includes(token))
+    }
+    default: return []
+  }
+}
+
 const base = token => token.split(':').pop().replace(/^!|!$/g, '')
 const staticValue = item => item?.value?.type === 'Literal' ? item.value.value : undefined
 
@@ -37,7 +59,7 @@ const btnClasses = {
         const button = element === 'button' || (element === 'input' && buttonTypes.has(staticValue(attribute(node, 'type'))))
         if (!button && !['input', 'select', 'textarea'].includes(element)) return
         const tokens = classTokens(attribute(node, 'className')?.value)
-        if (button && !tokens.includes('btn')) {
+        if (button && !requiredTokens(attribute(node, 'className')?.value).includes('btn')) {
           context.report({node, message: 'Style a legacy button with the ui classes: btn plus primary, secondary, danger or ghost'})
           return
         }
@@ -64,7 +86,7 @@ const tableContainer = {
         if (opening.name.name !== 'table') return
         let parent = node.parent
         while (parent && parent.type !== 'JSXElement') parent = parent.parent
-        if (!parent || !classTokens(attribute(parent.openingElement, 'className')?.value).includes('table-container')) {
+        if (!parent || !requiredTokens(attribute(parent.openingElement, 'className')?.value).includes('table-container')) {
           context.report({node: opening, message: 'Wrap a legacy table directly in an element with the table-container class'})
         }
       },

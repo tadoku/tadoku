@@ -14,6 +14,8 @@ Source: `frontend/apps/paper-styleguide`. Published at https://paper.tadoku.app.
 
 A document's long-form section, such as a pattern's composition table or the Contributing steps, is its `guide`. Each example renders in an iframe so its media queries are real. [Paper composition](paper-composition.md) explains what belongs in a control, a product pattern or a screen.
 
+In catalogue prose, link a page at its first mention in a section; catalogue validation rejects a repeated link but cannot see an unlinked first mention.
+
 ## Development
 
 dev-cli has no overlay for this app, so run `pnpm paper-styleguide` from `frontend/`. The app imports the built `paper-ui` from `dist/`: after you change `frontend/packages/paper-ui`, run `pnpm --filter paper-ui build` or restart the dev server.

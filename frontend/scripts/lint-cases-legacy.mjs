@@ -22,4 +22,7 @@ export const legacyCases = [
   ['apps/webv2/pages', 'legacy-unguarded-page', 'export default function Page() { return <h1>Mine</h1> }', 'legacy/session-or-redirect', 'mine.tsx'],
   ['apps/webv2/pages', 'legacy-guarded-page', 'import {useSessionOrRedirect} from "@app/common/session"; export default function Page() { useSessionOrRedirect(); return <h1>Mine</h1> }', null, 'mine.tsx'],
   ['apps/webv2/pages', 'legacy-public-page', 'export default function Page() { return <h1>Manual</h1> }', null, 'pages/manual.tsx'],
+  ['apps/webv2/app', 'legacy-btn-one-branch', 'export const Save = ({primary}: {primary: boolean}) => <button type="button" className={primary ? "btn primary" : "secondary"}>Save</button>', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-btn-every-branch', 'export const Save = ({primary}: {primary: boolean}) => <button type="button" className={primary ? "btn primary" : "btn secondary"}>Save</button>', null],
+  ['apps/webv2/app', 'legacy-table-container-one-branch', 'export const Rows = ({scroll}: {scroll: boolean}) => <div className={scroll ? "table-container" : ""}><table className="default"><tbody /></table></div>', 'legacy/table-container'],
 ]

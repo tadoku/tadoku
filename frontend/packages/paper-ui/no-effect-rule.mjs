@@ -94,6 +94,10 @@ function scan(node, found, nested = false) {
 const stopsSomething = argument => argument && argument.type !== 'Literal' && !(argument.type === 'Identifier' && argument.name === 'undefined') && !(argument.type === 'UnaryExpression' && argument.operator === 'void')
 
 // `x as T`, `x!` and `x satisfies T` return x.
+const isSubscribe = node => node?.type === 'CallExpression' && calleeName(node.callee) === 'subscribe'
+// A function, or a variable holding one, can be a cleanup; a call result or a literal is not.
+const cleanupShaped = node => functionTypes.has(node?.type) || (node?.type === 'Identifier' && node.name !== 'undefined')
+
 const unwrap = node => ['TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression'].includes(node?.type) ? unwrap(node.expression) : node
 
 const within = (outer, node) => outer.range[0] <= node.range[0] && node.range[1] <= outer.range[1]
@@ -131,7 +135,7 @@ function cleansUp(callback) {
   const { calls, returns } = scan(callback.body, { calls: [], returns: [] })
   // Calls inside a returned cleanup run at unmount, and a directly returned subscription is its own cleanup.
   const cleanups = returns.filter(r => functionTypes.has(unwrap(r.argument)?.type)).map(r => unwrap(r.argument))
-  const returned = new Set(returns.map(r => unwrap(r.argument)))
+  const returned = new Set(returns.map(r => unwrap(r.argument)).filter(isSubscribe))
   const started = calls.filter(call => !returned.has(call) && !cleanups.some(fn => within(fn, call)))
   if (!started.length) return true
   const helpers = new Map(body.flatMap(definedHelpers))
@@ -147,28 +151,44 @@ function cleansUp(callback) {
     (started.some(call => within(statement, call)) || reads(statement, subscribing)))
   const last = body.at(-1)
   const value = last?.type === 'ReturnStatement' ? unwrap(last.argument) : undefined
-  const endsWithCleanup = value && (functionTypes.has(value.type) || (value.type === 'Identifier' && value.name !== 'undefined') ||
-    (value.type === 'CallExpression' && value.callee.type === 'Identifier' && helpers.has(value.callee.name)))
-  const lateExit = returns.some(r => !stopsSomething(r.argument) && body.findIndex(statement => within(statement, r)) >= first)
+  const helperReturns = fn => fn.body.type !== 'BlockStatement' ||
+    scan(fn.body, { calls: [], returns: [] }).returns.some(r => stopsSomething(r.argument))
+  const endsWithCleanup = value && (cleanupShaped(value) ||
+    (value.type === 'CallExpression' && value.callee.type === 'Identifier' && helpers.has(value.callee.name) &&
+      helperReturns(helpers.get(value.callee.name))))
+  // After something starts, an earlier return must hand back a cleanup too.
+  const lateExit = returns.some(r => r !== last && !cleanupShaped(unwrap(r.argument)) &&
+    body.findIndex(statement => within(statement, r)) >= first)
   return Boolean(endsWithCleanup) && !lateExit
 }
 
 /** An effect that starts a timer, listener, observer or subscription returns the cleanup that stops it. */
 export const effectCleanup = {
   meta: { type: 'problem', schema: [], messages: {
+    inline: 'Pass the effect callback inline, so this rule can check that it cleans up what it starts.',
     missing: 'This effect starts a timer, listener, observer or subscription: put early returns before anything that starts one, and end the effect with `return` of a cleanup function that stops it.',
   } },
   create(context) {
+    const aliases = new Set()
     return {
+      ImportDeclaration(node) {
+        if (node.source.value !== 'react') return
+        for (const specifier of node.specifiers) {
+          if (specifier.type === 'ImportSpecifier' && effects.has(propertyName(specifier.imported))) aliases.add(specifier.local.name)
+        }
+      },
       CallExpression(node) {
-        if (!effects.has(calleeName(node.callee))) return
+        if (!effects.has(calleeName(node.callee)) && !(node.callee.type === 'Identifier' && aliases.has(node.callee.name))) return
         const callback = node.arguments[0]
+        if (callback?.type === 'Identifier') return context.report({node: callback, messageId: 'inline'})
         if (callback?.type !== 'ArrowFunctionExpression' && callback?.type !== 'FunctionExpression') return
         if (callback.body.type !== 'BlockStatement') {
-          // An expression body returns its value: a cleanup function, or what `subscribe` returns, which unsubscribes.
+          // An expression body returns its value: a cleanup function, or what `subscribe` returns, which unsubscribes
+          // only the subscription it made itself.
           const body = unwrap(callback.body)
-          const cleans = functionTypes.has(body.type) || (body.type === 'CallExpression' && calleeName(body.callee) === 'subscribe')
-          if (!cleans && scan(callback.body, { calls: [], returns: [] }).calls.length) context.report({node: callback, messageId: 'missing'})
+          const calls = scan(callback.body, { calls: [], returns: [] }).calls
+          const cleans = functionTypes.has(body.type) || (isSubscribe(body) && calls.every(call => call === body))
+          if (!cleans && calls.length) context.report({node: callback, messageId: 'missing'})
           return
         }
         if (!cleansUp(callback)) context.report({node: callback, messageId: 'missing'})

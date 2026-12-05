@@ -13,4 +13,5 @@ export const classCases = [
   ['apps/webv3/src', 'status-constant', 'const ACTIVE = "active"; export const Example = ({status}: {status: string}) => <div className={status === ACTIVE ? "p-4" : "p-2"} />', null],
   ['apps/webv3/src', 'used-string-constant', 'const styles = "p-4"; export const Example = () => <div className={styles} />', 'paper/no-class-fragments'],
   ['apps/webv3/src', 'unrelated-string-constant', 'const label = "Save"; export const Example = () => <a href="/save" aria-label={label} />', null],
+  ['apps/webv3/src', 'class-name-in-another-scope', 'function label() { const value = "Loading"; return value } export const Example = ({value}: {value: string}) => <div className={value}>{label()}</div>', null],
 ]

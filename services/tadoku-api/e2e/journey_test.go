@@ -38,6 +38,19 @@ const (
 	alphaGuest  member = "alpha_guest"
 )
 
+var castMembers = []member{
+	guest,
+	user,
+	user2,
+	admin,
+	banned,
+	alphaAdmin,
+	alphaTester,
+	alphaUser,
+	alphaBanned,
+	alphaGuest,
+}
+
 type cast map[member]int
 
 type step struct {
@@ -417,6 +430,16 @@ func runRequestStep(
 
 	if readHTTPRequest(t, directory).Header.Get("Authorization") != "" {
 		t.Fatalf("%s/request.http carries Authorization; the journey table names the cast member instead", directory)
+	}
+	raw, err := os.ReadFile(filepath.Join(directory, "request.http"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := checkRequestBody(raw, current.want); err != nil {
+		t.Fatalf("%s/request.http: %v", directory, err)
+	}
+	if err := checkReplays(readHTTPRequest(t, directory).Method, current.others); err != nil {
+		t.Fatalf("%s: %v", directory, err)
 	}
 
 	others := make([]member, 0, len(current.others))

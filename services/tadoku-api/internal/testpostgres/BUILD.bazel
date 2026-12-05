@@ -29,6 +29,7 @@ go_test(
         "application_pool_test.go",
         "database_test.go",
         "template_test.go",
+        "tenant_seed_test.go",
     ],
     data = glob(["testdata/*.sql"]),
     embed = [":testpostgres"],

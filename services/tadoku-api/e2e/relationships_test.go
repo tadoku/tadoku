@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -141,4 +142,40 @@ func requireProductionBaseline(t *testing.T, relationship fixtureRelationship) {
 	if !held {
 		t.Fatalf("production baseline %+v is missing; a serial test reset PostgreSQL without resetRelationships", relationship)
 	}
+}
+
+// checkProductionBaseline fails unless the baseline's subjects hold exactly the baseline relationships, in any tenant.
+func checkProductionBaseline(ctx context.Context, pool *pgxpool.Pool) error {
+	baseline := []fixtureRelationship{productionAdmin, productionBan}
+	var subjects []string
+	for _, relationship := range baseline {
+		_, id, _ := strings.Cut(relationship.Subject, ":")
+		subjects = append(subjects, id)
+	}
+	rows, err := pool.Query(ctx, `select tenant,
+			object_type || ':' || object_id,
+			relation,
+			subject_type || ':' || subject_id
+		from permission_relationships
+		where subject_id::text = any($1)
+		order by subject_id, tenant, object_type, object_id, relation`, subjects)
+	if err != nil {
+		return fmt.Errorf("read production baseline: %w", err)
+	}
+	held, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (fixtureRelationship, error) {
+		var relationship fixtureRelationship
+		err := row.Scan(&relationship.Tenant, &relationship.Object, &relationship.Relation, &relationship.Subject)
+		return relationship, err
+	})
+	if err != nil {
+		return fmt.Errorf("read production baseline: %w", err)
+	}
+	if !slices.Equal(held, baseline) {
+		return fmt.Errorf(
+			"production baseline subjects hold %+v, want exactly %+v; scenarios only read the baseline",
+			held,
+			baseline,
+		)
+	}
+	return nil
 }

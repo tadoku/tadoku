@@ -153,6 +153,43 @@
           }
         ]
       }
+    },
+    {
+      "files": [
+        "apps/authv2/src/**/*.{ts,tsx}",
+        "apps/webv3/src/**/*.{ts,tsx}",
+        "apps/paper-styleguide/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "paper/no-part-selectors": "error",
+        "paper/no-class-fragments": "error",
+        "paper/button-recipe": "error"
+      }
+    },
+    {
+      "files": [
+        "packages/paper-ui/src/catalog/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "paper/deterministic-fixtures": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/paper-styleguide/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "paper/no-catalogue-routes": "error",
+        "paper/no-catalog-definitions": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/*/src/patterns/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "paper/pattern-imports": "error"
+      }
     }
   ]
 }

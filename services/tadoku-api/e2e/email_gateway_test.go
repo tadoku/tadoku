@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"errors"
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -502,7 +503,7 @@ func renderedEmailGateway(t *testing.T, path string) ([]byte, []byte) {
 			Data map[string]string
 		}
 		err := decoder.Decode(&document)
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

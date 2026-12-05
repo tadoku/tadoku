@@ -78,11 +78,9 @@ if has '^services/tadoku-api/migrations/' && [[ ${DB_OBJECT_APPROVED:-} != true 
     "'services/tadoku-api/migrations/*.sql'; git ls-files -z --others --exclude-standard --" \
     "'services/tadoku-api/migrations/*.sql'; } | xargs -0r bazel run //tools/ci/migrationsafety/cmd -- -only db-object"
 fi
-# verify-dev-base-static.yaml has no path filter: its checks also read the API contract, SQL, Go and the lockfile.
-if has '^k8s/dev/|^\.dev/|^scripts/dev/|^\.github/workflows/verify-dev-base-static\.yaml$|\.go$|^services/tadoku-api/(spec|sql)/|^frontend/pnpm-lock\.yaml$'; then
-  run "cd frontend && pnpm install --frozen-lockfile --ignore-scripts"
-  run node k8s/dev/base/e2e/static.cjs
-fi
+# Like verify-dev-base-static.yaml, which has no path filter: its checks grep the whole repository.
+run "cd frontend && pnpm install --frozen-lockfile --ignore-scripts"
+run node k8s/dev/base/e2e/static.cjs
 run python3 tools/ci/configcontract/check.py
 run python3 tools/ci/configcontract/self_check.py
 if has '^tools/|^\.github/workflows/'; then

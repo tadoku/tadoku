@@ -44,8 +44,8 @@ because Chromium ignores `NODE_EXTRA_CA_CERTS`.
 
 The runner set mounts `kubeconfig` and `fixtures.env` for the whole job, so any
 step could read them; scoping `KUBECONFIG` only prevents accidental use. The
-real limits are that only reviewed code on `main` runs on this runner and that
-the ServiceAccount is namespaced, with no Secrets and no `pods/exec`. It can
+real limit is that the ServiceAccount, which the homelab repository defines, is
+namespaced, with no Secrets and no `pods/exec`. It can
 create branch ListenerSets and certificates in `tdk-dev-routing`; the platform
 admission policy protects the canonical routes and limits certificate requests
 to branch hostnames.

@@ -24,8 +24,6 @@ database, see [Migration branches](../develop/development-data.md#migration-bran
 
 ## Images and Image Updater
 
-- The repository's existing CI publishes the GHCR runtime and migration images.
-  Do not add another build or push pipeline.
 - The development Image Updater writes immutable digests back to
   `k8s/dev/base/kustomization.yaml`. The `image-list` annotation of the homelab
   repository's `tadoku-dev` Argo CD Application

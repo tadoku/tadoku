@@ -112,12 +112,8 @@ After activation, run the live acceptance gates listed under
   separate authorization.
 - Do not delete a test tenant's lifecycle marker or task Lease to bypass a
   teardown failure; the marker keeps it retryable.
-- Migration branch databases are retained on `dev down` and TTL cleanup.
-  Deleting one requires an exact-name inventory and explicit approval: the
-  `tadoku-<route>` name, a matching `dev-cli branch database route=<route>`
-  marker, owner `tadoku` or `tadoku_owner`, no active connections, and no live
-  API/worker route or lifecycle marker using it. Report every mismatch and leave
-  it alone. Never use a forced database drop.
+- Migration branch databases are retained on `dev down` and TTL cleanup;
+  `scripts/dev/branch-db --help` covers inventory and deletion.
 - Database or namespace deletion is never an implicit setup or cleanup step.
   Inspect the exact resources and obtain explicit approval for any destructive
   operation. Never run namespace-wide deletion.

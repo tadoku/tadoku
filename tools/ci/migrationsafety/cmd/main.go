@@ -11,7 +11,7 @@ import (
 	"github.com/tadoku/tadoku/tools/ci/migrationsafety"
 )
 
-const usage = `usage: migrationsafety [-queries dir] [-only rule] <migration.up.sql>...
+const usage = `usage: migrationsafety [-queries dir] [-only rule] [-skip rule] <migration.sql>...
 
 Reports risky patterns in forward migrations; each finding names its rule.
 CI runs it on changed .up.sql files as the Migration safety check. Locally:
@@ -33,6 +33,7 @@ func run(args []string, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	queriesDir := flags.String("queries", "services/tadoku-api/sql", "directory of the application's SQL queries")
 	only := flags.String("only", "", "report only this rule")
+	skip := flags.String("skip", "", "do not report this rule")
 	flags.Usage = func() {
 		fmt.Fprint(stderr, usage, "\n", footer, "\n")
 		flags.PrintDefaults()
@@ -71,7 +72,7 @@ func run(args []string, stderr io.Writer) int {
 			continue
 		}
 		for _, finding := range findings {
-			if *only != "" && finding.Rule != *only {
+			if *only != "" && finding.Rule != *only || finding.Rule == *skip {
 				continue
 			}
 			fmt.Fprintf(stderr, "%s:%d: %s: %s\n", path, finding.Line, finding.Rule, finding.Message)

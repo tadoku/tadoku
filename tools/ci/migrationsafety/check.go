@@ -157,7 +157,8 @@ func Check(file, sql string, queries []Query) ([]Finding, error) {
 		}
 		if nonTransactional(stmt) && len(parsed.Stmts) == 1 && !explainsPartialRun(sql[:start]) {
 			add("non-transactional-without-header", "a statement that runs outside a transaction needs a leading "+
-				"comment saying why it runs outside a transaction and how to detect and repair a partial run")
+				"comment that says why it runs \"outside a transaction\", how to \"detect\" or \"inspect\" a "+
+				"partial run and how to \"repair\" it")
 		}
 		if name := dbObject(stmt); name != "" && !slices.Contains(approvedDBObjects[file], name) {
 			add("db-object", "creating a function, procedure or trigger needs the db-object-approved pull request "+
@@ -177,6 +178,21 @@ func Check(file, sql string, queries []Query) ([]Finding, error) {
 				if node.GetExtname() == "pg_cron" {
 					add("cron", "pg_cron is installed manually in the tadoku database, never in migrations")
 				}
+			case *pg_query.InsertStmt:
+				if node.GetRelation().GetRelname() == "jobs" &&
+					node.GetOnConflictClause().GetAction() == pg_query.OnConflictAction_ONCONFLICT_UPDATE {
+					add("jobs-rewrite", "stored jobs are never rewritten: add a new job version and let the old "+
+						"one drain")
+				}
+			case *pg_query.MergeStmt:
+				for _, clause := range node.GetMergeWhenClauses() {
+					command := clause.GetMergeWhenClause().GetCommandType()
+					if node.GetRelation().GetRelname() == "jobs" &&
+						(command == pg_query.CmdType_CMD_UPDATE || command == pg_query.CmdType_CMD_DELETE) {
+						add("jobs-rewrite", "stored jobs are never rewritten or deleted by migrations")
+						break
+					}
+				}
 			case *pg_query.UpdateStmt:
 				if node.GetRelation().GetRelname() == "jobs" {
 					add("jobs-rewrite", "stored jobs are never rewritten: add a new job version and let the old "+
@@ -191,7 +207,9 @@ func Check(file, sql string, queries []Query) ([]Finding, error) {
 		})
 		for _, arg := range stmt.GetDoStmt().GetArgs() {
 			if option := arg.GetDefElem(); option.GetDefname() == "as" {
-				checkBlock(option.GetArg().GetString_().GetSval(), add)
+				if err := checkBlock(option.GetArg().GetString_().GetSval(), add); err != nil {
+					add("unparsed-block", fmt.Sprintf("cannot scan the DO block: %v", err))
+				}
 			}
 		}
 		if stmt.GetCreateRoleStmt() != nil ||
@@ -212,13 +230,12 @@ func Check(file, sql string, queries []Query) ([]Finding, error) {
 	return findings, nil
 }
 
-// checkBlock scans the PL/pgSQL body of a DO block, which the parser keeps as a string, for jobs rewrites,
-// pg_cron calls and grants.
-func checkBlock(body string, add func(string, string)) {
+// checkBlock scans the PL/pgSQL body of a DO block, which the parser keeps as a string, and the string
+// literals in it, which may be dynamic SQL, for functions, triggers, jobs rewrites, pg_cron calls and grants.
+func checkBlock(body string, add func(string, string)) error {
 	scanned, err := pg_query.Scan(body)
 	if err != nil {
-		add("unparsed-block", fmt.Sprintf("cannot scan the DO block: %v", err))
-		return
+		return err
 	}
 	var tokens []*pg_query.ScanToken
 	for _, token := range scanned.GetTokens() {
@@ -258,8 +275,36 @@ func checkBlock(body string, add func(string, string)) {
 			kind(i) == pg_query.Token_ROLE && i > 0 &&
 				(kind(i-1) == pg_query.Token_CREATE || kind(i-1) == pg_query.Token_ALTER):
 			add("role-or-grant", "roles and grants come from the production infrastructure hook, not migrations")
+		case kind(i) == pg_query.Token_CREATE && createsDBObject(kind, i+1):
+			add("db-object", "creating a function, procedure or trigger needs the db-object-approved pull request "+
+				"label; keep business behavior in the application")
+		case kind(i) == pg_query.Token_SCONST:
+			_ = checkBlock(unquote(body[tokens[i].GetStart():tokens[i].GetEnd()]), add)
 		}
 	}
+	return nil
+}
+
+func createsDBObject(kind func(int) pg_query.Token, i int) bool {
+	if kind(i) == pg_query.Token_OR && kind(i+1) == pg_query.Token_REPLACE {
+		i += 2
+	}
+	if kind(i) == pg_query.Token_CONSTRAINT || kind(i) == pg_query.Token_EVENT {
+		i++
+	}
+	return kind(i) == pg_query.Token_FUNCTION ||
+		kind(i) == pg_query.Token_PROCEDURE ||
+		kind(i) == pg_query.Token_TRIGGER
+}
+
+// unquote returns the contents of a quoted, escape or dollar-quoted string literal.
+func unquote(literal string) string {
+	if strings.HasPrefix(literal, "$") {
+		tag := literal[:strings.Index(literal[1:], "$")+2]
+		return strings.TrimSuffix(strings.TrimPrefix(literal, tag), tag)
+	}
+	literal = strings.TrimLeft(literal, "eE")
+	return strings.ReplaceAll(strings.Trim(literal, "'"), "''", "'")
 }
 
 func checkAlter(cmd *pg_query.AlterTableCmd, add func(string, string)) {

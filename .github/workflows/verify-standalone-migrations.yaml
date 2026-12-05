@@ -64,6 +64,6 @@ jobs:
         if: ${{ steps.migrations.outputs.changed == 'true' }}
         run: |
           if ! xargs go run ./tools/ci/migrationsafety/cmd -only db-object < "$RUNNER_TEMP/migrations"; then
-            echo "::error::A migration creates a database function, procedure or trigger. Keep the behavior in the application, or ask the maintainer to add the db-object-approved label."
+            echo "::error::A migration creates a database function, procedure or trigger, or could not be parsed (see the output above). Keep the behavior in the application, or ask the maintainer to add the db-object-approved label."
             exit 1
           fi

@@ -56,6 +56,13 @@ func TestRun(t *testing.T) {
 			[]string{"create-index"},
 		},
 		{
+			"skip db objects",
+			[]string{"-queries", queries, "-skip", "db-object", risky},
+			1,
+			[]string{"create-index-without-concurrently", "migration-safety-override"},
+			[]string{"db-object"},
+		},
+		{
 			"queries in use",
 			[]string{"-queries", queries, drop},
 			1,

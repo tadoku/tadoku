@@ -123,6 +123,37 @@ func TestCheck(t *testing.T) {
 			[]string{"jobs-rewrite"},
 		},
 		{"jobs insert", `insert into jobs (task_type) values ('email.v1');`, nil},
+		{
+			"jobs upsert",
+			`insert into jobs (id, task_type) values (1, 'a.v1') on conflict (id) do update set task_type = 'a.v2';`,
+			[]string{"jobs-rewrite"},
+		},
+		{"jobs insert ignoring conflicts", `insert into jobs (id) values (1) on conflict do nothing;`, nil},
+		{
+			"jobs merge",
+			`merge into jobs using logs on jobs.id = logs.id when matched then update set task_type = 'a.v2';`,
+			[]string{"jobs-rewrite"},
+		},
+		{
+			"function created in do block",
+			`do $$ begin create or replace function f() returns int language sql as 'select 1'; end $$;`,
+			[]string{"db-object"},
+		},
+		{
+			"dynamic sql in do block",
+			`do $$ begin execute 'create trigger t after insert on logs for each row execute function f()'; end $$;`,
+			[]string{"db-object"},
+		},
+		{
+			"dollar-quoted dynamic sql in do block",
+			`do $$ begin execute $q$delete from jobs$q$; end $$;`,
+			[]string{"jobs-rewrite"},
+		},
+		{
+			"dynamic jobs update in do block",
+			`do $$ begin execute format('update jobs set payload = %L', '{}'); end $$;`,
+			[]string{"jobs-rewrite"},
+		},
 		{"other update", `update logs set amount = 1;`, nil},
 		{
 			"concurrent index in transaction",

@@ -58,8 +58,10 @@ Remove the v1 registration only when all of these conditions hold:
 - Every supported worker rollback can execute every version that may be queued.
 - The previous gates passed.
 
-Delete the v1 `handle` entry and its `registrations` parameter. Failed v1 rows remain as history;
-replaying one later requires releasing a worker that registers v1 again.
+Delete the v1 `handle` entry and its `registrations` parameter. Failed v1 rows
+remain as history; replaying one later requires releasing a worker that
+registers v1 again. An archive or conversion workflow requires its own review
+and preserves history and replay lineage.
 
 ## Rollback and optional fields
 

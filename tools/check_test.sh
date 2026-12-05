@@ -16,7 +16,7 @@ case_() {
   git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
   mkdir -p "$(dirname "$repo/$path")"
   echo change >"$repo/$path"
-  out=$(cd "$repo" && TADOKU_TEST_POSTGRES_URL= tools/check --dry-run HEAD)
+  out=$(cd "$repo" && TADOKU_TEST_POSTGRES_URL= DB_OBJECT_APPROVED=${DB_OBJECT_APPROVED:-} tools/check --dry-run HEAD)
   IFS=, read -ra want <<<"$want"
   IFS=, read -ra unwanted <<<"$unwanted"
   for w in "${want[@]}"; do
@@ -30,8 +30,9 @@ case_() {
 
 case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,test-services.sh,bazel test" "pnpm,docs-check,generate-sqlc"
 case_ "untracked go change" services/new/new.go "bazel test" "pnpm"
-case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd -- services,check_migration_edits" "pnpm,-only db-object"
-case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_migration_edits,migrationsafety/cmd -- -only db-object services/tadoku-api/migrations/0001_x.down.sql" "cmd -- services"
+case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd -- -skip db-object services,migrationsafety/cmd -- -only db-object services/tadoku-api/migrations/0001_x.up.sql,check_migration_edits" "pnpm"
+case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_migration_edits,migrationsafety/cmd -- -only db-object services/tadoku-api/migrations/0001_x.down.sql" "-skip db-object"
+DB_OBJECT_APPROVED=true case_ "approved db object" services/tadoku-api/migrations/0001_x.up.sql "-skip db-object" "-only db-object"
 case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc" "migrationsafety"
 case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,pnpm install --frozen-lockfile && pnpm api:check,pnpm install --frozen-lockfile && pnpm --filter api-client" "migrationsafety,check_migration_edits"
 case_ "client codegen config" services/tadoku-api/spec/x-client-codegen.yaml "generate-openapi" "migrationsafety"

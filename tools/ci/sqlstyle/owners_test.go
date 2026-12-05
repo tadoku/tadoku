@@ -146,6 +146,10 @@ func TestOwnerRules(t *testing.T) {
 		{"tenant set in a filtered select", migration,
 			"select set_config('tadoku.tenant', 'tadoku/prod', true) where false;\ninsert into logs (id) values (1);\n",
 			"2: migration-tenant"},
+		{"tenant set only as a fallback argument", migration,
+			"select coalesce(current_setting('tadoku.tenant', true),\n" +
+				"set_config('tadoku.tenant', 'tadoku/prod', true));\ndelete from logs;\n",
+			"3: migration-tenant"},
 		{"tenant set in a committed transaction", migration,
 			"begin;\nselect set_config('tadoku.tenant', 'tadoku/prod', true);\ncommit;\n" +
 				"insert into logs (id) values (1);\n",

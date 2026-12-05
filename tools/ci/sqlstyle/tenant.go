@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -153,7 +154,7 @@ func (t tenant) after(stmt node) tenant {
 		}
 		return t.with(str(set["name"]), scopes(str(set["name"]), constant(args[0]), true))
 	}
-	sel, _ := stmt["SelectStmt"].(node)
+	direct := targets(stmt)
 	walk(stmt, func(key string, call node) {
 		args := list(call["args"])
 		if key != "FuncCall" || funcName(call) != "set_config" || len(args) == 0 {
@@ -163,7 +164,10 @@ func (t tenant) after(stmt node) tenant {
 		if _, literal := args[0]["A_Const"]; literal && !tenantSettings[setting] {
 			return
 		}
-		t = t.with(setting, bare(sel) && len(args) == 3 && local(args[2]) && scopes(setting, constant(args[1]),
+		always := slices.ContainsFunc(direct, func(d node) bool {
+			return reflect.ValueOf(d).Pointer() == reflect.ValueOf(call).Pointer()
+		})
+		t = t.with(setting, always && len(args) == 3 && local(args[2]) && scopes(setting, constant(args[1]),
 			args[1]["A_Const"] != nil))
 	})
 	return t
@@ -200,15 +204,25 @@ func local(arg node) bool {
 	return value["boolval"] == true
 }
 
-// bare reports whether a select only computes its target list: no from, where or other clause.
-func bare(sel node) bool {
+// targets returns the function calls that a statement always runs: the direct targets of a select with no
+// from, where or other clause. A call nested in another expression, such as a coalesce fallback, may not run.
+func targets(stmt node) []node {
+	sel, _ := stmt["SelectStmt"].(node)
 	if sel == nil {
-		return false
+		return nil
 	}
 	for key := range sel {
 		if !slices.Contains([]string{"targetList", "limitOption", "op"}, key) {
-			return false
+			return nil
 		}
 	}
-	return true
+	var calls []node
+	for _, target := range list(sel["targetList"]) {
+		res, _ := target["ResTarget"].(node)
+		val, _ := res["val"].(node)
+		if call, ok := val["FuncCall"].(node); ok {
+			calls = append(calls, call)
+		}
+	}
+	return calls
 }

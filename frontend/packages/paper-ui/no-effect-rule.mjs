@@ -95,6 +95,8 @@ const stopsSomething = argument => argument && argument.type !== 'Literal' && !(
 
 /** A later return in the subscribing call's own block, or a block around it, so every path that subscribes cleans up. */
 function cleanedUp(call, returns, callback) {
+  // `return store.subscribe(on)` returns the unsubscribe function.
+  if (calleeName(call.callee) === 'subscribe' && returns.some(statement => statement.argument === call)) return true
   const blocks = new Set()
   for (let current = call.parent; current && current !== callback; current = current.parent) {
     if (current.type === 'BlockStatement') blocks.add(current)

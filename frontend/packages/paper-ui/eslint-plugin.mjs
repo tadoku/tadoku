@@ -43,8 +43,8 @@ const utilityOf = (candidate) => partsOf(candidate).utility
 
 /** Elements a descendant selector such as `[&_.prose_a]` may name after an underscore, which Tailwind reads as a space. */
 const descendantTags = new Set(['a', 'p', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'div', 'svg', 'path', 'img', 'button', 'input', 'label', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'form', 'section', 'strong', 'em', 'iframe', 'dl', 'dt', 'dd', 'select', 'textarea', 'small', 'time', 'nav', 'header', 'footer', 'main', 'aside', 'article', 'figure', 'figcaption', 'hr', 'blockquote', 'summary', 'details'])
-const untokenedScale = /^-?(z|opacity|scale(-[xy])?|rotate|stroke|border(-[xytrbse])?|outline|outline-offset)-\d+(\.\d+)?$/
-const fullScale = /^(z|opacity|rotate|stroke|border(-[xytrbse])?|outline|outline-offset)-0$|^(opacity|scale)-100$/
+const untokenedScale = /^-?(z|opacity|scale(-[xy])?|rotate|stroke|border(-[xytrbsel])?|outline|outline-offset)-\d+(\.\d+)?$/
+const fullScale = /^(z|opacity|rotate|stroke|border(-[xytrbsel])?|outline|outline-offset)-0$|^(opacity|scale)-100$/
 
 /** A class name inside an arbitrary variant that contains `_`, which Tailwind turns into a space. */
 function underscoreClassProblem(candidate) {
@@ -148,11 +148,14 @@ const motionTokens = classRule('Disallow motion utilities that bypass Paper moti
 const noPartSelectors = classRule("Disallow arbitrary variants that select Paper's internal parts", partSelectorProblem)
 const noDarkColours = classRule('Disallow dark: colour twins; Paper colours switch with data-theme', darkColourProblem)
 
+// Calls whose arguments are classes; any other call's arguments are data.
+const classHelper = /^(cn|clsx|tv)$|ClassName$/
+
 /** Whether a value reaches a class attribute or class call as a class, not as a condition or comparison operand. */
 function suppliesClass(node) {
   for (let current = node, parent = node.parent; parent; current = parent, parent = parent.parent) {
     if (parent.type === 'JSXExpressionContainer' || parent.type === 'JSXAttribute') return true
-    if (parent.type === 'CallExpression') return parent.callee !== current
+    if (parent.type === 'CallExpression') return parent.callee !== current && classHelper.test(parent.callee.name ?? parent.callee.property?.name ?? '')
     if (parent.type === 'ConditionalExpression') { if (parent.test === current) return false; continue }
     if (parent.type === 'LogicalExpression') { if (parent.operator === '&&' && parent.left === current) return false; continue }
     if (['ArrayExpression', 'TemplateLiteral', 'SpreadElement'].includes(parent.type)) continue

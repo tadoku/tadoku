@@ -24,7 +24,7 @@ const base = token => token.split(':').pop().replace(/^!|!$/g, '')
 const staticValue = item => item?.value?.type === 'Literal' ? item.value.value : undefined
 
 // Colour, padding and border utilities restyle what the ui classes already define.
-const customStyle = /^(p[xytrbse]?-|bg-|border(-|$)|ring(-|$)|text-(white|black|[a-z]+-\d{2,3})$)/
+const customStyle = /^(p[xytrbsel]?-|bg-|border(-|$)|ring(-|$)|text-(white|black|[a-z]+-\d{2,3})$)/
 const buttonTypes = new Set(['submit', 'button', 'reset'])
 
 const btnClasses = {

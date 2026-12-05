@@ -121,7 +121,21 @@ if (!process.argv.includes('--effects')) cases.push(
   ['apps/webv3/e2e', 'e2e-env-outside-reader', 'export const base = process.env.WEBV3_BASE_URL', 'no-process-env', 'spec-helper.ts'],
   ['apps/webv3/e2e', 'e2e-env-in-reader', 'export const base = process.env.WEBV3_BASE_URL', null, 'env.ts'],
   ['apps/webv2/app', 'empty-block', 'export const run = (ready: boolean) => { if (ready) {} }', 'no-empty'],
-  ['apps/webv2/pages', 'next-branches', 'import Head from "next/head"; export default function Page({missing}: {missing:boolean}) { if(missing) return <Head><title>Missing</title></Head>; return <Head><title>Found</title></Head> }', null],
+  ['apps/webv2/pages', 'next-branches', 'import Head from "next/head"; export default function Page({missing}: {missing:boolean}) { if(missing) return <Head><title>Missing</title></Head>; return <Head><title>Found</title></Head> }', null, 'index.tsx'],
+  ['apps/webv2/app', 'legacy-custom-button', 'export const Menu = () => <button type="button" className="p-2 text-slate-600 hover:text-slate-900">Menu</button>', 'legacy/btn-classes'],
+  ['apps/styleguide/pages', 'legacy-unstyled-button', 'export const Menu = () => <button type="button">Menu</button>', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-custom-submit', 'export const Save = () => <input type="submit" className="btn bg-red-500" />', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-custom-field', 'export const Name = () => <input className="input border-2 px-3" />', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-btn-classes', 'export const Save = ({danger}: {danger: boolean}) => <><button type="button" className="btn primary w-full">Save</button><button type="button" className={`btn ${danger ? "danger" : "ghost"}`}>Undo</button><input type="submit" className="btn" /><input className="input" /><input type="hidden" className="hidden" /></>', null],
+  ['packages/ui/components', 'ui-owns-buttons', 'export const Close = () => <button type="button" className="p-2 text-slate-600">Close</button>', null],
+  ['apps/styleguide/pages', 'legacy-bare-table', 'export const Colors = () => <table className="w-full"><tbody /></table>', 'legacy/table-container'],
+  ['apps/webv2/app', 'legacy-opaque-row', 'export const Rows = () => <div className="table-container"><table className="default"><tbody><tr className="bg-white" /></tbody></table></div>', 'legacy/table-container'],
+  ['apps/webv2/app', 'legacy-contained-table', 'export const Rows = () => <div className="table-container shadow-transparent" role="region" tabIndex={0} aria-label="Rows"><table className="default"><tbody><tr className="bg-secondary/10 hover:bg-secondary/20" /></tbody></table></div>', null],
+  ['apps/webv2/app', 'legacy-raw-submit', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); return <form onSubmit={save} /> }', 'legacy/handle-submit'],
+  ['apps/webv2/app', 'legacy-handle-submit', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); return <form onSubmit={methods.handleSubmit(save)} /> }', null],
+  ['apps/webv2/pages', 'legacy-unguarded-page', 'export default function Page() { return <h1>Mine</h1> }', 'legacy/session-or-redirect', 'mine.tsx'],
+  ['apps/webv2/pages', 'legacy-guarded-page', 'import {useSessionOrRedirect} from "@app/common/session"; export default function Page() { useSessionOrRedirect(); return <h1>Mine</h1> }', null, 'mine.tsx'],
+  ['apps/webv2/pages', 'legacy-public-page', 'export default function Page() { return <h1>Manual</h1> }', null, 'pages/manual.tsx'],
 )
 try {
   for (const [directory, name, source, rule, filename] of cases) {

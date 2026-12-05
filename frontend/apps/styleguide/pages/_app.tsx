@@ -116,6 +116,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <Link href="/">
           <Logo scale={0.7} />
         </Link>
+        {/* oxlint-disable-next-line legacy/btn-classes -- The site's icon-only menu toggle. */}
         <button
           onClick={() => setSidebarOpen(true)}
           className="p-2 text-slate-600 hover:text-slate-900"
@@ -155,6 +156,7 @@ export default function App({ Component, pageProps }: AppProps) {
             </Link>
             <p className="subtitle">Design System</p>
           </div>
+          {/* oxlint-disable-next-line legacy/btn-classes -- The site's icon-only menu toggle. */}
           <button
             onClick={() => setSidebarOpen(false)}
             className="p-2 text-slate-600 hover:text-slate-900"

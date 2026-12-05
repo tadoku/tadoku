@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Usage: scripts/clean-branch-images.sh   (run daily by .github/workflows/clean-branch-images.yaml)
+# Usage: scripts/clean-branch-images.sh [--execute]   (run daily by .github/workflows/clean-branch-images.yaml)
 #
 # Deletes old versions of the production-branch images under ghcr.io/tadoku/tadoku/branches/. Lists what it would
-# delete unless DRY_RUN=false. It keeps each package's newest tagged version, every version updated in the last
+# delete unless given --execute. It keeps each package's newest tagged version, every version updated in the last
 # RETENTION_DAYS (14), and the manifests those reference, and skips a package pushed in the last QUIET_HOURS (24).
 # A dev up that reuses a version close to 14 days old can see it deleted while the branch is live; rerun dev up.
 #
@@ -12,14 +12,16 @@
 # each new package public once in its settings.
 set -euo pipefail
 
-if [[ ${1:-} == -h || ${1:-} == --help ]]; then
-  sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"
-  exit 0
-fi
+DRY_RUN=true
+case ${1:-} in
+  -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+  --execute) DRY_RUN=false ;;
+  '') ;;
+  *) echo "unknown argument $1; see --help" >&2; exit 1 ;;
+esac
 
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 QUIET_HOURS="${QUIET_HOURS:-24}"
-DRY_RUN="${DRY_RUN:-true}"
 IMAGES=(tadoku-api tadoku-worker frontend-webv2 frontend-webv3 frontend-auth frontend-authv2 tenant)
 MANIFEST_TYPES="application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,\
 application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json"

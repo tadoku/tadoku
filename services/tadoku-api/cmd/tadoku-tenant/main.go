@@ -41,10 +41,10 @@ Commands:
       Route the tenant's jobs to its branch worker, or back to the shared one.
   inspect --tenant <key>
       Print whether the tenant is registered, as JSON.
-  grant-admin --tenant <key> --user <uuid>
-      Make an existing user of the tenant its administrator; a production branch tenant has none, production
-      administrators included, until one is granted. Needs only the runtime role's credentials. Refuses a banned
-      user and an account being deleted.
+  grant-admin --tenant <key> --user <uuid> [--execute]
+      Make an existing user of the tenant its administrator; without --execute, only print the grant. A production
+      branch tenant has no administrator, production administrators included, until one is granted. Needs only the
+      runtime role's credentials. Refuses a banned user and an account being deleted.
   development-accounts --tenant <key> --admin-id <uuid> --reader-id <uuid>
       Seed Dev Admin, as the tenant's administrator, and Dev Reader into a development branch tenant.
   canonical-development-accounts --admin-id <uuid> --reader-id <uuid>

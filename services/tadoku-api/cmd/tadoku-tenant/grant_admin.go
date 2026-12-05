@@ -19,6 +19,7 @@ func runGrantAdmin(ctx context.Context, args []string) error {
 	flags.SetOutput(io.Discard)
 	rawTenant := flags.String("tenant", "", "full test tenant")
 	rawUser := flags.String("user", "", "existing user UUID")
+	execute := flags.Bool("execute", false, "grant; without it, only print the grant")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -32,6 +33,10 @@ func runGrantAdmin(ctx context.Context, args []string) error {
 	userID, err := uuid.Parse(*rawUser)
 	if err != nil || userID == uuid.Nil {
 		return errors.New("grant-admin requires a nonzero --user UUID")
+	}
+	if !*execute {
+		fmt.Printf("dry run: would make user %s the administrator of %s; rerun with --execute\n", userID, key)
+		return nil
 	}
 	cfg, err := postgresconfig.Load("TENANT_POSTGRES", "TENANT_POSTGRES_URL")
 	if err != nil {

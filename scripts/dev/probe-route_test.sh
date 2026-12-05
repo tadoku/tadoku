@@ -40,6 +40,10 @@ headers "x-dev-backend: tadoku-api" >"$STUB/headers"
 check "a missing X-Dev-Selected refuses" says 'X-Dev-Selected' probe
 headers "x-dev-selected: ${route}0" "x-dev-backend: tadoku-api" >"$STUB/headers"
 check "another route's selection refuses" says "does not name $route" probe
+headers "x-dev-selected: other-$route" "x-dev-backend: tadoku-api" >"$STUB/headers"
+check "a selection that only ends with the route refuses" says "does not name $route" probe
+headers "x-dev-selected: $route" "x-dev-backend: tadoku-api-other-$route" >"$STUB/headers"
+check "another route's API overlay refuses --api-overlay" says 'not the API overlay' probe --api-overlay
 rm "$STUB/headers"
 check "a failed request refuses" says 'request failed' probe
 headers "x-dev-selected: $route" >"$STUB/headers"

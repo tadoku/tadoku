@@ -40,10 +40,11 @@ echo "X-Dev-Selected: $selected"
 echo "X-Dev-Backend: $backend"
 echo "X-Dev-Proxy-Backend: $(header x-dev-proxy-backend)"
 
-# ponytail: an overlay is recognised by its route in X-Dev-Backend; match dev-cli's exact format if that drifts.
-names_route() { [[ $1 =~ (^|[^a-z0-9])$route([^a-z0-9]|$) ]]; }
+# A name is the whole identifier: a hyphen continues it, so other-<route> does not name <route>.
+# ponytail: the overlay backend is tadoku-api-<route>; match dev-cli's exact format if that drifts.
+names() { [[ $1 =~ (^|[^a-z0-9-])$2([^a-z0-9-]|$) ]]; }
 [[ -n $selected ]] || die "no X-Dev-Selected header: $url is not a dev-cli branch host"
-names_route "$selected" || die "X-Dev-Selected '$selected' does not name $route; you are not on your route"
-if $overlay && ! names_route "$backend"; then
+names "$selected" "$route" || die "X-Dev-Selected '$selected' does not name $route; you are not on your route"
+if $overlay && ! names "$backend" "tadoku-api-$route"; then
   die "X-Dev-Backend '$backend' is not the API overlay of $route; wait for the overlay (dev status), then probe again"
 fi

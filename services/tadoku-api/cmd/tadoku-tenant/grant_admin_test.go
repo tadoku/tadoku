@@ -5,8 +5,20 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/common/postgresconfig"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/authz"
 )
+
+// Without --execute grant-admin changes nothing: it returns before it reads configuration or opens a database.
+func TestGrantAdminPreviewsWithoutExecute(t *testing.T) {
+	for _, value := range postgresconfig.Required("TENANT_POSTGRES") {
+		t.Setenv(value, "")
+	}
+	err := run(t.Context(), []string{"grant-admin", "--tenant", "tadoku/branch-0123abcd", "--user", developmentAdmin})
+	if err != nil {
+		t.Fatalf("grant-admin without --execute: %v, want a preview", err)
+	}
+}
 
 func TestGrantAdmin(t *testing.T) {
 	db := canonicalDatabase(t)
@@ -37,7 +49,7 @@ func TestGrantAdmin(t *testing.T) {
 		return count
 	}
 	grant := func(id string) error {
-		return run(t.Context(), []string{"grant-admin", "--tenant", developmentTenant, "--user", id})
+		return run(t.Context(), []string{"grant-admin", "--tenant", developmentTenant, "--user", id, "--execute"})
 	}
 
 	for range 2 {

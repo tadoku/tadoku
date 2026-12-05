@@ -14,13 +14,14 @@
 #
 # Steps, in order:
 #   1. Checks the tadoku-dev Argo CD Application (configured, with development repository access, in the homelab
-#      repository) syncs k8s/dev/base from main: merge base changes to main first.
+#      repository) syncs k8s/dev/base from main, merging base changes to main first, and deploys to the development
+#      cluster.
 #   2. Inventories the canonical hosts with scripts/dev/base-doctor.sh routes and stops on a competing Ingress or
 #      HTTPRoute: one can keep serving another workload even when these resources are healthy.
 #   3. Starts a full sync (never selective: it skips the migration hooks). The initial sync can wait at the
 #      Oathkeeper wave until step 5 supplies the runtime Secrets.
 #   4. Waits for the namespaces and the operator-generated database Secrets.
-#   5. Runs bash scripts/dev/bootstrap-gitops-secrets.sh --approved-by <name>.
+#   5. Runs bash scripts/dev/bootstrap-gitops-secrets.sh --approved-by <name> --execute.
 #   6. Waits until the migration Jobs and base workloads are Healthy and the sync succeeded.
 #   7. Seeds with make dev-seed.
 #   8. Prints the live acceptance gates of .dev/acceptance.md, which it does not run: run them yourself.
@@ -49,6 +50,16 @@ change() {
 application=$(argocd app get tadoku-dev -o json) || die "cannot read the Argo CD Application tadoku-dev"
 jq -e '[.spec.source // empty, .spec.sources[]?] | any(.path == "k8s/dev/base" and (.targetRevision == "main" or .targetRevision == "HEAD"))' \
   <<<"$application" >/dev/null || die "Refusing activation: tadoku-dev does not sync k8s/dev/base from main"
+# The Application must deploy to the development cluster: its destination is that cluster's API server, or the
+# in-cluster one of an Argo CD whose Application object lives in the development cluster.
+kube() { kubectl --context homelab-talos-dev "$@"; }
+destination=$(jq -r '.spec.destination.server // .spec.destination.name // ""' <<<"$application")
+if [[ $destination != "$(kube config view --minify -o jsonpath='{.clusters[0].cluster.server}')" ]]; then
+  [[ $destination == https://kubernetes.default.svc || $destination == in-cluster ]] &&
+    kube get applications.argoproj.io -A -o json | jq -e --arg uid "$(jq -r .metadata.uid <<<"$application")" \
+      'any(.items[]; .metadata.uid == $uid)' >/dev/null ||
+    die "Refusing activation: tadoku-dev's destination $destination is not the homelab-talos-dev cluster"
+fi
 "$root/scripts/dev/base-doctor.sh" routes || die "Refusing activation: a competing route serves a canonical host"
 
 if [[ $(jq -r '.status.operationState.phase // ""' <<<"$application") == Running ]]; then
@@ -58,7 +69,7 @@ else
 fi
 change kubectl --context homelab-talos-dev wait --for=create --timeout=30m namespace/tdk-dev-data namespace/tdk-dev-oathkeeper namespace/tdk-dev-tadoku-api
 change kubectl --context homelab-talos-dev -n tdk-dev-data wait --for=create --timeout=30m "secret/tadoku.$db" "secret/tadoku-owner.$db"
-change bash "$root/scripts/dev/bootstrap-gitops-secrets.sh" --approved-by "$approved_by"
+change bash "$root/scripts/dev/bootstrap-gitops-secrets.sh" --approved-by "$approved_by" --execute
 change argocd app wait tadoku-dev --operation --sync --health --timeout 3600
 change make dev-seed
 

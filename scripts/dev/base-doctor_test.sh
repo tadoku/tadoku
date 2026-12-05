@@ -68,6 +68,10 @@ check "present runtime Secrets pass" "$doctor" secrets
 secret tdk-dev-data tadoku.tadoku-dev-db.credentials.postgresql.acid.zalan.do username=u password=rotated
 check "a rotated credential fails with the credentials action" says 'development-credentials.md' "$doctor" credentials
 reset
+rm "$STUB/secrets/tdk-dev-data/tadoku-owner.tadoku-dev-db.credentials.postgresql.acid.zalan.do.json"
+check "a missing operator source Secret fails even with its copy present" says 'missing tdk-dev-data/tadoku-owner' \
+  "$doctor" credentials
+reset
 check "matching credentials pass" "$doctor" credentials
 
 { route HTTPRoute tdk-dev-routing tadoku-cli-proxy-base account.tadoku.dev.lab

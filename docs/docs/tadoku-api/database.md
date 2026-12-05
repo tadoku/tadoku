@@ -1,6 +1,6 @@
 ---
 title: Database and migrations
-description: How Tadoku API ships migrations, which database features it uses, SQL style, sqlc code generation, application-owned transactions and how PostgreSQL errors map to responses.
+description: How Tadoku API ships migrations, which database features it uses, sqlc code generation, application-owned transactions and how PostgreSQL errors map to responses.
 sidebar_position: 4
 ---
 

@@ -45,6 +45,8 @@ done
 command=${args[0]} route=${args[1]}
 [[ $route =~ ^[a-z0-9][a-z0-9-]*-[0-9a-f]{8}$ && ${#route} -le 56 ]] || die "invalid route $route"
 database=tadoku-$route marker="dev-cli branch database route=$route"
+[[ $(kube config view --minify -o jsonpath='{.clusters[0].cluster.server}') == https://omni.lab:8100 ]] ||
+  die "the homelab-talos-dev context must point to https://omni.lab:8100"
 
 psql_() {
   local pod password

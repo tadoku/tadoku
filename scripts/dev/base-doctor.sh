@@ -13,8 +13,8 @@
 #                Action: see docs/docs/operations/development-credentials.md.
 #   routes       No Ingress or HTTPRoute other than the base's own routes serves a canonical host (the hostnames
 #                in k8s/dev/base/routing). Symptom: resources are healthy but a host serves another workload.
-#                Branch ListenerSets and HTTPRoutes labelled dev-cli.io/managed-by=dev-cli in tdk-dev-routing
-#                are expected. Action: remove or re-host the competing route, with approval from its owner.
+#                Branch ListenerSets, and HTTPRoutes labelled dev-cli.io/managed-by=dev-cli in tdk-dev-routing
+#                whose every rule needs a header match, are expected. Action: remove or re-host the competing route, with approval from its owner.
 #   worker       The tadoku-worker Deployment is available. Symptom: leaderboards are stale.
 #                Leaderboard reads do not depend on the worker; see
 #                docs/docs/tadoku-api/jobs-operations.md#leaderboard-freshness-and-worker-health.
@@ -89,7 +89,10 @@ check_routes() {
     .items[]
     | "\(.kind) \(.metadata.namespace)/\(.metadata.name)" as $id
     | select(($own | index($id)) | not)
-    | select(.metadata.namespace == "tdk-dev-routing" and .metadata.labels["dev-cli.io/managed-by"] == "dev-cli" | not)
+    # A branch route shares a canonical host only when every rule needs a header match, as dev-cli selects a branch.
+    | select(.metadata.namespace == "tdk-dev-routing" and .metadata.labels["dev-cli.io/managed-by"] == "dev-cli"
+        and all(.spec.rules[]?; (.matches // []) as $m | ($m | length) > 0 and all($m[]; (.headers // []) | length > 0))
+        and (.spec.rules | length) > 0 | not)
     | [.spec.hostnames[]?, .spec.rules[]?.host?, .spec.tls[]?.hosts[]?] | map(select(. != null)) as $h
     | select(any($h[]; . as $x | any($hosts[]; . == $x or ($x | startswith("*.")) and endswith($x[1:]))))
     | "\($id) serves \($h | unique | join(","))"') || { echo "cannot list Ingresses and HTTPRoutes"; return 1; }

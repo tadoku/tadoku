@@ -74,7 +74,10 @@ account() {
   local status
   status=$(http GET "$@")
   [[ $status == 200 ]] || { echo "status $status"; return; }
-  jq -r '.account.id // "none"' "$tmp/body" 2>/dev/null || echo 'unreadable body'
+  # One JSON object whose account is null (a guest) or carries a non-empty string id; anything else is unreadable.
+  jq -ser 'if length == 1 and (.[0] | type) == "object" and .[0].account == null then "none"
+    elif length == 1 and (.[0].account.id | type) == "string" and .[0].account.id != "" then .[0].account.id
+    else error end' "$tmp/body" 2>/dev/null || echo 'unreadable body'
 }
 
 failed=0

@@ -38,6 +38,8 @@ assess() {
   [[ -n $scratch ]] || die "assess needs --scratch-url <url> of a disposable PostgreSQL 17 on this machine, such as eval \"\$(tools/test-services.sh up)\" provides as TADOKU_TEST_POSTGRES_URL"
   [[ $scratch =~ ^postgres(ql)?://([^@/]*@)?(127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?(/|$) ]] ||
     die "the scratch server must be on this machine (127.0.0.1, localhost or [::1]); assess drops databases there"
+  [[ ${BASH_REMATCH[0]} == */ && ${scratch:${#BASH_REMATCH[0]}} =~ ^[^/?]+(\?|$) ]] ||
+    die "the scratch URL must name a database, such as postgresql://postgres@127.0.0.1:5432/postgres"
   [[ $scratch != *\?* || ${scratch#*\?} =~ ^sslmode=[a-z-]+$ ]] ||
     die "the scratch URL may carry only sslmode: other options (host, hostaddr, service) can point it elsewhere"
   if ! $execute; then

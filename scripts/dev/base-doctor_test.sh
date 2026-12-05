@@ -30,11 +30,14 @@ secret() { # secret <namespace> <name> <key=value>...
   jq -n --arg ns "$1" --arg name "$2" --argjson data "$data" \
     '{apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: $name, namespace: $ns}, data: $data}' >"$STUB/secrets/$1/$2.json"
 }
-route() { # route <kind> <namespace> <name> <host> [labels-json]
-  jq -n --arg kind "$1" --arg ns "$2" --arg name "$3" --arg host "$4" --argjson labels "${5:-{\}}" '{kind: $kind,
-    metadata: {namespace: $ns, name: $name, labels: $labels},
-    spec: (if $kind == "Ingress" then {rules: [{host: $host}]} else {hostnames: [$host]} end)}'
+route() { # route <kind> <namespace> <name> <host> [labels-json] [httproute-rules-json]
+  jq -n --arg kind "$1" --arg ns "$2" --arg name "$3" --arg host "$4" --argjson labels "${5:-{\}}" \
+    --argjson rules "${6:-[]}" '{kind: $kind, metadata: {namespace: $ns, name: $name, labels: $labels},
+    spec: (if $kind == "Ingress" then {rules: [{host: $host}]} else {hostnames: [$host], rules: $rules} end)}'
 }
+dev_cli='{"dev-cli.io/managed-by": "dev-cli"}'
+scoped='[{"matches": [{"headers": [{"name": "x-dev-route", "value": "alice-1a2b3c4d"}]}]}]'
+
 routes() { jq -s '{items: .}' >"$STUB/routes.json"; }
 reset() {
   rm -rf "$STUB"/*
@@ -48,7 +51,8 @@ reset() {
   secret tdk-dev-oathkeeper dev-oathkeeper-authz token=t
   secret tdk-dev-tadoku-api dev-oathkeeper-authz token=t
   { route HTTPRoute tdk-dev-routing tadoku-cli-proxy-base account.tadoku.dev.lab
-    route HTTPRoute tdk-dev-routing alice-1a2b3c4d next.tadoku.dev.lab '{"dev-cli.io/managed-by": "dev-cli"}'
+    route HTTPRoute tdk-dev-routing alice-1a2b3c4d next.tadoku.dev.lab "$dev_cli" "$scoped"
+    route HTTPRoute tdk-dev-routing bob-5e6f7a8b bob-5e6f7a8b.branches.dev.lab "$dev_cli"
     route Ingress other unrelated other.dev.lab; } | routes
   echo '{"spec": {"replicas": 1}, "status": {"availableReplicas": 1}}' >"$STUB/worker.json"
 }
@@ -79,6 +83,10 @@ check "matching credentials pass" "$doctor" credentials
 check "a competing Ingress fails and names it" says 'Ingress legacy/tadoku' "$doctor" routes
 route HTTPRoute tdk-dev-other alice-1a2b3c4d next.tadoku.dev.lab '{"dev-cli.io/managed-by": "dev-cli"}' | routes
 check "a dev-cli route outside tdk-dev-routing competes" says 'tdk-dev-other/alice-1a2b3c4d' "$doctor" routes
+route HTTPRoute tdk-dev-routing mallory-0a0b0c0d tadoku.dev.lab "$dev_cli" | routes
+check "a dev-cli route catching all of a canonical host competes" says 'tdk-dev-routing/mallory-0a0b0c0d' "$doctor" routes
+route HTTPRoute tdk-dev-routing mallory-0a0b0c0d tadoku.dev.lab "$dev_cli" "$(jq -c '. + [{}]' <<<"$scoped")" | routes
+check "a dev-cli route with one unscoped rule on a canonical host competes" says 'mallory-0a0b0c0d' "$doctor" routes
 route HTTPRoute other wildcard '*.dev.lab' | routes
 check "a wildcard route over a canonical host competes" says 'other/wildcard' "$doctor" routes
 reset

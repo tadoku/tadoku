@@ -159,6 +159,8 @@ verify() {
         and $after.settled and $after.digest == $candidate)}' | tee "$evidence/base.json"
   jq -e '.unchanged' "$evidence/base.json" >/dev/null ||
     fail "The development base changed during the suite; see base.json."
+  # tested_digest promotes the candidate, so it needs the suite's own verdict too.
+  jq -e '.passed == true' "$evidence/suite.json" >/dev/null 2>&1 || fail "The suite did not pass; see suite.json."
   if [[ -n ${GITHUB_OUTPUT:-} ]]; then
     echo "tested_digest=$candidate" >>"$GITHUB_OUTPUT"
   fi

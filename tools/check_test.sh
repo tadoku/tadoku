@@ -75,6 +75,11 @@ case_ "dev service manifest" k8s/dev/base/services/tadoku-api.yaml "bazel test" 
 case_ "generated flag registry" frontend/apps/webv2/app/feature-flags/registry.gen.ts "generate-feature-flags.py --check" "bazel test"
 case_ "race tag check" tools/ci/check_race_tags.sh "check_race_tags_test.sh" "pnpm lint"
 case_ "dev-cli version check" tools/ci/check_dev_cli_version.sh "check_dev_cli_version_test.sh" "pnpm lint"
+case_ "workflow policy" .github/workflows/x.yaml "actionlint.sh,workflowpolicy_prbranch.test.mjs,node tools/ci/workflowpolicy.mjs" "bazel,pnpm lint"
+case_ "actionlint config" .github/actionlint.yaml "actionlint.sh,node tools/ci/workflowpolicy.mjs" "bazel"
+case_ "workflow policy rules" tools/ci/workflowpolicy.mjs "actionlint.sh,workflowpolicy.test.mjs" "pnpm lint"
+case_ "release gate script" scripts/webv3-release-gate.sh "webv3-release-gate_test.sh,workflowpolicy.mjs" "bazel test"
+case_ "frontend file skips workflow policy" frontend/apps/webv3/src/x.tsx "pnpm lint" "actionlint.sh,workflowpolicy"
 
 repo=$(mktemp -d)
 mkdir -p "$repo/tools"

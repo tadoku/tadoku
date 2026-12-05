@@ -26,6 +26,8 @@ working, so cover every important user journey in the application.
 - Reserve verify steps for effects no endpoint exposes, such as soft deletes,
   job rows and audit entries; API-observable persistence belongs in the next
   request or a repository test.
+- Verify queries select only application-supplied columns; database-defaulted
+  IDs and `now()` timestamps are not deterministic.
 
 ### Reset and time
 

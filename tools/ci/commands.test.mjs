@@ -20,6 +20,7 @@ for (const [command, args, expected] of [
   ['scripts/dev/branch-db', ['--help'], /WITH \(FORCE\)/],
   ['scripts/dev/probe-route', ['--help'], /X-Dev-Proxy-Backend/],
   ['bash', ['scripts/dev/bootstrap-gitops-secrets.sh', '--help'], /--approved-by/],
+  ['scripts/dev/activate-base.sh', ['--help'], /data-disposition decision/],
   ['scripts/dev/base-doctor.sh', ['--help'], /Oathkeeper wave/],
   ['scripts/clean-branch-images.sh', ['--help'], /Manage Actions access/],
   ['frontend/scripts/bump-transitive.sh', ['--help'], /pnpm\.overrides/],

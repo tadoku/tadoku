@@ -57,7 +57,8 @@ with matches as materialized (
     case
       when sqlc.narg(starts_after)::date is not null then matches.contest_start
     end asc,
-    matches.created_at desc
+    matches.created_at desc,
+    matches.id desc
   limit sqlc.arg(page_size)
   offset sqlc.arg(start_from)
 ), total as (
@@ -87,7 +88,8 @@ order by
   case
     when sqlc.narg(starts_after)::date is not null then page.contest_start
   end asc,
-  page.created_at desc;
+  page.created_at desc,
+  page.id desc;
 
 -- name: CountContestsCreatedByUserForYear :one
 select count(id)
@@ -269,7 +271,8 @@ left join users as owner_users on owner_users.id = contests.owner_user_id
 where contest_registrations.user_id = sqlc.arg(user_id)
   and contests.contest_start <= sqlc.arg(latest_started_contest_start)
   and contests.contest_end >= sqlc.arg(earliest_unfinished_contest_end)
-  and contest_registrations.deleted_at is null;
+  and contest_registrations.deleted_at is null
+order by contests.contest_start, contest_registrations.id;
 
 -- name: UpsertContestRegistration :exec
 insert into contest_registrations (

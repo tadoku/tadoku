@@ -106,7 +106,7 @@ images:
   - name: ghcr.io/tadoku/tadoku/frontend-webv3
     newName: ghcr.io/tadoku/tadoku/frontend-webv3
     newTag: latest
-    digest: sha256:c276e15ed85ea78d5eb9360f7b624613635d50568253ce6ede359bd22836c49d
+    digest: sha256:64ece948f4bf9e2bd4d8a5f071110976b6329548981de98f24b69090c4e1f1a9
   - name: ghcr.io/tadoku/tadoku/frontend-authv2
     newName: ghcr.io/tadoku/tadoku/frontend-authv2
     newTag: latest

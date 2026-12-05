@@ -97,6 +97,9 @@ case("every area named", "pass", {"frontend/apps/webv3/src/page.tsx": "export co
 case("repo scope covers everything", "pass", {"tools/ci/x.sh": "false\n", "frontend/packages/lint/plugin.mjs": "x\n"},
      title="chore(repo): x")
 
+case("GitHub revert title", "pass", docs, title='Revert "docs(tadoku-api): x"')
+case("revert of an invalid title", "fail", docs, title='Revert "x"', message="type(scope): subject")
+
 # Review stamp: inert without the rules file, then required and matched to the head.
 case("no rules file, no stamp", "pass", docs)
 rules = {RULES: "- api1-1: rule\n"}
@@ -107,7 +110,7 @@ def stamp(repo_rules, tree_of):
     return lambda _sha: f"Review-Stamp: rules={hashlib.sha256(repo_rules.encode()).hexdigest()} tree={tree_of}\n"
 
 
-def tree_case(name, want, tree_from_head, message=""):
+def tree_case(name, want, tree_from_head, message="", rules=rules):
     """The stamp's tree comes from the evidence commit; a later commit makes it stale."""
     global failures
     with tempfile.TemporaryDirectory() as repo:
@@ -127,6 +130,7 @@ def tree_case(name, want, tree_from_head, message=""):
 
 tree_case("stamp matches the head", "pass", True)
 tree_case("stamp of an older tree", "fail", False, message="tree")
+tree_case("CRLF rules file hashed as bytes", "pass", True, rules={RULES: "- a\r\n"})
 case("stamp of an older rules file", "fail", docs, before=rules, body=stamp("- old\n", "0" * 40), message="rules")
 
 # Golden changes: each rewritten golden's case directory is named under "## Golden changes".
@@ -187,6 +191,8 @@ case("coverage alert without text", "fail", go,
      body=lambda sha: verification(sha).replace("> **Coverage limits:** none.\n", ""), message="[!WARNING]")
 case("branch host as a prefix of another domain", "fail", go,
      body=lambda sha: verification(sha, host="https://pr-1-abcd1234.preview.tadoku.app.example.com/"), message="branch")
+case("shell comment in a fence inside the block", "pass", go,
+     body=lambda sha: verification(sha).replace("| Check |", "```sh\n# reproduce\nbazel test //x\n```\n\n| Check |"))
 case("evidence older than a later runtime change", "fail", go, body=verification,
      after={"services/tadoku-api/features/logs/service.go": "package logs\n\nfunc G() {}\n"}, message="rerun")
 case("evidence older than later docs and tests only", "pass", go, body=verification,
@@ -194,6 +200,22 @@ case("evidence older than later docs and tests only", "pass", go, body=verificat
 ui = {"frontend/packages/paper-ui/src/button.tsx": "export const b = 1\n"}
 case("UI change with one attachment", "fail", ui, title="fix(paper-ui): x", body=verification, message="attachments")
 case("UI change before and after", "pass", ui, title="fix(paper-ui): x", body=lambda sha: verification(sha, shots=2))
+
+with tempfile.TemporaryDirectory() as repo:
+    # The branch merges main, which changed another runtime file, after the tested commit.
+    git(repo, "init", "-q")
+    base = commit(repo, BASE_FILES)
+    tested = commit(repo, go)
+    git(repo, "switch", "-qc", "main", base)
+    main = commit(repo, {"services/tadoku-api/features/other/service.go": "package other\n"})
+    git(repo, "switch", "-q", "-")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "merge", "-q", "--no-edit", main)
+    head = git(repo, "rev-parse", "HEAD")
+    result = subprocess.run([sys.executable, str(SCRIPT), main, head, head], cwd=repo, capture_output=True, text=True,
+                            env=os.environ | {"PR_TITLE": "fix(tadoku-api): x", "PR_BODY": verification(tested)})
+    if result.returncode:
+        print(f"FAIL: runtime change merged in from main after the evidence: got fail, want pass\n{result.stdout}")
+        failures += 1
 
 if failures == 0:
     print("check_pr_body: all cases pass")

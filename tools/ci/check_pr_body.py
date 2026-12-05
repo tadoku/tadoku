@@ -58,8 +58,8 @@ def git(*args, check=True):
 
 
 def section(body, heading):
-    """Returns the text under "## heading" up to the next level-1 or level-2 heading, or None."""
-    match = re.search(rf"^##\s+{re.escape(heading)}\s*$(.*?)(?=^#{{1,2}}\s|\Z)", body, re.M | re.S)
+    """Returns the text under "## heading" up to the next "## " heading, or None."""
+    match = re.search(rf"^##\s+{re.escape(heading)}\s*$(.*?)(?=^##\s|\Z)", body, re.M | re.S)
     return match.group(1) if match else None
 
 
@@ -80,6 +80,7 @@ def exists(head, path):
 
 
 def check_title(title, changed, head):
+    title = (re.fullmatch(r'Revert "(.+)"', title) or [title, title])[1]
     match = re.fullmatch(rf"(?:{TYPES})\(([a-z0-9-]+(?:,\s*[a-z0-9-]+)*)\)!?: \S.*", title)
     if not match:
         return [f"Title '{title}' is not a conventional commit, type(scope): subject, with type one of "
@@ -103,7 +104,8 @@ def check_stamp(body, head):
     if not exists(head, RULES):
         print(f"No {RULES} at the head; the review stamp is not required.")
         return []
-    rules = hashlib.sha256(git("show", f"{head}:{RULES}").stdout.encode()).hexdigest()
+    rules = hashlib.sha256(subprocess.run(["git", "show", f"{head}:{RULES}"], capture_output=True, check=True).stdout
+                           ).hexdigest()
     tree = git("rev-parse", f"{head}^{{tree}}").stdout.strip()
     stamp = re.search(r"^Review-Stamp: rules=(\S+) tree=(\S+)\s*$", body, re.M)
     if not stamp:
@@ -176,8 +178,7 @@ def check_verification(body, base, head, changed):
         else:
             if not exists(sha, ""):
                 git("fetch", "--quiet", "--depth=1", "origin", sha)
-            later = [path for path in git("diff", "--name-only", sha, head).stdout.splitlines()
-                     if RUNTIME.match(path) and not NOT_RUNTIME.search(path)]
+            later = [path for path in git("diff", "--name-only", sha, head).stdout.splitlines() if path in runtime]
             if later:
                 errors.append(f"Runtime files changed after the tested commit {sha}: rerun the verification on the "
                               "head and update the block:\n  " + "\n  ".join(later))

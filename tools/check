@@ -14,6 +14,9 @@
 # Generators run in place. After changing an OpenAPI fragment, SQL query or migration, run tools/check: it
 # regenerates the OpenAPI bundle and server, the docs API reference, the frontend api-client and sqlc, and
 # fails while the output differs from your checkout. Review and commit the output, then run it again.
+#
+# A pull request labelled migration-move may change applied migrations and bundle them with other files; set
+# MIGRATION_MOVE=true to check one locally.
 set -euo pipefail
 
 dry_run=false all=false base=''
@@ -43,7 +46,7 @@ run() {
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
 run tools/ci/check_standalone_migrations.sh "$base"
-run tools/ci/check_migration_edits.sh "$base" HEAD
+[[ ${MIGRATION_MOVE:-} == true ]] || run tools/ci/check_migration_edits.sh "$base" HEAD
 run python3 tools/ci/configcontract/check.py
 if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_pr_diff_test.sh
@@ -53,6 +56,7 @@ if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_migration_edits_test.sh
   run tools/ci/check_pr_body_test.py
   run tools/ci/check_generated_test.sh
+  run tools/ci/summarize_test_failures_test.py
   run python3 tools/ci/configcontract/self_check.py
 fi
 if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$'; then

@@ -127,7 +127,8 @@ STEPS = {
     "verify-file-sizes.yaml verify: Reject handwritten files over the size limit": ["tools/ci/check_file_sizes.sh"],
     "verify-file-sizes.yaml verify: Reject long added Go lines and stray plan, notes or media files": [
         "tools/ci/check_pr_diff_test.sh", "tools/check_test.sh", "tools/check_parity_test.py",
-        "tools/ci/check_file_sizes_test.sh", "tools/ci/check_generated_test.sh", "tools/ci/check_pr_diff.sh"],
+        "tools/ci/check_file_sizes_test.sh", "tools/ci/check_generated_test.sh",
+        "tools/ci/summarize_test_failures_test.py", "tools/ci/check_pr_diff.sh"],
     "verify-frontend-api-client.yaml verify: pnpm install --frozen-lockfile --filter frontend --filter api-client...": [
         "pnpm install --frozen-lockfile"],
     "verify-frontend-api-client.yaml verify: Verify generated code is current": ["pnpm --filter api-client check:generated"],

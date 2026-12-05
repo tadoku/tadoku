@@ -22,6 +22,9 @@ build again. `.depolicy.yaml` lists its four parts and where each lives.
 - **`app/` enforces inside the transaction of the write it follows.** Features
   return values for it to act on, such as jobs to enqueue.
 
+Feature-flag vocabulary is the exception: it is declared centrally, as
+[Adding a flag](./feature-flags.md#adding-a-flag) describes.
+
 ## Add a feature's entries
 
 1. Declare the entries in the feature, or in `domain/<concept>` when another

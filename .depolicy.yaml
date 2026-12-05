@@ -89,6 +89,7 @@ policies:
         - use: language-dependencies
         - id: feature-permission-namespaces
           allow:
+            - local:services/tadoku-api/app/permissionmodel
             - local:services/tadoku-api/features/...
             - local:services/tadoku-api/internal/permissions
 

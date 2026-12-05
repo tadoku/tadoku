@@ -54,7 +54,7 @@ while read -r path; do
   fi
 done < <(tree_diff --no-renames --name-only --diff-filter=A "$base")
 changed=$(tree_diff --no-renames --name-only "$base")
-# Model headers name their sources; docs pages they cite are background, not sources.
+# A model lists its sources in a "\* Sources:" header block; docs pages it cites are background, not sources.
 for model in services/tadoku-api/spec/tla/*.tla; do
   [[ -f $model ]] || continue
   model_changed=false
@@ -68,6 +68,7 @@ for model in services/tadoku-api/spec/tla/*.tla; do
 its check, or add the tla-unaffected label (TLA_UNAFFECTED=true locally) when the change cannot affect the model."
       status=1
     fi
-  done < <(sed -nE 's/^\\\*[[:space:]]+([^[:space:]]+\/[^[:space:]]+).*/\1/p' "$model" | grep -v '^docs/')
+  done < <(awk '/^\\\* Sources:/ { block = 1; next } block && /^\\\*[[:space:]]+[^[:space:]]/ { print $2; next } block { exit }' \
+    "$model" | grep -v '^docs/')
 done
 exit "$status"

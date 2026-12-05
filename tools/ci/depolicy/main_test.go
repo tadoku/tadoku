@@ -41,8 +41,9 @@ func TestPolicy(t *testing.T) {
 		{
 			name: "external test packages import their own package",
 			files: map[string]string{
-				"app/api/app_test.go":        imports("api_test", "app/api"),
-				"app/worker/runtime_test.go": imports("worker_test", "app/worker"),
+				"app/api/app_test.go":                         imports("api_test", "app/api"),
+				"app/worker/runtime_test.go":                  imports("worker_test", "app/worker"),
+				"app/permissionmodel/permissionmodel_test.go": imports("permissionmodel_test", "app/permissionmodel"),
 			},
 		},
 		{

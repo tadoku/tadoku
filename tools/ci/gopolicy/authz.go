@@ -26,6 +26,7 @@ func analyzeAuthz(rel string, file *ast.File) []finding {
 	dir := path.Dir(rel)
 	checksSubjects := dir == "services/tadoku-api/features/authz" || dir == "services/tadoku-api/internal/permissions"
 	identityName := ""
+	var findings []finding
 	holdsIdentity := strings.HasPrefix(rel, "services/tadoku-api/features/") ||
 		strings.HasPrefix(rel, "services/tadoku-api/infra/")
 	if holdsIdentity && dir != "services/tadoku-api/features/identity" {
@@ -35,11 +36,17 @@ func analyzeAuthz(rel string, file *ast.File) []finding {
 				if spec.Name != nil {
 					identityName = spec.Name.Name
 				}
+				if identityName == "." {
+					findings = append(findings, finding{
+						pos:     spec.Pos(),
+						rule:    "identity-mutation-holder",
+						message: "import features/identity by name so its read-only handles stay checkable",
+					})
+				}
 			}
 		}
 	}
 
-	var findings []finding
 	ast.Inspect(file, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.SelectorExpr:

@@ -80,7 +80,9 @@ tla() {
   mkdir -p "$repo/services/tadoku-api/spec/tla" "$repo/services/tadoku-api/app"
   mkdir -p "$repo/k8s"
   printf '%s\n' '---- MODULE Jobs ----' '\* Sources:' '\*   services/tadoku-api/app/run.go (Claim)' \
-    '\*   k8s/cache.yaml' '\*   docs/docs/design.md' '====' >"$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    '\*   k8s/cache.yaml' '\*   docs/docs/design.md' '\*   go.mod' '\*' '\* read/write paths are modeled below.' \
+    '====' >"$repo/services/tadoku-api/spec/tla/Jobs.tla"
+  printf 'module x\n' >"$repo/go.mod"
   printf 'maxmemory: 1mb\n' >"$repo/k8s/cache.yaml"
   printf 'INIT Init\n' >"$repo/services/tadoku-api/spec/tla/Jobs_large.cfg"
   printf 'package app\n' >"$repo/services/tadoku-api/app/run.go"
@@ -111,6 +113,7 @@ tla fail "model source changed with only a model config" false \
 tla pass "model source changed under the tla-unaffected label" true services/tadoku-api/app/run.go
 tla pass "file no model names" false services/tadoku-api/app/other.go
 tla fail "model source outside services changed without its model" false k8s/cache.yaml
+tla fail "root-level model source changed without its model" false go.mod
 tla fail "model names a source that no longer exists" false \
   rm:services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
 

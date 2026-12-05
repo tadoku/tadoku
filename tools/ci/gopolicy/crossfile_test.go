@@ -76,7 +76,10 @@ func TestCheckTree(t *testing.T) {
 					"select a.user_id, a.email from accounts a where a.token_hash = $1\n`\n\n" +
 					"const countAccounts = `-- name: CountAccounts :one\nselect count(*) from accounts\n`\n\n" +
 					"const label = `-- name: Label :one\n" +
-					"select 'a.*' as label, a.email, extract(epoch from a.created_at) from accounts a\n`\n",
+					"select 'a.*' as label, a.email, extract(epoch from a.created_at) from accounts a\n`\n\n" +
+					"const outputAlias = `-- name: OutputAlias :one\nselect a.email as a from accounts a\n`\n\n" +
+					"const nestedAlias = `-- name: NestedAlias :many\n" +
+					"select email from accounts where exists (select 1 from users as email)\n`\n",
 				api + "e2e/access_level_test.go": e2eHeader +
 					"var _ openapi.StrictServerInterface\n\n" +
 					"var _, _ = json.Marshal(openapi.LogCreateJSONRequestBody{})\n",
@@ -114,7 +117,11 @@ func TestCheckTree(t *testing.T) {
 					"const findDistinct = `-- name: FindDistinct :many\nselect distinct * from accounts\n`\n\n" +
 					"const findJSONB = `-- name: FindJSONB :one\nselect to_jsonb(a) as account from accounts a\n`\n\n" +
 					"const findAgg = `-- name: FindAgg :one\n" +
-					"select array_agg(accounts) from accounts join users u on u.id = accounts.user_id\n`\n",
+					"select array_agg(accounts) from accounts join users u on u.id = accounts.user_id\n`\n\n" +
+					"const findJoined = `-- name: FindJoined :one\n" +
+					"select to_jsonb(a) from users join accounts a on a.user_id = users.id\n`\n\n" +
+					"const findAfterExtract = `-- name: FindAfterExtract :one\n" +
+					"select extract(epoch from now()), (select count(*) from users), to_jsonb(a) from accounts a\n`\n",
 				api + "e2e/logs_test.go": e2eHeader +
 					"func f(raw []byte, d decoder) {\n\tvar logs []openapi.Log\n\t_ = json.Unmarshal(raw, &logs)\n" +
 					"\tone := new(openapi.Log)\n\t_ = d.Decode(one)\n\t_ = json.Unmarshal(raw, &openapi.Log{})\n" +
@@ -134,6 +141,8 @@ func TestCheckTree(t *testing.T) {
 				api + "features/email/email_sender_service.go extra-service",
 				api + "features/email/email_sender_service.go optional-dependency",
 				api + "features/posts/posts_service.go duplicated-constant",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",

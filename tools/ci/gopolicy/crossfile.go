@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"go/ast"
 	"go/token"
@@ -10,6 +11,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	pg_query "github.com/pganalyze/pg_query_go/v6"
 )
 
 var (
@@ -20,18 +23,13 @@ var (
 		"features/identity.NewReader":   true,
 		"features/profile.NewAvatars":   true,
 	}
-	secretColumn   = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
-	devImagePull   = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
-	pullName       = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
-	pullTag        = regexp.MustCompile(`\btag = "([^"]*)"`)
-	wildcardColumn = regexp.MustCompile(`(?i)(^|,)\s*(distinct\s+)?\*|[\w"]\.\*`)
-	sqlLiteral     = regexp.MustCompile(`'(?:[^']|'')*'`)
-	sqlRelation    = regexp.MustCompile(`(?i)\b(?:from|join)\s+(?:\w+\.)?(\w+)(?:\s+(?:as\s+)?(\w+))?`)
-	sqlIdentifier  = regexp.MustCompile(`[.\w]*\w`)
-	selectList     = regexp.MustCompile(`(?is)\bselect\b(.*?)\bfrom\b`)
-	moduleComment  = regexp.MustCompile(`(?m)#.*$`)
-	pullDigest     = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
-	majorVersion   = regexp.MustCompile(`^[0-9]+$`)
+	secretColumn  = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
+	devImagePull  = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
+	pullName      = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
+	pullTag       = regexp.MustCompile(`\btag = "([^"]*)"`)
+	moduleComment = regexp.MustCompile(`(?m)#.*$`)
+	pullDigest    = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
+	majorVersion  = regexp.MustCompile(`^[0-9]+$`)
 )
 
 type declaration struct {
@@ -239,13 +237,8 @@ func analyzeGenerated(rel string, file *ast.File) []finding {
 				}
 			}
 		case *ast.BasicLit:
-			query := sqlLiteral.ReplaceAllString(node.Value, "''")
-			relations := sqlRelations(query)
-			for _, projection := range selectList.FindAllStringSubmatch(query, -1) {
-				if secretColumn.MatchString(projection[1]) || wildcardColumn.MatchString(projection[1]) ||
-					selectsWholeRow(projection[1], relations) {
-					secret(node.Pos())
-				}
+			if node.Kind == token.STRING && strings.Contains(node.Value, "-- name:") && selectsSecret(node.Value) {
+				secret(node.Pos())
 			}
 		}
 		return true
@@ -253,31 +246,93 @@ func analyzeGenerated(rel string, file *ast.File) []finding {
 	return out
 }
 
-// sqlRelations returns the table names and aliases a query reads from.
-func sqlRelations(query string) map[string]bool {
-	keywords := map[string]bool{"where": true, "join": true, "left": true, "right": true, "inner": true,
-		"full": true, "cross": true, "natural": true, "on": true, "using": true, "group": true, "order": true,
-		"limit": true, "offset": true, "lateral": true, "for": true, "union": true, "having": true, "window": true}
-	relations := map[string]bool{}
-	for _, match := range sqlRelation.FindAllStringSubmatch(query, -1) {
-		for _, name := range match[1:] {
-			if name != "" && !keywords[strings.ToLower(name)] {
-				relations[strings.ToLower(name)] = true
-			}
-		}
+// selectsSecret reports whether a sqlc query returns a secret column, a star or a whole row, such as to_jsonb(a).
+// A query that does not parse counts as a secret read.
+func selectsSecret(literal string) bool {
+	query := strings.Trim(literal, "`\"")
+	tree, err := pg_query.ParseToJSON(query)
+	if err != nil {
+		return true
 	}
-	return relations
+	var root any
+	if err := json.Unmarshal([]byte(tree), &root); err != nil {
+		return true
+	}
+	found := false
+	walkJSON(root, func(key string, node map[string]any) {
+		if key == "SelectStmt" && selectReturnsSecret(node) {
+			found = true
+		}
+	})
+	return found
 }
 
-// selectsWholeRow reports whether a projection names a relation as a value, such as to_jsonb(a) or array_agg(a),
-// which returns every column of the row.
-func selectsWholeRow(projection string, relations map[string]bool) bool {
-	for _, identifier := range sqlIdentifier.FindAllString(projection, -1) {
-		if !strings.Contains(identifier, ".") && relations[strings.ToLower(identifier)] {
-			return true
+func selectReturnsSecret(stmt map[string]any) bool {
+	relations := map[string]bool{}
+	var collect func(any)
+	collect = func(item any) {
+		node, _ := item.(map[string]any)
+		if rangeVar, ok := node["RangeVar"].(map[string]any); ok {
+			relations[stringField(rangeVar, "relname")] = true
+			if alias, ok := rangeVar["alias"].(map[string]any); ok {
+				relations[stringField(alias, "aliasname")] = true
+			}
+		}
+		if join, ok := node["JoinExpr"].(map[string]any); ok {
+			collect(join["larg"])
+			collect(join["rarg"])
 		}
 	}
-	return false
+	for _, item := range listField(stmt, "fromClause") {
+		collect(item)
+	}
+	secret := false
+	for _, target := range listField(stmt, "targetList") {
+		resTarget, _ := target.(map[string]any)["ResTarget"].(map[string]any)
+		walkJSON(resTarget["val"], func(key string, node map[string]any) {
+			if key != "ColumnRef" {
+				return
+			}
+			fields := listField(node, "fields")
+			for _, field := range fields {
+				if _, star := field.(map[string]any)["A_Star"]; star {
+					secret = true
+				}
+			}
+			last, _ := fields[len(fields)-1].(map[string]any)["String"].(map[string]any)
+			name := stringField(last, "sval")
+			if secretColumn.MatchString(name) || len(fields) == 1 && relations[name] {
+				secret = true
+			}
+		})
+	}
+	return secret
+}
+
+func walkJSON(value any, visit func(key string, node map[string]any)) {
+	switch value := value.(type) {
+	case map[string]any:
+		for key, child := range value {
+			if node, ok := child.(map[string]any); ok {
+				visit(key, node)
+			}
+			walkJSON(child, visit)
+		}
+	case []any:
+		for _, child := range value {
+			walkJSON(child, visit)
+		}
+	}
+}
+
+func listField(node map[string]any, key string) []any {
+	list, _ := node[key].([]any)
+	return list
+}
+
+func stringField(node map[string]any, key string) string {
+	value, _ := node[key].(string)
+	return value
 }
 
 func checkModule(root string, report func(location, rule, message string)) error {

@@ -316,7 +316,10 @@ func TestEmailSendWithoutRendererStoresNoContent(t *testing.T) {
 	}
 	row := findEmail(t, ctx, service, id)
 	if failed, ok := row.Delivery.(email.Failed); !ok || failed.Error == "" || row.Content != nil {
-		t.Errorf("after the final attempt delivery=%+v content=%+v, want failed without content", row.Delivery, row.Content)
+		t.Errorf("after the final attempt delivery=%+v content=%+v, want failed without content",
+			row.Delivery,
+			row.Content,
+		)
 	}
 }
 

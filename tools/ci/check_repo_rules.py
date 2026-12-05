@@ -151,7 +151,8 @@ def main():
             package = label[2:].split(":")[0]
             attributes = rules.get(label, ("", {}))[1]
             rapid[label] = any(dep.endswith("@net_pgregory_rapid//:rapid") or uses_rapid(
-                f"//{package}{dep}" if dep.startswith(":") else dep if ":" in dep else f"{dep}:{dep.rsplit('/', 1)[-1]}")
+                f"//{package}{dep}" if dep.startswith(":") else f"//{package}:{dep}" if not dep.startswith(("//", "@"))
+                else dep if ":" in dep else f"{dep}:{dep.rsplit('/', 1)[-1]}")
                 for dep in attributes.get("deps", []) + attributes.get("embed", []))
         return rapid[label]
 
@@ -196,7 +197,7 @@ def main():
     if bootstrap in files:
         for number, line in enumerate(read(bootstrap).splitlines(), 1):
             code = re.sub(r"\(\(.*?\)\)", "", line.split("#", 1)[0])  # (( a > b )) compares
-            if re.search(r"\btee\b|\s-(out|keyout)\b|\bssh-keygen\b.*\s-f\b|(?<![<>&\d-])>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]",
+            if re.search(r"\btee\b|\s-(out|keyout)\b|\bssh-keygen\b.*\s-f\b|(?<![<>&-])\d*>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]",
                          code):
                 errors.append(f"{bootstrap}:{number}: the bootstrap writes no file; pipe generated keys straight "
                               "into development Secrets.")
@@ -221,7 +222,7 @@ def main():
     blocks = re.findall(r"^require\s*\((.*?)^\)|^require\s+(\S+ \S+.*)$", read("go.mod"), re.M | re.S) \
         if "go.mod" in files else []
     for index, (block, single) in enumerate(blocks):
-        for line in filter(str.strip, (block or single).splitlines()):
+        for line in (line for line in (block or single).splitlines() if line.strip() and not line.strip().startswith("//")):
             if ("// indirect" in line) != (index > 0):
                 errors.append(f"go.mod: {line.strip()} belongs in the {'second' if index == 0 else 'first'} require "
                               "block: direct dependencies first, then one block of // indirect ones.")
@@ -236,6 +237,7 @@ def main():
             if not match:
                 continue
             owners = [s for s in sources if match[2] == kebab[s] or match[2].startswith(kebab[s] + "-")]
+            owners = [max(owners, key=lambda s: len(kebab[s]))] if owners else []  # the longest source prefix
             fragment = yaml.safe_load(read(path)) or {}
             if match[1] == "paths":
                 used = re.findall(r"'x-tadoku-source': '?(\w+)", str(fragment))

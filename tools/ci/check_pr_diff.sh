@@ -159,7 +159,11 @@ fi
 
 # Image Updater tag selections: an image in both revisions keeps its newTag and newName.
 kust=k8s/dev/base/kustomization.yaml
-selections() { awk '/^[ \t]*- name:/ { image = $3 } image && /^[ \t]*(newTag|newName):/ { print image, $1, $2 }' | sort; }
+selections() {
+  python3 -c 'import sys, yaml
+for image in (yaml.safe_load(sys.stdin) or {}).get("images") or []:
+    print(image.get("name"), image.get("newName"), image.get("newTag"))' | sort
+}
 if [[ -f $kust ]] && git cat-file -e "$base:$kust" 2>/dev/null; then
   before=$(git show "$base:$kust" | selections) after=$(selections <"$kust")
   while read -r image; do

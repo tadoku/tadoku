@@ -280,6 +280,8 @@ edit pass "image removed from the Kustomization" - "$kust=$images"'  - name: ema
 edit fail "tag selection removed from an image in the Kustomization" - "$kust=$images" -- "$kust=${images/    newTag: latest\\n/}"
 edit pass "one image swapped for another in the Kustomization" - "$kust=$images" -- \
   "$kust=images:\n  - name: email\n    newName: ghcr.io/tadoku/email\n    newTag: latest\n"
+edit fail "tag selection edited with newTag before name" - "$kust=images:\n  - newTag: latest\n    name: api\n" -- \
+  "$kust=images:\n  - newTag: candidate\n    name: api\n"
 edit pass "digest written back in the Kustomization" - "$kust=$images" -- "$kust=${images/sha256:aa/sha256:bb}"
 edit fail "shared SQL fixture deleted" - scripts/dev/seed/users.sql='select 1;\n' -- scripts/dev/seed/users.sql=
 edit fail "shared SQL fixture renamed" - scripts/dev/seed/users.sql='select 1;\n' -- \

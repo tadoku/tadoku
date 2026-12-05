@@ -168,6 +168,16 @@ CASES = [
      {f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\nVARIABLES state,\n\n    clock\n\nInit == TRUE\n====\n"}, "clock"),
     ("pass", "a comment naming time inside the declaration",
      {f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\nVARIABLES state, (* time is not modelled *) leaseAt\n\nInit == TRUE\n====\n"}, ""),
+    ("fail", "bootstrap writes a key through an explicit descriptor",
+     {"scripts/dev/bootstrap-gitops-secrets.sh": 'openssl genrsa 2048 1> "$dir/key.pem"\n'}, "bootstrap"),
+    ("fail", "property-test dependency through a same-package label without a colon",
+     {"services/tadoku-api/features/logs/BUILD.bazel": 'go_library(\n    name = "support",\n    deps = ["@net_pgregory_rapid//:rapid"],\n)\n\n'
+      'go_test(\n    name = "logs_test",\n    deps = ["support"],\n)\n'}, "no-cache"),
+    ("fail", "operation from a shorter source prefix in a longer source's fragment", {
+        f"{SPEC}/root.yaml": BASE[f"{SPEC}/root.yaml"] + "  Authz:\n    domain: authz\n",
+        f"{SPEC}/paths/authz-proxy.yaml": "paths:\n  /check:\n    get:\n      x-tadoku-source: Authz\n"}, "x-tadoku-source"),
+    ("pass", "a comment in the indirect require block", {"go.mod": BASE["go.mod"].replace(
+        "\tgithub.com/b/x v1.0.0 // indirect", "\t// Required by the transport.\n\tgithub.com/b/x v1.0.0 // indirect")}, ""),
     ("pass", "a shell test in the TLA package that does not run TLC",
      {f"{TLA}/BUILD.bazel": BASE[f"{TLA}/BUILD.bazel"] + 'sh_test(\n    name = "lint",\n    srcs = ["lint.sh"],\n)\n'}, ""),
     ("fail", "flow-style literal password in a .dev task",

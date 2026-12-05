@@ -58,6 +58,7 @@ go_test(
     ],
     tags = [
         "no-remote-exec",
+        "race",
         "requires-network",
     ],
     deps = [

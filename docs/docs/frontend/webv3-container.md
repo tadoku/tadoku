@@ -9,9 +9,7 @@ sidebar_position: 3
 Read this when you change Webv3's Dockerfile, runtime variables, startup or
 shutdown, or its image smoke check and publication.
 
-`frontend/apps/webv3/Dockerfile` builds the image;
-`frontend/apps/webv3/server/plugins/runtime-env.ts` validates its runtime
-variables before the server listens. Use `/healthz`, which never calls the API,
+Use `/healthz`, which never calls the API,
 for readiness and liveness rather than the homepage.
 
 Production points `TADOKU_API_URL` at in-cluster Oathkeeper; Webv3 never sends

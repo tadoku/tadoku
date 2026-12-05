@@ -381,3 +381,24 @@ func waitForValkeyDisconnect(t *testing.T, observer valkeygo.Client, clientField
 		}
 	}
 }
+
+func TestHelpListsTheEnvironmentVariables(t *testing.T) {
+	if os.Getenv("TADOKU_API_HELP_HELPER") == "1" {
+		os.Args = []string{"tadoku-api", "--help"}
+		main()
+		return
+	}
+
+	cmd := exec.Command(os.Args[0], "-test.run=^TestHelpListsTheEnvironmentVariables$")
+	cmd.Env = []string{"TADOKU_API_HELP_HELPER=1"}
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("help error=%v output=%s", err, output)
+	}
+	wanted := []string{"API_SCORING_ENGINE_ENABLED", "API_JWKS", "API_FLIPT_UPDATE_INTERVAL", "API_POSTGRES_HOST"}
+	for _, want := range wanted {
+		if !strings.Contains(string(output), want) {
+			t.Errorf("help output lacks %s:\n%s", want, output)
+		}
+	}
+}

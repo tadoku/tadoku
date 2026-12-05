@@ -628,18 +628,28 @@ export const immersionContestListRegistrations = <ThrowOnError extends boolean =
  * occurred_at is the source operation's timestamp, stored once at creation.
  * Occurrence order is not commit order: a transaction that commits late
  * can appear before an already-consumed cursor. Forward polling alone
- * does not guarantee delivery of those late events.
+ * does not guarantee delivery of those late events. Replaying earlier
+ * history and deduplicating by event ID recovers such events, but no
+ * bounded replay window guarantees every one.
+ *
+ * The feed describes recorded changes, not an initial snapshot. The
+ * page-number contest log list can shift under concurrent changes, so
+ * enumerating it and then replaying events does not guarantee a complete
+ * replica. Personal feeds, historical content snapshots and a consistent
+ * full-state bootstrap are outside this API.
  *
  * A nonempty page's next_cursor is its final event ID. An ordinary empty
  * page preserves the supplied event ID, or 0 when starting at the
  * beginning. Save the cursor only after processing the page. When
  * has_more is false, poll later using that same cursor. Retrying can
  * repeat events. Events are retained for the lifetime of the contest.
+ * Do not keep requesting cursor=now; it skips intervening changes.
  *
  * Uses the same public read access as the contest log list. A cursor
  * never grants access to another contest or tenant. Fetch current log
- * contents separately through this contest's log endpoint; event records
- * contain no log contents or historical snapshots.
+ * contents separately through this contest's log endpoint, not the
+ * personal log endpoint; event records contain no log contents or
+ * historical snapshots.
  *
  */
 export const immersionContestListEvents = <ThrowOnError extends boolean = false>(options: Options<ImmersionContestListEventsData, ThrowOnError>): RequestResult<ImmersionContestListEventsResponses, ImmersionContestListEventsErrors, ThrowOnError> => (options.client ?? client).get<ImmersionContestListEventsResponses, ImmersionContestListEventsErrors, ThrowOnError>({
@@ -656,6 +666,14 @@ export const immersionContestListEvents = <ThrowOnError extends boolean = false>
  * contest registrations. Uses the same public read access as the contest
  * log list. The result is current state, not the log contents at the time
  * of an event. A withdrawn or deleted log returns 404.
+ *
+ * To keep a preview of a log named by a contest event current: on 200,
+ * create or replace the preview with the returned contents; on 404,
+ * remove the preview or mark it withdrawn; on a retryable failure, keep
+ * the saved event cursor and retry. An authentication failure is not a
+ * withdrawal. Save the event page's cursor only after every event on it
+ * has been processed. Process refreshes for one log in order: the log
+ * may have changed, been withdrawn or been resubmitted since its event.
  *
  */
 export const immersionContestFindLog = <ThrowOnError extends boolean = false>(options: Options<ImmersionContestFindLogData, ThrowOnError>): RequestResult<ImmersionContestFindLogResponses, ImmersionContestFindLogErrors, ThrowOnError> => (options.client ?? client).get<ImmersionContestFindLogResponses, ImmersionContestFindLogErrors, ThrowOnError>({

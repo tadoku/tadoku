@@ -65,6 +65,12 @@ export -f unchanged
 
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
+run tools/ci/check_dev_cli_version.sh
+run node --test tools/ci/commands.test.mjs
+if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$|/feature-flags/registry\.gen\.ts$'; then
+  run scripts/generate-feature-flags_test.sh
+  run python3 scripts/generate-feature-flags.py --check
+fi
 run tools/ci/check_standalone_migrations.sh "$base"
 run tools/ci/check_migration_edits.sh "$base"
 if has '^services/tadoku-api/migrations/' && [[ ${DB_OBJECT_APPROVED:-} != true ]]; then
@@ -82,6 +88,8 @@ if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_migration_edits_test.sh
   run tools/ci/check_pr_body_test.py
   run tools/ci/summarize_test_failures_test.py
+  run tools/ci/check_race_tags_test.sh
+  run tools/ci/check_dev_cli_version_test.sh
 fi
 if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
   run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)"'
@@ -91,6 +99,7 @@ run node --test docs/scripts/docs-check.test.mjs
 # Selects the Bazel build, as build-bazel.yaml's paths filter does; the OpenAPI drift check runs there too.
 bazel='\.go$|(^|/)BUILD(\.bazel)?$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$|^\.bazel(rc|version)$'
 bazel+='|^REPO\.bazel$|^scripts/(check-tadoku-api-visibility|generate-openapi)\.sh$|^scripts/dev/seed/|^\.dev/seed\.sql$'
+bazel+='|^k8s/dev/base/(flipt|services)/|^feature-flags\.contract\.json$'
 bazel+='|^(package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.base\.json)$|^\.github/workflows/build-bazel\.yaml$'
 if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$'; then
   run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated \
@@ -124,6 +133,7 @@ if has "$bazel"; then
   run unchanged "'bazel run //:gazelle'" "'*BUILD.bazel'"
   run ./scripts/check-tadoku-api-visibility.sh
   run ./tools/ci/check_tadoku_api_provider_deps.sh
+  run tools/ci/check_race_tags.sh
   run ./tools/ci/check_http_error_mapping.sh
   run ./tools/ci/check_image_targets.sh
   run bazel run //tools/ci/sqlstyle -- -base "$base"
@@ -133,9 +143,9 @@ if has "$bazel"; then
   run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --nobuild_tests_only --test_output=errors -- //... "${excluded[@]/#/-}"'
 fi
 if has '^\.github/workflows/race-bazel\.yaml$'; then
-  # The race workflow's own targets, read from its step so the two cannot drift.
+  # The go_test targets tagged race, selected as the race workflow selects them.
   run "$services"' bazel test --lockfile_mode=error --@rules_go//go/config:race --nocache_test_results --test_output=errors' \
-    '$(sed -n "/Race-test Tadoku API and helpers/,/^$/s|^ *\(//[^ ]*\)$|\1|p" .github/workflows/race-bazel.yaml)'
+    "\$(bazel query --lockfile_mode=error 'attr(tags, \"(\\[| )race(,|\\])\", tests(//services/tadoku-api/...))')"
 fi
 if has '^frontend/|^scripts/webv3-release-gate\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
   run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries" \

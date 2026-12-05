@@ -60,7 +60,6 @@ const sidebars: SidebarsConfig = {
       items: [
         'tadoku-api/conventions',
         'tadoku-api/contract',
-        'tadoku-api/contest-events',
         'tadoku-api/identity',
         'tadoku-api/account-deletion',
         'tadoku-api/database',

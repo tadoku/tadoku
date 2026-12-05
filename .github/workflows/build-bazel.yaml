@@ -17,6 +17,9 @@ on:
   pull_request:
     paths:
       - "services/**"
+      - "feature-flags.contract.json"
+      - "k8s/dev/base/flipt/**"
+      - "k8s/dev/base/services/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -45,6 +48,9 @@ on:
     branches: [main]
     paths:
       - "services/**"
+      - "feature-flags.contract.json"
+      - "k8s/dev/base/flipt/**"
+      - "k8s/dev/base/services/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -85,6 +91,7 @@ jobs:
     outputs:
       migration-findings: ${{ steps.migration-safety.outcome == 'failure' }}
     permissions:
+      actions: read
       contents: read
       packages: write
     env:
@@ -210,6 +217,9 @@ jobs:
       - name: Verify Tadoku API provider dependencies
         run: ./tools/ci/check_tadoku_api_provider_deps.sh
 
+      - name: Require the race tag on concurrent Tadoku API packages
+        run: ./tools/ci/check_race_tags.sh
+
       - name: Expose Bazel Go SDK for OpenAPI formatting
         run: |
           go_root="$(bazel run --lockfile_mode=error @rules_go//go -- env GOROOT)"
@@ -323,6 +333,22 @@ jobs:
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
           bazel run --lockfile_mode=error --config=release //:push_images
+
+      # Compare complete runs by total_wall_seconds: it includes queueing, setup, tests and publication.
+      - name: Record queue, setup and total time
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" |
+            jq --arg runner "$RUNNER_NAME" 'def t: fromdateiso8601;
+              (.jobs[] | select(.runner_name == $runner and .status == "in_progress")) as $job
+              | {queue_seconds: (($job.started_at | t) - ($job.created_at | t)),
+                 job_setup_seconds: (($job.steps[] | select(.name == "Set up job") | .completed_at | t) - ($job.started_at | t)),
+                 total_wall_seconds: (now - ($job.created_at | t) | floor)}' >"$RUNNER_TEMP/bazel-timing.json"
+          cat "$RUNNER_TEMP/bazel-timing.json"
 
       # cgroup snapshots cover setup and the build and test phase, not scheduler or runner-factory queue time.
       - name: Retain CI performance evidence

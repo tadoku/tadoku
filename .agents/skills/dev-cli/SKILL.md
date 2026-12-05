@@ -12,7 +12,7 @@ Never run dev-cli in production mode without an explicit instruction from the ma
 ## Start the branch
 
 1. Inspect Git status, branch and revision. Preserve existing work and check for a `dev up` loop belonging to this exact checkout. Fetch `origin/main` when available; record a stale base if fetching fails. Use a stable owner unique to this checkout, consistently with `--owner` or `DEV_OWNER`.
-2. Check `dev version` (v0.13.0 or newer) and `dev doctor`. Do not expose credentials or kubeconfigs.
+2. Check that `dev version` matches `.dev/dev-cli-version` (`scripts/dev/install-dev-cli.sh` installs it) and run `dev doctor`. Do not expose credentials or kubeconfigs.
 3. Make the intended service edits before `dev up`: deployables are selected once at startup, so restart the loop if a later edit adds a service.
 4. Run `dev up --owner <owner>` in a durable terminal without migration or seed task flags. Frontend-only writes use the branch tenant through the base API. Add `--service tadoku-api` only when changed API code needs an overlay. Never run `make dev-seed` automatically; it changes shared identities and base data.
 

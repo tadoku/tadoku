@@ -1,6 +1,6 @@
 ---
 title: Webv3 release gate
-description: The Webv3 release gate's skip allowlist and fixtures, its runner and credentials, dry runs and what blocks a release.
+description: The Webv3 release gate's fixtures, its runner and credentials, dry runs and what blocks a release.
 ---
 
 # Webv3 release gate
@@ -8,8 +8,6 @@ description: The Webv3 release gate's skip allowlist and fixtures, its runner an
 Read this when a Webv3 release is blocked, when you run a gate dry run, or when you change `.github/workflows/build-frontend-webv3.yaml`, `scripts/webv3-release-gate.sh` or the gate's runner. `scripts/webv3-release-gate.sh` and
 `.github/workflows/build-frontend-webv3.yaml` describe what the gate runs.
 
-- The skip allowlist at the top of the script holds only tests that need an
-  environment no branch tenant has.
 - The report records typed values and the repository is public, so the
   fixture file holds only development fixture identities.
 

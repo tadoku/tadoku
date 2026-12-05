@@ -9,15 +9,6 @@ Read this when you style or animate anything in `paper-ui`, webv3, authv2 or pap
 
 Paper applications have no handwritten CSS. Every value comes from the typed tokens in `frontend/packages/paper-ui/src/tokens`, which Paper's build turns into the Tailwind CSS v4 theme, and components and screens use the utilities that theme defines: `color.paper` becomes `bg-paper`.
 
-## Token tiers
-
-| Tier | What it holds |
-| --- | --- |
-| Primitives | Colour ramps and scales. Screens never read the palette directly |
-| Semantic | Surface, text, rule, action, focus, status, chart, heat and activity colours, each with a light and a dark value, and the type roles. Violet belongs to links and actions, so activity colours avoid it |
-| Component | Knobs that one control needs and the semantic set does not name, such as the chip fill or the table scroll shade |
-| Layout | Page widths, gutters, grids and brand sizes |
-
 ## Set up an application
 
 A Paper application's only stylesheet, `src/styles.css`, reads:

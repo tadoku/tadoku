@@ -13,6 +13,8 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -449,6 +451,12 @@ func requireKnownCaseFiles(t *testing.T, caseDir string) {
 	}
 }
 
+var caseFiles = []string{"request.http", "golden.http", "setup.sql", "finalize.sql", "relationships.json"}
+
+// checkKnownCaseFiles rejects files caseFiles does not list in a golden case directory,
+// testdata/<operation>/<status>_<description>/: request.http and golden.http, and optionally setup.sql,
+// finalize.sql and relationships.json. The operation directory may hold setup.sql and relationships.json for all
+// its cases (see fixtureSeeds) and setup.<role>.sql for a scenario role's tenant (see roleSetups).
 func checkKnownCaseFiles(caseDir string) error {
 	entries, err := os.ReadDir(caseDir)
 	if err != nil {
@@ -456,10 +464,9 @@ func checkKnownCaseFiles(caseDir string) error {
 	}
 
 	for _, entry := range entries {
-		switch entry.Name() {
-		case "request.http", "golden.http", "setup.sql", "finalize.sql", "relationships.json":
-		default:
-			return fmt.Errorf("unknown entry %q in case directory %s", entry.Name(), caseDir)
+		if !slices.Contains(caseFiles, entry.Name()) {
+			return fmt.Errorf("unknown entry %q in case directory %s; a case holds only %s",
+				entry.Name(), caseDir, strings.Join(caseFiles, ", "))
 		}
 	}
 
@@ -477,7 +484,8 @@ func TestRequireKnownCaseFilesRejectsUnknownFilename(t *testing.T) {
 		t.Fatal("expected unknown filename to fail")
 	}
 
-	want := fmt.Sprintf("unknown entry %q in case directory %s", "relationship.json", dir)
+	want := fmt.Sprintf("unknown entry %q in case directory %s; a case holds only %s",
+		"relationship.json", dir, strings.Join(caseFiles, ", "))
 	if err.Error() != want {
 		t.Fatalf("error = %q, want %q", err, want)
 	}
@@ -494,7 +502,8 @@ func TestRequireKnownCaseFilesRejectsUnexpectedDirectory(t *testing.T) {
 		t.Fatal("expected unexpected directory to fail")
 	}
 
-	want := fmt.Sprintf("unknown entry %q in case directory %s", "extra", dir)
+	want := fmt.Sprintf("unknown entry %q in case directory %s; a case holds only %s", "extra", dir,
+		strings.Join(caseFiles, ", "))
 	if err.Error() != want {
 		t.Fatalf("error = %q, want %q", err, want)
 	}

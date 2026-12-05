@@ -26,7 +26,7 @@
     "authv2": "pnpm --filter authv2 dev",
     "lint": "tadoku-lint",
     "lint:types": "oxlint -c .oxlintrc.types.json --type-aware packages/api-client/src packages/api-client/test",
-    "check:lint": "node scripts/check-lint.mjs && node scripts/check-lint.mjs oxlint --effects && node scripts/check-lint-types.mjs && node scripts/check-paper-lint.mjs",
+    "check:lint": "node scripts/check-lint.mjs && node scripts/check-lint.mjs oxlint --effects && node scripts/check-lint-types.mjs && node scripts/check-paper-lint.mjs && node --test apps/webv3/admin-server-functions.test.mjs",
     "prelint": "pnpm --filter paper-ui build",
     "precheck:lint": "pnpm --filter paper-ui build"
   },

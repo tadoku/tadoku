@@ -24,21 +24,7 @@ migration branches.
 
 ## Install dev-cli
 
-```sh
-GOPRIVATE=github.com/antonve/dev-cli go install github.com/antonve/dev-cli/cmd/dev@v0.13.0
-dev version  # must print v0.13.0 or later
-```
-
-If your Git credentials are SSH-only, rewrite the URL for this one command:
-
-```sh
-GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.git@github.com:.insteadOf \
-GIT_CONFIG_VALUE_0=https://github.com/ GOPRIVATE=github.com/antonve/dev-cli \
-go install github.com/antonve/dev-cli/cmd/dev@v0.13.0
-```
-
-Put `$(go env GOPATH)/bin` or your `GOBIN` on `PATH` and check `command -v dev`
-so you do not run an older installation. Stop only your own running loops
+Run `scripts/dev/install-dev-cli.sh`; `--help` explains what it does. Stop only your own running loops
 before upgrading. Then check the prerequisites:
 
 ```sh

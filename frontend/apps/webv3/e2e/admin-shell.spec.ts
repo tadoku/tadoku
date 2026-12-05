@@ -1,34 +1,13 @@
 import type { Page } from '@playwright/test'
+import { findAdminServerFunctions } from '../admin-server-functions.mjs'
 import { serverFunctionId } from '../server-function-id.mjs'
 import { admin, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 
 /** The headers TanStack Start's client sends with every server function call. */
 const clientHeaders = { 'x-tsr-serverFn': 'true', accept: 'application/x-tss-framed, application/x-ndjson, application/json' }
 
-/** Every admin server function, by source file, variable and method. Add each one here when it is written. */
-const adminServerFunctions = [
-  ['src/lib/admin-users.ts', 'getUserCount', 'GET'],
-  ['src/lib/admin-users.ts', 'getUsers', 'GET'],
-  ['src/lib/admin-users.ts', 'getUser', 'GET'],
-  ['src/lib/admin-users.ts', 'getUserLogs', 'GET'],
-  ['src/lib/admin-users.ts', 'changeRole', 'POST'],
-  ['src/lib/admin-users.ts', 'fileDeletion', 'POST'],
-  ['src/lib/admin-languages.ts', 'getLanguages', 'GET'],
-  ['src/lib/admin-languages.ts', 'saveLanguage', 'POST'],
-  ['src/lib/admin-content.ts', 'getServerNow', 'GET'],
-  ['src/lib/admin-content.ts', 'getContentNamespaces', 'GET'],
-  ['src/lib/admin-content.ts', 'getContentList', 'GET'],
-  ['src/lib/admin-content.ts', 'getContentItem', 'GET'],
-  ['src/lib/admin-content.ts', 'getContentVersions', 'GET'],
-  ['src/lib/admin-content.ts', 'getContentVersion', 'GET'],
-  ['src/lib/admin-content.ts', 'saveContent', 'POST'],
-  ['src/lib/admin-content.ts', 'deleteContent', 'POST'],
-  ['src/lib/admin-announcements.ts', 'getAnnouncements', 'GET'],
-  ['src/lib/admin-announcements.ts', 'getAnnouncement', 'GET'],
-  ['src/lib/admin-announcements.ts', 'saveAnnouncement', 'POST'],
-  ['src/lib/admin-announcements.ts', 'deleteAnnouncement', 'POST'],
-  ['src/lib/admin-sidebar.ts', 'getSidebarCollapsed', 'GET'],
-] as const
+/** Every admin server function, by source file, variable and method, read from the `src/lib/admin-*.ts` modules. */
+const adminServerFunctions = findAdminServerFunctions(new URL('../src/lib/', import.meta.url))
 
 /** An admin page has hydrated once the account menu, server-rendered as a disclosure, becomes a menu button. */
 const adminHydrated = (page: Page) =>

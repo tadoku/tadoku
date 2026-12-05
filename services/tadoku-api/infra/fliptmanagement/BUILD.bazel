@@ -21,16 +21,21 @@ go_test(
     name = "fliptmanagement_test",
     srcs = [
         "client_test.go",
+        "contract_test.go",
         "features_test.go",
         "lifecycle_test.go",
     ],
-    data = glob(["testdata/**"]) + ["//k8s/dev/base/flipt:features.yaml"],
+    data = glob(["testdata/**"]) + [
+        "//:feature-flags.contract.json",
+        "//k8s/dev/base/flipt:features.yaml",
+    ],
     embed = [":fliptmanagement"],
     deps = [
         "//services/tadoku-api/infra/flipt",
         "//services/tadoku-api/internal/tenant",
         "//services/tadoku-api/internal/testflipt",
         "@com_github_google_uuid//:uuid",
+        "@in_yaml_go_yaml_v3//:yaml",
         "@rules_go//go/runfiles",
     ],
 )

@@ -91,6 +91,13 @@ if (!process.argv.includes('--effects')) cases.push(
   ['apps/webv3/src', 'then-handled', 'export const run = (p: Promise<number>) => p.then(value => ({ok: true, value}), (failure: unknown) => ({ok: false, failure}))', null],
   ['apps/webv2/app', 'bare-return-catch', 'export const run = (save: () => void) => { try { save() } catch { return } }', 'tadoku/no-swallowed-errors'],
   ['apps/webv2/app', 'handled-catch', 'export const read = (tell: (message: string) => void) => { try { return localStorage.getItem("x") } catch { tell("We could not read that."); return null } }', null],
+  ['apps/webv3/src/lib', 'env-outside-reader', 'export const api = process.env.TADOKU_API_URL', 'no-process-env'],
+  ['apps/webv3/src/lib', 'env-in-reader', 'export const api = process.env.TADOKU_API_URL', null, 'urls.server.ts'],
+  ['apps/webv2/app', 'webv2-env-outside-reader', 'export const home = process.env.NEXT_PUBLIC_HOME_URL', 'no-process-env'],
+  ['packages/ui/components', 'ui-env-outside-reader', 'export const webv3 = process.env.WEBV3_URL', 'no-process-env'],
+  ['packages/ui', 'ui-env-in-reader', 'export const webv3 = process.env.WEBV3_URL', null, 'app-urls.tsx'],
+  ['apps/webv3/e2e', 'e2e-env-outside-reader', 'export const base = process.env.WEBV3_BASE_URL', 'no-process-env', 'spec-helper.ts'],
+  ['apps/webv3/e2e', 'e2e-env-in-reader', 'export const base = process.env.WEBV3_BASE_URL', null, 'env.ts'],
   ['apps/webv2/app', 'empty-block', 'export const run = (ready: boolean) => { if (ready) {} }', 'no-empty'],
   ['apps/webv2/pages', 'next-branches', 'import Head from "next/head"; export default function Page({missing}: {missing:boolean}) { if(missing) return <Head><title>Missing</title></Head>; return <Head><title>Found</title></Head> }', null],
 )

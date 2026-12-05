@@ -82,7 +82,6 @@ STEPS = {
     "build-frontend-webv3.yaml publish: Record the candidate @e8789e4e": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require the gate's configuration @b6805467": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Name the gate's branch @d293361b": "ci-only: main only",
-    "build-frontend-webv3.yaml gate: Install dev-cli @fed5dae6": "ci-only: main only",
     "build-frontend-webv3.yaml gate: pnpm install --frozen-lockfile --filter frontend --filter webv3... @46f9bebb": "ci-only: main only",
     "build-frontend-webv3.yaml gate: pnpm --filter paper-ui build @21db411c": "ci-only: main only",
     "build-frontend-webv3.yaml gate: pnpm --filter webv3 exec playwright install chromium webkit @7e0b0fe9": "ci-only: main only",
@@ -101,7 +100,18 @@ STEPS = {
     "deploy-docs.yaml build: Verify public API publication boundary @fbc05804": [
         "pnpm api:check-build", "internal-api|/internal/v1/|authz-api:8080|profile-api:8080"],
     "race-bazel.yaml race: Configure private Bazel cache and resource budget @6f0a4fb0": "ci-only: runner cache configuration",
-    "race-bazel.yaml race: Race-test Tadoku API and helpers @84284f45": ["--@rules_go//go/config:race"],
+    "verify-file-sizes.yaml verify: Smoke-test the commands whose help replaced documentation @748b359e": [
+        "node --test tools/ci/commands.test.mjs"],
+    "verify-config-contract.yaml verify: Reject flag registries that differ from feature-flags.contract.json @18cd057a": [
+        "python3 scripts/generate-feature-flags.py --check"],
+    "verify-config-contract.yaml verify: Prove the flag registry check catches stale output @e08e68f0": [
+        "scripts/generate-feature-flags_test.sh"],
+    "build-bazel.yaml build: Require the race tag on concurrent Tadoku API packages @301f5927": ["tools/ci/check_race_tags.sh"],
+    "build-bazel.yaml build: Record queue, setup and total time @a5b1e0fc": "ci-only: records runner timing",
+    "verify-file-sizes.yaml verify: Keep the dev-cli version only in .dev/dev-cli-version @d306114d": [
+        "tools/ci/check_dev_cli_version_test.sh", "tools/ci/check_dev_cli_version.sh"],
+    "build-frontend-webv3.yaml gate: Install dev-cli @4955f5e1": "ci-only: main only",
+    "race-bazel.yaml race: Race-test Tadoku API and helpers @39d3b01e": ["--@rules_go//go/config:race"],
     "race-bazel.yaml race: Show PgBouncer regression evidence @2a796c2b": "ci-only: prints a test log",
     "race-bazel.yaml race: Summarize failed tests @78d64082": "ci-only: writes the job summary",
     "race-bazel.yaml alert: Send Notify alert @57175191": "ci-only: not on pull requests",
@@ -119,9 +129,9 @@ STEPS = {
     "verify-docs.yaml verify: Check descriptions, repository paths and links @83ba46d4": [
         "node --test docs/scripts/docs-check.test.mjs"],
     "verify-file-sizes.yaml verify: Reject handwritten files over the size limit @4ef1bc97": ["tools/ci/check_file_sizes.sh"],
-    "verify-file-sizes.yaml verify: Reject long added Go lines, stray plan, notes or media files and stale TLA+ models @406e45e0": [
+    "verify-file-sizes.yaml verify: Reject long added Go lines, stray plan, notes or media files and stale TLA+ models @4d636045": [
         "tools/ci/check_pr_diff_test.sh", "tools/check_test.sh", "tools/check_parity_test.py",
-        "tools/ci/check_file_sizes_test.sh",
+        "tools/ci/check_file_sizes_test.sh", "tools/ci/check_race_tags_test.sh",
         "tools/ci/summarize_test_failures_test.py", "tools/ci/check_pr_diff.sh"],
     "verify-frontend-api-client.yaml verify: pnpm install --frozen-lockfile --filter frontend --filter api-client... @66535542": [
         "pnpm install --frozen-lockfile"],

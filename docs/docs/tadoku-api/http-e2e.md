@@ -40,21 +40,6 @@ golden.
 - Cover each operation's response mapping, input handling, business rules and
   relevant boundaries.
 
-### Fixture layout
-
-```text
-e2e/testdata/<operation>/
-  setup.sql              # optional operation-level seed
-  setup.<role>.sql       # optional seed for a scenario role's tenant
-  relationships.json     # optional operation-level permission relationships
-  <status>_<description>/
-    setup.sql            # optional
-    finalize.sql         # optional final state after the account cast
-    relationships.json   # optional permission relationship array
-    request.http
-    golden.http
-```
-
 ### Relationship files
 
 The harness replaces every stored relationship with the
@@ -68,18 +53,7 @@ in `relationships.json`, so an absent file grants no roles.
 
 ### Regenerating goldens
 
-To regenerate existing goldens intentionally, run this uncached command from
-the repository root:
-
-```sh
-TADOKU_GOLDEN_SOURCE_ROOT="$PWD/services/tadoku-api/e2e/testdata" \
-  bazel test //services/tadoku-api/e2e:e2e_test \
-  --test_env=TADOKU_GOLDEN_SOURCE_ROOT \
-  --test_arg=-update-goldens \
-  --sandbox_writable_path="$PWD/services/tadoku-api/e2e/testdata" \
-  --cache_test_results=no \
-  --test_output=all
-```
+To regenerate existing goldens intentionally, run `scripts/update-e2e-goldens.sh`.
 
 Review every rewritten path and the complete Git diff before explaining the
 change.
@@ -116,57 +90,10 @@ and never reuse HTTP keep-alive connections across bubbles.
 
 ### Signing a new fixture token
 
-When a scenario needs different JWT claims, generate a new synthetic key and
-token locally with Node's built-in cryptography, then append the printed public
-JWK to the existing `keys` array without removing any checked-in keys. Run this
-from the repository root with Node.js and `jq` installed:
+When a scenario needs different JWT claims, sign a new token with
+`node tools/e2e/sign-fixture-token.mjs`.
 
-```sh
-fixture_output=$(mktemp)
-node <<'NODE' > "$fixture_output"
-const { generateKeyPairSync, randomUUID, sign } = require("node:crypto");
-
-const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-const kid = `tadoku-fixture-${randomUUID()}`;
-const publicJWK = {
-  ...publicKey.export({ format: "jwk" }),
-  kid,
-  use: "sig",
-  alg: "RS256",
-};
-const claims = {
-  iss: "http://oathkeeper-api/",
-  sub: "22222222-2222-4222-8222-222222222222",
-  iat: 1789214400,
-  nbf: 1789214400,
-  exp: 1789218000,
-  type: "user",
-  tenant: "tadoku/prod",
-  session: {
-    identity: {
-      traits: {
-        display_name: "Fixture User",
-        email: "fixture@example.test",
-      },
-    },
-  },
-};
-const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
-const signingInput = `${encode({ alg: "RS256", typ: "JWT", kid })}.${encode(claims)}`;
-const signature = sign("RSA-SHA256", Buffer.from(signingInput), privateKey).toString("base64url");
-
-process.stdout.write(JSON.stringify({ publicJWK, token: `${signingInput}.${signature}` }, null, 2));
-NODE
-
-jq --slurpfile fixture "$fixture_output" \
-  '.keys += [$fixture[0].publicJWK]' \
-  services/tadoku-api/e2e/testdata/authentication.jwks.json \
-  > services/tadoku-api/e2e/testdata/authentication.jwks.json.new
-jq -r .token "$fixture_output"
-```
-
-- Review the `.new` JWKS before replacing the fixture, and paste the printed
-  token into the new `request.http`.
+- Review the JWKS diff, and paste the printed token into the new `request.http`.
 - Never use production signing keys or tokens in fixtures.
 
 ## Local account fixtures

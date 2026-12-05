@@ -15,6 +15,7 @@ go_test(
     env_inherit = ["TADOKU_TEST_VALKEY_URL"],
     tags = [
         "no-remote-exec",
+        "race",
         "requires-network",
     ],
     deps = [

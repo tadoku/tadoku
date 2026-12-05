@@ -21,12 +21,10 @@ context=homelab-talos-dev
 namespace=tdk-dev-frontend-webv3
 base_backend=frontend-webv3.$namespace.svc.cluster.local
 
-# Skips the suite may report: they need an environment no branch tenant has. Any
-# other skip, such as one for missing credentials or data, fails the gate.
-allowed_skips='[
-  "indexing.spec.ts › the web host is indexable and lets crawlers in",
-  "webv2-release-redirect.spec.ts › webv2 sends an account with release-webv3 to the same page on Webv3 and nothing else"
-]'
+# The suite may skip only tests tagged @no-branch-tenant: they need an environment
+# no branch tenant has. Any other skip, such as one for missing credentials or
+# data, fails the gate.
+allowed_skip_tag=no-branch-tenant
 
 fail() {
   echo "::error::$*" >&2
@@ -132,14 +130,16 @@ test_suite() {
     pnpm --filter webv3 test:e2e) || code=$?
 
   [[ -s $evidence/playwright/results.json ]] || fail "The suite exited $code and wrote no results."
-  summary="$(jq --argjson code "$code" --argjson allowed "$allowed_skips" \
+  summary="$(jq --argjson code "$code" --arg allowed "$allowed_skip_tag" \
     --arg route "${ROUTE:?route.env names no route}" --arg revision "$(git rev-parse HEAD)" '
     [.. | objects | select(has("specs")) | .specs[]
-      | {name: "\(.file) › \(.title)", status: [.tests[].status]}] as $tests
-    | [$tests[] | select(.status | index("skipped")) | .name] as $skipped
-    | {route: $route, revision: $revision, exitCode: $code, stats: .stats, skipped: $skipped,
-      disallowedSkips: ($skipped - $allowed),
-      passed: ($code == 0 and ($tests | length) > 0 and ($skipped - $allowed | length) == 0)}' \
+      | {name: "\(.file) › \(.title)", status: [.tests[].status],
+        allowed: ((.tags // []) | map(ltrimstr("@")) | index($allowed) != null)}] as $tests
+    | [$tests[] | select(.status | index("skipped"))] as $skipped
+    | [$skipped[] | select(.allowed | not) | .name] as $disallowed
+    | {route: $route, revision: $revision, exitCode: $code, stats: .stats, skipped: [$skipped[].name],
+      disallowedSkips: $disallowed,
+      passed: ($code == 0 and ($tests | length) > 0 and ($disallowed | length) == 0)}' \
     "$evidence/playwright/results.json")"
   tee "$evidence/suite.json" <<<"$summary"
   ((code == 0)) || fail "The suite exited $code."

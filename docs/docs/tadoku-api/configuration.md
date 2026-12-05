@@ -8,9 +8,7 @@ sidebar_position: 9
 
 ## Environment variables
 
-The struct tags and validation in `services/tadoku-api/cmd/tadoku-api/config.go`
-define every variable, its default and its startup checks. Development values
-are in `k8s/dev/base/services/tadoku-api.yaml`.
+`tadoku-api --help` lists every variable and its default.
 
 - `services/common/postgresconfig` holds passwords and connection URLs as
   `Secret` values that print `[REDACTED]`. Call `Reveal` only where the

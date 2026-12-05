@@ -36,6 +36,7 @@ go_test(
         "relationships_test.go",
     ],
     embed = [":permissions"],
+    tags = ["race"],
     deps = [
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/identity",

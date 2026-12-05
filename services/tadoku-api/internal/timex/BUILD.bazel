@@ -16,5 +16,6 @@ go_test(
         "clock_test.go",
         "timex_test.go",
     ],
+    tags = ["race"],
     deps = [":timex"],
 )

@@ -54,6 +54,7 @@ go_test(
     tags = [
         "no-cache",
         "no-remote-exec",
+        "race",
         "requires-network",
     ],
     target_compatible_with = [

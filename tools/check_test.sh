@@ -30,7 +30,7 @@ case_() {
   rm -rf "$repo"
 }
 
-case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,test-services.sh,bazel test" "pnpm,generate-sqlc"
+case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,check_race_tags.sh,test-services.sh,bazel test" "pnpm,generate-sqlc"
 case_ "untracked go change" services/new/new.go "bazel test" "pnpm"
 case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd -- -skip db-object,migrationsafety/cmd -- -only db-object,check_migration_edits" "pnpm"
 DB_OBJECT_APPROVED=true case_ "approved db object" services/tadoku-api/migrations/0001_x.up.sql "-skip db-object" "-only db-object"
@@ -60,11 +60,19 @@ case_ "non-ASCII docs page" "docs/docs/café.md" "docs-check,pnpm build" "bazel 
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"
 case_ "race workflow" .github/workflows/race-bazel.yaml "--@rules_go//go/config:race,test-services.sh" "pnpm"
 case_ "config contract input" frontend/apps/webv3/src/lib/urls.server.ts "configcontract/self_check" "bazel test"
-case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check" "bazel,pnpm"
+case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check,check_dev_cli_version.sh,commands.test.mjs" "bazel,pnpm"
 case_ "query change" services/tadoku-api/sql/logs/x.sql "check_migrations_deployed.sh" "scripts/ops,check_migrations_deployed_test"
 case_ "api change outside queries" services/tadoku-api/app/x.go "bazel test" "check_migrations_deployed.sh"
 case_ "migration check script" tools/ci/image_migrations.sh "check_migration_edits_test.sh,check_migrations_deployed_test.sh,scripts/ops/*_test.sh" "check_migrations_deployed.sh"
 case_ "ops script" scripts/ops/migration-incident "scripts/ops/*_test.sh" "bazel test,check_migrations_deployed"
+case_ "generated API docs page" docs/docs/api/immersion/x.api.mdx "pnpm install --frozen-lockfile && pnpm api:check" "migrationsafety"
+case_ "generated api-client" frontend/packages/api-client/src/generated/sdk.gen.ts "pnpm --filter api-client check:generated" "migrationsafety"
+case_ "flag contract" feature-flags.contract.json "generate-feature-flags.py --check,generate-feature-flags_test,bazel test" "pnpm"
+case_ "flipt features" k8s/dev/base/flipt/features.yaml "bazel test" "pnpm"
+case_ "dev service manifest" k8s/dev/base/services/tadoku-api.yaml "bazel test" "pnpm"
+case_ "generated flag registry" frontend/apps/webv2/app/feature-flags/registry.gen.ts "generate-feature-flags.py --check" "bazel test"
+case_ "race tag check" tools/ci/check_race_tags.sh "check_race_tags_test.sh" "pnpm"
+case_ "dev-cli version check" tools/ci/check_dev_cli_version.sh "check_dev_cli_version_test.sh" "pnpm"
 
 repo=$(mktemp -d)
 mkdir -p "$repo/tools"

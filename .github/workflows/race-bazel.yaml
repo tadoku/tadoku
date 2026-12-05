@@ -113,27 +113,16 @@ jobs:
 
       - name: Race-test Tadoku API and helpers
         id: race
-        run: >-
-          bazel test --lockfile_mode=error --test_output=errors --@rules_go//go/config:race
-          --nocache_test_results
-          --profile="$RUNNER_TEMP/bazel-race.profile"
-          --build_event_json_file="$RUNNER_TEMP/bazel-race.json"
-          //services/tadoku-api/internal/permissions:permissions_test
-          //services/tadoku-api/internal/timex:timex_test
-          //services/tadoku-api/internal/uuidx:uuidx_test
-          //services/tadoku-api/infra/postgres:postgres_test
-          //services/tadoku-api/infra/postgres:pgbouncer_test
-          //services/tadoku-api/infra/valkey:valkey_test
-          //services/tadoku-api/app/worker:worker_test
-          //services/tadoku-api/features/announcements:announcements_test
-          //services/tadoku-api/features/audit:audit_test
-          //services/tadoku-api/features/authz:authz_test
-          //services/tadoku-api/features/pages:pages_test
-          //services/tadoku-api/features/profile:profile_test
-          //services/tadoku-api/features/posts:posts_test
-          //services/tadoku-api/e2e:e2e_test
-          //services/tadoku-api/cmd/tadoku-api:tadoku-api_test
-          //services/tadoku-api/transport/http:http_test
+        # The go_test targets tagged race; tools/ci/check_race_tags.sh requires the tag on concurrent packages.
+        run: |
+          targets=$(bazel query --lockfile_mode=error 'attr(tags, "(\[| )race(,|\])", tests(//services/tadoku-api/...))')
+          [[ -n $targets ]] || { echo "::error::No go_test is tagged race."; exit 1; }
+          # shellcheck disable=SC2086 # one target per word
+          bazel test --lockfile_mode=error --test_output=errors --@rules_go//go/config:race \
+            --nocache_test_results \
+            --profile="$RUNNER_TEMP/bazel-race.profile" \
+            --build_event_json_file="$RUNNER_TEMP/bazel-race.json" \
+            $targets
 
       - name: Show PgBouncer regression evidence
         run: cat bazel-testlogs/services/tadoku-api/infra/postgres/pgbouncer_test/test.log

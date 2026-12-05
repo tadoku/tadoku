@@ -12,16 +12,23 @@ on:
       sha:
         type: string
         required: true
+    # The prod-branch environment's secrets. Its DEV_CLI_VERSION variable holds the dev-cli release tag these jobs
+    # install. The infrastructure repository's production runbook covers the ServiceAccount and token rotation.
     secrets:
       KUBE_SERVER:
+        description: The cluster API server's https:// URL
         required: true
       KUBE_CA:
+        description: The cluster CA as base64-encoded PEM, the ca.crt data of the ServiceAccount's token Secret
         required: true
       KUBE_TOKEN:
+        description: The pr-branch-deployer ServiceAccount token
         required: true
       ARGOCD_DEPLOY_KEY:
+        description: The private half of a read-only SSH deploy key for the infrastructure repository
         required: true
       FEATURE_FLAGS_TOKEN:
+        description: A fine-grained token with read access to the contents of tadoku/feature-flags
         required: true
 
 permissions: {}

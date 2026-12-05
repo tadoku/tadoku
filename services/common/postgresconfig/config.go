@@ -43,8 +43,31 @@ func (s *Secret) Decode(value string) error {
 	return nil
 }
 
+var (
+	keys         = []string{"HOST", "PORT", "DATABASE", "USER", "PASSWORD", "SSLMODE"}
+	requiredKeys = []string{"HOST", "DATABASE", "USER", "PASSWORD", "SSLMODE"}
+)
+
+// Required names the variables Load requires for prefix.
+func Required(prefix string) []string {
+	names := make([]string, len(requiredKeys))
+	for i, key := range requiredKeys {
+		names[i] = prefix + "_" + key
+	}
+	return names
+}
+
+// Usage names the variables Load reads for prefix, for a command's --help.
+func Usage(prefix string) string {
+	names := make([]string, len(keys))
+	for i, key := range keys {
+		names[i] = prefix + "_" + key
+	}
+	return fmt.Sprintf("%s: required except PORT (default %d); SSLMODE is a libpq sslmode",
+		strings.Join(names, ", "), defaultPort)
+}
+
 func Load(prefix, legacyName string) (Config, error) {
-	keys := []string{"HOST", "PORT", "DATABASE", "USER", "PASSWORD", "SSLMODE"}
 	values := make(map[string]string, len(keys))
 	for _, key := range keys {
 		values[key] = os.Getenv(prefix + "_" + key)
@@ -55,7 +78,7 @@ func Load(prefix, legacyName string) (Config, error) {
 	}
 
 	missing := make([]string, 0)
-	for _, key := range []string{"HOST", "DATABASE", "USER", "PASSWORD", "SSLMODE"} {
+	for _, key := range requiredKeys {
 		if strings.TrimSpace(values[key]) == "" {
 			missing = append(missing, prefix+"_"+key)
 		}

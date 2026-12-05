@@ -67,7 +67,13 @@ for model in services/tadoku-api/spec/tla/*.tla; do
   fi
   while read -r source; do
     [[ -n $source ]] || continue
-    if [[ $source == /* || $source == ./* || $source == */./* || $source == *../* ]]; then
+    IFS=/ read -ra parts <<<"$source"
+    canonical=true
+    [[ $source == */ ]] && canonical=false
+    for part in "${parts[@]}"; do
+      [[ -n $part && $part != . && $part != .. ]] || canonical=false
+    done
+    if [[ $canonical == false ]]; then
       echo "::error file=$model::$model names $source; write sources as repository-relative paths."
       status=1
     elif [[ ! -e $source ]]; then

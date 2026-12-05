@@ -80,10 +80,13 @@ tla() {
   mkdir -p "$repo/services/tadoku-api/spec/tla" "$repo/services/tadoku-api/app"
   mkdir -p "$repo/k8s"
   printf '%s\n' '---- MODULE Jobs ----' '\* Sources:' '\*   services/tadoku-api/app/run.go (Claim)' \
-    '\*   k8s/cache.yaml' '\*   docs/docs/design.md' '\*   go.mod' '\*' '\* read/write paths are modeled below.' \
+    '\*   k8s/cache.yaml' '\*   k8s/v1../seed.sh' '\*   docs/docs/design.md' '\*   go.mod' '\*' \
+    '\* read/write paths are modeled below.' \
     '====' >"$repo/services/tadoku-api/spec/tla/Jobs.tla"
   printf 'module x\n' >"$repo/go.mod"
   printf 'maxmemory: 1mb\n' >"$repo/k8s/cache.yaml"
+  mkdir -p "$repo/k8s/v1.."
+  printf 'true\n' >"$repo/k8s/v1../seed.sh"
   printf 'INIT Init\n' >"$repo/services/tadoku-api/spec/tla/Jobs_large.cfg"
   printf 'package app\n' >"$repo/services/tadoku-api/app/run.go"
   printf 'package app\n' >"$repo/services/tadoku-api/app/other.go"
@@ -97,6 +100,8 @@ tla() {
       printf '%s\n' '---- MODULE Jobs ----' '\* Sources:' '\*' '====' >"$repo/services/tadoku-api/spec/tla/Jobs.tla"
     elif [[ $path == dot-source ]]; then
       sed -i 's|   go.mod|   ./go.mod|' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    elif [[ $path == double-slash-source ]]; then
+      sed -i 's|   k8s/cache.yaml|   k8s//cache.yaml|' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
     elif [[ $path == rm:* ]]; then
       rm "$repo/${path#rm:}"
     else
@@ -122,7 +127,8 @@ tla fail "model source outside services changed without its model" false k8s/cac
 tla fail "root-level model source changed without its model" false go.mod
 tla fail "model without a Sources block" false no-sources
 tla fail "model with an empty Sources block" false empty-sources
-tla fail "model source written as a non-canonical path" false dot-source
+tla fail "model source written with a ./ component" false dot-source
+tla fail "model source written with an empty component" false double-slash-source
 tla fail "model names a source that no longer exists" false \
   rm:services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
 

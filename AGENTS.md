@@ -9,6 +9,7 @@ files in an area, read its page; those rules are as binding as this file.
 | Path | Contains |
 | --- | --- |
 | `services/tadoku-api/` | Tadoku API, the only backend (Go, built with Bazel) |
+| `services/tadoku-email/` | Email renderer (TypeScript, built with Bazel) |
 | `services/` | Supporting services and shared packages in `services/common/` |
 | `frontend/` | pnpm workspace: webv2, the Paper apps (Webv3 serves the admin at `/admin`) and the `ui`, `paper-ui` and generated `api-client` packages |
 | `docs/docs/` | Developer documentation, published at https://tadoku.github.io/tadoku/ |
@@ -108,6 +109,7 @@ files in an area, read its page; those rules are as binding as this file.
 | Styles or design tokens in `paper-ui` or a Paper application | `docs/docs/frontend/paper-styling.md` |
 | A frontend call to Tadoku API or `frontend/packages/api-client` | `docs/docs/frontend/api-client.md` |
 | A Paper application or `paper-ui` | `docs/docs/frontend/paper-composition.md` |
+| A TypeScript service, or the root `package.json` or pnpm workspace | `docs/docs/develop/toolchain.md`, section "TypeScript services" |
 | Build tooling, code generation or CI | `docs/docs/develop/toolchain.md`, and `docs/docs/develop/ci-workflows.md` for CI |
 | Running your branch on the development cluster | `docs/docs/develop/environment.md` |
 | Deploying a branch to production | `docs/docs/develop/production-branches.md` |
@@ -124,6 +126,8 @@ files in an area, read its page; those rules are as binding as this file.
 - Backend: `gofmt -w services/`, `bazel run //:gazelle`,
   `bazel run //tools/ci/commentpolicy`, then
   `bazel build //services/... && bazel test //services/...`.
+- TypeScript service: `pnpm install` at the root when a `package.json`
+  changed, then `bazel test //services/<name>/...`.
 - Frontend, from `frontend/`: `pnpm --filter <app> exec tsc --noEmit`,
   `pnpm --filter <app> lint`, then `pnpm build`.
 - Docs, from `docs/`: `pnpm build` and `pnpm docs:check`.

@@ -71,14 +71,16 @@ func VerifyCanonicalDevelopmentAccounts(
 		}
 		switch {
 		case found.account.ID != fixture.ID:
-			drift = append(drift, fmt.Errorf("%s: %s belongs to user %s", fixture.DisplayName, fixture.Email, found.account.ID))
+			drift = append(drift,
+				fmt.Errorf("%s: %s belongs to user %s", fixture.DisplayName, fixture.Email, found.account.ID))
 		case !found.status.usable():
 			drift = append(drift, fmt.Errorf("%s: account cannot sign in", fixture.DisplayName))
 		case bcrypt.CompareHashAndPassword([]byte(found.passwordHash), []byte(fixture.Password)) != nil:
 			drift = append(drift, fmt.Errorf("%s: password changed", fixture.DisplayName))
 		}
 		if found.account.DisplayName.value != fixture.DisplayName {
-			drift = append(drift, fmt.Errorf("%s: display name is %q", fixture.DisplayName, found.account.DisplayName.value))
+			drift = append(drift,
+				fmt.Errorf("%s: display name is %q", fixture.DisplayName, found.account.DisplayName.value))
 		}
 	}
 	return drift, nil

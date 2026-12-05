@@ -234,7 +234,8 @@ func providerURL(raw string) (string, error) {
 	host, _, _ := strings.Cut(parsed.Hostname(), ".")
 	path := strings.TrimRight(parsed.Path, "/") + "/"
 	if host == "oathkeeper-proxy" || strings.HasPrefix(path, "/flipt/") || strings.HasPrefix(path, "/token-exchange/") {
-		return "", errors.New("TENANT_FLIPT_MANAGEMENT_URL must be the direct Flipt endpoint, not the API's service-token route")
+		return "", errors.New(
+			"TENANT_FLIPT_MANAGEMENT_URL must be the direct Flipt endpoint, not the API's service-token route")
 	}
 	return strings.TrimRight(raw, "/"), nil
 }

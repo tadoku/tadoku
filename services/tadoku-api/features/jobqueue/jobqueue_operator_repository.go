@@ -2,10 +2,13 @@ package jobqueue
 
 import (
 	"context"
+	"errors"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/jobqueue"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
 func (r *Repository) RowSecurityActive(ctx context.Context) (bool, error) {
@@ -107,6 +110,9 @@ func (r *Repository) Outcome(ctx context.Context, id int64) (Outcome, error) {
 		return Outcome{}, err
 	}
 	row, err := queries.New(executor).JobOutcome(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Outcome{}, errx.NewNotFoundError("job not found")
+	}
 	if err != nil {
 		return Outcome{}, err
 	}

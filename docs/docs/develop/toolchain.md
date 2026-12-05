@@ -26,10 +26,6 @@ bazel --host_jvm_args=-Xmx2048m --max_idle_secs=120 build \
   --local_resources=memory=2048 //services/...
 ```
 
-Do not put secrets in Bazel flags or RC files: explicit values there can be
-recorded in logs. The test-service URL variables reach Bazel tests and must
-contain disposable credentials.
-
 Tadoku API integration tests need disposable PostgreSQL, PgBouncer and Valkey;
 start them with `eval "$(tools/test-services.sh up)"`. See
 [Tadoku API testing](../tadoku-api/testing.md).

@@ -4,11 +4,13 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
 import sys
 import tempfile
+from urllib.parse import urlsplit
 
 
 BUILD_ENV = {
@@ -99,7 +101,27 @@ def build(real, directory, args):
     return invoke([*invocation, *before, "--script_path=" + str(script), *residue]).returncode
 
 
+def refusal(args, env):
+    """Why a command may not run: test-service URLs must name disposable local services, and Bazel records flags,
+    so they must not carry secret values."""
+    for name in ("TADOKU_TEST_POSTGRES_URL", "TADOKU_TEST_PGBOUNCER_URL", "TADOKU_TEST_VALKEY_URL"):
+        host = urlsplit(env.get(name, "")).hostname
+        if env.get(name) and host not in ("127.0.0.1", "localhost", "::1"):
+            return (f"{name} names {host}; tests take disposable local services only: "
+                    'eval "$(tools/test-services.sh up)".')
+    for arg in args:
+        flag = re.match(r"(--\w*_env)=(\w*(?:TOKEN|PASSWORD|SECRET|KEY)\w*)=", arg, re.I) or \
+            re.match(r"(--\w*_header)=([^=]*(?:key|token|auth|secret|password)[^=]*)=", arg, re.I)
+        if flag:
+            return (f"{flag[1]}={flag[2]} puts a secret value in a Bazel flag, which Bazel logs; export it and pass "
+                    f"{flag[1]}={flag[2]} by name, or keep headers in a credential helper.")
+    return None
+
+
 def main():
+    reason = refusal(sys.argv[1:], os.environ)
+    if reason:
+        sys.exit("tools/bazel: " + reason)
     real = os.environ.get("BAZEL_REAL")
     if not real:
         sys.exit("Invoke bazel through Bazelisk so it sets BAZEL_REAL for tools/bazel.")

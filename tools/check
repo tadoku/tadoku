@@ -94,7 +94,8 @@ if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_race_tags_test.sh
   run tools/ci/check_dev_cli_version_test.sh
 fi
-if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
+if has '^tools/bazel(_test\.sh)?$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
+  run tools/bazel_test.sh
   run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)"'
   run python3 tools/ci/check_bazel_publish.py --evidence-dir '"$(mktemp -d)"'
 fi

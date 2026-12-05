@@ -6,18 +6,8 @@ sidebar_position: 3
 
 # Webv3 production canary
 
-Read this when you change the production canary, create its account or read its
-result.
-
-## Account and secrets
-
-| Item | Where | Value |
-| --- | --- | --- |
-| Account | Production identity, registered on `account.tadoku.app` | A dedicated account that joins no contest and holds no real activity |
-| `WEBV3_CANARY_EMAIL` | Secret in the `production-canary` GitHub environment | The account's email |
-| `WEBV3_CANARY_PASSWORD` | Secret in the same environment | The account's password |
-| `production-canary` | GitHub environment, deployment branches limited to `main` | Holds the secrets above |
-| `WEBV3_CANARY_ENABLED` | Repository variable | `true` once the secrets exist |
+Read this when you change the production canary or read its result. The
+workflow's header names its account, secrets and switch.
 
 ## No writes
 

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
@@ -37,6 +38,24 @@ func (a *Application) ListUserSignIns(
 		return identity.SignInPage{}, err
 	}
 	return a.identity.ListSignIns(ctx, query)
+}
+
+type AuditEventsParameters = audit.UserEventsParameters
+type AuditCategory = audit.Category
+type AuditEventUser = audit.User
+
+func (a *Application) ListUserAuditEvents(
+	ctx context.Context,
+	parameters AuditEventsParameters,
+) (*audit.UserEventList, error) {
+	if err := a.roles.RequireAdmin(ctx); err != nil {
+		return nil, err
+	}
+
+	if _, err := a.profile.FindProfile(ctx, parameters.UserID); err != nil {
+		return nil, err
+	}
+	return a.audit.ListUserEvents(ctx, parameters)
 }
 
 func (a *Application) roleNames(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]string, error) {

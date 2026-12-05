@@ -611,6 +611,48 @@ export type ProfileSignIn = {
     user_agent: string | null;
 };
 
+export type ProfileAuditEventList = {
+    counts: ProfileAuditEventCounts;
+    events: Array<ProfileAuditEvent>;
+    /**
+     * Number of events in the selected category.
+     */
+    total_size: number;
+    /**
+     * is empty if there's no next page
+     */
+    next_page_token: string;
+};
+
+export type ProfileAuditEventCounts = {
+    all: number;
+    bans: number;
+    deletion: number;
+};
+
+export type ProfileAuditEvent = {
+    id: string;
+    occurred_at: string;
+    action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email';
+    actor: ProfileAuditEventUser;
+    /**
+     * The user the action was taken on; null for an email read and for a log detachment recorded before detachments named the log's owner.
+     */
+    subject: ProfileAuditEventUser | null;
+    /**
+     * The reason recorded with the action; null when none was given.
+     */
+    reason: string | null;
+};
+
+export type ProfileAuditEventUser = {
+    id: string;
+    /**
+     * null once the user's deletion has completed.
+     */
+    display_name: string | null;
+};
+
 export type ProfileAccountDeletionRequest = {
     /**
      * The account's email address as the administrator typed it, compared with the account's address after normalization, so letter case and surrounding whitespace do not matter. It has no format, so an imported address that is not a valid email can still be confirmed.
@@ -3243,6 +3285,60 @@ export type ProfileUserSignInsListResponses = {
 };
 
 export type ProfileUserSignInsListResponse = ProfileUserSignInsListResponses[keyof ProfileUserSignInsListResponses];
+
+export type ProfileUserAuditEventsListData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * all (the default), bans for ban_user and unban_user, or deletion for request_account_deletion
+         */
+        category?: 'all' | 'bans' | 'deletion';
+        /**
+         * Zero-based page number.
+         */
+        page?: number;
+        /**
+         * 20 when 0 or absent, at most 100.
+         */
+        page_size?: number;
+    };
+    url: '/profile/users/{id}/audit-events';
+};
+
+export type ProfileUserAuditEventsListErrors = {
+    /**
+     * invalid request, such as a negative page or page size, an unknown category or an ID that is not a UUID
+     */
+    400: unknown;
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * user not found or already deleted
+     */
+    404: unknown;
+    /**
+     * authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ProfileUserAuditEventsListResponses = {
+    /**
+     * successful operation
+     */
+    200: ProfileAuditEventList;
+};
+
+export type ProfileUserAuditEventsListResponse = ProfileUserAuditEventsListResponses[keyof ProfileUserAuditEventsListResponses];
 
 export type ProfileAccountDeletionCreateData = {
     body: ProfileAccountDeletionRequest;

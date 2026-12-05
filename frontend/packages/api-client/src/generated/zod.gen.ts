@@ -517,6 +517,39 @@ export const zProfileSignInList = z.object({
     next_page_token: z.string()
 });
 
+export const zProfileAuditEventCounts = z.object({
+    all: z.int(),
+    bans: z.int(),
+    deletion: z.int()
+});
+
+export const zProfileAuditEventUser = z.object({
+    id: z.string().guid(),
+    display_name: z.string().nullable()
+});
+
+export const zProfileAuditEvent = z.object({
+    id: z.string().guid(),
+    occurred_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
+    action: z.enum([
+        'ban_user',
+        'unban_user',
+        'request_account_deletion',
+        'detach_log',
+        'read_email'
+    ]),
+    actor: zProfileAuditEventUser,
+    subject: zProfileAuditEventUser.nullable(),
+    reason: z.string().nullable()
+});
+
+export const zProfileAuditEventList = z.object({
+    counts: zProfileAuditEventCounts,
+    events: z.array(zProfileAuditEvent),
+    total_size: z.int(),
+    next_page_token: z.string()
+});
+
 export const zProfileAccountDeletionRequest = z.object({
     email: z.string().regex(/^[\s\S]{0,320}$/u),
     reason: z.string().regex(/^[\s\S]{1,1000}$/u)
@@ -1393,6 +1426,25 @@ export const zProfileUserSignInsListQuery = z.object({
  * successful operation
  */
 export const zProfileUserSignInsListResponse = zProfileSignInList;
+
+export const zProfileUserAuditEventsListPath = z.object({
+    id: z.string().guid()
+});
+
+export const zProfileUserAuditEventsListQuery = z.object({
+    category: z.enum([
+        'all',
+        'bans',
+        'deletion'
+    ]).optional(),
+    page: z.int().optional(),
+    page_size: z.int().optional()
+});
+
+/**
+ * successful operation
+ */
+export const zProfileUserAuditEventsListResponse = zProfileAuditEventList;
 
 export const zProfileAccountDeletionCreateBody = zProfileAccountDeletionRequest;
 

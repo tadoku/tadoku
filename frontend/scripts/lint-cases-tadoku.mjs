@@ -10,6 +10,8 @@ export const tadokuCases = [
   ['apps/webv3/src/components', 'client-types', 'import type {ImmersionLog} from "api-client"; import {type ImmersionContest} from "api-client"; export type Read = [ImmersionLog, ImmersionContest]', null],
   ['apps/webv3/src/lib', 'client-adapter', 'import {immersionLogGet} from "api-client"; export const read = immersionLogGet', null, 'logs.server.ts'],
   ['apps/authv2/src/lib', 'client-identity-adapter', 'import {identitySessionGet} from "api-client"; export const read = identitySessionGet', null, 'identity.ts'],
+  ['packages/ui', 'ui-client-component', 'import {identitySessionGet} from "api-client"; export const read = identitySessionGet', 'tadoku/import-owners', 'Avatar.tsx'],
+  ['packages/ui', 'ui-client-adapter', 'import {identitySessionGet} from "api-client"; export const read = identitySessionGet', null, 'identity.ts'],
   ['apps/webv3/src/routes', 'server-fn-in-route', 'import {createServerFn} from "@tanstack/react-start"; export const read = createServerFn({method: "GET"})', 'tadoku/import-owners'],
   ['apps/webv3/src/routes', 'start-in-route', 'import {useServerFn} from "@tanstack/react-start"; export const use = useServerFn', null],
   ['apps/webv3/src/components', 'cache-in-screen', 'import {useQueryClient} from "@tanstack/react-query"; export const useReset = () => useQueryClient()', 'tadoku/import-owners'],
@@ -32,6 +34,7 @@ export const tadokuCases = [
   ['apps/webv3/src/lib', 'fetch-alias', 'const request = fetch; export const read = () => request("/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/lib', 'fetch-type', 'export type Request = typeof fetch', null],
   ['apps/webv3/src/lib', 'fetch-satisfies', 'const request = fetch satisfies typeof fetch; export const read = () => request("/immersion/logs")', 'tadoku/no-raw-api-call'],
+  ['apps/authv2/src/components', 'fetch-destructured', 'const { fetch: request } = window; export const read = () => request("/identity/session")', 'tadoku/no-raw-api-call'],
   ['apps/webv2/app', 'legacy-js-fetch', 'export const read = () => fetch("/immersion/logs")', 'tadoku/no-raw-api-call', 'lint-acceptance.js'],
   ['apps/webv2/app', 'legacy-fetch', 'export const read = () => fetch("/api/internal/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/styleguide', 'styleguide-fetch', 'export const read = () => fetch("/immersion/logs")', 'tadoku/no-raw-api-call', 'lint-acceptance.tsx'],
@@ -42,6 +45,7 @@ export const tadokuCases = [
 
   // tadoku/owned-names
   ['apps/authv2/src/components', 'theme-cookie', 'export const read = (cookie: string) => cookie.includes("tadoku-theme=dark")', 'tadoku/owned-names'],
+  ['apps/webv2/pages', 'legacy-theme-cookie', 'export const save = () => { document.cookie = "tadoku-theme=dark" }', 'tadoku/owned-names', 'settings.tsx'],
   ['packages/paper-ui/src/foundations', 'theme-owner', 'export const key = "tadoku-theme"', null, 'theme.ts'],
   ['apps/webv3/src/lib', 'forwarded-host', 'export const host = (headers: Headers) => headers.get("X-Forwarded-Host")', 'tadoku/owned-names', 'urls.server.ts'],
   ['apps/authv2', 'tls-off', 'export default { use: { ignoreHTTPSErrors: true } }', 'tadoku/owned-names', 'playwright.config.ts'],
@@ -69,6 +73,8 @@ export const tadokuCases = [
   ['apps/webv3/src/lib', 'module-urls-invoked', 'import {browserAppUrls} from "ui"; export const urls = (() => browserAppUrls())()', 'tadoku/no-module-urls'],
   ['apps/webv3/src/lib', 'module-urls-helper', 'import {browserAppUrls} from "ui"; const resolve = () => browserAppUrls(); export const urls = resolve()', 'tadoku/no-module-urls'],
   ['apps/webv3/src/lib', 'module-urls-map', 'import {appUrlsForHost} from "ui"; export const urls = ["tadoku.app"].map(host => appUrlsForHost(host))', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-map-reference', 'import {appUrlsForHost} from "ui"; export const urls = ["tadoku.app"].map(appUrlsForHost)', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-map-in-call', 'import {appUrlsForHost} from "ui"; export const urls = (hosts: string[]) => hosts.map(appUrlsForHost)', null],
   ['apps/webv3/src/lib', 'module-urls-handler', 'import {appUrlsForHost} from "ui"; declare const fn: {handler: (f: () => unknown) => unknown}; export const read = fn.handler(() => appUrlsForHost("tadoku.app"))', null],
   ['packages/ui', 'request-urls', 'import {useAppUrls} from "ui"; export const AccountLink = () => <a href={useAppUrls().account}>Account</a>', null, 'lint-acceptance.tsx'],
 

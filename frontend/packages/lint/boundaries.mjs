@@ -70,6 +70,12 @@ export const noRawApiCall = {
       Identifier(node) {
         if (node.name === 'fetch' && !named(node, node) && !isBound(context, node, 'fetch')) report(node)
       },
+      // `const {fetch: request} = window` takes the same function as `window.fetch`.
+      VariableDeclarator(node) {
+        if (node.id.type !== 'ObjectPattern' || node.init?.type !== 'Identifier' || isBound(context, node.init, node.init.name)) return
+        const taken = name => node.id.properties.some(each => each.type === 'Property' && propertyName(each.key) === name)
+        if ((browserObjects.has(node.init.name) && taken('fetch')) || (node.init.name === 'navigator' && taken('sendBeacon'))) report(node)
+      },
       MemberExpression(node) {
         if (node.object.type !== 'Identifier' || isBound(context, node.object, node.object.name)) return
         const object = node.object.name
@@ -153,6 +159,12 @@ export const noModuleUrls = {
     return {
       CallExpression(node) {
         if (urlResolvers.has(calleeName(node)) && atLoad(node)) context.report({node, messageId: 'module'})
+      },
+      // `hosts.map(appUrlsForHost)` calls the resolver where `map` runs.
+      Identifier(node) {
+        const {parent} = node
+        if (urlResolvers.has(node.name) && parent.type === 'CallExpression' && parent.arguments.includes(node)
+          && synchronousCallees.has(calleeName(parent)) && atLoad(parent)) context.report({node, messageId: 'module'})
       },
     }
   },

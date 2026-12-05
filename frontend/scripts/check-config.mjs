@@ -27,17 +27,19 @@ for (const file of lintConfigs) {
   }
 }
 
+const skipped = new Set(['node_modules', 'dist', '.output', '.next', '.tanstack', 'coverage'])
 // oxlint applies a nested config to the files below it, so every lint config lives at the workspace root.
 function* nestedConfigs(directory) {
   for (const entry of readdirSync(directory, {withFileTypes: true})) {
-    if (entry.name === 'node_modules' || entry.name === '.git') continue
+    if (skipped.has(entry.name) || entry.name === '.git') continue
     const path = join(directory, entry.name)
     if (entry.isDirectory()) yield* nestedConfigs(path)
     else if (/^\.oxlintrc.*\.json$/.test(entry.name)) yield path.slice(root.length + 1)
   }
 }
-for (const workspace of workspaces) {
-  for (const file of nestedConfigs(join(root, workspace))) fail(file, 'move this lint config into the workspace root configs; a nested config changes the rules for its directory.')
+for (const entry of readdirSync(root, {withFileTypes: true})) {
+  if (!entry.isDirectory() || skipped.has(entry.name) || entry.name.startsWith('.')) continue
+  for (const file of nestedConfigs(join(root, entry.name))) fail(file, 'move this lint config into the root configs; a nested config changes the rules for its directory.')
 }
 
 // The type-aware backend is the pinned oxlint-tsgolint; tsrs is not installed beside it.
@@ -66,8 +68,9 @@ for (const {files = ['**'], rules = {}} of [{rules: types.rules}, ...(types.over
   for (const [rule, setting] of Object.entries(rules)) {
     const level = Array.isArray(setting) ? setting[0] : setting
     if (!unsafeRule.test(rule) || ['error', 2].includes(level)) continue
-    const whole = files.filter(glob => glob.includes('*'))
-    if (whole.length) fail(typesFile, `${rule} is ${level} for ${whole.join(', ')}; turn it off only for the exact files that need it, without *.`)
+    // oxlint matches a bare file name at any depth, so an exception names each file by its path from frontend/.
+    const whole = files.filter(path => !/^(apps|packages)\/[^*?{}[\]!]+\/[^*?{}[\]!]+$/.test(path))
+    if (whole.length) fail(typesFile, `${rule} is ${level} for ${whole.join(', ')}; turn it off only for exact paths such as apps/webv3/src/lib/file.ts.`)
   }
 }
 
@@ -76,7 +79,6 @@ const code = text => text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:
 
 // An application declares zod exactly when its own code imports it.
 const sourceFile = /\.(ts|tsx|js|jsx|mjs|cjs)$/
-const skipped = new Set(['node_modules', 'dist', '.output', '.next', '.tanstack', 'coverage'])
 function* sources(directory) {
   for (const entry of readdirSync(directory, {withFileTypes: true})) {
     if (skipped.has(entry.name)) continue

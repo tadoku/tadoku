@@ -66,8 +66,11 @@ export const noClockInRender = {
 
 const cacheMethods = new Set(['invalidateQueries', 'removeQueries', 'refetchQueries', 'resetQueries', 'cancelQueries', 'getQueryData', 'setQueryData', 'getQueriesData', 'setQueriesData'])
 const changedLists = new Set(['remove', 'stale', 'refetch', 'refetchNow'])
-const literalKey = node => node?.type === 'ArrayExpression' && (node.elements[0]?.type === 'TemplateLiteral'
-  || (node.elements[0]?.type === 'Literal' && typeof node.elements[0].value === 'string'))
+const literalKey = value => {
+  const node = unwrap(value)
+  return node?.type === 'ArrayExpression' && (node.elements[0]?.type === 'TemplateLiteral'
+    || (node.elements[0]?.type === 'Literal' && typeof node.elements[0].value === 'string'))
+}
 const property = (object, name) => object?.type === 'ObjectExpression'
   ? object.properties.find(each => each.type === 'Property' && propertyName(each.key) === name)?.value
   : undefined
@@ -91,9 +94,12 @@ function returned(fn) {
   return values
 }
 
-/** The values a query key is built from: array elements, spread prefixes and key factory arguments. */
-function* keyParts(node) {
-  if (node.type === 'ArrayExpression') {
+/** The values a query key is built from: array elements, object values, spread prefixes and key factory arguments. */
+function* keyParts(value) {
+  const node = unwrap(value)
+  if (node.type === 'ObjectExpression') {
+    for (const each of node.properties) yield* keyParts(each.type === 'SpreadElement' ? each.argument : each.value)
+  } else if (node.type === 'ArrayExpression') {
     for (const element of node.elements) if (element) yield* keyParts(element.type === 'SpreadElement' ? element.argument : element)
   } else if (node.type === 'CallExpression') for (const argument of node.arguments) yield* keyParts(argument)
   else if (node.type === 'MemberExpression' && propertyName(node.property) === 'queryKey') return
@@ -101,8 +107,20 @@ function* keyParts(node) {
 }
 /** `viewerId` and `currentViewer` name the viewer; `reviewerId` does not. */
 const namesViewer = name => /viewer/i.test(name ?? '') && !/[a-z]viewer/.test(name)
-const partNames = node => node.type === 'Identifier' ? [node.name]
-  : node.type === 'MemberExpression' ? [propertyName(node.property), ...partNames(node.object)] : []
+/**
+ * Every name a key part reads: identifiers and property names anywhere in its value, through `?.`, `!`, `??`,
+ * conditionals and template literals, but not in types, nested functions or another read's `.queryKey`.
+ */
+function partNames(node) {
+  if (!node || typeof node.type !== 'string' || isFunction(node)) return []
+  if (node.type === 'Identifier') return [node.name]
+  if (node.type === 'MemberExpression' && !node.computed) {
+    const name = propertyName(node.property)
+    return name === 'queryKey' ? [] : [name, ...partNames(node.object)]
+  }
+  return Object.entries(node).flatMap(([key, value]) => ['parent', 'typeAnnotation', 'typeArguments', 'typeParameters'].includes(key)
+    ? [] : (Array.isArray(value) ? value : [value]).flatMap(partNames))
+}
 
 /**
  * `tadoku/query-keys`: a read module owns its query keys. Invalidations, cache reads and writes and `settleMutation`

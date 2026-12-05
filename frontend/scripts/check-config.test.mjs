@@ -50,6 +50,7 @@ test('accepts a workspace that follows every rule', () => {
 test('rejects a lint category that is turned on, at the top or in an override', () => {
   fails(check({'.oxlintrc.json': json({overrides: [{files: ['apps/**'], rules: {}}]})}), /\.oxlintrc\.json: .*correctness/)
   fails(check({'apps/webv3/.oxlintrc.json': json({categories: {correctness: 'off'}})}), /apps\/webv3\/\.oxlintrc\.json/)
+  fails(check({'apps/.oxlintrc.json': json({categories: {correctness: 'off'}})}), /apps\/\.oxlintrc\.json/)
   fails(check({'.oxlintrc.json': json({categories: {correctness: 'error'}})}), /\.oxlintrc\.json: .*categor/)
   fails(check({'.oxlintrc.paper.json': json({overrides: [{files: ['**'], categories: {suspicious: 'warn'}}]})}), /\.oxlintrc\.paper\.json: .*categor/)
 })
@@ -64,7 +65,7 @@ test('rejects turning an unsafe-value check off for a whole application or packa
   for (const files of [['apps/webv3/**'], ['apps/webv3/src/**/*.{ts,tsx}'], ['packages/*/**'], ['**/*.ts'], ['apps/**/*.{ts,tsx}'], ['apps/**'], ['{apps,packages}/**']]) {
     fails(check({'.oxlintrc.types.json': json({categories: {correctness: 'off'}, rules: unsafeRules, overrides: [{files, rules: {'typescript/no-unsafe-member-access': 'off'}}]})}), /no-unsafe-member-access/)
   }
-  for (const [rule, level, files] of [['@typescript-eslint/no-unsafe-call', 'off', ['apps/**']], ['no-unsafe-call', 'off', ['*.tsx']], ['typescript/no-unsafe-call', 'warn', ['apps/**']]]) {
+  for (const [rule, level, files] of [['@typescript-eslint/no-unsafe-call', 'off', ['apps/**']], ['no-unsafe-call', 'off', ['*.tsx']], ['typescript/no-unsafe-call', 'warn', ['apps/**']], ['typescript/no-unsafe-call', 'off', ['index.ts']]]) {
     fails(check({'.oxlintrc.types.json': json({categories: {correctness: 'off'}, rules: unsafeRules, overrides: [{files, rules: {[rule]: level}}]})}), /no-unsafe-call/)
   }
   fails(check({'.oxlintrc.types.json': json({categories: {correctness: 'off'}, rules: {...unsafeRules, 'typescript/no-unsafe-return': 0}})}), /no-unsafe-return/)

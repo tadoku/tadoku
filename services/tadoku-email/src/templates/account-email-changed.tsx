@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import { Heading, Text } from '../components/content.tsx'
 import { EmailLayout } from '../components/layout.tsx'
-import { formatUtc } from '../time.ts'
+import { formatUtc, rfc3339 } from '../time.ts'
 
+// tadoku-api validates new_email as an RFC 5322 address, which z.email() is stricter than.
 export const schema = z.strictObject({
-  new_email: z.email(),
-  changed_at: z.iso.datetime({ offset: true }),
+  new_email: z.string().min(1),
+  changed_at: rfc3339,
 })
 
 type Props = z.infer<typeof schema>

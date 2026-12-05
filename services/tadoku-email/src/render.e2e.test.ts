@@ -23,11 +23,20 @@ const schemas: Record<string, Schema> = spec.components.schemas
 const templateNames: string[] = schemas.TemplateName.enum ?? []
 const snapshotRoot = process.env.TADOKU_EMAIL_SNAPSHOT_ROOT
 
-// Values each template's PreviewProps must put in both its HTML and its text.
-const expected: Record<TemplateName, string[]> = {
-  'account.recovery': ['https://account.tadoku.app/recovery?token=preview-token'],
-  'account.email_changed': ['reader@example.com', 'December 5, 2026 at 06:30 UTC'],
-  'account.deleted': ['December 5, 2026 at 06:30 UTC'],
+// Each template's subject, and the values its PreviewProps must put in both its HTML and its text.
+const expected: Record<TemplateName, { subject: string; values: string[] }> = {
+  'account.recovery': {
+    subject: 'Recover your Tadoku account',
+    values: ['https://account.tadoku.app/recovery?token=preview-token'],
+  },
+  'account.email_changed': {
+    subject: 'Your Tadoku email address changed',
+    values: ['reader@example.com', 'December 5, 2026 at 06:30 UTC'],
+  },
+  'account.deleted': {
+    subject: 'Your Tadoku account was deleted',
+    values: ['December 5, 2026 at 06:30 UTC'],
+  },
 }
 
 let server: ChildProcess
@@ -99,7 +108,8 @@ describe.each(templateNames)('%s', (name) => {
 
     expect(status).toBe(200)
     expect(violations(body, schemas.RenderResponse)).toEqual([])
-    for (const value of expected[template]) {
+    expect(body.subject).toBe(expected[template].subject)
+    for (const value of expected[template].values) {
       expect(body.html).toContain(value)
       expect(body.text).toContain(value)
     }
@@ -107,12 +117,28 @@ describe.each(templateNames)('%s', (name) => {
     matchSnapshot(`${name}.txt`, body.text)
   })
 
-  it('rejects data with a missing and an unexpected key', async () => {
-    const { status, body } = await render(name, { unexpected: 'value' })
+  it.each([
+    ['a missing key', {}],
+    ['an unexpected key', { ...registry[name as TemplateName].previewData, unexpected: 'value' }],
+  ])('rejects data with %s', async (_, data) => {
+    const { status, body } = await render(name, data)
 
     expect(status).toBe(400)
     expect(violations(body, schemas.Error)).toEqual([])
   })
+})
+
+// tadoku-api validates the data; the renderer must accept everything it accepts.
+it.each([
+  ['account.email_changed', { new_email: 'first!last@example.com', changed_at: '2026-12-05t06:30:00z' }],
+  ['account.email_changed', { new_email: '"first last"@example.com', changed_at: '2026-12-05T15:30:00.5+09:00' }],
+  ['account.deleted', { deleted_at: '2026-12-05t06:30:00z' }],
+])('renders %s with %j', async (template, data) => {
+  const { status, body } = await render(template, data)
+
+  expect(status).toBe(200)
+  expect(body.text).toContain('December 5, 2026 at 06:30 UTC')
+  if ('new_email' in data) expect(body.text).toContain(data.new_email)
 })
 
 it('rejects an unknown template as the spec describes', async () => {

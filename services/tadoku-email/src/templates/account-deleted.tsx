@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { Heading, Text } from '../components/content.tsx'
 import { EmailLayout } from '../components/layout.tsx'
-import { formatUtc } from '../time.ts'
+import { formatUtc, rfc3339 } from '../time.ts'
 
-export const schema = z.strictObject({ deleted_at: z.iso.datetime({ offset: true }) })
+export const schema = z.strictObject({ deleted_at: rfc3339 })
 
 type Props = z.infer<typeof schema>
 

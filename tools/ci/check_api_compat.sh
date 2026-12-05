@@ -8,6 +8,7 @@
 set -euo pipefail
 
 base=$1
+cd "$(git rev-parse --show-toplevel)"
 spec=services/tadoku-api/spec/openapi.yaml
 oasdiff=github.com/oasdiff/oasdiff@v1.11.7
 [[ ${API_BREAKING:-} != true ]] || exit 0

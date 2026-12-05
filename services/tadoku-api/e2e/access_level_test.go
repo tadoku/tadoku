@@ -116,11 +116,13 @@ var operationAccess = map[string]accessLevel{
 	"ImmersionLanguageUpdate":       accessAdmin,
 	"ImmersionFeatureFlagDecisions": accessPublic,
 
-	"ProfileAccountDeletionCreate": accessAdmin,
-	"ProfileUserAuditEventsList":   accessAdmin,
-	"ProfileUserFindByID":          accessAdmin,
-	"ProfileUserSignInsList":       accessAdmin,
-	"ProfileUsersList":             accessAdmin,
+	"ProfileAccountDeletionCreate":     accessAdmin,
+	"ProfileUserAuditEventsList":       accessAdmin,
+	"ProfileUserContestsOrganizing":    accessAdmin,
+	"ProfileUserContestsParticipating": accessAdmin,
+	"ProfileUserFindByID":              accessAdmin,
+	"ProfileUserSignInsList":           accessAdmin,
+	"ProfileUsersList":                 accessAdmin,
 }
 
 var operationFixtures = map[string]string{
@@ -178,11 +180,13 @@ var operationFixtures = map[string]string{
 
 	"ImmersionProfileAvatarRefresh": "ImmersionProfileAvatarRefresh",
 
-	"ProfileAccountDeletionCreate": "ProfileAccountDeletionCreate",
-	"ProfileUserAuditEventsList":   "ProfileUserAuditEventsList",
-	"ProfileUserFindByID":          "ProfileUserFindByID",
-	"ProfileUserSignInsList":       "ProfileUserSignInsList",
-	"ProfileUsersList":             "ProfileUsersList",
+	"ProfileAccountDeletionCreate":     "ProfileAccountDeletionCreate",
+	"ProfileUserAuditEventsList":       "ProfileUserAuditEventsList",
+	"ProfileUserContestsOrganizing":    "ProfileUserContestsOrganizing",
+	"ProfileUserContestsParticipating": "ProfileUserContestsParticipating",
+	"ProfileUserFindByID":              "ProfileUserFindByID",
+	"ProfileUserSignInsList":           "ProfileUserSignInsList",
+	"ProfileUsersList":                 "ProfileUsersList",
 }
 
 func TestOperationAccessLevels(t *testing.T) {

@@ -23,6 +23,7 @@ cd frontend && pnpm paper-styleguide      # Paper styleguide (no dev overlay)
 dev-cli deploys branch overlays to the `homelab-talos-dev` Kubernetes cluster,
 beside a shared base that Argo CD keeps running; there is no local cluster.
 `.dev/config.yaml` holds the committed configuration: hosts, registry and TTL.
+Replace the example owner `alice` with a stable label unique to your checkout.
 
 ```sh
 dev up --owner alice         # keep it running; flags come before positional args

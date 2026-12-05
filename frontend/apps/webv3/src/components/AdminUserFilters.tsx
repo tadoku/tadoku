@@ -1,28 +1,9 @@
-import { getRouteApi, stripSearchParams, useRouterState } from '@tanstack/react-router'
+import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import { Tabbar, cn } from 'paper-ui'
-import { z } from '../lib/zod'
 import { stringifySearch } from '../lib/search'
 import { renderExactLink } from './router-link'
 
 const route = getRouteApi('/admin/users')
-
-type ListSearch = ReturnType<typeof route.useSearch>
-
-/**
- * A user tab's `?filter=` and `?tabPage=`, as route options to spread into the tab's route. The first filter is the
- * default; an unknown or missing filter or page falls back to the default, and the address leaves defaults out.
- */
-export function userTabSearch<const F extends readonly [string, ...string[]]>(filters: F) {
-  return {
-    validateSearch: z.object({
-      filter: z.enum(filters).default(filters[0]).catch(filters[0]),
-      tabPage: z.coerce.number().int().min(1).default(1).catch(1),
-    }),
-    search: {
-      middlewares: [stripSearchParams<{ filter: F[number]; tabPage: number } & ListSearch>({ filter: filters[0], tabPage: 1 })],
-    },
-  }
-}
 
 /**
  * A user tab's filters as pills under the tab bar, each labelled with its count, such as Participating · 3. Each link

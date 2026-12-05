@@ -102,12 +102,13 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   `?filter=` and `?tabPage=`. A tab with filters shows them as pills under the
   tab bar through `UserTabFilters` in
   `frontend/apps/webv3/src/components/AdminUserFilters.tsx`, each labelled with
-  its count. A tab's route spreads `userTabSearch` from there, which parses
+  its count. A tab's route spreads `userTabSearch` from
+  `frontend/apps/webv3/src/lib/admin-user-tabs.ts`, which parses
   `?filter=`, whose first filter is the default, and `?tabPage=`, falls back to
   the defaults on unknown values and leaves defaults out of the address.
-  Contests, Logs, Sign-ins and Audit log show a placeholder until their reads
-  land. Profile shows display name, email, creation day, role and ID. The
-  inspector stays beside every tab. Its Access row shows Active, Banned or
+  Contests, Logs, Sign-ins and Audit log show a placeholder. Profile shows
+  display name, email, creation day, role and ID. The inspector stays beside
+  every tab. Its Access row shows Active, Banned or
   Administrator, with Ban… or Unban…, which opens a dialog that asks for a
   reason the audit log keeps. Its foot's Delete account… opens a dialog that
   files the deletion once the administrator retypes the account's email address

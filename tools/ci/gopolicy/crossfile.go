@@ -23,13 +23,16 @@ var (
 		"features/identity.NewReader":   true,
 		"features/profile.NewAvatars":   true,
 	}
-	secretColumn  = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
-	devImagePull  = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
-	pullName      = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
-	pullTag       = regexp.MustCompile(`\btag = "([^"]*)"`)
-	moduleComment = regexp.MustCompile(`(?m)#.*$`)
-	pullDigest    = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
-	majorVersion  = regexp.MustCompile(`^[0-9]+$`)
+	secretColumn = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
+	// wholeRowFunction matches whole-row functions called in attribute notation (a.to_jsonb). It lists known ones
+	// only: a.f calls any f(accounts), so a complete check would need the schema.
+	wholeRowFunction = regexp.MustCompile(`(?i)^(to_jsonb?|row_to_json|text|hstore)$`)
+	devImagePull     = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
+	pullName         = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
+	pullTag          = regexp.MustCompile(`\btag = "([^"]*)"`)
+	moduleComment    = regexp.MustCompile(`(?m)#.*$`)
+	pullDigest       = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
+	majorVersion     = regexp.MustCompile(`^[0-9]+$`)
 )
 
 type declaration struct {
@@ -270,6 +273,9 @@ func selectsSecret(literal string) bool {
 
 // selectReturnsSecret checks a SELECT's targets against its own relations and those of the queries around it (outer).
 func selectReturnsSecret(stmt map[string]any, outer map[string]bool) bool {
+	if _, into := stmt["intoClause"]; into {
+		return true
+	}
 	relations := map[string]bool{}
 	for name := range outer {
 		relations[name] = true
@@ -341,7 +347,11 @@ func valueReturnsSecret(value any, relations map[string]bool) bool {
 			}
 			last, _ := fields[len(fields)-1].(map[string]any)["String"].(map[string]any)
 			name := stringField(last, "sval")
-			return secretColumn.MatchString(name) || len(fields) == 1 && relations[name]
+			return secretColumn.MatchString(name) || len(fields) == 1 && relations[name] ||
+				len(fields) > 1 && wholeRowFunction.MatchString(name)
+		}
+		if nested, ok := value["SelectStmt"].(map[string]any); ok {
+			return selectReturnsSecret(nested, relations)
 		}
 		if link, ok := value["SubLink"].(map[string]any); ok {
 			query, _ := link["subselect"].(map[string]any)

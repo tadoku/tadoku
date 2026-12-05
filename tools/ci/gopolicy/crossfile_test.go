@@ -139,7 +139,18 @@ func TestCheckTree(t *testing.T) {
 					"const findRenamed = `-- name: FindRenamed :one\n" +
 					"select s.session_key from sessions s(session_id, session_key) where s.session_id = $1\n`\n\n" +
 					"const findUsingAlias = `-- name: FindUsingAlias :one\n" +
-					"select to_jsonb(m) from sessions a join sessions b using (tenant, token_hash) as m\n`\n",
+					"select to_jsonb(m) from sessions a join sessions b using (tenant, token_hash) as m\n`\n\n" +
+					"const findAttribute = `-- name: FindAttribute :one\nselect a.to_jsonb from accounts a\n`\n\n" +
+					"const findInto = `-- name: FindInto :one\nselect email into copied from accounts\n`\n\n" +
+					"const findCTE = `-- name: FindCTE :one\n" +
+					"with c as (select * from accounts) select email from c\n`\n\n" +
+					"const findUnion = `-- name: FindUnion :many\n" +
+					"select email from accounts union all select password_hash from accounts\n`\n\n" +
+					"const findNested = `-- name: FindNested :one\n" +
+					"select (select s.token_hash from sessions s limit 1) from accounts a\n`\n\n" +
+					"const broken = `-- name: Broken :one\nselect from where\n`\n\n" +
+					"const findJSONArray = `-- name: FindJSONArray :one\n" +
+					"select json_array(select to_jsonb(x) from accounts x)\n`\n",
 				api + "e2e/logs_test.go": e2eHeader +
 					"func f(raw []byte, d decoder) {\n\tvar logs []openapi.Log\n\t_ = json.Unmarshal(raw, &logs)\n" +
 					"\tone := new(openapi.Log)\n\t_ = d.Decode(one)\n\t_ = json.Unmarshal(raw, &openapi.Log{})\n" +
@@ -159,6 +170,13 @@ func TestCheckTree(t *testing.T) {
 				api + "features/email/email_sender_service.go extra-service",
 				api + "features/email/email_sender_service.go optional-dependency",
 				api + "features/posts/posts_service.go duplicated-constant",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",

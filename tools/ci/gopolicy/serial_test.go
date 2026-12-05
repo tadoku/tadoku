@@ -185,6 +185,16 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			want: []string{"serial-mutation"},
 		},
 		{
+			name: "parallel subtests under a guarded parent enabling Flipt",
+			path: api + "cmd/tadoku-api/main_test.go",
+			source: "package main\n\nimport (\n\t\"testing\"\n\n" +
+				"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n)\n\n" +
+				"func TestX(t *testing.T) {\n\tserialtest.Require(t, \"a real Flipt SDK client\")\n" +
+				"\tcfg := validConfig(t)\n\tcfg.FliptEnabled = true\n\tother := config{FliptEnabled: true}\n" +
+				"\tt.Run(\"a\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\tstart(cfg, other)\n\t})\n}\n",
+			want: []string{"serial-mutation"},
+		},
+		{
 			name: "production helpers that open a real SDK engine",
 			path: api + "infra/flipt/x_test.go",
 			source: "package flipt\n\nimport \"testing\"\n\n" +

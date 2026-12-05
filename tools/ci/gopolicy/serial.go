@@ -46,14 +46,17 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 			}
 		case *ast.AssignStmt:
 			for i, target := range node.Lhs {
-				if s.is(target, "github.com/golang-jwt/jwt/v4", "TimeFunc") ||
-					isSelectorNamed(target, "FliptEnabled") && i < len(node.Rhs) && !isIdent(node.Rhs[i], "false") {
+				enablesFlipt := isSelectorNamed(target, "FliptEnabled") && i < len(node.Rhs) &&
+					!isIdent(node.Rhs[i], "false")
+				if s.is(target, "github.com/golang-jwt/jwt/v4", "TimeFunc") || enablesFlipt {
 					mutations = append(mutations, node)
 				}
+				holdsFlipt = holdsFlipt || enablesFlipt
 			}
 		case *ast.KeyValueExpr:
 			if isIdent(node.Key, "FliptEnabled") && !isIdent(node.Value, "false") {
 				mutations = append(mutations, node)
+				holdsFlipt = true
 			}
 		case *ast.CompositeLit:
 			if s.in("infra/flipt/") && isIdent(node.Type, "observedTransport") {

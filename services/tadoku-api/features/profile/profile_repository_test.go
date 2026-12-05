@@ -1,7 +1,6 @@
 package profile
 
 import (
-	"context"
 	"errors"
 	"testing"
 	"time"
@@ -63,7 +62,7 @@ func TestRepositorySynchronizesAndLocksLocalUsers(t *testing.T) {
 		t.Fatalf("permissive synchronization rejected zero UUID and empty display name: %v", err)
 	}
 
-	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		state, err := repository.LockUser(ctx, userID)
 		if err != nil {
 			return err
@@ -83,7 +82,7 @@ func TestRepositorySynchronizesAndLocksLocalUsers(t *testing.T) {
 		t.Errorf("synchronize locked user error=%v, want account deletion conflict", err)
 	}
 
-	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		state, err := repository.LockUser(ctx, userID)
 		if err != nil {
 			return err
@@ -97,7 +96,7 @@ func TestRepositorySynchronizesAndLocksLocalUsers(t *testing.T) {
 	}
 
 	missingID := uuid.MustParse("22222222-2222-4222-8222-222222222222")
-	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		_, err := repository.LockUser(ctx, missingID)
 		return err
 	}); !errors.Is(err, ErrLocalUserNotFound) {

@@ -28,7 +28,7 @@ func (a *Application) ListEmails(ctx context.Context, filter EmailFilter) (email
 	}
 
 	var result email.Page
-	err := postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var err error
 		result, err = a.email.List(ctx, filter)
 		if err != nil {
@@ -50,7 +50,7 @@ func (a *Application) FindEmail(ctx context.Context, id uuid.UUID) (Email, error
 	}
 
 	var result Email
-	err := postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var err error
 		result, err = a.email.Find(ctx, id)
 		if err != nil {
@@ -61,7 +61,7 @@ func (a *Application) FindEmail(ctx context.Context, id uuid.UUID) (Email, error
 	return result, err
 }
 
-func (a *Application) auditEmailRead(ctx context.Context, row Email) error {
+func (a *Application) auditEmailRead(ctx postgres.TxContext, row Email) error {
 	if row.Tenant != tenant.Production() {
 		return nil
 	}

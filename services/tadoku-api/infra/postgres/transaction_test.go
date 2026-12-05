@@ -20,7 +20,7 @@ func TestRunInTransactionCommitsBothParticipantsAndReadsWrites(t *testing.T) {
 	parent := context.WithValue(ctx, requestKey{}, "request-17")
 	var retained context.Context
 	calls := 0
-	err := postgres.RunInTransaction(parent, f.db, func(child context.Context) error {
+	err := postgres.RunInTransaction(parent, f.db, func(child postgres.TxContext) error {
 		calls++
 		retained = child
 		if child == parent || child.Value(requestKey{}) != "request-17" {
@@ -70,7 +70,7 @@ func TestRunInTransactionCallbackErrorRollsBackAndPreservesIdentity(t *testing.T
 	denied := &rejection{"synthetic refusal"}
 	primary := fmt.Errorf("business operation: %w", denied)
 	var retained context.Context
-	err := postgres.RunInTransaction(ctx, f.db, func(child context.Context) error {
+	err := postgres.RunInTransaction(ctx, f.db, func(child postgres.TxContext) error {
 		retained = child
 		if err := f.books.Add(child, 1, "rolled back"); err != nil {
 			return err
@@ -109,7 +109,7 @@ func TestRunInTransactionPanicRollsBackAndRepanicsOriginalValue(t *testing.T) {
 	var recovered any
 	func() {
 		defer func() { recovered = recover() }()
-		_ = postgres.RunInTransaction(ctx, f.db, func(child context.Context) error {
+		_ = postgres.RunInTransaction(ctx, f.db, func(child postgres.TxContext) error {
 			retained = child
 			if err := f.books.Add(child, 1, "panic rollback"); err != nil {
 				t.Fatalf("write before panic: %v", err)
@@ -142,7 +142,7 @@ func TestRunInTransactionDeferredConstraintFailsAtCommitWithoutReplay(t *testing
 	ctx, f := newFixture(t)
 	calls := 0
 	var retained context.Context
-	err := postgres.RunInTransaction(ctx, f.db, func(child context.Context) error {
+	err := postgres.RunInTransaction(ctx, f.db, func(child postgres.TxContext) error {
 		calls++
 		retained = child
 		if err := f.books.Add(child, 1, "commit will fail"); err != nil {
@@ -175,7 +175,7 @@ func TestRunInTransactionDeferredConstraintFailsAtCommitWithoutReplay(t *testing
 	if _, err := postgres.Executor(retained, f.db); !errors.Is(err, pgx.ErrTxClosed) {
 		t.Errorf("ended commit-failure context error=%v, want pgx.ErrTxClosed", err)
 	}
-	if err := postgres.RunInTransaction(ctx, f.db, func(child context.Context) error {
+	if err := postgres.RunInTransaction(ctx, f.db, func(child postgres.TxContext) error {
 		if err := f.books.Add(child, 1, "pool reused"); err != nil {
 			return err
 		}
@@ -193,7 +193,7 @@ func TestRunInTransactionRejectsNestedAndWrongDatabaseWithoutEscapedWrites(t *te
 			other := openPool(t)
 			otherBooks := bookRepository{other, f.schema}
 			nestedCalled := false
-			err := postgres.RunInTransaction(ctx, f.db, func(child context.Context) error {
+			err := postgres.RunInTransaction(ctx, f.db, func(child postgres.TxContext) error {
 				if err := f.books.Add(child, 1, "outer must roll back"); err != nil {
 					return err
 				}
@@ -204,7 +204,7 @@ func TestRunInTransactionRejectsNestedAndWrongDatabaseWithoutEscapedWrites(t *te
 				if mode == "nested other pool" {
 					nestedPool = other
 				}
-				return postgres.RunInTransaction(child, nestedPool, func(nested context.Context) error {
+				return postgres.RunInTransaction(child, nestedPool, func(nested postgres.TxContext) error {
 					nestedCalled = true
 					return (bookRepository{nestedPool, f.schema}).Add(nested, 2, "must not escape")
 				})
@@ -262,7 +262,7 @@ func TestExecutorSupportsPoolAndTransactionSQLSurface(t *testing.T) {
 		}
 		var err error
 		if transactional {
-			err = postgres.RunInTransaction(ctx, f.db, work)
+			err = postgres.RunInTransaction(ctx, f.db, func(ctx postgres.TxContext) error { return work(ctx) })
 		} else {
 			err = work(ctx)
 		}
@@ -282,14 +282,14 @@ func TestRunInTransactionRejectsRestartingEndedContext(t *testing.T) {
 	t.Parallel()
 	ctx, f := newFixture(t)
 	var retained context.Context
-	if err := postgres.RunInTransaction(ctx, f.db, func(child context.Context) error {
+	if err := postgres.RunInTransaction(ctx, f.db, func(child postgres.TxContext) error {
 		retained = child
 		return nil
 	}); err != nil {
 		t.Fatalf("initial transaction: %v", err)
 	}
 	called := false
-	err := postgres.RunInTransaction(retained, f.db, func(context.Context) error { called = true; return nil })
+	err := postgres.RunInTransaction(retained, f.db, func(postgres.TxContext) error { called = true; return nil })
 	if !errors.Is(err, pgx.ErrTxClosed) || called {
 		t.Errorf("restart ended context: error=%v, called=%v", err, called)
 	}
@@ -308,7 +308,7 @@ func TestIndependentConcurrentContextsRemainIsolated(t *testing.T) {
 	rolledBack := errors.New("rollback only this context")
 	for id := 1; id <= 2; id++ {
 		go func(id int) {
-			err := postgres.RunInTransaction(ctx, f.db, func(child context.Context) error {
+			err := postgres.RunInTransaction(ctx, f.db, func(child postgres.TxContext) error {
 				if err := f.books.Add(child, id, fmt.Sprintf("concurrent-%d", id)); err != nil {
 					return err
 				}

@@ -35,7 +35,6 @@ go_test(
     ],
     embed = [":email"],
     deps = [
-        "//services/tadoku-api/domain/mail",
         "//services/tadoku-api/generated/sqlc/email",
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/tenant",

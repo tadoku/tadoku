@@ -12,9 +12,9 @@ import (
 
 const granted = errx.Unknown
 
-// signedIn signs in a guest for uuid.Nil.
+// signedIn signs in a guest for uuid.Nil, admitted by the baseline ban policy.
 func signedIn(ctx context.Context, userID uuid.UUID) context.Context {
-	return identity.WithUser(ctx, &identity.User{Actor: identity.Account(userID)})
+	return identity.WithUser(WithBanState(ctx, NotBanned()), &identity.User{Actor: identity.Account(userID)})
 }
 
 func checkKind(t *testing.T, call string, err error, want errx.Kind) {
@@ -36,12 +36,10 @@ func TestCheckerAuthentication(t *testing.T) {
 		"guest":            signedIn(ctx, uuid.Nil),
 	} {
 		authErr := checker.RequireAuthenticated(userCtx)
-		readErr := checker.RequireAuthenticatedAllowingUnknownBan(userCtx)
 		requireErr := checker.Require(userCtx, siteAdmin)
 		allowed, allowedErr := checker.Allowed(userCtx, siteAdmin)
 
 		checkKind(t, name+" RequireAuthenticated", authErr, errx.Unauthorized)
-		checkKind(t, name+" RequireAuthenticatedAllowingUnknownBan", readErr, errx.Unauthorized)
 		checkKind(t, name+" Require", requireErr, errx.Unauthorized)
 		checkKind(t, name+" Allowed", allowedErr, errx.Unauthorized)
 		if allowed {
@@ -63,7 +61,7 @@ func TestCheckerBatchesWithoutStorage(t *testing.T) {
 	for name, userCtx := range map[string]context.Context{
 		"missing identity":     ctx,
 		"guest":                signedIn(ctx, uuid.Nil),
-		"confirmed ban":        signedIn(WithBanState(ctx, ConfirmedBan()), userID),
+		"confirmed ban":        WithBanState(signedIn(ctx, userID), ConfirmedBan()),
 		"guest with no tenant": signedIn(t.Context(), uuid.Nil),
 	} {
 		allowed, err := checker.AllowedEach(userCtx, siteAdmin, edit)
@@ -74,7 +72,7 @@ func TestCheckerBatchesWithoutStorage(t *testing.T) {
 	}
 
 	t.Run("unknown ban", func(t *testing.T) {
-		allowed, err := checker.AllowedEach(signedIn(WithBanState(ctx, BanUnknown(lookupErr)), userID), siteAdmin)
+		allowed, err := checker.AllowedEach(WithBanState(signedIn(ctx, userID), BanUnknown(lookupErr)), siteAdmin)
 
 		if allowed != nil || errx.KindOf(err) != errx.Unavailable || !errors.Is(err, lookupErr) {
 			t.Errorf("AllowedEach = %v, %v; want unavailable wrapping %v", allowed, err, lookupErr)

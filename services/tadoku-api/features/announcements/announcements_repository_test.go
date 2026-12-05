@@ -46,7 +46,8 @@ func TestAnnouncementsRepositoryUsesSuppliedPolicyAndTransaction(t *testing.T) {
 	}
 
 	wantRollback := errors.New("stop after read")
-	err = postgres.RunInTransaction(tenant.WithKey(context.Background(), tenant.Production()), db.Pool, func(ctx context.Context) error {
+	production := tenant.WithKey(context.Background(), tenant.Production())
+	err = postgres.RunInTransaction(production, db.Pool, func(ctx postgres.TxContext) error {
 		executor, err := postgres.Executor(ctx, db.Pool)
 		if err != nil {
 			return err
@@ -394,7 +395,7 @@ func TestAnnouncementUpdateRepositoryTransaction(t *testing.T) {
 
 	stop := errors.New("roll back updated announcement")
 	for _, rollback := range []bool{true, false} {
-		err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+		err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 			if err := repository.UpdateAnnouncement(ctx, &updated); err != nil {
 				return err
 			}

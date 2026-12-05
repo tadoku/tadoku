@@ -113,8 +113,6 @@ exempt identity paths from the backend ban middleware instead.
 
 Application operations authorize the actor. Two limits apply:
 
-- `RequireAuthenticatedAllowingUnknownBan` is for read-only operations only;
-  mutations must never use it.
 - `authz.Roles.UserRoles` reports other users' roles and never authorizes the
   actor.
 

@@ -1,7 +1,6 @@
 package pages_test
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -223,7 +222,7 @@ func TestPagesRepositoryListPageVersions(t *testing.T) {
 	}
 
 	wantRollback := errors.New("rollback history edit")
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		executor, err := postgres.Executor(ctx, db.Pool)
 		if err != nil {
 			return err

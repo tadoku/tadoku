@@ -32,18 +32,12 @@ with the `tlc_test` macro in `services/tadoku-api/spec/tla/tlc.bzl`.
   `insert … select`, into a read action and a write action.
 - Leave clocks out. Let a lease or deadline lapse through its own action, so
   TLC tries it at every point.
-- Keep CI bounds small, such as two workers and two jobs, so each model checks
-  in seconds. Put larger bounds in a `manual` configuration
-  (`<Name>_<purpose>.cfg`).
 - Check a model against a deliberate bug before trusting it: change an action
   the way a plausible code bug would, confirm TLC fails on the expected
   property, then revert.
 
-When the code breaks a property, put that property in a `manual`
-configuration. Its counterexample is the reproduction for the fix, and the
-fixing pull request moves the property into the CI configuration. A property
-the code breaks by design also gets a `manual` configuration, with a target
-comment saying it is accepted.
+When the code breaks a property, give its target `violation = "known"` or
+`violation = "accepted"`; `tlc.bzl` describes both.
 
 ## Read a counterexample
 

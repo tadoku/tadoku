@@ -187,7 +187,7 @@ func Replay(
 	}
 
 	var replayID int64
-	err = postgres.RunInTransaction(ctx, db, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, db, func(ctx postgres.TxContext) error {
 		replayID, err = queue.Replay(ctx, id, actor, reason, handlers.types())
 		return err
 	})

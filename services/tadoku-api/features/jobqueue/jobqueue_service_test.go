@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
@@ -16,6 +17,7 @@ import (
 func TestServiceRejectsInvalidInputsBeforePersistence(t *testing.T) {
 	queue := NewService(nil)
 	ctx := context.Background()
+	var tx postgres.TxContext
 	now := time.Date(2026, 9, 24, 12, 0, 0, 0, time.UTC)
 	valid := jobs.InvalidateOfficialLeaderboardV1{Year: 2026}
 	var typedNil *jobs.InvalidateOfficialLeaderboardV1
@@ -24,10 +26,14 @@ func TestServiceRejectsInvalidInputsBeforePersistence(t *testing.T) {
 		run     func() error
 		message string
 	}{
-		{"nil_job", func() error { return queue.Enqueue(ctx, valid, nil) }, "job must not be nil"},
-		{"typed_nil_job", func() error { return queue.Enqueue(ctx, valid, typedNil) }, "job must not be nil"},
-		{"invalid_year", func() error { return queue.Enqueue(ctx, valid, jobs.InvalidateOfficialLeaderboardV1{}) }, "job 1: year must be between 1 and 9999"},
-		{"invalid_contest", func() error { return queue.Enqueue(ctx, valid, jobs.InvalidateContestLeaderboardV1{}) }, "job 1: contest_id must be a nonzero UUID"},
+		{"nil_job", func() error { return queue.Enqueue(tx, valid, nil) }, "job must not be nil"},
+		{"typed_nil_job", func() error { return queue.Enqueue(tx, valid, typedNil) }, "job must not be nil"},
+		{"invalid_year", func() error {
+			return queue.Enqueue(tx, valid, jobs.InvalidateOfficialLeaderboardV1{})
+		}, "job 1: year must be between 1 and 9999"},
+		{"invalid_contest", func() error {
+			return queue.Enqueue(tx, valid, jobs.InvalidateContestLeaderboardV1{})
+		}, "job 1: contest_id must be a nonzero UUID"},
 		{"claim_type", func() error { _, err := queue.Claim(ctx, "", 1, time.Second, 1); return err }, "job type must not be empty"},
 		{"claim_limit_zero", func() error { _, err := queue.Claim(ctx, valid.Type(), 0, time.Second, 1); return err }, "claim limit must be between 1 and 100"},
 		{"claim_limit_high", func() error { _, err := queue.Claim(ctx, valid.Type(), 101, time.Second, 1); return err }, "claim limit must be between 1 and 100"},
@@ -82,7 +88,7 @@ func TestServiceRejectsInvalidInputsBeforePersistence(t *testing.T) {
 }
 
 func TestEnqueueEmptyBatch(t *testing.T) {
-	if err := NewService(nil).Enqueue(t.Context()); err != nil {
+	if err := NewService(nil).Enqueue(postgres.TxContext{}); err != nil {
 		t.Fatal(err)
 	}
 }

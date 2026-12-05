@@ -10,18 +10,6 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
-func TestInsertRequiresEnclosingTransaction(t *testing.T) {
-	t.Parallel()
-
-	err := NewRepository(nil).insert(
-		tenant.WithKey(t.Context(), tenant.Production()),
-		Email{},
-	)
-	if errx.KindOf(err) != errx.Internal {
-		t.Errorf("insert without transaction = %v (%v), want internal", err, errx.KindOf(err))
-	}
-}
-
 func TestEmailFromRowRejectsUnknownStatus(t *testing.T) {
 	t.Parallel()
 

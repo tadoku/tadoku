@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
@@ -109,7 +110,7 @@ func (r *Roles) UserRoles(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UU
 }
 
 // SetBanned stores or removes the user's ban in the context tenant and joins the context's transaction.
-func (r *Roles) SetBanned(ctx context.Context, userID uuid.UUID, banned bool) error {
+func (r *Roles) SetBanned(ctx postgres.TxContext, userID uuid.UUID, banned bool) error {
 	if banned {
 		return r.relationships.Grant(ctx, bannedRelationship(userID))
 	}
@@ -119,7 +120,7 @@ func (r *Roles) SetBanned(ctx context.Context, userID uuid.UUID, banned bool) er
 // GrantAdmin makes the user an administrator of the context tenant and joins the context's transaction, or returns
 // ErrBannedUser for a banned user. Hold the user's users row lock, as bans do, so no ban commits between the check
 // and the grant. Build relationships from a model that includes Permissions.
-func GrantAdmin(ctx context.Context, relationships *permissions.Relationships, userID uuid.UUID) error {
+func GrantAdmin(ctx postgres.TxContext, relationships *permissions.Relationships, userID uuid.UUID) error {
 	bans, err := relationships.Read(ctx, permissions.ForUser(userID).Relation(bannedRelation))
 	if err != nil {
 		return err

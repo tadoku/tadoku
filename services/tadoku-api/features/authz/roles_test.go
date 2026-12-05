@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
@@ -32,8 +33,8 @@ func TestRolesAdministrators(t *testing.T) {
 	branchCtx := registerTestTenant(t, db, "e2e/roles-0000000a")
 	roles, relationships := newTestRoles(t, db.AppPool)
 	admin, branchAdmin, user := uuid.New(), uuid.New(), uuid.New()
-	grantAdmins(t, prodCtx, relationships, admin)
-	grantAdmins(t, branchCtx, relationships, branchAdmin)
+	grantAdmins(t, prodCtx, db.AppPool, relationships, admin)
+	grantAdmins(t, branchCtx, db.AppPool, relationships, branchAdmin)
 
 	cases := []struct {
 		name           string
@@ -79,8 +80,8 @@ func TestRolesIsProductionAdmin(t *testing.T) {
 	branchCtx := registerTestTenant(t, db, "e2e/roles-0000000b")
 	roles, relationships := newTestRoles(t, db.AppPool)
 	admin, branchAdmin := uuid.New(), uuid.New()
-	grantAdmins(t, prodCtx, relationships, admin)
-	grantAdmins(t, branchCtx, relationships, branchAdmin)
+	grantAdmins(t, prodCtx, db.AppPool, relationships, admin)
+	grantAdmins(t, branchCtx, db.AppPool, relationships, branchAdmin)
 
 	cases := []struct {
 		name    string
@@ -127,17 +128,11 @@ func TestRolesAdmit(t *testing.T) {
 	setup, relationships := newTestRoles(t, db.AppPool)
 	bannedUser, branchBanned, unbanned, admin, user := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	for _, userID := range []uuid.UUID{bannedUser, unbanned} {
-		if err := setup.SetBanned(prodCtx, userID, true); err != nil {
-			t.Fatal(err)
-		}
+		setBanned(t, prodCtx, db.AppPool, setup, userID, true)
 	}
-	if err := setup.SetBanned(prodCtx, unbanned, false); err != nil {
-		t.Fatal(err)
-	}
-	if err := setup.SetBanned(branchCtx, branchBanned, true); err != nil {
-		t.Fatal(err)
-	}
-	grantAdmins(t, prodCtx, relationships, admin)
+	setBanned(t, prodCtx, db.AppPool, setup, unbanned, false)
+	setBanned(t, branchCtx, db.AppPool, setup, branchBanned, true)
+	grantAdmins(t, prodCtx, db.AppPool, relationships, admin)
 	pool, statements := newLoggedPool(t, db)
 	roles, _ := newTestRoles(t, pool)
 
@@ -192,7 +187,7 @@ func TestRolesFailClosed(t *testing.T) {
 	working, relationships := newTestRoles(t, db.AppPool)
 	broken, _ := newTestRoles(t, closedPool(t, db))
 	admin := uuid.New()
-	grantAdmins(t, ctx, relationships, admin)
+	grantAdmins(t, ctx, db.AppPool, relationships, admin)
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
 	lookupErr := errors.New("ban lookup failed")
@@ -203,13 +198,18 @@ func TestRolesFailClosed(t *testing.T) {
 		ctx   context.Context
 		cause error
 	}{
-		{"storage error", broken, ctx, nil},
-		{"cancelled context", working, cancelled, context.Canceled},
-		{"unknown ban", working, permissions.WithBanState(ctx, permissions.BanUnknown(lookupErr)), lookupErr},
+		{"storage error", broken, signedIn(ctx, admin), nil},
+		{"cancelled context", working, signedIn(cancelled, admin), context.Canceled},
+		{
+			"unknown ban",
+			working,
+			permissions.WithBanState(signedIn(ctx, admin), permissions.BanUnknown(lookupErr)),
+			lookupErr,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			adminCtx := signedIn(tc.ctx, admin)
+			adminCtx := tc.ctx
 
 			isAdmin, isAdminErr := tc.roles.IsAdmin(adminCtx)
 			requireErr := tc.roles.RequireAdmin(adminCtx)
@@ -249,11 +249,9 @@ func TestRolesUserRoles(t *testing.T) {
 	db := newTestDatabase(t)
 	setup, relationships := newTestRoles(t, db.AppPool)
 	admin, bannedUser, both, stranger := uuid.New(), uuid.New(), uuid.New(), uuid.New()
-	grantAdmins(t, ctx, relationships, admin, both)
+	grantAdmins(t, ctx, db.AppPool, relationships, admin, both)
 	for _, userID := range []uuid.UUID{bannedUser, both} {
-		if err := setup.SetBanned(ctx, userID, true); err != nil {
-			t.Fatal(err)
-		}
+		setBanned(t, ctx, db.AppPool, setup, userID, true)
 	}
 	pool, statements := newLoggedPool(t, db)
 	roles, _ := newTestRoles(t, pool)
@@ -288,13 +286,9 @@ func TestGrantAdmin(t *testing.T) {
 	roles, relationships := newTestRoles(t, db.AppPool)
 	user, bannedUser, unbanned := uuid.New(), uuid.New(), uuid.New()
 	for _, userID := range []uuid.UUID{bannedUser, unbanned} {
-		if err := roles.SetBanned(ctx, userID, true); err != nil {
-			t.Fatal(err)
-		}
+		setBanned(t, ctx, db.AppPool, roles, userID, true)
 	}
-	if err := roles.SetBanned(ctx, unbanned, false); err != nil {
-		t.Fatal(err)
-	}
+	setBanned(t, ctx, db.AppPool, roles, unbanned, false)
 
 	cases := []struct {
 		name     string
@@ -308,7 +302,9 @@ func TestGrantAdmin(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			err := GrantAdmin(ctx, relationships, tc.userID)
+			err := postgres.RunInTransaction(ctx, db.AppPool, func(ctx postgres.TxContext) error {
+				return GrantAdmin(ctx, relationships, tc.userID)
+			})
 
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("GrantAdmin error = %v, want %v", err, tc.wantErr)
@@ -336,18 +332,39 @@ func newTestRoles(t *testing.T, pool *pgxpool.Pool) (*Roles, *permissions.Relati
 	return NewRoles(permissions.NewChecker(repository, model), relationships), relationships
 }
 
-func grantAdmins(t *testing.T, ctx context.Context, relationships *permissions.Relationships, userIDs ...uuid.UUID) {
+func grantAdmins(
+	t *testing.T,
+	ctx context.Context,
+	pool *pgxpool.Pool,
+	relationships *permissions.Relationships,
+	userIDs ...uuid.UUID,
+) {
 	t.Helper()
 
 	for _, userID := range userIDs {
-		if err := GrantAdmin(ctx, relationships, userID); err != nil {
-			t.Fatal(err)
-		}
+		inTransaction(t, ctx, pool, func(ctx postgres.TxContext) error {
+			return GrantAdmin(ctx, relationships, userID)
+		})
 	}
 }
 
-// signedIn signs in a guest for uuid.Nil.
+func setBanned(t *testing.T, ctx context.Context, pool *pgxpool.Pool, roles *Roles, userID uuid.UUID, banned bool) {
+	t.Helper()
+
+	inTransaction(t, ctx, pool, func(ctx postgres.TxContext) error { return roles.SetBanned(ctx, userID, banned) })
+}
+
+func inTransaction(t *testing.T, ctx context.Context, pool *pgxpool.Pool, work func(postgres.TxContext) error) {
+	t.Helper()
+
+	if err := postgres.RunInTransaction(ctx, pool, work); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// signedIn signs in a guest for uuid.Nil, admitted by the baseline ban policy.
 func signedIn(ctx context.Context, userID uuid.UUID) context.Context {
+	ctx = permissions.WithBanState(ctx, permissions.NotBanned())
 	return requestidentity.WithUser(ctx, &requestidentity.User{Actor: requestidentity.Account(userID)})
 }
 

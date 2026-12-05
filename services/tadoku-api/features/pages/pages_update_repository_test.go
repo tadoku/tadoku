@@ -1,7 +1,6 @@
 package pages_test
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -62,7 +61,7 @@ func TestPagesRepositoryUpdatePage(t *testing.T) {
 	metadata.PublishedAt = &publishedAt
 	metadata.UpdatedAt = &publishedAt
 
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		return repository.UpdatePage(ctx, &metadata, nil)
 	})
 	if err != nil {
@@ -97,7 +96,7 @@ func TestPagesRepositoryUpdatePage(t *testing.T) {
 	stop := errors.New("roll back revised page")
 
 	for _, rollback := range []bool{true, false} {
-		err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+		err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 			contentID := uuid.New()
 			if err := repository.UpdatePage(ctx, &updated, &contentID); err != nil {
 				return err
@@ -206,7 +205,7 @@ func TestPagesRepositoryUpdatePage(t *testing.T) {
 			attempt := updated
 			test.change(&attempt)
 
-			err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+			err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 				contentID := uuid.New()
 				if err := repository.UpdatePage(ctx, &attempt, &contentID); err != nil {
 					return err
@@ -243,7 +242,7 @@ func TestPagesRepositoryUpdatePage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		contentID := uuid.New()
 		if err := repository.UpdatePage(ctx, &updated, &contentID); err != nil {
 			return err

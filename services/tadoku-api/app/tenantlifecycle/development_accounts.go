@@ -9,6 +9,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/tenantlifecycle"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
@@ -22,7 +23,7 @@ func (app *Application) SeedDevelopmentAccounts(
 	admin identity.DevelopmentAccount,
 	reader identity.DevelopmentAccount,
 ) error {
-	return app.registry(ctx, key, false, func(ctx context.Context, _ *queries.Queries) error {
+	return app.registry(ctx, key, false, func(ctx postgres.TxContext, _ *queries.Queries) error {
 		fixtures := []identity.DevelopmentAccount{admin, reader}
 		if err := identity.SeedDevelopmentAccounts(ctx, identity.NewRepository(app.pool), key, fixtures); err != nil {
 			return err

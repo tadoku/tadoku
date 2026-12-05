@@ -103,14 +103,14 @@ func (a *Application) RequestAccountDeletion(ctx context.Context, parameters Acc
 // changes lock too, so a ban or grant that commits first counts. From its commit the user can no longer sign in or
 // change data.
 func (a *Application) FileAccountDeletion(ctx context.Context, request AccountDeletionRequest) error {
-	return postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		return a.fileAccountDeletion(ctx, request)
 	})
 }
 
 // fileAccountDeletion is FileAccountDeletion inside the caller's transaction. A caller that locks the account row
 // first, as a self-service request does, keeps the account-then-user lock order.
-func (a *Application) fileAccountDeletion(ctx context.Context, request AccountDeletionRequest) error {
+func (a *Application) fileAccountDeletion(ctx postgres.TxContext, request AccountDeletionRequest) error {
 	if err := a.identityDeletion.LockAccountForRequest(ctx, request.userID); err != nil {
 		return err
 	}

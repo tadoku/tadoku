@@ -213,6 +213,7 @@ go_test(
         "//services/tadoku-api/internal/identity",
         "//services/tadoku-api/internal/permissions",
         "//services/tadoku-api/internal/tenant",
+        "//services/tadoku-api/internal/tenant/alltenants",
         "//services/tadoku-api/internal/testflipt",
         "//services/tadoku-api/internal/testpostgres",
         "//services/tadoku-api/internal/testvalkey",

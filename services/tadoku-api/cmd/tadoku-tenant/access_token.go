@@ -17,6 +17,15 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
+var interactiveStdout = stdoutIsTerminal
+
+// stdoutIsTerminal reports whether stdout is an operator's terminal outside CI, so a created token is never written
+// to a Kubernetes Job, CI or redirected log.
+func stdoutIsTerminal() bool {
+	info, err := os.Stdout.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0 && os.Getenv("CI") == ""
+}
+
 func runAccessToken(ctx context.Context, args []string) error {
 	if len(args) == 0 || (args[0] != "create" && args[0] != "list" && args[0] != "revoke") {
 		return errors.New("access-token requires create, list or revoke")
@@ -42,6 +51,9 @@ func runAccessToken(ctx context.Context, args []string) error {
 	}
 	if flags.NArg() != 0 {
 		return errors.New("unexpected access-token arguments")
+	}
+	if action == "create" && !interactiveStdout() {
+		return errors.New("access-token create prints a secret: run it from an interactive terminal in a cluster shell")
 	}
 
 	key, err := tenant.Parse(*rawTenant)
@@ -88,7 +100,7 @@ func runAccessToken(ctx context.Context, args []string) error {
 	switch action {
 	case "create":
 		var issued tokens.Issued
-		err := postgres.RunInTransaction(ctx, pool, func(ctx context.Context) error {
+		err := postgres.RunInTransaction(ctx, pool, func(ctx postgres.TxContext) error {
 			var err error
 			issued, err = service.Create(ctx, request)
 			return err

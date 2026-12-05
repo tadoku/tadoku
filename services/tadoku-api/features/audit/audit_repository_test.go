@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 )
@@ -36,7 +37,10 @@ func TestRepositoryPersistsAudit(t *testing.T) {
 		recordedAt:  time.Date(2026, 9, 19, 12, 34, 56, 0, time.UTC),
 	}
 	repository := NewRepository(db.Pool)
-	if err := repository.Create(tenantCtx, event); err != nil {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
+		return repository.Create(ctx, event)
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
 

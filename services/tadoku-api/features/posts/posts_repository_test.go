@@ -1,7 +1,6 @@
 package posts_test
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -64,7 +63,7 @@ func TestPostsRepositoryCreatePost(t *testing.T) {
 				want.PublishedAt = &utc
 			}
 
-			err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+			err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 				contentID := uuid.New()
 				if err := repository.CreatePost(ctx, item, contentID); err != nil {
 					return err
@@ -148,7 +147,7 @@ func TestPostsRepositoryCreatePostConflictsPreserveData(t *testing.T) {
 		UpdatedAt: &instant,
 	}
 
-	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		contentID := uuid.New()
 		if err := repository.CreatePost(ctx, original, contentID); err != nil {
 			return err
@@ -175,7 +174,7 @@ func TestPostsRepositoryCreatePostConflictsPreserveData(t *testing.T) {
 			duplicate.Slug = test.slug
 			duplicate.Title = "Must not replace the original"
 
-			err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+			err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 				contentID := uuid.New()
 				if err := repository.CreatePost(ctx, &duplicate, contentID); err != nil {
 					return err
@@ -208,7 +207,7 @@ func TestPostsRepositoryCreatePostConflictsPreserveData(t *testing.T) {
 	otherNamespace := *original
 	otherNamespace.ID = uuid.New()
 	otherNamespace.Namespace = "other"
-	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		contentID := uuid.New()
 		if err := repository.CreatePost(ctx, &otherNamespace, contentID); err != nil {
 			return err
@@ -248,7 +247,7 @@ func TestPostsRepositoryCreatePostRollsBackWhenRevisionFails(t *testing.T) {
 		UpdatedAt: &instant,
 	}
 
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		contentID := uuid.New()
 		if err := repository.CreatePost(ctx, item, contentID); err != nil {
 			return err

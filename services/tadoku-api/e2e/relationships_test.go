@@ -73,7 +73,7 @@ func resetRelationships(ctx context.Context, pool *pgxpool.Pool, seedFiles ...st
 		return tx.SendBatch(ctx, batch).Close()
 	})
 	if err != nil {
-		return fmt.Errorf("seed relationships: %w", err)
+		return fmt.Errorf("seed relationships (register a test tenant in the case's setup.sql first): %w", err)
 	}
 	return nil
 }
@@ -92,7 +92,9 @@ func readRelationships(seedFile string) ([]fixtureRelationship, error) {
 	decoder.DisallowUnknownFields()
 	var relationships []fixtureRelationship
 	if err := decoder.Decode(&relationships); err != nil {
-		return nil, fmt.Errorf("decode relationship seed %s: %w", seedFile, err)
+		return nil, fmt.Errorf(
+			"decode relationship seed %s, an array of {tenant, object, relation, subject}: %w", seedFile, err,
+		)
 	}
 
 	for index, relationship := range relationships {

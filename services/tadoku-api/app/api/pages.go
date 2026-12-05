@@ -56,7 +56,7 @@ func (a *Application) CreatePage(ctx context.Context, parameters CreatePageParam
 	}
 
 	var result *pages.Page
-	err := postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) (err error) {
+	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) (err error) {
 		if err := a.pages.CreatePage(ctx, parameters); err != nil {
 			return err
 		}
@@ -77,7 +77,7 @@ func (a *Application) UpdatePage(ctx context.Context, parameters UpdatePageParam
 	}
 
 	var result *pages.Page
-	err := postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) (err error) {
+	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) (err error) {
 		if err := a.pages.UpdatePage(ctx, parameters); err != nil {
 			return err
 		}

@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
@@ -63,7 +64,7 @@ func (s *Service) PrepareRoleUpdate(ctx context.Context, parameters RoleUpdatePa
 	return RoleUpdate{userID: parameters.UserID, banned: parameters.Role == RoleBanned}, nil
 }
 
-func (s *Service) UpdateRole(ctx context.Context, update RoleUpdate) error {
+func (s *Service) UpdateRole(ctx postgres.TxContext, update RoleUpdate) error {
 	roles, err := s.roles.UserRoles(ctx, []uuid.UUID{update.userID})
 	if err != nil {
 		return errx.NewUnavailableError("fetch target claims", err)

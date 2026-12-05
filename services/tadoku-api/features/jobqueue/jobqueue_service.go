@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
@@ -22,7 +23,7 @@ type Service struct{ repository *Repository }
 
 func NewService(repository *Repository) *Service { return &Service{repository: repository} }
 
-func (s *Service) Enqueue(ctx context.Context, batch ...jobs.Job) error {
+func (s *Service) Enqueue(ctx postgres.TxContext, batch ...jobs.Job) error {
 	payloads := make([]json.RawMessage, len(batch))
 	for i, job := range batch {
 		if job == nil || (reflect.ValueOf(job).Kind() == reflect.Pointer && reflect.ValueOf(job).IsNil()) {

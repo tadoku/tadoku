@@ -76,7 +76,9 @@ func TestCheckerFailsClosed(t *testing.T) {
 	lookupErr := errors.New("ban lookup failed")
 
 	working := permissions.NewChecker(repository, testModel)
-	unknownBan := permissions.WithBanState(ctx, permissions.BanUnknown(lookupErr))
+	broken := permissions.NewChecker(NewRepository(closedPool(t, db)), testModel)
+	adminCtx := signedIn(ctx, admin)
+	unknownBan := permissions.WithBanState(adminCtx, permissions.BanUnknown(lookupErr))
 
 	cases := []struct {
 		name    string
@@ -85,14 +87,14 @@ func TestCheckerFailsClosed(t *testing.T) {
 		check   permissions.Check
 		cause   error
 	}{
-		{"storage error", permissions.NewChecker(NewRepository(closedPool(t, db)), testModel), ctx, siteAdmin, nil},
-		{"cancelled context", working, cancelled, siteAdmin, context.Canceled},
+		{"storage error", broken, adminCtx, siteAdmin, nil},
+		{"cancelled context", working, signedIn(cancelled, admin), siteAdmin, context.Canceled},
 		{"unknown ban", working, unknownBan, siteAdmin, lookupErr},
-		{"unknown permit", working, ctx, permissions.Check{}, nil},
+		{"unknown permit", working, adminCtx, permissions.Check{}, nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			adminCtx := signedIn(tc.ctx, admin)
+			adminCtx := tc.ctx
 
 			allowed, allowedErr := tc.checker.Allowed(adminCtx, tc.check)
 			requireErr := tc.checker.Require(adminCtx, tc.check)
@@ -108,16 +110,12 @@ func TestCheckerFailsClosed(t *testing.T) {
 		})
 	}
 
-	t.Run("unknown ban allows only reads", func(t *testing.T) {
-		userCtx := signedIn(permissions.WithBanState(ctx, permissions.BanUnknown(lookupErr)), uuid.New())
+	t.Run("unknown ban", func(t *testing.T) {
+		userCtx := permissions.WithBanState(signedIn(ctx, uuid.New()), permissions.BanUnknown(lookupErr))
 		authErr := working.RequireAuthenticated(userCtx)
-		readErr := working.RequireAuthenticatedAllowingUnknownBan(userCtx)
 
 		if errx.KindOf(authErr) != errx.Unavailable || !errors.Is(authErr, lookupErr) {
 			t.Errorf("RequireAuthenticated error = %v, want unavailable wrapping %v", authErr, lookupErr)
-		}
-		if readErr != nil {
-			t.Errorf("RequireAuthenticatedAllowingUnknownBan error = %v, want nil", readErr)
 		}
 	})
 }

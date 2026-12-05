@@ -53,7 +53,7 @@ func TestTransactionTenantEndsAtCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = postgres.RunInTransaction(ctx, pool, func(child context.Context) error {
+	err = postgres.RunInTransaction(ctx, pool, func(child postgres.TxContext) error {
 		executor, err := postgres.Executor(child, pool)
 		if err != nil {
 			return err
@@ -186,7 +186,7 @@ func TestMissingTenantFailsBeforeSQL(t *testing.T) {
 		}
 
 		called := false
-		err := postgres.RunInTransaction(ctx, pool, func(context.Context) error { called = true; return nil })
+		err := postgres.RunInTransaction(ctx, pool, func(postgres.TxContext) error { called = true; return nil })
 		if err == nil || err.Error() != "postgres: no tenant" || called {
 			t.Errorf("transaction missing tenant error=%v callback=%t", err, called)
 		}
@@ -205,7 +205,7 @@ func TestTransactionRejectsTenantChange(t *testing.T) {
 	}
 
 	ctx := tenant.WithKey(t.Context(), tenant.Production())
-	err = postgres.RunInTransaction(ctx, pool, func(child context.Context) error {
+	err = postgres.RunInTransaction(ctx, pool, func(child postgres.TxContext) error {
 		changed := tenant.WithKey(child, key)
 		if _, err := postgres.Executor(changed, pool); err == nil || err.Error() != "postgres: tenant mismatch" {
 			return fmt.Errorf("changed tenant accepted: %v", err)
@@ -241,7 +241,9 @@ func TestAllTenantsScope(t *testing.T) {
 	if err := check(ctx); err != nil {
 		t.Error(err)
 	}
-	if err := postgres.RunInTransaction(ctx, pool, check); err != nil {
+	if err := postgres.RunInTransaction(ctx, pool, func(ctx postgres.TxContext) error {
+		return check(ctx)
+	}); err != nil {
 		t.Error(err)
 	}
 
@@ -249,7 +251,7 @@ func TestAllTenantsScope(t *testing.T) {
 	if _, err := postgres.Executor(conflict, pool); err == nil {
 		t.Error("Executor accepted both tenant and all-tenants marker")
 	}
-	if err := postgres.RunInTransaction(conflict, pool, func(context.Context) error { return nil }); err == nil {
+	if err := postgres.RunInTransaction(conflict, pool, func(postgres.TxContext) error { return nil }); err == nil {
 		t.Error("transaction accepted both tenant and all-tenants marker")
 	}
 

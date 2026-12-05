@@ -57,22 +57,9 @@ e2e/testdata/<operation>/
 
 ### Relationship files
 
-`relationships.json` is an array of permission relationships:
-
-```json
-[
-  {
-    "tenant": "tadoku/prod",
-    "object": "app:root",
-    "relation": "admins",
-    "subject": "user:11111111-1111-4111-8111-111111111111"
-  }
-]
-```
-
 The harness replaces every stored relationship with the
-[production baseline](./scenario-fixtures.md#production-baseline) and these
-rows, so an absent file grants no roles.
+[production baseline](./scenario-fixtures.md#production-baseline) and the rows
+in `relationships.json`, so an absent file grants no roles.
 
 ### Comparison
 

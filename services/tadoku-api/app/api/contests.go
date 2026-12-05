@@ -77,7 +77,7 @@ func (a *Application) CreateContest(ctx context.Context, parameters CreateContes
 	}
 
 	var result *contests.Contest
-	err = postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, creatorID); err != nil {
 			return err
 		}
@@ -247,7 +247,7 @@ func (a *Application) UpsertContestRegistration(ctx context.Context, parameters 
 		return err
 	}
 
-	return postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, userID); err != nil {
 			return err
 		}

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Stand-in go for install-dev-cli_test.sh. go install fails over HTTPS while $STUB/https-fails exists and succeeds
+# with the SSH insteadOf rewrite; it installs a dev that prints its version into $STUB/gobin.
+set -euo pipefail
+
+case $1 in
+  env) [[ $2 == GOBIN ]] && echo "$STUB/gobin" || echo "$STUB/gopath" ;;
+  install)
+    echo "go install $2 rewrite=${GIT_CONFIG_KEY_0:-}=${GIT_CONFIG_VALUE_0:-}" >>"$STUB/calls"
+    if [[ -e $STUB/https-fails && ${GIT_CONFIG_KEY_0:-} != url.git@github.com:.insteadOf ]]; then
+      echo "fatal: could not read Username for 'https://github.com'" >&2
+      exit 1
+    fi
+    mkdir -p "$STUB/gobin"
+    printf '#!/bin/sh\necho "dev %s"\n' "${2#*@}" >"$STUB/gobin/dev"
+    chmod +x "$STUB/gobin/dev"
+    ;;
+  *) echo "go stub: unexpected: $*" >&2; exit 1 ;;
+esac

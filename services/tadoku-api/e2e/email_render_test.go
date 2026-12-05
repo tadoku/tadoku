@@ -22,7 +22,8 @@ import (
 )
 
 // emailRenderer serves tadoku-email's POST /render. It renders the subject "Rendered <template>" and, as text and
-// inside <pre> as HTML, each data value as a "name: value" line in name order.
+// inside <pre> as HTML, each data value as a "name: value" line in name order. It closes every connection after its
+// response, so no idle client connection outlives a synctest bubble.
 type emailRenderer struct {
 	url      string
 	close    func()
@@ -33,7 +34,7 @@ type emailRenderer struct {
 
 func newEmailRenderer() *emailRenderer {
 	fixture := &emailRenderer{status: http.StatusOK}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
 			Template string            `json:"template"`
 			Data     map[string]string `json:"data"`
@@ -57,6 +58,8 @@ func newEmailRenderer() *emailRenderer {
 			"text":    text,
 		})
 	}))
+	server.Config.SetKeepAlivesEnabled(false)
+	server.Start()
 	fixture.url, fixture.close = server.URL, server.Close
 	return fixture
 }

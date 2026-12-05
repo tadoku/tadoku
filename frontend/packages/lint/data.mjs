@@ -64,7 +64,8 @@ export const noClockInRender = {
     return {
       NewExpression: node => node.callee.type === 'Identifier' && node.callee.name === 'Date' && !node.arguments.length && check(node),
       CallExpression(node) {
-        if (isClock(node.callee)) check(node)
+        // `Date()` without `new` returns the current time as text.
+        if (isClock(node.callee) || (node.callee.type === 'Identifier' && node.callee.name === 'Date')) check(node)
         // `useState(Date.now)` and `.map(utcToday)` call the clock where they run, unless a deferred callee takes it.
         if (!deferredCallees.has(calleeName(node))) for (const argument of node.arguments) if (isClock(argument)) check(argument)
       },
@@ -185,17 +186,27 @@ export const queryKeys = {
         } else if (node.type === 'LogicalExpression') {
           walk(node.left), walk(node.right)
         } else if (node.type === 'CallExpression') {
+          // `ids.map(id => ['log', id])` lists what its callback returns, so each returned value is a key.
+          if (propertyName(node.callee.property) === 'map') {
+            for (const argument of node.arguments) {
+              const callback = argument.type === 'Identifier' ? value(argument) : argument
+              if (isFunction(callback)) returned(callback).forEach(literal)
+            }
+          }
           if (node.callee.type === 'Identifier') walk(node.callee)
           node.arguments.forEach(walk)
         }
       }
       walk(root)
     }
-    // A filters object held in a const reads like one written in the call.
-    const filters = node => {
+    // The `queryKey`s of a filters object, read through consts and spreads such as `{...filters, exact: true}`.
+    const filterKeys = (node, seen = new Set()) => {
       node = unwrap(node)
-      const held = node?.type === 'Identifier' ? unwrap(value(node)) : undefined
-      return held?.type === 'ObjectExpression' ? held : node
+      if (node?.type === 'Identifier') node = unwrap(value(node))
+      if (node?.type !== 'ObjectExpression' || seen.has(node)) return []
+      seen.add(node)
+      return node.properties.flatMap(each => each.type === 'SpreadElement' ? filterKeys(each.argument, seen)
+        : propertyName(each.key) === 'queryKey' ? [each.value] : [])
     }
     const isChanged = type => type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && type.typeName.name === 'Changed'
     const typedFunction = node => {
@@ -208,7 +219,7 @@ export const queryKeys = {
         const name = calleeName(node)
         if (cacheMethods.has(name)) {
           literal(node.arguments[0])
-          literal(property(filters(node.arguments[0]), 'queryKey'))
+          filterKeys(node.arguments[0]).forEach(literal)
         } else if (name === 'settleMutation') changed(node.arguments[2])
       },
       VariableDeclarator(node) {

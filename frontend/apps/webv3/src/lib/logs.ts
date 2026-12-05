@@ -102,8 +102,11 @@ const getScorePreview = createServerFn({ method: 'GET' })
     return readScorePreview(data)
   })
 
+const tagSuggestionsSchema = z.object({ accountId: z.guid(), query: z.string().max(255) })
+export type TagSuggestionsRequest = z.infer<typeof tagSuggestionsSchema>
+
 const getTagSuggestions = createServerFn({ method: 'GET' })
-  .inputValidator(z.string().max(255))
+  .inputValidator(tagSuggestionsSchema)
   .handler(async ({ data }) => {
     const { readTagSuggestions } = await import('./logs.server')
     return readTagSuggestions(data)
@@ -120,13 +123,13 @@ export const logKeys = {
 }
 
 /**
- * The suggested tags of the draft's account containing `query`, with how often they used each. A failed read suggests nothing; the
- * previous suggestions stay visible while the next ones load.
+ * The suggested tags of the draft's account containing `query`, with how often they used each. Another session suggests
+ * nothing, as does a failed read; the previous suggestions stay visible while the next ones load.
  */
 export const tagSuggestionsQuery = (accountId: string, query: string) => queryOptions({
   queryKey: [...logKeys.tagSuggestions(accountId), query],
   queryFn: async (): Promise<ImmersionTagSuggestion[]> => {
-    const result = await getTagSuggestions({ data: query })
+    const result = await getTagSuggestions({ data: { accountId, query } })
     return result.ok ? result.data.suggestions : []
   },
   placeholderData: keepPreviousData,

@@ -1,7 +1,7 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { adminKeys, adminOnly } from './admin-access'
-import { settleMutation, unanswered } from './mutation'
+import { settleMutation } from './mutation'
 import type { Content, Read, Result } from './result'
 import { viewerQueryOptions } from './session'
 import { z } from './zod'

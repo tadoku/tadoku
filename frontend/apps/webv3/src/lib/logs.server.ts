@@ -14,7 +14,7 @@ import {
   type ImmersionTagSuggestions,
 } from 'api-client'
 import type { LogContestsUpdate, LogUpdate, NewLog, ScorePreviewInput } from './log-draft'
-import type { ImmersionLog, LogFailure, LogOptions, OwnerRegistrations, Registration } from './logs'
+import type { ImmersionLog, LogFailure, LogOptions, OwnerRegistrations, Registration, TagSuggestionsRequest } from './logs'
 import type { Result } from './result'
 import { readAccount, readAsVisitor, readViewer, sessionCookie, sessionRequest } from './session.server'
 
@@ -199,10 +199,13 @@ export async function readScorePreview(input: ScorePreviewInput): Promise<Result
   }))
 }
 
-/** The tags the viewer used most that contain `query`, with their usage counts, followed by common tags. */
-export async function readTagSuggestions(query: string): Promise<Result<ImmersionTagSuggestions, LogFailure>> {
-  const cookie = sessionCookie()
-  if (!cookie) return { ok: false, reason: 'signed-out' }
+/**
+ * The tags `accountId` used most that contain `query`, with their usage counts, followed by common tags. Refused when
+ * the session belongs to another account, so they are never cached under the wrong account.
+ */
+export async function readTagSuggestions({ accountId, query }: TagSuggestionsRequest): Promise<Result<ImmersionTagSuggestions, LogFailure>> {
+  const session = await draftOwnerCookie(accountId)
+  if (!session.ok) return session
 
-  return answer(immersionLogTagSuggestions({ ...sessionRequest('immersionLogTagSuggestions', cookie), query: { query } }))
+  return answer(immersionLogTagSuggestions({ ...sessionRequest('immersionLogTagSuggestions', session.data), query: { query } }))
 }

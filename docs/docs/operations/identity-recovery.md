@@ -8,9 +8,7 @@ description: How to respond to a production incident in sign-in, sessions or acc
 Read this when a production incident in sign-in, sessions or account data might
 call for reverting identity changes or restoring identity data.
 
-**Fix forward by default.** The canonical tenant `tadoku/prod` runs on native
-accounts, sessions and recovery tokens in the Tadoku API database, with the
-`tadoku_session` cookie; see
+**Fix forward by default.** Identity data lives in the Tadoku API database; see
 [Identity accounts and sessions](../tadoku-api/identity.md). Treat any restore
 of that data as a stateful change that needs an explicit, authorized
 disposition.
@@ -37,15 +35,14 @@ statistical thresholds to an authorized decision.
 Keep native accounts, sessions, recovery tokens, retained email and access
 tokens unless the incident owner authorizes a specific disposition. Never copy
 password hashes, email addresses or tokens off the cluster, and never reset or
-delete accounts or their history to repair an incident. No step on this page
-restores, resets or deletes a database.
+delete accounts or their history to repair an incident.
 
 ## Database recovery
 
-Production runs on PlanetScale Postgres. This repository does not record the
-production database, branch, backup schedule, retention or latest recoverable
-point, and none of them is verified here. Read them from the provider account
-before relying on any recovery.
+Production runs on PlanetScale Postgres, and Tadoku has no separate backup job.
+This repository does not record the production database, branch, backup
+schedule, retention or latest recoverable point. Read them from the provider
+account before relying on any recovery.
 
 PlanetScale documents [backups and restores](https://planetscale.com/docs/postgres/backups),
 [point-in-time recovery](https://planetscale.com/docs/postgres/backups/point-in-time-recovery),
@@ -57,9 +54,9 @@ Custom and manual backups can also cost money.
 1. **Identify the target.** From provider account metadata, record the database
    and branch that the production Tadoku API uses. Secret names do not identify
    them.
-2. **List the tables in scope.** Native identity: `accounts`, `sessions`,
-   `recovery_tokens`, `emails` and `access_tokens`, from migration 52. Related:
-   `users`, `tenants` and `tenant_overrides`.
+2. **List the tables in scope.** The identity tables created by
+   `services/tadoku-api/migrations/0052_identity_v2.up.sql`, plus `users`,
+   `tenants` and `tenant_overrides`.
 3. **Read coverage.** Record the backup schedule, retention, oldest backup and
    latest recoverable point. Point-in-time recovery needs a base backup plus
    write-ahead log covering the commits to recover.

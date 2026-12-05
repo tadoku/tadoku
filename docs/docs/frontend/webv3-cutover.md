@@ -17,11 +17,10 @@ hand.
 
 1. **Flagged release.** Webv3 serves `next.tadoku.app`, and accounts in the
    `release-webv3-access` segment are sent there from Webv2, as
-   [Webv3 flagged release](webv3-flagged-release.md) describes. This is the step
-   before the host switch: grow the segment until the accounts on it use Webv3
-   without problems. Keep the `release-webv3` flag through and after the switch;
-   it is the fastest way to send accounts back to Webv2 if a rollback restores
-   Webv2.
+   [Webv3 flagged release](webv3-flagged-release.md) describes. Grow the
+   segment until its accounts use Webv3 without problems. Keep the
+   `release-webv3` flag through and after the switch: it is the fastest way to
+   send accounts back to Webv2 in a rollback.
 2. **Before the switch.** Make Webv3 able to carry all traffic.
 3. **Host switch.** Route `tadoku.app` to Webv3 in one change.
 4. **Afterwards.** Keep Webv2 running until the rollback window closes, then
@@ -31,27 +30,20 @@ hand.
 
 - **Replicas and disruption budget.** Webv3 runs two replicas spread across
   nodes, with a PodDisruptionBudget of `minAvailable: 1` and a 5-second
-  `preStop` delay, so a node drain, an eviction or a rollout never leaves it
-  without a ready pod. Keep all three while Webv3 serves `tadoku.app`.
+  `preStop` delay. Keep all three while Webv3 serves `tadoku.app`.
 - **Environment.** Production already sets `TADOKU_WEB_URL=https://tadoku.app`,
-  so `tadoku.app` is Webv3's web host and becomes indexable once it serves
-  Webv3. `TADOKU_API_URL` points at in-cluster Oathkeeper, so the canonical hosts'
-  server-side API calls never pass the edge, and neither its rate limits nor its
-  access logs see them; branch hosts still read through their public preview
-  API. Nothing else changes; [Webv3 production container](webv3-container.md)
-  lists the variables.
+  and `TADOKU_API_URL` points at in-cluster Oathkeeper, so server-side API
+  calls bypass the edge's rate limits and access logs. Nothing else changes;
+  [Webv3 production container](webv3-container.md) lists the variables.
 - **Health checks.** Webv2 answers `/api/health`; Webv3 answers `/healthz`.
   After the switch, `https://tadoku.app/api/health` reaches Webv3 and answers
   404. Point every monitor or probe of that path at `/healthz` in the same change.
-  The homelab blackbox probe reads `https://tadoku.app/` and needs no change.
 - **Canary.** `.github/workflows/webv3-production-canary.yaml` signs in on the
   host Webv3 serves for everyone: `WEBV3_BASE_URL` is `https://next.tadoku.app`
-  until `tadoku.app` reaches Webv3, and `https://tadoku.app` after. The host
-  moves in GitOps pull requests and the base URL in a pull request here, so the
-  two never land together, and a run against the host Webv2 serves goes red
-  without any Webv3 fault. Change the base URL only where the host switch and
-  the rollback below say, so it always names a host Webv3 serves;
-  `next.tadoku.app` serves Webv3 throughout.
+  until `tadoku.app` reaches Webv3, and `https://tadoku.app` after. The host and
+  the base URL change in different repositories and never land together, so
+  change the base URL only where the host switch and the rollback below say; a
+  run against the host Webv2 serves goes red without a Webv3 fault.
 - **Request IDs.** The tadoku HTTPS listeners and the internal Gateway must keep
   an incoming `X-Request-Id`, or Webv3's and Tadoku API's log lines will not
   join on `correlation_id`; see [Webv3 server logs](webv3-server-logs.md).
@@ -75,11 +67,9 @@ on Webv2 until its route is removed.
      `/api/internal`, a longer path prefix.
    - **No edge `X-Robots-Tag` header.** The `frontend-webv3` HTTPRoute must
      not set `X-Robots-Tag`: HTTPRoute filters cannot match a hostname, so with
-     `tadoku.app` on the same route every page would be noindex. Webv3 itself sends
-     `X-Robots-Tag: noindex` from every host that is not its web host, as
-     [headers, indexing and sharing](webv3-indexing.md) describes, so
-     `next.tadoku.app` stays out of search results without it. The route that
-     serves `tadoku.app` must add no `X-Robots-Tag`.
+     `tadoku.app` on the same route every page would be noindex. Webv3 itself
+     marks other hosts noindex; see
+     [headers, indexing and sharing](webv3-indexing.md).
 2. **Check admission.** After Argo CD syncs, both conditions must be `True` for
    the `https-apex` parent before you go on:
 
@@ -115,11 +105,9 @@ After Argo CD syncs:
   `Disallow: /`.
 - An `/api/internal` read and signing in and out through the account host work.
 - **A write on `tadoku.app`.** Signed in on `https://tadoku.app` with your own
-  account, not the canary's, whose state the canary depends on, save a log
-  without adding it to a contest and then delete it. The canary never writes, so
-  this is the first deliberate check that Webv3's server-function writes and
-  their same-origin check work on `tadoku.app`. A save whose `/_serverFn/`
-  POST answers 403 `Forbidden` points at that check: it accepts only an `Origin`
+  account, not the canary's, save a log without adding it to a contest and then
+  delete it; the canary never writes. A save whose `/_serverFn/`
+  POST answers 403 `Forbidden` points at the same-origin check: it accepts only an `Origin`
   equal to `TADOKU_WEB_URL`'s scheme plus the `Host` header Webv3 receives, and
   a `Sec-Fetch-Site` of `same-origin` when the browser sends one. Check that the
   route does not rewrite the `Host` header and that `TADOKU_WEB_URL` uses
@@ -127,12 +115,9 @@ After Argo CD syncs:
 - **A Webv2 tab opened before the switch.** Before step 3, open a Webv2 tab on
   `tadoku.app`, signed out or with an account outside the `release-webv3-access`
   segment, since Webv2 sends accounts in it to `next.tadoku.app`. After step 3,
-  reload it: it must show Webv3. Until a visitor reloads, such a tab keeps
-  rendering Webv2 for every kind of page it already ran, including the ones Next
-  prefetched for links that were on screen, and its reads and writes go to
-  `/api/internal`, which keeps reaching the API. A link to a kind of page it has
-  not loaded requests that page's `/_next/static/*` script, which Webv3 answers
-  with 404, and Next falls back to a full page load that ends on Webv3.
+  reload it: it must show Webv3. Before a reload such a tab keeps rendering
+  Webv2 pages it already loaded; a link to a page it has not loaded gets a 404
+  for its `/_next/static/*` script and falls back to a full load on Webv3.
 - Run the canary's signed-in journey against `https://tadoku.app` with a
   `workflow_dispatch` once step 4 has merged, and watch the edge 5xx ratio of the
   `frontend-webv3` HTTPRoute and Webv3's `ssr_error` and `upstream_failure` lines
@@ -146,9 +131,7 @@ After Argo CD syncs:
   `https-apex`.
   1. Point the canary's `WEBV3_BASE_URL`, and the host its Notify message names,
      back at `https://next.tadoku.app` in a pull request here, and merge it
-     before the GitOps changes. `next.tadoku.app` keeps serving Webv3, so the
-     canary never reaches Webv2. A canary run that started or queued before the
-     merge keeps the old URL, so wait until no `webv3-production-canary` run
+     before the GitOps changes. Wait until no `webv3-production-canary` run
      from an earlier commit is queued or in progress (cancel it if it must not
      finish) before you go on.
   2. Restore the `frontend-webv2` HTTPRoute. Its namespace is still on the
@@ -170,15 +153,14 @@ After Argo CD syncs:
   rollback is possible. If Webv3 itself is at fault, also empty the
   `release-webv3-access` segment, or flagged accounts are sent back to it.
 
-  Webv3 tabs left open across the rollback send every server-function call, for
-  in-app navigation as well as saves, to `/_serverFn/*`, and load route scripts
-  from `/assets/*`. Webv2 answers both with a 404 and no outdated-build header,
-  so the outdated-build reload does not happen: navigation can show the error
-  page, and saves fail until the visitor reloads. Unsaved form input is lost on reload.
-- **A broken release.** While Webv2 is still deployed, nothing rolls Webv3 back
-  automatically; rolling back is the owner's decision. Once Webv2 is retired, a
-  Webv3 5xx burst or a red canary rolls Webv3 back to the previous image
-  automatically. The homelab's Tadoku web alerts runbook gives the rollback for
+  Webv2 answers a Webv3 tab's `/_serverFn/*` and `/assets/*` requests with a
+  404 and no outdated-build header, so the
+  [outdated-build reload](webv3-status-codes.md) does not happen: navigation can
+  show the error page and saves fail until the visitor reloads, losing unsaved
+  input.
+- **A broken release.** While Webv2 is still deployed, rolling Webv3 back is the
+  owner's decision. Once Webv2 is retired, a Webv3 5xx burst or a red canary
+  rolls Webv3 back to the previous image automatically. The homelab's Tadoku web alerts runbook gives the rollback for
   each phase: the `release-webv3-access` segment before the host switch, the
   previous image after it.
 
@@ -188,12 +170,11 @@ The Webv3 alerts open an SRE incident that investigates and reports to the
 owner with its evidence. While Webv2 is still deployed, none of them rolls
 Webv3 back; after that, see [A broken release](#rollback).
 
-- **Check Tadoku API's health first.** An API outage makes Webv3's resource pages
-  answer 503 ([status codes](webv3-status-codes.md)), and those 503s count toward
-  `TadokuWebv3ServerErrorBurst`, so an API failure can fire it for a healthy
-  Webv3 release. Rolling Webv3 back does not fix the API.
+- **Check Tadoku API's health first.** An API outage makes Webv3's pages answer
+  503 ([status codes](webv3-status-codes.md)), which fires
+  `TadokuWebv3ServerErrorBurst` for a healthy Webv3 release.
 - **A red canary.** Check that its `WEBV3_BASE_URL` names the host Webv3 serves
-  for everyone; a run against the host Webv2 serves fails without a Webv3 fault.
+  for everyone.
 - **A gateway 504 with no Webv3 log line.** Nothing on the production path times
   out within Webv3's 8-second upstream deadline, so a 504 with no
   `upstream_failure` or `ssr_error` line means Webv3 did not answer the edge, not
@@ -211,13 +192,12 @@ Webv3 back; after that, see [A broken release](#rollback).
 ## After the rollback window
 
 - Retire Webv2's Deployment and HTTPRoute, and the `/api/health` entry of the
-  production config contract. Removing Webv2's service directory from the
-  GitOps repository ends the rollout: from then on a Webv3 5xx burst or a red
-  canary rolls Webv3 back automatically.
+  production config contract (`tools/ci/configcontract/contract.json`).
+  Removing Webv2's service directory from the GitOps repository ends the
+  rollout and turns on automatic rollback.
 - Redirect `next.tadoku.app` with a route of its own: move `next.tadoku.app`
   and the `https-next` listener off the `frontend-webv3` HTTPRoute onto a new
   HTTPRoute for `next.tadoku.app` only, whose rule answers a `301` to
   `tadoku.app` as the `www-redirect` route does. Keep `frontend-webv3`, under
   that name, as the `tadoku.app` backend route; a redirect on it would send
-  `tadoku.app` to itself. The identity API keeps the `next.` host on its app
-  allowlist, so sign-ins that return there keep working until then.
+  `tadoku.app` to itself.

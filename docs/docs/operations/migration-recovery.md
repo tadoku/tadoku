@@ -5,34 +5,23 @@ description: How to contain and repair a failed Tadoku API migration that left s
 
 # Database migration recovery
 
-This runbook applies when Tadoku API's Argo CD migration Job fails
-and `schema_migrations.dirty` is `true`.
-
-The normal `/migrate` command deliberately supports only forward `up`
-migrations. The separate `/migrate-recovery` command supports:
-
-- `inspect`, which reads the current migration version and dirty state;
-- `force`, which changes migration metadata without running SQL.
-
-It does not support `down`, `drop`, or arbitrary migration steps.
+Read this when Tadoku API's Argo CD migration Job fails and
+`schema_migrations.dirty` is `true`. `/migrate-recovery` in
+`services/common/migrate-recovery/` provides `inspect` and a metadata-only
+`force`.
 
 ## Development migration branches
 
-Migration branch overlays use the automatically selected `isolated-database`
-profile described in
-[Migration branches](../develop/development-data.md#migration-branches).
-Their migration task runs in `tdk-dev-data`, uses the generated `tadoku_owner`
-Secret, and targets literal `tadoku-<route>`. A failed task prevents overlay
-startup; retain its output, database owner/marker and migration metadata before
+See
+[Migration branches](../develop/development-data.md#migration-branches) for the
+profile. A failed branch migration task prevents overlay startup; retain its output, database owner/marker and migration metadata before
 diagnosis. Stop the owning loop and confirm no migration or recovery process
 is active for that database. Fix forward; `force` still requires the physical
 schema assessment and human review described below.
 
 Do not point the branch task or a recovery Job at shared `tadoku`, copy
 production credentials, run down migrations, or erase the retained database as
-a retry shortcut. `dev down` replays the recorded branch database to remove
-tenant/provider state and retains the database. Any removal requires the
-exact-name inventory and approval in
+a retry shortcut. Removing the database requires the approval in
 [Development base data safety](./development-base.md#data-safety).
 
 ## Safety rules
@@ -64,8 +53,8 @@ Do not start another Argo sync while recovery is in progress.
 
 ## 2. Preserve evidence and backup
 
-PlanetScale takes the production database backups and provides the point-in-time
-recovery (PITR) points referenced in this runbook. There is no separate backup job.
+Backups and point-in-time recovery (PITR) come from the provider; see
+[Database recovery](./identity-recovery.md#database-recovery).
 
 Capture:
 
@@ -80,11 +69,9 @@ the backup can be listed or restored in an isolated environment.
 
 ## 3. Inspect migration metadata
 
-The `/migrate-recovery` binary ships in the `tadoku-api-migrations` image.
-Before running a recovery Job, verify that the chosen image contains
-`/migrate-recovery` and the exact SQL migration set for the failed release.
-Publish and pin a reviewed image with both before using this example. Do not
-substitute an arbitrary newer migration image.
+Before running a recovery Job, verify that the chosen `tadoku-api-migrations`
+image contains `/migrate-recovery` and the exact SQL migration set for the
+failed release, and pin its reviewed digest. Do not substitute a newer image.
 
 Use the same database owner Secret and migration source as the migration
 Job `tdk-prod-tadoku-api/tadoku-api-migrate`:
@@ -142,13 +129,7 @@ spec:
                   key: postgres-password
 ```
 
-Expected dirty output:
-
-```text
-version=13 dirty=true
-```
-
-Cross-check it directly:
+Cross-check its output directly:
 
 ```sql
 select version, dirty from schema_migrations;
@@ -160,7 +141,12 @@ If the two results disagree, stop and investigate the database URL,
 ## 4. Determine the physical database state
 
 A dirty version means migration `V` started but did not complete cleanly. It
-does not prove whether zero, some, or all statements took effect.
+does not prove whether zero, some, or all statements took effect. The runner
+sends each file as one query, so PostgreSQL applies a multi-statement file in
+one implicit transaction. A non-transactional migration, such as
+`create index concurrently`, can leave partial state; its header comment must
+say why it runs outside a transaction and how to detect and repair a partial
+run.
 
 Compare the failed `V.up.sql` with:
 
@@ -199,14 +185,7 @@ metadata.
 
 ## 6. Repair migration metadata
 
-Only after the physical database has been verified, run `force`. The command
-requires:
-
-- the dirty version observed by `inspect`;
-- the target version matching the verified physical schema;
-- a second copy of the target version as explicit confirmation.
-
-For a dirty version `13` whose physical changes were completely reverted to
+Only after the physical database has been verified, run `force`. For a dirty version `13` whose physical changes were completely reverted to
 version `12`:
 
 ```text
@@ -218,22 +197,8 @@ version `12`:
   force
 ```
 
-Set `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DATABASE`, `POSTGRES_SSLMODE`,
-`POSTGRES_USER`, and `POSTGRES_PASSWORD` in the command environment. The
-command rejects `POSTGRES_URL` and has no `-database` URL flag, so credentials
-cannot be supplied as a complete URL.
-
-The command refuses to run if:
-
-- the database has no migration version or is not dirty;
-- the observed dirty version is not `13`;
-- the target version is newer than the observed dirty version;
-- the confirmation does not match the target;
-- any guard is omitted.
-
-The command reads the metadata again after `force` and fails if the target is
-not clean. Run a separate `inspect` Job as an independent check. Expected
-output:
+Supply credentials through the same `POSTGRES_*` variables as the inspect Job.
+Then run a separate `inspect` Job as an independent check. Expected output:
 
 ```text
 version=12 dirty=false
@@ -245,8 +210,8 @@ Retain the recovery Job and logs as evidence until the incident is closed.
 
 1. Never edit a migration that succeeded in another environment.
 2. Add a new forward migration that is safe from the verified database state.
-3. Test first-run, dirty-recovery, forward-fix, and no-op behavior against a
-   disposable PostgreSQL database.
+3. Test it against a disposable PostgreSQL database; `k8s/dev/base/e2e/migrations.cjs`
+   covers the runner's first-run, failure, recovery and no-op paths.
 4. Publish a reviewed Tadoku API migrations image containing the corrected migrations.
 5. Manually sync the Application while automated sync remains disabled.
 6. Verify:
@@ -256,17 +221,3 @@ Retain the recovery Job and logs as evidence until the incident is closed.
    - API and data-integrity smoke checks pass;
    - a subsequent migration run reports `no change`.
 7. Restore image updates and automated sync only after the soak period.
-
-## Migration authoring requirement
-
-PostgreSQL migrations must use explicit `begin` and `commit` when every
-statement in the migration supports transactional execution. Migrations that
-cannot be transactional must document:
-
-- why;
-- possible partial states;
-- detection queries;
-- compensating or completion SQL;
-- backup and restore expectations.
-
-Test both failure and recovery paths before production adoption.

@@ -35,18 +35,15 @@ exception.
 - **Core logic provides the complete set of building blocks for its domain,**
   so features compose them instead of extending it. Its options and
   configuration still follow current needs.
-- **Core logic imports only `internal/` packages and libraries.** It declares
-  its port, the state owner implements it, and a composition root wires them. A
-  port with one production implementation is allowed at this boundary; an
-  interface added only to inject mocks is not. See
+- **Core logic declares its port, the state owner implements it, and a
+  composition root wires them.** A port with one production implementation is
+  allowed at this boundary; see
   [Dependencies](../tadoku-api/conventions.md#dependencies).
 - **Only the state owner may wrap the concern's runtime for its own
   vocabulary.** Other features hold none of the runtime; they declare
   vocabulary and return values.
 - **`app/` enforces inside the transaction of the write it follows.** Features
   return values for it to act on, such as jobs to enqueue.
-- **A feature receives facts owned by another feature from `app/`,** as a value
-  or a lookup, instead of importing that feature.
 
 Feature-flag vocabulary is the exception: it is declared centrally, as
 [Adding a flag](./feature-flags.md#adding-a-flag) describes.
@@ -59,12 +56,10 @@ Feature-flag vocabulary is the exception: it is declared centrally, as
 3. Enforce them in `app/`: checks in the operation, writes inside its
    transaction.
 4. Register them where the concern's page says.
-5. Leave imports and visibility unchanged.
 
 ## Design a new concern
 
 Give each part its home from the table. When the only logic is the state's own
-protocol, there is no core logic package. A new `internal/` package gets the
-narrowest visibility and an entry in the `internal` policy in `.depolicy.yaml`;
-see [Adding a package](../tadoku-api/import-boundaries.md#adding-a-package). Any
+protocol, there is no core logic package. To add an `internal/` package, see
+[Adding a package](../tadoku-api/import-boundaries.md#adding-a-package); any
 other import or visibility change is a design question for the pull request.

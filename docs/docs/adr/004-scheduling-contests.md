@@ -56,10 +56,10 @@ The API responsible for managing contests `immersion-api` can check if a contest
 
 I've [implemented](https://github.com/tadoku/tadoku/commit/5a15fba023d09f09c4899b8d0fcea9b0cb2b0102) it using solution 2. There were some challenges which I wasn't aware of previously:
 
-1. `pg_cron` can only be installed in one database (usually the default `postgres` database).
+1. `pg_cron` can only be installed in one database. Production runs it in the `tadoku` application database; see `services/tadoku-api/migrations/README.md`.
 2. `pg_cron` creates a new connection for running the job. This means we need to configure the job with the right credentials in order to run. The predefined scheduling functions don’t support socket-based connections, which required us to insert the job into the database manually.
 3. The database is slightly different in production and development. I've opted to create a staging database on the k8s cluster which mimics the production cluster (minus the actual production data). This was used to develop the function and test scheduling functionality.
-4. Since scheduling is done in a different database, we had to manually run them instead of including them in the migration files.
+4. Configuring the jobs requires administrative credentials, so they are inserted manually instead of through migration files.
 
 In retrospect, solution 1 may have been simpler to implement. However, it's not worth the time migrating over now that we have solution 2 working.
 

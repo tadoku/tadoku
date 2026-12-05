@@ -9,14 +9,13 @@ sidebar_position: 2.5
 Read this before you write or change any handwritten Go, including tests.
 Comment rules are in [Conventions](./conventions.md#readability).
 
-`gofmt` is the floor, not the bar. It passes code that is hard to read, so
-review applies these rules on top of it. They apply to new and changed code;
-do not reformat untouched code in an unrelated change.
+`tools/ci/gopolicy` enforces `gofmt`, and `tools/ci/check_pr_diff.sh`
+rejects added lines over 120 columns. These rules cover the layout neither
+check can judge. Apply them to new and changed code; do not reformat untouched
+code in an unrelated change.
 
 ## Line length and wrapping
 
-- Keep lines under about 120 columns. Wrap anything longer rather than relying
-  on horizontal scrolling.
 - A signature that does not fit puts one parameter per line, with the closing
   parenthesis and results on their own line:
 
@@ -42,22 +41,17 @@ do not reformat untouched code in an unrelated change.
   if err != nil || current != want {
   ```
 
-- Split a long string literal with `+` only when the joined text stays
-  identical.
-
 ## Grouping with blank lines
 
 - A function body is a sequence of cohesive groups of roughly 3 to 12 lines,
-  each doing one thing, separated by single blank lines. A run of more than
-  about 15 lines without a break needs a reason, such as one statement or one
-  data table.
-- Typical groups: validation, setup, the main work, cleanup and result
-  mapping. In handlers, separate authorization, input extraction, persistence
-  and response mapping.
+  each doing one thing, separated by single blank lines: validation, setup, the
+  main work, cleanup, result mapping; in handlers, authorization, input,
+  persistence, response. A run of more than about 15 lines without a break
+  needs a reason, such as one statement or one data table.
 - Keep an `if err != nil` check attached to the statement that produced the
   error, and a `defer` attached to the acquisition it releases.
-- Do not add a blank line after every statement, at the start or end of a
-  block, or twice in a row.
+- Do not add a blank line after every statement or at the start or end of a
+  block.
 
 ## Composite literals and data
 

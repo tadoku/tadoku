@@ -1,12 +1,9 @@
 # Supported development acceptance (development cluster only)
 
-Scope: webv2, webv3, authv2, tadoku-api and tadoku-worker. Token-reflector is base-only.
-Paper styleguide is deferred; its local pnpm workflow is independent.
-
-Use dev-cli v0.13.0 or newer and only the `homelab-talos-dev` context. Record
-the source/CLI revision, exact command, owner, route and full tenant key, Pod
-UID/image, browser screenshot and result outside Git. Retain commands and
-sanitized output with the PR report. Do not include credentials or cookies.
+Run these gates for changes to routing or synchronization, and before
+publishing a dev-cli release. Record the source and CLI revision, exact command,
+owner, route, full tenant key, Pod UID and image, browser screenshot and result
+with the PR evidence, never in Git and never with credentials or cookies.
 
 ## Failure modes and gates
 
@@ -14,8 +11,7 @@ sanitized output with the PR report. Do not include credentials or cookies.
    for a webv2-only file and shared `packages/ui` code. Expect webv2 only for
    both.
    A Webv3 file selects only Webv3; an authv2 file selects only authv2. Shared
-   `packages/paper-ui` files select both. Each Paper overlay must use Node22,
-   port 3000 and the Paper build watcher, running its own Vite server.
+   `packages/paper-ui` files select both.
 2. Render `kubectl --context homelab-talos-dev kustomize k8s/dev/base`. Validate with
    kubeconform. Verify the canonical account route on Envoy with Lab CA TLS
    and the configured hostname.
@@ -37,12 +33,9 @@ sanitized output with the PR report. Do not include credentials or cookies.
    recovers. Record five warm samples including all outliers: frontend p95 ≤2s,
    backend edit-to-ready/response p95 ≤10s, alongside local/cluster pressure.
 
-Selecting either Tadoku API or tadoku-worker must start both under one owner,
-with the same database and full branch tenant. A worker-only source edit
-must refresh only its process; an API-only edit must leave the worker Pod UID
-and process unchanged. `dev status` and `dev logs tadoku-worker` must work,
-but no worker route or URL may be created. The tenant gates below cover their
-ownership and teardown.
+A worker-only source edit must refresh only the worker process; an API-only edit
+must leave the worker Pod UID and process unchanged. `dev status` and
+`dev logs tadoku-worker` must work, but no worker route or URL may be created.
 
 ## Tenant lifecycle gates
 
@@ -144,9 +137,7 @@ Use an uncommitted scratch migration on an owned local branch; never merge it
 or run it against the shared base. Record the base migration version and
 database-name inventory before startup.
 
-1. Run `dev up --owner <owner> --service tadoku-api`. A migration-only change
-   needs that service flag because migration files select no deployable.
-   Require `profile=isolated-database`, the paired API/worker and the same
+1. Run `dev up --owner <owner> --service tadoku-api`. Require `profile=isolated-database`, the paired API/worker and the same
    resolved `tadoku-<route>` database and `tadoku/<route>` tenant. The database
    dependency, migration and tenant hooks must complete before startup.
 2. Query the isolated database through an authorized owner connection. Require
@@ -172,19 +163,9 @@ database-name inventory before startup.
    must remain Ready. Include the retained name in any later removal inventory;
    that requires separate exact-name approval.
 
-The offline E2E must also pass its profile/hook declarations, branch-only
-migration target, owner/runtime grants and legacy-owner refusal checks. Keep
-its report and the live commands, database owner/marker/version, persisted log,
-refusal output and cleanup scans outside Git with the PR evidence.
+Keep the database owner, marker and version, persisted log, refusal output and
+cleanup scans with the PR evidence.
 
-Branch selection comes from the branch hostname. Open the links printed by
-`dev up`; no selection cookie is needed for app, Webv3 or account. Check
-`X-Dev-Selected` on actual API responses and verify two owners in one profile.
-After down, require the branch URL to stop serving and confirm its HTTPRoutes,
-ListenerSet, Certificate and TLS Secret are gone.
-Run browsers with Lab CA trust; note any TLS verification bypass separately.
-
-These gates cover the supported dev-cli workflow. Repeat
-them for changes to routing or synchronization; publish CLI releases only after
-their live gates pass. Perform these checks within the authorized development
-scope. Named retained-database deletion requires separate explicit approval.
+After any down, the branch URL must stop serving and its HTTPRoutes,
+ListenerSet, Certificate and TLS Secret must be gone. Run browsers with Lab CA
+trust; report any TLS verification bypass.

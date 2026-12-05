@@ -90,7 +90,6 @@ const sidebars: SidebarsConfig = {
         'frontend/api-client',
         'frontend/webv2',
         'frontend/webv3',
-        'frontend/webv3-leaderboards',
         'frontend/authv2',
         'frontend/paper-styleguide',
         'frontend/styleguide',

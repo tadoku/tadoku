@@ -27,8 +27,7 @@ form's alert or `Flash`, or the message a confirm `Modal` shows. The screen
 maps each of its hook's reasons to its own message, keeps what the user entered
 and leaves the action enabled, so trying again is the same action. A refusal
 says nothing changed and why; `unavailable` says the outcome is unknown and
-whether retrying is safe. Admin
-screens show the message in
+whether retrying is safe. Admin screens show the message in
 `frontend/apps/webv3/src/components/admin-refused.ts` for `forbidden`.
 
 ## Query keys and the viewer

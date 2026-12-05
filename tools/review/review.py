@@ -40,16 +40,16 @@ CHUNK = 300_000  # bytes of diff per model call
 PROMPT = """You review a pull request of the Tadoku monorepo against the rules below. The repository is your working
 directory at the pull request's state; read files when the diff alone does not settle a rule.
 
-Most pull requests break none of these rules. Report a finding only when an added or changed line (or the
-description, for rules about the description) plainly does what a rule forbids or omits what a rule requires, so
-that a reviewer would block the merge for it. Each rule means exactly what it says: do not stretch it to related
-advice, and do not report missing tests, cases or explanations unless the rule itself requires them. Unchanged
-context, removed lines, generated code and code that predates the change are not findings. When unsure, do not
-report.
+Most pull requests break none of these rules. Report a finding only when an added or changed line (a removed line,
+for rules about removing something; the description, for rules about the description) plainly does what a rule
+forbids or omits what a rule requires, so that a reviewer would block the merge for it. Each rule means exactly
+what it says: do not stretch it to related advice, and do not report missing tests, cases or explanations unless
+the rule itself requires them. Unchanged context, generated code and code that predates the change are not
+findings. When unsure, do not report.
 
-For each finding give the rule's first ID, the file and line in the new version (file "description" and line 0 for
-the description), the offending line quoted exactly, and one sentence on how it breaks the rule. Return
-{"findings": []} when nothing breaks a rule.
+For each finding give the rule's first ID, the file and line in the new version (in the old version for a removed
+line; file "description" and line 0 for the description), the offending line quoted exactly, and one sentence on
+how it breaks the rule. Return {"findings": []} when nothing breaks a rule.
 CONTEXT"""
 CONTEXT = """
 <rules>
@@ -64,7 +64,7 @@ DIFF</diff>
 
 
 def git(*args, env=None):
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True, env=env).stdout
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True, errors="replace", env=env).stdout
 
 
 def snapshot(base):
@@ -109,17 +109,20 @@ def review(cli, context, ids):
     shape = schema(ids)
     with ThreadPoolExecutor() as pool:
         answers = list(pool.map(lambda _: ask(cli, fill(PROMPT, {"CONTEXT": context}), shape), range(2)))
-    fields = {"rule", "file", "line", "problem"}
-    if None in answers or not all(isinstance(f, dict) and fields <= f.keys() and f["rule"] in ids
-                                  for answer in answers for f in answer["findings"]):
+    fields = {"rule": str, "file": str, "line": int, "quote": str, "problem": str}
+    if None in answers or not all(isinstance(f, dict) and all(isinstance(f.get(k), v) for k, v in fields.items())
+                                  and f["rule"] in ids for answer in answers for f in answer["findings"]):
         return None
-    first, second = ({(f["rule"], f["file"]) for f in answer["findings"]} for answer in answers)
+    def key(finding):
+        return finding["rule"], os.path.normpath(finding["file"])
+
+    first, second = ({key(f) for f in answer["findings"]} for answer in answers)
     confirmed = first & second
     for finding in answers[0]["findings"] + answers[1]["findings"]:
-        if (finding["rule"], finding["file"]) not in confirmed:
+        if key(finding) not in confirmed:
             print(f"review: unconfirmed {finding['rule']} {finding['file']}:{finding['line']}: {finding['problem']}",
                   file=sys.stderr)
-    return [f for f in answers[0]["findings"] if (f["rule"], f["file"]) in confirmed]
+    return [f for f in answers[0]["findings"] if key(f) in confirmed]
 
 
 def ask(cli, prompt, shape):
@@ -161,9 +164,10 @@ def main():
     tree, diff = snapshot(base)
     title, body = os.environ.get("PR_TITLE"), os.environ.get("PR_BODY")
     description = f"{title or ''}\n\n{body or ''}" if title or body else git("log", "--format=%B", f"{base}..HEAD")
-    if not (title or body):
-        print("review: PR_TITLE and PR_BODY are unset, so the description rules check the commit messages; set them "
-              "to the pull request's title and body", file=sys.stderr)
+    if not body:
+        checked = "only the title" if title else "the commit messages"
+        print(f"review: PR_BODY is unset, so the description rules check {checked}; set PR_TITLE and PR_BODY to the "
+              "pull request's title and body", file=sys.stderr)
     # An empty diff still has a description to review.
     contexts = [fill(CONTEXT, {"RULES": rules.decode(), "DESCRIPTION": description, "DIFF": piece})
                 for piece in chunks(diff) or [""]]

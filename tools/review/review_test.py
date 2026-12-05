@@ -18,10 +18,12 @@ sys.dont_write_bytecode = True
 import check_pr_body  # noqa: E402
 
 RULES = "# Review rules\n\n- api1-11: A rule.\n- arch-53: Another rule.\n"
-FINDING = {"findings": [{"rule": "arch-53", "file": "services/a.go", "line": 7, "problem": "decides access"}]}
+FINDING = {"findings": [{"rule": "arch-53", "file": "services/a.go", "line": 7, "quote": "func Changed() {}",
+                         "problem": "decides access"}]}
 # The fakes log each prompt to $FAKE_LOG and answer as $FAKE_<CLI> says: pass, finding,
 # flaky (a finding on the first call only), chunked (a finding for the chunk with BIG-MARKER, no answer otherwise),
-# error, hang, garbage or malformed (a finding without its fields).
+# error, hang, garbage, malformed (a finding without its fields), mistyped (a list as the file) or
+# dotted (the finding, with ./ before the file on one of the calls).
 FAKE_CODEX = r"""#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
@@ -35,6 +37,12 @@ if mode == "flaky":  # the call that creates the marker reports the finding, the
         mode = "finding"
     except FileExistsError:
         mode = "pass"
+if mode == "dotted":  # the call that creates the marker names the file with ./
+    try:
+        os.close(os.open(os.environ["FAKE_LOG"] + ".dotted", os.O_CREAT | os.O_EXCL))
+        mode = "dotted"
+    except FileExistsError:
+        mode = "finding"
 assert "arch-53" in schema["properties"]["findings"]["items"]["properties"]["rule"]["enum"]
 if mode == "chunked":  # a finding in the chunk with the big file, no answer for the rest
     mode = "finding" if "BIG-MARKER" in prompt else "error"
@@ -44,7 +52,9 @@ if mode == "hang":
     import time
     time.sleep(60)
 answer = {"pass": '{"findings": []}', "finding": json.dumps(FINDING), "garbage": "I could not decide.",
-          "malformed": '{"findings": [{"rule": "arch-53"}]}'}[mode]
+          "malformed": '{"findings": [{"rule": "arch-53"}]}',
+          "dotted": json.dumps({"findings": [dict(FINDING["findings"][0], file="./services/a.go")]}),
+          "mistyped": json.dumps({"findings": [dict(FINDING["findings"][0], file=["services/a.go"])]})}[mode]
 open(args[args.index("-o") + 1], "w").write(answer)
 """.replace("FINDING", repr(FINDING))
 FAKE_CLAUDE = r"""#!/usr/bin/env python3
@@ -210,8 +220,14 @@ case("a confirmed finding in one chunk fails even when a later chunk gets no ans
      env={"FAKE_CODEX": "chunked", "FAKE_CLAUDE": "pass"}, want_code=1, want=["arch-53"],
      changes={"services/big.go": "// BIG-MARKER\n" + "x\n" * 160_000, "services/small.go": "package a\n"})
 case("without PR_TITLE and PR_BODY it warns that it reviews the commit messages", ["codex"], stamped=True,
-     want=["PR_TITLE and PR_BODY are unset"])
+     want=["PR_BODY is unset, so the description rules check the commit messages"])
 case("a finding without its fields counts as no answer", ["codex"], env={"FAKE_CODEX": "malformed"}, want=["skipped"])
+case("two runs naming the same file differently agree", ["codex"], env={"FAKE_CODEX": "dotted"}, want_code=1,
+     want=["arch-53"], calls=["codex", "codex"])
+case("a finding with a mistyped field counts as no answer and claude reviews", ["codex", "claude"],
+     env={"FAKE_CODEX": "mistyped"}, stamped=True, calls=["codex", "codex", "claude", "claude"])
+case("a title without PR_BODY warns that the body is missing", ["codex"], env={"PR_TITLE": "fix(x): the title"},
+     stamped=True, want=["PR_BODY is unset"])
 
 if failures == 0:
     print("review: all cases pass")

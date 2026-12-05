@@ -9,7 +9,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 
 - api1-11: A new feature operation belongs to the feature that owns the tables it reads and writes, not to the page or URL that calls it. Refactor: sqlstyle owners per query (W4a) covers SQL.
 - api1-22: app/ passes domain values to features; it never builds a feature's result struct field by field. Refactor: unexported fields and constructors on feature result types.
-- api1-33, api1-34: A feature never refuses with Forbidden/Unauthorized from role or permission facts, and facts about other users never authorize the actor or get cached. Refactor: move caches out of fact-owning features.
+- api1-33, api1-34: A feature other than features/authz never refuses with Forbidden/Unauthorized from role or permission facts, and facts about other users never authorize the actor or get cached. Refactor: move caches out of fact-owning features.
 - arch-53: authz.Roles.UserRoles describes another user's roles; never branch an access decision on its result. Refactor: rename to DescribeRoles returning a type without Require methods.
 - arch-40: Permissions and bans are read from storage per request: no package-level maps, sync.Map or token claims holding them. Refactor: gopolicy rule against package-level state in features/authz and internal/permissions.
 - arch-79: Code that decides access calls a permission check, not Relationships.Read followed by its own comparison. Refactor: Read returns a type that cannot be compared to an actor.
@@ -93,5 +93,5 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - ops-126: A Verification line is only a placeholder, such as "- n/a", "none" or "TODO", naming no check. Refactor: check_pr_body.py filler list.
 - api2-56: The "## Golden changes" text contradicts a rewritten golden's diff, such as calling a changed status or field "formatting only". Refactor: generated per-operation golden summary.
 - api2-112: A Flipt provider or SDK change is verified only with the protocol fixture and the description claims nothing more is needed. Refactor: none.
-- arch-64: The change removes a release check, gateway permission or provider state while its callers or its replacement are not yet in place. Refactor: none.
+- arch-64: The change removes a release check before its replacement behaviour is verified, or removes a gateway permission or provider state that existing callers still use. Refactor: none.
 - api2-159: A pull request that removes a job type's registration or payload golden does not state that no supported producer rollback can emit that type and that every supported worker rollback handles every version that may still be queued. Refactor: a release manifest of supported rollback revisions.

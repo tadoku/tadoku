@@ -36,6 +36,7 @@ expect pass "new migration" "echo 'create table b ();' >$dir/0002_b.up.sql"
 expect fail "edited applied migration" "echo '-- tweak' >>$dir/0001_a.up.sql"
 expect fail "deleted applied migration" "rm $dir/0001_a.down.sql"
 expect fail "renamed applied migration" "git mv $dir/0001_a.up.sql $dir/0003_a.up.sql"
+expect fail "applied migration replaced by a symlink" "rm $dir/0001_a.down.sql && ln -s 0001_a.up.sql $dir/0001_a.down.sql"
 expect pass "migrations README" "echo more >>$dir/README.md"
 expect fail "uncommitted edit to an applied migration" "echo '-- tweak' >>$dir/0001_a.up.sql" worktree
 expect fail "uncommitted deletion of an applied migration" "rm $dir/0001_a.down.sql" worktree

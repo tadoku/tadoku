@@ -1,7 +1,7 @@
 -- name: ListLanguages :many
 select code, name
 from languages
-order by name asc;
+order by name asc, code asc;
 
 -- name: ListLanguageNames :many
 select code, name

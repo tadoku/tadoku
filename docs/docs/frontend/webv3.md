@@ -33,8 +33,8 @@ Every whole count written with its noun goes through `countLabel` in
 `frontend/apps/webv3/src/lib/format.ts`. The UI calls the list of logs
 "activity" and one entry a "log".
 
-[Data reads and mutations](webv3-data.md) covers response parsing, shared
-result types, query keys and how mutation hooks settle.
+[Data reads and mutations](webv3-data.md) covers shared result types, reads
+that reset with the viewer and how a failed change is reported.
 
 ## Navigation and shell
 

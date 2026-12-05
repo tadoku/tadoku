@@ -8,6 +8,7 @@ import test from 'node:test'
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'check-config.mjs')
 const json = value => JSON.stringify(value, null, 2)
+const unsafeRules = Object.fromEntries(['argument', 'assignment', 'call', 'member-access', 'return'].map(name => [`typescript/no-unsafe-${name}`, 'error']))
 
 /** A workspace that passes every check; `changes` replaces or (with `null`) removes files. */
 function check(changes = {}) {
@@ -15,7 +16,7 @@ function check(changes = {}) {
     'package.json': json({pnpm: {overrides: {react: '18.2.0', 'react-dom': '18.2.0'}}, devDependencies: {'oxlint-tsgolint': '7.0.2009'}}),
     'pnpm-lock.yaml': "packages:\n  oxlint-tsgolint@7.0.2009:\n    resolution: {}\n",
     '.oxlintrc.json': json({categories: {correctness: 'off'}, overrides: [{files: ['apps/**'], rules: {}}]}),
-    '.oxlintrc.types.json': json({rules: {'typescript/no-unsafe-call': 'error'}, overrides: [{files: ['apps/webv3/src/lib/legacy.ts'], rules: {'typescript/no-unsafe-call': 'off'}}]}),
+    '.oxlintrc.types.json': json({rules: unsafeRules, overrides: [{files: ['apps/webv3/src/lib/legacy.ts'], rules: {'typescript/no-unsafe-call': 'off'}}]}),
     'apps/webv3/package.json': json({dependencies: {'api-client': 'workspace:*', zod: '4.6.6'}}),
     'apps/webv3/src/lib/zod.ts': 'export { z } from "zod/mini"\n',
     'apps/webv3/vite.config.ts': "export default { ssr: { noExternal: ['@tanstack/react-query', 'zod'] } }\n",
@@ -58,10 +59,13 @@ test('requires an exact oxlint-tsgolint version and no tsrs', () => {
 })
 
 test('rejects turning an unsafe-value check off for a whole application or package', () => {
-  for (const files of [['apps/webv3/**'], ['apps/webv3/src/**/*.{ts,tsx}'], ['packages/*/**'], ['**/*.ts'], ['apps/**/*.{ts,tsx}']]) {
-    fails(check({'.oxlintrc.types.json': json({overrides: [{files, rules: {'typescript/no-unsafe-member-access': 'off'}}]})}), /no-unsafe-member-access/)
+  for (const files of [['apps/webv3/**'], ['apps/webv3/src/**/*.{ts,tsx}'], ['packages/*/**'], ['**/*.ts'], ['apps/**/*.{ts,tsx}'], ['apps/**'], ['{apps,packages}/**']]) {
+    fails(check({'.oxlintrc.types.json': json({rules: unsafeRules, overrides: [{files, rules: {'typescript/no-unsafe-member-access': 'off'}}]})}), /no-unsafe-member-access/)
   }
-  fails(check({'.oxlintrc.types.json': json({rules: {'typescript/no-unsafe-return': 0}})}), /no-unsafe-return/)
+  fails(check({'.oxlintrc.types.json': json({rules: {...unsafeRules, 'typescript/no-unsafe-return': 0}})}), /no-unsafe-return/)
+  const {'typescript/no-unsafe-return': removed, ...withoutReturn} = unsafeRules
+  void removed
+  fails(check({'.oxlintrc.types.json': json({rules: withoutReturn})}), /no-unsafe-return/)
 })
 
 test('requires an application to declare zod exactly when its own code imports it', () => {

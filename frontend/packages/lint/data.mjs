@@ -74,6 +74,8 @@ function* keyParts(node) {
   else if (node.type === 'MemberExpression' && propertyName(node.property) === 'queryKey') return
   else yield node
 }
+/** `viewerId` and `currentViewer` name the viewer; `reviewerId` does not. */
+const namesViewer = name => /viewer/i.test(name ?? '') && !/[a-z]viewer/.test(name)
 const partNames = node => node.type === 'Identifier' ? [node.name]
   : node.type === 'MemberExpression' ? [propertyName(node.property), ...partNames(node.object)] : []
 
@@ -113,7 +115,7 @@ export const queryKeys = {
       Property(node) {
         if (propertyName(node.key) !== 'queryKey') return
         for (const part of keyParts(node.value)) {
-          if (partNames(part).some(name => /viewer/i.test(name ?? ''))) context.report({node: part, messageId: 'viewer'})
+          if (partNames(part).some(namesViewer)) context.report({node: part, messageId: 'viewer'})
         }
       },
       ObjectExpression(node) {

@@ -1,6 +1,6 @@
 ---
 title: Webv3 data reads and mutations
-description: How Webv3 parses API responses, shares read and outcome types, owns query keys per module, resets per-viewer reads when the viewer changes, settles every mutation hook through one helper, and how screens report a failed change.
+description: How Webv3 shares read and outcome types, resets per-viewer reads when the viewer changes, and how screens report a failed change.
 ---
 
 # Webv3 data reads and mutations

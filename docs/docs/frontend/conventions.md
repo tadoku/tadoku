@@ -1,6 +1,6 @@
 ---
 title: Frontend conventions
-description: The binding rules for frontend code in Tadoku, covering the legacy ui design system, TanStack Form and React Hook Form, cross-app URLs, calling Tadoku API and Paper boundaries.
+description: The binding rules for frontend code in Tadoku, covering the legacy ui design system, TanStack Form and React Hook Form, cross-app URLs and Paper boundaries.
 ---
 
 # Frontend conventions

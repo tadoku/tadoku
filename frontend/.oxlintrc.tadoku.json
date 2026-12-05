@@ -84,6 +84,18 @@
                   "apps/webv3/src/lib/log.server.ts"
                 ],
                 "message": "Only log.server.ts registers API client interceptors; adapters record nothing themselves."
+              },
+              {
+                "kind": "name",
+                "pattern": "^(queryKey|queryFn)$",
+                "files": [
+                  "apps/{webv3,authv2}/src/**"
+                ],
+                "owners": [
+                  "apps/*/src/lib/**",
+                  "apps/*/src/router.tsx"
+                ],
+                "message": "Define query options in the read module under src/lib and pass them to useQuery or ensureQueryData; screens and routes do not build their own."
               }
             ]
           }
@@ -166,6 +178,14 @@
     },
     {
       "files": [
+        "packages/ui/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "tadoku/no-raw-api-call": "error"
+      }
+    },
+    {
+      "files": [
         "apps/{webv3,authv2}/src/**/*.{ts,tsx}"
       ],
       "rules": {
@@ -221,7 +241,14 @@
     {
       "files": [
         "apps/webv2/**",
-        "apps/styleguide/**",
+        "apps/styleguide/**"
+      ],
+      "rules": {
+        "tadoku/import-owners": "off"
+      }
+    },
+    {
+      "files": [
         "apps/*/e2e/**",
         "**/*.{test,spec}.{ts,tsx}",
         "apps/*/*.config.ts"

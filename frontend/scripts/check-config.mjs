@@ -41,6 +41,10 @@ if (/^\s+'?(@[^/\s]+\/)?tsrs@/m.test(read('pnpm-lock.yaml'))) fail('pnpm-lock.ya
 const wholeScope = /\*\*/
 const typesFile = '.oxlintrc.types.json'
 const types = readJson(typesFile)
+for (const name of ['argument', 'assignment', 'call', 'member-access', 'return']) {
+  const setting = types.rules?.[`typescript/no-unsafe-${name}`]
+  if (!['error', 2].includes(Array.isArray(setting) ? setting[0] : setting)) fail(typesFile, `turn typescript/no-unsafe-${name} on as an error for every file.`)
+}
 for (const {files = ['**'], rules = {}} of [{rules: types.rules}, ...(types.overrides ?? [])]) {
   for (const [rule, setting] of Object.entries(rules)) {
     const level = Array.isArray(setting) ? setting[0] : setting

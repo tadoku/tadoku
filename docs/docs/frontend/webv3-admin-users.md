@@ -1,0 +1,73 @@
+---
+title: Webv3 admin users
+description: The Users admin pages Webv3 serves at /admin/users, a user's Profile, Contests, Logs, Sign-ins and Audit log tabs, the ban and deletion actions, and their browser journeys.
+sidebar_position: 3
+---
+
+# Webv3 admin users
+
+Read this when you change the Users pages under `/admin/users`, a user's tabs or
+their ban and deletion actions.
+
+The Users pages are a list and detail page in the admin frame that
+[Webv3 admin](webv3-admin.md) describes, with its access rules.
+`frontend/apps/webv3/src/lib/admin-users.ts` owns their reads and writes.
+
+## List
+
+`/admin/users` holds every account, 20 to a page, searchable by name or email
+through `?q=`, with administrators' and banned accounts tagged.
+
+## A user's page
+
+A user's page keeps their name, email and role above a tab bar of Profile
+(`/admin/users/<id>`), Contests (`…/contests`), Logs (`…/logs`), Sign-ins
+(`…/sign-ins`) and Audit log (`…/audit`), each a child route that marks itself
+current from the path. Tab links keep the list's `?q=` and `?page=` and drop the
+open tab's own `?filter=` and `?tabPage=`. A tab with filters shows them as
+pills under the tab bar through `UserTabFilters` in
+`frontend/apps/webv3/src/components/AdminUserFilters.tsx`, each labelled with
+its count. A tab's route
+spreads `userTabSearch` from `frontend/apps/webv3/src/lib/admin-user-tabs.ts`,
+which parses `?filter=`, whose first filter is the default, and `?tabPage=`,
+falls back to the defaults on unknown values and leaves defaults out of the
+address. Each tab that lists rows pages them 20 at a time through `?tabPage=`. While it loads,
+three placeholder rows show; a failed read shows an inline error with Try
+again, and a page past the end links back to the first. Times are UTC and say
+so.
+
+- **Profile** shows display name, email, creation day, role and ID.
+- **Contests** shows a placeholder.
+- **Sign-ins** shows a placeholder.
+- **Logs** lists the user's logs, newest first, with each one's UTC date,
+  activity, description as plain text, language and amount; deleted logs stay
+  in place, muted and tagged Deleted. When the tab is narrower than the `panel`
+  container, as beside both the list and the inspector or on a phone, each log
+  stacks as two lines.
+- **Audit log** shows a placeholder.
+
+The inspector stays beside every tab. Its Access row shows Active, Banned or
+Administrator, with Ban… or Unban…, which opens a dialog that asks for a reason
+the audit log keeps. Its foot's Delete account… opens a dialog that files the
+deletion once the administrator retypes the account's email address and gives a
+reason, as [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
+describes. Administrators get neither action.
+
+## Checks
+
+`frontend/apps/webv3/e2e/admin-users.spec.ts` covers listing, search and
+paging, the rail the users pages keep without changing the stored choice,
+opening a user with the list's search and page kept, an unknown user, the
+administrator's own account, a ban and its lifting on a newly registered
+account, whose pages show the suspended screen in between, the deletion form
+refusing another address and then filing that account's deletion, and the list
+and a user as separate pages on a phone. The ban journey also checks that
+account's Logs tab's empty state.
+
+`frontend/apps/webv3/e2e/admin-user-tabs.spec.ts` covers a user's tabs: each at
+its own address under the same header and inspector, the current tab after a
+reload and the browser's Back, tab links keeping the list's search and page
+without the open tab's filter and page, and the tab bar at phone width; the
+Logs tab's rows with a deleted log as a table and stacked, a page across a
+reload, a page past the end, and its loading rows and failed read.
+

@@ -44,7 +44,12 @@ func TestCreateContestYearlyLimitUnderUserLock(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			pending, err := service.PrepareMemberContest(tenantCtx, yearlyLimitContest(year, fmt.Sprintf("Concurrent %d", i)), member, now)
+			pending, err := service.PrepareMemberContest(
+				tenantCtx,
+				yearlyLimitContest(year, fmt.Sprintf("Concurrent %d", i)),
+				member,
+				now,
+			)
 			if err != nil {
 				errs <- err
 				return
@@ -60,7 +65,8 @@ func TestCreateContestYearlyLimitUnderUserLock(t *testing.T) {
 					return err
 				}
 				var locked uuid.UUID
-				if err := executor.QueryRow(ctx, `select id from users where id = $1 for update`, ownerID).Scan(&locked); err != nil {
+				lock := executor.QueryRow(ctx, `select id from users where id = $1 for update`, ownerID)
+				if err := lock.Scan(&locked); err != nil {
 					return err
 				}
 				_, err = service.CreateContest(ctx, contest)

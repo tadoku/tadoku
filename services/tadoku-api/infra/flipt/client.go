@@ -442,7 +442,7 @@ func loadSnapshot(ctx context.Context, namespace string, payload []byte) error {
 	if err != nil {
 		return fmt.Errorf("load Flipt snapshot: %w", err)
 	}
-	return engine.Close(ctx)
+	return engine.Close(context.WithoutCancel(ctx))
 }
 
 type staticSnapshot []byte

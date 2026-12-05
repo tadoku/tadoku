@@ -175,18 +175,12 @@ func lintCastDeletes(root string) ([]string, error) {
 // lintBaselineSubjects keeps the production baseline's subjects out of every fixture input, so scenarios only read
 // the baseline and no seed or request grants, bans or creates its subjects. Goldens and verify results may show them.
 func lintBaselineSubjects(root string) ([]string, error) {
-	var subjects []string
-	for _, relationship := range []fixtureRelationship{productionAdmin, productionBan} {
-		_, id, _ := strings.Cut(relationship.Subject, ":")
-		subjects = append(subjects, id)
-	}
-
 	var problems []string
 	err := walkFixtures(root, func(name string, contents []byte) error {
 		if base := path.Base(name); base == "golden.http" || base == "verify.json" {
 			return nil
 		}
-		for _, subject := range subjects {
+		for _, subject := range baselineSubjectIDs() {
 			if bytes.Contains(contents, []byte(subject)) {
 				problems = append(problems, fmt.Sprintf(
 					"%s names production baseline subject %s; scenarios only read the baseline",
@@ -288,8 +282,21 @@ func lintRoleSeedTenants(root string) ([]string, error) {
 	return problems, err
 }
 
-// lintJourneyRegistrations requires every journey directory under root/testdata/journeys to be named by a string
-// literal in a test source in root, so no orphan journey counts towards coverage.
+func baselineSubjectIDs() []string {
+	var ids []string
+	for _, relationship := range []fixtureRelationship{productionAdmin, productionBan} {
+		_, id, _ := strings.Cut(relationship.Subject, ":")
+		ids = append(ids, id)
+	}
+	return ids
+}
+
+var journeyRunPattern = regexp.MustCompile(
+	`\b(?:runJourney\w*|runScenarioJourney\w*|resetJourney)\([^"\n]*"(?:testdata/journeys/)?([^"/]+)"`,
+)
+
+// lintJourneyRegistrations requires every journey directory under root/testdata/journeys to be named by a journey
+// runner call (journeyRunPattern) in a test source in root, so no orphan journey counts towards coverage.
 func lintJourneyRegistrations(root string) ([]string, error) {
 	sources, err := testSources(root)
 	if err != nil {
@@ -299,11 +306,13 @@ func lintJourneyRegistrations(root string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	run := map[string]bool{}
+	for _, match := range journeyRunPattern.FindAllStringSubmatch(sources, -1) {
+		run[match[1]] = true
+	}
 	var problems []string
 	for _, entry := range entries {
-		named := strings.Contains(sources, `"`+entry.Name()+`"`) ||
-			strings.Contains(sources, `"`+journeysDir+"/"+entry.Name()+`"`)
-		if entry.IsDir() && !named {
+		if entry.IsDir() && !run[entry.Name()] {
 			problems = append(problems, fmt.Sprintf(
 				"%s/%s/ is run by no journey test; add its step table or delete it",
 				journeysDir,

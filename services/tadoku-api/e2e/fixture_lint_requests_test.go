@@ -99,10 +99,11 @@ var fixtureTokenPattern = regexp.MustCompile(`eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-
 var credentialBoundaries = []string{"Authentication/", "AuthenticationBranch/", "AuthzProxyProxyAdminCheck/"}
 
 // lintRequestCredentials requires every fixture token to verify against the checked-in JWKS, each claim set to be
-// signed by one key only, and every golden request except 401 cases to send a user token. The credential boundaries
-// (credentialBoundaries: the shared middleware, and the Oathkeeper callback that sends its own opaque secret) send
-// missing, malformed or non-JWT credentials on purpose, so their 401 tokens may fail to verify and their cases need no
-// user bearer token.
+// signed by one key only and none to sign as a production baseline subject outside its cases, every golden request
+// except 401 cases to send a user token, and every case whose name has a guest word to send the guest token. The
+// credential boundaries (credentialBoundaries: the shared middleware, and the Oathkeeper callback that sends its own
+// opaque secret) send missing, malformed or non-JWT credentials on purpose, so their 401 tokens may fail to verify
+// and their cases need no user bearer token.
 func lintRequestCredentials(root string) ([]string, error) {
 	keys, err := readFixtureKeys(filepath.Join(root, "authentication.jwks.json"))
 	if err != nil {
@@ -154,6 +155,12 @@ func lintRequestCredentials(root string) ([]string, error) {
 			if err != nil {
 				return err
 			}
+			sub, _ := claims["sub"].(string)
+			if label, ok := baselineCaseLabels()[sub]; ok && !strings.Contains(path.Dir(name), label) {
+				problems = append(problems, fmt.Sprintf(
+					"%s: a token signs as production baseline subject %s outside a %s case; "+
+						"only cases proving the baseline does not reach a test tenant act as it", name, sub, label))
+			}
 			kid, _ := token.Header["kid"].(string)
 			if first, ok := signers[string(identity)]; !ok {
 				signers[string(identity)] = kid
@@ -163,7 +170,10 @@ func lintRequestCredentials(root string) ([]string, error) {
 			}
 		}
 
-		if path.Base(name) != "request.http" || strings.HasPrefix(name, "journeys/") || boundary || refused {
+		_, label, _ := strings.Cut(path.Base(path.Dir(name)), "_")
+		guestCase := slices.Contains(strings.Split(label, "_"), "guest")
+		if path.Base(name) != "request.http" || strings.HasPrefix(name, "journeys/") ||
+			!guestCase && (boundary || refused) {
 			return nil
 		}
 		request, err := http.ReadRequest(bufio.NewReader(bytes.NewReader(contents)))
@@ -180,6 +190,12 @@ func lintRequestCredentials(root string) ([]string, error) {
 			))
 		} else if _, err := parser.ParseWithClaims(raw, claims, keyFunc); err != nil {
 			problems = append(problems, fmt.Sprintf("%s: bearer token does not verify: %v", name, err))
+		} else if guestCase && claims["sub"] != "guest" {
+			problems = append(problems, fmt.Sprintf(
+				"%s names a guest case but signs as %v; send the signed guest token",
+				name,
+				claims["sub"],
+			))
 		} else if claims["type"] != "user" {
 			problems = append(problems, fmt.Sprintf(
 				"%s sends a %v token; golden cases send user or guest tokens",
@@ -190,6 +206,13 @@ func lintRequestCredentials(root string) ([]string, error) {
 		return nil
 	})
 	return problems, err
+}
+
+// baselineCaseLabels maps each production baseline subject to the case-name word that marks a case proving its
+// grant or ban does not reach a test tenant.
+func baselineCaseLabels() map[string]string {
+	ids := baselineSubjectIDs()
+	return map[string]string{ids[0]: "production_admin", ids[1]: "production_ban"}
 }
 
 func readFixtureKeys(file string) (map[string]*rsa.PublicKey, error) {

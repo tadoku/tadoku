@@ -25,6 +25,11 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 	cookie := "c2Vzc2lvbg"
 	lowerCookieRequest := "POST /identity/logout HTTP/1.1\nHost: api.test\ncookie: tadoku_session=" + cookie + "\n\n"
 	baseline := strings.TrimPrefix(productionAdmin.Subject, "user:")
+	guest := signer.sign(t, "kid-a", jwt.MapClaims{"sub": "guest", "type": "user"})
+	asBaseline := signer.sign(t, "kid-a", jwt.MapClaims{"sub": baseline, "type": "user"})
+	get := func(token string) string {
+		return "GET /items HTTP/1.1\nHost: api.test\nAuthorization: Bearer " + token + "\n\n"
+	}
 
 	checkFixtureRuleCases(t, []fixtureRuleCase{
 		{
@@ -86,13 +91,40 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 			violating: map[string]string{"Other/setup.other.sql": "insert into logs (tenant, id) values ('x', 'a');\n"},
 		},
 		{
+			name: "guest case signed as a user",
+			rule: lintRequestCredentials,
+			allowed: map[string]string{
+				"authentication.jwks.json":         jwks,
+				"Op/200_public_guest/request.http": get(guest),
+				"Op/200_guestbook/request.http":    get(reader),
+				"Op/401_guest/request.http":        get(guest),
+			},
+			violating: map[string]string{
+				"Op/200_private_guest/request.http": get(reader),
+				"Other/401_guest/request.http":      get(reader),
+			},
+		},
+		{
+			name: "token signed as a production baseline subject",
+			rule: lintRequestCredentials,
+			allowed: map[string]string{
+				"authentication.jwks.json":                                jwks,
+				"Op/200_test_production_admin_not_inherited/request.http": get(asBaseline),
+			},
+			violating: map[string]string{
+				"Op/200_baseline/request.http":                   get(asBaseline),
+				"Op/200_test_production_ban_reused/request.http": get(asBaseline),
+			},
+		},
+		{
 			name: "journey directory no test registers",
 			rule: lintJourneyRegistrations,
 			allowed: map[string]string{
 				"testdata/journeys/Known/01_read/request.http":  "GET / HTTP/1.1\n\n",
 				"testdata/journeys/Pathed/01_read/request.http": "GET / HTTP/1.1\n\n",
-				"known_test.go": "package e2e_test\n\nvar journey = \"Known\"\n" +
-					"var pathed = \"testdata/journeys/Pathed\"\n",
+				"known_test.go": "package e2e_test\n\nfunc TestKnown(t *testing.T) {\n" +
+					"\trunJourney(t, s, \"Known\", steps)\n\tresetJourney(t, api, \"testdata/journeys/Pathed\")\n}\n" +
+					"\nvar op = \"Orphan\"\n",
 			},
 			violating: map[string]string{"testdata/journeys/Orphan/01_read/request.http": "GET / HTTP/1.1\n\n"},
 			reported:  []string{"testdata/journeys/Orphan/"},

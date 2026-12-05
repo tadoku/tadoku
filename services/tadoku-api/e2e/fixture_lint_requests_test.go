@@ -198,7 +198,7 @@ func lintRequestCredentials(root string) ([]string, error) {
 			))
 		} else if claims["type"] != "user" {
 			problems = append(problems, fmt.Sprintf(
-				"%s sends a %v token; golden cases send user or guest tokens",
+				"%s sends a %v token; golden cases send user-type (user or guest) tokens",
 				name,
 				claims["type"],
 			))

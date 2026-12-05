@@ -352,7 +352,8 @@ func lintSourceBaselineSubjects(root string) ([]string, error) {
 	return problems, nil
 }
 
-// testSources concatenates the Go sources in root, which the e2e target ships as data.
+// testSources concatenates the Go sources in root except the fixture lint's own, which hold fixtures rather than
+// tests; the e2e target ships them as data.
 func testSources(root string) (string, error) {
 	files, err := filepath.Glob(filepath.Join(root, "*.go"))
 	if err != nil {
@@ -363,6 +364,9 @@ func testSources(root string) (string, error) {
 	}
 	var sources strings.Builder
 	for _, file := range files {
+		if strings.HasPrefix(filepath.Base(file), "fixture_lint") {
+			continue
+		}
 		contents, err := os.ReadFile(file)
 		if err != nil {
 			return "", err

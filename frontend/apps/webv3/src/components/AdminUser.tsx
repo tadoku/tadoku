@@ -46,7 +46,7 @@ export function AdminUser({ id }: { id: string }) {
   return (
     <AdminDetail
       label="User sections"
-      inspector={{ label: 'Account', rows: <AccessRow user={account} />, foot: <DeleteAccountAction key={account.id} user={account} /> }}
+      inspector={{ label: 'Account', rows: <AccessRow key={account.id} user={account} />, foot: <DeleteAccountAction key={account.id} user={account} /> }}
     >
       {/* The avatar comes last so the heading leads; the grid puts it before the name and email, centred on both. */}
       <PageHeader

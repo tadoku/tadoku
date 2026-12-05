@@ -34,7 +34,8 @@ type emailRenderer struct {
 
 func newEmailRenderer() *emailRenderer {
 	fixture := &emailRenderer{status: http.StatusOK}
-	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /render", func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
 			Template string            `json:"template"`
 			Data     map[string]string `json:"data"`
@@ -57,7 +58,8 @@ func newEmailRenderer() *emailRenderer {
 			"html":    "<pre>" + text + "</pre>",
 			"text":    text,
 		})
-	}))
+	})
+	server := httptest.NewUnstartedServer(mux)
 	server.Config.SetKeepAlivesEnabled(false)
 	server.Start()
 	fixture.url, fixture.close = server.URL, server.Close
@@ -132,7 +134,7 @@ func TestEmailRendersOnFirstAttemptAndReusesContent(t *testing.T) {
 	row := findEmail(t, ctx, service, id)
 	want := email.Content{
 		Subject: "Rendered account.recovery",
-		Text:    renderedText(message.Params),
+		Text:    "recovery_url: " + message.Params["recovery_url"],
 	}
 	if _, ok := row.Delivery.(email.Pending); !ok || row.Content == nil ||
 		row.Content.Subject != want.Subject ||
@@ -225,8 +227,8 @@ func TestEmailWriteStoresNoPlainText(t *testing.T) {
 	if err := json.Unmarshal(raw, &rendered); err != nil {
 		t.Fatal(err)
 	}
-	if rendered.Subject == nil || *rendered.Subject != "Rendered account.recovery" ||
-		rendered.Body == nil || *rendered.Body != renderedText(message.Params) || rendered.HTML == nil {
+	if rendered.Subject == nil || *rendered.Subject != "Rendered account.recovery" || rendered.HTML == nil ||
+		rendered.Body == nil || *rendered.Body != "recovery_url: "+message.Params["recovery_url"] {
 		t.Errorf("rendered email read=%s, want the renderer's subject, text and html", raw)
 	}
 }

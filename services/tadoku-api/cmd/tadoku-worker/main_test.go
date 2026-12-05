@@ -243,13 +243,6 @@ func TestLoadConfigRejectsInvalidWorkerSettings(t *testing.T) {
 		}
 	})
 
-	t.Run("empty renderer URL", func(t *testing.T) {
-		renderer, err := (emailConfig{RendererTimeout: time.Second}).renderer()
-		if err == nil || !strings.Contains(err.Error(), "WORKER_EMAIL_RENDERER_URL") || renderer != nil {
-			t.Errorf("renderer() with no URL = %v, %v; want an error, so the worker does not start", renderer, err)
-		}
-	})
-
 	t.Run("equal ports", func(t *testing.T) {
 		t.Setenv("WORKER_PORT", "8000")
 		t.Setenv("WORKER_METRICS_PORT", "8000")
@@ -260,6 +253,16 @@ func TestLoadConfigRejectsInvalidWorkerSettings(t *testing.T) {
 			t.Errorf("equal ports error=%v, want rejection", err)
 		}
 	})
+}
+
+func TestEmailRendererRejectsAnEmptyURLBeforeStartup(t *testing.T) {
+	renderer, err := (emailConfig{RendererTimeout: time.Second}).renderer()
+	if err == nil || !strings.Contains(err.Error(), "WORKER_EMAIL_RENDERER_URL") || renderer != nil {
+		t.Errorf("renderer() with an empty URL = %v, %v; want an error, so run() stops before the worker starts",
+			renderer,
+			err,
+		)
+	}
 }
 
 func TestEmailPasswordIsSecret(t *testing.T) {

@@ -23,17 +23,18 @@ var (
 		"features/identity.NewReader":   true,
 		"features/profile.NewAvatars":   true,
 	}
-	secretColumn = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
-	// wholeRowFunction matches whole-row functions called in attribute notation (a.to_jsonb). It lists known ones
-	// only: a.f calls any f(accounts), so a complete check would need the schema.
-	wholeRowFunction = regexp.MustCompile(`(?i)^(to_jsonb?|row_to_json|text|hstore)$`)
-	devImagePull     = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
-	pullName         = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
-	pullTag          = regexp.MustCompile(`\btag = "([^"]*)"`)
-	moduleComment    = regexp.MustCompile(`(?m)#.*$`)
-	pullDigest       = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
-	majorVersion     = regexp.MustCompile(`^[0-9]+$`)
+	secretColumn  = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
+	devImagePull  = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
+	pullName      = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
+	pullTag       = regexp.MustCompile(`\btag = "([^"]*)"`)
+	moduleComment = regexp.MustCompile(`(?m)#.*$`)
+	pullDigest    = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
+	majorVersion  = regexp.MustCompile(`^[0-9]+$`)
 )
+
+// wholeRowFunction matches whole-row functions called in attribute notation (a.to_jsonb). It lists known ones only:
+// a.f calls any f(accounts), so a complete check would need the schema.
+var wholeRowFunction = regexp.MustCompile(`(?i)^(to_jsonb?|row_to_json|text|hstore)$`)
 
 type declaration struct {
 	location string

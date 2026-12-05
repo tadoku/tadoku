@@ -17,6 +17,16 @@ run() {
   echo "+ $*"
   $dry_run || bash -c "$*"
 }
+# unchanged <generator> <paths...>: runs the generator and fails if it changes the paths' working-tree contents.
+unchanged() {
+  local generator=$1 before
+  shift
+  snapshot() { find "$@" -type f -print0 | sort -z | xargs -0 sha256sum; }
+  before=$(snapshot "$@")
+  "$generator"
+  [[ $(snapshot "$@") == "$before" ]] || { echo "$generator changed $*; keep its output"; return 1; }
+}
+export -f unchanged
 
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
@@ -27,12 +37,15 @@ if has '^docs/'; then
   run "cd docs && pnpm install --frozen-lockfile && pnpm build"
 fi
 if has '^services/tadoku-api/(sql|migrations)/|(^|/)sqlc\.yaml$'; then
-  run "./scripts/generate-sqlc.sh && git diff --exit-code -- services/tadoku-api/generated"
+  run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated
 fi
 if has '^services/tadoku-api/spec/openapi/'; then
-  run "./scripts/generate-openapi.sh && git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi"
-  run "cd docs && pnpm api:check"
-  run "cd frontend && pnpm --filter api-client check:generated && pnpm --filter api-client test"
+  run unchanged ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi
+  run "cd docs && pnpm install --frozen-lockfile && pnpm api:check"
+  run "cd frontend && pnpm install --frozen-lockfile && pnpm --filter api-client check:generated && pnpm --filter api-client test"
+fi
+if has '^services/tadoku-api/migrations/'; then
+  run tools/ci/check_migration_edits.sh "$base"
 fi
 if has '\.go$|BUILD\.bazel$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$'; then
   run bazel run //:gazelle
@@ -43,7 +56,7 @@ if has '\.go$|BUILD\.bazel$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^to
   if [[ -n $migrations ]]; then
     run bazel run //tools/ci/migrationsafety/cmd -- $migrations
   fi
-  services='eval "$(tools/test-services.sh up)" && trap "tools/test-services.sh down" EXIT &&'
+  services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
   [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
   run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --test_output=errors -- //... "${excluded[@]/#/-}"'
 fi

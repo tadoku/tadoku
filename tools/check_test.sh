@@ -30,9 +30,10 @@ case_() {
 
 case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,test-services.sh,bazel test" "pnpm,docs-check,generate-sqlc"
 case_ "untracked go change" services/new/new.go "bazel test" "pnpm"
-case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd" "pnpm"
+case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd,check_migration_edits" "pnpm"
+case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_migration_edits" "migrationsafety/cmd"
 case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc" "migrationsafety"
-case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,api:check,api-client" "migrationsafety"
+case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,pnpm install --frozen-lockfile && pnpm api:check,pnpm install --frozen-lockfile && pnpm --filter api-client" "migrationsafety,check_migration_edits"
 case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build" "bazel test,docs-check"
 case_ "docs page" docs/docs/page.md "docs-check,pnpm build" "bazel test,pnpm lint"
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"

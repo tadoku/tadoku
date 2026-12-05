@@ -1,0 +1,9 @@
+{
+  "name": "@tadoku/email",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "vitest": "5.1.2"
+  }
+}

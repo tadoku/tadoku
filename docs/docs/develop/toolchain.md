@@ -13,7 +13,8 @@ Run every command from the repository root unless a directory is given.
 
 ## Bazel
 
-Bazel builds and tests all Go code. Install [Bazelisk](https://github.com/bazelbuild/bazelisk);
+Bazel builds and tests all Go code and the [TypeScript services](#typescript-services).
+Install [Bazelisk](https://github.com/bazelbuild/bazelisk);
 it runs the version pinned in `.bazelversion`. The Go SDK version comes from
 `go.mod` through `MODULE.bazel`. Always use `bazel` for backend work, never `go`.
 
@@ -109,6 +110,69 @@ Run `bazel run //tools/ci/commentpolicy` to check handwritten Go comments;
 it ignores generated files and accepts tool directives, declaration usage
 notes and marked test fixture safety notes.
 
+### TypeScript services
+
+TypeScript services live in `services/<name>/` and build only with Bazel, using
+`aspect_rules_js` and `aspect_rules_ts`. Node comes from the `rules_nodejs`
+toolchain in `MODULE.bazel` and TypeScript from the version in the root
+`package.json`, never from the host. `frontend/` and `docs/` stay outside Bazel.
+
+The repository root is a pnpm workspace with one lockfile, `pnpm-lock.yaml`.
+`pnpm-workspace.yaml` lists only `services/*`, so a directory there becomes a
+package when it has a `package.json`. Bazel reads the lockfile directly; there is
+no separate Bazel dependency list, and adding a package never touches
+`MODULE.bazel`.
+
+Every service follows the shape of `services/tadoku-email/BUILD.bazel`:
+
+- an emitting `ts_project` named `lib` over `src/`, compiled to `dist/`;
+- a `js_binary` named after the service with `entry_point = "dist/main.js"`;
+- `node_image` from `tools/js/node_image.bzl`, which builds a linux/amd64 image
+  with `:load` and `:push` targets for `ghcr.io/tadoku/tadoku/<name>`. List both
+  in `//:load_images` and `//:push_images`, and add the image to the Trivy scan
+  list in `.github/workflows/build-bazel.yaml`; CI fails when the targets are
+  missing;
+- a `no_emit` `ts_project` named `tests` over sources and tests, whose
+  `tests_typecheck_test` typechecks the tests;
+- a `vitest` test from the package's own vitest bin.
+
+```sh
+pnpm install                                  # after any package.json change; commit pnpm-lock.yaml
+bazel test //services/tadoku-email/...        # typecheck and vitest
+bazel run //services/tadoku-email             # run the service
+bazel run //services/tadoku-email:load        # load the image into local Docker
+```
+
+To add a service, create `services/<name>/` with a `package.json` named
+`@tadoku/<name>` (`"private": true`, `"type": "module"`), a `tsconfig.json`
+that extends `../../tsconfig.base.json`, and a `BUILD.bazel` copied from
+`services/tadoku-email`. Run `pnpm install` at the root and commit the
+lockfile. Add a dependency with `pnpm add` in the service directory and depend on
+`:node_modules/<package>` in `BUILD.bazel`.
+
+The image base is a digest-pinned `gcr.io/distroless/cc-debian13`, which has
+glibc and libstdc++ but no shell. Its entrypoint runs the Bazel-pinned Node from
+the binary's runfiles directly instead of the `js_binary` shell launcher, so the
+image ships the Node version the tests use. Debian and Node base images such as
+`node:24-slim` fail the Trivy scan that gates publication: they carry npm, which
+the service never runs, and Debian packages with fixable high-severity findings.
+
+Things that go wrong:
+
+- **A module is missing under Bazel but not under pnpm:** the dependency is not
+  declared in the package's `package.json`. `hoist: false` in
+  `pnpm-workspace.yaml` matches Bazel's layout, so pnpm hides undeclared
+  dependencies too; declare it, or add a `packageExtensions` entry when an
+  upstream package forgot it.
+- **`Cannot find module './foo'` from Node:** a relative import lacks its
+  extension. Import `./foo.ts`; `rewriteRelativeImportExtensions` makes `tsc`
+  emit `./foo.js`.
+- **Two copies of a package:** versions differ between packages. Use one version
+  of each dependency across the workspace.
+- **A dependency needs an install script:** rules_js runs only the packages
+  listed in `onlyBuiltDependencies` in `pnpm-workspace.yaml`, which is empty.
+  Prefer a package that ships its binary as an optional dependency.
+
 ### Release and branch image entrypoints
 
 Development runtime pulls in `MODULE.bazel` declare a major-version `tag` and
@@ -196,9 +260,12 @@ oapi-codegen's formatter uses the Bazel-configured Go executable. See
 
 ## pnpm workspaces
 
-`frontend/` and `docs/` are separate pnpm projects with their own lockfiles.
-Always use `pnpm`, never `npm`. Use pnpm 10.10.0: `frontend/package.json` and
-`docs/package.json` pin it as `packageManager`. Keep that pin equal to the
+`frontend/` and `docs/` are separate pnpm projects with their own lockfiles,
+and the repository root is the workspace for the
+[TypeScript services](#typescript-services). Each has its own
+`pnpm-workspace.yaml`, so pnpm never mixes them up.
+Always use `pnpm`, never `npm`. Use pnpm 10.10.0: the root, `frontend/package.json`
+and `docs/package.json` pin it as `packageManager`. Keep that pin equal to the
 version CI, the Dockerfiles, the dev image and Renovate's `constraints.pnpm` in
 `renovate.json` install. Renovate and Dependabot regenerate lockfiles with the
 pinned version; newer pnpm majors drop the `pnpm` settings in

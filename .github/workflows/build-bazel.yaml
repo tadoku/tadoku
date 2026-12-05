@@ -17,6 +17,10 @@ on:
   pull_request:
     paths:
       - "services/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
       - "tools/ci/**"
       - "tools/bazel"
       - "tools/oapi-codegen/**"
@@ -39,6 +43,10 @@ on:
     branches: [main]
     paths:
       - "services/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
       - "tools/ci/**"
       - "tools/bazel"
       - "tools/oapi-codegen/**"
@@ -285,6 +293,7 @@ jobs:
             ghcr.io/tadoku/tadoku/tadoku-api:latest
             ghcr.io/tadoku/tadoku/tadoku-worker:latest
             ghcr.io/tadoku/tadoku/tadoku-api-migrations:latest
+            ghcr.io/tadoku/tadoku/tadoku-email:latest
             ghcr.io/tadoku/tadoku/token-reflector:latest
         run: |
           trivy --version | grep -F -x 'Version: 0.72.0'

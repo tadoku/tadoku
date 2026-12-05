@@ -57,6 +57,7 @@ explains each command.
 | SQL queries | `./scripts/generate-sqlc.sh` and commit the full output |
 | A TLA+ model, or code a model describes | Update the model, run `bazel test //services/tadoku-api/spec/tla/...`, and confirm each new property fails against a deliberate bug as described in [TLA+ models](../tadoku-api/formal-specs.md#write-a-model) |
 | OpenAPI contract | Edit the fragments in `services/tadoku-api/spec/openapi/`, run `./scripts/generate-openapi.sh`, then `pnpm api:generate` in `docs/` and `pnpm --filter api-client generate` and `pnpm --filter api-client test` in `frontend/`; commit the bundled `openapi.yaml` and all generated outputs |
+| A TypeScript service | `pnpm install` at the repository root and commit `pnpm-lock.yaml` when a `package.json` changed, then `bazel test //services/<name>/...` |
 | Frontend | In `frontend/`: `pnpm --filter <app> exec tsc --noEmit`, `pnpm --filter <app> lint`, then `pnpm build` |
 | Docs | In `docs/`: `pnpm build` and `pnpm docs:check` |
 | Any file | `./tools/ci/check_file_sizes.sh`; see [Splitting a long file](../architecture/module-design.md#splitting-a-long-file) |

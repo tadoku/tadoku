@@ -12,6 +12,7 @@ cd "$(git rev-parse --show-toplevel)"
 spec=services/tadoku-api/spec/openapi.yaml
 oasdiff=github.com/oasdiff/oasdiff@v1.11.7
 [[ ${API_BREAKING:-} != true ]] || exit 0
+! git diff --quiet "$base" -- "$spec" || exit 0 # unchanged: skip building oasdiff
 before=$(mktemp)
 trap 'rm -f "$before"' EXIT
 git show "$base:$spec" >"$before" 2>/dev/null || exit 0 # a new contract breaks nothing

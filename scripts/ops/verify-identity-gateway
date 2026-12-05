@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: scripts/ops/verify-identity-gateway --host <https://host> [--session <file>] [--banned-session <file>]
-#          [--private-url <url>] [--callback-url <url> [--bearer-file <file>]]
+#          [--private-url <url>] [--callback-url <url> [--bearer-file <file>]] [--execute]
 #
 # Run after Argo CD reconciles a reviewed GitOps change to the production gateway rules. Prints PASS, FAIL or
 # UNVERIFIED per check and exits 1 if any check fails. A check whose input is missing is UNVERIFIED, never PASS:
@@ -14,9 +14,11 @@
 #   trusted tenant   With --session, a client-sent X-Dev-Branch header does not change the account.
 #   callback         --callback-url (the API's /identity/internal/v1/session as Oathkeeper reaches it) answers
 #                    401 without a bearer and 200 with the one in --bearer-file, reading --session's account.
-#   banned           --banned-session, a session of a banned account, reads its account and signs out.
+#   banned           --banned-session, a session of a banned account, reads its account and, with --execute,
+#                    signs out.
 #   mutation         Last, a cookie-bearing POST /api/internal/identity/logout with --session answers 204 and
 #                    the session then reads no account. This ends the session: pass one made for this run.
+# The two sign-outs change production, so they run only with --execute; without it they are UNVERIFIED.
 # Oathkeeper's own logging of the bearer is checked by
 # node k8s/dev/base/e2e/identity-session.cjs <evidence-dir> <tadoku-argocd-checkout> --validate-only.
 set -euo pipefail
@@ -26,9 +28,10 @@ die() {
   exit 2
 }
 
-host='' session='' banned_session='' private_url='' callback_url='' bearer_file=''
+host='' session='' banned_session='' private_url='' callback_url='' bearer_file='' execute=''
 while (($#)); do
   case $1 in
+    --execute) execute=1 ;;
     -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
     --host | --session | --banned-session | --private-url | --callback-url | --bearer-file)
       (($# > 1)) || die "$1 needs a value"
@@ -116,9 +119,10 @@ result "callback with its bearer reads the authenticated session" "$missing" "$g
 missing=$(needs banned_session)
 banned=$([[ -n $missing ]] || account "$public" banned)
 result "banned account reads its session" "$missing" "$([[ $banned == none || $banned == status* ]] && echo "$banned" || echo account)" account
+missing=$(needs banned_session execute)
 result "banned account signs out" "$missing" "$([[ -n $missing ]] || http POST "$host/api/internal/identity/logout" post banned)" 204
 
-missing=$(needs session)
+missing=$(needs session execute)
 got=$([[ -n $missing ]] || http POST "$host/api/internal/identity/logout" post session)
 [[ -n $missing || $got != 204 ]] || got=$(account "$public" session)
 result "mutation: a cookie-bearing sign-out ends the session" "$missing" "$got" none

@@ -58,7 +58,7 @@ Commands:
       Manage email access tokens of any tenant, tadoku/prod included; see docs/docs/tadoku-api/tenant-lifecycle.md.
 
 Provision and teardown of one tenant hold a PostgreSQL lock for their whole run, so they serialize whoever runs
-them; the other commands are single transactions under the tenant's registry lock.
+them; the other commands are single transactions.
 
 Settings:
   %s.

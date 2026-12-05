@@ -19,7 +19,13 @@ check() {
     failures=$((failures + 1))
   fi
 }
-health() { rm -f "$STUB/revoked"; "$tool" --host https://tadoku.test --credentials "$STUB/${CREDS:-good}.json"; }
+health() { rm -f "$STUB/revoked"; "$tool" --host https://tadoku.test --credentials "$STUB/${CREDS:-good}.json" ${DRY:---execute}; }
+dry_run() {
+  rm -f "$STUB/calls"
+  local o status=0
+  o=$(DRY=' ' health) || status=$?
+  ((status != 0)) && grep -q '^UNVERIFIED  sign-in' <<<"$o" && ! grep -q -- '-X POST' "$STUB/calls"
+}
 broken() { echo "$1" >"$STUB/broken"; ! health; local status=$?; rm -f "$STUB/broken"; return "$status"; }
 three_passes() { [[ $(health | grep -c '^PASS') == 3 ]]; }
 no_password_in_calls() { health && ! grep -q right-password "$STUB/calls"; }
@@ -37,5 +43,6 @@ check "missing credentials refuse" bash -c '! "$0" --host https://tadoku.test' "
 check "the password never reaches curl's arguments" no_password_in_calls
 check "no password, cookie or account data in the output" no_secret_in_output
 check "no waiting periods or retries" no_wait
+check "without --execute it posts nothing, leaves sign-in UNVERIFIED and fails" dry_run
 [[ $failures -eq 0 ]] && echo "identity-health: all cases pass"
 exit "$failures"

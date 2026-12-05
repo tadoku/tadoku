@@ -36,8 +36,9 @@ for (const file of ['package.json', ...workspaces.map(each => `${each}/package.j
 }
 if (/^\s+'?(@[^/\s]+\/)?tsrs@/m.test(read('pnpm-lock.yaml'))) fail('pnpm-lock.yaml', 'tsrs is installed; oxlint-tsgolint is the only type-aware backend.')
 
-// Unsafe-value checks stay on everywhere; an exception names files, never a whole application or package.
-const wholeScope = /^(\*\*|(apps|packages)\/[^/]+(\/src)?\/\*\*)(\/[^/]*)?$/
+// Unsafe-value checks stay on everywhere; an exception names files, never a whole application or package. A glob
+// that crosses directories (`**`) can cover every app, so an exception never uses one.
+const wholeScope = /\*\*/
 const typesFile = '.oxlintrc.types.json'
 const types = readJson(typesFile)
 for (const {files = ['**'], rules = {}} of [{rules: types.rules}, ...(types.overrides ?? [])]) {
@@ -45,9 +46,12 @@ for (const {files = ['**'], rules = {}} of [{rules: types.rules}, ...(types.over
     const level = Array.isArray(setting) ? setting[0] : setting
     if (!/^typescript\/no-unsafe-/.test(rule) || !['off', 0, 'allow'].includes(level)) continue
     const whole = files.filter(glob => wholeScope.test(glob))
-    if (whole.length) fail(typesFile, `${rule} is off for ${whole.join(', ')}; disable it for the specific files that need it.`)
+    if (whole.length) fail(typesFile, `${rule} is off for ${whole.join(', ')}; disable it for the specific files that need it, without **.`)
   }
 }
+
+/** Source text without its comments, so a commented-out import or setting does not count. */
+const code = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
 
 // An application declares zod exactly when its own code imports it.
 const sourceFile = /\.(ts|tsx|js|jsx|mjs|cjs)$/
@@ -65,7 +69,7 @@ for (const app of directories('apps').filter(each => existsSync(join(root, each,
   const declared = 'zod' in dependencies || 'zod' in devDependencies
   let imports = false
   for (const file of sources(join(root, app))) {
-    if (/(?:from\s+|import\s*\(\s*|require\s*\(\s*)['"]zod(\/[^'"]*)?['"]/.test(readFileSync(file, 'utf8'))) {
+    if (/(?:from\s+|import\s*\(\s*|require\s*\(\s*)['"]zod(\/[^'"]*)?['"]/.test(code(readFileSync(file, 'utf8')))) {
       imports = true
       break
     }
@@ -76,7 +80,7 @@ for (const app of directories('apps').filter(each => existsSync(join(root, each,
 
 // Webv3's server build bundles zod, so generated validators resolve api-client's zod rather than the application's.
 const webv3Vite = 'apps/webv3/vite.config.ts'
-if (existsSync(join(root, webv3Vite)) && !/noExternal:\s*\[[^\]]*['"]zod['"]/.test(read(webv3Vite))) {
+if (existsSync(join(root, webv3Vite)) && !/noExternal:\s*\[[^\]]*['"]zod['"]/.test(code(read(webv3Vite)))) {
   fail(webv3Vite, "keep 'zod' in ssr.noExternal.")
 }
 

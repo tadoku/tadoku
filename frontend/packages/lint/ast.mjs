@@ -34,3 +34,26 @@ export function isBound(context, node, name) {
   }
   return false
 }
+
+/** The identifiers that refer to a named function (a declaration or a variable it initialises), its declaration excluded. */
+export function functionReferences(context, fn) {
+  const id = fn.type === 'FunctionDeclaration' ? fn.id : fn.parent.type === 'VariableDeclarator' && fn.parent.init === fn ? fn.parent.id : undefined
+  if (id?.type !== 'Identifier') return undefined
+  for (let scope = context.sourceCode.getScope(fn.type === 'FunctionDeclaration' ? fn : fn.parent); scope; scope = scope.upper) {
+    const variable = scope.set.get(id.name)
+    if (variable?.defs.some(def => def.name === id)) return variable.references.map(ref => ref.identifier).filter(each => each !== id)
+  }
+  return undefined
+}
+
+/** Whether `fn` is called where it is defined, as in `(() => ...)()`. */
+export const isImmediatelyInvoked = fn => fn.parent.type === 'CallExpression' && fn.parent.callee === fn
+
+/** The value a `const` in the file was initialised with, for an identifier that refers to it. */
+export function initializer(context, node) {
+  for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
+    const definition = scope.set.get(node.name)?.defs[0]?.node
+    if (definition) return definition.type === 'VariableDeclarator' && definition.parent.kind === 'const' ? definition.init : undefined
+  }
+  return undefined
+}

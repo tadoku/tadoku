@@ -16,6 +16,8 @@ export const tadokuCases = [
   ['apps/webv3/src/components', 'clock-argument', component('return <p>{new Date("2026-01-01T00:00:00Z").getUTCFullYear()}</p>'), null],
   ['apps/webv3/src/lib', 'clock-definition', 'export const utcToday = () => new Date().toISOString().slice(0, 10)', null, 'format.ts'],
   ['apps/webv3/src/lib', 'clock-server-module', component('return Date.now()'), null, 'home.server.ts'],
+  ['apps/webv3/src/components', 'clock-handler-name-in-render', 'const handleTimestamp = () => Date.now(); ' + component('return <p>{handleTimestamp()}</p>'), 'tadoku/no-clock-in-render'],
+  ['apps/webv3/src/components', 'clock-helper-as-handler', 'const timestamp = () => Date.now(); ' + component('return <button type="button" onClick={timestamp}>x</button>'), null],
 
   // tadoku/import-owners
   ['apps/webv3/src/components', 'client-in-component', 'import {immersionLogGet} from "api-client"; export const read = immersionLogGet', 'tadoku/import-owners'],
@@ -32,10 +34,11 @@ export const tadokuCases = [
   ['apps/authv2/src/routes', 'query-in-route', 'import {useQuery, type QueryClient} from "@tanstack/react-query"; export type Context = {queryClient: QueryClient}; export const use = useQuery', null],
   ['apps/webv3/src/components', 'raw-markdown', 'import rehypeRaw from "rehype-raw"; export const plugins = [rehypeRaw]', 'tadoku/import-owners'],
   ['apps/webv3/src/components', 'markdown-elsewhere', 'import ReactMarkdown from "react-markdown"; export const Example = () => <ReactMarkdown>x</ReactMarkdown>', 'tadoku/import-owners'],
-  ['apps/webv3/src/components', 'markdown-owner', 'import ReactMarkdown from "react-markdown"; export default function Markdown() { return <ReactMarkdown>x</ReactMarkdown> }', null, 'Markdown.tsx'],
+  ['apps/webv3/src/components', 'markdown-owner', 'import ReactMarkdown from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; export default function Markdown() { return <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>x</ReactMarkdown> }', null, 'Markdown.tsx'],
   ['apps/webv3/src/lib', 'log-recorder', 'import {recordSsrError} from "./log.server"; export const record = recordSsrError', 'tadoku/import-owners', 'contests.server.ts'],
   ['apps/webv3/src/lib', 'log-session-adapter', 'import {upstreamCall} from "./log.server"; export const call = upstreamCall', null, 'session.server.ts'],
   ['apps/webv3/src/components', 'hash-avatar', 'import md5 from "md5"; export const hash = md5', 'tadoku/import-owners'],
+  ['apps/webv3/src/components', 'cache-namespace', 'import * as Query from "@tanstack/react-query"; export const useReset = () => Query.useQueryClient()', 'tadoku/import-owners'],
 
   // tadoku/no-raw-api-call
   ['apps/webv3/src/lib', 'raw-fetch', 'export const read = () => fetch("/api/internal/immersion/logs")', 'tadoku/no-raw-api-call'],
@@ -43,6 +46,8 @@ export const tadokuCases = [
   ['apps/webv3/src/components', 'xhr', 'export const read = () => new XMLHttpRequest()', 'tadoku/no-raw-api-call'],
   ['apps/webv3/server/plugins', 'beacon', 'export const send = () => navigator.sendBeacon("/immersion/logs", "{}")', 'tadoku/no-raw-api-call', 'plugin.ts'],
   ['apps/webv3/src/lib', 'axios', 'import axios from "axios"; export const read = () => axios.get("/immersion/logs")', 'tadoku/no-raw-api-call'],
+  ['apps/webv3/src/lib', 'fetch-alias', 'const request = fetch; export const read = () => request("/immersion/logs")', 'tadoku/no-raw-api-call'],
+  ['apps/webv3/src/lib', 'fetch-type', 'export type Request = typeof fetch', null],
   ['apps/webv3/src/lib', 'own-fetch', 'export const read = (fetch: (path: string) => Promise<unknown>) => fetch("/x")', null],
   ['apps/webv3/src/lib', 'fetch-method', 'export const server = { fetch(request: Request) { return new Response(request.url) } }', null],
   ['apps/webv3/e2e', 'e2e-fetch', 'export const read = () => fetch("http://127.0.0.1/immersion/logs")', null, 'lint-acceptance.spec.ts'],
@@ -51,6 +56,8 @@ export const tadokuCases = [
   ['apps/webv3/src/lib', 'literal-invalidate', 'import type {QueryClient} from "@tanstack/react-query"; export const reset = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: ["contests", "list"] })', 'tadoku/query-keys'],
   ['apps/webv3/src/lib', 'literal-settle', 'declare const settleMutation: (...args: unknown[]) => unknown; export const save = (send: Promise<{ok: true}>) => settleMutation(null, send, { stale: [["log"]] })', 'tadoku/query-keys'],
   ['apps/webv3/src/lib', 'literal-set-data', 'import type {QueryClient} from "@tanstack/react-query"; export const save = (queryClient: QueryClient) => queryClient.setQueryData(["log", "1"], 1)', 'tadoku/query-keys'],
+  ['apps/webv3/src/lib', 'literal-changed-type', 'type Changed = {stale?: unknown[]}; export const changed: Changed = { stale: [["log"]] }', 'tadoku/query-keys'],
+  ['apps/webv3/src/lib', 'literal-changed-variable', 'declare const settleMutation: (...args: unknown[]) => unknown; const changed = { stale: [["log"]] }; export const save = (send: Promise<{ok: true}>) => settleMutation(null, send, changed)', 'tadoku/query-keys'],
   ['apps/webv3/src/lib', 'owned-invalidate', 'import type {QueryClient} from "@tanstack/react-query"; import {contestKeys} from "./contests"; declare const settleMutation: (...args: unknown[]) => unknown; const namespaceKey = (id: string) => ["admin", id]; export const reset = (queryClient: QueryClient, send: Promise<{ok: true}>) => [queryClient.invalidateQueries({ queryKey: contestKeys.lists }), settleMutation(queryClient, send, { stale: [contestKeys.lists, [...namespaceKey("x"), "list"]] })]', null],
   ['apps/webv3/src/lib', 'key-definition', 'import {queryOptions} from "@tanstack/react-query"; export const contestKeys = { all: ["contests"] }; export const latest = () => queryOptions({ queryKey: ["latest-board"], queryFn: () => 1 })', null],
   ['apps/webv3/src/lib', 'viewer-key', 'import {queryOptions} from "@tanstack/react-query"; export const editor = (viewerId: string) => queryOptions({ queryKey: ["editor", viewerId], queryFn: () => 1 })', 'tadoku/query-keys'],
@@ -65,6 +72,8 @@ export const tadokuCases = [
   ['apps/webv3/src/lib', 'unsettled-write', 'declare const createServerFn: (options: {method: string}) => {handler: (f: () => Promise<{ok: true}>) => (input: object) => Promise<{ok: true}>}; const save = createServerFn({ method: "POST" }).handler(async () => ({ok: true})); export const useSave = () => async () => save({})', 'tadoku/settle-mutation'],
   ['apps/webv3/src/lib', 'settled-write', 'declare const createServerFn: (options: {method: string}) => {handler: (f: () => Promise<{ok: true}>) => (input: object) => Promise<{ok: true}>}; declare const settleMutation: (...args: unknown[]) => unknown; const save = createServerFn({ method: "POST" }).handler(async () => ({ok: true})); const drop = createServerFn({ method: "POST" }).handler(async () => ({ok: true})); export const useSave = (create: boolean) => async () => settleMutation(null, create ? save({}) : drop({}))', null],
   ['apps/webv3/src/lib', 'unsettled-read', 'declare const createServerFn: (options: {method: string}) => {handler: (f: () => Promise<number>) => () => Promise<number>}; const read = createServerFn({ method: "GET" }).handler(async () => 1); export const run = () => read()', null],
+  ['apps/webv3/src/lib', 'exported-write', 'declare const createServerFn: (options: {method: string}) => {handler: (f: () => Promise<{ok: true}>) => (input: object) => Promise<{ok: true}>}; export const save = createServerFn({ method: "POST" }).handler(async () => ({ok: true}))', 'tadoku/settle-mutation'],
+  ['apps/webv3/src/lib', 'exported-write-specifier', 'declare const createServerFn: (options: {method: string}) => {handler: (f: () => Promise<{ok: true}>) => (input: object) => Promise<{ok: true}>}; const save = createServerFn({ method: "POST" }).handler(async () => ({ok: true})); export { save }', 'tadoku/settle-mutation'],
 
   // tadoku/server-fn-middleware
   ['apps/webv3/src/lib', 'admin-without-guard', 'import {createServerFn} from "@tanstack/react-start"; export const read = createServerFn({ method: "GET" }).handler(async () => 1)', 'tadoku/server-fn-middleware', 'admin-users.ts'],
@@ -95,8 +104,14 @@ export const tadokuCases = [
   ['apps/webv3/src/lib', 'interceptor', 'import {client} from "api-client"; client.interceptors.error.use(error => error)', 'tadoku/owned-names', 'contests.server.ts'],
   ['apps/webv3/src/lib', 'interceptor-owner', 'import {client} from "api-client"; client.interceptors.error.use(error => error)', null, 'log.server.ts'],
 
+  // tadoku/markdown-plugins
+  ['apps/webv3/src/components', 'markdown-bare', 'import ReactMarkdown from "react-markdown"; export default function Markdown() { return <ReactMarkdown>x</ReactMarkdown> }', 'tadoku/markdown-plugins', 'Markdown.tsx'],
+  ['apps/webv3/src/components', 'markdown-schema', 'import ReactMarkdown from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; const schema = {}; export default function Markdown() { return <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[[rehypeSanitize, schema]]}>x</ReactMarkdown> }', 'tadoku/markdown-plugins', 'Markdown.tsx'],
+
   // tadoku/no-module-urls
   ['apps/webv2/app', 'module-urls', 'import {browserAppUrls} from "ui"; export const account = browserAppUrls().account', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-invoked', 'import {browserAppUrls} from "ui"; export const urls = (() => browserAppUrls())()', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-helper', 'import {browserAppUrls} from "ui"; const resolve = () => browserAppUrls(); export const urls = resolve()', 'tadoku/no-module-urls'],
   ['packages/ui', 'request-urls', 'import {useAppUrls} from "ui"; export const AccountLink = () => <a href={useAppUrls().account}>Account</a>', null, 'lint-acceptance.tsx'],
 
   // tadoku-lint: a paper/no-effect exception names a specific reason, not a generic one.

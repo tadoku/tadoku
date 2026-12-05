@@ -134,7 +134,14 @@ export type DeletionRefusal =
   | 'forbidden'
   | 'unavailable'
 
+/** The server function's answer. Its shape stays as deployed, so a tab opened before a release still reads it. */
+export type DeletionAnswer = { kind: 'filed' } | { kind: 'refused'; reason: DeletionRefusal }
 export type DeletionOutcome = Result<null, DeletionRefusal>
+
+/** A raw response is the call's refusal, which settleMutation reads from the rejection. */
+const deletionOutcome = (answer: DeletionAnswer): DeletionOutcome | Promise<never> => answer instanceof Response
+  ? Promise.reject(answer)
+  : answer.kind === 'filed' ? { ok: true, data: null } : { ok: false, reason: answer.reason }
 
 /** How many characters a reason may have once trimmed, as the API counts them. */
 export const reasonLimit = 1000
@@ -285,5 +292,5 @@ export function useChangeRole() {
 export function useFileDeletion() {
   const queryClient = useQueryClient()
   return async (request: DeletionRequest): Promise<DeletionOutcome> =>
-    settleMutation(queryClient, fileDeletion({ data: request }), { refetch: [usersKey, userCountKey] })
+    settleMutation(queryClient, fileDeletion({ data: request }).then(deletionOutcome), { refetch: [usersKey, userCountKey] })
 }

@@ -13,7 +13,7 @@ import {
 import type { ProfileSignIn, ProfileUserListEntry } from 'api-client'
 import type {
   AdminUser,
-  DeletionOutcome,
+  DeletionAnswer,
   DeletionRefusal,
   DeletionRequest,
   RoleChange,
@@ -228,19 +228,19 @@ const refusalByStatus: Partial<Record<number, DeletionRefusal>> = {
   404: 'not_found',
 }
 
-export async function fileAccountDeletion({ userId, email, reason }: DeletionRequest): Promise<DeletionOutcome> {
+export async function fileAccountDeletion({ userId, email, reason }: DeletionRequest): Promise<DeletionAnswer> {
   const { error, response } = await profileAccountDeletionCreate({
     ...sessionRequest('profileAccountDeletionCreate', sessionCookie()),
     path: { id: userId },
     body: { email, reason },
   }).catch(() => failed)
-  if (response?.ok) return { ok: true, data: null }
+  if (response?.ok) return { kind: 'filed' }
 
   const status = response?.status
   if (status === 400 && typeof error === 'object' && error !== null && 'error' in error && error.error === 'confirmation_mismatch') {
-    return { ok: false, reason: 'confirmation_mismatch' }
+    return { kind: 'refused', reason: 'confirmation_mismatch' }
   }
   const coded = zProfileErrorResponse.safeParse(error)
-  if (status === 409 && coded.success) return { ok: false, reason: coded.data.error }
-  return { ok: false, reason: (status && refusalByStatus[status]) || 'unavailable' }
+  if (status === 409 && coded.success) return { kind: 'refused', reason: coded.data.error }
+  return { kind: 'refused', reason: (status && refusalByStatus[status]) || 'unavailable' }
 }

@@ -1,4 +1,4 @@
-import { calleeName, isBound, isFunction, matchesAny, propertyName } from './ast.mjs'
+import { calleeName, functionReferences, isBound, isFunction, isImmediatelyInvoked, matchesAny, propertyName } from './ast.mjs'
 
 const optionsSchema = properties => [{type: 'object', additionalProperties: false, properties}]
 const globs = {type: 'array', items: {type: 'string'}}
@@ -25,8 +25,9 @@ export const importOwners = {
     if (!modules.length) return {}
     const restriction = source => typeof source === 'string' ? modules.find(module => module.pattern.test(source)) : undefined
     const typeOnly = (module, node) => module.typesAnywhere && (node.importKind === 'type' || node.exportKind === 'type')
-    const restricts = (module, specifier) => !typeOnly(module, specifier)
-      && (!module.names || module.names.includes(propertyName(specifier.imported ?? specifier.local)))
+    // A namespace import reaches every export, so it counts as importing the restricted ones.
+    const restricts = (module, specifier) => !typeOnly(module, specifier) && (!module.names
+      || specifier.type === 'ImportNamespaceSpecifier' || module.names.includes(propertyName(specifier.imported ?? specifier.local)))
     const report = (node, module) => context.report({node, message: module.message})
     const inspect = node => {
       const module = restriction(node.source?.value)
@@ -60,15 +61,18 @@ export const noRawApiCall = {
   meta: {type: 'problem', schema: [], messages: {raw: rawCall}},
   create(context) {
     const report = node => context.report({node, messageId: 'raw'})
-    const globalName = (node, name) => node.type === 'Identifier' && node.name === name && !isBound(context, node, name)
+    // Any reference counts, not only a call: `const send = fetch` hands the global on.
+    const named = ({parent}, node) => (parent.type === 'MemberExpression' && parent.property === node && !parent.computed)
+      || (['Property', 'MethodDefinition', 'PropertyDefinition'].includes(parent.type) && parent.key === node && !parent.computed)
+      || parent.type.startsWith('TS')
     return {
-      CallExpression(node) {
-        const {callee} = node
-        if (globalName(callee, 'fetch')) report(node)
-        if (callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier') return
-        const object = callee.object.name
-        const property = propertyName(callee.property)
-        if (isBound(context, callee.object, object)) return
+      Identifier(node) {
+        if (node.name === 'fetch' && !named(node, node) && !isBound(context, node, 'fetch')) report(node)
+      },
+      MemberExpression(node) {
+        if (node.object.type !== 'Identifier' || isBound(context, node.object, node.object.name)) return
+        const object = node.object.name
+        const property = propertyName(node.property)
         if ((browserObjects.has(object) && property === 'fetch') || (object === 'navigator' && property === 'sendBeacon')) report(node)
       },
       NewExpression(node) {
@@ -124,13 +128,57 @@ const urlResolvers = new Set(['useAppUrls', 'browserAppUrls', 'appUrlsForHost'])
 /** `tadoku/no-module-urls`: cross-app URLs are resolved per request or browser call, never once for the module. */
 export const noModuleUrls = {
   meta: {type: 'problem', schema: [], messages: {module: 'Resolve cross-app URLs inside the component or call that needs them, so branch hosts keep their sibling origins; a module-level value is shared by every request.'}},
-  create: context => ({
-    CallExpression(node) {
-      if (!urlResolvers.has(calleeName(node))) return
-      for (let current = node.parent; current; current = current.parent) if (isFunction(current)) return
-      context.report({node, messageId: 'module'})
-    },
-  }),
+  create(context) {
+    const visiting = new Set()
+    // Whether code at `node` runs while the module loads: outside every function, in one invoked on the spot, or in a
+    // function of the file that module-level code calls.
+    const atLoad = node => {
+      for (let current = node.parent; current; current = current.parent) {
+        if (!isFunction(current) || isImmediatelyInvoked(current)) continue
+        if (visiting.has(current)) return false
+        visiting.add(current)
+        try {
+          return (functionReferences(context, current) ?? [])
+            .some(reference => reference.parent.type === 'CallExpression' && reference.parent.callee === reference && atLoad(reference.parent))
+        } finally {
+          visiting.delete(current)
+        }
+      }
+      return true
+    }
+    return {
+      CallExpression(node) {
+        if (urlResolvers.has(calleeName(node)) && atLoad(node)) context.report({node, messageId: 'module'})
+      },
+    }
+  },
+}
+
+/**
+ * `tadoku/markdown-plugins`: the Markdown renderer stays GitHub-flavoured and sanitised: every `react-markdown`
+ * element gets `remark-gfm` in `remarkPlugins` and `rehype-sanitize`, with its default schema, in `rehypePlugins`.
+ */
+export const markdownPlugins = {
+  meta: {type: 'problem', schema: [], messages: {plugins: "Render Markdown with remarkPlugins={[remarkGfm]} and rehypePlugins={[rehypeSanitize]}: rehype-sanitize's default schema, no options."}},
+  create(context) {
+    const locals = new Map()
+    const plugins = (element, name) => {
+      const attribute = element.attributes.find(each => each.type === 'JSXAttribute' && each.name.name === name)
+      const list = attribute?.value?.type === 'JSXExpressionContainer' ? attribute.value.expression : undefined
+      return list?.type === 'ArrayExpression' ? list.elements.map(each => each?.type === 'Identifier' ? each.name : undefined) : []
+    }
+    return {
+      ImportDeclaration(node) {
+        const local = node.specifiers.find(each => each.type === 'ImportDefaultSpecifier')?.local.name
+        if (local && ['react-markdown', 'remark-gfm', 'rehype-sanitize'].includes(node.source.value)) locals.set(node.source.value, local)
+      },
+      JSXOpeningElement(node) {
+        if (node.name.type !== 'JSXIdentifier' || node.name.name !== locals.get('react-markdown')) return
+        if (!plugins(node, 'remarkPlugins').includes(locals.get('remark-gfm') ?? '')
+          || !plugins(node, 'rehypePlugins').includes(locals.get('rehype-sanitize') ?? '')) context.report({node, messageId: 'plugins'})
+      },
+    }
+  },
 }
 
 /**

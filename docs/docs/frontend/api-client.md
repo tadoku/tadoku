@@ -8,7 +8,8 @@ description: The frontend client generated from the Tadoku API contract, what it
 Read this when frontend code calls Tadoku API, or after you change the API contract.
 
 `frontend/packages/api-client` is generated from
-`services/tadoku-api/spec/openapi.yaml`.
+`services/tadoku-api/spec/openapi.yaml`. Do not write a request URL, request or
+response type, or response schema for a Tadoku API operation by hand.
 
 ## What a response must satisfy
 

@@ -192,6 +192,7 @@
         "apps/webv3/src/**/*.{ts,tsx}"
       ],
       "rules": {
+        "tadoku/markdown-plugins": "error",
         "tadoku/query-keys": "error",
         "tadoku/settle-mutation": "error"
       }

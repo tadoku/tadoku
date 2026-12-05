@@ -27,6 +27,8 @@ Leaderboard standings are otherwise read anonymously and render through
 
 No browser-supplied value chooses an upstream URL.
 
+Numbers use one locale, `en-US`, and dates are formatted by hand or pinned to
+`en-US` and UTC, so server HTML and hydration match in every browser locale.
 Every whole count written with its noun goes through `countLabel` in
 `frontend/apps/webv3/src/lib/format.ts`. The UI calls the list of logs
 "activity" and one entry a "log".

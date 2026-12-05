@@ -1,15 +1,23 @@
-import { calleeName, isFunction, propertyName } from './ast.mjs'
+import { calleeName, functionReferences, initializer, isFunction, isImmediatelyInvoked, propertyName } from './ast.mjs'
 
 const deferredCallees = new Set(['handler', 'server', 'useEffect', 'useLayoutEffect', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask', 'addEventListener'])
 const deferredKeys = /^(loader|beforeLoad|queryFn|mutationFn|on[A-Z]\w*)$/
-const handlerNames = /^(on|handle)[A-Z]/
+
+/** Whether a function, or a reference to one, sits where only a later event calls it: a handler prop or a deferred callee's argument. */
+function deferredPosition(node) {
+  const {parent} = node
+  if (parent.type === 'Property' && parent.value === node) return deferredKeys.test(propertyName(parent.key) ?? '')
+  if (parent.type === 'CallExpression' && parent.arguments.includes(node)) return deferredCallees.has(calleeName(parent))
+  if (parent.type === 'JSXExpressionContainer') return /^on[A-Z]/.test(parent.parent.name?.name ?? '')
+  return false
+}
 
 /**
  * `tadoku/no-clock-in-render`: the server and the hydrating browser render the same answer only when render reads no
  * clock. A clock read (`new Date()`, `Date.now()` or a helper named in `clocks`) is allowed only inside a function that
  * never runs while rendering: an async function, a route `loader` or `beforeLoad`, a query or mutation function, a
- * server function `handler`, an effect, a timer or an event handler. A helper named in `clocks` may read the clock;
- * its callers are checked instead.
+ * server function `handler`, an effect, a timer or an event handler. A function defined in the file and only referenced
+ * from such places counts as one; a helper named in `clocks` may read the clock, and its callers are checked instead.
  */
 export const noClockInRender = {
   meta: {
@@ -19,19 +27,26 @@ export const noClockInRender = {
   },
   create(context) {
     const clocks = new Set(context.options[0]?.clocks)
+    const visiting = new Set()
+    const insideDeferred = node => {
+      for (let current = node.parent; current; current = current.parent) if (isFunction(current) && deferred(current)) return true
+      return false
+    }
     const deferred = fn => {
-      if (fn.async) return true
-      const {parent} = fn
-      if (parent.type === 'Property' && parent.value === fn) return deferredKeys.test(propertyName(parent.key) ?? '')
-      if (parent.type === 'CallExpression' && parent.arguments.includes(fn)) return deferredCallees.has(calleeName(parent))
-      if (parent.type === 'JSXExpressionContainer') return /^on[A-Z]/.test(parent.parent.name?.name ?? '')
-      const id = fn.type === 'FunctionDeclaration' ? fn.id : parent.type === 'VariableDeclarator' ? parent.id : undefined
-      return id?.type === 'Identifier' && (handlerNames.test(id.name) || clocks.has(id.name))
+      if (fn.async || deferredPosition(fn)) return true
+      if (isImmediatelyInvoked(fn) || visiting.has(fn)) return false
+      const id = fn.type === 'FunctionDeclaration' ? fn.id : fn.parent.type === 'VariableDeclarator' ? fn.parent.id : undefined
+      if (id?.type === 'Identifier' && clocks.has(id.name)) return true
+      const references = functionReferences(context, fn)
+      if (!references?.length) return false
+      visiting.add(fn)
+      try {
+        return references.every(reference => deferredPosition(reference) || insideDeferred(reference))
+      } finally {
+        visiting.delete(fn)
+      }
     }
-    const check = node => {
-      for (let current = node.parent; current; current = current.parent) if (isFunction(current) && deferred(current)) return
-      context.report({node, messageId: 'clock'})
-    }
+    const check = node => insideDeferred(node) || context.report({node, messageId: 'clock'})
     return {
       NewExpression: node => node.callee.type === 'Identifier' && node.callee.name === 'Date' && !node.arguments.length && check(node),
       CallExpression(node) {
@@ -53,8 +68,9 @@ const property = (object, name) => object?.type === 'ObjectExpression'
 
 /** The values a query key is built from: array elements, spread prefixes and key factory arguments. */
 function* keyParts(node) {
-  if (node.type === 'ArrayExpression') for (const element of node.elements) yield* keyParts(element.type === 'SpreadElement' ? element.argument : element)
-  else if (node.type === 'CallExpression') for (const argument of node.arguments) yield* keyParts(argument)
+  if (node.type === 'ArrayExpression') {
+    for (const element of node.elements) if (element) yield* keyParts(element.type === 'SpreadElement' ? element.argument : element)
+  } else if (node.type === 'CallExpression') for (const argument of node.arguments) yield* keyParts(argument)
   else if (node.type === 'MemberExpression' && propertyName(node.property) === 'queryKey') return
   else yield node
 }
@@ -75,6 +91,7 @@ export const queryKeys = {
   create(context) {
     const literal = node => literalKey(node) && context.report({node, messageId: 'literal'})
     const changed = node => {
+      if (node?.type === 'Identifier') node = initializer(context, node)
       const object = node?.type === 'ArrowFunctionExpression' ? node.body : node
       for (const name of changedLists) {
         const list = property(object, name)
@@ -88,6 +105,10 @@ export const queryKeys = {
           literal(node.arguments[0])
           literal(property(node.arguments[0], 'queryKey'))
         } else if (name === 'settleMutation') changed(node.arguments[2])
+      },
+      VariableDeclarator(node) {
+        const type = node.id.typeAnnotation?.typeAnnotation
+        if (type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && type.typeName.name === 'Changed') changed(node.init)
       },
       Property(node) {
         if (propertyName(node.key) !== 'queryKey') return
@@ -113,12 +134,19 @@ function serverFnRoot(node) {
   }
 }
 
-/** `tadoku/settle-mutation`: every call of a write server function is the request `settleMutation` settles. */
+/**
+ * `tadoku/settle-mutation`: every call of a write server function is the request `settleMutation` settles. A write
+ * server function stays private to the module that settles it, so every call is in a file this rule reads.
+ */
 export const settleMutation = {
-  meta: {type: 'problem', schema: [], messages: {unsettled: 'Settle this change through settleMutation in lib/mutation.ts so its failures and cache updates follow the shared rules.'}},
+  meta: {type: 'problem', schema: [], messages: {
+    unsettled: 'Settle this change through settleMutation in lib/mutation.ts so its failures and cache updates follow the shared rules.',
+    exported: 'Keep a write server function private to its module and export the hook that settles it.',
+  }},
   create(context) {
     const writes = new Set()
     const calls = []
+    const exported = []
     const settled = node => {
       for (let current = node; current.parent && !isFunction(current.parent); current = current.parent) {
         const {parent} = current
@@ -129,11 +157,16 @@ export const settleMutation = {
     return {
       VariableDeclarator(node) {
         const method = propertyName(property(serverFnRoot(node.init)?.arguments[0], 'method'))
-        if (node.id.type === 'Identifier' && method && method !== 'GET') writes.add(node.id.name)
+        if (node.id.type !== 'Identifier' || !method || method === 'GET') return
+        writes.add(node.id.name)
+        if (node.parent.parent?.type === 'ExportNamedDeclaration') context.report({node, messageId: 'exported'})
       },
+      ExportSpecifier: node => !node.parent.source && exported.push(node),
+      ExportDefaultDeclaration: node => node.declaration.type === 'Identifier' && exported.push({local: node.declaration, node}),
       CallExpression: node => node.callee.type === 'Identifier' && calls.push(node),
       'Program:exit'() {
         for (const call of calls) if (writes.has(call.callee.name) && !settled(call)) context.report({node: call, messageId: 'unsettled'})
+        for (const each of exported) if (writes.has(each.local.name)) context.report({node: each.node ?? each, messageId: 'exported'})
       },
     }
   },

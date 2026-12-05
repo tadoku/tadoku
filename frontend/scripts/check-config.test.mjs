@@ -58,7 +58,7 @@ test('requires an exact oxlint-tsgolint version and no tsrs', () => {
 })
 
 test('rejects turning an unsafe-value check off for a whole application or package', () => {
-  for (const files of [['apps/webv3/**'], ['apps/webv3/src/**/*.{ts,tsx}'], ['packages/*/**'], ['**/*.ts']]) {
+  for (const files of [['apps/webv3/**'], ['apps/webv3/src/**/*.{ts,tsx}'], ['packages/*/**'], ['**/*.ts'], ['apps/**/*.{ts,tsx}']]) {
     fails(check({'.oxlintrc.types.json': json({overrides: [{files, rules: {'typescript/no-unsafe-member-access': 'off'}}]})}), /no-unsafe-member-access/)
   }
   fails(check({'.oxlintrc.types.json': json({rules: {'typescript/no-unsafe-return': 0}})}), /no-unsafe-return/)
@@ -67,10 +67,12 @@ test('rejects turning an unsafe-value check off for a whole application or packa
 test('requires an application to declare zod exactly when its own code imports it', () => {
   fails(check({'apps/webv3/src/lib/zod.ts': null}), /apps\/webv3.*declares zod/)
   fails(check({'apps/authv2/src/index.ts': 'import { z } from "zod"\nexport const schema = z.string()\n'}), /apps\/authv2.*imports zod/)
+  fails(check({'apps/webv3/src/lib/zod.ts': '// export { z } from "zod/mini"\n/* import "zod" */\n'}), /apps\/webv3.*declares zod/)
 })
 
 test('requires webv3 to bundle zod into its server build', () => {
   fails(check({'apps/webv3/vite.config.ts': "export default { ssr: { noExternal: ['@tanstack/react-query'] } }\n"}), /noExternal/)
+  fails(check({'apps/webv3/vite.config.ts': "export default { ssr: {\n  // noExternal: ['@tanstack/react-query', 'zod'],\n} }\n"}), /noExternal/)
 })
 
 test('requires React to be pinned to 18.2.0 for the whole workspace', () => {

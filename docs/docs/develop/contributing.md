@@ -1,6 +1,6 @@
 ---
 title: Contributing workflow
-description: Where the contribution policy and change rules live, the PR-body notes reviewers expect, the migration-move label and CMS-managed content.
+description: The change rules, the PR-body notes reviewers expect, the migration-move label and CMS-managed content.
 sidebar_position: 4
 ---
 
@@ -18,7 +18,6 @@ covers proving a change works.
   keys.
 - Fix a bug from a reproduction, with a regression test that fails for the
   intended reason before the fix.
-
 - Design for callers: small interfaces that hide real complexity, and types
   that make invalid states unrepresentable. See
   [Module design](../architecture/module-design.md).

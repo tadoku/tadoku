@@ -25,9 +25,9 @@ beside a shared base that Argo CD keeps running; there is no local cluster.
 `.dev/config.yaml` holds the committed configuration: hosts, registry and TTL.
 
 ```sh
-dev up --owner <you>        # keep it running; flags come before positional args
-dev url --owner <you> '/'   # open the printed branch-host link and sign in there
-dev down --owner <you>      # Ctrl-C alone leaves overlays running
+dev up --owner alice         # keep it running; flags come before positional args
+dev url --owner alice '/'    # open the printed branch-host link and sign in there
+dev down --owner alice       # Ctrl-C alone leaves overlays running
 ```
 
 See

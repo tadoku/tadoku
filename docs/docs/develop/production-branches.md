@@ -24,8 +24,7 @@ Branch images are built the same way as release images. Each deployable's
 `dev_deployable` metadata names its `release.imageName` and
 `release.pushTarget`; see `services/tadoku-api/BUILD.bazel` and
 `.dev/frontend.bzl`. The push targets set no repository or tags: dev-cli
-supplies both. [Toolchain](./toolchain.md#release-and-branch-image-entrypoints)
-describes the targets.
+supplies both.
 
 ### Branch image path
 
@@ -62,7 +61,6 @@ admission rules.
   included, until one is granted with the
   [operator SQL](../architecture/authorization.md#granting-an-administrator)
   for `tadoku/<route>`.
-
 - **Disposable accounts.** To test a signed-in journey on a branch with an API
   overlay, register an account on its account host with a synthetic address on
   a reserved domain. Its email is held rather than sent, and teardown deletes it

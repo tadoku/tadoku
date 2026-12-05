@@ -8,7 +8,6 @@ description: How Tadoku API authenticates gateway JWTs, admits requests on every
 
 Read this when you add or change an operation's access rules, work with administrator or ban roles, or debug a 400, 401, 403 or 503 from Tadoku API.
 
-
 ## Authentication and authorization
 
 - **Identity:** Oathkeeper replaces the native session with an RS256 JWT whose
@@ -122,7 +121,6 @@ and `*authz.Roles` in `services/tadoku-api/features/authz/roles.go`.
 - `authz.Roles.UserRoles` reports other users' roles and never authorizes the
   actor.
 
-
 ## Shared data
 
 `languages` and the `tenants` registry have no tenant scope: every tenant reads
@@ -130,7 +128,6 @@ the same rows. Only `tadoku-tenant` writes the registry. Operations that write
 shared data call `RequireProductionAdmin`, so an administrator acting through a
 test tenant receives `403`; row-level security also rejects `languages` writes
 from other tenants.
-
 
 ## Error to HTTP status mapping
 

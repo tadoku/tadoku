@@ -1,11 +1,12 @@
 ---
 title: Webv3 release gate
-description: How a Webv3 image reaches the prod tag only after the credentialed browser suite passes on a development branch tenant, its runner and credentials, dry runs and what blocks a release.
+description: The Webv3 release gate's skip allowlist and fixtures, its runner and credentials, dry runs and what blocks a release.
 ---
 
 # Webv3 release gate
 
-Read this when a Webv3 release is blocked, when you run a gate dry run, or when you change `.github/workflows/build-frontend-webv3.yaml`, `scripts/webv3-release-gate.sh` or the gate's runner.
+Read this when a Webv3 release is blocked, when you run a gate dry run, or when you change `.github/workflows/build-frontend-webv3.yaml`, `scripts/webv3-release-gate.sh` or the gate's runner. `scripts/webv3-release-gate.sh` and
+`.github/workflows/build-frontend-webv3.yaml` describe what the gate runs.
 
 - The skip allowlist at the top of the script holds only tests that need an
   environment no branch tenant has.

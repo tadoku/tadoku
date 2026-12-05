@@ -1,13 +1,12 @@
 ---
 title: Development data
-description: Which databases and tenants the development base and your branch use, how to seed fixture accounts, how migration branches get an isolated database, and how leaderboard caches and jobs are scoped on shared Valkey.
+description: How to seed fixture accounts, reseed a branch tenant, run a branch that changes a migration and change job payloads safely on a branch.
 ---
 
 # Development data
 
-Read this when you seed the shared base, need to know which database and tenant
-your branch uses, run a branch that changes a migration, or check leaderboard
-caches and jobs on a branch. [Development environment](./environment.md) covers
+Read this when you seed the shared base or your branch tenant, run a branch that
+changes a migration, or change a job payload. [Development environment](./environment.md) covers
 installing dev-cli and starting, opening and cleaning up a branch.
 
 ## Shared base data
@@ -79,7 +78,7 @@ it or drop it to make startup pass. For a dirty branch migration, follow
 After the migration merges and deploys to the shared base, rebase onto updated
 `main`, run `dev down --owner alice`, then `dev up --owner alice`.
 
-## Leaderboards on shared Valkey
+## Jobs on a branch
 
 - Follow [Migrate a job contract from v1 to v2](../tadoku-api/jobs-versioning.md)
   before changing a payload; pairing workloads does not make incompatible

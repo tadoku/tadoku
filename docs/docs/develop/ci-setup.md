@@ -1,6 +1,6 @@
 ---
 title: CI setup verification
-description: Where backend CI verifies its runner setup, the Bazel wrapper and image publication, and how to read the performance artifact.
+description: Where backend CI verifies the Bazel wrapper and image publication, and why code generation runs on every build.
 sidebar_position: 4
 ---
 

@@ -34,4 +34,6 @@ Sending is disabled unless `WORKER_EMAIL_ENABLED=true`, and even then only
 `tadoku/prod` rows send; every other tenant holds its mail. The settings are in
 `services/tadoku-api/cmd/tadoku-worker/email.go`. Production manifests and the
 namespace-local Secret prerequisite belong in `tadoku-argocd`; the maintainer
-controls activation. See [Retained email](./email.md).
+controls activation. See
+[Development email](../operations/development-base.md#development-email) and
+[Retained email](./email.md).

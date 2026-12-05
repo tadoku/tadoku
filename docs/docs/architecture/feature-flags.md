@@ -15,7 +15,6 @@ Declare flag vocabulary centrally in `feature-flags.contract.json`,
 `frontend/apps/webv2/app/feature-flags/registry.ts`; contract tests beside the
 registries keep them consistent. Choose a behavior-preserving safe default.
 
-
 ## Public decision contract
 
 Generated clients reject missing and additional keys, so adding or removing a

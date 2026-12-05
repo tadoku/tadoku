@@ -97,7 +97,7 @@ Things that go wrong:
   listed in `onlyBuiltDependencies` in `pnpm-workspace.yaml`, which is empty.
   Prefer a package that ships its binary as an optional dependency.
 
-### Release and branch image entrypoints
+### Runtime image pins
 
 ### Gazelle
 

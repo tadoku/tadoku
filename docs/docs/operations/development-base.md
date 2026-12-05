@@ -52,6 +52,11 @@ deployment adapter, not a source-sync server or reusable CLI runtime. See
 [Identity gateway configuration](identity-gateway.md) covers credentials,
 logging, private SSR and activation.
 
+## Development email
+
+Manifests alone do not prove a cluster sends no email: confirm the worker Pods
+restarted with `WORKER_EMAIL_ENABLED=false`.
+
 ## Automatic migrations
 
 Full Argo CD syncs apply the resources in the order of their

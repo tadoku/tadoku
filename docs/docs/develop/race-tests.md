@@ -1,6 +1,6 @@
 ---
 title: Race tests
-description: Where the daily race-instrumented Tadoku API test workflow lives, how to run it manually and what to keep in sync with the build workflow.
+description: Where the daily race-instrumented Tadoku API test workflow lives and what to keep in sync with the build workflow.
 ---
 
 # Race tests

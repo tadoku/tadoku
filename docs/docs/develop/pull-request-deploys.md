@@ -9,7 +9,7 @@ Read this when a pull request has, or will get, the `deploy` label, when you
 change `.github/workflows/pr-branch.yaml` or
 `.github/workflows/pr-branch-reconcile.yaml`, or when you are asked to verify a
 pull-request branch. [Production branches](./production-branches.md) describes
-the images, hosts, tenant and access every production branch shares.
+the images and access every production branch shares.
 
 The `deploy` label deploys a pull request into `main` beside production.
 `.github/workflows/pr-branch.yaml` authorizes each event on a GitHub-hosted

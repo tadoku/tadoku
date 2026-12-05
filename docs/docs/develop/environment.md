@@ -118,7 +118,6 @@ dev down --owner alice
 - Backend restarts can briefly return 503 while fallback catches up.
 - Without a running `dev up`, replacement pods start from their image, not the
   synced source.
-
 - For a shared-base failure, inspect the Argo CD application and follow
   [Development base](../operations/development-base.md). Do not restart or
   delete shared databases as a troubleshooting shortcut.

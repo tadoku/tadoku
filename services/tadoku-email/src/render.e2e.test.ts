@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pretty } from 'react-email'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -27,7 +27,9 @@ const snapshotRoot = process.env.TADOKU_EMAIL_SNAPSHOT_ROOT
 const expected: Record<TemplateName, { subject: string; values: string[] }> = {
   'account.recovery': {
     subject: 'Recover your Tadoku account',
-    values: ['https://account.tadoku.app/recovery?token=preview-token'],
+    values: [
+      'https://account.tadoku.app/api/internal/identity/recovery/preview-token?return_to=https%3A%2F%2Ftadoku.app%2Fsettings%3Ftab%3Dsecurity%26from%3Demail',
+    ],
   },
   'account.email_changed': {
     subject: 'Your Tadoku email address changed',
@@ -126,6 +128,12 @@ describe.each(templateNames)('%s', (name) => {
     expect(status).toBe(400)
     expect(violations(body, schemas.Error)).toEqual([])
   })
+})
+
+it('has snapshots only for templates in the spec', () => {
+  const files = templateNames.flatMap((name) => [`${name}.html`, `${name}.txt`])
+
+  expect(readdirSync('snapshots').sort()).toEqual(files.sort())
 })
 
 // tadoku-api validates the data; the renderer must accept everything it accepts.

@@ -8,7 +8,10 @@ type Props = z.infer<typeof schema>
 
 export const subject = (_: Props) => 'Recover your Tadoku account'
 
-export const PreviewProps: Props = { recovery_url: 'https://account.tadoku.app/recovery?token=preview-token' }
+export const PreviewProps: Props = {
+  recovery_url:
+    'https://account.tadoku.app/api/internal/identity/recovery/preview-token?return_to=https%3A%2F%2Ftadoku.app%2Fsettings%3Ftab%3Dsecurity%26from%3Demail',
+}
 
 export default function AccountRecovery({ recovery_url }: Props) {
   return (

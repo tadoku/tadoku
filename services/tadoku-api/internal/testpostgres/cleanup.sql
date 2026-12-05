@@ -9,13 +9,17 @@ do $$
 begin
   execute 'truncate table public.announcements, public.contest_events, public.contest_logs,
     public.contest_registrations, public.accounts, public.sessions, public.recovery_tokens,
-    public.emails, public.jobs, public.leaderboard_versions, public.log_tags, public.logs,
+    public.jobs, public.leaderboard_versions, public.log_tags, public.logs,
     public.moderation_audit_log, public.pages, public.pages_content, public.permission_relationships,
     public.posts, public.posts_content'
     || case when to_regclass('public.sign_ins') is null then '' else ', public.sign_ins' end
     || ' restart identity';
 end
 $$;
+
+-- emails needs delete because email_contents has a foreign key to it; the
+-- foreign key's on delete cascade clears email_contents.
+delete from public.emails;
 
 delete from public.users;
 

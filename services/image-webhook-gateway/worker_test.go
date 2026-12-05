@@ -7,8 +7,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/assert"
 )
 
 func TestWorkerSerializesUntilReconciliationCompletes(t *testing.T) {
@@ -53,8 +51,12 @@ func TestWorkerSerializesUntilReconciliationCompletes(t *testing.T) {
 
 	mu.Lock()
 	defer mu.Unlock()
-	assert.Equal(t, 2, completed)
-	assert.Equal(t, 1, maxActive)
+	if completed != 2 {
+		t.Errorf("completed = %v, want %v", completed, 2)
+	}
+	if maxActive != 1 {
+		t.Errorf("maxActive = %v, want %v", maxActive, 1)
+	}
 }
 
 func TestWorkerStopsAtDrainDeadline(t *testing.T) {

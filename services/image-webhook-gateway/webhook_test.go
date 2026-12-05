@@ -5,18 +5,21 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestSignatureValidation(t *testing.T) {
 	body := []byte(`{"action":"published"}`)
 	secret := []byte("secret")
 
-	assert.True(t, validSignature(secret, body, signature(secret, body)))
-	assert.False(t, validSignature(secret, body, "sha256=wrong"))
-	assert.False(t, validSignature(secret, []byte("changed"), signature(secret, body)))
+	if !validSignature(secret, body, signature(secret, body)) {
+		t.Error("validSignature(secret, body, signature(secret, body)) = false, want true")
+	}
+	if validSignature(secret, body, "sha256=wrong") {
+		t.Error("validSignature(secret, body, \"sha256=wrong\") = true, want false")
+	}
+	if validSignature(secret, []byte("changed"), signature(secret, body)) {
+		t.Error("validSignature(secret, []byte(\"changed\"), signature(secret, body)) = true, want false")
+	}
 }
 
 func TestParsePackageEvent(t *testing.T) {
@@ -33,8 +36,12 @@ func TestParsePackageEvent(t *testing.T) {
 	}`)
 
 	event, err := parsePackageEvent(body)
-	require.NoError(t, err)
-	assert.Equal(t, "example/app", event.Package.Name)
+	if err != nil {
+		t.Fatalf("parsePackageEvent() error = %v, want nil", err)
+	}
+	if event.Package.Name != "example/app" {
+		t.Errorf("event.Package.Name = %q, want %q", event.Package.Name, "example/app")
+	}
 }
 
 func TestParsePackageEventRejectsUnusableEvents(t *testing.T) {
@@ -46,7 +53,9 @@ func TestParsePackageEventRejectsUnusableEvents(t *testing.T) {
 	}
 	for _, body := range tests {
 		_, err := parsePackageEvent([]byte(body))
-		assert.Error(t, err)
+		if err == nil {
+			t.Error("parsePackageEvent() error = nil, want error")
+		}
 	}
 }
 
@@ -72,9 +81,13 @@ func TestHandleWebhookQueuesAuthenticatedEvent(t *testing.T) {
 
 	g.handleWebhook(response, req)
 
-	assert.Equal(t, http.StatusAccepted, response.Code)
+	if response.Code != http.StatusAccepted {
+		t.Errorf("response.Code = %v, want %v", response.Code, http.StatusAccepted)
+	}
 	queued := <-g.queue
-	assert.Equal(t, body, queued.body)
+	if !bytes.Equal(queued.body, body) {
+		t.Errorf("queued.body = %q, want %q", queued.body, body)
+	}
 }
 
 func TestHandleWebhookIgnoresAuthenticatedNonProdEvent(t *testing.T) {
@@ -99,8 +112,12 @@ func TestHandleWebhookIgnoresAuthenticatedNonProdEvent(t *testing.T) {
 
 	g.handleWebhook(response, req)
 
-	assert.Equal(t, http.StatusAccepted, response.Code)
-	assert.Empty(t, g.queue)
+	if response.Code != http.StatusAccepted {
+		t.Errorf("response.Code = %v, want %v", response.Code, http.StatusAccepted)
+	}
+	if len(g.queue) != 0 {
+		t.Errorf("len(g.queue) = %d, want 0", len(g.queue))
+	}
 }
 
 func TestHandleWebhookRejectsInvalidSignature(t *testing.T) {
@@ -116,6 +133,10 @@ func TestHandleWebhookRejectsInvalidSignature(t *testing.T) {
 
 	g.handleWebhook(response, req)
 
-	assert.Equal(t, http.StatusUnauthorized, response.Code)
-	assert.Empty(t, g.queue)
+	if response.Code != http.StatusUnauthorized {
+		t.Errorf("response.Code = %v, want %v", response.Code, http.StatusUnauthorized)
+	}
+	if len(g.queue) != 0 {
+		t.Errorf("len(g.queue) = %d, want 0", len(g.queue))
+	}
 }

@@ -2,7 +2,7 @@ package flipt
 
 import (
 	"context"
-	"io"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -12,17 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	featureflags "github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	fliptsdk "go.flipt.io/flipt-client"
 )
-
-type roundTripperFunc func(*http.Request) (*http.Response, error)
-
-func (f roundTripperFunc) RoundTrip(request *http.Request) (*http.Response, error) {
-	return f(request)
-}
 
 func TestClientClearsStaleAfterUnchangedSnapshotRecovers(t *testing.T) {
 	var mode atomic.Int32
@@ -47,25 +39,31 @@ func TestClientClearsStaleAfterUnchangedSnapshotRecovers(t *testing.T) {
 		RequestTimeout: time.Second,
 		StartupTimeout: time.Second,
 	}, observer)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, client.Close(context.Background())) })
+	if err != nil {
+		t.Fatalf("New() error = %v, want nil", err)
+	}
+	closeOnCleanup(t, client)
 
 	mode.Store(1)
-	require.Eventually(t, func() bool {
+	waitFor(t, 3*time.Second, 20*time.Millisecond, func() bool {
 		return client.client.Err() != nil
-	}, 3*time.Second, 20*time.Millisecond)
+	})
 	mode.Store(2)
-	require.Eventually(t, func() bool {
+	waitFor(t, 4*time.Second, 20*time.Millisecond, func() bool {
 		_, refreshes, _ := observer.snapshot()
 		return refreshes >= 3
-	}, 4*time.Second, 20*time.Millisecond)
+	})
 
 	result, err := client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 		FlagKey:  "fixture-flag",
 		EntityID: "4c47b265-6987-4bc1-8933-006168a31793",
 	})
-	require.NoError(t, err)
-	assert.False(t, result.Stale)
+	if err != nil {
+		t.Fatalf("client.EvaluateBoolean() error = %v, want nil", err)
+	}
+	if result.Stale {
+		t.Error("result.Stale = true, want false")
+	}
 }
 
 func TestClientConfirmsChangedSnapshotAfterRecovery(t *testing.T) {
@@ -98,180 +96,42 @@ func TestClientConfirmsChangedSnapshotAfterRecovery(t *testing.T) {
 		RequestTimeout: time.Second,
 		StartupTimeout: time.Second,
 	}, observer)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, client.Close(context.Background())) })
+	if err != nil {
+		t.Fatalf("New() error = %v, want nil", err)
+	}
+	closeOnCleanup(t, client)
 
 	mode.Store(1)
-	require.Eventually(t, func() bool { return client.client.Err() != nil }, 3*time.Second, 20*time.Millisecond)
+	waitFor(t, 3*time.Second, 20*time.Millisecond, func() bool { return client.client.Err() != nil })
 	mode.Store(2)
 	select {
 	case <-changedServed:
 	case <-time.After(3 * time.Second):
-		require.Fail(t, "changed snapshot was not fetched")
+		t.Fatal("changed snapshot was not fetched")
 	}
-	require.Eventually(t, func() bool { return client.client.Err() == nil }, 3*time.Second, 20*time.Millisecond)
+	waitFor(t, 3*time.Second, 20*time.Millisecond, func() bool { return client.client.Err() == nil })
 	_, refreshesBeforeEvaluation, _ := observer.snapshot()
-	assert.Equal(t, 1, refreshesBeforeEvaluation)
+	if refreshesBeforeEvaluation != 1 {
+		t.Errorf("refreshesBeforeEvaluation = %v, want %v", refreshesBeforeEvaluation, 1)
+	}
 
 	result, err := client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 		FlagKey:  "fixture-flag",
 		EntityID: "4c47b265-6987-4bc1-8933-006168a31793",
 	})
-	require.NoError(t, err)
-	assert.True(t, result.Enabled)
-	assert.False(t, result.Stale)
+	if err != nil {
+		t.Fatalf("client.EvaluateBoolean() error = %v, want nil", err)
+	}
+	if !result.Enabled {
+		t.Error("result.Enabled = false, want true")
+	}
+	if result.Stale {
+		t.Error("result.Stale = true, want false")
+	}
 	_, refreshesAfterEvaluation, _ := observer.snapshot()
-	assert.Equal(t, 2, refreshesAfterEvaluation)
-}
-
-func TestObservedTransportTracksRefreshesAndBoundedFetchErrors(t *testing.T) {
-	observer := &recordingObserver{}
-	statuses := []int{http.StatusOK, http.StatusNotModified, http.StatusServiceUnavailable}
-	transport := &observedTransport{
-		state: newProviderFetchState("default", observer),
-		base: roundTripperFunc(func(_ *http.Request) (*http.Response, error) {
-			status := statuses[0]
-			statuses = statuses[1:]
-			body := io.ReadCloser(http.NoBody)
-			header := make(http.Header)
-			if status == http.StatusOK {
-				body = io.NopCloser(strings.NewReader(booleanSnapshot(nil)))
-				header.Set("ETag", `"fixture"`)
-			}
-			return &http.Response{StatusCode: status, Body: body, Header: header}, nil
-		}),
+	if refreshesAfterEvaluation != 2 {
+		t.Errorf("refreshesAfterEvaluation = %v, want %v", refreshesAfterEvaluation, 2)
 	}
-	request := httptest.NewRequest(http.MethodGet, "http://flipt/snapshot", nil)
-
-	_, err := transport.RoundTrip(request)
-	require.NoError(t, err)
-	transport.state.confirmPendingSnapshot()
-	request.Header.Set("If-None-Match", `"fixture"`)
-	_, err = transport.RoundTrip(request)
-	require.NoError(t, err)
-	_, err = transport.RoundTrip(request)
-	require.NoError(t, err)
-
-	_, refreshes, providerErrors := observer.snapshot()
-	assert.Equal(t, 2, refreshes)
-	assert.Equal(t, []string{"fetch"}, providerErrors)
-}
-
-func TestObservedTransportRejectsOversizeSnapshotAndKeepsLastGood(t *testing.T) {
-	observer := &recordingObserver{}
-	state := newProviderFetchState("default", observer)
-	bodies := []string{
-		booleanSnapshot(nil),
-		strings.Repeat("x", maxSnapshotBytes+1),
-		booleanSnapshot(nil),
-	}
-	etags := []string{`"good"`, `"oversize"`, `"recovered"`}
-	transport := &observedTransport{
-		state: state,
-		base: roundTripperFunc(func(_ *http.Request) (*http.Response, error) {
-			body := bodies[0]
-			bodies = bodies[1:]
-			etag := etags[0]
-			etags = etags[1:]
-			header := make(http.Header)
-			header.Set("ETag", etag)
-			return &http.Response{
-				StatusCode: http.StatusOK,
-				Body:       io.NopCloser(strings.NewReader(body)),
-				Header:     header,
-			}, nil
-		}),
-	}
-	request := httptest.NewRequest(http.MethodGet, "http://flipt/snapshot", nil)
-
-	response, err := transport.RoundTrip(request)
-	require.NoError(t, err)
-	require.NotNil(t, response)
-	state.confirmPendingSnapshot()
-	_, refreshes, providerErrors := observer.snapshot()
-	assert.Equal(t, 1, refreshes)
-	assert.Empty(t, providerErrors)
-	assert.False(t, state.isStale(false))
-
-	_, err = transport.RoundTrip(request)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "exceeds")
-	_, refreshes, providerErrors = observer.snapshot()
-	assert.Equal(t, 1, refreshes)
-	assert.Equal(t, []string{"fetch"}, providerErrors)
-	assert.True(t, state.isStale(false))
-
-	response, err = transport.RoundTrip(request)
-	require.NoError(t, err)
-	require.NotNil(t, response)
-	state.confirmPendingSnapshot()
-	_, refreshes, providerErrors = observer.snapshot()
-	assert.Equal(t, 2, refreshes)
-	assert.Equal(t, []string{"fetch"}, providerErrors)
-	assert.False(t, state.isStale(false))
-}
-
-func TestObservedTransportConfirmsRecoveredSnapshotOnMatchingNotModified(t *testing.T) {
-	observer := &recordingObserver{}
-	statuses := []int{http.StatusOK, http.StatusNotModified, http.StatusNotModified}
-	state := newProviderFetchState("default", observer)
-	transport := &observedTransport{
-		state: state,
-		base: roundTripperFunc(func(_ *http.Request) (*http.Response, error) {
-			status := statuses[0]
-			statuses = statuses[1:]
-			body := io.ReadCloser(http.NoBody)
-			header := make(http.Header)
-			if status == http.StatusOK {
-				body = io.NopCloser(strings.NewReader(booleanSnapshot(nil)))
-				header.Set("ETag", `"recovered"`)
-			}
-			return &http.Response{StatusCode: status, Body: body, Header: header}, nil
-		}),
-	}
-	request := httptest.NewRequest(http.MethodGet, "http://flipt/snapshot", nil)
-
-	_, err := transport.RoundTrip(request)
-	require.NoError(t, err)
-	request.Header.Set("If-None-Match", `"recovered"`)
-	_, err = transport.RoundTrip(request)
-	require.NoError(t, err)
-	_, err = transport.RoundTrip(request)
-	require.NoError(t, err)
-
-	_, refreshes, providerErrors := observer.snapshot()
-	assert.Equal(t, 2, refreshes)
-	assert.Empty(t, providerErrors)
-	assert.False(t, state.isStale(false))
-}
-
-func TestFetchStateRejectsMismatchedPendingETagWithoutReplacingConfirmedSnapshot(t *testing.T) {
-	observer := &recordingObserver{}
-	state := newProviderFetchState("default", observer)
-	state.snapshotReceived(`"v1"`)
-	state.confirmPendingSnapshot()
-	state.snapshotReceived(`"v2"`)
-
-	state.snapshotNotModified(`"v1"`)
-
-	_, refreshes, providerErrors := observer.snapshot()
-	assert.Equal(t, 1, refreshes)
-	assert.Equal(t, []string{"fetch"}, providerErrors)
-	assert.True(t, state.isStale(false))
-
-	state.snapshotNotModified(`"v1"`)
-
-	_, refreshes, providerErrors = observer.snapshot()
-	assert.Equal(t, 2, refreshes)
-	assert.Equal(t, []string{"fetch"}, providerErrors)
-	assert.False(t, state.isStale(false))
-
-	state.snapshotNotModified("")
-
-	_, refreshes, providerErrors = observer.snapshot()
-	assert.Equal(t, 2, refreshes)
-	assert.Equal(t, []string{"fetch", "fetch"}, providerErrors)
-	assert.True(t, state.isStale(false))
 }
 
 func TestClientNeverReportsMissingFlagsFromTheStartupFallbackEngine(t *testing.T) {
@@ -293,16 +153,22 @@ func TestClientNeverReportsMissingFlagsFromTheStartupFallbackEngine(t *testing.T
 		RequestTimeout: time.Second,
 		StartupTimeout: time.Second,
 	}, &recordingObserver{})
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, client.Close(context.Background())) })
+	if err != nil {
+		t.Fatalf("New() error = %v, want nil", err)
+	}
+	closeOnCleanup(t, client)
 
-	require.Eventually(t, func() bool { return served.Load() >= 4 }, 6*time.Second, 20*time.Millisecond)
+	waitFor(t, 6*time.Second, 20*time.Millisecond, func() bool { return served.Load() >= 4 })
 	_, err = client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 		FlagKey:  "other-flag",
 		EntityID: "tadoku/prod",
 	})
-	require.Error(t, err)
-	assert.NotErrorIs(t, err, featureflags.ErrFlagNotFound)
+	if err == nil {
+		t.Fatal("client.EvaluateBoolean() error = nil, want error")
+	}
+	if errors.Is(err, featureflags.ErrFlagNotFound) {
+		t.Errorf("client.EvaluateBoolean() error = %v, want not %v", err, featureflags.ErrFlagNotFound)
+	}
 }
 
 func TestClientNeverInstallsAFailedStartAfterARejectedUpdate(t *testing.T) {
@@ -348,55 +214,69 @@ func TestClientNeverInstallsAFailedStartAfterARejectedUpdate(t *testing.T) {
 		}
 		return sdk, err
 	})
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, client.Close(context.Background())) })
+	if err != nil {
+		t.Fatalf("newClient() error = %v, want nil", err)
+	}
+	closeOnCleanup(t, client)
 
 	var first *fliptsdk.Client
 	select {
 	case first = <-held:
 	case <-time.After(5 * time.Second):
-		require.Fail(t, "the first SDK client was never constructed")
+		t.Fatal("the first SDK client was never constructed")
 	}
-	require.Error(t, first.Err(), "the first SDK client must start from a failed fetch")
+	if err := first.Err(); err == nil {
+		t.Fatal("first.Err() = nil, want error: the first SDK client must start from a failed fetch")
+	}
 	mode.Store(rejecting)
-	require.Eventually(t, func() bool { return rejections.Load() > 0 }, 5*time.Second, 10*time.Millisecond)
+	waitFor(t, 5*time.Second, 10*time.Millisecond, func() bool { return rejections.Load() > 0 })
 	release()
-	require.Eventually(t, func() bool {
+	waitFor(t, 5*time.Second, 10*time.Millisecond, func() bool {
 		statuses, _, _ := observer.snapshot()
 		return opens.Load() > 1 || slices.Contains(statuses, featureflags.InitializationStatusReady)
-	}, 5*time.Second, 10*time.Millisecond)
+	})
 	requireNoMissingFlag := func(when string) {
 		t.Helper()
 		_, err := client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 			FlagKey:  "other-flag",
 			EntityID: "tadoku/prod",
 		})
-		require.Error(t, err, when)
-		require.NotErrorIs(t, err, featureflags.ErrFlagNotFound, when)
+		if err == nil {
+			t.Fatalf("client.EvaluateBoolean() error = nil, want error %s", when)
+		}
+		if errors.Is(err, featureflags.ErrFlagNotFound) {
+			t.Fatalf("client.EvaluateBoolean() error = %v, want not %v %s", err, featureflags.ErrFlagNotFound, when)
+		}
 	}
 	requireNoMissingFlag("after the failed start received a rejected update")
 
 	attempts := opens.Load()
-	require.Eventually(t, func() bool { return opens.Load() > attempts+1 }, 5*time.Second, 10*time.Millisecond)
+	waitFor(t, 5*time.Second, 10*time.Millisecond, func() bool { return opens.Load() > attempts+1 })
 	requireNoMissingFlag("after an attempt fetched a snapshot its engine rejected")
 	mode.Store(outage)
 	attempts = opens.Load()
-	require.Eventually(t, func() bool { return opens.Load() > attempts+1 }, 5*time.Second, 10*time.Millisecond)
+	waitFor(t, 5*time.Second, 10*time.Millisecond, func() bool { return opens.Load() > attempts+1 })
 	requireNoMissingFlag("after a later attempt failed its initial fetch")
 
 	mode.Store(serving)
-	require.Eventually(t, func() bool {
+	waitFor(t, 5*time.Second, 10*time.Millisecond, func() bool {
 		result, err := client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 			FlagKey:  "fixture-flag",
 			EntityID: "4c47b265-6987-4bc1-8933-006168a31793",
 		})
 		return err == nil && result.Enabled
-	}, 5*time.Second, 10*time.Millisecond)
+	})
 	_, err = client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 		FlagKey:  "other-flag",
 		EntityID: "tadoku/prod",
 	})
-	assert.ErrorIs(t, err, featureflags.ErrFlagNotFound, "a fetched snapshot without the flag reports it missing")
+	if !errors.Is(err, featureflags.ErrFlagNotFound) {
+		t.Errorf(
+			"client.EvaluateBoolean() error = %v, want %v: a fetched snapshot without the flag reports it missing",
+			err,
+			featureflags.ErrFlagNotFound,
+		)
+	}
 }
 
 func TestClientKeepsItsDecisionWhenAnUpdateFailsValidation(t *testing.T) {
@@ -430,8 +310,10 @@ func TestClientKeepsItsDecisionWhenAnUpdateFailsValidation(t *testing.T) {
 				RequestTimeout: time.Second,
 				StartupTimeout: time.Second,
 			}, &recordingObserver{})
-			require.NoError(t, err)
-			t.Cleanup(func() { require.NoError(t, client.Close(context.Background())) })
+			if err != nil {
+				t.Fatalf("New() error = %v, want nil", err)
+			}
+			closeOnCleanup(t, client)
 			evaluate := func() (featureflags.ProviderResult, error) {
 				return client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 					FlagKey:  "other-flag",
@@ -439,21 +321,31 @@ func TestClientKeepsItsDecisionWhenAnUpdateFailsValidation(t *testing.T) {
 				})
 			}
 			result, err := evaluate()
-			require.NoError(t, err)
-			require.True(t, result.Enabled)
+			if err != nil {
+				t.Fatalf("evaluate() error = %v, want nil", err)
+			}
+			if !result.Enabled {
+				t.Fatal("result.Enabled = false, want true")
+			}
 
 			replaced.Store(true)
-			require.Eventually(t, func() bool { return replacements.Load() >= 4 }, 10*time.Second, 20*time.Millisecond)
+			waitFor(t, 10*time.Second, 20*time.Millisecond, func() bool { return replacements.Load() >= 4 })
 			result, err = evaluate()
-			require.NoError(t, err, "a rejected update replaced the evaluated snapshot")
-			assert.True(t, result.Enabled)
-			assert.True(t, result.Stale)
+			if err != nil {
+				t.Fatalf("evaluate() error = %v, want nil: a rejected update replaced the evaluated snapshot", err)
+			}
+			if !result.Enabled {
+				t.Error("result.Enabled = false, want true")
+			}
+			if !result.Stale {
+				t.Error("result.Stale = false, want true")
+			}
 
 			replaced.Store(false)
-			require.Eventually(t, func() bool {
+			waitFor(t, 5*time.Second, 20*time.Millisecond, func() bool {
 				result, err := evaluate()
 				return err == nil && result.Enabled && !result.Stale
-			}, 5*time.Second, 20*time.Millisecond)
+			})
 		})
 	}
 }

@@ -10,9 +10,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func setIndividual(t *testing.T) {
@@ -27,57 +24,95 @@ func setIndividual(t *testing.T) {
 func TestLoadIndividualAndURL(t *testing.T) {
 	setIndividual(t)
 	cfg, err := Load("TEST", "TEST_URL")
-	require.NoError(t, err)
-	assert.Equal(t, uint16(5432), cfg.Port)
+	if err != nil {
+		t.Fatalf("Load() error = %v, want nil", err)
+	}
+	if cfg.Port != uint16(5432) {
+		t.Errorf("cfg.Port = %v, want %v", cfg.Port, uint16(5432))
+	}
 	parsed, err := url.Parse(cfg.URL().Reveal())
-	require.NoError(t, err)
-	assert.Equal(t, "2001:db8::1", parsed.Hostname())
+	if err != nil {
+		t.Fatalf("url.Parse() error = %v, want nil", err)
+	}
+	if got := parsed.Hostname(); got != "2001:db8::1" {
+		t.Errorf("parsed.Hostname() = %q, want %q", got, "2001:db8::1")
+	}
 	password, ok := parsed.User.Password()
-	assert.True(t, ok)
-	assert.Equal(t, "sentinel:/?#[]@!$&'()*+,;=", password)
-	assert.Empty(t, parsed.Query().Get("application_name"))
-	assert.NotContains(t, fmt.Sprint(cfg), "sentinel")
+	if !ok {
+		t.Error("parsed.User.Password() ok = false, want true")
+	}
+	if want := "sentinel:/?#[]@!$&'()*+,;="; password != want {
+		t.Errorf("password = %q, want %q", password, want)
+	}
+	if got := parsed.Query().Get("application_name"); got != "" {
+		t.Errorf("parsed.Query().Get(\"application_name\") = %q, want empty", got)
+	}
+	if got := fmt.Sprint(cfg); strings.Contains(got, "sentinel") {
+		t.Errorf("fmt.Sprint(cfg) = %q, want not containing %q", got, "sentinel")
+	}
 }
 
 func TestWithApplicationNameLabelsConnections(t *testing.T) {
 	setIndividual(t)
 	cfg, err := Load("TEST", "TEST_URL")
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("Load() error = %v, want nil", err)
+	}
 
 	labeled := cfg.WithApplicationName(" tadoku-api ")
-	assert.Empty(t, cfg.ApplicationName)
-	assert.Equal(t, "tadoku-api", labeled.ApplicationName)
-	assert.Contains(t, labeled.URL().Reveal(), "application_name=tadoku-api")
-	assert.NotContains(t, cfg.URL().Reveal(), "application_name=")
+	if cfg.ApplicationName != "" {
+		t.Errorf("cfg.ApplicationName = %q, want empty", cfg.ApplicationName)
+	}
+	if labeled.ApplicationName != "tadoku-api" {
+		t.Errorf("labeled.ApplicationName = %q, want %q", labeled.ApplicationName, "tadoku-api")
+	}
+	if got := labeled.URL().Reveal(); !strings.Contains(got, "application_name=tadoku-api") {
+		t.Errorf("labeled.URL().Reveal() = %q, want containing %q", got, "application_name=tadoku-api")
+	}
+	if got := cfg.URL().Reveal(); strings.Contains(got, "application_name=") {
+		t.Errorf("cfg.URL().Reveal() = %q, want not containing %q", got, "application_name=")
+	}
 
 	parsed, err := url.Parse(labeled.URL().Reveal())
-	require.NoError(t, err)
-	assert.Equal(t, "tadoku-api", parsed.Query().Get("application_name"))
+	if err != nil {
+		t.Fatalf("url.Parse() error = %v, want nil", err)
+	}
+	if got := parsed.Query().Get("application_name"); got != "tadoku-api" {
+		t.Errorf("parsed.Query().Get(\"application_name\") = %q, want %q", got, "tadoku-api")
+	}
 }
 
 func TestLoadRejectsPartialMixedAndInvalid(t *testing.T) {
 	t.Run("partial", func(t *testing.T) {
 		t.Setenv("TEST_HOST", "db")
 		_, err := Load("TEST", "TEST_URL")
-		assert.ErrorContains(t, err, "missing postgres configuration")
+		if err == nil || !strings.Contains(err.Error(), "missing postgres configuration") {
+			t.Errorf("Load() error = %v, want containing %q", err, "missing postgres configuration")
+		}
 	})
 	t.Run("mixed", func(t *testing.T) {
 		setIndividual(t)
 		t.Setenv("TEST_URL", "postgres://legacy")
 		_, err := Load("TEST", "TEST_URL")
-		assert.ErrorContains(t, err, "no longer supported")
+		if err == nil || !strings.Contains(err.Error(), "no longer supported") {
+			t.Errorf("Load() error = %v, want containing %q", err, "no longer supported")
+		}
 	})
 	t.Run("port", func(t *testing.T) {
 		setIndividual(t)
 		t.Setenv("TEST_PORT", "65536")
 		_, err := Load("TEST", "TEST_URL")
-		assert.ErrorContains(t, err, "between 1 and 65535")
+		if err == nil || !strings.Contains(err.Error(), "between 1 and 65535") {
+			t.Errorf("Load() error = %v, want containing %q", err, "between 1 and 65535")
+		}
 	})
 	t.Run("sslmode", func(t *testing.T) {
 		setIndividual(t)
 		t.Setenv("TEST_SSLMODE", "surprise")
 		_, err := Load("TEST", "TEST_URL")
-		assert.ErrorContains(t, err, "SSLMODE is invalid")
+		if err == nil || !strings.Contains(err.Error(), "SSLMODE is invalid") {
+			t.Errorf("Load() error = %v, want containing %q", err, "SSLMODE is invalid")
+		}
 	})
 }
 
@@ -141,5 +176,7 @@ func TestLegacyIsRejected(t *testing.T) {
 	const legacy = "postgres://user:sentinel-secret@db/database?sslmode=require"
 	t.Setenv("TEST_URL", legacy)
 	_, err := Load("TEST", "TEST_URL")
-	assert.ErrorContains(t, err, "no longer supported")
+	if err == nil || !strings.Contains(err.Error(), "no longer supported") {
+		t.Errorf("Load() error = %v, want containing %q", err, "no longer supported")
+	}
 }

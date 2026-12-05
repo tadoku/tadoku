@@ -24,6 +24,7 @@ go_test(
     srcs = [
         "client_test.go",
         "fixtures_test.go",
+        "observed_transport_test.go",
         "provider_test.go",
         "snapshot_refresh_test.go",
     ],
@@ -32,8 +33,6 @@ go_test(
     deps = [
         "//services/tadoku-api/internal/featureflags",
         "//services/tadoku-api/internal/tenant",
-        "@com_github_stretchr_testify//assert",
-        "@com_github_stretchr_testify//require",
         "@io_flipt_go_flipt_client//:flipt-client",
     ],
 )

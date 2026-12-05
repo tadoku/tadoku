@@ -2,6 +2,7 @@ package s2s
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -9,9 +10,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestAuthTransportCancelsTokenExchangeWithRequest(t *testing.T) {
@@ -23,7 +21,9 @@ func TestAuthTransportCancelsTokenExchangeWithRequest(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	tokenPath := filepath.Join(t.TempDir(), "token")
-	require.NoError(t, os.WriteFile(tokenPath, []byte("projected-token"), 0o600))
+	if err := os.WriteFile(tokenPath, []byte("projected-token"), 0o600); err != nil {
+		t.Fatalf("os.WriteFile() error = %v, want nil", err)
+	}
 	client := &Client{
 		oathkeeperURL: server.URL,
 		k8sTokenPath:  tokenPath,
@@ -45,9 +45,11 @@ func TestAuthTransportCancelsTokenExchangeWithRequest(t *testing.T) {
 
 	select {
 	case err := <-result:
-		assert.ErrorIs(t, err, context.Canceled)
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("RoundTrip() error = %v, want %v", err, context.Canceled)
+		}
 	case <-time.After(200 * time.Millisecond):
-		assert.Fail(t, "token exchange did not honor request cancellation")
+		t.Error("token exchange did not honor request cancellation")
 	}
 }
 
@@ -60,7 +62,9 @@ func TestClientRefreshesTokenAfterCacheExpiry(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	tokenPath := filepath.Join(t.TempDir(), "token")
-	require.NoError(t, os.WriteFile(tokenPath, []byte("projected-token"), 0o600))
+	if err := os.WriteFile(tokenPath, []byte("projected-token"), 0o600); err != nil {
+		t.Fatalf("os.WriteFile() error = %v, want nil", err)
+	}
 	now := time.Date(2026, 8, 24, 6, 0, 0, 0, time.UTC)
 	client := &Client{
 		oathkeeperURL: server.URL,
@@ -71,15 +75,25 @@ func TestClientRefreshesTokenAfterCacheExpiry(t *testing.T) {
 	}
 
 	_, err := client.GetTokenContext(context.Background(), "flipt-evaluation/tadoku-api")
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("client.GetTokenContext() error = %v, want nil", err)
+	}
 	_, err = client.GetTokenContext(context.Background(), "flipt-evaluation/tadoku-api")
-	require.NoError(t, err)
-	assert.EqualValues(t, 1, exchanges.Load())
+	if err != nil {
+		t.Fatalf("client.GetTokenContext() error = %v, want nil", err)
+	}
+	if got := exchanges.Load(); got != 1 {
+		t.Errorf("exchanges.Load() = %v, want %v", got, 1)
+	}
 
 	now = now.Add(301 * time.Second)
 	_, err = client.GetTokenContext(context.Background(), "flipt-evaluation/tadoku-api")
-	require.NoError(t, err)
-	assert.EqualValues(t, 2, exchanges.Load())
+	if err != nil {
+		t.Fatalf("client.GetTokenContext() error = %v, want nil", err)
+	}
+	if got := exchanges.Load(); got != 2 {
+		t.Errorf("exchanges.Load() = %v, want %v", got, 2)
+	}
 }
 
 func TestClientRejectsInvalidSuccessfulTokenExchange(t *testing.T) {

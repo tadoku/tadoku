@@ -14,8 +14,4 @@ go_test(
     name = "s2s_test",
     srcs = ["transport_test.go"],
     embed = [":s2s"],
-    deps = [
-        "@com_github_stretchr_testify//assert",
-        "@com_github_stretchr_testify//require",
-    ],
 )

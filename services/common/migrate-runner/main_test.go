@@ -3,11 +3,10 @@ package main
 import (
 	"bytes"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/golang-migrate/migrate/v4"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 type fakeMigration struct {
@@ -48,17 +47,32 @@ func TestRunSuccessfulMigration(t *testing.T) {
 		&stdout,
 		&stderr,
 		func(sourceURL, databaseURL string) (migration, error) {
-			assert.Equal(t, "file:///migrations", sourceURL)
-			assert.Equal(t, "postgres://user:password@db:5432/database?application_name=migrate-runner&sslmode=require", databaseURL)
+			if sourceURL != "file:///migrations" {
+				t.Errorf("sourceURL = %q, want %q", sourceURL, "file:///migrations")
+			}
+			want := "postgres://user:password@db:5432/database?application_name=migrate-runner&sslmode=require"
+			if databaseURL != want {
+				t.Errorf("databaseURL = %q, want %q", databaseURL, want)
+			}
 			return runner, nil
 		},
 	)
 
-	assert.Equal(t, 0, exitCode)
-	assert.True(t, runner.upCalled)
-	assert.True(t, runner.closeCalled)
-	assert.Empty(t, stdout.String())
-	assert.Empty(t, stderr.String())
+	if exitCode != 0 {
+		t.Errorf("exitCode = %v, want %v", exitCode, 0)
+	}
+	if !runner.upCalled {
+		t.Error("runner.upCalled = false, want true")
+	}
+	if !runner.closeCalled {
+		t.Error("runner.closeCalled = false, want true")
+	}
+	if got := stdout.String(); got != "" {
+		t.Errorf("stdout.String() = %q, want empty", got)
+	}
+	if got := stderr.String(); got != "" {
+		t.Errorf("stderr.String() = %q, want empty", got)
+	}
 }
 
 func TestRunNoChangeSucceeds(t *testing.T) {
@@ -76,10 +90,18 @@ func TestRunNoChangeSucceeds(t *testing.T) {
 		},
 	)
 
-	assert.Equal(t, 0, exitCode)
-	assert.True(t, runner.closeCalled)
-	assert.Equal(t, "no change\n", stdout.String())
-	assert.Empty(t, stderr.String())
+	if exitCode != 0 {
+		t.Errorf("exitCode = %v, want %v", exitCode, 0)
+	}
+	if !runner.closeCalled {
+		t.Error("runner.closeCalled = false, want true")
+	}
+	if got := stdout.String(); got != "no change\n" {
+		t.Errorf("stdout.String() = %q, want %q", got, "no change\n")
+	}
+	if got := stderr.String(); got != "" {
+		t.Errorf("stderr.String() = %q, want empty", got)
+	}
 }
 
 func TestRunMigrationFailureFailsAndCloses(t *testing.T) {
@@ -97,10 +119,18 @@ func TestRunMigrationFailureFailsAndCloses(t *testing.T) {
 		},
 	)
 
-	assert.Equal(t, 1, exitCode)
-	assert.True(t, runner.closeCalled)
-	assert.Empty(t, stdout.String())
-	assert.Contains(t, stderr.String(), "migration failed")
+	if exitCode != 1 {
+		t.Errorf("exitCode = %v, want %v", exitCode, 1)
+	}
+	if !runner.closeCalled {
+		t.Error("runner.closeCalled = false, want true")
+	}
+	if got := stdout.String(); got != "" {
+		t.Errorf("stdout.String() = %q, want empty", got)
+	}
+	if got := stderr.String(); !strings.Contains(got, "migration failed") {
+		t.Errorf("stderr.String() = %q, want containing %q", got, "migration failed")
+	}
 }
 
 func TestRunRejectsInvalidArgumentsBeforeInitialization(t *testing.T) {
@@ -117,9 +147,15 @@ func TestRunRejectsInvalidArgumentsBeforeInitialization(t *testing.T) {
 		},
 	)
 
-	assert.Equal(t, 2, exitCode)
-	assert.False(t, factoryCalled)
-	assert.Contains(t, stderr.String(), "expected command: up")
+	if exitCode != 2 {
+		t.Errorf("exitCode = %v, want %v", exitCode, 2)
+	}
+	if factoryCalled {
+		t.Error("factoryCalled = true, want false")
+	}
+	if got := stderr.String(); !strings.Contains(got, "expected command: up") {
+		t.Errorf("stderr.String() = %q, want containing %q", got, "expected command: up")
+	}
 }
 
 func TestRunRejectsRemovedDatabaseFlag(t *testing.T) {
@@ -131,8 +167,12 @@ func TestRunRejectsRemovedDatabaseFlag(t *testing.T) {
 		func(string, string) (migration, error) { return nil, nil },
 	)
 
-	assert.Equal(t, 2, exitCode)
-	assert.Contains(t, stderr.String(), "flag provided but not defined: -database")
+	if exitCode != 2 {
+		t.Errorf("exitCode = %v, want %v", exitCode, 2)
+	}
+	if got := stderr.String(); !strings.Contains(got, "flag provided but not defined: -database") {
+		t.Errorf("stderr.String() = %q, want containing %q", got, "flag provided but not defined: -database")
+	}
 }
 
 func TestRunUsesIndividualPostgresEnvironment(t *testing.T) {
@@ -148,13 +188,19 @@ func TestRunUsesIndividualPostgresEnvironment(t *testing.T) {
 		&bytes.Buffer{},
 		&stderr,
 		func(_, databaseURL string) (migration, error) {
-			assert.Contains(t, databaseURL, "sentinel%3A%2F%3F%23")
+			if !strings.Contains(databaseURL, "sentinel%3A%2F%3F%23") {
+				t.Errorf("databaseURL = %q, want containing %q", databaseURL, "sentinel%3A%2F%3F%23")
+			}
 			return nil, errors.New("sentinel:/?#")
 		},
 	)
 
-	assert.Equal(t, 1, exitCode)
-	assert.NotContains(t, stderr.String(), "sentinel")
+	if exitCode != 1 {
+		t.Errorf("exitCode = %v, want %v", exitCode, 1)
+	}
+	if got := stderr.String(); strings.Contains(got, "sentinel") {
+		t.Errorf("stderr.String() = %q, want not containing %q", got, "sentinel")
+	}
 }
 
 func TestRunInitializationFailure(t *testing.T) {
@@ -171,6 +217,10 @@ func TestRunInitializationFailure(t *testing.T) {
 		},
 	)
 
-	require.Equal(t, 1, exitCode)
-	assert.Contains(t, stderr.String(), expectedErr.Error())
+	if exitCode != 1 {
+		t.Fatalf("exitCode = %v, want %v", exitCode, 1)
+	}
+	if got := stderr.String(); !strings.Contains(got, expectedErr.Error()) {
+		t.Errorf("stderr.String() = %q, want containing %q", got, expectedErr.Error())
+	}
 }

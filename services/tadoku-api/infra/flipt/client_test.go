@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -11,8 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	featureflags "github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	fliptsdk "go.flipt.io/flipt-client"
 )
@@ -46,14 +45,30 @@ func TestClientMapsSuccessfulAndStaleBooleanDecisions(t *testing.T) {
 
 			result, err := client.EvaluateBoolean(context.Background(), request)
 
-			require.NoError(t, err)
-			assert.True(t, result.Enabled)
-			assert.Equal(t, "MATCH_EVALUATION_REASON", result.Reason)
-			assert.Equal(t, tt.wantStale, result.Stale)
-			require.NotNil(t, sdk.request)
-			assert.Equal(t, request.FlagKey, sdk.request.FlagKey)
-			assert.Equal(t, request.EntityID, sdk.request.EntityID)
-			assert.Equal(t, request.Context, sdk.request.Context)
+			if err != nil {
+				t.Fatalf("client.EvaluateBoolean() error = %v, want nil", err)
+			}
+			if !result.Enabled {
+				t.Error("result.Enabled = false, want true")
+			}
+			if result.Reason != "MATCH_EVALUATION_REASON" {
+				t.Errorf("result.Reason = %q, want %q", result.Reason, "MATCH_EVALUATION_REASON")
+			}
+			if result.Stale != tt.wantStale {
+				t.Errorf("result.Stale = %v, want %v", result.Stale, tt.wantStale)
+			}
+			if sdk.request == nil {
+				t.Fatal("sdk.request = nil, want non-nil")
+			}
+			if sdk.request.FlagKey != request.FlagKey {
+				t.Errorf("sdk.request.FlagKey = %v, want %v", sdk.request.FlagKey, request.FlagKey)
+			}
+			if sdk.request.EntityID != request.EntityID {
+				t.Errorf("sdk.request.EntityID = %v, want %v", sdk.request.EntityID, request.EntityID)
+			}
+			if !maps.Equal(sdk.request.Context, request.Context) {
+				t.Errorf("sdk.request.Context = %v, want %v", sdk.request.Context, request.Context)
+			}
 		})
 	}
 }
@@ -74,9 +89,13 @@ func TestClientRejectsMalformedAndMissingResponses(t *testing.T) {
 			client := &Client{client: tt.sdk}
 			_, err := client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{FlagKey: "fixture-flag"})
 			if tt.wantError != nil {
-				assert.ErrorIs(t, err, tt.wantError)
+				if !errors.Is(err, tt.wantError) {
+					t.Errorf("client.EvaluateBoolean() error = %v, want %v", err, tt.wantError)
+				}
 			} else {
-				assert.Error(t, err)
+				if err == nil {
+					t.Error("client.EvaluateBoolean() error = nil, want error")
+				}
 			}
 		})
 	}
@@ -90,14 +109,26 @@ func TestClientHonorsCancellationWithoutCallingSDK(t *testing.T) {
 
 	_, err := client.EvaluateBoolean(ctx, featureflags.EvaluationRequest{FlagKey: "fixture-flag"})
 
-	assert.ErrorIs(t, err, context.Canceled)
-	assert.Nil(t, sdk.request)
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("client.EvaluateBoolean() error = %v, want %v", err, context.Canceled)
+	}
+	if sdk.request != nil {
+		t.Errorf("sdk.request = %+v, want nil", sdk.request)
+	}
 }
 
 func TestNewUsesFallbackWhenFliptIsEmptyOrUnavailable(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-		assert.Equal(t, "/internal/v1/evaluation/snapshot/namespace/default", request.URL.Path)
-		assert.Equal(t, "local", request.Header.Get("x-flipt-environment"))
+		if request.URL.Path != "/internal/v1/evaluation/snapshot/namespace/default" {
+			t.Errorf(
+				"request.URL.Path = %q, want %q",
+				request.URL.Path,
+				"/internal/v1/evaluation/snapshot/namespace/default",
+			)
+		}
+		if got := request.Header.Get("x-flipt-environment"); got != "local" {
+			t.Errorf("request.Header.Get(\"x-flipt-environment\") = %q, want %q", got, "local")
+		}
 		http.NotFound(response, request)
 	}))
 	t.Cleanup(server.Close)
@@ -112,20 +143,30 @@ func TestNewUsesFallbackWhenFliptIsEmptyOrUnavailable(t *testing.T) {
 		StartupTimeout: time.Second,
 	}, observer)
 
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, client.Close(context.Background())) })
-	require.Eventually(t, func() bool {
+	if err != nil {
+		t.Fatalf("New() error = %v, want nil", err)
+	}
+	closeOnCleanup(t, client)
+	waitFor(t, 10*time.Second, 10*time.Millisecond, func() bool {
 		_, _, providerErrors := observer.snapshot()
 		return slices.Contains(providerErrors, "fetch")
-	}, 10*time.Second, 10*time.Millisecond)
+	})
 	statuses, _, _ := observer.snapshot()
-	require.NotEmpty(t, statuses)
+	if len(statuses) == 0 {
+		t.Fatal("len(statuses) = 0, want at least 1")
+	}
 	for _, status := range statuses {
-		assert.Equal(t, featureflags.InitializationStatusFallback, status)
+		if status != featureflags.InitializationStatusFallback {
+			t.Errorf("status = %v, want %v", status, featureflags.InitializationStatusFallback)
+		}
 	}
 	_, err = client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{FlagKey: "fixture-flag", EntityID: "4c47b265-6987-4bc1-8933-006168a31793"})
-	require.Error(t, err)
-	assert.NotErrorIs(t, err, featureflags.ErrFlagNotFound)
+	if err == nil {
+		t.Fatal("client.EvaluateBoolean() error = nil, want error")
+	}
+	if errors.Is(err, featureflags.ErrFlagNotFound) {
+		t.Errorf("client.EvaluateBoolean() error = %v, want not %v", err, featureflags.ErrFlagNotFound)
+	}
 }
 
 func TestNewDoesNotMarkMalformedSnapshotAsFresh(t *testing.T) {
@@ -145,13 +186,19 @@ func TestNewDoesNotMarkMalformedSnapshotAsFresh(t *testing.T) {
 		StartupTimeout: time.Second,
 	}, observer)
 	if client != nil {
-		t.Cleanup(func() { require.NoError(t, client.Close(context.Background())) })
+		closeOnCleanup(t, client)
 	}
 
-	assert.Error(t, err)
+	if err == nil {
+		t.Error("New() error = nil, want error")
+	}
 	_, refreshes, providerErrors := observer.snapshot()
-	assert.Zero(t, refreshes)
-	assert.Contains(t, providerErrors, "fetch")
+	if refreshes != 0 {
+		t.Errorf("refreshes = %v, want 0", refreshes)
+	}
+	if !slices.Contains(providerErrors, "fetch") {
+		t.Errorf("providerErrors = %v, want containing %q", providerErrors, "fetch")
+	}
 }
 
 func TestNewDoesNotMarkSemanticallyInvalidSnapshotAsFresh(t *testing.T) {
@@ -172,14 +219,23 @@ func TestNewDoesNotMarkSemanticallyInvalidSnapshotAsFresh(t *testing.T) {
 		StartupTimeout: time.Second,
 	}, observer)
 	if client != nil {
-		t.Cleanup(func() { require.NoError(t, client.Close(context.Background())) })
+		closeOnCleanup(t, client)
 	}
 
-	assert.Error(t, err)
+	if err == nil {
+		t.Error("New() error = nil, want error")
+	}
 	statuses, refreshes, providerErrors := observer.snapshot()
-	assert.Zero(t, refreshes)
-	assert.Equal(t, []featureflags.InitializationStatus{featureflags.InitializationStatusError}, statuses)
-	assert.Contains(t, providerErrors, "initialization")
+	if refreshes != 0 {
+		t.Errorf("refreshes = %v, want 0", refreshes)
+	}
+	want := []featureflags.InitializationStatus{featureflags.InitializationStatusError}
+	if !slices.Equal(statuses, want) {
+		t.Errorf("statuses = %v, want %v", statuses, want)
+	}
+	if !slices.Contains(providerErrors, "initialization") {
+		t.Errorf("providerErrors = %v, want containing %q", providerErrors, "initialization")
+	}
 }
 
 func TestPinnedSDKSupportsNamedAndStickyPercentageTargeting(t *testing.T) {
@@ -207,13 +263,21 @@ func TestPinnedSDKSupportsNamedAndStickyPercentageTargeting(t *testing.T) {
 		targeted, err := client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 			FlagKey: "fixture-flag", EntityID: targetedID,
 		})
-		require.NoError(t, err)
+		if err != nil {
+			t.Fatalf("client.EvaluateBoolean() error = %v, want nil", err)
+		}
 		other, err := client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 			FlagKey: "fixture-flag", EntityID: "978dc423-2868-481f-b30d-4a88cf791903",
 		})
-		require.NoError(t, err)
-		assert.True(t, targeted.Enabled)
-		assert.False(t, other.Enabled)
+		if err != nil {
+			t.Fatalf("client.EvaluateBoolean() error = %v, want nil", err)
+		}
+		if !targeted.Enabled {
+			t.Error("targeted.Enabled = false, want true")
+		}
+		if other.Enabled {
+			t.Error("other.Enabled = true, want false")
+		}
 	})
 
 	t.Run("sticky percentage", func(t *testing.T) {
@@ -228,18 +292,46 @@ func TestPinnedSDKSupportsNamedAndStickyPercentageTargeting(t *testing.T) {
 			first, err := client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 				FlagKey: "fixture-flag", EntityID: entityID,
 			})
-			require.NoError(t, err)
+			if err != nil {
+				t.Fatalf("client.EvaluateBoolean() error = %v, want nil", err)
+			}
 			seen[first.Enabled] = true
 			for range 3 {
 				repeated, err := client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 					FlagKey: "fixture-flag", EntityID: entityID,
 				})
-				require.NoError(t, err)
-				assert.Equal(t, first.Enabled, repeated.Enabled)
+				if err != nil {
+					t.Fatalf("client.EvaluateBoolean() error = %v, want nil", err)
+				}
+				if repeated.Enabled != first.Enabled {
+					t.Errorf("repeated.Enabled = %v, want %v", repeated.Enabled, first.Enabled)
+				}
 			}
 		}
-		assert.Equal(t, map[bool]bool{false: true, true: true}, seen)
+		if want := map[bool]bool{false: true, true: true}; !maps.Equal(seen, want) {
+			t.Errorf("seen = %v, want %v", seen, want)
+		}
 	})
+}
+
+func closeOnCleanup(t *testing.T, client *Client) {
+	t.Helper()
+	t.Cleanup(func() {
+		if err := client.Close(context.Background()); err != nil {
+			t.Fatalf("client.Close() error = %v, want nil", err)
+		}
+	})
+}
+
+func waitFor(t *testing.T, timeout, tick time.Duration, condition func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for !condition() {
+		if time.Now().After(deadline) {
+			t.Fatalf("condition not met within %v", timeout)
+		}
+		time.Sleep(tick)
+	}
 }
 
 func newSnapshotClient(t *testing.T, snapshot string) *Client {
@@ -257,8 +349,10 @@ func newSnapshotClient(t *testing.T, snapshot string) *Client {
 		RequestTimeout: time.Second,
 		StartupTimeout: time.Second,
 	}, nil)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, client.Close(context.Background())) })
+	if err != nil {
+		t.Fatalf("New() error = %v, want nil", err)
+	}
+	closeOnCleanup(t, client)
 	return client
 }
 
@@ -271,7 +365,9 @@ func TestConfigRequiresExplicitSafeBounds(t *testing.T) {
 		RequestTimeout: 5 * time.Second,
 		StartupTimeout: 3 * time.Second,
 	}
-	require.NoError(t, valid.validate())
+	if err := valid.validate(); err != nil {
+		t.Fatalf("valid.validate() error = %v, want nil", err)
+	}
 
 	tests := []struct {
 		name   string
@@ -288,7 +384,9 @@ func TestConfigRequiresExplicitSafeBounds(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := valid
 			tt.mutate(&cfg)
-			assert.Error(t, cfg.validate())
+			if err := cfg.validate(); err == nil {
+				t.Error("cfg.validate() error = nil, want error")
+			}
 		})
 	}
 }
@@ -317,29 +415,43 @@ func TestNewReturnsAtStartupBudgetAndInstallsClientAfterRecovery(t *testing.T) {
 		return sdk, nil
 	})
 
-	require.NoError(t, err)
-	assert.Less(t, time.Since(started), time.Second)
+	if err != nil {
+		t.Fatalf("newClient() error = %v, want nil", err)
+	}
+	if got := time.Since(started); got >= time.Second {
+		t.Errorf("time.Since(started) = %v, want less than %v", got, time.Second)
+	}
 	_, err = client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{FlagKey: "fixture-flag"})
-	assert.Error(t, err)
+	if err == nil {
+		t.Error("client.EvaluateBoolean() error = nil, want error")
+	}
 
 	close(release)
-	require.Eventually(t, func() bool {
+	waitFor(t, time.Second, 10*time.Millisecond, func() bool {
 		result, err := client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{FlagKey: "fixture-flag"})
 		return err == nil && result.Enabled
-	}, time.Second, 10*time.Millisecond)
+	})
 	statuses, _, _ := observer.snapshot()
-	assert.Equal(t, []featureflags.InitializationStatus{
+	if want := []featureflags.InitializationStatus{
 		featureflags.InitializationStatusFallback,
 		featureflags.InitializationStatusReady,
-	}, statuses)
-	require.NoError(t, client.Close(context.Background()))
+	}; !slices.Equal(statuses, want) {
+		t.Errorf("statuses = %v, want %v", statuses, want)
+	}
+	if err := client.Close(context.Background()); err != nil {
+		t.Fatalf("client.Close() error = %v, want nil", err)
+	}
 }
 
 func TestCloseReleasesSDK(t *testing.T) {
 	sdk := &fakeSDKClient{}
 	client := &Client{client: sdk}
-	require.NoError(t, client.Close(context.Background()))
-	assert.True(t, sdk.closed)
+	if err := client.Close(context.Background()); err != nil {
+		t.Fatalf("client.Close() error = %v, want nil", err)
+	}
+	if !sdk.closed {
+		t.Error("sdk.closed = false, want true")
+	}
 }
 
 func TestSDKUsesMappedTenantNamespaceAndTestEnvironment(t *testing.T) {

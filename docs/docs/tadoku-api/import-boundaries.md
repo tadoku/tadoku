@@ -38,6 +38,10 @@ boundaries described in [Code ownership](./index.md#code-ownership).
   ordinary feature's business data.
 - A feature's generated sqlc package is visible only to that feature.
   The `generated/sqlc/tokens` package belongs only to `features/authz/tokens`.
+- A client generated from another service's spec, in
+  `generated/openapi/<name>/`, is visible only to that service's adapter in
+  `infra/<name>/`. The `infrastructure` policy in `.depolicy.yaml` lists each
+  such client.
 - Core logic in `internal/` imports no feature, adapter or generated package;
   it reaches state through a port it declares. See
   [Cross-cutting concerns](../architecture/cross-cutting-concerns.md).

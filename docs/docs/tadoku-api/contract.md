@@ -171,15 +171,17 @@ After changing a contract fragment, run from the repository root:
 When Tadoku API calls another service in this repository over HTTP, the
 serving service owns the contract and Tadoku API generates a client from it.
 
-- The spec lives with the serving service, as in
-  `services/tadoku-email/spec/openapi.yaml`. It is not part of the canonical
+- The spec lives with the serving service, at
+  `services/<service>/spec/openapi.yaml`. It is not part of the canonical
   Tadoku API contract or its documentation views.
 - A client codegen config in `services/tadoku-api/spec/`, named
   `<name>-client-codegen.yaml`, sets `package: <name>` and generates
-  `models` and `client` only.
-- `./scripts/generate-openapi.sh` writes the client to
+  `models` and `client` only. `./scripts/generate-openapi.sh` maps each config
+  to its spec.
+- The script writes the client to
   `services/tadoku-api/generated/openapi/<name>/`, and CI fails when it is
   stale. Change the serving service's spec, then regenerate; the serving
   service regenerates its own side in the same pull request.
-- Only the `infra/` adapter for that service imports the client. Features
-  depend on an interface the adapter implements, never on generated types.
+- Only the service's adapter in `services/tadoku-api/infra/<name>/` imports
+  the client; see [Import boundaries](./import-boundaries.md). Features depend
+  on an interface the adapter implements, never on generated types.

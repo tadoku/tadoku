@@ -3,4 +3,4 @@ HTTP/1.1 200 OK
 Content-Length: 91
 Content-Type: application/json; charset=UTF-8
 
-{"counts":{"all":3,"bans":0,"deletion":1},"events":[],"next_page_token":"","total_size":0}
+{"counts":{"all":5,"bans":0,"deletion":1},"events":[],"next_page_token":"","total_size":0}

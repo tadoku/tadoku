@@ -6,6 +6,8 @@ import (
 	"github.com/google/uuid"
 )
 
+// SendEmailV1 delivers the stored email EmailID. It completes without sending when the email is missing, already
+// sent or held, so replay sends only a pending or failed email. There is no cancel path.
 type SendEmailV1 struct {
 	EmailID uuid.UUID `json:"email_id"`
 }

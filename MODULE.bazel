@@ -122,7 +122,6 @@ use_repo(
     "com_github_pganalyze_pg_query_go_v6",
     "com_github_prometheus_client_golang",
     "com_github_satorunooshie_depolicy",
-    "com_github_stretchr_testify",
     "com_github_valkey_io_valkey_go",
     "io_flipt_go_flipt_client",
     "in_yaml_go_yaml_v3",
@@ -160,6 +159,7 @@ oci.pull(
     digest = "sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
     image = "index.docker.io/library/alpine",
     platforms = ["linux/amd64"],
+    tag = "3",
 )
 oci.pull(
     name = "tadoku_dev_node",

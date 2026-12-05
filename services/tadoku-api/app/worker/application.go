@@ -65,8 +65,8 @@ func NewApplication(deps Dependencies, config Config) (*Application, error) {
 		return nil, errors.New("worker requires positive concurrency and shutdown timeout")
 	}
 
-	if _, err := config.Scope.Context(context.Background()); err != nil {
-		return nil, err
+	if config.Scope == (jobqueue.Scope{}) {
+		return nil, errors.New("worker requires a queue scope")
 	}
 
 	if config.Logger == nil {

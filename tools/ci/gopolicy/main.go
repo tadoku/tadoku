@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/format"
@@ -32,15 +33,20 @@ func check(root string, out io.Writer) error {
 		return fmt.Errorf("run with bazel run //tools/ci/gopolicy")
 	}
 	var files, violations int
+	report := func(location, rule, message string) {
+		violations++
+		fmt.Fprintf(out, "%s: %s: %s\n", location, rule, message)
+	}
+	packages := newIndex()
 	for _, dir := range []string{"services", "tools"} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(name string, entry fs.DirEntry, walkErr error) error {
+			if errors.Is(walkErr, fs.ErrNotExist) && name == filepath.Join(root, dir) {
+				return nil
+			}
 			if walkErr != nil {
 				return walkErr
 			}
 			if entry.IsDir() {
-				if entry.Name() == "generated" {
-					return filepath.SkipDir
-				}
 				return nil
 			}
 			if !strings.HasSuffix(name, ".go") {
@@ -55,31 +61,39 @@ func check(root string, out io.Writer) error {
 			if err != nil {
 				return err
 			}
-			if ast.IsGenerated(file) {
-				return nil
-			}
-			files++
 			rel, err := filepath.Rel(root, name)
 			if err != nil {
 				return err
 			}
 			rel = filepath.ToSlash(rel)
+			if ast.IsGenerated(file) {
+				for _, f := range analyzeGenerated(rel, file) {
+					report(fmt.Sprintf("%s:%d", rel, fset.Position(f.pos).Line), f.rule, f.message)
+				}
+				return nil
+			}
+			files++
+			packages.add(rel, fset, file)
 			if !formatted(source) {
 				violations++
 				fmt.Fprintf(out, "%s: gofmt: run gofmt -w %s\n", rel, rel)
 			}
-			if !strings.HasPrefix(rel, "services/tadoku-api/") {
-				return nil
+			findings := analyzeRules(rel, file)
+			if strings.HasPrefix(rel, "services/tadoku-api/") {
+				findings = append(analyzeCalls(rel, file), findings...)
 			}
-			for _, f := range analyzeCalls(rel, file) {
-				violations++
-				fmt.Fprintf(out, "%s:%d: %s: %s\n", rel, fset.Position(f.pos).Line, f.rule, f.message)
+			for _, f := range findings {
+				report(fmt.Sprintf("%s:%d", rel, fset.Position(f.pos).Line), f.rule, f.message)
 			}
 			return nil
 		})
 		if err != nil {
 			return err
 		}
+	}
+	packages.report(report)
+	if err := checkModule(root, report); err != nil {
+		return err
 	}
 	fmt.Fprintf(out, "Gopolicy checked %d handwritten Go files; %d violations\n", files, violations)
 	if violations != 0 {

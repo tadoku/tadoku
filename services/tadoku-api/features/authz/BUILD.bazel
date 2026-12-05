@@ -34,7 +34,7 @@ go_test(
         "authz_checker_repository_test.go",
         "authz_checks_repository_test.go",
         "authz_cleanup_repository_test.go",
-        "authz_fixtures_test.go",
+        "authz_fixtures_repository_test.go",
         "authz_graph_test.go",
         "authz_read_repository_test.go",
         "authz_reference_graph_test.go",

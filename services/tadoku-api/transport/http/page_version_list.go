@@ -3,7 +3,6 @@ package http
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
 )
 
@@ -11,9 +10,9 @@ func (s *server) ContentPageVersionList(
 	ctx context.Context,
 	request openapi.ContentPageVersionListRequestObject,
 ) (openapi.ContentPageVersionListResponseObject, error) {
-	id, err := uuid.Parse(request.Id)
+	id, err := parseUUID(request.Id)
 	if err != nil {
-		return nil, errInvalidUUID
+		return nil, err
 	}
 
 	versions, err := s.application.ListPageVersions(ctx, request.Namespace, id)

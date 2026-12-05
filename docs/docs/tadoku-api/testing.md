@@ -26,10 +26,8 @@ Read this when you add or change a Tadoku API test. HTTP golden cases are in
   feature-service tests. Do not add database-backed feature-service tests.
   Unit tests cover pure parameter validation and domain rules. Cover shared
   dependency failures and route ownership once, at their own boundaries.
-- Use Go's standard `testing` package: ordinary comparisons, `t.Fatalf` for
-  failed prerequisites, `t.Errorf` for independent checks, `t.Cleanup` and
-  `errors.Is` or `errors.As`. Do not add Testify or another assertion
-  framework.
+- Use `t.Fatalf` for failed prerequisites and `t.Errorf` for independent
+  checks.
 
 ## Running tests
 
@@ -54,8 +52,7 @@ logical database; see `services/tadoku-api/e2e/sharding_test.go`.
 
 ## HTTP shard coverage
 
-Use native Bazel `shard_count` to select top-level tests; do not add an
-application test selector. Before changing sharding, compare test XML from an
+Before changing sharding, compare test XML from an
 unsharded and a sharded run with
 `services/tadoku-api/e2e/check_shard_inventory.py`.
 
@@ -65,8 +62,7 @@ separately.
 
 ## Repository and package tests
 
-- Database helpers take contexts and return errors, with explicit `Close`
-  cleanup instead of depending on `testing.TB`.
+- Database helpers return errors and give their resources an explicit `Close`.
 - Raw owner-pool fixture inserts name the tenant column explicitly; a context
   value alone does not scope raw pool SQL.
 - Rules for parallel tests and process-wide state are in
@@ -91,8 +87,7 @@ separately.
 - Test a stateful component with
   [`T.Repeat`](https://pkg.go.dev/pgregory.net/rapid#T.Repeat) against an
   in-memory model of the expected state; storage stays real.
-- A database property keeps one disposable database and deletes its rows at
-  the start of each case.
+- A database property deletes its rows at the start of each case.
 - A target with property tests is tagged `no-cache` and passes
   `-rapid.nofailfile` in its `args`.
 

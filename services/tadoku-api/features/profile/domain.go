@@ -10,6 +10,7 @@ var (
 	ErrLocalUserNotFound         = errx.NewNotFoundError("local user not found")
 	ErrAccountDeletionInProgress = errx.NewConflictError("account deletion in progress")
 	ErrDeletionNotRequested      = errx.NewConflictError("account deletion was not requested")
+	ErrAvatarNotFound            = errx.NewNotFoundError("avatar not found")
 )
 
 type userDeletionState struct {
@@ -44,8 +45,6 @@ type PublicProfile struct {
 	DisplayName string
 	CreatedAt   time.Time
 }
-
-var ErrAvatarNotFound = errx.NewNotFoundError("avatar not found")
 
 type Avatar struct {
 	ContentType string

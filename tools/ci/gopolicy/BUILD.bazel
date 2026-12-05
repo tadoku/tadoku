@@ -4,10 +4,15 @@ go_library(
     name = "gopolicy_lib",
     srcs = [
         "calls.go",
+        "crossfile.go",
+        "errorrules.go",
         "main.go",
+        "rules.go",
+        "testrules.go",
     ],
     importpath = "github.com/tadoku/tadoku/tools/ci/gopolicy",
     visibility = ["//visibility:private"],
+    deps = ["@com_github_pganalyze_pg_query_go_v6//:pg_query_go"],
 )
 
 go_binary(
@@ -20,7 +25,11 @@ go_test(
     name = "gopolicy_test",
     srcs = [
         "calls_test.go",
+        "crossfile_test.go",
+        "errorrules_test.go",
         "main_test.go",
+        "rules_test.go",
+        "testrules_test.go",
     ],
     embed = [":gopolicy_lib"],
 )

@@ -33,10 +33,9 @@ func SeedDevelopmentAccounts(
 	return seedDevelopmentAccounts(ctx, repository, fixtures)
 }
 
-// Call only from the development base seed; production has no development fixtures. Existing canonical accounts
-// keep their data.
+// Call only from the development base seed with the base tenant in ctx; production has no development fixtures.
+// Existing canonical accounts keep their data.
 func SeedCanonicalDevelopmentAccounts(ctx context.Context, pool *pgxpool.Pool, fixtures []DevelopmentAccount) error {
-	ctx = tenant.WithKey(ctx, tenant.Production())
 	return postgres.RunInTransaction(ctx, pool, func(ctx context.Context) error {
 		return seedDevelopmentAccounts(ctx, NewRepository(pool), fixtures)
 	})

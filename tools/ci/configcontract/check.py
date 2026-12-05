@@ -8,9 +8,8 @@ that starts another name: `release-webv3` does not match `release-webv3-access`,
 `APP_HOST=` and `tadoku.app` does not match `tadoku.app.example`. Write entries whose text ends in
 punctuation, such as a template literal, with their closing delimiter.
 
-Matching searches the raw file text, comments and strings included. It catches a missing file and an
-ordinary rename; it does not prove the consumer is still active, so text left behind in a comment still
-satisfies an entry. An equivalent rewrite of the consumer, such as `process.env['X']` for `process.env.X`,
+Matching ignores comments (`//` and `/* */` outside string literals in Go and JavaScript, `#` after whitespace
+or at a line start elsewhere), so text left behind in a comment neither satisfies nor requires an entry. An equivalent rewrite of the consumer, such as `process.env['X']` for `process.env.X`,
 needs its contract text updated too.
 """
 
@@ -21,6 +20,47 @@ import re
 import sys
 
 NAME = r'[\w$-]'
+
+
+def strip_comments(path, source):
+    if path.name == 'Dockerfile':
+        return re.sub(r'^\s*#.*$', '', source, flags=re.M)
+    if path.suffix in ('.yaml', '.yml', '.py', '.sh'):
+        return re.sub(r'(^|\s)#.*$', r'\1', source, flags=re.M)
+    if path.suffix in ('.go', '.ts', '.tsx', '.js', '.mjs', '.cjs'):
+        return strip_c_comments(source)
+    return source
+
+
+def strip_c_comments(source):
+    out, i, quote = [], 0, None
+    while i < len(source):
+        c = source[i]
+        if quote:
+            out.append(c)
+            if c == '\\' and quote != '`':
+                out.append(source[i + 1:i + 2])
+                i += 1
+            elif c == quote or c == '\n' and quote != '`':
+                quote = None
+        elif c in '"\'`':
+            quote = c
+            out.append(c)
+        elif source.startswith('//', i):
+            i = source.find('\n', i)
+            if i < 0:
+                break
+            continue
+        elif source.startswith('/*', i):
+            end = source.find('*/', i + 2)
+            end = len(source) if end < 0 else end + 2
+            out.append('\n' * source.count('\n', i, end) or ' ')
+            i = end
+            continue
+        else:
+            out.append(c)
+        i += 1
+    return ''.join(out)
 
 
 def found(text, source):
@@ -40,7 +80,7 @@ def main():
         path = root / entry['file']
         if not path.is_file():
             failures.append(f"{entry['item']}: expected file {entry['file']} does not exist")
-        elif not found(entry['text'], path.read_text()):
+        elif not found(entry['text'], strip_comments(path, path.read_text())):
             failures.append(f"{entry['item']}: {entry['text']!r} not found in {entry['file']}")
 
     if failures:

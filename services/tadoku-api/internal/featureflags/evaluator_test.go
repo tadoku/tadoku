@@ -3,11 +3,10 @@ package featureflags
 import (
 	"context"
 	"errors"
+	"maps"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 )
 
@@ -35,8 +34,12 @@ func (o *recordingObserver) ObserveEvaluation(observation Observation) {
 }
 
 func TestRegistryOwnsPilotKeyAndSafeDefault(t *testing.T) {
-	assert.Equal(t, "release-webv3", ReleaseWebV3.Key())
-	assert.False(t, ReleaseWebV3.SafeDefault())
+	if got := ReleaseWebV3.Key(); got != "release-webv3" {
+		t.Errorf("ReleaseWebV3.Key() = %q, want %q", got, "release-webv3")
+	}
+	if ReleaseWebV3.SafeDefault() {
+		t.Error("ReleaseWebV3.SafeDefault() = true, want false")
+	}
 }
 
 func TestEvaluatorUsesOnlyStableSubjectAndAllowlistedContext(t *testing.T) {
@@ -47,16 +50,44 @@ func TestEvaluatorUsesOnlyStableSubjectAndAllowlistedContext(t *testing.T) {
 
 	enabled := evaluator.Boolean(context.Background(), ReleaseWebV3, identity.Account(subject))
 
-	assert.True(t, enabled)
-	require.Len(t, provider.requests, 1)
-	assert.Equal(t, "release-webv3", provider.requests[0].FlagKey)
-	assert.Equal(t, subject.String(), provider.requests[0].EntityID)
-	assert.Equal(t, map[string]string{"authenticated": "true"}, provider.requests[0].Context)
-	assert.NotContains(t, provider.requests[0].Context, "email")
-	assert.NotContains(t, provider.requests[0].Context, "display_name")
-	require.Len(t, observer.observations, 1)
-	assert.Equal(t, EvaluationReasonMatch, observer.observations[0].Reason)
-	assert.Equal(t, EvaluationSourceProvider, observer.observations[0].Source)
+	if !enabled {
+		t.Error("enabled = false, want true")
+	}
+	if len(provider.requests) != 1 {
+		t.Fatalf("len(provider.requests) = %d, want 1", len(provider.requests))
+	}
+	if provider.requests[0].FlagKey != "release-webv3" {
+		t.Errorf("provider.requests[0].FlagKey = %q, want %q", provider.requests[0].FlagKey, "release-webv3")
+	}
+	if want := subject.String(); provider.requests[0].EntityID != want {
+		t.Errorf("provider.requests[0].EntityID = %v, want %v", provider.requests[0].EntityID, want)
+	}
+	if want := map[string]string{"authenticated": "true"}; !maps.Equal(provider.requests[0].Context, want) {
+		t.Errorf("provider.requests[0].Context = %v, want %v", provider.requests[0].Context, want)
+	}
+	if _, ok := provider.requests[0].Context["email"]; ok {
+		t.Errorf("provider.requests[0].Context = %v, want no key %q", provider.requests[0].Context, "email")
+	}
+	if _, ok := provider.requests[0].Context["display_name"]; ok {
+		t.Errorf("provider.requests[0].Context = %v, want no key %q", provider.requests[0].Context, "display_name")
+	}
+	if len(observer.observations) != 1 {
+		t.Fatalf("len(observer.observations) = %d, want 1", len(observer.observations))
+	}
+	if observer.observations[0].Reason != EvaluationReasonMatch {
+		t.Errorf(
+			"observer.observations[0].Reason = %v, want %v",
+			observer.observations[0].Reason,
+			EvaluationReasonMatch,
+		)
+	}
+	if observer.observations[0].Source != EvaluationSourceProvider {
+		t.Errorf(
+			"observer.observations[0].Source = %v, want %v",
+			observer.observations[0].Source,
+			EvaluationSourceProvider,
+		)
+	}
 }
 
 func TestEvaluatorPreservesNamedTargetingAndStickyEntity(t *testing.T) {
@@ -72,15 +103,25 @@ func TestEvaluatorPreservesNamedTargetingAndStickyEntity(t *testing.T) {
 	targetedUser, otherUser := identity.Account(targetedSubject), identity.Account(otherSubject)
 
 	for range 3 {
-		assert.True(t, evaluator.Boolean(context.Background(), ReleaseWebV3, targetedUser))
+		if !evaluator.Boolean(context.Background(), ReleaseWebV3, targetedUser) {
+			t.Error("evaluator.Boolean(context.Background(), ReleaseWebV3, targetedUser) = false, want true")
+		}
 	}
-	assert.False(t, evaluator.Boolean(context.Background(), ReleaseWebV3, otherUser))
+	if evaluator.Boolean(context.Background(), ReleaseWebV3, otherUser) {
+		t.Error("evaluator.Boolean(context.Background(), ReleaseWebV3, otherUser) = true, want false")
+	}
 
-	require.Len(t, provider.requests, 4)
-	for _, request := range provider.requests[:3] {
-		assert.Equal(t, targetedSubject.String(), request.EntityID)
+	if len(provider.requests) != 4 {
+		t.Fatalf("len(provider.requests) = %d, want 4", len(provider.requests))
 	}
-	assert.Equal(t, otherSubject.String(), provider.requests[3].EntityID)
+	for _, request := range provider.requests[:3] {
+		if want := targetedSubject.String(); request.EntityID != want {
+			t.Errorf("request.EntityID = %v, want %v", request.EntityID, want)
+		}
+	}
+	if want := otherSubject.String(); provider.requests[3].EntityID != want {
+		t.Errorf("provider.requests[3].EntityID = %v, want %v", provider.requests[3].EntityID, want)
+	}
 }
 
 func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
@@ -108,11 +149,30 @@ func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
 			observer := &recordingObserver{}
 			evaluator := NewEvaluator(tt.provider, observer)
 
-			assert.Equal(t, tt.flag.SafeDefault(), evaluator.Boolean(tt.ctx(), tt.flag, tt.actor))
-			require.Len(t, observer.observations, 1)
-			assert.Equal(t, tt.wantReason, observer.observations[0].Reason)
-			assert.Equal(t, EvaluationSourceDefault, observer.observations[0].Source)
-			assert.Equal(t, tt.wantError, observer.observations[0].Err)
+			got, want := evaluator.Boolean(tt.ctx(), tt.flag, tt.actor), tt.flag.SafeDefault()
+			if got != want {
+				t.Errorf("evaluator.Boolean(tt.ctx(), tt.flag, tt.actor) = %v, want %v", got, want)
+			}
+			if len(observer.observations) != 1 {
+				t.Fatalf("len(observer.observations) = %d, want 1", len(observer.observations))
+			}
+			if observer.observations[0].Reason != tt.wantReason {
+				t.Errorf(
+					"observer.observations[0].Reason = %v, want %v",
+					observer.observations[0].Reason,
+					tt.wantReason,
+				)
+			}
+			if observer.observations[0].Source != EvaluationSourceDefault {
+				t.Errorf(
+					"observer.observations[0].Source = %v, want %v",
+					observer.observations[0].Source,
+					EvaluationSourceDefault,
+				)
+			}
+			if observer.observations[0].Err != tt.wantError {
+				t.Errorf("observer.observations[0].Err = %v, want %v", observer.observations[0].Err, tt.wantError)
+			}
 		})
 	}
 }
@@ -122,9 +182,21 @@ func TestEvaluatorMarksLastKnownGoodDecisionAsStale(t *testing.T) {
 	observer := &recordingObserver{}
 	evaluator := NewEvaluator(provider, observer)
 
-	assert.True(t, evaluator.Boolean(context.Background(), ReleaseWebV3, identity.Account(uuid.New())))
-	require.Len(t, observer.observations, 1)
-	assert.Equal(t, EvaluationSourceStaleCache, observer.observations[0].Source)
+	if !evaluator.Boolean(context.Background(), ReleaseWebV3, identity.Account(uuid.New())) {
+		t.Error(
+			"evaluator.Boolean(context.Background(), ReleaseWebV3, identity.Account(uuid.New())) = false, want true",
+		)
+	}
+	if len(observer.observations) != 1 {
+		t.Fatalf("len(observer.observations) = %d, want 1", len(observer.observations))
+	}
+	if observer.observations[0].Source != EvaluationSourceStaleCache {
+		t.Errorf(
+			"observer.observations[0].Source = %v, want %v",
+			observer.observations[0].Source,
+			EvaluationSourceStaleCache,
+		)
+	}
 }
 
 func canceledContext() context.Context {

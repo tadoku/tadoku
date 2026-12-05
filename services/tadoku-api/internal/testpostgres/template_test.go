@@ -101,7 +101,7 @@ func requireMigratedTemplate(t *testing.T, admin *pgxpool.Pool, dir, name string
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close(context.Background())
+	t.Cleanup(func() { conn.Close(context.Background()) })
 	var version int
 	var dirty bool
 	if err := conn.QueryRow(t.Context(), "select version, dirty from schema_migrations").Scan(&version, &dirty); err != nil {

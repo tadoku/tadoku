@@ -57,5 +57,4 @@ Names and lifetimes are set in
 ## Account reads
 
 `identity.NewReader` constructs the `ReadService` in
-`services/tadoku-api/features/identity/identity_read_service.go`. Reads never
-select password or token hashes.
+`services/tadoku-api/features/identity/identity_read_service.go`.

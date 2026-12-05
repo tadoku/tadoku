@@ -6,12 +6,19 @@ import (
 	stdhttp "net/http"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
-var errInvalidUUID = errx.NewInvalidInputError("invalid UUID")
+func parseUUID(value string) (uuid.UUID, error) {
+	id, err := uuid.Parse(value)
+	if err != nil {
+		return uuid.Nil, errx.NewInvalidInputError("invalid UUID")
+	}
+	return id, nil
+}
 
 func (s *server) logOperationError(ctx context.Context, operation string, err error) {
 	if errorStatus(ctx, err) >= stdhttp.StatusInternalServerError {

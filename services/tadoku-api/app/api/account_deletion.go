@@ -6,7 +6,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/authz"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
@@ -115,7 +114,8 @@ func (a *Application) fileAccountDeletion(ctx context.Context, request AccountDe
 	if err := a.identityDeletion.LockAccountForRequest(ctx, request.userID); err != nil {
 		return err
 	}
-	if err := a.profile.LockForDeletion(ctx, request.userID, timex.Now(ctx)); err != nil {
+	job, err := a.profile.LockForDeletion(ctx, request.userID, timex.Now(ctx))
+	if err != nil {
 		return err
 	}
 	if request.source == adminDeletion {
@@ -149,5 +149,5 @@ func (a *Application) fileAccountDeletion(ctx context.Context, request AccountDe
 	if err != nil {
 		return err
 	}
-	return a.jobqueue.Enqueue(ctx, jobs.DeleteAccountV1{UserID: request.userID})
+	return a.jobqueue.Enqueue(ctx, job)
 }

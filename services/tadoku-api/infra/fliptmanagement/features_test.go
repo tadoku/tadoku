@@ -20,7 +20,7 @@ func TestParseCurrentFeatures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer file.Close()
+	t.Cleanup(func() { file.Close() })
 
 	resources, err := fliptmanagement.ParseFeatures(file)
 	if err != nil {

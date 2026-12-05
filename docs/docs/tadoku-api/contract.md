@@ -38,15 +38,9 @@ persistence; see [HTTP golden cases](./http-e2e.md#http-golden-cases).
 
 ## Request decoding
 
-- `services/tadoku-api/transport/http/request_body_limit.go` is the only
-  wrapper around a request body. Do not add endpoint-specific middleware, replace request bodies, or add
-  XML or form adapters to bypass the generated JSON decoder.
 - Like the 401 and 503 from authentication, the 413 for an oversized body is a
   boundary response the contract does not document per operation.
 - Bound every request payload with `maxLength` and `maxItems`.
-- Handlers pass an absent optional body to the application as zero values
-  instead of returning a literal 400 response, so the operation authorizes
-  before feature validation rejects missing fields.
 - The decoder ignores undeclared properties unless the contract sets
   `additionalProperties: false`, so removing a field stays compatible with
   clients that still send it.

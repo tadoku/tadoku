@@ -31,10 +31,6 @@ go_test(
         "worker_test.go",
     ],
     embed = [":image-webhook-gateway_lib"],
-    deps = [
-        "@com_github_stretchr_testify//assert",
-        "@com_github_stretchr_testify//require",
-    ],
 )
 
 pkg_tar(

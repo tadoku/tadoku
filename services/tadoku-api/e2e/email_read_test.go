@@ -230,7 +230,7 @@ func TestEmailRetentionCountsSessionCalendarDays(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(func() { pool.Close() })
 
 	now := time.Date(2026, 11, 3, 17, 0, 0, 0, time.UTC)
 	cutoff := time.Date(2026, 10, 31, 16, 0, 0, 0, time.UTC)

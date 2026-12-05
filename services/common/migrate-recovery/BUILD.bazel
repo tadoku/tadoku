@@ -26,10 +26,7 @@ go_test(
     name = "migrate-recovery_test",
     srcs = ["main_test.go"],
     embed = [":migrate-recovery_lib"],
-    deps = [
-        "@com_github_golang_migrate_migrate_v4//:migrate",
-        "@com_github_stretchr_testify//assert",
-    ],
+    deps = ["@com_github_golang_migrate_migrate_v4//:migrate"],
 )
 
 pkg_tar(

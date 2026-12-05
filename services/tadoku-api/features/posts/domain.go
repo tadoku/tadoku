@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/contentlimits"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
@@ -24,11 +25,6 @@ type Post struct {
 func (p Post) IsPublished(now time.Time) bool {
 	return p.PublishedAt != nil && !p.PublishedAt.After(now)
 }
-
-const (
-	slugMaxLength      = 200
-	namespaceMaxLength = 50
-)
 
 var (
 	ErrPostNotFound      = errx.NewNotFoundError("post not found")
@@ -70,7 +66,7 @@ func validatePostFields(namespace, slug, title, content string) error {
 	if namespace == "" {
 		return errx.NewInvalidInputError("namespace is required")
 	}
-	if utf8.RuneCountInString(namespace) > namespaceMaxLength {
+	if utf8.RuneCountInString(namespace) > contentlimits.NamespaceMaxLength {
 		return errx.NewInvalidInputError("namespace must be at most 50 characters")
 	}
 	if !storableText(namespace) {
@@ -79,7 +75,7 @@ func validatePostFields(namespace, slug, title, content string) error {
 	if utf8.RuneCountInString(slug) <= 1 {
 		return errx.NewInvalidInputError("slug must be at least 2 characters")
 	}
-	if utf8.RuneCountInString(slug) > slugMaxLength {
+	if utf8.RuneCountInString(slug) > contentlimits.SlugMaxLength {
 		return errx.NewInvalidInputError("slug must be at most 200 characters")
 	}
 	if slug != strings.ToLower(slug) {

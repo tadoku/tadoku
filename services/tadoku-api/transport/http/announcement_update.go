@@ -3,7 +3,6 @@ package http
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
 )
@@ -12,9 +11,9 @@ func (s *server) ContentAnnouncementUpdate(
 	ctx context.Context,
 	request openapi.ContentAnnouncementUpdateRequestObject,
 ) (openapi.ContentAnnouncementUpdateResponseObject, error) {
-	id, err := uuid.Parse(request.Id)
+	id, err := parseUUID(request.Id)
 	if err != nil {
-		return nil, errInvalidUUID
+		return nil, err
 	}
 
 	var body openapi.ContentAnnouncementUpdateJSONRequestBody

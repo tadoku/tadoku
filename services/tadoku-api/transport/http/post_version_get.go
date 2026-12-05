@@ -3,7 +3,6 @@ package http
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
 )
 
@@ -11,9 +10,9 @@ func (s *server) ContentPostVersionGet(
 	ctx context.Context,
 	request openapi.ContentPostVersionGetRequestObject,
 ) (openapi.ContentPostVersionGetResponseObject, error) {
-	postID, err := uuid.Parse(request.Id)
+	postID, err := parseUUID(request.Id)
 	if err != nil {
-		return nil, errInvalidUUID
+		return nil, err
 	}
 
 	version, err := s.application.GetPostVersion(ctx, request.Namespace, postID, request.ContentId)

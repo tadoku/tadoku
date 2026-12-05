@@ -9,9 +9,6 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestServiceAccountAuthorizer(t *testing.T) {
@@ -77,10 +74,20 @@ func TestTokenResponseUsesReflectedJWTExpiry(t *testing.T) {
 
 	newTokenHandler(func() time.Time { return now }).ServeHTTP(recorder, request)
 
-	require.Equal(t, http.StatusOK, recorder.Code)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("recorder.Code = %v, want %v", recorder.Code, http.StatusOK)
+	}
 	var response TokenResponse
-	require.NoError(t, json.NewDecoder(recorder.Body).Decode(&response))
-	assert.Equal(t, token, response.AccessToken)
-	assert.Equal(t, "Bearer", response.TokenType)
-	assert.Equal(t, 900, response.ExpiresIn)
+	if err := json.NewDecoder(recorder.Body).Decode(&response); err != nil {
+		t.Fatalf("json.NewDecoder(recorder.Body).Decode() error = %v, want nil", err)
+	}
+	if response.AccessToken != token {
+		t.Errorf("response.AccessToken = %v, want %v", response.AccessToken, token)
+	}
+	if response.TokenType != "Bearer" {
+		t.Errorf("response.TokenType = %q, want %q", response.TokenType, "Bearer")
+	}
+	if response.ExpiresIn != 900 {
+		t.Errorf("response.ExpiresIn = %v, want %v", response.ExpiresIn, 900)
+	}
 }

@@ -87,8 +87,6 @@ then: for a test tenant, insert its registry row in the case's `setup.sql` with
 
 ### Comparison
 
-- Compare the response directly; do not decode it into the generated types the
-  handler uses.
 - Explicit seed IDs, a per-case UUID source and frozen business time make
   responses deterministic; see [Time in tests](#time-in-tests). Never rewrite
   SQL inside a test connector or rewrite response fields. The one exception is
@@ -133,8 +131,8 @@ intentional contract change in the PR body.
   it restores the fixture instant in cleanup.
 - A test outside the golden and journey runners that needs fixed business time
   attaches a `timex.Clock` to its requests' contexts with `timex.WithClock`, or
-  wraps them in `timex.TheWorld` (`atFixtureInstant` for the fixture instant),
-  never the whole suite. Before a `TheWorld` scope returns, release and await
+  wraps them in `timex.TheWorld` (`atFixtureInstant` for the fixture instant).
+  Before a `TheWorld` scope returns, release and await
   every in-flight request, on failure paths too.
 - Tests that use `timex.TheWorld`, `uuid.SetRand` or `jwt.TimeFunc`, and
   their parents, must not call `t.Parallel`.

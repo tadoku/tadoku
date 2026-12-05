@@ -30,8 +30,7 @@ supported producer and worker rollback versions have been identified.
 Release the worker that registers v1 and v2 before any producer emits v2, and
 verify the running revision processes v2 through a controlled workflow. Then
 release the producers that emit v2. Producer replicas still being replaced may
-write v1 meanwhile, which is safe while v1 is registered. Do not enqueue both
-versions for one business action.
+write v1 meanwhile, which is safe while v1 is registered.
 
 **Gate:** all intended producers emit v2, the worker processes both versions,
 and the unsupported pending and running gauges are zero.
@@ -59,8 +58,7 @@ Remove the v1 registration only when all of these conditions hold:
 - Every supported worker rollback can execute every version that may be queued.
 - The previous gates passed.
 
-Delete the v1 `handle` entry and its `registrations` parameter; remove the
-payload type once nothing references it. Failed v1 rows remain as history;
+Delete the v1 `handle` entry and its `registrations` parameter. Failed v1 rows remain as history;
 replaying one later requires releasing a worker that registers v1 again. Never
 redirect it to v2. An archive or conversion workflow requires its own review
 and preserves history and replay lineage.

@@ -17,7 +17,6 @@ require (
 	github.com/pganalyze/pg_query_go/v6 v6.2.2
 	github.com/prometheus/client_golang v1.24.1
 	github.com/satorunooshie/depolicy v0.0.0-20260729001356-d754cd9f261c
-	github.com/stretchr/testify v1.12.1
 	github.com/valkey-io/valkey-go v1.0.78
 	go.flipt.io/flipt-client v1.5.1
 	go.yaml.in/yaml/v3 v3.0.5

@@ -120,10 +120,6 @@ Things that go wrong:
 
 ### Release and branch image entrypoints
 
-Development runtime pulls in `MODULE.bazel` declare a major-version `tag` and
-an immutable `digest`. Keep both: Bazel resolves the digest, while dependency
-tooling uses the tag to tell digest refreshes from runtime-major upgrades.
-
 Branch push targets take an explicit repository and tag:
 
 ```sh

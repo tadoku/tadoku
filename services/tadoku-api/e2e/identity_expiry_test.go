@@ -109,7 +109,7 @@ func runCredentialExpiry(t *testing.T, scope jobqueue.Scope, cancelTenant string
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(func() { pool.Close() })
 
 	application, err := worker.NewApplication(
 		workerDependencies(t, pool),

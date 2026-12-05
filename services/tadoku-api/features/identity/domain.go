@@ -37,6 +37,8 @@ var (
 	ErrThrottled       = &Error{"throttled", errx.NewThrottledError("too many login attempts; try again later")}
 	errAccountNotFound = errors.New("identity account not found")
 	errSessionNotFound = errors.New("identity session not found")
+
+	errCountersUnavailable = errors.New("identity throttle counters unavailable")
 )
 
 type accountStatus int

@@ -92,10 +92,7 @@ applications.
 
 ## Services in a Tadoku API feature
 
-A feature normally exposes one service. Add another service in the same
-feature package only when a caller needs a disjoint part of the feature with
-fewer dependencies than the main service, such as a read-only contract or work
-the worker runs. Build it from the feature's repository rather than making the
+Build a second service from the feature's repository rather than making the
 main service's dependencies optional for that caller. The feature still owns
 the business decisions either way.
 

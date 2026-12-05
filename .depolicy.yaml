@@ -44,7 +44,6 @@ policies:
         - use: language-dependencies
         - id: own-data-and-infrastructure
           allow:
-            - local:services/tadoku-api/internal/featureflags
             - local:services/tadoku-api/features/{feature}/...
             - local:services/tadoku-api/features/identity
             - local:services/tadoku-api/domain/...
@@ -83,12 +82,19 @@ policies:
     imports:
       default: deny
       rules:
-        - use: language-dependencies
+        - id: standard-library-and-uuid
+          allow: [std:..., external:github.com/google/uuid]
         - id: shared-business-values
           allow: [local:services/tadoku-api/domain/...]
 
   - id: infrastructure
-    packages: [local:services/tadoku-api/infra/...]
+    packages:
+      - local:services/tadoku-api/infra/flipt/...
+      - local:services/tadoku-api/infra/fliptmanagement/...
+      - local:services/tadoku-api/infra/observability/...
+      - local:services/tadoku-api/infra/postgres/...
+      - local:services/tadoku-api/infra/smtp/...
+      - local:services/tadoku-api/infra/valkey/...
     imports:
       default: deny
       rules:

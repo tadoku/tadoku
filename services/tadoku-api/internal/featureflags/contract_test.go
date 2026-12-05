@@ -6,8 +6,6 @@ import (
 	"testing"
 
 	"github.com/bazelbuild/rules_go/go/tools/bazel"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 type contractFixture struct {
@@ -18,16 +16,28 @@ type contractFixture struct {
 
 func TestRegistryMatchesCrossStackContract(t *testing.T) {
 	path, err := bazel.Runfile("feature-flags.contract.json")
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("bazel.Runfile() error = %v, want nil", err)
+	}
 	contents, err := os.ReadFile(path)
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("os.ReadFile() error = %v, want nil", err)
+	}
 
 	var fixture contractFixture
-	require.NoError(t, json.Unmarshal(contents, &fixture))
-	require.Len(t, fixture.BooleanFlags, 1)
+	if err := json.Unmarshal(contents, &fixture); err != nil {
+		t.Fatalf("json.Unmarshal() error = %v, want nil", err)
+	}
+	if len(fixture.BooleanFlags) != 1 {
+		t.Fatalf("len(fixture.BooleanFlags) = %d, want 1", len(fixture.BooleanFlags))
+	}
 	for _, flag := range []BooleanFlag{ReleaseWebV3} {
 		definition, ok := fixture.BooleanFlags[flag.Key()]
-		require.True(t, ok)
-		assert.Equal(t, flag.SafeDefault(), definition.SafeDefault)
+		if !ok {
+			t.Fatalf("fixture.BooleanFlags[%q] missing, want present", flag.Key())
+		}
+		if want := flag.SafeDefault(); definition.SafeDefault != want {
+			t.Errorf("definition.SafeDefault = %v, want %v", definition.SafeDefault, want)
+		}
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -70,7 +71,7 @@ func TestEmailGatewayCookieAndBearer(t *testing.T) {
 
 	var cookie string
 	backend := httptest.NewUnstartedServer(nil)
-	defer backend.Close()
+	t.Cleanup(func() { backend.Close() })
 
 	proxyURL, jwksURL := startEmailGateway(t, "http://"+backend.Listener.Addr().String(), &cookie)
 	deployment, _ := tenant.ParseDeployment(key.String())
@@ -502,7 +503,7 @@ func renderedEmailGateway(t *testing.T, path string) ([]byte, []byte) {
 			Data map[string]string
 		}
 		err := decoder.Decode(&document)
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

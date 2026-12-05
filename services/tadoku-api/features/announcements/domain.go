@@ -7,13 +7,11 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/contentlimits"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
-const (
-	announcementHrefMaxLength = 2048
-	namespaceMaxLength        = 50
-)
+const announcementHrefMaxLength = 2048
 
 type Announcement struct {
 	ID        uuid.UUID
@@ -85,7 +83,7 @@ func (p announcementParameters) Validate() error {
 	if p.Namespace == "" {
 		return errx.NewInvalidInputError("namespace is required")
 	}
-	if utf8.RuneCountInString(p.Namespace) > namespaceMaxLength {
+	if utf8.RuneCountInString(p.Namespace) > contentlimits.NamespaceMaxLength {
 		return errx.NewInvalidInputError("namespace must be at most 50 characters")
 	}
 	if !storableText(p.Namespace) {

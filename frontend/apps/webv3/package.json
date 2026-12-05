@@ -31,7 +31,7 @@
     "@tanstack/react-start": "1.168.60",
     "api-client": "workspace:*",
     "codemirror": "6.0.2",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.0",
     "jsdom": "27.0.1",
     "paper-ui": "workspace:*",
     "prettier": "3.9.10",

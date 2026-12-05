@@ -91,7 +91,19 @@ lacks_header() { ! has_header "$@"; }
 disallows_all() { grep -qiE '^disallow: */\r?$' <<<"$1"; }
 allows_all() { ! disallows_all "$1"; }
 
-serves_webv3() { has_header content-security-policy-report-only "$(headers "$1/")"; }
+# kind <url>: webv3, other (2xx/3xx without Webv3's header) or down, judged from one response.
+kind() {
+  local answer
+  answer=$(headers "$1/" 2>/dev/null) || true
+  if has_header content-security-policy-report-only "$answer"; then
+    echo webv3
+  elif [[ $(head -n1 <<<"$answer") =~ ^HTTP/[0-9.]+\ [23] ]]; then
+    echo other
+  else
+    echo down
+  fi
+}
+serves_webv3() { [[ $(kind "$1") == webv3 ]]; }
 
 failures=0
 expect() {
@@ -188,14 +200,11 @@ status() {
   local canary_url webv2 code=0
   canary_url=$(sed -nE 's/^ *WEBV3_BASE_URL: *(\S+).*/\1/p' "$root/.github/workflows/$workflow" | head -n1)
   webv2=$(kubectl -n tdk-prod-frontend-webv2 get deployment frontend-webv2 --ignore-not-found -o name)
-  if serves_webv3 "$apex"; then
-    echo "$apex: Webv3 (host switch done)"
-  elif [[ $(status_of "$apex/" 2>/dev/null) =~ ^[23] ]]; then
-    echo "$apex: not Webv3, so Webv2 (flagged release or before the switch)"
-  else
-    echo "$apex: unknown, it does not answer; rerun status when it does"
-    code=1
-  fi
+  case $(kind "$apex") in
+    webv3) echo "$apex: Webv3 (host switch done)" ;;
+    other) echo "$apex: not Webv3, so Webv2 (flagged release or before the switch)" ;;
+    *) echo "$apex: unknown, it does not answer; rerun status when it does"; code=1 ;;
+  esac
   if [[ -n $canary_url ]] && serves_webv3 "$canary_url"; then
     echo "canary: $canary_url, served by Webv3"
     [[ $canary_url == "$apex" ]] || ! serves_webv3 "$apex" ||
@@ -218,15 +227,11 @@ case ${1:-} in
   check-admission) check_admission "${2:-}" ;;
   serves-webv3)
     [[ -n ${2:-} ]] || fail "serves-webv3 takes a URL; see --help."
-    # One answer decides, so a 503 followed by a healthy 200 cannot read as another app.
-    answer=$(headers "${2%/}/" 2>/dev/null) || true
-    if has_header content-security-policy-report-only "$answer"; then
-      echo "${2%/} is served by Webv3."
-    elif [[ $(head -n1 <<<"$answer") =~ ^HTTP/[0-9.]+\ [23] ]]; then
-      fail "${2%/} is not served by Webv3: no Content-Security-Policy-Report-Only header."
-    else
-      echo "${2%/} does not answer, so no other app serves it; the journey reports the outage."
-    fi
+    case $(kind "${2%/}") in
+      webv3) echo "${2%/} is served by Webv3." ;;
+      other) fail "${2%/} is not served by Webv3: no Content-Security-Policy-Report-Only header." ;;
+      *) echo "${2%/} does not answer, so no other app serves it; the journey reports the outage." ;;
+    esac
     ;;
   verify) verify ;;
   canary-idle) canary_idle ;;

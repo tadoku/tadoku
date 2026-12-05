@@ -79,6 +79,7 @@ check "a @no-branch-tenant skip passes" gate "$tool" test "$evidence"
 
 # preflight: a runner whose NSS database trusts the CA and whose curl reaches the development base over TLS. A throwaway
 # CA signs a loopback server's certificate; CURL_CA_BUNDLE stands in for the system bundle.
+command -v certutil >/dev/null || { echo "The preflight cases need certutil: install libnss3-tools." >&2; exit 1; }
 pki=$STUB/pki
 mkdir -p "$pki" "$STUB/home/.pki/nssdb" "$STUB/www"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=gate-test-ca -keyout "$pki/ca.key" -out "$pki/ca.crt" 2>/dev/null

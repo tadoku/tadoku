@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs tools/check in throwaway repositories (dry runs, and real runs against a fake bazel) and asserts which
 # checks it selects and what they do. Your MIGRATION_MOVE setting must not change the expectations.
-unset MIGRATION_MOVE
+unset MIGRATION_MOVE DB_OBJECT_APPROVED
 set -euo pipefail
 
 source_dir="$(cd "$(dirname "$0")" && pwd)"
@@ -18,7 +18,7 @@ case_() {
   git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
   mkdir -p "$(dirname "$repo/$path")"
   echo change >"$repo/$path"
-  out=$(cd "$repo" && TADOKU_TEST_POSTGRES_URL= tools/check --dry-run HEAD)
+  out=$(cd "$repo" && TADOKU_TEST_POSTGRES_URL= DB_OBJECT_APPROVED=${DB_OBJECT_APPROVED:-} tools/check --dry-run HEAD)
   IFS=, read -ra want <<<"$want"
   IFS=, read -ra unwanted <<<"$unwanted"
   for w in "${want[@]}"; do
@@ -32,8 +32,9 @@ case_() {
 
 case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,test-services.sh,bazel test" "pnpm,generate-sqlc"
 case_ "untracked go change" services/new/new.go "bazel test" "pnpm"
-case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd,check_migration_edits" "pnpm"
-case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_migration_edits" "pnpm"
+case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd -- -skip db-object,migrationsafety/cmd -- -only db-object,check_migration_edits" "pnpm"
+DB_OBJECT_APPROVED=true case_ "approved db object" services/tadoku-api/migrations/0001_x.up.sql "-skip db-object" "-only db-object"
+case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_migration_edits,-only db-object" "pnpm"
 case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc" "pnpm lint,pnpm typecheck"
 case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,api:check,api-client" "generate-sqlc"
 case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build,pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck,pnpm --filter paper-ui --filter paper-styleguide test" "bazel test,pnpm -r"
@@ -131,9 +132,12 @@ git -C "$repo" mv services/tadoku-api/migrations/0001_a.up.sql 0001_a.up.sql
 weird=$(printf 'services/tadoku-api/migrations/0002_a b;touch pwned"\\\t.up.sql')
 touch "$repo/$weird" "$repo/services/tadoku-api/migrations/0002_a.down.sql"
 out=$(fake_run "$repo" '')
-got=$(sed -n '\|^//tools/ci/migrationsafety/cmd$|,/^END$/p' "$repo/bazel.log" | sed '1,2d;$d')
-if [[ $got != "$weird" ]]; then
-  echo "FAIL: migrationsafety must get exactly the added up migration as one argument, got: $got"
+# Each migrationsafety run's arguments after "--", joined by "|", one run per line.
+got=$(awk '$0 == "//tools/ci/migrationsafety/cmd" { on = 1; line = ""; next }
+  on && $0 == "END" { print line; on = 0; next } on && $0 != "--" { line = line $0 "|" }' "$repo/bazel.log")
+want="-only|db-object|$weird|services/tadoku-api/migrations/0002_a.down.sql|"$'\n'"-skip|db-object|$weird|"
+if [[ $got != "$want" ]]; then
+  echo "FAIL: migrationsafety must check the added up migration and run db-object on every added migration, got: $got"
   failures=$((failures + 1))
 fi
 if grep -q 'FAILED:.*gazelle' <<<"$out"; then

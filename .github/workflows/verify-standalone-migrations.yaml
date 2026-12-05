@@ -33,7 +33,7 @@ jobs:
         id: migrations
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'db-object-approved') }}
         run: |
-          git diff --name-only --diff-filter=ACMR HEAD^1 HEAD -- 'services/tadoku-api/migrations/*.sql' > "$RUNNER_TEMP/migrations"
+          git diff -z --name-only --diff-filter=ACMR HEAD^1 HEAD -- 'services/tadoku-api/migrations/*.sql' > "$RUNNER_TEMP/migrations"
           if [[ -s $RUNNER_TEMP/migrations ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
@@ -47,7 +47,7 @@ jobs:
       - name: Require the db-object-approved label for new functions and triggers
         if: ${{ steps.migrations.outputs.changed == 'true' }}
         run: |
-          if ! xargs go run ./tools/ci/migrationsafety/cmd -only db-object < "$RUNNER_TEMP/migrations"; then
+          if ! xargs -0 go run ./tools/ci/migrationsafety/cmd -only db-object < "$RUNNER_TEMP/migrations"; then
             echo "::error::A migration creates a database function, procedure or trigger, or contains SQL the check cannot read (see the output above). Keep the behavior in the application, or ask the maintainer to add the db-object-approved label."
             exit 1
           fi

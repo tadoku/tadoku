@@ -9,7 +9,8 @@ step's script and in `tools/check --dry-run --all`; "X => Y" means the step runs
 STEPS = {
     "build-bazel.yaml build: Configure private Bazel cache and resource budget @9e906f67": "ci-only: runner cache configuration",
     "build-bazel.yaml build: Verify frozen Bazel dependencies @3c1f9f7e": ["bazel mod deps --lockfile_mode=error"],
-    "build-bazel.yaml build: Check changed forward migrations for risky SQL @3f31ca52": ["//tools/ci/migrationsafety/cmd"],
+    "build-bazel.yaml build: Check changed forward migrations for risky SQL @03411f1c": [
+        "//tools/ci/migrationsafety/cmd -- -skip db-object"],
     "build-bazel.yaml build: Verify Tadoku API Go library visibility @767d7e7d": ["./scripts/check-tadoku-api-visibility.sh"],
     "build-bazel.yaml build: Verify Tadoku API provider dependencies @4b5f8a44": ["./tools/ci/check_tadoku_api_provider_deps.sh"],
     "build-bazel.yaml build: Expose Bazel Go SDK for OpenAPI formatting @efd7a1a1": "ci-only: puts Bazel's Go on the runner's PATH",
@@ -137,6 +138,9 @@ STEPS = {
         "git status --porcelain => unchanged ./scripts/generate-sqlc.sh"],
     "verify-standalone-migrations.yaml verify: Reject migrations bundled with other changes @ca110bf6": [
         "tools/ci/check_standalone_migrations.sh"],
+    "verify-standalone-migrations.yaml verify: List changed migrations @7b98f96d": "ci-only: lists files for the next step",
+    "verify-standalone-migrations.yaml verify: Require the db-object-approved label for new functions and triggers @a300ff6f": [
+        "go run ./tools/ci/migrationsafety/cmd -only db-object => //tools/ci/migrationsafety/cmd -- -only db-object"],
     "verify-standalone-migrations.yaml verify: Reject edits to applied migrations @4a6244ed": [
         "tools/ci/check_migration_edits_test.sh", "tools/ci/check_migration_edits.sh"],
 }

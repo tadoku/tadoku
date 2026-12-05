@@ -16,7 +16,8 @@
 # fails while the output differs from your checkout. Review and commit the output, then run it again.
 #
 # A pull request labelled migration-move may change applied migrations and bundle them with other files; set
-# MIGRATION_MOVE=true to check one locally.
+# MIGRATION_MOVE=true to check one locally. Likewise DB_OBJECT_APPROVED=true mirrors the db-object-approved label,
+# which allows a migration to create a database function, procedure or trigger.
 set -euo pipefail
 
 dry_run=false all=false base=''
@@ -65,6 +66,11 @@ run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
 run tools/ci/check_standalone_migrations.sh "$base"
 [[ ${MIGRATION_MOVE:-} == true ]] || run tools/ci/check_migration_edits.sh "$base"
+if has '^services/tadoku-api/migrations/' && [[ ${DB_OBJECT_APPROVED:-} != true ]]; then
+  run "{ git diff -z --name-only --diff-filter=ACMR $base --" \
+    "'services/tadoku-api/migrations/*.sql'; git ls-files -z --others --exclude-standard --" \
+    "'services/tadoku-api/migrations/*.sql'; } | xargs -0r bazel run //tools/ci/migrationsafety/cmd -- -only db-object"
+fi
 run python3 tools/ci/configcontract/check.py
 if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_pr_diff_test.sh
@@ -110,7 +116,7 @@ if has "$bazel"; then
   run ./tools/ci/check_image_targets.sh
   run "{ git diff -z --name-only --diff-filter=ACMR $base -- 'services/tadoku-api/migrations/*.up.sql';" \
     "git ls-files -z --others --exclude-standard -- 'services/tadoku-api/migrations/*.up.sql'; }" \
-    "| xargs -0r bazel run //tools/ci/migrationsafety/cmd --"
+    "| xargs -0r bazel run //tools/ci/migrationsafety/cmd -- -skip db-object"
   services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
   [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
   run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --nobuild_tests_only --test_output=errors -- //... "${excluded[@]/#/-}"'

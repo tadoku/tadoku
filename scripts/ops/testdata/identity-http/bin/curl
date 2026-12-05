@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Stand-in curl for identity-health_test.sh and verify-identity-gateway_test.sh. It plays a Tadoku host: the
+# canonical cookie tadoku_session=good-session and banned-session are accounts, Bearer stub-bearer-secret opens
+# the session callback, password right-password signs in. Words in $STUB/broken break one behaviour each:
+# site-down, session-5xx, callback-open, trust-branch. Arguments are logged to $STUB/calls; header and body files
+# are read, so secrets passed that way never reach the log.
+set -euo pipefail
+
+echo "curl $*" >>"$STUB/calls"
+method=GET out=/dev/null dump=/dev/null url='' data='' headers=()
+while (($#)); do
+  case $1 in
+    -X) method=$2; shift ;;
+    -H) if [[ $2 == @* ]]; then mapfile -t -O "${#headers[@]}" headers <"${2#@}"; else headers+=("$2"); fi; shift ;;
+    --data-binary) data=$(if [[ $2 == @* ]]; then cat "${2#@}"; else printf %s "$2"; fi); shift ;;
+    -o) out=$2; shift ;;
+    -D) dump=$2; shift ;;
+    -w | --max-time) shift ;;
+    -s | -S | -sS) ;;
+    -*) echo "curl stub: unexpected option $1" >&2; exit 2 ;;
+    *) url=$1 ;;
+  esac
+  shift
+done
+header() { local h; for h in "${headers[@]}"; do [[ ${h,,} == "${1,,}:"* ]] && { echo "${h#*: }"; return; }; done; true; }
+broken() { grep -qw "$1" "$STUB/broken" 2>/dev/null; }
+cookie=$(header Cookie) auth=$(header Authorization) branch=$(header X-Dev-Branch)
+path=/${url#*://*/}
+[[ $url == *://*/* ]] || path=/
+session=''
+[[ "; $cookie" =~ \;\ tadoku_session=([^;]*) ]] && session=${BASH_REMATCH[1]}
+grep -qx "$session" "$STUB/revoked" 2>/dev/null && session=''
+case $session in good-session) id=reader-1 ;; banned-session) id=banned-1 ;; *) id='' ;; esac
+[[ -z $branch ]] || ! broken trust-branch || id=''
+
+status=404 body='{}' setcookie=''
+case "$method $path" in
+  "GET /") status=200 body='<html></html>'; ! broken site-down || status=503 ;;
+  "GET "*/identity/internal/v1/session)
+    if [[ $auth == "Bearer stub-bearer-secret" ]] || broken callback-open; then
+      status=200 body=$(jq -nc --arg id "${id:-guest}" '{identity: {id: $id}}')
+    else status=401 body=''; fi ;;
+  "GET "*/identity/session)
+    status=200 body=$(jq -nc --arg id "$id" '{account: (if $id == "" then null else {id: $id, email: "secret@example.test"} end), recentLogin: false}')
+    ! broken session-5xx || status=500 ;;
+  "POST "*/identity/logout)
+    if [[ -z $(header Origin) || $(header Content-Type) != application/json ]]; then status=403
+    else status=204 body=''; [[ -z $session ]] || echo "$session" >>"$STUB/revoked"; fi ;;
+  "POST "*/identity/login)
+    if [[ -n $(header Origin) && $(jq -r .password <<<"$data") == right-password ]]; then
+      status=200 body='{}' setcookie='set-cookie: tadoku_session=good-session; Path=/; HttpOnly; Secure'
+    else status=401; fi ;;
+esac
+printf 'HTTP/1.1 %s\r\n%s\r\n\r\n' "$status" "$setcookie" >"$dump"
+printf '%s' "$body" >"$out"
+printf '%s' "$status"

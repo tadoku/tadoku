@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Usage: scripts/ops/identity-health --host <https://host> --credentials <file>
+#
+# The health gates for an identity incident decision, checked once against <host>. It exits 0 only when all
+# three pass; the exit code is the decision. Do not add waiting periods or statistical thresholds to it.
+#   site             GET <host>/ answers 200.
+#   identity routes  GET <host>/api/internal/identity/session, and the sign-in and sign-out below, answer
+#                    without 5xx.
+#   sign-in          A real sign-in works: POST <host>/api/internal/identity/login with <file>, a JSON object
+#                    {"email": ..., "password": ...} of an account kept for this check, returns a session that
+#                    GET /identity/session reads as signed in. The script then signs that session out.
+# It prints PASS or FAIL per gate and never prints the password, the session cookie or account data.
+set -euo pipefail
+
+die() {
+  echo "identity-health: $*" >&2
+  exit 2
+}
+
+host='' credentials=''
+while (($#)); do
+  case $1 in
+    -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+    --host | --credentials) (($# > 1)) || die "$1 needs a value"; printf -v "${1#--}" %s "$2"; shift ;;
+    *) die "unknown argument $1; see --help" ;;
+  esac
+  shift
+done
+[[ -n $host && -n $credentials ]] || die "--host and --credentials are required; see --help"
+[[ -r $credentials ]] || die "cannot read $credentials"
+host=${host%/}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+printf 'Origin: %s\nContent-Type: application/json\n' "$host" >"$tmp/post"
+# http <method> <path> [curl options...] prints the status; the body is in $tmp/body, the headers in $tmp/headers.
+http() {
+  curl -sS --max-time 20 -X "$1" -o "$tmp/body" -D "$tmp/headers" -w '%{http_code}' "${@:3}" "$host$2" || true
+}
+
+failed=0
+gate() {
+  if [[ $2 == ok ]]; then echo "PASS  $1"; else echo "FAIL  $1: $2"; failed=1; fi
+}
+identity=ok
+route() { [[ $2 != 5* && $2 != 000 ]] || identity="$1 answered $2"; }
+
+status=$(http GET /)
+gate site "$([[ $status == 200 ]] && echo ok || echo "answered $status")"
+
+status=$(http GET /api/internal/identity/session)
+route session "$status"
+status=$(http POST /api/internal/identity/login -H "@$tmp/post" --data-binary "@$credentials")
+route login "$status"
+signin="login answered $status"
+if [[ $status == 200 ]]; then
+  # The session cookies the sign-in set, as one Cookie header in a file so they never reach the arguments.
+  sed -nE 's/\r$//; s/^set-cookie: *([^;]*).*/\1/Ip' "$tmp/headers" | paste -sd ';' | sed 's/;/; /g; s/^/Cookie: /' >"$tmp/cookie"
+  status=$(http GET /api/internal/identity/session -H "@$tmp/cookie")
+  route session "$status"
+  signin="the session after sign-in answered $status without an account"
+  [[ $status != 200 ]] || ! jq -e '.account != null' "$tmp/body" >/dev/null || signin=ok
+  route logout "$(http POST /api/internal/identity/logout -H "@$tmp/post" -H "@$tmp/cookie")"
+fi
+gate "identity routes" "$identity"
+gate sign-in "$signin"
+exit "$failed"

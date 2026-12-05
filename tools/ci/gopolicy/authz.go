@@ -25,18 +25,19 @@ func analyzeAuthz(rel string, file *ast.File) []finding {
 	}
 	dir := path.Dir(rel)
 	checksSubjects := dir == "services/tadoku-api/features/authz" || dir == "services/tadoku-api/internal/permissions"
-	identityName := ""
+	identityNames := map[string]bool{}
 	var findings []finding
 	holdsIdentity := strings.HasPrefix(rel, "services/tadoku-api/features/") ||
 		strings.HasPrefix(rel, "services/tadoku-api/infra/")
 	if holdsIdentity && dir != "services/tadoku-api/features/identity" {
 		for _, spec := range file.Imports {
 			if importPath, _ := strconv.Unquote(spec.Path.Value); importPath == featureIdentity {
-				identityName = path.Base(importPath)
+				name := path.Base(importPath)
 				if spec.Name != nil {
-					identityName = spec.Name.Name
+					name = spec.Name.Name
 				}
-				if identityName == "." {
+				identityNames[name] = true
+				if name == "." {
 					findings = append(findings, finding{
 						pos:     spec.Pos(),
 						rule:    "identity-mutation-holder",
@@ -58,7 +59,8 @@ func analyzeAuthz(rel string, file *ast.File) []finding {
 						"read roles through features/authz and authorize the actor with Checker.Require or Allowed",
 				})
 			}
-			if identityName != "" && isIdent(node.X, identityName) && !identityReadOnlyNames[node.Sel.Name] {
+			ident, ok := node.X.(*ast.Ident)
+			if ok && identityNames[ident.Name] && !identityReadOnlyNames[node.Sel.Name] {
 				findings = append(findings, finding{
 					pos:  node.Pos(),
 					rule: "identity-mutation-holder",

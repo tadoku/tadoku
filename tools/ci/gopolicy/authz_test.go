@@ -99,6 +99,14 @@ func TestAnalyzeAuthz(t *testing.T) {
 			want: []string{"identity-mutation-holder"},
 		},
 		{
+			name: "identity imported under two names",
+			path: "services/tadoku-api/features/profile/profile_service.go",
+			source: "package profile\n\n" + identityImport +
+				"import ids \"github.com/tadoku/tadoku/services/tadoku-api/features/identity\"\n\n" +
+				"var s *identity.Service\nvar r ids.Reader\n",
+			want: []string{"identity-mutation-holder"},
+		},
+		{
 			name: "feature reads through the reader",
 			path: "services/tadoku-api/features/profile/profile_service.go",
 			source: "package profile\n\n" + identityImport +

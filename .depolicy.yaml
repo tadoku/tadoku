@@ -5,7 +5,7 @@
 # Layers, relative to services/tadoku-api/:
 #   transport/http -> app/api -> features/<feature> -> generated/sqlc/<feature>
 #   app/api, app/worker, app/tenantlifecycle and features/<feature> -> domain/<concept>
-#   cmd/* composes everything; internal/ is technical support for every layer.
+#   cmd/* composes everything; internal/ is technical support for app, features, infra and transport.
 #
 # A concern many features share has four parts, each with one home:
 #   core logic   internal/<concern>, which declares the port it needs and knows no feature names

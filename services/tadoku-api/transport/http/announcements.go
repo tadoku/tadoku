@@ -3,7 +3,6 @@ package http
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/oapi-codegen/nullable"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
@@ -33,9 +32,9 @@ func (s *server) ContentAnnouncementFindByID(
 	ctx context.Context,
 	request openapi.ContentAnnouncementFindByIDRequestObject,
 ) (openapi.ContentAnnouncementFindByIDResponseObject, error) {
-	id, err := uuid.Parse(request.Id)
+	id, err := parseUUID(request.Id)
 	if err != nil {
-		return nil, errInvalidUUID
+		return nil, err
 	}
 
 	item, err := s.application.FindAnnouncementByID(ctx, request.Namespace, id)

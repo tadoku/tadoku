@@ -47,7 +47,7 @@ func (r *runner) run(ctx context.Context) {
 
 	queueCtx, err := r.scope.Context(ctx)
 	if err != nil {
-		r.logger.Error("scope worker queue", "error", err)
+		r.logger.ErrorContext(ctx, "scope worker queue", "error", err)
 		return
 	}
 

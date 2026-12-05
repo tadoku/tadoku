@@ -19,7 +19,8 @@ type Job interface {
 	job()
 }
 
-// Do not publish InvalidateContestLeaderboardV1: the worker completes its leftover rows without doing anything.
+// Do not publish InvalidateContestLeaderboardV1: the worker completes its leftover rows without doing anything, so replay
+// and cancellation change nothing.
 type InvalidateContestLeaderboardV1 struct {
 	ContestID uuid.UUID `json:"contest_id"`
 }
@@ -33,7 +34,8 @@ func (j InvalidateContestLeaderboardV1) Validate() error {
 	return nil
 }
 
-// Do not publish InvalidateOfficialLeaderboardV1: the worker completes its leftover rows without doing anything.
+// Do not publish InvalidateOfficialLeaderboardV1: the worker completes its leftover rows without doing anything, so replay
+// and cancellation change nothing.
 type InvalidateOfficialLeaderboardV1 struct {
 	Year int16 `json:"year"`
 }

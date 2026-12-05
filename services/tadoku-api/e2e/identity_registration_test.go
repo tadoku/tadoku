@@ -66,7 +66,7 @@ func TestIdentityRegistrationPreservesUTCInNonUTCSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(func() { pool.Close() })
 
 	var zone string
 	if err := pool.QueryRow(t.Context(), "show timezone").Scan(&zone); err != nil {

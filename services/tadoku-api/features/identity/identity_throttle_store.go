@@ -22,8 +22,6 @@ func NewThrottle(client valkeygo.Client, timeout time.Duration) *Throttle {
 	return &Throttle{client: client, timeout: timeout}
 }
 
-var errCountersUnavailable = errors.New("identity throttle counters unavailable")
-
 type loginCounts struct {
 	email int64
 	ip    int64

@@ -122,7 +122,7 @@ func (c *Client) connect(
 		sdk, err := open(context.WithValue(ctx, initialFetchKey{}, fetch))
 		if ctx.Err() != nil {
 			if err == nil {
-				_ = sdk.Close(context.Background())
+				_ = sdk.Close(context.WithoutCancel(ctx))
 			}
 			return
 		}
@@ -142,13 +142,13 @@ func (c *Client) connect(
 			}
 		case fetch.succeeded.Load():
 			c.fetchState.confirmPendingSnapshot()
-			c.install(sdk, observer)
+			c.install(ctx, sdk, observer)
 			if attempt == 0 {
 				first <- nil
 			}
 			return
 		default:
-			_ = sdk.Close(context.Background())
+			_ = sdk.Close(context.WithoutCancel(ctx))
 		}
 		if attempt == 0 {
 			observeInitialization(observer, featureflags.InitializationStatusFallback)
@@ -175,11 +175,11 @@ type initialFetch struct {
 
 type initialFetchKey struct{}
 
-func (c *Client) install(client sdkClient, observer Observer) {
+func (c *Client) install(ctx context.Context, client sdkClient, observer Observer) {
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
-		_ = client.Close(context.Background())
+		_ = client.Close(context.WithoutCancel(ctx))
 		return
 	}
 	c.client = client
@@ -442,7 +442,7 @@ func loadSnapshot(ctx context.Context, namespace string, payload []byte) error {
 	if err != nil {
 		return fmt.Errorf("load Flipt snapshot: %w", err)
 	}
-	return engine.Close(context.Background())
+	return engine.Close(ctx)
 }
 
 type staticSnapshot []byte

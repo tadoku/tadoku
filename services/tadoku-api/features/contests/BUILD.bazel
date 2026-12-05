@@ -33,6 +33,7 @@ go_library(
 go_test(
     name = "contests_test",
     srcs = [
+        "contests_creation_repository_test.go",
         "contests_creation_service_test.go",
         "contests_repository_test.go",
         "contests_service_test.go",

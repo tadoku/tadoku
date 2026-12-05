@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/contentlimits"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
@@ -37,11 +38,6 @@ type PageVersion struct {
 	Version int
 }
 
-const (
-	slugMaxLength      = 200
-	namespaceMaxLength = 50
-)
-
 var (
 	ErrPageNotFound      = errx.NewNotFoundError("page not found")
 	ErrPageAlreadyExists = errx.NewConflictError("page already exists")
@@ -70,7 +66,7 @@ func validatePageFields(namespace, slug, title, html string) error {
 	if namespace == "" {
 		return errx.NewInvalidInputError("namespace is required")
 	}
-	if utf8.RuneCountInString(namespace) > namespaceMaxLength {
+	if utf8.RuneCountInString(namespace) > contentlimits.NamespaceMaxLength {
 		return errx.NewInvalidInputError("namespace must be at most 50 characters")
 	}
 	if !storableText(namespace) {
@@ -79,7 +75,7 @@ func validatePageFields(namespace, slug, title, html string) error {
 	if utf8.RuneCountInString(slug) <= 1 {
 		return errx.NewInvalidInputError("slug must be at least 2 characters")
 	}
-	if utf8.RuneCountInString(slug) > slugMaxLength {
+	if utf8.RuneCountInString(slug) > contentlimits.SlugMaxLength {
 		return errx.NewInvalidInputError("slug must be at most 200 characters")
 	}
 	if slug != strings.ToLower(slug) {

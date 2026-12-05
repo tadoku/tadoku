@@ -198,7 +198,7 @@ func (c *Client) getSegment(ctx context.Context, target flipt.Target, spec Segme
 	}
 	segment, err := decodeSegment(resp.Body, target.Namespace, spec)
 	if err != nil {
-		return parsedSegment{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return parsedSegment{}, fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
 	return segment, nil
 }
@@ -244,7 +244,7 @@ func (c *Client) putSegment(
 	}
 	updated, err := decodeSegment(resp.Body, target.Namespace, spec)
 	if err != nil {
-		return parsedSegment{}, false, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return parsedSegment{}, false, fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
 	return updated, false, nil
 }

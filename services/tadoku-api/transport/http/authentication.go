@@ -51,7 +51,7 @@ func NewJWTAuthentication(
 		RefreshRateLimit: time.Minute,
 		RefreshErrorHandler: func(err error) {
 			refreshFailed.Store(true)
-			logger.Error("jwks refresh failed", "error", err)
+			logger.ErrorContext(lifetime, "jwks refresh failed", "error", err)
 		},
 		ResponseExtractor: func(ctx context.Context, response *stdhttp.Response) (json.RawMessage, error) {
 			raw, err := keyfunc.ResponseExtractorStatusOK(ctx, response)
@@ -110,7 +110,7 @@ func NewJWTAuthentication(
 					claims.Type != "service" &&
 					actorOK {
 					if !deployment.Serves(key) {
-						logger.Warn("tenant not served by deployment", "tenant", key.String())
+						logger.WarnContext(r.Context(), "tenant not served by deployment", "tenant", key.String())
 						writeJSON(w, stdhttp.StatusMisdirectedRequest, struct {
 							Message string `json:"message"`
 						}{Message: "tenant not served by this deployment"})

@@ -70,7 +70,7 @@ func TestEmailGatewayCookieAndBearer(t *testing.T) {
 
 	var cookie string
 	backend := httptest.NewUnstartedServer(nil)
-	defer backend.Close()
+	t.Cleanup(func() { backend.Close() })
 
 	proxyURL, jwksURL := startEmailGateway(t, "http://"+backend.Listener.Addr().String(), &cookie)
 	deployment, _ := tenant.ParseDeployment(key.String())

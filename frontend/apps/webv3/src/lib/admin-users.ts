@@ -23,6 +23,27 @@ export interface UserPage {
   total: number
 }
 
+/** A user's log as the Logs tab lists it, deleted ones included. */
+export interface UserLog {
+  id: string
+  /** RFC 3339 timestamp. */
+  createdAt: string
+  activity: string
+  description: string
+  language: string
+  amount: number
+  unitName: string
+  durationSeconds?: number
+  deleted: boolean
+}
+
+export interface UserLogPage {
+  logs: UserLog[]
+  total: number
+}
+
+export const userLogsPageSize = 20
+
 /** A ban or the lifting of one, with the reason the audit log keeps. Administrators' roles never change here. */
 export interface RoleChange {
   userId: string
@@ -79,6 +100,14 @@ const getUser = createServerFn({ method: 'GET' })
     return readUser(data.id)
   })
 
+const getUserLogs = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ id: z.guid(), page: z.int().min(1) }))
+  .handler(async ({ data }) => {
+    const { readUserLogs } = await import('./admin-users.server')
+    return readUserLogs(data.id, data.page)
+  })
+
 const changeRole = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .inputValidator(z.object({ userId: z.guid(), to: z.enum(['banned', 'user']), reason }))
@@ -119,6 +148,14 @@ export const usersQuery = (query: string, page: number) => queryOptions({
 export const userQuery = (id: string) => queryOptions({
   queryKey: [...userKey, id],
   queryFn: (): Promise<Content<AdminUser>> => getUser({ data: { id } }),
+  staleTime: 30_000,
+  retry: false,
+})
+
+/** One page of a user's logs, counted from 1, newest first and deleted ones included. */
+export const userLogsQuery = (id: string, page: number) => queryOptions({
+  queryKey: [...adminKeys.all, 'user-logs', id, page],
+  queryFn: (): Promise<Read<UserLogPage>> => getUserLogs({ data: { id, page } }),
   staleTime: 30_000,
   retry: false,
 })

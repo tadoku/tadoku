@@ -2,7 +2,7 @@
 # Usage: tools/ci/check_pr_diff.sh [base]  (default: merge-base with origin/main)
 # Rejects added Go lines over 120 columns (tab = 4), added private keys or kubeconfig credentials, added plan,
 # notes or media files outside asset directories, and changes to a TLA+ model's sources without a change to the
-# model or one of its configs; the tla-unaffected label (TLA_UNAFFECTED=true) allows the change.
+# model's .tla file; the tla-unaffected label (TLA_UNAFFECTED=true) allows the change.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -56,8 +56,7 @@ done < <(tree_diff --no-renames --name-only --diff-filter=A "$base")
 changed=$(tree_diff --no-renames --name-only "$base")
 for model in services/tadoku-api/spec/tla/*.tla; do
   [[ -f $model && ${TLA_UNAFFECTED:-} != true ]] || continue
-  name=$(basename "$model" .tla)
-  grep -qE "^services/tadoku-api/spec/tla/${name}(_[A-Za-z0-9]+)?\.(tla|cfg)$" <<<"$changed" && continue
+  grep -qxF "$model" <<<"$changed" && continue
   while read -r source; do
     grep -qxF "$source" <<<"$changed" || continue
     echo "::error file=$source::$source is a source of $model; update the model in the same pull request and run \

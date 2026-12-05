@@ -84,6 +84,9 @@ applications.
 - Agents never create one on their own. If you think one is needed, stop and
   ask the maintainer, and write no code for it until they explicitly approve
   it.
+- A business decision belongs to the feature that owns it, and pure rules used
+  by several features to a
+  [shared domain package](../tadoku-api/conventions.md#shared-domain-packages).
 
 ## Services in a Tadoku API feature
 

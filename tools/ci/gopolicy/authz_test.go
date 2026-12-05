@@ -28,6 +28,12 @@ func TestAnalyzeAuthz(t *testing.T) {
 			want:   []string{"subject-check-outside-authz"},
 		},
 		{
+			name:   "subject check as a method value",
+			path:   "services/tadoku-api/app/api/authz.go",
+			source: "package api\n\nvar check = c.AllowedForEach\n",
+			want:   []string{"subject-check-outside-authz"},
+		},
+		{
 			name:   "authz reads roles",
 			path:   "services/tadoku-api/features/authz/roles.go",
 			source: "package authz\n\nfunc f() { r.checker.AllowedForEach(ctx, p, ids) }\n",

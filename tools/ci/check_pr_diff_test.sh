@@ -100,7 +100,7 @@ tla() {
 
 tla fail "model source changed without its model" false services/tadoku-api/app/run.go
 tla pass "model source changed with its model" false services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
-tla pass "model source changed with a model config" false \
+tla fail "model source changed with only a model config" false \
   services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs_large.cfg
 tla pass "model source changed under the tla-unaffected label" true services/tadoku-api/app/run.go
 tla pass "file no model names" false services/tadoku-api/app/other.go

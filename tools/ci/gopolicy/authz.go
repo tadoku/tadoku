@@ -44,13 +44,8 @@ func analyzeAuthz(rel string, file *ast.File) []finding {
 	var findings []finding
 	ast.Inspect(file, func(node ast.Node) bool {
 		switch node := node.(type) {
-		case *ast.CallExpr:
-			selector, ok := node.Fun.(*ast.SelectorExpr)
-			method := ""
-			if ok {
-				method = selector.Sel.Name
-			}
-			if !checksSubjects && (method == "AllowedFor" || method == "AllowedForEach") {
+		case *ast.SelectorExpr:
+			if !checksSubjects && (node.Sel.Name == "AllowedFor" || node.Sel.Name == "AllowedForEach") {
 				findings = append(findings, finding{
 					pos:  node.Pos(),
 					rule: "subject-check-outside-authz",
@@ -58,7 +53,6 @@ func analyzeAuthz(rel string, file *ast.File) []finding {
 						"read roles through features/authz and authorize the actor with Checker.Require or Allowed",
 				})
 			}
-		case *ast.SelectorExpr:
 			if identityName != "" && isIdent(node.X, identityName) && identityMutationHandles[node.Sel.Name] {
 				findings = append(findings, finding{
 					pos:  node.Pos(),

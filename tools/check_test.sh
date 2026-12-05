@@ -61,6 +61,10 @@ case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"
 case_ "race workflow" .github/workflows/race-bazel.yaml "--@rules_go//go/config:race,test-services.sh" "pnpm"
 case_ "config contract input" frontend/apps/webv3/src/lib/urls.server.ts "configcontract/self_check" "bazel test"
 case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check" "bazel,pnpm"
+case_ "query change" services/tadoku-api/sql/logs/x.sql "check_migrations_deployed.sh" "scripts/ops,check_migrations_deployed_test"
+case_ "api change outside queries" services/tadoku-api/app/x.go "bazel test" "check_migrations_deployed.sh"
+case_ "migration check script" tools/ci/image_migrations.sh "check_migration_edits_test.sh,check_migrations_deployed_test.sh,scripts/ops/*_test.sh" "check_migrations_deployed.sh"
+case_ "ops script" scripts/ops/migration-incident "scripts/ops/*_test.sh" "bazel test,check_migrations_deployed"
 
 repo=$(mktemp -d)
 mkdir -p "$repo/tools"

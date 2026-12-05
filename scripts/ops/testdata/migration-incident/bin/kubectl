@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Stand-in kubectl for migration-incident_test.sh. Serves fixtures from $STUB/cluster and runs created Jobs'
+# containers with docker on the host network, resolving secretKeyRef values from $STUB/secrets.json and, like
+# Kubernetes, reducing $$ in env values to $.
+set -euo pipefail
+
+echo "kubectl $*" >>"$STUB/calls"
+[[ $1 == -n ]] && shift 2
+cluster=$STUB/cluster
+case "$1 ${2:-}" in
+  "get jobs") jq -s '{items: .}' "$cluster"/jobs/*.json ;;
+  "get job") cat "$cluster/jobs/$3.json" ;;
+  "get job.batch/"*) cat "$cluster/jobs/${2#job.batch/}.json" ;;
+  "get pods") cat "$cluster/pods.json" ;;
+  "get deployments") cat "$cluster/deployments.json" ;;
+  "logs job/"* | "logs job.batch/"*) cat "$cluster/logs/${2#*/}.log" ;;
+  "create -f")
+    manifest=$3
+    n=$(($(ls "$cluster/jobs" | wc -l) + 1))
+    name=$(jq -r .metadata.generateName "$manifest")$n
+    container=$(jq -c '.spec.template.spec.containers[0]' "$manifest")
+    env=()
+    while IFS= read -r -d '' pair; do env+=(-e "$pair"); done < <(
+      jq -j --slurpfile secrets "$STUB/secrets.json" '.env[] | "\(.name)=\(.value // $secrets[0][.valueFrom.secretKeyRef.name][.valueFrom.secretKeyRef.key] | gsub("\\$\\$"; "$"))\u0000"' <<<"$container")
+    mapfile -t command < <(jq -r '.command[]' <<<"$container")
+    mapfile -t args < <(jq -r '.args[]?' <<<"$container")
+    status='{"succeeded": 1}'
+    docker run --rm --network host "${env[@]}" --entrypoint "${command[0]}" "$(jq -r .image <<<"$container")" \
+      "${command[@]:1}" "${args[@]}" >"$cluster/logs/$name.log" 2>&1 || status='{"failed": 1}'
+    jq --arg name "$name" --argjson status "$status" '.metadata.name = $name | .status = $status' "$manifest" >"$cluster/jobs/$name.json"
+    echo "job.batch/$name"
+    ;;
+  *) echo "kubectl stub: unexpected: $*" >&2; exit 1 ;;
+esac

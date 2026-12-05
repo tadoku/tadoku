@@ -78,6 +78,8 @@ spec:
               value: tadoku-${DEV_ROUTE}
             - name: POSTGRES_SSLMODE
               value: require
+            - name: MIGRATE_RECOVERY_COMMAND
+              value: scripts/ops/migration-incident --branch ${DEV_ROUTE} --incident ~/migration-incident-${DEV_ROUTE} collect
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:

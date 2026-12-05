@@ -71,8 +71,7 @@ dev up --owner alice --service tadoku-api
 A retained branch database that fails closed must be inspected using
 [Development base data safety](../operations/development-base.md#data-safety);
 deleting it needs separate exact-name approval. Do not transfer ownership, reset
-it or drop it to make startup pass. For a dirty branch migration, follow
-[Migration recovery](../operations/migration-recovery.md#development-migration-branches).
+it or drop it to make startup pass.
 
 After the migration merges and deploys to the shared base, rebase onto updated
 `main`, run `dev down --owner alice`, then `dev up --owner alice`.

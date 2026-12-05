@@ -146,4 +146,8 @@ STEPS = {
         "go run ./tools/ci/migrationsafety/cmd -only db-object => //tools/ci/migrationsafety/cmd -- -only db-object"],
     "verify-standalone-migrations.yaml verify: Reject edits to applied migrations @4a6244ed": [
         "tools/ci/check_migration_edits_test.sh", "tools/ci/check_migration_edits.sh"],
+    "verify-standalone-migrations.yaml deployed: Reject query changes before the base's migrations deploy @4b965da3": [
+        "tools/ci/check_migrations_deployed_test.sh", "tools/ci/check_migrations_deployed.sh"],
+    "verify-ops-scripts.yaml test: Run each scripts/ops test against disposable services @5465bf26": [
+        'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'],
 }

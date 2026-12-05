@@ -24,7 +24,8 @@ jobs:
         run: tools/ci/check_standalone_migrations.sh HEAD^1 HEAD
 
       - name: Reject edits to applied migrations
-        if: ${{ !contains(github.event.pull_request.labels.*.name, 'migration-move') }}
+        env:
+          MIGRATION_MOVE: ${{ contains(github.event.pull_request.labels.*.name, 'migration-move') }}
         run: |
           tools/ci/check_migration_edits_test.sh
           tools/ci/check_migration_edits.sh HEAD^1 HEAD
@@ -51,3 +52,21 @@ jobs:
             echo "::error::A migration creates a database function, procedure or trigger, or contains SQL the check cannot read (see the output above). Keep the behavior in the application, or ask the maintainer to add the db-object-approved label."
             exit 1
           fi
+
+  deployed:
+    name: Verify migrations deploy before query changes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Reject query changes before the base's migrations deploy
+        run: |
+          # The test lists the live production image, so run it only when the check itself changes.
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if grep -qE '^tools/ci/(check_migrations_deployed|image_migrations)' <<<"$changed"; then
+            tools/ci/check_migrations_deployed_test.sh
+          fi
+          tools/ci/check_migrations_deployed.sh HEAD^1 HEAD

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -67,35 +68,42 @@ func parseOwners(content []byte) (map[string][]string, map[string]int, error) {
 }
 
 var (
-	queryName         = regexp.MustCompile(`--\s*name:\s*(\w+)`)
-	clockFunctions    = []string{"now", "clock_timestamp", "statement_timestamp", "transaction_timestamp", "timeofday"}
-	untenanted        = []string{"tenants", "tenant_overrides", "languages"}
-	ruleSetTables     = []string{"scoring_rule_sets", "scoring_rules"}
-	pageTables        = []string{"pages", "pages_content"}
-	tenantSettings    = map[string]bool{"tadoku.tenant": true, "tadoku.all_tenants": true}
-	seedIDColumns     = map[string]string{"users": "id", "accounts": "user_id"}
-	transactionStarts = []string{"TRANS_STMT_BEGIN", "TRANS_STMT_START", "TRANS_STMT_SAVEPOINT", "TRANS_STMT_RELEASE"}
-	bodyWrite         = regexp.MustCompile(
-		`(?is)\b(insert\s+into|update|delete\s+from|merge\s+into|truncate(?:\s+table)?)\s+` +
-			`(?:only\s+)?(?:"?\w+"?\.)?"?(\w+)"?([^;]*)`,
-	)
-	conflictUpdate     = regexp.MustCompile(`(?is)\bon\s+conflict\b.*\bdo\s+update\b`)
-	word               = regexp.MustCompile(`\w+`)
-	bodySetsTenant     = regexp.MustCompile(`(?is)set_config\s*\(\s*'tadoku\.(?:tenant|all_tenants)'`)
-	bodyText           = regexp.MustCompile(`'(?:[^']|'')*'|--[^\n]*`)
+	queryName          = regexp.MustCompile(`--\s*name:\s*(\w+)`)
+	clockFunctions     = []string{"now", "clock_timestamp", "statement_timestamp", "transaction_timestamp", "timeofday"}
+	untenanted         = []string{"tenants", "tenant_overrides", "languages"}
+	ruleSetTables      = []string{"scoring_rule_sets", "scoring_rules"}
+	pageTables         = []string{"pages", "pages_content"}
+	seedIDColumns      = map[string]string{"users": "id", "accounts": "user_id"}
+	transactionStarts  = []string{"TRANS_STMT_BEGIN", "TRANS_STMT_START", "TRANS_STMT_SAVEPOINT", "TRANS_STMT_RELEASE"}
 	seedAccountMessage = "seed accounts are extra participants with an @example.invalid address and the " +
 		"unusable password hash '!'; fixture accounts come from the fixture command"
 )
 
+type checker struct {
+	kind, feature string
+	owners        map[string][]string
+	add           func(int, string, string)
+}
+
+// tenant records which settings scope the transaction's writes: a non-empty tadoku.tenant, or
+// tadoku.all_tenants = 'on'.
+type tenant struct{ one, all bool }
+
+func (t tenant) set() bool           { return t.one || t.all }
+func (t tenant) and(o tenant) tenant { return tenant{t.one && o.one, t.all && o.all} }
+
 // checkStatements applies the parse-tree rules: table ownership and clock filters in
 // queries, tenant and page-copy rules in migrations, account rules in seeds, and
 // rule-set immutability in queries and migrations.
-func checkStatements(kind, rel, sql string, owners map[string][]string, add func(int, string, string)) error {
-	parsed, err := pg_query.ParseToJSON(sql)
-	if err != nil {
-		add(1, "parse", err.Error())
-		return nil
-	}
+func checkStatements(kind, rel, sql string, owners map[string][]string, add func(int, string, string)) {
+	feature := strings.SplitN(strings.TrimPrefix(rel, sqlDir), "/", 2)[0]
+	c := &checker{kind, feature, owners, add}
+	c.statements(sql, 0, "", tenant{})
+}
+
+// statements checks the statements of sql in order and returns the tenant state after them. At line 0 each
+// statement reports at its own line under its query name; a body passes the line and name of its statement.
+func (c *checker) statements(sql string, line int, name string, state tenant) tenant {
 	var tree struct {
 		Stmts []struct {
 			Stmt     node
@@ -103,135 +111,294 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 			Len      int `json:"stmt_len"`
 		}
 	}
-	if err := json.Unmarshal([]byte(parsed), &tree); err != nil {
-		return err
+	parsed, err := pg_query.ParseToJSON(sql)
+	if err == nil {
+		err = json.Unmarshal([]byte(parsed), &tree)
 	}
-	feature := strings.SplitN(strings.TrimPrefix(rel, sqlDir), "/", 2)[0]
+	switch {
+	case err != nil && line == 0:
+		c.add(1, "parse", err.Error())
+		return tenant{}
+	case err != nil:
+		c.add(line, "routine-body", fmt.Sprintf("%s has a body the check cannot parse: %v", name, err))
+		return tenant{}
+	}
 	src := newSource(sql, 1)
-	tenantSet := false
 	for _, raw := range tree.Stmts {
 		text := sql[raw.Location:]
 		if raw.Len > 0 {
 			text = sql[raw.Location : raw.Location+raw.Len]
 		}
-		line := src.line(raw.Location + len(text) - len(strings.TrimLeft(stripComments(text), " \t\r\n")))
-		name := "this statement"
-		if m := queryName.FindStringSubmatch(text); m != nil {
-			name = m[1]
-		}
-		if sel, ok := raw.Stmt["SelectStmt"].(node); ok && setsTenant(sel) {
-			tenantSet = true
-		}
-		if tx, ok := raw.Stmt["TransactionStmt"].(node); ok && !slices.Contains(transactionStarts, str(tx["kind"])) {
-			tenantSet = false
-		}
-		if set, ok := raw.Stmt["VariableSetStmt"].(node); ok && (tenantSettings[str(set["name"])] ||
-			set["kind"] == "VAR_RESET_ALL") {
-			tenantSet = set["kind"] == "VAR_SET_VALUE" && set["is_local"] == true
-		}
-		ctes, locked := map[string]bool{}, map[string]bool{}
-		walk(raw.Stmt, func(key string, n node) {
-			if key == "CommonTableExpr" {
-				ctes[str(n["ctename"])] = true
-			}
-			if key == "LockingClause" {
-				for _, rel := range list(n["lockedRels"]) {
-					rv, _ := rel["RangeVar"].(node)
-					locked[str(rv["relname"])] = true
-				}
-			}
-		})
-		for cte := range ctes {
-			if owners[cte] != nil {
-				add(line, "table-owner", fmt.Sprintf("%s names a CTE %s, which hides the table %s; rename it",
-					name, cte, cte))
+		at, label := line, name
+		if line == 0 {
+			at = src.line(raw.Location + len(text) - len(strings.TrimLeft(stripComments(text), " \t\r\n")))
+			label = "this statement"
+			if m := queryName.FindStringSubmatch(text); m != nil {
+				label = m[1]
 			}
 		}
-		walk(raw.Stmt, func(key string, n node) {
-			switch key {
-			case "InsertStmt", "UpdateStmt", "DeleteStmt", "MergeStmt", "TruncateStmt":
-				for _, table := range written(key, n) {
-					if kind == "query" && !slices.Contains(owners[table], feature) {
-						add(line, "table-owner", fmt.Sprintf("%s writes %s, owned by %s in %s; %s",
-							name, table, ownerList(owners[table]), ownersPath, ownershipRules))
-					}
-					if slices.Contains(ruleSetTables, table) && changesRuleSet(key, n, table) {
-						add(line, "published-rule-set", fmt.Sprintf("%s changes %s; published rule-set versions "+
-							"are immutable: update or delete only scoring_rule_sets rows with status = 'draft'",
-							name, table))
-					}
-					if kind == "migration" && slices.Contains(pageTables, table) {
-						add(line, "page-copy", "page copy is edited in the admin CMS, never in a migration")
-					}
-					if kind == "migration" && !tenantSet && !slices.Contains(untenanted, table) {
-						add(line, "migration-tenant", fmt.Sprintf("%s writes %s; first set the intended tenant in "+
-							"the same transaction with select set_config('tadoku.tenant', <key>, true), or "+
-							"'tadoku.all_tenants' for every tenant", name, table))
-					}
-					if kind == "seed" && seedIDColumns[table] != "" && !seedWrite(key, n, table) {
-						add(line, "seed-account", seedAccountMessage)
-					}
-				}
-			case "DoStmt", "CreateFunctionStmt":
-				walk(n, func(_ string, s node) {
-					bodyTenant := tenantSet || key == "CreateFunctionStmt" || bodySetsTenant.MatchString(str(s["sval"]))
-					code := bodyText.ReplaceAllString(str(s["sval"]), "''")
-					for _, m := range bodyWrite.FindAllStringSubmatch(code, -1) {
-						verb := strings.ToLower(strings.Fields(m[1])[0])
-						tables := []string{m[2]}
-						if verb == "truncate" {
-							tables = word.FindAllString(m[2]+m[3], -1)
-						}
-						for _, table := range tables {
-							if owners[table] != nil {
-								checkBodyWrite(kind, name, table, verb != "insert" || conflictUpdate.MatchString(m[3]),
-									bodyTenant, func(rule, message string) { add(line, rule, message) })
-							}
-						}
-					}
-				})
-			case "RangeVar":
-				table := str(n["relname"])
-				if kind == "query" && unqualified(n) && !ctes[table] && !locked[table] && owners[table] == nil {
-					message := fmt.Sprintf("%s uses %s, which has no owner in %s", name, table, ownersPath)
-					add(line, "table-owner", message)
-				}
-			case "whereClause", "havingClause", "quals":
-				if kind == "query" && !slices.Contains(jobLeaseFeatures, feature) && readsClock(n) {
-					add(line, "clock", fmt.Sprintf("%s filters by the current time; bind bounds computed in Go "+
-						"(domain/contestwindow for contest windows) instead", name))
-				}
-			}
-		})
-		if kind == "query" {
-			for _, table := range mainTables(raw.Stmt, ctes) {
-				if owners[table] != nil && !slices.Contains(owners[table], feature) {
-					add(line, "table-owner", fmt.Sprintf("%s lists %s, owned by %s; join it to your own table or ask "+
-						"its owner for the list (%s)", name, table, ownerList(owners[table]), ownershipRules))
-				}
-			}
-		}
+		state = c.statement(raw.Stmt, text, at, label, state)
 	}
-	return nil
+	return state
 }
 
-// checkBodyWrite applies the write rules to a table written inside a do block or function body, where the
-// check sees only the statement text: changes says whether existing rows may change.
-func checkBodyWrite(kind, name, table string, changes, tenantSet bool, add func(rule, message string)) {
-	if slices.Contains(ruleSetTables, table) && changes {
-		add("published-rule-set", fmt.Sprintf("%s changes %s in a function body; published rule-set versions "+
-			"are immutable and the check cannot see a draft guard there", name, table))
+// statement checks one statement against the tenant state before it and returns the state after it.
+func (c *checker) statement(stmt node, text string, line int, name string, state tenant) tenant {
+	kind, owners, add := c.kind, c.owners, c.add
+	if do, ok := stmt["DoStmt"].(node); ok {
+		state = c.routine(do, text, line, name, state)
 	}
-	if kind == "migration" && slices.Contains(pageTables, table) {
-		add("page-copy", "page copy is edited in the admin CMS, never in a migration")
+	if fn, ok := stmt["CreateFunctionStmt"].(node); ok {
+		c.routine(fn, text, line, name, tenant{one: true})
 	}
-	if kind == "migration" && !tenantSet && !slices.Contains(untenanted, table) {
-		add("migration-tenant", fmt.Sprintf("%s writes %s in a function body; first set the intended tenant "+
-			"before it with select set_config('tadoku.tenant', <key>, true)", name, table))
+	ctes, locked := map[string]bool{}, map[string]bool{}
+	walk(stmt, func(key string, n node) {
+		if key == "CommonTableExpr" {
+			ctes[str(n["ctename"])] = true
+		}
+		if key == "LockingClause" {
+			for _, rel := range list(n["lockedRels"]) {
+				rv, _ := rel["RangeVar"].(node)
+				locked[str(rv["relname"])] = true
+			}
+		}
+	})
+	for cte := range ctes {
+		if owners[cte] != nil {
+			add(line, "table-owner", fmt.Sprintf("%s names a CTE %s, which hides the table %s; rename it",
+				name, cte, cte))
+		}
 	}
-	if kind == "seed" && seedIDColumns[table] != "" {
-		add("seed-account", seedAccountMessage)
+	walk(stmt, func(key string, n node) {
+		switch key {
+		case "InsertStmt", "UpdateStmt", "DeleteStmt", "MergeStmt", "TruncateStmt":
+			for _, table := range written(key, n) {
+				if kind == "query" && !slices.Contains(owners[table], c.feature) {
+					add(line, "table-owner", fmt.Sprintf("%s writes %s, owned by %s in %s; %s",
+						name, table, ownerList(owners[table]), ownersPath, ownershipRules))
+				}
+				if slices.Contains(ruleSetTables, table) && changesRuleSet(key, n, table) {
+					add(line, "published-rule-set", fmt.Sprintf("%s changes %s; published rule-set versions "+
+						"are immutable: update or delete only scoring_rule_sets rows with status = 'draft'",
+						name, table))
+				}
+				if kind == "migration" && slices.Contains(pageTables, table) {
+					add(line, "page-copy", "page copy is edited in the admin CMS, never in a migration")
+				}
+				if kind == "migration" && !state.set() && !slices.Contains(untenanted, table) {
+					add(line, "migration-tenant", fmt.Sprintf("%s writes %s; first set the intended tenant in "+
+						"the same transaction with select set_config('tadoku.tenant', <key>, true), or "+
+						"'tadoku.all_tenants' for every tenant", name, table))
+				}
+				if kind == "seed" && seedIDColumns[table] != "" && !seedWrite(key, n, table) {
+					add(line, "seed-account", seedAccountMessage)
+				}
+			}
+		case "RangeVar":
+			table := str(n["relname"])
+			if kind == "query" && unqualified(n) && !ctes[table] && !locked[table] && owners[table] == nil {
+				message := fmt.Sprintf("%s uses %s, which has no owner in %s", name, table, ownersPath)
+				add(line, "table-owner", message)
+			}
+		case "whereClause", "havingClause", "quals":
+			if kind == "query" && !slices.Contains(jobLeaseFeatures, c.feature) && readsClock(n) {
+				add(line, "clock", fmt.Sprintf("%s filters by the current time; bind bounds computed in Go "+
+					"(domain/contestwindow for contest windows) instead", name))
+			}
+		}
+	})
+	if kind == "query" {
+		for _, table := range mainTables(stmt, ctes) {
+			if owners[table] != nil && !slices.Contains(owners[table], c.feature) {
+				add(line, "table-owner", fmt.Sprintf("%s lists %s, owned by %s; join it to your own table or ask "+
+					"its owner for the list (%s)", name, table, ownerList(owners[table]), ownershipRules))
+			}
+		}
 	}
+	return state.after(stmt)
+}
+
+// routine checks the body of a do block or function, PL/pgSQL statement by statement or SQL as statements,
+// and returns the tenant state after it. A body in any other language fails closed.
+func (c *checker) routine(n node, text string, line int, name string, state tenant) tenant {
+	language, body := "plpgsql", ""
+	for _, option := range append(list(n["args"]), list(n["options"])...) {
+		def, _ := option["DefElem"].(node)
+		arg, _ := def["arg"].(node)
+		if items, ok := arg["List"].(node); ok && len(list(items["items"])) == 1 {
+			arg = list(items["items"])[0]
+		}
+		switch str(def["defname"]) {
+		case "language":
+			language = sval(arg)
+		case "as":
+			body = sval(arg)
+		}
+	}
+	switch {
+	case language == "sql" && body != "":
+		return c.statements(body, line, name, state)
+	case language == "sql":
+		return state
+	case language == "plpgsql":
+		var functions []struct {
+			Function struct{ Action node } `json:"PLpgSQL_function"`
+		}
+		parsed, err := pg_query.ParsePlPgSqlToJSON(text)
+		if err == nil {
+			err = json.Unmarshal([]byte(parsed), &functions)
+		}
+		if err != nil || len(functions) != 1 {
+			c.add(line, "routine-body", fmt.Sprintf("%s has a PL/pgSQL body the check cannot parse: %v", name, err))
+			return tenant{}
+		}
+		return c.plpgsql([]node{functions[0].Function.Action}, line, name, state)
+	}
+	c.add(line, "routine-body", fmt.Sprintf("%s has a %s body, which the check cannot read; write it in sql "+
+		"or plpgsql", name, language))
+	return tenant{}
+}
+
+// plpgsql checks PL/pgSQL statements in order. The expressions of one statement see the state before it. A
+// nested list (block, branch, loop or handler) may be skipped or repeated, so it runs twice and only what
+// holds both before and after it carries on.
+func (c *checker) plpgsql(stmts []node, line int, name string, state tenant) tenant {
+	for _, s := range stmts {
+		for kind, value := range s {
+			n, _ := value.(node)
+			if kind == "PLpgSQL_stmt_dynexecute" || kind == "PLpgSQL_stmt_dynfors" || n["dynquery"] != nil {
+				c.add(line, "routine-body", name+" runs dynamic SQL, which the check cannot read; write the "+
+					"statements out")
+			}
+			var exprs []node
+			var nested [][]node
+			collect(n, &exprs, &nested)
+			next := state
+			for i, expr := range exprs {
+				after := c.expression(expr, line, name, state)
+				if i == 0 {
+					next = after
+				} else {
+					next = next.and(after)
+				}
+			}
+			if kind == "PLpgSQL_stmt_commit" || kind == "PLpgSQL_stmt_rollback" {
+				next = tenant{}
+			}
+			state = next
+			for _, body := range nested {
+				once := c.plpgsql(body, line, name, next)
+				state = state.and(c.plpgsql(body, line, name, next.and(once)))
+			}
+		}
+	}
+	return state
+}
+
+// collect gathers the expressions and nested statement lists of a PL/pgSQL statement, without entering the
+// lists.
+func collect(value any, exprs *[]node, nested *[][]node) {
+	switch value := value.(type) {
+	case node:
+		for key, child := range value {
+			if expr, ok := child.(node); ok && key == "PLpgSQL_expr" {
+				*exprs = append(*exprs, expr)
+				continue
+			}
+			collect(child, exprs, nested)
+		}
+	case []any:
+		if stmts := list(value); len(stmts) > 0 && slices.ContainsFunc(slices.Collect(maps.Keys(stmts[0])),
+			func(key string) bool { return strings.HasPrefix(key, "PLpgSQL_stmt_") }) {
+			*nested = append(*nested, stmts)
+			return
+		}
+		for _, child := range value {
+			collect(child, exprs, nested)
+		}
+	}
+}
+
+// expression checks the SQL of a PL/pgSQL expression: a statement, or a value or assignment read as a select.
+func (c *checker) expression(expr node, line int, name string, state tenant) tenant {
+	query := str(expr["query"])
+	mode, _ := expr["parseMode"].(float64)
+	if mode >= 3 {
+		if i := strings.Index(query, ":="); i >= 0 {
+			query = query[i+2:]
+		} else {
+			query = query[strings.Index(query, "=")+1:]
+		}
+	}
+	if mode != 0 {
+		query = "select " + query
+	}
+	return c.statements(query, line, name, state)
+}
+
+// after returns the tenant state once a statement has run: the latest value of each setting wins, and the
+// end of the transaction clears both.
+func (t tenant) after(stmt node) tenant {
+	if tx, ok := stmt["TransactionStmt"].(node); ok && !slices.Contains(transactionStarts, str(tx["kind"])) {
+		return tenant{}
+	}
+	if set, ok := stmt["VariableSetStmt"].(node); ok {
+		args := list(set["args"])
+		switch {
+		case set["kind"] == "VAR_RESET_ALL":
+			return tenant{}
+		case !tenantSettings[str(set["name"])]:
+			return t
+		case set["kind"] != "VAR_SET_VALUE" || set["is_local"] != true || len(args) != 1:
+			return t.with(str(set["name"]), false)
+		}
+		return t.with(str(set["name"]), scopes(str(set["name"]), constant(args[0]), true))
+	}
+	sel, _ := stmt["SelectStmt"].(node)
+	walk(stmt, func(key string, call node) {
+		args := list(call["args"])
+		if key != "FuncCall" || funcName(call) != "set_config" || len(args) == 0 {
+			return
+		}
+		setting := constant(args[0])
+		if _, literal := args[0]["A_Const"]; literal && !tenantSettings[setting] {
+			return
+		}
+		t = t.with(setting, bare(sel) && len(args) == 3 && local(args[2]) && scopes(setting, constant(args[1]),
+			args[1]["A_Const"] != nil))
+	})
+	return t
+}
+
+var tenantSettings = map[string]bool{"tadoku.tenant": true, "tadoku.all_tenants": true}
+
+// with returns the state after a setting changes; a setting the check cannot name clears both.
+func (t tenant) with(setting string, scoped bool) tenant {
+	switch setting {
+	case "tadoku.tenant":
+		t.one = scoped
+	case "tadoku.all_tenants":
+		t.all = scoped
+	default:
+		t = tenant{}
+	}
+	return t
+}
+
+// scopes reports whether a value of a tenant setting scopes writes: tadoku.all_tenants = 'on', or a
+// tadoku.tenant that is not a known empty string.
+func scopes(setting, value string, known bool) bool {
+	if setting == "tadoku.all_tenants" {
+		return value == "on"
+	}
+	return !(known && value == "")
+}
+
+// local reports whether a set_config is_local argument is the constant true.
+func local(arg node) bool {
+	c, _ := arg["A_Const"].(node)
+	value, _ := c["boolval"].(node)
+	return value["boolval"] == true
 }
 
 // written returns the tables a write statement changes.
@@ -376,45 +543,22 @@ func target(relation any) string {
 	return str(n["relname"])
 }
 
-// setsTenant reports whether a select is a bare set_config of tadoku.tenant or tadoku.all_tenants.
-func setsTenant(sel node) bool {
+// bare reports whether a select only computes its target list: no from, where or other clause.
+func bare(sel node) bool {
+	if sel == nil {
+		return false
+	}
 	for key := range sel {
 		if !slices.Contains([]string{"targetList", "limitOption", "op"}, key) {
 			return false
 		}
 	}
-	return slices.ContainsFunc(list(sel["targetList"]), func(t node) bool {
-		res, _ := t["ResTarget"].(node)
-		val, _ := res["val"].(node)
-		call, ok := val["FuncCall"].(node)
-		return ok && funcName(call) == "set_config" && tenantConfig(call)
-	})
+	return true
 }
 
 func unqualified(rv node) bool {
 	schema := str(rv["schemaname"])
 	return schema == "" || schema == "public"
-}
-
-// tenantConfig reports whether a set_config call selects a tenant (tadoku.tenant, or tadoku.all_tenants = 'on')
-// for the transaction.
-func tenantConfig(call node) bool {
-	args := list(call["args"])
-	if len(args) != 3 {
-		return false
-	}
-	setting := constant(args[0])
-	local, _ := args[2]["A_Const"].(node)
-	value, _ := local["boolval"].(node)
-	_, literal := args[1]["A_Const"].(node)
-	switch {
-	case value["boolval"] != true:
-		return false
-	case setting == "tadoku.all_tenants":
-		return constant(args[1]) == "on"
-	default:
-		return setting == "tadoku.tenant" && !(literal && constant(args[1]) == "")
-	}
 }
 
 // seedAccounts reports whether every account row an insert writes has an
@@ -562,14 +706,8 @@ func funcName(call node) string {
 	return str(s["sval"])
 }
 
-func column(value any) string {
-	n, _ := value.(node)
-	ref, _ := n["ColumnRef"].(node)
-	fields := list(ref["fields"])
-	if len(fields) == 0 {
-		return ""
-	}
-	s, _ := fields[len(fields)-1]["String"].(node)
+func sval(n node) string {
+	s, _ := n["String"].(node)
 	return str(s["sval"])
 }
 

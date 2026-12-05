@@ -115,7 +115,8 @@ func check(root string, baseOwners []byte, out io.Writer) error {
 			add(1, "parse", err.Error())
 			return nil
 		}
-		return checkStatements(kind, rel, sql, owners, add)
+		checkStatements(kind, rel, sql, owners, add)
+		return nil
 	})
 	if err != nil {
 		return err
@@ -196,7 +197,8 @@ func psqlVariables(sql string) string {
 
 var executorMethods = []string{"Exec", "Query", "QueryRow", "Queue"}
 
-// checkGo checks SQL passed as a literal (or a constant) to a pgx executor method.
+// checkGo checks SQL in Go: statements passed to a pgx executor method, and any string literal, constant or
+// concatenation of them that parses as SQL naming an owned table.
 func checkGo(rel string, content []byte, owners map[string][]string, add func(int, string, string)) error {
 	fset := gotoken.NewFileSet()
 	file, err := parser.ParseFile(fset, rel, content, parser.ParseComments)
@@ -223,7 +225,8 @@ func checkGo(rel string, content []byte, owners map[string][]string, add func(in
 			}
 			for i, l := range strings.Split(sql, "\n")[1:] {
 				if strings.TrimSpace(l) != "" && strings.TrimSpace(l) != "`" && !strings.HasPrefix(l, indent) {
-					add(start.Line+i+1, "go-indent", "indent a multi-line statement one tab inside the call")
+					add(start.Line+i+1, "go-indent",
+						"indent each continuation line of a multi-line statement one tab past the line it starts on")
 				}
 			}
 		}
@@ -234,13 +237,14 @@ func checkGo(rel string, content []byte, owners map[string][]string, add func(in
 			add(start.Line, "table-query", "query tables through sqlc in "+sqlDir+"<owner>/; "+ownershipRules)
 		}
 	}
+	owned := func(table string) bool { return owners[table] != nil }
 	ast.Inspect(file, func(n ast.Node) bool {
 		switch n := n.(type) {
-		case *ast.BasicLit:
-			sql, err := strconv.Unquote(n.Value)
-			owned := func(table string) bool { return owners[table] != nil }
-			if n.Kind == gotoken.STRING && err == nil && parses(sql) && slices.ContainsFunc(tables(sql), owned) {
-				check(n, n, sql)
+		case *ast.BasicLit, *ast.BinaryExpr:
+			lit, sql := literal(n.(ast.Expr))
+			if lit != nil && parses(sql) && slices.ContainsFunc(tables(sql), owned) {
+				check(n.(ast.Expr), lit, sql)
+				return false
 			}
 		case *ast.CallExpr:
 			name := ""

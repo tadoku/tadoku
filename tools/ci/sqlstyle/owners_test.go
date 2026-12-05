@@ -178,6 +178,57 @@ func TestOwnerRules(t *testing.T) {
 		{"empty tenant", migration,
 			"select set_config('tadoku.tenant', '', true);\ndelete from logs;\n",
 			"2: migration-tenant"},
+		{"all tenants switched off locally", migration,
+			"set local tadoku.all_tenants = 'off';\ndelete from logs;\n",
+			"2: migration-tenant"},
+		{"empty local tenant", migration,
+			"set local tadoku.tenant = '';\ndelete from logs;\n",
+			"2: migration-tenant"},
+		{"local tenant", migration,
+			"set local tadoku.tenant = 'tadoku/prod';\ndelete from logs;\n",
+			""},
+		{"local all tenants", migration,
+			"set local tadoku.all_tenants = on;\ndelete from logs;\n",
+			""},
+		{"all tenants switched on then off", migration,
+			"select set_config('tadoku.all_tenants', 'on', true);\n" +
+				"select set_config('tadoku.all_tenants', 'off', true);\ndelete from logs;\n",
+			"3: migration-tenant"},
+		{"write before the tenant in a do block", migration,
+			"do $$ begin update logs set amount = 0;\n" +
+				"perform set_config('tadoku.tenant', 'tadoku/prod', true); end $$;\n",
+			"1: migration-tenant"},
+		{"all tenants switched off in a do block", migration,
+			"select set_config('tadoku.all_tenants', 'on', true);\n" +
+				"do $$ begin perform set_config('tadoku.all_tenants', 'off', true); update logs set amount = 0; end $$;\n",
+			"2: migration-tenant"},
+		{"tenant cleared later in a loop", migration,
+			"select set_config('tadoku.tenant', 'tadoku/prod', true);\n" +
+				"do $$ begin for i in 1..2 loop update logs set amount = 0;\n" +
+				"perform set_config('tadoku.tenant', '', true); end loop; end $$;\n",
+			"2: migration-tenant"},
+		{"commented-out tenant in a do block", migration,
+			"do $$ begin /* perform set_config('tadoku.tenant', 'tadoku/prod', true); */\n" +
+				"update logs set amount = 0; end $$;\n",
+			"1: migration-tenant"},
+		{"quote in a block comment", migration,
+			"select set_config('tadoku.all_tenants', 'on', true);\n" +
+				"do $$ begin /* it's */ delete from scoring_rules; raise notice 'done'; end $$;\n",
+			"2: published-rule-set"},
+		{"write named in a block comment", migration,
+			"do $$ begin /* update pages later */ null; end $$;\n",
+			""},
+		{"dynamic SQL in a do block", migration,
+			"do $$ begin execute 'delete from scoring_rules'; end $$;\n",
+			"1: routine-body"},
+		{"data-modifying CTE in a function", migration,
+			"create function f() returns void language sql as $$\n" +
+				"with removed as (delete from logs returning language_code)\n" +
+				"delete from scoring_rules where language_code in (select language_code from removed) $$;\n",
+			"1: published-rule-set"},
+		{"function in another language", migration,
+			"create function f() returns int language c as 'lib', 'f';\n",
+			"1: routine-body"},
 		{"function defined in a migration", migration,
 			"create function f() returns trigger language plpgsql as $$\n" +
 				"begin insert into logs (id) values (1); return new; end $$;\n",

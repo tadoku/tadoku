@@ -1,24 +1,18 @@
 ---
 title: Tenant lifecycle command
-description: The tadoku-tenant command that provisions, tears down and overrides test tenants, seeds development accounts, inspects teardown and manages email access tokens, and the operational rules for running it.
+description: The tadoku-tenant command that provisions, tears down and overrides test tenants, grants branch administrators, seeds and verifies development accounts, inspects teardown and manages email access tokens, and the operational rules for running it.
 sidebar_position: 9.2
 ---
 
 # Tenant lifecycle command
 
-`services/tadoku-api/cmd/tadoku-tenant` takes full test tenant keys and refuses
-`tadoku/prod`; its subcommands and `TENANT_*` settings are defined there, with
-the lifecycle rules in `services/tadoku-api/app/tenantlifecycle/`.
+`tadoku-tenant --help` lists the subcommands and `TENANT_*` settings of
+`services/tadoku-api/cmd/tadoku-tenant`.
 
 ```sh
 bazel run //services/tadoku-api/cmd/tadoku-tenant -- provision \
   --tenant tadoku/branch-0123abcd --flipt-features k8s/dev/base/flipt/features.yaml
 ```
-
-Point `TENANT_FLIPT_MANAGEMENT_URL` at the
-direct provisioning-authorized Flipt endpoint, not the API's restricted
-service-token route. Commands sharing a tenant must be serialized by the
-caller's route lease.
 
 ## Email access tokens
 

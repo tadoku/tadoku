@@ -28,7 +28,8 @@ for the role details.
 Override the emails and passwords
 outside Git with `TADOKU_DEV_ADMIN_EMAIL`, `TADOKU_DEV_ADMIN_PASSWORD`,
 `TADOKU_DEV_READER_EMAIL` and `TADOKU_DEV_READER_PASSWORD`. Do not change shared
-fixture passwords, profiles or canonical roles.
+fixture passwords, profiles or canonical roles;
+`tadoku-tenant canonical-development-accounts verify` reports drift.
 
 ## Branch tenants
 

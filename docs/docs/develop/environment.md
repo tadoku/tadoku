@@ -88,9 +88,8 @@ dev down --owner alice
 - If teardown fails, its marker and tenant row remain for diagnosis. Rerun
   `dev down`, or `dev cleanup` for expired routes; never force removal of the
   marker.
-- Migration branch databases remain after down and TTL cleanup. Deleting one
-  requires inspecting its exact name, marker, owner and active connections,
-  then separate authorization.
+- Migration branch databases remain after down and TTL cleanup; see
+  `scripts/dev/branch-db --help` before deleting one.
 - Never drop the shared `tadoku` or `keto` databases, and never run
   namespace-wide deletion or cleanup.
 

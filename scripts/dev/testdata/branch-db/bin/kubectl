@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Stand-in kubectl for branch-db_test.sh. Serves $STUB/{configmaps,deployments}.json and runs exec'd commands locally.
+set -euo pipefail
+
+echo "kubectl $*" >>"$STUB/calls"
+[[ $1 == --context ]] || { echo "kubectl stub: no --context" >&2; exit 1; }
+shift 2
+[[ $1 == -n || $1 == -A ]] && { [[ $1 == -A ]] && shift || shift 2; }
+case "$1 ${2:-}" in
+  "get pod") echo tadoku-dev-db-0 ;;
+  "get secret") printf secret | base64 ;;
+  "get configmaps") cat "$STUB/configmaps.json" ;;
+  "get deployments") cat "$STUB/deployments.json" ;;
+  "exec "*)
+    while [[ $1 != -- ]]; do shift; done
+    shift
+    exec "$@"
+    ;;
+  *) echo "kubectl stub: unexpected: $*" >&2; exit 1 ;;
+esac

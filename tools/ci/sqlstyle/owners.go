@@ -72,10 +72,11 @@ var (
 	untenanted        = []string{"tenants", "tenant_overrides", "languages"}
 	ruleSetTables     = []string{"scoring_rule_sets", "scoring_rules"}
 	pageTables        = []string{"pages", "pages_content"}
+	tenantSettings    = map[string]bool{"tadoku.tenant": true, "tadoku.all_tenants": true}
 	seedIDColumns     = map[string]string{"users": "id", "accounts": "user_id"}
 	transactionStarts = []string{"TRANS_STMT_BEGIN", "TRANS_STMT_START", "TRANS_STMT_SAVEPOINT", "TRANS_STMT_RELEASE"}
 	ruleSetChange     = regexp.MustCompile(
-		`(?is)\b(?:update|delete\s+from)\s+(?:only\s+)?(?:\w+\.)?(scoring_rule(?:_set)?s)\b`,
+		`(?is)(?:\b(?:update|delete\s+from)\s+(?:only\s+)?(?:\w+\.)?|\btruncate\b[^;]*?\b)(scoring_rule(?:_set)?s)\b`,
 	)
 	seedAccountMessage = "seed accounts are extra participants with an @example.invalid address and the " +
 		"unusable password hash '!'; fixture accounts come from the fixture command"
@@ -119,6 +120,10 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 		if tx, ok := raw.Stmt["TransactionStmt"].(node); ok && !slices.Contains(transactionStarts, str(tx["kind"])) {
 			tenantSet = false
 		}
+		if set, ok := raw.Stmt["VariableSetStmt"].(node); ok && (tenantSettings[str(set["name"])] ||
+			set["kind"] == "VAR_RESET_ALL") {
+			tenantSet = set["kind"] == "VAR_SET_VALUE" && set["is_local"] == true
+		}
 		ctes, locked := map[string]bool{}, map[string]bool{}
 		walk(raw.Stmt, func(key string, n node) {
 			if key == "CommonTableExpr" {
@@ -131,6 +136,12 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 				}
 			}
 		})
+		for cte := range ctes {
+			if owners[cte] != nil {
+				add(line, "table-owner", fmt.Sprintf("%s names a CTE %s, which hides the table %s; rename it",
+					name, cte, cte))
+			}
+		}
 		walk(raw.Stmt, func(key string, n node) {
 			switch key {
 			case "InsertStmt", "UpdateStmt", "DeleteStmt", "MergeStmt", "TruncateStmt":
@@ -403,7 +414,17 @@ func insertRows(insert node) (map[string]int, [][]node) {
 	}
 	selectStmt, _ := insert["selectStmt"].(node)
 	body, _ := selectStmt["SelectStmt"].(node)
+	return columns, selectRows(body)
+}
+
+// selectRows returns the values of each row a select writes, across the arms of a set operation.
+func selectRows(body node) [][]node {
 	var rows [][]node
+	for _, arm := range []string{"larg", "rarg"} {
+		if sub, ok := body[arm].(node); ok {
+			rows = append(rows, selectRows(sub)...)
+		}
+	}
 	for _, values := range list(body["valuesLists"]) {
 		items, _ := values["List"].(node)
 		rows = append(rows, list(items["items"]))
@@ -417,7 +438,7 @@ func insertRows(insert node) (map[string]int, [][]node) {
 		}
 		rows = append(rows, row)
 	}
-	return columns, rows
+	return rows
 }
 
 // derivedIDs reports whether no row of an insert writes a constant into the given id column.

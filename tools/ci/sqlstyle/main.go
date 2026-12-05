@@ -218,39 +218,41 @@ func checkGo(rel string, content []byte, add func(int, string, string)) error {
 		if !ok || !slices.Contains(executorMethods, sel.Sel.Name) {
 			return true
 		}
-		for _, arg := range call.Args {
-			lit, sql := literal(arg)
-			if lit == nil {
-				continue
+		position := 1
+		if sel.Sel.Name == "Queue" {
+			position = 0
+		}
+		if len(call.Args) <= position {
+			return true
+		}
+		arg := call.Args[position]
+		lit, sql := literal(arg)
+		if lit == nil || !parses(sql) || checked[lit] {
+			return true
+		}
+		checked[lit] = true
+		start := fset.Position(lit.Pos())
+		_, concatenated := arg.(*ast.BinaryExpr)
+		if concatenated || (lit.Value[0] == '"' && strings.Contains(sql, "\n")) {
+			add(start.Line, "go-raw-string", "write a multi-line statement as a multi-line raw string")
+		}
+		if lit.Value[0] == '`' && strings.Contains(sql, "\n") {
+			line := lines[start.Line-1]
+			indent := line[:len(line)-len(strings.TrimLeft(line, "\t "))]
+			if strings.TrimSpace(line[:start.Column-1]) != "" {
+				indent += "\t"
 			}
-			if !parses(sql) || checked[lit] {
-				break
-			}
-			checked[lit] = true
-			start := fset.Position(lit.Pos())
-			_, concatenated := arg.(*ast.BinaryExpr)
-			if concatenated || (lit.Value[0] == '"' && strings.Contains(sql, "\n")) {
-				add(start.Line, "go-raw-string", "write a multi-line statement as a multi-line raw string")
-			}
-			if lit.Value[0] == '`' && strings.Contains(sql, "\n") {
-				line := lines[start.Line-1]
-				indent := line[:len(line)-len(strings.TrimLeft(line, "\t "))]
-				if strings.TrimSpace(line[:start.Column-1]) != "" {
-					indent += "\t"
+			for i, l := range strings.Split(sql, "\n")[1:] {
+				if strings.TrimSpace(l) != "" && strings.TrimSpace(l) != "`" && !strings.HasPrefix(l, indent) {
+					add(start.Line+i+1, "go-indent", "indent a multi-line statement one tab inside the call")
 				}
-				for i, l := range strings.Split(sql, "\n")[1:] {
-					if strings.TrimSpace(l) != "" && strings.TrimSpace(l) != "`" && !strings.HasPrefix(l, indent) {
-						add(start.Line+i+1, "go-indent", "indent a multi-line statement one tab inside the call")
-					}
-				}
 			}
-			if err := styleFindings(newSource(sql, start.Line), add); err != nil {
-				return false
-			}
-			if tableQueries && len(tables(sql)) > 0 {
-				add(start.Line, "table-query", "query tables through sqlc in "+sqlDir+"<owner>/; "+ownershipRules)
-			}
-			break
+		}
+		if err := styleFindings(newSource(sql, start.Line), add); err != nil {
+			return false
+		}
+		if tableQueries && len(tables(sql)) > 0 {
+			add(start.Line, "table-query", "query tables through sqlc in "+sqlDir+"<owner>/; "+ownershipRules)
 		}
 		return true
 	})

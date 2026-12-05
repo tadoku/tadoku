@@ -46,7 +46,8 @@ NOT_RUNTIME = re.compile(r"(_test\.go|\.(test|spec|stories)\.[cm]?[jt]sx?|\.md|\
 UI = re.compile(r"^frontend/(apps/|packages/(paper-ui|ui)/)")
 BRANCH_HOSTS = (".tadoku.dev.lab", ".preview.tadoku.app")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
-BOUNDARY = re.compile(r"visibility\s*=\s*(?:\[[^\]]*\]|[^,\n)]+)|package_group\((?:[^()]|\([^()]*\))*\)")
+BOUNDARY = re.compile(r"visibility\s*=\s*(?:\[[^\]]*\]|[^,\n)\[+]+)(?:\s*\+\s*(?:\[[^\]]*\]|[^,\n)\[+]+))*"
+                      r"|package_group\((?:[^()]|\([^()]*\))*\)")
 EVIDENCE = ".agents/skills/verify-tadoku/references/pr-evidence.md"
 
 
@@ -155,6 +156,24 @@ def check_boundaries(body, base, merge, changed):
             "section that explains the new dependency direction and why the boundary changes."]
 
 
+def fetched(commit):
+    if not exists(commit, ""):
+        git("fetch", "--quiet", "--depth=1", "origin", commit)
+    return True
+
+
+def changed_after(tested, base, head, commits):
+    """Paths the pull request's own non-merge commits after tested change; base changes merged in do not count."""
+    if not os.environ.get("PR_COMMITS"):
+        return git("log", "--no-merges", "--name-only", "--format=", head, f"^{tested}", f"^{base}").stdout.split()
+    paths = []
+    for commit in commits[commits.index(tested) + 1:]:  # the API lists them oldest first
+        parents = re.findall(r"^parent (\w+)", fetched(commit) and git("cat-file", "-p", commit).stdout, re.M)
+        if len(parents) == 1 and fetched(parents[0]):  # the raw object names its parent even in a shallow clone
+            paths += git("diff", "--name-only", parents[0], commit).stdout.split()
+    return paths
+
+
 def host(url):
     try:
         return urlparse(url).hostname or ""
@@ -195,9 +214,8 @@ def check_verification(body, base, head, changed):
         if len(matches) != 1:
             errors.append(f"## Verification names {sha}, which is not a commit of this pull request.")
         else:
-            if not exists(sha, ""):
-                git("fetch", "--quiet", "--depth=1", "origin", sha)
-            later = [path for path in git("diff", "--name-only", sha, head).stdout.splitlines() if path in runtime]
+            later = sorted({path for path in changed_after(sha, base, head, commits)
+                            if RUNTIME.match(path) and not NOT_RUNTIME.search(path)})
             if later:
                 errors.append(f"Runtime files changed after the tested commit {sha}: rerun the verification on the "
                               "head and update the block:\n  " + "\n  ".join(later))
@@ -212,6 +230,7 @@ def check_verification(body, base, head, changed):
 def main():
     base, merge, head = sys.argv[1:4]
     title, body = os.environ.get("PR_TITLE", ""), os.environ.get("PR_BODY", "").replace("\r\n", "\n")
+    body = re.sub(r"<!--.*?(?:-->|\Z)", "", body, flags=re.S)  # GitHub does not show HTML comments
     changed = git("diff", "--name-only", base, merge).stdout.splitlines()
     errors = (check_title(title, changed, head) + check_stamp(body, head) + check_goldens(body, base, merge)
               + check_boundaries(body, base, merge, changed) + check_verification(body, base, head, changed))

@@ -72,7 +72,7 @@ def case(name, want, change, title="fix(tadoku-api): x", body="", message="", be
         text = body(side_commit if side else evidence) if callable(body) else body
         env = {"PR_TITLE": title, "PR_BODY": text}
         if commits:
-            env["PR_COMMITS"] = git(repo, "rev-list", f"{base}..{head}")
+            env["PR_COMMITS"] = git(repo, "rev-list", "--reverse", f"{base}..{head}")
         result = subprocess.run([sys.executable, str(SCRIPT), base, head, head], cwd=repo, capture_output=True,
                                 text=True, env={k: v for k, v in os.environ.items() if k != "PR_COMMITS"} | env)
         got = "pass" if result.returncode == 0 else "fail"
@@ -168,6 +168,9 @@ case("package_group membership changed", "fail", {"services/tadoku-api/BUILD.baz
 case("visibility swapped between two targets", "fail", {"services/tadoku-api/features/posts/BUILD.bazel":
      BASE_FILES["services/tadoku-api/features/posts/BUILD.bazel"].replace('"posts"', '"tmp"').replace('"drafts"', '"posts"')
      .replace('"tmp"', '"drafts"')}, title="build(tadoku-api): x", message="## Import boundaries")
+case("visibility list extended with +", "fail", {"services/tadoku-api/features/logs/BUILD.bazel":
+     BASE_FILES["services/tadoku-api/features/logs/BUILD.bazel"].replace('"]', '"] + ["//services/tadoku-api/cmd:__pkg__"]')},
+     title="build(tadoku-api): x", message="## Import boundaries")
 case("BUILD change without visibility", "pass",
      {"services/tadoku-api/features/logs/BUILD.bazel": BASE_FILES["services/tadoku-api/features/logs/BUILD.bazel"]
       + "# deps\n"}, title="build(tadoku-api): x")
@@ -214,6 +217,13 @@ case("shell comment in a fence inside the block", "pass", go,
      body=lambda sha: verification(sha).replace("| Check |", "```sh\n# reproduce\nbazel test //x\n```\n\n| Check |"))
 case("evidence older than a later runtime change", "fail", go, body=verification,
      after={"services/tadoku-api/features/logs/service.go": "package logs\n\nfunc G() {}\n"}, message="rerun")
+flags = go | {"services/tadoku-api/features/logs/flags.go": "package logs\n"}
+case("runtime file removed after the evidence", "fail", flags, body=verification,
+     after={"services/tadoku-api/features/logs/flags.go": None}, message="rerun")
+case("runtime file removed after the evidence, listed by the pull request", "fail", flags, body=verification,
+     after={"services/tadoku-api/features/logs/flags.go": None}, message="rerun", commits=True)
+case("verification hidden in an HTML comment", "fail", go, body=lambda sha: f"<!--\n{verification(sha)}-->\n",
+     message="## Verification")
 case("evidence older than later docs and tests only", "pass", go, body=verification,
      after={"docs/docs/page.md": "# Later\n", "services/tadoku-api/features/logs/a_test.go": "package logs\n"})
 ui = {"frontend/packages/paper-ui/src/button.tsx": "export const b = 1\n"}
@@ -230,11 +240,14 @@ with tempfile.TemporaryDirectory() as repo:
     git(repo, "switch", "-q", "-")
     git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "merge", "-q", "--no-edit", main)
     head = git(repo, "rev-parse", "HEAD")
-    result = subprocess.run([sys.executable, str(SCRIPT), main, head, head], cwd=repo, capture_output=True, text=True,
-                            env=os.environ | {"PR_TITLE": "fix(tadoku-api): x", "PR_BODY": verification(tested)})
-    if result.returncode:
-        print(f"FAIL: runtime change merged in from main after the evidence: got fail, want pass\n{result.stdout}")
-        failures += 1
+    for commits in ({}, {"PR_COMMITS": git(repo, "rev-list", "--reverse", f"{main}..{head}")}):
+        result = subprocess.run([sys.executable, str(SCRIPT), main, head, head], cwd=repo, capture_output=True,
+                                text=True, env={k: v for k, v in os.environ.items() if k != "PR_COMMITS"} | commits
+                                | {"PR_TITLE": "fix(tadoku-api): x", "PR_BODY": verification(tested)})
+        if result.returncode:
+            print(f"FAIL: runtime change merged in from main after the evidence {commits}: got fail, want pass\n"
+                  f"{result.stdout}")
+            failures += 1
 
 if failures == 0:
     print("check_pr_body: all cases pass")

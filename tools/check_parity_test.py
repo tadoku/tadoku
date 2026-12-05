@@ -7,14 +7,19 @@ its script, so editing a step's script makes you classify it again. Each value i
 "ci-only: <why it cannot run locally>" or a list of commands. A command "X" must appear in the step's
 script and in `tools/check --dry-run --all`; "X => Y" means the step runs X and tools/check runs Y.
 A new or changed CI step therefore fails this test until tools/check runs it or it is declared CI-only.
+
+For a workflow with a pull_request `paths` filter, each pattern (other than negations and workflow files) becomes
+one sample path, and tools/check must run that workflow's checks when only the sample changes.
 """
 
 import hashlib
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 import yaml
 
@@ -135,7 +140,7 @@ STEPS = {
         "pnpm install --frozen-lockfile"],
     "verify-frontend-api-client.yaml verify: Verify generated code is current @1b1f0a07": ["pnpm --filter api-client check:generated"],
     "verify-frontend-api-client.yaml verify: pnpm --filter api-client typecheck && pnpm --filter api-client test @5e732a4f": [
-        "pnpm --filter api-client typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck", "pnpm --filter api-client test"],
+        "pnpm --filter api-client typecheck", "pnpm --filter api-client test"],
     "verify-frontend-lint.yaml lint: pnpm install --frozen-lockfile @f733afb2": ["pnpm install --frozen-lockfile"],
     "verify-frontend-lint.yaml lint: Record lint environment @d63d9e22": "ci-only: records tool versions",
     "verify-frontend-lint.yaml lint: pnpm lint | tee lint-fast.log @3e4036ec": ["pnpm lint"],
@@ -172,6 +177,33 @@ def ci_steps(workflows):
     return steps
 
 
+def path_filters(workflows):
+    """Returns {workflow file name: its pull_request paths patterns} for workflows with a paths filter."""
+    filters = {}
+    for path in sorted([*workflows.glob("*.yaml"), *workflows.glob("*.yml")]):
+        workflow = yaml.safe_load(path.read_text())
+        trigger = (workflow.get(True) or workflow.get("on") or {})
+        if isinstance(trigger, dict) and isinstance(trigger.get("pull_request"), dict):
+            filters[path.name] = trigger["pull_request"].get("paths") or []
+    return filters
+
+
+def selected(script, path, env):
+    """The tools/check --dry-run lines when only path changed, in a throwaway repository."""
+    with tempfile.TemporaryDirectory() as repo:
+        (Path(repo) / "tools").mkdir()
+        shutil.copy(script, Path(repo) / "tools/check")
+        for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                                       "commit", "-qm", "base"]):
+            subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
+        sample = Path(repo) / path
+        sample.parent.mkdir(parents=True, exist_ok=True)
+        sample.write_text("change\n")
+        out = subprocess.run(["tools/check", "--dry-run", "HEAD"], cwd=repo, text=True, capture_output=True,
+                             check=True, env=env).stdout
+    return [line for line in out.splitlines() if line.startswith("+ ")]
+
+
 def runs(lines, directory, command):
     """Whether a tools/check line in the directory runs the command as a whole command, not a prefix of another."""
     pattern = re.compile(rf"(?<![\w:/.-]){re.escape(command.replace(' ./', ' ').removeprefix('./'))}(?![\w:/.-])")
@@ -185,8 +217,9 @@ def runs(lines, directory, command):
 def main():
     root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
     steps = ci_steps(root / ".github/workflows")
+    env = os.environ | {"TADOKU_TEST_POSTGRES_URL": "", "MIGRATION_MOVE": ""}
     check = subprocess.run([str(root / "tools/check"), "--dry-run", "--all"], cwd=root, text=True,
-                           capture_output=True, check=True, env=os.environ | {"TADOKU_TEST_POSTGRES_URL": "", "MIGRATION_MOVE": ""}).stdout
+                           capture_output=True, check=True, env=env).stdout
     lines = [line for line in check.splitlines() if line.startswith("+ ")]
     errors = [f"{key}: new or changed CI step; check that tools/check runs everything it runs, then classify it in "
               "tools/check_parity_test.py" for key in steps.keys() - STEPS.keys()]
@@ -202,6 +235,18 @@ def main():
             if not runs(lines, directory, local or ci):
                 where = f" in {directory}/" if directory else ""
                 errors.append(f"{key}: tools/check --all does not run {local or ci!r}{where}")
+    for workflow, patterns in path_filters(root / ".github/workflows").items():
+        for pattern in patterns:
+            if pattern.startswith(("!", ".github/")):
+                continue
+            path = pattern.replace("**", "x/y").replace("*", "x")
+            sample = selected(root / "tools/check", path, env)
+            for key in sorted(key for key in steps.keys() & STEPS.keys() if key.startswith(f"{workflow} ")):
+                for command in [] if isinstance(STEPS[key], str) else STEPS[key]:
+                    local = command.partition("=>")[2].strip() or command.strip()
+                    if not runs(sample, steps[key][0], local):
+                        errors.append(f"{key}: CI runs it when {path} changes ({pattern}), but tools/check does not "
+                                      f"run {local!r}")
     for error in errors:
         print(f"FAIL: {error}")
     if not errors:

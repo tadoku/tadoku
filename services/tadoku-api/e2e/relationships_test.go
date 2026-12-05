@@ -7,14 +7,17 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/golang-jwt/jwt/v4"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 // fixtureRelationship is one permission_relationships row in a relationships.json seed file. Object and subject
@@ -128,7 +131,7 @@ func (relationship fixtureRelationship) queue(batch *pgx.Batch, tenant string) {
 
 // requireProductionBaseline fails unless tadoku/prod still holds the baseline relationship, read in a read-only
 // transaction, so a case that sends its subject to a test tenant cannot pass without a production grant or ban.
-func requireProductionBaseline(t *testing.T, relationship fixtureRelationship) {
+func requireProductionBaseline(t testing.TB, relationship fixtureRelationship) {
 	t.Helper()
 	objectType, objectID, _ := strings.Cut(relationship.Object, ":")
 	subjectType, subjectID, _ := strings.Cut(relationship.Subject, ":")
@@ -153,6 +156,27 @@ func requireProductionBaseline(t *testing.T, relationship fixtureRelationship) {
 	}
 	if !held {
 		t.Fatalf("production baseline %+v is missing; a serial test reset PostgreSQL without resetRelationships", relationship)
+	}
+}
+
+// requireTokenBaseline fails unless tadoku/prod still holds the baseline relationship of the subject request's
+// bearer token names, so a scenario case that proves a production grant or ban stays in production cannot pass
+// without one.
+func requireTokenBaseline(t testing.TB, request *http.Request) {
+	t.Helper()
+	scheme, token, _ := strings.Cut(request.Header.Get("Authorization"), " ")
+	if scheme != "Bearer" {
+		return
+	}
+	claims := jwt.MapClaims{}
+	if _, _, err := jwt.NewParser().ParseUnverified(token, claims); err != nil {
+		return
+	}
+	subject, _ := claims["sub"].(string)
+	for _, relationship := range []fixtureRelationship{productionAdmin, productionBan} {
+		if relationship.Subject == "user:"+subject {
+			requireProductionBaseline(t, relationship)
+		}
 	}
 }
 
@@ -190,6 +214,40 @@ func checkProductionBaseline(ctx context.Context, pool *pgxpool.Pool) error {
 		)
 	}
 	return nil
+}
+
+func TestScenarioRequestsCheckTheirTokensProductionBaseline(t *testing.T) {
+	serialtest.Require(t, "the production relationship baseline")
+	api.reset(t, "")
+	for _, directory := range []string{
+		"testdata/BannedUsers/200_test_production_admin",
+		"testdata/BannedUsers/200_test_production_ban_not_inherited",
+	} {
+		request := readHTTPRequest(t, directory)
+		if failures := observe(t, func(t testing.TB) { requireTokenBaseline(t, request) }); len(failures) != 0 {
+			t.Errorf("%s with the baseline: failures %q", directory, failures)
+		}
+	}
+
+	defer api.reset(t, "")
+	remove := "delete from permission_relationships where tenant = 'tadoku/prod'"
+	if _, err := api.db.Pool.Exec(t.Context(), remove); err != nil {
+		t.Fatal(err)
+	}
+	for _, directory := range []string{
+		"testdata/BannedUsers/200_test_production_admin",
+		"testdata/BannedUsers/200_test_production_ban_not_inherited",
+	} {
+		request := readHTTPRequest(t, directory)
+		failures := observe(t, func(t testing.TB) { requireTokenBaseline(t, request) })
+		if len(failures) != 1 || !strings.Contains(failures[0], "is missing") {
+			t.Errorf("%s without the baseline: failures %q, want the missing-baseline failure", directory, failures)
+		}
+	}
+	guest := readHTTPRequest(t, "testdata/BannedUsers/200_test_guest")
+	if failures := observe(t, func(t testing.TB) { requireTokenBaseline(t, guest) }); len(failures) != 0 {
+		t.Errorf("a request without a baseline subject: failures %q", failures)
+	}
 }
 
 func TestReadRelationshipsRejectsAnythingButOneArray(t *testing.T) {

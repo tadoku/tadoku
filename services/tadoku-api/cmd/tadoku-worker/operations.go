@@ -96,7 +96,7 @@ func openOperatorPool(ctx context.Context, name string) (*pgxpool.Pool, error) {
 	}
 	openCtx, stop := context.WithTimeout(ctx, 3*time.Second)
 	defer stop()
-	pool, err := postgres.Open(openCtx, config.WithApplicationName("tadoku-worker-"+name).URL().Reveal(), 1)
+	pool, err := postgres.Open(openCtx, config.WithApplicationName("tadoku-worker-"+name).URL(), 1)
 	if err != nil {
 		return nil, fmt.Errorf("open %s postgres: %s", name, config.Redact(err))
 	}

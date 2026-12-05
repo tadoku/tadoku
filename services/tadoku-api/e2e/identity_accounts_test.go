@@ -40,12 +40,7 @@ func resetIdentity(t *testing.T, seedFiles ...string) {
 	if len(seedFiles) == 0 {
 		seedFiles = []string{"testdata/IdentityV2/setup.sql"}
 	}
-	if err := api.db.Reset(t.Context(), seedFiles...); err != nil {
-		t.Fatal(err)
-	}
-	if err := resetRelationships(t.Context(), api.db.Pool); err != nil {
-		t.Fatal(err)
-	}
+	api.resetDatabase(t, t.Context(), seedFiles)
 }
 
 func identityRequest(

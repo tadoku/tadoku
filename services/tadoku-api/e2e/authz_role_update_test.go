@@ -11,7 +11,7 @@ func TestAuthzRoleUpdate(t *testing.T) {
 	tests := []struct {
 		description []string
 		want        int
-		production  *fixtureRelationship
+		alpha       bool
 	}{
 		{description: []string{"ban", "user"}, want: http.StatusOK},
 		{description: []string{"unban", "user"}, want: http.StatusOK},
@@ -32,7 +32,7 @@ func TestAuthzRoleUpdate(t *testing.T) {
 		{
 			description: []string{"test", "production", "admin", "not", "inherited"},
 			want:        http.StatusForbidden,
-			production:  &productionAdmin,
+			alpha:       true,
 		},
 	}
 
@@ -40,8 +40,7 @@ func TestAuthzRoleUpdate(t *testing.T) {
 		name := APITestName("AuthzRoleUpdate", test.want, test.description...)
 		t.Run(name, func(t *testing.T) {
 			impl := implementation{name: "tadoku-api", handler: api.handler}
-			if test.production != nil {
-				requireProductionBaseline(t, *test.production)
+			if test.alpha {
 				runScenarioCase(t, name, test.want, impl, alphaAsOther)
 				return
 			}

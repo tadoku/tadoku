@@ -247,6 +247,7 @@ func (s *fixtureScenario) serveFixture(
 	if token != "" {
 		request.Header.Set("Authorization", "Bearer "+token)
 	}
+	requireTokenBaseline(t, request)
 	s.resignFixtureTokens(t, request)
 	return s.serveRequest(handler, request)
 }

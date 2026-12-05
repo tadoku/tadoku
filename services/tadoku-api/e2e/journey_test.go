@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math/rand"
@@ -81,8 +82,9 @@ func runJourneyWithHandler(t *testing.T, s *suite, handler http.Handler, name st
 	runJourneyWithSetup(t, s, handler, name, nil, nil, steps)
 }
 
-// runJourneyWithSetup runs afterReset after the journey's reset. ids supplies the bytes of the journey's generated
-// UUIDs in creation order; nil uses a fixed seed.
+// runJourneyWithSetup runs afterReset after the journey's reset, and fails the journey when a fault afterReset
+// installs, such as a trigger or an unavailable Flipt fixture, outlives its cleanup. ids supplies the bytes of the
+// journey's generated UUIDs in creation order; nil uses a fixed seed.
 func runJourneyWithSetup(
 	t *testing.T,
 	s *suite,
@@ -97,6 +99,13 @@ func runJourneyWithSetup(
 
 	resetJourney(t, s, directory)
 	if afterReset != nil {
+		t.Cleanup(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := errors.Join(leftoverFaults(ctx)...); err != nil {
+				t.Errorf("remove a fault afterReset installs in its cleanup: %v", err)
+			}
+		})
 		afterReset(t)
 	}
 
@@ -341,6 +350,8 @@ func runJobStep(t *testing.T, fixture journeyFixture, current step) {
 	}
 }
 
+// checkStepFiles requires exactly want in a step directory; with -update-goldens, a missing golden.http or verify.json
+// is allowed, since the run records it.
 func checkStepFiles(directory string, want []string) error {
 	entries, err := os.ReadDir(directory)
 	if err != nil {
@@ -351,7 +362,10 @@ func checkStepFiles(directory string, want []string) error {
 	for _, entry := range entries {
 		got = append(got, entry.Name())
 	}
-	if !slices.Equal(got, want) {
+	recorded := func(name string) bool {
+		return *updateGoldens && (name == "golden.http" || name == "verify.json") && !slices.Contains(got, name)
+	}
+	if !slices.Equal(got, slices.DeleteFunc(slices.Clone(want), recorded)) {
 		return fmt.Errorf("step directory %s holds %v, want exactly %v", directory, got, want)
 	}
 	return nil
@@ -392,23 +406,15 @@ func resetJourney(t *testing.T, s *suite, directory string) {
 	serialtest.Require(t, "the shared database, Valkey and Flipt reset")
 
 	ctx := t.Context()
-	if err := s.db.Reset(
-		ctx,
-		filepath.Join(journeysDir, "setup.sql"),
-		filepath.Join(directory, "setup.sql"),
-		"testdata/accounts.sql",
-	); err != nil {
-		t.Fatal(err)
-	}
-	err := resetRelationships(
-		ctx,
-		s.db.Pool,
+	s.resetDatabase(t, ctx,
+		[]string{
+			filepath.Join(journeysDir, "setup.sql"),
+			filepath.Join(directory, "setup.sql"),
+			"testdata/accounts.sql",
+		},
 		filepath.Join(journeysDir, "relationships.json"),
 		filepath.Join(directory, "relationships.json"),
 	)
-	if err != nil {
-		t.Fatal(err)
-	}
 	if s.flipt != nil {
 		s.flipt.Reset()
 	}
@@ -655,6 +661,24 @@ func TestCheckJourneyFiles(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("new steps without goldens", func(t *testing.T) {
+		directory := journey(t)
+		remove(t, filepath.Join(directory, "01_create", "golden.http"))
+		remove(t, filepath.Join(directory, "02_stored", "verify.json"))
+		if err := checkJourneyFiles(directory, steps, names); err == nil {
+			t.Error("missing goldens accepted outside -update-goldens")
+		}
+		*updateGoldens = true
+		defer func() { *updateGoldens = false }()
+		if err := checkJourneyFiles(directory, steps, names); err != nil {
+			t.Errorf("-update-goldens refused steps it records: %v", err)
+		}
+		remove(t, filepath.Join(directory, "01_create", "request.http"))
+		if err := checkJourneyFiles(directory, steps, names); err == nil {
+			t.Error("-update-goldens accepted a step without its request")
+		}
+	})
 }
 
 func TestWrapVerifyQuery(t *testing.T) {

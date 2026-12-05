@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/tadoku/tadoku/services/common/postgresconfig"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
@@ -70,7 +71,7 @@ func TestPoolWorksWithOnlyAnnouncementReadGrants(t *testing.T) {
 	}
 	dsn.User = url.UserPassword(roleName, "synthetic-reader")
 
-	pool, err := postgres.Open(ctx, dsn.String(), 2)
+	pool, err := postgres.Open(ctx, postgresconfig.NewSecret(dsn.String()), 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,14 +100,18 @@ func TestPoolWorksWithOnlyAnnouncementReadGrants(t *testing.T) {
 }
 
 func TestPoolRejectsInvalidLimitAndCanceledStartup(t *testing.T) {
-	if _, err := postgres.Open(context.Background(), "unused", 0); err == nil {
+	if _, err := postgres.Open(context.Background(), postgresconfig.NewSecret("unused"), 0); err == nil {
 		t.Error("accepted a zero connection limit")
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := postgres.Open(ctx, "postgres://postgres:postgres@127.0.0.1:1/postgres?sslmode=disable", 1)
+	_, err := postgres.Open(
+		ctx,
+		postgresconfig.NewSecret("postgres://postgres:postgres@127.0.0.1:1/postgres?sslmode=disable"),
+		1,
+	)
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("canceled startup=%v", err)
 	}

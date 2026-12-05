@@ -68,7 +68,7 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 	if host != "tadoku-dev-db.tdk-dev-data" && host != "127.0.0.1" && host != "localhost" {
 		return errors.New("development accounts require the development database service or loopback")
 	}
-	pool, err := postgres.Open(ctx, postgresConfig.WithApplicationName("tadoku-development-accounts").URL().Reveal(), 1)
+	pool, err := postgres.Open(ctx, postgresConfig.WithApplicationName("tadoku-development-accounts").URL(), 1)
 	if err != nil {
 		return fmt.Errorf("open development postgres: %s", postgresConfig.Redact(err))
 	}

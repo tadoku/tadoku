@@ -11,7 +11,6 @@ func TestBannedUsers(t *testing.T) {
 	tests := []struct {
 		description []string
 		want        int
-		production  *fixtureRelationship
 	}{
 		{description: []string{"guest"}, want: http.StatusOK},
 		{description: []string{"without", "tuple"}, want: http.StatusOK},
@@ -21,11 +20,10 @@ func TestBannedUsers(t *testing.T) {
 		{description: []string{"other", "user", "banned"}, want: http.StatusOK},
 		{description: []string{"test", "guest"}, want: http.StatusOK},
 		{description: []string{"test", "without", "access"}, want: http.StatusOK},
-		{description: []string{"test", "production", "admin"}, want: http.StatusOK, production: &productionAdmin},
+		{description: []string{"test", "production", "admin"}, want: http.StatusOK},
 		{
 			description: []string{"test", "production", "ban", "not", "inherited"},
 			want:        http.StatusOK,
-			production:  &productionBan,
 		},
 		{description: []string{"test", "local", "banned"}, want: http.StatusForbidden},
 		{description: []string{"production", "locally", "banned"}, want: http.StatusOK},
@@ -34,9 +32,6 @@ func TestBannedUsers(t *testing.T) {
 	for _, test := range tests {
 		name := APITestName("BannedUsers", test.want, test.description...)
 		t.Run(name, func(t *testing.T) {
-			if test.production != nil {
-				requireProductionBaseline(t, *test.production)
-			}
 			runScenarioCase(t, name, test.want, implementation{name: "tadoku-api", handler: api.handler}, alphaAsOther)
 		})
 	}

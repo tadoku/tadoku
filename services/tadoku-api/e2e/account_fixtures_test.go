@@ -83,12 +83,7 @@ func TestAccountCastSeedComposition(t *testing.T) {
 			serialtest.Require(t, "the shared database reset")
 			resetIdentity(t, "testdata/accounts.sql")
 			seeds := append(fixtureSeeds(caseDir, "setup.sql"), "testdata/accounts.sql", "testdata/accounts.sql")
-			if err := api.db.Reset(t.Context(), seeds...); err != nil {
-				t.Fatal(err)
-			}
-			if err := resetRelationships(t.Context(), api.db.Pool); err != nil {
-				t.Fatal(err)
-			}
+			api.resetDatabase(t, t.Context(), seeds)
 
 			query := "update users set deleted_at = $1 where tenant = 'tadoku/prod' and id = $2"
 			if state == "locked" {

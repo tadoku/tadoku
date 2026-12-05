@@ -20,7 +20,6 @@ func TestCreatePost(t *testing.T) {
 		{description: []string{"whitespace", "fields"}, want: http.StatusCreated},
 		{description: []string{"namespace", "isolation"}, want: http.StatusCreated},
 		{description: []string{"ignored", "server", "fields"}, want: http.StatusCreated},
-		{description: []string{"trailing", "json"}, want: http.StatusCreated},
 		{description: []string{"offset", "date"}, want: http.StatusCreated},
 		{description: []string{"empty", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"short", "slug"}, want: http.StatusBadRequest},

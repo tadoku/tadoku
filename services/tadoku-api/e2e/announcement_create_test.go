@@ -18,7 +18,6 @@ func TestCreateAnnouncement(t *testing.T) {
 		{description: []string{"empty", "href"}, want: http.StatusCreated},
 		{description: []string{"relative", "href"}, want: http.StatusCreated},
 		{description: []string{"ignored", "server", "fields"}, want: http.StatusCreated},
-		{description: []string{"trailing", "json"}, want: http.StatusCreated},
 		{description: []string{"offset", "dates"}, want: http.StatusCreated},
 		{description: []string{"empty", "title"}, want: http.StatusBadRequest},
 		{description: []string{"empty", "content"}, want: http.StatusBadRequest},

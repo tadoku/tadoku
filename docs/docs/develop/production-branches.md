@@ -29,20 +29,9 @@ supplies both.
 ### Branch image path
 
 Images are pushed to `ghcr.io/tadoku/tadoku/branches/<image>` with tag
-`<route>-<commit12>` and deployed by digest. Every branch package must be
-public: dev-cli resolves the digest anonymously and refuses one it cannot
-resolve. GitHub creates a new package without public visibility; a maintainer
-makes it public once in the package settings and reruns `dev up`.
-
-### Branch image cleanup
-
-`scripts/clean-branch-images.sh`, run daily by
-`.github/workflows/clean-branch-images.yaml`, deletes old versions of the branch
-packages; the script defines the retention rules and lists only unless
-`DRY_RUN=false`. A `dev up` that reuses a version
-close to 14 days old can see it deleted while the branch is live; rerun
-`dev up`. Deleting from the workflow needs the `tadoku/tadoku` repository to
-hold the Admin role in each branch package's Manage Actions access settings.
+`<route>-<commit12>` and deployed by digest. `scripts/clean-branch-images.sh
+--help`, run daily, covers package visibility, retention and the access its
+deletes need.
 
 ### Why `latest` and `prod` are never pushed
 

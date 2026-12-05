@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v4"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
@@ -147,6 +148,33 @@ func TestAuthentication(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			runScenarioCase(t, name, test.want, implementation{name: "tadoku-api", handler: api.handler})
 		})
+	}
+}
+
+// TestAuthenticationRejectsAnEmptyTenantClaim covers the token production Oathkeeper signs for a malformed branch
+// route: a validly signed token whose tenant claim is empty is refused, while the same token naming the tenant passes.
+func TestAuthenticationRejectsAnEmptyTenantClaim(t *testing.T) {
+	t.Parallel()
+	s := newScenario(t, "primary")
+	for claim, want := range map[string]int{
+		s.tenant(t, "primary").Key().String(): http.StatusOK,
+		"":                                    http.StatusUnauthorized,
+	} {
+		claims, err := castClaimsFor(claim, user)
+		if err != nil {
+			t.Fatal(err)
+		}
+		token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
+		token.Header["kid"] = scenarioSigner.kid
+		signed, err := token.SignedString(scenarioSigner.key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request := httptest.NewRequest(http.MethodGet, "/test/authentication", nil)
+		request.Header.Set("Authorization", "Bearer "+signed)
+		if got := s.serveRequest(api.handler, request).Code; got != want {
+			t.Errorf("tenant claim %q: status %d, want %d", claim, got, want)
+		}
 	}
 }
 

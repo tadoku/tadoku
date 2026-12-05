@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -425,6 +426,7 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 	config["access_rules"].(map[string]any)["repositories"] = []string{"file://" + rulesPath}
 	configPath := filepath.Join(configDir, "oathkeeper.json")
 	write(configPath, config)
+	rewrittenOnlyAddressesAndKeys(t, configRaw, config)
 
 	command := exec.CommandContext(
 		t.Context(), resolve(binary), "serve", "--sqa-opt-out", "--config", configPath,
@@ -488,6 +490,38 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 
 	t.Fatal("Oathkeeper readiness timed out")
 	return "", ""
+}
+
+// rewrittenOnlyAddressesAndKeys fails when the local gateway configuration differs from the rendered one outside
+// listener and upstream addresses, ports and signing keys, so matching, authenticators, mutators and logging run as
+// rendered.
+func rewrittenOnlyAddressesAndKeys(t *testing.T, renderedRaw []byte, rewritten map[string]any) {
+	t.Helper()
+	var rendered, local map[string]any
+	if err := yaml.Unmarshal(renderedRaw, &rendered); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(rewritten)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := yaml.Unmarshal(raw, &local); err != nil {
+		t.Fatal(err)
+	}
+	for _, config := range []map[string]any{rendered, local} {
+		serve, _ := config["serve"].(map[string]any)
+		proxy, _ := serve["proxy"].(map[string]any)
+		delete(proxy, "host")
+		delete(proxy, "port")
+		delete(serve, "api")
+		delete(serve, "prometheus")
+		delete(config["authenticators"].(map[string]any)["cookie_session"].(map[string]any)["config"].(map[string]any), "check_session_url")
+		delete(config["mutators"].(map[string]any)["id_token"].(map[string]any)["config"].(map[string]any), "jwks_url")
+		delete(config["access_rules"].(map[string]any), "repositories")
+	}
+	if !reflect.DeepEqual(rendered, local) {
+		t.Fatalf("the local gateway rewrote more than addresses, ports and signing keys:\nrendered %v\nlocal    %v", rendered, local)
+	}
 }
 
 func renderedEmailGateway(t *testing.T, path string) ([]byte, []byte) {

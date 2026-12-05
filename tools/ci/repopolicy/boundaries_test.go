@@ -195,6 +195,29 @@ func (r *Repository) Queries() *pagesdb.Queries { return nil }
 			want: slices.Repeat([]string{"repository-signature"}, 4),
 		},
 		{
+			name: "repository method in a sibling file leaks generated rows",
+			files: map[string]string{
+				"pages_repository.go": fixtureHeader,
+				"page_reads.go": `package pages
+
+import (
+	"context"
+
+	pagesdb "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/pages"
+)
+
+func (r *Repository) ListRows(ctx context.Context) ([]pagesdb.Page, error) { return nil, nil }
+
+func pageFromRow(row pagesdb.Page) string { return "" }
+
+type pageView struct{}
+
+func (v pageView) Row() pagesdb.Page { return pagesdb.Page{} }
+`,
+			},
+			want: []string{"repository-signature"},
+		},
+		{
 			name: "unexported mapping may name generated rows",
 			files: map[string]string{"pages_repository.go": fixtureHeader + `
 func pageFromRow(row pagesdb.Page, at pg.Timestamptz) string { return "" }

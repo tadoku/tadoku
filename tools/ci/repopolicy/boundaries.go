@@ -156,7 +156,7 @@ func analyzeBoundaries(files ...sourceFile) []finding {
 				}
 			}
 		}
-		if !f.repository() {
+		if !hasRepository {
 			continue
 		}
 		generated := importNames(f.file, "github.com/jackc/pgx/v5/pgtype")
@@ -168,6 +168,9 @@ func analyzeBoundaries(files ...sourceFile) []finding {
 		for _, decl := range f.file.Decls {
 			switch decl := decl.(type) {
 			case *ast.FuncDecl:
+				if !f.repository() && !repositoryNames[receiverName(decl)] {
+					continue
+				}
 				exposes := mentions(decl.Type, generated)
 				if decl.Name.IsExported() {
 					exposes = refersTo(decl.Type, generated)
@@ -178,7 +181,7 @@ func analyzeBoundaries(files ...sourceFile) []finding {
 			case *ast.GenDecl:
 				for _, spec := range decl.Specs {
 					spec, ok := spec.(*ast.TypeSpec)
-					if ok && spec.Name.IsExported() && refersTo(spec.Type, generated) {
+					if ok && f.repository() && spec.Name.IsExported() && refersTo(spec.Type, generated) {
 						report(spec.Pos(), "repository-signature", spec.Name.Name+signature)
 					}
 				}
@@ -186,6 +189,28 @@ func analyzeBoundaries(files ...sourceFile) []finding {
 		}
 	}
 	return findings
+}
+
+// receiverName returns the type name of a method's receiver, or "" for a function.
+func receiverName(fn *ast.FuncDecl) string {
+	if fn.Recv == nil || len(fn.Recv.List) == 0 {
+		return ""
+	}
+	expr := fn.Recv.List[0].Type
+	if star, ok := expr.(*ast.StarExpr); ok {
+		expr = star.X
+	}
+	switch generic := expr.(type) {
+	case *ast.IndexExpr:
+		expr = generic.X
+	case *ast.IndexListExpr:
+		expr = generic.X
+	}
+	ident, _ := expr.(*ast.Ident)
+	if ident == nil {
+		return ""
+	}
+	return ident.Name
 }
 
 // declaredNames lists a declaration's package-level type and function names; methods are reached through types.

@@ -14,7 +14,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - arch-40: Permissions and bans are read from storage per request: no package-level maps, sync.Map or token claims holding them. Refactor: gopolicy rule against package-level state in features/authz and internal/permissions.
 - arch-79: Code that decides access calls a permission check, not Relationships.Read followed by its own comparison. Refactor: Read returns a type that cannot be compared to an actor.
 - api1-45: fmt.Errorf context names the operation or identifier; it does not restate the callee or say "failed to". Refactor: none.
-- api1-46: In request validation (features/, app/, domain/), a new errx.NewInvalidInputError message is built from input values or names no field. Refactor: domain returns typed reasons.
+- api1-46: In request validation (features/, app/, domain/), a new errx.NewInvalidInputError message is built from input values (fmt.Sprintf, concatenation) or names no field; a fixed literal naming the field complies. Refactor: domain returns typed reasons.
 - api1-57: A new comment inside a function body only restates the code next to it, such as "// loop over entries"; comments state caller constraints or reasons. Refactor: none.
 - api1-58, api1-59: app/api and transport/http files group one functionality under a descriptive name; constructors and middleware wiring stay out of endpoint files. Refactor: *_middleware.go naming rule.
 - api1-60: Add no service identity, audience check, token type or authorization feature the description does not ask for. Refactor: none.
@@ -29,7 +29,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api1-150: Map a SQLSTATE to a client error in a repository only for a named constraint whose violation means that error. Refactor: IsUniqueViolation(err, constraint) helper.
 - api1-158: Startup and health checks only probe providers; they never write, migrate or call business operations. Refactor: health checks take a probe-only interface.
 - arch-12: A write that accepts unchecked input validates it itself; callers never have to call a separate Validate first. Refactor: write inputs with unexported fields built by Validate*.
-- arch-11, ops-20: A new exported function or type documents that callers must call another function of the same API before or after it, or pre-validate or pre-normalize its input. Running in a transaction or holding a lock is not such a duty. Refactor: none.
+- arch-11, ops-20: A new exported function or type documents that callers must call another function of the same API before or after it, or pre-validate or pre-normalize its input. A value only a Prepare* or Validate* constructor can build, running in a transaction and holding a lock are not such duties. Refactor: none.
 - arch-14: A new parameter or option field that every call site in the change sets to the same constant. Refactor: analyzer for params every caller sets alike.
 - arch-15, arch-23: A new helper that only calls one other function with its own arguments and has a single caller, or a chain of such helpers. Refactor: none.
 - arch-16, arch-31: Add no exported identifier, hook or extension point without a current caller, except building blocks of a declared core package. Refactor: go/types unused-export analyzer.

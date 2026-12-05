@@ -7,6 +7,10 @@ import { getPageUrls } from '../lib/links'
 import { viewerQueryOptions } from '../lib/session'
 import { bodyClassName, documentClassName, themeBootScript } from 'paper-ui'
 import '../styles.css'
+import merriweather700 from 'paper-ui/assets/fonts/merriweather-700.woff2?url'
+import openSans400 from 'paper-ui/assets/fonts/open-sans-400.woff2?url'
+import openSans600 from 'paper-ui/assets/fonts/open-sans-600.woff2?url'
+import openSans700 from 'paper-ui/assets/fonts/open-sans-700.woff2?url'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: async ({ context }) => {
@@ -27,6 +31,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: 'icon', type: 'image/png', sizes: '48x48', href: '/favicon.png' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         { rel: 'manifest', href: '/site.webmanifest' },
+        // Every page sets text in all four faces; loading them with the document keeps text from reflowing on swap.
+        ...[merriweather700, openSans400, openSans600, openSans700].map(href =>
+          ({ rel: 'preload', as: 'font', type: 'font/woff2', href, crossOrigin: 'anonymous' as const })),
       ],
     }
   },

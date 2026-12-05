@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMatch, useRouterState } from '@tanstack/react-router'
-import { Navbar, Sidebar, SkipLink, adminFrame, type NavigationLinkProps, type NavigationLinkRenderer, type SidebarRail, type SidebarSection } from 'paper-ui'
+import { Navbar, Sidebar, SkipLink, ToastProvider, adminFrame, type NavigationLinkProps, type NavigationLinkRenderer, type SidebarRail, type SidebarSection } from 'paper-ui'
 import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon, UsersIcon, iconClassName } from 'paper-ui/icons'
 import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { announcementHref } from '../lib/admin-announcements'
@@ -15,8 +15,6 @@ import { renderLink } from './router-link'
 /** Sidebar links mark their own section; the router's fuzzy match would also mark Dashboard on every admin page. */
 const sidebarLink: NavigationLinkRenderer = props => renderLink({ ...props, activeOptions: { exact: true } } as NavigationLinkProps)
 
-/** Sections laid out as a list beside the selected item, which need the rail's room; see `AdminListDetail`. */
-const listDetailSections = ['/admin/users', '/admin/posts', '/admin/pages']
 
 const inSection = (path: string, section: string) => path === section || path.startsWith(`${section}/`)
 
@@ -24,6 +22,9 @@ const inSection = (path: string, section: string) => path === section || path.st
  * The admin sections, in sidebar order. `current` marks a section's link on every page under `section`, such as each
  * namespace of the CMS.
  */
+/** Sections laid out edge to edge as a list beside the selected item; see `AdminListDetail`. */
+const listDetailSections = ['/admin/users', '/admin/posts', '/admin/pages']
+
 function adminSections(currentPath: string): SidebarSection[] {
   const link = (id: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href: string, section = href) => ({
     id,
@@ -61,9 +62,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const loaded = useMatch({ from: '/admin', shouldThrow: false })?.loaderData?.sidebarCollapsed ?? false
   const [collapsed, setCollapsed] = useState(() => initialSidebarCollapsed(loaded))
   const currentPath = useRouterState({ select: state => state.location.pathname })
-  // List and detail pages keep the rail collapsed without a toggle, and leave the stored choice as it is.
-  const listDetail = listDetailSections.some(section => inSection(currentPath, section))
-  const rail: SidebarRail = listDetail ? { collapsed: true } : {
+  // The page on screen, not the address, sets the padding, so the old page never reflows while the next one loads.
+  const shownPath = useRouterState({ select: state => (state.resolvedLocation ?? state.location).pathname })
+  const listDetail = listDetailSections.some(section => inSection(shownPath, section))
+  // One state on every admin page, so moving between sections never changes the frame's width.
+  const rail: SidebarRail = {
     collapsed,
     onCollapsedChange: next => {
       setCollapsed(next)
@@ -104,7 +107,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <AdminNavigation currentPath={currentPath} rail={rail} />
         </div>
         <main id="main-content" className={frame.content({ class: listDetail && 'p-0' })} tabIndex={-1} aria-busy={navigating}>
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </main>
       </div>
     </div>

@@ -10,15 +10,15 @@ export const getSidebarCollapsed = createServerFn({ method: 'GET' })
   .middleware([adminOnly])
   .handler(async () => {
     const { getCookie } = await import('@tanstack/react-start/server')
-    return getCookie(cookie) === 'collapsed'
+    return getCookie(cookie) !== 'expanded'
   })
 
-/** The cookie as the browser holds it, or undefined on the server. */
+/** The cookie as the browser holds it, or undefined on the server. Collapsed until this browser expands it. */
 const browserCollapsed = () =>
-  typeof document === 'undefined' ? undefined : document.cookie.split('; ').includes(`${cookie}=collapsed`)
+  typeof document === 'undefined' ? undefined : !document.cookie.split('; ').includes(`${cookie}=expanded`)
 
 /**
- * Whether this browser collapsed the admin sidebar to its icons, for the admin route's loader. The server reads the
+ * Whether the admin sidebar shows only its icons, as it does until this browser expands it, for the admin route's loader. The server reads the
  * cookie for the page it renders, so the frame starts at the width it keeps.
  */
 export async function readSidebarCollapsed() {

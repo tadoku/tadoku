@@ -184,6 +184,7 @@ test('the old admin’s bare section addresses open the default namespace', asyn
 
 test('the sidebar collapses to an icon rail that names each section and is still collapsed after a reload', async ({ adminContext }) => {
   test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
+  await adminContext.addCookies([{ name: 'admin_sidebar', value: 'expanded', url: webv3! }])
   const page = await adminContext.newPage()
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/admin/announcements/tadoku')

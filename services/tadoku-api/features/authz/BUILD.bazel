@@ -61,7 +61,6 @@ go_test(
         "@platforms//os:linux",
     ],
     deps = [
-        "//services/tadoku-api/features/identity",
         "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/identity",

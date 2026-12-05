@@ -169,7 +169,13 @@ func (a *Application) Run(ctx context.Context) error {
 	return nil
 }
 
-func Replay(ctx context.Context, db *pgxpool.Pool, id int64, actor, reason string) (int64, error) {
+func Replay(
+	ctx context.Context,
+	db *pgxpool.Pool,
+	queue *jobqueue.Service,
+	id int64,
+	actor, reason string,
+) (int64, error) {
 	handlers, err := registrations(
 		ignoreJob[jobs.InvalidateContestLeaderboardV1],
 		ignoreJob[jobs.InvalidateOfficialLeaderboardV1],
@@ -180,7 +186,6 @@ func Replay(ctx context.Context, db *pgxpool.Pool, id int64, actor, reason strin
 		return 0, err
 	}
 
-	queue := jobqueue.NewService(jobqueue.NewRepository(db))
 	var replayID int64
 	err = postgres.RunInTransaction(ctx, db, func(ctx context.Context) error {
 		replayID, err = queue.Replay(ctx, id, actor, reason, handlers.types())

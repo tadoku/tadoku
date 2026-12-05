@@ -67,7 +67,7 @@ func seedIdentityReads(t *testing.T) {
 
 func TestIdentityReaderTenantPaging(t *testing.T) {
 	seedIdentityReads(t)
-	var reader accountidentity.Reader = accountidentity.NewReader(api.db.AppPool)
+	reader := accountidentity.NewReader(api.db.AppPool)
 	ctx := tenant.WithKey(t.Context(), tenant.Production())
 	first, err := reader.ListAccounts(ctx, accountidentity.ListAccounts{Limit: 1})
 	if err != nil {

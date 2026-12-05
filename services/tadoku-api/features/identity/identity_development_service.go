@@ -5,8 +5,6 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -33,12 +31,17 @@ func SeedDevelopmentAccounts(
 	return seedDevelopmentAccounts(ctx, repository, fixtures)
 }
 
-// Call only from the development base seed with the base tenant in ctx; production has no development fixtures.
-// Existing canonical accounts keep their data.
-func SeedCanonicalDevelopmentAccounts(ctx context.Context, pool *pgxpool.Pool, fixtures []DevelopmentAccount) error {
-	return postgres.RunInTransaction(ctx, pool, func(ctx context.Context) error {
-		return seedDevelopmentAccounts(ctx, NewRepository(pool), fixtures)
-	})
+// Call only from the development base seed, inside its production-tenant transaction; production has no development
+// fixtures. Existing canonical accounts keep their data.
+func SeedCanonicalDevelopmentAccounts(
+	ctx context.Context,
+	repository *Repository,
+	fixtures []DevelopmentAccount,
+) error {
+	if current, ok := tenant.FromContext(ctx); !ok || current != tenant.Production() {
+		return errors.New("canonical development accounts require the production tenant")
+	}
+	return seedDevelopmentAccounts(ctx, repository, fixtures)
 }
 
 func seedDevelopmentAccounts(ctx context.Context, repository *Repository, fixtures []DevelopmentAccount) error {

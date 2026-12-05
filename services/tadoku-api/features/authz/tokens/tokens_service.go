@@ -23,29 +23,16 @@ const maxActiveTokens = 10
 
 var acceptedScopes = []Scope{EmailRead}
 
-type tokenRepository interface {
-	lockTenant(context.Context) error
-	insert(context.Context, Token, string, int) (bool, error)
-	verify(context.Context, string, []Scope, time.Time) (Token, bool, error)
-	list(context.Context) ([]Token, error)
-	revoke(context.Context, uuid.UUID, time.Time) error
-}
-
 type Service struct {
-	repository tokenRepository
+	repository *Repository
 	production bool
 }
-
-var (
-	_ Verifier        = (*Service)(nil)
-	_ Manager         = (*Service)(nil)
-	_ tokenRepository = (*Repository)(nil)
-)
 
 func NewService(repository *Repository, production bool) *Service {
 	return &Service{repository: repository, production: production}
 }
 
+// Verify accepts only unrevoked, unexpired tokens scoped exactly to email:read.
 func (s *Service) Verify(ctx context.Context, raw string, deployment tenant.Deployment) (Principal, error) {
 	key, err := tokenTenant(raw)
 	if err != nil {

@@ -86,7 +86,7 @@ func TestAccessTokenCommandLifecycle(t *testing.T) {
 
 	raw, err := tokenCommand(t,
 		"create", "--tenant", "e2e/tokens-0123abcd", "--scope", "email:read",
-		"--name", "reader", "--expires-in", "720h",
+		"--name", "a/b=c+d[e](f){g}", "--expires-in", "720h",
 	)
 	if err != nil {
 		t.Fatalf("create failed: %v", err)
@@ -128,7 +128,7 @@ func TestAccessTokenCommandLifecycle(t *testing.T) {
 	}
 
 	if json.Unmarshal([]byte(list), &metadata) != nil || len(metadata) != 1 ||
-		metadata[0].ID != id || metadata[0].Name != "reader" ||
+		metadata[0].ID != id || metadata[0].Name != "a/b=c+d[e](f){g}" ||
 		len(metadata[0].Scopes) != 1 || metadata[0].Scopes[0] != "email:read" {
 		t.Fatal("list did not return token metadata")
 	}

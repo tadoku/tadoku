@@ -28,16 +28,12 @@ type Service struct {
 	sender     Sender
 }
 
-var (
-	_ Writer = (*Service)(nil)
-	_ Reader = (*Service)(nil)
-)
-
 // A nil sender holds every email. Supply a sender only in deployments that enable delivery.
 func NewService(repository *Repository, sender Sender) *Service {
 	return &Service{repository: repository, sender: sender}
 }
 
+// Write requires an enclosing business transaction; persist all returned jobs before committing.
 func (s *Service) Write(ctx context.Context, message mail.Message) (WriteResult, error) {
 	if _, ok := tenant.FromContext(ctx); !ok {
 		return WriteResult{}, errx.NewUnavailableError("email tenant missing", nil)

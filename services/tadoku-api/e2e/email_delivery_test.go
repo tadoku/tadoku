@@ -426,7 +426,8 @@ func TestEmailReplayResendsFailedEmail(t *testing.T) {
 		t.Fatalf("settled delivery=%+v error=%v", row.Delivery, err)
 	}
 
-	replayID, err := worker.Replay(ctx, api.db.AppPool, jobID, "operator", "SMTP repaired")
+	queue := jobqueue.NewService(jobqueue.NewRepository(api.db.AppPool))
+	replayID, err := worker.Replay(ctx, api.db.AppPool, queue, jobID, "operator", "SMTP repaired")
 	if err != nil {
 		t.Fatal(err)
 	}

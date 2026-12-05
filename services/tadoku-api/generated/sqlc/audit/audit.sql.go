@@ -90,10 +90,18 @@ with visible as (
   select
     selected.id,
     selected.user_id as actor_id,
-    (case when actors.deleted_at is null then actors.display_name end)::text as actor_display_name,
+    (
+      case
+        when actors.deleted_at is null then actors.display_name
+      end
+    )::text as actor_display_name,
     selected.action,
     selected.subject_id::uuid as subject_id,
-    (case when subjects.deleted_at is null then subjects.display_name end)::text as subject_display_name,
+    (
+      case
+        when subjects.deleted_at is null then subjects.display_name
+      end
+    )::text as subject_display_name,
     nullif(selected.description, '')::text as reason,
     selected.created_at
   from selected

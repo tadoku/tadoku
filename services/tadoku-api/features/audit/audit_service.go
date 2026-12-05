@@ -20,8 +20,7 @@ func (s *Service) Record(ctx postgres.TxContext, event Event) error {
 	return s.repository.Create(ctx, event)
 }
 
-// ListUserEvents lists the moderation actions taken by or on the user, newest first. The caller authorizes the
-// reader and checks that the user exists.
+// The caller authorizes the reader and checks that the user exists.
 func (s *Service) ListUserEvents(ctx context.Context, parameters UserEventsParameters) (*UserEventList, error) {
 	if err := parameters.Validate(); err != nil {
 		return nil, err

@@ -21,6 +21,8 @@ const adminModule = /\/src\/(routes\/admin\/|lib\/admin-|components\/(Admin|Anno
 const bare = source => source.replace(/\.(jsx?|tsx?)$/, '').replace(/\/index$/, '')
 const adminImport = source => typeof source === 'string' && /(^|\/)(admin-[^/]+|Admin[^/]+|AnnouncementEditor|code-editor)$|(^|\/)admin(\/|$)/.test(bare(source)) &&
   {messageId: 'admin', data: {source}}
+// An import() source that is a string: a literal, or a template literal without expressions.
+const importSource = node => node.type === 'TemplateLiteral' && !node.expressions.length ? node.quasis[0].value.cooked : node.value
 const report = (context, node, problem) => problem && context.report({node, ...problem})
 // Visits value imports and re-exports; `problem(source)` returns a report or false.
 const staticImports = (context, problem) => {
@@ -78,7 +80,7 @@ export default {
         const exit = () => { functions-- }
         return {
           ...staticImports(context, lazy),
-          ImportExpression: node => functions || report(context, node.source, lazy(node.source.value)),
+          ImportExpression: node => functions || report(context, node.source, lazy(importSource(node.source))),
           FunctionDeclaration: enter, 'FunctionDeclaration:exit': exit,
           FunctionExpression: enter, 'FunctionExpression:exit': exit,
           ArrowFunctionExpression: enter, 'ArrowFunctionExpression:exit': exit,
@@ -94,7 +96,7 @@ export default {
       },
       create: context => adminModule.test(context.filename) ? {} : {
         ...staticImports(context, adminImport),
-        ImportExpression: node => report(context, node.source, adminImport(node.source.value)),
+        ImportExpression: node => report(context, node.source, adminImport(importSource(node.source))),
       },
     },
   },

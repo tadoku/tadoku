@@ -259,6 +259,12 @@ change fail "build argument whose name only differs in case" - frontend/apps/web
 change pass "lowercase instruction for VITE_BUILD_ID" - frontend/apps/webv3/Dockerfile 'arg VITE_BUILD_ID=dev\n'
 change fail "lowercase build argument" - frontend/apps/webv3/Dockerfile 'arg API_TOKEN\n'
 change fail "second build argument on the VITE_BUILD_ID line" - frontend/apps/webv3/Dockerfile 'ARG VITE_BUILD_ID API_TOKEN\n'
+change fail "certificate directory copied into the CA store" - frontend/apps/webv3/Dockerfile \
+  'COPY certs/ /usr/local/share/ca-certificates/\n'
+change fail "certificates added under /etc/ssl" - frontend/apps/webv3/Dockerfile 'ADD certs /etc/ssl/certs/\n'
+change fail "CA store rebuilt in the image" - frontend/apps/webv3/Dockerfile 'RUN update-ca-certificates\n'
+change pass "system CA bundle installed" - frontend/apps/webv3/Dockerfile \
+  'RUN apt-get install -y --no-install-recommends ca-certificates\n'
 change fail "JSON-form COPY of a certificate" - frontend/apps/webv3/Dockerfile 'COPY ["lab.crt", "/certs/lab.crt"]\n'
 change fail "NODE_EXTRA_CA_CERTS on an ENV continuation line" - frontend/apps/webv3/Dockerfile 'ENV PORT=3000 \\\n    NODE_EXTRA_CA_CERTS=/ca.crt\n'
 change pass "a runtime CA path the image does not set" - frontend/apps/webv3/Dockerfile 'ENV PORT=3000\nCMD ["node", "server.mjs"]\n'

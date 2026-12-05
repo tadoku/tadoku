@@ -86,7 +86,7 @@ fail() {
 fetch() { curl --silent --show-error --max-time 15 --dump-header - "$1" | tr -d '\0'; }
 headers() { curl --silent --show-error --max-time 15 --output /dev/null --dump-header - "$1"; }
 status_of() { headers "$1" | head -n1 | awk '{print $2}'; }
-has_header() { sed '/^\r\{0,1\}$/q' <<<"$2" | grep -qi "^$1:"; }
+has_header() { grep -qi "^$1:" <<<"$(awk '/^\r?$/ { exit } { print }' <<<"$2")"; }
 lacks_header() { ! has_header "$@"; }
 # star_rules <robots.txt>: the rules of its User-agent: * group, lowercased, as `field:value` without comments,
 # CRs or whitespace. A group is a run of User-agent lines and the rules after them.
@@ -95,11 +95,14 @@ star_rules() {
     line ~ /^user-agent:/ { if (!agents) star = 0; agents = 1; if (line == "user-agent:*") star = 1; next }
     line != "" { agents = 0; if (star) print line }' <<<"$1"
 }
-# An Allow of the whole site in the same group reopens it: on equal length, Allow wins.
+# Disallow-all needs a whole-site Disallow (/, /* or *) that no Allow beats. The longest rule wins and Allow wins a
+# tie, so an Allow at least as long as that Disallow reopens some path: Allow: /pages/ does, Allow: / against /* does not.
 disallows_all() {
-  local rules
+  local rules whole
   rules=$(star_rules "$1")
-  grep -qxE 'disallow:(/|/\*|\*)' <<<"$rules" && ! grep -qxE 'allow:(/|/\*|\*)' <<<"$rules"
+  whole=$(grep -xE 'disallow:(/|/\*|\*)' <<<"$rules" | awk '{ print length($0) - 9 }' | sort -n | tail -n1) || true
+  [[ -n $whole ]] || return 1
+  ! awk -v d="$whole" '/^allow:/ && length($0) - 6 >= d { found = 1 } END { exit !found }' <<<"$rules"
 }
 allows_all() { ! disallows_all "$1"; }
 
@@ -168,7 +171,8 @@ main_sha() { gh api "repos/$repo/commits/main" | jq -r .sha; }
 # Asks GitHub for each active status across every page, so an old re-run cannot hide behind newer runs.
 active_runs() {
   local status
-  for status in queued in_progress waiting requested pending; do
+  # In lifecycle order, so a run that moves forward between two queries is seen by a later one.
+  for status in requested waiting pending queued in_progress; do
     gh api "repos/$repo/actions/workflows/$workflow/runs?status=$status&per_page=100" --paginate || exit 1
   done | jq -sc --arg head "${1:-}" \
     '[.[].workflow_runs[] | select(.head_sha != $head) | {databaseId: .id, status, headSha: .head_sha}]'

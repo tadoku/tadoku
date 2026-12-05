@@ -146,6 +146,8 @@ done < <(tree_diff -U0 "$base" -- 'frontend/apps/*/Dockerfile' |
       print file ":adds a build argument other than VITE_BUILD_ID; never pass credentials at build time." }
     line ~ /\.(CRT|PEM)([^A-Z0-9_]|$)/ && line !~ /^[ \t]*#/ {
       print file ":names a certificate file; never copy one into the image, supply a private CA at runtime." }
+    line ~ /^[ \t]*(COPY|ADD)[ \t].*(CA-CERTIFICATES|\/ETC\/SSL)/ || line ~ /UPDATE-CA-CERTIFICATES/ {
+      print file ":adds a certificate to the image CA store; supply a private CA at runtime." }
     line ~ /NODE_EXTRA_CA_CERTS/ && line !~ /^[ \t]*#/ {
       print file ":sets NODE_EXTRA_CA_CERTS in the image; set it at runtime." }')
 # A model lists its sources in a "\* Sources:" header block; docs pages it cites are background, not sources.

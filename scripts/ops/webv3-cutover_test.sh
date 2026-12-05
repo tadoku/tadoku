@@ -49,7 +49,7 @@ cat >"$STUB/sites.json" <<EOF
   "noindex": {
     "/": {"status": 200, "headers": {$csp, "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex"},
       "body": "<link rel=\"canonical\" href=\"{origin}/\" nonce=\"n\"/>"},
-    "/robots.txt": {"status": 200, "body": "User-agent: *\r\nDisallow:  /*  # prelaunch\r\n"},
+    "/robots.txt": {"status": 200, "body": "User-agent: *\r\nDisallow:  /*  # prelaunch\r\nAllow: /\r\n"},
     "/healthz": {"status": 200},
     "/api/internal/immersion/contests/configuration-options": {"status": 200}
   },
@@ -57,6 +57,7 @@ cat >"$STUB/sites.json" <<EOF
     "/": {"status": 200, "headers": {$csp, "X-Robots-Tag": "noindex, nofollow"}},
     "/robots.txt": {"status": 200, "body": "User-agent: ExampleBot\r\nUser-agent: *\r\nDisallow: /\r\n"}
   },
+  "subtree": {"/robots.txt": {"status": 200, "body": "User-agent: *\nDisallow: /\nAllow: /pages/\n"}},
   "reopened": {"/robots.txt": {"status": 200, "body": "User-agent: *\nDisallow: /\nAllow: /\n"}},
   "botonly": {"/robots.txt": {"status": 200, "body": "User-agent: ExampleBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n"}},
   "webv2": {"/": {"status": 200, "body": "<html>Webv2</html>"}},
@@ -68,7 +69,7 @@ EOF
 coproc SERVER { exec python3 "$data/server.py" "$STUB/sites.json"; }
 server=$SERVER_PID
 declare -A site
-for _ in 1 2 3 4 5 6 7 8 9; do
+for _ in 1 2 3 4 5 6 7 8 9 10; do
   IFS='=' read -r name origin <&"${SERVER[0]}"
   site[$name]=$origin
 done
@@ -110,10 +111,12 @@ check "verify fails while the apex serves Webv2" says "FAIL  ${site[webv2]}/ sen
   with_apex "${site[webv2]}" "$tool" verify
 check "verify fails on a noindex apex" says "FAIL  ${site[noindex]}/ sends no X-Robots-Tag" \
   with_apex "${site[noindex]}" "$tool" verify
-check "verify reads Disallow: /* with a comment and CRLF as blocking crawlers" says "FAIL  ${site[noindex]}/robots.txt allows crawlers" \
+check "verify reads Disallow: /* over Allow: / (longest match), with a comment and CRLF, as blocking" says "FAIL  ${site[noindex]}/robots.txt allows crawlers" \
   with_apex "${site[noindex]}" "$tool" verify
 check "verify reads only the User-agent: * group of next's robots.txt" says "FAIL  ${site[botonly]}/robots.txt disallows /" \
   env WEBV3_CUTOVER_NEXT="${site[botonly]}" "$tool" verify
+check "verify reads Allow of a subtree as crawlable" says "FAIL  ${site[subtree]}/robots.txt disallows /" \
+  env WEBV3_CUTOVER_NEXT="${site[subtree]}" "$tool" verify
 check "verify reads Allow: / in the * group as crawlable" says "FAIL  ${site[reopened]}/robots.txt disallows /" \
   env WEBV3_CUTOVER_NEXT="${site[reopened]}" "$tool" verify
 check "verify fails when next is indexable" says 'robots.txt disallows /' \
@@ -159,6 +162,10 @@ check "canary-idle finds an active run older than the newest 50" says '"database
 touch "$STUB/fail-in_progress"
 check "canary-idle fails when GitHub cannot list a status" says 'cannot list' "$tool" canary-idle
 rm "$STUB/fail-in_progress"
+# A run moves one lifecycle stage forward per query; it must still be seen by a later query.
+echo '[{"databaseId": 9, "event": "schedule", "moving": true, "headSha": "old"}]' >"$STUB/runs.json"
+rm -f "$STUB/queries"
+check "canary-idle sees a run that moves forward between queries" says '"databaseId":9' "$tool" canary-idle
 
 dispatched() { grep -c '^gh workflow run' "$STUB/calls" || true; }
 journey() { jq -n --arg c "$1" '{jobs: [{name: "Sign in and walk Webv3 production", conclusion: $c}]}' >"$STUB/jobs.json"; }

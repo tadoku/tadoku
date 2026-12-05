@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Usage: PR_TITLE=... PR_BODY=... tools/ci/check_pr_body.py <base> <merge> <head>
+
+Checks a pull request's title and body against its diff (base..merge) and its head commit:
+- The title is a conventional commit, type(scope): subject, whose comma-separated scopes cover every changed
+  area. A scope names an app or package under frontend/, a service under services/, a Tadoku API feature or
+  package, or one of SCOPES. docs/, .agents/, AGENTS.md, generated code and lock files fit any scope.
+- With tools/review/rules.md at the head, the body carries the line tools/check prints after the local review:
+  Review-Stamp: rules=<sha256 of tools/review/rules.md> tree=<the head's tree>.
+- A rewritten HTTP golden (golden.http or verify.json under e2e/testdata) has its case directory, such as
+  Logs/created, named under "## Golden changes" with the intended contract change.
+- A change to .depolicy.yaml or a BUILD visibility line has an "## Import boundaries" section that explains
+  the new dependency direction.
+- A runtime change (services/, frontend apps and UI packages; not tests, docs or BUILD files) has the
+  "## Verification" block of .agents/skills/verify-tadoku/references/pr-evidence.md: the tested commit in
+  backticks, a Check | Result | Proof table, a "> [!WARNING]" coverage-limits alert and the branch URLs it
+  used (*.tadoku.dev.lab or *.preview.tadoku.app, never localhost). Runtime files may not change after the
+  tested commit. A frontend runtime change links at least two GitHub attachments: its states before and after.
+"""
+
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+TYPES = "build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test"
+TADOKU_API = ["services/tadoku-api/", "frontend/packages/api-client/", ".depolicy.yaml"]
+SCOPES = {
+    "deps": [""], "repo": [""],
+    "frontend": ["frontend/"], "docs": ["docs/"], "tools": ["tools/"], "scripts": ["scripts/"], "k8s": ["k8s/"],
+    "ci": [".github/", "tools/", "scripts/"], "paper": ["frontend/packages/paper-ui/", "frontend/apps/paper-styleguide/"], "dev": [".dev/", "k8s/dev/", "scripts/dev/"],
+    "agents": [".agents/", ".claude/", "AGENTS.md", "CLAUDE.md"],
+    "tla": TADOKU_API, "sqlc": TADOKU_API + ["scripts/generate-sqlc.sh"],
+    "config": TADOKU_API + ["tools/ci/configcontract/"],
+}
+ANYWHERE = re.compile(r"^(docs/|\.agents/|AGENTS\.md$|go\.mod$|MODULE\.bazel$|\.gitattributes$|frontend/package\.json$)"
+                      r"|/generated/|(^|/)(pnpm-lock\.yaml|go\.sum|MODULE\.bazel\.lock)$")
+RULES = "tools/review/rules.md"
+GOLDEN = re.compile(r"^services/tadoku-api/e2e/testdata/(.+)/(golden\.http|verify\.json)$")
+RUNTIME = re.compile(r"^(services/|frontend/apps/|frontend/packages/(api-client|paper-ui|ui)/)")
+NOT_RUNTIME = re.compile(r"(_test\.go|\.(test|spec|stories)\.[cm]?[jt]sx?|\.md|\.tla|\.cfg|(^|/)BUILD\.bazel)$"
+                         r"|/(e2e|testdata|tests?|__tests__)/")
+UI = re.compile(r"^frontend/(apps/|packages/(paper-ui|ui)/)")
+BRANCH_HOST = re.compile(r"https://[a-z0-9.-]+\.(tadoku\.dev\.lab|preview\.tadoku\.app)\b")
+LOCAL_HOST = re.compile(r"https?://(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])\b")
+EVIDENCE = ".agents/skills/verify-tadoku/references/pr-evidence.md"
+
+
+def git(*args, check=True):
+    result = subprocess.run(["git", *args], capture_output=True, text=True)
+    if check and result.returncode:
+        sys.exit(f"git {' '.join(args)}: {result.stderr.strip()}")
+    return result
+
+
+def section(body, heading):
+    """Returns the text under "## heading" up to the next level-1 or level-2 heading, or None."""
+    match = re.search(rf"^##\s+{re.escape(heading)}\s*$(.*?)(?=^#{{1,2}}\s|\Z)", body, re.M | re.S)
+    return match.group(1) if match else None
+
+
+def scope_paths(scope, head):
+    if scope in SCOPES:
+        return SCOPES[scope]
+    if scope == "tadoku-api" or any(exists(head, f"services/tadoku-api/{parent}/{scope}") for parent in
+                                    ("features", "app", "infra", "internal", "cmd", "transport", "domain")):
+        return TADOKU_API
+    for parent in ("frontend/apps", "frontend/packages", "services"):
+        if exists(head, f"{parent}/{scope}"):
+            return [f"{parent}/{scope}/"]
+    return ["docs/"] if exists(head, f"docs/docs/{scope}") else None
+
+
+def exists(head, path):
+    return git("cat-file", "-e", f"{head}:{path}", check=False).returncode == 0
+
+
+def check_title(title, changed, head):
+    match = re.fullmatch(rf"(?:{TYPES})\(([a-z0-9-]+(?:,\s*[a-z0-9-]+)*)\)!?: \S.*", title)
+    if not match:
+        return [f"Title '{title}' is not a conventional commit, type(scope): subject, with type one of "
+                f"{TYPES.replace('|', ', ')}. Name the area the pull request changes in the scope."]
+    allowed, errors = [], []
+    for scope in re.split(r",\s*", match.group(1)):
+        paths = scope_paths(scope, head)
+        if paths is None:
+            errors.append(f"Title scope '{scope}' names no frontend app or package, service, Tadoku API package "
+                          f"or known scope ({', '.join(sorted(SCOPES))}).")
+        allowed += paths or []
+    outside = [path for path in changed if not ANYWHERE.search(path) and not any(path.startswith(p) for p in allowed)]
+    if outside and not errors:
+        errors.append("Keep a pull request to one coherent area: these files are outside the title's scopes. Split "
+                      "them into another pull request, or name their area too, as in fix(webv3,paper-ui): ...:\n  "
+                      + "\n  ".join(outside))
+    return errors
+
+
+def check_stamp(body, head):
+    if not exists(head, RULES):
+        print(f"No {RULES} at the head; the review stamp is not required.")
+        return []
+    rules = hashlib.sha256(git("show", f"{head}:{RULES}").stdout.encode()).hexdigest()
+    tree = git("rev-parse", f"{head}^{{tree}}").stdout.strip()
+    stamp = re.search(r"^Review-Stamp: rules=(\S+) tree=(\S+)\s*$", body, re.M)
+    if not stamp:
+        return ["The body has no Review-Stamp line. Run tools/check on the head commit and paste the stamp it prints."]
+    errors = []
+    if stamp.group(1) != rules:
+        errors.append(f"Review-Stamp names rules={stamp.group(1)}, but {RULES} at the head hashes to {rules}. "
+                      "Run tools/check again and paste the new stamp.")
+    if stamp.group(2) != tree:
+        errors.append(f"Review-Stamp names tree={stamp.group(2)}, but the head's tree is {tree}: the review "
+                      "predates the latest commit. Run tools/check again and paste the new stamp.")
+    return errors
+
+
+def check_goldens(body, base, merge):
+    rewritten = sorted({m.group(1) for path in git("diff", "--name-only", "--diff-filter=M", base, merge).stdout.splitlines()
+                        if (m := GOLDEN.match(path))})
+    if not rewritten:
+        return []
+    explained = section(body, "Golden changes") or ""
+    missing = [case for case in rewritten if case not in explained]
+    if not missing:
+        return []
+    return ["Review each rewritten HTTP golden and its full diff, then name its case directory under "
+            "\"## Golden changes\" with the contract change it makes intentionally:\n  " + "\n  ".join(missing)]
+
+
+def check_boundaries(body, base, merge, changed):
+    diff = git("diff", "-U0", base, merge, "--", "*BUILD.bazel", "*BUILD").stdout
+    visibility = any(re.match(r"^[+-](?![+-]).*visibility", line) for line in diff.splitlines())
+    if not (visibility or ".depolicy.yaml" in changed) or (section(body, "Import boundaries") or "").strip():
+        return []
+    return ["This pull request changes .depolicy.yaml or a BUILD visibility. Add an \"## Import boundaries\" "
+            "section that explains the new dependency direction and why the boundary changes."]
+
+
+def check_verification(body, head, changed):
+    runtime = [path for path in changed if RUNTIME.match(path) and not NOT_RUNTIME.search(path)]
+    if not runtime:
+        return []
+    proof = section(body, "Verification")
+    if proof is None:
+        return [f"Runtime files changed ({runtime[0]}...), so the body needs the \"## Verification\" block that "
+                f"{EVIDENCE} describes: the tested commit, a Check | Result | Proof table with the user action, "
+                "visible result, persisted effect and the empty, failure or permission state, a \"> [!WARNING]\" "
+                "coverage-limits alert, and the branch URLs it used."]
+    errors = []
+    if not re.search(r"^\|\s*Check\s*\|\s*Result\s*\|\s*Proof\s*\|", proof, re.M):
+        errors.append("## Verification needs a | Check | Result | Proof | table, one row per check, failures and "
+                      "skips included.")
+    if "> [!WARNING]" not in proof:
+        errors.append("## Verification needs a \"> [!WARNING]\" alert naming what was not verified (or none).")
+    if not BRANCH_HOST.search(proof) or LOCAL_HOST.search(proof):
+        errors.append("## Verification must link the branch URLs it used (*.tadoku.dev.lab or *.preview.tadoku.app) "
+                      "and no localhost URL: verify through dev url with the real login, gateway and API, no mocks.")
+    tested = re.search(r"`([0-9a-f]{7,40})`", proof)
+    if not tested:
+        errors.append("## Verification names no tested commit; put its SHA in backticks.")
+    else:
+        sha = tested.group(1)
+        if not exists(sha, ""):
+            git("fetch", "--quiet", "--depth=1", "origin", sha, check=False)
+        if not exists(sha, ""):
+            errors.append(f"## Verification names commit {sha}, which this repository does not have.")
+        else:
+            later = [path for path in git("diff", "--name-only", sha, head).stdout.splitlines()
+                     if RUNTIME.match(path) and not NOT_RUNTIME.search(path)]
+            if later:
+                errors.append(f"Runtime files changed after the tested commit {sha}: rerun the verification on the "
+                              "head and update the block:\n  " + "\n  ".join(later))
+    if any(UI.match(path) for path in runtime):
+        shots = set(re.findall(r"https://github\.com/user-attachments/assets/[\w-]+", proof))
+        if len(shots) < 2:
+            errors.append("Frontend runtime files changed: attach the changed states before and after (at least two "
+                          "attachments) with gh pr edit <number> --attach, as the evidence reference describes.")
+    return errors
+
+
+def main():
+    base, merge, head = sys.argv[1:4]
+    title, body = os.environ.get("PR_TITLE", ""), os.environ.get("PR_BODY", "").replace("\r\n", "\n")
+    changed = git("diff", "--name-only", base, merge).stdout.splitlines()
+    errors = (check_title(title, changed, head) + check_stamp(body, head) + check_goldens(body, base, merge)
+              + check_boundaries(body, base, merge, changed) + check_verification(body, head, changed))
+    for error in errors:
+        print(f"::error::{error}")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -35,7 +35,6 @@ Split each file along its existing responsibilities so a reader can work on one 
 - YAML and scripts: move an independent job, step script or schema into its own file while keeping
   the entry point that tools and workflows already read.
 Do not split by line count, add pass-through modules or move one operation across files.
-See "Splitting a long file" in docs/docs/architecture/module-design.md.
 Mark a generated file linguist-generated=true in .gitattributes instead of splitting it.
 EOF
 exit 1

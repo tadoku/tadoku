@@ -214,19 +214,8 @@ jobs:
           git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi
           test -z "$(git ls-files --others --exclude-standard -- services/tadoku-api/generated/openapi)"
 
-      - name: Check load_images covers all production oci_load targets
-        run: |
-          diff \
-            <(bazel query --lockfile_mode=error 'attr(name, "^load$", kind("oci_load", //services/...))' | sort) \
-            <(bazel query --lockfile_mode=error 'kind("oci_load", labels(data, //:load_images))' | sort) \
-          || { echo "//:load_images is out of sync with production oci_load targets named :load under //services/..." >&2; exit 1; }
-
-      - name: Check push_images covers all production oci_push targets
-        run: |
-          diff \
-            <(bazel query --lockfile_mode=error 'attr(name, "^push$", kind("oci_push", //services/...))' | sort) \
-            <(bazel query --lockfile_mode=error 'kind("oci_push", labels(data, //:push_images))' | sort) \
-          || { echo "//:push_images is out of sync with production oci_push targets named :push under //services/..." >&2; exit 1; }
+      - name: Check image aggregates cover all production image targets
+        run: ./tools/ci/check_image_targets.sh
 
       # The service data is disposable, so test fixtures need no durable commits.
       - name: Disable PostgreSQL durability
@@ -256,6 +245,12 @@ jobs:
             bazel-testlogs/services/tadoku-api/e2e/e2e_test/**/test.log
             bazel-testlogs/services/tadoku-api/e2e/e2e_test/**/test.xml
           retention-days: 7
+
+      - name: Summarize failed tests
+        if: failure() && steps.tests.outcome == 'failure'
+        env:
+          ARTIFACTS: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts
+        run: tools/ci/summarize_test_failures.py bazel-testlogs "$ARTIFACTS" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Show PgBouncer regression evidence
         run: cat bazel-testlogs/services/tadoku-api/infra/postgres/pgbouncer_test/test.log

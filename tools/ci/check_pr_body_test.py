@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Runs tools/ci/check_pr_body.py against throwaway repositories: one violating and one allowed case per rule."""
+
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+SCRIPT = Path(__file__).resolve().parent / "check_pr_body.py"
+SHOT = "https://github.com/user-attachments/assets/"
+BASE_FILES = {
+    "services/tadoku-api/features/logs/service.go": "package logs\n",
+    "services/tadoku-api/features/logs/BUILD.bazel": 'go_library(\n    visibility = ["//services/tadoku-api/app:__pkg__"],\n)\n',
+    "services/tadoku-api/e2e/testdata/Logs/created/golden.http": "HTTP/1.1 201\n",
+    "services/tadoku-api/e2e/testdata/Logs/listed/verify.json": "[]\n",
+    "frontend/apps/webv3/src/page.tsx": "export {}\n",
+    "frontend/packages/paper-ui/src/button.tsx": "export {}\n",
+    "frontend/packages/lint/plugin.mjs": "export {}\n",
+    ".depolicy.yaml": "policies: []\n",
+    "tools/ci/x.sh": "true\n",
+    "docs/docs/page.md": "# Page\n",
+}
+RULES = "tools/review/rules.md"
+failures = 0
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def commit(repo, files):
+    for path, content in files.items():
+        target = Path(repo, path)
+        if content is None:
+            target.unlink()
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content)
+    git(repo, "add", "-A")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x")
+    return git(repo, "rev-parse", "HEAD")
+
+
+def verification(sha, shots=0, host="https://pr-1-abcd1234.preview.tadoku.app/logs"):
+    media = "".join(f"[Shot {i}]({SHOT}{i:04d})\n" for i in range(shots))
+    return (f"## Verification\n\n**Passed** on `{sha}` at {host}.\n\n| Check | Result | Proof |\n| --- | --- | --- |\n"
+            f"| Log | Pass | [Recording]({SHOT}9999) |\n\n> [!WARNING]\n> **Coverage limits:** none.\n\n{media}")
+
+
+def case(name, want, change, title="fix(tadoku-api): x", body="", message="", before=None, after=None):
+    """Commits change on top of the base files, then runs the check with title and the body body(sha)."""
+    global failures
+    with tempfile.TemporaryDirectory() as repo:
+        git(repo, "init", "-q")
+        base = commit(repo, BASE_FILES | (before or {}))
+        evidence = head = commit(repo, change)
+        if after:
+            head = commit(repo, after)
+        text = body(evidence) if callable(body) else body
+        result = subprocess.run([sys.executable, str(SCRIPT), base, head, head], cwd=repo, capture_output=True,
+                                text=True, env=os.environ | {"PR_TITLE": title, "PR_BODY": text})
+        got = "pass" if result.returncode == 0 else "fail"
+        output = result.stdout + result.stderr
+        if got != want or message not in output:
+            print(f"FAIL: {name}: got {got}, want {want}{f' with {message!r}' if message else ''}\n{output}")
+            failures += 1
+
+
+docs = {"docs/docs/page.md": "# Changed\n"}
+go = {"services/tadoku-api/features/logs/service.go": "package logs\n\nfunc F() {}\n"}
+
+# Title: a conventional commit whose scopes cover every changed area.
+case("docs-only change in any scope", "pass", docs, title="docs(tadoku-api): x")
+case("title without a scope", "fail", docs, title="docs: x", message="type(scope): subject")
+case("unknown scope", "fail", docs, title="fix(nonsense): x", message="nonsense")
+case("feature scope covers its service", "pass", {"services/tadoku-api/features/logs/a_test.go": "package logs\n"},
+     title="test(logs): x")
+case("change outside the title's scope", "fail", {"frontend/apps/webv3/src/page.tsx": "export const a = 1\n",
+                                                  "tools/ci/x.sh": "false\n"},
+     title="fix(webv3): x", body=lambda sha: verification(sha, shots=2), message="tools/ci/x.sh")
+case("every area named", "pass", {"frontend/apps/webv3/src/page.tsx": "export const a = 1\n", "tools/ci/x.sh": "false\n"},
+     title="fix(webv3,ci): x", body=lambda sha: verification(sha, shots=2))
+case("repo scope covers everything", "pass", {"tools/ci/x.sh": "false\n", "frontend/packages/lint/plugin.mjs": "x\n"},
+     title="chore(repo): x")
+
+# Review stamp: inert without the rules file, then required and matched to the head.
+case("no rules file, no stamp", "pass", docs)
+rules = {RULES: "- api1-1: rule\n"}
+case("rules file but no stamp", "fail", docs, before=rules, message="Review-Stamp")
+
+
+def stamp(repo_rules, tree_of):
+    return lambda _sha: f"Review-Stamp: rules={hashlib.sha256(repo_rules.encode()).hexdigest()} tree={tree_of}\n"
+
+
+def tree_case(name, want, tree_from_head, message=""):
+    """The stamp's tree comes from the evidence commit; a later commit makes it stale."""
+    global failures
+    with tempfile.TemporaryDirectory() as repo:
+        git(repo, "init", "-q")
+        base = commit(repo, BASE_FILES | rules)
+        first = commit(repo, docs)
+        head = commit(repo, {"docs/docs/other.md": "# Other\n"}) if not tree_from_head else first
+        tree = git(repo, "rev-parse", f"{first}^{{tree}}")
+        body = stamp(rules[RULES], tree)("")
+        result = subprocess.run([sys.executable, str(SCRIPT), base, head, head], cwd=repo, capture_output=True,
+                                text=True, env=os.environ | {"PR_TITLE": "docs(repo): x", "PR_BODY": body})
+        got = "pass" if result.returncode == 0 else "fail"
+        if got != want or message not in result.stdout:
+            print(f"FAIL: {name}: got {got}, want {want}\n{result.stdout}")
+            failures += 1
+
+
+tree_case("stamp matches the head", "pass", True)
+tree_case("stamp of an older tree", "fail", False, message="tree")
+case("stamp of an older rules file", "fail", docs, before=rules, body=stamp("- old\n", "0" * 40), message="rules")
+
+# Golden changes: each rewritten golden's case directory is named under "## Golden changes".
+golden = {"services/tadoku-api/e2e/testdata/Logs/created/golden.http": "HTTP/1.1 200\n"}
+case("rewritten golden without explanation", "fail", golden, title="test(tadoku-api): x", message="Logs/created")
+case("rewritten golden explained", "pass", golden, title="test(tadoku-api): x",
+     body="## Golden changes\n\n- Logs/created: creating a log now returns 200.\n")
+case("golden named outside the section", "fail", golden, title="test(tadoku-api): x",
+     body="Logs/created changed.\n\n## Golden changes\n\n- none\n", message="Logs/created")
+case("new golden needs no explanation", "pass", {"services/tadoku-api/e2e/testdata/Logs/new/golden.http": "HTTP/1.1 200\n"},
+     title="test(tadoku-api): x")
+
+# Import boundaries: a .depolicy.yaml or visibility change needs an "## Import boundaries" section.
+visibility = {"services/tadoku-api/features/logs/BUILD.bazel":
+              'go_library(\n    visibility = ["//services/tadoku-api:__subpackages__"],\n)\n'}
+case("visibility change without explanation", "fail", visibility, title="build(tadoku-api): x",
+     message="## Import boundaries")
+case("visibility change explained", "pass", visibility, title="build(tadoku-api): x",
+     body="## Import boundaries\n\nlogs is now visible to the whole service because the worker reads it.\n")
+case("depolicy change without explanation", "fail", {".depolicy.yaml": "policies: [x]\n"}, title="build(repo): x",
+     message="## Import boundaries")
+case("BUILD change without visibility", "pass",
+     {"services/tadoku-api/features/logs/BUILD.bazel": BASE_FILES["services/tadoku-api/features/logs/BUILD.bazel"]
+      + "# deps\n"}, title="build(tadoku-api): x")
+
+# Verification: runtime changes need the verify-tadoku evidence block, proven on the code that ships.
+case("runtime change without verification", "fail", go, message="## Verification")
+case("runtime change verified", "pass", go, body=verification)
+case("test-only change needs no verification", "pass", {"services/tadoku-api/features/logs/a_test.go": "package logs\n"})
+case("lint plugin change needs no verification", "pass", {"frontend/packages/lint/plugin.mjs": "x\n"},
+     title="fix(lint): x")
+case("verification without a results table", "fail", go,
+     body=lambda sha: verification(sha).replace("| Check | Result | Proof |", "| A | B | C |"), message="Check | Result")
+case("verification without coverage limits", "fail", go,
+     body=lambda sha: verification(sha).replace("> [!WARNING]", ">"), message="[!WARNING]")
+case("verification without a tested commit", "fail", go, body=lambda sha: verification("abc"), message="commit")
+case("verification of an unknown commit", "fail", go, body=lambda sha: verification("0" * 40), message="0" * 40)
+case("verification on localhost", "fail", go, body=lambda sha: verification(sha, host="http://localhost:3000/"),
+     message="branch")
+case("verification on a dev branch host", "pass", go,
+     body=lambda sha: verification(sha, host="https://antonve-x-1a2b3c4d.tadoku.dev.lab/"))
+case("evidence older than a later runtime change", "fail", go, body=verification,
+     after={"services/tadoku-api/features/logs/service.go": "package logs\n\nfunc G() {}\n"}, message="rerun")
+case("evidence older than later docs and tests only", "pass", go, body=verification,
+     after={"docs/docs/page.md": "# Later\n", "services/tadoku-api/features/logs/a_test.go": "package logs\n"})
+ui = {"frontend/packages/paper-ui/src/button.tsx": "export const b = 1\n"}
+case("UI change with one attachment", "fail", ui, title="fix(paper-ui): x", body=verification, message="attachments")
+case("UI change before and after", "pass", ui, title="fix(paper-ui): x", body=lambda sha: verification(sha, shots=2))
+
+if failures == 0:
+    print("check_pr_body: all cases pass")
+sys.exit(failures)

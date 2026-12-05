@@ -28,6 +28,7 @@ jobs:
         run: |
           tools/ci/check_pr_diff_test.sh
           tools/check_test.sh
+          tools/check_parity_test.py
           tools/ci/check_file_sizes_test.sh
           # HEAD is the PR merge commit; its first parent is the base branch tip.
           tools/ci/check_pr_diff.sh HEAD^1

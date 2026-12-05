@@ -58,7 +58,7 @@ export function CodeBlock({
         </Button>
       </div>
       <pre
-        className="paper-code-block m-0 max-h-code max-w-full overflow-auto whitespace-pre p-4 font-mono text-fine leading-165 [&&_code]:wrap-normal [&_.token.comment]:text-muted [&_.token.keyword]:text-syntax-keyword [&_.token.tag]:text-syntax-keyword [&_.token.string]:text-syntax-string [&_.token.attr-value]:text-syntax-string [&_.token.function]:text-syntax-name [&_.token.class-name]:text-syntax-name [&_.token.number]:text-syntax-name [&_.token.attr-name]:text-syntax-attribute"
+        className="m-0 max-h-code max-w-full overflow-auto whitespace-pre p-4 font-mono text-fine leading-165 [&&_code]:wrap-normal [&_.token.comment]:text-muted [&_.token.keyword]:text-syntax-keyword [&_.token.tag]:text-syntax-keyword [&_.token.string]:text-syntax-string [&_.token.attr-value]:text-syntax-string [&_.token.function]:text-syntax-name [&_.token.class-name]:text-syntax-name [&_.token.number]:text-syntax-name [&_.token.attr-name]:text-syntax-attribute"
         tabIndex={0}
         aria-label={label}
       >

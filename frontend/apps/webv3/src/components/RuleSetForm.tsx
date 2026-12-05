@@ -138,7 +138,7 @@ const RuleFields = withPaperForm({
     const units = ruleUnits(options, activityId)
 
     return (
-      <fieldset className="scoring-rule m-0 grid min-w-0 gap-4 border border-rule p-4">
+      <fieldset className="m-0 grid min-w-0 gap-4 border border-rule p-4">
         <legend className="float-start w-full p-0 font-semibold">Rule {index + 1}</legend>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="ghost" disabled={index === 0} onClick={() => move(index - 1)}>Up</Button>

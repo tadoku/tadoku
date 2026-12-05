@@ -16,7 +16,7 @@ async function check(files, applications = { example: 'paper' }) {
     await writeFile(join(directory, 'scripts', 'check-paper-boundaries.mjs'), await readFile(new URL('./check-paper-boundaries.mjs', import.meta.url)))
     await writeFile(join(directory, 'paper-boundaries.json'), JSON.stringify({ schemaVersion: 1, applications }))
     for (const [name, source] of Object.entries(files)) {
-      const path = /^(packages|apps)\//.test(name) ? join(directory, name) : join(directory, 'apps', 'example', name)
+      const path = /^(packages\/|apps\/|\.oxlintrc)/.test(name) ? join(directory, name) : join(directory, 'apps', 'example', name)
       await mkdir(dirname(path), { recursive: true })
       await writeFile(path, source)
     }
@@ -159,4 +159,20 @@ test('builds recipes only through paper-ui variants', async () => {
   assert.match(result.stderr, /src\/recipe\.ts: tailwind-variants import; use tv from paper-ui/)
   assert.match(result.stderr, /components\/recipe\.ts: tailwind-variants import/)
   assert.doesNotMatch(result.stderr, /variants\.ts: tailwind-variants/)
+})
+
+const lintConfig = (allow) => JSON.stringify({ overrides: [{ files: ['apps/example/src/**/*.tsx'], rules: { 'shadcn/no-unknown-classes': ['error', { allow }] } }] })
+
+test('allows an app class name only as a test hook', async () => {
+  const result = await check({
+    'src/styles.css': entry,
+    '.oxlintrc.paper.json': lintConfig(['paper-*', 'row-hook', 'page-shell', 'table-hook']),
+    'e2e/rows.spec.ts': 'page.locator(".row-hook")',
+    'tests/table.test.tsx': "expect(table).toHaveClass('table-hook')",
+    'src/page.tsx': 'export const Page = () => <main className="page-shell" />',
+  })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /\.oxlintrc\.paper\.json: apps\/example\/src\/\*\*\/\*\.tsx allows paper-\*; Paper part names are not app hooks/)
+  assert.match(result.stderr, /\.oxlintrc\.paper\.json: apps\/example\/src\/\*\*\/\*\.tsx allows page-shell, which no test selects/)
+  assert.doesNotMatch(result.stderr, /row-hook|table-hook/)
 })

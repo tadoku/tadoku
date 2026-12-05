@@ -72,7 +72,7 @@ function ContestBoardPage({ board, readAt, view, page }: { board: ContestBoard; 
     : null
 
   return (
-    <div className="standings-page">
+    <div>
       <PageHeader
         backLink={contest.official
           ? { href: contestsHref.official(), label: 'Official contests' }
@@ -81,7 +81,7 @@ function ContestBoardPage({ board, readAt, view, page }: { board: ContestBoard; 
         title={contest.title}
         lead={`${formatPeriod(contest)}${phase.registrationOpen ? ` · Registration closes ${formatDate(contest.registration_end)}` : ''}`}
         status={<><RoundStatus phase={phase} />{contest.private ? <StatusTag>Unlisted</StatusTag> : null}</>}
-        className="standings-header mb-5"
+        className="mb-5"
         classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim', lead: 'tablet:hidden' }}
         actions={actions}
       />

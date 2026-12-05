@@ -7,14 +7,7 @@
         "packages/paper-ui/src/**/*.{ts,tsx}"
       ],
       "rules": {
-        "shadcn/no-unknown-classes": [
-          "error",
-          {
-            "allow": [
-              "paper-*"
-            ]
-          }
-        ],
+        "shadcn/no-unknown-classes": "error",
         "shadcn/no-raw-colors": "error"
       }
     },
@@ -36,12 +29,51 @@
                 "allow": [
                   "layout",
                   "whitespace-nowrap",
-                  "paper-*",
                   "code-copy__*",
                   "mobile-nav-*",
                   "shell-search-*"
                 ],
                 "message": "Button owns its padding, color and shape. Use its variant/fullWidth props; keep placement in className."
+              },
+              {
+                "pattern": "^PageHeader$",
+                "allow": [
+                  "layout",
+                  "typography",
+                  "gap-*",
+                  "grid-cols-*"
+                ],
+                "message": "PageHeader owns its spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
+              },
+              {
+                "pattern": "^SectionHeading$",
+                "allow": [
+                  "layout",
+                  "typography",
+                  "gap-*",
+                  "grid-cols-*"
+                ],
+                "message": "SectionHeading owns its spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
+              },
+              {
+                "pattern": "^EmptyState$",
+                "allow": [
+                  "layout",
+                  "typography",
+                  "gap-*",
+                  "grid-cols-*"
+                ],
+                "message": "EmptyState owns its spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
+              },
+              {
+                "pattern": "^Pagination$",
+                "allow": [
+                  "layout",
+                  "typography",
+                  "gap-*",
+                  "grid-cols-*"
+                ],
+                "message": "Pagination owns its spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
               }
             ]
           }
@@ -57,7 +89,6 @@
           "error",
           {
             "allow": [
-              "paper-*",
               "settings-row__value"
             ]
           }
@@ -73,7 +104,6 @@
           "error",
           {
             "allow": [
-              "paper-*",
               "canvas-controls",
               "canvas-controls__density",
               "canvas-controls__fixture",
@@ -84,7 +114,6 @@
               "docs-wordmark",
               "docs-wordmark__image",
               "not-found",
-              "search-result",
               "shell-search-trigger__label",
               "shell-search-trigger__shortcut",
               "token"
@@ -101,31 +130,7 @@
         "shadcn/no-unknown-classes": [
           "error",
           {
-            "allow": [
-              "paper-*",
-              "blog-lead",
-              "blog-posts",
-              "contest-row",
-              "contest-row__allows",
-              "contest-row__body",
-              "contest-row__tags",
-              "contest-row__title",
-              "contests-page",
-              "home-page",
-              "home-person-link",
-              "log-form-page",
-              "log-form__estimate",
-              "profile-page",
-              "profile-stats",
-              "scoring-rule",
-              "scoring-version",
-              "standings-header",
-              "standings-page",
-              "standings-person",
-              "standings-rank",
-              "standings-table",
-              "content-table"
-            ]
+            "allow": []
           }
         ]
       }

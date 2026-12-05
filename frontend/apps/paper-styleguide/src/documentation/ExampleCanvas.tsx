@@ -236,7 +236,7 @@ export function ExampleCanvas({
           ? createPortal(
               <div
                 key={fixture.id}
-                className="paper-fixture-stage min-h-full p-2 text-ink [&_form]:grid [&_form]:gap-4"
+                className="min-h-full p-2 text-ink [&_form]:grid [&_form]:gap-4"
                 onClick={event => {
                   const link = (event.target as Element).closest?.('a[href]')
                   if (!link || event.defaultPrevented) return

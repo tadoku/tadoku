@@ -53,7 +53,7 @@ export function HomePage() {
   const member = viewer?.status === 'signed-in' ? viewer : null
 
   return (
-    <div className="home-page">
+    <div>
       {member ? null : <HomeBackdrop />}
       <section className="grid grid-cols-halves items-start gap-16 py-2 max-lg:gap-8 max-tablet:grid-cols-single max-tablet:gap-8 max-tablet:pt-0" aria-labelledby="home-title">
         {member
@@ -137,17 +137,22 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
   const { registration } = useParticipation(phase === 'open' || phase === 'upcoming' ? data?.latestContest?.id : undefined)
   if (phase === 'loading') {
     return <>
-      <SectionHeading level={2} id="home-board-title" className="m-0 border-b border-rule px-ledger-inset py-5.5 max-xs:py-4.5" title="Current contest" />
+      <div className="border-b border-rule px-ledger-inset py-5.5 max-xs:py-4.5"><SectionHeading level={2} id="home-board-title" className="m-0" title="Current contest" /></div>
       <Loading className="px-ledger-inset py-6 [&_h3]:mb-3 [&_h3]:mt-0 [&_h3]:text-lead [&_h3]:leading-150 [&>p]:mb-5 [&>p]:mt-0 [&>p]:max-w-measure-message [&>p]:leading-175 [&>p:last-child]:mb-0" label="Loading the current contest" />
     </>
   }
 
   const unavailable = <>
-    <SectionHeading level={2} id="home-board-title" className="m-0 border-b border-rule px-ledger-inset py-5.5 max-xs:py-4.5" title={data?.latestContest?.title ?? 'Current contest'} description="Standings temporarily unavailable" />
-    <div className="px-ledger-inset py-6 [&_h3]:mb-3 [&_h3]:mt-0 [&_h3]:text-lead [&_h3]:leading-150 [&>p]:mb-5 [&>p]:mt-0 [&>p]:max-w-measure-message [&>p]:leading-175 [&>p:last-child]:mb-0" role="status">
-      <h3>The board could not be loaded</h3>
-      <p>Try again to see the current standings. You can still log your activity in the meantime.</p>
-      <Button variant="outline" loading={retrying} onClick={retry}>Retry standings</Button>
+    <div className="border-b border-rule px-ledger-inset py-5.5 max-xs:py-4.5"><SectionHeading level={2} id="home-board-title" className="m-0" title={data?.latestContest?.title ?? 'Current contest'} description="Standings temporarily unavailable" /></div>
+    <div className="px-ledger-inset">
+      <EmptyState
+        role="status"
+        variant="plain"
+        headingLevel={3}
+        title="The board could not be loaded"
+        description="Try again to see the current standings. You can still log your activity in the meantime."
+        actions={<Button variant="outline" loading={retrying} onClick={retry}>Retry standings</Button>}
+      />
     </div>
   </>
   if (phase === 'unavailable' || !data) return unavailable
@@ -155,15 +160,16 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
   const contest = data.latestContest
   if (!contest) {
     return <>
-      <SectionHeading level={2} id="home-board-title" className="m-0 border-b border-rule px-ledger-inset py-5.5 max-xs:py-4.5" title="Official contests" />
-      <EmptyState
-        className="px-ledger-inset py-6 [&_h3]:mb-3 [&_h3]:mt-0 [&_h3]:text-lead [&_h3]:leading-150 [&>p]:mb-5 [&>p]:mt-0 [&>p]:max-w-measure-message [&>p]:leading-175 [&>p:last-child]:mb-0"
-        variant="plain"
-        headingLevel={3}
-        title="No official round right now"
-        description="Keep logging at your own pace. The next round will appear here once it’s scheduled."
-        actions={<AppLink href={links.contests} className="text-link hover:text-link-hover">Browse contests</AppLink>}
-      />
+      <div className="border-b border-rule px-ledger-inset py-5.5 max-xs:py-4.5"><SectionHeading level={2} id="home-board-title" className="m-0" title="Official contests" /></div>
+      <div className="px-ledger-inset">
+        <EmptyState
+          variant="plain"
+          headingLevel={3}
+          title="No official round right now"
+          description="Keep logging at your own pace. The next round will appear here once it’s scheduled."
+          actions={<AppLink href={links.contests} className="text-link hover:text-link-hover">Browse contests</AppLink>}
+        />
+      </div>
     </>
   }
 
@@ -175,7 +181,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
     </div>
   ) : null
   const header = (description: string, action: ReactNode) => <>
-    <SectionHeading level={2} id="home-board-title" className="m-0 border-b border-rule px-ledger-inset py-5.5 max-xs:py-4.5" title={contest.title} description={description} actions={action} />
+    <div className="border-b border-rule px-ledger-inset py-5.5 max-xs:py-4.5"><SectionHeading level={2} id="home-board-title" className="m-0" title={contest.title} description={description} actions={action} /></div>
     {join}
   </>
 
@@ -222,7 +228,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
             rowHeader: true,
             cell: row => (
               <Person you={row.user_id === viewerId}>
-                <AppLink className="home-person-link text-ink no-underline wrap-break-word hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" href={links.profile(row.user_id)}>{row.user_display_name}</AppLink>
+                <AppLink className="text-ink no-underline wrap-break-word hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" href={links.profile(row.user_id)}>{row.user_display_name}</AppLink>
               </Person>
             ),
           },
@@ -234,13 +240,14 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
         getRowProps={row => (row.user_id === viewerId ? { 'aria-current': 'true', className: 'bg-action-soft hover:bg-current-row-hover' } : {})}
       />
     ) : (
-      <EmptyState
-        className="px-ledger-inset py-6 [&_h3]:mb-3 [&_h3]:mt-0 [&_h3]:text-lead [&_h3]:leading-150 [&>p]:mb-5 [&>p]:mt-0 [&>p]:max-w-measure-message [&>p]:leading-175 [&>p:last-child]:mb-0"
-        variant="plain"
-        headingLevel={3}
-        title="No scores yet"
-        description="Standings appear here once participants log reading or listening in this round."
-      />
+      <div className="px-ledger-inset">
+        <EmptyState
+          variant="plain"
+          headingLevel={3}
+          title="No scores yet"
+          description="Standings appear here once participants log reading or listening in this round."
+        />
+      </div>
     )}
   </>
 }

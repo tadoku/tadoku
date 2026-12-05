@@ -100,14 +100,16 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
         <div>
           <section className="min-w-0 border border-rule bg-paper" aria-labelledby={title ? 'standings-title' : undefined} aria-label={title ? undefined : 'Standings'}>
             {title ? (
-              <SectionHeading
-                level={2}
-                id="standings-title"
-                className="m-0 gap-y-0 p-5 max-md:px-4 max-md:pb-4 max-md:pt-5"
-                classNames={{ title: 'text-heading max-md:text-lg' }}
-                title={title}
-                status={status}
-              />
+              <div className="p-5 max-md:px-4 max-md:pb-4 max-md:pt-5">
+                <SectionHeading
+                  level={2}
+                  id="standings-title"
+                  className="m-0 gap-y-0"
+                  classNames={{ title: 'text-heading max-md:text-lg' }}
+                  title={title}
+                  status={status}
+                />
+              </div>
             ) : null}
             <Standings
               result={standings.data}

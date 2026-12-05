@@ -20,7 +20,7 @@ export function ProfileActivity({ activity, page, date, owner }: {
   const links = useLinks()
 
   return (
-    <div className="profile-page">
+    <div>
       <ProfileHeader profile={profile} owner={owner} view="activity" overviewHref={links.profile(profile.id)} />
       <section className="mt-8" aria-label="Activity">
         {date ? (

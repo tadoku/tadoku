@@ -78,7 +78,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
   const editing = target.kind === 'edit' ? target.log : null
 
   return (
-    <div className="log-form-page">
+    <div>
       {editing ? (
         <PageHeader
           title="Edit log"
@@ -294,7 +294,7 @@ const ScoreEstimate = withPaperForm({
 
     const score = input !== undefined && data?.ok ? data.data.platform.score : undefined
     return (
-      <p className="log-form__estimate m-0 tabular-nums max-sm:basis-full" aria-live="polite">
+      <p className="m-0 tabular-nums max-sm:basis-full" aria-live="polite">
         Estimated score: <strong className="data-pending:font-regular data-pending:text-muted" data-pending={score === undefined ? '' : undefined}>{score === undefined ? '—' : score ? numberFormat.format(score) : 'N/A'}</strong>
       </p>
     )

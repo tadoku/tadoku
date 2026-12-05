@@ -167,6 +167,41 @@ try {
   if (error?.code !== 'ENOENT') throw error
 }
 
+// An app may allow a class shadcn/no-unknown-classes does not know only as a hook a test selects.
+const frontendRoot = new URL('..', import.meta.url).pathname
+async function testHookSources() {
+  const files = []
+  for (const area of ['apps', 'packages']) {
+    try {
+      files.push(...(await sourceFiles(join(frontendRoot, area))))
+    } catch (error) {
+      if (error?.code !== 'ENOENT') throw error
+    }
+  }
+  const tests = files.filter((file) => /\/(e2e|tests)\/|\.(test|spec)\.[cm]?[jt]sx?$/.test(file))
+  return Promise.all(tests.map((file) => readFile(file, 'utf8')))
+}
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+try {
+  const lint = JSON.parse(await readFile(join(frontendRoot, '.oxlintrc.paper.json'), 'utf8'))
+  const tests = await testHookSources()
+  for (const override of lint.overrides ?? []) {
+    const allow = override.rules?.['shadcn/no-unknown-classes']?.[1]?.allow ?? []
+    for (const files of override.files.filter((glob) => glob.startsWith('apps/'))) {
+      for (const name of allow) {
+        if (name.includes('*')) {
+          report(join(frontendRoot, '.oxlintrc.paper.json'), `${files} allows ${name}; Paper part names are not app hooks, so select by role, label or text`)
+          continue
+        }
+        const hook = new RegExp(`\\.${escapeRegExp(name)}(?![\\w-])|(["'\`])${escapeRegExp(name)}\\1`)
+        if (!tests.some((source) => hook.test(source))) report(join(frontendRoot, '.oxlintrc.paper.json'), `${files} allows ${name}, which no test selects; style it with utilities instead`)
+      }
+    }
+  }
+} catch (error) {
+  if (error?.code !== 'ENOENT') throw error
+}
+
 if (violations.length) {
   console.error(violations.join('\n'))
   process.exitCode = 1

@@ -71,9 +71,9 @@ function Registration({ contest, viewerId, phase }: { contest: ImmersionContestV
   const registered = registration.data?.kind === 'registered' ? registration.data.languages : null
 
   return (
-    <div className="standings-page">
+    <div>
       <PageHeader
-        className="standings-header mb-5"
+        className="mb-5"
         backLink={{ href: links.contest(contest.id), label: contest.title }}
         renderLink={renderLink}
         title={registered ? 'Update registration' : `Join ${contest.title}`}

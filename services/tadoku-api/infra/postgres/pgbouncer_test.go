@@ -19,7 +19,7 @@ import (
 func TestPgBouncerTransactionTenantIsolation(t *testing.T) {
 	u, err := url.Parse(os.Getenv("TADOKU_TEST_PGBOUNCER_URL"))
 	if err != nil || u == nil || u.User == nil {
-		t.Fatal("TADOKU_TEST_PGBOUNCER_URL must be a disposable loopback PostgreSQL DSN")
+		t.Fatal("TADOKU_TEST_PGBOUNCER_URL must be a disposable loopback PostgreSQL DSN (start the test services with: eval \"$(tools/test-services.sh up)\")")
 	}
 	password, _ := u.User.Password()
 	if u.Scheme != "postgres" ||

@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import test from 'node:test'
+
+const script = join(dirname(fileURLToPath(import.meta.url)), 'check-config.mjs')
+const json = value => JSON.stringify(value, null, 2)
+
+/** A workspace that passes every check; `changes` replaces or (with `null`) removes files. */
+function check(changes = {}) {
+  const files = {
+    'package.json': json({pnpm: {overrides: {react: '18.2.0', 'react-dom': '18.2.0'}}, devDependencies: {'oxlint-tsgolint': '7.0.2009'}}),
+    'pnpm-lock.yaml': "packages:\n  oxlint-tsgolint@7.0.2009:\n    resolution: {}\n",
+    '.oxlintrc.json': json({categories: {correctness: 'off'}, overrides: [{files: ['apps/**'], rules: {}}]}),
+    '.oxlintrc.types.json': json({rules: {'typescript/no-unsafe-call': 'error'}, overrides: [{files: ['apps/webv3/src/lib/legacy.ts'], rules: {'typescript/no-unsafe-call': 'off'}}]}),
+    'apps/webv3/package.json': json({dependencies: {'api-client': 'workspace:*', zod: '4.6.6'}}),
+    'apps/webv3/src/lib/zod.ts': 'export { z } from "zod/mini"\n',
+    'apps/webv3/vite.config.ts': "export default { ssr: { noExternal: ['@tanstack/react-query', 'zod'] } }\n",
+    'apps/authv2/package.json': json({dependencies: {'api-client': 'workspace:*'}}),
+    'apps/authv2/src/index.ts': 'export const schema = "zod is a word here"\n',
+    ...changes,
+  }
+  const root = mkdtempSync(join(tmpdir(), 'check-config-'))
+  try {
+    for (const [name, content] of Object.entries(files)) {
+      if (content === null) continue
+      mkdirSync(dirname(join(root, name)), {recursive: true})
+      writeFileSync(join(root, name), content)
+    }
+    return spawnSync(process.execPath, [script, root], {encoding: 'utf8'})
+  } finally {
+    rmSync(root, {recursive: true, force: true})
+  }
+}
+
+const fails = (result, pattern) => {
+  assert.notEqual(result.status, 0, result.stdout + result.stderr)
+  assert.match(result.stderr, pattern)
+}
+
+test('accepts a workspace that follows every rule', () => {
+  const result = check()
+  assert.equal(result.status, 0, result.stderr)
+})
+
+test('rejects a lint category that is turned on, at the top or in an override', () => {
+  fails(check({'.oxlintrc.json': json({categories: {correctness: 'error'}})}), /\.oxlintrc\.json: .*categor/)
+  fails(check({'.oxlintrc.paper.json': json({overrides: [{files: ['**'], categories: {suspicious: 'warn'}}]})}), /\.oxlintrc\.paper\.json: .*categor/)
+})
+
+test('requires an exact oxlint-tsgolint version and no tsrs', () => {
+  fails(check({'package.json': json({pnpm: {overrides: {react: '18.2.0', 'react-dom': '18.2.0'}}, devDependencies: {'oxlint-tsgolint': '^7.0.2009'}})}), /oxlint-tsgolint/)
+  fails(check({'apps/authv2/package.json': json({dependencies: {'api-client': 'workspace:*'}, devDependencies: {tsrs: '1.0.0'}})}), /tsrs/)
+  fails(check({'pnpm-lock.yaml': "packages:\n  '@oxc-project/tsrs@1.0.0':\n    resolution: {}\n"}), /tsrs/)
+})
+
+test('rejects turning an unsafe-value check off for a whole application or package', () => {
+  for (const files of [['apps/webv3/**'], ['apps/webv3/src/**/*.{ts,tsx}'], ['packages/*/**'], ['**/*.ts']]) {
+    fails(check({'.oxlintrc.types.json': json({overrides: [{files, rules: {'typescript/no-unsafe-member-access': 'off'}}]})}), /no-unsafe-member-access/)
+  }
+  fails(check({'.oxlintrc.types.json': json({rules: {'typescript/no-unsafe-return': 0}})}), /no-unsafe-return/)
+})
+
+test('requires an application to declare zod exactly when its own code imports it', () => {
+  fails(check({'apps/webv3/src/lib/zod.ts': null}), /apps\/webv3.*declares zod/)
+  fails(check({'apps/authv2/src/index.ts': 'import { z } from "zod"\nexport const schema = z.string()\n'}), /apps\/authv2.*imports zod/)
+})
+
+test('requires webv3 to bundle zod into its server build', () => {
+  fails(check({'apps/webv3/vite.config.ts': "export default { ssr: { noExternal: ['@tanstack/react-query'] } }\n"}), /noExternal/)
+})
+
+test('requires React to be pinned to 18.2.0 for the whole workspace', () => {
+  fails(check({'package.json': json({pnpm: {overrides: {react: '^18.2.0', 'react-dom': '18.2.0'}}, devDependencies: {'oxlint-tsgolint': '7.0.2009'}})}), /react/)
+  fails(check({'package.json': json({devDependencies: {'oxlint-tsgolint': '7.0.2009'}})}), /react/)
+})

@@ -28,9 +28,6 @@ and `Relationships` (`services/tadoku-api/internal/permissions/relationships.go`
 for writes, cleanup and reads. Each runs in the context tenant, joins the
 context's transaction and fails closed.
 
-- `AllowedFor` and `AllowedForEach` read no request identity and never
-  authorize the actor; see
-  [Checks in application operations](./authorization.md#checks-in-application-operations).
 - Call `RevokeObject` from `app/` in the transaction that deletes the object.
 - `Read` returns stored relationships without evaluating rules; use a check
   for anything that depends on rules.

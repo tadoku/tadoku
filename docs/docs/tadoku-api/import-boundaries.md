@@ -6,19 +6,6 @@ sidebar_position: 8
 
 # Import boundaries
 
-Read this when you add an import, a package or a feature, or change a Bazel
-`visibility`.
-
-Bazel target `visibility` and the package groups in
-`services/tadoku-api/BUILD.bazel` are the primary boundary for the layers in
-[Code ownership](./index.md#code-ownership). `bazel run //tools/ci/depolicy`,
-configured in `.depolicy.yaml`, backs them up by scanning every Go file,
-including tests and files excluded by build tags. `tools/check` runs every
-import check for a change.
-
-The worker library must not import `app/permissionmodel`; only its tests may,
-because Bazel visibility cannot separate a package's tests from its library.
-
 ## Adding a package
 
 Gazelle creates new Go libraries as public, and CI rejects that. Replace it

@@ -20,9 +20,6 @@ its source is the fragments in `services/tadoku-api/spec/openapi/`, bundled into
   Oathkeeper. The edge removes client branch headers, so only branch hosts and
   in-cluster callers forwarding the selection choose a test tenant; production
   Oathkeeper signs an empty, rejected tenant for a malformed route.
-- **Permissions** record who is an administrator and who is banned in each
-  tenant. They are read on every request that needs them, never cached and
-  never put in the token.
 
 ## Email access tokens
 
@@ -31,11 +28,6 @@ verifies them in `services/tadoku-api/features/authz/tokens/`, and proxy
 admission never grants email access. See
 [Tenant lifecycle command](../tadoku-api/tenant-lifecycle.md#email-access-tokens)
 for issuance and revocation.
-
-## Identity reads
-
-Profile and moderation read accounts through `identity.Reader`. Read access
-does not authorize shared provider mutations.
 
 ## Permission model
 

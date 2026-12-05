@@ -8,10 +8,7 @@ sidebar_position: 5.5
 
 ## Before changing code
 
-Search `services/tadoku-api/spec/tla/` for the path of the file you are
-changing. A model's header must name every source file it describes. When a
-model's header names yours, update the model in the same pull request and run
-its check.
+A model's header must name every source file it describes.
 
 ## Run the checks
 

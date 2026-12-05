@@ -9,19 +9,7 @@ Read this when a feature uses a concern that many features share, or when you
 design a new one.
 
 A cross-cutting concern is behavior that many features need and none should
-build again. It has four parts, each with one home:
-
-| Part | What it is | Home |
-| --- | --- | --- |
-| Core logic | Generic logic that knows no feature names. It declares a small interface, a port, for the state it needs. | `services/tadoku-api/internal/<concern>` |
-| State | A table owned by one feature's repository, or an external system behind an adapter | `services/tadoku-api/features/<owner>` or `services/tadoku-api/infra/<provider>` |
-| Vocabulary | The concrete entries, such as which permissions exist | The feature they describe, or `services/tadoku-api/domain/<concept>` when one feature produces them and another consumes them |
-| Enforcement | When to check, write, enqueue or record | An application in `services/tadoku-api/app/`: `app/api` for HTTP operations, `app/worker` for job handlers |
-
-A composition root constructs the state owner, builds the core logic over it
-and hands both to `app/`. Using an existing concern needs only vocabulary in the
-feature and enforcement in `app/`: no core logic, no storage and no import
-exception.
+build again. `.depolicy.yaml` lists its four parts and where each lives.
 
 ## Rules
 
@@ -31,15 +19,8 @@ exception.
 - **Core logic provides the complete set of building blocks for its domain,**
   so features compose them instead of extending it. Its options and
   configuration still follow current needs.
-- **Core logic declares its port, the state owner implements it, and a
-  composition root wires them.** A port with one production implementation is
-  allowed at this boundary; see
-  [Dependencies](../tadoku-api/conventions.md#dependencies).
 - **`app/` enforces inside the transaction of the write it follows.** Features
   return values for it to act on, such as jobs to enqueue.
-
-Feature-flag vocabulary is the exception: it is declared centrally, as
-[Adding a flag](./feature-flags.md#adding-a-flag) describes.
 
 ## Add a feature's entries
 

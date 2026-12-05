@@ -193,7 +193,11 @@ function edgeText(node, side) {
   if (node?.type === 'Literal' && typeof node.value === 'string') return node.value
   if (node?.type === 'TemplateLiteral') return node.quasis[side === 'end' ? node.quasis.length - 1 : 0].value.cooked ?? ''
   if (node?.type === 'BinaryExpression' && node.operator === '+') return edgeText(side === 'end' ? node.right : node.left, side)
-  if (node?.type === 'ConditionalExpression') return edgeText(node.consequent, side) ?? edgeText(node.alternate, side)
+  // A conditional is glued when either branch is.
+  if (node?.type === 'ConditionalExpression') {
+    const texts = [edgeText(node.consequent, side), edgeText(node.alternate, side)].filter(text => text)
+    return texts.find(text => side === 'end' ? /\S$/.test(text) : /^\S/.test(text)) ?? texts[0]
+  }
   return undefined
 }
 
@@ -267,7 +271,9 @@ const deterministicFixtures = {
   meta: { type: 'problem', docs: { description: 'Disallow clocks and randomness in catalogue examples and fixtures' }, schema: [] },
   create(context) {
     const report = (node) => context.report({ node, message: 'Catalogue fixtures must be deterministic; use a fixed date or value' })
-    const member = (callee, object, property) => callee.type === 'MemberExpression' && callee.object.name === object && callee.property.name === property
+    // `crypto.randomUUID`, and through a global such as `window.crypto.randomUUID`.
+    const member = (callee, object, property) => callee.type === 'MemberExpression' && callee.property.name === property &&
+      (callee.object.name ?? callee.object.property?.name) === object
     return {
       CallExpression(node) {
         if (member(node.callee, 'Date', 'now') || member(node.callee, 'Math', 'random') || member(node.callee, 'crypto', 'randomUUID') ||

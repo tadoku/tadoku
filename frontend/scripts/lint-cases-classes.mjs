@@ -27,4 +27,5 @@ export const classCases = [
   ['apps/webv3/src', 'class-template-in-predicate', 'import {cn} from "paper-ui"; export const Example = ({path, id}: {path: string, id: string}) => <a className={cn("p-2", path.startsWith(`/contests/${id}`) && "font-semibold")} />', null],
   ['apps/webv3/src', 'class-template-in-comparison', 'export const Example = ({path, slug}: {path: string, slug: string}) => <a className={path === `/blog/${slug}` ? "font-bold" : "hidden"} />', null],
   ['apps/webv3/src', 'class-conditional-prefix', 'export const Example = ({foreground, tone}: {foreground: boolean, tone: string}) => <div className={(foreground ? "text-" : "bg-") + tone} />', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-conditional-prefix-second', 'export const Example = ({fg, tone}: {fg: boolean, tone: string}) => <div className={(fg ? "" : "bg-") + tone} />', 'paper/no-class-fragments'],
 ]

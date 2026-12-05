@@ -184,7 +184,7 @@ func scenarioParallel(s *source, function *ast.FuncDecl) {
 
 func isSentinel(expr ast.Expr) bool {
 	name := lastName(expr)
-	return strings.HasPrefix(name, "Err") || strings.HasPrefix(name, "err") && name != "err"
+	return strings.HasPrefix(name, "Err") || strings.HasPrefix(name, "err") && name != "err" || name == "EOF"
 }
 
 const decodeMessage = "compare the raw response; do not decode it into generated OpenAPI types"

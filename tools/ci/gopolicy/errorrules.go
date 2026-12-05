@@ -39,7 +39,7 @@ func errorf(s *source, call *ast.CallExpr) {
 }
 
 func declarationRules(s *source) {
-	featureFile := s.in("features/") && !s.in("features/authz/tokens/domain.go")
+	featureFile := s.in("features/")
 	domainFile := path.Base(s.rel) == "domain.go"
 	errorBlocks := 0
 	for _, decl := range s.file.Decls {

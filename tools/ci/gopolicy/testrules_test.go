@@ -9,8 +9,8 @@ func TestAnalyzeTestRules(t *testing.T) {
 			path: api + "features/logs/logs_repository_test.go",
 			source: "package logs\n\nimport (\n\t\"io\"\n\t\"reflect\"\n\t\"testing\"\n)\n\nvar ErrX error\n\n" +
 				"func TestX(t *testing.T) {\n\tvar c io.Closer\n\tdefer c.Close()\n\tvar err error\n" +
-				"\tif err == ErrX {\n\t}\n\t_ = reflect.DeepEqual(err, ErrX)\n}\n",
-			want: []string{"test-checks", "test-checks", "test-checks"},
+				"\tif err == ErrX {\n\t}\n\t_ = reflect.DeepEqual(err, ErrX)\n\tif err != io.EOF {\n\t}\n}\n",
+			want: []string{"test-checks", "test-checks", "test-checks", "test-checks"},
 		},
 		{
 			name: "test cleanup and errors.Is",

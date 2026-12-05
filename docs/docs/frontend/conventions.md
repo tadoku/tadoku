@@ -13,26 +13,20 @@ in data hooks; screens own product state and effects.
 
 ## Legacy applications
 
-webv2 and styleguide use the `ui` package; never write custom button or form
-styles there.
-
-Wrap every table in `.table-container`. Keep the table and its rows transparent
-(translucent tints are fine) so its scroll shadows show. When the table has no
+When a legacy table has no
 focusable content, give the wrapper `role="region"`, `tabIndex={0}` and
 `aria-labelledby` (or `aria-label`) so keyboard users can scroll it.
 
 ## Forms
 
-Legacy applications use `react-hook-form`; Paper applications use TanStack Form
-through `usePaperForm`, as [Paper composition](paper-composition.md#form-composition)
-describes. Never keep form fields in plain `useState`, and never bridge the two
-libraries.
+Paper forms are described in [Paper composition](paper-composition.md#form-composition).
+Never keep form fields in plain `useState`.
 
 In Paper forms, use `form.reset(values, { keepDefaultValues: true })` to load
 another draft without replacing the hook's default values on the next render.
 
 In legacy forms, wrap custom inputs such as the code editor with
-`useController()`, and submit with `methods.handleSubmit()` so validation runs.
+`useController()`.
 
 ## Cross-app URLs
 
@@ -43,8 +37,7 @@ sibling origins; never hold them in module-level constants.
 
 ## Authentication flows
 
-Webv2 protected pages use `useSessionOrRedirect()` from
-`frontend/apps/webv2/app/common/session.ts`. Webv3 sessions are described in
+Webv3 sessions are described in
 [Account sessions](webv3.md#account-sessions).
 
 ## Calling Tadoku API
@@ -57,5 +50,4 @@ URL, request or response type, or response schema by hand; see
 
 webv3, authv2, paper-styleguide and `paper-ui` follow
 [Paper composition](paper-composition.md), which also describes
-`pnpm check:paper-boundaries`. Keep application services and routers out of
-`paper-ui`.
+`pnpm check:paper-boundaries`.

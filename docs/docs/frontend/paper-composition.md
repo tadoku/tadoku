@@ -7,8 +7,6 @@ description: How Tadoku Paper splits UI into paper-ui controls, documented produ
 
 Read this when you build or review a screen in a Paper application or change `paper-ui`.
 
-Screens may import local pattern components and `paper-ui` controls. Pattern components may import `paper-ui`. `paper-ui` must not import an application, router, API client, or product service. An application passes data, links, and callbacks into any extracted pattern component; it still owns their effects.
-
 ## Form composition
 
 Paper screens use `usePaperForm` from `paper-ui`, built with TanStack Form's
@@ -55,7 +53,7 @@ Put a component in its own file when its API, examples, tests, or consumers warr
 | Filters for one list | `FilterMenu` beside the section heading, and `AppliedFilters` with `variant="removable"` below it. See [Filters](#filters) |
 | Page links for a long list | `Pagination`, once, below the list it pages. It isn't designed to sit above a list. In a narrow column, such as a list beside its detail, pass `compact` for one line of Previous, Page X of Y and Next |
 
-These controls own semantics, spacing and type roles, not page layout: screens keep page grids, columns, breakpoints, a main column beside an aside, and page-specific typography, and pass `className`, or `classNames` keyed by part, for them. [Paper styling](paper-styling.md) explains the tokens and utilities they use.
+[Paper styling](paper-styling.md) explains the tokens and utilities these controls use.
 
 When a group pairs a quiet action (ghost, destructive ghost or a Cancel) with a filled or outline one, the quiet action comes first so the stronger action ends the row.
 
@@ -84,11 +82,7 @@ actions do.
 application-owned button through `trigger`. A supplied trigger owns its markup
 and appearance; Paper adds the accessible menu name, open state, keyboard
 behavior and focus return while preserving its ref. Do not combine it with
-`iconOnly`, `triggerIcon` or `triggerVariant`.
-
-Style the supplied button and its owned children through hover and
-`data-popup-open` state. Never reach through Paper's internal wrappers with
-descendant selectors. The implementation is in
+`iconOnly`, `triggerIcon` or `triggerVariant`. The implementation is in
 `frontend/packages/paper-ui/src/components/overlays/ActionMenu/ActionMenu.tsx`.
 
 ## Filters
@@ -108,11 +102,9 @@ The Filter bar catalogue pattern, in `frontend/packages/paper-ui/src/catalog/exa
 
 For each catalogue pattern, record:
 
-- The task it helps with, when to use it, and when to avoid it.
-- Its anatomy and content order, including what each action does.
 - Relevant loading, empty, error, unavailable, permission-limited, and success states. Show only states that the task can actually reach.
-- Responsive, keyboard, and assistive-technology behavior.
-- Which data and effects belong to the consuming screen, and whether the example is guidance or an exported component.
-- The controls it composes and at least one consuming screen or journey.
+- Responsive behavior.
+- Which data and effects belong to the consuming screen.
+- At least one consuming screen or journey.
 
-Use realistic, deterministic catalogue fixtures to illustrate the contract. Verify application behavior through the real screen; a fixture alone cannot prove data flow or persistence. When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.
+Use realistic catalogue fixtures to illustrate the contract. Verify application behavior through the real screen; a fixture alone cannot prove data flow or persistence. When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.

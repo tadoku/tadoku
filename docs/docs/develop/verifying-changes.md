@@ -38,11 +38,5 @@ When a TypeScript service's `package.json` changes, run `pnpm install` at the
 repository root and commit `pnpm-lock.yaml`.
 
 For tenant image, overlay or lifecycle changes, `verify-dev-base.yaml` runs the
-disposable base proof. No workflow validates the rendered base, so also run:
-
-```sh
-kubectl --context homelab-talos-dev kustomize k8s/dev/base |
-  kubeconform -strict -summary -ignore-missing-schemas
-```
-
-Complete the applicable live gates in `.dev/acceptance.md`.
+disposable base proof and `verify-dev-base-static.yaml` validates the rendered
+base. Complete the applicable live gates in `.dev/acceptance.md`.

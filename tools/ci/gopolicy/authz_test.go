@@ -3,7 +3,10 @@ package main
 import (
 	"go/parser"
 	"go/token"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -32,6 +35,25 @@ func TestAnalyzeAuthz(t *testing.T) {
 			path:   "services/tadoku-api/app/api/authz.go",
 			source: "package api\n\nvar check = c.AllowedForEach\n",
 			want:   []string{"subject-check-outside-authz"},
+		},
+		{
+			name:   "subject check in the authz token subpackage",
+			path:   "services/tadoku-api/features/authz/tokens/tokens_service.go",
+			source: "package tokens\n\nfunc f() { c.AllowedFor(ctx, p, id) }\n",
+			want:   []string{"subject-check-outside-authz"},
+		},
+		{
+			name: "feature calls an identity mutation function",
+			path: "services/tadoku-api/features/profile/profile_service.go",
+			source: "package profile\n\n" + identityImport +
+				"func f() { identity.SeedCanonicalDevelopmentAccounts(nil) }\n",
+			want: []string{"identity-mutation-holder"},
+		},
+		{
+			name:   "infra holds the identity service",
+			path:   "services/tadoku-api/infra/postgres/x.go",
+			source: "package postgres\n\n" + identityImport + "var s *identity.Service\n",
+			want:   []string{"identity-mutation-holder"},
 		},
 		{
 			name:   "authz reads roles",
@@ -106,5 +128,24 @@ func TestAnalyzeAuthz(t *testing.T) {
 				t.Errorf("rules = %v, want %v", got, test.want)
 			}
 		})
+	}
+}
+
+func TestCheckReportsAuthz(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "services", "tadoku-api", "app", "api")
+	if err := os.MkdirAll(filepath.Join(root, "tools"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	source := "package api\n\nfunc f() { c.AllowedFor(ctx, p, id) }\n"
+	if err := os.WriteFile(filepath.Join(dir, "x.go"), []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := check(root, &out); err == nil || !strings.Contains(out.String(), "subject-check-outside-authz") {
+		t.Errorf("check() error = %v, want a subject-check-outside-authz violation; output:\n%s", err, out.String())
 	}
 }

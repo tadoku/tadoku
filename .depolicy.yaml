@@ -4,7 +4,7 @@
 #
 # Layers, relative to services/tadoku-api/:
 #   transport/http -> app/api -> features/<feature> -> generated/sqlc/<feature>
-#   app/* and features/<feature> -> domain/<concept>
+#   app/api, app/worker, app/tenantlifecycle and features/<feature> -> domain/<concept>
 #   cmd/* composes everything; internal/ is technical support for every layer.
 #
 # A concern many features share has four parts, each with one home:
@@ -12,7 +12,8 @@
 #   state        features/<owner> or infra/<provider>, which implements that port
 #   vocabulary   the feature it describes, or domain/<concept> when another feature consumes it
 #   enforcement  app/api for HTTP operations, app/worker for job handlers
-# A composition root in cmd/ builds the state owner and the core logic over it and hands both to app/.
+# A composition root in cmd/ builds the state owner and the core logic over it and hands both to app/. Using an
+# existing concern needs only vocabulary in the feature and enforcement in app/: no core logic, storage or exception.
 version: 1
 
 rule-sets:
@@ -51,6 +52,8 @@ policies:
       rules:
         - use: language-dependencies
         - use: feature-composition
+        - id: external-tests
+          allow: [local:services/tadoku-api/app/api]
 
   # cmd/tadoku-worker injects the permission model, so the worker never builds a different one.
   - id: worker-application
@@ -60,6 +63,8 @@ policies:
       rules:
         - use: language-dependencies
         - use: feature-composition
+        - id: external-tests
+          allow: [local:services/tadoku-api/app/worker]
         - id: test-only-permission-model
           allow: [local:services/tadoku-api/app/permissionmodel]
 

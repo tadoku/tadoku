@@ -39,6 +39,13 @@ func TestPolicy(t *testing.T) {
 			files: map[string]string{"app/worker/model_test.go": imports("worker", "app/permissionmodel")},
 		},
 		{
+			name: "external test packages import their own package",
+			files: map[string]string{
+				"app/api/app_test.go":        imports("api_test", "app/api"),
+				"app/worker/runtime_test.go": imports("worker_test", "app/worker"),
+			},
+		},
+		{
 			name:  "api imports the worker",
 			files: map[string]string{"app/api/jobs.go": imports("api", "app/worker")},
 			want:  `import "` + api + `app/worker" is denied by policy "api-application"`,

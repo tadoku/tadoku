@@ -54,14 +54,20 @@ while read -r path; do
   fi
 done < <(tree_diff --no-renames --name-only --diff-filter=A "$base")
 changed=$(tree_diff --no-renames --name-only "$base")
+# Model headers name their sources; docs pages they cite are background, not sources.
 for model in services/tadoku-api/spec/tla/*.tla; do
-  [[ -f $model && ${TLA_UNAFFECTED:-} != true ]] || continue
-  grep -qxF "$model" <<<"$changed" && continue
+  [[ -f $model ]] || continue
+  model_changed=false
+  grep -qxF "$model" <<<"$changed" && model_changed=true
   while read -r source; do
-    grep -qxF "$source" <<<"$changed" || continue
-    echo "::error file=$source::$source is a source of $model; update the model in the same pull request and run \
-its check, or add the tla-unaffected label when the change cannot affect the model."
-    status=1
-  done < <(sed -nE 's/^\\\*[[:space:]]+(services\/[^[:space:]]+).*/\1/p' "$model")
+    if [[ ! -e $source ]]; then
+      echo "::error file=$model::$model names $source, which does not exist; update the model's header."
+      status=1
+    elif [[ $model_changed == false && ${TLA_UNAFFECTED:-} != true ]] && grep -qxF "$source" <<<"$changed"; then
+      echo "::error file=$source::$source is a source of $model; update the model in the same pull request and run \
+its check, or add the tla-unaffected label (TLA_UNAFFECTED=true locally) when the change cannot affect the model."
+      status=1
+    fi
+  done < <(sed -nE 's/^\\\*[[:space:]]+([^[:space:]]+\/[^[:space:]]+).*/\1/p' "$model" | grep -v '^docs/')
 done
 exit "$status"

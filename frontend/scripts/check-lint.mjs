@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { cleanupCases } from './lint-cases-cleanup.mjs'
 import { legacyCases } from './lint-cases-legacy.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -79,13 +80,7 @@ const cases = process.argv.includes('--effects')
   ['apps/webv3/src', 'raw-button', 'export const Example = () => <button type="button" className="border-0 p-2">Save</button>', 'paper/button-recipe'],
   ['apps/webv3/src', 'unstyled-button', 'export const Example = () => <button type="button">Save</button>', 'paper/button-recipe'],
   ['apps/webv3/src', 'recipe-button', 'import {buttonClassName, cn} from "paper-ui"; export const Example = () => <><button type="button" className={buttonClassName({variant: "ghost"})}>Save</button><button type="button" className={cn(buttonClassName({variant: "outline"}), "w-full")}>Save</button></>', null],
-  ['apps/webv3/src', 'effect-no-cleanup', 'import {useEffect} from "react"; export function Example({on}: {on: () => void}) {\n// oxlint-disable-next-line paper/no-effect -- Follow the browser window size for the chart.\nuseEffect(() => { window.addEventListener("resize", on) }, [on]); return null }', 'paper/effect-cleanup'],
-  ['apps/webv3/src', 'effect-cleanup', 'import {useEffect} from "react"; export function Example({on}: {on: () => void}) {\n// oxlint-disable-next-line paper/no-effect -- Follow the browser window size for the chart.\nuseEffect(() => { window.addEventListener("resize", on); return () => window.removeEventListener("resize", on) }, [on]); return null }', null],
-  ['apps/webv3/src', 'effect-expression-listener', 'import {useEffect} from "react"; export function Example({on}: {on: () => void}) {\n// oxlint-disable-next-line paper/no-effect -- Follow the browser window size for the chart.\nuseEffect(() => window.addEventListener("resize", on), [on]); return null }', 'paper/effect-cleanup'],
-  ['apps/webv3/src', 'effect-branch-cleanup', 'import {useEffect} from "react"; export function Example({on, ready}: {on: () => void, ready: boolean}) {\n// oxlint-disable-next-line paper/no-effect -- Follow the browser window size for the chart.\nuseEffect(() => { if (ready) { window.addEventListener("resize", on); return () => window.removeEventListener("resize", on) } }, [on, ready]); return null }', null],
-  ['apps/webv3/src', 'effect-returned-unsubscribe', 'import {useEffect} from "react"; export function Example({store, on}: {store: {subscribe: (f: () => void) => () => void}, on: () => void}) {\n// oxlint-disable-next-line paper/no-effect -- Follow the store for the chart.\nuseEffect(() => store.subscribe(on), [store, on]); return null }', null],
-  ['apps/webv3/src', 'effect-returns-nothing', 'import {useEffect} from "react"; export function Example({on, ready}: {on: () => void, ready: boolean}) {\n// oxlint-disable-next-line paper/no-effect -- Follow the browser window size for the chart.\nuseEffect(() => { window.addEventListener("resize", on); return undefined }, [on]); return null }', 'paper/effect-cleanup'],
-  ['apps/webv3/src', 'effect-partial-cleanup', 'import {useEffect} from "react"; export function Example({on, ready}: {on: () => void, ready: boolean}) {\n// oxlint-disable-next-line paper/no-effect -- Follow the browser window size for the chart.\nuseEffect(() => { window.addEventListener("resize", on); if (ready) return () => window.removeEventListener("resize", on) }, [on, ready]); return null }', 'paper/effect-cleanup'],
+  ...cleanupCases,
   ['apps/webv3/src', 'status-constant', 'const ACTIVE = "active"; export const Example = ({status}: {status: string}) => <div className={status === ACTIVE ? "p-4" : "p-2"} />', null],
   ['apps/webv3/src', 'slot-part-selector', 'import {Table} from "paper-ui"; export const Example = () => <Table tableClassName="[&_.paper-button]:hidden" rows={[]} columns={[]} />', 'paper/no-part-selectors'],
   ['apps/webv3/src', 'used-string-constant', 'const styles = "p-4"; export const Example = () => <div className={styles} />', 'paper/no-class-fragments'],

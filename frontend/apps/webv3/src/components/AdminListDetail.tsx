@@ -1,7 +1,7 @@
 import { useRouterState } from '@tanstack/react-router'
 import { Button, Tabbar, cn, type TabbarItem } from 'paper-ui'
 import { forwardRef, useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { renderLink } from './router-link'
+import { renderExactLink } from './router-link'
 
 /**
  * An admin section as a list beside the selected item. From `lg` the list column stays beside `children`; below it the
@@ -24,13 +24,15 @@ export function AdminListDetail({ list, open, children }: { list: ReactNode; ope
 }
 
 /**
- * The selected item in an `AdminListDetail`: a tab bar when it has more than one view, the view, and an optional
- * inspector that sits beside the view from `xl` and below it under `xl`. A `flush` view, such as an editor, fills the
+ * The selected item in an `AdminListDetail`: an optional `header`, a tab bar under it when the item has more than one
+ * view, the view, and an optional inspector that sits beside them from `xl` and below them under `xl`. A `flush` view, such as an editor, fills the
  * column edge to edge and at least its height, and brings its own tabs.
  */
-export function AdminDetail({ label, tabs = [], flush = false, inspector, children }: {
+export function AdminDetail({ label, header, tabs = [], flush = false, inspector, children }: {
   /** Names the tab bar, such as "User sections". */
   label: string
+  /** The item's page header, which stays above the tab bar whichever view is open. */
+  header?: ReactNode
   tabs?: TabbarItem[]
   flush?: boolean
   inspector?: Inspector
@@ -41,7 +43,8 @@ export function AdminDetail({ label, tabs = [], flush = false, inspector, childr
   return (
     <div className={cn('grid min-w-0', inspector && 'xl:grid-cols-admin-inspector')}>
       <div className={flush ? 'flex min-w-0 flex-col' : 'min-w-0 px-gutter pb-frame-bottom pt-frame-top'}>
-        {tabs.length > 1 ? <Tabbar links={tabs} label={label} currentPath={currentPath} renderLink={renderLink} className="mb-6" /> : null}
+        {header}
+        {tabs.length > 1 ? <Tabbar links={tabs} label={label} currentPath={currentPath} renderLink={renderExactLink} className="mb-6" /> : null}
         {children}
       </div>
       {inspector ? (

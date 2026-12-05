@@ -126,8 +126,8 @@ test('opening a user keeps the list, its search and page, and shows their profil
   await expect(account(page).getByRole('button')).toHaveText(['Ban…', 'Delete account…'])
   const [heading, remove] = [await access(page).getByRole('heading').boundingBox(), await account(page).getByRole('button', { name: 'Delete account…' }).boundingBox()]
   expect(remove!.y, 'the deletion sits below the rows').toBeGreaterThan(heading!.y + heading!.height)
-  // One view has no tab bar.
-  await expect(page.getByRole('navigation', { name: 'User sections' })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'User sections' }).getByRole('link', { name: 'Profile' }))
+    .toHaveAttribute('aria-current', 'page')
 
   // A page of the list stays selected while a user is open.
   await page.goto('/admin/users?page=2')

@@ -36,7 +36,7 @@ export function PageActions({ label, primary = [], secondary = [] }: {
     onSelect: 'href' in action ? () => void navigate({ to: action.href }) : action.onSelect,
   })
   const button = (action: PageAction, hidden: string) => {
-    const className = buttonClassName({ variant: action.variant ?? 'outline', className: hidden })
+    const recipe = { variant: action.variant ?? 'outline', className: hidden } as const
     const content = (
       <>
         {action.icon ? <span className={iconClassName('compact', '*:size-full')} aria-hidden="true">{action.icon}</span> : null}
@@ -44,8 +44,8 @@ export function PageActions({ label, primary = [], secondary = [] }: {
       </>
     )
     return 'href' in action
-      ? <AppLink key={action.id} className={className} href={action.href}>{content}</AppLink>
-      : <button key={action.id} type="button" className={className} disabled={!hydrated} onClick={action.onSelect}>{content}</button>
+      ? <AppLink key={action.id} className={buttonClassName(recipe)} href={action.href}>{content}</AppLink>
+      : <button key={action.id} type="button" className={buttonClassName(recipe)} disabled={!hydrated} onClick={action.onSelect}>{content}</button>
   }
 
   return (

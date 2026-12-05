@@ -10,7 +10,7 @@ export default function ReadingSummary() {
       <p className={typography({ role: 'metadata' })}>
         Japanese · September 1–5
       </p>
-      <a href="/patterns/logging">View reading</a>
+      <a href="#reading">View reading</a>
     </Surface>
   )
 }

@@ -105,6 +105,7 @@ function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
     <Modal
       trigger={(
         // Muted until pointed at or focused: the row stays calm, and the confirmation names the consequence.
+        // oxlint-disable-next-line paper/button-recipe -- A muted inline text action beside the row's metadata.
         <button
           type="button"
           aria-label="Remove from contest"

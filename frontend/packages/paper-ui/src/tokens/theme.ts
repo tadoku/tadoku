@@ -51,6 +51,8 @@ const color = {
 
   'rule-subtle': themed(p.graphite[200], p.graphite[700]),
   rule: themed(p.graphite[300], p.graphite[600]),
+  /** Loading placeholders: text-shaped blocks and the lines between their rows. */
+  skeleton: themed(p.graphite[200], p.graphite[600]),
   'rule-strong': themed(p.graphite[650], p.graphite[500]),
   /** The edge of a surface lifted by a hard offset shadow: the shadow carries the weight, so the line can be soft. */
   'surface-edge': themed(p.graphite[400], p.graphite[500]),
@@ -365,7 +367,7 @@ const shadow = {
   'rail-focus': 'inset 3px 0 0 var(--color-focus)',
 } as const
 
-const opacity = { disabled: '0.56', faded: '0.5', full: '1' } as const
+const opacity = { backdrop: '0.35', disabled: '0.56', faded: '0.5', full: '1' } as const
 const strokeWidth = { hairline: '1px', ring: '2px', check: '2.5' } as const
 const scale = { enter: travel('0.98', '1'), press: '0.97', mirror: '-1' } as const
 const rotate = { eighth: '45deg', quarter: '90deg', flip: '180deg', 'chevron-up': '225deg' } as const
@@ -390,6 +392,7 @@ const gridTemplateRows = { docs: 'auto 1fr' } as const
 const blur = { scrim: '0.375rem', spoiler: '0.75rem' } as const
 
 const zIndex = {
+  behind: '-1',
   lift: '1',
   'lift-2': '2',
   'docs-navbar': '30',

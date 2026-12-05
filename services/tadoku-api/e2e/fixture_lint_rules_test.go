@@ -43,8 +43,8 @@ func TestFixtureLintRules(t *testing.T) {
 	cookieRequest := "POST /identity/logout HTTP/1.1\nHost: api.test\nCookie: tadoku_session=c2Vzc2lvbg\n\n"
 	cookieSeed := "-- Test safety: synthetic session (cookie c2Vzc2lvbg)\n" +
 		"insert into sessions (token_hash) values ('" + sha256Hex("c2Vzc2lvbg") + "');\n"
-	accounts := "insert into users (id) values ('11111111-1111-4111-8111-111111111111');\n" +
-		"insert into accounts (password_hash) values ('$2b$04$abcdefghijklmnopqrstuv');\n"
+	accounts := `insert into users (id) values ('11111111-1111-4111-8111-111111111111');
+		insert into accounts (password_hash) values ('$2b$04$abcdefghijklmnopqrstuv');`
 	baselineAdmin := strings.TrimPrefix(productionAdmin.Subject, "user:")
 
 	checkFixtureRuleCases(t, []fixtureRuleCase{
@@ -68,12 +68,12 @@ func TestFixtureLintRules(t *testing.T) {
 			name: "tenant registration without on conflict",
 			rule: lintTenantRegistrations,
 			allowed: map[string]string{
-				"Op/200_a/setup.sql": "insert into tenants (key, kind)\n" +
-					"values ('e2e/a-0000000a', 'test')\n" +
-					"on conflict (key) do nothing;\n",
+				"Op/200_a/setup.sql": `insert into tenants (key, kind)
+					values ('e2e/a-0000000a', 'test')
+					on conflict (key) do nothing;`,
 			},
 			violating: map[string]string{
-				"Op/200_b/setup.sql": "insert into tenants (key, kind) values ('e2e/b-0000000b', 'test');\n",
+				"Op/200_b/setup.sql": "insert into tenants (key, kind) values ('e2e/b-0000000b', 'test');",
 			},
 		},
 		{
@@ -150,12 +150,12 @@ func TestFixtureLintRules(t *testing.T) {
 			rule: lintCastDeletes,
 			allowed: map[string]string{
 				"accounts.sql":             accounts,
-				"Op/200_missing/setup.sql": "delete from users where id = '99999999-9999-4999-8999-999999999999';\n",
-				"Op/200_gone/finalize.sql": "delete from users where id = '11111111-1111-4111-8111-111111111111';\n",
+				"Op/200_missing/setup.sql": "delete from users where id = '99999999-9999-4999-8999-999999999999';",
+				"Op/200_gone/finalize.sql": "delete from users where id = '11111111-1111-4111-8111-111111111111';",
 			},
 			violating: map[string]string{
-				"Op/200_gone_early/setup.sql": "delete from users\n" +
-					"where id = '11111111-1111-4111-8111-111111111111';\n",
+				"Op/200_gone_early/setup.sql": `delete from users
+					where id = '11111111-1111-4111-8111-111111111111';`,
 			},
 		},
 		{
@@ -195,13 +195,15 @@ func TestFixtureLintRules(t *testing.T) {
 			name: "verify query without a final order by",
 			rule: lintVerifyOrder,
 			allowed: map[string]string{
-				"journeys/J/02_rows/verify.sql": "select id, (select count(*) from logs) as logs from users\n" +
-					"order by id;\n",
-				"journeys/J/03_scalar/verify.sql": "select (select json_agg(id order by id) from users) as users;\n",
+				"journeys/J/02_rows/verify.sql": `select id, (select count(*) from logs) as logs
+					from users
+					order by id;`,
+				"journeys/J/03_scalar/verify.sql": "select (select json_agg(id order by id) from users) as users;",
 			},
 			violating: map[string]string{
-				"journeys/J/04_unordered/verify.sql": "select (select 1 order by 1) as one, id from users\n" +
-					"where id = 'a';\n",
+				"journeys/J/04_unordered/verify.sql": `select (select 1 order by 1) as one, id
+					from users
+					where id = 'a';`,
 			},
 		},
 		{

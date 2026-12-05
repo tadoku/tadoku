@@ -11,7 +11,8 @@ import (
 
 const tenantlessSeedKeysSQL = `select i.indexrelid::regclass::text
 	from pg_index i
-	join pg_attribute a on a.attrelid = i.indrelid and a.attname = 'tenant'
+	join pg_attribute a on a.attrelid = i.indrelid
+		and a.attname = 'tenant'
 	where i.indisunique
 		and i.indrelid::regclass::text = any($1)
 		and not a.attnum = any((i.indkey::int2[])[0:i.indnkeyatts - 1])

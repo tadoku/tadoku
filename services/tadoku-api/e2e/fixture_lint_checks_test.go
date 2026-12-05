@@ -170,11 +170,12 @@ func TestCheckPrimarySeed(t *testing.T) {
 		seed    string
 		wantErr bool
 	}{
-		{name: "production rows", seed: "insert into logs (id) values ('a');\nselect 'tadoku/prod';\n"},
-		{name: "plain text with a slash", seed: "insert into pages (slug) values ('guides/start');\n"},
+		{name: "production rows", seed: `insert into logs (id) values ('a');
+			select 'tadoku/prod';`},
+		{name: "plain text with a slash", seed: "insert into pages (slug) values ('guides/start');"},
 		{
 			name:    "test tenant literal",
-			seed:    "update logs set amount = 1 where tenant = 'e2e/alpha-0000000a';\n",
+			seed:    "update logs set amount = 1 where tenant = 'e2e/alpha-0000000a';",
 			wantErr: true,
 		},
 	}

@@ -301,7 +301,8 @@ func selectReturnsSecret(stmt map[string]any, outer map[string]bool) bool {
 		}
 		if join, ok := node["JoinExpr"].(map[string]any); ok {
 			_, aliased := join["alias"]
-			return aliased || fromSecret(join["larg"]) || fromSecret(join["rarg"])
+			_, usingAliased := join["join_using_alias"]
+			return aliased || usingAliased || fromSecret(join["larg"]) || fromSecret(join["rarg"])
 		}
 		if sub, ok := node["RangeSubselect"].(map[string]any); ok {
 			if alias, ok := sub["alias"].(map[string]any); ok {

@@ -137,7 +137,9 @@ func TestCheckTree(t *testing.T) {
 					"const findValues = `-- name: FindValues :one\n" +
 					"select v.value from accounts a cross join lateral (values (a.password_hash)) v(value)\n`\n\n" +
 					"const findRenamed = `-- name: FindRenamed :one\n" +
-					"select s.session_key from sessions s(session_id, session_key) where s.session_id = $1\n`\n",
+					"select s.session_key from sessions s(session_id, session_key) where s.session_id = $1\n`\n\n" +
+					"const findUsingAlias = `-- name: FindUsingAlias :one\n" +
+					"select to_jsonb(m) from sessions a join sessions b using (tenant, token_hash) as m\n`\n",
 				api + "e2e/logs_test.go": e2eHeader +
 					"func f(raw []byte, d decoder) {\n\tvar logs []openapi.Log\n\t_ = json.Unmarshal(raw, &logs)\n" +
 					"\tone := new(openapi.Log)\n\t_ = d.Decode(one)\n\t_ = json.Unmarshal(raw, &openapi.Log{})\n" +
@@ -157,6 +159,7 @@ func TestCheckTree(t *testing.T) {
 				api + "features/email/email_sender_service.go extra-service",
 				api + "features/email/email_sender_service.go optional-dependency",
 				api + "features/posts/posts_service.go duplicated-constant",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",

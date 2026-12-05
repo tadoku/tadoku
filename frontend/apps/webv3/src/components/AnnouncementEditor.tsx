@@ -116,8 +116,10 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
         content: value.content,
         style: value.style,
         href: value.href.trim() || null,
-        startsAt: fromFieldTime(value.startsAt)!,
-        endsAt: fromFieldTime(value.endsAt)!,
+        // A closed window keeps the saved one, which a refresh may have changed since the form opened.
+        ...announcement && !editingWindow
+          ? { startsAt: announcement.startsAt, endsAt: announcement.endsAt }
+          : { startsAt: fromFieldTime(value.startsAt)!, endsAt: fromFieldTime(value.endsAt)! },
       })
       if (!result.ok) {
         return setFailure(
@@ -143,6 +145,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
     const values = form.state.values
     const baseline = announcementFields(announcement)
     return (Object.keys(baseline) as (keyof typeof baseline)[])
+      .filter(name => editingWindow || (name !== 'startsAt' && name !== 'endsAt'))
       .some(name => (name === 'title' || name === 'href' ? values[name].trim() : values[name]) !== baseline[name])
   }
   const cancelWindow = () => {
@@ -164,7 +167,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
           inspector={{
             label: 'Publishing',
             foot: announcement
-              ? <DeleteAnnouncement namespace={namespace} announcement={announcement} listHref={listHref} writing={pending} />
+              ? <DeleteAnnouncement namespace={namespace} announcement={announcement} writing={pending} />
               : null,
             rows: <>
               <div className="grid min-w-0 gap-3 pb-4">
@@ -323,10 +326,9 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
 }
 
 /** The inspector foot's delete action: confirms in a dialog that names the announcement, deletes it, then opens the list. */
-function DeleteAnnouncement({ namespace, announcement, listHref, writing }: {
+function DeleteAnnouncement({ namespace, announcement, writing }: {
   namespace: string
   announcement: AdminAnnouncement
-  listHref: string
   writing: boolean
 }) {
   const navigate = useNavigate()
@@ -355,7 +357,8 @@ function DeleteAnnouncement({ namespace, announcement, listHref, writing }: {
           const result = await deleteAnnouncement(namespace, announcement.id)
           if (!result.ok) return result.reason === 'forbidden' ? adminRefused : 'The announcement couldn’t be deleted. Try again.'
           toast.add({ title: 'Deleted.', variant: 'success' })
-          await navigate({ href: listHref, ignoreBlocker: true })
+          // The first page always exists, while this one may have been the last item on its page.
+          await navigate({ href: announcementHref.list(namespace), ignoreBlocker: true })
           return null
         },
       }}

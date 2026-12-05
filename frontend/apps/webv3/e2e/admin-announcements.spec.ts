@@ -129,6 +129,39 @@ test('leaving an announcement with unsaved changes asks first', async ({ adminCo
   }
 })
 
+test('saving another field keeps a window that another administrator changed while the editor was open', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(90_000)
+  await proveBranch(adminContext)
+  const title = `Webv3 window ${unique()}`
+  const item = await futureAnnouncement(adminContext, title)
+  const url = `${api}/content/announcements/tadoku/${item.split('/').pop()}`
+  const endsAt = new Date(Date.now() + 800 * hour)
+  endsAt.setUTCSeconds(0, 0)
+  const page = await adminContext.newPage()
+  try {
+    await page.goto(item)
+    await adminHydrated(page)
+    const opened = await statusRow(page).textContent()
+    const current = await (await adminContext.request.get(url)).json() as Record<string, unknown>
+    const changed = await adminContext.request.put(url, { data: { ...current, ends_at: endsAt.toISOString() } })
+    expect(changed.ok(), `the other administrator's change answered ${changed.status()}`).toBe(true)
+    // The editor's read goes stale after 30 seconds and refreshes when the page regains focus.
+    await expect.poll(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+      return statusRow(page).textContent()
+    }, { timeout: 60_000, intervals: [2_000] }).not.toBe(opened)
+    await titleBox(page).fill(`${title} renamed`)
+    await publishing(page).getByRole('button', { name: 'Save changes' }).click()
+    await expect(toasted(page, 'Saved.')).toBeVisible()
+    const saved = await (await adminContext.request.get(url)).json() as { title: string; ends_at: string }
+    expect(saved.title).toBe(`${title} renamed`)
+    expect(Date.parse(saved.ends_at)).toBe(endsAt.getTime())
+  } finally {
+    await adminContext.request.delete(url)
+  }
+})
+
 test('on a phone the list and an announcement are separate pages, with a way back', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(60_000)

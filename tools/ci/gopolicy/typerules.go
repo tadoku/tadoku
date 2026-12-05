@@ -234,7 +234,9 @@ func transactionParallel(s *source) {
 			case *ast.GoStmt:
 				pos = inner.Pos()
 			case *ast.CallExpr:
-				if isSelectorNamed(inner.Fun, "Go") {
+				if selector, ok := inner.Fun.(*ast.SelectorExpr); ok && selector.Sel.Name == "Go" &&
+					(strings.Contains(strings.ToLower(lastName(selector.X)), "group") ||
+						strings.HasSuffix(strings.ToLower(lastName(selector.X)), "wg")) {
 					pos = inner.Pos()
 				}
 			}

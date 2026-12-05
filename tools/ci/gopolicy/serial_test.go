@@ -47,7 +47,8 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			name: "tenant-scoped writes, scenario workers and suite setup",
 			path: api + "e2e/x_test.go",
 			source: header + "func TestX(t *testing.T) {\n" +
-				"\t_, _ = api.db.Pool.Exec(t.Context(), `insert into languages (code) values ('x')`)\n}\n\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `insert into languages (code) values ('x')`)\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `update logs set note = 'grant access' where id = 1`)\n}\n\n" +
 				"func (s *scenario) startWorker(t testing.TB) {\n\t_, _ = worker.NewApplication(deps, config)\n}\n\n" +
 				"func runTests(m *testing.M) int {\n\tjwt.TimeFunc = nil\n\treturn m.Run()\n}\n",
 		},
@@ -135,8 +136,9 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			path: api + "cmd/tadoku-api/main_test.go",
 			source: "package main\n\nimport \"testing\"\n\n" +
 				"func TestX(t *testing.T) {\n\tcfg := validConfig(t)\n\tcfg.FliptEnabled = true\n" +
-				"\tother := config{FliptEnabled: true}\n\tcfg.FliptEnabled = false\n\tuse(other)\n}\n",
-			want: []string{"serial-mutation", "serial-mutation"},
+				"\tother := config{FliptEnabled: true}\n\tcfg.FliptEnabled = false\n\tcfg.FliptEnabled = enabled\n" +
+				"\tuse(other)\n}\n",
+			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
 		},
 		{
 			name: "a real Flipt provider in another package",

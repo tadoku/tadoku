@@ -11,7 +11,7 @@ import (
 var schemaChange = regexp.MustCompile(
 	`(?i)\b(create|alter|drop)\s+(or\s+replace\s+)?` +
 		`(table|trigger|function|sequence|policy|index|role|type|view|schema|extension)\b` +
-		`|\b(grant|revoke|truncate)\b|\bsetval\s*\(`,
+		`|(^|;)\s*(grant|revoke|truncate)\b|\bsetval\s*\(`,
 )
 
 // serialMutations requires serialtest.Require before every process-wide change, as an unconditional statement of the
@@ -38,12 +38,12 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 		case *ast.AssignStmt:
 			for i, target := range node.Lhs {
 				if s.is(target, "github.com/golang-jwt/jwt/v4", "TimeFunc") ||
-					isSelectorNamed(target, "FliptEnabled") && i < len(node.Rhs) && isIdent(node.Rhs[i], "true") {
+					isSelectorNamed(target, "FliptEnabled") && i < len(node.Rhs) && !isIdent(node.Rhs[i], "false") {
 					mutations = append(mutations, node)
 				}
 			}
 		case *ast.KeyValueExpr:
-			if isIdent(node.Key, "FliptEnabled") && isIdent(node.Value, "true") {
+			if isIdent(node.Key, "FliptEnabled") && !isIdent(node.Value, "false") {
 				mutations = append(mutations, node)
 			}
 		case *ast.CallExpr:

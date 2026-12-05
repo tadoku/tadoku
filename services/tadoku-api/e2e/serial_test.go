@@ -260,7 +260,7 @@ func leftoverSharedState(ctx context.Context) error {
 	if !baseline {
 		leftovers = append(
 			leftovers,
-			errors.New("the production relationship baseline is missing; call resetRelationships after a reset"),
+			errors.New("the production relationship baseline is missing; reset PostgreSQL with resetDatabase"),
 		)
 	}
 	leftovers = append(leftovers, leftoverFaults(ctx)...)

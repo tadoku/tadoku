@@ -196,6 +196,8 @@ func TestAnalyzeTypeRules(t *testing.T) {
 			source: "package worker\n\nimport (\n" + postgresImport + ")\n\n" +
 				"func f(ctx context.Context) {\n\tgo run(ctx)\n\tgroup.Go(run)\n" +
 				"\t_ = postgres.RunInTransaction(ctx, db, func(ctx postgres.TxContext) error {\n" +
+				"\t\treturn router.Go(ctx)\n\t})\n" +
+				"\t_ = postgres.RunInTransaction(ctx, db, func(ctx postgres.TxContext) error {\n" +
 				"\t\treturn write(ctx)\n\t})\n}\n",
 		},
 	})

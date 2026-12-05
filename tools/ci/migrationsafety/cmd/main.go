@@ -32,7 +32,7 @@ func run(args []string, stderr io.Writer) int {
 	flags := flag.NewFlagSet("migrationsafety", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	queriesDir := flags.String("queries", "services/tadoku-api/sql", "directory of the application's SQL queries")
-	only := flags.String("only", "", "report only this rule")
+	only := flags.String("only", "", "report only this rule, plus SQL the check cannot read")
 	skip := flags.String("skip", "", "do not report this rule")
 	flags.Usage = func() {
 		fmt.Fprint(stderr, usage, "\n", footer, "\n")
@@ -72,8 +72,8 @@ func run(args []string, stderr io.Writer) int {
 			continue
 		}
 		for _, finding := range findings {
-			unparsed := finding.Rule == "unparsed-block"
-			if !unparsed && (*only != "" && finding.Rule != *only || finding.Rule == *skip) {
+			uninspectable := finding.Rule == "unparsed-block" || finding.Rule == "dynamic-sql"
+			if !uninspectable && (*only != "" && finding.Rule != *only || finding.Rule == *skip) {
 				continue
 			}
 			fmt.Fprintf(stderr, "%s:%d: %s: %s\n", path, finding.Line, finding.Rule, finding.Message)

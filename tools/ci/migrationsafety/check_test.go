@@ -77,6 +77,7 @@ func TestCheck(t *testing.T) {
 		{"grant role", `grant tadoku_tenant_lifecycle to tadoku_api;`, []string{"role-or-grant"}},
 		{"create role", `create role tadoku_reader nologin;`, []string{"role-or-grant"}},
 		{"alter role", `alter role tadoku_api set search_path = data;`, []string{"role-or-grant"}},
+		{"drop role", `drop role if exists tadoku_tenant_lifecycle;`, []string{"role-or-grant"}},
 		{"revoke", `revoke execute on function f(text) from public;`, nil},
 		{
 			"default privileges",

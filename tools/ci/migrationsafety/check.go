@@ -222,6 +222,7 @@ func Check(file, sql string, queries []Query) ([]Finding, error) {
 		if stmt.GetCreateRoleStmt() != nil ||
 			stmt.GetAlterRoleStmt() != nil ||
 			stmt.GetAlterRoleSetStmt() != nil ||
+			stmt.GetDropRoleStmt() != nil ||
 			stmt.GetGrantStmt().GetIsGrant() ||
 			stmt.GetGrantRoleStmt().GetIsGrant() ||
 			stmt.GetAlterDefaultPrivilegesStmt().GetAction().GetIsGrant() {

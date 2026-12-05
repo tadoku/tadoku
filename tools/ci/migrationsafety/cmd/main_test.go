@@ -26,6 +26,7 @@ func TestRun(t *testing.T) {
 		"create function f() returns int language sql as 'select 1';\ncreate index logs_x on logs(x);\n")
 	index := write("0002_index.up.sql", "create index logs_x on logs(x);\n")
 	drop := write("0003_drop.up.sql", "alter table logs drop column old_value;\n")
+	dynamic := write("0005_dynamic.down.sql", "do $$ begin execute 'create function f() returns int'; end $$;\n")
 	unparsed := write("0004_unparsed.down.sql", "do $$ begin raise notice 'open; end $$;\n")
 
 	tests := []struct {
@@ -61,6 +62,13 @@ func TestRun(t *testing.T) {
 			[]string{"-queries", queries, "-only", "db-object", unparsed},
 			1,
 			[]string{"unparsed-block"},
+			nil,
+		},
+		{
+			"dynamic sql under only",
+			[]string{"-queries", queries, "-only", "db-object", dynamic},
+			1,
+			[]string{"dynamic-sql"},
 			nil,
 		},
 		{

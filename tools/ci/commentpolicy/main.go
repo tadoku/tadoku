@@ -47,12 +47,19 @@ func check(root string, out io.Writer) error {
 				return nil
 			}
 			files++
+			rel, err := filepath.Rel(root, name)
+			if err != nil {
+				return err
+			}
+			if strings.HasPrefix(filepath.ToSlash(rel), "services/tadoku-api/domain/jobs/") && !strings.HasSuffix(name, "_test.go") {
+				for _, spec := range undocumentedJobs(file) {
+					violations++
+					fmt.Fprintf(out, "%s:%d: job %s needs a doc comment stating its replay and cancellation behavior\n",
+						rel, fset.Position(spec.Pos()).Line, spec.Name.Name)
+				}
+			}
 			for _, comment := range analyze(file, strings.HasSuffix(name, "_test.go") || strings.Contains(name, "/internal/test")) {
 				violations++
-				rel, err := filepath.Rel(root, name)
-				if err != nil {
-					return err
-				}
 				fmt.Fprintf(out, "%s:%d: Go comment must document declaration usage or begin // Test safety: in test code\n", rel, fset.Position(comment.Pos()).Line)
 			}
 			return nil
@@ -96,4 +103,30 @@ func analyze(file *ast.File, testCode bool) []*ast.Comment {
 		}
 	}
 	return violations
+}
+
+// undocumentedJobs returns exported job payload structs whose doc does not mention replay and cancellation.
+func undocumentedJobs(file *ast.File) []*ast.TypeSpec {
+	var out []*ast.TypeSpec
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			typeSpec := spec.(*ast.TypeSpec)
+			if _, ok := typeSpec.Type.(*ast.StructType); !ok || !typeSpec.Name.IsExported() {
+				continue
+			}
+			doc := typeSpec.Doc
+			if doc == nil {
+				doc = gen.Doc
+			}
+			text := strings.ToLower(doc.Text())
+			if !strings.Contains(text, "replay") || !strings.Contains(text, "cancel") {
+				out = append(out, typeSpec)
+			}
+		}
+	}
+	return out
 }

@@ -80,6 +80,8 @@ def main():
         ('prefixed host', urls, '`next.${web.host}`', '`preview-next.${web.host}`'),
         ('extended host template', urls, '`next.${web.host}`', '`next.${web.host}.example`'),
         ('env name extended with $', urls, 'process.env.TADOKU_API_URL ', 'process.env.TADOKU_API_URL$ '),
+        ('consumer left only in a line comment', urls, 'process.env.TADOKU_API_URL ', 'undefined // process.env.TADOKU_API_URL '),
+        ('env line commented out', dockerfile, 'ENV NODE_ENV=', '# ENV NODE_ENV='),
     ]
     for name, file, old, new in mutations:
         result = run_mutated(name, file, old, new)

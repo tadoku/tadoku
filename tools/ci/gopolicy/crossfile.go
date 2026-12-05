@@ -1,0 +1,252 @@
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/token"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+var (
+	approvedSecondServices = map[string]bool{
+		"features/authz.NewRoles":       true,
+		"features/identity.NewDeletion": true,
+		"features/identity.NewExpiry":   true,
+		"features/identity.NewReader":   true,
+		"features/profile.NewAvatars":   true,
+	}
+	secretColumn = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
+	devImagePull = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
+	pullName     = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
+	pullTag      = regexp.MustCompile(`\btag = "([^"]*)"`)
+	pullDigest   = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]+"`)
+	majorVersion = regexp.MustCompile(`^[0-9]+$`)
+)
+
+type declaration struct {
+	location string
+	dir      string
+	name     string
+	value    string
+}
+
+// index collects declarations and cross-package references of handwritten, non-test Tadoku API files.
+type index struct {
+	refs      map[string]map[string]bool
+	jobs      []declaration
+	domain    []declaration
+	constants []declaration
+	services  map[string][]declaration
+	optional  []declaration
+}
+
+func newIndex() *index {
+	return &index{refs: map[string]map[string]bool{}, services: map[string][]declaration{}}
+}
+
+func (x *index) add(rel string, fset *token.FileSet, file *ast.File) {
+	s := newSource(rel, file)
+	if !s.api || s.test {
+		return
+	}
+	dir := path.Dir(s.rel)
+	at := func(pos token.Pos, name, value string) declaration {
+		return declaration{location: fmt.Sprintf("%s:%d", rel, fset.Position(pos).Line), dir: dir, name: name, value: value}
+	}
+	ast.Inspect(file, func(node ast.Node) bool {
+		if selector, ok := node.(*ast.SelectorExpr); ok {
+			if importPath, name := s.ref(selector); strings.HasPrefix(importPath, apiModule) {
+				key := strings.TrimPrefix(importPath, apiModule) + "." + name
+				if x.refs[key] == nil {
+					x.refs[key] = map[string]bool{}
+				}
+				x.refs[key][dir] = true
+			}
+		}
+		return true
+	})
+	feature := strings.HasPrefix(dir, "features/")
+	for _, decl := range file.Decls {
+		switch decl := decl.(type) {
+		case *ast.GenDecl:
+			for _, spec := range decl.Specs {
+				switch spec := spec.(type) {
+				case *ast.TypeSpec:
+					if spec.Name.IsExported() && dir == "domain/jobs" {
+						x.jobs = append(x.jobs, at(spec.Pos(), spec.Name.Name, ""))
+					}
+					if spec.Name.IsExported() && s.in("domain/") && dir != "domain/jobs" {
+						x.domain = append(x.domain, at(spec.Pos(), spec.Name.Name, ""))
+					}
+				case *ast.ValueSpec:
+					for i, name := range spec.Names {
+						if name.IsExported() && s.in("domain/") && dir != "domain/jobs" {
+							x.domain = append(x.domain, at(name.Pos(), name.Name, ""))
+						}
+						if feature && len(spec.Values) == len(spec.Names) {
+							if value := constantText(s, spec.Values[i]); value != "" {
+								x.constants = append(x.constants, at(name.Pos(), name.Name, value))
+							}
+						}
+					}
+				}
+			}
+		case *ast.FuncDecl:
+			name := decl.Name.Name
+			if decl.Recv == nil && decl.Name.IsExported() && s.in("domain/") && dir != "domain/jobs" {
+				x.domain = append(x.domain, at(decl.Pos(), name, ""))
+			}
+			if !feature || !strings.HasSuffix(s.rel, "_service.go") {
+				continue
+			}
+			if decl.Recv == nil && decl.Name.IsExported() && strings.HasPrefix(name, "New") {
+				x.services[dir] = append(x.services[dir], at(decl.Pos(), name, ""))
+			}
+			if decl.Recv != nil && decl.Body != nil && len(decl.Recv.List[0].Names) == 1 && !declaresMainService(file) {
+				receiver := decl.Recv.List[0].Names[0].Name
+				ast.Inspect(decl.Body, func(node ast.Node) bool {
+					if binary, ok := node.(*ast.BinaryExpr); ok && (binary.Op == token.EQL || binary.Op == token.NEQ) &&
+						isIdent(binary.Y, "nil") && isFieldOf(binary.X, receiver) {
+						x.optional = append(x.optional, at(binary.Pos(), "", ""))
+					}
+					return true
+				})
+			}
+		}
+	}
+}
+
+func (x *index) report(report func(location, rule, message string)) {
+	for _, job := range x.jobs {
+		if len(x.refs["domain/jobs."+job.name]) == 0 {
+			report(job.location, "unused-job", "delete "+job.name+": no handler, registration or producer references it")
+		}
+	}
+	owners, firstDecl := map[string]map[string]bool{}, map[string]declaration{}
+	for _, value := range x.domain {
+		if _, ok := firstDecl[value.dir]; !ok {
+			firstDecl[value.dir], owners[value.dir] = value, map[string]bool{}
+		}
+		for dir := range x.refs[value.dir+"."+value.name] {
+			if parts := strings.SplitN(dir, "/", 3); parts[0] == "features" {
+				dir = parts[0] + "/" + parts[1]
+			}
+			if dir != value.dir {
+				owners[value.dir][dir] = true
+			}
+		}
+	}
+	for _, dir := range sortedKeys(owners) {
+		for owner := range owners[dir] {
+			if len(owners[dir]) == 1 && strings.HasPrefix(owner, "features/") {
+				report(firstDecl[dir].location, "single-feature-domain", "only "+owner+" uses "+dir+"; keep it in that feature's domain.go")
+			}
+		}
+	}
+	first := map[string]string{}
+	for _, constant := range x.constants {
+		key := constant.name + "=" + constant.value
+		feature := strings.Join(strings.SplitN(constant.dir, "/", 3)[:2], "/")
+		if other, ok := first[key]; ok && other != feature {
+			report(constant.location, "duplicated-constant", constant.name+" is also declared in "+other+"; move the shared value to domain/")
+		} else if !ok {
+			first[key] = feature
+		}
+	}
+	for _, dir := range sortedKeys(x.services) {
+		for _, service := range x.services[dir] {
+			if service.name != "NewService" && !approvedSecondServices[dir+"."+service.name] {
+				report(service.location, "extra-service", "a feature exposes one service; a second needs a disjoint caller and maintainer approval")
+			}
+		}
+	}
+	for _, check := range x.optional {
+		report(check.location, "optional-dependency", "services take every dependency in the constructor; no optional dependencies")
+	}
+}
+
+// constantText returns a comparable text for literal values and regexp.MustCompile of a literal.
+func constantText(s *source, expr ast.Expr) string {
+	if literal, ok := expr.(*ast.BasicLit); ok {
+		return literal.Value
+	}
+	if call, ok := expr.(*ast.CallExpr); ok && s.is(call.Fun, "regexp", "MustCompile") && len(call.Args) == 1 {
+		if literal, ok := call.Args[0].(*ast.BasicLit); ok {
+			return "regexp " + literal.Value
+		}
+	}
+	return ""
+}
+
+func isFieldOf(expr ast.Expr, receiver string) bool {
+	selector, ok := expr.(*ast.SelectorExpr)
+	return ok && isIdent(selector.X, receiver)
+}
+
+func analyzeGenerated(rel string, file *ast.File) []finding {
+	var out []finding
+	if !strings.HasPrefix(rel, apiDir+"generated/sqlc/identityreads/") {
+		return nil
+	}
+	ast.Inspect(file, func(node ast.Node) bool {
+		if field, ok := node.(*ast.Field); ok {
+			for _, name := range field.Names {
+				if secretColumn.MatchString(name.Name) {
+					out = append(out, finding{pos: name.Pos(), rule: "secret-read",
+						message: "identity reads never select password or token hashes; read them in the identity repository"})
+				}
+			}
+		}
+		return true
+	})
+	return out
+}
+
+func checkModule(root string, report func(location, rule, message string)) error {
+	content, err := os.ReadFile(filepath.Join(root, "MODULE.bazel"))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	text := string(content)
+	for _, match := range devImagePull.FindAllStringSubmatchIndex(text, -1) {
+		body := text[match[2]:match[3]]
+		name := pullName.FindStringSubmatch(body)
+		if name == nil {
+			continue
+		}
+		tag := pullTag.FindStringSubmatch(body)
+		if tag == nil || !majorVersion.MatchString(tag[1]) || !pullDigest.MatchString(body) {
+			location := fmt.Sprintf("MODULE.bazel:%d", strings.Count(text[:match[0]], "\n")+1)
+			report(location, "dev-image-pin", name[1]+" needs a major-version tag and an immutable sha256 digest")
+		}
+	}
+	return nil
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for key := range m {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// declaresMainService reports whether a service file holds the feature's NewService; only second services must avoid
+// optional dependencies.
+func declaresMainService(file *ast.File) bool {
+	for _, decl := range file.Decls {
+		if function, ok := decl.(*ast.FuncDecl); ok && function.Recv == nil && function.Name.Name == "NewService" {
+			return true
+		}
+	}
+	return false
+}

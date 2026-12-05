@@ -172,6 +172,9 @@ func TestCheck(t *testing.T) {
 		{"go constant statement", goTest,
 			"package logs\n\nconst q = `SELECT 1`\n\nfunc f() { db.Exec(ctx, q) }\n",
 			"3: keyword-case"},
+		{"go statement in a local variable", "services/tadoku-api/infra/postgres/x.go",
+			"package postgres\n\nfunc f() {\n\tq := \"DELETE FROM logs\"\n\tpool.Exec(ctx, q)\n}\n",
+			"4: keyword-case, 4: table-query"},
 		{"go statement built at run time", goTest,
 			goFile("\tdb.QueryRow(ctx, \"select count(*) \"+where)"),
 			""},
@@ -219,6 +222,16 @@ func TestCheck(t *testing.T) {
 			"select id\nfrom contests\nwhere owner_user_id in (\n  select contests.owner_user_id\n  from contests\n" +
 				"  join users on users.id = contests.owner_user_id\n);\n",
 			""},
+		{"merge into another feature's table", contests,
+			"merge into languages l\nusing contests c on c.title = l.name\n" +
+				"when matched then update set name = c.title;\n",
+			"1: table-owner"},
+		{"truncate another feature's table", contests,
+			"truncate languages;\n",
+			"1: table-owner"},
+		{"insert from another feature's table", contests,
+			"insert into contests (title)\nselect name\nfrom languages;\n",
+			"1: table-owner"},
 		{"shared owner", "services/tadoku-api/sql/profile/q.sql",
 			"update users set display_name = 'a' where id = 1;\n",
 			""},
@@ -251,6 +264,20 @@ func TestCheck(t *testing.T) {
 			"1: published-rule-set"},
 		{"rule update in a migration", migration,
 			"select set_config('tadoku.tenant', 'tadoku/prod', true);\nupdate scoring_rules set rate = 2;\n",
+			"2: published-rule-set"},
+		{"rule upsert", scoring,
+			"insert into scoring_rules (rule_set_id, rate)\nvalues (1, 2)\n" +
+				"on conflict (rule_set_id) do update set rate = excluded.rate;\n",
+			"1: published-rule-set"},
+		{"rule insert", scoring,
+			"insert into scoring_rules (rule_set_id, rate)\nvalues (1, 2)\non conflict (rule_set_id) do nothing;\n",
+			""},
+		{"rule merge", scoring,
+			"merge into scoring_rules r\nusing scoring_rule_sets s on s.id = r.rule_set_id\n" +
+				"when matched then delete;\n",
+			"1: published-rule-set"},
+		{"rule truncate in a migration", migration,
+			"select set_config('tadoku.all_tenants', 'on', true);\ntruncate scoring_rules;\n",
 			"2: published-rule-set"},
 		{"grandfathered migration", oldMigration,
 			"UPDATE scoring_rules SET rate = 2;\n",
@@ -308,6 +335,20 @@ func TestCheck(t *testing.T) {
 			"select set_config('tadoku.tenant', :'tenant', true)\n\\gset\n" +
 				"insert into users (id, display_name)\nvalues ('11111111-1111-4111-8111-111111111111', 'a');\n",
 			"3: seed-account"},
+		{"seed account update", seed,
+			"update accounts set password_hash = :'hash';\n",
+			"1: seed-account"},
+		{"seed account without columns", seed,
+			"insert into accounts values (:'id', 'admin@tadoku.app', :'hash');\n",
+			"1: seed-account"},
+		{"seed account upsert", seed,
+			"insert into accounts (user_id, email, password_hash)\n" +
+				"select user_id, 'a@example.invalid', '!'\nfrom field\n" +
+				"on conflict (user_id) do update set password_hash = :'hash';\n",
+			"1: seed-account"},
+		{"colon in a seed string", seed,
+			"insert into posts (id, html)\nvalues (:'id', '<a href=\"mailto:a@example.invalid\">Reader:Alpha</a>');\n",
+			""},
 		{"seed participant", seed,
 			"select set_config('tadoku.tenant', :'tenant', true)\n\\gset\n" +
 				"insert into accounts (user_id, email, password_hash)\n" +

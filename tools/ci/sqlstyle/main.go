@@ -158,12 +158,12 @@ func classify(rel string) string {
 }
 
 var (
-	psqlVariable = regexp.MustCompile(`(^|[^:]):'?([A-Za-z_][A-Za-z0-9_]*)'?`)
+	psqlVariable = regexp.MustCompile(`^:(?:'([A-Za-z_][A-Za-z0-9_]*)'|([A-Za-z_][A-Za-z0-9_]*))`)
 	psqlCommand  = regexp.MustCompile(`(?m)^[ \t]*\\(\S*).*$`)
 )
 
 // psqlVariables makes a psql script parseable without moving any line: meta-commands
-// become blank lines (\gset and \g end the statement) and :variables become literals.
+// become blank lines (\gset and \g end the statement) and :variables outside strings and comments become literals.
 func psqlVariables(sql string) string {
 	sql = psqlCommand.ReplaceAllStringFunc(sql, func(line string) string {
 		if command := psqlCommand.FindStringSubmatch(line)[1]; command == "gset" || command == "g" {
@@ -171,7 +171,27 @@ func psqlVariables(sql string) string {
 		}
 		return ""
 	})
-	return psqlVariable.ReplaceAllString(sql, "$1'$2'")
+	var out strings.Builder
+	quoted := false
+	for i := 0; i < len(sql); i++ {
+		if !quoted && strings.HasPrefix(sql[i:], "--") {
+			end := strings.IndexByte(sql[i:], '\n')
+			if end < 0 {
+				end = len(sql) - i
+			}
+			out.WriteString(sql[i : i+end])
+			i += end - 1
+			continue
+		}
+		if m := psqlVariable.FindStringSubmatch(sql[i:]); !quoted && m != nil && (i == 0 || sql[i-1] != ':') {
+			out.WriteString("'" + m[1] + m[2] + "'")
+			i += len(m[0]) - 1
+			continue
+		}
+		quoted = quoted != (sql[i] == '\'')
+		out.WriteByte(sql[i])
+	}
+	return out.String()
 }
 
 var executorMethods = []string{"Exec", "Query", "QueryRow", "Queue"}
@@ -186,19 +206,6 @@ func checkGo(rel string, content []byte, add func(int, string, string)) error {
 	if ast.IsGenerated(file) {
 		return nil
 	}
-	constants := map[string]*ast.BasicLit{}
-	ast.Inspect(file, func(n ast.Node) bool {
-		if spec, ok := n.(*ast.ValueSpec); ok {
-			for i, name := range spec.Names {
-				if i < len(spec.Values) {
-					if lit, ok := spec.Values[i].(*ast.BasicLit); ok && lit.Kind == gotoken.STRING {
-						constants[name.Name] = lit
-					}
-				}
-			}
-		}
-		return true
-	})
 	lines := strings.Split(string(content), "\n")
 	tableQueries := !strings.HasSuffix(rel, "_test.go") && !strings.Contains(rel, "/internal/testpostgres/")
 	checked := map[*ast.BasicLit]bool{}
@@ -212,7 +219,7 @@ func checkGo(rel string, content []byte, add func(int, string, string)) error {
 			return true
 		}
 		for _, arg := range call.Args {
-			lit, sql := literal(arg, constants)
+			lit, sql := literal(arg)
 			if lit == nil {
 				continue
 			}
@@ -250,22 +257,47 @@ func checkGo(rel string, content []byte, add func(int, string, string)) error {
 	return nil
 }
 
-func literal(arg ast.Expr, constants map[string]*ast.BasicLit) (*ast.BasicLit, string) {
+func literal(arg ast.Expr) (*ast.BasicLit, string) {
 	switch arg := arg.(type) {
 	case *ast.BasicLit:
 		if sql, err := strconv.Unquote(arg.Value); arg.Kind == gotoken.STRING && err == nil {
 			return arg, sql
 		}
 	case *ast.Ident:
-		if lit := constants[arg.Name]; lit != nil {
-			return literal(lit, constants)
+		if value := initialValue(arg); value != nil {
+			return literal(value)
 		}
 	case *ast.BinaryExpr:
-		left, x := literal(arg.X, constants)
-		right, y := literal(arg.Y, constants)
+		left, x := literal(arg.X)
+		right, y := literal(arg.Y)
 		if arg.Op == gotoken.ADD && left != nil && right != nil {
 			return left, x + y
 		}
 	}
 	return nil, ""
+}
+
+// initialValue returns the expression a constant or variable declared in the same file is initialized with.
+func initialValue(id *ast.Ident) ast.Expr {
+	if id.Obj == nil {
+		return nil
+	}
+	var names []*ast.Ident
+	var values []ast.Expr
+	switch decl := id.Obj.Decl.(type) {
+	case *ast.ValueSpec:
+		names, values = decl.Names, decl.Values
+	case *ast.AssignStmt:
+		for _, lhs := range decl.Lhs {
+			name, _ := lhs.(*ast.Ident)
+			names = append(names, name)
+		}
+		values = decl.Rhs
+	}
+	for i, name := range names {
+		if name != nil && name.Name == id.Name && len(values) == len(names) {
+			return values[i]
+		}
+	}
+	return nil
 }

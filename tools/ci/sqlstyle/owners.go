@@ -133,29 +133,28 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 		})
 		walk(raw.Stmt, func(key string, n node) {
 			switch key {
-			case "InsertStmt", "UpdateStmt", "DeleteStmt":
-				table := relname(n["relation"])
-				if kind == "query" && !slices.Contains(owners[table], feature) {
-					add(line, "table-owner", fmt.Sprintf("%s writes %s, owned by %s in %s; %s",
-						name, table, ownerList(owners[table]), ownersPath, ownershipRules))
-				}
-				changesRuleSet := table == "scoring_rules" || !draftOnly(n["whereClause"], target(n["relation"]))
-				if slices.Contains(ruleSetTables, table) && key != "InsertStmt" && changesRuleSet {
-					add(line, "published-rule-set", fmt.Sprintf("%s changes %s; published rule-set versions are "+
-						"immutable: update or delete only scoring_rule_sets rows with status = 'draft'", name, table))
-				}
-				if kind == "migration" && slices.Contains(pageTables, table) {
-					add(line, "page-copy", "page copy is edited in the admin CMS, never in a migration")
-				}
-				if kind == "migration" && !tenantSet && !slices.Contains(untenanted, table) {
-					add(line, "migration-tenant", fmt.Sprintf("%s writes %s; first set the intended tenant in "+
-						"the same transaction with select set_config('tadoku.tenant', <key>, true)", name, table))
-				}
-				if kind == "seed" && key == "InsertStmt" && table == "accounts" && !seedAccounts(n) {
-					add(line, "seed-account", seedAccountMessage)
-				}
-				if kind == "seed" && key == "InsertStmt" && !derivedIDs(n, seedIDColumns[table]) {
-					add(line, "seed-account", seedAccountMessage)
+			case "InsertStmt", "UpdateStmt", "DeleteStmt", "MergeStmt", "TruncateStmt":
+				for _, table := range written(key, n) {
+					if kind == "query" && !slices.Contains(owners[table], feature) {
+						add(line, "table-owner", fmt.Sprintf("%s writes %s, owned by %s in %s; %s",
+							name, table, ownerList(owners[table]), ownersPath, ownershipRules))
+					}
+					if slices.Contains(ruleSetTables, table) && changesRuleSet(key, n, table) {
+						add(line, "published-rule-set", fmt.Sprintf("%s changes %s; published rule-set versions "+
+							"are immutable: update or delete only scoring_rule_sets rows with status = 'draft'",
+							name, table))
+					}
+					if kind == "migration" && slices.Contains(pageTables, table) {
+						add(line, "page-copy", "page copy is edited in the admin CMS, never in a migration")
+					}
+					if kind == "migration" && !tenantSet && !slices.Contains(untenanted, table) {
+						add(line, "migration-tenant", fmt.Sprintf("%s writes %s; first set the intended tenant in "+
+							"the same transaction with select set_config('tadoku.tenant', <key>, true), or "+
+							"'tadoku.all_tenants' for every tenant", name, table))
+					}
+					if kind == "seed" && seedIDColumns[table] != "" && !seedWrite(key, n, table) {
+						add(line, "seed-account", seedAccountMessage)
+					}
 				}
 			case "DoStmt", "CreateFunctionStmt":
 				walk(n, func(_ string, s node) {
@@ -189,6 +188,44 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 	return nil
 }
 
+// written returns the tables a write statement changes.
+func written(key string, n node) []string {
+	if key == "TruncateStmt" {
+		var tables []string
+		for _, rel := range list(n["relations"]) {
+			tables = append(tables, relname(rel["RangeVar"]))
+		}
+		return tables
+	}
+	return []string{relname(n["relation"])}
+}
+
+// changesRuleSet reports whether a write to a rule-set table changes existing rows outside a draft guard.
+func changesRuleSet(key string, n node, table string) bool {
+	where := n["whereClause"]
+	switch key {
+	case "InsertStmt":
+		conflict, _ := n["onConflictClause"].(node)
+		if conflict["action"] != "ONCONFLICT_UPDATE" {
+			return false
+		}
+		where = conflict["whereClause"]
+	case "MergeStmt", "TruncateStmt":
+		return true
+	}
+	return table == "scoring_rules" || !draftOnly(where, target(n["relation"]))
+}
+
+// seedWrite reports whether a seed write to users or accounts only inserts new participants: a column
+// list, no fixed id, no upsert, and for accounts an @example.invalid address and the unusable hash.
+func seedWrite(key string, n node, table string) bool {
+	conflict, _ := n["onConflictClause"].(node)
+	if key != "InsertStmt" || len(list(n["cols"])) == 0 || conflict["action"] == "ONCONFLICT_UPDATE" {
+		return false
+	}
+	return derivedIDs(n, seedIDColumns[table]) && (table != "accounts" || seedAccounts(n))
+}
+
 // readsClock reports whether an expression calls now() or reads current_date or a similar clock value.
 func readsClock(expr node) bool {
 	found := false
@@ -217,6 +254,9 @@ func mainTables(stmt node, ctes map[string]bool) []string {
 						}
 					}
 				}
+			}
+			if sel, ok := body["selectStmt"].(node); ok && key == "InsertStmt" {
+				visit(sel)
 			}
 			if key != "SelectStmt" {
 				continue

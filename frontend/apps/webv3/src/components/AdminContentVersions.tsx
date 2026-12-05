@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, EmptyState, Flash, Modal, StatusTag, listRows } from 'paper-ui'
+import { Button, EmptyState, Flash, Modal, StatusTag, cn, listRows } from 'paper-ui'
 import { useRef, useState } from 'react'
 import {
   contentKinds,
@@ -20,12 +20,14 @@ const versionsPerPage = 10
  * `restore` saves an earlier one's title and body as the current ones, resolving to why it failed or null. Restoring
  * asks first while `unsaved()` is true, and waits while the editor is `writing`.
  */
-export function AdminContentVersions({ kind, namespace, id, unsaved, writing, restore }: {
+export function AdminContentVersions({ kind, namespace, id, unsaved, writing, beside, restore }: {
   kind: ContentKind
   namespace: string
   id: string
   unsaved: () => boolean
   writing: boolean
+  /** Whether the editor is wide enough to show the chosen version beside the list rather than under it. */
+  beside: boolean
   restore: (version: ContentVersionDetail) => Promise<string | null>
 }) {
   const format = contentKinds[kind].body
@@ -65,7 +67,7 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, re
   if (!versions.data || !selected) return <p className="m-0 text-muted">Loading versions…</p>
 
   return (
-    <div className="grid content-start items-start gap-8 xl:grid-cols-list-preview">
+    <div className={cn('grid content-start items-start gap-8', beside && 'grid-cols-list-preview')}>
       <VersionHistory
         versions={versions.data.data}
         selected={selected}
@@ -74,7 +76,7 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, re
           if (choice.id === selected.id && (version.isError || version.data?.ok === false)) void version.refetch()
           setChosen(choice.id === latest?.id ? null : choice)
           setFailure(null)
-          // Stacked on a narrow screen, the version shows below the list.
+          // Stacked in a narrow editor, the version shows below the list.
           shown.current?.scrollIntoView({ block: 'nearest' })
         }}
       />
@@ -82,7 +84,7 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, re
         ref={shown}
         aria-labelledby="content-version"
         aria-busy={!viewing && version.isFetching}
-        className="grid min-w-0 gap-4 border-rule-subtle max-xl:border-t max-xl:pt-6 xl:border-s xl:ps-gutter"
+        className={cn('grid min-w-0 gap-4 border-rule-subtle', beside ? 'border-s ps-gutter' : 'border-t pt-6')}
       >
         <div className="flex min-h-control flex-wrap items-center justify-between gap-inline">
           <p className="m-0 text-metadata text-muted">

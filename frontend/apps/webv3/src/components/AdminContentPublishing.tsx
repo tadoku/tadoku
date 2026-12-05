@@ -133,9 +133,12 @@ export const AdminContentPublishing = withPaperForm({
               <form.AppField
                 name="publishedAt"
                 validators={{
-                  onSubmit: ({ value }) => confirming.current && (timeInput.current?.validity.badInput || !fromFieldTime(value))
-                    ? 'Enter a date and time.'
-                    : undefined,
+                  onSubmit: ({ value }) => {
+                    if (!confirming.current) return undefined
+                    const time = fromFieldTime(value)
+                    if (timeInput.current?.validity.badInput || !time) return 'Enter a date and time.'
+                    return Date.parse(time) > now ? undefined : 'Choose a time in the future.'
+                  },
                 }}
               >
                 {field => (

@@ -90,16 +90,21 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   const [clock, setClock] = useState(now ?? 0)
   const [failure, setFailure] = useState<string | null>(null)
   const toast = useToast()
-  // One confirmation at a time, so an older Undo can't revert to a state that has since changed.
-  const shownToast = useRef<string>()
+  // One confirmation at a time; an Undo puts back only the publication, on the document as it is when pressed.
+  const shownToast = useRef<{ id: string; undo: boolean }>()
   const notify = (title: string, undo?: PublicationChange) => {
-    if (shownToast.current) toast.close(shownToast.current)
-    shownToast.current = toast.add({
+    if (shownToast.current) toast.close(shownToast.current.id)
+    const id = toast.add({
       title,
       variant: 'success',
-      actionProps: undo === undefined ? undefined : { children: 'Undo', onClick: () => void changePublication(undo) },
+      actionProps: undo === undefined ? undefined : { children: 'Undo', onClick: () => void changeLatest.current(undo) },
     })
+    shownToast.current = { id, undo: undo !== undefined }
   }
+  // oxlint-disable-next-line paper/no-effect -- An Undo belongs to this editor's document, so it closes with the editor.
+  useEffect(() => () => {
+    if (shownToast.current?.undo) toast.close(shownToast.current.id)
+  }, [toast])
   const [formatting, setFormatting] = useState(false)
   const [intent, setIntent] = useState<SaveIntent>('save')
   const [editingSlug, setEditingSlug] = useState(false)
@@ -126,11 +131,15 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
         publishedAt: meta.intent === 'publish' ? 'now' : saved?.publishedAt ?? null,
       })
       if (!result.ok) return setFailure(saveFailure(result.reason, label, meta.intent))
-      if (!saved) return navigate({ href: contentHref.item(kind, namespace, id), ignoreBlocker: true })
+      const published = meta.intent === 'publish'
+      if (!saved) {
+        notify(published ? 'Published.' : 'Saved.')
+        return navigate({ href: contentHref.item(kind, namespace, id), ignoreBlocker: true })
+      }
       adopt(result.data, 'replace')
       setEditingSlug(false)
-      notify(meta.intent === 'publish' ? 'Published.' : 'Saved.')
-      if (meta.intent === 'publish') movedPublication(result.data)
+      notify(published ? 'Published.' : 'Saved.', published ? saved.publishedAt : undefined)
+      if (published) movedPublication(result.data)
     }),
     // Title and body errors show only with the editing tab, which saving may not be on, and the slug only as an input.
     onSubmitInvalid: ({ formApi }) => {
@@ -180,6 +189,11 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
       saved.publishedAt,
     )
   }
+  const changeLatest = useRef(changePublication)
+  // oxlint-disable-next-line paper/no-effect -- Undo reads the latest saved document, which each render's writer holds.
+  useEffect(() => {
+    changeLatest.current = changePublication
+  })
   const restore = async (document: ContentItem, version: ContentVersionDetail) => {
     setFailure(null)
     const result = await write(document, { title: version.title, body: version.body }, 'replace')
@@ -342,6 +356,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
                   id={saved.id}
                   unsaved={unsaved}
                   writing={writing}
+                  beside={split}
                   restore={version => restore(saved, version)}
                 />
               </Tabs.Panel>

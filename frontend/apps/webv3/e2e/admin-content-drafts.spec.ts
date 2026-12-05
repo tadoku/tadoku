@@ -11,8 +11,10 @@ import {
   proveBranch,
   publishAt,
   publishing,
+  statusRow,
   titleBox,
   toasted,
+  toasts,
   unique,
 } from './admin-content-helpers'
 import { admin, api, expect, test, webv3 } from './logging-fixtures'
@@ -147,4 +149,34 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await adminHydrated(page)
   await deleteOpen(page, 'post')
   await expect(page).toHaveURL(`${webv3}/admin/posts/${namespace}`)
+})
+
+test('a schedule needs a future time, and Undo puts back only the publication, keeping a later restore', async ({ adminContext }) => {
+  const page = await adminContext.newPage()
+  const title = `Webv3 undo ${unique()}`
+  await draftPost(page, 'tadoku', title, 'Undo body.')
+  await changeStatus(page, 'Schedule…')
+  await publishAt(page).fill('2000-01-01T09:00')
+  await publishing(page).getByRole('button', { name: 'Schedule', exact: true }).click()
+  await expect(publishing(page).getByText('Choose a time in the future.')).toBeVisible()
+  await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
+  await publishing(page).getByRole('button', { name: 'Cancel' }).click()
+
+  await titleBox(page).fill(`${title} renamed`)
+  await publishing(page).getByRole('button', { name: 'Publish' }).click()
+  await changeStatus(page, 'Unpublish')
+  const undo = toasts(page).getByRole('button', { name: 'Undo' }).first()
+  await expect(undo).toBeVisible()
+  // Restoring the first version while the Undo is still open, then undoing, republishes the restored title.
+  await page.getByRole('tab', { name: 'Versions' }).click()
+  await page.getByRole('region', { name: 'Version history' }).getByRole('button').last().click()
+  await page.getByRole('button', { name: 'Restore this version' }).click()
+  await expect(titleBox(page)).toHaveValue(title)
+  await undo.click()
+  await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
+  await page.reload()
+  await adminHydrated(page)
+  await expect(titleBox(page)).toHaveValue(title)
+  await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
+  await deleteOpen(page, 'post')
 })

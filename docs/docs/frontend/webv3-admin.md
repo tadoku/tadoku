@@ -144,10 +144,12 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   status allows: Schedule… for a saved draft, Publish now and Unschedule for a
   scheduled document, and Unpublish for a published one. A publication time is
   never edited in place; to move it, the document goes back to a draft and is
-  scheduled again. Schedule… opens a UTC time field with Cancel and Schedule.
+  scheduled again. Schedule… opens a UTC time field with Cancel and Schedule,
+  which takes only a future time.
   These changes write only the saved document's publication, Publish now at the
-  server's current time, and leave unsaved changes in the form; each toast has
-  an Undo that writes the previous publication back. The Address
+  server's current time, and leave unsaved changes in the form. Their toast, and
+  that of Publish on a saved draft, has an Undo that writes the previous
+  publication back onto the document as it is then; it closes with the editor. The Address
   row shows the slug as the document's public address, a link to the page for
   a published document in the `tadoku` namespace, which the site shows. Its
   Edit turns it into an input with a button that makes it from the title, and

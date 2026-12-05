@@ -24,8 +24,8 @@ migration branches.
 
 ## Install dev-cli
 
-Run `scripts/dev/install-dev-cli.sh`; `--help` explains what it does. Stop only your own running loops
-before upgrading. Then check the prerequisites:
+Run `scripts/dev/install-dev-cli.sh`; `--help` explains what it does. Then check
+the prerequisites:
 
 ```sh
 git fetch origin main

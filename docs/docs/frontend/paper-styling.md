@@ -1,6 +1,6 @@
 ---
 title: Paper styling
-description: How Paper and its applications are styled with Tailwind CSS from one typed token source, how themes, density, breakpoints and reduced motion switch, the motion rules, and which checks keep styles on tokens.
+description: How Paper and its applications are styled with Tailwind CSS from one typed token source, how themes, density, breakpoints and reduced motion switch, and the motion rules.
 ---
 
 # Styling with Paper tokens

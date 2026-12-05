@@ -70,7 +70,7 @@ NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/lab-root-ca.crt pnpm authv2
 The CA, listener and Nitro runner notes in
 [Webv3 local development](webv3.md#local-development) apply here too.
 
-## Branch overlays and base
+## Branch overlays
 
 Use [Development environment](../develop/environment.md) to start a branch and
 obtain its authv2 link. Changes to a Paper component's public types need a full

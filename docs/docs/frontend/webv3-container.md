@@ -42,6 +42,7 @@ deployment. It needs Docker on Linux and Node22, and removes only its own
 containers.
 
 Merging source that matches the Webv3 workflow's paths, including the shared
-lockfile, rolls production once the release gate passes. Require
+lockfile, rolls production once the
+[release gate](../develop/webv3-release-gate.md) passes. Require
 `webv3 / container journeys` on the exact reviewed source head before landing
 such changes.

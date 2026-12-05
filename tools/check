@@ -84,7 +84,7 @@ fi
 # Like verify-dev-base-static.yaml, which has no path filter: its checks grep the whole repository.
 run "cd frontend && pnpm install --frozen-lockfile --ignore-scripts"
 run node k8s/dev/base/e2e/static.cjs
-run 'kubectl --context homelab-talos-dev kustomize k8s/dev/base | kubeconform -strict -summary -ignore-missing-schemas'
+run 'set -o pipefail; kubectl --context homelab-talos-dev kustomize k8s/dev/base | kubeconform -strict -summary -ignore-missing-schemas'
 run python3 tools/ci/configcontract/check.py
 run python3 tools/ci/configcontract/self_check.py
 if has '^tools/|^\.github/workflows/'; then
@@ -133,7 +133,7 @@ fi
 if has '^services/tadoku-api/(sql/|generated/sqlc/|sqlc\.yaml$)'; then
   run tools/ci/check_migrations_deployed.sh "$base"
 fi
-if has '^scripts/dev/|^\.claude/hooks/|^tools/queryclimb/(qualify|testdata/qualify/)|^scripts/(clean-branch-images|testdata/)|^tools/ci/(pr_branch_authorize|testdata/pr_branch_authorize/)|^frontend/scripts/(bump-transitive|testdata/bump-transitive/)|^\.github/workflows/(pr-branch|verify-dev-scripts)\.yaml$'; then
+if has '^scripts/dev/|^k8s/dev/base/routing/resources\.yaml$|^\.dev/acceptance\.md$|^\.claude/hooks/|^tools/queryclimb/(qualify|testdata/qualify/)|^scripts/(clean-branch-images|testdata/)|^tools/ci/(pr_branch_authorize|testdata/pr_branch_authorize/)|^frontend/scripts/(bump-transitive|testdata/bump-transitive/)|^\.github/workflows/(pr-branch|verify-dev-scripts)\.yaml$'; then
   run 'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh frontend/scripts/bump-transitive_test.sh tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done'
 fi
 if has '^scripts/ops/|^tools/ci/image_migrations\.sh$|^tools/test-services\.sh$|^\.github/workflows/verify-ops-scripts\.yaml$'; then

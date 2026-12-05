@@ -13,7 +13,8 @@ call="(^|[(\`])[[:space:]]*(($prefix)[[:space:]]*)*([^[:space:]\"']*/)?kubectl([
 while IFS= read -r segment; do
   [[ $segment =~ $call ]] || continue
   [[ $segment =~ kubectl[[:space:]]+config([[:space:]]|$) ]] && continue
-  [[ $segment =~ --context.*--context ]] ||
+  # A second --context, or --server, --cluster or --kubeconfig, would aim the call elsewhere.
+  [[ $segment =~ --context.*--context|--(server|cluster|kubeconfig)([=[:space:]]|$) ]] ||
     [[ ! $segment =~ --context[=[:space:]]homelab-talos-dev([[:space:]]|$) ]] || continue
   echo "Run kubectl with --context homelab-talos-dev: agents use only the development cluster. Blocked: $segment" >&2
   exit 2

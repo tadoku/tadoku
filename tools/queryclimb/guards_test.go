@@ -73,6 +73,20 @@ func TestBinaryMustBeOutsideMeasuredCheckout(t *testing.T) {
 	}
 }
 
+// run.sh execs the binary Bazel built in the checkout; its lock wrapper and the other commands that measure nothing
+// must still run, while measuring commands refuse it.
+func TestOnlyMeasuringCommandsNeedAFrozenBinary(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkout := filepath.Dir(executable)
+	if err := run(t.Context(), []string{"--root", checkout, "exec", "true"}); err != nil {
+		t.Fatalf("exec from the checkout's own binary: %v", err)
+	}
+	refused(t, run(t.Context(), []string{"--root", checkout, "baseline"}), "outside the measured checkout")
+}
+
 func TestTemplateMustMatchOriginMainMigrations(t *testing.T) {
 	main := map[string]string{"0001_a.up.sql": "1", "0002_b.up.sql": "2"}
 	stale := map[string]string{"0001_a.up.sql": "1"}

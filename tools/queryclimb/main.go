@@ -33,11 +33,14 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := frozenBinary(rootPath); err != nil {
-		return err
+	command := flags.Arg(0)
+	// Commands that measure nothing, such as run.sh's exec lock wrapper, may run the checkout's own build.
+	if !map[string]bool{"exec": true, "inventory": true, "selfcheck": true, "sqlc": true, "dashboard": true}[command] {
+		if err := frozenBinary(rootPath); err != nil {
+			return err
+		}
 	}
 
-	command := flags.Arg(0)
 	lock, err := os.OpenFile("/tmp/tadoku-query-climb.lock", os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
 		return err

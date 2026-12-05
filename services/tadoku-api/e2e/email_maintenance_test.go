@@ -163,16 +163,22 @@ func TestEmailWorkerReconciliationRules(t *testing.T) {
 
 	const failSend = `update jobs
 		set state = 'failed', attempts = 5, failed_at = now(), last_error = 'handler_error'
-		where tenant = $1 and task_type = 'email.send.v1' and payload->>'email_id' = $2`
+		where tenant = $1
+		  and task_type = 'email.send.v1'
+		  and payload->>'email_id' = $2`
 	const failReplay = `insert into jobs (
 			tenant, task_type, payload, state, attempts, failed_at, last_error,
 			replay_of_id, replay_actor, replay_reason
 		)
 		select tenant, task_type, payload, 'failed', 5, now(), 'rejected', id, 'fixture', 'retried'
-		from jobs where tenant = $1 and payload->>'email_id' = $2`
+		from jobs
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	const pendingOtherType = `insert into jobs (tenant, task_type, payload, next_attempt_at)
 		select tenant, 'email.other.v1', payload, now() + interval '1 day'
-		from jobs where tenant = $1 and payload->>'email_id' = $2`
+		from jobs
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	const extraFields = `update jobs
 		set state = 'failed', attempts = 5, failed_at = now(), last_error = 'handler_error',
 			payload = payload || '{"extra":true}'
@@ -183,13 +189,19 @@ func TestEmailWorkerReconciliationRules(t *testing.T) {
 			replay_of_id, replay_actor, replay_reason
 		)
 		select tenant, task_type, payload || '{"extra":true}', 'failed', 5, now(), 'rejected', id, 'fixture', 'retried'
-		from jobs where tenant = $1 and payload->>'email_id' = $2`
+		from jobs
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	const pendingExtraFields = `insert into jobs (tenant, task_type, payload, next_attempt_at)
 		select tenant, task_type, payload || '{"extra":true}', now() + interval '1 day'
-		from jobs where tenant = $1 and payload->>'email_id' = $2`
+		from jobs
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	const completedSend = `insert into jobs (tenant, task_type, payload, state, attempts, completed_at)
 		select tenant, task_type, payload, 'completed', 1, now()
-		from jobs where tenant = $1 and payload->>'email_id' = $2`
+		from jobs
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	cases := []struct {
 		name     string
 		key      tenant.Key

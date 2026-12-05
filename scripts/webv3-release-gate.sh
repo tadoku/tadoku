@@ -190,9 +190,13 @@ preflight() {
     sed -nE 's/^(.*[^[:space:]])[[:space:]]+([^[:space:],]*),[^[:space:]]*,[^[:space:]]*[[:space:]]*$/\1\t\2/p')
   $found || fail "The NSS database $HOME/.pki/nssdb does not trust the Lab CA for SSL, so Chromium rejects branch hosts; add it" \
     "in the runner image with certutil -A -d sql:$HOME/.pki/nssdb -t C,, -i $NODE_EXTRA_CA_CERTS."
-  curl --silent --show-error --fail --max-time 15 --output /dev/null "${GATE_BASE_URL:-https://next.tadoku.dev.lab}/healthz" ||
-    fail "curl cannot reach ${GATE_BASE_URL:-https://next.tadoku.dev.lab} with the system CA bundle; add the Lab CA to it" \
-      "in the runner image with update-ca-certificates."
+  # Retries ride out the development base rolling to the candidate; exit 60 is an untrusted certificate.
+  local base=${GATE_BASE_URL:-https://next.tadoku.dev.lab} code=0
+  curl --silent --show-error --fail --max-time 15 --retry 3 --retry-delay 2 --retry-connrefused --output /dev/null \
+    "$base/healthz" || code=$?
+  ((code != 60)) || fail "curl does not trust $base; add the Lab CA to the system CA bundle in the runner image with" \
+    "update-ca-certificates."
+  ((code == 0)) || fail "curl cannot reach $base/healthz (curl exit $code)."
   echo "The runner trusts the Lab CA in its NSS database and system bundle."
 }
 

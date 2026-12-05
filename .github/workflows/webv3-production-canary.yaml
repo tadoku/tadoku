@@ -52,6 +52,7 @@ jobs:
           done
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # Before the journey, so a host Webv2 serves fails here instead of reporting a Webv3 fault to the alert gauges.
+      # A 5xx or no answer passes, so an outage still reaches the journey and the gauges.
       - name: Require that Webv3 serves the canary's host
         run: |
           if ! scripts/ops/webv3-cutover serves-webv3 "$WEBV3_BASE_URL"; then

@@ -58,13 +58,14 @@ cat >"$STUB/sites.json" <<EOF
     "/robots.txt": {"status": 200, "body": "User-agent: *\nDisallow: /\n"}
   },
   "webv2": {"/": {"status": 200, "body": "<html>Webv2</html>"}},
-  "account": {"/login": {"status": 200}}
+  "account": {"/login": {"status": 200}},
+  "outage": {"/": {"status": 503}}
 }
 EOF
 coproc SERVER { exec python3 "$data/server.py" "$STUB/sites.json"; }
 server=$SERVER_PID
 declare -A site
-for _ in 1 2 3 4 5; do
+for _ in 1 2 3 4 5 6; do
   IFS='=' read -r name origin <&"${SERVER[0]}"
   site[$name]=$origin
 done
@@ -92,6 +93,10 @@ check "an unknown command prints usage and fails" says 'Usage:' "$tool" switch
 
 check "serves-webv3 accepts Webv3" prints 'is served by Webv3' "$tool" serves-webv3 "${site[next]}/"
 check "serves-webv3 refuses Webv2" says 'not served by Webv3' "$tool" serves-webv3 "${site[webv2]}"
+# An outage carries no header either; it must reach the journey so the alert gauges see it.
+check "serves-webv3 lets a 503 through to the journey" prints 'does not answer' "$tool" serves-webv3 "${site[outage]}"
+check "serves-webv3 lets a refused connection through to the journey" prints 'does not answer' \
+  "$tool" serves-webv3 http://127.0.0.1:1
 check "serves-webv3 needs a URL" says 'takes a URL' "$tool" serves-webv3
 
 check "verify passes once the apex serves Webv3" prints 'ok    an /api/internal read answers 200' "$tool" verify

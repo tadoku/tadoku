@@ -16,8 +16,9 @@ Commands:
   check-admission webv3|webv2
                             Exits 0 only when that HTTPRoute is Accepted=True and ResolvedRefs=True for Gateway
                             tadoku's https-apex listener, as observed at the route's current generation.
-  serves-webv3 <url>        Exits 0 only when <url> answers with Webv3's Content-Security-Policy-Report-Only
-                            header, which Webv2 never sends. The canary runs it before its journey.
+  serves-webv3 <url>        Exits 1 when another app serves <url>: it answers 2xx/3xx without Webv3's
+                            Content-Security-Policy-Report-Only header, which Webv2 never sends. A 5xx or no
+                            answer passes, so the canary's journey still runs and reports the outage.
   verify                    The checks after a sync, read-only: headers, robots, canonical, /healthz, the noindex
                             next host, an /api/internal read and the account host.
   canary-idle               Exits 1 while a webv3-production-canary run from a commit other than main's head is
@@ -210,8 +211,13 @@ case ${1:-} in
   check-admission) check_admission "${2:-}" ;;
   serves-webv3)
     [[ -n ${2:-} ]] || fail "serves-webv3 takes a URL; see --help."
-    serves_webv3 "${2%/}" || fail "${2%/} is not served by Webv3: no Content-Security-Policy-Report-Only header."
-    echo "${2%/} is served by Webv3."
+    if serves_webv3 "${2%/}"; then
+      echo "${2%/} is served by Webv3."
+    elif [[ $(status_of "${2%/}/" 2>/dev/null) =~ ^[23] ]]; then
+      fail "${2%/} is not served by Webv3: no Content-Security-Policy-Report-Only header."
+    else
+      echo "${2%/} does not answer, so no other app serves it; the journey reports the outage."
+    fi
     ;;
   verify) verify ;;
   canary-idle) canary_idle ;;

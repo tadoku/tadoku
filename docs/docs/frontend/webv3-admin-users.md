@@ -38,12 +38,18 @@ so.
 
 - **Profile** shows display name, email, creation day, role and ID.
 - **Contests** shows a placeholder.
-- **Sign-ins** shows a placeholder.
 - **Logs** lists the user's logs, newest first, with each one's UTC date,
   activity, description as plain text, language and amount; deleted logs stay
   in place, muted and tagged Deleted. When the tab is narrower than the `panel`
   container, as beside both the list and the inspector or on a phone, each log
   stacks as two lines.
+- **Sign-ins** lists the user's sign-ins in the last 90 days, newest first,
+  from `GET /profile/users/{id}/sign-ins`, with each one's UTC minute, browser
+  and major version, OS, method and IP address, and a User agent disclosure
+  with the raw header in monospace. A sign-in through authv2's form without
+  JavaScript records authv2's address as its IP. Narrower than
+  the `panel` container each sign-in stacks as two lines, its address on the
+  second.
 - **Audit log** shows a placeholder.
 
 The inspector stays beside every tab. Its Access row shows Active, Banned or
@@ -71,3 +77,8 @@ without the open tab's filter and page, and the tab bar at phone width; the
 Logs tab's rows with a deleted log as a table and stacked, a page across a
 reload, a page past the end, and its loading rows and failed read.
 
+`frontend/apps/webv3/e2e/admin-user-sign-ins.spec.ts` covers the Sign-ins tab:
+a sign-in through authv2's form without JavaScript and with a set user agent,
+listed with that browser, OS and raw user agent as a table and stacked; a page
+past the end across a reload; an empty tab; and its loading rows and failed
+read.

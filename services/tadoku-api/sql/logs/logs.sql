@@ -1,7 +1,8 @@
 -- name: ListDistinctLanguageCodesForUser :many
 select distinct language_code
 from logs
-where logs.user_id = sqlc.arg('user_id') and logs.deleted_at is null
+where logs.user_id = sqlc.arg('user_id')
+  and logs.deleted_at is null
 order by language_code;
 
 -- name: ListTagSuggestionsForUser :many
@@ -362,7 +363,8 @@ order by contest_logs.contest_id;
 -- name: LockLogForMutation :one
 select user_id, frozen_at
 from logs
-where id = sqlc.arg('log_id') and deleted_at is null
+where id = sqlc.arg('log_id')
+  and deleted_at is null
 for update;
 
 -- name: CreateLog :exec
@@ -396,7 +398,8 @@ insert into log_tags (log_id, user_id, tag)
 values (sqlc.arg('log_id'), sqlc.arg('user_id'), sqlc.arg('tag'));
 
 -- name: UpdateLog :exec
-update logs set
+update logs
+set
   language_code = sqlc.arg('language_code'),
   unit_key = sqlc.arg('unit_key'), amount = sqlc.arg('amount'),
   modifier = sqlc.arg('modifier'), duration_seconds = sqlc.arg('duration_seconds'),
@@ -404,29 +407,37 @@ update logs set
   score_rule_ids = sqlc.arg('score_rule_ids'), score_rates = sqlc.arg('score_rates'),
   score_source = sqlc.arg('score_source'), description = sqlc.arg('description'),
   updated_at = sqlc.arg('updated_at')
-where id = sqlc.arg('log_id') and deleted_at is null and frozen_at is null;
+where id = sqlc.arg('log_id')
+  and deleted_at is null
+  and frozen_at is null;
 
 -- name: UpdateOngoingContestLog :exec
-update contest_logs set
+update contest_logs
+set
   unit_key = sqlc.arg('unit_key'), amount = sqlc.arg('amount'), modifier = sqlc.arg('modifier'),
   duration_seconds = sqlc.arg('duration_seconds'), computed_score = sqlc.arg('computed_score'),
   score_rule_set_id = sqlc.arg('score_rule_set_id'), score_rule_ids = sqlc.arg('score_rule_ids'),
   score_rates = sqlc.arg('score_rates'), score_source = sqlc.arg('score_source')
 from contests, logs
-where contest_logs.log_id = sqlc.arg('log_id') and logs.id = contest_logs.log_id
-  and logs.frozen_at is null and contest_logs.contest_id = sqlc.arg('contest_id')
+where contest_logs.log_id = sqlc.arg('log_id')
+  and logs.id = contest_logs.log_id
+  and logs.frozen_at is null
+  and contest_logs.contest_id = sqlc.arg('contest_id')
   and contest_logs.contest_id = contests.id
   and contests.contest_end >= sqlc.arg('earliest_unfinished_contest_end');
 
 -- name: UpdateOngoingContestLogs :exec
-update contest_logs set
+update contest_logs
+set
   unit_key = sqlc.arg('unit_key'), amount = sqlc.arg('amount'), modifier = sqlc.arg('modifier'),
   duration_seconds = sqlc.arg('duration_seconds'), computed_score = sqlc.arg('computed_score'),
   score_rule_set_id = sqlc.arg('score_rule_set_id'), score_rule_ids = sqlc.arg('score_rule_ids'),
   score_rates = sqlc.arg('score_rates'), score_source = sqlc.arg('score_source')
 from contests, logs
-where contest_logs.log_id = sqlc.arg('log_id') and logs.id = contest_logs.log_id
-  and logs.frozen_at is null and contest_logs.contest_id = contests.id
+where contest_logs.log_id = sqlc.arg('log_id')
+  and logs.id = contest_logs.log_id
+  and logs.frozen_at is null
+  and contest_logs.contest_id = contests.id
   and contests.contest_end >= sqlc.arg('earliest_unfinished_contest_end');
 
 -- name: DeleteLogTags :exec
@@ -434,7 +445,8 @@ delete from log_tags where log_id = sqlc.arg('log_id');
 
 -- name: DetachContestLog :exec
 delete from contest_logs
-where log_id = sqlc.arg('log_id') and contest_id = sqlc.arg('contest_id');
+where log_id = sqlc.arg('log_id')
+  and contest_id = sqlc.arg('contest_id');
 
 -- name: ListAttachedContestOfficialFlags :many
 select contests.official
@@ -443,7 +455,8 @@ inner join contests on contests.id = contest_logs.contest_id
 where contest_logs.log_id = sqlc.arg('log_id');
 
 -- name: SetLogOfficialEligibility :exec
-update logs set
+update logs
+set
   eligible_official_leaderboard = sqlc.arg('eligible_official_leaderboard'),
   updated_at = sqlc.arg('updated_at')
 where id = sqlc.arg('log_id');
@@ -456,8 +469,11 @@ where contest_logs.log_id = sqlc.arg('log_id')
 order by contest_logs.contest_id;
 
 -- name: SoftDeleteLog :exec
-update logs set deleted_at = sqlc.arg('deleted_at')
-where id = sqlc.arg('log_id') and deleted_at is null and frozen_at is null;
+update logs
+set deleted_at = sqlc.arg('deleted_at')
+where id = sqlc.arg('log_id')
+  and deleted_at is null
+  and frozen_at is null;
 
 -- name: ListActiveLogsForUserAfter :many
 select

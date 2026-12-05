@@ -28,7 +28,9 @@ func TestLanguagesRepositoryListsByName(t *testing.T) {
 
 	if _, err := db.Pool.Exec(tenantCtx, `
 		insert into languages (code, name)
-		values ('test-z', 'Zulu test'), ('test-a', 'Ainu test')`); err != nil {
+		values
+			('test-z', 'Zulu test'),
+			('test-a', 'Ainu test')`); err != nil {
 		t.Fatal(err)
 	}
 

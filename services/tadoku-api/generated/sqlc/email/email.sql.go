@@ -192,28 +192,39 @@ func (q *Queries) List(ctx context.Context, arg ListParams) ([]ListRow, error) {
 
 const reconcileFailures = `-- name: ReconcileFailures :exec
 update emails as e
-set status = case when $1::boolean then 'held' else 'failed' end,
+set status = case
+    when $1::boolean then 'held'
+    else 'failed'
+  end,
 error = case
   when $1::boolean then null
   else (
   select coalesce(j.last_error, $2::text)
   from jobs as j
-  where j.tenant = e.tenant and j.task_type = $3::text
-    and j.payload->>'email_id' = e.id::text and j.state = 'failed'
+  where j.tenant = e.tenant
+    and j.task_type = $3::text
+    and j.payload->>'email_id' = e.id::text
+    and j.state = 'failed'
   order by j.id desc
   limit 1
   )
 end
 where e.status = 'pending'
   and exists (
-    select 1 from jobs as j
-    where j.tenant = e.tenant and j.task_type = $3::text
-      and j.payload->>'email_id' = e.id::text and j.state = 'failed'
+    select 1
+    from jobs as j
+    where j.tenant = e.tenant
+      and j.task_type = $3::text
+      and j.payload->>'email_id' = e.id::text
+      and j.state = 'failed'
   )
   and not exists (
-    select 1 from jobs as j
-    where j.tenant = e.tenant and j.task_type = $3::text
-      and j.payload->>'email_id' = e.id::text and j.state <> 'failed'
+    select 1
+    from jobs as j
+    where j.tenant = e.tenant
+      and j.task_type = $3::text
+      and j.payload->>'email_id' = e.id::text
+      and j.state <> 'failed'
   )
 `
 

@@ -116,7 +116,8 @@ func assertCopiedPlatformScoring(t *testing.T, db *testpostgres.Database, key te
 			(select id from canonical),
 			(select count(*) from scoring_rule_sets where tenant = $1),
 			(select count(*) from scoring_rule_sets where tenant = $1 and scope = 'platform'),
-			(select count(*) from (
+			(select count(*)
+			from (
 				(table copied_rules except all table canonical_rules)
 				union all (table canonical_rules except all table copied_rules)
 			) difference)`,

@@ -79,8 +79,12 @@ func TestWorkerCountsOnlyTerminalFailures(t *testing.T) {
 			t.Context(),
 			`insert into jobs (tenant, task_type, payload, state, attempts, claim_token, lease_expires_at)
 			values ($1, $2, $3::jsonb, $4, $5,
-				case when $6 then $7::uuid end,
-				case when $6 then now() - interval '1 second' end)
+				case
+					when $6 then $7::uuid
+				end,
+				case
+					when $6 then now() - interval '1 second'
+				end)
 			returning id`,
 			row.tenant,
 			official,

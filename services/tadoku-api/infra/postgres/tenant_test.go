@@ -342,7 +342,10 @@ func TestTenantBatchPreservesCommitAndStreamingErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := executor.Exec(ctx, "insert into deferred_scope_rows values (1), (1)"); !postgres.IsUniqueViolation(err) {
+	if _, err := executor.Exec(ctx, `insert into deferred_scope_rows
+		values
+			(1),
+			(1)`); !postgres.IsUniqueViolation(err) {
 		t.Errorf("deferred constraint error=%v", err)
 	}
 	var count int

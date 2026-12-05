@@ -10,7 +10,8 @@ on conflict (tenant, id) do update set
     when users.updated_at < sqlc.arg(session_created_at) then sqlc.arg(updated_at)
     else users.updated_at
   end
-where users.deletion_locked_at is null and users.deleted_at is null
+where users.deletion_locked_at is null
+  and users.deleted_at is null
 returning id;
 
 -- name: ReadUserDeletionState :one

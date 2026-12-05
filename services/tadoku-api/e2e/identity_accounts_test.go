@@ -223,8 +223,10 @@ func TestIdentityV2LoginTimingAndThrottle(t *testing.T) {
 	s.seed(t, "identity-b", identityProductionCostSeed)
 
 	var passwordHash string
-	err := api.db.Pool.QueryRow(t.Context(), `select password_hash from accounts
-		where tenant = $1 and email_normalized = 'reader@example.test'`, s.tenant(t, "identity-a").String(),
+	err := api.db.Pool.QueryRow(t.Context(), `select password_hash
+		from accounts
+		where tenant = $1
+		  and email_normalized = 'reader@example.test'`, s.tenant(t, "identity-a").String(),
 	).Scan(&passwordHash)
 	if err != nil {
 		t.Fatal(err)
@@ -352,7 +354,8 @@ func TestIdentityV2SessionJourney(t *testing.T) {
 	err = api.db.Pool.QueryRow(t.Context(), `select s.token_hash, a.password_hash
 		from sessions s
 		join accounts a on a.tenant = s.tenant and a.user_id = s.user_id
-		where s.tenant = $1 and a.email_normalized = 'new@example.test'`, s.tenant(t, "identity-a").String(),
+		where s.tenant = $1
+		  and a.email_normalized = 'new@example.test'`, s.tenant(t, "identity-a").String(),
 	).Scan(&storedHash, &passwordHash)
 	if err != nil {
 		t.Fatal(err)

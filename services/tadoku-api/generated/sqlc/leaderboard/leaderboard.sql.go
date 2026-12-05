@@ -27,7 +27,8 @@ select exists(
   select 1
   from contests
   inner join users on users.id = contests.owner_user_id
-  where contests.id = $1 and contests.deleted_at is null
+  where contests.id = $1
+    and contests.deleted_at is null
 )
 `
 

@@ -25,7 +25,8 @@ select exists(
   select 1
   from contests
   inner join users on users.id = contests.owner_user_id
-  where contests.id = sqlc.arg('id') and contests.deleted_at is null
+  where contests.id = sqlc.arg('id')
+    and contests.deleted_at is null
 );
 
 -- name: OfficialLeaderboard :many

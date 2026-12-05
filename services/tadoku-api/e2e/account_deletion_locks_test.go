@@ -29,8 +29,10 @@ func TestAccountDeletionFilingWaitsForAccountWrites(t *testing.T) {
 func TestAccountDeletionConfirmsTheLockedAddress(t *testing.T) {
 	tokens := resetAccountDeletion(t)
 	change := holdRow(t, "select 1 from accounts where user_id = $1 for update", readerUserID)
-	_, err := change.Exec(t.Context(), `update accounts set email = 'renamed@example.test',
-		email_normalized = 'renamed@example.test' where user_id = $1`, readerUserID)
+	_, err := change.Exec(t.Context(), `update accounts
+		set email = 'renamed@example.test',
+			email_normalized = 'renamed@example.test'
+		where user_id = $1`, readerUserID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +101,8 @@ func TestAccountDeletionRefilingDoesNotWaitForTheWorker(t *testing.T) {
 func TestAccountDeletionFilingQueuedBehindFilingTakesNoUserLock(t *testing.T) {
 	tokens := resetAccountDeletion(t)
 	first := holdRow(t, "select 1 from accounts where user_id = $1 for update", readerUserID)
-	_, err := first.Exec(t.Context(), `update users set deletion_locked_at = '2026-09-12 12:00:00'
+	_, err := first.Exec(t.Context(), `update users
+		set deletion_locked_at = '2026-09-12 12:00:00'
 		where id = $1`, readerUserID)
 	if err != nil {
 		t.Fatal(err)
@@ -301,8 +304,10 @@ func waitForLockWaiters(t *testing.T, n int, served <-chan *httptest.ResponseRec
 		}
 
 		var waiting int
-		err := api.db.Pool.QueryRow(t.Context(), `select count(*) from pg_stat_activity
-			where datname = current_database() and wait_event_type = 'Lock'`).Scan(&waiting)
+		err := api.db.Pool.QueryRow(t.Context(), `select count(*)
+			from pg_stat_activity
+			where datname = current_database()
+			  and wait_event_type = 'Lock'`).Scan(&waiting)
 		if err != nil {
 			t.Fatal(err)
 		}

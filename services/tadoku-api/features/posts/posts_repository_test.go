@@ -100,7 +100,8 @@ func TestPostsRepositoryCreatePost(t *testing.T) {
 				select posts_content.id, posts_content.created_at
 				from posts
 				join posts_content on posts_content.id = posts.current_content_id
-				where posts.id = $1 and posts_content.post_id = posts.id`, item.ID,
+				where posts.id = $1
+				  and posts_content.post_id = posts.id`, item.ID,
 			).Scan(&contentID, &contentCreatedAt); err != nil {
 				t.Fatal(err)
 			}
@@ -311,7 +312,8 @@ func TestPostsRepositoryDeletePost(t *testing.T) {
 	repository := posts.NewPostsRepository(db.Pool)
 
 	const postSnapshotSQL = `select (to_jsonb(posts) - 'deleted_at')::text, deleted_at
-		from posts where id = $1`
+		from posts
+		where id = $1`
 	const versionsSnapshotSQL = `select jsonb_agg(to_jsonb(posts_content) order by id)::text from posts_content`
 
 	var before, versionsBefore string

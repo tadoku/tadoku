@@ -294,7 +294,8 @@ func storedMessages(t *testing.T, tenantKey, template string) []storedMessage {
 
 	rows, err := api.db.Pool.Query(t.Context(), `select e.id, e.recipient, e.body, e.params
 		from emails e
-		where e.tenant = $1 and e.template = $2
+		where e.tenant = $1
+		  and e.template = $2
 		order by e.created_at, e.id`, tenantKey, template)
 	if err != nil {
 		t.Fatal(err)
@@ -318,17 +319,23 @@ func storedMessages(t *testing.T, tenantKey, template string) []storedMessage {
 		count(*) filter (where payload::jsonb = jsonb_build_object('email_id', e.id::text))
 		from jobs j
 		join emails e on e.tenant = j.tenant and e.id::text = j.payload::jsonb->>'email_id'
-		where j.tenant = $1 and j.task_type = 'email.send.v1' and e.template = $2`, tenantKey, template,
+		where j.tenant = $1
+		  and j.task_type = 'email.send.v1'
+		  and e.template = $2`, tenantKey, template,
 	).Scan(&jobs, &idOnly)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var orphans int
-	err = api.db.Pool.QueryRow(t.Context(), `select count(*) from jobs j
-		where j.tenant = $1 and j.task_type = 'email.send.v1'
+	err = api.db.Pool.QueryRow(t.Context(), `select count(*)
+		from jobs j
+		where j.tenant = $1
+		  and j.task_type = 'email.send.v1'
 		  and not exists (
-		    select 1 from emails e
-		    where e.tenant = j.tenant and e.id::text = j.payload::jsonb->>'email_id'
+		    select 1
+		    from emails e
+		    where e.tenant = j.tenant
+		      and e.id::text = j.payload::jsonb->>'email_id'
 		  )`,
 		tenantKey,
 	).Scan(&orphans)
@@ -386,8 +393,10 @@ func seededStoredTokenUsed(t *testing.T, tenantKey string) bool {
 
 	digest := sha256.Sum256([]byte(storedRecoverySeed))
 	var used bool
-	err := api.db.Pool.QueryRow(t.Context(), `select used_at is not null from recovery_tokens
-		where tenant = $1 and token_hash = $2`, tenantKey, hex.EncodeToString(digest[:])).Scan(&used)
+	err := api.db.Pool.QueryRow(t.Context(), `select used_at is not null
+		from recovery_tokens
+		where tenant = $1
+		  and token_hash = $2`, tenantKey, hex.EncodeToString(digest[:])).Scan(&used)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -398,8 +407,10 @@ func storedRecoveryTokens(t *testing.T, tenantKey string) int {
 	t.Helper()
 
 	var count int
-	err := api.db.Pool.QueryRow(t.Context(), `select count(*) from recovery_tokens
-		where tenant = $1 and user_id = $2`, tenantKey, storedAccountID).Scan(&count)
+	err := api.db.Pool.QueryRow(t.Context(), `select count(*)
+		from recovery_tokens
+		where tenant = $1
+		  and user_id = $2`, tenantKey, storedAccountID).Scan(&count)
 	if err != nil {
 		t.Fatal(err)
 	}

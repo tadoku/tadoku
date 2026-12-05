@@ -140,7 +140,7 @@ func sharedSeedTargets(t *testing.T) string {
 	err := api.db.Pool.QueryRow(t.Context(), `select jsonb_build_array(
 		(select jsonb_agg(key order by key) from tenants where key not like 'e2e/identity-a-%'),
 		(select jsonb_agg(to_jsonb(language) order by code) from languages language)
-	)::text`).Scan(&shared)
+		)::text`).Scan(&shared)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,10 @@ func TestScenarioClocksDivergeUnderOverlap(t *testing.T) {
 			err := api.db.Pool.QueryRow(t.Context(), `select
 				email.id, email.created_at, token.expires_at, job.created_at, job.completed_at
 				from emails email, recovery_tokens token, jobs job
-				where email.tenant = $1 and token.tenant = $1 and job.tenant = $1 and job.task_type = 'email.send.v1'`,
+				where email.tenant = $1
+				  and token.tenant = $1
+				  and job.tenant = $1
+				  and job.task_type = 'email.send.v1'`,
 				key.String(),
 			).Scan(&got.emailID, &got.emailCreated, &got.recoveryExpires, &got.jobCreated, &got.jobCompleted)
 			if err != nil {

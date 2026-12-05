@@ -47,7 +47,7 @@ func TestPgBouncerTransactionTenantIsolation(t *testing.T) {
 	if _, err := db.Pool.Exec(ctx, `create table tenant_transport_rows (
 		expected text not null,
 		actual text not null default coalesce(current_setting('tadoku.tenant', true), '')
-	)`); err != nil {
+		)`); err != nil {
 		t.Fatal(err)
 	}
 

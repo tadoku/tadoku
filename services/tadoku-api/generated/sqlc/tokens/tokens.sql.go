@@ -111,7 +111,8 @@ func (q *Queries) LockTenant(ctx context.Context) (string, error) {
 const revoke = `-- name: Revoke :one
 update access_tokens
 set revoked_at = coalesce(revoked_at, $1)
-where tenant = current_setting('tadoku.tenant') and id = $2
+where tenant = current_setting('tadoku.tenant')
+  and id = $2
 returning id
 `
 

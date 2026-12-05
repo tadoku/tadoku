@@ -150,7 +150,8 @@ func TestWorkerFairClaimsWithoutPrefetch(t *testing.T) {
 
 	var running, pending int
 	if err := f.db.QueryRow(tenantCtx, `select count(*) filter (where state = 'running'), count(*) filter (where state = 'pending')
-		from jobs where id = any($1)`, contestIDs).Scan(&running, &pending); err != nil {
+		from jobs
+		where id = any($1)`, contestIDs).Scan(&running, &pending); err != nil {
 		t.Fatal(err)
 	}
 	if running != 2 || pending != 1 {
@@ -240,7 +241,8 @@ func TestWorkerGlobalLimitLeavesDueRowsUnclaimed(t *testing.T) {
 
 	var running, pending int
 	if err := f.db.QueryRow(tenantCtx, `select count(*) filter (where state = 'running'), count(*) filter (where state = 'pending')
-		from jobs where id = any($1)`, ids).Scan(&running, &pending); err != nil {
+		from jobs
+		where id = any($1)`, ids).Scan(&running, &pending); err != nil {
 		t.Fatal(err)
 	}
 	if running != 3 || pending != 3 {

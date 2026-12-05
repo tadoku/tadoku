@@ -305,7 +305,10 @@ func TestLeaderboardVersionsStayInTheWritersTenant(t *testing.T) {
 	writer, bystander := "e2e/versions-0000000a", "e2e/versions-0000000b"
 	_, err := db.Pool.Exec(
 		t.Context(),
-		`insert into tenants (key, kind) values ($1, 'test'), ($2, 'test')`,
+		`insert into tenants (key, kind)
+		values
+			($1, 'test'),
+			($2, 'test')`,
 		writer,
 		bystander,
 	)

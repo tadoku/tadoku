@@ -92,8 +92,7 @@ values
   (
     :'tenant', :'scoring_contest_id'::uuid, :'admin_user_id'::uuid, 'Dev Admin', false,
     current_date, current_date + 30, current_date + 30, 'Dev Scoring Round',
-    'A seeded community contest with its own scoring rules.', array['jpn']::varchar(10)[], array[1, 2]::integer[], false,
-    now(), now()
+    'A seeded community contest with its own scoring rules.', array['jpn']::varchar(10)[], array[1, 2]::integer[], false, now(), now()
   )
 on conflict (tenant, id) do nothing;
 
@@ -137,6 +136,7 @@ on conflict (tenant, rule_set_id, priority) do nothing;
 
 update contests
 set scoring_rule_set_id = :'scoring_rule_set_id'::uuid
-where id = :'scoring_contest_id'::uuid and scoring_rule_set_id is null;
+where id = :'scoring_contest_id'::uuid
+  and scoring_rule_set_id is null;
 
 commit;

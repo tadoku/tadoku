@@ -112,12 +112,16 @@ func TestUnsupportedStatsIncludesRunningAndFailedVersions(t *testing.T) {
 			tenant, task_type, payload, state, claim_token, lease_expires_at, failed_at, completed_at
 		)
 		values
-			('tadoku/prod', 'future.job.v2', '{}', 'pending', null, null, null, null),
+			('tadoku/prod', 'future.job.v2', '{}', 'pending',
+				null, null, null, null),
 			('tadoku/prod', 'future.job.v2', '{}', 'running',
-			 gen_random_uuid(), clock_timestamp()-interval '1 second', null, null),
-			('tadoku/prod', 'future.job.v2', '{}', 'failed', null, null, clock_timestamp(), null),
-			('tadoku/prod', 'future.job.v2', '{}', 'completed', null, null, null, clock_timestamp()),
-			('tadoku/prod', 'leaderboard.invalidate_contest.v1', '{}', 'pending', null, null, null, null)`)
+				gen_random_uuid(), clock_timestamp()-interval '1 second', null, null),
+			('tadoku/prod', 'future.job.v2', '{}', 'failed',
+				null, null, clock_timestamp(), null),
+			('tadoku/prod', 'future.job.v2', '{}', 'completed',
+				null, null, null, clock_timestamp()),
+			('tadoku/prod', 'leaderboard.invalidate_contest.v1', '{}', 'pending',
+				null, null, null, null)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +242,9 @@ func TestCleanupCompletedKeepsReplaysAndPreservesOtherStates(t *testing.T) {
 		t.Error("expired ordinary completion was retained")
 	}
 	var retained int
-	if err := db.Pool.QueryRow(tenantCtx, `select count(*) from jobs where id in (1,2,3,4,6,7)`).Scan(&retained); err != nil {
+	if err := db.Pool.QueryRow(tenantCtx, `select count(*)
+		from jobs
+		where id in (1, 2, 3, 4, 6, 7)`).Scan(&retained); err != nil {
 		t.Fatal(err)
 	}
 	if retained != 6 {

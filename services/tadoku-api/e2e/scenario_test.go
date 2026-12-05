@@ -163,31 +163,33 @@ func newScenario(t testing.TB, roles ...string) *scenario {
 // Test safety: registering the tenant with the migration-time platform scoring snapshot makes Provision skip copying
 // the canonical tenant's current rule set.
 const registerScenarioTenantSQL = `with registered as (
-	insert into tenants (key, kind) values ($1, 'test')
-	returning key
-), active as (
-	select rule_set.*
-	from tadoku_test_platform_scoring_config_baseline config
-	join tadoku_test_scoring_rule_sets_baseline rule_set on rule_set.id = config.active_rule_set_id
-	where config.tenant = 'tadoku/prod'
-		and rule_set.tenant = 'tadoku/prod'
-		and rule_set.scope = 'platform'
-), rule_set as (
-	insert into scoring_rule_sets (tenant, id, scope, version, status, created_at, published_at)
-	select registered.key, gen_random_uuid(), scope, version, status, created_at, published_at
-	from active, registered
-	returning tenant, id
-), rules as (
-	insert into scoring_rules (
-		tenant, rule_set_id, priority, stackable, activity_id, unit_key, language_code, tag, score_source, rate
+		insert into tenants (key, kind)
+		values ($1, 'test')
+		returning key
+	), active as (
+		select rule_set.*
+		from tadoku_test_platform_scoring_config_baseline config
+		join tadoku_test_scoring_rule_sets_baseline rule_set on rule_set.id = config.active_rule_set_id
+		where config.tenant = 'tadoku/prod'
+			and rule_set.tenant = 'tadoku/prod'
+			and rule_set.scope = 'platform'
+	), rule_set as (
+		insert into scoring_rule_sets (tenant, id, scope, version, status, created_at, published_at)
+		select registered.key, gen_random_uuid(), scope, version, status, created_at, published_at
+		from active, registered
+		returning tenant, id
+	), rules as (
+		insert into scoring_rules (
+			tenant, rule_set_id, priority, stackable, activity_id, unit_key, language_code, tag, score_source, rate
+		)
+		select rule_set.tenant, rule_set.id, rule.priority, rule.stackable, rule.activity_id, rule.unit_key,
+			rule.language_code, rule.tag, rule.score_source, rule.rate
+		from tadoku_test_scoring_rules_baseline rule, active, rule_set
+		where rule.rule_set_id = active.id
 	)
-	select rule_set.tenant, rule_set.id, rule.priority, rule.stackable, rule.activity_id, rule.unit_key,
-		rule.language_code, rule.tag, rule.score_source, rule.rate
-	from tadoku_test_scoring_rules_baseline rule, active, rule_set
-	where rule.rule_set_id = active.id
-)
-insert into platform_scoring_config (tenant, singleton, active_rule_set_id)
-select tenant, true, id from rule_set`
+	insert into platform_scoring_config (tenant, singleton, active_rule_set_id)
+	select tenant, true, id
+	from rule_set`
 
 // provisionScenarioTenant leaves the tenant with the migration-time platform scoring and no pages, whatever the
 // canonical tenant holds at the time.

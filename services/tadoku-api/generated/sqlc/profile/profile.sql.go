@@ -106,7 +106,8 @@ on conflict (tenant, id) do update set
     when users.updated_at < $5 then $4
     else users.updated_at
   end
-where users.deletion_locked_at is null and users.deleted_at is null
+where users.deletion_locked_at is null
+  and users.deleted_at is null
 returning id
 `
 

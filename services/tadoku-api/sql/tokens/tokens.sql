@@ -35,5 +35,6 @@ order by created_at desc, id desc;
 -- name: Revoke :one
 update access_tokens
 set revoked_at = coalesce(revoked_at, sqlc.arg(now))
-where tenant = current_setting('tadoku.tenant') and id = @id
+where tenant = current_setting('tadoku.tenant')
+  and id = @id
 returning id;

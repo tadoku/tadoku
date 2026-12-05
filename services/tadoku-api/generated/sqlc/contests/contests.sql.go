@@ -114,7 +114,9 @@ with detached as (
     )
   returning log_id
 )
-select log_id from detached order by log_id
+select log_id
+from detached
+order by log_id
 `
 
 type DetachContestLogsForLanguagesParams struct {
@@ -496,7 +498,11 @@ with matches as materialized (
     matches.deleted_at
   from matches
   inner join users on users.id = matches.owner_user_id
-  order by case when $1::date is not null then matches.contest_start end asc, matches.created_at desc
+  order by
+    case
+      when $1::date is not null then matches.contest_start
+    end asc,
+    matches.created_at desc
   limit $9
   offset $8
 ), total as (
@@ -522,7 +528,11 @@ select
   total.total_size
 from total
 left join page on true
-order by case when $1::date is not null then page.contest_start end asc, page.created_at desc
+order by
+  case
+    when $1::date is not null then page.contest_start
+  end asc,
+  page.created_at desc
 `
 
 type ListContestsParams struct {
@@ -593,35 +603,6 @@ func (q *Queries) ListContests(ctx context.Context, arg ListContestsParams) ([]L
 			&i.DeletedAt,
 			&i.TotalSize,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listLanguagesForContest = `-- name: ListLanguagesForContest :many
-select code, name
-from languages
-left join contests
-  on languages.code = any(language_code_allow_list)
-where id = $1
-order by name asc
-`
-
-func (q *Queries) ListLanguagesForContest(ctx context.Context, contestID pgtype.UUID) ([]Language, error) {
-	rows, err := q.db.Query(ctx, listLanguagesForContest, contestID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []Language{}
-	for rows.Next() {
-		var i Language
-		if err := rows.Scan(&i.Code, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

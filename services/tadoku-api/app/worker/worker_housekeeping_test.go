@@ -246,7 +246,8 @@ func TestWorkerCleanupRetainsNinetyDaysAndFailures(t *testing.T) {
 	var expired int
 	err := f.db.QueryRow(
 		tenantCtx,
-		`select count(*) from jobs
+		`select count(*)
+		from jobs
 		where state = 'completed'
 			and completed_at = $1
 			and replay_of_id is null`,
@@ -346,7 +347,8 @@ func TestMaintainEmailsStopsAfterBoundedCancellation(t *testing.T) {
 	first := "e2e/maintain-a-0123abcd"
 	second := "e2e/maintain-b-0123abcd"
 	if _, err := database.Pool.Exec(t.Context(), `
-		insert into tenants (key, kind) values
+		insert into tenants (key, kind)
+		values
 			($1, 'test'),
 			($2, 'test')`, first, second); err != nil {
 		t.Fatal(err)

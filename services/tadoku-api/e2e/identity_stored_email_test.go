@@ -154,7 +154,8 @@ func checkStoredRow(t *testing.T, tenantKey string, tc storedEmailCase, displayN
 		u.display_name
 		from accounts a
 		join users u on u.tenant = a.tenant and u.id = a.user_id
-		where a.tenant = $1 and a.user_id = $2`, tenantKey, storedAccountID,
+		where a.tenant = $1
+		  and a.user_id = $2`, tenantKey, storedAccountID,
 	).Scan(&email, &normalized, &hash, &created, &name)
 	if err != nil {
 		t.Fatal(err)
@@ -269,8 +270,10 @@ func storedSessions(t *testing.T) int {
 	t.Helper()
 
 	var count int
-	err := api.db.Pool.QueryRow(t.Context(), `select count(*) from sessions
-		where tenant = 'tadoku/prod' and user_id = $1`, storedAccountID).Scan(&count)
+	err := api.db.Pool.QueryRow(t.Context(), `select count(*)
+		from sessions
+		where tenant = 'tadoku/prod'
+		  and user_id = $1`, storedAccountID).Scan(&count)
 	if err != nil {
 		t.Fatal(err)
 	}

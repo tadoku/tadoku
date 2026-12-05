@@ -13,10 +13,12 @@ import (
 
 const claim = `-- name: Claim :many
 with picked as (
-  select id, (state = 'running') as reclaimed from jobs
+  select id, (state = 'running') as reclaimed
+  from jobs
   where task_type = $1::text
     and ($2::text is null or not exists (
-      select 1 from tenant_overrides as o
+      select 1
+      from tenant_overrides as o
       where o.tenant = jobs.tenant
         and o.component = $2::text
     ))
@@ -38,7 +40,9 @@ with picked as (
 )
 select claimed.id, claimed.tenant, claimed.task_type, claimed.payload, claimed.attempts,
   claimed.claim_token, claimed.lease_expires_at, picked.reclaimed
-from claimed inner join picked using (id) order by claimed.id
+from claimed
+inner join picked using (id)
+order by claimed.id
 `
 
 type ClaimParams struct {
@@ -99,7 +103,8 @@ func (q *Queries) Claim(ctx context.Context, arg ClaimParams) ([]ClaimRow, error
 
 const cleanupCompleted = `-- name: CleanupCompleted :execrows
 with removable as (
-  select parent.id from jobs as parent
+  select parent.id
+  from jobs as parent
   where parent.state = 'completed'
     and parent.replay_of_id is null
     and parent.completed_at < $1::timestamptz
@@ -107,7 +112,9 @@ with removable as (
   order by parent.completed_at, parent.id
   limit $2::integer
 )
-delete from jobs as task using removable where task.id = removable.id
+delete from jobs as task
+using removable
+where task.id = removable.id
 `
 
 type CleanupCompletedParams struct {
@@ -125,14 +132,19 @@ func (q *Queries) CleanupCompleted(ctx context.Context, arg CleanupCompletedPara
 
 const complete = `-- name: Complete :execrows
 with locked as materialized (
-  select id, lease_expires_at from jobs
-  where id = $2::bigint and claim_token = $3::uuid
+  select id, lease_expires_at
+  from jobs
+  where id = $2::bigint
+    and claim_token = $3::uuid
     and state = 'running'
   for update skip locked
 )
-update jobs as task set state = 'completed', claim_token = null,
+update jobs as task
+set state = 'completed', claim_token = null,
   lease_expires_at = null, completed_at = $1::timestamptz, last_error = null
-from locked where task.id = locked.id and locked.lease_expires_at > clock_timestamp()
+from locked
+where task.id = locked.id
+  and locked.lease_expires_at > clock_timestamp()
 `
 
 type CompleteParams struct {
@@ -171,15 +183,20 @@ func (q *Queries) Enqueue(ctx context.Context, arg EnqueueParams) (int64, error)
 
 const fail = `-- name: Fail :execrows
 with locked as materialized (
-  select id, lease_expires_at from jobs
-  where id = $3::bigint and claim_token = $4::uuid
+  select id, lease_expires_at
+  from jobs
+  where id = $3::bigint
+    and claim_token = $4::uuid
     and state = 'running'
   for update skip locked
 )
-update jobs as task set state = 'failed', claim_token = null,
+update jobs as task
+set state = 'failed', claim_token = null,
   lease_expires_at = null, failed_at = $1::timestamptz,
   last_error = $2::text
-from locked where task.id = locked.id and locked.lease_expires_at > clock_timestamp()
+from locked
+where task.id = locked.id
+  and locked.lease_expires_at > clock_timestamp()
 `
 
 type FailParams struct {
@@ -204,10 +221,12 @@ func (q *Queries) Fail(ctx context.Context, arg FailParams) (int64, error) {
 
 const failExhausted = `-- name: FailExhausted :many
 with exhausted as (
-  select id from jobs
+  select id
+  from jobs
   where task_type = $3::text
     and ($4::text is null or not exists (
-      select 1 from tenant_overrides as o
+      select 1
+      from tenant_overrides as o
       where o.tenant = jobs.tenant
         and o.component = $4::text
     ))
@@ -221,7 +240,10 @@ with exhausted as (
 update jobs as task
 set state = 'failed', claim_token = null, lease_expires_at = null,
   failed_at = $1::timestamptz,
-  last_error = case when task.state = 'running' then 'lease_expired' else $2::text end
+  last_error = case
+    when task.state = 'running' then 'lease_expired'
+    else $2::text
+  end
 from exhausted
 where task.id = exhausted.id
 returning task.tenant, task.last_error
@@ -299,14 +321,18 @@ func (q *Queries) LockReplayLineage(ctx context.Context, arg LockReplayLineagePa
 
 const renew = `-- name: Renew :one
 with locked as materialized (
-  select id, lease_expires_at from jobs
-  where id = $2::bigint and claim_token = $3::uuid
+  select id, lease_expires_at
+  from jobs
+  where id = $2::bigint
+    and claim_token = $3::uuid
     and state = 'running'
   for update skip locked
 )
 update jobs as task
 set lease_expires_at = clock_timestamp() + $1::bigint * interval '1 microsecond'
-from locked where task.id = locked.id and locked.lease_expires_at > clock_timestamp()
+from locked
+where task.id = locked.id
+  and locked.lease_expires_at > clock_timestamp()
 returning task.lease_expires_at
 `
 
@@ -396,19 +422,28 @@ func (q *Queries) Replay(ctx context.Context, arg ReplayParams) (ReplayRow, erro
 
 const retry = `-- name: Retry :execrows
 with locked as materialized (
-  select id, lease_expires_at from jobs
-  where id = $5::bigint and claim_token = $6::uuid
+  select id, lease_expires_at
+  from jobs
+  where id = $5::bigint
+    and claim_token = $6::uuid
     and state = 'running'
   for update skip locked
 )
 update jobs as task
-set state = case when attempts >= $1::integer then 'failed' else 'pending' end,
+set state = case
+    when attempts >= $1::integer then 'failed'
+    else 'pending'
+  end,
   claim_token = null, lease_expires_at = null,
-  failed_at = case when attempts >= $1::integer
-    then $2::timestamptz else null end,
+  failed_at = case
+    when attempts >= $1::integer then $2::timestamptz
+    else null
+  end,
   next_attempt_at = $3::timestamptz,
   last_error = $4::text
-from locked where task.id = locked.id and locked.lease_expires_at > clock_timestamp()
+from locked
+where task.id = locked.id
+  and locked.lease_expires_at > clock_timestamp()
 `
 
 type RetryParams struct {
@@ -439,13 +474,18 @@ const stats = `-- name: Stats :one
 select
   count(*) filter (where state = 'pending') as pending,
   count(*) filter (where state = 'failed') as failed,
-  min(case when state = 'pending' then next_attempt_at
-    when state = 'running' then lease_expires_at end)::timestamptz as oldest_due_at
+  min(
+    case
+      when state = 'pending' then next_attempt_at
+      when state = 'running' then lease_expires_at
+    end
+  )::timestamptz as oldest_due_at
 from jobs
 where task_type = $1::text
   and state <> 'completed'
   and ($2::text is null or not exists (
-    select 1 from tenant_overrides as o
+    select 1
+    from tenant_overrides as o
     where o.tenant = jobs.tenant
       and o.component = $2::text
   ))
@@ -498,13 +538,18 @@ select
   count(*) filter (where state = 'pending') as pending,
   count(*) filter (where state = 'running') as running,
   count(*) filter (where state = 'failed') as failed,
-  min(case when state = 'pending' then next_attempt_at
-    when state = 'running' then lease_expires_at end)::timestamptz as oldest_due_at
+  min(
+    case
+      when state = 'pending' then next_attempt_at
+      when state = 'running' then lease_expires_at
+    end
+  )::timestamptz as oldest_due_at
 from jobs
 where state <> 'completed'
   and not (task_type = any($1::text[]))
   and ($2::text is null or not exists (
-    select 1 from tenant_overrides as o
+    select 1
+    from tenant_overrides as o
     where o.tenant = jobs.tenant
       and o.component = $2::text
   ))

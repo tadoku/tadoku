@@ -425,23 +425,6 @@ func (r *ContestsRepository) FetchContestSummary(ctx context.Context, contestID 
 	}, nil
 }
 
-func (r *ContestsRepository) ListLanguagesForContest(ctx context.Context, contestID uuid.UUID) ([]Language, error) {
-	executor, err := postgres.Executor(ctx, r.db)
-	if err != nil {
-		return nil, err
-	}
-
-	rows, err := queries.New(executor).ListLanguagesForContest(ctx, postgres.UUID(contestID))
-	if err != nil {
-		return nil, fmt.Errorf("list contest languages: %w", err)
-	}
-	result := make([]Language, 0, len(rows))
-	for _, row := range rows {
-		result = append(result, Language{Code: row.Code, Name: row.Name})
-	}
-	return result, nil
-}
-
 func registrationFromRow(row queries.ListOngoingContestRegistrationsRow) Registration {
 	return Registration{
 		ID:              uuid.UUID(row.ID.Bytes),

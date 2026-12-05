@@ -62,8 +62,10 @@ func TestWorkerCancelsHandlerAfterLostLeaseAndReclaims(t *testing.T) {
 	}
 
 	newToken := uuid.New()
-	if _, err := f.db.Exec(tenantCtx, `update jobs set claim_token = $1, lease_expires_at = now() + interval '1 minute'
-		where id = $2 and state = 'running'`, newToken, id); err != nil {
+	if _, err := f.db.Exec(tenantCtx, `update jobs
+		set claim_token = $1, lease_expires_at = now() + interval '1 minute'
+		where id = $2
+		  and state = 'running'`, newToken, id); err != nil {
 		t.Fatal(err)
 	}
 	select {

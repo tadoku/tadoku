@@ -3,6 +3,7 @@ package contests
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -178,7 +179,7 @@ func (s *Service) PrepareRegistration(
 	userID uuid.UUID,
 	parameters RegistrationUpsertParameters,
 ) (RegistrationChange, error) {
-	contest, allowedLanguages, err := s.findContestWithLanguages(ctx, parameters.ContestID, false)
+	contest, err := s.contests.FindContestByID(ctx, findParameters{ID: parameters.ContestID})
 	if err != nil {
 		return RegistrationChange{}, err
 	}
@@ -187,13 +188,9 @@ func (s *Service) PrepareRegistration(
 		return RegistrationChange{}, err
 	}
 
-	if len(allowedLanguages) > 0 {
-		allowed := make(map[string]struct{}, len(allowedLanguages))
-		for _, language := range allowedLanguages {
-			allowed[language.Code] = struct{}{}
-		}
+	if len(contest.LanguageCodeAllowList) > 0 {
 		for _, code := range parameters.LanguageCodes {
-			if _, ok := allowed[code]; !ok {
+			if !slices.Contains(contest.LanguageCodeAllowList, code) {
 				return RegistrationChange{}, errx.NewInvalidInputError("invalid contest registration LanguageCodes: contains a language not allowed by the contest")
 			}
 		}
@@ -389,49 +386,34 @@ func (s *Service) ListContests(
 	}, nil
 }
 
+// FindContestByID returns the contest with the codes of its allowed languages; the
+// languages feature names them.
 func (s *Service) FindContestByID(ctx context.Context, id uuid.UUID, includeDeleted bool) (*ContestView, error) {
-	item, languages, err := s.findContestWithLanguages(ctx, id, includeDeleted)
+	item, err := s.contests.FindContestByID(ctx, findParameters{ID: id, includeDeleted: includeDeleted})
 	if err != nil {
 		return nil, err
 	}
-	return hydrateContest(item, languages)
+	return hydrateContest(item)
 }
 
+// FindLatestOfficialContest returns the contest with the codes of its allowed
+// languages; the languages feature names them.
 func (s *Service) FindLatestOfficialContest(ctx context.Context) (*ContestView, error) {
 	item, err := s.contests.FindLatestOfficialContest(ctx)
 	if err != nil {
 		return nil, err
 	}
-	languages, err := s.languagesForContest(ctx, item)
-	if err != nil {
-		return nil, err
-	}
-	return hydrateContest(item, languages)
+	return hydrateContest(item)
 }
 
-func (s *Service) findContestWithLanguages(ctx context.Context, id uuid.UUID, includeDeleted bool) (*Contest, []Language, error) {
-	item, err := s.contests.FindContestByID(ctx, findParameters{ID: id, includeDeleted: includeDeleted})
-	if err != nil {
-		return nil, nil, err
-	}
-	languages, err := s.languagesForContest(ctx, item)
-	if err != nil {
-		return nil, nil, err
-	}
-	return item, languages, nil
-}
-
-func (s *Service) languagesForContest(ctx context.Context, item *Contest) ([]Language, error) {
-	if len(item.LanguageCodeAllowList) == 0 {
-		return nil, nil
-	}
-	return s.contests.ListLanguagesForContest(ctx, item.ID)
-}
-
-func hydrateContest(item *Contest, languages []Language) (*ContestView, error) {
+func hydrateContest(item *Contest) (*ContestView, error) {
 	activities, err := hydrateActivities(item.ActivityTypeIDAllowList)
 	if err != nil {
 		return nil, err
+	}
+	languages := make([]Language, 0, len(item.LanguageCodeAllowList))
+	for _, code := range item.LanguageCodeAllowList {
+		languages = append(languages, Language{Code: code})
 	}
 	return &ContestView{
 		ID:                   item.ID,

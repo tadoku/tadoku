@@ -178,7 +178,8 @@ func (q *Queries) DeleteLogTags(ctx context.Context, logID pgtype.UUID) error {
 
 const detachContestLog = `-- name: DetachContestLog :exec
 delete from contest_logs
-where log_id = $1 and contest_id = $2
+where log_id = $1
+  and contest_id = $2
 `
 
 type DetachContestLogParams struct {
@@ -617,7 +618,8 @@ func (q *Queries) ListAttachedContests(ctx context.Context, logID pgtype.UUID) (
 const listDistinctLanguageCodesForUser = `-- name: ListDistinctLanguageCodesForUser :many
 select distinct language_code
 from logs
-where logs.user_id = $1 and logs.deleted_at is null
+where logs.user_id = $1
+  and logs.deleted_at is null
 order by language_code
 `
 
@@ -1057,7 +1059,8 @@ func (q *Queries) ListTagSuggestionsForUser(ctx context.Context, arg ListTagSugg
 const lockLogForMutation = `-- name: LockLogForMutation :one
 select user_id, frozen_at
 from logs
-where id = $1 and deleted_at is null
+where id = $1
+  and deleted_at is null
 for update
 `
 
@@ -1074,7 +1077,8 @@ func (q *Queries) LockLogForMutation(ctx context.Context, logID pgtype.UUID) (Lo
 }
 
 const setLogOfficialEligibility = `-- name: SetLogOfficialEligibility :exec
-update logs set
+update logs
+set
   eligible_official_leaderboard = $1,
   updated_at = $2
 where id = $3
@@ -1092,8 +1096,11 @@ func (q *Queries) SetLogOfficialEligibility(ctx context.Context, arg SetLogOffic
 }
 
 const softDeleteLog = `-- name: SoftDeleteLog :exec
-update logs set deleted_at = $1
-where id = $2 and deleted_at is null and frozen_at is null
+update logs
+set deleted_at = $1
+where id = $2
+  and deleted_at is null
+  and frozen_at is null
 `
 
 type SoftDeleteLogParams struct {
@@ -1107,7 +1114,8 @@ func (q *Queries) SoftDeleteLog(ctx context.Context, arg SoftDeleteLogParams) er
 }
 
 const updateLog = `-- name: UpdateLog :exec
-update logs set
+update logs
+set
   language_code = $1,
   unit_key = $2, amount = $3,
   modifier = $4, duration_seconds = $5,
@@ -1115,7 +1123,9 @@ update logs set
   score_rule_ids = $8, score_rates = $9,
   score_source = $10, description = $11,
   updated_at = $12
-where id = $13 and deleted_at is null and frozen_at is null
+where id = $13
+  and deleted_at is null
+  and frozen_at is null
 `
 
 type UpdateLogParams struct {
@@ -1154,14 +1164,17 @@ func (q *Queries) UpdateLog(ctx context.Context, arg UpdateLogParams) error {
 }
 
 const updateOngoingContestLog = `-- name: UpdateOngoingContestLog :exec
-update contest_logs set
+update contest_logs
+set
   unit_key = $1, amount = $2, modifier = $3,
   duration_seconds = $4, computed_score = $5,
   score_rule_set_id = $6, score_rule_ids = $7,
   score_rates = $8, score_source = $9
 from contests, logs
-where contest_logs.log_id = $10 and logs.id = contest_logs.log_id
-  and logs.frozen_at is null and contest_logs.contest_id = $11
+where contest_logs.log_id = $10
+  and logs.id = contest_logs.log_id
+  and logs.frozen_at is null
+  and contest_logs.contest_id = $11
   and contest_logs.contest_id = contests.id
   and contests.contest_end >= $12
 `
@@ -1200,14 +1213,17 @@ func (q *Queries) UpdateOngoingContestLog(ctx context.Context, arg UpdateOngoing
 }
 
 const updateOngoingContestLogs = `-- name: UpdateOngoingContestLogs :exec
-update contest_logs set
+update contest_logs
+set
   unit_key = $1, amount = $2, modifier = $3,
   duration_seconds = $4, computed_score = $5,
   score_rule_set_id = $6, score_rule_ids = $7,
   score_rates = $8, score_source = $9
 from contests, logs
-where contest_logs.log_id = $10 and logs.id = contest_logs.log_id
-  and logs.frozen_at is null and contest_logs.contest_id = contests.id
+where contest_logs.log_id = $10
+  and logs.id = contest_logs.log_id
+  and logs.frozen_at is null
+  and contest_logs.contest_id = contests.id
   and contests.contest_end >= $11
 `
 

@@ -175,7 +175,8 @@ func TestAnnouncementsRepositoryDeleteAnnouncement(t *testing.T) {
 	repository := announcements.NewAnnouncementsRepository(db.Pool)
 
 	const snapshotSQL = `select (to_jsonb(announcements) - 'deleted_at')::text, deleted_at
-		from announcements where id = $1`
+		from announcements
+		where id = $1`
 	var before string
 	var initialDeletedAt *time.Time
 	if err := db.Pool.QueryRow(tenantCtx, snapshotSQL, id).Scan(&before, &initialDeletedAt); err != nil {

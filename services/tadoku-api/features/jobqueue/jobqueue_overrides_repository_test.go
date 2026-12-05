@@ -20,12 +20,14 @@ func overrideTestDB(t *testing.T) (*testpostgres.Database, *Repository) {
 	t.Helper()
 	db := jobTestDB(t)
 	_, err := db.Pool.Exec(t.Context(), `
-		insert into tenants (key, kind) values
+		insert into tenants (key, kind)
+		values
 			('e2e/frontend-0123abcd', 'test'),
 			('e2e/worker-0123abcd', 'test'),
 			('e2e/other-0123abcd', 'test');
 
-		insert into tenant_overrides (tenant, component) values
+		insert into tenant_overrides (tenant, component)
+		values
 			('e2e/worker-0123abcd', 'tadoku-worker'),
 			('e2e/other-0123abcd', 'other-component')`)
 	if err != nil {
@@ -135,7 +137,8 @@ func TestWorkerOverridePausesExhaustedJobs(t *testing.T) {
 	_, err := db.Pool.Exec(t.Context(), `
 		insert into jobs (tenant, task_type, payload, state, attempts, next_attempt_at, claim_token, lease_expires_at)
 		values
-			($1, 'leaderboard.invalidate_official.v1', '{"year":2026}', 'pending', 5, $2, null, null),
+			($1, 'leaderboard.invalidate_official.v1', '{"year":2026}', 'pending', 5, $2,
+				null, null),
 			($1, 'leaderboard.invalidate_official.v1', '{"year":2026}', 'running', 5, $2,
 				gen_random_uuid(), clock_timestamp() - interval '1 minute')`,
 		workerTenant,
@@ -169,7 +172,8 @@ func TestBranchClaimLeavesOtherTenantsUntouched(t *testing.T) {
 	db, repo := overrideTestDB(t)
 	seedDueJobs(t, db, tenant.Production().String(), frontendTenant, workerTenant, otherTenant)
 	_, err := db.Pool.Exec(t.Context(), `
-		update jobs set attempts = 5
+		update jobs
+		set attempts = 5
 		where tenant = 'tadoku/prod'`)
 	if err != nil {
 		t.Fatal(err)
@@ -240,11 +244,24 @@ func TestQueueStatsRespectWorkerOverrides(t *testing.T) {
 	_, err := db.Pool.Exec(t.Context(), `
 		insert into jobs (tenant, task_type, payload, state, next_attempt_at, failed_at, claim_token, lease_expires_at)
 		select key, typ, '{}'::jsonb, state,
-			case when key = $1 then $2::timestamptz - interval '1 year' else $2::timestamptz end,
-			case when state = 'failed' then $2::timestamptz else null end,
-			case when state = 'running' then gen_random_uuid() else null end,
-			case when state = 'running' then $2::timestamptz else null end
-		from tenants cross join (values
+			case
+				when key = $1 then $2::timestamptz - interval '1 year'
+				else $2::timestamptz
+			end,
+			case
+				when state = 'failed' then $2::timestamptz
+				else null
+			end,
+			case
+				when state = 'running' then gen_random_uuid()
+				else null
+			end,
+			case
+				when state = 'running' then $2::timestamptz
+				else null
+			end
+		from tenants
+		cross join (values
 			('leaderboard.invalidate_official.v1', 'pending'),
 			('leaderboard.invalidate_official.v1', 'failed'),
 			('future.worker.v2', 'pending'),

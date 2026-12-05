@@ -399,8 +399,11 @@ func TestIdentityRecoveryRetryAfterQueueFailure(t *testing.T) {
 	requireRecoveryWrites(t, identityBranchA, recoveryRecipientBudget-1)
 
 	var link string
-	err = api.db.Pool.QueryRow(t.Context(), `select params->>'recovery_url' from emails
-		where tenant = $1 order by created_at desc limit 1`, identityBranchA).Scan(&link)
+	err = api.db.Pool.QueryRow(t.Context(), `select params->>'recovery_url'
+		from emails
+		where tenant = $1
+		order by created_at desc
+		limit 1`, identityBranchA).Scan(&link)
 	if err != nil {
 		t.Fatal(err)
 	}

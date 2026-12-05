@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/bazelbuild/rules_go/go/runfiles"
@@ -82,6 +83,8 @@ func check(root string, out io.Writer) error {
 		pkgPath := config.Module.Path + "/" + filepath.ToSlash(rel)
 		if strings.HasSuffix(path, "_test.go") {
 			tests++
+		} else {
+			violations += testOnlyImports(config, pkgPath, fset, file, out)
 		}
 		pass := &analysis.Pass{
 			Analyzer: depolicy.Analyzer,
@@ -115,4 +118,30 @@ func check(root string, out io.Writer) error {
 		return fmt.Errorf("Tadoku API import policy failed")
 	}
 	return nil
+}
+
+// testOnlyImports reports imports in a non-test file that only a test-only- rule allows.
+func testOnlyImports(
+	config *depolicy.CompiledConfig,
+	pkgPath string,
+	fset *token.FileSet,
+	file *ast.File,
+	out io.Writer,
+) int {
+	source := depolicy.ClassifyImportPath(config.Module, pkgPath)
+	var violations int
+	for _, spec := range file.Imports {
+		importPath, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			continue
+		}
+		result, err := config.Decide(source, depolicy.ClassifyImportPath(config.Module, importPath))
+		if err != nil || result.Decision != depolicy.DecisionAllow || !strings.HasPrefix(result.RuleID, "test-only-") {
+			continue
+		}
+		violations++
+		fmt.Fprintf(out, "%s: %s: import %q is allowed only in _test.go files by policy %q rule %q\n",
+			fset.Position(spec.Path.Pos()), depolicy.CodeImportDenied, importPath, result.PolicyID, result.RuleID)
+	}
+	return violations
 }

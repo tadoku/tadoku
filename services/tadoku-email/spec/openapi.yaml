@@ -1,0 +1,93 @@
+openapi: 3.0.3
+info:
+  title: tadoku-email
+  version: 1.0.0
+  license:
+    name: MIT
+    url: https://github.com/tadoku/tadoku/blob/main/LICENSE
+  description: Renders Tadoku's transactional emails. tadoku-worker is its only caller.
+paths:
+  /render:
+    post:
+      operationId: Render
+      summary: Render one email from a template and its data.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenderRequest"
+      responses:
+        "200":
+          description: The rendered email.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RenderResponse"
+        "400":
+          description: The template is unknown or its data is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: The template failed to render.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /healthz:
+    get:
+      operationId: Healthz
+      summary: Report that the service is up.
+      responses:
+        "200":
+          description: The service is up.
+components:
+  schemas:
+    TemplateName:
+      type: string
+      description: >-
+        The email template. Each template reads these data keys: account.recovery reads recovery_url;
+        account.email_changed reads new_email and changed_at (RFC3339); account.deleted reads deleted_at
+        (RFC3339).
+      enum:
+        - account.recovery
+        - account.email_changed
+        - account.deleted
+    RenderRequest:
+      type: object
+      properties:
+        template:
+          $ref: "#/components/schemas/TemplateName"
+        data:
+          type: object
+          description: The template's parameters, the same string map as the email's stored params.
+          additionalProperties:
+            type: string
+      required:
+        - template
+        - data
+    RenderResponse:
+      type: object
+      properties:
+        subject:
+          type: string
+          minLength: 1
+        html:
+          type: string
+          minLength: 1
+        text:
+          type: string
+          minLength: 1
+      required:
+        - subject
+        - html
+        - text
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

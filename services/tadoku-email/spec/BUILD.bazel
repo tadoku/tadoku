@@ -1,0 +1,4 @@
+exports_files(
+    ["openapi.yaml"],
+    visibility = ["//services/tadoku-email:__subpackages__"],
+)

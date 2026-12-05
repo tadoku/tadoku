@@ -6,6 +6,7 @@ go_library(
         "main.go",
         "owners.go",
         "style.go",
+        "tenant.go",
     ],
     importpath = "github.com/tadoku/tadoku/tools/ci/sqlstyle",
     visibility = ["//visibility:private"],

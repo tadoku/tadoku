@@ -200,7 +200,8 @@ func TestOwnerRules(t *testing.T) {
 			"1: migration-tenant"},
 		{"all tenants switched off in a do block", migration,
 			"select set_config('tadoku.all_tenants', 'on', true);\n" +
-				"do $$ begin perform set_config('tadoku.all_tenants', 'off', true); update logs set amount = 0; end $$;\n",
+				"do $$ begin perform set_config('tadoku.all_tenants', 'off', true);\n" +
+				"update logs set amount = 0; end $$;\n",
 			"2: migration-tenant"},
 		{"tenant cleared later in a loop", migration,
 			"select set_config('tadoku.tenant', 'tadoku/prod', true);\n" +

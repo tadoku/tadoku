@@ -157,6 +157,24 @@ describe("fixture validation", () => {
     expect(result.issues.map((issue) => issue.code)).toContain(expectedCode);
   });
 
+  it("requires minHeight when the example opens a dialog, menu, drawer or toast", () => {
+    for (const code of [
+      'export const Example = () => <Modal open title="Edit" footer={null}>Body</Modal>',
+      'export const Example = () => <ActionMenu label="Log actions" items={[]} />',
+      'const toast = useToast()',
+      'export const Example = () => <FilterMenu sections={[]} />',
+    ]) {
+      const result = validateCatalogFixture(fixture({ code }));
+      expect(result.issues, code).toEqual([
+        expect.objectContaining({ code: "invalid-fixture", path: "fixture.minHeight" }),
+      ]);
+      expect(validateCatalogFixture(fixture({ code, minHeight: 480 })), code).toEqual({ valid: true, issues: [] });
+    }
+    expect(
+      validateCatalogFixture(fixture({ code: 'export const Example = () => <Button>Open modal</Button>' })),
+    ).toEqual({ valid: true, issues: [] });
+  });
+
   it("requires the deterministic review marker and supported preview metadata", () => {
     const result = validateCatalogFixture(
       fixture({
@@ -341,6 +359,38 @@ describe("registry validation", () => {
     });
   });
 
+  it("requires every pattern to record its task, anatomy, behaviour, controls and export status", () => {
+    const pattern = document({
+      id: "pattern.filter-bar",
+      route: "/patterns/filter-bar",
+      name: "Filter bar",
+      kind: "pattern",
+      category: "patterns",
+      lifecycle: "Experimental",
+      sections: undefined,
+      guide: { heading: "Composition", blocks: [{ kind: "paragraph", text: "Order the parts." }] },
+    });
+    expect(validateCatalogRegistry(registry([pattern]))).toEqual({ valid: true, issues: [] });
+
+    const incomplete = {
+      ...pattern,
+      guidance: { ...pattern.guidance, whenNotToUse: [] },
+      accessibility: { ...pattern.accessibility, keyboard: [] },
+      api: { ...pattern.api, react: [], invalidCombinations: [] },
+      guide: undefined,
+    };
+    const result = validateCatalogRegistry(registry([incomplete]));
+    expect(
+      result.issues.filter((issue) => issue.code === "missing-pattern-section").map((issue) => issue.path).sort(),
+    ).toEqual([
+      "documents[0].accessibility.keyboard",
+      "documents[0].api.invalidCombinations",
+      "documents[0].api.react",
+      "documents[0].guidance.whenNotToUse",
+      "documents[0].guide",
+    ]);
+  });
+
   it("throws structured issues when constructing an invalid registry", () => {
     expect(() => createCatalogRegistry(registry([document({ fixtureIds: [] })], []))).toThrow(
       CatalogValidationError,
@@ -436,6 +486,46 @@ describe("catalogue links", () => {
     expect(
       codes(linking("Use [Modal](component.modal) unless [Modal](component.modal#examples) is wrong.")),
     ).toEqual(["invalid-link"]);
+  });
+
+  it("rejects linking the same page twice in one section", () => {
+    expect(
+      codes(linking("Use [Modal](component.modal).", {
+        guidance: {
+          ...document().guidance,
+          content: ["Use [Modal](component.modal).", "Then [Modal](component.modal#examples) again."],
+        },
+      })),
+    ).toEqual(["invalid-link"]);
+    const guided = (blocks: NonNullable<CatalogDocument["guide"]>["blocks"]) =>
+      validateCatalogRegistry(registry([document({ guide: { heading: "Guide", blocks } }), modal, pattern]));
+    expect(
+      codes(guided([
+        { kind: "paragraph", text: "Use [Modal](component.modal)." },
+        { kind: "steps", steps: [{ title: "Open", text: "Open the [Modal](component.modal)." }] },
+      ])),
+    ).toEqual(["invalid-link"]);
+  });
+
+  it("allows linking the same page again in a later section", () => {
+    expect(
+      linking("Use [Modal](component.modal).", {
+        guidance: {
+          ...document().guidance,
+          whenToUse: ["Open a [Modal](component.modal)."],
+          content: ["Use [Modal](component.modal)."],
+        },
+        guide: {
+          heading: "Guide",
+          blocks: [
+            { kind: "paragraph", text: "Use [Modal](component.modal)." },
+            { kind: "table", caption: "T", columns: ["A"], rows: [["[Modal](component.modal)"], ["[Modal](component.modal)"]] },
+            { kind: "heading", text: "Later" },
+            { kind: "paragraph", text: "Use [Modal](component.modal#examples)." },
+          ],
+        },
+      }),
+    ).toEqual({ valid: true, issues: [] });
   });
 
   it("checks every rendered prose field, including guides, tables and fixture descriptions", () => {

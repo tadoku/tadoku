@@ -1,4 +1,3 @@
-import { useStore } from '@tanstack/react-form'
 import {
   accentRail,
   Button,
@@ -6,6 +5,7 @@ import {
   Modal,
   typography,
   usePaperForm,
+  useStore,
 } from 'paper-ui'
 import type { CatalogDocument } from 'paper-ui/catalog'
 import { MagnifyingGlassIcon, iconClassName } from 'paper-ui/icons'

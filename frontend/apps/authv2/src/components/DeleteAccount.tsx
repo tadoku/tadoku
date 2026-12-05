@@ -1,6 +1,5 @@
-import { useStore } from '@tanstack/react-form'
 import { Link } from '@tanstack/react-router'
-import { Button, Flash, buttonClassName } from 'paper-ui'
+import { Button, buttonClassName, Flash, useStore } from 'paper-ui'
 import { useSyncExternalStore } from 'react'
 import { navigate, useAccountForm } from '../lib/account-form'
 import { continuation, deleteAccountLogin } from '../lib/identity'

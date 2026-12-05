@@ -32,6 +32,9 @@ const FIXTURE_ROUTER_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   [/\b(?:window|document)\.location\b/, "global location state"],
 ];
 
+/** Overlays that open over the preview: their fixture needs a minHeight so the open state has room. */
+const FIXTURE_OVERLAY_PATTERN = /<(?:Modal|ActionMenu|Drawer|FilterMenu|ToastProvider)\b|\buseToast\s*\(/;
+
 export function validateFixtureInto(
   fixture: CatalogFixture,
   path: string,
@@ -121,6 +124,20 @@ export function validateFixtureInto(
     (!Number.isInteger(fixture.minHeight) || fixture.minHeight <= 0)
   ) {
     addIssue(issues, "invalid-fixture", `${path}.minHeight`, "must be a positive integer");
+  }
+
+  if (
+    fixture.minHeight === undefined &&
+    FIXTURE_OVERLAY_PATTERN.test(
+      `${fixture.code ?? ""}\n${typeof fixture.render === "function" ? Function.prototype.toString.call(fixture.render) : ""}`,
+    )
+  ) {
+    addIssue(
+      issues,
+      "invalid-fixture",
+      `${path}.minHeight`,
+      "opens a dialog, menu, drawer or toast; set minHeight so the open state has room",
+    );
   }
 
   if (fixture.deterministic !== true) {

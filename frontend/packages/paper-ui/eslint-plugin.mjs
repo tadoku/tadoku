@@ -1,4 +1,4 @@
-import { noEffect } from './no-effect-rule.mjs'
+import { effectCleanup, noEffect } from './no-effect-rule.mjs'
 
 /**
  * Keeps Paper's styling on its tokens. `paper/no-arbitrary-values` rejects Tailwind arbitrary values such as
@@ -23,20 +23,50 @@ const allowedProperty = (name) =>
   runtimeProperties.has(name) || tokenPrefixes.some((prefix) => name.startsWith(prefix))
 
 /** Splits `md:[&_a]:p-2` into its variants and utility, ignoring colons inside brackets and parentheses. */
-function utilityOf(candidate) {
+function partsOf(candidate) {
   let depth = 0
+  const variants = []
   let start = 0
   for (let index = 0; index < candidate.length; index += 1) {
     const character = candidate[index]
     if (character === '[' || character === '(') depth += 1
     else if (character === ']' || character === ')') depth -= 1
-    else if (character === ':' && depth === 0) start = index + 1
+    else if (character === ':' && depth === 0) {
+      variants.push(candidate.slice(start, index))
+      start = index + 1
+    }
   }
-  return candidate.slice(start).replace(/^!|!$/g, '')
+  return { variants, utility: candidate.slice(start).replace(/^!|!$/g, '') }
+}
+
+const utilityOf = (candidate) => partsOf(candidate).utility
+
+/** Elements a descendant selector such as `[&_.prose_a]` may name after an underscore, which Tailwind reads as a space. */
+const descendantTags = new Set(['a', 'p', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'div', 'svg', 'path', 'img', 'button', 'input', 'label', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'form', 'section', 'strong', 'em', 'iframe', 'dl', 'dt', 'dd', 'select', 'textarea', 'small', 'time', 'nav', 'header', 'footer', 'main', 'aside', 'article', 'figure', 'figcaption', 'hr', 'blockquote', 'summary', 'details'])
+const untokenedScale = /^-?(z|opacity)-\d+$/
+const fullScale = new Set(['z-0', 'opacity-0', 'opacity-100'])
+
+/** A class name inside an arbitrary variant that contains `_`, which Tailwind turns into a space. */
+function underscoreClassProblem(candidate) {
+  for (const variant of partsOf(candidate).variants) {
+    for (const [, name] of variant.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) {
+      const underscore = name.indexOf('_')
+      if (underscore < 0) continue
+      const after = name.slice(underscore + 1)
+      if (!after.startsWith('_') && descendantTags.has(after.match(/^[a-z][a-z0-9]*/)?.[0])) continue
+      return `${candidate} names .${name}; Tailwind reads _ as a space, so arbitrary variants cannot select class names that contain underscores`
+    }
+  }
+  return null
 }
 
 export function arbitraryValueProblem(candidate) {
   const utility = utilityOf(candidate)
+  if (untokenedScale.test(utility) && !fullScale.has(utility.replace(/^-/, ''))) {
+    return `${candidate} is a bare numeric scale; use a Paper token such as z-lift, z-header or opacity-faded, or add one in paper-ui/src/tokens`
+  }
+  const underscore = underscoreClassProblem(candidate)
+  if (underscore) return underscore
   if (!/[[(]/.test(utility)) return null
   const reference =
     utility.match(/^-?[a-z][a-z0-9-]*-\((--[\w-]+)\)$/)?.[1] ??
@@ -48,7 +78,7 @@ export function arbitraryValueProblem(candidate) {
     : `${candidate} is an arbitrary value; add a token in paper-ui/src/tokens instead`
 }
 
-function isClassContext(node) {
+export function isClassContext(node) {
   for (let current = node.parent; current; current = current.parent) {
     if (current.type === 'JSXAttribute') return ['class', 'className', 'classNames'].includes(current.name.name)
     if (current.type === 'CallExpression') {
@@ -96,8 +126,127 @@ const classRule = (description, problemOf) => ({
   },
 })
 
+/** Paper's `paper-*` part names are internal; applications style what they own, through props, className or data-* state. */
+export function partSelectorProblem(candidate) {
+  return partsOf(candidate).variants.some((variant) => /\.paper-/.test(variant))
+    ? `${candidate} reaches into Paper's internal parts; style the element you own, or use the control's className, classNames or data-* state`
+    : null
+}
+
+const colourUtility = /^-?(bg|text|border|fill|stroke|outline|ring|shadow|decoration|from|via|to|accent|caret|divide|placeholder)-/
+
+/** Colours follow `data-theme`; `dark:` is only for content that differs per theme, such as a reversed logo. */
+export function darkColourProblem(candidate) {
+  const { variants, utility } = partsOf(candidate)
+  return variants.includes('dark') && colourUtility.test(utility)
+    ? `${candidate} pairs dark: with a colour; Paper colours switch with data-theme, so use the semantic token alone`
+    : null
+}
+
 const noArbitraryValues = classRule('Disallow Tailwind arbitrary values that bypass Paper tokens', arbitraryValueProblem)
 const motionTokens = classRule('Disallow motion utilities that bypass Paper motion rules', motionProblem)
+const noPartSelectors = classRule("Disallow arbitrary variants that select Paper's internal parts", partSelectorProblem)
+const noDarkColours = classRule('Disallow dark: colour twins; Paper colours switch with data-theme', darkColourProblem)
+
+const staticClassName = /([cC]lass(Name|es)?|_CLASS(_NAME|ES)?)$/
+const isStaticString = (node) => (node?.type === 'Literal' && typeof node.value === 'string') || (node?.type === 'TemplateLiteral' && node.expressions.length === 0)
+
+/** Static application classes belong in JSX; template expressions in class strings must be whole classes. */
+const noClassFragments = {
+  meta: { type: 'problem', docs: { description: 'Disallow class-string constants and class fragments' }, schema: [] },
+  create(context) {
+    return {
+      VariableDeclarator(node) {
+        if (node.id.type === 'Identifier' && staticClassName.test(node.id.name) && isStaticString(node.init)) {
+          context.report({ node, message: `${node.id.name} stores static classes; write them in the JSX that uses them, or use cn() with complete class strings` })
+        }
+      },
+      TemplateLiteral(node) {
+        if (!node.expressions.length || !isClassContext(node)) return
+        node.quasis.forEach((quasi, index) => {
+          const text = quasi.value.cooked ?? ''
+          const gluedBefore = index < node.expressions.length && /\S$/.test(text)
+          const gluedAfter = index > 0 && /^\S/.test(text)
+          if (gluedBefore || gluedAfter) {
+            context.report({ node, message: 'Build class names from complete strings; a fragment such as `p-${size}` hides the utility from Tailwind and the class checks' })
+          }
+        })
+      },
+    }
+  },
+}
+
+const callName = (node) => node?.type === 'CallExpression' ? (node.callee.type === 'Identifier' ? node.callee.name : node.callee.property?.name) : undefined
+
+/** A native <button> must take Paper's recipe; ordinary controls use Button. */
+const buttonRecipe = {
+  meta: { type: 'problem', docs: { description: 'Require buttonClassName() on native buttons in Paper applications' }, schema: [] },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        if (node.name.type !== 'JSXIdentifier' || node.name.name !== 'button') return
+        const expression = node.attributes.find((attribute) => attribute.name?.name === 'className')?.value?.expression
+        const recipe = callName(expression) === 'buttonClassName' || (callName(expression) === 'cn' && expression.arguments.some((argument) => callName(argument) === 'buttonClassName'))
+        if (!recipe) context.report({ node, message: "Use paper-ui's Button; a bespoke trigger may own <button> markup only with className={buttonClassName(...)}" })
+      },
+    }
+  },
+}
+
+/** Catalogue fixtures render the same on every run. */
+const deterministicFixtures = {
+  meta: { type: 'problem', docs: { description: 'Disallow clocks and randomness in catalogue examples and fixtures' }, schema: [] },
+  create(context) {
+    const report = (node) => context.report({ node, message: 'Catalogue fixtures must be deterministic; use a fixed date or value' })
+    const member = (callee, object, property) => callee.type === 'MemberExpression' && callee.object.name === object && callee.property.name === property
+    return {
+      CallExpression(node) {
+        if (member(node.callee, 'Date', 'now') || member(node.callee, 'Math', 'random') || (node.callee.type === 'Identifier' && node.callee.name === 'Date')) report(node)
+      },
+      NewExpression(node) {
+        if (node.callee.type === 'Identifier' && node.callee.name === 'Date' && node.arguments.length === 0) report(node)
+      },
+    }
+  },
+}
+
+const catalogueRoute = /^\/(components|patterns|foundations)(\/|$)/
+
+/** The styleguide links catalogue pages through DocumentLink, which owns their routes. */
+const noCatalogueRoutes = {
+  meta: { type: 'problem', docs: { description: 'Disallow hand-written catalogue routes in the styleguide' }, schema: [] },
+  create(context) {
+    const inspect = (node, text) => {
+      if (catalogueRoute.test(text)) context.report({ node, message: `${text} is a hand-written catalogue route; link it with DocumentLink` })
+    }
+    return {
+      Literal(node) {
+        if (typeof node.value === 'string') inspect(node, node.value)
+      },
+      TemplateLiteral(node) {
+        inspect(node, node.quasis[0].value.cooked ?? '')
+      },
+    }
+  },
+}
+
+const catalogType = (annotation) => annotation?.type === 'TSTypeReference' && /^Catalog[A-Z]/.test(annotation.typeName?.name ?? '')
+
+/** Catalogue entries live in paper-ui/src/catalog; the styleguide only renders them. */
+const noCatalogDefinitions = {
+  meta: { type: 'problem', docs: { description: 'Disallow defining catalogue entries in the styleguide' }, schema: [] },
+  create(context) {
+    const message = 'Define catalogue entries, examples and guidance in paper-ui/src/catalog; the styleguide only renders them'
+    return {
+      TSSatisfiesExpression(node) {
+        if (catalogType(node.typeAnnotation)) context.report({ node, message })
+      },
+      VariableDeclarator(node) {
+        if (node.init && catalogType(node.id.typeAnnotation?.typeAnnotation)) context.report({ node, message })
+      },
+    }
+  },
+}
 
 /** Rejects literal values in a JSX `style` object; computed values such as a measured width stay allowed. */
 const noLiteralStyles = {
@@ -135,5 +284,13 @@ export default {
     'no-literal-styles': noLiteralStyles,
     'motion-tokens': motionTokens,
     'no-effect': noEffect,
+    'effect-cleanup': effectCleanup,
+    'no-part-selectors': noPartSelectors,
+    'no-dark-colours': noDarkColours,
+    'no-class-fragments': noClassFragments,
+    'button-recipe': buttonRecipe,
+    'deterministic-fixtures': deterministicFixtures,
+    'no-catalogue-routes': noCatalogueRoutes,
+    'no-catalog-definitions': noCatalogDefinitions,
   },
 }

@@ -1,5 +1,4 @@
-import { useStore } from '@tanstack/react-form'
-import { Button, Flash, withPaperForm } from 'paper-ui'
+import { Button, Flash, useStore, withPaperForm } from 'paper-ui'
 import { ArrowPathIcon, ArrowTopRightOnSquareIcon, iconClassName } from 'paper-ui/icons'
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'

@@ -64,57 +64,36 @@ function moduleSpecifiers(source) {
 }
 
 const ENTRY_STYLESHEET = 'src/styles.css'
-const ENTRY_RULE = 'entry stylesheet may only contain @import, @tailwind, @source, @custom-variant, @layer statements and @font-face'
+const ENTRY_STATEMENTS = ['@import "paper-ui/theme.css"', '@tailwind utilities', '@source "./"']
+const CATALOG_SOURCE = '@source "../node_modules/paper-ui/dist/catalog.js"'
 
-/** The top-level statements of an entry stylesheet that are not declarative Tailwind or font set-up. */
-function entryProblems(source) {
-  const text = source.replace(/\/\*[\s\S]*?\*\//g, '')
-  const problems = []
-  let index = 0
-  const blockEnd = (start) => {
-    let depth = 0
-    for (let at = start; at < text.length; at += 1) {
-      if (text[at] === '{') depth += 1
-      else if (text[at] === '}' && (depth -= 1) === 0) return at + 1
-    }
-    return text.length
-  }
-  while (index < text.length) {
-    if (/\s/.test(text[index])) { index += 1; continue }
-    const rest = text.slice(index)
-    const name = rest.match(/^@([\w-]+)/)?.[1]
-    if (name === 'font-face' || (name === 'custom-variant' && /^[^;{]*\{/.test(rest))) {
-      index = blockEnd(index)
-    } else if (name === 'import' || name === 'tailwind' || name === 'source' || name === 'layer' || name === 'custom-variant') {
-      if (name === 'layer' && /^@layer[^;{]*\{/.test(rest)) {
-        problems.push(rest.slice(0, 40).trim())
-        index = blockEnd(index)
-        continue
-      }
-      const end = text.indexOf(';', index)
-      index = end < 0 ? text.length : end + 1
-    } else {
-      problems.push(rest.slice(0, 40).trim())
-      index = rest.includes('{') ? blockEnd(index) : text.length
-    }
-  }
-  return problems
+/** Paper's preflight-free theme, utilities in the same file, and sources; the catalogue source only where the app renders it. */
+function entryProblem(source, rendersCatalog) {
+  const expected = rendersCatalog ? [...ENTRY_STATEMENTS, CATALOG_SOURCE] : ENTRY_STATEMENTS
+  const statements = source.replace(/\/\*[\s\S]*?\*\//g, '').split(';').map((statement) => statement.trim().replace(/\s+/g, ' ').replaceAll("'", '"')).filter(Boolean)
+  if (statements.join(';') === expected.join(';')) return null
+  return `entry stylesheet must contain exactly: ${expected.join('; ')};`
 }
 
-async function inspectStylesheets(path, application) {
+async function inspectStylesheets(path, application, rendersCatalog = false) {
   for (const file of await sourceFiles(path)) {
     if (extname(file) !== '.css') continue
     if (application && relative(path, file) === ENTRY_STYLESHEET) {
-      const source = await readFile(file, 'utf8')
-      if (entryProblems(source).length) report(file, ENTRY_RULE)
-      if (!/@import\s+["']paper-ui\/theme\.css["']/.test(source)) report(file, 'entry stylesheet does not import paper-ui/theme.css')
+      const problem = entryProblem(await readFile(file, 'utf8'), rendersCatalog)
+      if (problem) report(file, problem)
     } else {
       report(file, `handwritten stylesheet; style with Paper's token utilities, and only ${ENTRY_STYLESHEET} may exist`)
     }
   }
 }
 
-async function inspectTree(path, system) {
+const packageOf = (name) => name.match(/^(@[^/]+\/)?[^/]+/)?.[0]
+const SERVICES_AND_ROUTERS = new Set(['@tanstack/react-router', '@tanstack/react-start', '@tanstack/react-query', 'api-client'])
+const RECIPE_SOURCE = 'packages/paper-ui/src/foundations/variants.ts'
+
+/** Returns whether the tree imports paper-ui/catalog. `role` is 'app' or 'package' (paper-ui itself). */
+async function inspectTree(path, system, role = 'app') {
+  let rendersCatalog = false
   try {
     const manifestPath = join(path, 'package.json')
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
@@ -124,11 +103,17 @@ async function inspectTree(path, system) {
       ...manifest.peerDependencies,
     }
     if (system === 'paper') {
-      for (const dependency of ['ui', 'next', '@headlessui/react']) {
+      for (const dependency of ['ui', 'next', '@headlessui/react', 'react-hook-form']) {
         if (dependency in dependencies) report(manifestPath, `${dependency} dependency in Paper code`)
       }
-    } else if ('paper-ui' in dependencies) {
-      report(manifestPath, 'paper-ui dependency in an unmigrated application')
+      if (role === 'package') {
+        for (const dependency of SERVICES_AND_ROUTERS) {
+          if (dependency in dependencies) report(manifestPath, `${dependency} dependency in paper-ui; applications own routing, data and services`)
+        }
+      }
+    } else {
+      if ('paper-ui' in dependencies) report(manifestPath, 'paper-ui dependency in an unmigrated application')
+      if ('@tanstack/react-form' in dependencies) report(manifestPath, '@tanstack/react-form dependency in a legacy application; legacy forms use react-hook-form')
     }
   } catch (error) {
     if (error?.code !== 'ENOENT') throw error
@@ -138,23 +123,37 @@ async function inspectTree(path, system) {
     const source = await readFile(file, 'utf8')
     const modules = moduleSpecifiers(source)
     if (modules.some((name) => name.startsWith('paper-ui/src/'))) report(file, 'private paper-ui source import')
+    if (modules.includes('paper-ui/catalog')) rendersCatalog = true
 
     if (system === 'paper') {
       if (modules.some((name) => name === 'ui' || name.startsWith('ui/'))) report(file, 'legacy ui import in Paper code')
       if (modules.some((name) => name === 'next' || name.startsWith('next/') || name === '@headlessui/react' || name.startsWith('@headlessui/react/'))) report(file, 'Next or Headless UI import in Paper code')
+      if (modules.includes('react-hook-form')) report(file, 'react-hook-form import in Paper code; Paper forms use usePaperForm')
+      if (role === 'app' && modules.some((name) => packageOf(name) === '@tanstack/react-form')) {
+        report(file, '@tanstack/react-form import in a Paper application; use usePaperForm and useStore from paper-ui')
+      }
+      if (modules.includes('tailwind-variants') && !file.endsWith(RECIPE_SOURCE)) report(file, 'tailwind-variants import; use tv from paper-ui so className merges with Paper tokens')
+      if (role === 'package') {
+        for (const name of modules) {
+          if (SERVICES_AND_ROUTERS.has(packageOf(name))) report(file, `${name} import in paper-ui; applications own routing, data and services`)
+          else if (/(^|\/)apps\//.test(name)) report(file, 'application import in paper-ui')
+        }
+      }
       const legacyClasses = legacyClassesInMarkup(source)
       if (legacyClasses.length) report(file, `legacy-only classes in Paper markup: ${legacyClasses.join(', ')}`)
-    } else if (modules.some((name) => name === 'paper-ui' || name.startsWith('paper-ui/'))) {
-      report(file, 'paper-ui import in an unmigrated application')
+    } else {
+      if (modules.some((name) => name === 'paper-ui' || name.startsWith('paper-ui/'))) report(file, 'paper-ui import in an unmigrated application')
+      if (modules.some((name) => packageOf(name) === '@tanstack/react-form')) report(file, '@tanstack/react-form import in a legacy application; legacy forms use react-hook-form')
     }
   }
+  return rendersCatalog
 }
 
 for (const [application, system] of Object.entries(config.applications)) {
   const path = new URL(`../apps/${application}`, import.meta.url).pathname
   try {
-    await inspectTree(path, system)
-    if (system === 'paper') await inspectStylesheets(path, true)
+    const rendersCatalog = await inspectTree(path, system)
+    if (system === 'paper') await inspectStylesheets(path, true, rendersCatalog)
   } catch (error) {
     if (error?.code !== 'ENOENT' || application !== 'paper-styleguide') throw error
   }
@@ -162,7 +161,7 @@ for (const [application, system] of Object.entries(config.applications)) {
 
 const paperPackage = new URL('../packages/paper-ui', import.meta.url).pathname
 try {
-  await inspectTree(paperPackage, 'paper')
+  await inspectTree(paperPackage, 'paper', 'package')
   await inspectStylesheets(paperPackage, false)
 } catch (error) {
   if (error?.code !== 'ENOENT') throw error

@@ -1,4 +1,3 @@
-import { useStore } from '@tanstack/react-form'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -7,6 +6,7 @@ import {
   documentClassName,
   typography,
   usePaperForm,
+  useStore,
 } from 'paper-ui'
 import type {
   CatalogFixture,
@@ -120,7 +120,7 @@ export function ExampleCanvas({
         aria-label="Isolated component preview"
       >
         <div
-          className="canvas-controls flex flex-wrap items-end gap-x-3 gap-y-2 px-3 py-3 [&_.paper-field]:min-w-0"
+          className="canvas-controls flex flex-wrap items-end gap-x-3 gap-y-2 px-3 py-3"
           data-density="compact"
           role="group"
           aria-labelledby={settingsTitleId}

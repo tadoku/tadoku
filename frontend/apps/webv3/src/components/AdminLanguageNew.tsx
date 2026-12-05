@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useStore } from '@tanstack/react-form'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
-import { Button, Flash, PageHeader, usePaperForm, useToast } from 'paper-ui'
+import { Button, Flash, PageHeader, usePaperForm, useStore, useToast } from 'paper-ui'
 import { useEffect, useId, useRef, useState } from 'react'
 import { languageCode, languageFailures, languageHref, languageLimits, languagesQuery, requiredText, useSaveLanguage } from '../lib/admin-languages'
 import { iso639_3 } from '../lib/iso639-3'

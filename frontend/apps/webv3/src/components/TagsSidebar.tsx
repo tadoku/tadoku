@@ -1,5 +1,4 @@
-import { useStore } from '@tanstack/react-form'
-import { withPaperForm } from 'paper-ui'
+import { useStore, withPaperForm } from 'paper-ui'
 import { normalizeTag, parseTags, type LogDraft } from '../lib/log-draft'
 import { ChevronRightIcon } from 'paper-ui/icons'
 type SuggestedTag = { tag: string; modifier?: true }

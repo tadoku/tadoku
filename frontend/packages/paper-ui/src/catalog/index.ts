@@ -10,6 +10,7 @@ export {
   FIXTURE_DENSITIES,
   FIXTURE_THEMES,
   REQUIRED_COMPONENT_SECTION_KEYS,
+  REQUIRED_PATTERN_SECTION_KEYS,
 } from "./schema";
 export type {
   CatalogAccessibility,

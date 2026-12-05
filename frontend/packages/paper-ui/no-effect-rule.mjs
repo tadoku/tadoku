@@ -70,3 +70,33 @@ export const noEffect = {
     }
   },
 }
+
+const subscriptions = new Set(['setTimeout', 'setInterval', 'requestAnimationFrame', 'addEventListener', 'observe', 'subscribe'])
+const calleeName = callee => callee.type === 'Identifier' ? callee.name : callee.type === 'MemberExpression' ? propertyName(callee.property) : undefined
+
+function subscribes(node) {
+  if (!node || typeof node !== 'object') return false
+  if (Array.isArray(node)) return node.some(subscribes)
+  if (node.type === 'CallExpression' && subscriptions.has(calleeName(node.callee))) return true
+  return Object.entries(node).some(([key, value]) => key !== 'parent' && value && typeof value === 'object' && subscribes(value))
+}
+
+/** An effect that starts a timer, listener, observer or subscription returns the cleanup that stops it. */
+export const effectCleanup = {
+  meta: { type: 'problem', schema: [], messages: {
+    missing: 'This effect starts a timer, listener, observer or subscription; return a cleanup function that stops it.',
+  } },
+  create(context) {
+    return {
+      CallExpression(node) {
+        if (!effects.has(calleeName(node.callee))) return
+        const callback = node.arguments[0]
+        if (callback?.type !== 'ArrowFunctionExpression' && callback?.type !== 'FunctionExpression') return
+        if (callback.body.type !== 'BlockStatement' || !subscribes(callback.body)) return
+        if (!callback.body.body.some(statement => statement.type === 'ReturnStatement' && statement.argument)) {
+          context.report({node: callback, messageId: 'missing'})
+        }
+      },
+    }
+  },
+}

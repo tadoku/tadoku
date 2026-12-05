@@ -65,7 +65,7 @@ function LatestBoard({ board, readAt, page }: { board: ContestBoard; readAt: num
         pageHref={leaderboardHref.latest}
         title={contest.title}
         status={<RoundStatus phase={phase} />}
-        asideLink={<AppLink className="text-link hover:text-link-hover" href={links.contest(contest.id)}>Contest details</AppLink>}
+        asideLink={<AppLink className="mt-4 inline-block text-link hover:text-link-hover" href={links.contest(contest.id)}>Contest details</AppLink>}
       />
     </LeaderboardFrame>
   )
@@ -124,7 +124,7 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
             />
           </section>
         </div>
-        <aside className="min-w-0 pt-1 text-sm leading-170 wrap-anywhere [&_p]:mb-4 [&_p]:mt-0 [&>p]:text-muted [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-rule [&>section+section]:pt-6 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-component [&_h2]:leading-component [&_h2]:font-bold [&_.paper-description-list+.text-link]:mt-4 [&_.paper-description-list+.text-link]:inline-block">
+        <aside className="min-w-0 pt-1 text-sm leading-170 wrap-anywhere [&_p]:mb-4 [&_p]:mt-0 [&>p]:text-muted [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-rule [&>section+section]:pt-6 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-component [&_h2]:leading-component [&_h2]:font-bold">
           <section aria-labelledby="standings-conditions">
             <h2 id="standings-conditions" className={typography({ role: 'component' })}>About this contest</h2>
             {contest.description ? <p className="whitespace-pre-line">{contest.description}</p> : null}
@@ -222,7 +222,6 @@ export function ContestFacts({ contest, phase, live = [] }: { contest: Immersion
       : contest.owner_user_display_name ?? 'Unknown user'
   return (
     <DescriptionList
-      className="max-tablet:[&>.paper-description-list__item:nth-child(-n+2)]:hidden"
       items={[
         { label: 'Dates', value: formatPeriod(contest) },
         { label: 'Registration', value: phase.registrationOpen ? `Open until ${formatDate(contest.registration_end)}` : 'Closed to new participants' },

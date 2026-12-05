@@ -1,7 +1,6 @@
-import { useStore } from '@tanstack/react-form'
 import { useHydrated } from '@tanstack/react-router'
 import type { ImmersionLogConfigurationOptions, ImmersionScoringRuleSet } from 'api-client'
-import { Button, SectionHeading, Surface, usePaperForm, withPaperForm } from 'paper-ui'
+import { Button, SectionHeading, Surface, usePaperForm, useStore, withPaperForm } from 'paper-ui'
 import { useState } from 'react'
 import type { LogFailure } from '../lib/logs'
 import { useChangeScoring } from '../lib/scoring'

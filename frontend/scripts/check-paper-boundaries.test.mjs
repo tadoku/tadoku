@@ -8,15 +8,15 @@ import test from 'node:test'
 
 const entry = '@import "paper-ui/theme.css";\n@tailwind utilities;\n@source "./";\n'
 
-async function check(files) {
+async function check(files, applications = { example: 'paper' }) {
   const directory = await mkdtemp(join(tmpdir(), 'paper-boundaries-'))
   try {
     await mkdir(join(directory, 'scripts'))
     await mkdir(join(directory, 'apps', 'example'), { recursive: true })
     await writeFile(join(directory, 'scripts', 'check-paper-boundaries.mjs'), await readFile(new URL('./check-paper-boundaries.mjs', import.meta.url)))
-    await writeFile(join(directory, 'paper-boundaries.json'), JSON.stringify({ schemaVersion: 1, applications: { example: 'paper' } }))
+    await writeFile(join(directory, 'paper-boundaries.json'), JSON.stringify({ schemaVersion: 1, applications }))
     for (const [name, source] of Object.entries(files)) {
-      const path = name.startsWith('packages/') ? join(directory, name) : join(directory, 'apps', 'example', name)
+      const path = /^(packages|apps)\//.test(name) ? join(directory, name) : join(directory, 'apps', 'example', name)
       await mkdir(dirname(path), { recursive: true })
       await writeFile(path, source)
     }
@@ -26,10 +26,29 @@ async function check(files) {
   }
 }
 
-test('accepts one declarative entry stylesheet that imports Paper’s theme', async () => {
-  const fonts = '@font-face {\n  font-family: "Local";\n  src: url("./local.woff2");\n}\n@custom-variant print (@media print);\n'
-  const result = await check({ 'src/styles.css': entry + fonts, 'src/main.ts': 'import "./styles.css";' })
+test('accepts the three-statement entry stylesheet', async () => {
+  const result = await check({ 'src/styles.css': '/* Paper */\n' + entry, 'src/main.ts': 'import "./styles.css";' })
   assert.equal(result.status, 0, result.stderr)
+})
+
+test('rejects entry statements beyond the theme, utilities and source', async () => {
+  for (const extra of ['@font-face {\n  font-family: "Local";\n}\n', '@custom-variant print (@media print);\n', '@import "tailwindcss/utilities.css";\n', '@import "tailwindcss/preflight.css";\n', '@import "tailwindcss";\n']) {
+    const result = await check({ 'src/styles.css': entry + extra })
+    assert.equal(result.status, 1, extra)
+    assert.match(result.stderr, /styles\.css: entry stylesheet must contain exactly/, extra)
+  }
+})
+
+test('requires the catalogue source exactly when the application imports paper-ui/catalog', async () => {
+  const catalogue = '@source "../node_modules/paper-ui/dist/catalog.js";\n'
+  const page = { 'src/page.tsx': 'import { registry } from "paper-ui/catalog";' }
+  assert.equal((await check({ 'src/styles.css': entry + catalogue, ...page })).status, 0)
+  const missing = await check({ 'src/styles.css': entry, ...page })
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /catalog\.js/)
+  const unused = await check({ 'src/styles.css': entry + catalogue })
+  assert.equal(unused.status, 1)
+  assert.match(unused.stderr, /entry stylesheet must contain exactly/)
 })
 
 test('rejects a handwritten stylesheet beside the entry', async () => {
@@ -42,14 +61,14 @@ test('rejects style rules, @apply and @utility in the entry stylesheet', async (
   for (const rule of ['.card { padding: 1rem; }', '.card { @apply p-4; }', '@utility card { padding: 1rem; }', ':root { --gap: 3px; }']) {
     const result = await check({ 'src/styles.css': entry + rule })
     assert.equal(result.status, 1, rule)
-    assert.match(result.stderr, /styles\.css: entry stylesheet may only/)
+    assert.match(result.stderr, /styles\.css: entry stylesheet must contain exactly/)
   }
 })
 
 test('requires the entry stylesheet to import Paper’s theme', async () => {
   const result = await check({ 'src/styles.css': '@import "tailwindcss";\n' })
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /does not import paper-ui\/theme\.css/)
+  assert.match(result.stderr, /entry stylesheet must contain exactly/)
 })
 
 test('rejects any stylesheet in paper-ui outside its build output', async () => {
@@ -86,4 +105,58 @@ test('still rejects real multiline, re-export, dynamic, and private imports', as
   assert.match(result.stderr, /legacy ui import/)
   assert.match(result.stderr, /Next or Headless UI import/)
   assert.match(result.stderr, /private paper-ui source import/)
+})
+
+test('keeps each form library on its side of the migration', async () => {
+  const paper = await check({
+    'src/styles.css': entry,
+    'src/form.tsx': 'import { useForm } from "react-hook-form";\nimport { useStore } from "@tanstack/react-form";',
+    'apps/example/package.json': '{"dependencies":{"react-hook-form":"7"}}',
+    'apps/legacy/package.json': '{"dependencies":{"@tanstack/react-form":"1"}}',
+    'apps/legacy/form.tsx': 'import { useForm } from "@tanstack/react-form";',
+  }, { example: 'paper', legacy: 'legacy' })
+  assert.equal(paper.status, 1)
+  assert.match(paper.stderr, /example\/src\/form\.tsx: react-hook-form import in Paper code/)
+  assert.match(paper.stderr, /example\/src\/form\.tsx: @tanstack\/react-form import in a Paper application; use usePaperForm and useStore from paper-ui/)
+  assert.match(paper.stderr, /example\/package\.json: react-hook-form dependency in Paper code/)
+  assert.match(paper.stderr, /legacy\/package\.json: @tanstack\/react-form dependency in a legacy application/)
+  assert.match(paper.stderr, /legacy\/form\.tsx: @tanstack\/react-form import in a legacy application/)
+})
+
+test('lets paper-ui alone build on TanStack Form', async () => {
+  const result = await check({
+    'src/styles.css': entry,
+    'packages/paper-ui/package.json': '{"dependencies":{"@tanstack/react-form":"1"}}',
+    'packages/paper-ui/src/form.tsx': 'import { createFormHook } from "@tanstack/react-form";',
+  })
+  assert.equal(result.status, 0, result.stderr)
+})
+
+test('keeps application services and routers out of paper-ui', async () => {
+  const result = await check({
+    'src/styles.css': entry,
+    'packages/paper-ui/package.json': '{"peerDependencies":{"@tanstack/react-query":"5","api-client":"*"}}',
+    'packages/paper-ui/src/a.ts': 'import { Link } from "@tanstack/react-router";',
+    'packages/paper-ui/src/b.ts': 'import { createServerFn } from "@tanstack/react-start/server";',
+    'packages/paper-ui/src/c.ts': 'import { client } from "api-client/client";',
+    'packages/paper-ui/src/d.ts': 'import { links } from "../../../apps/webv3/src/lib/links";',
+  })
+  assert.equal(result.status, 1)
+  for (const pattern of [/package\.json: @tanstack\/react-query dependency in paper-ui/, /package\.json: api-client dependency in paper-ui/, /a\.ts: @tanstack\/react-router import in paper-ui/, /b\.ts: @tanstack\/react-start\/server import in paper-ui/, /c\.ts: api-client\/client import in paper-ui/, /d\.ts: application import in paper-ui/]) {
+    assert.match(result.stderr, pattern)
+  }
+})
+
+test('builds recipes only through paper-ui variants', async () => {
+  const result = await check({
+    'src/styles.css': entry,
+    'src/recipe.ts': 'import { tv } from "tailwind-variants";',
+    'packages/paper-ui/package.json': '{}',
+    'packages/paper-ui/src/foundations/variants.ts': 'import { createTV } from "tailwind-variants";',
+    'packages/paper-ui/src/components/recipe.ts': 'import { tv } from "tailwind-variants";',
+  })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /src\/recipe\.ts: tailwind-variants import; use tv from paper-ui/)
+  assert.match(result.stderr, /components\/recipe\.ts: tailwind-variants import/)
+  assert.doesNotMatch(result.stderr, /variants\.ts: tailwind-variants/)
 })

@@ -14,6 +14,9 @@ runs the CI checks for the paths you changed. [Verifying changes](./verifying-ch
 covers proving a change works.
 
 - Commit atomic diffs, one coherent area per commit.
+- Never commit credentials: private keys, kubeconfigs, tokens or plaintext
+  Secrets. `check_pr_diff.sh` catches only private keys and kubeconfig client
+  keys.
 - Fix a bug from a reproduction, with a regression test that fails for the
   intended reason before the fix.
 - Update the page that documents a behavior in the same pull request that

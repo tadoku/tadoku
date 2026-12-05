@@ -193,11 +193,11 @@ case("runtime entry point renamed to a test", "fail",
 case("backend check line naming the tested commit", "pass", go,
      body=lambda sha: f"## Verification\n\n- `bazel test //x` on `{sha}`: passed\n")
 case("backend table naming only the tested commit", "fail", go, message="one line per check",
-     body=lambda sha: f"## Verification\n\n| Check | Result |\n| --- | --- |\n| Tested commit | `{sha}` |\n")
+     body=lambda sha: f"## Verification\n\n| Check | Result |\n| --- | --- |\n| Tested commit | `{sha}` |\n+ a | b\n")
 case("backend checks run on localhost", "pass", go, body=lambda sha: checks(sha, "- curl http://localhost:8080/: 200\n"))
 case("backend change with a bare SHA and a two-column table", "pass", go,
      body=lambda sha: f"## Verification\n\nRan on {sha[:9]}:\n\n| Check | Result |\n| --- | --- |\n| `bazel test //x` | pass |\n")
-case("table without outer pipes", "pass", go,
+case("no outer pipes", "pass", go,
      body=lambda sha: f"## Verification\n\n`{sha}`\n\nCheck | Result\n--- | ---\n`bazel test //x` | pass\n")
 case("bare hex that is not a pull request commit", "fail", go,
      body=lambda sha: checks(sha).replace(f"`{sha}`", "deadbeef1"), message="no tested commit")

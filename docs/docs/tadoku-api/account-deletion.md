@@ -92,7 +92,8 @@ time.
 The deleted-user labels come from `services/tadoku-api/domain/deleteduser/`; the email
 notice quotes them from there.
 
-The administrator's reason is free text in the request event's description.
+Neither audit event stores the email address or display name. The
+administrator's reason is free text in the request event's description.
 
 Every contest event of a deletion carries the time the worker started, but feed
 readers see them only when the transaction commits, which takes seconds on a
@@ -124,7 +125,7 @@ for any of them instead of deadlocking.
 ## File a deletion
 
 Start only after you have confirmed that the request comes from the account's
-owner.
+owner. Administrators also file for a user who cannot sign in.
 
 A deletion cannot be undone. Only a database backup holds the earlier rows; see
 [Database recovery](../operations/identity-recovery.md#database-recovery).

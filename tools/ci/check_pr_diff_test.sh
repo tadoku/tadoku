@@ -15,6 +15,9 @@ expect_once() {
   local repo
   repo=$(mktemp -d)
   git -C "$repo" init -q
+  git -C "$repo" config color.ui always
+  git -C "$repo" config diff.noprefix true
+  git -C "$repo" config diff.external false
   mkdir -p "$repo/pkg"
   printf 'package pkg\n\nvar existing = "%0130d"\n' 0 >"$repo/pkg/old.go"
   git -C "$repo" add -A

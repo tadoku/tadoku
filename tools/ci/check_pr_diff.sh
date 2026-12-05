@@ -14,9 +14,11 @@ trap 'rm -rf "$tmp"' EXIT
 cp "$(git rev-parse --git-path index)" "$tmp/index" 2>/dev/null || true
 export GIT_INDEX_FILE=$tmp/index
 git add -A
+# Fixed output format, whatever the user's git config says.
+tree_diff() { git diff --cached --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$@"; }
 
 long_lines=$(
-  git diff --cached -U0 "$base" -- '*.go' ':!**/generated/**' |
+  tree_diff -U0 "$base" -- '*.go' ':!**/generated/**' |
     awk '
       /^\+\+\+ / { file = substr($0, 7); next }
       /^@@/ { split($3, hunk, ","); line = substr(hunk[1], 2); next }
@@ -36,7 +38,7 @@ while IFS=: read -r path rest; do
   [[ -n $path ]] || continue
   echo "::error file=$path::$path adds a private key or kubeconfig credential; never commit secrets."
   status=1
-done < <(git diff --cached "$base" | awk '/^\+\+\+ / { file = substr($0, 7) }
+done < <(tree_diff "$base" | awk '/^\+\+\+ / { file = substr($0, 7) }
   /^\+.*(-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|client-key-data[:])/ { print file ":" }' | sort -u)
 
 while read -r path; do
@@ -49,5 +51,5 @@ while read -r path; do
     echo "::error file=$path::$path is media outside a public, static or assets directory; attach verification evidence to the pull request instead."
     status=1
   fi
-done < <(git diff --cached --no-renames --name-only --diff-filter=A "$base")
+done < <(tree_diff --no-renames --name-only --diff-filter=A "$base")
 exit "$status"

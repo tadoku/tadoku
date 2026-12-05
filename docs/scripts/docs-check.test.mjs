@@ -55,3 +55,15 @@ test('relative links outside the docs site resolve', () => {
   }
   assert.deepEqual(missing, [], 'relative links must resolve');
 });
+
+test('durable docs carry no issue or pull request numbers', () => {
+  // Docs describe the current state; history belongs in Git and ADRs.
+  const files = markdown.filter(file => !generatedApi.test(file) && !file.startsWith('docs/docs/adr/'));
+  const found = [];
+  for (const file of files) {
+    for (const [match] of withoutCodeBlocks(read(file)).matchAll(/(?:^|[\s(])#\d{3,}\b|github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+/gm)) {
+      found.push(`${file}: ${match.trim()}`);
+    }
+  }
+  assert.deepEqual(found, [], 'link the code or describe the rule instead of citing an issue or pull request');
+});

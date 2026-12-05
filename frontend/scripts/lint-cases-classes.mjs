@@ -19,4 +19,11 @@ export const classCases = [
   ['apps/webv3/src', 'class-whole-strings-concatenated', 'export const Example = ({extra}: {extra: string}) => <div className={"grid gap-2 " + extra} />', null],
   ['apps/webv3/src', 'class-comparison-concatenated', 'export const Example = ({selected, size}: {selected: string, size: string}) => <div className={selected === "row-" + size ? "font-bold" : "hidden"} />', null],
   ['apps/webv3/src', 'class-comparison-template', 'export const Example = ({selected, id}: {selected: string, id: string}) => <div className={selected === `row-${id}` ? "underline" : ""} />', null],
+  ['apps/webv3/src', 'class-fragment-in-class-variable', 'export const Example = ({size}: {size: string}) => { const rowClassName = "p-" + size; return <div className={rowClassName} /> }', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-fragment-in-class-helper', 'const gapClass = (size: string) => "gap-" + size; export const Example = ({size}: {size: string}) => <div className={gapClass(size)} />', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-fragment-in-tv', 'import {tv} from "tailwind-variants"; export const row = (size: string) => tv({base: "gap-" + size})', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-fragment-in-cn-key', 'import {cn} from "paper-ui"; export const Example = ({size, on}: {size: string, on: boolean}) => <div className={cn("grid", {["gap-" + size]: on})} />', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-fragment-in-joined-array', 'export const Example = ({size}: {size: string}) => <div className={["grid", "gap-" + size].join(" ")} />', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-template-in-predicate', 'import {cn} from "paper-ui"; export const Example = ({path, id}: {path: string, id: string}) => <a className={cn("p-2", path.startsWith(`/contests/${id}`) && "font-semibold")} />', null],
+  ['apps/webv3/src', 'class-template-in-comparison', 'export const Example = ({path, slug}: {path: string, slug: string}) => <a className={path === `/blog/${slug}` ? "font-bold" : "hidden"} />', null],
 ]

@@ -79,6 +79,7 @@ const cases = process.argv.includes('--effects')
   ['apps/webv3/src', 'dark-content', 'export const Example = () => <img className="block dark:hidden" alt="" />', null],
   ['apps/webv3/src', 'raw-button', 'export const Example = () => <button type="button" className="border-0 p-2">Save</button>', 'paper/button-recipe'],
   ['apps/webv3/src', 'unstyled-button', 'export const Example = () => <button type="button">Save</button>', 'paper/button-recipe'],
+  ['apps/webv3/src', 'restyled-structure-controls', 'import {StatGrid, DescriptionList, StatusTag, AppliedFilters} from "paper-ui"; export const Example = () => <><StatGrid className="p-8 bg-paper text-muted" items={[]} /><DescriptionList className="p-8 bg-paper" items={[]} /><StatusTag className="p-8 bg-paper" tone="neutral">Open</StatusTag><AppliedFilters className="p-8 bg-paper" filters={[]} /></>', 'no-restyle'],
   ['apps/webv3/src', 'recipe-button', 'import {buttonClassName, cn} from "paper-ui"; export const Example = () => <><button type="button" className={buttonClassName({variant: "ghost"})}>Save</button><button type="button" className={cn(buttonClassName({variant: "outline"}), "w-full")}>Save</button></>', null],
   ...classCases,
   ...cleanupCases,

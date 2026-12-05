@@ -196,6 +196,17 @@ function edgeText(node, side) {
   return undefined
 }
 
+/** A string built only to compare or test against, such as `path === "/x/" + id` or `path.startsWith(`/x/${id}`)`. */
+function isOperand(node) {
+  let current = node
+  while (current.parent?.type === 'BinaryExpression' && current.parent.operator === '+') current = current.parent
+  const parent = current.parent
+  if (parent?.type === 'BinaryExpression') return true
+  if (parent?.type === 'ConditionalExpression') return parent.test === current
+  return parent?.type === 'CallExpression' && parent.callee.type === 'MemberExpression' && parent.arguments.includes(current) &&
+    !classHelper.test(helperName(parent) ?? '')
+}
+
 /** Static application classes belong in JSX; template expressions in class strings must be whole classes. */
 const noClassFragments = {
   meta: { type: 'problem', docs: { description: 'Disallow class-string constants and class fragments' }, schema: [] },
@@ -210,7 +221,7 @@ const noClassFragments = {
         if (reads.some(({ identifier }) => suppliesClass(identifier) && isClassContext(identifier))) report(node)
       },
       BinaryExpression(node) {
-        if (node.operator !== '+' || !isClassContext(node) || !suppliesClass(node)) return
+        if (node.operator !== '+' || !isClassContext(node) || isOperand(node)) return
         const before = edgeText(node.left, 'end')
         const after = edgeText(node.right, 'start')
         if (before === undefined && after === undefined) return
@@ -219,7 +230,7 @@ const noClassFragments = {
         if (glued) context.report({ node, message: 'Build class names from complete strings; a fragment such as "p-" + size hides the utility from Tailwind and the class checks' })
       },
       TemplateLiteral(node) {
-        if (!node.expressions.length || !isClassContext(node) || !suppliesClass(node)) return
+        if (!node.expressions.length || !isClassContext(node) || isOperand(node)) return
         node.quasis.forEach((quasi, index) => {
           const text = quasi.value.cooked ?? ''
           const gluedBefore = index < node.expressions.length && /\S$/.test(text)

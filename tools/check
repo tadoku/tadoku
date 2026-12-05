@@ -36,7 +36,7 @@ fi
 if has '^docs/'; then
   run "cd docs && pnpm install --frozen-lockfile && pnpm build"
 fi
-if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/testdata/sqlc)/|(^|/)sqlc\.yaml$'; then
+if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$'; then
   run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated services/tadoku-api/infra/postgres/internal/pgxcompat
 fi
 if has '^services/tadoku-api/spec/(openapi/|[^/]+-codegen\.yaml$)|^services/[^/]+/spec/openapi\.yaml$|^services/tadoku-api/generated/openapi/|^tools/oapi-codegen/|^scripts/generate-openapi\.sh$'; then
@@ -52,11 +52,11 @@ if has '\.go$|BUILD\.bazel$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^to
   run "git diff --quiet -- '*BUILD.bazel' || { echo 'gazelle updated BUILD files; review and keep them'; git diff --stat -- '*BUILD.bazel'; }"
   run ./scripts/check-tadoku-api-visibility.sh
   run ./tools/ci/check_tadoku_api_provider_deps.sh
-  migrations=$(grep -E '^services/tadoku-api/migrations/.*\.up\.sql$' <<<"$changed" | while read -r f; do
-    [[ -f $f ]] && echo "$f"
-  done | paste -sd' ' || true)
+  migrations=$(grep -E '^services/tadoku-api/migrations/.*\.up\.sql$' <<<"$changed" | while IFS= read -r f; do
+    [[ -f $f ]] && printf '%q ' "$f"
+  done || true)
   if [[ -n $migrations ]]; then
-    run bazel run //tools/ci/migrationsafety/cmd -- $migrations
+    run "bazel run //tools/ci/migrationsafety/cmd -- $migrations"
   fi
   services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
   [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''

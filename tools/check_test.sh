@@ -40,6 +40,7 @@ case_ "tla model" services/tadoku-api/spec/tla/X.tla "bazel test" "generate-open
 case_ "generated openapi client" services/tadoku-api/generated/openapi/x/api.gen.go "generate-openapi" "generate-sqlc"
 case_ "pgxcompat sqlc fixture" services/tadoku-api/infra/postgres/testdata/sqlc/queries.sql "generate-sqlc,infra/postgres/internal/pgxcompat" "pnpm"
 case_ "hand edit to generated sqlc" services/tadoku-api/generated/sqlc/logs/x.go "generate-sqlc" "pnpm"
+case_ "generated pgxcompat" services/tadoku-api/infra/postgres/internal/pgxcompat/queries.sql.go "generate-sqlc" "pnpm"
 case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build" "bazel test,docs-check"
 case_ "docs page" docs/docs/page.md "docs-check,pnpm build" "bazel test,pnpm lint"
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"
@@ -69,6 +70,22 @@ git -C "$repo" mv services/tadoku-api/migrations/0001_a.up.sql 0001_a.up.sql
 out=$(cd "$repo" && tools/check --dry-run HEAD)
 if ! grep -q check_migration_edits <<<"$out" || grep -q 'migrationsafety/cmd -- services' <<<"$out"; then
   echo "FAIL: migration moved out of its directory: want check_migration_edits and no migrationsafety on the old path"
+  failures=$((failures + 1))
+fi
+rm -rf "$repo"
+
+repo=$(mktemp -d)
+mkdir -p "$repo/tools" "$repo/services/tadoku-api/migrations"
+cp "$source_dir/check" "$repo/tools/check"
+git -C "$repo" init -q
+git -C "$repo" add -A
+git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+weird='services/tadoku-api/migrations/0002_a b;touch pwned.up.sql'
+touch "$repo/$weird"
+line=$(cd "$repo" && tools/check --dry-run HEAD | grep 'migrationsafety/cmd --')
+got=$(cd "$repo" && eval "args=(${line#*-- })" 2>/dev/null && printf '%s|' "${args[@]}") || got=unparsable
+if [[ $got != "$weird|" ]]; then
+  echo "FAIL: migration path with shell metacharacters is not passed as one argument: $got"
   failures=$((failures + 1))
 fi
 rm -rf "$repo"

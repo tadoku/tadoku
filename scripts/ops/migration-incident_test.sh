@@ -152,6 +152,10 @@ touch "$STUB/fail-backup"
 check "a failed backup fails" says 'backup b1 failed' prod backup --database tadoku --pscale-branch main --org tadoku --execute
 rm "$STUB/fail-backup"
 check "a failed backup unlocks nothing" says 'no incident backup' force --backup-id b0
+echo 'other main tadoku b1' >"$incident/backup.pending"
+check "a pending backup of another database is not adopted" says 'other/main' prod backup --database tadoku --pscale-branch main --org tadoku --execute
+check "the other database's pending backup was not recorded" test ! -e "$incident/backup"
+rm "$incident/backup.pending"
 check "backup" prod backup --database tadoku --pscale-branch main --org tadoku --execute
 before=$(changes)
 dry_runs() {
@@ -162,6 +166,7 @@ dry_runs() {
 }
 check "dry runs of repair, force and resume change nothing" dry_runs
 check "backup again reuses the incident backup" prod backup --database tadoku --pscale-branch main --org tadoku --execute
+check "backup of another database refuses" says 'other/main' prod backup --database other --pscale-branch main --org tadoku --execute
 check "backup was created once" test "$(grep -c 'backup create' "$STUB/calls")" = 2
 check "force with an unknown backup refuses" says 'is not this incident' force --backup-id b2
 check "force with an older backup than the incident's refuses" says 'is not this incident' force --backup-id b0

@@ -22,21 +22,25 @@ backup() {
   need database pscale-branch org
   require_collected
   require_contained
+  local want="${opt[database]} ${opt[pscale-branch]} ${opt[org]}" file database pscale_branch org id state
+  for file in backup backup.pending; do
+    [[ -f $dir/$file ]] || continue
+    read -r database pscale_branch org id <"$dir/$file"
+    [[ "$database $pscale_branch $org" == "$want" ]] || die "this incident's $file $id is of $database/$pscale_branch in org $org," \
+      "not ${opt[database]}/${opt[pscale-branch]} in org ${opt[org]}; use a new incident directory for another database"
+  done
   production_branch "${opt[database]}" "${opt[pscale-branch]}" "${opt[org]}"
-  local id state
   if [[ -f $dir/backup ]]; then
-    read -r _ _ _ id <"$dir/backup"
     echo "this incident already has backup $id; repair and force verify it" >&2
     return 0
   fi
   if [[ -f $dir/backup.pending ]]; then
-    id=$(cat "$dir/backup.pending")
     echo "waiting for this incident's pending backup $id" >&2
   else
     id=$(change pscale backup create "${opt[database]}" "${opt[pscale-branch]}" --org "${opt[org]}" --format json | jq -r '.id // empty')
     $execute || return 0
     [[ -n $id ]] || die "pscale backup create returned no id"
-    echo "$id" >"$dir/backup.pending"
+    echo "$want $id" >"$dir/backup.pending"
   fi
   $execute || return 0
   for _ in $(seq 360); do

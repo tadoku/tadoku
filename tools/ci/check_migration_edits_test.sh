@@ -65,6 +65,7 @@ expect fail "migration-move: moves halves of a pair to different directories" "m
 expect fail "migration-move: moves a pair in from outside migrations" "mkdir -p sql && echo 'select 2;' >sql/b.up.sql && echo 'select 3;' >sql/b.down.sql && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm sql && git mv sql/b.up.sql $dir/0099_b.up.sql && git mv sql/b.down.sql $dir/0099_b.down.sql" committed true
 expect fail "migration-move: moves a pair under two stems" "mkdir -p old && git mv $dir/0001_a.up.sql old/0001_a.up.sql && git mv $dir/0001_a.down.sql old/0001_b.down.sql" committed true
 expect fail "migration-move: swaps up and down" "mkdir -p old && git mv $dir/0001_a.up.sql old/0001_a.down.sql && git mv $dir/0001_a.down.sql old/0001_a.up.sql" committed true
+expect fail "migration-move: drops the down suffix" "mkdir -p old && git mv $dir/0001_a.up.sql old/0001_a.up.sql && git mv $dir/0001_a.down.sql old/0001_a" committed true
 expect fail "migration-move: renumbers a pair" "git mv $dir/0001_a.up.sql $dir/0009_a.up.sql && git mv $dir/0001_a.down.sql $dir/0009_a.down.sql" committed true
 expect fail "migration-move: renames halves of a pair apart" "git mv $dir/0001_a.up.sql $dir/0001_x.up.sql" committed true
 expect fail "migration-move: move with an edit" "mkdir -p old && git mv $dir/0001_a.up.sql old/ && echo '-- tweak' >>old/0001_a.up.sql" committed true

@@ -29,7 +29,7 @@ if [[ ${MIGRATION_MOVE:-} == true ]]; then
       from = $2; sub(/\.(up|down)\.sql$/, "", from); to = $3; sub(/\.(up|down)\.sql$/, "", to)
       n[from]++; dest[from] = dest[from] " " to
       f = from; sub(/.*\//, "", f); t = to; sub(/.*\//, "", t)
-      if (substr(f, 1, 4) != substr(t, 1, 4) || ($2 ~ /\.up\.sql$/) != ($3 ~ /\.up\.sql$/)) n[from] = 99
+      if (substr(f, 1, 4) != substr(t, 1, 4) || ($2 ~ /\.up\.sql$/) != ($3 ~ /\.up\.sql$/) || $3 !~ /\.(up|down)\.sql$/) n[from] = 99
     } END { for (s in n) { split(dest[s], d, " "); if (n[s] != 2 || d[1] != d[2]) print s } }' <<<"$changes")
   [[ -z $split ]] ||
     fail "migration-move moves both files of a migration together, keeping its number and up/down names, and moves nothing into the migrations directory:" "$split"

@@ -1,3 +1,4 @@
+import { request } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createServer } from './server.ts'
@@ -46,6 +47,46 @@ describe('POST /render', () => {
       await expectError(await render(JSON.stringify({ template, data: {} })), 400)
     },
   )
+
+  it('rejects a body over 1 MiB with 400', async () => {
+    const data = { recovery_url: 'x'.repeat(1024 * 1024) }
+
+    const response = await render(JSON.stringify({ template: 'account.recovery', data }))
+
+    expect((await response.clone().json()).error).toBe('request body is larger than 1 MiB')
+    await expectError(response, 400)
+  })
+
+  it('keeps serving after a client aborts mid-upload', async () => {
+    const { port } = server.address() as AddressInfo
+    const req = request({ port, host: '127.0.0.1', method: 'POST', path: '/render' })
+    req.on('error', () => {})
+    req.write('{"template":')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    req.destroy()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect((await fetch(`${base}/healthz`)).status).toBe(200)
+  })
+
+  it('decodes a multibyte template name split across chunks', async () => {
+    const { port } = server.address() as AddressInfo
+    const body = Buffer.from(JSON.stringify({ template: 'メール', data: {} }))
+    const split = body.indexOf(Buffer.from('ー')) + 1
+    const response = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+      const req = request({ port, host: '127.0.0.1', method: 'POST', path: '/render' }, (res) => {
+        let text = ''
+        res.setEncoding('utf8').on('data', (chunk) => (text += chunk))
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text }))
+      })
+      req.on('error', reject)
+      req.write(body.subarray(0, split))
+      setTimeout(() => req.end(body.subarray(split)), 50)
+    })
+
+    expect(response.status).toBe(400)
+    expect(JSON.parse(response.body).error).toContain('メール')
+  })
 
   it('rejects malformed JSON with 400', async () => {
     await expectError(await render('{"template":'), 400)

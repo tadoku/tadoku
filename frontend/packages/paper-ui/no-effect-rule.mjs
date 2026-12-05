@@ -93,8 +93,6 @@ function scan(node, found, nested = false) {
 
 // `x as T`, `x!` and `x satisfies T` return x.
 const isSubscribe = node => node?.type === 'CallExpression' && calleeName(node.callee) === 'subscribe'
-// A function, or a variable holding one, can be a cleanup; a call result or a literal is not.
-const cleanupShaped = node => functionTypes.has(node?.type) || (node?.type === 'Identifier' && node.name !== 'undefined')
 
 const unwrap = node => ['TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression'].includes(node?.type) ? unwrap(node.expression) : node
 
@@ -125,8 +123,9 @@ function reads(node, names) {
 /**
  * Whether a block-body effect that subscribes cleans up, judged by its shape, so the rule stays predictable:
  * every bare `return` comes before the first statement that subscribes or runs a subscribing helper, and the effect
- * ends with `return` of a cleanup: a function, a variable holding one, or a call of a helper it defines. A directly
- * returned `subscribe(...)` is its own cleanup, but only when the effect starts nothing else.
+ * ends with `return` of a cleanup: a function, or a variable bound to one. A directly returned `subscribe(...)`, or a
+ * variable bound to one, is its own cleanup only when the effect has started nothing else. Whether the cleanup stops
+ * everything is left to review.
  */
 function cleansUp(callback) {
   const body = callback.body.body
@@ -148,16 +147,21 @@ function cleansUp(callback) {
   const first = body.findIndex(statement => !isDefinition(statement) &&
     (started.some(call => within(statement, call)) || reads(statement, subscribing)))
   const last = body.at(-1)
-  const value = last?.type === 'ReturnStatement' ? unwrap(last.argument) : undefined
-  // A helper's result is a cleanup only when it returns a function, a variable holding one, or a subscription.
-  const helperReturns = fn => (fn.body.type === 'BlockStatement'
-    ? scan(fn.body, { calls: [], returns: [] }).returns.map(r => r.argument) : [fn.body])
-    .some(value => cleanupShaped(unwrap(value)) || isSubscribe(unwrap(value)))
-  const endsWithCleanup = value && (cleanupShaped(value) ||
-    (value.type === 'CallExpression' && value.callee.type === 'Identifier' && helpers.has(value.callee.name) &&
-      helperReturns(helpers.get(value.callee.name))))
+  // A cleanup is a function, or a variable the effect binds to one. A variable bound to `subscribe(...)` counts only
+  // when that subscription is all the effect has started by the return. A call's result is never trusted.
+  const initOf = name => body.flatMap(statement => statement.type === 'VariableDeclaration' ? statement.declarations : [])
+    .find(declarator => declarator.id.type === 'Identifier' && declarator.id.name === name)?.init
+  const cleanupAt = (node, at) => {
+    const value = unwrap(node)
+    if (functionTypes.has(value?.type)) return true
+    if (value?.type !== 'Identifier') return false
+    const init = unwrap(initOf(value.name))
+    if (functionTypes.has(init?.type)) return true
+    return isSubscribe(init) && started.every(call => call === init || call.range[0] > at.range[0])
+  }
+  const endsWithCleanup = last?.type === 'ReturnStatement' && cleanupAt(last.argument, last)
   // After something starts, an earlier return must hand back a cleanup too.
-  const lateExit = returns.some(r => r !== last && !cleanupShaped(unwrap(r.argument)) &&
+  const lateExit = returns.some(r => r !== last && !cleanupAt(r.argument, r) &&
     body.findIndex(statement => within(statement, r)) >= first)
   return Boolean(endsWithCleanup) && !lateExit
 }

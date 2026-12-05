@@ -72,7 +72,7 @@ const btnClasses = {
 
 const tableParts = new Set(['table', 'thead', 'tbody', 'tr', 'th', 'td'])
 // Background colours only: size, position, repeat, attachment, clip, origin and image utilities paint no fill.
-const opaque = token => /^bg-/.test(token) && !token.includes('/') && !/^bg-(transparent|none|cover|contain|auto|fixed|local|scroll|center|top|bottom|left|right|(left|right)-(top|bottom)|(no-)?repeat(-[xy]|-round|-space)?|clip-.+|origin-.+|(linear|radial|conic|gradient)-.+)$/.test(token)
+const opaque = token => /^bg-/.test(token) && (!token.includes('/') || /\/100$/.test(token)) && !/^bg-(transparent|none|cover|contain|auto|fixed|local|scroll|center|top|bottom|left|right|(left|right)-(top|bottom)|(no-)?repeat(-[xy]|-round|-space)?|clip-.+|origin-.+|(linear|radial|conic|gradient)-.+)$/.test(token)
 
 const tableContainer = {
   meta: {type: 'problem', docs: {description: 'Legacy tables sit in .table-container and stay transparent'}, schema: []},
@@ -95,15 +95,11 @@ const tableContainer = {
 }
 
 const handleSubmit = {
-  meta: {type: 'problem', docs: {description: 'Legacy forms submit through react-hook-form handleSubmit so validation runs'}, schema: []},
+  meta: {type: 'problem', docs: {description: 'Legacy forms use react-hook-form and submit through handleSubmit so validation runs'}, schema: []},
   create(context) {
-    let hookForm = false
     return {
-      ImportDeclaration(node) {
-        if (node.source.value === 'react-hook-form') hookForm = true
-      },
       JSXOpeningElement(node) {
-        if (!hookForm || node.name.type !== 'JSXIdentifier' || node.name.name !== 'form') return
+        if (node.name.type !== 'JSXIdentifier' || node.name.name !== 'form') return
         let expression = attribute(node, 'onSubmit')?.value?.expression
         if (!expression) return
         // `const submit = methods.handleSubmit(save)` and then onSubmit={submit}.

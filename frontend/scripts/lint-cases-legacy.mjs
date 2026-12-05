@@ -27,4 +27,6 @@ export const legacyCases = [
   ['apps/webv2/app', 'legacy-table-container-one-branch', 'export const Rows = ({scroll}: {scroll: boolean}) => <div className={scroll ? "table-container" : ""}><table className="default"><tbody /></table></div>', 'legacy/table-container'],
   ['apps/webv2/app', 'legacy-handle-submit-variable', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); const submit = methods.handleSubmit(save); return <form onSubmit={submit} /> }', null],
   ['apps/webv2/app', 'legacy-raw-submit-variable', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); const submit = () => save(); return <form onSubmit={submit} /> }', 'legacy/handle-submit'],
+  ['apps/webv2/app', 'legacy-raw-submit-without-hook-form', 'export function Form({save}: {save: () => void}) { return <form onSubmit={save}><input name="title" /></form> }', 'legacy/handle-submit'],
+  ['apps/webv2/app', 'legacy-opaque-row-full-alpha', 'export const Rows = () => <div className="table-container"><table className="default"><tbody><tr className="bg-white/100" /></tbody></table></div>', 'legacy/table-container'],
 ]

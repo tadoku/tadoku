@@ -210,7 +210,7 @@ const noClassFragments = {
         if (reads.some(({ identifier }) => suppliesClass(identifier) && isClassContext(identifier))) report(node)
       },
       BinaryExpression(node) {
-        if (node.operator !== '+' || !isClassContext(node)) return
+        if (node.operator !== '+' || !isClassContext(node) || !suppliesClass(node)) return
         const before = edgeText(node.left, 'end')
         const after = edgeText(node.right, 'start')
         if (before === undefined && after === undefined) return

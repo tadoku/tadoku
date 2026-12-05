@@ -40,6 +40,18 @@ const sidebar: SidebarsConfig = {
           label: "Request the deletion of a user's account (admin only)",
           className: "api-method post",
         },
+        {
+          type: "doc",
+          id: "api/profile/user-contests-participating",
+          label: "Lists the contests a user is registered for (admin only)",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api/profile/user-contests-organizing",
+          label: "Lists the contests a user organizes (admin only)",
+          className: "api-method get",
+        },
       ],
     },
   ],

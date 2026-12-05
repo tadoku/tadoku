@@ -80,8 +80,7 @@ change.
 When a scenario needs different JWT claims, sign a new token with
 `node tools/e2e/sign-fixture-token.mjs`.
 
-- Review the JWKS diff, and paste the printed token into the new `request.http`.
-- Never use production signing keys or tokens in fixtures.
+Review the JWKS diff, and paste the printed token into the new `request.http`.
 
 ## Local account fixtures
 

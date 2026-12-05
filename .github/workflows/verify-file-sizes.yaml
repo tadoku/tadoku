@@ -31,6 +31,11 @@ jobs:
           tools/ci/check_repo_rules_test.py
           tools/ci/check_repo_rules.py
 
+      - name: Reject tokens signed with keys other than fixture keys
+        run: |
+          tools/ci/check_fixture_tokens_test.py
+          tools/ci/check_fixture_tokens.py
+
       - name: Smoke-test the commands whose help replaced documentation
         run: node --test tools/ci/commands.test.mjs
 

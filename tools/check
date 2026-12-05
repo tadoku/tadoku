@@ -70,6 +70,7 @@ run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
 run tools/ci/check_repo_rules.py
 run tools/ci/check_dev_cli_version.sh
+run tools/ci/check_fixture_tokens.py
 run node --test tools/ci/commands.test.mjs
 if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$|/feature-flags/registry\.gen\.ts$'; then
   run scripts/generate-feature-flags_test.sh
@@ -96,6 +97,7 @@ if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_file_sizes_test.sh
   run tools/ci/check_migration_edits_test.sh
   run tools/ci/check_pr_body_test.py
+  run tools/ci/check_fixture_tokens_test.py
   run tools/ci/summarize_test_failures_test.py
   run tools/ci/check_race_tags_test.sh
   run tools/ci/check_dev_cli_version_test.sh

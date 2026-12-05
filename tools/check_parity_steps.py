@@ -116,6 +116,8 @@ STEPS = {
         "scripts/generate-feature-flags_test.sh"],
     "build-bazel.yaml build: Require the race tag on concurrent Tadoku API packages @301f5927": ["tools/ci/check_race_tags.sh"],
     "build-bazel.yaml build: Record queue, setup and total time @a5b1e0fc": "ci-only: records runner timing",
+    "verify-file-sizes.yaml verify: Reject tokens signed with keys other than fixture keys @1937b8b6": [
+        "tools/ci/check_fixture_tokens_test.py", "tools/ci/check_fixture_tokens.py"],
     "verify-file-sizes.yaml verify: Keep the dev-cli version only in .dev/dev-cli-version @d306114d": [
         "tools/ci/check_dev_cli_version_test.sh", "tools/ci/check_dev_cli_version.sh"],
     "build-frontend-webv3.yaml gate: Install dev-cli @4955f5e1": "ci-only: main only",

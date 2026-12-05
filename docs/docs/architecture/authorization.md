@@ -32,11 +32,6 @@ admission never grants email access. See
 [Tenant lifecycle command](../tadoku-api/tenant-lifecycle.md#email-access-tokens)
 for issuance and revocation.
 
-## Identity reads
-
-Profile and moderation read accounts through `identity.Reader`. Read access
-does not authorize shared provider mutations.
-
 ## Permission model
 
 Features define permissions as [Permission model](./permission-model.md)

@@ -71,5 +71,69 @@ if (cd "$repo/docs" && "$script" HEAD >/dev/null 2>&1); then
 fi
 rm -rf "$repo"
 
+tla() {
+  local want=$1 name=$2 unaffected=$3
+  shift 3
+  local repo
+  repo=$(mktemp -d)
+  git -C "$repo" init -q
+  mkdir -p "$repo/services/tadoku-api/spec/tla" "$repo/services/tadoku-api/app"
+  mkdir -p "$repo/k8s"
+  printf '%s\n' '---- MODULE Jobs ----' '\* Sources:' '\*   services/tadoku-api/app/run.go (Claim)' \
+    '\*   k8s/cache.yaml' '\*   k8s/v1../seed.sh' '\*   docs/docs/design.md' '\*   go.mod' '\*' \
+    '\* read/write paths are modeled below.' \
+    '====' >"$repo/services/tadoku-api/spec/tla/Jobs.tla"
+  printf 'module x\n' >"$repo/go.mod"
+  printf 'maxmemory: 1mb\n' >"$repo/k8s/cache.yaml"
+  mkdir -p "$repo/k8s/v1.."
+  printf 'true\n' >"$repo/k8s/v1../seed.sh"
+  printf 'INIT Init\n' >"$repo/services/tadoku-api/spec/tla/Jobs_large.cfg"
+  printf 'package app\n' >"$repo/services/tadoku-api/app/run.go"
+  printf 'package app\n' >"$repo/services/tadoku-api/app/other.go"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+  local path
+  for path in "$@"; do
+    if [[ $path == no-sources ]]; then
+      sed -i 's/Sources:/Source files:/' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    elif [[ $path == empty-sources ]]; then
+      printf '%s\n' '---- MODULE Jobs ----' '\* Sources:' '\*' '====' >"$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    elif [[ $path == dot-source ]]; then
+      sed -i 's|   go.mod|   ./go.mod|' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    elif [[ $path == directory-source ]]; then
+      sed -i 's|   k8s/cache.yaml|   k8s|' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    elif [[ $path == double-slash-source ]]; then
+      sed -i 's|   k8s/cache.yaml|   k8s//cache.yaml|' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    elif [[ $path == rm:* ]]; then
+      rm "$repo/${path#rm:}"
+    else
+      printf '\n' >>"$repo/$path"
+    fi
+  done
+  local got=pass
+  (cd "$repo" && TLA_UNAFFECTED=$unaffected "$script" HEAD >/dev/null 2>&1) || got=fail
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: $name: got $got, want $want"
+    failures=$((failures + 1))
+  fi
+  rm -rf "$repo"
+}
+
+tla fail "model source changed without its model" false services/tadoku-api/app/run.go
+tla pass "model source changed with its model" false services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
+tla fail "model source changed with only a model config" false \
+  services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs_large.cfg
+tla pass "model source changed under the tla-unaffected label" true services/tadoku-api/app/run.go
+tla pass "file no model names" false services/tadoku-api/app/other.go
+tla fail "model source outside services changed without its model" false k8s/cache.yaml
+tla fail "root-level model source changed without its model" false go.mod
+tla fail "model without a Sources block" false no-sources
+tla fail "model with an empty Sources block" false empty-sources
+tla fail "model source written with a ./ component" false dot-source
+tla fail "model source written with an empty component" false double-slash-source
+tla fail "model source names a directory" false directory-source
+tla fail "model names a source that no longer exists" false \
+  rm:services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
+
 [[ $failures -eq 0 ]] && echo "check_pr_diff: all cases pass"
 exit "$failures"

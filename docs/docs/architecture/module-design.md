@@ -84,10 +84,8 @@ applications.
 - Agents never create one on their own. If you think one is needed, stop and
   ask the maintainer, and write no code for it until they explicitly approve
   it.
-- When the API application and the worker both seem to need the same code,
-  keep request handling in `app/api` and job execution in `app/worker` rather
-  than adding a shared application package. A business decision belongs to the
-  feature that owns it, and pure rules used by several features to a
+- A business decision belongs to the feature that owns it, and pure rules used
+  by several features to a
   [shared domain package](../tadoku-api/conventions.md#shared-domain-packages).
 
 ## Services in a Tadoku API feature

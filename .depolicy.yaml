@@ -1,11 +1,33 @@
 # Tadoku API only: tools/ci/depolicy supplies the exact scope, including tests.
 # First matching import rule wins. Every package must match exactly one policy.
+# A rule whose id starts with test-only- allows the import only in _test.go files.
+#
+# Layers, relative to services/tadoku-api/:
+#   transport/http -> app/api -> features/<feature> -> generated/sqlc/<feature>
+#   app/api, app/worker, app/tenantlifecycle and features/<feature> -> domain/<concept>
+#   cmd/* composes everything; internal/ is technical support for app, features, infra and transport.
+#
+# A concern many features share has four parts, each with one home:
+#   core logic   internal/<concern>, which declares the port it needs and knows no feature names
+#   state        features/<owner> or infra/<provider>, which implements that port
+#   vocabulary   the feature it describes, or domain/<concept> when another feature consumes it
+#   enforcement  app/api for HTTP operations, app/worker for job handlers
+# A composition root in cmd/ builds the state owner and the core logic over it and hands both to app/. Using an
+# existing concern needs only vocabulary in the feature and enforcement in app/: no core logic, storage or exception.
 version: 1
 
 rule-sets:
   language-dependencies:
     - id: standard-library-and-third-party
       allow: [std:..., external:...]
+
+  feature-composition:
+    - id: compose-features
+      allow:
+        - local:services/tadoku-api/features/...
+        - local:services/tadoku-api/domain/...
+        - local:services/tadoku-api/infra/...
+        - local:services/tadoku-api/internal/...
 
 policies:
   - id: transport
@@ -21,20 +43,55 @@ policies:
             - local:services/tadoku-api/generated/openapi/...
             - local:services/tadoku-api/internal/...
 
-  - id: application
-    packages: [local:services/tadoku-api/app/...]
+  # app/ lists every application package: a new one matches no policy, because adding it needs the
+  # maintainer's approval. Code that app/api and app/worker share belongs in a feature or domain/.
+  - id: api-application
+    packages: [local:services/tadoku-api/app/api]
     imports:
       default: deny
       rules:
         - use: language-dependencies
-        - id: composition
+        - use: feature-composition
+        - id: external-tests
+          allow: [local:services/tadoku-api/app/api]
+
+  # cmd/tadoku-worker injects the permission model, so the worker never builds a different one.
+  - id: worker-application
+    packages: [local:services/tadoku-api/app/worker]
+    imports:
+      default: deny
+      rules:
+        - use: language-dependencies
+        - use: feature-composition
+        - id: external-tests
+          allow: [local:services/tadoku-api/app/worker]
+        - id: test-only-permission-model
+          allow: [local:services/tadoku-api/app/permissionmodel]
+
+  - id: tenant-lifecycle-application
+    packages: [local:services/tadoku-api/app/tenantlifecycle]
+    imports:
+      default: deny
+      rules:
+        - use: language-dependencies
+        - use: feature-composition
+        - id: owner-only-tenant-data
           allow:
-            - local:services/tadoku-api/app/...
-            - local:services/tadoku-api/features/...
-            - local:services/tadoku-api/domain/...
-            - local:services/tadoku-api/infra/...
-            - local:services/tadoku-api/internal/...
+            - local:services/tadoku-api/app/tenantlifecycle
+            - local:services/tadoku-api/app/permissionmodel
             - local:services/tadoku-api/generated/sqlc/tenantlifecycle
+
+  - id: permission-model
+    packages: [local:services/tadoku-api/app/permissionmodel]
+    imports:
+      default: deny
+      rules:
+        - use: language-dependencies
+        - id: feature-permission-namespaces
+          allow:
+            - local:services/tadoku-api/app/permissionmodel
+            - local:services/tadoku-api/features/...
+            - local:services/tadoku-api/internal/permissions
 
   - id: feature
     packages: ["local:services/tadoku-api/features/{feature}"]

@@ -25,12 +25,8 @@ the [API reference](../api/index.md).
 
 ## Code ownership
 
-```text
-transport/http -> app/api -> features/<feature> -> generated/sqlc/<feature>
-app/api and features/<feature> -> domain/<concept>
-```
-
-All paths are relative to `services/tadoku-api/`.
+`.depolicy.yaml` holds the layers and their import rules. All paths are
+relative to `services/tadoku-api/`.
 
 | Package | Owns |
 | --- | --- |

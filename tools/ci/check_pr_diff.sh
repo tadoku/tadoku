@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: tools/ci/check_pr_diff.sh [base]  (default: merge-base with origin/main)
-# Rejects added Go lines over 120 columns (tab = 4), added private keys or kubeconfig credentials, and added plan,
-# notes or media files outside asset directories.
+# Rejects added Go lines over 120 columns (tab = 4), added private keys or kubeconfig credentials, added plan,
+# notes or media files outside asset directories, and changes to a TLA+ model's sources without a change to the
+# model's .tla file; the tla-unaffected label (TLA_UNAFFECTED=true) allows the change.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -52,4 +53,37 @@ while read -r path; do
     status=1
   fi
 done < <(tree_diff --no-renames --name-only --diff-filter=A "$base")
+changed=$(tree_diff --no-renames --name-only "$base")
+# A model lists its sources in a "\* Sources:" header block; docs pages it cites are background, not sources.
+for model in services/tadoku-api/spec/tla/*.tla; do
+  [[ -f $model ]] || continue
+  model_changed=false
+  grep -qxF "$model" <<<"$changed" && model_changed=true
+  sources=$(awk '/^\\\* Sources:/ { block = 1; next } block && /^\\\*[[:space:]]+[^[:space:]]/ { print $2; next } block { exit }' \
+    "$model" | grep -v '^docs/' || true)
+  if [[ -z $sources ]]; then
+    echo "::error file=$model::$model has no \"\\* Sources:\" header block naming the code it describes."
+    status=1
+  fi
+  while read -r source; do
+    [[ -n $source ]] || continue
+    IFS=/ read -ra parts <<<"$source"
+    canonical=true
+    [[ $source == */ ]] && canonical=false
+    for part in "${parts[@]}"; do
+      [[ -n $part && $part != . && $part != .. ]] || canonical=false
+    done
+    if [[ $canonical == false ]]; then
+      echo "::error file=$model::$model names $source; write sources as repository-relative paths."
+      status=1
+    elif [[ ! -f $source ]]; then
+      echo "::error file=$model::$model names $source, which is not a file; update the model's header."
+      status=1
+    elif [[ $model_changed == false && ${TLA_UNAFFECTED:-} != true ]] && grep -qxF "$source" <<<"$changed"; then
+      echo "::error file=$source::$source is a source of $model; update the model in the same pull request and run \
+its check, or add the tla-unaffected label (TLA_UNAFFECTED=true locally) when the change cannot affect the model."
+      status=1
+    fi
+  done <<<"$sources"
+done
 exit "$status"

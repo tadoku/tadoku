@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 go_library(
     name = "gopolicy_lib",
     srcs = [
+        "authz.go",
         "calls.go",
         "crossfile.go",
         "errorrules.go",
@@ -24,6 +25,7 @@ go_binary(
 go_test(
     name = "gopolicy_test",
     srcs = [
+        "authz_test.go",
         "calls_test.go",
         "crossfile_test.go",
         "errorrules_test.go",

@@ -82,6 +82,7 @@ func check(root string, out io.Writer) error {
 			if strings.HasPrefix(rel, "services/tadoku-api/") {
 				findings = append(analyzeCalls(rel, file), findings...)
 			}
+			findings = append(findings, analyzeAuthz(rel, file)...)
 			for _, f := range findings {
 				report(fmt.Sprintf("%s:%d", rel, fset.Position(f.pos).Line), f.rule, f.message)
 			}

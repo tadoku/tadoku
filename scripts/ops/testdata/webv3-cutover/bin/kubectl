@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stand-in kubectl: `-n <ns> get httproute|deployment <name> ...` reads $STUB/<kind>-<name>. Logs every call.
+echo "kubectl $*" >>"$STUB/calls"
+[[ $1 == -n && $3 == get ]] || { echo "stub kubectl: unexpected $*" >&2; exit 2; }
+file=$STUB/$4-$5
+case $4 in
+  httproute) [[ -f $file ]] && cat "$file" || { echo "Error from server (NotFound): httproutes \"$5\" not found" >&2; exit 1; } ;;
+  deployment) [[ -f $file ]] && echo "deployment.apps/$5" || true ;;
+  *) echo "stub kubectl: unexpected $*" >&2; exit 2 ;;
+esac

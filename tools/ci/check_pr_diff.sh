@@ -5,6 +5,10 @@
 # model's .tla file; the tla-unaffected label (TLA_UNAFFECTED=true) allows the change. Also rejects changing a
 # released job payload golden (domain/jobs/testdata) and adding an omitempty or omitzero field to a released payload
 # type.
+# Frontend: new files in the legacy ui package, webv2 or styleguide need the legacy-fix label (LEGACY_FIX=true);
+# new work goes on paper-ui. An added paper/no-effect exception needs a change to an e2e spec of the journey it
+# affects, or to a package's tests/. Images take no build argument but VITE_BUILD_ID, and no private CA or NODE_EXTRA_CA_CERTS: supply those
+# at runtime.
 set -euo pipefail
 tools_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$(git rev-parse --show-toplevel)"
@@ -99,6 +103,46 @@ decoding in older workers rejects and the golden cannot see; add a new versioned
     "$tmp/base-fields" "$tmp/head-fields")
 fi
 changed=$(tree_diff --no-renames --name-only "$base")
+
+if [[ ${LEGACY_FIX:-} != true ]]; then
+  while read -r path; do
+    [[ -n $path ]] || continue
+    echo "::error file=$path::$path is new in a legacy frontend package; build new work on paper-ui, or add the \
+legacy-fix label (LEGACY_FIX=true locally) for a fix to webv2 or its ui package."
+    status=1
+  done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- frontend/packages/ui frontend/apps/webv2 \
+    frontend/apps/styleguide)
+fi
+
+if ! grep -qE '^frontend/(apps/[^/]+/e2e|packages/[^/]+/tests)/' <<<"$changed"; then
+  while IFS=: read -r path line; do
+    [[ -n $path ]] || continue
+    echo "::error file=$path,line=$line::$path:$line adds a paper/no-effect exception; change the e2e spec of the \
+journey it affects (a package's tests/ for a package) in the same pull request, so the journey is verified."
+    status=1
+  done < <(tree_diff -U0 "$base" -- 'frontend/*' | awk '
+    /^\+\+\+ / { file = substr($0, 7); next }
+    /^@@/ { split($3, hunk, ","); line = substr(hunk[1], 2); next }
+    /^\+/ { if ($0 ~ /disable.*paper\/no-effect/) print file ":" line; line++ }')
+fi
+
+while IFS=: read -r path reason; do
+  [[ -n $path ]] || continue
+  echo "::error file=$path::$path $reason"
+  status=1
+done < <(tree_diff -U0 "$base" -- 'frontend/apps/*/Dockerfile' '.github/workflows/*.yaml' '.github/workflows/*.yml' |
+  awk '
+    /^\+\+\+ / { file = substr($0, 7); next }
+    !/^\+/ { next }
+    file ~ /Dockerfile$/ && /^\+[ \t]*ARG[ \t]/ && $2 !~ /^VITE_BUILD_ID(=|$)/ {
+      print file ":adds build argument " $2 "; never pass credentials at build time, the only one is VITE_BUILD_ID." }
+    file ~ /Dockerfile$/ && /^\+[ \t]*(COPY|ADD)[ \t].*\.(crt|pem)([ \t]|$)/ {
+      print file ":copies a certificate into the image; supply a private CA at runtime." }
+    file ~ /Dockerfile$/ && /^\+[ \t]*ENV[ \t].*NODE_EXTRA_CA_CERTS/ {
+      print file ":sets NODE_EXTRA_CA_CERTS in the image; set it at runtime." }
+    file ~ /^\.github\/workflows\// && /(--build-arg[ =]|build-args:)/ &&
+      (!/(--build-arg[ =]|build-args: *)VITE_BUILD_ID=/ || gsub(/--build-arg/, "&") > 1) {
+      print file ":passes a build argument other than VITE_BUILD_ID; never pass credentials at build time." }')
 # A model lists its sources in a "\* Sources:" header block; docs pages it cites are background, not sources.
 for model in services/tadoku-api/spec/tla/*.tla; do
   [[ -f $model ]] || continue

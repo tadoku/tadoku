@@ -61,6 +61,19 @@ const cases = process.argv.includes('--effects')
   ['apps/authv2/src/routes', 'route-export', 'export const loader = () => 1; export const Example = () => <div />', null],
   ['apps/webv3/src', 'zod-import', 'import {z} from "zod"; export const schema = z.string()', 'no-restricted-imports'],
   ['apps/webv3/src', 'zod-adapter', 'import {z} from "./lib/zod"; export const schema = z.string()', null],
+  ['apps/webv3/src', 'admin-lib-in-member', 'import {usersQuery} from "./lib/admin-users"; export const query = usersQuery', 'tadoku/admin-imports'],
+  ['apps/webv3/src/components', 'admin-component-in-member', 'import {AdminShell} from "./AdminShell"; export const Shell = AdminShell', 'tadoku/admin-imports'],
+  ['apps/webv3/src/components', 'announcement-editor-in-member', 'import {AnnouncementEditor} from "./AnnouncementEditor"; export const Editor = AnnouncementEditor', 'tadoku/admin-imports'],
+  ['apps/webv3/src', 'admin-lib-loaded-in-member', 'export const load = () => import("./lib/admin-users")', 'tadoku/admin-imports'],
+  ['apps/webv3/src/routes/admin', 'admin-lib-in-admin-route', 'import {usersQuery} from "../../lib/admin-users"; export const query = usersQuery', null],
+  ['apps/webv3/src/components', 'admin-lib-in-admin-component', 'import {usersQuery} from "../lib/admin-users"; export const query = usersQuery', null, 'AdminExample.tsx'],
+  ['apps/webv3/src/components', 'zod-in-admin-component', 'import {z} from "zod"; export const schema = z.string()', 'no-restricted-imports', 'AdminExample.tsx'],
+  ['apps/webv3/src/components', 'codemirror-in-admin-component', 'import {EditorView} from "@codemirror/view"; export const View = EditorView', 'tadoku/lazy-imports', 'AdminExample.tsx'],
+  ['apps/webv3/src/lib', 'prettier-static', 'import {format} from "prettier/standalone"; export const print = format', 'tadoku/lazy-imports', 'admin-example.ts'],
+  ['apps/webv3/src/lib', 'prettier-dynamic', 'export const load = () => import("prettier/standalone")', null, 'admin-example.ts'],
+  ['apps/webv3/src/components', 'code-editor-static', 'import CodeEditor from "./CodeEditor"; export const Editor = CodeEditor', 'tadoku/lazy-imports', 'AdminExample.tsx'],
+  ['apps/webv3/src/components', 'code-editor-dynamic', 'export const load = () => import("./CodeEditor")', null, 'code-editor.ts'],
+  ['apps/webv3/src/components', 'codemirror-in-code-editor', 'import {EditorView, basicSetup} from "codemirror"; export const setup = [EditorView, basicSetup]', null, 'CodeEditor.tsx'],
 ]
 
 if (!process.argv.includes('--effects')) cases.push(

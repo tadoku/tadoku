@@ -198,5 +198,61 @@ tla fail "model source names a directory" false directory-source
 tla fail "model names a source that no longer exists" false \
   rm:services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
 
+# change <want> <name> <env> <path> <content> [<path> <content>...]: appends each content to its path on top of a base
+# holding an existing legacy and Webv3 file, then runs the check with the env assignments (or -).
+change() {
+  local want=$1 name=$2 vars=$3 repo got=pass
+  shift 3
+  repo=$(mktemp -d)
+  git -C "$repo" init -q
+  mkdir -p "$repo/frontend/apps/webv2/pages" "$repo/frontend/apps/webv3/src" "$repo/frontend/apps/webv3/e2e"
+  printf 'export const old = 1\n' >"$repo/frontend/apps/webv2/pages/old.tsx"
+  printf 'export const page = 1\n' >"$repo/frontend/apps/webv3/src/page.tsx"
+  printf 'import "x"\n' >"$repo/frontend/apps/webv3/e2e/page.spec.ts"
+  printf 'FROM node:22\nARG VITE_BUILD_ID=dev\n' >"$repo/frontend/apps/webv3/Dockerfile"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+  while (($#)); do
+    mkdir -p "$(dirname "$repo/$1")"
+    printf '%b' "$2" >>"$repo/$1"
+    shift 2
+  done
+  [[ $vars == - ]] && vars=''
+  (cd "$repo" && env $vars "$script" HEAD >/dev/null 2>&1) || got=fail
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: $name: got $got, want $want"
+    failures=$((failures + 1))
+  fi
+  rm -rf "$repo"
+}
+
+change fail "new file in the legacy ui package" - frontend/packages/ui/Button.tsx 'export const b = 1\n'
+change fail "new file in webv2" - frontend/apps/webv2/pages/new.tsx 'export const n = 1\n'
+change fail "new file in the legacy styleguide" - frontend/apps/styleguide/pages/new.tsx 'export const n = 1\n'
+change pass "new legacy file under the legacy-fix label" LEGACY_FIX=true frontend/apps/webv2/pages/new.tsx 'x\n'
+change pass "edit to an existing legacy file" - frontend/apps/webv2/pages/old.tsx 'export const fix = 2\n'
+change pass "new file in paper-ui" - frontend/packages/paper-ui/src/New.tsx 'export const n = 1\n'
+effect='// oxlint-disable-next-line paper/no-effect -- Synchronize the title with the DOM.\n'
+change fail "effect exception without a journey change" - frontend/apps/webv3/src/page.tsx "$effect"
+change pass "effect exception with its journey's spec" - frontend/apps/webv3/src/page.tsx "$effect" \
+  frontend/apps/webv3/e2e/page.spec.ts 'test("title")\n'
+change pass "paper-ui effect exception with its component test" - frontend/packages/paper-ui/src/Table.tsx "$effect" \
+  frontend/packages/paper-ui/tests/table.test.tsx 'x\n'
+change fail "effect exception with only a unit test" - frontend/apps/webv3/src/page.tsx "$effect" \
+  frontend/apps/webv3/src/page.test.ts 'x\n'
+change fail "build argument other than VITE_BUILD_ID" - frontend/apps/webv3/Dockerfile 'ARG API_TOKEN\n'
+change pass "VITE_BUILD_ID build argument" - frontend/apps/authv2/Dockerfile 'FROM node:22\nARG VITE_BUILD_ID=dev\n'
+change fail "CA certificate copied into an image" - frontend/apps/webv3/Dockerfile 'COPY lab-root-ca.crt /usr/local/share/\n'
+change fail "PEM file added to an image" - frontend/apps/authv2/Dockerfile 'FROM node:22\nADD certs/ca.pem /etc/\n'
+change fail "NODE_EXTRA_CA_CERTS baked into an image" - frontend/apps/webv3/Dockerfile 'ENV NODE_EXTRA_CA_CERTS=/ca.crt\n'
+change fail "workflow passes another build argument" - .github/workflows/build.yaml \
+  '      build-args: TOKEN=${{ secrets.TOKEN }}\n'
+change fail "workflow passes build arguments as a block" - .github/workflows/build.yaml \
+  '      build-args: |\n        VITE_BUILD_ID=x\n        TOKEN=y\n'
+change fail "workflow passes --build-arg" - .github/workflows/build.yml 'run: docker build --build-arg TOKEN=x .\n'
+change fail "workflow passes VITE_BUILD_ID and another --build-arg" - .github/workflows/build.yml \
+  'run: docker build --build-arg VITE_BUILD_ID=x --build-arg TOKEN=y .\n'
+change pass "workflow passes VITE_BUILD_ID" - .github/workflows/build.yaml '      build-args: VITE_BUILD_ID=${{ github.sha }}\n'
+
 [[ $failures -eq 0 ]] && echo "check_pr_diff: all cases pass"
 exit "$failures"

@@ -16,6 +16,16 @@ const discards = ({body}) => {
   return !statement || (!more.length && statement.type === 'ReturnStatement' && (!statement.argument || empty(statement.argument)))
 }
 
+const adminModule = /\/src\/(routes\/admin\/|lib\/admin-|components\/(Admin|AnnouncementEditor\.|admin-refused\.|code-editor\.))/
+const adminImport = source => typeof source === 'string' && /(^|\/)(admin-[^/]+|Admin[^/]+|AnnouncementEditor|code-editor)$/.test(source) &&
+  {messageId: 'admin', data: {source}}
+const report = (context, node, problem) => problem && context.report({node, ...problem})
+// Visits value imports and re-exports; `problem(source)` returns a report or false.
+const staticImports = (context, problem) => {
+  const visit = node => node.importKind !== 'type' && node.exportKind !== 'type' && node.source &&
+    report(context, node.source, problem(node.source.value))
+  return {ImportDeclaration: visit, ExportNamedDeclaration: visit, ExportAllDeclaration: visit}
+}
 const advice = 'Tell the user in plain words what did not work, recover, or let the error reach a caller that does.'
 
 export default {
@@ -48,6 +58,28 @@ export default {
           }
         },
       }),
+    },
+    // Webv3: CodeMirror, Prettier and the editor that wraps them load with import() when an editor opens.
+    'lazy-imports': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {lazy: '{{source}} loads only when an editor opens: import() it instead of importing it statically.'},
+      },
+      create: context => context.filename.endsWith('/components/CodeEditor.tsx') ? {} : staticImports(context, source =>
+        /^(codemirror|@codemirror\/|prettier(\/|$))|\/CodeEditor$/.test(source) && {messageId: 'lazy', data: {source}}),
+    },
+    // Webv3: admin modules are imported only from admin routes and other admin modules, so member scripts never carry them.
+    'admin-imports': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {admin: '{{source}} is admin code: import it only from admin routes and admin modules.'},
+      },
+      create: context => adminModule.test(context.filename) ? {} : {
+        ...staticImports(context, adminImport),
+        ImportExpression: node => report(context, node.source, adminImport(node.source.value)),
+      },
     },
   },
 }

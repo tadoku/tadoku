@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Stand-in gh: runs come from $STUB/runs.json, main's head from $STUB/main-sha, and `run watch` exits with
+# $STUB/watch-status. `workflow run` queues a dispatched run that the second `run list` after it shows, as GitHub
+# lists a new run only after a moment. Logs every call.
+echo "gh $*" >>"$STUB/calls"
+case "$1 $2" in
+  "api repos/tadoku/tadoku/commits/main") jq -n --arg sha "$(cat "$STUB/main-sha")" '{sha: $sha}' ;;
+  "run list")
+    if [[ " $* " == *" --event workflow_dispatch "* ]]; then
+      jq '[.[] | select(.event == "workflow_dispatch")] | sort_by(-.databaseId)' "$STUB/runs.json"
+      if [[ -f $STUB/pending ]]; then
+        runs=$(jq --slurpfile new "$STUB/pending" '. + $new' "$STUB/runs.json")
+        printf '%s\n' "$runs" >"$STUB/runs.json"
+        rm "$STUB/pending"
+      fi
+    else
+      cat "$STUB/runs.json"
+    fi
+    ;;
+  "workflow run")
+    jq --arg sha "$(cat "$STUB/main-sha")" '{databaseId: ((map(.databaseId) | max) + 1),
+      event: "workflow_dispatch", status: "queued", headSha: $sha}' "$STUB/runs.json" >"$STUB/pending"
+    ;;
+  "run watch") exit "$(cat "$STUB/watch-status")" ;;
+  *) echo "stub gh: unexpected $*" >&2; exit 2 ;;
+esac

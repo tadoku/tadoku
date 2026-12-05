@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
-# The Webv3 release gate, run by build-frontend-webv3.yaml and by hand; see
-# docs/docs/develop/webv3-release-gate.md.
+# The Webv3 release gate, run by .github/workflows/build-frontend-webv3.yaml and by hand.
 #
 #   webv3-release-gate.sh deploy <sha256:digest> <evidence-dir>
 #   webv3-release-gate.sh test <evidence-dir>
 #   webv3-release-gate.sh verify <sha256:digest> <evidence-dir>
 #   webv3-release-gate.sh down <evidence-dir>
+#   webv3-release-gate.sh preflight
 #
-# Run from the repository root, on a local branch (not a detached HEAD) at the
-# candidate's commit, with dev-cli installed, the frontend dependencies
-# installed and paper-ui built. deploy, verify and down use the
-# homelab-talos-dev context of KUBECONFIG or your default kubeconfig. test
-# never uses the cluster and needs E2E_READER_EMAIL, E2E_READER_PASSWORD,
-# E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD. GATE_OWNER selects the dev-cli
-# owner, and GATE_FORCE_FAILURE=true adds a failing spec for a dry run.
+# Run from the repository root, on a local branch (not a detached HEAD) at the candidate's commit, with dev-cli
+# installed, the frontend dependencies installed and paper-ui built. deploy, verify and down use the
+# homelab-talos-dev context of KUBECONFIG or your default kubeconfig. test never uses the cluster and needs
+# E2E_READER_EMAIL, E2E_READER_PASSWORD, E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD. The report records typed values
+# and the repository is public, so test refuses any email but the development fixtures' (reader@tadoku.app and
+# dev@tadoku.app, or TADOKU_DEV_READER_EMAIL and TADOKU_DEV_ADMIN_EMAIL as scripts/dev/seed-db.sh takes them).
+# NODE_EXTRA_CA_CERTS defaults to k8s/dev/base/lab-root-ca.crt. GATE_OWNER selects the dev-cli owner, and
+# GATE_FORCE_FAILURE=true adds a failing spec for a dry run.
+#
+# preflight checks the runner: Chromium ignores NODE_EXTRA_CA_CERTS, so the Lab CA must be in the runner user's NSS
+# database ($HOME/.pki/nssdb) and, for curl, in the system bundle; GATE_BASE_URL (https://next.tadoku.dev.lab) is
+# the host it fetches.
+#
+# In CI, a workflow_dispatch with dry_run (the default) gates the current latest image and reports the decision
+# without moving prod; force_failure shows a blocked release.
 set -euo pipefail
 
 owner=${GATE_OWNER:-gha}
@@ -25,6 +33,8 @@ base_backend=frontend-webv3.$namespace.svc.cluster.local
 # no branch tenant has. Any other skip, such as one for missing credentials or
 # data, fails the gate.
 allowed_skip_tag=no-branch-tenant
+root=$(cd "$(dirname "$0")/.." && pwd)
+export NODE_EXTRA_CA_CERTS=${NODE_EXTRA_CA_CERTS:-$root/k8s/dev/base/lab-root-ca.crt}
 
 fail() {
   echo "::error::$*" >&2
@@ -115,6 +125,10 @@ test_suite() {
   for name in E2E_READER_EMAIL E2E_READER_PASSWORD E2E_SECOND_EMAIL E2E_SECOND_PASSWORD; do
     [[ -n ${!name:-} ]] || fail "Set $name; without it the credentialed specs skip."
   done
+  [[ $E2E_READER_EMAIL == "${TADOKU_DEV_READER_EMAIL:-reader@tadoku.app}" ]] ||
+    fail "E2E_READER_EMAIL is not a development fixture identity; the public report would record it."
+  [[ $E2E_SECOND_EMAIL == "${TADOKU_DEV_ADMIN_EMAIL:-dev@tadoku.app}" ]] ||
+    fail "E2E_SECOND_EMAIL is not a development fixture identity; the public report would record it."
   set -a
   # shellcheck source=/dev/null
   . "$evidence/route.env"
@@ -164,7 +178,24 @@ verify() {
   fi
 }
 
+preflight() {
+  local want nickname found=false
+  want=$(openssl x509 -noout -fingerprint -sha256 -in "$NODE_EXTRA_CA_CERTS") || fail "No Lab CA at $NODE_EXTRA_CA_CERTS."
+  while IFS= read -r nickname; do
+    [[ $(certutil -L -d "sql:$HOME/.pki/nssdb" -n "$nickname" -a | openssl x509 -noout -fingerprint -sha256) == "$want" ]] &&
+      found=true
+  done < <(certutil -L -d "sql:$HOME/.pki/nssdb" | tail -n +5 | sed -E 's/[[:space:]]+[^[:space:]]*,[^[:space:]]*,[^[:space:]]*[[:space:]]*$//')
+  $found || fail "The NSS database $HOME/.pki/nssdb does not hold the Lab CA, so Chromium rejects branch hosts; add it" \
+    "in the runner image with certutil -A -d sql:$HOME/.pki/nssdb -t C,, -i $NODE_EXTRA_CA_CERTS."
+  curl --silent --show-error --fail --max-time 15 --output /dev/null "${GATE_BASE_URL:-https://next.tadoku.dev.lab}/healthz" ||
+    fail "curl cannot reach ${GATE_BASE_URL:-https://next.tadoku.dev.lab} with the system CA bundle; add the Lab CA to it" \
+      "in the runner image with update-ca-certificates."
+  echo "The runner trusts the Lab CA in its NSS database and system bundle."
+}
+
 case ${1:-} in
+  -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0" ;;
+  preflight) preflight ;;
   deploy) deploy "$2" "$3" ;;
   test) test_suite "$2" ;;
   verify) verify "$2" "$3" ;;
@@ -172,5 +203,5 @@ case ${1:-} in
     use_cluster
     dev down --owner "$owner" 2>&1 | tee "$2/dev-down.log"
     ;;
-  *) fail "Usage: webv3-release-gate.sh deploy|verify <sha256:digest> <evidence-dir>, or test|down <evidence-dir>" ;;
+  *) fail "Usage: webv3-release-gate.sh deploy|verify <sha256:digest> <evidence-dir>, test|down <evidence-dir>, or preflight; see --help" ;;
 esac

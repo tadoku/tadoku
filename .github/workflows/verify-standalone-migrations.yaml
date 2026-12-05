@@ -38,3 +38,9 @@ jobs:
           echo "::error::Migrations must ship in a standalone PR. Move these files to a separate PR:"
           echo "$others"
           exit 1
+
+      - name: Reject edits to applied migrations
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'migration-move') }}
+        run: |
+          tools/ci/check_migration_edits_test.sh
+          tools/ci/check_migration_edits.sh HEAD^1 HEAD

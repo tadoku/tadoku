@@ -126,6 +126,9 @@ fi
 if has '^services/tadoku-api/(sql/|generated/sqlc/|sqlc\.yaml$)'; then
   run tools/ci/check_migrations_deployed.sh "$base"
 fi
+if has '^scripts/dev/|^scripts/(clean-branch-images|testdata/)|^tools/ci/(pr_branch_authorize|testdata/pr_branch_authorize/)|^frontend/scripts/(bump-transitive|testdata/bump-transitive/)|^\.github/workflows/(pr-branch|verify-dev-scripts)\.yaml$'; then
+  run 'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh frontend/scripts/bump-transitive_test.sh; do "$test" || exit 1; done'
+fi
 if has '^scripts/ops/|^tools/ci/image_migrations\.sh$|^tools/test-services\.sh$|^\.github/workflows/verify-ops-scripts\.yaml$'; then
   run 'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'
 fi

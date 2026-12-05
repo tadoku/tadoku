@@ -58,6 +58,7 @@ publication checks and the setup checks in the build job.
 | `verify-sqlc.yaml` | Every PR | Reruns `./scripts/generate-sqlc.sh` and fails on any change |
 | `verify-frontend-api-client.yaml` | PRs and `main` pushes touching the contract, recorded HTTP golden responses, the client package or the frontend lockfile | Regenerates the [frontend API client](../frontend/api-client.md), fails on any change, then typechecks it and replays the recorded responses through it |
 | `verify-standalone-migrations.yaml` | Every PR | Fails when migration SQL files change together with other files, unless the PR has the `migration-move` label, which allows only unchanged moves of migrations; runs `check_migration_edits.sh` and, for query or sqlc changes, `check_migrations_deployed.sh` |
+| `verify-dev-scripts.yaml` | PRs touching `scripts/dev/`, the scripts below or `pr-branch.yaml` | Tests `scripts/dev/`, `clean-branch-images.sh`, the `pr-branch` authorize script and `bump-transitive.sh` against stand-in tools |
 | `verify-ops-scripts.yaml` | PRs touching `scripts/ops/`, `tools/ci/image_migrations.sh` or `tools/test-services.sh` | Runs each `scripts/ops/*_test.sh` against disposable services |
 | `verify-frontend-lint.yaml` | PRs and `main` pushes touching any frontend input or the workflow | Shared Oxlint fast lint, separate API-client type-aware lint and real CLI acceptance checks |
 | `verify-docs.yaml` | Every PR | Runs `docs/scripts/docs-check.test.mjs`, so removing code that the docs still name fails |

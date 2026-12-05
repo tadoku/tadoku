@@ -162,6 +162,9 @@ STEPS = {
         "tools/ci/check_migration_edits_test.sh", "tools/ci/check_migration_edits.sh"],
     "verify-standalone-migrations.yaml deployed: Reject query changes before the base's migrations deploy @4b965da3": [
         "tools/ci/check_migrations_deployed_test.sh", "tools/ci/check_migrations_deployed.sh"],
+    "verify-dev-scripts.yaml test: Run each script test @a0a15447": [
+        'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh '
+        'frontend/scripts/bump-transitive_test.sh; do "$test" || exit 1; done'],
     "verify-ops-scripts.yaml test: Run each scripts/ops test against disposable services @5465bf26": [
         'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'],
 }

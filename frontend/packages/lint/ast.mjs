@@ -57,3 +57,6 @@ export function initializer(context, node) {
   }
   return undefined
 }
+
+/** An expression without the TypeScript wrappers (`satisfies`, `as`, `!`) that leave its value unchanged. */
+export const unwrap = node => ['TSSatisfiesExpression', 'TSAsExpression', 'TSNonNullExpression'].includes(node?.type) ? unwrap(node.expression) : node

@@ -1,4 +1,4 @@
-import { calleeName, functionReferences, initializer, isBound, isFunction, isImmediatelyInvoked, matchesAny, propertyName } from './ast.mjs'
+import { calleeName, functionReferences, initializer, isBound, isFunction, isImmediatelyInvoked, matchesAny, propertyName, unwrap } from './ast.mjs'
 
 const optionsSchema = properties => [{type: 'object', additionalProperties: false, properties}]
 const globs = {type: 'array', items: {type: 'string'}}
@@ -77,6 +77,11 @@ export const noRawApiCall = {
         if ((browserObjects.has(node.init.name) && taken('fetch')) || (node.init.name === 'navigator' && taken('sendBeacon'))) report(node)
       },
       MemberExpression(node) {
+        // `window.navigator.sendBeacon` reaches the same navigator.
+        const outer = node.object
+        if (outer.type === 'MemberExpression' && outer.object.type === 'Identifier' && browserObjects.has(outer.object.name)
+          && !isBound(context, outer.object, outer.object.name) && propertyName(outer.property) === 'navigator'
+          && propertyName(node.property) === 'sendBeacon') return report(node)
         if (node.object.type !== 'Identifier' || isBound(context, node.object, node.object.name)) return
         const object = node.object.name
         const property = propertyName(node.property)
@@ -100,7 +105,8 @@ export const noRawApiCall = {
  * `tadoku/owned-names`: names and strings that belong to one module, or to none. Each option entry matches a
  * `kind` (`name`: identifiers and property names, `text`: string contents, `element`: intrinsic JSX elements) against
  * `pattern`, in the files its `files` globs select (every file when omitted), except its `owners`. A property set to
- * the entry's `safe` literal, such as `ignoreHTTPSErrors: false`, passes.
+ * the entry's `safe` literal, such as `ignoreHTTPSErrors: false`, passes. With `receiver`, a name counts only as a member
+ * of an object whose name matches it.
  */
 export const ownedNames = {
   meta: {
@@ -109,19 +115,27 @@ export const ownedNames = {
       type: 'object',
       additionalProperties: false,
       required: ['kind', 'pattern', 'message'],
-      properties: {kind: {enum: ['name', 'text', 'element']}, pattern: {type: 'string'}, flags: {type: 'string'}, safe: {type: 'boolean'}, files: globs, owners: globs, message: {type: 'string'}},
+      properties: {kind: {enum: ['name', 'text', 'element']}, pattern: {type: 'string'}, flags: {type: 'string'}, safe: {type: 'boolean'}, receiver: {type: 'string'}, files: globs, owners: globs, message: {type: 'string'}},
     }}}),
   },
   create(context) {
     const entries = (context.options[0]?.names ?? [])
       .filter(entry => (!entry.files || matchesAny(context.filename, entry.files)) && !matchesAny(context.filename, entry.owners))
-      .map(entry => ({...entry, regex: new RegExp(entry.pattern, entry.flags)}))
+      .map(entry => ({...entry, regex: new RegExp(entry.pattern, entry.flags), receiver: entry.receiver && new RegExp(entry.receiver)}))
     if (!entries.length) return {}
     const safe = (entry, node) => entry.safe !== undefined && node.parent.type === 'Property' && node.parent.key === node
       && node.parent.value.type === 'Literal' && node.parent.value.value === entry.safe
+    // With `receiver`, a name counts only as a member of an object whose own name matches, such as `queryClient.clear`.
+    const received = (entry, node) => {
+      if (!entry.receiver) return true
+      const {parent} = node
+      if (parent.type !== 'MemberExpression' || parent.property !== node) return false
+      const object = parent.object.type === 'MemberExpression' ? propertyName(parent.object.property) : parent.object.name
+      return entry.receiver.test(object ?? '')
+    }
     const check = (kind, node, value) => {
       for (const entry of entries) {
-        if (entry.kind === kind && entry.regex.test(value) && !safe(entry, node)) context.report({node, message: entry.message})
+        if (entry.kind === kind && entry.regex.test(value) && !safe(entry, node) && received(entry, node)) context.report({node, message: entry.message})
       }
     }
     return {
@@ -188,7 +202,7 @@ export const markdownPlugins = {
       const value = element.attributes[attribute(element, name)]?.value
       let list = value?.type === 'JSXExpressionContainer' ? value.expression : undefined
       // A list hoisted into a const of the file reads the same.
-      if (list?.type === 'Identifier') list = initializer(context, list)
+      if (list?.type === 'Identifier') list = unwrap(initializer(context, list))
       return list?.type === 'ArrayExpression' ? list.elements.map(each => each?.type === 'Identifier' ? each.name : undefined) : []
     }
     return {

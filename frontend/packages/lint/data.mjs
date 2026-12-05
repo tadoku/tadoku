@@ -1,7 +1,8 @@
-import { calleeName, functionReferences, initializer, isFunction, isImmediatelyInvoked, propertyName } from './ast.mjs'
+import { calleeName, functionReferences, initializer, isFunction, isImmediatelyInvoked, propertyName, unwrap } from './ast.mjs'
 
-// The callback of a handler wrapper (useCallback, debounce, throttle) runs when its event fires, not while rendering.
-const deferredCallees = new Set(['handler', 'server', 'useEffect', 'useLayoutEffect', 'useCallback', 'debounce', 'throttle', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask', 'addEventListener'])
+const deferredCallees = new Set(['handler', 'server', 'useEffect', 'useLayoutEffect', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask', 'addEventListener'])
+// A handler wrapper's callback runs whenever its result is called, so the result is judged like a named function.
+const handlerWrappers = new Set(['useCallback', 'debounce', 'throttle'])
 const deferredKeys = /^(loader|beforeLoad|queryFn|mutationFn|on[A-Z]\w*)$/
 
 /** Whether a function, or a reference to one, sits where only a later event calls it: a handler prop or a deferred callee's argument. */
@@ -43,9 +44,13 @@ export const noClockInRender = {
       if (isImmediatelyInvoked(fn) || visiting.has(fn)) return false
       const id = fn.type === 'FunctionDeclaration' ? fn.id : fn.parent.type === 'VariableDeclarator' ? fn.parent.id : undefined
       if (id?.type === 'Identifier' && clocks.has(id.name)) return true
-      const references = functionReferences(context, fn)
+      const wrapper = fn.parent.type === 'CallExpression' && fn.parent.arguments.includes(fn) && handlerWrappers.has(calleeName(fn.parent))
+      // The value callers reach: the function itself, or the handler a wrapper such as useCallback returns for it.
+      const value = wrapper ? fn.parent : fn
+      if (wrapper && deferredPosition(value)) return true
+      const references = functionReferences(context, value)
       // An exported function has callers this file cannot see; only a helper named in `clocks` may read the clock.
-      if (!references?.length || exported(fn, references)) return false
+      if (!references?.length || exported(value, references)) return false
       visiting.add(fn)
       try {
         return references.every(reference => deferredPosition(reference) || insideDeferred(reference))
@@ -67,7 +72,7 @@ export const noClockInRender = {
   },
 }
 
-const cacheMethods = new Set(['invalidateQueries', 'removeQueries', 'refetchQueries', 'resetQueries', 'cancelQueries', 'getQueryData', 'setQueryData', 'getQueriesData', 'setQueriesData'])
+const cacheMethods = new Set(['getQueryState', 'invalidateQueries', 'removeQueries', 'refetchQueries', 'resetQueries', 'cancelQueries', 'getQueryData', 'setQueryData', 'getQueriesData', 'setQueriesData'])
 const changedLists = new Set(['remove', 'stale', 'refetch', 'refetchNow'])
 const literalKey = value => {
   const node = unwrap(value)
@@ -78,8 +83,6 @@ const property = (object, name) => object?.type === 'ObjectExpression'
   ? object.properties.find(each => each.type === 'Property' && propertyName(each.key) === name)?.value
   : undefined
 
-/** An expression without the TypeScript wrappers (`satisfies`, `as`, `!`) that leave its value unchanged. */
-const unwrap = node => ['TSSatisfiesExpression', 'TSAsExpression', 'TSNonNullExpression'].includes(node?.type) ? unwrap(node.expression) : node
 
 /** The values a function returns: its expression body, or the arguments of its own return statements. */
 function returned(fn) {
@@ -147,30 +150,65 @@ export const queryKeys = {
       if (node?.type === 'ConditionalExpression') return [node.consequent, node.alternate].forEach(literal)
       if (literalKey(node)) context.report({node, messageId: 'literal'})
     }
-    const keyList = node => {
-      node = local(node)
-      if (node?.type === 'ConditionalExpression') return [node.consequent, node.alternate].forEach(keyList)
-      if (node?.type === 'ArrayExpression') node.elements.forEach(each => each?.type === 'SpreadElement' ? keyList(each.argument) : literal(each))
-    }
     const isKeyList = type => type?.type === 'TSArrayType' && type.elementType.type === 'TSTypeReference' && type.elementType.typeName.name === 'QueryKey'
-    const changed = node => {
+    // The value a name of the file stands for: a const's initialiser or a function declaration.
+    const value = node => {
+      for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
+        const definition = scope.set.get(node.name)?.defs[0]?.node
+        if (!definition) continue
+        if (definition.type === 'FunctionDeclaration') return definition
+        return definition.type === 'VariableDeclarator' && definition.parent.kind === 'const' ? definition.init : undefined
+      }
+      return undefined
+    }
+    /**
+     * Checks every key list a change can reach: array elements are keys, and the walk follows objects, conditionals,
+     * call arguments such as callbacks, the values functions return and the same-file helpers and consts it meets.
+     */
+    const changed = root => {
+      const seen = new Set()
+      const walk = node => {
+        node = unwrap(node)
+        if (!node || seen.has(node)) return
+        seen.add(node)
+        if (node.type === 'Identifier') return walk(value(node))
+        if (isFunction(node)) return returned(node).forEach(walk)
+        if (node.type === 'ArrayExpression') {
+          for (const element of node.elements) {
+            if (element?.type === 'SpreadElement') walk(element.argument)
+            else if (element) literal(element), walk(element)
+          }
+        } else if (node.type === 'ObjectExpression') {
+          for (const each of node.properties) walk(each.type === 'SpreadElement' ? each.argument : each.value)
+        } else if (node.type === 'ConditionalExpression') {
+          walk(node.consequent), walk(node.alternate)
+        } else if (node.type === 'LogicalExpression') {
+          walk(node.left), walk(node.right)
+        } else if (node.type === 'CallExpression') {
+          if (node.callee.type === 'Identifier') walk(node.callee)
+          node.arguments.forEach(walk)
+        }
+      }
+      walk(root)
+    }
+    // A filters object held in a const reads like one written in the call.
+    const filters = node => {
       node = unwrap(node)
-      if (node?.type === 'Identifier') node = unwrap(initializer(context, node))
-      if (isFunction(node)) return returned(node).forEach(changed)
-      for (const name of changedLists) keyList(property(node, name))
+      const held = node?.type === 'Identifier' ? unwrap(value(node)) : undefined
+      return held?.type === 'ObjectExpression' ? held : node
     }
     const isChanged = type => type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && type.typeName.name === 'Changed'
     const typedFunction = node => {
       const type = node.returnType?.typeAnnotation
       if (isChanged(type)) returned(node).forEach(changed)
-      if (isKeyList(type)) returned(node).forEach(keyList)
+      if (isKeyList(type)) changed(node)
     }
     return {
       CallExpression(node) {
         const name = calleeName(node)
         if (cacheMethods.has(name)) {
           literal(node.arguments[0])
-          literal(property(node.arguments[0], 'queryKey'))
+          literal(property(filters(node.arguments[0]), 'queryKey'))
         } else if (name === 'settleMutation') changed(node.arguments[2])
       },
       VariableDeclarator(node) {
@@ -249,11 +287,24 @@ export const settleMutation = {
       ExportDefaultDeclaration: node => node.declaration.type === 'Identifier' && exported.push({local: node.declaration, node}),
       Identifier: node => references.push(node),
       'Program:exit'() {
-        for (const node of references) {
-          if (!handsOn(node) || !write(node)) continue
+        // `const send = useServerFn(save)` declares another write: each call of `send` is settled in its turn.
+        const wrapped = node => {
           const {parent} = node
-          // useServerFn wraps a write for a component, which settles the call it makes.
-          if (parent.type === 'CallExpression' && calleeName(parent) === 'useServerFn') continue
+          return parent.type === 'CallExpression' && calleeName(parent) === 'useServerFn' && parent.arguments[0] === node
+            && parent.parent.type === 'VariableDeclarator' && parent.parent.init === parent && parent.parent.id.type === 'Identifier'
+        }
+        for (let added = true; added;) {
+          added = false
+          for (const node of references) {
+            if (handsOn(node) && write(node) && wrapped(node) && !writes.has(node.parent.parent)) {
+              writes.add(node.parent.parent)
+              added = true
+            }
+          }
+        }
+        for (const node of references) {
+          if (!handsOn(node) || !write(node) || wrapped(node)) continue
+          const {parent} = node
           const call = parent.type === 'CallExpression' && parent.callee === node ? parent : undefined
           if (!call || !settled(call)) context.report({node: call ?? node, messageId: 'unsettled'})
         }

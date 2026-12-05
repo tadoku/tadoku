@@ -31,6 +31,7 @@ export const tadokuCases = [
   ['apps/webv3/src/components', 'xhr', 'export const read = () => new XMLHttpRequest()', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/components', 'window-websocket', 'export const open = (url: string) => new window.WebSocket(url)', 'tadoku/no-raw-api-call'],
   ['apps/webv3/server/plugins', 'beacon', 'export const send = () => navigator.sendBeacon("/immersion/logs", "{}")', 'tadoku/no-raw-api-call', 'plugin.ts'],
+  ['apps/webv3/src/components', 'window-beacon', 'export const send = () => window.navigator.sendBeacon("/immersion/logs", "{}")', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/lib', 'axios', 'import axios from "axios"; export const read = () => axios.get("/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/lib', 'fetch-alias', 'const request = fetch; export const read = () => request("/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/lib', 'fetch-type', 'export type Request = typeof fetch', null],
@@ -71,6 +72,7 @@ export const tadokuCases = [
   ['apps/webv3/src/components', 'markdown-spread', 'import ReactMarkdown, { type Options } from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; export default function Markdown(props: Options) { return <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} {...props} /> }', 'tadoku/markdown-plugins', 'Markdown.tsx'],
   ['apps/webv3/src/components', 'markdown-spread-first', 'import ReactMarkdown, { type Options } from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; export default function Markdown(props: Options) { return <ReactMarkdown {...props} remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} /> }', null, 'Markdown.tsx'],
   ['apps/webv3/src/components', 'markdown-hoisted', 'import ReactMarkdown from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; const remarkPlugins = [remarkGfm]; const rehypePlugins = [rehypeSanitize]; export default function Markdown() { return <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>x</ReactMarkdown> }', null, 'Markdown.tsx'],
+  ['apps/webv3/src/components', 'markdown-hoisted-typed', 'import ReactMarkdown, { type Options } from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; const remarkPlugins = [remarkGfm] satisfies Options["remarkPlugins"]; const rehypePlugins = [rehypeSanitize] as Options["rehypePlugins"]; export default function Markdown() { return <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>x</ReactMarkdown> }', null, 'Markdown.tsx'],
 
   // tadoku/no-module-urls
   ['apps/webv2/app', 'module-urls', 'import {browserAppUrls} from "ui"; export const account = browserAppUrls().account', 'tadoku/no-module-urls'],

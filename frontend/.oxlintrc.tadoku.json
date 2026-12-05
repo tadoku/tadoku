@@ -100,7 +100,7 @@
               },
               {
                 "kind": "name",
-                "pattern": "^(setQueryData|setQueriesData|getQueryData|getQueriesData|invalidateQueries|removeQueries|refetchQueries|resetQueries|cancelQueries)$",
+                "pattern": "^(setQueryData|setQueriesData|getQueryData|getQueriesData|getQueryState|invalidateQueries|removeQueries|refetchQueries|resetQueries|cancelQueries|getQueryCache|getMutationCache|resumePausedMutations|getDefaultOptions|setDefaultOptions|getQueryDefaults|setQueryDefaults|getMutationDefaults|setMutationDefaults)$",
                 "files": [
                   "apps/{webv3,authv2}/src/**"
                 ],
@@ -108,6 +108,18 @@
                   "apps/*/src/lib/**"
                 ],
                 "message": "Keep cache reads and writes in the data hooks under src/lib; a route or screen loads a read module's query options and calls its hooks."
+              },
+              {
+                "kind": "name",
+                "files": [
+                  "apps/{webv3,authv2}/src/**"
+                ],
+                "owners": [
+                  "apps/*/src/lib/**"
+                ],
+                "message": "Keep cache reads and writes in the data hooks under src/lib; a route or screen loads a read module's query options and calls its hooks.",
+                "pattern": "^(clear|mount|unmount|isFetching|isMutating)$",
+                "receiver": "^queryClient$"
               }
             ]
           }

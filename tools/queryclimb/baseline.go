@@ -107,6 +107,8 @@ func baseline(ctx context.Context, root string, args []string) error {
 	return output(results)
 }
 
+// collectBaseline times every case. On failure it writes the failing case after the completed ones so its raw
+// samples survive.
 func collectBaseline(
 	ctx context.Context,
 	root, candidateRoot, database, candidateDB, casesPath string,
@@ -248,7 +250,6 @@ func collectBaseline(
 			Query: c.Query, Case: c.Name, Noise: noise, Threshold: math.Max(0.02, 2*noise),
 			Executions: caseIterations, Probe: probe, AA: sameInput,
 		}
-		// keep writes the failing case after the completed ones so its raw samples survive.
 		keep := func(err error) ([]latency, error) {
 			if outputPath != "" {
 				err = errors.Join(err, writeJSON(outputPath, append(results, result)))

@@ -38,5 +38,6 @@ go_library(
 go_test(
     name = "queryclimb_test",
     srcs = ["guards_test.go"],
+    data = glob(["testdata/**"]),
     embed = [":queryclimb_lib"],
 )

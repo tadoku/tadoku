@@ -45,6 +45,31 @@ export interface UserLogPage {
 
 export const userLogsPageSize = 20
 
+/** One sign-in as the Sign-ins tab lists it, with the browser, OS and method already in words. */
+export interface UserSignIn {
+  /** RFC 3339 timestamp. */
+  signedInAt: string
+  /** The family and major version, such as `Firefox 146`, or `Other browser`. */
+  browser: string
+  /** Such as `macOS`, or `Other OS`. */
+  os: string
+  method: 'Password' | 'Registration' | 'Password reset link'
+  /** The client address, or null when none could be read. */
+  ipAddress: string | null
+  /** The raw User-Agent header, or null when the request had none. */
+  userAgent: string | null
+}
+
+export interface UserSignInPage {
+  /** The page these sign-ins are, counted from 1. */
+  page: number
+  signIns: UserSignIn[]
+  /** The user's sign-ins in the last 90 days. */
+  total: number
+}
+
+export const userSignInsPageSize = 20
+
 /** A ban or the lifting of one, with the reason the audit log keeps. Administrators' roles never change here. */
 export interface RoleChange {
   userId: string
@@ -109,6 +134,14 @@ const getUserLogs = createServerFn({ method: 'GET' })
     return readUserLogs(data.id, data.page)
   })
 
+const getUserSignIns = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ id: z.guid(), page: z.int().min(1) }))
+  .handler(async ({ data }) => {
+    const { readUserSignIns } = await import('./admin-users.server')
+    return readUserSignIns(data.id, data.page)
+  })
+
 const changeRole = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .inputValidator(z.object({ userId: z.guid(), to: z.enum(['banned', 'user']), reason }))
@@ -160,6 +193,15 @@ export const userQuery = (id: string) => queryOptions({
 export const userLogsQuery = (id: string, page: number) => queryOptions({
   queryKey: [...adminKeys.all, 'user-logs', id, page],
   queryFn: (): Promise<Read<UserLogPage>> => getUserLogs({ data: { id, page } }),
+  placeholderData: (previous, query) => (query?.queryKey[2] === id ? previous : undefined),
+  staleTime: 30_000,
+  retry: false,
+})
+
+/** One page of a user's sign-ins in the last 90 days, counted from 1, newest first, keeping the page before as logs do. */
+export const userSignInsQuery = (id: string, page: number) => queryOptions({
+  queryKey: [...adminKeys.all, 'user-sign-ins', id, page],
+  queryFn: (): Promise<Read<UserSignInPage>> => getUserSignIns({ data: { id, page } }),
   placeholderData: (previous, query) => (query?.queryKey[2] === id ? previous : undefined),
   staleTime: 30_000,
   retry: false,

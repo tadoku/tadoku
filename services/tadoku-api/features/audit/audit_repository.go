@@ -53,12 +53,59 @@ func (r *Repository) Create(ctx postgres.TxContext, event Event) error {
 	return nil
 }
 
+func (r *Repository) ListUserEvents(ctx context.Context, parameters UserEventsParameters) (*UserEventList, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := queries.New(executor).ListUserAuditEvents(ctx, queries.ListUserAuditEventsParams{
+		UserID:    postgres.UUID(parameters.UserID),
+		Category:  string(parameters.Category),
+		StartFrom: pageOffset(parameters.PageSize, parameters.Page),
+		PageSize:  int32(parameters.PageSize),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list user audit events: %w", err)
+	}
+
+	result := &UserEventList{Events: make([]UserEvent, 0, len(rows))}
+	for _, row := range rows {
+		result.TotalSize = int(row.TotalSize)
+		result.Counts = CategoryCounts{
+			All:      int(row.AllCount),
+			Bans:     int(row.BansCount),
+			Deletion: int(row.DeletionCount),
+		}
+		if !row.ID.Valid {
+			continue
+		}
+
+		event := UserEvent{
+			ID:         uuid.UUID(row.ID.Bytes),
+			OccurredAt: row.CreatedAt.Time,
+			Action:     row.Action.String,
+			Actor:      User{ID: uuid.UUID(row.ActorID.Bytes), DisplayName: postgres.TextPointer(row.ActorDisplayName)},
+			Reason:     postgres.TextPointer(row.Reason),
+		}
+		if row.SubjectID.Valid {
+			event.Subject = &User{
+				ID:          uuid.UUID(row.SubjectID.Bytes),
+				DisplayName: postgres.TextPointer(row.SubjectDisplayName),
+			}
+		}
+		result.Events = append(result.Events, event)
+	}
+	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, result.TotalSize)
+	return result, nil
+}
+
 func (r *Repository) ListDeletionEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := queries.New(executor).ListDeletionEvents(ctx, targetUserID.String())
+	rows, err := queries.New(executor).ListDeletionEvents(ctx, postgres.UUID(targetUserID))
 	if err != nil {
 		return nil, fmt.Errorf("list audit events: %w", err)
 	}

@@ -3002,6 +3002,73 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /users/{id}/sign-ins
       x-legacy-operation-id: userSignInsList
+  "/profile/users/{id}/audit-events":
+    get:
+      summary: Lists the audit events by and on one user (admin only)
+      description: >-
+        Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans,
+        account deletion requests, log detachments and the email reads of a signed-in administrator. Email reads
+        through an access token and completed account deletions are not listed. The counts cover every event of
+        the user in each category, whichever category is selected, and stay set on a page past the end. Times are
+        UTC.
+      operationId: ProfileUserAuditEventsList
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: category
+          in: query
+          required: false
+          description: >-
+            all (the default), bans for ban_user and unban_user, or deletion for request_account_deletion
+          schema:
+            type: string
+            enum:
+              - all
+              - bans
+              - deletion
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page number.
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          required: false
+          description: 20 when 0 or absent, at most 100.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileAuditEventList"
+        "400":
+          description: >-
+            invalid request, such as a negative page or page size, an unknown category or an ID that is not a
+            UUID
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: user not found or already deleted
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{id}/audit-events
+      x-legacy-operation-id: userAuditEventsList
   "/profile/users/{id}/account-deletion":
     post:
       summary: Request the deletion of a user's account (admin only)
@@ -3056,6 +3123,109 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /users/{id}/account-deletion
       x-legacy-operation-id: accountDeletionCreate
+  "/profile/users/{id}/contests/participating":
+    get:
+      summary: Lists the contests a user is registered for (admin only)
+      description: >-
+        Pages the user's registrations in every year, including private and official contests, newest contest
+        start first. Each row carries the user's standing on the contest leaderboard, or null when the leaderboard
+        has none. A page holds at most 20 contests. The counts cover all of the user's contests, whatever the page.
+      operationId: ProfileUserContestsParticipating
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: page_size
+          in: query
+          required: false
+          description: Contests per page. 0 or absent means 20, and larger values are capped at 20.
+          schema:
+            type: integer
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page number.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileUserParticipatingContests"
+        "400":
+          description: invalid request, such as an ID that is not a UUID or a negative page or page size
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: user not found
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{id}/contests/participating
+      x-legacy-operation-id: userContestsParticipating
+  "/profile/users/{id}/contests/organizing":
+    get:
+      summary: Lists the contests a user organizes (admin only)
+      description: >-
+        Pages the contests the user owns, including private ones, newest contest start first. The counts cover all
+        of the user's contests, whatever the page.
+      operationId: ProfileUserContestsOrganizing
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: page_size
+          in: query
+          required: false
+          description: Contests per page. 0 or absent means 20, and larger values are capped at 100.
+          schema:
+            type: integer
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page number.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileUserOrganizedContests"
+        "400":
+          description: invalid request, such as an ID that is not a UUID or a negative page or page size
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: user not found
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{id}/contests/organizing
+      x-legacy-operation-id: userContestsOrganizing
   /authz/internal/v1/proxy/admin-check:
     post:
       summary: Authorizes an account subject as a Tadoku administrator
@@ -5285,6 +5455,101 @@ components:
           type: string
           description: The User-Agent header, cut to 512 bytes; null when the request had none.
           nullable: true
+    ProfileAuditEventList:
+      type: object
+      required:
+        - counts
+        - events
+        - total_size
+        - next_page_token
+      properties:
+        counts:
+          $ref: "#/components/schemas/ProfileAuditEventCounts"
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileAuditEvent"
+        total_size:
+          type: integer
+          description: Number of events in the selected category.
+        next_page_token:
+          type: string
+          description: is empty if there's no next page
+          example: "1"
+    ProfileAuditEventCounts:
+      type: object
+      required:
+        - all
+        - bans
+        - deletion
+      properties:
+        all:
+          type: integer
+        bans:
+          type: integer
+        deletion:
+          type: integer
+    ProfileAuditEvent:
+      type: object
+      required:
+        - id
+        - occurred_at
+        - action
+        - actor
+        - subject
+        - reason
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum:
+            - ban_user
+            - unban_user
+            - request_account_deletion
+            - detach_log
+            - read_email
+        actor:
+          $ref: "#/components/schemas/ProfileAuditEventUser"
+        subject:
+          type: object
+          x-go-type-name: ProfileAuditEventSubject
+          description: >-
+            The user the action was taken on; null when the entry records none, such as an email read of an
+            email with no recipient user.
+          nullable: true
+          required:
+            - id
+            - display_name
+          properties:
+            id:
+              type: string
+              format: uuid
+            display_name:
+              type: string
+              description: null once the user's deletion has completed.
+              nullable: true
+        reason:
+          type: string
+          description: The reason recorded with the action; null when none was given.
+          nullable: true
+    ProfileAuditEventUser:
+      type: object
+      required:
+        - id
+        - display_name
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          description: null once the user's deletion has completed.
+          nullable: true
     ProfileAccountDeletionRequest:
       type: object
       required:
@@ -5315,6 +5580,129 @@ components:
           enum:
             - admin_account
             - account_deletion_in_progress
+    ProfileUserContestCounts:
+      type: object
+      required:
+        - participating
+        - organizing
+      properties:
+        participating:
+          type: integer
+        organizing:
+          type: integer
+    ProfileUserParticipatingContest:
+      type: object
+      required:
+        - id
+        - title
+        - official
+        - private
+        - contest_start
+        - contest_end
+        - language_codes
+        - standing
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        official:
+          type: boolean
+        private:
+          type: boolean
+        contest_start:
+          type: string
+          format: date
+        contest_end:
+          type: string
+          format: date
+        language_codes:
+          type: array
+          items:
+            type: string
+          description: The languages the user registered with.
+        standing:
+          type: object
+          x-go-type-name: ProfileUserContestStanding
+          description: The user's place on the contest leaderboard, or null when it has none.
+          nullable: true
+          required:
+            - score
+            - rank
+            - is_tie
+          properties:
+            score:
+              type: number
+              format: float
+            rank:
+              type: integer
+            is_tie:
+              type: boolean
+    ProfileUserParticipatingContests:
+      type: object
+      required:
+        - counts
+        - contests
+        - total_size
+        - next_page_token
+      properties:
+        counts:
+          $ref: "#/components/schemas/ProfileUserContestCounts"
+        contests:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileUserParticipatingContest"
+        total_size:
+          type: integer
+        next_page_token:
+          type: string
+    ProfileUserOrganizedContest:
+      type: object
+      required:
+        - id
+        - title
+        - official
+        - private
+        - contest_start
+        - contest_end
+        - registered_count
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        official:
+          type: boolean
+        private:
+          type: boolean
+        contest_start:
+          type: string
+          format: date
+        contest_end:
+          type: string
+          format: date
+        registered_count:
+          type: integer
+    ProfileUserOrganizedContests:
+      type: object
+      required:
+        - counts
+        - contests
+        - total_size
+        - next_page_token
+      properties:
+        counts:
+          $ref: "#/components/schemas/ProfileUserContestCounts"
+        contests:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileUserOrganizedContest"
+        total_size:
+          type: integer
+        next_page_token:
+          type: string
     AuthzProxyProxyAdminCheckRequest:
       type: object
       additionalProperties: false

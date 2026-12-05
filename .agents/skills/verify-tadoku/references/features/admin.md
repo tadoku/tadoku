@@ -51,7 +51,10 @@ Webv3 host.
   against stand-in API answers. Existing language codes aren't editable.
 - Users: search by name/email, clear and verify empty results, then open a user
   from the list and check the profile, and below `lg` the way back. The Logs
-  tab lists a learner's logs, deleted ones muted and tagged Deleted in place. For moderation changes, use a disposable identity, confirm/cancel the action,
+  tab lists a learner's logs, deleted ones muted and tagged Deleted in place.
+  The Sign-ins tab shows the browser, OS and raw user agent of a sign-in
+  through authv2 with JavaScript off; its IP is authv2's address by design. For
+  moderation changes, use a disposable identity, confirm/cancel the action,
   reload, and verify the affected user's real journey in another context. Record
   both UI state and API result. Do not ban shared fixture users or alter their roles.
 - Delete only accounts you registered in the branch tenant, never fixture

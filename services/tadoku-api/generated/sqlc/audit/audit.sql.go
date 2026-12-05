@@ -54,7 +54,7 @@ const listDeletionEvents = `-- name: ListDeletionEvents :many
 select user_id, action, metadata, description, created_at
 from moderation_audit_log
 where action in ('request_account_deletion', 'complete_account_deletion')
-  and metadata->>'target_user_id' = $1::text
+  and target_user_id = $1::uuid
 order by created_at, id
 `
 
@@ -66,7 +66,7 @@ type ListDeletionEventsRow struct {
 	CreatedAt   pgtype.Timestamp
 }
 
-func (q *Queries) ListDeletionEvents(ctx context.Context, targetUserID string) ([]ListDeletionEventsRow, error) {
+func (q *Queries) ListDeletionEvents(ctx context.Context, targetUserID pgtype.UUID) ([]ListDeletionEventsRow, error) {
 	rows, err := q.db.Query(ctx, listDeletionEvents, targetUserID)
 	if err != nil {
 		return nil, err
@@ -81,6 +81,169 @@ func (q *Queries) ListDeletionEvents(ctx context.Context, targetUserID string) (
 			&i.Metadata,
 			&i.Description,
 			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserAuditEvents = `-- name: ListUserAuditEvents :many
+with visible as (
+  select
+    moderation_audit_log.id,
+    moderation_audit_log.user_id,
+    moderation_audit_log.action,
+    moderation_audit_log.target_user_id as subject_id,
+    moderation_audit_log.description,
+    moderation_audit_log.created_at
+  from moderation_audit_log
+  where moderation_audit_log.target_user_id = $1::uuid
+    and moderation_audit_log.action in (
+      'ban_user',
+      'unban_user',
+      'request_account_deletion',
+      'detach_log',
+      'read_email'
+    )
+    and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
+
+  union all
+
+  select
+    moderation_audit_log.id,
+    moderation_audit_log.user_id,
+    moderation_audit_log.action,
+    moderation_audit_log.target_user_id as subject_id,
+    moderation_audit_log.description,
+    moderation_audit_log.created_at
+  from moderation_audit_log
+  where moderation_audit_log.user_id = $1::uuid
+    and moderation_audit_log.target_user_id is distinct from $1::uuid
+    and moderation_audit_log.action in (
+      'ban_user',
+      'unban_user',
+      'request_account_deletion',
+      'detach_log',
+      'read_email'
+    )
+    and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
+), selected as (
+  select
+    visible.id,
+    visible.user_id,
+    visible.action,
+    visible.subject_id,
+    visible.description,
+    visible.created_at
+  from visible
+  where
+    $2::text = 'all'
+    or ($2::text = 'bans' and visible.action in ('ban_user', 'unban_user'))
+    or ($2::text = 'deletion' and visible.action = 'request_account_deletion')
+), page as (
+  select
+    selected.id,
+    selected.user_id as actor_id,
+    (
+      case
+        when actors.deleted_at is null then actors.display_name
+      end
+    )::text as actor_display_name,
+    selected.action,
+    selected.subject_id,
+    (
+      case
+        when subjects.deleted_at is null then subjects.display_name
+      end
+    )::text as subject_display_name,
+    nullif(selected.description, '')::text as reason,
+    selected.created_at
+  from selected
+  left join users as actors on actors.id = selected.user_id
+  left join users as subjects on subjects.id = selected.subject_id
+  order by selected.created_at desc, selected.id desc
+  limit $4
+  offset $3
+), total as (
+  select
+    (select count(*) from selected) as total_size,
+    count(*) as all_count,
+    count(*) filter (where visible.action in ('ban_user', 'unban_user')) as bans_count,
+    count(*) filter (where visible.action = 'request_account_deletion') as deletion_count
+  from visible
+)
+select
+  page.id,
+  page.actor_id,
+  page.actor_display_name,
+  page.action,
+  page.subject_id,
+  page.subject_display_name,
+  page.reason,
+  page.created_at,
+  total.total_size,
+  total.all_count,
+  total.bans_count,
+  total.deletion_count
+from total
+left join page on true
+order by page.created_at desc, page.id desc
+`
+
+type ListUserAuditEventsParams struct {
+	UserID    pgtype.UUID
+	Category  string
+	StartFrom int32
+	PageSize  int32
+}
+
+type ListUserAuditEventsRow struct {
+	ID                 pgtype.UUID
+	ActorID            pgtype.UUID
+	ActorDisplayName   pgtype.Text
+	Action             pgtype.Text
+	SubjectID          pgtype.UUID
+	SubjectDisplayName pgtype.Text
+	Reason             pgtype.Text
+	CreatedAt          pgtype.Timestamp
+	TotalSize          int64
+	AllCount           int64
+	BansCount          int64
+	DeletionCount      int64
+}
+
+func (q *Queries) ListUserAuditEvents(ctx context.Context, arg ListUserAuditEventsParams) ([]ListUserAuditEventsRow, error) {
+	rows, err := q.db.Query(ctx, listUserAuditEvents,
+		arg.UserID,
+		arg.Category,
+		arg.StartFrom,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUserAuditEventsRow{}
+	for rows.Next() {
+		var i ListUserAuditEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ActorID,
+			&i.ActorDisplayName,
+			&i.Action,
+			&i.SubjectID,
+			&i.SubjectDisplayName,
+			&i.Reason,
+			&i.CreatedAt,
+			&i.TotalSize,
+			&i.AllCount,
+			&i.BansCount,
+			&i.DeletionCount,
 		); err != nil {
 			return nil, err
 		}

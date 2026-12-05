@@ -1,7 +1,7 @@
-import { authzRoleUpdate, immersionProfileListLogs, profileAccountDeletionCreate, profileUserFindById, profileUsersList, zProfileErrorResponse } from 'api-client'
-import type { ProfileUserListEntry } from 'api-client'
-import type { AdminUser, DeletionOutcome, DeletionRefusal, DeletionRequest, RoleChange, RoleChangeResult, UserLogPage, UserPage } from './admin-users'
-import { userLogsPageSize, usersPageSize } from './admin-users'
+import { authzRoleUpdate, immersionProfileListLogs, profileAccountDeletionCreate, profileUserFindById, profileUserSignInsList, profileUsersList, zProfileErrorResponse } from 'api-client'
+import type { ProfileSignIn, ProfileUserListEntry } from 'api-client'
+import type { AdminUser, DeletionOutcome, DeletionRefusal, DeletionRequest, RoleChange, RoleChangeResult, UserLogPage, UserPage, UserSignIn, UserSignInPage } from './admin-users'
+import { userLogsPageSize, userSignInsPageSize, usersPageSize } from './admin-users'
 import { formatTracking } from './format'
 import type { Content, Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
@@ -63,6 +63,54 @@ export async function readUserLogs(id: string, page: number): Promise<Read<UserL
     },
   }
 }
+
+export async function readUserSignIns(id: string, page: number): Promise<Read<UserSignInPage>> {
+  const { data } = await profileUserSignInsList({
+    ...sessionRequest('profileUserSignInsList', sessionCookie()),
+    path: { id },
+    query: { page_size: userSignInsPageSize, page: page - 1 },
+  }).catch(() => failed)
+  if (!data) return { ok: false }
+
+  return { ok: true, data: { page, total: data.total_size, signIns: data.sign_ins.map(signIn) } }
+}
+
+const browsers: Record<ProfileSignIn['browser'], string> = {
+  chrome: 'Chrome',
+  edge: 'Edge',
+  firefox: 'Firefox',
+  safari: 'Safari',
+  opera: 'Opera',
+  samsung_internet: 'Samsung Internet',
+  other: 'Other browser',
+}
+
+const systems: Record<ProfileSignIn['os'], string> = {
+  windows: 'Windows',
+  macos: 'macOS',
+  ios: 'iOS',
+  android: 'Android',
+  chromeos: 'ChromeOS',
+  linux: 'Linux',
+  other: 'Other OS',
+}
+
+const methods: Record<ProfileSignIn['method'], UserSignIn['method']> = {
+  password: 'Password',
+  registration: 'Registration',
+  recovery_link: 'Password reset link',
+}
+
+const signIn = (entry: ProfileSignIn): UserSignIn => ({
+  signedInAt: entry.signed_in_at,
+  browser: entry.browser_major_version === null || entry.browser === 'other'
+    ? browsers[entry.browser]
+    : `${browsers[entry.browser]} ${entry.browser_major_version}`,
+  os: systems[entry.os],
+  method: methods[entry.method],
+  ipAddress: entry.ip_address,
+  userAgent: entry.user_agent,
+})
 
 const adminUser = (user: ProfileUserListEntry): AdminUser => ({
   id: user.id,

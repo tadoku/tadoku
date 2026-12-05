@@ -611,6 +611,54 @@ export type ProfileSignIn = {
     user_agent: string | null;
 };
 
+export type ProfileAuditEventList = {
+    counts: ProfileAuditEventCounts;
+    events: Array<ProfileAuditEvent>;
+    /**
+     * Number of events in the selected category.
+     */
+    total_size: number;
+    /**
+     * is empty if there's no next page
+     */
+    next_page_token: string;
+};
+
+export type ProfileAuditEventCounts = {
+    all: number;
+    bans: number;
+    deletion: number;
+};
+
+export type ProfileAuditEvent = {
+    id: string;
+    occurred_at: string;
+    action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email';
+    actor: ProfileAuditEventUser;
+    /**
+     * The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
+     */
+    subject: {
+        id: string;
+        /**
+         * null once the user's deletion has completed.
+         */
+        display_name: string | null;
+    } | null;
+    /**
+     * The reason recorded with the action; null when none was given.
+     */
+    reason: string | null;
+};
+
+export type ProfileAuditEventUser = {
+    id: string;
+    /**
+     * null once the user's deletion has completed.
+     */
+    display_name: string | null;
+};
+
 export type ProfileAccountDeletionRequest = {
     /**
      * The account's email address as the administrator typed it, compared with the account's address after normalization, so letter case and surrounding whitespace do not matter. It has no format, so an imported address that is not a valid email can still be confirmed.
@@ -624,6 +672,56 @@ export type ProfileAccountDeletionRequest = {
 
 export type ProfileErrorResponse = {
     error: 'admin_account' | 'account_deletion_in_progress';
+};
+
+export type ProfileUserContestCounts = {
+    participating: number;
+    organizing: number;
+};
+
+export type ProfileUserParticipatingContest = {
+    id: string;
+    title: string;
+    official: boolean;
+    private: boolean;
+    contest_start: string;
+    contest_end: string;
+    /**
+     * The languages the user registered with.
+     */
+    language_codes: Array<string>;
+    /**
+     * The user's place on the contest leaderboard, or null when it has none.
+     */
+    standing: {
+        score: number;
+        rank: number;
+        is_tie: boolean;
+    } | null;
+};
+
+export type ProfileUserParticipatingContests = {
+    counts: ProfileUserContestCounts;
+    contests: Array<ProfileUserParticipatingContest>;
+    total_size: number;
+    next_page_token: string;
+};
+
+export type ProfileUserOrganizedContest = {
+    id: string;
+    title: string;
+    official: boolean;
+    private: boolean;
+    contest_start: string;
+    contest_end: string;
+    registered_count: number;
+};
+
+export type ProfileUserOrganizedContests = {
+    counts: ProfileUserContestCounts;
+    contests: Array<ProfileUserOrganizedContest>;
+    total_size: number;
+    next_page_token: string;
 };
 
 export type IdentityErrorResponse = {
@@ -3244,6 +3342,60 @@ export type ProfileUserSignInsListResponses = {
 
 export type ProfileUserSignInsListResponse = ProfileUserSignInsListResponses[keyof ProfileUserSignInsListResponses];
 
+export type ProfileUserAuditEventsListData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * all (the default), bans for ban_user and unban_user, or deletion for request_account_deletion
+         */
+        category?: 'all' | 'bans' | 'deletion';
+        /**
+         * Zero-based page number.
+         */
+        page?: number;
+        /**
+         * 20 when 0 or absent, at most 100.
+         */
+        page_size?: number;
+    };
+    url: '/profile/users/{id}/audit-events';
+};
+
+export type ProfileUserAuditEventsListErrors = {
+    /**
+     * invalid request, such as a negative page or page size, an unknown category or an ID that is not a UUID
+     */
+    400: unknown;
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * user not found or already deleted
+     */
+    404: unknown;
+    /**
+     * authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ProfileUserAuditEventsListResponses = {
+    /**
+     * successful operation
+     */
+    200: ProfileAuditEventList;
+};
+
+export type ProfileUserAuditEventsListResponse = ProfileUserAuditEventsListResponses[keyof ProfileUserAuditEventsListResponses];
+
 export type ProfileAccountDeletionCreateData = {
     body: ProfileAccountDeletionRequest;
     path: {
@@ -3288,6 +3440,106 @@ export type ProfileAccountDeletionCreateResponses = {
      */
     202: unknown;
 };
+
+export type ProfileUserContestsParticipatingData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * Contests per page. 0 or absent means 20, and larger values are capped at 20.
+         */
+        page_size?: number;
+        /**
+         * Zero-based page number.
+         */
+        page?: number;
+    };
+    url: '/profile/users/{id}/contests/participating';
+};
+
+export type ProfileUserContestsParticipatingErrors = {
+    /**
+     * invalid request, such as an ID that is not a UUID or a negative page or page size
+     */
+    400: unknown;
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * user not found
+     */
+    404: unknown;
+    /**
+     * authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ProfileUserContestsParticipatingResponses = {
+    /**
+     * successful operation
+     */
+    200: ProfileUserParticipatingContests;
+};
+
+export type ProfileUserContestsParticipatingResponse = ProfileUserContestsParticipatingResponses[keyof ProfileUserContestsParticipatingResponses];
+
+export type ProfileUserContestsOrganizingData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * Contests per page. 0 or absent means 20, and larger values are capped at 100.
+         */
+        page_size?: number;
+        /**
+         * Zero-based page number.
+         */
+        page?: number;
+    };
+    url: '/profile/users/{id}/contests/organizing';
+};
+
+export type ProfileUserContestsOrganizingErrors = {
+    /**
+     * invalid request, such as an ID that is not a UUID or a negative page or page size
+     */
+    400: unknown;
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * user not found
+     */
+    404: unknown;
+    /**
+     * authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ProfileUserContestsOrganizingResponses = {
+    /**
+     * successful operation
+     */
+    200: ProfileUserOrganizedContests;
+};
+
+export type ProfileUserContestsOrganizingResponse = ProfileUserContestsOrganizingResponses[keyof ProfileUserContestsOrganizingResponses];
 
 export type IdentityRegistrationCreateData = {
     body: IdentityRegistration;

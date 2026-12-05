@@ -7,6 +7,7 @@ go_library(
         "contests_removal_service.go",
         "contests_repository.go",
         "contests_service.go",
+        "contests_user_repository.go",
         "domain.go",
     ],
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/features/contests",

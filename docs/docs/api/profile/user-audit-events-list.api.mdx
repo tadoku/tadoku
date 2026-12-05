@@ -1,0 +1,70 @@
+---
+id: user-audit-events-list
+title: "Lists the audit events by and on one user (admin only)"
+description: "Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans, account deletion requests, log detachments and the email reads of a signed-in administrator. Email reads through an access token and completed account deletions are not listed. The counts cover every event of the user in each category, whichever category is selected, and stay set on a page past the end. Times are UTC."
+sidebar_label: "Lists the audit events by and on one user (admin only)"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: api/profile/profile-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Lists the audit events by and on one user (admin only)"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/users/{id}/audit-events"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans, account deletion requests, log detachments and the email reads of a signed-in administrator. Email reads through an access token and completed account deletions are not listed. The counts cover every event of the user in each category, whichever category is selected, and stay set on a page past the end. Times are UTC.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./user-audit-events-list.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./user-audit-events-list.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./user-audit-events-list.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

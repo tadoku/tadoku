@@ -144,14 +144,14 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 				"\tfliptclient \"github.com/tadoku/tadoku/services/tadoku-api/infra/flipt\"\n)\n\n" +
 				"func TestX(t *testing.T) {\n\tt.Parallel()\n\topen := fliptclient.NewProvider\n" +
 				"\tbuild(fliptsdk.NewClient)\n\t_, _ = open(t.Context(), cfg, targets, nil)\n}\n",
-			want: []string{"serial-mutation", "serial-mutation"},
+			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
 		},
 		{
 			name: "a Flipt constructor held in a package-level variable",
 			path: api + "infra/flipt/x_test.go",
 			source: "package flipt\n\nimport \"testing\"\n\nvar createRealClient = New\n\n" +
 				"func TestX(t *testing.T) {\n\tt.Parallel()\n\t_, _ = createRealClient(t.Context(), cfg, nil)\n}\n",
-			want: []string{"serial-mutation", "serial-mutation"},
+			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
 		},
 		{
 			name: "a Flipt constructor alias for other files",
@@ -169,7 +169,20 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 				"func TestX(t *testing.T) {\n\tfor _, test := range []struct{ factory any }{{factory: New}} {\n" +
 				"\t\tt.Run(\"x\", func(t *testing.T) {\n\t\t\tt.Parallel()\n\t\t\tuse(test.factory)\n\t\t})\n\t}\n" +
 				"\tuse(map[string]any{\"real\": NewProvider}, client.New)\n}\n",
-			want: []string{"serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation"},
+			want: []string{
+				"serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation",
+			},
+		},
+		{
+			name: "parallel subtests under a guarded parent holding a Flipt constructor",
+			path: api + "infra/flipt/x_test.go",
+			source: "package flipt\n\nimport (\n\t\"testing\"\n\n" +
+				"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n)\n\n" +
+				"func TestX(t *testing.T) {\n\tserialtest.Require(t, \"a real Flipt SDK client\")\n" +
+				"\topen := New\n" +
+				"\tt.Run(\"a\", func(t *testing.T) {\n\t\tt.Parallel()\n" +
+				"\t\t_, _ = open(t.Context(), cfg, nil)\n\t})\n}\n",
+			want: []string{"serial-mutation"},
 		},
 		{
 			name: "production helpers that open a real SDK engine",
@@ -177,7 +190,7 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			source: "package flipt\n\nimport \"testing\"\n\n" +
 				"func TestX(t *testing.T) {\n\tt.Parallel()\n\ttransport := &observedTransport{state: state}\n" +
 				"\t_ = loadSnapshot(t.Context(), \"default\", payload)\n\tuse(transport)\n}\n",
-			want: []string{"serial-mutation", "serial-mutation"},
+			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
 		},
 		{
 			name: "a configuration that enables Flipt",

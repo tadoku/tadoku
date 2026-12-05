@@ -210,6 +210,14 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 			want: []string{"e2e-bubble", "e2e-bubble"},
 		},
 		{
+			name: "a Valkey client variable with an initializer",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\tvar client valkeygo.Client = newLeaderboardTestClient(t)\n" +
+				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(client)\n\t})\n}\n",
+			want: []string{"e2e-bubble"},
+		},
+		{
 			name: "a suite Valkey client handed to a bubble as a parameter",
 			path: path,
 			source: header + "func run(t *testing.T, client valkeygo.Client) {\n" +

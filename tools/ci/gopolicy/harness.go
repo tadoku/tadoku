@@ -220,13 +220,16 @@ func capturedPool(s *source, ident *ast.Ident) bool {
 			}
 		}
 	case *ast.ValueSpec:
+		if s.is(starOf(decl.Type), "github.com/jackc/pgx/v5/pgxpool", "Pool") ||
+			s.is(decl.Type, "github.com/valkey-io/valkey-go", "Client") {
+			return true
+		}
 		for i, name := range decl.Names {
 			if name.Name == ident.Name && i < len(decl.Values) {
 				return poolSource(s, decl.Values[i])
 			}
 		}
-		return s.is(starOf(decl.Type), "github.com/jackc/pgx/v5/pgxpool", "Pool") ||
-			s.is(decl.Type, "github.com/valkey-io/valkey-go", "Client")
+		return false
 	}
 	return false
 }

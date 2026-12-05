@@ -114,6 +114,8 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 			violating: map[string]string{
 				"Op/200_baseline/request.http":                   get(asBaseline),
 				"Op/200_test_production_ban_reused/request.http": get(asBaseline),
+				"Op/200_production_administered/request.http":    get(asBaseline),
+				"Authentication/401_expired/request.http":        get(asBaseline),
 			},
 		},
 		{
@@ -123,8 +125,9 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 				"testdata/journeys/Known/01_read/request.http":  "GET / HTTP/1.1\n\n",
 				"testdata/journeys/Pathed/01_read/request.http": "GET / HTTP/1.1\n\n",
 				"known_test.go": "package e2e_test\n\nfunc TestKnown(t *testing.T) {\n" +
-					"\trunJourney(t, s, \"Known\", steps)\n\tresetJourney(t, api, \"testdata/journeys/Pathed\")\n}\n" +
-					"\nvar op = \"Orphan\"\n",
+					"\trunJourney(\n\t\tt,\n\t\ts,\n\t\t\"Known\",\n\t\tsteps,\n\t)\n" +
+					"\tresetJourney(t, api, \"testdata/journeys/Pathed\")\n" +
+					"\t// runJourney(t, s, \"Orphan\", steps)\n}\n\nvar op = \"Orphan\"\n",
 			},
 			violating: map[string]string{"testdata/journeys/Orphan/01_read/request.http": "GET / HTTP/1.1\n\n"},
 			reported:  []string{"testdata/journeys/Orphan/"},

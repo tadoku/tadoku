@@ -4,12 +4,16 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -291,12 +295,9 @@ func baselineSubjectIDs() []string {
 	return ids
 }
 
-var journeyRunPattern = regexp.MustCompile(
-	`\b(?:runJourney\w*|runScenarioJourney\w*|resetJourney)\([^"\n]*"(?:testdata/journeys/)?([^"/]+)"`,
-)
-
 // lintJourneyRegistrations requires every journey directory under root/testdata/journeys to be named by a journey
-// runner call (journeyRunPattern) in a test source in root, so no orphan journey counts towards coverage.
+// runner call (runJourney*, runScenarioJourney* or resetJourney with the name as its first string argument) in a
+// test source in root, so no orphan journey counts towards coverage.
 func lintJourneyRegistrations(root string) ([]string, error) {
 	sources, err := testSources(root)
 	if err != nil {
@@ -307,8 +308,26 @@ func lintJourneyRegistrations(root string) ([]string, error) {
 		return nil, err
 	}
 	run := map[string]bool{}
-	for _, match := range journeyRunPattern.FindAllStringSubmatch(sources, -1) {
-		run[match[1]] = true
+	for _, source := range sources {
+		ast.Inspect(source, func(node ast.Node) bool {
+			call, ok := node.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			runner, ok := call.Fun.(*ast.Ident)
+			if !ok || !strings.HasPrefix(runner.Name, "runJourney") &&
+				!strings.HasPrefix(runner.Name, "runScenarioJourney") && runner.Name != "resetJourney" {
+				return true
+			}
+			for _, arg := range call.Args {
+				if literal, ok := arg.(*ast.BasicLit); ok && literal.Kind == token.STRING {
+					name, _ := strconv.Unquote(literal.Value)
+					run[strings.TrimPrefix(name, journeysDir+"/")] = true
+					break
+				}
+			}
+			return true
+		})
 	}
 	var problems []string
 	for _, entry := range entries {
@@ -352,26 +371,26 @@ func lintSourceBaselineSubjects(root string) ([]string, error) {
 	return problems, nil
 }
 
-// testSources concatenates the Go sources in root except the fixture lint's own, which hold fixtures rather than
-// tests; the e2e target ships them as data.
-func testSources(root string) (string, error) {
+// testSources parses the Go sources in root except the fixture lint's own, which hold fixtures rather than tests;
+// the e2e target ships them as data.
+func testSources(root string) ([]*ast.File, error) {
 	files, err := filepath.Glob(filepath.Join(root, "*.go"))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if len(files) == 0 {
-		return "", fmt.Errorf("no Go sources in %s; add them to the target's data", root)
+		return nil, fmt.Errorf("no Go sources in %s; add them to the target's data", root)
 	}
-	var sources strings.Builder
+	var sources []*ast.File
 	for _, file := range files {
 		if strings.HasPrefix(filepath.Base(file), "fixture_lint") {
 			continue
 		}
-		contents, err := os.ReadFile(file)
+		source, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
-		sources.Write(contents)
+		sources = append(sources, source)
 	}
-	return sources.String(), nil
+	return sources, nil
 }

@@ -137,11 +137,11 @@ func lintRequestCredentials(root string) ([]string, error) {
 			}
 		}
 		for _, raw := range fixtureTokenPattern.FindAllString(string(contents), -1) {
-			if boundary && refused {
-				continue
-			}
 			claims := jwt.MapClaims{}
 			token, err := parser.ParseWithClaims(raw, claims, keyFunc)
+			if err != nil && boundary && refused {
+				continue
+			}
 			if err != nil {
 				problems = append(problems, fmt.Sprintf(
 					"%s: token does not verify against authentication.jwks.json (%v); "+
@@ -156,12 +156,16 @@ func lintRequestCredentials(root string) ([]string, error) {
 				return err
 			}
 			sub, _ := claims["sub"].(string)
-			if label, ok := baselineCaseLabels()[sub]; ok && !strings.Contains(path.Dir(name), label) {
+			caseWords := "_" + path.Base(path.Dir(name)) + "_"
+			if label, ok := baselineCaseLabels()[sub]; ok && !strings.Contains(caseWords, "_"+label+"_") {
 				problems = append(problems, fmt.Sprintf(
 					"%s: a token signs as production baseline subject %s outside a %s case; "+
 						"only cases proving the baseline does not reach a test tenant act as it", name, sub, label))
 			}
 			kid, _ := token.Header["kid"].(string)
+			if boundary && refused {
+				continue
+			}
 			if first, ok := signers[string(identity)]; !ok {
 				signers[string(identity)] = kid
 			} else if first != kid {

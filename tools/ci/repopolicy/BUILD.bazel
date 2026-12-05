@@ -2,7 +2,10 @@ load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 
 go_library(
     name = "repopolicy_lib",
-    srcs = ["main.go"],
+    srcs = [
+        "boundaries.go",
+        "main.go",
+    ],
     importpath = "github.com/tadoku/tadoku/tools/ci/repopolicy",
     visibility = ["//visibility:private"],
 )
@@ -15,6 +18,9 @@ go_binary(
 
 go_test(
     name = "repopolicy_test",
-    srcs = ["main_test.go"],
+    srcs = [
+        "boundaries_test.go",
+        "main_test.go",
+    ],
     embed = [":repopolicy_lib"],
 )

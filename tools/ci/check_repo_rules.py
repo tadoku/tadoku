@@ -197,6 +197,7 @@ def main():
     if bootstrap in files:
         for number, line in enumerate(read(bootstrap).splitlines(), 1):
             code = re.sub(r"\(\(.*?\)\)", "", line.split("#", 1)[0])  # (( a > b )) compares
+            code = re.sub(r"\"[^\"]*\"|'[^']*'", '""', code)  # text in quotes is not a redirect; "" still is a target
             if re.search(r"\btee\b|\s-(out|keyout)\b|\bssh-keygen\b.*\s-f\b|(?<![<>&-])\d*>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]",
                          code):
                 errors.append(f"{bootstrap}:{number}: the bootstrap writes no file; pipe generated keys straight "

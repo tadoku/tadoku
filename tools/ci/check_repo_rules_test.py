@@ -178,6 +178,10 @@ CASES = [
         f"{SPEC}/paths/authz-proxy.yaml": "paths:\n  /check:\n    get:\n      x-tadoku-source: Authz\n"}, "x-tadoku-source"),
     ("pass", "a comment in the indirect require block", {"go.mod": BASE["go.mod"].replace(
         "\tgithub.com/b/x v1.0.0 // indirect", "\t// Required by the transport.\n\tgithub.com/b/x v1.0.0 // indirect")}, ""),
+    ("pass", "bootstrap message naming a placeholder", {"scripts/dev/bootstrap-gitops-secrets.sh":
+     'echo "Refusing bootstrap: it needs --approved-by <name> of whoever approved it" >&2\n'}, ""),
+    ("fail", "bootstrap redirect into a quoted path", {"scripts/dev/bootstrap-gitops-secrets.sh":
+     'openssl genrsa 2048 > "key.pem"\n'}, "bootstrap"),
     ("pass", "a shell test in the TLA package that does not run TLC",
      {f"{TLA}/BUILD.bazel": BASE[f"{TLA}/BUILD.bazel"] + 'sh_test(\n    name = "lint",\n    srcs = ["lint.sh"],\n)\n'}, ""),
     ("fail", "flow-style literal password in a .dev task",

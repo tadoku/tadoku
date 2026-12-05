@@ -173,6 +173,7 @@ describe("fixture validation", () => {
     expect(
       validateCatalogFixture(fixture({ code: 'export const Example = () => <Button>Open modal</Button>' })),
     ).toEqual({ valid: true, issues: [] });
+    expect(validateCatalogFixture(fixture({ id: "modal.search", code: undefined })).valid).toBe(false);
   });
 
   it("requires the deterministic review marker and supported preview metadata", () => {

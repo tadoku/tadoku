@@ -34,6 +34,8 @@ const FIXTURE_ROUTER_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
 
 /** Overlays that open over the preview: their fixture needs a minHeight so the open state has room. */
 const FIXTURE_OVERLAY_PATTERN = /<(?:Modal|ActionMenu|Drawer|FilterMenu|ToastProvider)\b|\buseToast\s*\(/;
+// A fixture without source is recognised by its id or tags.
+const FIXTURE_OVERLAY_NAME = /\b(?:modal|action-menu|drawer|filter-menu|toast)\b/i;
 
 export function validateFixtureInto(
   fixture: CatalogFixture,
@@ -128,9 +130,10 @@ export function validateFixtureInto(
 
   if (
     fixture.minHeight === undefined &&
-    FIXTURE_OVERLAY_PATTERN.test(
+    (FIXTURE_OVERLAY_PATTERN.test(
       `${fixture.code ?? ""}\n${typeof fixture.render === "function" ? Function.prototype.toString.call(fixture.render) : ""}`,
-    )
+    ) ||
+      FIXTURE_OVERLAY_NAME.test(`${fixture.id} ${fixture.tags.join(" ")}`))
   ) {
     addIssue(
       issues,

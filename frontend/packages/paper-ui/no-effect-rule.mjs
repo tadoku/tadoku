@@ -83,7 +83,11 @@ function scan(node, found, nested = false) {
     node.forEach(child => scan(child, found, nested))
     return found
   }
-  if (node.type === 'CallExpression' && subscriptions.has(calleeName(node.callee))) found.calls.push(node)
+  // `const {subscribe: watch} = store` makes `watch(...)` a subscription too.
+  if (node.type === 'Property' && node.parent?.type === 'ObjectPattern' && subscriptions.has(propertyName(node.key)) &&
+    node.value?.type === 'Identifier') (found.aliases ??= new Set()).add(node.value.name)
+  if (node.type === 'CallExpression' && (subscriptions.has(calleeName(node.callee)) ||
+    (node.callee.type === 'Identifier' && found.aliases?.has(node.callee.name)))) found.calls.push(node)
   if (node.type === 'ReturnStatement' && !nested) found.returns.push(node)
   const inner = nested || functionTypes.has(node.type)
   for (const [key, value] of Object.entries(node)) if (key !== 'parent' && value && typeof value === 'object') scan(value, found, inner)

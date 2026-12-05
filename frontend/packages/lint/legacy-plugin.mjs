@@ -32,6 +32,7 @@ function requiredTokens(node) {
     case 'JSXExpressionContainer': return requiredTokens(node.expression)
     case 'TemplateLiteral': return [...node.quasis.flatMap(quasi => split(quasi.value.cooked ?? '')), ...node.expressions.flatMap(requiredTokens)]
     case 'CallExpression': return node.arguments.flatMap(requiredTokens)
+    case 'ArrayExpression': return node.elements.flatMap(requiredTokens)
     // clsx({btn: true, primary: active}) always emits btn.
     case 'ObjectExpression': return node.properties.filter(item => item.type === 'Property' && item.value.type === 'Literal' && item.value.value === true)
       .flatMap(item => item.key.type === 'Identifier' ? [item.key.name] : requiredTokens(item.key))
@@ -78,8 +79,8 @@ const btnClasses = {
 
 const tableParts = new Set(['table', 'thead', 'tbody', 'tr', 'th', 'td'])
 // Background colours only: size, position, repeat, attachment, clip, origin and image utilities paint no fill.
-// ponytail: an arbitrary rgba()/hsla() counts as translucent whatever its alpha; parse the alpha if opaque ones show up.
-const opaque = token => /^bg-/.test(token) && (!token.includes('/') || /\/100$/.test(token)) && !/^bg-\[(rgba|hsla|transparent)/.test(token) && !/^bg-(transparent|none|cover|contain|auto|fixed|local|scroll|center|top|bottom|left|right|(left|right)-(top|bottom)|(no-)?repeat(-[xy]|-round|-space)?|clip-.+|origin-.+|(linear|radial|conic|gradient)-.+)$/.test(token)
+// ponytail: an arbitrary rgba()/hsla() or 4/8-digit hex counts as translucent whatever its alpha; parse the alpha if opaque ones show up.
+const opaque = token => /^bg-/.test(token) && (!token.includes('/') || /\/100$/.test(token)) && !/^bg-\[(rgba|hsla|transparent|#([0-9a-f]{4}|[0-9a-f]{8})\])/i.test(token) && !/^bg-(transparent|none|cover|contain|auto|fixed|local|scroll|center|top|bottom|left|right|(left|right)-(top|bottom)|(no-)?repeat(-[xy]|-round|-space)?|clip-.+|origin-.+|(linear|radial|conic|gradient)-.+)$/.test(token)
 
 const tableContainer = {
   meta: {type: 'problem', docs: {description: 'Legacy tables sit in .table-container and stay transparent'}, schema: []},

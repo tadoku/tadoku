@@ -193,6 +193,7 @@ function edgeText(node, side) {
   if (node?.type === 'Literal' && typeof node.value === 'string') return node.value
   if (node?.type === 'TemplateLiteral') return node.quasis[side === 'end' ? node.quasis.length - 1 : 0].value.cooked ?? ''
   if (node?.type === 'BinaryExpression' && node.operator === '+') return edgeText(side === 'end' ? node.right : node.left, side)
+  if (node?.type === 'ConditionalExpression') return edgeText(node.consequent, side) ?? edgeText(node.alternate, side)
   return undefined
 }
 
@@ -269,7 +270,8 @@ const deterministicFixtures = {
     const member = (callee, object, property) => callee.type === 'MemberExpression' && callee.object.name === object && callee.property.name === property
     return {
       CallExpression(node) {
-        if (member(node.callee, 'Date', 'now') || member(node.callee, 'Math', 'random') || (node.callee.type === 'Identifier' && node.callee.name === 'Date')) report(node)
+        if (member(node.callee, 'Date', 'now') || member(node.callee, 'Math', 'random') || member(node.callee, 'crypto', 'randomUUID') ||
+          member(node.callee, 'crypto', 'getRandomValues') || member(node.callee, 'performance', 'now') || (node.callee.type === 'Identifier' && node.callee.name === 'Date')) report(node)
       },
       NewExpression(node) {
         if (node.callee.type === 'Identifier' && node.callee.name === 'Date' && node.arguments.length === 0) report(node)
@@ -278,7 +280,7 @@ const deterministicFixtures = {
   },
 }
 
-const catalogueRoute = /^\/(components|patterns|foundations|contributing|changelog)(\/|$)/
+const catalogueRoute = /^\/(components|patterns|foundations|contributing|changelog)([/?#]|$)/
 
 /** The styleguide links catalogue pages through DocumentLink, which owns their routes. */
 const noCatalogueRoutes = {

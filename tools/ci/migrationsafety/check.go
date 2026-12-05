@@ -12,21 +12,32 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// approvedDBObjects are the functions and triggers that existed before new
-// ones needed the db-object-approved pull request label.
-var approvedDBObjects = []string{
-	// 0004: called by the pg_cron contest-round jobs.
-	"create_official_contest", "create_contest_round",
-	// 0050, 0051, 0069: copy production data into a new tenant.
-	"copy_production_platform_scoring", "copy_production_published_pages",
-	// 0076: leaderboard versions.
-	"raise_leaderboard_versions",
-	"leaderboard_versions_from_logs", "leaderboard_versions_from_contest_logs",
-	"leaderboard_versions_from_contest_registrations", "leaderboard_versions_from_users",
-	"leaderboard_versions_from_contests",
-	"leaderboard_versions_logs", "leaderboard_versions_contest_logs",
-	"leaderboard_versions_contest_registrations", "leaderboard_versions_users",
-	"leaderboard_versions_contests",
+var approvedDBObjects = map[string][]string{
+	"0004: called by the pg_cron contest-round jobs": {"create_official_contest", "create_contest_round"},
+	"0050, 0051, 0069: copy production data into a new tenant": {
+		"copy_production_platform_scoring",
+		"copy_production_published_pages",
+	},
+	"0076: leaderboard versions": {
+		"raise_leaderboard_versions",
+		"leaderboard_versions_from_logs", "leaderboard_versions_from_contest_logs",
+		"leaderboard_versions_from_contest_registrations", "leaderboard_versions_from_users",
+		"leaderboard_versions_from_contests",
+		"leaderboard_versions_logs", "leaderboard_versions_contest_logs",
+		"leaderboard_versions_contest_registrations", "leaderboard_versions_users",
+		"leaderboard_versions_contests",
+	},
+}
+
+// approvedDBObject reports whether name is a function or trigger that existed before new ones needed the
+// db-object-approved pull request label.
+func approvedDBObject(name string) bool {
+	for _, names := range approvedDBObjects {
+		if slices.Contains(names, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // Query is one statement of an sqlc query file and the identifiers it mentions.
@@ -61,8 +72,8 @@ func LoadQueries(dir string) ([]Query, error) {
 			for _, token := range scanned.GetTokens() {
 				identifier := token.GetToken() == pg_query.Token_IDENT ||
 					token.GetKeywordKind() == pg_query.KeywordKind_UNRESERVED_KEYWORD
-				// An identifier after "as" names an output alias, not a stored column.
-				if identifier && previous != pg_query.Token_AS {
+				alias := previous == pg_query.Token_AS
+				if identifier && !alias {
 					name := strings.Trim(statement[token.GetStart():token.GetEnd()], `"`)
 					names[strings.ToLower(name)] = true
 				}
@@ -157,7 +168,7 @@ func Check(sql string, queries []Query) ([]Finding, error) {
 			add("non-transactional-without-header", "a statement that runs outside a transaction needs a leading "+
 				"comment saying why it runs outside a transaction and how to detect and repair a partial run")
 		}
-		if name := dbObject(stmt); name != "" && !slices.Contains(approvedDBObjects, name) {
+		if name := dbObject(stmt); name != "" && !approvedDBObject(name) {
 			add("db-object", "creating a function, procedure or trigger needs the db-object-approved pull request "+
 				"label; keep business behavior in the application")
 		}

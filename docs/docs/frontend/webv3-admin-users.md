@@ -27,17 +27,22 @@ current from the path. Tab links keep the list's `?q=` and `?page=` and drop the
 open tab's own `?filter=` and `?tabPage=`. A tab with filters shows them as
 pills under the tab bar through `UserTabFilters` in
 `frontend/apps/webv3/src/components/AdminUserFilters.tsx`, each labelled with
-its count. A tab's route
+its count once it is read. A tab's route
 spreads `userTabSearch` from `frontend/apps/webv3/src/lib/admin-user-tabs.ts`,
 which parses `?filter=`, whose first filter is the default, and `?tabPage=`,
 falls back to the defaults on unknown values and leaves defaults out of the
 address. Each tab that lists rows pages them 20 at a time through `?tabPage=`. While it loads,
-three placeholder rows show; a failed read shows an inline error with Try
+three placeholder rows show and filters have no count yet; a failed read shows an inline error with Try
 again, and a page past the end links back to the first. Times are UTC and say
 so.
 
 - **Profile** shows display name, email, creation day, role and ID.
-- **Contests** shows a placeholder.
+- **Contests** lists, newest start first, the contests the user joined, with
+  languages, score and rank (`=` marks a tie), or under Organizing those they
+  own, with visibility, registrations and UTC dates; private ones are included
+  and titles link to the contest. A refused read reads the viewer again, which
+  closes the admin pages once the session isn't an administrator's. Narrower
+  than the `panel` container each contest stacks as two lines.
 - **Logs** lists the user's logs, newest first, with each one's UTC date,
   activity, description as plain text, language and amount; deleted logs stay
   in place, muted and tagged Deleted. When the tab is narrower than the `panel`
@@ -68,7 +73,7 @@ administrator's own account, a ban and its lifting on a newly registered
 account, whose pages show the suspended screen in between, the deletion form
 refusing another address and then filing that account's deletion, and the list
 and a user as separate pages on a phone. The ban journey also checks that
-account's Logs tab's empty state.
+account's Logs and Contests tabs' empty states.
 
 `frontend/apps/webv3/e2e/admin-user-tabs.spec.ts` covers a user's tabs: each at
 its own address under the same header and inspector, the current tab after a
@@ -76,6 +81,11 @@ reload and the browser's Back, tab links keeping the list's search and page
 without the open tab's filter and page, and the tab bar at phone width; the
 Logs tab's rows with a deleted log as a table and stacked, a page across a
 reload, a page past the end, and its loading rows and failed read.
+
+`frontend/apps/webv3/e2e/admin-user-contests.spec.ts` covers the Contests tab:
+its rows under both filters, a filter and page across a reload, the phone
+layout, a page past the end, its loading rows and failed read, and a refused
+read closing the admin pages.
 
 `frontend/apps/webv3/e2e/admin-user-sign-ins.spec.ts` covers the Sign-ins tab:
 a sign-in through authv2's form without JavaScript and with a set user agent,

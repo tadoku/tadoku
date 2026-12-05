@@ -104,14 +104,25 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
   describes. Administrators get neither action. `frontend/apps/webv3/src/lib/admin-users.ts`
   owns the reads and writes.
-- **Languages** (`/admin/languages`): the languages learners can log, filtered
-  by name or code in the browser. Adding one picks it from ISO 639-3 or takes a
-  typed code, which can't change afterwards; editing renames it. Every tenant
-  shares the language list, so only production administrators can change it,
-  and any other tenant's change is refused with that explanation; see
-  [Shared data](../architecture/authorization.md#shared-data). The ISO 639-3 list in
-  `frontend/apps/webv3/src/lib/iso639-3.ts` is generated, and the dialog that uses
-  it loads only when it opens.
+- **Languages** (`/admin/languages`): a list and detail page of the languages
+  learners can log. The list holds every language with its code, searched by
+  name or code in the browser as the search changes, which the address keeps
+  through `?q=`. A language's page (`/admin/languages/<code>`) shows its display
+  name, code, ISO 639-3 name, or that the code is not in the ISO
+  639-3 list, and a link to its ISO 639 page. Its inspector's Display name row
+  has Rename, which edits the name in place: Enter saves, Escape puts it back.
+  A rename confirms with a toast whose Undo writes the earlier name back; the
+  code never changes, so that undoes the whole change. Only the latest rename's
+  Undo works, once, and it closes when the language does. Add in the
+  list's header opens a form at `/admin/languages/new-language`, an address no
+  code can take, that picks the language from ISO 639-3 or takes a typed code,
+  other than `.` or `..`, which can't change afterwards; Add language tops its
+  inspector, and the added language opens with a toast, outside any search. Languages have no deletion. Every tenant shares
+  the language list, so only production administrators can change it, and any
+  other tenant's change is refused with that explanation beside what was
+  entered; see [Shared data](../architecture/authorization.md#shared-data). The
+  ISO 639-3 list in `frontend/apps/webv3/src/lib/iso639-3.ts` is generated, and
+  only a language's page and the new-language form load it.
 - **Posts and pages** (`/admin/posts/<namespace>`, `/admin/pages/<namespace>`):
   list and detail pages. The list holds a namespace's documents, drafts
   included, 20 to a page, each with its slug, when it was last saved and its
@@ -208,9 +219,12 @@ an unknown user, the administrator's own account, a ban and its lifting on a
 newly registered account, whose pages show the suspended screen in between, the
 deletion form refusing another address and then filing that account's deletion,
 and the list and a user as separate pages on a phone. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
-covers filtering, the ISO 639-3 picker, field validation and the refusal of
-adding and renaming in a branch tenant. A successful change can only run
-against production. `frontend/apps/webv3/e2e/admin-content.spec.ts` covers a page
+covers searching, a language at its own address and the browser's Back, the
+ISO 639-3 picker, field validation, the refusal of adding and renaming in a
+branch tenant with what was typed kept, and the list and a language as separate
+pages on a phone. Only production accepts a change, so its successful rename
+with Undo, add and duplicate code run a local Webv3 whose language writes and
+list get stand-in answers. `frontend/apps/webv3/e2e/admin-content.spec.ts` covers a page
 from draft to published and public, in the editor and its list row at once, its versions, a restore and its deletion,
 HTML sanitizing, a new document's slug following its title until it is edited,
 a formatted post, scheduling, rescheduling and unscheduling, a duplicate slug, the old edit

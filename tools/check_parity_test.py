@@ -46,7 +46,7 @@ STEPS = {
     "build-frontend-authv2.yaml check: pnpm check:paper-boundaries @b1763d09": ["pnpm check:paper-boundaries"],
     "build-frontend-authv2.yaml check: pnpm --filter paper-ui build @21db411c": ["pnpm --filter paper-ui build => pnpm build"],
     "build-frontend-authv2.yaml check: pnpm --filter authv2 typecheck && pnpm --filter authv2 lint @2021b683": [
-        "pnpm --filter authv2 typecheck => pnpm -r --if-present typecheck", "pnpm --filter authv2 lint => pnpm lint"],
+        "pnpm --filter authv2 typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck", "pnpm --filter authv2 lint => pnpm lint"],
     "build-frontend-authv2.yaml check: docker build --platform linux/amd64 -f apps/authv2/Dockerfile -t authv2:ci . @7c59717a":
         "ci-only: image build",
     "build-frontend-authv2.yaml publish: Publish image tags @56816327": "ci-only: main only",
@@ -56,9 +56,9 @@ STEPS = {
     "build-frontend-paper-styleguide.yaml quality: pnpm install --frozen-lockfile @f733afb2": ["pnpm install --frozen-lockfile"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui lint @bd571413": ["pnpm --filter paper-ui lint => pnpm lint"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui typecheck @a3fa057e": [
-        "pnpm --filter paper-ui typecheck => pnpm -r --if-present typecheck"],
+        "pnpm --filter paper-ui typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui test @2471045a": [
-        "pnpm --filter paper-ui test => pnpm -r --if-present test"],
+        "pnpm --filter paper-ui test => pnpm --filter paper-ui --filter paper-styleguide test"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui build @21db411c": ["pnpm --filter paper-ui build => pnpm build"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui examples:check @5467e93a": [
         "pnpm --filter paper-ui examples:check"],
@@ -68,9 +68,9 @@ STEPS = {
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-styleguide lint @fddea5f2": [
         "pnpm --filter paper-styleguide lint => pnpm lint"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-styleguide typecheck @f08b3ea7": [
-        "pnpm --filter paper-styleguide typecheck => pnpm -r --if-present typecheck"],
+        "pnpm --filter paper-styleguide typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-styleguide test @630354a0": [
-        "pnpm --filter paper-styleguide test => pnpm -r --if-present test"],
+        "pnpm --filter paper-styleguide test => pnpm --filter paper-ui --filter paper-styleguide test"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-styleguide build @d12d9d1e": [
         "pnpm --filter paper-styleguide build => pnpm build"],
     "build-frontend-paper-styleguide.yaml static-image: Build production image @dbcb91e7": "ci-only: image build",
@@ -81,7 +81,7 @@ STEPS = {
     "build-frontend-webv3.yaml check: pnpm check:paper-boundaries @b1763d09": ["pnpm check:paper-boundaries"],
     "build-frontend-webv3.yaml check: pnpm --filter paper-ui build @21db411c": ["pnpm --filter paper-ui build => pnpm build"],
     "build-frontend-webv3.yaml check: pnpm --filter webv3 typecheck && pnpm --filter webv3 lint @1d4326c7": [
-        "pnpm --filter webv3 typecheck => pnpm -r --if-present typecheck", "pnpm --filter webv3 lint => pnpm lint"],
+        "pnpm --filter webv3 typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck", "pnpm --filter webv3 lint => pnpm lint"],
     "build-frontend-webv3.yaml check: pnpm --filter webv3 exec playwright install --with-deps chromium webkit @18d7f0bc":
         "ci-only: browsers for the image smoke",
     "build-frontend-webv3.yaml check: docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:ci . @7604babe":
@@ -135,7 +135,7 @@ STEPS = {
         "pnpm install --frozen-lockfile"],
     "verify-frontend-api-client.yaml verify: Verify generated code is current @1b1f0a07": ["pnpm --filter api-client check:generated"],
     "verify-frontend-api-client.yaml verify: pnpm --filter api-client typecheck && pnpm --filter api-client test @5e732a4f": [
-        "pnpm --filter api-client typecheck => pnpm -r --if-present typecheck", "pnpm --filter api-client test"],
+        "pnpm --filter api-client typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck", "pnpm --filter api-client test"],
     "verify-frontend-lint.yaml lint: pnpm install --frozen-lockfile @f733afb2": ["pnpm install --frozen-lockfile"],
     "verify-frontend-lint.yaml lint: Record lint environment @d63d9e22": "ci-only: records tool versions",
     "verify-frontend-lint.yaml lint: pnpm lint | tee lint-fast.log @3e4036ec": ["pnpm lint"],

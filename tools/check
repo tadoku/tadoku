@@ -101,7 +101,8 @@ fi
 if has '^frontend/'; then
   run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries" \
     "&& node --test scripts/check-paper-boundaries.test.mjs && pnpm lint && pnpm lint:types && pnpm check:lint" \
-    "&& pnpm build && pnpm -r --if-present typecheck && pnpm -r --if-present test" \
+    "&& pnpm build && pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide" \
+    "typecheck && pnpm --filter paper-ui --filter paper-styleguide test" \
     "&& pnpm --filter paper-ui examples:check && pnpm --filter paper-ui consumer:typecheck" \
     "&& pnpm --filter paper-ui pack:check"
 fi

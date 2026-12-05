@@ -86,6 +86,7 @@ separately.
 - Test a stateful component with
   [`T.Repeat`](https://pkg.go.dev/pgregory.net/rapid#T.Repeat) against an
   in-memory model of the expected state; storage stays real.
+- A database property deletes its rows at the start of each case.
 - A target with property tests is tagged `no-cache` and passes
   `-rapid.nofailfile` in its `args`.
 

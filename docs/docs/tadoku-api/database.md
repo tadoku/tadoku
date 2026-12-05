@@ -120,24 +120,10 @@ changing a query, from the repository root:
 
 ## Transactions
 
-`postgres.RunInTransaction(ctx, pool, callback)` in
-`services/tadoku-api/infra/postgres/` owns begin, commit and rollback.
-Repositories take a handle with `postgres.Executor(ctx, pool)` for each
-operation:
-
-```go
-db, err := postgres.Executor(ctx, r.pool)
-if err != nil {
-    return err
-}
-return queries.New(db).InsertItem(ctx, params)
-```
-
-- The application owns transactions. Open one only when the operation needs
-  one.
-- Finish all work and row iteration before the callback returns. Do not run
-  parallel SQL on one transaction or hold it across network or cache
-  operations.
+- Open a transaction only when the operation needs one.
+- Finish all work and row iteration before the `postgres.RunInTransaction`
+  callback returns. Do not run parallel SQL on one transaction or hold it
+  across network or cache operations.
 
 ## PostgreSQL errors
 

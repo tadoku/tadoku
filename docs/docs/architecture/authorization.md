@@ -131,10 +131,7 @@ exempt identity paths from the backend ban middleware instead.
 
 ## Checks in application operations
 
-Application operations in `services/tadoku-api/app/api/` own actor
-authorization; no HTTP middleware enforces administrator access. They call
-`*permissions.Checker` in `services/tadoku-api/internal/permissions/checker.go`
-and `*authz.Roles` in `services/tadoku-api/features/authz/roles.go`.
+Application operations authorize the actor. Two limits apply:
 
 - `RequireAuthenticatedAllowingUnknownBan` is for read-only operations only;
   mutations must never use it.

@@ -11,22 +11,6 @@ change `.github/workflows/pr-branch.yaml` or
 pull-request branch. [Production branches](./production-branches.md) describes
 the images and access every production branch shares.
 
-The `deploy` label deploys a pull request into `main` beside production.
-`.github/workflows/pr-branch.yaml` authorizes each event on a GitHub-hosted
-runner, then deploys the pinned head commit, or tears the branch down, with
-dev-cli on the maintainer's homelab runner; the called workflows
-`pr-branch-called-deploy.yaml` and `pr-branch-called-teardown.yaml` hold the
-job steps. The workflow runs on `pull_request_target`, so `main`'s copy always
-judges the event. `.github/workflows/pr-branch-reconcile.yaml` tears down
-branches whose pull request is closed or unlabelled, or whose 4-hour expiry
-passed.
-
-Every push by an eligible actor to a labelled pull request redeploys it and
-renews the expiry. To renew a live branch without a new commit, re-run the pull
-request's newest deploy run; `dev up` reuses the same images. Removing the label
-and adding it again tears the branch down, then deploys it with a newly
-provisioned tenant.
-
 Keep the workflows' security properties: the `authorize` job has no checkout,
 cache or action and only `pull-requests: write` and `issues: write`; event
 values reach scripts only through `env:`; no job saves a cache or uploads an

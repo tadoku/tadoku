@@ -42,5 +42,26 @@ expect fail "uncommitted edit to an applied migration" "echo '-- tweak' >>$dir/0
 expect fail "uncommitted deletion of an applied migration" "rm $dir/0001_a.down.sql" worktree
 expect pass "untracked new migration" "echo 'create table b ();' >$dir/0002_b.up.sql" worktree
 
+standalone() {
+  local want=$1 name=$2 change=$3
+  local repo got=pass
+  repo=$(mktemp -d)
+  git -C "$repo" init -q
+  echo base >"$repo/README.md"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+  (cd "$repo" && mkdir -p $dir && eval "$change")
+  (cd "$repo" && MIGRATION_MOVE= "$(dirname "$script")/check_standalone_migrations.sh" HEAD >/dev/null 2>&1) || got=fail
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: standalone migrations: $name: got $got, want $want"
+    failures=$((failures + 1))
+  fi
+  rm -rf "$repo"
+}
+
+standalone pass "untracked migration alone" "echo 'create table b ();' >$dir/0002_b.up.sql"
+standalone fail "non-ASCII migration with another change" "echo 'create table b ();' >$dir/0002_café.up.sql; echo more >>README.md"
+standalone fail "untracked migration with another change" "echo 'create table b ();' >$dir/0002_b.up.sql; echo more >>README.md"
+
 [[ $failures -eq 0 ]] && echo "check_migration_edits: all cases pass"
 exit "$failures"

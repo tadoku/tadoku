@@ -2,6 +2,10 @@
 # Usage: eval "$(tools/test-services.sh up)" | tools/test-services.sh down
 # Starts the disposable PostgreSQL, PgBouncer and Valkey that Tadoku API tests need, on random loopback ports,
 # with the images CI pins in .github/workflows/build-bazel.yaml, and prints the TADOKU_TEST_* exports.
+# Then run the tests, for example:
+#   bazel test //services/tadoku-api/... --test_output=errors
+#   bazel test //services/tadoku-api/e2e:e2e_test --test_filter=TestAuthentication
+# Each up publishes new ports, so Bazel reruns the tests that read the TADOKU_TEST_* URLs.
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -45,5 +49,6 @@ up() {
 case ${1:-} in
   up) up ;;
   down) down ;;
+  -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0" ;;
   *) echo "usage: $0 up|down" >&2; exit 2 ;;
 esac

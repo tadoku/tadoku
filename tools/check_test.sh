@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Runs tools/check --dry-run in throwaway repositories and asserts which checks it selects.
+# Runs tools/check in throwaway repositories (dry runs, and real runs against a fake bazel) and asserts which
+# checks it selects and what they do. Your MIGRATION_MOVE setting must not change the expectations.
+unset MIGRATION_MOVE DB_OBJECT_APPROVED
 set -euo pipefail
 
 source_dir="$(cd "$(dirname "$0")" && pwd)"
@@ -28,26 +30,36 @@ case_() {
   rm -rf "$repo"
 }
 
-case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,test-services.sh,bazel test" "pnpm,docs-check,generate-sqlc"
+case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,test-services.sh,bazel test" "pnpm,generate-sqlc"
 case_ "untracked go change" services/new/new.go "bazel test" "pnpm"
-case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd -- -skip db-object services,migrationsafety/cmd -- -only db-object services/tadoku-api/migrations/0001_x.up.sql,check_migration_edits" "pnpm"
-case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_migration_edits,migrationsafety/cmd -- -only db-object services/tadoku-api/migrations/0001_x.down.sql" "-skip db-object"
+case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd -- -skip db-object,migrationsafety/cmd -- -only db-object,check_migration_edits" "pnpm"
 DB_OBJECT_APPROVED=true case_ "approved db object" services/tadoku-api/migrations/0001_x.up.sql "-skip db-object" "-only db-object"
-case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc" "migrationsafety"
-case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,pnpm install --frozen-lockfile && pnpm api:check,pnpm install --frozen-lockfile && pnpm --filter api-client" "migrationsafety,check_migration_edits"
-case_ "client codegen config" services/tadoku-api/spec/x-client-codegen.yaml "generate-openapi" "migrationsafety"
+case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_migration_edits,-only db-object" "pnpm"
+case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc" "pnpm lint,pnpm typecheck"
+case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,api:check,api-client" "generate-sqlc"
+case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build,pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck,pnpm --filter paper-ui --filter paper-styleguide test" "bazel test,pnpm -r"
+case_ "bundled spec" services/tadoku-api/spec/openapi.yaml "generate-openapi,api:check,api-client check:generated" "generate-sqlc"
+case_ "generated server" services/tadoku-api/generated/openapi/api.gen.go "generate-openapi" "generate-sqlc"
+case_ "generated queries" services/tadoku-api/generated/sqlc/logs/query.sql.go "generate-sqlc" "pnpm lint,pnpm typecheck"
+case_ "pgxcompat output" services/tadoku-api/infra/postgres/internal/pgxcompat/db.go "generate-sqlc" "pnpm lint,pnpm typecheck"
+case_ "api-client lockfile" frontend/pnpm-lock.yaml "check:generated" "generate-openapi"
+case_ "bazelrc" .bazelrc "bazel test" "pnpm"
+case_ "non-markdown file" frontend/apps/webv3/public/logo.svg "docs-check" "bazel test"
+case_ "HTTP golden" services/tadoku-api/e2e/testdata/Logs/a/golden.http "api-client check:generated" "pnpm lint,pnpm typecheck"
+case_ "api-client generator config" frontend/packages/api-client/openapi-ts.config.mjs "check:generated" "generate-openapi"
+case_ "docs page" docs/docs/page.md "docs-check,pnpm build,pnpm typecheck,pnpm api:check &&" "bazel test,pnpm lint"
+case_ "server codegen config" services/tadoku-api/spec/server-codegen.yaml "generate-openapi" "generate-sqlc"
+case_ "openapi generator" scripts/generate-openapi.sh "generate-openapi" "generate-sqlc"
+case_ "oapi-codegen tool" tools/oapi-codegen/go.mod "generate-openapi" "generate-sqlc"
+case_ "sqlc test queries" services/tadoku-api/infra/postgres/testdata/sqlc/queries.sql "generate-sqlc,internal/pgxcompat" "pnpm lint,pnpm typecheck"
+case_ "sqlc generator" scripts/generate-sqlc.sh "generate-sqlc" "generate-openapi"
 case_ "called service spec" services/tadoku-email/spec/openapi.yaml "generate-openapi" "generate-sqlc"
-case_ "tla model" services/tadoku-api/spec/tla/X.tla "bazel test" "generate-openapi"
-case_ "generated openapi client" services/tadoku-api/generated/openapi/x/api.gen.go "generate-openapi" "generate-sqlc"
-case_ "pgxcompat sqlc fixture" services/tadoku-api/infra/postgres/testdata/sqlc/queries.sql "generate-sqlc,infra/postgres/internal/pgxcompat" "pnpm"
-case_ "hand edit to generated sqlc" services/tadoku-api/generated/sqlc/logs/x.go "generate-sqlc" "pnpm"
-case_ "generated pgxcompat" services/tadoku-api/infra/postgres/internal/pgxcompat/queries.sql.go "generate-sqlc" "pnpm"
-case_ "sqlc version bump" scripts/generate-sqlc.sh "generate-sqlc" "pnpm"
+case_ "tla model" services/tadoku-api/spec/tla/X.tla "bazel test" "generate-sqlc"
 case_ "non-ASCII docs page" "docs/docs/café.md" "docs-check,pnpm build" "bazel test"
-case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build" "bazel test,docs-check"
-case_ "docs page" docs/docs/page.md "docs-check,pnpm build" "bazel test,pnpm lint"
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"
-case_ "only file checks" .github/workflows/x.yaml "check_file_sizes,check_pr_diff" "bazel,docs-check,pnpm"
+case_ "race workflow" .github/workflows/race-bazel.yaml "--@rules_go//go/config:race,test-services.sh" "pnpm"
+case_ "config contract input" frontend/apps/webv3/src/lib/urls.server.ts "configcontract/self_check" "bazel test"
+case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check" "bazel,pnpm"
 
 repo=$(mktemp -d)
 mkdir -p "$repo/tools"
@@ -63,44 +75,135 @@ fi
 rm -rf "$repo"
 
 repo=$(mktemp -d)
-mkdir -p "$repo/tools" "$repo/services/tadoku-api/migrations"
+mkdir -p "$repo/tools" "$repo/docs/docs" "$repo/services/tadoku-api/spec/openapi"
 cp "$source_dir/check" "$repo/tools/check"
+git -C "$repo" init -q
+git -C "$repo" add -A
+git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+echo change >"$repo/docs/docs/page.md"
+echo change >"$repo/services/tadoku-api/spec/openapi/root.yaml"
+out=$(cd "$repo" && TADOKU_TEST_POSTGRES_URL= tools/check --dry-run HEAD)
+generate=$(grep -n generate-openapi <<<"$out" | cut -d: -f1)
+docs=$(grep -n 'pnpm api:check &&' <<<"$out" | cut -d: -f1)
+if [[ -z $generate || -z $docs || $generate -gt $docs ]]; then
+  echo "FAIL: docs and contract change: the docs reference must build from the regenerated bundle"
+  failures=$((failures + 1))
+fi
+rm -rf "$repo"
+
+case_ "quoted frontend path" "$(printf 'frontend/apps/webv3/src/a"b\tc.tsx')" "pnpm lint" "bazel test"
+
+repo=$(mktemp -d)
+mkdir -p "$repo/tools"
+cp "$source_dir/check" "$repo/tools/check"
+git -C "$repo" init -q
+git -C "$repo" add -A
+git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+out=$(cd "$repo" && tools/check --dry-run --all HEAD)
+rm -rf "$repo"
+for w in "bazel test" "pnpm lint" "generate-sqlc" "generate-openapi" "api-client check:generated" "pnpm build" \
+  "check_bazel_wrapper" "check_pr_body_test" "migrationsafety/cmd"; do
+  grep -qF -- "$w" <<<"$out" || { echo "FAIL: --all with no changes: missing $w"; failures=$((failures + 1)); }
+done
+
+# Runs tools/check for real with a fake bazel that logs its arguments, one per line and then END, to bazel.log.
+fake_run() {
+  local repo=$1 drift=$2
+  mkdir -p "$repo/bin"
+  cat >"$repo/bin/bazel" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$@" END >>bazel.log
+[[ "$1 $2" == "run //:gazelle" && -n $GAZELLE_DRIFT ]] && echo '# drift' >>services/BUILD.bazel
+exit 0
+FAKE
+  chmod +x "$repo/bin/bazel"
+  (cd "$repo" && GAZELLE_DRIFT=$drift PATH="$repo/bin:$PATH" TADOKU_TEST_POSTGRES_URL=x tools/check HEAD 2>&1) || true
+}
+
+repo=$(mktemp -d)
+mkdir -p "$repo/tools/ci" "$repo/services/tadoku-api/migrations"
+cp "$source_dir/check" "$repo/tools/check"
+touch "$repo/tools/ci/dev_image_targets"
 echo 'create table a ();' >"$repo/services/tadoku-api/migrations/0001_a.up.sql"
+echo '# services' >"$repo/services/BUILD.bazel"
+printf 'bin/\nbazel.log\n' >"$repo/.gitignore"
 git -C "$repo" init -q
 git -C "$repo" add -A
 git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
 git -C "$repo" mv services/tadoku-api/migrations/0001_a.up.sql 0001_a.up.sql
-out=$(cd "$repo" && tools/check --dry-run HEAD)
-if ! grep -q check_migration_edits <<<"$out" || grep -q 'migrationsafety/cmd' <<<"$out"; then
-  echo "FAIL: migration moved out of its directory: want check_migration_edits and no migrationsafety on the old path"
+weird=$(printf 'services/tadoku-api/migrations/0002_a b;touch pwned"\\\t.up.sql')
+touch "$repo/$weird" "$repo/services/tadoku-api/migrations/0002_a.down.sql"
+out=$(fake_run "$repo" '')
+# Each migrationsafety run's arguments after "--", joined by "|", one run per line.
+got=$(awk '$0 == "//tools/ci/migrationsafety/cmd" { on = 1; line = ""; next }
+  on && $0 == "END" { print line; on = 0; next } on && $0 != "--" { line = line $0 "|" }' "$repo/bazel.log")
+want="-only|db-object|$weird|services/tadoku-api/migrations/0002_a.down.sql|"$'\n'"-skip|db-object|$weird|"
+if [[ $got != "$want" ]]; then
+  echo "FAIL: migrationsafety must check the added up migration and run db-object on every added migration, got: $got"
+  failures=$((failures + 1))
+fi
+if grep -q 'FAILED:.*gazelle' <<<"$out"; then
+  echo "FAIL: gazelle without drift failed tools/check: $out"
+  failures=$((failures + 1))
+fi
+if ! sed -n '/^test$/,/^END$/p' "$repo/bazel.log" | grep -qx -- --nobuild_tests_only; then
+  echo "FAIL: bazel test must build non-test targets (--nobuild_tests_only), as build-bazel.yaml does"
+  failures=$((failures + 1))
+fi
+git -C "$repo" checkout -q -- services/BUILD.bazel
+rm "$repo/bazel.log"
+if ! grep -q 'FAILED:.*gazelle' <<<"$(fake_run "$repo" 1)"; then
+  echo "FAIL: gazelle changing a BUILD file did not fail tools/check"
   failures=$((failures + 1))
 fi
 rm -rf "$repo"
 
-repo=$(mktemp -d)
-mkdir -p "$repo/tools" "$repo/services/tadoku-api/migrations"
-cp "$source_dir/check" "$repo/tools/check"
-git -C "$repo" init -q
-git -C "$repo" add -A
-git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
-weird='services/tadoku-api/migrations/0002_a b;touch pwned.up.sql'
-touch "$repo/$weird"
-line=$(cd "$repo" && tools/check --dry-run HEAD | grep 'migrationsafety/cmd -- -skip db-object')
-got=$(cd "$repo" && eval "args=(${line#*-- -skip db-object })" 2>/dev/null && printf '%s|' "${args[@]}") || got=unparsable
-if [[ $got != "$weird|" ]]; then
-  echo "FAIL: migration path with shell metacharacters is not passed as one argument: $got"
-  failures=$((failures + 1))
-fi
-rm -rf "$repo"
+unchanged_case() {
+  local want=$1 name=$2 setup=$3 generator=$4 paths=${5:-gen}
+  local repo got=pass
+  repo=$(mktemp -d)
+  git -C "$repo" init -q
+  mkdir -p "$repo/gen" "$repo/src"
+  echo old >"$repo/gen/out.txt"
+  echo x >"$repo/src/in.txt"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+  (cd "$repo" && eval "$setup" && eval "$(sed -n '/^unchanged() {/,/^}/p' "$source_dir/check")" &&
+    unchanged "$generator" "$paths") >/dev/null 2>&1 || got=fail
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: unchanged: $name: got $got, want $want"
+    failures=$((failures + 1))
+  fi
+  rm -rf "$repo"
+}
 
-dir=$(mktemp -d)
-if (eval "$(sed -n '/^unchanged() {/,/^}/p' "$source_dir/check")"; unchanged false "$dir") >/dev/null 2>&1; then
-  echo "FAIL: unchanged passes when the generator fails"
+unchanged_case pass "generator reproduces the checkout" : true
+unchanged_case fail "generator rewrites a tracked file" : "echo new >gen/out.txt"
+unchanged_case fail "generator adds an untracked file" : "echo new >gen/extra.txt"
+unchanged_case fail "generator deletes a file" : "rm gen/out.txt"
+unchanged_case pass "already regenerated, not yet committed" "echo new >gen/out.txt; echo n >gen/extra.txt" \
+  "echo new >gen/out.txt; echo n >gen/extra.txt"
+unchanged_case pass "changes outside the pathspecs" : "echo y >src/in.txt"
+unchanged_case fail "generator fails" : false
+unchanged_case fail "pathspec matches nothing" : true missing
+unchanged_case fail "glob pathspec across directories" : "echo new >gen/out.txt" "*out.txt"
+
+if (cd "$source_dir" && ./check --dry-run no-such-base >/dev/null 2>&1); then
+  echo "FAIL: an unknown base was accepted"
   failures=$((failures + 1))
 fi
-rm -rf "$dir"
-if (eval "$(sed -n '/^unchanged() {/,/^}/p' "$source_dir/check")"; unchanged true /nonexistent/tadoku-generated) >/dev/null 2>&1; then
-  echo "FAIL: unchanged passes when a snapshotted path is missing"
+
+if "$source_dir/check" --dry-run HEAD extra >/dev/null 2>&1; then
+  echo "FAIL: a second base argument was accepted"
+  failures=$((failures + 1))
+fi
+if ! (cd "$source_dir/.." && "$source_dir/check" HEAD --dry-run | grep '^+ tools/ci/check_file_sizes.sh' >/dev/null); then
+  echo "FAIL: an option after the base was not applied"
+  failures=$((failures + 1))
+fi
+
+if ! "$source_dir/check" --help | grep -q '^Usage: tools/check'; then
+  echo "FAIL: --help prints no usage"
   failures=$((failures + 1))
 fi
 

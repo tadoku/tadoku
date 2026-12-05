@@ -94,8 +94,8 @@ TADOKU_GOLDEN_SOURCE_ROOT="$PWD/services/tadoku-api/e2e/testdata" \
   --test_output=all
 ```
 
-Review every rewritten path and the complete Git diff, then explain the
-intentional contract change in the PR body.
+Review every rewritten path and the complete Git diff before explaining the
+change.
 
 ## Authentication in E2Es
 

@@ -8,11 +8,9 @@ sidebar_position: 4
 
 Read this when you are about to commit, open a pull request or pick up a bug report.
 
-Run `tools/check` before a pull request; it
-runs the CI checks for the paths you changed. [Verifying changes](./verifying-changes.md)
+[Verifying changes](./verifying-changes.md)
 covers proving a change works.
 
-- Commit atomic diffs, one coherent area per commit.
 - Never commit credentials: private keys, kubeconfigs, tokens or plaintext
   Secrets. `check_pr_diff.sh` catches only private keys and kubeconfig client
   keys.
@@ -21,9 +19,6 @@ covers proving a change works.
 - Design for callers: small interfaces that hide real complexity, and types
   that make invalid states unrepresentable. See
   [Module design](../architecture/module-design.md).
-
-Explain reviewed HTTP golden changes and any intentional import-boundary change
-in the pull request body.
 
 ## Migrations ship alone
 

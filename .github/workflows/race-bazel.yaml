@@ -148,6 +148,12 @@ jobs:
             bazel-testlogs/services/tadoku-api/e2e/e2e_test/**/test.xml
           retention-days: 7
 
+      - name: Summarize failed tests
+        if: failure() && steps.race.outcome == 'failure'
+        env:
+          ARTIFACTS: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts
+        run: tools/ci/summarize_test_failures.py bazel-testlogs "$ARTIFACTS" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Retain CI performance evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

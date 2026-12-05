@@ -10,8 +10,7 @@ sidebar_position: 8
 
 Gazelle creates new Go libraries as public, and CI rejects that. Replace it
 with the narrowest scoped visibility that matches the package's role; the check
-cannot judge the role. When a boundary intentionally changes, explain the new
-dependency direction in the PR.
+cannot judge the role.
 
 Direct provider dependencies such as `valkey-go` are limited to the packages
 listed in `tools/ci/check_tadoku_api_provider_deps.sh`.

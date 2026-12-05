@@ -7,7 +7,7 @@ description: Rule ownership, swallowed errors, type-aware coverage, effect excep
 
 Read this when changing frontend lint policy or investigating a lint failure.
 
-`frontend/.oxlintrc.json` owns fast linting and lists explicit rules rather than an evolving all-rules preset. TypeScript compilation remains the authority for type errors; lint does not replace package typechecks. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
+`frontend/.oxlintrc.json` owns fast linting and lists explicit rules rather than an evolving all-rules preset. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
 
 ## Effects and timers
 

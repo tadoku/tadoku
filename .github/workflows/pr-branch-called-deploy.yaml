@@ -404,6 +404,10 @@ jobs:
               echo "- Webv3: $WEBV3_URL"
               echo "- Account: $ACCOUNT_URL"
               echo
+              echo "Each push by an admin or maintainer redeploys the branch and renews its 4-hour expiry. To renew" \
+                "without a commit, re-run the workflow run linked below; it reuses the images. Remove and re-add the \`deploy\`" \
+                "label to tear the branch down and deploy it with a new tenant."
+              echo
             fi
             if [[ -n $UP ]]; then
               echo "**dev up: exit $UP**"

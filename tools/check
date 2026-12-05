@@ -1,75 +1,141 @@
 #!/usr/bin/env bash
-# Usage: tools/check [--dry-run] [base]  (default base: merge-base with origin/main, else HEAD)
-# Runs the CI checks that apply to the files changed since base, including uncommitted and untracked files.
-# DB_OBJECT_APPROVED=true skips the database function/trigger check for a pull request labelled db-object-approved.
+# Usage: tools/check [--dry-run] [--all] [base]
+# Runs the CI checks that apply to the files changed since base (default: the merge-base with origin/main,
+# else HEAD), including uncommitted and untracked files. Run it before every pull request.
+#   --all      run every check, as if every file changed
+#   --dry-run  print the checks instead of running them
+# tools/check_parity_test.py fails when a pull request workflow runs a check that this script does not.
+#
+# Go and Bazel changes start disposable PostgreSQL, PgBouncer and Valkey with tools/test-services.sh and
+# stop them afterwards; with TADOKU_TEST_POSTGRES_URL set, the tests use your services instead. Every
+# `tools/test-services.sh up` publishes new ports, so Bazel reruns the tests that read them; with your own
+# services, pass --nocache_test_results to bazel test after changing them.
+#
+# Generators run in place. After changing an OpenAPI fragment, SQL query or migration, run tools/check: it
+# regenerates the OpenAPI bundle and server, the docs API reference, the frontend api-client and sqlc, and
+# fails while the output differs from your checkout. Review and commit the output, then run it again.
+#
+# A pull request labelled migration-move may change applied migrations and bundle them with other files; set
+# MIGRATION_MOVE=true to check one locally. Likewise DB_OBJECT_APPROVED=true mirrors the db-object-approved label,
+# which allows a migration to create a database function, procedure or trigger, and TLA_UNAFFECTED=true the
+# tla-unaffected label, which allows a TLA+ model source change without its model.
 set -euo pipefail
 
-dry_run=false
-if [[ ${1:-} == --dry-run ]]; then
-  dry_run=true
-  shift
-fi
+dry_run=false all=false base=''
+for arg; do
+  case $arg in
+    --dry-run) dry_run=true ;;
+    --all) all=true ;;
+    -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+    -*) echo "unknown option $arg; see tools/check --help" >&2; exit 2 ;;
+    *) [[ -z $base ]] || { echo "one base only; see tools/check --help" >&2; exit 2; }; base=$arg ;;
+  esac
+done
 cd "$(git rev-parse --show-toplevel)"
-base=${1:-$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD)}
-changed=$({ git -c core.quotePath=false diff --no-renames --name-only "$base"; git -c core.quotePath=false ls-files --others --exclude-standard; } | sort -u)
+base=${base:-$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD)}
+git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "unknown base $base" >&2; exit 2; }
+base=$(git rev-parse "$base^{commit}")
+# -z: git quotes paths with special characters in line output, even with core.quotePath=false.
+changed=$({ git diff -z --no-renames --name-only "$base"; git ls-files -z --others --exclude-standard; } | tr '\0' '\n' | sort -u)
 
-has() { grep -qE "$1" <<<"$changed"; }
+has() { $all || grep -qE "$1" <<<"$changed"; }
+failed=()
 run() {
   echo "+ $*"
-  $dry_run || bash -c "$*"
+  if ! $dry_run && ! bash -c "$*"; then
+    failed+=("$*")
+  fi
 }
-# unchanged <generator> <paths...>: runs the generator and fails if it changes the paths' working-tree contents.
+# unchanged <generator command> <pathspecs...>: runs the generator and fails if it changes, adds or deletes files
+# matching the pathspecs (tracked or untracked, committed or not).
 unchanged() {
   local generator=$1 before after
   shift
-  snapshot() { find "$@" -type f -print0 | sort -z | xargs -0 sha256sum; }
-  before=$(set -o pipefail; snapshot "$@") || return
-  "$generator" || return
-  after=$(set -o pipefail; snapshot "$@") || return
-  [[ $after == "$before" ]] || { echo "$generator changed $*; keep its output"; return 1; }
+  snapshot() { git ls-files -z -co --exclude-standard -- "$@" | sort -zu | xargs -0r sha256sum 2>/dev/null || true; }
+  before=$(snapshot "$@")
+  [[ -n $before ]] || { echo "no files match $*, or sha256sum is missing"; return 1; }
+  bash -c "$generator" || return
+  after=$(snapshot "$@")
+  [[ $after == "$before" ]] && return
+  echo "$generator changed these files; review and keep its output:"
+  diff <(echo "$before") <(echo "$after") | sed -nE 's/^[<>] \\?[0-9a-f]+  /  /p' | sort -u
+  return 1
 }
 export -f unchanged
 
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
-if has '\.(md|mdx)$'; then
-  run node --test docs/scripts/docs-check.test.mjs
+run tools/ci/check_standalone_migrations.sh "$base"
+[[ ${MIGRATION_MOVE:-} == true ]] || run tools/ci/check_migration_edits.sh "$base"
+if has '^services/tadoku-api/migrations/' && [[ ${DB_OBJECT_APPROVED:-} != true ]]; then
+  run "{ git diff -z --name-only --diff-filter=ACMR $base --" \
+    "'services/tadoku-api/migrations/*.sql'; git ls-files -z --others --exclude-standard --" \
+    "'services/tadoku-api/migrations/*.sql'; } | xargs -0r bazel run //tools/ci/migrationsafety/cmd -- -only db-object"
 fi
-if has '^docs/'; then
-  run "cd docs && pnpm install --frozen-lockfile && pnpm build"
+run python3 tools/ci/configcontract/check.py
+run python3 tools/ci/configcontract/self_check.py
+if has '^tools/|^\.github/workflows/'; then
+  run tools/ci/check_pr_diff_test.sh
+  run tools/check_test.sh
+  run tools/check_parity_test.py
+  run tools/ci/check_file_sizes_test.sh
+  run tools/ci/check_migration_edits_test.sh
+  run tools/ci/check_pr_body_test.py
+  run tools/ci/summarize_test_failures_test.py
 fi
+if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
+  run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)"'
+  run python3 tools/ci/check_bazel_publish.py --evidence-dir '"$(mktemp -d)"'
+fi
+run node --test docs/scripts/docs-check.test.mjs
+# Selects the Bazel build, as build-bazel.yaml's paths filter does; the OpenAPI drift check runs there too.
+bazel='\.go$|(^|/)BUILD(\.bazel)?$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$|^\.bazel(rc|version)$'
+bazel+='|^REPO\.bazel$|^scripts/(check-tadoku-api-visibility|generate-openapi)\.sh$'
+bazel+='|^(package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.base\.json)$|^\.github/workflows/build-bazel\.yaml$'
 if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$'; then
-  run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated services/tadoku-api/infra/postgres/internal/pgxcompat
+  run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated \
+    services/tadoku-api/infra/postgres/internal/pgxcompat
 fi
-if has '^services/tadoku-api/spec/(openapi/|[^/]+-codegen\.yaml$)|^services/[^/]+/spec/openapi\.yaml$|^services/tadoku-api/generated/openapi/|^tools/oapi-codegen/|^scripts/generate-openapi\.sh$'; then
-  run unchanged ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi
-  run "cd docs && pnpm install --frozen-lockfile && pnpm api:check"
-  run "cd frontend && pnpm install --frozen-lockfile && pnpm --filter api-client check:generated && pnpm --filter api-client test"
+if has "$bazel"; then
+  run unchanged ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml \
+    services/tadoku-api/generated/openapi
 fi
-if has '^services/tadoku-api/migrations/'; then
-  run tools/ci/check_migration_edits.sh "$base"
+if has '^docs/|^services/tadoku-api/spec/|^\.github/workflows/deploy-docs\.yaml$'; then
+  run "cd docs && pnpm install --frozen-lockfile && pnpm api:check && pnpm typecheck && pnpm build" \
+    "&& pnpm api:check-build && ! grep -rnE 'internal-api|/internal/v1/|authz-api:8080|profile-api:8080' docs/api build/api"
 fi
-if has '\.go$|BUILD\.bazel$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$'; then
-  run bazel run //:gazelle
-  run "git diff --quiet -- '*BUILD.bazel' || { echo 'gazelle updated BUILD files; review and keep them'; git diff --stat -- '*BUILD.bazel'; }"
+if has '^services/tadoku-api/(spec|e2e/testdata)/|^frontend/(packages/api-client/|package\.json$|pnpm-(workspace|lock)\.yaml$|\.oxlintrc[^/]*\.json$|\.npmrc$)|^\.github/workflows/verify-frontend-api-client\.yaml$'; then
+  run "cd frontend && pnpm install --frozen-lockfile && pnpm --filter api-client check:generated" \
+    "&& pnpm --filter api-client typecheck && pnpm --filter api-client test"
+fi
+services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
+[[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
+if has "$bazel"; then
+  run bazel mod deps --lockfile_mode=error
+  run unchanged "'bazel run //:gazelle'" "'*BUILD.bazel'"
   run ./scripts/check-tadoku-api-visibility.sh
   run ./tools/ci/check_tadoku_api_provider_deps.sh
-  migrations=$(grep -E '^services/tadoku-api/migrations/.*\.up\.sql$' <<<"$changed" | while IFS= read -r f; do
-    [[ -f $f ]] && printf '%q ' "$f"
-  done || true)
-  if [[ -n $migrations ]]; then
-    run "bazel run //tools/ci/migrationsafety/cmd -- -skip db-object $migrations"
-  fi
-  all_migrations=$(grep -E '^services/tadoku-api/migrations/.*\.sql$' <<<"$changed" | while IFS= read -r f; do
-    [[ -f $f ]] && printf '%q ' "$f"
-  done || true)
-  if [[ -n $all_migrations && ${DB_OBJECT_APPROVED:-} != true ]]; then
-    run "bazel run //tools/ci/migrationsafety/cmd -- -only db-object $all_migrations"
-  fi
-  services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
-  [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
-  run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --test_output=errors -- //... "${excluded[@]/#/-}"'
+  run ./tools/ci/check_http_error_mapping.sh
+  run ./tools/ci/check_image_targets.sh
+  run "{ git diff -z --name-only --diff-filter=ACMR $base -- 'services/tadoku-api/migrations/*.up.sql';" \
+    "git ls-files -z --others --exclude-standard -- 'services/tadoku-api/migrations/*.up.sql'; }" \
+    "| xargs -0r bazel run //tools/ci/migrationsafety/cmd -- -skip db-object"
+  run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --nobuild_tests_only --test_output=errors -- //... "${excluded[@]/#/-}"'
 fi
-if has '^frontend/'; then
-  run "cd frontend && pnpm install --frozen-lockfile && pnpm lint && pnpm lint:types && pnpm check:lint && pnpm build"
+if has '^\.github/workflows/race-bazel\.yaml$'; then
+  # The race workflow's own targets, read from its step so the two cannot drift.
+  run "$services"' bazel test --lockfile_mode=error --@rules_go//go/config:race --nocache_test_results --test_output=errors' \
+    '$(sed -n "/Race-test Tadoku API and helpers/,/^$/s|^ *\(//[^ ]*\)$|\1|p" .github/workflows/race-bazel.yaml)'
+fi
+if has '^frontend/|^scripts/webv3-release-gate\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
+  run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries" \
+    "&& node --test scripts/check-paper-boundaries.test.mjs && pnpm lint && pnpm lint:types && pnpm check:lint" \
+    "&& pnpm build && pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide" \
+    "typecheck && pnpm --filter paper-ui --filter paper-styleguide test" \
+    "&& pnpm --filter paper-ui examples:check && pnpm --filter paper-ui consumer:typecheck" \
+    "&& pnpm --filter paper-ui pack:check"
+fi
+if ((${#failed[@]})); then
+  printf 'FAILED: %s\n' "${failed[@]}" >&2
+  exit 1
 fi

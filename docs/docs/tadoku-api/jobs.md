@@ -17,9 +17,7 @@ stored job contract. Paths on this page are relative to `services/tadoku-api/`.
 The application persists the feature write and every job it returns in one
 transaction.
 
-A tenant override pauses the base worker for that tenant: add it before
-starting a branch worker and remove it only after stopping that worker. See
-[Job worker configuration](./worker-configuration.md) for scope selection.
+See [Job worker configuration](./worker-configuration.md) for scope selection.
 
 ## Define a message
 

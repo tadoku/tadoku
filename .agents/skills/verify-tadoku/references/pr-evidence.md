@@ -52,7 +52,7 @@ For example, replace the placeholders and omit media that was not captured:
 ```markdown
 ## Verification
 
-**Passed** on `TESTED_SHA` in `ENVIRONMENT` using `FIXTURE`; no mocked responses.
+**Passed** on `TESTED_SHA` at BRANCH_URL (the `dev url` link) using `FIXTURE`; no mocked responses.
 
 | Check | Result | Proof |
 | --- | --- | --- |

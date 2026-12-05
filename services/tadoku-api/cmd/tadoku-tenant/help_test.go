@@ -19,15 +19,15 @@ func TestTenantSubcommandsRefuseProductionAndBareKeys(t *testing.T) {
 		t.Setenv(value, "")
 	}
 	subcommands := map[string][]string{
-		"provision":            {"provision", "--flipt-features", "/absent"},
-		"teardown":             {"teardown"},
-		"override set":         {"override", "set", "--component", "tadoku-worker"},
-		"override clear":       {"override", "clear", "--component", "tadoku-worker"},
-		"inspect":              {"inspect"},
+		"provision":      {"provision", "--flipt-features", "/absent"},
+		"teardown":       {"teardown"},
+		"override set":   {"override", "set", "--component", "tadoku-worker"},
+		"override clear": {"override", "clear", "--component", "tadoku-worker"},
+		"inspect":        {"inspect"},
 		"development-accounts": {
 			"development-accounts", "--admin-id", developmentAdmin, "--reader-id", developmentReader,
 		},
-		"grant-admin":          {"grant-admin", "--user", developmentAdmin},
+		"grant-admin": {"grant-admin", "--user", developmentAdmin},
 	}
 	tenantRefusal := regexp.MustCompile(`test tenant id must be|tenant key must contain`)
 	for name, args := range subcommands {

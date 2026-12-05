@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMatch, useRouterState } from '@tanstack/react-router'
-import { Navbar, Sidebar, SkipLink, ToastProvider, adminFrame, type NavigationLinkProps, type NavigationLinkRenderer, type SidebarRail, type SidebarSection } from 'paper-ui'
+import { Navbar, Sidebar, SkipLink, ToastProvider, adminFrame, type SidebarRail, type SidebarSection } from 'paper-ui'
 import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon, UsersIcon, iconClassName } from 'paper-ui/icons'
 import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { announcementHref } from '../lib/admin-announcements'
@@ -9,12 +9,7 @@ import { initialSidebarCollapsed, storeSidebarCollapsed } from '../lib/admin-sid
 import { viewerQueryOptions } from '../lib/session'
 import { AccountMenu, LogoutForm } from './AccountMenu'
 import { HeaderBrand, MobileAccount, routeAnnouncerId } from './AppShell'
-import { renderLink } from './router-link'
-
-
-/** Sidebar links mark their own section; the router's fuzzy match would also mark Dashboard on every admin page. */
-const sidebarLink: NavigationLinkRenderer = props => renderLink({ ...props, activeOptions: { exact: true } } as NavigationLinkProps)
-
+import { renderExactLink, renderLink } from './router-link'
 
 const inSection = (path: string, section: string) => path === section || path.startsWith(`${section}/`)
 
@@ -116,5 +111,5 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
 /** The admin sections; the desktop sidebar passes a `rail`, and the phone menu shows them in full. */
 function AdminNavigation({ currentPath, rail }: { currentPath: string; rail?: SidebarRail }) {
-  return <Sidebar sections={adminSections(currentPath)} renderLink={sidebarLink} label="Admin sections" rail={rail} />
+  return <Sidebar sections={adminSections(currentPath)} renderLink={renderExactLink} label="Admin sections" rail={rail} />
 }

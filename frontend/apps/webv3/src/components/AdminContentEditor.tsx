@@ -92,18 +92,25 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   const toast = useToast()
   // One confirmation at a time; an Undo puts back only the publication, on the document as it is when pressed.
   const shownToast = useRef<{ id: string; undo: boolean }>()
-  const notify = (title: string, undo?: PublicationChange) => {
+  const mounted = useRef(true)
+  const notify = (title: string, change?: PublicationChange) => {
     if (shownToast.current) toast.close(shownToast.current.id)
+    // A write that finishes after the editor closed confirms without an Undo.
+    const undo = change !== undefined && mounted.current
     const id = toast.add({
       title,
       variant: 'success',
-      actionProps: undo === undefined ? undefined : { children: 'Undo', onClick: () => void changeLatest.current(undo) },
+      actionProps: undo ? { children: 'Undo', onClick: () => void changeLatest.current(change) } : undefined,
     })
-    shownToast.current = { id, undo: undo !== undefined }
+    shownToast.current = { id, undo }
   }
   // oxlint-disable-next-line paper/no-effect -- An Undo belongs to this editor's document, so it closes with the editor.
-  useEffect(() => () => {
-    if (shownToast.current?.undo) toast.close(shownToast.current.id)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (shownToast.current?.undo) toast.close(shownToast.current.id)
+    }
   }, [toast])
   const [formatting, setFormatting] = useState(false)
   const [intent, setIntent] = useState<SaveIntent>('save')
@@ -244,6 +251,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
                 namespace={namespace}
                 saved={saved}
                 now={clock}
+                readClock={readClock}
                 writing={writing}
                 blocked={formatting}
                 pending={pending ? intent : null}

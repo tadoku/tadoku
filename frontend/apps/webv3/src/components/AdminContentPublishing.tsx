@@ -33,6 +33,8 @@ interface PublishingProps {
   saved?: ContentItem
   /** The editor's clock, which decides whether a publication time has passed. */
   now: number
+  /** Reads the editor's clock as it is now, for checks made later than the render. */
+  readClock: () => number
   /** True while a write is pending; every action waits for it. */
   writing: boolean
   /** True while saving can't start, such as while the body is being formatted. */
@@ -60,7 +62,7 @@ export const AdminContentPublishing = withPaperForm({
   props: {} as PublishingProps,
   render: function AdminContentPublishing(props) {
     const { form, kind, namespace, saved, now, writing, blocked, pending, failure } = props
-    const { editingSlug, setEditingSlug, intend, changePublication } = props
+    const { editingSlug, setEditingSlug, intend, changePublication, readClock } = props
     const { publicPath } = contentKinds[kind]
     const title = useStore(form.store, state => state.values.title)
     const status = saved ? contentStatus(saved.publishedAt, now) : 'draft'
@@ -137,7 +139,7 @@ export const AdminContentPublishing = withPaperForm({
                     if (!confirming.current) return undefined
                     const time = fromFieldTime(value)
                     if (timeInput.current?.validity.badInput || !time) return 'Enter a date and time.'
-                    return Date.parse(time) > now ? undefined : 'Choose a time in the future.'
+                    return Date.parse(time) > readClock() ? undefined : 'Choose a time in the future.'
                   },
                 }}
               >

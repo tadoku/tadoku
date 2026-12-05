@@ -221,7 +221,8 @@ def check_verification(body, base, head, changed):
     filled = bool(rows) and all(len(row) >= 3 and all(row[:3]) for row in rows)
     if not frontend:
         lines = re.findall(r"^\s*(?:[-*]|\d+\.)\s+\S.*", proof, re.M) + [
-            row for rows in re.findall(r"^\|[\s:|-]+\|\s*\n((?:\|.*\n?)+)", proof, re.M) for row in rows.splitlines()]
+            row for rows in re.findall(r"^\|?[ \t:-]*-[ \t:-]*(?:\|[ \t:-]*)+\n((?:.*\|.*\n?)+)", proof, re.M)
+            for row in rows.splitlines()]
         if not any(map(names_check, lines)):
             errors.append("## Verification needs one line per check with its result, such as "
                           "- `bazel test //services/tadoku-api/...`: passed.")

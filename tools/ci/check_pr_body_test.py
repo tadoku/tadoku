@@ -197,6 +197,8 @@ case("backend table naming only the tested commit", "fail", go, message="one lin
 case("backend checks run on localhost", "pass", go, body=lambda sha: checks(sha, "- curl http://localhost:8080/: 200\n"))
 case("backend change with a bare SHA and a two-column table", "pass", go,
      body=lambda sha: f"## Verification\n\nRan on {sha[:9]}:\n\n| Check | Result |\n| --- | --- |\n| `bazel test //x` | pass |\n")
+case("table without outer pipes", "pass", go,
+     body=lambda sha: f"## Verification\n\n`{sha}`\n\nCheck | Result\n--- | ---\n`bazel test //x` | pass\n")
 case("bare hex that is not a pull request commit", "fail", go,
      body=lambda sha: checks(sha).replace(f"`{sha}`", "deadbeef1"), message="no tested commit")
 case("frontend change with only check lines", "fail", web, title="fix(webv3): x", body=checks, message="Check | Result")

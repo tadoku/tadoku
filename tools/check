@@ -73,6 +73,7 @@ if has '^services/tadoku-api/migrations/' && [[ ${DB_OBJECT_APPROVED:-} != true 
     "'services/tadoku-api/migrations/*.sql'; } | xargs -0r bazel run //tools/ci/migrationsafety/cmd -- -only db-object"
 fi
 run python3 tools/ci/configcontract/check.py
+run python3 tools/ci/configcontract/self_check.py
 if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_pr_diff_test.sh
   run tools/check_test.sh
@@ -81,7 +82,6 @@ if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_migration_edits_test.sh
   run tools/ci/check_pr_body_test.py
   run tools/ci/summarize_test_failures_test.py
-  run python3 tools/ci/configcontract/self_check.py
 fi
 if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
   run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)"'

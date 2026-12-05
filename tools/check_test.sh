@@ -58,6 +58,7 @@ case_ "tla model" services/tadoku-api/spec/tla/X.tla "bazel test" "generate-sqlc
 case_ "non-ASCII docs page" "docs/docs/café.md" "docs-check,pnpm build" "bazel test"
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"
 case_ "race workflow" .github/workflows/race-bazel.yaml "--@rules_go//go/config:race,test-services.sh" "pnpm"
+case_ "config contract input" frontend/apps/webv3/src/lib/urls.server.ts "configcontract/self_check" "bazel test"
 case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check" "bazel,pnpm"
 
 repo=$(mktemp -d)

@@ -3,9 +3,3 @@
 //   sqlc v1.31.1
 
 package contests
-
-type Language struct {
-	// See https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Languages/List_of_ISO_639-3_language_codes_(2019)
-	Code string
-	Name string
-}

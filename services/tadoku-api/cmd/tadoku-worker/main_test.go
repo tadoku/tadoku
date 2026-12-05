@@ -44,7 +44,10 @@ func TestReplayCommandCreatesLinkedJob(t *testing.T) {
 
 	var failedID int64
 	err := db.Pool.QueryRow(t.Context(), `insert into jobs (tenant, task_type, payload, state, attempts, failed_at, last_error)
-		values ('tadoku/prod', 'leaderboard.invalidate_official.v1', '{"year":2025}', 'failed', 5, now(), 'handler_error') returning id`).Scan(&failedID)
+		values (
+			'tadoku/prod', 'leaderboard.invalidate_official.v1', '{"year":2025}', 'failed', 5, now(), 'handler_error'
+		)
+		returning id`).Scan(&failedID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +65,9 @@ func TestReplayCommandCreatesLinkedJob(t *testing.T) {
 
 	var originalState, replayState, actor, reason string
 	err = db.Pool.QueryRow(t.Context(), `select original.state, replay.state, replay.replay_actor, replay.replay_reason
-		from jobs original join jobs replay on replay.replay_of_id = original.id where original.id = $1`, failedID).
+		from jobs original
+		join jobs replay on replay.replay_of_id = original.id
+		where original.id = $1`, failedID).
 		Scan(&originalState, &replayState, &actor, &reason)
 	if err != nil {
 		t.Fatal(err)
@@ -88,7 +93,10 @@ func TestReplayCommandReplaysOnlyInSelectedTenant(t *testing.T) {
 	)
 	_, err := db.Pool.Exec(
 		t.Context(),
-		"insert into tenants (key, kind) values ($1, 'test'), ($2, 'test')",
+		`insert into tenants (key, kind)
+		values
+			($1, 'test'),
+			($2, 'test')`,
 		jobTenant,
 		otherTenant,
 	)
@@ -146,7 +154,8 @@ func TestReplayCommandReplaysOnlyInSelectedTenant(t *testing.T) {
 	var originalState, replayTenant, replayState, taskType, payload, actor, reason string
 	err = db.Pool.QueryRow(t.Context(), `select original.state, replay.tenant, replay.state, replay.task_type,
 			replay.payload::text, replay.replay_actor, replay.replay_reason
-		from jobs original join jobs replay on replay.replay_of_id = original.id
+		from jobs original
+		join jobs replay on replay.replay_of_id = original.id
 		where original.id = $1`,
 		failedID,
 	).Scan(&originalState, &replayTenant, &replayState, &taskType, &payload, &actor, &reason)

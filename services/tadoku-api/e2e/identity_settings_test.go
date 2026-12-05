@@ -60,7 +60,8 @@ func TestIdentitySettingsEmailNoticeAndPersistence(t *testing.T) {
 	}
 	var recipient, template, newEmail, changedAt string
 	err := api.db.Pool.QueryRow(t.Context(), `select recipient, template, params->>'new_email', params->>'changed_at'
-		from emails where tenant = $1`, s.tenant(t, "identity-a").String()).Scan(&recipient, &template, &newEmail, &changedAt)
+		from emails
+		where tenant = $1`, s.tenant(t, "identity-a").String()).Scan(&recipient, &template, &newEmail, &changedAt)
 	if err != nil || recipient != "reader@example.test" || template != "account.email_changed" ||
 		newEmail != "changed@example.test" || changedAt != fixtureInstant.Format(time.RFC3339) {
 		t.Fatalf("email notice recipient=%q template=%q new=%q changed=%q error=%v",
@@ -164,7 +165,8 @@ func TestIdentityRecoveryAndEmailSettingsRollbackOnQueueFailure(t *testing.T) {
 			err = api.db.Pool.QueryRow(t.Context(), `select email,
 				(select count(*) from emails where tenant = $1) +
 				(select count(*) from recovery_tokens where tenant = $1)
-				from accounts where tenant = $1`, identityBranchA).Scan(&email, &writes)
+				from accounts
+				where tenant = $1`, identityBranchA).Scan(&email, &writes)
 			if err != nil || email != "reader@example.test" || writes != 0 {
 				t.Fatalf("failed enqueue committed identity/email writes: email=%q writes=%d err=%v",
 					email, writes, err)
@@ -182,7 +184,8 @@ func TestIdentityPasswordChangeFencesInFlightLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tx.Rollback(context.Background())
-	_, err = tx.Exec(t.Context(), `update accounts set password_hash = 'changed-credential'
+	_, err = tx.Exec(t.Context(), `update accounts
+		set password_hash = 'changed-credential'
 		where tenant = $1`, s.tenant(t, "identity-a").String())
 	if err != nil {
 		t.Fatal(err)
@@ -209,10 +212,12 @@ func TestIdentityPasswordChangeFencesInFlightLogin(t *testing.T) {
 			waiting = true
 		default:
 			err = api.db.Pool.QueryRow(t.Context(), `select exists (
-				select 1 from pg_stat_activity
-				where datname = current_database() and wait_event_type = 'Lock'
-				and $1 = any(pg_blocking_pids(pid))
-				and query like '%insert into sessions%')`, fence).Scan(&waiting)
+				select 1
+				from pg_stat_activity
+				where datname = current_database()
+				  and wait_event_type = 'Lock'
+				  and $1 = any(pg_blocking_pids(pid))
+				  and query like '%insert into sessions%')`, fence).Scan(&waiting)
 			if err != nil {
 				t.Error(err)
 			}
@@ -261,9 +266,11 @@ func TestIdentitySettingsEmailUniqueness(t *testing.T) {
 			var email string
 			var notices, unused int
 			err := api.db.Pool.QueryRow(t.Context(), `select email,
-    (select count(*) from emails where tenant = $1),
-    (select count(*) from recovery_tokens where tenant = $1 and used_at is null)
-    from accounts where tenant = $1 and user_id = $2`,
+				(select count(*) from emails where tenant = $1),
+				(select count(*) from recovery_tokens where tenant = $1 and used_at is null)
+				from accounts
+				where tenant = $1
+				  and user_id = $2`,
 				s.tenant(t, "identity-a").String(), scenarioCast[user].subject).Scan(&email, &notices, &unused)
 			if err != nil {
 				t.Fatal(err)

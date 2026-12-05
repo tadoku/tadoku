@@ -136,14 +136,15 @@ func requireProductionBaseline(t *testing.T, relationship fixtureRelationship) {
 	var held bool
 	err := pgx.BeginTxFunc(t.Context(), api.db.Pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		return tx.QueryRow(t.Context(), `select exists (
-			select from permission_relationships
+			select
+			from permission_relationships
 			where tenant = $1
 				and object_type = $2
 				and object_id = $3
 				and relation = $4
 				and subject_type = $5
 				and subject_id = $6
-		)`,
+			)`,
 			relationship.Tenant, objectType, objectID, relationship.Relation, subjectType, subjectID,
 		).Scan(&held)
 	})

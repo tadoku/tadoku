@@ -67,7 +67,8 @@ func waitUntilSettled(t *testing.T, db *testpostgres.Database, pid uint32, sql s
 		err := db.Pool.QueryRow(t.Context(), `select coalesce(bool_or(wait_event_type = 'Lock'
 			or state like 'idle in transaction%'), false)
 			from pg_stat_activity
-			where pid = $1 and query = $2`,
+			where pid = $1
+			  and query = $2`,
 			pid,
 			sql,
 		).Scan(&settled)

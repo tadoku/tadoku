@@ -40,9 +40,12 @@ func TestRunInTransactionCancellationBoundsBlockedSQLAndLeavesPoolUsable(t *test
 	for {
 		var waitingForLock bool
 		err := lock.QueryRow(waiting, `select exists (
-			select 1 from pg_locks
-			where relation = $1::regclass and mode = 'RowExclusiveLock' and not granted
-		)`, f.schema+".book").Scan(&waitingForLock)
+			select 1
+			from pg_locks
+			where relation = $1::regclass
+			  and mode = 'RowExclusiveLock'
+			  and not granted
+			)`, f.schema+".book").Scan(&waitingForLock)
 		if err != nil {
 			t.Fatalf("observe blocked SQL: %v", err)
 		}

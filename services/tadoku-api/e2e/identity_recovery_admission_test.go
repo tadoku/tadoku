@@ -127,7 +127,8 @@ func seedSecondRecoveryAccount(t *testing.T, tenantKey string) {
 		insert into accounts (tenant, user_id, email, email_normalized, password_hash, created_at, updated_at)
 		select created.tenant, created.id, 'second@example.test', 'second@example.test',
 			reader.password_hash, created.created_at, created.created_at
-		from created cross join reader`,
+		from created
+		cross join reader`,
 		tenantKey,
 	)
 }
@@ -399,8 +400,11 @@ func TestIdentityRecoveryRetryAfterQueueFailure(t *testing.T) {
 	requireRecoveryWrites(t, identityBranchA, recoveryRecipientBudget-1)
 
 	var link string
-	err = api.db.Pool.QueryRow(t.Context(), `select params->>'recovery_url' from emails
-		where tenant = $1 order by created_at desc limit 1`, identityBranchA).Scan(&link)
+	err = api.db.Pool.QueryRow(t.Context(), `select params->>'recovery_url'
+		from emails
+		where tenant = $1
+		order by created_at desc
+		limit 1`, identityBranchA).Scan(&link)
 	if err != nil {
 		t.Fatal(err)
 	}

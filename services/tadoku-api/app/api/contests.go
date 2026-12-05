@@ -128,11 +128,47 @@ func (a *Application) ListContests(ctx context.Context, parameters ListContestsP
 
 func (a *Application) FindContestByID(ctx context.Context, id uuid.UUID) (*contests.ContestView, error) {
 	includeDeleted := a.roles.IsAdminOrFalse(ctx)
-	return a.contests.FindContestByID(ctx, id, includeDeleted)
+	view, err := a.contests.FindContestByID(ctx, id, includeDeleted)
+	if err != nil {
+		return nil, err
+	}
+	return a.nameContestLanguages(ctx, view)
 }
 
 func (a *Application) FindLatestOfficialContest(ctx context.Context) (*contests.ContestView, error) {
-	return a.contests.FindLatestOfficialContest(ctx)
+	view, err := a.contests.FindLatestOfficialContest(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return a.nameContestLanguages(ctx, view)
+}
+
+// nameContestLanguages names a contest's allowed languages through the languages
+// feature, which owns them, in the languages feature's order (by name, in the
+// database collation).
+func (a *Application) nameContestLanguages(
+	ctx context.Context,
+	view *contests.ContestView,
+) (*contests.ContestView, error) {
+	if len(view.AllowedLanguages) == 0 {
+		return view, nil
+	}
+	allowed := make(map[string]bool, len(view.AllowedLanguages))
+	for _, language := range view.AllowedLanguages {
+		allowed[language.Code] = true
+	}
+	all, err := a.languages.ListLanguages(ctx)
+	if err != nil {
+		return nil, err
+	}
+	named := make([]contests.Language, 0, len(allowed))
+	for _, language := range all {
+		if allowed[language.Code] {
+			named = append(named, contests.Language{Code: language.Code, Name: language.Name})
+		}
+	}
+	view.AllowedLanguages = named
+	return view, nil
 }
 
 func (a *Application) FetchContestSummary(ctx context.Context, id uuid.UUID) (*ContestSummary, error) {

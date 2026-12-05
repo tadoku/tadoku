@@ -49,9 +49,10 @@ func accessTokenDatabase(t *testing.T) *testpostgres.Database {
 	}
 
 	t.Setenv("TENANT_PRODUCTION", "false")
-	_, err = db.Pool.Exec(t.Context(), `insert into tenants(key,kind)
- values ('e2e/tokens-0123abcd','test'),
- ('e2e/other-0123abcd','test')`)
+	_, err = db.Pool.Exec(t.Context(), `insert into tenants(key, kind)
+		values
+			('e2e/tokens-0123abcd', 'test'),
+			('e2e/other-0123abcd', 'test')`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,9 +203,9 @@ func TestAccessTokenCommandLimits(t *testing.T) {
 		"create", "--tenant", "e2e/tokens-0123abcd", "--scope", "email:read",
 		"--name", "reader", "--expires-in", "1h",
 	}
-	if _, err := db.Pool.Exec(t.Context(), `insert into access_tokens(tenant,name,token_hash,scopes,expires_at)
-  select 'e2e/tokens-0123abcd','existing',n::text,array['email:read'],now()+interval '1 day'
-  from generate_series(1,10) n`); err != nil {
+	if _, err := db.Pool.Exec(t.Context(), `insert into access_tokens(tenant, name, token_hash, scopes, expires_at)
+		select 'e2e/tokens-0123abcd', 'existing', n::text, array['email:read'], now()+interval '1 day'
+		from generate_series(1, 10) n`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -247,9 +248,9 @@ func TestAccessTokenCommandLimits(t *testing.T) {
 
 func TestAccessTokenCommandConcurrentLimit(t *testing.T) {
 	db := accessTokenDatabase(t)
-	if _, err := db.Pool.Exec(t.Context(), `insert into access_tokens(tenant,name,token_hash,scopes,expires_at)
-  select 'e2e/tokens-0123abcd','existing',n::text,array['email:read'],now()+interval '1 day'
-  from generate_series(1,9) n`); err != nil {
+	if _, err := db.Pool.Exec(t.Context(), `insert into access_tokens(tenant, name, token_hash, scopes, expires_at)
+		select 'e2e/tokens-0123abcd', 'existing', n::text, array['email:read'], now()+interval '1 day'
+		from generate_series(1, 9) n`); err != nil {
 		t.Fatal(err)
 	}
 

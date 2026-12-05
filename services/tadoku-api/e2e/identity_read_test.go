@@ -35,24 +35,24 @@ func seedIdentityReads(t *testing.T) {
 		}
 	})
 	_, err := api.db.Pool.Exec(t.Context(), `
- insert into tenants (key, kind) values ('e2e/read-0123abcd', 'test');
- insert into users (tenant, id, display_name, created_at, updated_at)
- values
- ('tadoku/prod', '11111111-1111-4111-8111-111111111111', 'Reader One', '2020-01-01', '2020-01-01'),
- ('tadoku/prod', '22222222-2222-4222-8222-222222222222', 'Admin One', '2020-01-01', '2020-01-01'),
- ('e2e/read-0123abcd', '11111111-1111-4111-8111-111111111111', 'Branch Reader', '2020-01-01', '2020-01-01'),
- ('e2e/read-0123abcd', '99999999-9999-4999-8999-999999999999', 'Foreign Reader', '2020-01-01', '2020-01-01');
- insert into accounts (tenant, user_id, email, email_normalized, password_hash, created_at)
- values
- ('tadoku/prod', '11111111-1111-4111-8111-111111111111',
-  'local@example.test', 'local@example.test', 'unused', '2020-02-03'),
- ('tadoku/prod', '22222222-2222-4222-8222-222222222222',
-  'admin@example.test', 'admin@example.test', 'unused', '2020-02-03'),
- ('e2e/read-0123abcd', '11111111-1111-4111-8111-111111111111',
-  'branch@example.test', 'branch@example.test', 'unused', '2021-02-03'),
- ('e2e/read-0123abcd', '99999999-9999-4999-8999-999999999999',
-  'foreign@example.test', 'foreign@example.test', 'unused', '2021-02-03');
- `)
+		insert into tenants (key, kind) values ('e2e/read-0123abcd', 'test');
+		insert into users (tenant, id, display_name, created_at, updated_at)
+		values
+		('tadoku/prod', '11111111-1111-4111-8111-111111111111', 'Reader One', '2020-01-01', '2020-01-01'),
+		('tadoku/prod', '22222222-2222-4222-8222-222222222222', 'Admin One', '2020-01-01', '2020-01-01'),
+		('e2e/read-0123abcd', '11111111-1111-4111-8111-111111111111', 'Branch Reader', '2020-01-01', '2020-01-01'),
+		('e2e/read-0123abcd', '99999999-9999-4999-8999-999999999999', 'Foreign Reader', '2020-01-01', '2020-01-01');
+		insert into accounts (tenant, user_id, email, email_normalized, password_hash, created_at)
+		values
+		('tadoku/prod', '11111111-1111-4111-8111-111111111111',
+		 'local@example.test', 'local@example.test', 'unused', '2020-02-03'),
+		('tadoku/prod', '22222222-2222-4222-8222-222222222222',
+		 'admin@example.test', 'admin@example.test', 'unused', '2020-02-03'),
+		('e2e/read-0123abcd', '11111111-1111-4111-8111-111111111111',
+		 'branch@example.test', 'branch@example.test', 'unused', '2021-02-03'),
+		('e2e/read-0123abcd', '99999999-9999-4999-8999-999999999999',
+		 'foreign@example.test', 'foreign@example.test', 'unused', '2021-02-03');
+	`)
 	if err != nil {
 		t.Fatal(err)
 	}

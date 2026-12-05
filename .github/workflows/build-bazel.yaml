@@ -37,6 +37,8 @@ on:
       - "go.sum"
       - "scripts/check-tadoku-api-visibility.sh"
       - "scripts/generate-openapi.sh"
+      - "scripts/dev/seed/**"
+      - ".dev/seed.sql"
       - ".github/workflows/build-bazel.yaml"
       - "!frontend/**"
   push:
@@ -63,6 +65,8 @@ on:
       - "go.sum"
       - "scripts/check-tadoku-api-visibility.sh"
       - "scripts/generate-openapi.sh"
+      - "scripts/dev/seed/**"
+      - ".dev/seed.sql"
       - ".github/workflows/build-bazel.yaml"
       - "!frontend/**"
 
@@ -195,6 +199,10 @@ jobs:
           if ((${#migrations[@]})); then
             bazel run --lockfile_mode=error //tools/ci/migrationsafety/cmd -- -skip db-object "${migrations[@]}"
           fi
+
+      - name: Check SQL style, table owners and owners.yaml only shrinking
+        if: github.event_name == 'pull_request'
+        run: bazel run --lockfile_mode=error //tools/ci/sqlstyle -- -base HEAD^1
 
       - name: Verify Tadoku API Go library visibility
         run: ./scripts/check-tadoku-api-visibility.sh

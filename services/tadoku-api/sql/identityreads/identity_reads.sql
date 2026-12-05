@@ -1,7 +1,8 @@
 -- name: FindAccount :one
 select a.user_id, a.email, u.display_name, a.created_at
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.user_id = sqlc.arg(user_id)
   and a.state = 'active'
   and u.deleted_at is null;
@@ -9,7 +10,8 @@ where a.user_id = sqlc.arg(user_id)
 -- name: ListAccounts :many
 select a.user_id, a.email, u.display_name, a.created_at
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.state = 'active'
   and u.deleted_at is null
   and a.user_id > sqlc.arg(after_id)::uuid

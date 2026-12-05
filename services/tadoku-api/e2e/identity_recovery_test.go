@@ -75,8 +75,11 @@ func TestIdentityRecoveryEnumerationAndTransactionalEmail(t *testing.T) {
 	err := api.db.Pool.QueryRow(t.Context(), `select
 		(select count(*) from recovery_tokens where tenant = $1),
 		(select count(*) from emails where tenant = $1),
-		(select count(*) from jobs where tenant = $1 and task_type = 'email.send.v1'
-		 and (payload::jsonb - 'email_id') = '{}'::jsonb)`, tenantKey).Scan(&tokens, &emails, &jobs)
+		(select count(*)
+			from jobs
+			where tenant = $1
+			  and task_type = 'email.send.v1'
+			  and (payload::jsonb - 'email_id') = '{}'::jsonb)`, tenantKey).Scan(&tokens, &emails, &jobs)
 	if err != nil ||
 		tokens != recoveryRecipientBudget ||
 		emails != recoveryRecipientBudget ||
@@ -86,8 +89,11 @@ func TestIdentityRecoveryEnumerationAndTransactionalEmail(t *testing.T) {
 	var rawURL, recipient, storedHash string
 	var expires time.Time
 	err = api.db.Pool.QueryRow(t.Context(), `select e.params->>'recovery_url', e.recipient, r.token_hash, r.expires_at
-		from emails e cross join recovery_tokens r
-		where e.tenant = $1 and r.tenant = e.tenant limit 1`, tenantKey).
+		from emails e
+		cross join recovery_tokens r
+		where e.tenant = $1
+		  and r.tenant = e.tenant
+		limit 1`, tenantKey).
 		Scan(&rawURL, &recipient, &storedHash, &expires)
 	if err != nil {
 		t.Fatal(err)

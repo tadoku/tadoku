@@ -1,0 +1,258 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+const owners = `users: [identity, profile]
+languages: [languages]
+contests: [contests]
+logs: [logs]
+jobs: [jobqueue]
+accounts: [identity]
+pages: [pages]
+pages_content: [pages]
+tenants: [tenantlifecycle]
+scoring_rule_sets: [scoring]
+scoring_rules: [scoring]
+`
+
+// run writes files into a fresh repository root, runs the check and returns "path:line: rule" per finding.
+func run(t *testing.T, files map[string]string, baseOwners []byte) []string {
+	t.Helper()
+	root := t.TempDir()
+	if _, ok := files[ownersPath]; !ok {
+		files[ownersPath] = owners
+	}
+	for name, content := range files {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out strings.Builder
+	if err := check(root, baseOwners, &out); err != nil && !strings.Contains(err.Error(), "violations") {
+		t.Fatalf("check: %v\n%s", err, out.String())
+	}
+	var findings []string
+	for _, line := range strings.Split(out.String(), "\n") {
+		parts := strings.SplitN(line, ": ", 3)
+		if len(parts) == 3 {
+			findings = append(findings, parts[0]+": "+parts[1])
+		}
+	}
+	return findings
+}
+
+const (
+	query        = "services/tadoku-api/sql/logs/q.sql"
+	contests     = "services/tadoku-api/sql/contests/q.sql"
+	scoring      = "services/tadoku-api/sql/scoring/q.sql"
+	migration    = "services/tadoku-api/migrations/0079_x.up.sql"
+	oldMigration = "services/tadoku-api/migrations/0073_x.up.sql"
+	goTest       = "services/tadoku-api/features/logs/logs_test.go"
+	seed         = ".dev/seed.sql"
+)
+
+type checkCase struct {
+	name, path, source, want string
+}
+
+// runCases checks each case's file alone and compares the findings with its comma-separated "line: rule" list.
+func runCases(t *testing.T, cases []checkCase) {
+	t.Helper()
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			got := run(t, map[string]string{tt.path: tt.source}, nil)
+			var want []string
+			for _, finding := range strings.Split(tt.want, ", ") {
+				if finding != "" {
+					want = append(want, tt.path+":"+finding)
+				}
+			}
+			if !slices.Equal(got, want) {
+				t.Fatalf("findings=%q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestCheck(t *testing.T) {
+	goFile := func(body string) string {
+		return "package logs\n\nfunc f() {\n" + body + "\n}\n"
+	}
+	runCases(t, []checkCase{
+		{"uppercase keywords", query,
+			"-- name: A :many\nSELECT id FROM logs;\n",
+			"2: keyword-case"},
+		{"uppercase string literals", query,
+			"select id from logs where kind = 'INSERT';\n",
+			""},
+		{"comma without space", query,
+			"select id,user_id from logs;\n",
+			"1: comma-space"},
+		{"space before comma", query,
+			"select id , user_id from logs;\n",
+			"1: comma-space"},
+		{"comma then space", query,
+			"select id, user_id from logs;\n",
+			""},
+		{"one-line statement", query,
+			"select id from logs where id = 1 and user_id = 2;\n",
+			""},
+		{"clause sharing a line", query,
+			"select id\nfrom logs where id = 1;\n",
+			"2: clause-line"},
+		{"clause per line", query,
+			"select id\nfrom logs\nwhere id in (select log_id from logs where id = 1)\norder by id;\n",
+			""},
+		{"multi-line subquery", query,
+			"select id\nfrom logs\nwhere exists (\n  select 1 from logs\n  where id = 1\n);\n",
+			"4: clause-line"},
+		{"join sharing a line", query,
+			"select logs.id\nfrom logs join users on users.id = logs.user_id;\n",
+			"2: clause-line"},
+		{"join on its own line", query,
+			"select logs.id\nfrom logs\nleft join users on users.id = logs.user_id;\n",
+			""},
+		{"delete from", query,
+			"delete from logs\nwhere id = 1;\n",
+			""},
+		{"conditions sharing a line", query,
+			"select id\nfrom logs\nwhere id = 1 and user_id = 2;\n",
+			"3: condition-line"},
+		{"trailing and", query,
+			"select id\nfrom logs\nwhere id = 1 and\n  user_id = 2;\n",
+			"3: condition-line"},
+		{"leading and", query,
+			"select id\nfrom logs\nwhere (id = 1 or id = 3)\n  and user_id between 1 and 2;\n",
+			""},
+		{"join conditions sharing a line", query,
+			"select logs.id\nfrom logs\n" +
+				"join users on users.id = logs.user_id and users.tenant = logs.tenant\nwhere logs.id = 1;\n",
+			"3: condition-line"},
+		{"join conditions leading", query,
+			"select logs.id\nfrom logs\njoin users\n  on users.id = logs.user_id\n  and users.tenant = logs.tenant;\n",
+			""},
+		{"distinct on", query,
+			"select distinct on (id) id, a and b as both\nfrom logs;\n",
+			""},
+		{"conflict update with or", query,
+			"insert into logs (id, x)\nvalues (1, 2)\non conflict (id) do update set x = excluded.x or logs.x;\n",
+			""},
+		{"one-line case", query,
+			"select case when id = 1 then 'a' else 'b' end\nfrom logs;\n",
+			"1: case-line"},
+		{"multi-line case", query,
+			"select\n  case\n    when id = 1 then 'a'\n    else 'b'\n  end\nfrom logs;\n",
+			""},
+		{"rows sharing a line", query,
+			"insert into logs (id, user_id)\nvalues (1, 2), (3, 4);\n",
+			"2: row-line"},
+		{"row per line", query,
+			"insert into logs (id, user_id)\nvalues\n  (1, 2),\n  (3, 4);\n",
+			""},
+		{"rows wrapped differently", query,
+			"insert into logs (id, user_id, kind)\nvalues\n  (1, 2,\n   'a'),\n  (3,\n   4, 'b');\n",
+			"5: row-wrap"},
+		{"rows wrapped alike", query,
+			"insert into logs (id, user_id, kind)\nvalues\n  (1, 2,\n   'a'),\n  (3, 4,\n   'b');\n",
+			""},
+
+		{"values after the column list", query,
+			"insert into logs (\n  id,\n  user_id\n) values (\n  1,\n  2\n);\n",
+			""},
+		{"conflict target after rows", query,
+			"insert into logs (id, user_id)\nvalues (1, 2)\non conflict (id) do nothing;\n",
+			""},
+		{"one-line CTE body", query,
+			"with x as (\n  select id from logs where id = 1\n)\nselect id\nfrom x;\n",
+			""},
+		{"locked alias", query,
+			"select l.id\nfrom logs l\nfor update of l;\n",
+			""},
+
+		{"go uppercase keywords", goTest,
+			goFile("\tdb.Exec(ctx, \"DELETE FROM logs\")"),
+			"4: keyword-case"},
+		{"go concatenated statement", goTest,
+			goFile("\tdb.Exec(ctx, \"select id \"+\n\t\t\"from logs\")"),
+			"4: go-raw-string"},
+		{"go concatenated keywords", goTest,
+			goFile("\tdb.Exec(ctx, \"update \"+\"logs SET id = 1\")"),
+			"4: keyword-case"},
+		{"go concatenated statement outside a call", goTest,
+			goFile("\tq := \"update logs set amount = 0 \" + \"WHERE id = 1\"\n\t_ = q"),
+			"4: keyword-case"},
+		{"go concatenated constant", goTest,
+			"package logs\n\nconst q = \"update logs set amount = 0 \" + \"WHERE id = 1\"\n",
+			"3: keyword-case"},
+		{"go continuation not indented", goTest,
+			goFile("\tdb.QueryRow(ctx, `select id\nfrom logs`)"),
+			"5: go-indent"},
+		{"go continuation indented", goTest,
+			goFile("\tdb.QueryRow(ctx, `select id\n\t\tfrom logs\n\t\twhere id = 1\n\t\t  and user_id = 2`)"),
+			""},
+		{"go statement on its own line", goTest,
+			goFile("\tdb.Exec(ctx,\n\t\t`select id\n\t\tfrom logs`,\n\t)"),
+			""},
+		{"go clause sharing a line", goTest,
+			goFile("\tdb.QueryRow(ctx, `select id\n\t\tfrom logs where id = 1`)"),
+			"5: clause-line"},
+		{"go constant statement", goTest,
+			"package logs\n\nconst q = `SELECT 1`\n\nfunc f() { db.Exec(ctx, q) }\n",
+			"3: keyword-case"},
+		{"go statement in a local variable", "services/tadoku-api/infra/postgres/x.go",
+			"package postgres\n\nfunc f() {\n\tq := \"DELETE FROM logs\"\n\tpool.Exec(ctx, q)\n}\n",
+			"4: keyword-case, 4: table-query"},
+		{"go bound value", goTest,
+			goFile("\tdb.Exec(ctx, statement, \"BEGIN\")"),
+			""},
+		{"go batch statement", goTest,
+			goFile("\tbatch.Queue(\"DELETE FROM logs\")"),
+			"4: keyword-case"},
+		{"go statement passed to a helper", goTest,
+			goFile("\twriteRows(t, `update logs\n\t\tset id = 1\n\t\twhere id = 2 and user_id = 3`)"),
+			"6: condition-line"},
+		{"go one-line statement around a constant", goTest,
+			"package logs\n\nconst cols = \"id, user_id\"\n\n" +
+				"func f() { db.Query(ctx, \"select \"+cols+\" from logs where id = $1\", id) }\n",
+			""},
+		{"go constant reused in another statement", "services/tadoku-api/infra/postgres/x.go",
+			"package postgres\n\nconst base = \"select 1\"\n\nfunc f() {\n\ttx.QueryRow(ctx, base)\n" +
+				"\ttx.QueryRow(ctx, base+\" from logs\")\n}\n",
+			"3: table-query"},
+		{"go statement in a fixture list", goTest,
+			"package logs\n\nvar fixtures = []string{\n\t`select id\n\tfrom logs where id = 1`,\n}\n",
+			"5: clause-line"},
+		{"go statement in a struct field", goTest,
+			"package logs\n\nvar cases = []struct{ sql string }{\n\t{sql: \"update logs set id=1,user_id=2\"},\n}\n",
+			"4: comma-space"},
+		{"go message naming no owned table", "services/tadoku-api/infra/postgres/x.go",
+			"package postgres\n\nfunc f() { slog.Info(\"delete from cache\") }\n",
+			""},
+		{"go statement built at run time", goTest,
+			goFile("\tdb.QueryRow(ctx, \"select count(*) \"+where)"),
+			""},
+		{"generated Go", "services/tadoku-api/internal/x/x.sql.go",
+			"// Code generated by sqlc. DO NOT EDIT.\n\npackage x\n\n" +
+				"func f() { pool.Exec(ctx, \"delete from logs\") }\n",
+			""},
+		{"table query outside sqlc", "services/tadoku-api/internal/x/x.go",
+			"package x\n\nfunc f() { pool.Exec(ctx, \"delete from logs\") }\n",
+			"3: table-query"},
+		{"session query outside sqlc", "services/tadoku-api/infra/postgres/tx.go",
+			"package postgres\n\nfunc f() { tx.Exec(ctx, \"select set_config($1, $2, true)\", a, b) }\n",
+			""},
+		{"test fixture package", "services/tadoku-api/internal/testpostgres/seed.go",
+			"package testpostgres\n\nfunc f() { pool.Exec(ctx, \"delete from logs\") }\n",
+			""},
+	})
+}

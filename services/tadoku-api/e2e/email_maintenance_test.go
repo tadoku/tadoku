@@ -56,7 +56,8 @@ func TestEmailWorkerReconciliation(t *testing.T) {
 					var jobID int64
 					err := ownerPool.QueryRow(ctx, `update jobs
 						set state = 'failed', attempts = 5, failed_at = now(), last_error = 'lease_expired'
-						where tenant = 'tadoku/prod' and payload->>'email_id' = $1
+						where tenant = 'tadoku/prod'
+						  and payload->>'email_id' = $1
 						returning id`, id.String()).Scan(&jobID)
 					if err != nil {
 						t.Fatal(err)
@@ -69,10 +70,11 @@ func TestEmailWorkerReconciliation(t *testing.T) {
 							where id = $1`, jobID, uuid.New())
 					} else if name == "pending replay" || name == "running replay" {
 						_, err = ownerPool.Exec(ctx, `insert into jobs (
-							tenant, task_type, payload, replay_of_id, replay_actor, replay_reason, next_attempt_at
-						)
-						select tenant, task_type, payload, id, 'fixture', 'repaired', now() + interval '1 day'
-						from jobs where id = $1`, jobID)
+								tenant, task_type, payload, replay_of_id, replay_actor, replay_reason, next_attempt_at
+							)
+							select tenant, task_type, payload, id, 'fixture', 'repaired', now() + interval '1 day'
+							from jobs
+							where id = $1`, jobID)
 						if err == nil && name == "running replay" {
 							_, err = ownerPool.Exec(ctx, `update jobs
 								set state = 'running', claim_token = $2, lease_expires_at = now() + interval '1 day'
@@ -161,32 +163,45 @@ func TestEmailWorkerReconciliationRules(t *testing.T) {
 
 	const failSend = `update jobs
 		set state = 'failed', attempts = 5, failed_at = now(), last_error = 'handler_error'
-		where tenant = $1 and task_type = 'email.send.v1' and payload->>'email_id' = $2`
+		where tenant = $1
+		  and task_type = 'email.send.v1'
+		  and payload->>'email_id' = $2`
 	const failReplay = `insert into jobs (
 			tenant, task_type, payload, state, attempts, failed_at, last_error,
 			replay_of_id, replay_actor, replay_reason
 		)
 		select tenant, task_type, payload, 'failed', 5, now(), 'rejected', id, 'fixture', 'retried'
-		from jobs where tenant = $1 and payload->>'email_id' = $2`
+		from jobs
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	const pendingOtherType = `insert into jobs (tenant, task_type, payload, next_attempt_at)
 		select tenant, 'email.other.v1', payload, now() + interval '1 day'
-		from jobs where tenant = $1 and payload->>'email_id' = $2`
+		from jobs
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	const extraFields = `update jobs
 		set state = 'failed', attempts = 5, failed_at = now(), last_error = 'handler_error',
 			payload = payload || '{"extra":true}'
-		where tenant = $1 and payload->>'email_id' = $2`
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	const failExtraReplay = `insert into jobs (
 			tenant, task_type, payload, state, attempts, failed_at, last_error,
 			replay_of_id, replay_actor, replay_reason
 		)
 		select tenant, task_type, payload || '{"extra":true}', 'failed', 5, now(), 'rejected', id, 'fixture', 'retried'
-		from jobs where tenant = $1 and payload->>'email_id' = $2`
+		from jobs
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	const pendingExtraFields = `insert into jobs (tenant, task_type, payload, next_attempt_at)
 		select tenant, task_type, payload || '{"extra":true}', now() + interval '1 day'
-		from jobs where tenant = $1 and payload->>'email_id' = $2`
+		from jobs
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	const completedSend = `insert into jobs (tenant, task_type, payload, state, attempts, completed_at)
 		select tenant, task_type, payload, 'completed', 1, now()
-		from jobs where tenant = $1 and payload->>'email_id' = $2`
+		from jobs
+		where tenant = $1
+		  and payload->>'email_id' = $2`
 	cases := []struct {
 		name     string
 		key      tenant.Key
@@ -198,7 +213,8 @@ func TestEmailWorkerReconciliationRules(t *testing.T) {
 			key:  tenant.Production(),
 			fixtures: []string{`update jobs
 				set state = 'failed', attempts = 5, failed_at = now(), last_error = null
-				where tenant = $1 and payload->>'email_id' = $2`},
+				where tenant = $1
+				  and payload->>'email_id' = $2`},
 			want: email.Failed{Error: "attempts_exhausted"},
 		},
 		{
@@ -219,7 +235,8 @@ func TestEmailWorkerReconciliationRules(t *testing.T) {
 			fixtures: []string{`update jobs
 				set task_type = 'email.other.v1', state = 'failed', attempts = 5, failed_at = now(),
 					last_error = 'handler_error'
-				where tenant = $1 and payload->>'email_id' = $2`},
+				where tenant = $1
+				  and payload->>'email_id' = $2`},
 			want: email.Pending{},
 		},
 		{

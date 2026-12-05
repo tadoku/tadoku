@@ -1,0 +1,37 @@
+# Table owners, checked by tools/ci/sqlstyle.
+#
+# Each table maps to the sql/<feature>/ directories that own it. Only an owner
+# writes the table (insert, update, delete, merge, truncate) or reads it as a
+# query's main table, the first table after from. Other features join it, read
+# it in a subquery expression (exists, in, a scalar subquery) or ask an owner.
+# A CTE may not take a table's name.
+#
+# A table with several owners is a migration in progress towards one owner: a
+# change may remove an owner from an existing table but never add one.
+access_tokens: [tokens]
+accounts: [identity, identityreads]
+announcements: [announcements]
+contest_events: [contestevents]
+contest_logs: [contests, logs, leaderboard]
+contest_registrations: [contests, leaderboard]
+contests: [contests, scoring]
+emails: [email]
+jobs: [jobqueue]
+languages: [languages]
+leaderboard_versions: [leaderboard]
+log_tags: [logs]
+logs: [logs, leaderboard]
+moderation_audit_log: [audit]
+pages: [pages]
+pages_content: [pages]
+permission_relationships: [authz]
+platform_scoring_config: [scoring]
+posts: [posts]
+posts_content: [posts]
+recovery_tokens: [identity]
+scoring_rule_sets: [scoring]
+scoring_rules: [scoring]
+sessions: [identity]
+tenant_overrides: [tenantlifecycle]
+tenants: [tenantlifecycle, jobqueue, tokens]
+users: [identity, profile]

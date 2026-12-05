@@ -11,7 +11,8 @@ func TestIdentityAccountDeletionQueuedBehindFilingFails(t *testing.T) {
 	resetAccountDeletion(t)
 	request := selfServiceDeletion(t)
 	filing := holdRow(t, "select 1 from accounts where user_id = $1 for update", readerUserID)
-	_, err := filing.Exec(t.Context(), `update users set deletion_locked_at = '2026-09-12 12:00:00'
+	_, err := filing.Exec(t.Context(), `update users
+		set deletion_locked_at = '2026-09-12 12:00:00'
 		where id = $1`, readerUserID)
 	if err != nil {
 		t.Fatal(err)

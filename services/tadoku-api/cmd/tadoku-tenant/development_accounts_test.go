@@ -50,7 +50,8 @@ func developmentDatabase(t *testing.T) *testpostgres.Database {
 		and c.relrowsecurity and not c.relforcerowsecurity
 		from pg_class c
 		join pg_roles r on r.oid = c.relowner
-		where c.oid = 'accounts'::regclass and r.rolname = $1`,
+		where c.oid = 'accounts'::regclass
+		  and r.rolname = $1`,
 		name,
 	).Scan(&ownerBypasses)
 	if err != nil || !ownerBypasses {
@@ -101,7 +102,8 @@ func assertDevelopmentFixtures(t *testing.T, db *testpostgres.Database, key, pas
 		err := db.Pool.QueryRow(t.Context(), `select a.email, u.display_name, a.password_hash
 			from accounts a
 			join users u on (u.tenant, u.id) = (a.tenant, a.user_id)
-			where a.tenant = $1 and a.user_id = $2`,
+			where a.tenant = $1
+			  and a.user_id = $2`,
 			key,
 			fixture.id,
 		).Scan(&email, &name, &hash)
@@ -241,13 +243,15 @@ func TestDevelopmentAccountsPreserveBranchChanges(t *testing.T) {
 			_, err = db.Pool.Exec(t.Context(), `update accounts
 				set email = 'changed@example.com', email_normalized = 'changed@example.com',
 				password_hash = $1, state = 'inactive', updated_at = now() - interval '1 day'
-				where tenant = $2 and user_id = $3`, string(hash), developmentTenant, developmentAdmin)
+				where tenant = $2
+				  and user_id = $3`, string(hash), developmentTenant, developmentAdmin)
 			if err != nil {
 				t.Fatal(err)
 			}
 			_, err = db.Pool.Exec(t.Context(), `update users
 				set display_name = 'Branch name', deleted_at = now(), deletion_locked_at = now()
-				where tenant = $1 and id = $2`, developmentTenant, developmentAdmin)
+				where tenant = $1
+				  and id = $2`, developmentTenant, developmentAdmin)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -298,14 +302,17 @@ func TestDevelopmentAccountsSkipDeletedUser(t *testing.T) {
 	}
 	_, err := db.Pool.Exec(t.Context(), `with deleted_account as (
 			delete from accounts
-			where tenant = $1 and user_id = $2::uuid
+			where tenant = $1
+			  and user_id = $2::uuid
 		), deleted_relationships as (
 			delete from permission_relationships
-			where tenant = $1 and subject_id = $2::text
+			where tenant = $1
+			  and subject_id = $2::text
 		)
 		update users
 		set display_name = 'Deleted participant', deletion_locked_at = now(), deleted_at = now()
-		where tenant = $1 and id = $2`,
+		where tenant = $1
+		  and id = $2`,
 		developmentTenant,
 		developmentAdmin,
 	)
@@ -355,7 +362,9 @@ func TestDevelopmentAccountsRefuseConcurrentBan(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := db.Pool.Exec(t.Context(), `delete from permission_relationships
-		where tenant = $1 and relation = 'admins' and subject_id = $2`,
+		where tenant = $1
+		  and relation = 'admins'
+		  and subject_id = $2`,
 		developmentTenant,
 		developmentAdmin,
 	)
@@ -402,7 +411,8 @@ func TestDevelopmentAccountsRefuseConcurrentBan(t *testing.T) {
 	var relations []string
 	err = db.Pool.QueryRow(t.Context(), `select coalesce(array_agg(relation order by relation), '{}')
 		from permission_relationships
-		where tenant = $1 and subject_id = $2`,
+		where tenant = $1
+		  and subject_id = $2`,
 		developmentTenant,
 		developmentAdmin,
 	).Scan(&relations)
@@ -425,7 +435,9 @@ func TestDevelopmentAccountsBanIsPerTenant(t *testing.T) {
 		t.Helper()
 		_, err := db.Pool.Exec(t.Context(), `update permission_relationships
 			set relation = 'banned'
-			where tenant = $1 and relation = 'admins' and subject_id = $2`,
+			where tenant = $1
+			  and relation = 'admins'
+			  and subject_id = $2`,
 			key,
 			developmentAdmin,
 		)
@@ -495,8 +507,10 @@ func TestDevelopmentAccountsCanonicalAge(t *testing.T) {
 	err = db.Pool.QueryRow(t.Context(), `select a.created_at = canonical.created_at at time zone 'UTC'
 		and a.created_at < now() - interval '1 month'
 		from accounts a
-		join users canonical on canonical.tenant = 'tadoku/prod' and canonical.id = a.user_id
-		where a.tenant = $1 and a.user_id = $2`, developmentTenant, developmentReader).Scan(&sameAge)
+		join users canonical on canonical.tenant = 'tadoku/prod'
+		  and canonical.id = a.user_id
+		where a.tenant = $1
+		  and a.user_id = $2`, developmentTenant, developmentReader).Scan(&sameAge)
 	if err != nil || !sameAge {
 		t.Fatalf("new branch reader lost canonical fixture age: %v", err)
 	}

@@ -31,4 +31,4 @@ it, then rebase those onto `main`. See [Tadoku API database](../tadoku-api/datab
 ## CMS-managed content
 
 Public page copy, such as the Contact and About pages, is edited in the admin
-CMS only, never as a frontend change, migration or SQL rewrite.
+CMS only, never as a frontend change or SQL rewrite.

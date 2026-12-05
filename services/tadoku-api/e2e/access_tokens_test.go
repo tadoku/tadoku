@@ -33,8 +33,8 @@ func TestAccessTokenEmailRoutes(t *testing.T) {
 	raw := prefix(key) + strings.Repeat("a", 43)
 	digest := sha256.Sum256([]byte(raw))
 	tokenID := uuid.New()
-	_, err := api.db.Pool.Exec(t.Context(), `insert into access_tokens(tenant,id,name,token_hash,scopes,expires_at)
- values ($1,$2,'test',$3,array['email:read'],$4::timestamptz+interval '1 hour')`,
+	_, err := api.db.Pool.Exec(t.Context(), `insert into access_tokens(tenant, id, name, token_hash, scopes, expires_at)
+		values ($1, $2, 'test', $3, array['email:read'], $4::timestamptz+interval '1 hour')`,
 		key.String(), tokenID, hex.EncodeToString(digest[:]), now)
 	if err != nil {
 		t.Fatal(err)
@@ -107,8 +107,8 @@ func TestAccessTokenEmailRoutes(t *testing.T) {
 			"update access_tokens set expires_at=@now::timestamptz+interval '1 hour',revoked_at=@now where id=@id",
 			401,
 		},
-		{"wrong scope", "update access_tokens set revoked_at=null,scopes=array['other'] where id=@id", 401},
-		{"extra scope", "update access_tokens set scopes=array['email:read','other'] where id=@id", 401},
+		{"wrong scope", "update access_tokens set revoked_at = null, scopes = array['other'] where id = @id", 401},
+		{"extra scope", "update access_tokens set scopes = array['email:read', 'other'] where id = @id", 401},
 		{"no scope", "update access_tokens set scopes=array[]::text[] where id=@id", 401},
 		{"nonstandard bounds", "update access_tokens set scopes='[0:0]={email:read}'::text[] where id=@id", 401},
 		{"two dimensions", "update access_tokens set scopes=array[['email:read']] where id=@id", 401},
@@ -163,8 +163,8 @@ func TestAccessTokenCanonicalDeploymentAndAudit(t *testing.T) {
 	raw := "tdk_at_tadoku_prod_" + base64.RawURLEncoding.EncodeToString(secret)
 	hash := sha256.Sum256([]byte(raw))
 	tokenID := uuid.New()
-	_, err := api.db.Pool.Exec(t.Context(), `insert into access_tokens(tenant,id,name,token_hash,scopes,expires_at)
-  values ('tadoku/prod',$1,'canonical development',$2,array['email:read'],now()+interval '1 hour')`,
+	_, err := api.db.Pool.Exec(t.Context(), `insert into access_tokens(tenant, id, name, token_hash, scopes, expires_at)
+		values ('tadoku/prod', $1, 'canonical development', $2, array['email:read'], now()+interval '1 hour')`,
 		tokenID, hex.EncodeToString(hash[:]))
 	if err != nil {
 		t.Fatal(err)
@@ -200,9 +200,12 @@ func TestAccessTokenCanonicalDeploymentAndAudit(t *testing.T) {
 	check(handler, 200)
 
 	var audits int
-	err = api.db.Pool.QueryRow(t.Context(), `select count(*) from moderation_audit_log
-  where tenant='tadoku/prod' and action='read_email' and user_id=$1
-    and metadata->>'access_token_id'=$2`, tokenID, tokenID.String()).Scan(&audits)
+	err = api.db.Pool.QueryRow(t.Context(), `select count(*)
+		from moderation_audit_log
+		where tenant='tadoku/prod'
+		  and action='read_email'
+		  and user_id=$1
+		  and metadata->>'access_token_id'=$2`, tokenID, tokenID.String()).Scan(&audits)
 	if err != nil || audits != 1 {
 		t.Errorf("canonical token audit count=%d error=%v, want 1", audits, err)
 	}

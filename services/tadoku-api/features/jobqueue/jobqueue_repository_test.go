@@ -26,7 +26,8 @@ func TestClaimReturnsTenantForFencedTransitions(t *testing.T) {
 
 	if _, err := db.Pool.Exec(t.Context(), `
 		insert into jobs (tenant, task_type, payload)
-		select $1, $2, '{"year":2026}'::jsonb from generate_series(1, 4)`,
+		select $1, $2, '{"year":2026}'::jsonb
+		from generate_series(1, 4)`,
 		key.String(), string(jobs.LeaderboardInvalidateOfficialV1),
 	); err != nil {
 		t.Fatal(err)
@@ -166,7 +167,8 @@ func TestClaimLimitsKnownTypesAndFencesExpiredLeases(t *testing.T) {
 	})
 
 	if _, err := db.Pool.Exec(tenantCtx, `update jobs
-		set lease_expires_at=clock_timestamp()-interval '1 second' where id=$1`, first.ID); err != nil {
+		set lease_expires_at=clock_timestamp()-interval '1 second'
+		where id=$1`, first.ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -195,7 +197,8 @@ func TestClaimLimitsKnownTypesAndFencesExpiredLeases(t *testing.T) {
 	})
 
 	if _, err := db.Pool.Exec(tenantCtx, `update jobs
-		set lease_expires_at=clock_timestamp()-interval '1 second' where state='running'`); err != nil {
+		set lease_expires_at=clock_timestamp()-interval '1 second'
+		where state='running'`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -263,7 +266,7 @@ func TestReducedAttemptLimitFailsDuePendingTask(t *testing.T) {
 	})
 
 	var state, code string
-	if err := db.Pool.QueryRow(tenantCtx, `select state,last_error from jobs`).Scan(&state, &code); err != nil {
+	if err := db.Pool.QueryRow(tenantCtx, `select state, last_error from jobs`).Scan(&state, &code); err != nil {
 		t.Fatal(err)
 	}
 	if state != "failed" || code != "attempts_exhausted" {
@@ -292,7 +295,8 @@ func TestTransitionsRejectDatabaseExpiredLease(t *testing.T) {
 	})
 
 	if _, err := db.Pool.Exec(tenantCtx, `update jobs
-		set lease_expires_at=clock_timestamp()-interval '1 second' where state='running'`); err != nil {
+		set lease_expires_at=clock_timestamp()-interval '1 second'
+		where state='running'`); err != nil {
 		t.Fatal(err)
 	}
 

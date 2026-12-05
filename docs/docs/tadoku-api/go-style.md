@@ -72,15 +72,4 @@ code in an unrelated change.
 
 ## SQL in Go
 
-- A statement that does not fit on one line is a multi-line raw string,
-  one clause per line, indented one tab inside the call:
-
-  ```go
-  err = db.Pool.QueryRow(ctx, `select count(*), count(*) filter (where actual <> expected)
-  	from tenant_transport_rows`).Scan(&stored, &misfiled)
-  ```
-
-- A fixture `insert` with several rows puts one row per line. When rows must
-  wrap, wrap every row at the same columns so the rows still read as a table.
 - Arguments to a multi-line statement go on their own line after the string.
-- SQL keywords follow [SQL style](./database.md#sql-style).

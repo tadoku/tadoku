@@ -13,9 +13,6 @@ build again. `.depolicy.yaml` lists its four parts and where each lives.
 
 ## Rules
 
-- **Queries on a table live only in the repository of the feature that owns
-  it,** or in an owner-only application such as `app/tenantlifecycle`.
-  `internal/` and `infra/` hold no table queries.
 - **Core logic provides the complete set of building blocks for its domain,**
   so features compose them instead of extending it. Its options and
   configuration still follow current needs.

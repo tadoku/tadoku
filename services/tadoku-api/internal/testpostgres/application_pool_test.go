@@ -38,7 +38,8 @@ func TestApplicationPoolPrivilegesAndCleanup(t *testing.T) {
 		has_table_privilege('users', 'SELECT') and has_table_privilege('users', 'INSERT')
 			and has_table_privilege('users', 'UPDATE') and has_table_privilege('users', 'DELETE'),
 		has_sequence_privilege('jobs_id_seq', 'USAGE')
-		from pg_roles r where r.rolname = current_user
+		from pg_roles r
+		where r.rolname = current_user
 	`).Scan(&role, &superuser, &bypass, &owned, &memberships, &metadataSelect, &metadataWrite, &dml, &sequenceUsage)
 	if err != nil {
 		t.Fatal(err)

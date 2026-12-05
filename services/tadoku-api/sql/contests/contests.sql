@@ -53,7 +53,11 @@ with matches as materialized (
     matches.deleted_at
   from matches
   inner join users on users.id = matches.owner_user_id
-  order by case when sqlc.narg(starts_after)::date is not null then matches.contest_start end asc, matches.created_at desc
+  order by
+    case
+      when sqlc.narg(starts_after)::date is not null then matches.contest_start
+    end asc,
+    matches.created_at desc
   limit sqlc.arg(page_size)
   offset sqlc.arg(start_from)
 ), total as (
@@ -79,7 +83,11 @@ select
   total.total_size
 from total
 left join page on true
-order by case when sqlc.narg(starts_after)::date is not null then page.contest_start end asc, page.created_at desc;
+order by
+  case
+    when sqlc.narg(starts_after)::date is not null then page.contest_start
+  end asc,
+  page.created_at desc;
 
 -- name: CountContestsCreatedByUserForYear :one
 select count(id)
@@ -185,16 +193,9 @@ select
   count(distinct logs.language_code) as language_count
 from contests
 left join contest_logs on contest_logs.contest_id = contests.id
-left join logs on contest_logs.log_id = logs.id and logs.deleted_at is null
+left join logs on contest_logs.log_id = logs.id
+  and logs.deleted_at is null
 where contests.id = sqlc.arg('contest_id');
-
--- name: ListLanguagesForContest :many
-select code, name
-from languages
-left join contests
-  on languages.code = any(language_code_allow_list)
-where id = sqlc.arg(contest_id)
-order by name asc;
 
 -- name: FindContestRegistrationForUser :one
 select
@@ -302,7 +303,9 @@ with detached as (
     )
   returning log_id
 )
-select log_id from detached order by log_id;
+select log_id
+from detached
+order by log_id;
 
 -- name: ListYearlyContestRegistrations :many
 with matches as materialized (

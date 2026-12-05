@@ -32,7 +32,7 @@ func TestResetClearsWritesAndPreservesStaticData(t *testing.T) {
 		'languages', (select jsonb_agg(to_jsonb(l) order by code) from languages l),
 		'scoring_rules', (select jsonb_agg(to_jsonb(s) order by id) from scoring_rules s),
 		'migration', (select to_jsonb(m) from schema_migrations m)
-	)::text`
+		)::text`
 	var before string
 	if err := db.Pool.QueryRow(t.Context(), staticState).Scan(&before); err != nil {
 		t.Fatal(err)

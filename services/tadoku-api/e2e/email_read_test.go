@@ -120,7 +120,7 @@ func emailReadAuthorizationAuditAndPagination(t *testing.T) {
 	}
 	key, _ := tenant.Parse("e2e/alpha-0000000a")
 	if _, err := api.db.Pool.Exec(ctx,
-		"insert into tenants(key,kind) values ($1,'test') on conflict do nothing",
+		"insert into tenants(key, kind) values ($1, 'test') on conflict do nothing",
 		key.String()); err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestEmailRetention(t *testing.T) {
 
 func emailRetention(t *testing.T, ctx context.Context, now time.Time) {
 	key, _ := tenant.Parse("e2e/email-retention")
-	if _, err := api.db.Pool.Exec(ctx, "insert into tenants(key,kind) values ($1,'test')", key.String()); err != nil {
+	if _, err := api.db.Pool.Exec(ctx, "insert into tenants(key, kind) values ($1, 'test')", key.String()); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {

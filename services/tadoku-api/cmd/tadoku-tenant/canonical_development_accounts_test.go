@@ -191,9 +191,13 @@ func TestCanonicalDevelopmentAccountsTenantIsolation(t *testing.T) {
 		var rows string
 		err := db.Pool.QueryRow(t.Context(), `select jsonb_agg(item order by item::text)::text
 			from (
-				select to_jsonb(u) as item from users u where tenant = $1
+				select to_jsonb(u) as item
+				from users u
+				where tenant = $1
 				union all
-				select to_jsonb(a) from accounts a where tenant = $1
+				select to_jsonb(a)
+				from accounts a
+				where tenant = $1
 			) branch_rows`,
 			developmentTenant,
 		).Scan(&rows)

@@ -187,19 +187,8 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 	}
 
 	privateID := uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2")
-	private, err := repository.FindContestByID(tenantCtx, findParameters{ID: privateID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	languages, err := repository.ListLanguagesForContest(tenantCtx, private.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(languages) != 2 {
-		t.Fatalf("languages=%+v, want two", languages)
-	}
-	if got := []string{languages[0].Name, languages[1].Name}; !reflect.DeepEqual(got, []string{"English", "Japanese"}) {
-		t.Errorf("language names=%v", got)
+	if _, err := repository.FindContestByID(tenantCtx, findParameters{ID: privateID}); err != nil {
+		t.Fatalf("private contest by ID: %v", err)
 	}
 
 	latest, err := repository.FindLatestOfficialContest(tenantCtx)
@@ -313,7 +302,9 @@ func TestContestsRepositoryCountsEveryContestCreatedByUserInYear(t *testing.T) {
 			'11111111-1111-4111-8111-111111111111', 'Owner One', n % 2 = 0,
 			'2025-01-01', '2025-01-31', '2025-01-01', 'Current year ' || n, '{}', n % 2 = 1,
 			'2026-01-01'::timestamp + n * interval '1 day', '2026-01-01',
-			case when n = 12 then '2026-02-01'::timestamp end
+			case
+				when n = 12 then '2026-02-01'::timestamp
+			end
 		from generate_series(1, 12) as n;
 
 		insert into contests (

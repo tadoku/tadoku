@@ -30,7 +30,8 @@ const tenantScopedTablesSQL = `select c.oid::regclass::text
 
 const ownedSequencesSQL = `select distinct s.oid::regclass::text
 	from pg_depend d
-	join pg_class s on s.oid = d.objid and s.relkind = 'S'
+	join pg_class s on s.oid = d.objid
+	  and s.relkind = 'S'
 	where d.refobjid = any($1::regclass[])
 		and d.deptype in ('a', 'i')
 	order by 1`

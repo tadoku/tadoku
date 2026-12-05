@@ -80,7 +80,8 @@ func TestPagesRepositoryUpdatePage(t *testing.T) {
 	var count int
 	if err := db.Pool.QueryRow(tenantCtx, `
 		select current_content_id, (select count(*) from pages_content where page_id = $1)
-		from pages where id = $1`, id).Scan(&contentID, &count); err != nil {
+		from pages
+		where id = $1`, id).Scan(&contentID, &count); err != nil {
 		t.Fatal(err)
 	}
 	if contentID != uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa") || count != 1 {
@@ -158,7 +159,8 @@ func TestPagesRepositoryUpdatePage(t *testing.T) {
 	var title, body string
 	var createdAt time.Time
 	if err := db.Pool.QueryRow(tenantCtx, `
-		select title, html, created_at from pages_content
+		select title, html, created_at
+		from pages_content
 		where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'`).Scan(&title, &body, &createdAt); err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +170,8 @@ func TestPagesRepositoryUpdatePage(t *testing.T) {
 
 	if err := db.Pool.QueryRow(tenantCtx, `
 		select pages_content.created_at
-		from pages join pages_content on pages_content.id = pages.current_content_id
+		from pages
+		join pages_content on pages_content.id = pages.current_content_id
 		where pages.id = $1`, id).Scan(&createdAt); err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +182,7 @@ func TestPagesRepositoryUpdatePage(t *testing.T) {
 	const snapshotSQL = `select jsonb_build_object(
 		'pages', (select jsonb_agg(to_jsonb(p) order by id) from pages p),
 		'html', (select jsonb_agg(to_jsonb(c) order by id) from pages_content c)
-	)::text`
+		)::text`
 
 	for _, test := range []struct {
 		name   string

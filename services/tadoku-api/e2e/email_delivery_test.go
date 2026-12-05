@@ -168,7 +168,7 @@ func TestEmailWorkerDelivery(t *testing.T) {
 				if !tc.production {
 					key, _ = tenant.Parse("e2e/email-worker")
 					if _, err := ownerPool.Exec(t.Context(),
-						"insert into tenants(key,kind) values ($1,'test')",
+						"insert into tenants(key, kind) values ($1, 'test')",
 						key.String()); err != nil {
 						t.Fatal(err)
 					}
@@ -210,7 +210,8 @@ func TestEmailWorkerDelivery(t *testing.T) {
 					err := ownerPool.QueryRow(ctx,
 						`select e.status, j.state, j.attempts
 						from emails e
-						join jobs j on j.tenant = e.tenant and j.payload->>'email_id' = e.id::text
+						join jobs j on j.tenant = e.tenant
+						  and j.payload->>'email_id' = e.id::text
 						where e.id = $1`,
 						id).Scan(&status,
 						&state,
@@ -318,7 +319,7 @@ func TestEmailGuessedJobTenant(t *testing.T) {
 	id := writeEmail(t, productionCtx, service, recoveryMail())
 	key, _ := tenant.Parse("e2e/email-guess")
 	if _, err := api.db.Pool.Exec(t.Context(),
-		"insert into tenants(key,kind) values ($1,'test')",
+		"insert into tenants(key, kind) values ($1, 'test')",
 		key.String()); err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +363,8 @@ func TestEmailDeliveryAfterSettlement(t *testing.T) {
 		defer close(settled)
 		tag, err := api.db.Pool.Exec(ctx, `update jobs
 			set state = 'failed', attempts = 5, failed_at = now(), last_error = 'lease_expired'
-			where tenant = $1 and payload->>'email_id' = $2`,
+			where tenant = $1
+			  and payload->>'email_id' = $2`,
 			tenant.Production().String(),
 			id.String())
 		if err != nil || tag.RowsAffected() != 1 {
@@ -413,7 +415,8 @@ func TestEmailReplayResendsFailedEmail(t *testing.T) {
 	var jobID int64
 	err = api.db.Pool.QueryRow(ctx, `update jobs
 		set state = 'failed', attempts = 5, failed_at = now(), last_error = 'handler_error'
-		where tenant = 'tadoku/prod' and payload->>'email_id' = $1
+		where tenant = 'tadoku/prod'
+		  and payload->>'email_id' = $1
 		returning id`,
 		id.String()).Scan(&jobID)
 	if err != nil {

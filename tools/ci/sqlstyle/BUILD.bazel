@@ -1,0 +1,32 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "sqlstyle_lib",
+    srcs = [
+        "main.go",
+        "owners.go",
+        "style.go",
+        "tenant.go",
+    ],
+    importpath = "github.com/tadoku/tadoku/tools/ci/sqlstyle",
+    visibility = ["//visibility:private"],
+    deps = [
+        "@com_github_pganalyze_pg_query_go_v6//:pg_query_go",
+        "@in_yaml_go_yaml_v3//:yaml",
+    ],
+)
+
+go_binary(
+    name = "sqlstyle",
+    embed = [":sqlstyle_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "sqlstyle_test",
+    srcs = [
+        "main_test.go",
+        "owners_test.go",
+    ],
+    embed = [":sqlstyle_lib"],
+)

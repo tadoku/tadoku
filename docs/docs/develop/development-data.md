@@ -56,8 +56,7 @@ dev task --owner alice tenant
 
 Never delete a task Lease to force a retry; first prove that the abandoned
 holder has stopped. Fixture accounts get no session; sign in through the
-branch API. Fixture accounts come only from the native fixture command;
-`.dev/seed.sql` inserts only extra participant users.
+branch API.
 
 ## Migration branches
 

@@ -18,14 +18,16 @@ from new_account;
 select a.user_id, a.email, u.display_name, a.created_at, a.password_hash,
   a.state, u.deleted_at, u.deletion_locked_at
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.email_normalized = sqlc.arg(email_normalized);
 
 -- name: CreateSession :execrows
 insert into sessions (token_hash, user_id, authenticated_at, expires_at, created_at)
 select sqlc.arg(token_hash), a.user_id, sqlc.arg(authenticated_at), sqlc.arg(expires_at), sqlc.arg(authenticated_at)
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.user_id = sqlc.arg(user_id)
   and a.state = 'active'
   and u.deleted_at is null
@@ -37,8 +39,10 @@ for update of a;
 select a.user_id, a.email, u.display_name, a.created_at, s.authenticated_at, s.expires_at,
   a.state, u.deleted_at, u.deletion_locked_at
 from sessions s
-join accounts a on a.tenant = s.tenant and a.user_id = s.user_id
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join accounts a on a.tenant = s.tenant
+  and a.user_id = s.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where s.token_hash = sqlc.arg(token_hash)
   and s.expires_at > sqlc.arg(now);
 
@@ -49,7 +53,8 @@ delete from sessions where token_hash = sqlc.arg(token_hash);
 select a.user_id, a.email, u.display_name, a.created_at, a.password_hash,
   a.state, u.deleted_at, u.deletion_locked_at
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.email_normalized = sqlc.arg(email_normalized)
   and a.state = 'active'
   and u.deleted_at is null
@@ -60,7 +65,8 @@ for update of a;
 select a.user_id, a.email, u.display_name, a.created_at, a.password_hash,
   a.state, u.deleted_at, u.deletion_locked_at
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.user_id = sqlc.arg(user_id)
   and a.state = 'active'
   and u.deleted_at is null
@@ -95,7 +101,8 @@ where user_id = sqlc.arg(user_id)
 -- name: LockAccountForRequest :exec
 select a.user_id
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.user_id = sqlc.arg(user_id)
   and u.deleted_at is null
   and u.deletion_locked_at is null

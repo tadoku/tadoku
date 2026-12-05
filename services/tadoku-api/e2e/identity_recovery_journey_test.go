@@ -52,9 +52,13 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 		deadline := time.Now().Add(10 * time.Second)
 		for {
 			var held int
-			err := api.db.Pool.QueryRow(t.Context(), `select count(*) from emails e join jobs j
-   on j.tenant = e.tenant and j.payload->>'email_id' = e.id::text
-   where e.tenant = 'tadoku/prod' and e.status = 'held' and j.state = 'completed'`).Scan(&held)
+			err := api.db.Pool.QueryRow(t.Context(), `select count(*)
+				from emails e
+				join jobs j on j.tenant = e.tenant
+				  and j.payload->>'email_id' = e.id::text
+				where e.tenant = 'tadoku/prod'
+				  and e.status = 'held'
+				  and j.state = 'completed'`).Scan(&held)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -96,8 +100,10 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 		token := strings.TrimPrefix(parsed.Path, "/api/internal/identity/recovery/")
 		digest := sha256.Sum256([]byte(token))
 		var matches int
-		err = api.db.Pool.QueryRow(t.Context(), `select count(*) from recovery_tokens
-   where tenant = 'tadoku/prod' and token_hash = $1`, hex.EncodeToString(digest[:])).Scan(&matches)
+		err = api.db.Pool.QueryRow(t.Context(), `select count(*)
+			from recovery_tokens
+			where tenant = 'tadoku/prod'
+			  and token_hash = $1`, hex.EncodeToString(digest[:])).Scan(&matches)
 		if err != nil || matches != 1 {
 			t.Fatal("generated token does not match its stored SHA-256")
 		}
@@ -128,8 +134,10 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 		t.Fatal("old session survived recovery")
 	}
 	var unused int
-	err = api.db.Pool.QueryRow(t.Context(), `select count(*) from recovery_tokens
-  where tenant = 'tadoku/prod' and used_at is null`).Scan(&unused)
+	err = api.db.Pool.QueryRow(t.Context(), `select count(*)
+		from recovery_tokens
+		where tenant = 'tadoku/prod'
+		  and used_at is null`).Scan(&unused)
 	if err != nil || unused != 0 {
 		t.Fatal("recovery left a usable sibling token")
 	}

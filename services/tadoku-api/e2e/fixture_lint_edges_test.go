@@ -22,7 +22,7 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	accounts := "insert into users (id) values ('11111111-1111-4111-8111-111111111111');\n"
+	accounts := "insert into users (id) values ('11111111-1111-4111-8111-111111111111');"
 	cookie := "c2Vzc2lvbg"
 	lowerCookieRequest := "POST /identity/logout HTTP/1.1\nHost: api.test\ncookie: tadoku_session=" + cookie + "\n\n"
 	baseline := strings.TrimPrefix(productionAdmin.Subject, "user:")
@@ -52,11 +52,14 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 			rule: lintCastDeletes,
 			allowed: map[string]string{
 				"accounts.sql": accounts,
-				"Op/200_missing/setup.sql": "delete from users\nwhere id in ('99999999-9999-4999-8999-999999999999', " +
-					"'77777777-7777-4777-8777-777777777777');\n",
+				"Op/200_missing/setup.sql": `delete from users
+					where id in (
+						'99999999-9999-4999-8999-999999999999',
+						'77777777-7777-4777-8777-777777777777'
+					);`,
 			},
 			violating: map[string]string{
-				"Op/200_email/setup.sql": "delete from accounts where email = 'reader@example.test';\n",
+				"Op/200_email/setup.sql": "delete from accounts where email = 'reader@example.test';",
 			},
 		},
 		{
@@ -64,7 +67,7 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 			rule:    lintVerifyOrder,
 			allowed: map[string]string{"journeys/J/01_one/verify.sql": "select 1 as one;\n"},
 			violating: map[string]string{
-				"journeys/J/02_commented/verify.sql": "select id from users /* order by id */;\n",
+				"journeys/J/02_commented/verify.sql": "select id from users /* order by id */;",
 				"journeys/J/03_values/verify.sql":    "values (2), (1);\n",
 			},
 		},
@@ -88,8 +91,8 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 		{
 			name:      "role seed names the tenant column",
 			rule:      lintRoleSeedTenants,
-			allowed:   map[string]string{"Op/setup.other.sql": "insert into logs (id) values ('a');\n"},
-			violating: map[string]string{"Other/setup.other.sql": "insert into logs (tenant, id) values ('x', 'a');\n"},
+			allowed:   map[string]string{"Op/setup.other.sql": "insert into logs (id) values ('a');"},
+			violating: map[string]string{"Other/setup.other.sql": "insert into logs (tenant, id) values ('x', 'a');"},
 		},
 		{
 			name: "guest case signed as a user",

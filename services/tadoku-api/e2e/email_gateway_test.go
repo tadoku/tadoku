@@ -41,7 +41,7 @@ func TestEmailGatewayCookieAndBearer(t *testing.T) {
 	api.reset(t, "")
 
 	key, _ := tenant.Parse("tadoku/gateway-0123abcd")
-	_, err := api.db.Pool.Exec(t.Context(), "insert into tenants(key,kind) values($1,'test')", key.String())
+	_, err := api.db.Pool.Exec(t.Context(), "insert into tenants(key, kind) values($1, 'test')", key.String())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,8 +63,8 @@ func TestEmailGatewayCookieAndBearer(t *testing.T) {
 
 	raw := "tdk_at_tadoku_gateway-0123abcd_" + base64.RawURLEncoding.EncodeToString(secret)
 	hash := sha256.Sum256([]byte(raw))
-	if _, err := api.db.Pool.Exec(t.Context(), `insert into access_tokens(tenant,name,token_hash,scopes,expires_at)
-  values($1,'proxy', $2,array['email:read'],now()+interval '1 hour')`,
+	if _, err := api.db.Pool.Exec(t.Context(), `insert into access_tokens(tenant, name, token_hash, scopes, expires_at)
+		values($1, 'proxy', $2, array['email:read'], now()+interval '1 hour')`,
 		key.String(), hex.EncodeToString(hash[:])); err != nil {
 		t.Fatal(err)
 	}
@@ -238,13 +238,13 @@ func gatewayAdminCookie(t *testing.T, key tenant.Key, proxyURL, host, forwardedP
 		t.Fatal(err)
 	}
 	_, err = api.db.Pool.Exec(t.Context(), `with fixture_user as (
-		insert into users (tenant, id, display_name)
-		values ($1, $2, 'Gateway Admin')
-		returning tenant, id
-	)
-	insert into accounts (tenant, user_id, email, email_normalized, password_hash)
-	select tenant, id, $4, $4, $3
-	from fixture_user`, key.String(), userID, string(hash), email)
+			insert into users (tenant, id, display_name)
+			values ($1, $2, 'Gateway Admin')
+			returning tenant, id
+		)
+		insert into accounts (tenant, user_id, email, email_normalized, password_hash)
+		select tenant, id, $4, $4, $3
+		from fixture_user`, key.String(), userID, string(hash), email)
 	if err != nil {
 		t.Fatal(err)
 	}

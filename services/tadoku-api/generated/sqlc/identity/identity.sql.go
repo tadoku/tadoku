@@ -52,7 +52,8 @@ const createSession = `-- name: CreateSession :execrows
 insert into sessions (token_hash, user_id, authenticated_at, expires_at, created_at)
 select $1, a.user_id, $2, $3, $2
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.user_id = $4
   and a.state = 'active'
   and u.deleted_at is null
@@ -174,7 +175,8 @@ const findCredentials = `-- name: FindCredentials :one
 select a.user_id, a.email, u.display_name, a.created_at, a.password_hash,
   a.state, u.deleted_at, u.deletion_locked_at
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.email_normalized = $1
 `
 
@@ -209,8 +211,10 @@ const findSession = `-- name: FindSession :one
 select a.user_id, a.email, u.display_name, a.created_at, s.authenticated_at, s.expires_at,
   a.state, u.deleted_at, u.deletion_locked_at
 from sessions s
-join accounts a on a.tenant = s.tenant and a.user_id = s.user_id
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join accounts a on a.tenant = s.tenant
+  and a.user_id = s.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where s.token_hash = $1
   and s.expires_at > $2
 `
@@ -319,7 +323,8 @@ const lockAccount = `-- name: LockAccount :one
 select a.user_id, a.email, u.display_name, a.created_at, a.password_hash,
   a.state, u.deleted_at, u.deletion_locked_at
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.user_id = $1
   and a.state = 'active'
   and u.deleted_at is null
@@ -366,7 +371,8 @@ func (q *Queries) LockAccountForDeletion(ctx context.Context, userID pgtype.UUID
 const lockAccountForRequest = `-- name: LockAccountForRequest :exec
 select a.user_id
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.user_id = $1
   and u.deleted_at is null
   and u.deletion_locked_at is null
@@ -382,7 +388,8 @@ const lockRecoveryAccount = `-- name: LockRecoveryAccount :one
 select a.user_id, a.email, u.display_name, a.created_at, a.password_hash,
   a.state, u.deleted_at, u.deletion_locked_at
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.email_normalized = $1
   and a.state = 'active'
   and u.deleted_at is null

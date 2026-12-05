@@ -203,12 +203,14 @@ func credentialExpiryCounts(t *testing.T) map[string]credentialCounts {
 				coalesce((
 					select string_agg(s.token_hash || '@' || s.expires_at, ',' order by s.token_hash)
 					from sessions s
-					where s.tenant = t.key and s.expires_at >= $1
+					where s.tenant = t.key
+					  and s.expires_at >= $1
 				), '') || '|' || coalesce((
 					select string_agg(r.token_hash || '@' || r.expires_at || '@' || coalesce(r.used_at::text, ''), ','
 						order by r.token_hash)
 					from recovery_tokens r
-					where r.tenant = t.key and r.expires_at >= $1
+					where r.tenant = t.key
+					  and r.expires_at >= $1
 				), '')
 			)
 		from tenants t

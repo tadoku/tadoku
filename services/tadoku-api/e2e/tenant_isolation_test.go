@@ -109,8 +109,10 @@ func TestTenantIsolation(t *testing.T) {
 
 	var synchronized int
 	if err := api.db.Pool.QueryRow(t.Context(), `
-		select count(*) from users
-		where id = '11111111-1111-4111-8111-111111111111' and tenant in ('tadoku/prod', $1)`,
+		select count(*)
+		from users
+		where id = '11111111-1111-4111-8111-111111111111'
+		  and tenant in ('tadoku/prod', $1)`,
 		isolationTenant,
 	).Scan(&synchronized); err != nil || synchronized != 2 {
 		t.Fatalf("same synchronized identity across tenants: rows=%d error=%v", synchronized, err)
@@ -248,7 +250,9 @@ func isolationOwnedRows(t *testing.T, key string) map[string]string {
 		select c.relname
 		from pg_class c
 		join pg_namespace n on n.oid = c.relnamespace
-		join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant' and not a.attisdropped
+		join pg_attribute a on a.attrelid = c.oid
+		  and a.attname = 'tenant'
+		  and not a.attisdropped
 		where n.nspname = current_schema()
 			and c.relkind in ('r', 'p')
 			and c.relname <> 'tenant_overrides'

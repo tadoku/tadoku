@@ -281,7 +281,8 @@ func TestPagesRepositoryDeletePage(t *testing.T) {
 	deletedAt := time.Date(2026, 9, 12, 21, 0, 0, 0, time.FixedZone("UTC+9", 9*60*60))
 	repository := pages.NewPagesRepository(db.Pool)
 	const postSnapshotSQL = `select (to_jsonb(pages) - 'deleted_at')::text, deleted_at
-		from pages where id = $1`
+		from pages
+		where id = $1`
 	const versionsSnapshotSQL = `select jsonb_agg(to_jsonb(pages_content) order by id)::text from pages_content`
 
 	var before, versionsBefore string

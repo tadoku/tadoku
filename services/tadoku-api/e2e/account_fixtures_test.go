@@ -96,15 +96,19 @@ func TestAccountCastSeedComposition(t *testing.T) {
 				}
 			}
 			if state == "inactive" {
-				_, err := api.db.Pool.Exec(t.Context(), `update accounts set state = 'inactive'
-					where tenant = 'tadoku/prod' and user_id = $1`, readerID)
+				_, err := api.db.Pool.Exec(t.Context(), `update accounts
+					set state = 'inactive'
+					where tenant = 'tadoku/prod'
+					  and user_id = $1`, readerID)
 				if err != nil {
 					t.Fatal(err)
 				}
 			}
 
-			const snapshotSQL = `select to_jsonb(u)::text from users u
-				where tenant = 'tadoku/prod' and id = $1`
+			const snapshotSQL = `select to_jsonb(u)::text
+				from users u
+				where tenant = 'tadoku/prod'
+				  and id = $1`
 			var before, after string
 			if err := api.db.Pool.QueryRow(t.Context(), snapshotSQL, readerID).Scan(&before); err != nil {
 				t.Fatal(err)

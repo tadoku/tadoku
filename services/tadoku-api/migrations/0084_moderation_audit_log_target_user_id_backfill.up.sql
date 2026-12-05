@@ -8,6 +8,7 @@
 begin;
 
 set local lock_timeout = '5s';
+select set_config('tadoku.all_tenants', 'on', true);
 
 update moderation_audit_log
 set target_user_id = (metadata ->> 'target_user_id')::uuid

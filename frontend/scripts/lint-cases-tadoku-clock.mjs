@@ -23,6 +23,7 @@ export const tadokuClockCases = [
   ['apps/webv3/src/components', 'clock-callback-handler', 'import {useCallback, useState} from "react"; ' + component('const [at, setAt] = useState(0); const reset = useCallback(() => setAt(Date.now()), []); return <button type="button" onClick={reset}>{at}</button>'), null],
   ['apps/webv3/src/components', 'clock-callback-called', 'import {useCallback} from "react"; ' + component('const label = useCallback(() => new Date().toISOString(), []); return <time>{label()}</time>'), 'tadoku/no-clock-in-render'],
   ['apps/webv3/src/components', 'clock-map-today', 'import {utcToday} from "../lib/format"; ' + component('return <p>{["a"].map(utcToday).join()}</p>'), 'tadoku/no-clock-in-render'],
+  ['apps/webv3/src/components', 'clock-today-alias', 'import {utcToday as today} from "../lib/format"; export function Stamp() { return <time>{today()}</time> }', 'tadoku/no-clock-in-render'],
   ['apps/webv3/src/components', 'clock-date-call', 'export function Timestamp() { return <time>{Date()}</time> }', 'tadoku/no-clock-in-render'],
   ['apps/webv3/src/lib', 'clock-date-schema', 'declare const instanceOf: (type: unknown) => unknown; export const stamp = instanceOf(Date)', null],
 ]

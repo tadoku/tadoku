@@ -19,7 +19,7 @@ export type ContestScoring = {
 export type RuleSetChange = { viewerId: string; contestId: string; ruleSetId: string; action: 'publish' | 'activate' }
 
 const getContestScoring = createServerFn({ method: 'GET' })
-  .inputValidator(z.guid())
+  .inputValidator(z.object({ contestId: z.guid(), accountId: z.guid() }))
   .handler(async ({ data }) => {
     const { readContestScoring } = await import('./scoring.server')
     return readContestScoring(data)
@@ -47,7 +47,7 @@ const changeRuleSet = createServerFn({ method: 'POST' })
 /** A contest's scoring as one administrator reads it. */
 export const contestScoringQuery = (contestId: string, accountId: string) => queryOptions({
   queryKey: ['contest-scoring', contestId, accountId],
-  queryFn: (): Promise<Result<ContestScoring, LogFailure>> => getContestScoring({ data: contestId }),
+  queryFn: (): Promise<Result<ContestScoring, LogFailure>> => getContestScoring({ data: { contestId, accountId } }),
   retry: false,
   staleTime: 30_000,
 })

@@ -1,4 +1,4 @@
-import { calleeName, functionReferences, initializer, isFunction, isImmediatelyInvoked, propertyName, unwrap } from './ast.mjs'
+import { calleeName, functionReferences, importedName, initializer, isFunction, isImmediatelyInvoked, propertyName, unwrap } from './ast.mjs'
 
 const deferredCallees = new Set(['handler', 'server', 'useEffect', 'useLayoutEffect', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask', 'addEventListener'])
 // A handler wrapper's callback runs whenever its result is called, so the result is judged like a named function.
@@ -59,7 +59,7 @@ export const noClockInRender = {
       }
     }
     const check = node => insideDeferred(node) || context.report({node, messageId: 'clock'})
-    const isClock = node => node.type === 'Identifier' ? clocks.has(node.name) : node.type === 'MemberExpression'
+    const isClock = node => node.type === 'Identifier' ? clocks.has(importedName(context, node)) : node.type === 'MemberExpression'
       && node.object.type === 'Identifier' && node.object.name === 'Date' && propertyName(node.property) === 'now'
     return {
       NewExpression: node => node.callee.type === 'Identifier' && node.callee.name === 'Date' && !node.arguments.length && check(node),
@@ -73,7 +73,8 @@ export const noClockInRender = {
   },
 }
 
-const cacheMethods = new Set(['getQueryState', 'invalidateQueries', 'removeQueries', 'refetchQueries', 'resetQueries', 'cancelQueries', 'getQueryData', 'setQueryData', 'getQueriesData', 'setQueriesData'])
+const listMethods = new Set(['map', 'filter', 'slice', 'concat', 'flat', 'reverse', 'sort', 'toReversed', 'toSorted', 'toSpliced', 'with'])
+const cacheMethods = new Set(['getQueryState', 'isFetching', 'isMutating', 'invalidateQueries', 'removeQueries', 'refetchQueries', 'resetQueries', 'cancelQueries', 'getQueryData', 'setQueryData', 'getQueriesData', 'setQueriesData'])
 const changedLists = new Set(['remove', 'stale', 'refetch', 'refetchNow'])
 const literalKey = value => {
   const node = unwrap(value)
@@ -186,13 +187,14 @@ export const queryKeys = {
         } else if (node.type === 'LogicalExpression') {
           walk(node.left), walk(node.right)
         } else if (node.type === 'CallExpression') {
-          // `ids.map(id => ['log', id])` lists what its callback returns, so each returned value is a key.
-          if (propertyName(node.callee.property) === 'map') {
-            for (const argument of node.arguments) {
-              const callback = argument.type === 'Identifier' ? value(argument) : argument
-              if (isFunction(callback)) returned(callback).forEach(literal)
-            }
-          }
+          // `ids.map(id => ['log', id])` and `Array.from(ids, id => ['log', id])` list what their callback returns.
+          const method = propertyName(node.callee.property)
+          const arrayFrom = node.callee.object?.type === 'Identifier' && node.callee.object.name === 'Array' && method === 'from'
+          const mapper = method === 'map' ? node.arguments[0] : arrayFrom ? node.arguments[1] : undefined
+          const callback = mapper?.type === 'Identifier' ? value(mapper) : mapper
+          if (isFunction(callback)) returned(callback).forEach(literal)
+          // `keys.slice(0, 5)` and the like hand on the list they are called on.
+          if (listMethods.has(method)) walk(node.callee.object)
           if (node.callee.type === 'Identifier') walk(node.callee)
           node.arguments.forEach(walk)
         }
@@ -203,6 +205,8 @@ export const queryKeys = {
     const filterKeys = (node, seen = new Set()) => {
       node = unwrap(node)
       if (node?.type === 'Identifier') node = unwrap(value(node))
+      if (node?.type === 'ConditionalExpression') return [node.consequent, node.alternate].flatMap(each => filterKeys(each, seen))
+      if (node?.type === 'LogicalExpression') return [node.left, node.right].flatMap(each => filterKeys(each, seen))
       if (node?.type !== 'ObjectExpression' || seen.has(node)) return []
       seen.add(node)
       return node.properties.flatMap(each => each.type === 'SpreadElement' ? filterKeys(each.argument, seen)
@@ -217,7 +221,10 @@ export const queryKeys = {
     return {
       CallExpression(node) {
         const name = calleeName(node)
-        if (cacheMethods.has(name)) {
+        // `queryClient.getQueryCache().findAll(filters)` matches cached queries the same way.
+        const cacheFind = ['find', 'findAll'].includes(name) && node.callee.object?.type === 'CallExpression'
+          && ['getQueryCache', 'getMutationCache'].includes(calleeName(node.callee.object))
+        if (cacheMethods.has(name) || cacheFind) {
           literal(node.arguments[0])
           filterKeys(node.arguments[0]).forEach(literal)
         } else if (name === 'settleMutation') changed(node.arguments[2])

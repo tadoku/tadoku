@@ -60,3 +60,12 @@ export function initializer(context, node) {
 
 /** An expression without the TypeScript wrappers (`satisfies`, `as`, `!`) that leave its value unchanged. */
 export const unwrap = node => ['TSSatisfiesExpression', 'TSAsExpression', 'TSNonNullExpression'].includes(node?.type) ? unwrap(node.expression) : node
+
+/** The name an identifier is exported under: `utcToday` for `today` after `import {utcToday as today}`. */
+export const importedName = (context, node) => {
+  for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
+    const definition = scope.set.get(node.name)?.defs[0]?.node
+    if (definition) return definition.type === 'ImportSpecifier' ? propertyName(definition.imported) : node.name
+  }
+  return node.name
+}

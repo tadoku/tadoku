@@ -26,6 +26,9 @@ export const tadokuCases = [
   ['apps/webv3/src/components', 'cache-namespace', 'import * as Query from "@tanstack/react-query"; export const useReset = () => Query.useQueryClient()', 'tadoku/import-owners'],
 
   // tadoku/no-raw-api-call
+  ['apps/webv3/src/lib', 'raw-node-https', 'import {get} from "node:https"; declare const api: string; export const read = () => get(new URL("/immersion/logs", api))', 'tadoku/no-raw-api-call', 'logs.server.ts'],
+  ['apps/webv3/src/lib', 'raw-node-http-dynamic', 'export const read = async () => (await import("http")).get("http://api/immersion/logs")', 'tadoku/no-raw-api-call', 'logs.server.ts'],
+  ['apps/webv3/server', 'raw-node-net', 'import {connect} from "node:net"; export const open = () => connect(80, "api")', 'tadoku/no-raw-api-call', 'proxy.ts'],
   ['apps/webv3/src/lib', 'raw-fetch', 'export const read = () => fetch("/api/internal/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/authv2/src/components', 'window-fetch', 'export const read = () => window.fetch("/identity/session")', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/components', 'xhr', 'export const read = () => new XMLHttpRequest()', 'tadoku/no-raw-api-call'],
@@ -75,6 +78,7 @@ export const tadokuCases = [
   ['apps/webv3/src/components', 'markdown-hoisted-typed', 'import ReactMarkdown, { type Options } from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; const remarkPlugins = [remarkGfm] satisfies Options["remarkPlugins"]; const rehypePlugins = [rehypeSanitize] as Options["rehypePlugins"]; export default function Markdown() { return <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>x</ReactMarkdown> }', null, 'Markdown.tsx'],
 
   // tadoku/no-module-urls
+  ['apps/webv3/src/lib', 'module-urls-alias', 'import {browserAppUrls as resolveUrls} from "ui/app-urls"; export const account = resolveUrls().accountUrl', 'tadoku/no-module-urls'],
   ['apps/webv2/app', 'module-urls', 'import {browserAppUrls} from "ui"; export const account = browserAppUrls().account', 'tadoku/no-module-urls'],
   ['apps/webv3/src/lib', 'module-urls-invoked', 'import {browserAppUrls} from "ui"; export const urls = (() => browserAppUrls())()', 'tadoku/no-module-urls'],
   ['apps/webv3/src/lib', 'module-urls-helper', 'import {browserAppUrls} from "ui"; const resolve = () => browserAppUrls(); export const urls = resolve()', 'tadoku/no-module-urls'],

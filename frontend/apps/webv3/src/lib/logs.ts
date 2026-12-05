@@ -44,10 +44,12 @@ export type LogFailure =
   | 'deleting'
   | 'unavailable'
 
-const getLogOptions = createServerFn({ method: 'GET' }).handler(async () => {
-  const { readLogOptions } = await import('./logs.server')
-  return readLogOptions()
-})
+const getLogOptions = createServerFn({ method: 'GET' })
+  .inputValidator(z.guid())
+  .handler(async ({ data }) => {
+    const { readLogOptions } = await import('./logs.server')
+    return readLogOptions(data)
+  })
 
 const ownerRegistrationsSchema = z.object({ viewerId: z.guid(), ownerId: z.guid() })
 export type OwnerRegistrations = z.infer<typeof ownerRegistrationsSchema>
@@ -140,7 +142,7 @@ export const tagSuggestionsQuery = (accountId: string, query: string) => queryOp
 /** The form's options for the account that started a draft; they don't change while that draft is open. */
 export const logOptionsQuery = (accountId: string) => queryOptions({
   queryKey: logKeys.options(accountId),
-  queryFn: () => getLogOptions(),
+  queryFn: () => getLogOptions({ data: accountId }),
   retry: false,
   staleTime: Infinity,
 })

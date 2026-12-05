@@ -1,4 +1,4 @@
-import { calleeName, functionReferences, initializer, isBound, isFunction, isImmediatelyInvoked, matchesAny, propertyName, unwrap } from './ast.mjs'
+import { calleeName, functionReferences, importedName, initializer, isBound, isFunction, isImmediatelyInvoked, matchesAny, propertyName, unwrap } from './ast.mjs'
 
 const optionsSchema = properties => [{type: 'object', additionalProperties: false, properties}]
 const globs = {type: 'array', items: {type: 'string'}}
@@ -54,7 +54,7 @@ export const importOwners = {
 
 const browserObjects = new Set(['window', 'globalThis', 'self'])
 const requestConstructors = new Set(['XMLHttpRequest', 'EventSource', 'WebSocket'])
-const httpLibraries = /^(axios|ky|ofetch|node-fetch|undici|superagent|got|cross-fetch|isomorphic-fetch)$/
+const httpLibraries = /^(axios|ky|ofetch|node-fetch|undici|superagent|got|cross-fetch|isomorphic-fetch|(node:)?(http|https|http2|net|tls))$/
 const rawCall = 'Call Tadoku API through the generated api-client from an adapter. Another request target needs a reviewed exception: oxlint-disable-next-line tadoku/no-raw-api-call -- <what it requests and why the client cannot>.'
 
 /** `tadoku/no-raw-api-call`: no fetch, beacon, XMLHttpRequest, EventSource, WebSocket or HTTP library outside the generated client. */
@@ -96,6 +96,9 @@ export const noRawApiCall = {
       },
       ImportDeclaration(node) {
         if (httpLibraries.test(node.source.value)) report(node)
+      },
+      ImportExpression(node) {
+        if (typeof node.source.value === 'string' && httpLibraries.test(node.source.value)) report(node)
       },
     }
   },
@@ -177,12 +180,13 @@ export const noModuleUrls = {
     }
     return {
       CallExpression(node) {
-        if (urlResolvers.has(calleeName(node)) && atLoad(node)) context.report({node, messageId: 'module'})
+        const name = node.callee.type === 'Identifier' ? importedName(context, node.callee) : calleeName(node)
+        if (urlResolvers.has(name) && atLoad(node)) context.report({node, messageId: 'module'})
       },
       // `hosts.map(appUrlsForHost)` calls the resolver where `map` runs.
       Identifier(node) {
         const {parent} = node
-        if (urlResolvers.has(node.name) && parent.type === 'CallExpression' && parent.arguments.includes(node)
+        if (parent.type === 'CallExpression' && parent.arguments.includes(node) && urlResolvers.has(importedName(context, node))
           && synchronousCallees.has(calleeName(parent)) && atLoad(parent)) context.report({node, messageId: 'module'})
       },
     }

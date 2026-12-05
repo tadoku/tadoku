@@ -35,9 +35,11 @@ export async function answer<T>(request: Promise<{ data?: T; response?: Response
   return { ok: false, reason: (status && logFailures[status]) || 'unavailable' }
 }
 
-export async function readLogOptions(): Promise<Result<LogOptions, LogFailure>> {
-  const cookie = sessionCookie()
-  if (!cookie) return { ok: false, reason: 'signed-out' }
+/** The log form's options for `accountId`; refused while another account holds the session, as every account-keyed read is. */
+export async function readLogOptions(accountId: string): Promise<Result<LogOptions, LogFailure>> {
+  const session = await draftOwnerCookie(accountId)
+  if (!session.ok) return session
+  const cookie = session.data
 
   const [configuration, registrations] = await Promise.all([
     answer(immersionLogGetConfigurations(sessionRequest('immersionLogGetConfigurations', cookie))),
@@ -64,8 +66,9 @@ const identified = (registration: ImmersionContestRegistration): registration is
  * contest has started and not finished by today's UTC date, as `contestwindow.Started` and `Unfinished` in the API do.
  */
 export async function readOwnerRegistrations({ viewerId, ownerId }: OwnerRegistrations): Promise<Result<Registration[], LogFailure>> {
-  const cookie = sessionCookie()
-  if (!cookie) return { ok: false, reason: 'signed-out' }
+  const session = await draftOwnerCookie(viewerId)
+  if (!session.ok) return session
+  const cookie = session.data
   if (viewerId === ownerId) {
     const own = await answer(immersionContestFindOngoingRegistrations(sessionRequest('immersionContestFindOngoingRegistrations', cookie)))
     if (!own.ok) return own

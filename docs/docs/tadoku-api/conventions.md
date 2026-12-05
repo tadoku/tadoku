@@ -37,7 +37,7 @@ Group a feature's operations by responsibility, not one file per operation:
 | --- | --- |
 | `domain.go` | Feature domain types, errors and shared validation. |
 | `<feature>_service.go` | The service struct, its constructor and the business operations. |
-| `<feature>_service_test.go` | Service and validation tests. |
+| `<feature>_service_test.go` | Service and validation tests, always database-free. |
 | `<feature>_repository.go` | The repository struct, its constructor and the queries. |
 | `<feature>_repository_test.go` | The feature's only database tests, which exercise the repository directly. |
 | `<feature>_cache.go` or `<feature>_store.go` | Optional. The cache or store struct, its constructor and its provider commands; see [Repositories and stores](#repositories-and-stores). |

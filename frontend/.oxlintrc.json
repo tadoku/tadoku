@@ -758,6 +758,14 @@
     },
     {
       "files": [
+        "apps/*/src/patterns/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "paper/pattern-imports": "error"
+      }
+    },
+    {
+      "files": [
         "apps/webv3/src/**/*.{ts,tsx}",
         "apps/webv3/server/**/*.ts",
         "apps/webv2/app/**/*.{ts,tsx}",

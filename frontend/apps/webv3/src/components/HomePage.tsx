@@ -4,7 +4,7 @@ import { Button, EmptyState, Loading, SectionHeading, StatGrid, Surface, Table, 
 import type { ReactNode } from 'react'
 import { nextContestQuery, useHomeData, type HomeData } from '../lib/home'
 import { contestEntryQuery } from '../lib/leaderboard'
-import { Person, Rank } from './StandingsParts'
+import { Person, Rank } from '../patterns/StandingsParts'
 import { countLabel, formatDate, formatPeriod, numberFormat, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { useParticipation } from '../lib/registration'

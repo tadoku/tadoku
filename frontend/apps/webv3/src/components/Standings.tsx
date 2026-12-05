@@ -7,7 +7,7 @@ import { standingsPageSize } from '../lib/leaderboard'
 import type { Read } from '../lib/result'
 import { viewerQueryOptions } from '../lib/session'
 import { AppLink, renderLink } from './router-link'
-import { Person, Rank } from './StandingsParts'
+import { Person, Rank } from '../patterns/StandingsParts'
 
 interface StandingsProps {
   /** One page of standings; undefined while it loads after a client navigation. */

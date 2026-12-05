@@ -277,6 +277,20 @@ const noLiteralStyles = {
   },
 }
 
+const patternModule = /^(paper-ui(\/.*)?|react(\/jsx-runtime)?|\.\/[^/]+)$/
+
+/** Pattern components under src/patterns take data, links and callbacks from screens, so they import only paper-ui. */
+const patternImports = {
+  meta: { type: 'problem', docs: { description: 'Pattern components import only paper-ui, React and sibling patterns' }, schema: [] },
+  create(context) {
+    const check = (node) => {
+      const source = node.source?.value
+      if (typeof source === 'string' && !patternModule.test(source)) context.report({ node, message: `${source} is not paper-ui or a sibling pattern; pass data, links and callbacks in from the screen` })
+    }
+    return { ImportDeclaration: check, ExportNamedDeclaration: check, ExportAllDeclaration: check, ImportExpression: check }
+  },
+}
+
 export default {
   meta: { name: 'paper' },
   rules: {
@@ -292,5 +306,6 @@ export default {
     'deterministic-fixtures': deterministicFixtures,
     'no-catalogue-routes': noCatalogueRoutes,
     'no-catalog-definitions': noCatalogDefinitions,
+    'pattern-imports': patternImports,
   },
 }

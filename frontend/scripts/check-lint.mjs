@@ -81,6 +81,10 @@ const cases = process.argv.includes('--effects')
   ['apps/paper-styleguide/src', 'catalogue-href', 'export const Example = () => <a href="/patterns/logging">Logging</a>', 'paper/no-catalogue-routes'],
   ['apps/paper-styleguide/src', 'catalog-definition', 'import type {CatalogDocument} from "paper-ui/catalog"; export const page = {} as unknown satisfies CatalogDocument', 'paper/no-catalog-definitions'],
   ['apps/paper-styleguide/src', 'catalog-reader', 'import type {CatalogDocument} from "paper-ui/catalog"; export const title = (document: CatalogDocument) => <a href="https://paper.tadoku.app/">{document.name}</a>', null],
+  ['apps/webv3/src/patterns', 'pattern-data', 'import {useQuery} from "@tanstack/react-query"; import {contestQuery} from "../lib/contest"; export const Rank = () => { useQuery(contestQuery); return null }', 'paper/pattern-imports'],
+  ['apps/authv2/src/patterns', 'pattern-router', 'import {Link} from "@tanstack/react-router"; export const Back = () => <Link to="/">Back</Link>', 'paper/pattern-imports'],
+  ['apps/webv3/src/patterns', 'pattern-screen', 'import {links} from "../components/router-link"; export const Back = () => <a href={links}>Back</a>', 'paper/pattern-imports'],
+  ['apps/webv3/src/patterns', 'pattern-composition', 'import {Surface, cn} from "paper-ui"; import {iconClassName} from "paper-ui/icons"; import type {ReactNode} from "react"; import {Rank} from "./Rank"; export const Row = ({children, href}: {children: ReactNode, href: string}) => <Surface className={cn("grid", iconClassName("compact"))}><Rank /><a href={href}>{children}</a></Surface>', null],
   ['apps/webv3/src', 'zod-import', 'import {z} from "zod"; export const schema = z.string()', 'no-restricted-imports'],
   ['apps/webv3/src', 'zod-adapter', 'import {z} from "./lib/zod"; export const schema = z.string()', null],
 ]

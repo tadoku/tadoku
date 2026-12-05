@@ -50,6 +50,9 @@ and the submitted Message-ID does not deduplicate. Replaying a failed send job
 can therefore deliver a message again, so replaying is the operator's call. See
 [Execution guarantees](./jobs.md#execution-and-failure-guarantees).
 
+[SES replaces the Message-ID and Date headers](https://docs.aws.amazon.com/ses/latest/dg/header-fields.html);
+investigate a delivered message with the recorded provider message ID.
+
 ## Read retained messages
 
 `GET /emails` and `GET /emails/{id}` return rendered content and params, so

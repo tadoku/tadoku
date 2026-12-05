@@ -182,8 +182,8 @@ the cause, then replay it with the
 tadoku-worker replay --tenant <TENANT> --id <FAILED_JOB_ID> --actor <YOUR_NAME> --reason '<repaired cause>'
 ```
 
-`<TENANT>` is the tenant the deletion was filed in, the same key the queries
-above set; production is `tadoku/prod`.
+`<TENANT>` is the tenant the deletion was filed in, the same key
+`tadoku-worker deletions --tenant` takes; production is `tadoku/prod`.
 
 Follow the new job with `tadoku-worker deletions`. A job that failed with
 `rejected` named a user without a deletion lock or without a `users`

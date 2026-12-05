@@ -33,11 +33,19 @@ func (s *Service) Counts(ctx context.Context, filter string) ([]JobCount, error)
 }
 
 // Outstanding lists the jobs that are not completed, for one type or, with a filter ending in ".", every version.
-func (s *Service) Outstanding(ctx context.Context, filter string) ([]OutstandingJob, error) {
+func (s *Service) Outstanding(ctx context.Context, filter string) ([]JobDetail, error) {
 	if strings.TrimSpace(filter) == "" {
 		return nil, errx.NewInvalidInputError("job type filter must not be empty")
 	}
 	return s.repository.OutstandingJobs(ctx, filter)
+}
+
+// Find returns the job with id in any state, or nothing when the scope does not admit it.
+func (s *Service) Find(ctx context.Context, id int64) ([]JobDetail, error) {
+	if id < 1 {
+		return nil, errx.NewInvalidInputError("job ID must be positive")
+	}
+	return s.repository.FindJob(ctx, id)
 }
 
 func (s *Service) RetirementBlockers(ctx context.Context, typ jobs.Type) ([]RetirementBlocker, error) {

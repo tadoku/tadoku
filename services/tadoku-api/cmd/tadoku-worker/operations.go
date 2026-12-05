@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"text/tabwriter"
@@ -56,7 +57,11 @@ var operations = map[string]operation{
 func command(ctx context.Context, args []string, out io.Writer, logger *slog.Logger) error {
 	if args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
 		fmt.Fprint(out, overviewUsage+"\nIt reads these environment variables:\n")
-		if err := envconfig.Usagef("WORKER", &config{}, out, envconfig.DefaultTableFormat); err != nil {
+		table := tabwriter.NewWriter(out, 1, 0, 4, ' ', 0)
+		if err := envconfig.Usagef("WORKER", &config{}, table, envconfig.DefaultTableFormat); err != nil {
+			return err
+		}
+		if err := table.Flush(); err != nil {
 			return err
 		}
 		_, err := fmt.Fprintln(out, postgresconfig.Usage("WORKER_POSTGRES"))
@@ -127,10 +132,11 @@ func inspect(ctx context.Context, args []string, out io.Writer) error {
 	rawTenant := flags.String("tenant", "", "")
 	all := flags.Bool("all-tenants", false, "")
 	filter := flags.String("type", "", "")
+	jobID := flags.Int64("id", 0, "")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
-	if flags.NArg() != 0 || (*rawTenant == "") == !*all {
+	if flags.NArg() != 0 || (*rawTenant == "") == !*all || *jobID < 0 || (*jobID != 0 && *filter != "") {
 		return errors.New(firstLine(inspectUsage))
 	}
 	if *all {
@@ -144,23 +150,31 @@ func inspect(ctx context.Context, args []string, out io.Writer) error {
 
 	return readOnly(ctx, "inspect", func(tx postgres.TxContext, pool *pgxpool.Pool) error {
 		queue := jobqueue.NewService(jobqueue.NewRepository(pool))
-		counts, err := queue.Counts(tx, *filter)
+		table := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		var listed []jobqueue.JobDetail
+		var err error
+		if *jobID != 0 {
+			listed, err = queue.Find(tx, *jobID)
+		} else {
+			var counts []jobqueue.JobCount
+			if counts, err = queue.Counts(tx, *filter); err != nil {
+				return err
+			}
+			fmt.Fprintln(table, "TENANT\tTYPE\tSTATE\tJOBS")
+			for _, count := range counts {
+				fmt.Fprintf(table, "%s\t%s\t%s\t%d\n", count.Tenant, count.Type, count.State, count.Jobs)
+			}
+			if *filter != "" {
+				listed, err = queue.Outstanding(tx, *filter)
+			}
+		}
 		if err != nil {
 			return err
 		}
-		table := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-		fmt.Fprintln(table, "TENANT\tTYPE\tSTATE\tJOBS")
-		for _, count := range counts {
-			fmt.Fprintf(table, "%s\t%s\t%s\t%d\n", count.Tenant, count.Type, count.State, count.Jobs)
-		}
-		if *filter != "" {
-			outstanding, err := queue.Outstanding(tx, *filter)
-			if err != nil {
-				return err
-			}
+		if *jobID != 0 || *filter != "" {
 			fmt.Fprintln(table, "\nID\tTENANT\tTYPE\tSTATE\tATTEMPTS\tNEXT_ATTEMPT\tLEASE_EXPIRES\tFAILED\t"+
 				"LAST_ERROR\tREPLAY_OF\tPAYLOAD")
-			for _, job := range outstanding {
+			for _, job := range listed {
 				fmt.Fprintf(table, "%d\t%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\n",
 					job.ID, job.Tenant, job.Type, job.State, job.Attempts, instant(job.NextAttemptAt),
 					instant(job.LeaseExpiresAt), instant(job.FailedAt), text(job.LastError), number(job.ReplayOf),
@@ -265,6 +279,7 @@ func replay(ctx context.Context, args []string, logger *slog.Logger) error {
 	return awaitOutcome(ctx, queue, newID, *wait, logger)
 }
 
+// awaitOutcome polls job id until it completes, fails, or wait ends; a completion after the deadline still fails.
 func awaitOutcome(
 	ctx context.Context,
 	queue *jobqueue.Service,
@@ -272,25 +287,26 @@ func awaitOutcome(
 	wait time.Duration,
 	logger *slog.Logger,
 ) error {
-	deadline := time.Now().Add(wait)
+	waitCtx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	state := "pending"
 	for {
-		outcome, err := queue.Outcome(ctx, id)
-		if err != nil {
-			return fmt.Errorf("read replayed job %d: %w", id, err)
-		}
+		outcome, err := queue.Outcome(waitCtx, id)
 		switch {
+		case waitCtx.Err() != nil:
+			return fmt.Errorf("replayed job %d is still %s after %s", id, state, wait)
+		case err != nil:
+			return fmt.Errorf("read replayed job %d: %w", id, err)
 		case outcome.State == "completed":
 			logger.InfoContext(ctx, "replayed job completed", "job_id", id)
 			return nil
 		case outcome.State == "failed":
 			code := outcome.LastError
 			return fmt.Errorf("replayed job %d failed with %s", id, code)
-		case time.Now().After(deadline):
-			return fmt.Errorf("replayed job %d is still %s after %s", id, outcome.State, wait)
 		}
+		state = outcome.State
 		select {
-		case <-ctx.Done():
-			return ctx.Err()
+		case <-waitCtx.Done():
 		case <-time.After(500 * time.Millisecond):
 		}
 	}
@@ -345,9 +361,15 @@ func retireCheck(ctx context.Context, args []string, out io.Writer) error {
 	if flags.NArg() != 0 || *typ == "" {
 		return errors.New(firstLine(retireCheckUsage))
 	}
-	decided := map[int64]bool{}
+	registered, err := worker.RegisteredTypes()
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(registered, jobs.Type(*typ)) {
+		return fmt.Errorf("this worker does not register %s; check the type name", *typ)
+	}
+	decided := map[int64]string{}
 	if *decisionsPath != "" {
-		var err error
 		if decided, err = readDecisions(*decisionsPath); err != nil {
 			return err
 		}
@@ -359,14 +381,17 @@ func retireCheck(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		table := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-		fmt.Fprintln(table, "ID\tTENANT\tSTATE\tLAST_ERROR")
+		fmt.Fprintln(table, "ID\tTENANT\tSTATE\tDECISION\tLAST_ERROR")
 		remaining := 0
 		for _, blocker := range blockers {
-			if blocker.State == "failed" && decided[blocker.ID] {
-				continue
+			decision := "-"
+			if reason, ok := decided[blocker.ID]; ok && blocker.State == "failed" {
+				decision = "no-replay: " + reason
+			} else {
+				remaining++
 			}
-			remaining++
-			fmt.Fprintf(table, "%d\t%s\t%s\t%s\n", blocker.ID, blocker.Tenant, blocker.State, text(blocker.LastError))
+			fmt.Fprintf(table, "%d\t%s\t%s\t%s\t%s\n",
+				blocker.ID, blocker.Tenant, blocker.State, decision, text(blocker.LastError))
 		}
 		if err := table.Flush(); err != nil {
 			return err
@@ -380,15 +405,20 @@ func retireCheck(ctx context.Context, args []string, out io.Writer) error {
 	})
 }
 
-// readDecisions reads "<job id> <reason>" lines; blank lines and lines starting with # are skipped.
-func readDecisions(path string) (map[int64]bool, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("--decisions: %w", err)
+// readDecisions reads "<job id> <reason>" lines from path, or standard input for "-"; blank lines and lines
+// starting with # are skipped.
+func readDecisions(path string) (map[int64]string, error) {
+	input := os.Stdin
+	if path != "-" {
+		file, err := os.Open(path)
+		if err != nil {
+			return nil, fmt.Errorf("--decisions: %w", err)
+		}
+		defer file.Close()
+		input = file
 	}
-	defer file.Close()
-	decided := map[int64]bool{}
-	scanner := bufio.NewScanner(file)
+	decided := map[int64]string{}
+	scanner := bufio.NewScanner(input)
 	for number := 1; scanner.Scan(); number++ {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -399,7 +429,7 @@ func readDecisions(path string) (map[int64]bool, error) {
 		if err != nil || strings.TrimSpace(reason) == "" {
 			return nil, fmt.Errorf("--decisions line %d: want \"<job id> <reason>\", got %q", number, line)
 		}
-		decided[id] = true
+		decided[id] = strings.TrimSpace(reason)
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("--decisions: %w", err)

@@ -331,6 +331,59 @@ func (q *Queries) FailExhausted(ctx context.Context, arg FailExhaustedParams) ([
 	return items, nil
 }
 
+const findJob = `-- name: FindJob :many
+select id, tenant, task_type, state, attempts, next_attempt_at, lease_expires_at,
+  failed_at, last_error, replay_of_id, payload
+from jobs
+where id = $1::bigint
+`
+
+type FindJobRow struct {
+	ID             int64
+	Tenant         string
+	TaskType       string
+	State          string
+	Attempts       int32
+	NextAttemptAt  pgtype.Timestamptz
+	LeaseExpiresAt pgtype.Timestamptz
+	FailedAt       pgtype.Timestamptz
+	LastError      pgtype.Text
+	ReplayOfID     pgtype.Int8
+	Payload        []byte
+}
+
+func (q *Queries) FindJob(ctx context.Context, id int64) ([]FindJobRow, error) {
+	rows, err := q.db.Query(ctx, findJob, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FindJobRow{}
+	for rows.Next() {
+		var i FindJobRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Tenant,
+			&i.TaskType,
+			&i.State,
+			&i.Attempts,
+			&i.NextAttemptAt,
+			&i.LeaseExpiresAt,
+			&i.FailedAt,
+			&i.LastError,
+			&i.ReplayOfID,
+			&i.Payload,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const jobOutcome = `-- name: JobOutcome :one
 select state, coalesce(last_error, '')::text as last_error
 from jobs

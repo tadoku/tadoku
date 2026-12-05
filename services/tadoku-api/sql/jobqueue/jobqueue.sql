@@ -285,6 +285,12 @@ where state <> 'completed'
       and starts_with(task_type, sqlc.arg('type_filter')::text)))
 order by id;
 
+-- name: FindJob :many
+select id, tenant, task_type, state, attempts, next_attempt_at, lease_expires_at,
+  failed_at, last_error, replay_of_id, payload
+from jobs
+where id = sqlc.arg('id')::bigint;
+
 -- name: RetirementBlockers :many
 with recursive lineage as (
   select id, id as root

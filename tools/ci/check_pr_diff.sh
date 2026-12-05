@@ -3,7 +3,8 @@
 # Rejects added Go lines over 120 columns (tab = 4), added private keys or kubeconfig credentials, added plan,
 # notes or media files outside asset directories, and changes to a TLA+ model's sources without a change to the
 # model's .tla file; the tla-unaffected label (TLA_UNAFFECTED=true) allows the change. Also rejects changing or
-# renaming a released job payload golden (domain/jobs/testdata) and adding an omitempty or omitzero payload field.
+# renaming a released job payload golden (domain/jobs/testdata) and adding an omitempty or omitzero field to a
+# released payload type.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -61,13 +62,18 @@ while read -r path; do
 its own golden instead of changing it."
   status=1
 done < <(tree_diff -M --name-only --diff-filter=MRT "$base" -- 'services/tadoku-api/domain/jobs/testdata/*.json')
-while IFS=: read -r path; do
+# A field omitted when empty is invisible to the payload golden; a new versioned type may still use one.
+while IFS=: read -r path line; do
   [[ -n $path ]] || continue
-  echo "::error file=$path::$path adds an omitted-when-empty job payload field, which strict decoding in older \
-workers rejects and the payload golden cannot see; add a new versioned type instead."
+  type=$(head -n "$line" "$path" | sed -nE 's/^type ([A-Za-z0-9_]+) struct.*/\1/p' | tail -n1)
+  git grep -qE "^type $type struct" "$base" -- services/tadoku-api/domain/jobs/ || continue
+  echo "::error file=$path,line=$line::$path:$line adds an omitted-when-empty field to released job payload $type, \
+which strict decoding in older workers rejects and its golden cannot see; add a new versioned type instead."
   status=1
-done < <(tree_diff "$base" -- 'services/tadoku-api/domain/jobs/*.go' ':!*_test.go' |
-  awk '/^\+\+\+ / { file = substr($0, 7) } /^\+[^+].*json:"[^"]*,(omitempty|omitzero)/ { print file }' | sort -u)
+done < <(tree_diff -U0 "$base" -- 'services/tadoku-api/domain/jobs/*.go' ':!*_test.go' |
+  awk '/^\+\+\+ / { file = substr($0, 7); next }
+       /^@@/ { split($3, hunk, ","); line = substr(hunk[1], 2); next }
+       /^\+/ { if ($0 ~ /json:"[^"]*,(omitempty|omitzero)/) print file ":" line; line++ }')
 changed=$(tree_diff --no-renames --name-only "$base")
 # A model lists its sources in a "\* Sources:" header block; docs pages it cites are background, not sources.
 for model in services/tadoku-api/spec/tla/*.tla; do

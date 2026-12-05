@@ -15,7 +15,7 @@ the owner role, which bypasses it.
 Run tadoku-worker <command> --help for its procedure.
 `
 
-const inspectUsage = `usage: tadoku-worker inspect (--tenant <tenant> | --all-tenants) [--type <type>]
+const inspectUsage = `usage: tadoku-worker inspect (--tenant <tenant> | --all-tenants) [--type <type> | --id <job-id>]
 
 Counts jobs by tenant, type and state, as the runtime role in a read-only transaction. --tenant scopes it to
 one tenant: production is tadoku/prod and a development branch is tadoku/<route>, so run it in the branch's
@@ -24,10 +24,11 @@ version retirement counts them all.
 
 With --type it also lists that type's jobs that are not completed, with attempts, due and lease times,
 last_error, replay_of_id and payload. A type ending in "." matches every version, for example
---type leaderboard.invalidate_contest.
+--type leaderboard.invalidate_contest. With --id it shows that one job in any state instead, completed
+included.
 
-An email.send.v1 payload holds the email ID. SES replaces the Message-ID and Date headers, so investigate a
-delivered message by the provider message ID that GET /emails/{id} returns for that email.
+An email.send.v1 payload holds the email ID; GET /emails/{id} returns that email's status and provider
+message ID.
 `
 
 const deletionsUsage = `usage: tadoku-worker deletions --tenant <tenant> [--account <user-id>]
@@ -62,7 +63,7 @@ the new one, then release the producers. Once all intended producers emit the ne
 processes both, this command must pass in the running worker.
 `
 
-const retireCheckUsage = `usage: tadoku-worker retire-check --type <type> [--decisions <file>]
+const retireCheckUsage = `usage: tadoku-worker retire-check --type <type> [--decisions <file> | --decisions -]
 
 Gates removing a job type's registration. Reads every tenant as the runtime role in a read-only transaction and
 passes only when no job of the type is pending or running, and every failed job of the type that can still be
@@ -71,7 +72,10 @@ file. Pending jobs include delayed retries and running jobs hold leases: let the
 
 For each failure it lists, either repair the cause and replay it while the type is registered (a replay is a
 job of the same type, so rerun this check until it finishes), or record a no-replay decision as a line
-"<job id> <reason>" in the decisions file. Blank lines and lines starting with # are skipped.
+"<job id> <reason>" in the decisions file. Blank lines and lines starting with # are skipped. The worker
+image has no shell, so pass the file on standard input with --decisions -, for example
+kubectl exec -i <worker pod> -- tadoku-worker retire-check --type <type> --decisions - < decisions.
+The output lists each decided failure with its reason; keep it with the retirement's review.
 
 Retire the type only when this passes, no current or supported rollback producer can emit it, and every
 supported worker rollback can run every version that may be queued. Failed jobs stay as history; replaying one

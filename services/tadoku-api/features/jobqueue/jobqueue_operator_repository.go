@@ -32,7 +32,7 @@ func (r *Repository) CountJobs(ctx context.Context, filter *string) ([]JobCount,
 	return counts, nil
 }
 
-func (r *Repository) OutstandingJobs(ctx context.Context, filter string) ([]OutstandingJob, error) {
+func (r *Repository) OutstandingJobs(ctx context.Context, filter string) ([]JobDetail, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return nil, err
@@ -41,23 +41,43 @@ func (r *Repository) OutstandingJobs(ctx context.Context, filter string) ([]Outs
 	if err != nil {
 		return nil, err
 	}
-	outstanding := make([]OutstandingJob, len(rows))
+	details := make([]JobDetail, len(rows))
 	for i, row := range rows {
-		outstanding[i] = OutstandingJob{
-			ID:             row.ID,
-			Tenant:         row.Tenant,
-			Type:           jobs.Type(row.TaskType),
-			State:          row.State,
-			Attempts:       row.Attempts,
-			NextAttemptAt:  postgres.TimestamptzPointer(row.NextAttemptAt),
-			LeaseExpiresAt: postgres.TimestamptzPointer(row.LeaseExpiresAt),
-			FailedAt:       postgres.TimestamptzPointer(row.FailedAt),
-			LastError:      postgres.TextPointer(row.LastError),
-			ReplayOf:       postgres.Int8Pointer(row.ReplayOfID),
-			Payload:        row.Payload,
-		}
+		details[i] = jobDetail(row)
 	}
-	return outstanding, nil
+	return details, nil
+}
+
+func (r *Repository) FindJob(ctx context.Context, id int64) ([]JobDetail, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := queries.New(executor).FindJob(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	details := make([]JobDetail, len(rows))
+	for i, row := range rows {
+		details[i] = jobDetail(queries.OutstandingJobsRow(row))
+	}
+	return details, nil
+}
+
+func jobDetail(row queries.OutstandingJobsRow) JobDetail {
+	return JobDetail{
+		ID:             row.ID,
+		Tenant:         row.Tenant,
+		Type:           jobs.Type(row.TaskType),
+		State:          row.State,
+		Attempts:       row.Attempts,
+		NextAttemptAt:  postgres.TimestamptzPointer(row.NextAttemptAt),
+		LeaseExpiresAt: postgres.TimestamptzPointer(row.LeaseExpiresAt),
+		FailedAt:       postgres.TimestamptzPointer(row.FailedAt),
+		LastError:      postgres.TextPointer(row.LastError),
+		ReplayOf:       postgres.Int8Pointer(row.ReplayOfID),
+		Payload:        row.Payload,
+	}
 }
 
 func (r *Repository) RetirementBlockers(ctx context.Context, typ jobs.Type) ([]RetirementBlocker, error) {

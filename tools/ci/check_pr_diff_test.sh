@@ -101,6 +101,8 @@ jobs_contract fail "payload field added with omitempty" \
   'sed -i "s/^}$/\tNote string \`json:\"note,omitempty\"\`\n}/" jobs.go'
 jobs_contract fail "payload field added with omitzero" \
   'sed -i "s/^}$/\tAt int \`json:\"at,omitzero\"\`\n}/" jobs.go'
+jobs_contract pass "new versioned type with an omitempty field" \
+  'printf "\ntype B struct {\n\tYear int \`json:\"year\"\`\n\tNote string \`json:\"note,omitempty\"\`\n}\n" >>jobs.go'
 jobs_contract pass "payload field added without omission" 'sed -i "s/^}$/\tNote string \`json:\"note\"\`\n}/" jobs.go'
 
 tla() {

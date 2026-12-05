@@ -49,12 +49,14 @@ func insertJob(
 	replayOf int64,
 ) int64 {
 	t.Helper()
-	var failedAt, completedAt, lastError, source, actor, reason any
+	var failedAt, completedAt, lastError, source, actor, reason, claim, lease any
 	switch state {
 	case "failed":
 		failedAt, lastError = time.Now(), "handler_error"
 	case "completed":
 		completedAt = time.Now()
+	case "running":
+		claim, lease = uuid.New(), time.Now().Add(time.Minute)
 	}
 	if replayOf != 0 {
 		source, actor, reason = replayOf, "operator", "repaired"
@@ -64,11 +66,11 @@ func insertJob(
 		t.Context(),
 		`insert into jobs (
 			tenant, task_type, payload, state, attempts, failed_at, completed_at, last_error,
-			replay_of_id, replay_actor, replay_reason
+			replay_of_id, replay_actor, replay_reason, claim_token, lease_expires_at
 		)
-		values ($1, $2, $3, $4, 1, $5, $6, $7, $8, $9, $10)
+		values ($1, $2, $3, $4, 1, $5, $6, $7, $8, $9, $10, $11, $12)
 		returning id`,
-		tenantKey, taskType, payload, state, failedAt, completedAt, lastError, source, actor, reason,
+		tenantKey, taskType, payload, state, failedAt, completedAt, lastError, source, actor, reason, claim, lease,
 	).Scan(&id)
 	if err != nil {
 		t.Fatal(err)
@@ -100,6 +102,7 @@ func TestEveryOperationRefusesTheOwnerRole(t *testing.T) {
 	db := operationsDatabase(t)
 	failed := insertJob(t, db, "tadoku/prod", official, "failed", `{"year":2025}`, 0)
 	useOwnerRole(t, db)
+	t.Setenv("WORKER_BRANCH", "")
 
 	for _, args := range [][]string{
 		{"inspect", "--tenant", "tadoku/prod"},
@@ -107,6 +110,7 @@ func TestEveryOperationRefusesTheOwnerRole(t *testing.T) {
 		{"deletions", "--tenant", "tadoku/prod"},
 		{"retire-check", "--type", "leaderboard.invalidate_official.v1"},
 		{"replay", "--tenant", "tadoku/prod", "--id", id(failed), "--actor", "operator", "--reason", "repaired"},
+		{"unsupported"},
 	} {
 		_, err := operate(t, args...)
 		if err == nil || !strings.Contains(err.Error(), "row-level security") {
@@ -185,24 +189,28 @@ func TestInspectRequiresExactlyOneScope(t *testing.T) {
 
 func TestReplayWaitReportsTheReplayedJobsOutcome(t *testing.T) {
 	for _, tc := range []struct {
+		name  string
 		final string
+		wait  string
+		delay time.Duration
 		want  string
 	}{
-		{"completed", ""},
-		{"failed", "failed with handler_error"},
-		{"pending", "still pending"},
+		{"completed", "completed", "3s", 0, ""},
+		{"failed", "failed", "3s", 0, "failed with handler_error"},
+		{"never finished", "pending", "3s", 0, "still pending"},
+		{"completed after the deadline", "completed", "100ms", 400 * time.Millisecond, "still pending"},
 	} {
-		t.Run(tc.final, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			db := workerTestDatabase(t)
 			failed := insertJob(t, db, "tadoku/prod", official, "failed", `{"year":2025}`, 0)
 			done := make(chan error, 1)
 			go func() {
 				_, err := operate(t, "replay", "--tenant", "tadoku/prod", "--id", id(failed),
-					"--actor", "operator", "--reason", "repaired", "--wait", "3s")
+					"--actor", "operator", "--reason", "repaired", "--wait", tc.wait)
 				done <- err
 			}()
 			if tc.final != "pending" {
-				finishReplay(t, db, failed, tc.final)
+				finishReplay(t, db, failed, tc.final, tc.delay)
 			}
 			err := <-done
 			if tc.want == "" && err != nil {
@@ -215,7 +223,8 @@ func TestReplayWaitReportsTheReplayedJobsOutcome(t *testing.T) {
 	}
 }
 
-func finishReplay(t *testing.T, db *testpostgres.Database, failed int64, state string) {
+// finishReplay sets the state of failed's replay delay after the replay is inserted.
+func finishReplay(t *testing.T, db *testpostgres.Database, failed int64, state string, delay time.Duration) {
 	t.Helper()
 	var completedAt, failedAt, lastError any
 	if state == "completed" {
@@ -225,6 +234,16 @@ func finishReplay(t *testing.T, db *testpostgres.Database, failed int64, state s
 	}
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
+		var replays int
+		err := db.Pool.QueryRow(t.Context(), `select count(*) from jobs where replay_of_id = $1`, failed).Scan(&replays)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if replays == 0 {
+			time.Sleep(20 * time.Millisecond)
+			continue
+		}
+		time.Sleep(delay)
 		tag, err := db.Pool.Exec(
 			t.Context(),
 			`update jobs
@@ -354,13 +373,70 @@ func TestRetireCheckPassesOnlyWhenDrainedAndEveryFailureDecided(t *testing.T) {
 	}
 
 	decisions := writeDecisions(t, "# no-replay decisions\n"+id(undecided)+" year 2024 is closed\n")
-	if out, err := operate(t, "retire-check", "--type", retired, "--decisions", decisions); err != nil {
-		t.Fatalf("retire-check with every failure decided: %v\n%s", err, out)
+	stdin, err := os.Open(decisions)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := os.Stdin
+	os.Stdin = stdin
+	t.Cleanup(func() {
+		os.Stdin = saved
+		_ = stdin.Close()
+	})
+	out, err = operate(t, "retire-check", "--type", retired, "--decisions", "-")
+	if err != nil {
+		t.Fatalf("retire-check with every failure decided on stdin: %v\n%s", err, out)
+	}
+	if !line(out, id(undecided), otherTenant, "failed", "no-replay:", "year", "2024", "is", "closed") {
+		t.Errorf("retire-check output does not record the decision for %d:\n%s", undecided, out)
+	}
+	if _, err := operate(t, "retire-check", "--type", "leaderboard.invalidate_officail.v1"); err == nil ||
+		!strings.Contains(err.Error(), "does not register") {
+		t.Errorf("retire-check of a type the worker does not register: error = %v", err)
 	}
 
 	empty := writeDecisions(t, id(undecided)+"\n")
 	if _, err := operate(t, "retire-check", "--type", retired, "--decisions", empty); err == nil {
 		t.Error("retire-check accepted a decision without a reason")
+	}
+}
+
+func TestRetireCheckAsksOnlyAboutTheNewestFailureOfALineage(t *testing.T) {
+	db := operationsDatabase(t)
+	root := insertJob(t, db, "tadoku/prod", official, "failed", `{"year":2022}`, 0)
+	child := insertJob(t, db, "tadoku/prod", official, "failed", `{"year":2022}`, root)
+	leaf := insertJob(t, db, "tadoku/prod", official, "failed", `{"year":2022}`, child)
+
+	out, err := operate(t, "retire-check", "--type", official)
+	if err == nil || !line(out, id(leaf)) || line(out, id(root)) || line(out, id(child)) {
+		t.Fatalf("retire-check over a failed chain: error = %v, want only leaf %d listed:\n%s", err, leaf, out)
+	}
+
+	running := insertJob(t, db, "tadoku/prod", official, "running", `{"year":2022}`, leaf)
+	decisions := writeDecisions(t, id(leaf)+" closed\n"+id(running)+" closed\n")
+	out, err = operate(t, "retire-check", "--type", official, "--decisions", decisions)
+	if err == nil || !line(out, id(running), "tadoku/prod", "running") {
+		t.Fatalf("retire-check let a decision waive a running replay: error = %v\n%s", err, out)
+	}
+}
+
+func TestInspectFindsAJobByIDInAnyState(t *testing.T) {
+	db := operationsDatabase(t)
+	payload := idPayload("email_id")
+	sent := insertJob(t, db, "tadoku/prod", "email.send.v1", "completed", payload, 0)
+	other := insertJob(t, db, otherTenant, "email.send.v1", "completed", idPayload("email_id"), 0)
+
+	out, err := operate(t, "inspect", "--tenant", "tadoku/prod", "--id", id(sent))
+	if err != nil {
+		t.Fatal(err)
+	}
+	emailID := strings.Split(payload, `"`)[3]
+	if !line(out, id(sent), "tadoku/prod", "email.send.v1", "completed") || !strings.Contains(out, emailID) {
+		t.Errorf("inspect --id output lacks completed job %d and its email ID:\n%s", sent, out)
+	}
+	out, err = operate(t, "inspect", "--tenant", "tadoku/prod", "--id", id(other))
+	if err != nil || line(out, id(other)) {
+		t.Errorf("inspect --id showed job %d of another tenant: error = %v\n%s", other, err, out)
 	}
 }
 

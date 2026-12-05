@@ -118,7 +118,7 @@ type JobCount struct {
 	Jobs   int64
 }
 
-type OutstandingJob struct {
+type JobDetail struct {
 	ID             int64
 	Tenant         string
 	Type           jobs.Type

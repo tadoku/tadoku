@@ -84,6 +84,28 @@ function checkConfiguration({ root, report }, docs) {
   const emailBindings = container => container.env.filter(e => e.name === 'WORKER_EMAIL_ENABLED')
   if ([workerContainer, branchWorker].some(container => emailBindings(container).length !== 1 || emailBindings(container)[0].value !== 'false')) throw new Error('Base and branch workers must bind WORKER_EMAIL_ENABLED=false explicitly')
   report.leaderboardWorkers = { asyncJobs: 'tadoku-worker', baseDatabase: 'tadoku', branchDatabase: envValue(branchWorker, 'WORKER_POSTGRES_DATABASE'), branchTenant: envValue(branchWorker, 'WORKER_BRANCH'), baseKeyPattern: 'tenant:tadoku/prod:leaderboard:*', branchKeyPattern: 'tenant:tadoku/${DEV_ROUTE}:leaderboard:*', image: workerContainer.image }
+  checkEmailRenderer(docs, devConfig)
+  report.emailRenderer = { namespace: 'tdk-dev-tadoku-email', service: 'http://tadoku-email.tdk-dev-tadoku-email', ingressFrom: 'tadoku-worker' }
+}
+
+// The renderer namespace admits only base and branch worker pods; branch pods carry dev-cli's service label.
+function checkEmailRenderer(docs, devConfig) {
+  const namespace = 'tdk-dev-tadoku-email'
+  const email = docs.find(d => d.kind === 'Deployment' && d.metadata.namespace === namespace && d.metadata.name === 'tadoku-email')
+  const pod = email?.spec.template.spec
+  const container = pod?.containers[0]
+  if (!container?.image.startsWith('ghcr.io/tadoku/tadoku/tadoku-email:latest') || pod.automountServiceAccountToken !== false || container.readinessProbe?.httpGet?.path !== '/healthz' || container.readinessProbe.httpGet.port !== 8080) throw new Error('Base tadoku-email must run the published image privately with /healthz readiness on 8080')
+  if (!container.resources?.requests?.cpu || !container.resources.requests.memory || !container.resources.limits?.cpu || !container.resources.limits.memory) throw new Error('tadoku-email must declare CPU and memory requests and limits')
+  const service = docs.find(d => d.kind === 'Service' && d.metadata.namespace === namespace && d.metadata.name === 'tadoku-email')
+  if (service?.spec.selector?.app !== 'tadoku-email' || service.spec.ports[0].port !== 80 || service.spec.ports[0].targetPort !== 8080) throw new Error('tadoku-email Service must expose port 80 to the renderer')
+  if (docs.some(d => d.kind === 'HTTPRoute' && JSON.stringify(d.spec).includes('tadoku-email'))) throw new Error('tadoku-email must have no route')
+  const policies = docs.filter(d => d.kind === 'NetworkPolicy' && d.metadata.namespace === namespace)
+  const policy = policies[0]
+  const sources = policy?.spec.ingress?.flatMap(rule => rule.from || [])
+  const workerSource = (key, value) => sources?.some(source => source.namespaceSelector?.matchLabels?.['kubernetes.io/metadata.name'] === 'tdk-dev-tadoku-api' && source.podSelector?.matchLabels?.[key] === value && Object.keys(source.podSelector.matchLabels).length === 1 && !source.podSelector.matchExpressions && !source.namespaceSelector.matchExpressions)
+  const portsOnly8080 = policy?.spec.ingress?.every(rule => rule.from?.length && rule.ports?.length === 1 && rule.ports[0].port === 8080 && rule.ports[0].protocol === 'TCP')
+  if (policies.length !== 1 || Object.keys(policy.spec.podSelector).length !== 0 || policy.spec.policyTypes.join(',') !== 'Ingress' || sources.length !== 2 || !workerSource('app', 'tadoku-worker') || !workerSource('dev-cli.io/service', 'tadoku-worker') || !portsOnly8080) throw new Error('Only base and branch tadoku-worker pods may reach tadoku-email, on port 8080')
+  if (!devConfig.namespaces.includes(namespace)) throw new Error('dev-cli must be allowed to deploy branch tadoku-email')
 }
 
 function checkWorkerMetadata({ run }) {
@@ -94,6 +116,10 @@ function checkWorkerMetadata({ run }) {
   if (apiMetadata.selectionGroup !== 'tadoku-api' || workerMetadata.selectionGroup !== 'tadoku-api' || workerMetadata.kind !== 'worker') throw new Error('Branch API and worker are not selected as one group')
   if (workerMetadata.imageTarget !== '//services/tadoku-api/cmd/tadoku-worker:cli_image' || workerMetadata.pushTarget !== '//services/tadoku-api/cmd/tadoku-worker:cli_push' || workerMetadata.workloadTemplate !== '.dev/tadoku-worker.yaml') throw new Error('Worker is not an independent DevCLI image/deployable')
   if (['publicPath', 'internalHost', 'publicProxy', 'baseService', 'servicePort'].some(key => key in workerMetadata)) throw new Error('Worker metadata must not request a route or Service')
+  run('bazel', ['build', '//services/tadoku-email:dev'])
+  const emailMetadata = JSON.parse(fs.readFileSync(path.join(bazelBin, 'services/tadoku-email/dev.dev.json')))
+  if (emailMetadata.kind !== 'worker' || emailMetadata.namespace !== 'tdk-dev-tadoku-email' || emailMetadata.port !== 8080 || emailMetadata.readinessPath !== '/healthz' || emailMetadata.pushTarget !== '//services/tadoku-email:cli_push' || emailMetadata.buildTarget !== '//services/tadoku-email:image_cli_launcher' || emailMetadata.workloadTemplate !== '.dev/tadoku-email.yaml') throw new Error('tadoku-email is not a private DevCLI deployable with /healthz readiness')
+  if ('selectionGroup' in emailMetadata || 'release' in emailMetadata || 'sourceRoots' in emailMetadata || ['publicPath', 'internalHost', 'publicProxy', 'baseService', 'servicePort'].some(key => key in emailMetadata)) throw new Error('tadoku-email metadata must not join the API group or request a route')
 }
 
 module.exports = { checkConfiguration, checkWorkerMetadata }

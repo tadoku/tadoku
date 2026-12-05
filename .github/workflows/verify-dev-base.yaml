@@ -7,6 +7,8 @@ on:
       - "k8s/dev/base/**"
       - "services/tadoku-api/migrations/**"
       - "services/tadoku-api/BUILD.bazel"
+      - "services/tadoku-email/BUILD.bazel"
+      - "tools/js/node_image.bzl"
       - "frontend/pnpm-lock.yaml"
       - ".github/workflows/verify-dev-base.yaml"
   push:
@@ -16,6 +18,8 @@ on:
       - "k8s/dev/base/**"
       - "services/tadoku-api/migrations/**"
       - "services/tadoku-api/BUILD.bazel"
+      - "services/tadoku-email/BUILD.bazel"
+      - "tools/js/node_image.bzl"
       - "frontend/pnpm-lock.yaml"
       - ".github/workflows/verify-dev-base.yaml"
   workflow_dispatch:

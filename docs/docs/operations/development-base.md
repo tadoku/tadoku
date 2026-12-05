@@ -57,6 +57,14 @@ logging, private SSR and activation.
 Manifests alone do not prove a cluster sends no email: confirm the worker Pods
 restarted with `WORKER_EMAIL_ENABLED=false`.
 
+## Email renderer
+
+`tadoku-email` runs in `tdk-dev-tadoku-email` with a Service on port 80 and no
+route. Its NetworkPolicy admits only base and dev-cli branch worker Pods from
+`tdk-dev-tadoku-api`, on port 8080, to every Pod in the namespace. Image Updater
+does not track its `latest` image yet, so a new publication reaches the base
+only when its Pod restarts.
+
 ## Automatic migrations
 
 Full Argo CD syncs apply the resources in the order of their

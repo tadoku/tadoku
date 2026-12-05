@@ -23,7 +23,12 @@ check() {
 guest() { rm -f "$STUB/revoked"; "$tool" --host https://tadoku.test "$@"; }
 full() {
   guest --session "$STUB/session" --banned-session "$STUB/banned" --private-url http://private.test/api/internal/identity/session \
-    --callback-url http://api.test/identity/internal/v1/session --bearer-file "$STUB/bearer" "$@"
+    --callback-url http://api.test/identity/internal/v1/session --bearer-file "$STUB/bearer" ${DRY:---execute} "$@"
+}
+dry_run() {
+  rm -f "$STUB/calls"
+  local o
+  o=$(DRY=' ' full) && [[ $(grep -c '^UNVERIFIED.*--execute' <<<"$o") == 2 ]] && ! grep -q -- '-X POST' "$STUB/calls"
 }
 out() { "$@" 2>&1 || true; }
 broken() { echo "$1" >"$STUB/broken"; local output status=0; output=$(full 2>&1) || status=$?; rm -f "$STUB/broken"; ((status != 0)) && grep -q "^FAIL.*$2" <<<"$output"; }
@@ -46,5 +51,6 @@ check "a missing --host refuses" bash -c '! "$0"' "$tool"
 check "the bearer and cookies never reach the output" no_secrets_out
 check "the bearer and cookies never reach curl's arguments" no_secrets_in_args
 check "the mutation runs last and ends the session" mutation_last
+check "without --execute no sign-out is sent and both sign-out checks are UNVERIFIED" dry_run
 [[ $failures -eq 0 ]] && echo "verify-identity-gateway: all cases pass"
 exit "$failures"

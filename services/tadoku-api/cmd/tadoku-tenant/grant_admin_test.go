@@ -12,7 +12,9 @@ func TestGrantAdmin(t *testing.T) {
 	db := canonicalDatabase(t)
 	user, banned := uuid.NewString(), uuid.NewString()
 	_, err := db.Pool.Exec(t.Context(), `insert into users (tenant, id, display_name)
-		values ($1, $2, 'Branch tester'), ($1, $3, 'Banned tester')`, developmentTenant, user, banned)
+		values
+			($1, $2, 'Branch tester'),
+			($1, $3, 'Banned tester')`, developmentTenant, user, banned)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,8 +26,11 @@ func TestGrantAdmin(t *testing.T) {
 	}
 	admins := func(id string) int {
 		var count int
-		err := db.Pool.QueryRow(t.Context(), `select count(*) from permission_relationships
-			where tenant = $1 and relation = 'admins' and subject_id = $2`, developmentTenant, id).Scan(&count)
+		err := db.Pool.QueryRow(t.Context(), `select count(*)
+			from permission_relationships
+			where tenant = $1
+				and relation = 'admins'
+				and subject_id = $2`, developmentTenant, id).Scan(&count)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -135,8 +135,16 @@ def check_goldens(body, base, merge):
 
 def check_boundaries(body, base, merge, changed):
     def declarations(revision, path):
+        """Each visibility or package_group declaration with the kind and name of the rule that owns it."""
         text = git("show", f"{revision}:{path}", check=False).stdout
-        return sorted(" ".join(match.split()) for match in BOUNDARY.findall(text))
+        calls = [match.start() for match in re.finditer(r"^\w+\(", text, re.M)]
+        owned = []
+        for match in BOUNDARY.finditer(text):
+            start = max((call for call in calls if call <= match.start()), default=0)
+            end = min((call for call in calls if call > start), default=len(text))
+            name = re.search(r'\bname\s*=\s*"([^"]*)"', text[start:end])
+            owned.append((re.match(r"\w*", text[start:])[0], name[1] if name else "", " ".join(match[0].split())))
+        return sorted(owned)
 
     builds = [path for path in changed if re.search(r"(^|/)BUILD(\.bazel)?$", path)]
     visibility = any(declarations(base, path) != declarations(merge, path) for path in builds)
@@ -157,9 +165,11 @@ def check_verification(body, base, head, changed):
                 "visible result, persisted effect and the empty, failure or permission state, a \"> [!WARNING]\" "
                 "coverage-limits alert, and the branch URLs it used."]
     errors = []
-    if not re.search(r"^\|\s*Check\s*\|\s*Result\s*\|\s*Proof\s*\|.*\n\|[\s:|-]+\|\s*\n\|.*[^\s|]", proof, re.M):
-        errors.append("## Verification needs a | Check | Result | Proof | table, one row per check, failures and "
-                      "skips included.")
+    table = re.search(r"^\|\s*Check\s*\|\s*Result\s*\|\s*Proof\s*\|.*\n\|[\s:|-]+\|\s*\n((?:\|.*\n?)+)", proof, re.M)
+    rows = [[cell.strip() for cell in row.strip().strip("|").split("|")] for row in (table[1] if table else "").splitlines()]
+    if not rows or any(len(row) < 3 or not all(row[:3]) for row in rows):
+        errors.append("## Verification needs a | Check | Result | Proof | table, one filled row per check, failures "
+                      "and skips included.")
     if not re.search(r"^> \[!WARNING\]\s*\n>.*\S", proof, re.M):
         errors.append("## Verification needs a \"> [!WARNING]\" alert naming what was not verified (or none).")
     hosts = {urlparse(url).hostname or "" for url in re.findall(r"https?://[^\s)<>\]\"'`]+", proof)}

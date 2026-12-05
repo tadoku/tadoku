@@ -38,6 +38,11 @@ case_ "bundled spec" services/tadoku-api/spec/openapi.yaml "api:check,api-client
 case_ "HTTP golden" services/tadoku-api/e2e/testdata/Logs/a/golden.http "api-client check:generated" "generate-openapi"
 case_ "api-client generator config" frontend/packages/api-client/openapi-ts.config.mjs "check:generated" "generate-openapi"
 case_ "docs page" docs/docs/page.md "docs-check,pnpm build,pnpm typecheck,pnpm api:check &&" "bazel test,pnpm lint"
+case_ "server codegen config" services/tadoku-api/spec/server-codegen.yaml "generate-openapi" "generate-sqlc"
+case_ "openapi generator" scripts/generate-openapi.sh "generate-openapi" "generate-sqlc"
+case_ "oapi-codegen tool" tools/oapi-codegen/go.mod "generate-openapi" "generate-sqlc"
+case_ "sqlc test queries" services/tadoku-api/infra/postgres/testdata/sqlc/queries.sql "generate-sqlc,internal/pgxcompat" "generate-openapi"
+case_ "sqlc generator" scripts/generate-sqlc.sh "generate-sqlc" "generate-openapi"
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"
 case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check" "bazel,docs-check,pnpm"
 
@@ -50,6 +55,23 @@ git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
 echo change >"$repo/AGENTS.md"
 if ! out=$(cd "$repo" && tools/check --dry-run 2>&1) || ! grep -q docs-check <<<"$out"; then
   echo "FAIL: default base without an origin remote: $out"
+  failures=$((failures + 1))
+fi
+rm -rf "$repo"
+
+repo=$(mktemp -d)
+mkdir -p "$repo/tools" "$repo/docs/docs" "$repo/services/tadoku-api/spec/openapi"
+cp "$source_dir/check" "$repo/tools/check"
+git -C "$repo" init -q
+git -C "$repo" add -A
+git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+echo change >"$repo/docs/docs/page.md"
+echo change >"$repo/services/tadoku-api/spec/openapi/root.yaml"
+out=$(cd "$repo" && TADOKU_TEST_POSTGRES_URL= tools/check --dry-run HEAD)
+generate=$(grep -n generate-openapi <<<"$out" | cut -d: -f1)
+docs=$(grep -n 'pnpm api:check &&' <<<"$out" | cut -d: -f1)
+if [[ -z $generate || -z $docs || $generate -gt $docs ]]; then
+  echo "FAIL: docs and contract change: the docs reference must build from the regenerated bundle"
   failures=$((failures + 1))
 fi
 rm -rf "$repo"

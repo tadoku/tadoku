@@ -46,7 +46,7 @@ run() {
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
 run tools/ci/check_standalone_migrations.sh "$base"
-[[ ${MIGRATION_MOVE:-} == true ]] || run tools/ci/check_migration_edits.sh "$base" HEAD
+[[ ${MIGRATION_MOVE:-} == true ]] || run tools/ci/check_migration_edits.sh "$base"
 run python3 tools/ci/configcontract/check.py
 if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_pr_diff_test.sh
@@ -66,16 +66,17 @@ fi
 if has '\.(md|mdx)$'; then
   run node --test docs/scripts/docs-check.test.mjs
 fi
+if has '^services/tadoku-api/(sql|migrations|infra/postgres/testdata/sqlc)/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$'; then
+  run tools/ci/check_generated.sh ./scripts/generate-sqlc.sh services/tadoku-api/generated \
+    services/tadoku-api/infra/postgres/internal/pgxcompat
+fi
+if has '^services/tadoku-api/spec/(openapi/|[^/]*codegen\.yaml$)|^scripts/generate-openapi\.sh$|^tools/oapi-codegen/'; then
+  run tools/ci/check_generated.sh ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml \
+    services/tadoku-api/generated/openapi
+fi
 if has '^docs/'; then
   run "cd docs && pnpm install --frozen-lockfile && pnpm api:check && pnpm typecheck && pnpm build" \
     "&& pnpm api:check-build && ! grep -rnE 'internal-api|/internal/v1/|authz-api:8080|profile-api:8080' docs/api build/api"
-fi
-if has '^services/tadoku-api/(sql|migrations)/|(^|/)sqlc\.yaml$'; then
-  run tools/ci/check_generated.sh ./scripts/generate-sqlc.sh services/tadoku-api/generated
-fi
-if has '^services/tadoku-api/spec/openapi/'; then
-  run tools/ci/check_generated.sh ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml \
-    services/tadoku-api/generated/openapi
 fi
 if has '^services/tadoku-api/spec/' && ! has '^docs/'; then
   run "cd docs && pnpm install --frozen-lockfile && pnpm api:check"

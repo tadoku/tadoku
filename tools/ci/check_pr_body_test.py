@@ -18,6 +18,8 @@ BASE_FILES = {
     "services/tadoku-api/e2e/testdata/Logs/created_twice/golden.http": "HTTP/1.1 201\n",
     "services/tadoku-api/app/worker/BUILD.bazel":
         'go_library(\n    visibility = [\n        "//services/tadoku-api/cmd:__pkg__",\n    ],\n)\n',
+    "services/tadoku-api/features/posts/BUILD.bazel": 'go_library(\n    name = "posts",\n    visibility = ["//services/tadoku-api/app:__pkg__"],\n)\n\n'
+        'go_library(\n    name = "drafts",\n    visibility = ["//services/tadoku-api/cmd:__pkg__"],\n)\n',
     "services/tadoku-api/BUILD.bazel": 'package_group(\n    name = "app",\n    packages = ["//services/tadoku-api/app/..."],\n)\n',
     "frontend/apps/webv3/src/page.tsx": "export {}\n",
     "frontend/packages/paper-ui/src/button.tsx": "export {}\n",
@@ -161,6 +163,9 @@ case("one label changed in a multiline visibility list", "fail", {"services/tado
 case("package_group membership changed", "fail", {"services/tadoku-api/BUILD.bazel":
      BASE_FILES["services/tadoku-api/BUILD.bazel"].replace('"]', '", "//services/tadoku-api/cmd/..."]')},
      title="build(tadoku-api): x", message="## Import boundaries")
+case("visibility swapped between two targets", "fail", {"services/tadoku-api/features/posts/BUILD.bazel":
+     BASE_FILES["services/tadoku-api/features/posts/BUILD.bazel"].replace('"posts"', '"tmp"').replace('"drafts"', '"posts"')
+     .replace('"tmp"', '"drafts"')}, title="build(tadoku-api): x", message="## Import boundaries")
 case("BUILD change without visibility", "pass",
      {"services/tadoku-api/features/logs/BUILD.bazel": BASE_FILES["services/tadoku-api/features/logs/BUILD.bazel"]
       + "# deps\n"}, title="build(tadoku-api): x")
@@ -187,6 +192,14 @@ case("abbreviated evidence commit listed by the pull request", "pass", go, body=
 case("results table without a row", "fail", go,
      body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |\n", ""),
      message="Check | Result")
+case("evidence row without a result or proof", "fail", go,
+     body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log | | |"), message="Check | Result")
+case("evidence row with one cell", "fail", go, body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log |"),
+     message="Check | Result")
+case("empty second evidence row", "fail", go,
+     body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log | Pass | [Recording](" + SHOT + "9999) |" + "\n| Empty state | | |"), message="Check | Result")
+case("two filled evidence rows", "pass", go,
+     body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log | Pass | [Recording](" + SHOT + "9999) |" + "\n| Empty state | Pass | [Shot](" + SHOT + "8888) |"))
 case("coverage alert without text", "fail", go,
      body=lambda sha: verification(sha).replace("> **Coverage limits:** none.\n", ""), message="[!WARNING]")
 case("branch host as a prefix of another domain", "fail", go,

@@ -58,6 +58,11 @@ jobs:
           SENDER: ${{ github.event.sender.login }}
           TRIGGERING_ACTOR: ${{ github.triggering_actor }}
         run: |
+          #!/usr/bin/env bash
+          # Decides whether a pull_request_target event deploys, tears down or refuses a production branch, updates the
+          # deploy label and the sticky comment, and writes action, sha, pr and reason to GITHUB_OUTPUT. The authorize job
+          # stays checkout-free, so .github/workflows/pr-branch.yaml inlines this file as its run: script;
+          # tools/ci/pr_branch_authorize_test.sh fails unless both are byte-identical. Edit both together.
           marker='<!-- tadoku-pr-branch -->'
           migrations=services/tadoku-api/migrations/
           sha_shown=none

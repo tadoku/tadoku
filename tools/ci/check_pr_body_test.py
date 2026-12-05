@@ -196,6 +196,11 @@ case("non-ASCII frontend file is in its app's scope", "pass", {"frontend/apps/we
      title="fix(webv3): x", body=lambda sha: verification(sha, shots=2))
 case("runtime file with a space changed after the evidence", "fail", go, body=checks,
      after={"services/tadoku-api/features/logs/a b.go": "package logs\n"}, message="features/logs/a b.go")
+case("backend change with only a tested-on bullet", "fail", go,
+     body=lambda sha: f"## Verification\n\n- Tested on `{sha}`.\n", message="one line per check")
+case("runtime entry point renamed to a test", "fail",
+     {"frontend/apps/webv3/src/page.tsx": None, "frontend/apps/webv3/src/page.test.tsx": "export {}\n"},
+     title="fix(webv3): x", message="## Verification")
 case("backend checks run on localhost", "pass", go, body=lambda sha: checks(sha, "- curl http://localhost:8080/: 200\n"))
 case("backend change with a bare SHA and a two-column table", "pass", go,
      body=lambda sha: f"## Verification\n\nRan on {sha[:9]}:\n\n| Check | Result |\n| --- | --- |\n| `bazel test //x` | pass |\n")

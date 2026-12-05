@@ -99,7 +99,7 @@ STEPS = {
     "deploy-docs.yaml build: Verify public API publication boundary @fbc05804": [
         "pnpm api:check-build", "internal-api|/internal/v1/|authz-api:8080|profile-api:8080"],
     "race-bazel.yaml race: Configure private Bazel cache and resource budget @6f0a4fb0": "ci-only: runner cache configuration",
-    "race-bazel.yaml race: Race-test Tadoku API and helpers @84284f45": "ci-only: scheduled race run",
+    "race-bazel.yaml race: Race-test Tadoku API and helpers @84284f45": ["--@rules_go//go/config:race"],
     "race-bazel.yaml race: Show PgBouncer regression evidence @2a796c2b": "ci-only: prints a test log",
     "race-bazel.yaml alert: Send Notify alert @57175191": "ci-only: not on pull requests",
     "verify-bazel-wrapper.yaml verify: Ensure wrapper verification tools @c0bf2722": "ci-only: installs fuser on the runner",

@@ -107,6 +107,8 @@ if has '^services/tadoku-api/(spec|e2e/testdata)/|^frontend/(packages/api-client
   run "cd frontend && pnpm install --frozen-lockfile && pnpm --filter api-client check:generated" \
     "&& pnpm --filter api-client typecheck && pnpm --filter api-client test"
 fi
+services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
+[[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
 if has "$bazel"; then
   run bazel mod deps --lockfile_mode=error
   run unchanged "'bazel run //:gazelle'" "'*BUILD.bazel'"
@@ -117,9 +119,12 @@ if has "$bazel"; then
   run "{ git diff -z --name-only --diff-filter=ACMR $base -- 'services/tadoku-api/migrations/*.up.sql';" \
     "git ls-files -z --others --exclude-standard -- 'services/tadoku-api/migrations/*.up.sql'; }" \
     "| xargs -0r bazel run //tools/ci/migrationsafety/cmd -- -skip db-object"
-  services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
-  [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
   run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --nobuild_tests_only --test_output=errors -- //... "${excluded[@]/#/-}"'
+fi
+if has '^\.github/workflows/race-bazel\.yaml$'; then
+  # The race workflow's own targets, read from its step so the two cannot drift.
+  run "$services"' bazel test --@rules_go//go/config:race --nocache_test_results --test_output=errors' \
+    '$(sed -n "/Race-test Tadoku API and helpers/,/^$/s|^ *\(//[^ ]*\)$|\1|p" .github/workflows/race-bazel.yaml)'
 fi
 if has '^frontend/|^scripts/webv3-release-gate\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
   run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries" \

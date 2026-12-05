@@ -60,8 +60,10 @@ def git(*args, check=True):
 
 
 def names(command, *args):
-    """The paths a git diff or log --name-only lists, NUL-delimited so git does not quote unusual names."""
-    return [name.strip("\n") for name in git(command, "-z", *args).stdout.split("\0") if name.strip("\n")]
+    """The paths a git diff or log --name-only lists, NUL-delimited so git does not quote unusual names, and with
+    renames split so the old path counts too."""
+    return [name.strip("\n") for name in git(command, "-z", "--no-renames", *args).stdout.split("\0")
+            if name.strip("\n")]
 
 
 def section(body, heading):
@@ -214,7 +216,7 @@ def check_verification(body, base, head, changed):
     filled = bool(rows) and all(len(row) >= 3 and all(row[:3]) for row in rows)
     if not frontend:
         items = [line for line in re.findall(r"^\s*(?:[-*]|\d+\.)\s+\S.*", proof, re.M)
-                 if not re.fullmatch(r"\s*(?:[-*]|\d+\.)\s+(?:[^:`]*:\s*)?`?[0-9a-f]{7,40}`?\.?\s*", line)]
+                 if not re.search(r"\b[0-9a-f]{7,40}\b", line)]  # the line naming the tested commit is no check
         if not items and not re.search(r"^\|[\s:|-]+\|\s*\n\|.*[^\s|]", proof, re.M):
             errors.append("## Verification needs one line per check with its result, such as "
                           "- `bazel test //services/tadoku-api/...`: passed.")

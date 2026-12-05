@@ -83,7 +83,7 @@ def runs(lines, directory, command):
 def main():
     root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
     steps = ci_steps(root / ".github/workflows")
-    env = os.environ | {"TADOKU_TEST_POSTGRES_URL": "", "MIGRATION_MOVE": ""}
+    env = os.environ | {"TADOKU_TEST_POSTGRES_URL": "", "MIGRATION_MOVE": "", "DB_OBJECT_APPROVED": ""}
     check = subprocess.run([str(root / "tools/check"), "--dry-run", "--all"], cwd=root, text=True,
                            capture_output=True, check=True, env=env).stdout
     lines = [line for line in check.splitlines() if line.startswith("+ ")]

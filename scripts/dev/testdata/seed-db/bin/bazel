@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Stand-in bazel for seed-db_test.sh: bazel run --script_path=<file> writes a runner that records the forward PID.
+set -euo pipefail
+for arg; do [[ $arg == --script_path=* ]] && path=${arg#--script_path=}; done
+printf '#!/bin/sh\ncat "%s" >"%s"\n' "$SEED_ROOT/.dev/local/seed-port-forward.pid" "$STUB/pid-during-run" >"$path"
+chmod +x "$path"

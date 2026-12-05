@@ -20,8 +20,7 @@ release.
 
 `scripts/dev/seed-db.sh --help` describes `make dev-seed` and lists the fixture
 accounts. The first run, and any run that repairs missing fixtures, changes shared
-identities and base data. Reruns keep existing rows, including user edits. After
-a `SIGKILL`, stop the leftover `kubectl port-forward` yourself.
+identities and base data. Reruns keep existing rows, including user edits.
 
 See [Authorization](../architecture/authorization.md#seeding-an-administrator-in-development)
 for the role details.

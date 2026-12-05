@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# Usage: scripts/ops/verify-identity-gateway --host <https://host> [--session <file>] [--banned-session <file>]
+#          [--private-url <url>] [--callback-url <url> [--bearer-file <file>]] [--execute]
+#
+# Run after Argo CD reconciles a reviewed GitOps change to the production gateway rules. Prints PASS, FAIL or
+# UNVERIFIED per check and exits 1 if any check fails. A check whose input is missing is UNVERIFIED, never PASS:
+# authenticated checks need --session, a Cookie header value (name=value; ...) of an authorized production
+# session, in a file. The files are passed to curl as header files, so neither the bearer nor a cookie appears
+# in arguments or output, and responses are judged by status and account id only.
+#   guest            GET /api/internal/identity/session without a cookie, with an unrelated cookie, and on
+#                    --private-url (the private session route the frontends' SSR uses) reads no account.
+#   authenticated    With --session, the public and private routes read the same account, also with an unrelated
+#                    cookie and with a branch cookie next to the canonical one.
+#   trusted tenant   With --session, a client-sent X-Dev-Branch header does not change the account.
+#   callback         --callback-url (the API's /identity/internal/v1/session as Oathkeeper reaches it) answers
+#                    401 without a bearer and 200 with the one in --bearer-file, reading --session's account.
+#   banned           --banned-session, a session of a banned account, reads its account and, with --execute,
+#                    signs out.
+#   mutation         Last, a cookie-bearing POST /api/internal/identity/logout with --session answers 204 and
+#                    the session then reads no account. This ends the session: pass one made for this run.
+# The two sign-outs change production, so they run only with --execute; without it they are UNVERIFIED.
+# Oathkeeper's own logging of the bearer is checked by
+# node k8s/dev/base/e2e/identity-session.cjs <evidence-dir> <tadoku-argocd-checkout> --validate-only.
+set -euo pipefail
+
+die() {
+  echo "verify-identity-gateway: $*" >&2
+  exit 2
+}
+
+host='' session='' banned_session='' private_url='' callback_url='' bearer_file='' execute=''
+while (($#)); do
+  case $1 in
+    --execute) execute=1 ;;
+    -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+    --host | --session | --banned-session | --private-url | --callback-url | --bearer-file)
+      (($# > 1)) || die "$1 needs a value"
+      name=${1#--}
+      printf -v "${name//-/_}" %s "$2"
+      shift
+      ;;
+    *) die "unknown argument $1; see --help" ;;
+  esac
+  shift
+done
+[[ -n $host ]] || die "--host is required; see --help"
+host=${host%/}
+for file in "$session" "$banned_session" "$bearer_file"; do [[ -z $file || -r $file ]] || die "cannot read $file"; done
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+# header <name> <line>... writes a curl header file.
+header() { printf '%s\n' "${@:2}" >"$tmp/$1"; }
+cookie() { tr -d '\r\n' <"$1"; }
+header post 'Content-Type: application/json' "Origin: $host"
+header unrelated 'Cookie: analytics=unrelated'
+[[ -z $session ]] || {
+  header session "Cookie: $(cookie "$session")"
+  header session-unrelated "Cookie: $(cookie "$session"); analytics=unrelated"
+  header session-branch "Cookie: $(cookie "$session"); tadoku_session_verify-gateway=not-a-session"
+  header session-tenant "Cookie: $(cookie "$session")" 'X-Dev-Branch: verify-gateway'
+}
+[[ -z $banned_session ]] || header banned "Cookie: $(cookie "$banned_session")"
+[[ -z $bearer_file ]] || header bearer "Authorization: Bearer $(tr -d '\r\n' <"$bearer_file")"
+
+# http <method> <url> [header-file...] prints the status; the body is in $tmp/body.
+http() {
+  local args=() file
+  for file in "${@:3}"; do args+=(-H "@$tmp/$file"); done
+  curl -sS --max-time 20 -X "$1" -o "$tmp/body" -w '%{http_code}' "${args[@]}" "$2" || true
+}
+# account <url> [header-file...] prints the account id the session route reads, "none" for a guest, or the status.
+account() {
+  local status
+  status=$(http GET "$@")
+  [[ $status == 200 ]] || { echo "status $status"; return; }
+  # One JSON object whose account is null (a guest) or carries a non-empty string id; anything else is unreadable.
+  jq -ser 'if length == 1 and (.[0] | type) == "object" and .[0].account == null then "none"
+    elif length == 1 and (.[0].account.id | type) == "string" and .[0].account.id != "" then .[0].account.id
+    else error end' "$tmp/body" 2>/dev/null || echo 'unreadable body'
+}
+
+failed=0
+# result <name> <missing-input> <got> <want>
+result() {
+  if [[ -n $2 ]]; then
+    echo "UNVERIFIED  $1: needs $2"
+  elif [[ $3 == "$4" ]]; then
+    echo "PASS  $1"
+  else
+    echo "FAIL  $1: got $3, want $4"
+    failed=1
+  fi
+}
+needs() { local flag missing=''; for flag; do [[ -n ${!flag} ]] || missing+=" --${flag//_/-}"; done; echo "${missing# }"; }
+
+public=$host/api/internal/identity/session
+result "guest session, public route" '' "$(account "$public")" none
+result "guest session with an unrelated cookie" '' "$(account "$public" unrelated)" none
+missing=$(needs private_url)
+result "guest session, private route" "$missing" "$([[ -n $missing ]] || account "$private_url")" none
+
+missing=$(needs session) id=''
+[[ -n $missing ]] || id=$(account "$public" session)
+result "authenticated session, public route" "$missing" "$([[ $id =~ ^(none|status|unreadable) ]] && echo "$id" || echo account)" account
+# Without a readable account the comparisons below must fail, not match one unreadable body against another.
+[[ -n $missing || ! $id =~ ^(none|status|unreadable) ]] || id="a readable account (the public route read: $id)"
+same() { [[ -n $missing ]] || account "$@"; }
+result "authenticated session with an unrelated cookie" "$missing" "$(same "$public" session-unrelated)" "$id"
+result "authenticated session with canonical and branch cookies" "$missing" "$(same "$public" session-branch)" "$id"
+result "trusted tenant: a client X-Dev-Branch header does not change the account" "$missing" "$(same "$public" session-tenant)" "$id"
+missing=$(needs session private_url)
+result "authenticated session, private route" "$missing" "$(same "$private_url" session)" "$id"
+
+missing=$(needs callback_url)
+result "callback without its bearer" "$missing" "$([[ -n $missing ]] || http GET "$callback_url")" 401
+missing=$(needs callback_url bearer_file)
+result "callback with its bearer" "$missing" "$([[ -n $missing ]] || http GET "$callback_url" bearer)" 200
+missing=$(needs callback_url bearer_file session) got=''
+[[ -n $missing ]] || got=$(http GET "$callback_url" bearer session)
+[[ -n $missing || $got != 200 ]] || got=$(jq -r '.identity.id' "$tmp/body" 2>/dev/null || echo 'unreadable body')
+result "callback with its bearer reads the authenticated session" "$missing" "$got" "$id"
+
+missing=$(needs banned_session)
+banned=$([[ -n $missing ]] || account "$public" banned)
+result "banned account reads its session" "$missing" "$([[ $banned =~ ^(none|status|unreadable) ]] && echo "$banned" || echo account)" account
+missing=$(needs banned_session execute)
+result "banned account signs out" "$missing" "$([[ -n $missing ]] || http POST "$host/api/internal/identity/logout" post banned)" 204
+
+missing=$(needs session execute)
+got=$([[ -n $missing ]] || http POST "$host/api/internal/identity/logout" post session)
+[[ -n $missing || $got != 204 ]] || got=$(account "$public" session)
+result "mutation: a cookie-bearing sign-out ends the session" "$missing" "$got" none
+exit "$failed"

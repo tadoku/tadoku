@@ -20,8 +20,7 @@ release.
 
 `scripts/dev/seed-db.sh --help` describes `make dev-seed` and lists the fixture
 accounts. The first run, and any run that repairs missing fixtures, changes shared
-identities and base data. Reruns keep existing rows, including user edits. After
-a `SIGKILL`, stop the leftover `kubectl port-forward` yourself.
+identities and base data. Reruns keep existing rows, including user edits.
 
 See [Authorization](../architecture/authorization.md#seeding-an-administrator-in-development)
 for the role details.
@@ -29,7 +28,8 @@ for the role details.
 Override the emails and passwords
 outside Git with `TADOKU_DEV_ADMIN_EMAIL`, `TADOKU_DEV_ADMIN_PASSWORD`,
 `TADOKU_DEV_READER_EMAIL` and `TADOKU_DEV_READER_PASSWORD`. Do not change shared
-fixture passwords, profiles or canonical roles.
+fixture passwords, profiles or canonical roles;
+`tadoku-tenant canonical-development-accounts verify` reports drift.
 
 ## Branch tenants
 
@@ -57,10 +57,8 @@ deployable; add the API explicitly, which also selects its private worker:
 dev up --owner alice --service tadoku-api
 ```
 
-A retained branch database that fails closed must be inspected using
-[Development base data safety](../operations/development-base.md#data-safety);
-deleting it needs separate exact-name approval. Do not transfer ownership, reset
-it or drop it to make startup pass.
+Inspect a retained branch database that fails closed with
+`scripts/dev/branch-db inventory <route>`; see its `--help` before deleting it.
 
 After the migration merges and deploys to the shared base, rebase onto updated
 `main`, run `dev down --owner alice`, then `dev up --owner alice`.

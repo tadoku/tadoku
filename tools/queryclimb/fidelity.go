@@ -31,7 +31,7 @@ func fidelity(args []string) error {
 	flags := flag.NewFlagSet("fidelity", flag.ContinueOnError)
 	mapping := flags.String("map", "", "Phase 0 pattern-map TSV")
 	measured := flags.String("metrics", "", "1x diagnostic metrics")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	var samples []metrics

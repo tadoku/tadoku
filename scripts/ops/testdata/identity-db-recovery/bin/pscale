@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Stand-in pscale for identity-db-recovery_test.sh. Database tadoku has production branch main (none if
+# $STUB/no-production exists) and branch dev; branches created with --restore are added to $STUB/branches.
+set -euo pipefail
+
+echo "pscale $*" >>"$STUB/calls"
+touch "$STUB/branches"
+known() { [[ $1 == main || $1 == dev ]] || grep -qx "$1" "$STUB/branches"; }
+case "$1 $2" in
+  "branch list") jq -n --arg p "$([[ -e $STUB/no-production ]] || echo main)" '[{name: "main", production: ("main" == $p)}, {name: "dev", production: false}]' ;;
+  "branch show") known "$4" || { echo "branch $4 not found" >&2; exit 1; }; jq -n --arg b "$4" '{name: $b, production: ($b == "main"), ready: true}' ;;
+  "backup list")
+    jq -n '[{id: "b1", state: "success", created_at: "2026-12-04T02:00:00Z", completed_at: "2026-12-04T02:10:00Z",
+        backup_policy: {name: "Default", frequency_value: 12, frequency_unit: "hour", retention_value: 2, retention_unit: "day"}},
+      {id: "b0", state: "success", created_at: "2026-12-03T02:00:00Z", completed_at: "2026-12-03T02:10:00Z",
+        backup_policy: {name: "Default", frequency_value: 12, frequency_unit: "hour", retention_value: 2, retention_unit: "day"}},
+      {id: "b2", state: "running", created_at: "2026-12-05T02:00:00Z"}]' ;;
+  "backup show") [[ $5 == b0 || $5 == b1 ]] || { echo "backup $5 not found" >&2; exit 1; }; jq -n --arg id "$5" '{id: $id, state: "success"}' ;;
+  "branch create") [[ $5 == --restore ]] || { echo "pscale stub: expected --restore" >&2; exit 1; }; echo "$4" >>"$STUB/branches"; jq -n --arg b "$4" '{name: $b}' ;;
+  "role create")
+    known "$4" && [[ $4 != main ]] || { echo "pscale stub: role on $4" >&2; exit 1; }
+    jq -n --arg n "$5" '{id: "r1", name: $n, username: "pscale_api_r1", password: "stub-role-password", access_host_url: "db.stub.test", database_name: "postgres"}' ;;
+  *) echo "pscale stub: unexpected: $*" >&2; exit 1 ;;
+esac

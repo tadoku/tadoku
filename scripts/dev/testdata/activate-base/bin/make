@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stand-in make for activate-base_test.sh: records the call.
+echo "make $*" >>"$STUB/calls"

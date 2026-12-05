@@ -26,6 +26,11 @@ jobs:
           tools/ci/check_dev_cli_version_test.sh
           tools/ci/check_dev_cli_version.sh
 
+      - name: Reject tokens signed with keys other than fixture keys
+        run: |
+          tools/ci/check_fixture_tokens_test.py
+          tools/ci/check_fixture_tokens.py
+
       - name: Smoke-test the commands whose help replaced documentation
         run: node --test tools/ci/commands.test.mjs
 
@@ -48,3 +53,16 @@ jobs:
           tools/ci/check_race_tags_test.sh
           # HEAD is the PR merge commit; its first parent is the base branch tip.
           tools/ci/check_pr_diff.sh HEAD^1
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        if: github.event_name == 'pull_request'
+        with:
+          go-version: stable
+
+      - name: Reject breaking API contract changes
+        if: github.event_name == 'pull_request'
+        env:
+          API_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'api-breaking') }}
+        run: |
+          tools/ci/check_api_compat_test.sh
+          tools/ci/check_api_compat.sh HEAD^1

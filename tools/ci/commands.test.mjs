@@ -17,9 +17,20 @@ const run = (command, args) => spawnSync(command, args, { cwd: root, encoding: '
 for (const [command, args, expected] of [
   ['scripts/dev/seed-db.sh', ['--help'], /Dev Admin +admin@example\.test +Administrator +0{8}-0{4}-4000-8000-0{11}1/],
   ['scripts/dev/install-dev-cli.sh', ['--help'], /\.dev\/dev-cli-version/],
+  ['scripts/dev/branch-db', ['--help'], /WITH \(FORCE\)/],
+  ['scripts/dev/probe-route', ['--help'], /X-Dev-Proxy-Backend/],
+  ['bash', ['scripts/dev/bootstrap-gitops-secrets.sh', '--help'], /--approved-by/],
+  ['scripts/dev/activate-base.sh', ['--help'], /data-disposition decision/],
+  ['scripts/dev/base-doctor.sh', ['--help'], /Oathkeeper wave/],
+  ['scripts/clean-branch-images.sh', ['--help'], /Manage Actions access/],
+  ['frontend/scripts/bump-transitive.sh', ['--help'], /pnpm\.overrides/],
   ['scripts/update-e2e-goldens.sh', ['--help'], /-update-goldens|golden\.http/],
   ['node', ['tools/e2e/sign-fixture-token.mjs', '--help'], /--claims/],
   ['make', ['--no-print-directory', 'help'], /dev-seed/],
+  ['scripts/ops/identity-db-recovery', ['--help'], /never makes/],
+  ['scripts/ops/identity-health', ['--help'], /real sign-in works/],
+  ['scripts/ops/verify-identity-gateway', ['--help'], /trusted tenant/],
+  ['tools/queryclimb/qualify.sh', ['--help'], /aa_page/],
 ]) {
   test(`${[command, ...args].join(' ')} prints its help`, () => {
     const result = run(command, args)

@@ -24,7 +24,7 @@ func isolation(ctx context.Context, root string, args []string) error {
 	calibration := flags.String("calibration", "", "three comma-separated baseline observation files at this scale")
 	scale := flags.Int("scale-index", 0, "zero-based scale position in the gate inputs")
 	out := flags.String("output", "", "identity and observed-variance evidence JSON")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	if *candidateRoot == "" || *target == "" || *out == "" || *scale < 0 ||

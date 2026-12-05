@@ -1,12 +1,27 @@
 #!/usr/bin/env bash
-# Deletes old versions of the production-branch images under ghcr.io/tadoku/tadoku/branches/.
-# Lists what it would delete unless DRY_RUN=false. Needs GH_TOKEN with read:packages, and
-# delete:packages (or the repository's admin role on each package) to delete.
+# Usage: scripts/clean-branch-images.sh [--execute]   (run daily by .github/workflows/clean-branch-images.yaml)
+#
+# Deletes old versions of the production-branch images under ghcr.io/tadoku/tadoku/branches/. Lists what it would
+# delete unless given --execute. It keeps each package's newest tagged version, every version updated in the last
+# RETENTION_DAYS (14), and the manifests those reference, and skips a package pushed in the last QUIET_HOURS (24).
+# A dev up that reuses a version close to 14 days old can see it deleted while the branch is live; rerun dev up.
+#
+# Needs GH_TOKEN with read:packages, and delete:packages to delete; the workflow's token deletes only if the
+# tadoku/tadoku repository holds the Admin role in each package's Manage Actions access settings. It fails, naming
+# the package, if a branch package is private: dev-cli resolves branch digests anonymously, so a maintainer makes
+# each new package public once in its settings.
 set -euo pipefail
+
+DRY_RUN=true
+case ${1:-} in
+  -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+  --execute) DRY_RUN=false ;;
+  '') ;;
+  *) echo "unknown argument $1; see --help" >&2; exit 1 ;;
+esac
 
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 QUIET_HOURS="${QUIET_HOURS:-24}"
-DRY_RUN="${DRY_RUN:-true}"
 IMAGES=(tadoku-api tadoku-worker frontend-webv2 frontend-webv3 frontend-auth frontend-authv2 tenant)
 MANIFEST_TYPES="application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,\
 application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json"
@@ -17,6 +32,7 @@ action="would delete"
 if [[ "$DRY_RUN" == false ]]; then
   action="deleting"
 fi
+private=()
 echo "retention cutoff $cutoff, skipping packages pushed since $quiet_since, dry run: $DRY_RUN"
 
 for image in "${IMAGES[@]}"; do
@@ -25,7 +41,12 @@ for image in "${IMAGES[@]}"; do
 
   # Pushing a new tag onto an existing digest bumps only the package's updated_at, not the
   # version's, so an old version may back a live branch until the package has been quiet.
-  updated="$(gh api "$package" --jq .updated_at)"
+  settings="https://github.com/orgs/tadoku/packages/container/tadoku%2Fbranches%2F${image}/settings"
+  info="$(gh api "$package" --jq '.visibility + " " + .updated_at')"
+  read -r visibility updated <<<"$info"
+  if [[ "$visibility" != public ]]; then
+    private+=("tadoku/branches/${image} is ${visibility}: make it public under Danger Zone in ${settings}")
+  fi
   if [[ ! "$updated" < "$quiet_since" ]]; then
     echo "$image: skipped, last push $updated"
     continue
@@ -57,7 +78,18 @@ for image in "${IMAGES[@]}"; do
     [[ -n "$id" ]] || continue
     echo "$image: $action $digest updated $version_updated tags $tags"
     if [[ "$DRY_RUN" == false ]]; then
-      gh api --method DELETE "$package/versions/$id" --silent
+      if ! out="$(gh api --method DELETE "$package/versions/$id" --silent 2>&1)"; then
+        echo "$out" >&2
+        if [[ "$out" == *"HTTP 403"* ]]; then
+          echo "$image: deleting needs the tadoku/tadoku repository to hold the Admin role in the package's" \
+            "Manage Actions access settings: ${settings}" >&2
+        fi
+        exit 1
+      fi
     fi
   done <<<"$deletions"
 done
+if ((${#private[@]})); then
+  printf '%s\n' "${private[@]}" >&2
+  exit 1
+fi

@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Usage: scripts/dev/branch-db inventory <route>
+#        scripts/dev/branch-db delete <route> --oid <oid> --approved-by <name> [--execute]
+#
+# Inspects or deletes a migration branch database on the shared development server tadoku-dev-db in
+# tdk-dev-data (context homelab-talos-dev). dev-cli keeps these databases after dev down and TTL cleanup, and
+# deleting one is never part of setup, cleanup or troubleshooting: do not transfer ownership, reset or drop it
+# to make startup pass. Never drop the shared tadoku or keto databases.
+#
+#   inventory <route>
+#       Read-only. Checks that database tadoku-<route> exists, carries the comment
+#       'dev-cli branch database route=<route>', is owned by tadoku or tadoku_owner, has no other sessions in
+#       pg_stat_activity, and that no lifecycle marker ConfigMap (label dev-cli.io/route=<route>) or Deployment
+#       using it remains. Reports every mismatch and exits non-zero; leave such a database alone. On success it
+#       prints the database's OID for the approval.
+#   delete <route> --oid <oid> --approved-by <name> [--execute]
+#       Needs explicit approval from the person who decided the data can go, for this database: --oid is the
+#       OID the inventory printed when they approved, so an approval for an earlier database of the same name
+#       (or for an earlier rebuild of the environment) cannot be replayed. Reruns the inventory, then without
+#       --execute prints the drop it would run. With --execute it asks you to type the database name, rechecks
+#       OID, owner and marker in the same session and drops it without WITH (FORCE), so a connected session makes
+#       it fail. The approval is appended to .dev/local/branch-db.log.
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+evidence=${TADOKU_BRANCH_DB_EVIDENCE:-$root/.dev/local/branch-db.log}
+die() {
+  echo "branch-db: $*" >&2
+  exit 1
+}
+kube() { kubectl --context homelab-talos-dev "$@"; }
+
+execute=false oid='' approved_by='' args=()
+while (($#)); do
+  case $1 in
+    -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+    --execute) execute=true ;;
+    --oid | --approved-by) (($# > 1)) || die "$1 needs a value"; name=${1#--}; printf -v "${name//-/_}" %s "$2"; shift ;;
+    -*) die "unknown option $1; see --help" ;;
+    *) args+=("$1") ;;
+  esac
+  shift
+done
+((${#args[@]} == 2)) || die "usage: branch-db inventory|delete <route>; see --help"
+command=${args[0]} route=${args[1]}
+[[ $route =~ ^[a-z0-9][a-z0-9-]*-[0-9a-f]{8}$ && ${#route} -le 56 ]] || die "invalid route $route"
+database=tadoku-$route marker="dev-cli branch database route=$route"
+[[ $(kube config view --minify -o jsonpath='{.clusters[0].cluster.server}') == https://omni.lab:8100 ]] ||
+  die "the homelab-talos-dev context must point to https://omni.lab:8100"
+
+psql_() {
+  local pod password
+  pod=$(kube -n tdk-dev-data get pod -l application=spilo,cluster-name=tadoku-dev-db,spilo-role=master -o 'jsonpath={.items[0].metadata.name}')
+  [[ -n $pod ]] || die "no tadoku-dev-db master pod in tdk-dev-data"
+  password=$(kube -n tdk-dev-data get secret postgres.tadoku-dev-db.credentials.postgresql.acid.zalan.do -o 'jsonpath={.data.password}' | base64 --decode)
+  kube -n tdk-dev-data exec -i "$pod" -- env PGPASSWORD="$password" PGSSLMODE=require psql -X -At -F '|' -v ON_ERROR_STOP=1 \
+    -h tadoku-dev-db.tdk-dev-data -U postgres -d postgres -v database="$database" -v marker="$marker" -v oid="$oid" "$@"
+}
+
+found_oid=''
+inventory() {
+  local row owner comment sessions users markers problems=()
+  row=$(psql_ <<<"select d.oid, pg_get_userbyid(d.datdba), coalesce(shobj_description(d.oid, 'pg_database'), ''),
+    (select count(*) from pg_stat_activity a where a.datname = d.datname and a.pid <> pg_backend_pid())
+    from pg_database d where d.datname = :'database'") || die "cannot query tadoku-dev-db"
+  [[ -n $row ]] || die "$database does not exist"
+  IFS='|' read -r found_oid owner comment sessions <<<"$row"
+  [[ $owner == tadoku || $owner == tadoku_owner ]] || problems+=("owner $owner is not tadoku or tadoku_owner")
+  [[ $comment == "$marker" ]] || problems+=("marker '$comment' is not '$marker'")
+  ((sessions == 0)) || problems+=("$sessions active session(s) in pg_stat_activity")
+  markers=$(kube get configmaps -A -l dev-cli.io/lifecycle-marker=true -o json |
+    jq -r --arg route "$route" '.items[].metadata | select(.labels["dev-cli.io/route"] == $route) | "\(.namespace)/\(.name)"') ||
+    die "cannot list lifecycle markers"
+  [[ -z $markers ]] || problems+=("live lifecycle marker $markers; run dev down for the route first")
+  users=$(kube get deployments -A -o json | jq -r --arg db "$database" '.items[]
+    | select(any(.spec.template.spec | .containers[], .initContainers[]? | .env[]?; .value == $db))
+    | "\(.metadata.namespace)/\(.metadata.name)"') || die "cannot list Deployments"
+  [[ -z $users ]] || problems+=("Deployment $users uses it")
+  if ((${#problems[@]})); then
+    printf 'branch-db: %s: %s\n' "$database" "${problems[@]}" >&2
+    die "$database fails the inventory; leave it alone"
+  fi
+  echo "$database oid=$found_oid owner=$owner: passes the inventory"
+}
+
+case $command in
+  inventory) inventory ;;
+  delete)
+    [[ -n $approved_by ]] || die "delete needs --approved-by <name> of the person who approved deleting $database"
+    [[ -n $oid ]] || die "delete needs --oid <oid> from the inventory the approval was based on"
+    inventory
+    [[ $found_oid == "$oid" ]] || die "the approval was for OID $oid, but $database now has OID $found_oid; get a new approval"
+    drop="drop database \"$database\""
+    if ! $execute; then
+      echo "dry run, would run: $drop" >&2
+      exit 0
+    fi
+    read -r -p "Type $database to drop it: " typed || true
+    [[ $typed == "$database" ]] || die "confirmation did not match $database; nothing dropped"
+    psql_ <<'SQL' || die "drop failed; $database is unchanged if it still exists"
+select exists(select from pg_database d where d.datname = :'database' and d.oid = :'oid'::oid
+  and pg_get_userbyid(d.datdba) in ('tadoku', 'tadoku_owner')
+  and shobj_description(d.oid, 'pg_database') = :'marker') as ok \gset
+\if :ok
+  drop database :"database";
+\else
+  do $$ begin raise exception 'the database changed since the inventory; refusing'; end $$;
+\endif
+SQL
+    mkdir -p "$(dirname "$evidence")"
+    echo "$(date -u +%FT%TZ) approved-by=$approved_by database=$database oid=$oid dropped by $(id -un)" >>"$evidence"
+    echo "dropped $database"
+    ;;
+  *) die "unknown command $command; see --help" ;;
+esac

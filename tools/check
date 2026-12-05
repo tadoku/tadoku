@@ -18,7 +18,8 @@
 # A pull request labelled migration-move may only move applied migrations, unchanged and in whole pairs; set
 # MIGRATION_MOVE=true to check one locally. Likewise DB_OBJECT_APPROVED=true mirrors the db-object-approved label,
 # which allows a migration to create a database function, procedure or trigger, and TLA_UNAFFECTED=true the
-# tla-unaffected label, which allows a TLA+ model source change without its model.
+# tla-unaffected label, which allows a TLA+ model source change without its model, and API_BREAKING=true the
+# api-breaking label, which allows an incompatible OpenAPI contract change.
 set -euo pipefail
 
 dry_run=false all=false base=''
@@ -66,6 +67,8 @@ export -f unchanged
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
 run tools/ci/check_dev_cli_version.sh
+run tools/ci/check_fixture_tokens.py
+run tools/ci/check_api_compat.sh "$base"
 run node --test tools/ci/commands.test.mjs
 if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$|/feature-flags/registry\.gen\.ts$'; then
   run scripts/generate-feature-flags_test.sh
@@ -81,6 +84,7 @@ fi
 # Like verify-dev-base-static.yaml, which has no path filter: its checks grep the whole repository.
 run "cd frontend && pnpm install --frozen-lockfile --ignore-scripts"
 run node k8s/dev/base/e2e/static.cjs
+run 'set -o pipefail; kubectl --context homelab-talos-dev kustomize k8s/dev/base | kubeconform -strict -summary -ignore-missing-schemas'
 run python3 tools/ci/configcontract/check.py
 run python3 tools/ci/configcontract/self_check.py
 if has '^tools/|^\.github/workflows/'; then
@@ -90,11 +94,14 @@ if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_file_sizes_test.sh
   run tools/ci/check_migration_edits_test.sh
   run tools/ci/check_pr_body_test.py
+  run tools/ci/check_fixture_tokens_test.py
+  run tools/ci/check_api_compat_test.sh
   run tools/ci/summarize_test_failures_test.py
   run tools/ci/check_race_tags_test.sh
   run tools/ci/check_dev_cli_version_test.sh
 fi
-if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
+if has '^tools/bazel(_test\.sh)?$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
+  run tools/bazel_test.sh
   run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)"'
   run python3 tools/ci/check_bazel_publish.py --evidence-dir '"$(mktemp -d)"'
 fi
@@ -125,6 +132,9 @@ if has '^tools/ci/(check_migrations_deployed|image_migrations)'; then
 fi
 if has '^services/tadoku-api/(sql/|generated/sqlc/|sqlc\.yaml$)'; then
   run tools/ci/check_migrations_deployed.sh "$base"
+fi
+if has '^scripts/dev/|^Makefile$|^k8s/dev/base/routing/resources\.yaml$|^\.dev/acceptance\.md$|^\.claude/hooks/|^tools/queryclimb/(qualify|testdata/qualify/)|^scripts/(clean-branch-images|testdata/)|^tools/ci/(pr_branch_authorize|testdata/pr_branch_authorize/)|^frontend/scripts/(bump-transitive|testdata/bump-transitive/)|^\.github/workflows/(pr-branch|verify-dev-scripts)\.yaml$'; then
+  run 'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh frontend/scripts/bump-transitive_test.sh tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done'
 fi
 if has '^scripts/ops/|^tools/ci/image_migrations\.sh$|^tools/test-services\.sh$|^\.github/workflows/verify-ops-scripts\.yaml$'; then
   run 'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'

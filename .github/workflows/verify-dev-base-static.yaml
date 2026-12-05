@@ -31,3 +31,11 @@ jobs:
 
       - name: Check the rendered base, gateway rules and flag policy
         run: node k8s/dev/base/e2e/static.cjs
+
+      - name: Validate the rendered base against Kubernetes schemas
+        shell: bash # -eo pipefail: a failed render must not validate zero resources
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/kubeconform.tgz" https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+          echo "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  $RUNNER_TEMP/kubeconform.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/kubeconform.tgz" -C "$RUNNER_TEMP" kubeconform
+          kubectl --context homelab-talos-dev kustomize k8s/dev/base | "$RUNNER_TEMP/kubeconform" -strict -summary -ignore-missing-schemas

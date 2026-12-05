@@ -21,7 +21,7 @@ func gate(args []string) error {
 	latencyFiles := flags.String("latency", "", "comma-separated paired latency files")
 	pageFiles := flags.String("page-oracles", "", "baseline legal-page oracles, one file per scale")
 	proofFiles := flags.String("buffer-proof", "", "checked unchanged-input proofs for documented buffer variance")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	if *mode != "determinism" && *mode != "candidate" && *mode != "guard" {

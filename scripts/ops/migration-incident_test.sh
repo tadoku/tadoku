@@ -4,72 +4,8 @@
 # docker. Kubernetes, Argo CD and PlanetScale are stand-ins in testdata/migration-incident/bin.
 set -euo pipefail
 
-root=$(git rev-parse --show-toplevel)
-tool=$root/scripts/ops/migration-incident
-psql_image=postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
-failed_image=ghcr.io/tadoku/tadoku/tadoku-api-migrations@sha256:1f69f93e682ee0f949122093839ca3041e19c04fb7a1f84e1b4065e218ef53b3
-owned=false
-if [[ -z ${TADOKU_TEST_POSTGRES_URL:-} ]]; then
-  eval "$("$root/tools/test-services.sh" up)"
-  owned=true
-fi
-port=$(sed -E 's#.*:([0-9]+)/.*#\1#' <<<"$TADOKU_TEST_POSTGRES_URL")
-suffix=$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
-database=migration_incident_$suffix
-sql() { docker run --rm -i --network host "$psql_image" psql -X -At -v ON_ERROR_STOP=1 "postgresql://postgres:postgres@127.0.0.1:$port/${2:-$database}" -c "$1"; }
-
-failures=0
-check() {
-  local name=$1
-  shift
-  if ! "$@" >>"${TEST_LOG:-/dev/null}" 2>&1; then
-    echo "FAIL: $name"
-    failures=$((failures + 1))
-  fi
-}
-refuses() { ! "$@"; }
-# says <text> <command...>: the command fails and its output names the reason.
-says() {
-  local out
-  if out=$("${@:2}" 2>&1); then return 1; fi
-  [[ $out == *"$1"* ]] || { echo "unexpected failure: $out"; return 1; }
-}
-
-STUB=$(mktemp -d)
-export STUB PATH="$root/scripts/ops/testdata/migration-incident/bin:$PATH"
-route=r$suffix created=()
-cleanup() {
-  rm -rf "$STUB"
-  for db in "${created[@]}"; do sql "drop database \"$db\"" postgres >/dev/null 2>&1 || true; done
-  if $owned; then "$root/tools/test-services.sh" down; fi
-}
-trap cleanup EXIT
-mkdir -p "$STUB/cluster/jobs" "$STUB/cluster/logs"
-touch "$STUB/calls"
-sql "create database $database" postgres >/dev/null
-created+=("$database")
-sql "create table schema_migrations (version bigint primary key, dirty boolean not null); insert into schema_migrations values (78, true);" >/dev/null
-
-# shellcheck source=scripts/ops/testdata/migration-incident/fixtures.sh
-source "$root/scripts/ops/testdata/migration-incident/fixtures.sh"
-
-incident=$STUB/incident
-echo 'do $$ begin create table repaired (id int); end $$;' >"$STUB/good.sql"
-prod() { "$tool" --app tadoku-api --incident "$incident" "$@"; }
-version() { sql 'select version, dirty from schema_migrations'; }
-latest() { find "$1" -name "*-$2.log" | sort | tail -n1 | xargs cat; }
-logged() { latest "$1" "$2" | grep -qx "$3"; }
-changes() { grep -cE 'terminate-op|app set|windows add|create -f|backup create' "$STUB/calls" || true; }
-own_windows() { jq --arg d "migration-incident $(cat "$incident/id")" '[.spec.syncWindows[] | select(.description == $d)]' "$STUB/project.json"; }
-with_app() {
-  local saved
-  saved=$(cat "$STUB/application.json")
-  jq "$1" <<<"$saved" >"$STUB/application.json"
-  "${@:2}"
-  local status=$?
-  printf '%s\n' "$saved" >"$STUB/application.json"
-  return "$status"
-}
+# shellcheck source=scripts/ops/testdata/migration-incident/setup.sh
+source "$(git rev-parse --show-toplevel)/scripts/ops/testdata/migration-incident/setup.sh"
 
 help_lists_resume() { "$tool" --help | grep -q 'resume --automated'; }
 dry_run() { [[ $(prod contain 2>&1) == *'dry run: nothing changed'* && $(changes) == 0 ]]; }
@@ -126,7 +62,8 @@ check "a retrying failed Job refuses" says 'the failed Job retries' prod inspect
 mv "$STUB/job-ok.json" "$incident/job.json"
 check "collect kept the failed Job, its logs and the Application" test -s "$incident/job.json" -a -s "$incident/job.log" -a -s "$incident/application.json"
 check "collect recorded the failed image digest" grep -qx "$failed_image" "$incident/image.txt"
-check "collect listed the image's migrations" grep -qx '0078_sign_ins.up.sql' "$incident/migrations.txt"
+check "collect listed the image's migrations with their content hashes" \
+  grep -qx "$(cd "$STUB/migrations" && sha256sum 0078_sign_ins.up.sql)" "$incident/migrations.txt"
 check "collect ran inspect on the database" logged "$incident" inspect 'version=78 dirty=true'
 owner_and_version() { latest "$incident" metadata | grep -q 'postgres' && latest "$incident" metadata | grep -qE '^ *78 \| t$'; }
 check "collect read owner and schema_migrations" owner_and_version
@@ -141,10 +78,12 @@ rendered_sql() {
 check "render-job repair carries the escaped SQL" rendered_sql
 check "render-job repair without SQL refuses" says 'needs --sql' prod render-job repair
 check "render-job refuses a tag" refuses prod render-job inspect --image "${failed_image%@*}:prod"
+check "render-job refuses an image with other migrations" says "does not hold the failed image's migrations" \
+  prod render-job inspect --image "${failed_image%@*}@sha256:2ac8f60b5891281a9fd9e62d7bbdf8a4e848e34b9cfe0744b0ea24963be47c33"
 
-force() { prod force --expected-version 78 --target-version 77 --confirm-target-version 77 --execute "$@"; }
+force() { prod force --expected-version 78 --target-version 77 --confirm-target-version 77 --reviewed-by ops --execute "$@"; }
 check "force without a backup refuses" says 'needs --backup-id' force
-check "repair without a backup refuses" refuses prod repair --sql "$STUB/good.sql" --execute
+check "repair without a backup refuses" refuses prod repair --sql "$STUB/good.sql" --reviewed-by ops --execute
 dry_backup() { local n; n=$(changes); prod backup --database tadoku --pscale-branch main --org tadoku && [[ $(changes) == "$n" ]]; }
 check "a dry-run backup changes nothing" dry_backup
 check "a backup of a branch other than production refuses" says 'not the production branch' prod backup --database tadoku --pscale-branch staging --org tadoku --execute
@@ -157,10 +96,12 @@ check "a pending backup of another database is not adopted" says 'other/main' pr
 check "the other database's pending backup was not recorded" test ! -e "$incident/backup"
 rm "$incident/backup.pending"
 check "backup" prod backup --database tadoku --pscale-branch main --org tadoku --execute
+check "force without an assessment refuses" says 'needs an assessment' force --backup-id b1
+check "assess the rolled-back schema" prod assess --execute
 before=$(changes)
 dry_runs() {
-  prod repair --sql "$STUB/good.sql" --backup-id b1 &&
-    prod force --expected-version 78 --target-version 77 --confirm-target-version 77 --backup-id b1 &&
+  prod repair --sql "$STUB/good.sql" --backup-id b1 --reviewed-by ops &&
+    prod force --expected-version 78 --target-version 77 --confirm-target-version 77 --backup-id b1 --reviewed-by ops &&
     prod resume --manual-sync --image "$failed_image" --smoke-url x --check-sql "$STUB/good.sql" &&
     [[ $(changes) == "$before" && $(version) == '78|t' && $(grep -c 'windows enable-manual-sync' "$STUB/calls") == 0 ]]
 }
@@ -173,21 +114,32 @@ check "force with an older backup than the incident's refuses" says 'is not this
 check "metadata unchanged by refused commands" test "$(version)" = '78|t'
 
 echo 'create table repaired (id int); select 1 / 0;' >"$STUB/bad.sql"
-check "failing repair SQL fails" refuses prod repair --sql "$STUB/bad.sql" --backup-id b1 --execute
+check "failing repair SQL fails" refuses prod repair --sql "$STUB/bad.sql" --backup-id b1 --reviewed-by ops --execute
 check "failing repair SQL rolled back" test "$(sql "select to_regclass('repaired') is null")" = t
 check "repair SQL is kept with its hash" test -s "$incident/repair-$(sha256sum "$STUB/bad.sql" | cut -d' ' -f1).sql"
-check "repair" prod repair --sql "$STUB/good.sql" --backup-id b1 --execute
+check "repair" prod repair --sql "$STUB/good.sql" --backup-id b1 --reviewed-by ops --execute
 check "repair applied the SQL" test "$(sql "select to_regclass('repaired') is not null")" = t
+check "a repair needs a new assessment" says 'needs an assessment' force --backup-id b1
+sql 'drop table repaired' >/dev/null
+check "assess after the repair" prod assess --execute
 
 check "force" force --backup-id b1
 check "force set the target version" test "$(version)" = '77|f'
 check "force ran a separate inspect" logged "$incident" inspect 'version=77 dirty=false'
 
-sql 'update schema_migrations set version = 78, dirty = false' >/dev/null
+sql 'update schema_migrations set version = 78, dirty = false; create table repaired (id int)' >/dev/null
 echo 'select count(*) from repaired;' >"$STUB/check.sql"
 echo 'insert into repaired values (1);' >"$STUB/write.sql"
 resume() { prod resume --manual-sync --image "$failed_image" --smoke-url "file://$STUB/project.json" --check-sql "$1" --execute; }
 manual_sync_off() { own_windows | jq -e 'length == 1 and (.[0].manualSync // false) != true'; }
+cp "$STUB/manifests.yaml" "$STUB/manifests-job.yaml"
+printf -- '---\nkind: Deployment\nmetadata:\n  name: tadoku-api\nspec:\n  template:\n    spec:\n      containers:\n        - name: api\n          image: %s\n' \
+  "$failed_image" >"$STUB/manifests.yaml"
+check "resume refuses manifests whose image only a Deployment runs" says 'migration Job' prod resume --manual-sync \
+  --image "$failed_image" --smoke-url x --check-sql "$STUB/check.sql" --execute
+mv "$STUB/manifests-job.yaml" "$STUB/manifests.yaml"
+check "resume with an image Argo CD does not sync refuses" says 'Argo CD syncs' prod resume --manual-sync --image "${failed_image%:*}:$(printf '0%.0s' {1..64})" \
+  --smoke-url x --check-sql "$STUB/check.sql" --execute
 check "resume --automated before the manual sync refuses" refuses prod resume --automated --execute
 touch "$STUB/fail-sync"
 check "resume with a failing sync fails" refuses resume "$STUB/check.sql"
@@ -216,7 +168,7 @@ check "a failed resume resets the soak" says 'run resume --manual-sync first' pr
 check "resume --manual-sync again" resume "$STUB/check.sql"
 echo $(($(date +%s) - 86401)) >"$incident/manual-sync-finished"
 echo 'select 1;' >"$STUB/noop.sql"
-check "repair during the soak" prod repair --sql "$STUB/noop.sql" --backup-id b1 --execute
+check "repair during the soak" prod repair --sql "$STUB/noop.sql" --backup-id b1 --reviewed-by ops --execute
 check "a repair restarts the soak" says 'run resume --manual-sync first' prod resume --automated --execute
 check "resume --manual-sync after the repair" resume "$STUB/check.sql"
 echo $(($(date +%s) - 86401)) >"$incident/manual-sync-finished"

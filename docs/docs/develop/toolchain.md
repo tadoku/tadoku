@@ -26,10 +26,6 @@ bazel --host_jvm_args=-Xmx2048m --max_idle_secs=120 build \
   --local_resources=memory=2048 //services/...
 ```
 
-Do not put secrets in Bazel flags or RC files: explicit values there can be
-recorded in logs. The test-service URL variables reach Bazel tests and must
-contain disposable credentials.
-
 Tadoku API integration tests need disposable PostgreSQL, PgBouncer and Valkey;
 start them with `eval "$(tools/test-services.sh up)"`. See
 [Tadoku API testing](../tadoku-api/testing.md).
@@ -133,9 +129,8 @@ workspace for the [TypeScript services](#typescript-services); each has its own
 equal to the version CI, the Dockerfiles, the dev image and Renovate's
 `constraints.pnpm` install.
 
-pnpm 10 cannot apply Dependabot's update of an indirect dependency. Bump one by
-hand: add the fixed version to `pnpm.overrides` in `frontend/package.json`, run
-`pnpm install --lockfile-only`, then remove the override and run it again.
+Bump an indirect frontend dependency with
+`frontend/scripts/bump-transitive.sh <package>@<version>`.
 
 Delete a patch in `frontend/patches/` and its `patchedDependencies` entry when
 the dependency no longer needs it.

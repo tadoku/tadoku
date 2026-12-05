@@ -25,6 +25,8 @@ bazel-*
 node_modules/
 .claude/*
 !.claude/skills
+!.claude/settings.json
+!.claude/hooks/
 
 # Environment-specific dev-cli settings and rendered manifests.
 .dev/config.json

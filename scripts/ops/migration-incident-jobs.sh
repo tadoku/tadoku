@@ -18,10 +18,21 @@ keep_sql() {
   incident_sql=$(cat "$2")
 }
 
+# same_migrations <image>: a recovery image other than the failed one must hold exactly the failed migration set;
+# resume checks its newer release against Argo CD instead.
+same_migrations() {
+  [[ $command != resume && $1 != "$(cat "$dir/image.txt" 2>/dev/null)" && $1 != "${checked_image:-}" ]] || return 0
+  [[ -f $dir/migrations.txt ]] || die "no $dir/migrations.txt to compare $1 with; run collect first"
+  [[ $(read_ "$root/tools/ci/image_migrations.sh" --sha256 "$1") == "$(cat "$dir/migrations.txt")" ]] ||
+    die "$1 does not hold the failed image's migrations; use the failed image or one with the same migration set"
+  checked_image=$1
+}
+
 render_job() {
   local image=${opt[image]:-$(cat "$dir/image.txt" 2>/dev/null || true)} script=''
   [[ -f $dir/job.json ]] || die "no $dir/job.json; run collect first"
   [[ $image =~ @sha256:[0-9a-f]{64}$ ]] || die "the image must be pinned by digest: ${image:-none}"
+  same_migrations "$image"
   case $1 in
     repair | check) [[ -n ${incident_sql:-} ]] || die "render-job $1 needs --$([[ $1 == repair ]] && echo sql || echo check-sql)" ;;&
     inspect | migrate) ;;
@@ -29,7 +40,10 @@ render_job() {
     metadata) script="psql -X -v ON_ERROR_STOP=1 \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -c \"select current_database() as database, pg_get_userbyid(datdba) as owner, shobj_description(oid, 'pg_database') as marker from pg_database where datname = current_database()\" -c 'select version, dirty from schema_migrations'" ;;
     check) script="{ echo 'set transaction read only;'; printf '%s\\n' \"\$INCIDENT_SQL\"; } | psql -X -v ON_ERROR_STOP=1 --single-transaction \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -f -" ;;
     repair) script="printf '%s\\n' \"\$INCIDENT_SQL\" | psql -X -v ON_ERROR_STOP=1 $([[ ${opt[non-transactional]:-} == true ]] || echo --single-transaction) \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -f -" ;;
-    *) die "render-job needs inspect, force, migrate, repair, check or metadata" ;;
+    schema) script="pg_dump --schema-only --no-owner --no-privileges --exclude-table=schema_migrations \${POSTGRES_URL:+-d \"\$POSTGRES_URL\"}" ;;
+    locks) # golang-migrate's advisory lock key: crc32("public\0schema_migrations\0<database>") * 1486364155 mod 2^32.
+      script="db=\$(psql -XAt \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -c 'select current_database()'); crc=\$(printf 'public\\000schema_migrations\\000%s' \"\$db\" | gzip -c | tail -c8 | od -An -tu4 -N4 | tr -d ' '); psql -XAt -v ON_ERROR_STOP=1 \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -c \"select 'migration-lock-holders=' || count(*) from pg_locks where locktype = 'advisory' and classid = 0 and objid = \$((crc * 1486364155 % 4294967296)) and objsubid = 1 and database = (select oid from pg_database where datname = current_database()) and pid <> pg_backend_pid()\"" ;;
+    *) die "render-job needs inspect, force, migrate, repair, check, metadata, schema or locks" ;;
   esac
   jq --arg kind "$1" --arg image "$image" --arg psql "$psql_image" --arg script "$script" --arg sql "${incident_sql:-}" \
     --arg expected "${opt[expected-version]:-}" --arg target "${opt[target-version]:-}" --arg confirm "${opt[confirm-target-version]:-}" \
@@ -58,6 +72,7 @@ run_job() {
     sleep 2
   done
   last_log=$stamp.log
-  read_ kubectl -n "$namespace" logs "$name" --all-containers | tee "$last_log" || true
+  read_ kubectl -n "$namespace" logs "$name" --all-containers >"$last_log" || true
+  [[ $1 == schema ]] || cat "$last_log"
   [[ $status == succeeded ]] || die "$name ${status:-did not finish}; see $last_log. A Job still running or Pending blocks later commands until it ends or you delete it"
 }

@@ -108,6 +108,10 @@ STEPS = {
         "scripts/generate-feature-flags_test.sh"],
     "build-bazel.yaml build: Require the race tag on concurrent Tadoku API packages @301f5927": ["tools/ci/check_race_tags.sh"],
     "build-bazel.yaml build: Record queue, setup and total time @a5b1e0fc": "ci-only: records runner timing",
+    "verify-file-sizes.yaml verify: Reject tokens signed with keys other than fixture keys @1937b8b6": [
+        "tools/ci/check_fixture_tokens_test.py", "tools/ci/check_fixture_tokens.py"],
+    "verify-file-sizes.yaml verify: Reject breaking API contract changes @9f2f1dca": [
+        "tools/ci/check_api_compat_test.sh", "tools/ci/check_api_compat.sh"],
     "verify-file-sizes.yaml verify: Keep the dev-cli version only in .dev/dev-cli-version @d306114d": [
         "tools/ci/check_dev_cli_version_test.sh", "tools/ci/check_dev_cli_version.sh"],
     "build-frontend-webv3.yaml gate: Install dev-cli @4955f5e1": "ci-only: main only",
@@ -116,12 +120,16 @@ STEPS = {
     "race-bazel.yaml race: Summarize failed tests @78d64082": "ci-only: writes the job summary",
     "race-bazel.yaml alert: Send Notify alert @57175191": "ci-only: not on pull requests",
     "verify-bazel-wrapper.yaml verify: Ensure wrapper verification tools @c0bf2722": "ci-only: installs fuser on the runner",
+    "verify-bazel-wrapper.yaml verify: Verify the wrapper refuses remote test services and secret flags @7018b48d": ["tools/bazel_test.sh"],
     "verify-bazel-wrapper.yaml verify: Verify safe Bazel execution @71425ea4": ["tools/ci/check_bazel_wrapper.py"],
     "verify-bazel-wrapper.yaml verify: Verify image publication authentication @8dd0f429": ["tools/ci/check_bazel_publish.py"],
     "verify-config-contract.yaml verify: Prove the checker catches a renamed or removed item @dcf0a904": [
         "python3 tools/ci/configcontract/self_check.py"],
     "verify-config-contract.yaml verify: Reject removed or renamed production config items @d0b9b2f1": [
         "python3 tools/ci/configcontract/check.py"],
+    "verify-dev-base-static.yaml verify: Validate the rendered base against Kubernetes schemas @1d9f475f": [
+        '"$RUNNER_TEMP/kubeconform" -strict -summary -ignore-missing-schemas => '
+        'kubeconform -strict -summary -ignore-missing-schemas'],
     "verify-dev-base-static.yaml verify: Install locked YAML parser dependencies @ec5cf318": [
         "pnpm install --frozen-lockfile --ignore-scripts"],
     "verify-dev-base-static.yaml verify: Check the rendered base, gateway rules and flag policy @71d4e8a4": [
@@ -162,6 +170,9 @@ STEPS = {
         "tools/ci/check_migration_edits_test.sh", "tools/ci/check_migration_edits.sh"],
     "verify-standalone-migrations.yaml deployed: Reject query changes before the base's migrations deploy @4b965da3": [
         "tools/ci/check_migrations_deployed_test.sh", "tools/ci/check_migrations_deployed.sh"],
+    "verify-dev-scripts.yaml test: Run each script test @cc348f3c": [
+        'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh '
+        'frontend/scripts/bump-transitive_test.sh tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done'],
     "verify-ops-scripts.yaml test: Run each scripts/ops test against disposable services @5465bf26": [
         'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'],
 }

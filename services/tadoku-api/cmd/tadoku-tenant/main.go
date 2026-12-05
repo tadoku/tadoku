@@ -26,6 +26,53 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
+const usage = `usage: tadoku-tenant <command> [flags]
+
+Every --tenant except access-token's takes a full test tenant key, <name>/<route>-<8 lowercase hex digits> such
+as tadoku/branch-0123abcd, and refuses tadoku/prod and bare keys. The lifecycle rules live in
+services/tadoku-api/app/tenantlifecycle.
+
+Commands:
+  provision --tenant <key> --flipt-features <file>
+      Register the tenant, copy production platform scoring and published pages, and seed its Flipt namespace.
+  teardown --tenant <key>
+      Delete the tenant's caches, Flipt namespace and rows.
+  override set|clear --tenant <key> --component tadoku-worker
+      Route the tenant's jobs to its branch worker, or back to the shared one.
+  inspect --tenant <key>
+      Print whether the tenant is registered, as JSON.
+  grant-admin --tenant <key> --user <uuid> [--execute]
+      Make an existing user of the tenant its administrator; without --execute, only print the grant. A production
+      branch tenant has no administrator, production administrators included, until one is granted. Needs only the
+      runtime role's credentials. Refuses a banned user and an account being deleted.
+  development-accounts --tenant <key> --admin-id <uuid> --reader-id <uuid>
+      Seed Dev Admin, as the tenant's administrator, and Dev Reader into a development branch tenant.
+  canonical-development-accounts --admin-id <uuid> --reader-id <uuid>
+      Seed the canonical Dev Admin and Dev Reader into the development base's tadoku/prod. Existing accounts
+      keep their data.
+  canonical-development-accounts verify --admin-id <uuid> --reader-id <uuid>
+      Change nothing; exit non-zero, listing each drift, when a canonical account no longer signs in with its
+      fixture email and password, its display name changed, or its role is not administrator (Dev Admin) or
+      none (Dev Reader).
+  access-token create|list|revoke --tenant <key> ...
+      Manage email access tokens of any tenant, tadoku/prod included; see docs/docs/tadoku-api/tenant-lifecycle.md.
+
+Provision and teardown of one tenant hold a PostgreSQL lock for their whole run, so they serialize whoever runs
+them; the other commands are single transactions.
+
+Settings:
+  %s.
+      TENANT_POSTGRES_URL is no longer supported and is refused.
+  TENANT_VALKEY_URL: provision and teardown.
+  TENANT_FLIPT_MANAGEMENT_URL: provision and teardown; the direct, provisioning-authorized Flipt endpoint. The
+      API's service-token route (an oathkeeper-proxy host, or a /flipt or /token-exchange path) is refused.
+  TENANT_FLIPT_ENVIRONMENT: Flipt environment of tenant namespaces (default test).
+  TENANT_PRODUCTION: default true, which refuses the development account commands.
+  TENANT_POSTGRES_HOST must be tadoku-dev-db.tdk-dev-data or loopback for the development account commands.
+  TADOKU_DEV_ADMIN_EMAIL, TADOKU_DEV_ADMIN_PASSWORD, TADOKU_DEV_READER_EMAIL, TADOKU_DEV_READER_PASSWORD:
+      development fixture credentials (default dev@tadoku.app and reader@tadoku.app, password tadoku).
+`
+
 type command struct {
 	action    string
 	key       tenant.TestKey
@@ -35,7 +82,7 @@ type command struct {
 
 func parseCommand(args []string) (command, error) {
 	if len(args) == 0 {
-		return command{}, errors.New("usage: tadoku-tenant provision|teardown|override set|clear --tenant <name/route>")
+		return command{}, errors.New("usage: tadoku-tenant <command> [flags]; see tadoku-tenant --help")
 	}
 	action := args[0]
 	args = args[1:]
@@ -87,8 +134,15 @@ type config struct {
 }
 
 func run(ctx context.Context, args []string) error {
+	if len(args) == 1 && (args[0] == "-h" || args[0] == "--help" || args[0] == "help") {
+		_, err := fmt.Fprintf(os.Stdout, usage, postgresconfig.Usage("TENANT_POSTGRES"))
+		return err
+	}
 	if len(args) > 0 && args[0] == "inspect" {
 		return runInspect(ctx, args[1:])
+	}
+	if len(args) > 0 && args[0] == "grant-admin" {
+		return runGrantAdmin(ctx, args[1:])
 	}
 	if len(args) > 0 && args[0] == "development-accounts" {
 		return runDevelopmentAccounts(ctx, args[1:], false)
@@ -170,11 +224,18 @@ func run(ctx context.Context, args []string) error {
 	return application.Teardown(ctx, command.key)
 }
 
+// providerURL also refuses the API's Oathkeeper service-token routes to Flipt, which cannot manage namespaces.
 func providerURL(raw string) (string, error) {
 	parsed, err := url.Parse(raw)
 	if err != nil || parsed.Hostname() == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") ||
 		parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery || strings.Contains(raw, "#") {
 		return "", errors.New("tenant provider URL must be absolute HTTP(S) without credentials, query or fragment")
+	}
+	host, _, _ := strings.Cut(parsed.Hostname(), ".")
+	path := strings.TrimRight(parsed.Path, "/") + "/"
+	if host == "oathkeeper-proxy" || strings.HasPrefix(path, "/flipt/") || strings.HasPrefix(path, "/token-exchange/") {
+		return "", errors.New(
+			"TENANT_FLIPT_MANAGEMENT_URL must be the direct Flipt endpoint, not the API's service-token route")
 	}
 	return strings.TrimRight(raw, "/"), nil
 }

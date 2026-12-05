@@ -16,6 +16,15 @@ func TestProviderURL(t *testing.T) {
 		{raw: "http://host?"},
 		{raw: "http://host#"},
 		{raw: "http://host/", want: "http://host", ok: true},
+		{raw: "http://oathkeeper-proxy.tdk-dev-oathkeeper:4455/flipt"},
+		{raw: "http://oathkeeper-proxy.tdk-dev-oathkeeper:4455"},
+		{raw: "https://gateway.example/flipt/"},
+		{raw: "http://gateway.example/token-exchange/flipt-management/tadoku-tenant"},
+		{
+			raw:  "http://flipt.tdk-dev-flipt.svc.cluster.local:8080",
+			want: "http://flipt.tdk-dev-flipt.svc.cluster.local:8080", ok: true,
+		},
+		{raw: "https://flipt.example/fliptish", want: "https://flipt.example/fliptish", ok: true},
 	} {
 		got, err := providerURL(tc.raw)
 		if tc.ok {

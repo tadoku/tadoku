@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Stand-in kubectl for bootstrap-gitops-secrets_test.sh. Secrets are files $STUB/secrets/<namespace>/<name>.json;
+# apply and create store the manifest they read, with stringData encoded into data.
+set -euo pipefail
+
+echo "kubectl $*" >>"$STUB/calls"
+[[ $1 == --context && $2 == homelab-talos-dev ]] || { echo "kubectl stub: wrong context" >&2; exit 1; }
+shift 2
+namespace=''
+[[ $1 == -n ]] && { namespace=$2; shift 2; }
+store() {
+  local manifest
+  manifest=$(jq 'if .stringData then .data = (.data // {}) + (.stringData | map_values(@base64)) | del(.stringData) else . end')
+  mkdir -p "$STUB/secrets/$(jq -r .metadata.namespace <<<"$manifest")"
+  printf '%s\n' "$manifest" >"$STUB/secrets/$(jq -r '.metadata.namespace + "/" + .metadata.name' <<<"$manifest").json"
+}
+case "$1 ${2:-}" in
+  "config view") cat "$STUB/server" 2>/dev/null || echo https://omni.lab:8100 ;;
+  "get namespace") echo tadoku-dev ;;
+  "get secret")
+    file=$STUB/secrets/$namespace/$3.json
+    if [[ ! -e $file ]]; then [[ $* == *--ignore-not-found* ]] && exit 0; echo "not found" >&2; exit 1; fi
+    if [[ $* == *"-o name"* ]]; then echo "secret/$3"; else cat "$file"; fi
+    ;;
+  "apply --server-side" | "create -f") store ;;
+  *) echo "kubectl stub: unexpected: $*" >&2; exit 1 ;;
+esac

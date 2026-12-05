@@ -170,7 +170,7 @@ func (s *Sender) message(id uuid.UUID, recipient, subject, text string, html *st
 	for _, header := range append([][2]string{
 		{"From", s.config.Sender},
 		{"To", recipient},
-		{"Subject", subject},
+		{"Subject", mime.QEncoding.Encode("utf-8", subject)},
 		{"Message-ID", fmt.Sprintf("<%s@tadoku.app>", id)},
 		{"X-SES-SOURCE-ARN", s.config.SourceARN},
 		{"X-SES-FROM-ARN", s.config.FromARN},

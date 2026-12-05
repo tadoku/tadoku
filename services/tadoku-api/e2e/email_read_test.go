@@ -272,7 +272,7 @@ func TestEmailRetentionCountsSessionCalendarDays(t *testing.T) {
 	}
 
 	theWorld(t, now, func() {
-		err = email.NewService(email.NewRepository(pool), nil).Retain(ctx)
+		err = email.NewService(email.NewRepository(pool), nil, nil).Retain(ctx)
 	})
 	if err != nil {
 		t.Fatal(err)

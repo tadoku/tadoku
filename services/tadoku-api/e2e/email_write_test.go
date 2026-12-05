@@ -25,7 +25,7 @@ func recoveryMail() mail.Message {
 }
 
 func emailService() *email.Service {
-	return email.NewService(email.NewRepository(api.db.AppPool), nil)
+	return email.NewService(email.NewRepository(api.db.AppPool), nil, nil)
 }
 
 func writeEmail(t *testing.T, ctx context.Context, service *email.Service, message mail.Message) uuid.UUID {
@@ -156,9 +156,8 @@ func TestEmailWriteTransactionAndPayload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if row.Recipient != "reader@example.test" || !strings.Contains(row.Body,
-		recoveryMail().Params["recovery_url"]) || row.Subject == "" {
-		t.Errorf("rendered row=%+v", row)
+	if row.Recipient != "reader@example.test" || row.Content != nil {
+		t.Errorf("written row=%+v, want the recipient and no content before the first send attempt", row)
 	}
 	if _, ok := row.Delivery.(email.Pending); !ok {
 		t.Errorf("delivery=%T", row.Delivery)
@@ -168,10 +167,13 @@ func TestEmailWriteTransactionAndPayload(t *testing.T) {
 		Params: map[string]string{"new_email": "new@example.test",
 			"changed_at": "2026-10-19T12:00:00Z"}}
 	changedID := writeEmail(t, ctx, service, changed)
+	if err := service.Send(ctx, changedID); err != nil {
+		t.Fatal(err)
+	}
 	row, err = service.Find(ctx, changedID)
-	if err != nil || !strings.Contains(row.Body,
-		"new@example.test") || !strings.Contains(row.Body,
-		changed.Params["changed_at"]) {
+	if err != nil || row.Content == nil ||
+		!strings.Contains(row.Content.Text, "new@example.test") ||
+		!strings.Contains(row.Content.Text, changed.Params["changed_at"]) {
 		t.Fatalf("changed row=%+v err=%v", row, err)
 	}
 }
@@ -191,12 +193,15 @@ func TestEmailRecoveryAllowedHosts(t *testing.T) {
 			message := recoveryMail()
 			message.Params["recovery_url"] = "https://" + host + "/identity/recovery/secret"
 			id := writeEmail(t, ctx, emailService(), message)
+			if err := emailService().Send(ctx, id); err != nil {
+				t.Fatal(err)
+			}
 			row, err := emailService().Find(ctx, id)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(row.Body, message.Params["recovery_url"]) {
-				t.Errorf("recovery link missing from rendered email: %q", row.Body)
+			if row.Content == nil || !strings.Contains(row.Content.Text, message.Params["recovery_url"]) {
+				t.Errorf("recovery link missing from rendered email: %+v", row.Content)
 			}
 		})
 	}

@@ -2,6 +2,7 @@ package email
 
 import (
 	"bytes"
+	"context"
 	"net/url"
 	"strings"
 	"text/template"
@@ -48,47 +49,62 @@ var templates = map[domainmail.Template]emailTemplate{
 	},
 }
 
-func render(message domainmail.Message) (string, string, error) {
+func validate(message domainmail.Message) error {
 	entry, ok := templates[message.Template]
 	if !ok {
-		return "", "", errx.NewInvalidInputError("unknown email template")
+		return errx.NewInvalidInputError("unknown email template")
 	}
 	if !domainmail.ValidAddress(message.Recipient) {
-		return "", "", errx.NewInvalidInputError("invalid email recipient")
+		return errx.NewInvalidInputError("invalid email recipient")
 	}
 	for _, name := range entry.params {
 		if strings.TrimSpace(message.Params[name]) == "" {
-			return "", "", errx.NewInvalidInputError("missing email parameter: " + name)
+			return errx.NewInvalidInputError("missing email parameter: " + name)
 		}
 		if len(message.Params[name]) > 4096 {
-			return "", "", errx.NewInvalidInputError("email parameter exceeds 4096 bytes: " + name)
+			return errx.NewInvalidInputError("email parameter exceeds 4096 bytes: " + name)
 		}
 	}
 	if len(message.Params) != len(entry.params) {
-		return "", "", errx.NewInvalidInputError("unexpected email parameters")
+		return errx.NewInvalidInputError("unexpected email parameters")
 	}
 	switch message.Template {
 	case domainmail.AccountRecovery:
 		if !allowedRecoveryURL(message.Params["recovery_url"]) {
-			return "", "", errx.NewInvalidInputError("recovery_url must use an allowed Tadoku host")
+			return errx.NewInvalidInputError("recovery_url must use an allowed Tadoku host")
 		}
 	case domainmail.AccountEmailChanged:
 		if !domainmail.ValidAddress(message.Params["new_email"]) {
-			return "", "", errx.NewInvalidInputError("invalid new_email parameter")
+			return errx.NewInvalidInputError("invalid new_email parameter")
 		}
 		if _, err := time.Parse(time.RFC3339, message.Params["changed_at"]); err != nil {
-			return "", "", errx.NewInvalidInputError("changed_at must be an RFC3339 timestamp")
+			return errx.NewInvalidInputError("changed_at must be an RFC3339 timestamp")
 		}
 	case domainmail.AccountDeleted:
 		if _, err := time.Parse(time.RFC3339, message.Params["deleted_at"]); err != nil {
-			return "", "", errx.NewInvalidInputError("deleted_at must be an RFC3339 timestamp")
+			return errx.NewInvalidInputError("deleted_at must be an RFC3339 timestamp")
 		}
 	}
-	var body bytes.Buffer
-	if err := entry.body.Execute(&body, message.Params); err != nil {
-		return "", "", err
+	return nil
+}
+
+// textRenderer is the plain-text fallback for a worker without a renderer URL.
+type textRenderer struct{}
+
+func (textRenderer) Render(
+	_ context.Context,
+	template string,
+	params map[string]string,
+) (string, string, *string, error) {
+	entry, ok := templates[domainmail.Template(template)]
+	if !ok {
+		return "", "", nil, errx.NewInvalidInputError("unknown email template")
 	}
-	return entry.subject, body.String(), nil
+	var body bytes.Buffer
+	if err := entry.body.Execute(&body, params); err != nil {
+		return "", "", nil, err
+	}
+	return entry.subject, body.String(), nil, nil
 }
 
 func allowedRecoveryURL(value string) bool {

@@ -35,9 +35,15 @@ components:
         subject:
           type: string
           maxLength: 1000
+          description: The rendered subject, or before rendering the plain-text subject written with the email.
         body:
           type: string
           maxLength: 262144
+          description: The plain-text part, or before rendering the plain-text message written with the email.
+        html:
+          type: string
+          maxLength: 1048576
+          description: The HTML part. Absent until the email is rendered, and for a plain-text render.
         params:
           type: object
           additionalProperties:
@@ -65,8 +71,6 @@ components:
       - tenant
       - template
       - recipient
-      - subject
-      - body
       - params
       - status
       - sent_at

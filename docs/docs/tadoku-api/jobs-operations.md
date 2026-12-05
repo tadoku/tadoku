@@ -105,9 +105,10 @@ tadoku-worker replay --tenant tadoku/prod --id 123 --actor operator-name --reaso
 ```
 
 - Replaying a failed `email.send.v1` job can deliver a message the provider
-  already accepted, and completes without sending in a tenant that holds its
-  mail. Check the email's status as well as the job's; see
-  [Retained email](./email.md#delivery-and-failures).
+  already accepted. It renders an email that has no content, and in a tenant
+  that holds its mail it holds the email without sending. Check the email's
+  status as well as the job's; see
+  [Retained email](./email.md#render-on-the-first-send-attempt).
 - Verify the new job reaches `completed`. An invalid payload remains invalid on
   replay; repair requires its own reviewed procedure, not repeated replay or a
   name change.

@@ -23,6 +23,7 @@ go_library(
         "//services/tadoku-api/features/jobqueue",
         "//services/tadoku-api/features/logs",
         "//services/tadoku-api/features/profile",
+        "//services/tadoku-api/infra/emailrender",
         "//services/tadoku-api/infra/observability",
         "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/infra/smtp",

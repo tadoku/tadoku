@@ -93,7 +93,9 @@ insert into log_tags (tenant, log_id, user_id, tag) values
   ('tadoku/prod', 'd0000000-0000-4000-8000-000000000011', '44444444-4444-4444-8444-444444444444', 'bystander'),
   ('e2e/alpha-0000000a', 'd0000000-0000-4000-8000-000000000021', '33333333-3333-4333-8333-333333333333', 'alpha');
 
-insert into emails (tenant, id, template, recipient, subject, body, params, status, created_at) values
+insert into emails (tenant, id, template, recipient, params, status, created_at) values
   ('tadoku/prod', 'c0000000-0000-4000-8000-000000000001', 'account.recovery', 'banned@example.test',
-   'Recover your Tadoku account', 'Earlier message', '{"recovery_url":"https://account.tadoku.app/x"}', 'held',
-   '2026-09-11 12:00:00Z');
+   '{"recovery_url":"https://account.tadoku.app/x"}', 'held', '2026-09-11 12:00:00Z');
+
+insert into email_contents (tenant, email_id, subject, text) values
+  ('tadoku/prod', 'c0000000-0000-4000-8000-000000000001', 'Recover your Tadoku account', 'Earlier message');

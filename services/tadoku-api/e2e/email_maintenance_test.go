@@ -48,7 +48,7 @@ func TestEmailWorkerReconciliation(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				service := email.NewService(email.NewRepository(pool), sender)
+				service := email.NewService(email.NewRepository(pool), sender, nil)
 				ctx := tenant.WithKey(t.Context(), tenant.Production())
 				ids := make(map[string]uuid.UUID)
 				for _, name := range []string{"failed", "abandoned", "pending replay", "running replay"} {
@@ -151,7 +151,7 @@ func TestEmailWorkerReconciliationRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := email.NewService(email.NewRepository(api.db.AppPool), sender)
+	service := email.NewService(email.NewRepository(api.db.AppPool), sender, nil)
 
 	branch, _ := tenant.Parse("e2e/email-reconcile")
 	_, err = api.db.Pool.Exec(t.Context(), "insert into tenants (key, kind) values ($1, 'test')", branch.String())
@@ -396,7 +396,7 @@ func TestEmailWorkerStartupAndDailyRetention(t *testing.T) {
 		defer pool.Close()
 
 		ctx := tenant.WithKey(t.Context(), tenant.Production())
-		service := email.NewService(email.NewRepository(pool), nil)
+		service := email.NewService(email.NewRepository(pool), nil, nil)
 		startupID := writeEmailWithPool(t, ctx, pool, service, recoveryMail())
 		dailyID := writeEmailWithPool(t, ctx, pool, service, recoveryMail())
 		for id, age := range map[uuid.UUID]time.Duration{

@@ -322,7 +322,7 @@ func newTestRouterWithLeaderboardService(
 	application := apiapp.New(apiapp.Dependencies{
 		Tokens:           tokens.NewService(tokens.NewRepository(pool), production),
 		Deployment:       deployment,
-		Email:            email.NewService(email.NewRepository(pool), nil),
+		Email:            email.NewService(email.NewRepository(pool), nil, nil),
 		JobQueue:         jobQueue,
 		Announcements:    announcementsService,
 		Audit:            auditService,

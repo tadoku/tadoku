@@ -77,7 +77,9 @@ insert into log_tags (log_id, user_id, tag) values
   ('d0000000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111', 'delta'),
   ('d0000000-0000-4000-8000-000000000011', '44444444-4444-4444-8444-444444444444', 'bystander');
 
-insert into emails (id, template, recipient, subject, body, params, status, created_at) values
+insert into emails (id, template, recipient, params, status, created_at) values
   ('c0000000-0000-4000-8000-000000000001', 'account.recovery', 'reader@example.test',
-   'Recover your Tadoku account', 'Earlier message', '{"recovery_url":"https://account.tadoku.app/x"}', 'held',
-   '2026-09-11 12:00:00Z');
+   '{"recovery_url":"https://account.tadoku.app/x"}', 'held', '2026-09-11 12:00:00Z');
+
+insert into email_contents (email_id, subject, text) values
+  ('c0000000-0000-4000-8000-000000000001', 'Recover your Tadoku account', 'Earlier message');

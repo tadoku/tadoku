@@ -115,6 +115,34 @@ func TestSendMultipartAlternative(t *testing.T) {
 	}
 }
 
+func TestSendEncodesNonASCIISubject(t *testing.T) {
+	t.Parallel()
+	config, messages := startSMTPFixture(t, true)
+	sender, err := smtpinfra.New(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject := "多読: recover your account"
+
+	_, err = sender.Send(context.Background(), messageID, "reader@example.com", subject, "Hi", nil)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	header, err := textproto.NewReader(bufio.NewReader(bytes.NewReader(receive(t, messages)))).ReadMIMEHeader()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := header.Get("Subject")
+	if strings.ContainsFunc(raw, func(r rune) bool { return r > 127 }) {
+		t.Errorf("Subject header %q is not ASCII", raw)
+	}
+	decoded, err := new(mime.WordDecoder).DecodeHeader(raw)
+	if err != nil || decoded != subject {
+		t.Errorf("Subject header %q decodes to %q (%v), want %q", raw, decoded, err, subject)
+	}
+}
+
 func TestSendRejectsHeaderInjection(t *testing.T) {
 	t.Parallel()
 	config, messages := startSMTPFixture(t, true)

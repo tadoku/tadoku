@@ -196,7 +196,7 @@ func workerDependencies(t *testing.T, pool *pgxpool.Pool) Dependencies {
 	return Dependencies{
 		DB:               pool,
 		JobQueue:         jobqueue.NewService(jobqueue.NewRepository(pool)),
-		Email:            email.NewService(email.NewRepository(pool), nil),
+		Email:            email.NewService(email.NewRepository(pool), nil, nil),
 		IdentityExpiry:   identity.NewExpiry(identity.NewRepository(pool)),
 		IdentityDeletion: identity.NewDeletion(identity.NewRepository(pool)),
 		Profile:          profile.NewService(profile.NewRepository(pool), identity.NewReader(pool)),

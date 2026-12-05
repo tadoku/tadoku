@@ -38,15 +38,25 @@ type Failed struct{ Error string }
 
 func (Failed) delivery() {}
 
+// HTML is nil for the plain-text fallback render.
+type Content struct {
+	Subject, Text string
+	HTML          *string
+}
+
+// Content is nil until the first send attempt renders the email. Text is the plain-text message Write stores in
+// emails.subject and emails.body for workers that predate email_contents; it is nil when those columns are empty.
 type Email struct {
-	ID                       uuid.UUID
-	Tenant                   tenant.Key
-	Template                 mail.Template
-	Recipient, Subject, Body string
-	RecipientUserID          *uuid.UUID
-	Params                   map[string]string
-	Delivery                 Delivery
-	CreatedAt                time.Time
+	ID              uuid.UUID
+	Tenant          tenant.Key
+	Template        mail.Template
+	Recipient       string
+	RecipientUserID *uuid.UUID
+	Params          map[string]string
+	Content         *Content
+	Text            *Content
+	Delivery        Delivery
+	CreatedAt       time.Time
 }
 type Filter struct {
 	Recipient string

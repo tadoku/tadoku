@@ -24,7 +24,7 @@ var (
 	devImagePull = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
 	pullName     = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
 	pullTag      = regexp.MustCompile(`\btag = "([^"]*)"`)
-	pullDigest   = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]+"`)
+	pullDigest   = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
 	majorVersion = regexp.MustCompile(`^[0-9]+$`)
 )
 
@@ -56,7 +56,12 @@ func (x *index) add(rel string, fset *token.FileSet, file *ast.File) {
 	}
 	dir := path.Dir(s.rel)
 	at := func(pos token.Pos, name, value string) declaration {
-		return declaration{location: fmt.Sprintf("%s:%d", rel, fset.Position(pos).Line), dir: dir, name: name, value: value}
+		return declaration{
+			location: fmt.Sprintf("%s:%d", rel, fset.Position(pos).Line),
+			dir:      dir,
+			name:     name,
+			value:    value,
+		}
 	}
 	ast.Inspect(file, func(node ast.Node) bool {
 		if selector, ok := node.(*ast.SelectorExpr); ok {
@@ -124,7 +129,11 @@ func (x *index) add(rel string, fset *token.FileSet, file *ast.File) {
 func (x *index) report(report func(location, rule, message string)) {
 	for _, job := range x.jobs {
 		if len(x.refs["domain/jobs."+job.name]) == 0 {
-			report(job.location, "unused-job", "delete "+job.name+": no handler, registration or producer references it")
+			report(
+				job.location,
+				"unused-job",
+				"delete "+job.name+": no handler, registration or producer references it",
+			)
 		}
 	}
 	owners, firstDecl := map[string]map[string]bool{}, map[string]declaration{}
@@ -144,7 +153,11 @@ func (x *index) report(report func(location, rule, message string)) {
 	for _, dir := range sortedKeys(owners) {
 		for owner := range owners[dir] {
 			if len(owners[dir]) == 1 && strings.HasPrefix(owner, "features/") {
-				report(firstDecl[dir].location, "single-feature-domain", "only "+owner+" uses "+dir+"; keep it in that feature's domain.go")
+				report(
+					firstDecl[dir].location,
+					"single-feature-domain",
+					"only "+owner+" uses "+dir+"; keep it in that feature's domain.go",
+				)
 			}
 		}
 	}
@@ -153,7 +166,11 @@ func (x *index) report(report func(location, rule, message string)) {
 		key := constant.name + "=" + constant.value
 		feature := strings.Join(strings.SplitN(constant.dir, "/", 3)[:2], "/")
 		if other, ok := first[key]; ok && other != feature {
-			report(constant.location, "duplicated-constant", constant.name+" is also declared in "+other+"; move the shared value to domain/")
+			report(
+				constant.location,
+				"duplicated-constant",
+				constant.name+" is also declared in "+other+"; move the shared value to domain/",
+			)
 		} else if !ok {
 			first[key] = feature
 		}
@@ -161,12 +178,20 @@ func (x *index) report(report func(location, rule, message string)) {
 	for _, dir := range sortedKeys(x.services) {
 		for _, service := range x.services[dir] {
 			if service.name != "NewService" && !approvedSecondServices[dir+"."+service.name] {
-				report(service.location, "extra-service", "a feature exposes one service; a second needs a disjoint caller and maintainer approval")
+				report(
+					service.location,
+					"extra-service",
+					"a feature exposes one service; a second needs a disjoint caller and maintainer approval",
+				)
 			}
 		}
 	}
 	for _, check := range x.optional {
-		report(check.location, "optional-dependency", "services take every dependency in the constructor; no optional dependencies")
+		report(
+			check.location,
+			"optional-dependency",
+			"services take every dependency in the constructor; no optional dependencies",
+		)
 	}
 }
 
@@ -190,7 +215,7 @@ func isFieldOf(expr ast.Expr, receiver string) bool {
 
 func analyzeGenerated(rel string, file *ast.File) []finding {
 	var out []finding
-	if !strings.HasPrefix(rel, apiDir+"generated/sqlc/identityreads/") {
+	if !strings.HasPrefix(rel, apiDir+"generated/sqlc/identity/reads/") {
 		return nil
 	}
 	ast.Inspect(file, func(node ast.Node) bool {
@@ -198,7 +223,9 @@ func analyzeGenerated(rel string, file *ast.File) []finding {
 			for _, name := range field.Names {
 				if secretColumn.MatchString(name.Name) {
 					out = append(out, finding{pos: name.Pos(), rule: "secret-read",
-						message: "identity reads never select password or token hashes; read them in the identity repository"})
+						message: "identity reads never select password or token hashes; " +
+							"read them in the identity repository",
+					})
 				}
 			}
 		}

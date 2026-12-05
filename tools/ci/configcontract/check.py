@@ -8,8 +8,8 @@ that starts another name: `release-webv3` does not match `release-webv3-access`,
 `APP_HOST=` and `tadoku.app` does not match `tadoku.app.example`. Write entries whose text ends in
 punctuation, such as a template literal, with their closing delimiter.
 
-Matching ignores line comments (`//` or `#` after whitespace or at a line start, and JSDoc lines), so text left
-behind in a comment neither satisfies nor requires an entry. An equivalent rewrite of the consumer, such as `process.env['X']` for `process.env.X`,
+Matching ignores comments (`//` and `/* */` outside string literals in Go and JavaScript, `#` after whitespace
+or at a line start elsewhere), so text left behind in a comment neither satisfies nor requires an entry. An equivalent rewrite of the consumer, such as `process.env['X']` for `process.env.X`,
 needs its contract text updated too.
 """
 
@@ -28,9 +28,39 @@ def strip_comments(path, source):
     if path.suffix in ('.yaml', '.yml', '.py', '.sh'):
         return re.sub(r'(^|\s)#.*$', r'\1', source, flags=re.M)
     if path.suffix in ('.go', '.ts', '.tsx', '.js', '.mjs', '.cjs'):
-        source = re.sub(r'^\s*(/\*|\*).*$', '', source, flags=re.M)
-        return re.sub(r'(^|\s)//.*$', r'\1', source, flags=re.M)
+        return strip_c_comments(source)
     return source
+
+
+def strip_c_comments(source):
+    out, i, quote = [], 0, None
+    while i < len(source):
+        c = source[i]
+        if quote:
+            out.append(c)
+            if c == '\\' and quote != '`':
+                out.append(source[i + 1:i + 2])
+                i += 1
+            elif c == quote or c == '\n' and quote != '`':
+                quote = None
+        elif c in '"\'`':
+            quote = c
+            out.append(c)
+        elif source.startswith('//', i):
+            i = source.find('\n', i)
+            if i < 0:
+                break
+            continue
+        elif source.startswith('/*', i):
+            end = source.find('*/', i + 2)
+            end = len(source) if end < 0 else end + 2
+            out.append('\n' * source.count('\n', i, end) or ' ')
+            i = end
+            continue
+        else:
+            out.append(c)
+        i += 1
+    return ''.join(out)
 
 
 def found(text, source):

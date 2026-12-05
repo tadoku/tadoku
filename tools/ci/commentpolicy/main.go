@@ -51,7 +51,8 @@ func check(root string, out io.Writer) error {
 			if err != nil {
 				return err
 			}
-			if strings.HasPrefix(filepath.ToSlash(rel), "services/tadoku-api/domain/jobs/") && !strings.HasSuffix(name, "_test.go") {
+			if strings.HasPrefix(filepath.ToSlash(rel), "services/tadoku-api/domain/jobs/") &&
+				!strings.HasSuffix(name, "_test.go") {
 				for _, spec := range undocumentedJobs(file) {
 					violations++
 					fmt.Fprintf(out, "%s:%d: job %s needs a doc comment stating its replay and cancellation behavior\n",

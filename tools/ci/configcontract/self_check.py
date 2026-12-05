@@ -82,11 +82,17 @@ def main():
         ('env name extended with $', urls, 'process.env.TADOKU_API_URL ', 'process.env.TADOKU_API_URL$ '),
         ('consumer left only in a line comment', urls, 'process.env.TADOKU_API_URL ', 'undefined // process.env.TADOKU_API_URL '),
         ('env line commented out', dockerfile, 'ENV NODE_ENV=', '# ENV NODE_ENV='),
+        ('consumer left only in a block comment', urls, 'process.env.TADOKU_API_URL ',
+         'undefined /* process.env.TADOKU_API_URL */ '),
     ]
     for name, file, old, new in mutations:
         result = run_mutated(name, file, old, new)
         assert result.returncode == 1 and file in result.stderr, f'{name} passed: {result.stdout}'
         checks.append(f'{name} fails')
+
+    result = run_mutated('code line starting with *', urls, '    api: runtimeUrl(', '    api: 1\n      * 0 || runtimeUrl(')
+    assert result.returncode == 0, result.stdout + result.stderr
+    checks.append('code line starting with * passes')
 
     print('PASS:', '; '.join(checks))
 

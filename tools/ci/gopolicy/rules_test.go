@@ -19,15 +19,17 @@ type ruleCase struct {
 func TestAnalyzeRules(t *testing.T) {
 	runRuleCases(t, []ruleCase{
 		{
-			name:   "domain reads context and the clock",
-			path:   api + "domain/logscore/score.go",
-			source: "package logscore\n\nimport (\n\t\"context\"\n\t\"os\"\n)\n\nfunc Score(ctx context.Context) string { return os.Getenv(\"x\") }\n",
-			want:   []string{"domain-purity", "domain-purity"},
+			name: "domain reads context and the clock",
+			path: api + "domain/logscore/score.go",
+			source: "package logscore\n\nimport (\n\t\"context\"\n\t\"os\"\n)\n\n" +
+				"func Score(ctx context.Context) string { return os.Getenv(\"x\") }\n",
+			want: []string{"domain-purity", "domain-purity"},
 		},
 		{
-			name:   "domain takes the instant",
-			path:   api + "domain/logscore/score.go",
-			source: "package logscore\n\nimport \"time\"\n\nfunc Expired(at, end time.Time) bool { return at.After(end) }\n",
+			name: "domain takes the instant",
+			path: api + "domain/logscore/score.go",
+			source: "package logscore\n\nimport \"time\"\n\n" +
+				"func Expired(at, end time.Time) bool { return at.After(end) }\n",
 		},
 		{
 			name:   "feature opens a pool",
@@ -36,20 +38,23 @@ func TestAnalyzeRules(t *testing.T) {
 			want:   []string{"provider-client"},
 		},
 		{
-			name:   "feature opens a valkey client",
-			path:   api + "app/api/app.go",
-			source: "package api\n\nimport \"github.com/valkey-io/valkey-go\"\n\nvar c, _ = valkey.NewClient(valkey.ClientOption{})\n",
-			want:   []string{"provider-client"},
+			name: "feature opens a valkey client",
+			path: api + "app/api/app.go",
+			source: "package api\n\nimport \"github.com/valkey-io/valkey-go\"\n\n" +
+				"var c, _ = valkey.NewClient(valkey.ClientOption{})\n",
+			want: []string{"provider-client"},
 		},
 		{
-			name:   "infra opens a pool",
-			path:   api + "infra/postgres/pool.go",
-			source: "package postgres\n\nimport \"github.com/jackc/pgx/v5/pgxpool\"\n\nvar p, _ = pgxpool.NewWithConfig(nil, nil)\n",
+			name: "infra opens a pool",
+			path: api + "infra/postgres/pool.go",
+			source: "package postgres\n\nimport \"github.com/jackc/pgx/v5/pgxpool\"\n\n" +
+				"var p, _ = pgxpool.NewWithConfig(nil, nil)\n",
 		},
 		{
-			name:   "feature declares a provider script",
-			path:   api + "features/leaderboard/leaderboard_cache.go",
-			source: "package leaderboard\n\nimport \"github.com/valkey-io/valkey-go\"\n\nvar script = valkey.NewLuaScript(\"return 1\")\n",
+			name: "feature declares a provider script",
+			path: api + "features/leaderboard/leaderboard_cache.go",
+			source: "package leaderboard\n\nimport \"github.com/valkey-io/valkey-go\"\n\n" +
+				"var script = valkey.NewLuaScript(\"return 1\")\n",
 		},
 		{
 			name:   "cleanup operation",
@@ -82,10 +87,11 @@ func TestAnalyzeRules(t *testing.T) {
 			source: "package logs\n\nimport \"github.com/jackc/pgx/v5/pgxpool\"\n\nvar p *pgxpool.Pool\n",
 		},
 		{
-			name:   "service reads the wall clock",
-			path:   api + "features/logs/logs_service.go",
-			source: "package logs\n\nimport \"time\"\n\nvar a, b = time.Now(), time.Since(time.Time{})\nvar now = time.Now\n",
-			want:   []string{"business-time", "business-time", "business-time"},
+			name: "service reads the wall clock",
+			path: api + "features/logs/logs_service.go",
+			source: "package logs\n\nimport \"time\"\n\nvar a, b = time.Now(), time.Since(time.Time{})\n" +
+				"var now = time.Now\n",
+			want: []string{"business-time", "business-time", "business-time"},
 		},
 		{
 			name:   "request latency reads real time",
@@ -115,9 +121,10 @@ func TestAnalyzeRules(t *testing.T) {
 			source: "package main\n\nimport \"context\"\n\nvar ctx = context.Background()\n",
 		},
 		{
-			name:   "follow-up context without cancel",
-			path:   api + "app/worker/runtime.go",
-			source: "package worker\n\nimport \"context\"\n\nfunc f(ctx context.Context) context.Context { return context.WithoutCancel(ctx) }\n",
+			name: "follow-up context without cancel",
+			path: api + "app/worker/runtime.go",
+			source: "package worker\n\nimport \"context\"\n\n" +
+				"func f(ctx context.Context) context.Context { return context.WithoutCancel(ctx) }\n",
 		},
 		{
 			name:   "math rand for a token",
@@ -134,14 +141,16 @@ func TestAnalyzeRules(t *testing.T) {
 			name: "log without the context",
 			path: api + "transport/http/authentication.go",
 			source: "package http\n\nimport \"log/slog\"\n\ntype s struct{ logger *slog.Logger }\n\n" +
-				"func (x s) f(logger *slog.Logger) {\n\tlogger.Error(\"a\")\n\tx.logger.Warn(\"b\")\n\tslog.Info(\"c\")\n}\n",
-			want: []string{"context-logging", "context-logging", "context-logging"},
+				"func (x s) f(logger *slog.Logger) {\n\tlogger.Error(\"a\")\n\tx.logger.Warn(\"b\")\n" +
+				"\tslog.Info(\"c\")\n}\n\ntype l struct{ log *slog.Logger }\n\nfunc (x l) g() { x.log.Info(\"d\") }\n",
+			want: []string{"context-logging", "context-logging", "context-logging", "context-logging"},
 		},
 		{
 			name: "log with the context",
 			path: api + "transport/http/authentication.go",
 			source: "package http\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"log/slog\"\n)\n\n" +
-				"func f(ctx context.Context, logger *slog.Logger) error {\n\tlogger.ErrorContext(ctx, \"a\")\n\treturn errors.New(\"x\")\n}\n",
+				"func f(ctx context.Context, logger *slog.Logger) error {\n\tlogger.ErrorContext(ctx, \"a\")\n" +
+				"\treturn errors.New(\"x\")\n}\n",
 		},
 		{
 			name:   "startup logging in the composition root",
@@ -164,20 +173,58 @@ func TestAnalyzeRules(t *testing.T) {
 			name: "handler rejects an absent body",
 			path: api + "transport/http/log_create.go",
 			source: "package http\n\ntype request struct{ Body *int }\ntype LogCreate400JSONResponse struct{}\n\n" +
-				"func f(request request) any {\n\tif request.Body == nil {\n\t\treturn LogCreate400JSONResponse{}\n\t}\n\treturn nil\n}\n",
+				"func f(request request) any {\n\tif request.Body == nil {\n\t\treturn LogCreate400JSONResponse{}\n" +
+				"\t}\n\treturn nil\n}\n",
 			want: []string{"absent-body", "absent-body"},
+		},
+		{
+			name: "handler rejects an absent body with an error",
+			path: api + "transport/http/log_create.go",
+			source: "package http\n\nimport \"errors\"\n\ntype request struct{ Body *int }\n\n" +
+				"func f(request request) error {\n\tif request.Body == nil {\n" +
+				"\t\treturn errors.New(\"body required\")\n\t}\n\treturn nil\n}\n",
+			want: []string{"absent-body"},
+		},
+		{
+			name: "handler calls the application with zero values",
+			path: api + "transport/http/log_create.go",
+			source: "package http\n\ntype request struct{ Body *int }\n\nfunc create(int) error { return nil }\n\n" +
+				"func f(request request) error {\n\tif request.Body == nil {\n\t\treturn create(0)\n\t}\n" +
+				"\treturn create(*request.Body)\n}\n",
 		},
 		{
 			name: "handler passes an absent body on",
 			path: api + "transport/http/log_create.go",
 			source: "package http\n\ntype request struct{ Body *int }\n\n" +
-				"func f(request request) int {\n\tif request.Body != nil {\n\t\treturn *request.Body\n\t}\n\treturn 0\n}\n",
+				"func f(request request) int {\n\tif request.Body != nil {\n\t\treturn *request.Body\n\t}\n" +
+				"\treturn 0\n}\n",
+		},
+		{
+			name:   "dynamic session setting",
+			path:   api + "infra/postgres/transaction.go",
+			source: "package postgres\n\nvar q = \"select set_config($1, $2, false)\"\n",
+			want:   []string{"session-tenant"},
+		},
+		{
+			name: "feature opens a pool through infra",
+			path: api + "features/logs/logs_service.go",
+			source: "package logs\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres\"\n\n" +
+				"var _, _ = postgres.Open(nil, \"\", 1)\n",
+			want: []string{"provider-client"},
+		},
+		{
+			name:   "feature evaluates a flag",
+			path:   api + "features/logs/logs_service.go",
+			source: "package logs\n\nimport _ \"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags\"\n",
+			want:   []string{"feature-flags"},
 		},
 		{
 			name: "session tenant",
 			path: api + "infra/postgres/pool.go",
-			source: "package postgres\n\nconst a = \"select set_config('tadoku.tenant', $1, false)\"\nconst b = \"SET tadoku.tenant = 'x'\"\n\n" +
-				"type c struct{ RuntimeParams map[string]string }\n\nfunc f(x c) { x.RuntimeParams[\"tadoku.tenant\"] = \"x\" }\n",
+			source: "package postgres\n\nconst a = \"select set_config('tadoku.tenant', $1, false)\"\n" +
+				"const b = \"SET tadoku.tenant = 'x'\"\n\n" +
+				"type c struct{ RuntimeParams map[string]string }\n\n" +
+				"func f(x c) { x.RuntimeParams[\"tadoku.tenant\"] = \"x\" }\n",
 			want: []string{"session-tenant", "session-tenant", "session-tenant"},
 		},
 		{
@@ -202,7 +249,8 @@ func TestAnalyzeRules(t *testing.T) {
 		{
 			name: "service reads a sqlstate",
 			path: api + "features/logs/logs_service.go",
-			source: "package logs\n\nimport (\n\t\"github.com/jackc/pgerrcode\"\n\t\"github.com/jackc/pgx/v5/pgconn\"\n)\n\n" +
+			source: "package logs\n\nimport (\n\t\"github.com/jackc/pgerrcode\"\n" +
+				"\t\"github.com/jackc/pgx/v5/pgconn\"\n)\n\n" +
 				"var _ *pgconn.PgError\nvar _ = pgerrcode.UniqueViolation\n",
 			want: []string{"sqlstate", "sqlstate"},
 		},
@@ -216,7 +264,8 @@ func TestAnalyzeRules(t *testing.T) {
 			path: api + "infra/observability/metrics.go",
 			source: "package observability\n\nimport \"github.com/prometheus/client_golang/prometheus\"\n\n" +
 				"var m = prometheus.NewCounterVec(prometheus.CounterOpts{}, []string{\"route\", \"tenant\"})\n\n" +
-				"type k struct{}\n\nfunc (k) String() string { return \"\" }\n\nfunc f(tenantKey k) { m.WithLabelValues(\"a\", tenantKey.String()) }\n",
+				"type k struct{}\n\nfunc (k) String() string { return \"\" }\n\n" +
+				"func f(tenantKey k) { m.WithLabelValues(\"a\", tenantKey.String()) }\n",
 			want: []string{"metric-tenant", "metric-tenant"},
 		},
 		{
@@ -228,120 +277,74 @@ func TestAnalyzeRules(t *testing.T) {
 		{
 			name: "feature defaults the tenant",
 			path: api + "features/identity/identity_service.go",
-			source: "package identity\n\nimport (\n\t\"context\"\n\n\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant\"\n)\n\n" +
+			source: "package identity\n\nimport (\n\t\"context\"\n\n" +
+				"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant\"\n)\n\n" +
 				"func f(ctx context.Context) context.Context { return tenant.WithKey(ctx, tenant.Production()) }\n",
 			want: []string{"constant-tenant"},
 		},
 		{
 			name: "feature uses a parsed tenant",
 			path: api + "features/identity/identity_service.go",
-			source: "package identity\n\nimport (\n\t\"context\"\n\n\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant\"\n)\n\n" +
+			source: "package identity\n\nimport (\n\t\"context\"\n\n" +
+				"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant\"\n)\n\n" +
 				"func f(ctx context.Context, key tenant.Key) context.Context { return tenant.WithKey(ctx, key) }\n",
 		},
 		{
-			name: "error formatted with %v",
-			path: api + "infra/fliptmanagement/client.go",
-			source: "package fliptmanagement\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n)\n\nvar ErrUnavailable = errors.New(\"flipt down\")\n\n" +
-				"func f(err error) error { return fmt.Errorf(\"%w: %v\", ErrUnavailable, err) }\n" +
-				"func g() error { return fmt.Errorf(\"not found: %d\", 1) }\n",
-			want: []string{"error-wrapping", "error-wrapping"},
+			name: "database test outside a repository test",
+			path: api + "features/contests/contests_service_test.go",
+			source: "package contests\n\n" +
+				"import \"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres\"\n\n" +
+				"var _ = testpostgres.New\n",
+			want: []string{"database-test"},
 		},
 		{
-			name: "error wrapped with %w",
-			path: api + "infra/fliptmanagement/client.go",
-			source: "package fliptmanagement\n\nimport \"fmt\"\n\n" +
-				"func f(err error, key string) error { return fmt.Errorf(\"read %s: %w\", key, err) }\n",
-		},
-		{
-			name: "computed and sentinel validation errors",
-			path: api + "features/logs/domain.go",
-			source: "package logs\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/internal/errx\"\n\n" +
-				"var ErrBadTitle = errx.NewInvalidInputError(\"bad title\")\n\n" +
-				"type ValidationError struct{}\n\nfunc (ValidationError) Error() string { return \"\" }\n",
-			want: []string{"validation-error", "validation-error"},
-		},
-		{
-			name:   "worker classification error types",
-			path:   api + "app/worker/dispatch.go",
-			source: "package worker\n\ntype permanentError struct{}\n\nfunc (*permanentError) Error() string { return \"\" }\n",
-		},
-		{
-			name: "vague validation names",
-			path: api + "features/authz/authz_service.go",
-			source: "package authz\n\ntype R struct{}\n\n" +
-				"func ValidateRole(r R) (R, error) { return r, nil }\nfunc SanitizeRole(r R) R { return r }\nfunc cleanRole(r R) R { return r }\n",
-			want: []string{"validation-naming", "validation-naming", "validation-naming"},
-		},
-		{
-			name: "validate and normalize",
-			path: api + "features/authz/authz_service.go",
-			source: "package authz\n\ntype R struct{}\n\n" +
-				"func ValidateRole(r R) error { return nil }\nfunc NormalizeRole(r R) R { return r }\n",
-		},
-		{
-			name:   "domain error outside domain.go",
-			path:   api + "features/identity/identity_throttle_store.go",
-			source: "package identity\n\nimport \"errors\"\n\nvar errCountersUnavailable = errors.New(\"x\")\n",
-			want:   []string{"feature-errors"},
-		},
-		{
-			name: "domain errors in two var blocks",
-			path: api + "features/identity/domain.go",
-			source: "package identity\n\nimport \"errors\"\n\nvar (\n\tErrA = errors.New(\"a\")\n\tErrB = errors.New(\"b\")\n)\n\n" +
-				"var ErrC = errors.New(\"c\")\n",
-			want: []string{"feature-errors"},
-		},
-		{
-			name:   "domain errors in one var block",
-			path:   api + "features/identity/domain.go",
-			source: "package identity\n\nimport \"errors\"\n\nvar (\n\tErrA = errors.New(\"a\")\n\tErrB = errors.New(\"b\")\n)\n\nvar limit = 3\n",
-		},
-		{
-			name:   "database test outside a repository test",
-			path:   api + "features/contests/contests_service_test.go",
-			source: "package contests\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres\"\n\nvar _ = testpostgres.New\n",
-			want:   []string{"database-test"},
-		},
-		{
-			name:   "database test in a topic repository test",
-			path:   api + "features/contests/contests_removal_repository_test.go",
-			source: "package contests\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres\"\n\nvar _ = testpostgres.New\n",
+			name: "database test in a topic repository test",
+			path: api + "features/contests/contests_removal_repository_test.go",
+			source: "package contests\n\n" +
+				"import \"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres\"\n\n" +
+				"var _ = testpostgres.New\n",
 		},
 		{
 			name: "feature repeats the ban gate",
 			path: api + "features/profile/profile_service.go",
-			source: "package profile\n\nimport (\n\t\"context\"\n\n\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n)\n\n" +
+			source: "package profile\n\nimport (\n\t\"context\"\n\n" +
+				"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n)\n\n" +
 				"func f(ctx context.Context) bool { return permissions.IsBanned(ctx) }\n",
 			want: []string{"ban-gate"},
 		},
 		{
-			name:   "ban middleware",
-			path:   api + "transport/http/banned_users.go",
-			source: "package http\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n\nvar _ permissions.Admission\n",
+			name: "ban middleware",
+			path: api + "transport/http/banned_users.go",
+			source: "package http\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n" +
+				"\nvar _ permissions.Admission\n",
 		},
 		{
 			name: "feature holds the permission runtime",
 			path: api + "features/contests/contests_service.go",
-			source: "package contests\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n\n" +
+			source: "package contests\n\n" +
+				"import \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n\n" +
 				"type Service struct{ checker *permissions.Checker }\n\nfunc New(r *permissions.Relationships) {}\n",
 			want: []string{"permission-runtime", "permission-runtime"},
 		},
 		{
 			name: "authz holds the permission runtime",
 			path: api + "features/authz/roles.go",
-			source: "package authz\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n\n" +
+			source: "package authz\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n" +
+				"\n" +
 				"type Roles struct{ checker *permissions.Checker }\n",
 		},
 		{
-			name:   "application builds a job payload",
-			path:   api + "app/api/account_deletion.go",
-			source: "package api\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs\"\n\nvar _ = jobs.DeleteAccountV1{}\n",
-			want:   []string{"job-construction"},
+			name: "application builds a job payload",
+			path: api + "app/api/account_deletion.go",
+			source: "package api\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs\"\n\n" +
+				"var _ = jobs.DeleteAccountV1{}\n",
+			want: []string{"job-construction"},
 		},
 		{
-			name:   "application passes a job through",
-			path:   api + "app/api/account_deletion.go",
-			source: "package api\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs\"\n\nfunc f(j jobs.DeleteAccountV1) any { return j }\n",
+			name: "application passes a job through",
+			path: api + "app/api/account_deletion.go",
+			source: "package api\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs\"\n\n" +
+				"func f(j jobs.DeleteAccountV1) any { return j }\n",
 		},
 		{
 			name: "feature enqueues both job versions",
@@ -370,21 +373,50 @@ func TestAnalyzeRules(t *testing.T) {
 		{
 			name: "permission vocabulary spelled outside the permissions file",
 			path: api + "features/contests/contests_service.go",
-			source: "package contests\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n\n" +
+			source: "package contests\n\n" +
+				"import \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n\n" +
 				"var ns = permissions.MustDefine(\"contest\", nil, nil)\n\nfunc f() { _ = ns.MustPermit(\"edit\") }\n",
 			want: []string{"permission-vocabulary", "permission-vocabulary"},
 		},
 		{
+			name: "permission handle used at the call site",
+			path: api + "app/api/contests.go",
+			source: "package api\n\ntype permit struct{}\n\nfunc (permit) On(string) int { return 0 }\n\n" +
+				"var editPermit permit\n\nfunc f(id string) int { return editPermit.On(id) }\n",
+			want: []string{"permission-vocabulary"},
+		},
+		{
+			name: "exported permission helper takes a string",
+			path: api + "features/contests/contests_permissions.go",
+			source: "package contests\n\n" +
+				"import \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n\n" +
+				"var ns = permissions.MustDefine(\"contest\", nil, nil)\n\n" +
+				"var edit = ns.MustSetRelationOf(\"edit\", nil)\n\n" +
+				"func EditRelationship(id string) int { return 0 }\n",
+			want: []string{"permission-vocabulary"},
+		},
+		{
 			name: "permission vocabulary in the permissions file",
 			path: api + "features/contests/contests_permissions.go",
-			source: "package contests\n\nimport \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n\n" +
-				"var ns = permissions.MustDefine(\"contest\", nil, nil)\n\nvar edit = ns.MustPermit(\"edit\")\n",
+			source: "package contests\n\n" +
+				"import \"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions\"\n\n" +
+				"var ns = permissions.MustDefine(\"contest\", nil, nil)\n\nvar edit = ns.MustPermit(\"edit\")\n\n" +
+				"type ContestID string\n\nfunc EditPermission(id ContestID) int { return 0 }\n",
 		},
 		{
 			name: "single checks in a loop",
 			path: api + "app/api/contests.go",
 			source: "package api\n\ntype c struct{}\n\nfunc (c) Allowed(int) bool { return true }\n\n" +
-				"type a struct{ checker c }\n\nfunc (x a) f(ids []int) {\n\tfor _, id := range ids {\n\t\t_ = x.checker.Allowed(id)\n\t}\n}\n",
+				"type a struct{ checker c }\n\nfunc (x a) f(ids []int) {\n\tfor _, id := range ids {\n" +
+				"\t\t_ = x.checker.Allowed(id)\n\t}\n}\n",
+			want: []string{"check-in-loop"},
+		},
+		{
+			name: "application requires in a loop",
+			path: api + "app/api/contests.go",
+			source: "package api\n\ntype p struct{}\n\nfunc (p) Require(int) error { return nil }\n\n" +
+				"type a struct{ permissions p }\n\nfunc (x a) f(ids []int) {\n\tfor _, id := range ids {\n" +
+				"\t\t_ = x.permissions.Require(id)\n\t}\n}\n",
 			want: []string{"check-in-loop"},
 		},
 		{
@@ -406,9 +438,10 @@ func TestAnalyzeRules(t *testing.T) {
 			want:   []string{"real-time"},
 		},
 		{
-			name:   "replaceable clock in a shared package",
-			path:   "services/common/client/s2s/client.go",
-			source: "package s2s\n\nimport \"time\"\n\ntype c struct{ now func() time.Time }\n\nvar d = c{now: time.Now}\n",
+			name: "replaceable clock in a shared package",
+			path: "services/common/client/s2s/client.go",
+			source: "package s2s\n\nimport \"time\"\n\ntype c struct{ now func() time.Time }\n\n" +
+				"var d = c{now: time.Now}\n",
 		},
 	})
 }

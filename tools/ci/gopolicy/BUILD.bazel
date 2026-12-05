@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "calls.go",
         "crossfile.go",
+        "errorrules.go",
         "main.go",
         "rules.go",
         "testrules.go",
@@ -24,6 +25,7 @@ go_test(
     srcs = [
         "calls_test.go",
         "crossfile_test.go",
+        "errorrules_test.go",
         "main_test.go",
         "rules_test.go",
         "testrules_test.go",

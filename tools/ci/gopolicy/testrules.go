@@ -17,7 +17,11 @@ func testHelperSignatures(s *source) {
 		params := function.Type.Params.List
 		for _, param := range params {
 			if s.is(param.Type, "testing", "TB", "T", "B") || s.is(starOf(param.Type), "testing", "T", "B") {
-				s.report(param.Pos(), "test-helper", "database helpers take a context and return errors; they do not depend on testing")
+				s.report(
+					param.Pos(),
+					"test-helper",
+					"database helpers take a context and return errors; they do not depend on testing",
+				)
 			}
 		}
 		if function.Recv == nil && strings.HasPrefix(function.Name.Name, "New") &&
@@ -33,7 +37,11 @@ func testRules(s *source) {
 	for _, spec := range s.file.Imports {
 		if importPath, _ := strconv.Unquote(spec.Path.Value); importPath == apiModule+"internal/testpostgres" &&
 			s.in("features/") && !strings.HasSuffix(base, "_repository_test.go") {
-			s.report(spec.Pos(), "database-test", "database tests exercise the repository directly in a *_repository_test.go file")
+			s.report(
+				spec.Pos(),
+				"database-test",
+				"database tests exercise the repository directly in a *_repository_test.go file",
+			)
 		}
 	}
 	for _, decl := range s.file.Decls {
@@ -43,8 +51,13 @@ func testRules(s *source) {
 		}
 		if e2e && function.Name.Name == "TestMain" {
 			ast.Inspect(function.Body, func(node ast.Node) bool {
-				if selector, ok := node.(*ast.SelectorExpr); ok && s.is(selector, apiModule+"internal/timex", "TheWorld") {
-					s.report(node.Pos(), "suite-clock", "fix business time per request with timex.WithClock or a TheWorld scope")
+				selector, ok := node.(*ast.SelectorExpr)
+				if ok && s.is(selector, apiModule+"internal/timex", "TheWorld") {
+					s.report(
+						node.Pos(),
+						"suite-clock",
+						"fix business time per request with timex.WithClock or a TheWorld scope",
+					)
 				}
 				return true
 			})
@@ -66,10 +79,20 @@ func testRules(s *source) {
 			}
 		case *ast.CallExpr:
 			testCall(s, node, base)
-		case *ast.SelectorExpr:
-			if importPath, name := s.ref(node); e2e && strings.HasPrefix(importPath, apiModule+"generated/openapi") &&
-				name != "StrictServerInterface" {
-				s.report(node.Pos(), "e2e-openapi", "compare the raw response; do not decode it into generated OpenAPI types")
+			if e2e && isIdent(node.Fun, "new") && len(node.Args) == 1 && s.isOpenAPIType(node.Args[0]) {
+				s.report(node.Pos(), "e2e-openapi", decodeMessage)
+			}
+		case *ast.ValueSpec:
+			if e2e && s.isOpenAPIType(node.Type) {
+				s.report(node.Pos(), "e2e-openapi", decodeMessage)
+			}
+		case *ast.CompositeLit:
+			if e2e && len(node.Elts) == 0 && s.isOpenAPIType(node.Type) {
+				s.report(node.Pos(), "e2e-openapi", decodeMessage)
+			}
+		case *ast.IndexExpr:
+			if e2e && s.isOpenAPIType(node.Index) {
+				s.report(node.Pos(), "e2e-openapi", decodeMessage)
 			}
 		}
 		return true
@@ -85,23 +108,40 @@ func testCall(s *source, call *ast.CallExpr, base string) {
 			}
 		}
 	case s.is(call.Fun, "flag") && !s.is(call.Fun, "flag", "Parse") && !updateFlag(call):
-		s.report(call.Pos(), "test-selector", "select shards with Bazel shard_count; tests take only -update* golden flags")
-	case s.is(call.Fun, "os", "Getenv", "LookupEnv") && len(call.Args) == 1 && base != "sharding_test.go" && base != "valkey_test.go":
+		s.report(
+			call.Pos(),
+			"test-selector",
+			"select shards with Bazel shard_count; tests take only -update* golden flags",
+		)
+	case s.is(call.Fun, "os", "Getenv", "LookupEnv") &&
+		len(call.Args) == 1 &&
+		base != "sharding_test.go" &&
+		base != "valkey_test.go":
 		if text, _ := stringLiteral(call.Args[0]); text == "TEST_SHARD_INDEX" || text == "TEST_TOTAL_SHARDS" {
-			s.report(call.Pos(), "test-selector", "select shards with Bazel shard_count; do not add an application test selector")
+			s.report(
+				call.Pos(),
+				"test-selector",
+				"select shards with Bazel shard_count; do not add an application test selector",
+			)
 		}
 	case s.is(call.Fun, "pgregory.net/rapid", "Check") || isSelectorNamed(call.Fun, "Repeat"):
 		for _, arg := range call.Args {
 			ast.Inspect(arg, func(node ast.Node) bool {
 				if inner, ok := node.(*ast.CallExpr); ok &&
 					(s.is(inner.Fun, apiModule+"internal/testpostgres", "New") || isSelectorNamed(inner.Fun, "Reset")) {
-					s.report(inner.Pos(), "property-database", "create the database once per property and delete rows at the start of each case")
+					s.report(
+						inner.Pos(),
+						"property-database",
+						"create the database once per property and delete rows at the start of each case",
+					)
 				}
 				return true
 			})
 		}
 	case s.in("e2e/") && (isIdent(call.Fun, "runJourney") || isIdent(call.Fun, "runScenarioJourney")) &&
-		!strings.HasSuffix(base, "_journeys_test.go") && base != "journey_test.go" && base != "fixture_scenario_test.go":
+		!strings.HasSuffix(base, "_journeys_test.go") &&
+		base != "journey_test.go" &&
+		base != "fixture_scenario_test.go":
 		s.report(call.Pos(), "journey-file", "put a journey's step table in the <domain>_journeys_test.go file")
 	}
 }
@@ -153,6 +193,16 @@ func scenarioParallel(s *source, function *ast.FuncDecl) {
 func isSentinel(expr ast.Expr) bool {
 	name := lastName(expr)
 	return strings.HasPrefix(name, "Err") || strings.HasPrefix(name, "err") && name != "err"
+}
+
+const decodeMessage = "compare the raw response; do not decode it into generated OpenAPI types"
+
+func (s *source) isOpenAPIType(expr ast.Expr) bool {
+	if star := starOf(expr); star != nil {
+		expr = star
+	}
+	importPath, name := s.ref(expr)
+	return strings.HasPrefix(importPath, apiModule+"generated/openapi") && name != "StrictServerInterface"
 }
 
 func updateFlag(call *ast.CallExpr) bool {

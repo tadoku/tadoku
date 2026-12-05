@@ -8,6 +8,7 @@ export {
   ArrowRightIcon,
   ArrowRightStartOnRectangleIcon,
   ArrowTopRightOnSquareIcon,
+  Bars3BottomLeftIcon,
   Bars3Icon,
   BookOpenIcon,
   CalendarDaysIcon,

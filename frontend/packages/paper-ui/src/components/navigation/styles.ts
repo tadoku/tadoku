@@ -201,6 +201,17 @@ export const pagination = tv({
     ],
     of: "paper-pagination__of hidden font-regular max-tablet:inline",
     gap: "paper-pagination__gap grid w-control place-items-center text-muted max-tablet:hidden",
+    edgeLabel: "paper-pagination__edge-label",
+  },
+  variants: {
+    /** One line at any width: icon-only Previous and Next around "Page 2 of 5", for a narrow column. */
+    compact: {
+      true: {
+        list: "justify-between",
+        page: "whitespace-nowrap tabular-nums aria-[current=page]:font-regular aria-[current=page]:shadow-none",
+        edgeLabel: "sr-only",
+      },
+    },
   },
 });
 

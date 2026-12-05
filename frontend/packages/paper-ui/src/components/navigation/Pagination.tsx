@@ -29,13 +29,13 @@ export interface PaginationProps {
   readonly onPageChange?: (page: number) => void;
   readonly siblingCount?: number;
   readonly label?: string;
+  /** Icon-only Previous and Next around "Page 2 of 5", on one line at any width, for a narrow column such as a list beside its detail. */
+  readonly compact?: boolean;
   readonly renderLink?: NavigationLinkRenderer;
   readonly className?: string;
   /** Classes merged over a part's own, for a screen's layout needs. */
   readonly classNames?: Partial<Record<PaginationSlot, string>>;
 }
-
-const slots = pagination();
 
 export function Pagination({
   totalPages,
@@ -44,6 +44,7 @@ export function Pagination({
   onPageChange,
   siblingCount = 2,
   label = "Pagination",
+  compact = false,
   renderLink,
   className,
   classNames = {},
@@ -66,7 +67,8 @@ export function Pagination({
     event.preventDefault();
     onPageChange(page);
   };
-  const tokens = paginationTokens(totalPages, currentPage, siblingCount);
+  const slots = pagination({ compact });
+  const tokens = compact ? [currentPage] : paginationTokens(totalPages, currentPage, siblingCount);
 
   const control = (page: number, content: ReactNode, controlLabel: string, disabled: boolean) => {
     if (disabled) {
@@ -87,7 +89,7 @@ export function Pagination({
   return (
     <nav className={slots.root({ className: [classNames.root, className] })} aria-label={label}>
       <ul className={slots.list({ className: classNames.list })}>
-        <li>{control(currentPage - 1, <><ChevronLeftIcon className={iconClassName("compact")} aria-hidden="true" /><span>Previous</span></>, "Previous page", currentPage === 1)}</li>
+        <li>{control(currentPage - 1, <><ChevronLeftIcon className={iconClassName("compact")} aria-hidden="true" /><span className={slots.edgeLabel()}>Previous</span></>, "Previous page", currentPage === 1)}</li>
         {tokens.map((token) =>
           typeof token === "string" ? (
             <li key={token} className={slots.gap()} aria-hidden="true"><EllipsisHorizontalIcon className={iconClassName("default")} /></li>
@@ -95,7 +97,7 @@ export function Pagination({
             <li key={token} className={token === currentPage ? undefined : slots.otherPage()}>
               {token === currentPage ? (
                 <span className={slots.page()} aria-current="page" aria-label={`Page ${token} of ${totalPages}`}>
-                  {token}<span className={slots.of()} aria-hidden="true">&nbsp;of {totalPages}</span>
+                  {compact ? `Page ${token} of ${totalPages}` : <>{token}<span className={slots.of()} aria-hidden="true">&nbsp;of {totalPages}</span></>}
                 </span>
               ) : getHref ? renderNavigationLink(renderLink, {
                 href: getHref(token),
@@ -109,7 +111,7 @@ export function Pagination({
             </li>
           ),
         )}
-        <li>{control(currentPage + 1, <><span>Next</span><ChevronRightIcon className={iconClassName("compact")} aria-hidden="true" /></>, "Next page", currentPage === totalPages)}</li>
+        <li>{control(currentPage + 1, <><span className={slots.edgeLabel()}>Next</span><ChevronRightIcon className={iconClassName("compact")} aria-hidden="true" /></>, "Next page", currentPage === totalPages)}</li>
       </ul>
     </nav>
   );

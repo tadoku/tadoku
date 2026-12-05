@@ -209,6 +209,7 @@ const spacing = {
   'rail-outset': '1px',
   /** Derived control insets. */
   'select-end': 'calc(var(--spacing-field-x) * 2 + var(--spacing-icon-sm))',
+  'input-icon-start': 'calc(var(--spacing-field-x) * 2 + var(--spacing-icon-sm))',
   'combobox-end': 'calc(var(--spacing-target) + var(--spacing-1))',
   'chip-input-start': 'calc(var(--spacing-field-x) - var(--spacing-1))',
   'check-hint': 'calc(var(--spacing-check) + var(--spacing-inline))',

@@ -14,13 +14,14 @@ export const field = tv({
     disabled: { true: { root: "paper-field--disabled text-muted" } },
     /** A hint under a checkbox lines up with the label text, not the box. */
     afterChoice: { true: { hint: "-mt-1 ps-check-hint" } },
+    labelVisibility: { visible: {}, "screen-reader": { label: "sr-only" } },
   },
 });
 
 /** Text inputs, text areas and selects. Their text stays 16px in compact density, so phones do not zoom on focus. */
 export const control = tv({
   base: [
-    "paper-input min-h-control w-full rounded-none border border-field-edge bg-field px-field-x py-field-y",
+    "paper-input min-h-control w-full min-w-0 rounded-none border border-field-edge bg-field px-field-x py-field-y",
     "font-body text-base leading-125 text-ink",
     "[&::-webkit-datetime-edit-fields-wrapper]:p-0 [&::-webkit-search-cancel-button]:appearance-none",
     "placeholder:text-muted placeholder:opacity-full",
@@ -238,11 +239,13 @@ export const toggleSelect = tv({
   },
 });
 
-/** An Input with a button inside its end, such as one that fills the field. */
+/** An Input with a decorative icon inside its start, a button inside its end, or both. */
 export const inputAction = tv({
   slots: {
     group: "paper-input__group relative",
     input: "pe-combobox-end",
+    iconInput: "ps-input-icon-start",
+    icon: "paper-input__icon pointer-events-none absolute start-field-x top-1/2 z-lift-2 inline-grid -translate-y-1/2 text-muted",
     action: [
       "paper-input__action absolute end-px top-1/2 z-lift-2 inline-grid size-compound-input -translate-y-1/2 place-items-center",
       "cursor-pointer border-0 bg-transparent p-0 text-muted",

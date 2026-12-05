@@ -62,11 +62,13 @@ Put a component in its own file when its API, examples, tests, or consumers warr
 | Points per day across a date range, stacked by series, with an optional running total | `StackedBarChart`, which renders on the server and carries an accessible name and description |
 | Facts about one subject | `DescriptionList`, `stacked` or `inline` |
 | Filters for one list | `FilterMenu` beside the section heading, and `AppliedFilters` with `variant="removable"` below it. See [Filters](#filters) |
-| Page links for a long list | `Pagination`, once, below the list it pages. It isn't designed to sit above a list |
+| Page links for a long list | `Pagination`, once, below the list it pages. It isn't designed to sit above a list. In a narrow column, such as a list beside its detail, pass `compact` for one line of Previous, Page X of Y and Next |
 
 These controls own semantics, spacing and type roles, not page layout: screens keep page grids, columns, breakpoints, a main column beside an aside, and page-specific typography, and pass `className`, or `classNames` keyed by part, for them. [Paper styling](paper-styling.md) explains the tokens and utilities they use.
 
 When a group pairs a quiet action (ghost, destructive ghost or a Cancel) with a filled or outline one, the quiet action comes first so the stronger action ends the row.
+
+A destructive action opens its confirmation from a `destructive-ghost` button whose label names the verb and object and ends in an ellipsis, such as Delete page…; it gets no fill, outline or "Danger zone" heading. Only the button that commits it, inside the dialog, uses `destructive`, and repeats the verb, such as Delete page. A change that one click can undo, such as unpublishing, needs no dialog.
 
 A dialog's actions go in `Modal`'s required `footer`. A confirmation uses `kind: 'confirm'`: `Modal` renders Cancel and the action, runs `onConfirm` once, and while it is pending disables both buttons and ignores every dismissal. `onConfirm` resolves to `null` on success, which closes the dialog, or to the failure message the dialog shows; the screen keeps its copy and any navigation after success inside `onConfirm`. Use `kind: 'custom'` for actions the screen owns, such as a form's submit button, which names the form with the `form` attribute so Enter and the button submit the same validated form, and `kind: 'none'` when the content holds its own actions. The implementation is in `frontend/packages/paper-ui/src/components/overlays/Modal/Modal.tsx`.
 

@@ -113,7 +113,7 @@ export const layoutGridTemplateColumns = {
   'admin-shell': '15rem minmax(0, 1fr)',
   'admin-shell-rail': 'var(--spacing-admin-rail) minmax(0, 1fr)',
   /** An admin list and detail page: the list column beside the selected item, and the item beside its inspector. */
-  'admin-list-detail': '17.5rem minmax(0, 1fr)',
+  'admin-list-detail': '22rem minmax(0, 1fr)',
   'admin-inspector': 'minmax(0, 1fr) 19rem',
   'admin-bottom': '1.25fr 1fr',
   'admin-record': 'minmax(0, 1fr) auto auto',
@@ -138,6 +138,8 @@ export const layoutGridTemplateColumns = {
   workspace: 'minmax(0, 1fr) 16rem',
   'workspace-narrow': 'minmax(0, 1fr) 14rem',
   entry: '7rem minmax(0, 1fr) auto',
+  /** Webv3 admin: a list beside the item chosen from it. */
+  'list-preview': '15rem minmax(0, 1fr)',
   halves: 'repeat(2, minmax(0, 1fr))',
   thirds: 'repeat(3, minmax(0, 1fr))',
   strip: '14.375rem minmax(0, 1fr) auto',

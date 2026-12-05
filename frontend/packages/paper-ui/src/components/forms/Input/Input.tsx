@@ -20,6 +20,10 @@ export interface InputProps
   readonly hint?: string;
   /** An icon button inside the field's end, such as one that fills the value. */
   readonly action?: InputAction;
+  /** A decorative icon inside the field's start, such as a magnifier on a search field. */
+  readonly icon?: ReactNode;
+  /** Hides the label visually while it still names the field. Only when the placeholder or context says the same. */
+  readonly labelVisibility?: "visible" | "screen-reader";
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
@@ -32,6 +36,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     disabled,
     className,
     action,
+    icon,
+    labelVisibility = "visible",
     ...props
   },
   forwardedRef,
@@ -44,7 +50,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId, props["aria-describedby"]].filter(Boolean).join(" ") || undefined;
 
-  const slots = fieldStyles({ invalid: Boolean(error), disabled: Boolean(disabled) });
+  const slots = fieldStyles({ invalid: Boolean(error), disabled: Boolean(disabled), labelVisibility });
   const end = inputAction();
   const input = (
     <input
@@ -63,7 +69,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       disabled={disabled}
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy}
-      className={cn(control({ interactive: !readOnly && !error, readOnly: Boolean(readOnly), invalid: Boolean(error) }), action ? end.input() : undefined)}
+      className={cn(
+        control({ interactive: !readOnly && !error, readOnly: Boolean(readOnly), invalid: Boolean(error) }),
+        action ? end.input() : undefined,
+        icon ? end.iconInput() : undefined,
+      )}
       ref={forwardedRef}
     />
   );
@@ -77,20 +87,23 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           </span>
         ) : null}
       </label>
-      {/* The group exists only with an action, so a plain Input keeps its DOM. */}
-      {action ? (
+      {/* The group exists only with an icon or action, so a plain Input keeps its DOM. */}
+      {action || icon ? (
         <div className={end.group()}>
+          {icon ? <span className={end.icon()} aria-hidden="true">{icon}</span> : null}
           {input}
-          <button
-            type="button"
-            className={end.action()}
-            aria-label={action.label}
-            title={action.label}
-            disabled={disabled || action.disabled}
-            onClick={action.onClick}
-          >
-            {action.icon}
-          </button>
+          {action ? (
+            <button
+              type="button"
+              className={end.action()}
+              aria-label={action.label}
+              title={action.label}
+              disabled={disabled || action.disabled}
+              onClick={action.onClick}
+            >
+              {action.icon}
+            </button>
+          ) : null}
         </div>
       ) : input}
       {hint ? (

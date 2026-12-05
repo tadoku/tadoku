@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test'
-import { admin, expect, reader, test, webv3 } from './logging-fixtures'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import { admin, api, expect, reader, test, webv3 } from './logging-fixtures'
 
 const adminHydrated = (page: Page) =>
   expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 15_000 })
@@ -87,4 +87,123 @@ test('on a phone the tab bar stays inside the page with the open tab in view, an
 
   await page.getByRole('link', { name: 'Users', exact: true }).filter({ visible: true }).first().click()
   await expect(page).toHaveURL(url => url.pathname === '/admin/users' && url.searchParams.get('q') === reader.email)
+})
+
+/** Saves a ten-minute Japanese listening log through the API and returns its ID. */
+async function saveLog(request: APIRequestContext, description: string) {
+  const response = await request.post(`${api}/immersion/logs`, {
+    data: { language_code: 'jpn', activity_id: 2, duration_seconds: 600, tags: [], description },
+  })
+  expect(response.status(), await response.text()).toBe(200)
+  return (await response.json() as { id: string }).id
+}
+
+const logsTab = (page: Page) => page.getByRole('region', { name: 'Logs' })
+const logRows = (page: Page) => logsTab(page).getByRole('table', { name: 'Log entries' }).getByRole('row').filter({ has: page.getByRole('cell') })
+const logEntries = (page: Page) => logsTab(page).getByRole('list', { name: 'Log entries' }).getByRole('listitem')
+const color = (locator: Locator) => locator.evaluate(element => getComputedStyle(element).color)
+
+test('the Logs tab lists a user’s logs newest first, deleted ones muted in place, as a table or stacked, and pages across a reload', async ({ adminContext, returningLearner: learner }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development URLs and fixture credentials')
+  test.setTimeout(120_000)
+  const logCount = async () => {
+    const response = await adminContext.request.get(`${api}/immersion/users/${learner.id}/logs?include_deleted=true&page_size=1&page=0`)
+    expect(response.status()).toBe(200)
+    return (await response.json() as { total_size: number }).total_size
+  }
+
+  // The stored learner keeps earlier runs' logs. Fill a first page, then this run's two are the newest: a deleted spam
+  // link above a kept log.
+  for (let index = await logCount(); index < 19; index++) await saveLog(learner.context.request, `webv3 tab log ${index}`)
+  const kept = `Shirokuma Café vol. 3 ${Date.now()}`
+  await saveLog(learner.context.request, kept)
+  const spam = 'https://cheap-deals.example.biz'
+  const spamId = await saveLog(learner.context.request, spam)
+  expect((await learner.context.request.delete(`${api}/immersion/logs/${spamId}`)).ok()).toBe(true)
+  const total = await logCount()
+  const totalLabel = `${total.toLocaleString('en')} logs`
+  const pages = Math.ceil(total / 20)
+
+  // Wide enough for the table beside the users list and the inspector.
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1920, height: 1000 })
+  const tabPath = `/admin/users/${learner.id}/logs`
+  await page.goto(`${tabPath}?page=2`)
+  await adminHydrated(page)
+  await expect(logsTab(page).getByRole('columnheader')).toHaveText(['Date (UTC)', 'Activity', 'Description', 'Language', 'Amount'])
+  await expect(logRows(page)).toHaveCount(20)
+  const [deleted, live] = [logRows(page).nth(0), logRows(page).nth(1)]
+  await expect(deleted.getByRole('cell')).toHaveText([/^\d{4}-\d{2}-\d{2}$/, 'Listening', `${spam} Deleted`, 'Japanese', '10 min'])
+  await expect(live.getByRole('cell').nth(2)).toHaveText(kept)
+  expect(await color(deleted.getByRole('cell').first()), 'a deleted log is muted').not.toBe(await color(live.getByRole('cell').first()))
+  await expect(logsTab(page).getByRole('link', { name: spam })).toHaveCount(0)
+  await expect(logsTab(page).getByText(`1–20 of ${totalLabel}`)).toBeVisible()
+
+  // On a phone, and at 1280px beside the users list and the inspector, each log stacks as two lines.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(logsTab(page).getByRole('table')).toBeHidden()
+  await expect(logEntries(page)).toHaveCount(20)
+  await expect(logEntries(page).nth(0)).toContainText(`${spam} Deleted`)
+  await expect(logEntries(page).nth(1)).toContainText(kept)
+  await expect(logEntries(page).nth(1)).toContainText(/\d{4}-\d{2}-\d{2} UTC · Listening · Japanese · 10 min$/)
+  expect(await color(logEntries(page).nth(0)), 'a deleted log is muted').not.toBe(await color(logEntries(page).nth(1)))
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the tab fits 390px').toBe(true)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(logsTab(page).getByRole('table')).toBeHidden()
+  await expect(logEntries(page)).toHaveCount(20)
+
+  // The next page keeps the list's page, and survives a reload.
+  await logsTab(page).getByRole('link', { name: 'Next page' }).click()
+  await expect(page).toHaveURL(url => url.pathname === tabPath && url.search === '?page=2&tabPage=2')
+  await expect(logsTab(page).getByText(`21–${Math.min(40, total).toLocaleString('en')} of ${totalLabel}`)).toBeVisible()
+  await page.reload()
+  await adminHydrated(page)
+  await expect(logEntries(page)).toHaveCount(Math.min(20, total - 20))
+  await expect(logsTab(page).getByText(`21–${Math.min(40, total).toLocaleString('en')} of ${totalLabel}`)).toBeVisible()
+  await expect(tab(page, 'Logs')).toHaveAttribute('aria-current', 'page')
+
+  // A page past the end keeps the count and leads back to the first page.
+  await page.goto(`${tabPath}?page=2&tabPage=${pages + 1}`)
+  await adminHydrated(page)
+  await expect(logsTab(page).getByRole('heading', { level: 3, name: 'This page is past the end of the logs' })).toBeVisible()
+  await expect(logsTab(page).getByText(`This user has ${totalLabel}.`)).toBeVisible()
+  await logsTab(page).getByRole('link', { name: 'Back to first page' }).click()
+  await expect(page).toHaveURL(url => url.pathname === tabPath && url.search === '?page=2')
+  await expect(logEntries(page)).toHaveCount(20)
+})
+
+test('the Logs tab shows three loading rows, then an inline error whose Try again reads the logs', async ({ adminContext }) => {
+  test.skip(!webv3 || !admin.email || !reader.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const id = await readerId(page)
+  await page.goto(`/admin/users/${id}`)
+  await adminHydrated(page)
+
+  // The tab's read is the server function call that carries the user's ID and a page.
+  const logsRead = (url: URL) => url.pathname.includes('/_serverFn/') && decodeURIComponent(url.search).includes(id)
+    && decodeURIComponent(url.search).includes('page')
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(logsRead, async route => {
+    await held
+    await route.fulfill({ status: 500, body: 'outage' })
+  })
+  await tab(page, 'Logs').click()
+  // At 1280px the tab is narrower than the table, so the loading rows stack as the logs will.
+  await expect(logsTab(page).getByRole('status').filter({ hasText: 'Loading logs' })).toBeAttached()
+  await expect(logEntries(page)).toHaveCount(3)
+  await expect(page.getByRole('complementary', { name: 'Account' }).getByRole('region', { name: 'Access' })).toBeVisible()
+  release()
+
+  const alert = logsTab(page).getByRole('alert')
+  await expect(alert).toContainText('Couldn’t load this user’s logs.')
+  await page.unroute(logsRead)
+  await alert.getByRole('button', { name: 'Try again' }).click()
+  await expect(logsTab(page).getByRole('alert')).toHaveCount(0)
+  await expect(logEntries(page).first().or(logsTab(page).getByRole('heading', { name: 'No logs yet.' }))).toBeVisible()
+
+  // The rest of the page kept working.
+  await tab(page, 'Profile').click()
+  await expect(page.getByRole('region', { name: 'Profile' }).getByText(id, { exact: true })).toBeVisible()
 })

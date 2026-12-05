@@ -12,9 +12,7 @@ instead of resetting the whole database, or make an E2E test parallel. Golden-ca
 [User journeys](./user-journeys.md).
 
 A scenario never calls `reset`. Move time with `s.clock`, never
-`timex.TheWorld`. Scenario seeds run through `testpostgres.Database.SeedTenant`,
-which confines every statement to the role's tenant, so let column defaults
-supply the tenant.
+`timex.TheWorld`.
 
 ## Golden cases and journeys as scenarios
 
@@ -22,8 +20,6 @@ Only the rules for [parallel scenarios](#parallel-scenarios) decide whether a
 case may switch to `runScenarioCase` or `runScenarioJourney`; cases with
 process-wide fixtures and journeys with an `afterReset` fault stay on the
 serial runners.
-
-Identical IDs in different tenants are safe only in tables keyed by tenant.
 
 ### Production baseline
 
@@ -38,8 +34,6 @@ last serial reset leaves the baseline for the parallel phase.
   tenant names the baseline relationship in its table row and first checks
   read-only that `tadoku/prod` still holds it, so a missing baseline fails the
   case instead of passing without testing anything.
-- Scenarios only read the baseline, and no test writes it or reuses its
-  subjects.
 
 ## Parallel scenarios
 

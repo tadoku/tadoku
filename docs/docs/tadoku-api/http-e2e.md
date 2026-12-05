@@ -37,7 +37,6 @@ golden.
   separate generated-ID, persistence-readback or hand-decoded response tests
   beside it; persistence assertions belong in repository tests.
 - Add a case by adding a descriptive table row and its request and golden files.
-  Do not discover cases from directories.
 - Cover each operation's response mapping, input handling, business rules and
   relevant boundaries.
 
@@ -56,11 +55,6 @@ e2e/testdata/<operation>/
     golden.http
 ```
 
-- Request bodies are JSON only; do not add non-JSON request fixtures.
-- A case seed file replaces the operation's file of the same name, a zero-byte
-  one opts the case out of it, and a missing one inherits it. Put data most
-  cases share in the operation file and add a case file only when a case needs
-  different data.
 
 ### Relationship files
 
@@ -79,16 +73,11 @@ e2e/testdata/<operation>/
 
 The harness replaces every stored relationship with the
 [production baseline](./scenario-fixtures.md#production-baseline) and these
-rows, so an absent file grants no roles. A row's tenant must be registered by
-then: for a test tenant, insert its registry row in the case's `setup.sql` with
-`on conflict (key) do nothing`. Scenario cases put test-tenant SQL in
-`setup.<role>.sql`; see
-[Golden cases and journeys as scenarios](./scenario-fixtures.md#golden-cases-and-journeys-as-scenarios).
+rows, so an absent file grants no roles.
 
 ### Comparison
 
-- Explicit seed IDs, a per-case UUID source and frozen business time make
-  responses deterministic; see [Time in tests](#time-in-tests). Never rewrite
+- Never rewrite
   SQL inside a test connector or rewrite response fields. The one exception is
   a scenario case's
   [tenant alias](./scenario-fixtures.md#golden-cases-and-journeys-as-scenarios).
@@ -117,9 +106,6 @@ intentional contract change in the PR body.
   permission checker on the restricted `AppPool`. Never substitute passthrough
   middleware, inject an identity or administrator claim, or install an
   always-allow permission checker.
-- Put synthetic signed tokens in `request.http` and required role
-  relationships in the case's `relationships.json`. Public scenarios use signed
-  `guest` tokens, as the gateway does.
 - Keep the full invalid-credential, role, ban and permission-store matrix at
   the shared middleware boundary instead of repeating it for every endpoint.
   No test endpoint is added to production.
@@ -146,7 +132,6 @@ and never reuse HTTP keep-alive connections across bubbles.
 
 ### Signing a new fixture token
 
-Reuse an existing signed request when only its relationships change.
 When a scenario needs different JWT claims, generate a new synthetic key and
 token locally with Node's built-in cryptography, then append the printed public
 JWK to the existing `keys` array without removing any checked-in keys. Run this
@@ -196,15 +181,10 @@ jq --slurpfile fixture "$fixture_output" \
 jq -r .token "$fixture_output"
 ```
 
-- Review the `.new` JWKS before replacing the fixture, and paste the printed
-  token into the new `request.http`.
-- Editing claims in a token by hand invalidates its signature; rerun the recipe.
 - Never use production signing keys or tokens in fixtures.
 
 ## Local account fixtures
 
-`services/tadoku-api/e2e/testdata/accounts.sql` seeds the fixed account cast
-with cheap cost-4 hashes; timing, throttle and password-policy checks keep
-production cost 12. Golden-case resets load the case `setup.sql` before the
-cast and the resolved `finalize.sql` after it, so put final absence mutations in
-`finalize.sql` to stop the cast resurrecting a user the case removes.
+`services/tadoku-api/e2e/testdata/accounts.sql` seeds the fixed account cast.
+Golden-case resets load the case `setup.sql` before the cast and the resolved
+`finalize.sql` after it.

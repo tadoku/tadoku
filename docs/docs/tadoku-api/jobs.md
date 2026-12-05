@@ -76,8 +76,7 @@ retry backoff and the `last_error` codes are in `app/worker/runtime.go` and
 Prove a job's effect through the real publication and execution path: send the
 producer request in a [user journey](./user-journeys.md), run a worker step,
 then prove the user-visible effect with a follow-up request or a verify step.
-Queue completion alone does not prove the effect. Do not call or mock handlers
-directly.
+Queue completion alone does not prove the effect.
 
 ## Add a job
 

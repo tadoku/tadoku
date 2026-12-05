@@ -62,7 +62,9 @@ Webv3 host.
   both UI state and API result. Do not ban shared fixture users or alter their roles.
 - Delete only accounts you registered in the branch tenant, never fixture
   users. The worker deletes a filed account within seconds; the next list load
-  no longer shows it, and filing again answers that it no longer exists.
+  no longer shows it, and filing again answers that it no longer exists. Its
+  page at `/admin/users/<id>` still opens, read-only: tagged Deleted, with no
+  inspector or actions.
 
 ## Traps
 

@@ -25,6 +25,7 @@ import type {
   UserContestPage,
   UserLogPage,
   UserPage,
+  UserAccount,
   UserSignIn,
   UserSignInPage,
 } from './admin-users'
@@ -55,12 +56,18 @@ export async function readUsers(query: string, page: number): Promise<Read<UserP
   return { ok: true, data: { users: data.users.map(adminUser), total: data.total_size } }
 }
 
-export async function readUser(id: string): Promise<Content<AdminUser>> {
+export async function readUser(id: string): Promise<Content<UserAccount>> {
   const { data, response } = await profileUserFindById({
     ...sessionRequest('profileUserFindById', sessionCookie()),
     path: { id },
   }).catch(() => failed)
-  if (data) return { kind: 'found', data: adminUser(data) }
+  if (data?.state === 'deleted') {
+    return {
+      kind: 'found',
+      data: { state: 'deleted', id: data.id, displayName: data.display_name, deletedOn: data.deleted_at.slice(0, 10) },
+    }
+  }
+  if (data) return { kind: 'found', data: { state: 'active', ...adminUser(data) } }
   return response?.status === 404 ? { kind: 'not-found' } : { kind: 'unavailable' }
 }
 

@@ -1,6 +1,6 @@
 ---
 title: Webv3 admin users
-description: The Users admin pages Webv3 serves at /admin/users, a user's Profile, Contests, Logs, Sign-ins and Audit log tabs, the ban and deletion actions, and their browser journeys.
+description: The Users admin pages Webv3 serves at /admin/users, a user's Profile, Contests, Logs, Sign-ins and Audit log tabs, the ban and deletion actions, a deleted user's read-only page, and their browser journeys.
 sidebar_position: 3
 ---
 
@@ -71,6 +71,15 @@ the audit log keeps. Its foot's Delete account… opens a dialog that files the
 deletion once the administrator retypes the account's email address and gives a
 reason, as [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
 describes. Administrators get neither action.
+
+## A deleted user's page
+
+Once a deletion completes, the user's page still opens, read-only. The header
+shows the deleted-user label that replaced the name, a Deleted tag and the
+deletion day instead of the email address. There is no inspector, so no ban or
+deletion action. The tabs are Profile, with the label, deletion day and ID,
+Sign-ins and Audit log, plus Logs and Contests only once their first page shows
+the deletion kept some there.
 
 ## Checks
 

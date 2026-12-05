@@ -55,9 +55,12 @@ func typeRules(s *source, rel string) {
 			stack = stack[:len(stack)-1]
 			return true
 		}
-		parent := ast.Node(nil)
+		parent, grandparent := ast.Node(nil), ast.Node(nil)
 		if len(stack) > 0 {
 			parent = stack[len(stack)-1]
+		}
+		if len(stack) > 1 {
+			grandparent = stack[len(stack)-2]
 		}
 		stack = append(stack, node)
 		switch node := node.(type) {
@@ -86,7 +89,8 @@ func typeRules(s *source, rel string) {
 				s.report(node.Pos(), "secret-reveal", revealMessage)
 			}
 			if isSelectorNamed(node.Fun, "Reveal") && len(node.Args) == 0 && !s.test && hasPrefix(rel, revealers) &&
-				!strings.HasPrefix(rel, "services/common/postgresconfig/") && !s.revealConsumer(parent, node) &&
+				!strings.HasPrefix(rel, "services/common/postgresconfig/") &&
+				!s.revealConsumer(parent, grandparent, node) &&
 				!s.writesTextCall(parent) {
 				s.report(node.Pos(), "secret-reveal",
 					"hand a revealed secret straight to pgxpool.ParseConfig, smtp.PlainAuth, the migration factory "+
@@ -180,14 +184,21 @@ func (s *source) writesTextCall(node ast.Node) bool {
 }
 
 // revealConsumer reports whether call, a Reveal, is an argument of parent, a call to a consumer that needs the
-// plaintext: the PostgreSQL pool configuration, SMTP authentication, a migration factory or a blank check.
-func (s *source) revealConsumer(parent ast.Node, call *ast.CallExpr) bool {
+// plaintext: the PostgreSQL pool configuration, SMTP authentication, a migration factory, or strings.TrimSpace whose
+// result grandparent only compares with "".
+func (s *source) revealConsumer(parent, grandparent ast.Node, call *ast.CallExpr) bool {
 	outer, ok := parent.(*ast.CallExpr)
-	return ok && slices.Contains(outer.Args, ast.Expr(call)) &&
-		(s.is(outer.Fun, "github.com/jackc/pgx/v5/pgxpool", "ParseConfig") ||
-			s.is(outer.Fun, "net/smtp", "PlainAuth") ||
-			s.is(outer.Fun, "strings", "TrimSpace") ||
-			isIdent(outer.Fun, "factory"))
+	if !ok || !slices.Contains(outer.Args, ast.Expr(call)) {
+		return false
+	}
+	if s.is(outer.Fun, "strings", "TrimSpace") {
+		check, ok := grandparent.(*ast.BinaryExpr)
+		empty := func(expr ast.Expr) bool { text, ok := stringLiteral(expr); return ok && text == "" }
+		return ok && (check.Op == token.EQL || check.Op == token.NEQ) && (empty(check.X) || empty(check.Y))
+	}
+	return s.is(outer.Fun, "github.com/jackc/pgx/v5/pgxpool", "ParseConfig") ||
+		s.is(outer.Fun, "net/smtp", "PlainAuth") ||
+		isIdent(outer.Fun, "factory")
 }
 
 func tokenUser(s *source, rel string) bool {

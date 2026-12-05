@@ -166,7 +166,7 @@ func requireProductionBaseline(t testing.TB, relationship fixtureRelationship) {
 func checkTokenBaseline(t testing.TB, declared *fixtureRelationship, request *http.Request) {
 	t.Helper()
 	var subject string
-	if scheme, token, _ := strings.Cut(request.Header.Get("Authorization"), " "); scheme == "Bearer" {
+	if scheme, token, _ := strings.Cut(request.Header.Get("Authorization"), " "); strings.EqualFold(scheme, "Bearer") {
 		claims := jwt.MapClaims{}
 		if _, _, err := jwt.NewParser().ParseUnverified(token, claims); err == nil {
 			subject, _ = claims["sub"].(string)
@@ -230,6 +230,9 @@ func TestScenarioRequestsCheckTheirTokensProductionBaseline(t *testing.T) {
 	admin := readHTTPRequest(t, "testdata/BannedUsers/200_test_production_admin")
 	banned := readHTTPRequest(t, "testdata/BannedUsers/200_test_production_ban_not_inherited")
 	guest := readHTTPRequest(t, "testdata/BannedUsers/200_test_guest")
+	lowercase := readHTTPRequest(t, "testdata/BannedUsers/200_test_production_admin")
+	_, token, _ := strings.Cut(lowercase.Header.Get("Authorization"), " ")
+	lowercase.Header.Set("Authorization", "bearer "+token)
 	check := func(declared *fixtureRelationship, request *http.Request) []string {
 		return observe(t, func(t testing.TB) { checkTokenBaseline(t, declared, request) })
 	}
@@ -243,6 +246,7 @@ func TestScenarioRequestsCheckTheirTokensProductionBaseline(t *testing.T) {
 		{name: "declared ban", declared: &productionBan, request: banned},
 		{name: "no baseline subject", request: guest},
 		{name: "undeclared baseline subject", request: admin, want: "run the case with runBaselineCase"},
+		{name: "lowercase scheme", request: lowercase, want: "run the case with runBaselineCase"},
 		{name: "another user's token", declared: &productionAdmin, request: guest, want: "its token's subject"},
 		{name: "the other baseline", declared: &productionAdmin, request: banned, want: "its token's subject"},
 	} {

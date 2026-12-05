@@ -9,8 +9,10 @@ func TestAnalyzeBubblesOutsideE2E(t *testing.T) {
 			path: api + "features/logs/logs_repository_test.go",
 			source: "package logs\n\nimport (\n\t\"testing\"\n\t\"testing/synctest\"\n)\n\n" +
 				"func TestX(t *testing.T) {\n\tdb := newDatabase(t)\n\tpool := db.AppPool\n" +
-				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(pool)\n\t})\n}\n",
-			want: []string{"e2e-bubble"},
+				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(pool)\n\t})\n}\n\n" +
+				"func TestY(t *testing.T) {\n\tdatabase := newDatabase(t)\n\tpool := database.AppPool\n" +
+				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(pool, database.Pool)\n\t})\n}\n",
+			want: []string{"e2e-bubble", "e2e-bubble", "e2e-bubble"},
 		},
 		{
 			name: "a repository or transport test bubble with its own pool and handler",
@@ -29,7 +31,8 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 		"\t\"github.com/golang-jwt/jwt/v4\"\n\t\"github.com/jackc/pgx/v5\"\n\t\"github.com/jackc/pgx/v5/pgxpool\"\n" +
 		"\t\"github.com/tadoku/tadoku/services/tadoku-api/app/tenantlifecycle\"\n" +
 		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n" +
-		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres\"\n)\n\n"
+		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres\"\n" +
+		"\tvalkeygo \"github.com/valkey-io/valkey-go\"\n)\n\n"
 	const path = api + "e2e/x_test.go"
 	runRuleCases(t, []ruleCase{
 		{
@@ -160,7 +163,24 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 			source: header + "func newTestAPI(ctx context.Context) (*suite, error) {\n" +
 				"\tdb, _ := testpostgres.New(ctx)\n\treturn &suite{db: db}, nil\n}\n\n" +
 				"func TestX(t *testing.T) {\n\tunavailable := &suite{db: api.db, handler: handler}\n" +
-				"\t_ = api.db.SeedTenant(t.Context(), key)\n\tuse(unavailable, api.db.AppPool, api.db.DSN)\n}\n",
+				"\t_ = api.db.SeedTenant(t.Context(), key)\n\tuse(unavailable, api.db.AppPool)\n}\n",
+		},
+		{
+			name: "the owner role through fixtureSQL's pool or the DSN",
+			path: path,
+			source: header + "func (f fixtureSQL) Exec(ctx context.Context, sql string) {\n" +
+				"\t_, _ = f.pool.Exec(ctx, sql)\n}\n\n" +
+				"func TestX(t *testing.T) {\n\towner := bubbleOwnerPool(t)\n" +
+				"\tdeps := workerDependencies(t, owner.pool)\n" +
+				"\tpool, _ := pgxpool.New(t.Context(), api.db.DSN)\n\tuse(deps, pool)\n}\n",
+			want: []string{"e2e-owner-pool", "e2e-owner-pool"},
+		},
+		{
+			name: "a suite Valkey client handed to a bubble as a parameter",
+			path: path,
+			source: header + "func run(t *testing.T, client valkeygo.Client) {\n" +
+				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(client)\n\t})\n}\n",
+			want: []string{"e2e-bubble"},
 		},
 		{
 			name: "PostgreSQL resets outside resetDatabase",

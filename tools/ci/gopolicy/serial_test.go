@@ -42,9 +42,11 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 				"\t_, _ = api.db.Pool.Exec(t.Context(), `truncate languages`)\n" +
 				"\t_, _ = api.db.Pool.Exec(t.Context(), `alter table jobs disable trigger x`)\n" +
 				"\t_, _ = api.db.Pool.Exec(t.Context(), `create unique index x on jobs (id)`)\n" +
-				"\t_, _ = api.db.Pool.Exec(t.Context(), `create temporary table x (id int)`)\n}\n",
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `create temporary table x (id int)`)\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `create materialized view x as select 1`)\n}\n",
 			want: []string{
 				"serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation",
+				"serial-mutation",
 			},
 		},
 		{
@@ -143,6 +145,13 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 				"func TestX(t *testing.T) {\n\tt.Parallel()\n\topen := fliptclient.NewProvider\n" +
 				"\tbuild(fliptsdk.NewClient)\n\t_, _ = open(t.Context(), cfg, targets, nil)\n}\n",
 			want: []string{"serial-mutation", "serial-mutation"},
+		},
+		{
+			name: "a Flipt constructor held in a package-level variable",
+			path: api + "infra/flipt/x_test.go",
+			source: "package flipt\n\nimport \"testing\"\n\nvar createRealClient = New\n\n" +
+				"func TestX(t *testing.T) {\n\tt.Parallel()\n\t_, _ = createRealClient(t.Context(), cfg, nil)\n}\n",
+			want: []string{"serial-mutation"},
 		},
 		{
 			name: "a configuration that enables Flipt",

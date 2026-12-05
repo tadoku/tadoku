@@ -84,6 +84,14 @@ func TestAnalyzeTypeRules(t *testing.T) {
 			want: []string{"secret-reveal"},
 		},
 		{
+			name: "a provider keeping the trimmed plaintext",
+			path: api + "infra/smtp/smtp.go",
+			source: "package smtp\n\nimport \"strings\"\n\n" +
+				"func dial(ctx context.Context, cfg Config) {\n\tp := strings.TrimSpace(cfg.Password.Reveal())\n" +
+				"\tslog.InfoContext(ctx, \"dial\", \"password\", p)\n}\n",
+			want: []string{"secret-reveal"},
+		},
+		{
 			name:   "a Reveal method value",
 			path:   api + "cmd/tadoku-api/main.go",
 			source: "package main\n\nfunc f() { use(cfg.Password.Reveal) }\n",

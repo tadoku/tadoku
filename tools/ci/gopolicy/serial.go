@@ -9,7 +9,7 @@ import (
 )
 
 var schemaChange = regexp.MustCompile(
-	`(?i)\b(create|alter|drop)\s+(or\s+replace\s+|unique\s+|temp(orary)?\s+)?` +
+	`(?i)\b(create|alter|drop)\s+(or\s+replace\s+|unique\s+|temp(orary)?\s+|materialized\s+)?` +
 		`(table|trigger|function|sequence|policy|index|role|type|view|schema|extension)\b` +
 		`|(^|;)\s*(grant|revoke|truncate)\b|\bsetval\s*\(`,
 )
@@ -167,7 +167,23 @@ func fliptConstructor(s *source, function ast.Expr) bool {
 		s.is(function, apiModule+"infra/flipt", "New", "NewProvider") {
 		return true
 	}
-	return s.in("infra/flipt/") && (isIdent(function, "New") || isIdent(function, "NewProvider"))
+	if s.in("infra/flipt/") && (isIdent(function, "New") || isIdent(function, "NewProvider")) {
+		return true
+	}
+	ident, ok := function.(*ast.Ident)
+	if !ok || ident.Obj == nil || ident.Obj.Kind != ast.Var {
+		return false
+	}
+	spec, ok := ident.Obj.Decl.(*ast.ValueSpec)
+	if !ok {
+		return false
+	}
+	for i, name := range spec.Names {
+		if name.Name == ident.Name && i < len(spec.Values) && spec.Values[i] != function {
+			return fliptConstructor(s, spec.Values[i])
+		}
+	}
+	return false
 }
 
 func takesTestingM(s *source, function *ast.FuncDecl) bool {

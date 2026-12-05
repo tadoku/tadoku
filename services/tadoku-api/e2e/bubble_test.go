@@ -16,8 +16,8 @@ import (
 	valkeygo "github.com/valkey-io/valkey-go"
 )
 
-// fixtureSQL runs fixture and verification SQL as the owner role. It holds the pool unexported, so neither a field
-// nor a type assertion hands the owner pool to application code.
+// fixtureSQL runs fixture and verification SQL as the owner role. A type assertion can't recover its pool, and since
+// every e2e file shares the package, gopolicy's e2e-owner-pool rule flags reading the pool outside these methods.
 type fixtureSQL struct{ pool *pgxpool.Pool }
 
 func (f fixtureSQL) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {

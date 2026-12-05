@@ -73,8 +73,8 @@ change.
   Before a `TheWorld` scope returns, release and await every in-flight request
   to a private router, on failure paths too; `theWorld` checks only the shared
   routers.
-- Keep a real-clock minimum-delay check beside each `testing/synctest` latency
-  check.
+- Keep a real-clock minimum-delay check and cost-12 password checks beside each
+  `testing/synctest` latency check.
 
 ### Signing a new fixture token
 

@@ -42,6 +42,11 @@ func harnessRules(s *source, function *ast.FuncDecl, reported map[token.Pos]bool
 				s.report(node.Pos(), "e2e-owner-pool",
 					"the owner pool runs fixture reset and verification SQL only; give application code api.db.AppPool")
 			}
+			if node.Sel.Name == "DSN" && lastName(node.X) == "db" ||
+				node.Sel.Name == "pool" && !receiverNamed(function, "fixtureSQL") {
+				s.report(node.Pos(), "e2e-owner-pool",
+					"reach the owner role only through fixture SQL methods; never its DSN or fixtureSQL's pool")
+			}
 			if node.Sel.Name == "Reset" && lastName(node.X) == "db" && function.Name.Name != "resetDatabase" {
 				s.report(node.Pos(), "e2e-reset",
 					"reset PostgreSQL with resetDatabase, which also restores the relationship baseline")
@@ -155,7 +160,7 @@ func bubbleRules(s *source, bubble *ast.FuncLit, reported map[token.Pos]bool, e2
 		switch node := node.(type) {
 		case *ast.SelectorExpr:
 			switch {
-			case (node.Sel.Name == "Pool" || node.Sel.Name == "AppPool") && lastName(node.X) == "db":
+			case (node.Sel.Name == "Pool" || node.Sel.Name == "AppPool") && testDatabase(node.X):
 				if !isSelectorNamed(asExpr(parent), "Config") {
 					report(node, "a bubble opens and closes its own pools with bubbleAppPool and bubbleOwnerPool")
 				}
@@ -199,12 +204,13 @@ func bubbleRules(s *source, bubble *ast.FuncLit, reported map[token.Pos]bool, e2
 	}
 }
 
-// capturedPool reports whether ident names a pool or client: a *pgxpool.Pool or fixtureSQL parameter, or a variable
-// assigned a fixture pool, an opened pool or the suite's Valkey client.
+// capturedPool reports whether ident names a pool or client: a *pgxpool.Pool, fixtureSQL or valkey-go Client
+// parameter, or a variable assigned a fixture pool, an opened pool or the suite's Valkey client.
 func capturedPool(s *source, ident *ast.Ident) bool {
 	switch decl := ident.Obj.Decl.(type) {
 	case *ast.Field:
-		return s.is(starOf(decl.Type), "github.com/jackc/pgx/v5/pgxpool", "Pool") || isIdent(decl.Type, "fixtureSQL")
+		return s.is(starOf(decl.Type), "github.com/jackc/pgx/v5/pgxpool", "Pool") || isIdent(decl.Type, "fixtureSQL") ||
+			s.is(decl.Type, "github.com/valkey-io/valkey-go", "Client")
 	case *ast.AssignStmt:
 		for i, lhs := range decl.Lhs {
 			if isIdent(lhs, ident.Name) {
@@ -222,9 +228,15 @@ func capturedPool(s *source, ident *ast.Ident) bool {
 	return false
 }
 
+// testDatabase reports whether expr names a test database: the suite's db, or a test's database fixture.
+func testDatabase(expr ast.Expr) bool {
+	name := lastName(expr)
+	return name == "db" || name == "database"
+}
+
 func poolSource(s *source, expr ast.Expr) bool {
 	if selector, ok := expr.(*ast.SelectorExpr); ok {
-		return (selector.Sel.Name == "Pool" || selector.Sel.Name == "AppPool") && lastName(selector.X) == "db" ||
+		return (selector.Sel.Name == "Pool" || selector.Sel.Name == "AppPool") && testDatabase(selector.X) ||
 			isIdent(selector.X, "leaderboardValkey")
 	}
 	call, ok := expr.(*ast.CallExpr)

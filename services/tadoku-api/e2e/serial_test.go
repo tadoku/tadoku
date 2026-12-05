@@ -118,24 +118,39 @@ var parallelBaseline = sync.OnceValue(func() error {
 
 var migrationSchema []string
 
-// schemaObjects lists the public schema's functions, triggers and constraints, in order.
+// schemaObjects lists the public schema's functions with a hash of their bodies, triggers with their enabled state,
+// constraints and row security policies with a hash of their definitions, and each table's row security settings, in
+// order, so a fault that adds, replaces, disables or drops one of them shows up.
 func schemaObjects(ctx context.Context) ([]string, error) {
 	var objects []string
 	err := api.db.Pool.QueryRow(ctx, `select coalesce(array_agg(object order by object), '{}')
 		from (
-			select 'function ' || p.oid::regprocedure::text as object
+			select 'function ' || p.oid::regprocedure::text || ' ' || md5(p.prosrc) as object
 			from pg_proc p
 			where p.pronamespace = 'public'::regnamespace
 			union all
-			select 'trigger ' || t.tgname || ' on ' || t.tgrelid::regclass::text
+			select 'trigger ' || t.tgname || ' on ' || t.tgrelid::regclass::text || ' enabled ' || t.tgenabled::text
 			from pg_trigger t
 			join pg_class c on c.oid = t.tgrelid
 			where not t.tgisinternal
 				and c.relnamespace = 'public'::regnamespace
 			union all
-			select 'constraint ' || c.conname || ' on ' || c.conrelid::regclass::text
+			select 'constraint ' || c.conname || ' on ' || c.conrelid::regclass::text || ' '
+				|| md5(pg_get_constraintdef(c.oid))
 			from pg_constraint c
 			where c.connamespace = 'public'::regnamespace
+			union all
+			select 'policy ' || p.polname || ' on ' || p.polrelid::regclass::text || ' '
+				|| md5(coalesce(pg_get_expr(p.polqual, p.polrelid), '') || ' '
+					|| coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''))
+			from pg_policy p
+			join pg_class c on c.oid = p.polrelid
+			where c.relnamespace = 'public'::regnamespace
+			union all
+			select 'table ' || c.relname || ' row security ' || c.relrowsecurity || ' forced ' || c.relforcerowsecurity
+			from pg_class c
+			where c.relnamespace = 'public'::regnamespace
+				and c.relkind in ('r', 'p')
 		) objects`).Scan(&objects)
 	if err != nil {
 		return nil, fmt.Errorf("read schema objects: %w", err)
@@ -275,8 +290,7 @@ func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 		},
 		{
 			name: "schema fault",
-			want: "schema objects differ from the migration baseline: added [function leftover_fault() " +
-				"trigger leftover_fault on languages]",
+			want: "schema objects differ from the migration baseline: added [function leftover_fault() ",
 			leave: func(t *testing.T) {
 				serialtest.Require(t, "a schema fault")
 				t.Cleanup(func() {
@@ -290,6 +304,25 @@ func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 						language plpgsql as $$ begin return new; end; $$;
 					create trigger leftover_fault before insert on languages
 						for each row execute function leftover_fault()`)
+				if err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
+		{
+			name: "disabled trigger",
+			want: "added [trigger leaderboard_versions_logs on logs enabled D]; " +
+				"removed [trigger leaderboard_versions_logs on logs enabled O]",
+			leave: func(t *testing.T) {
+				serialtest.Require(t, "a schema fault")
+				t.Cleanup(func() {
+					enable := `alter table logs enable trigger leaderboard_versions_logs`
+					_, err := api.db.Pool.Exec(context.Background(), enable)
+					if err != nil {
+						t.Error(err)
+					}
+				})
+				_, err := api.db.Pool.Exec(t.Context(), `alter table logs disable trigger leaderboard_versions_logs`)
 				if err != nil {
 					t.Fatal(err)
 				}

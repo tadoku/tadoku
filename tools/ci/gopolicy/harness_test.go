@@ -6,7 +6,8 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 	const header = "package e2e_test\n\nimport (\n\t\"net\"\n\t\"testing\"\n\t\"testing/synctest\"\n\n" +
 		"\t\"github.com/golang-jwt/jwt/v4\"\n\t\"github.com/jackc/pgx/v5\"\n\t\"github.com/jackc/pgx/v5/pgxpool\"\n" +
 		"\t\"github.com/tadoku/tadoku/services/tadoku-api/app/tenantlifecycle\"\n" +
-		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n)\n\n"
+		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n" +
+		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres\"\n)\n\n"
 	const path = api + "e2e/x_test.go"
 	runRuleCases(t, []ruleCase{
 		{
@@ -56,13 +57,49 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 			path: path,
 			source: header + "func TestX(t *testing.T) {\n\tfixture := emailSMTPServer(t, false)\n" +
 				"\tsynctest.Test(t, func(t *testing.T) {\n" +
-				"\t\towner := bubblePool(t, api.db.Pool, nil)\n\t\tpool := bubblePool(t, api.db.AppPool, tracer)\n" +
+				"\t\towner := bubbleOwnerPool(t)\n\t\tpool := bubbleAppPool(t, tracer)\n" +
 				"\t\thandler := newBubbleRouter(t, delay, jwks)\n\t\ts.serveWith(t, handler, \"a\", guest, request)\n" +
+				"\t\tnewBubbleRouter(t, nil, jwks).ServeHTTP(recorder, request)\n" +
 				"\t\tuse(owner, pool, fixture)\n\t})\n}\n\n" +
-				"func bubblePool(t *testing.T, fixture *pgxpool.Pool, tracer pgx.QueryTracer) *pgxpool.Pool {\n" +
-				"\tpool, _ := pgxpool.NewWithConfig(t.Context(), fixture.Config())\n\treturn pool\n}\n\n" +
+				"func bubbleOwnerPool(t *testing.T) fixtureSQL {\n" +
+				"\treturn openBubblePool(t, api.db.Pool.Config(), nil)\n}\n\n" +
+				"func openBubblePool(t *testing.T, config *pgxpool.Config, tracer pgx.QueryTracer) *pgxpool.Pool {\n" +
+				"\tpool, _ := pgxpool.NewWithConfig(t.Context(), config)\n\treturn pool\n}\n\n" +
 				"func newBubbleRouter(t *testing.T, delay any, jwks []byte) http.Handler {\n" +
 				"\thandler, _, _ := newTestRouterWithLogger(t.Context(), pool, pool, logger)\n\treturn handler\n}\n",
+		},
+		{
+			name: "a bubble that captures pools from outside or hides its callback",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\tpool := api.db.AppPool\n\towner := bubbleOwnerPool(t)\n" +
+				"\tsynctest.Test(t, func(t *testing.T) {\n\t\t_ = pool.QueryRow(t.Context(), `select 1`)\n" +
+				"\t\tuse(owner)\n\t})\n\tsynctest.Test(t, bubble)\n}\n\n" +
+				"func run(t *testing.T, pool *pgxpool.Pool) {\n" +
+				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(pool)\n\t})\n}\n",
+			want: []string{"e2e-bubble", "e2e-bubble", "e2e-bubble", "e2e-bubble"},
+		},
+		{
+			name: "a bubble serving a handler newBubbleRouter did not build",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\tsynctest.Test(t, func(t *testing.T) {\n" +
+				"\t\tbubble := newBubbleRouter(t, nil, jwks)\n\t\tother := timingHandler(t, jwks)\n" +
+				"\t\ts.serveWith(t, other, \"a\", guest, request)\n\t\tuse(bubble)\n\t})\n}\n",
+			want: []string{"e2e-bubble"},
+		},
+		{
+			name: "the suite database escaping its fields",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\tfixture := api.db\n\t_ = fixture.Reset(t.Context())\n" +
+				"\tother, _ := testpostgres.New(t.Context())\n\tuse(other)\n}\n",
+			want: []string{"e2e-db", "e2e-db"},
+		},
+		{
+			name: "the suite database through its fields",
+			path: path,
+			source: header + "func newTestAPI(ctx context.Context) (*suite, error) {\n" +
+				"\tdb, _ := testpostgres.New(ctx)\n\treturn &suite{db: db}, nil\n}\n\n" +
+				"func TestX(t *testing.T) {\n\tunavailable := &suite{db: api.db, handler: handler}\n" +
+				"\t_ = api.db.SeedTenant(t.Context(), key)\n\tuse(unavailable, api.db.AppPool, api.db.DSN)\n}\n",
 		},
 		{
 			name: "PostgreSQL resets outside resetDatabase",

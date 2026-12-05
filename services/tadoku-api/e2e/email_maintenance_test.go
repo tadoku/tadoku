@@ -28,8 +28,8 @@ func TestEmailWorkerReconciliation(t *testing.T) {
 			api.reset(t, "")
 			fixture := emailSMTPServer(t, false)
 			synctest.Test(t, func(t *testing.T) {
-				ownerPool := bubblePool(t, api.db.Pool, nil)
-				pool := bubblePool(t, api.db.AppPool, nil)
+				ownerPool := bubbleOwnerPool(t)
+				pool := bubbleAppPool(t, nil)
 
 				var sender email.Sender
 				if enabled {
@@ -371,9 +371,9 @@ func (*emailClaimPause) TraceBatchEnd(context.Context, *pgx.Conn, pgx.TraceBatch
 func TestEmailWorkerStartupAndDailyRetention(t *testing.T) {
 	api.reset(t, "")
 	synctest.Test(t, func(t *testing.T) {
-		ownerPool := bubblePool(t, api.db.Pool, nil)
+		ownerPool := bubbleOwnerPool(t)
 		pause := &emailClaimPause{started: make(chan struct{}), resume: make(chan struct{})}
-		pool := bubblePool(t, api.db.AppPool, pause)
+		pool := bubbleAppPool(t, pause)
 
 		ctx := tenant.WithKey(t.Context(), tenant.Production())
 		service := email.NewService(email.NewRepository(pool), nil, nil)

@@ -7,19 +7,39 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testvalkey"
 	valkeygo "github.com/valkey-io/valkey-go"
 )
 
-// bubblePool opens a pool in the calling testing/synctest bubble with fixture's configuration, its role included,
-// and tracer when it is not nil, and closes it before the bubble ends: a pool shared with code outside the bubble can
-// abort the process.
-func bubblePool(t testing.TB, fixture *pgxpool.Pool, tracer pgx.QueryTracer) *pgxpool.Pool {
+// fixtureSQL runs fixture and verification SQL as the owner role. It has no *pgxpool.Pool to hand application code.
+type fixtureSQL interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// bubbleAppPool opens a pool for application code in the calling testing/synctest bubble, with the restricted
+// application role's configuration and tracer when it is not nil, and closes it before the bubble ends: a pool shared
+// with code outside the bubble can abort the process.
+func bubbleAppPool(t testing.TB, tracer pgx.QueryTracer) *pgxpool.Pool {
 	t.Helper()
-	config := fixture.Config()
+	return openBubblePool(t, api.db.AppPool.Config(), tracer)
+}
+
+// bubbleOwnerPool opens the owner role's pool in the calling testing/synctest bubble, for fixture and verification
+// SQL only, and closes it before the bubble ends.
+func bubbleOwnerPool(t testing.TB) fixtureSQL {
+	t.Helper()
+	return openBubblePool(t, api.db.Pool.Config(), nil)
+}
+
+func openBubblePool(t testing.TB, config *pgxpool.Config, tracer pgx.QueryTracer) *pgxpool.Pool {
+	t.Helper()
 	if tracer != nil {
 		config.ConnConfig.Tracer = tracer
 	}
@@ -32,13 +52,14 @@ func bubblePool(t testing.TB, fixture *pgxpool.Pool, tracer pgx.QueryTracer) *pg
 }
 
 // newBubbleRouter builds, in the calling testing/synctest bubble, the production router for a latency check: the
-// restricted application role through bubblePool with tracer, the real admission store on a synchronous Valkey client
-// (DisableAutoPipelining) and transactional writes. Its local JWKS server serves jwks, pass publishedJWKS, closes
-// every connection and is closed before it returns, so no JWKS traffic or keep-alive connection reaches the timers a
-// check measures. Password hashing keeps identity's fixed cost.
+// restricted application role through bubbleAppPool with tracer, transactional writes, and the real admission store,
+// leaderboard and avatar caches on one synchronous Valkey client (DisableAutoPipelining) opened in the bubble. Its
+// local JWKS server serves jwks, pass publishedJWKS, closes every connection and is closed before it returns, so no
+// JWKS traffic or keep-alive connection reaches the timers a check measures. Password hashing keeps identity's fixed
+// cost.
 func newBubbleRouter(t *testing.T, tracer pgx.QueryTracer, jwks []byte) http.Handler {
 	t.Helper()
-	pool := bubblePool(t, api.db.AppPool, tracer)
+	pool := bubbleAppPool(t, tracer)
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
 	rawURL, err := testvalkey.URL()
@@ -67,9 +88,9 @@ func newBubbleRouter(t *testing.T, tracer pgx.QueryTracer, jwks []byte) http.Han
 	}))
 	t.Cleanup(server.Close)
 
-	handler, _, err := newTestRouterWithLogger(
-		ctx, pool, pool, slog.New(slog.NewTextHandler(io.Discard, nil)), withIdentityValkey(client),
-		func(endpoints *routerEndpoints) { endpoints.jwks = server.URL },
+	handler, _, err := newTestRouterWithLeaderboard(
+		ctx, pool, pool, slog.New(slog.NewTextHandler(io.Discard, nil)), false, client, time.Second,
+		withCacheValkey(client), func(endpoints *routerEndpoints) { endpoints.jwks = server.URL },
 	)
 	if err != nil {
 		t.Fatal(err)

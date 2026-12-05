@@ -38,6 +38,10 @@ registered account's ID. Put it in a `<domain>_<name>_journey_test.go` file;
 - Verify queries select only application-supplied columns; database-defaulted
   IDs and `now()` timestamps are not deterministic.
 
+### Reset and time
+
+- A serial journey removes in its cleanup any fault it installs after reset.
+
 ### Tenant isolation
 
 Flipt evaluation and management in journeys use the suite's tenant-aware

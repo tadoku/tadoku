@@ -13,6 +13,9 @@ instead of resetting the whole database, or make an E2E test parallel. Golden-ca
 
 ## Golden cases and journeys as scenarios
 
+Cases with process-wide fixtures and journeys with an `afterReset` fault stay
+on the serial runners.
+
 ### Production baseline
 
 A scenario cannot write `tadoku/prod`, yet some authorization rules evaluate

@@ -196,7 +196,7 @@ func prepareJourney(t *testing.T, name string, steps []step) (string, []string, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := checkJourneyFiles(directory, steps, names); err != nil {
+	if err := checkJourneyFiles(directory, steps, names, *updateGoldens); err != nil {
 		t.Fatal(err)
 	}
 	tokens, err := loadCast(steps)
@@ -302,7 +302,9 @@ func (current step) dirName(position int) (string, error) {
 	return fmt.Sprintf("%02d_%s", position, name), nil
 }
 
-func checkJourneyFiles(directory string, steps []step, names []string) error {
+// checkJourneyFiles requires exactly the files a journey's steps name; with update, -update-goldens, a step may lack
+// the golden.http or verify.json the run records.
+func checkJourneyFiles(directory string, steps []step, names []string, update bool) error {
 	entries, err := os.ReadDir(directory)
 	if err != nil {
 		return err
@@ -333,7 +335,7 @@ func checkJourneyFiles(directory string, steps []step, names []string) error {
 		} else if steps[index].valkey != "" {
 			want = []string{"verify.json"}
 		}
-		if err := checkStepFiles(filepath.Join(directory, name), want); err != nil {
+		if err := checkStepFiles(filepath.Join(directory, name), want, update); err != nil {
 			return err
 		}
 	}
@@ -350,9 +352,9 @@ func runJobStep(t *testing.T, fixture journeyFixture, current step) {
 	}
 }
 
-// checkStepFiles requires exactly want in a step directory; with -update-goldens, a missing golden.http or verify.json
-// is allowed, since the run records it.
-func checkStepFiles(directory string, want []string) error {
+// checkStepFiles requires exactly want in a step directory; with update, a missing golden.http or verify.json is
+// allowed, since the run records it.
+func checkStepFiles(directory string, want []string, update bool) error {
 	entries, err := os.ReadDir(directory)
 	if err != nil {
 		return err
@@ -363,7 +365,7 @@ func checkStepFiles(directory string, want []string) error {
 		got = append(got, entry.Name())
 	}
 	recorded := func(name string) bool {
-		return *updateGoldens && (name == "golden.http" || name == "verify.json") && !slices.Contains(got, name)
+		return update && (name == "golden.http" || name == "verify.json") && !slices.Contains(got, name)
 	}
 	if !slices.Equal(got, slices.DeleteFunc(slices.Clone(want), recorded)) {
 		return fmt.Errorf("step directory %s holds %v, want exactly %v", directory, got, want)
@@ -637,7 +639,7 @@ func TestCheckJourneyFiles(t *testing.T) {
 	}
 
 	t.Run("complete journey", func(t *testing.T) {
-		if err := checkJourneyFiles(journey(t), steps, names); err != nil {
+		if err := checkJourneyFiles(journey(t), steps, names, false); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -656,7 +658,7 @@ func TestCheckJourneyFiles(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			directory := journey(t)
 			test.corrupt(t, directory)
-			if err := checkJourneyFiles(directory, steps, names); err == nil {
+			if err := checkJourneyFiles(directory, steps, names, false); err == nil {
 				t.Fatal("corrupt journey directory accepted")
 			}
 		})
@@ -666,16 +668,14 @@ func TestCheckJourneyFiles(t *testing.T) {
 		directory := journey(t)
 		remove(t, filepath.Join(directory, "01_create", "golden.http"))
 		remove(t, filepath.Join(directory, "02_stored", "verify.json"))
-		if err := checkJourneyFiles(directory, steps, names); err == nil {
+		if err := checkJourneyFiles(directory, steps, names, false); err == nil {
 			t.Error("missing goldens accepted outside -update-goldens")
 		}
-		*updateGoldens = true
-		defer func() { *updateGoldens = false }()
-		if err := checkJourneyFiles(directory, steps, names); err != nil {
+		if err := checkJourneyFiles(directory, steps, names, true); err != nil {
 			t.Errorf("-update-goldens refused steps it records: %v", err)
 		}
 		remove(t, filepath.Join(directory, "01_create", "request.http"))
-		if err := checkJourneyFiles(directory, steps, names); err == nil {
+		if err := checkJourneyFiles(directory, steps, names, true); err == nil {
 			t.Error("-update-goldens accepted a step without its request")
 		}
 	})

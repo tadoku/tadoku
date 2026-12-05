@@ -12,6 +12,8 @@ The general test principles are in [Testing](./testing.md).
 
 ## HTTP E2E suite
 
+- Cases load their starting data from their own SQL and relationship files,
+  never from Go helpers or constants.
 - `reset` runs `services/tadoku-api/internal/testpostgres/cleanup.sql`. Do not
   discover tables automatically or use `cascade` there.
 - Lifecycle tests stay focused on startup and shutdown; keep endpoint

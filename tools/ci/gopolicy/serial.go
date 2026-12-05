@@ -9,7 +9,9 @@ import (
 )
 
 var schemaChange = regexp.MustCompile(
-	`(?i)\b(create|alter|drop)\s+(or\s+replace\s+)?(table|trigger|function|sequence)\b|\bsetval\s*\(`,
+	`(?i)\b(create|alter|drop)\s+(or\s+replace\s+)?` +
+		`(table|trigger|function|sequence|policy|index|role|type|view|schema|extension)\b` +
+		`|\b(grant|revoke|truncate)\b|\bsetval\s*\(`,
 )
 
 // serialMutations requires serialtest.Require before every process-wide change, as an unconditional statement of the

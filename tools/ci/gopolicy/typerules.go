@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -39,7 +40,24 @@ func typeRules(s *source, rel string) {
 		return true
 	})
 	zeroTxContext := !s.in("infra/postgres/") && rel != apiDir+"features/jobqueue/jobqueue_service_test.go"
+	zeroFields := func(fields *ast.FieldList, named bool) {
+		for _, field := range fields.List {
+			if (!named || len(field.Names) > 0) && s.is(field.Type, postgresPackage, "TxContext") {
+				s.report(field.Pos(), "tx-context-zero", txContextMessage)
+			}
+		}
+	}
+	var stack []ast.Node
 	ast.Inspect(s.file, func(node ast.Node) bool {
+		if node == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+		parent := ast.Node(nil)
+		if len(stack) > 0 {
+			parent = stack[len(stack)-1]
+		}
+		stack = append(stack, node)
 		switch node := node.(type) {
 		case *ast.CompositeLit:
 			if zeroTxContext && s.is(node.Type, postgresPackage, "TxContext") {
@@ -49,27 +67,44 @@ func typeRules(s *source, rel string) {
 			if zeroTxContext && len(node.Values) == 0 && s.is(node.Type, postgresPackage, "TxContext") {
 				s.report(node.Pos(), "tx-context-zero", txContextMessage)
 			}
+		case *ast.FuncType:
+			if zeroTxContext && node.Results != nil {
+				zeroFields(node.Results, true)
+			}
+		case *ast.StructType:
+			if zeroTxContext {
+				zeroFields(node.Fields, false)
+			}
 		case *ast.CallExpr:
 			if zeroTxContext && isIdent(node.Fun, "new") && len(node.Args) == 1 &&
 				s.is(node.Args[0], postgresPackage, "TxContext") {
 				s.report(node.Pos(), "tx-context-zero", txContextMessage)
 			}
 			if isSelectorNamed(node.Fun, "Reveal") && len(node.Args) == 0 && !s.test && !hasPrefix(rel, revealers) {
-				s.report(node.Pos(), "secret-reveal",
-					"pass the postgresconfig.Secret to its provider; only infra/postgres, infra/smtp, the migration "+
-						"tools and postgresconfig reveal it")
+				s.report(node.Pos(), "secret-reveal", revealMessage)
 			}
-			if s.is(node.Fun, s2sPackage, "WithTokenPath") {
-				return false
+			if !s.test && hasPrefix(rel, revealers) && s.writesText(node) {
+				ast.Inspect(node, func(inner ast.Node) bool {
+					if call, ok := inner.(*ast.CallExpr); ok && isSelectorNamed(call.Fun, "Reveal") {
+						s.report(call.Pos(), "secret-reveal", "never log or format a revealed secret")
+					}
+					return true
+				})
 			}
 		case *ast.BasicLit:
 			text, ok := stringLiteral(node)
-			if ok && !tags[node] && strings.HasPrefix(text, "/var/run/secrets/") && tokenUser(s, rel) {
+			if ok && !tags[node] && tokenUser(s, rel) &&
+				(strings.HasPrefix(text, "/var/run/secrets/tokens/") ||
+					strings.HasSuffix(text, "/serviceaccount/token")) {
 				s.report(node.Pos(), "service-token", serviceTokenMessage)
 			}
 		case *ast.SelectorExpr:
-			if node.Sel.Name == "ServiceAccountTokenPath" && tokenUser(s, rel) &&
-				rel != apiDir+"cmd/tadoku-api/config.go" {
+			if node.Sel.Name == "Reveal" && !s.test && !strings.HasPrefix(rel, "services/common/postgresconfig/") {
+				if call, ok := parent.(*ast.CallExpr); !ok || call.Fun != node {
+					s.report(node.Pos(), "secret-reveal", revealMessage)
+				}
+			}
+			if node.Sel.Name == "ServiceAccountTokenPath" && tokenUser(s, rel) && !s.validatesTokenPath(node, parent) {
 				s.report(node.Pos(), "service-token", serviceTokenMessage)
 			}
 		}
@@ -86,10 +121,39 @@ func typeRules(s *source, rel string) {
 }
 
 const (
+	revealMessage = "pass the postgresconfig.Secret to its provider; only infra/postgres, infra/smtp, the migration " +
+		"tools and postgresconfig reveal it"
 	txContextMessage    = "only postgres.RunInTransaction makes a TxContext; a zero one panics on first use"
 	serviceTokenMessage = "only s2s reads the projected service account token, to exchange it at Oathkeeper " +
 		"for a target-scoped service JWT; pass the path with s2s.WithTokenPath"
 )
+
+// writesText reports a call that logs, formats or builds an error message, where a revealed secret would leak.
+func (s *source) writesText(call *ast.CallExpr) bool {
+	importPath, name := s.ref(call.Fun)
+	switch {
+	case importPath == "fmt" || importPath == "log" || importPath == "log/slog":
+		return true
+	case importPath == "errors" && name == "New":
+		return true
+	}
+	selector, ok := call.Fun.(*ast.SelectorExpr)
+	return ok && isLogger(selector.X) &&
+		(logMethods[selector.Sel.Name] || logMethods[strings.TrimSuffix(selector.Sel.Name, "Context")])
+}
+
+// validatesTokenPath reports a use of the configured token path that only declares, trims or validates it, or hands
+// it to s2s.WithTokenPath.
+func (s *source) validatesTokenPath(path *ast.SelectorExpr, parent ast.Node) bool {
+	switch parent := parent.(type) {
+	case *ast.AssignStmt:
+		return slices.Contains(parent.Lhs, ast.Expr(path))
+	case *ast.CallExpr:
+		return s.is(parent.Fun, s2sPackage, "WithTokenPath") || s.is(parent.Fun, "strings", "TrimSpace") ||
+			isIdent(parent.Fun, "notBlank")
+	}
+	return false
+}
 
 func tokenUser(s *source, rel string) bool {
 	return !s.test && hasPrefix(rel, tokenUsers) && !strings.HasPrefix(rel, "services/common/client/s2s/")

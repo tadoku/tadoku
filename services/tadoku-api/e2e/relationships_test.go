@@ -159,24 +159,32 @@ func requireProductionBaseline(t testing.TB, relationship fixtureRelationship) {
 	}
 }
 
-// requireTokenBaseline fails unless tadoku/prod still holds the baseline relationship of the subject request's
-// bearer token names, so a scenario case that proves a production grant or ban stays in production cannot pass
-// without one.
-func requireTokenBaseline(t testing.TB, request *http.Request) {
+// checkTokenBaseline fails a request whose bearer token names a production baseline subject unless the case
+// declares that relationship as its baseline, a case whose declared baseline is not its token's subject, and a
+// declared baseline tadoku/prod no longer holds, so a case proving a production grant or ban stays in production
+// cannot pass without testing it.
+func checkTokenBaseline(t testing.TB, declared *fixtureRelationship, request *http.Request) {
 	t.Helper()
-	scheme, token, _ := strings.Cut(request.Header.Get("Authorization"), " ")
-	if scheme != "Bearer" {
-		return
+	var subject string
+	if scheme, token, _ := strings.Cut(request.Header.Get("Authorization"), " "); scheme == "Bearer" {
+		claims := jwt.MapClaims{}
+		if _, _, err := jwt.NewParser().ParseUnverified(token, claims); err == nil {
+			subject, _ = claims["sub"].(string)
+		}
 	}
-	claims := jwt.MapClaims{}
-	if _, _, err := jwt.NewParser().ParseUnverified(token, claims); err != nil {
-		return
-	}
-	subject, _ := claims["sub"].(string)
+	var named *fixtureRelationship
 	for _, relationship := range []fixtureRelationship{productionAdmin, productionBan} {
 		if relationship.Subject == "user:"+subject {
-			requireProductionBaseline(t, relationship)
+			named = &relationship
 		}
+	}
+	switch {
+	case declared == nil && named != nil:
+		t.Fatalf("the token names production baseline subject %s; run the case with runBaselineCase", named.Subject)
+	case declared != nil && (named == nil || *named != *declared):
+		t.Fatalf("the case declares production baseline %+v, but its token's subject is %q", *declared, subject)
+	case declared != nil:
+		requireProductionBaseline(t, *declared)
 	}
 }
 
@@ -219,13 +227,29 @@ func checkProductionBaseline(ctx context.Context, pool *pgxpool.Pool) error {
 func TestScenarioRequestsCheckTheirTokensProductionBaseline(t *testing.T) {
 	serialtest.Require(t, "the production relationship baseline")
 	api.reset(t, "")
-	for _, directory := range []string{
-		"testdata/BannedUsers/200_test_production_admin",
-		"testdata/BannedUsers/200_test_production_ban_not_inherited",
+	admin := readHTTPRequest(t, "testdata/BannedUsers/200_test_production_admin")
+	banned := readHTTPRequest(t, "testdata/BannedUsers/200_test_production_ban_not_inherited")
+	guest := readHTTPRequest(t, "testdata/BannedUsers/200_test_guest")
+	check := func(declared *fixtureRelationship, request *http.Request) []string {
+		return observe(t, func(t testing.TB) { checkTokenBaseline(t, declared, request) })
+	}
+	for _, test := range []struct {
+		name     string
+		declared *fixtureRelationship
+		request  *http.Request
+		want     string
+	}{
+		{name: "declared admin", declared: &productionAdmin, request: admin},
+		{name: "declared ban", declared: &productionBan, request: banned},
+		{name: "no baseline subject", request: guest},
+		{name: "undeclared baseline subject", request: admin, want: "run the case with runBaselineCase"},
+		{name: "another user's token", declared: &productionAdmin, request: guest, want: "its token's subject"},
+		{name: "the other baseline", declared: &productionAdmin, request: banned, want: "its token's subject"},
 	} {
-		request := readHTTPRequest(t, directory)
-		if failures := observe(t, func(t testing.TB) { requireTokenBaseline(t, request) }); len(failures) != 0 {
-			t.Errorf("%s with the baseline: failures %q", directory, failures)
+		failures := check(test.declared, test.request)
+		if test.want == "" && len(failures) != 0 ||
+			test.want != "" && (len(failures) != 1 || !strings.Contains(failures[0], test.want)) {
+			t.Errorf("%s: failures %q, want %q", test.name, failures, test.want)
 		}
 	}
 
@@ -234,19 +258,15 @@ func TestScenarioRequestsCheckTheirTokensProductionBaseline(t *testing.T) {
 	if _, err := api.db.Pool.Exec(t.Context(), remove); err != nil {
 		t.Fatal(err)
 	}
-	for _, directory := range []string{
-		"testdata/BannedUsers/200_test_production_admin",
-		"testdata/BannedUsers/200_test_production_ban_not_inherited",
-	} {
-		request := readHTTPRequest(t, directory)
-		failures := observe(t, func(t testing.TB) { requireTokenBaseline(t, request) })
-		if len(failures) != 1 || !strings.Contains(failures[0], "is missing") {
-			t.Errorf("%s without the baseline: failures %q, want the missing-baseline failure", directory, failures)
+	for _, declared := range []*fixtureRelationship{&productionAdmin, &productionBan} {
+		request := admin
+		if declared == &productionBan {
+			request = banned
 		}
-	}
-	guest := readHTTPRequest(t, "testdata/BannedUsers/200_test_guest")
-	if failures := observe(t, func(t testing.TB) { requireTokenBaseline(t, guest) }); len(failures) != 0 {
-		t.Errorf("a request without a baseline subject: failures %q", failures)
+		if failures := check(declared, request); len(failures) != 1 || !strings.Contains(failures[0], "is missing") {
+			t.Errorf("%s without the baseline: failures %q, want the missing-baseline failure",
+				declared.Relation, failures)
+		}
 	}
 }
 

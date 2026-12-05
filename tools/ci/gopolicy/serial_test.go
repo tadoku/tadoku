@@ -35,6 +35,15 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			want: []string{"e2e-jwt-time", "e2e-reset"},
 		},
 		{
+			name: "grants, truncation and disabled triggers without the guard",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `grant select on jobs to reader`)\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `truncate languages`)\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `alter table jobs disable trigger x`)\n}\n",
+			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
+		},
+		{
 			name: "tenant-scoped writes, scenario workers and suite setup",
 			path: api + "e2e/x_test.go",
 			source: header + "func TestX(t *testing.T) {\n" +

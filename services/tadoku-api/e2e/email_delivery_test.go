@@ -147,8 +147,8 @@ func TestEmailWorkerDelivery(t *testing.T) {
 			fixture := emailSMTPServer(t, tc.reject)
 			synctest.Test(t, func(t *testing.T) {
 				serialtest.Require(t, "a worker outside a scenario")
-				ownerPool := bubblePool(t, api.db.Pool, nil)
-				pool := bubblePool(t, api.db.AppPool, nil)
+				ownerPool := bubbleOwnerPool(t)
+				pool := bubbleAppPool(t, nil)
 
 				var sender email.Sender
 				if tc.enabled {

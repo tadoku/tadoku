@@ -267,6 +267,7 @@ func newTestRouterWithLeaderboardService(
 		permissions:    pool,
 		jwks:           authenticationJWKS.URL,
 		identityValkey: leaderboardValkey.client,
+		avatarValkey:   leaderboardValkey.client,
 	}
 	for _, option := range options {
 		option(&endpoints)
@@ -303,7 +304,7 @@ func newTestRouterWithLeaderboardService(
 	profileService := featureprofile.NewService(profileRepository, identities)
 	avatars := featureprofile.NewAvatars(
 		identities,
-		featureprofile.NewAvatarCache(leaderboardValkey.client, time.Second),
+		featureprofile.NewAvatarCache(endpoints.avatarValkey, time.Second),
 		featureprofile.NewGravatar(gravatar.server.URL, &http.Client{Timeout: gravatarTimeout}),
 	)
 	featureFlagsService := featureflags.NewEvaluator(flipt, nil)

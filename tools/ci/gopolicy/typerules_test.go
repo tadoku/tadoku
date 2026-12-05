@@ -16,6 +16,14 @@ func TestAnalyzeTypeRules(t *testing.T) {
 			want: []string{"tx-context-zero", "tx-context-zero", "tx-context-zero", "tx-context-zero"},
 		},
 		{
+			name: "zero transaction contexts in named results and struct fields",
+			path: api + "app/api/x.go",
+			source: "package api\n\nimport (\n" + postgresImport + ")\n\n" +
+				"type holder struct {\n\ttx postgres.TxContext\n}\n\n" +
+				"func f() (tx postgres.TxContext) {\n\treturn\n}\n",
+			want: []string{"tx-context-zero", "tx-context-zero"},
+		},
+		{
 			name: "zero transaction context in a test",
 			path: api + "features/jobqueue/jobqueue_repository_test.go",
 			source: "package jobqueue\n\nimport (\n" + postgresImport + ")\n\n" +
@@ -59,6 +67,21 @@ func TestAnalyzeTypeRules(t *testing.T) {
 			source: "package postgres\n\nfunc Open(url Secret) { parse(url.Reveal()) }\n",
 		},
 		{
+			name: "a provider logging or formatting the plaintext",
+			path: api + "infra/postgres/pool.go",
+			source: "package postgres\n\nimport (\n\t\"fmt\"\n\t\"log/slog\"\n)\n\n" +
+				"func Open(ctx context.Context, url Secret) error {\n" +
+				"\tslog.InfoContext(ctx, \"open\", \"url\", url.Reveal())\n" +
+				"\treturn fmt.Errorf(\"open %s\", url.Reveal())\n}\n",
+			want: []string{"secret-reveal", "secret-reveal"},
+		},
+		{
+			name:   "a Reveal method value",
+			path:   api + "cmd/tadoku-api/main.go",
+			source: "package main\n\nfunc f() { use(cfg.Password.Reveal) }\n",
+			want:   []string{"secret-reveal"},
+		},
+		{
 			name:   "SMTP reveals its password",
 			path:   api + "infra/smtp/smtp.go",
 			source: "package smtp\n\nfunc dial(cfg Config) { auth(cfg.Password.Reveal()) }\n",
@@ -95,9 +118,24 @@ func TestAnalyzeTypeRules(t *testing.T) {
 		{
 			name: "the configuration declares and validates the path",
 			path: api + "cmd/tadoku-api/config.go",
-			source: "package main\n\ntype config struct {\n" +
+			source: "package main\n\nimport \"strings\"\n\ntype config struct {\n" +
 				"\tServiceAccountTokenPath string `default:\"/var/run/secrets/tokens/token\"`\n}\n\n" +
-				"func (cfg *config) trim() { cfg.ServiceAccountTokenPath = trim(cfg.ServiceAccountTokenPath) }\n",
+				"func (cfg *config) trim() {\n" +
+				"\tcfg.ServiceAccountTokenPath = strings.TrimSpace(cfg.ServiceAccountTokenPath)\n" +
+				"\tcheck(notBlank(\"ServiceAccountTokenPath\", cfg.ServiceAccountTokenPath))\n}\n",
+		},
+		{
+			name: "the configuration reading the token",
+			path: api + "cmd/tadoku-api/config.go",
+			source: "package main\n\nimport \"os\"\n\n" +
+				"func (cfg *config) token() { _, _ = os.ReadFile(cfg.ServiceAccountTokenPath) }\n\n" +
+				"const kubernetes = \"/var/run/secrets/kubernetes.io/serviceaccount/token\"\n",
+			want: []string{"service-token", "service-token"},
+		},
+		{
+			name:   "other secret mounts",
+			path:   api + "cmd/tadoku-api/main.go",
+			source: "package main\n\nconst ca = \"/var/run/secrets/tls/ca.crt\"\n",
 		},
 		{
 			name:   "s2s reads the projected token",

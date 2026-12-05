@@ -1,0 +1,266 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: scripts/ops/webv3-cutover <command> [args]
+
+Moves tadoku.app from Webv2 to Webv3 after the flagged release, and back. Production changes are reviewed pull
+requests in the GitOps repository that Argo CD syncs, and the canary's host changes in this repository; never change
+production by hand. This command changes nothing except `canary --execute`, which dispatches a read-only journey.
+kubectl commands use your current context, which must be production; gh needs read access to tadoku/tadoku.
+
+Commands:
+  status                    Infer the phase: who serves tadoku.app, where the canary points, whether Webv2 is
+                            still deployed. Exits 1 when the canary points at a host Webv3 does not serve. The
+                            canary's host comes from the workflow on main, read through gh api, not this checkout.
+  check-admission webv3|webv2
+                            Exits 0 only when that HTTPRoute is Accepted=True and ResolvedRefs=True for Gateway
+                            tdk-prod-gateway/tadoku's https-apex listener, as observed at the route's current
+                            generation.
+  serves-webv3 <url>        Exits 1 when another app serves <url>: it answers below 500 without Webv3's
+                            Content-Security-Policy-Report-Only header, which Webv2 never sends. A 5xx or no
+                            answer passes, so the canary's journey still runs and reports the outage.
+  verify                    The checks after a sync, read-only: headers, robots, canonical, /healthz, the noindex
+                            next host, an /api/internal read and the account host.
+  canary-idle               Exits 1 while a webv3-production-canary run from a commit other than main's head is
+                            queued or in progress (cancel it with gh run cancel if it must not finish).
+  canary [--execute]        Dispatches the canary on main and waits for it; passes only when its signed-in
+                            journey ran and passed. Without --execute it prints the command only.
+
+Phases:
+  1. Flagged release. Webv3 serves next.tadoku.app; Webv2 sends accounts in the release-webv3-access segment
+     there. Grow the segment until its accounts use Webv3 without problems. Keep the release-webv3 flag through
+     and after the switch: it is the fastest way to send accounts back to Webv2 in a rollback.
+  2. Before the switch. Make Webv3 able to carry all traffic. Point every monitor or probe of /api/health at
+     /healthz in the same change as the switch: afterwards https://tadoku.app/api/health reaches Webv3 and
+     answers 404. The tadoku HTTPS listeners and the internal Gateway must keep an incoming X-Request-Id, or
+     Webv3's and Tadoku API's log lines do not join on correlation_id.
+  3. Host switch, below.
+  4. Afterwards. Keep Webv2 deployed at its last image until the owner closes the rollback window; a rollback
+     needs it. Then retire Webv2's Deployment and HTTPRoute, and the "Probe path /api/health (webv2)" entry of
+     tools/ci/configcontract/contract.json with frontend/apps/webv2 (the contract fails while it names a deleted
+     file), and redirect next.tadoku.app.
+
+Host switch, two GitOps pull requests with a check between them. While both HTTPRoutes are attached to tadoku.app,
+Envoy Gateway routes to the one created first, frontend-webv2, so traffic stays on Webv2 until its route goes.
+  1. Admit and attach Webv3: add tdk-prod-frontend-webv3 to the https-apex listener's allowedRoutes namespaces
+     on Gateway tadoku, and tadoku.app with the https-apex listener to the frontend-webv3 HTTPRoute. Keep the
+     route's name (TadokuWebv3ServerErrorBurst reads its access logs) and set no X-Robots-Tag on it.
+  2. After the sync:   scripts/ops/webv3-cutover check-admission webv3
+  3. Delete the frontend-webv2 HTTPRoute, keeping www-redirect. After the sync:
+                       scripts/ops/webv3-cutover serves-webv3 https://tadoku.app && scripts/ops/webv3-cutover verify
+  4. Set WEBV3_BASE_URL in .github/workflows/webv3-production-canary.yaml to https://tadoku.app in a pull request
+     here. The canary fails before its journey while its host is not Webv3, so it never reports a Webv3 fault for
+     Webv2. After it merges:   scripts/ops/webv3-cutover canary --execute
+     Then watch the frontend-webv3 HTTPRoute's edge 5xx ratio and Webv3's ssr_error and upstream_failure lines in
+     Loki through the next rollout.
+
+Rollback, the switch mirrored, again two GitOps pull requests. A restored frontend-webv2 HTTPRoute is created after
+frontend-webv3, so Webv3 keeps the traffic until it leaves https-apex.
+  1. Set the canary's WEBV3_BASE_URL back to https://next.tadoku.app in a pull request here and merge it first.
+     Then wait:        scripts/ops/webv3-cutover canary-idle
+  2. Restore the frontend-webv2 HTTPRoute; its namespace is still on the listener's list. After the sync:
+                       scripts/ops/webv3-cutover check-admission webv2
+  3. Remove tadoku.app and the https-apex listener from the frontend-webv3 HTTPRoute, and restore its
+     X-Robots-Tag filter for next.tadoku.app. Webv3's namespace can then leave the listener's list.
+  If Webv3 itself is at fault, also empty the release-webv3-access segment, or flagged accounts go back to it.
+
+Environment: WEBV3_CUTOVER_APEX (https://tadoku.app), WEBV3_CUTOVER_NEXT (https://next.tadoku.app) and
+WEBV3_CUTOVER_ACCOUNT (https://account.tadoku.app) name the hosts.
+EOF
+}
+
+apex=${WEBV3_CUTOVER_APEX:-https://tadoku.app}
+next=${WEBV3_CUTOVER_NEXT:-https://next.tadoku.app}
+account=${WEBV3_CUTOVER_ACCOUNT:-https://account.tadoku.app}
+repo=tadoku/tadoku
+workflow=webv3-production-canary.yaml
+
+fail() {
+  echo "$*" >&2
+  exit 1
+}
+
+# fetch <url>: headers, then a blank line, then the body (streamed pages can hold NUL bytes). Never follows redirects.
+# final drops the header blocks before the last one, such as an HTTPS proxy's CONNECT answer or a 100 Continue.
+final() {
+  awk 'body { print; next }
+    pending && !/^HTTP\// { printf "%s", block; body = 1; print; next }
+    /^HTTP\// { block = ""; pending = 0 }
+    { block = block $0 "\n" }
+    /^\r?$/ { pending = 1 }
+    END { if (!body) printf "%s", block }'
+}
+fetch() { curl --silent --show-error --max-time 15 --dump-header - "$1" | tr -d '\0' | final; }
+headers() { curl --silent --show-error --max-time 15 --output /dev/null --dump-header - "$1" | final; }
+status_of() { curl --silent --max-time 15 --output /dev/null --write-out '%{http_code}' "$1" || true; }
+answers_2xx() { [[ $(head -n1 <<<"$1") =~ ^HTTP/[0-9.]+\ 2 ]]; }
+has_header() { grep -qi "^$1:" <<<"$(awk '/^\r?$/ { exit } { print }' <<<"$2")"; }
+lacks_header() { ! has_header "$@"; }
+# star_rules <robots.txt>: the rules of its User-agent: * group, lowercased, as `field:value` without comments,
+# CRs or whitespace. A group is a run of User-agent lines and the rules after them.
+star_rules() {
+  awk '{ line = tolower($0); sub(/#.*/, "", line); gsub(/[ \t\r]/, "", line) }
+    line ~ /^user-agent:/ { if (!agents) star = 0; agents = 1; if (line == "user-agent:*") star = 1; next }
+    line != "" { agents = 0; if (star) print line }' <<<"$1"
+}
+# Disallow-all needs a whole-site Disallow (/, /* or *) that no Allow beats. The longest rule wins and Allow wins a
+# tie, so an Allow at least as long as that Disallow reopens some path: Allow: /pages/ does, Allow: / against /* does not.
+disallows_all() {
+  local rules whole
+  rules=$(star_rules "$1")
+  whole=$(grep -xE 'disallow:(/|/\*|\*)' <<<"$rules" | awk '{ print length($0) - 9 }' | sort -n | tail -n1) || true
+  [[ -n $whole ]] || return 1
+  ! awk -v d="$whole" '/^allow:/ && length($0) - 6 >= d { found = 1 } END { exit !found }' <<<"$rules"
+}
+allows_all() { ! disallows_all "$1"; }
+# A crawler treats a robots.txt that does not answer 2xx as missing, which allows everything.
+robots_disallows_all() { answers_2xx "$1" && disallows_all "$1"; }
+
+# kind <url>: webv3, other (an answer below 500 without Webv3's header) or down (a 5xx or no answer), judged from one
+# response.
+kind() {
+  local answer
+  answer=$(headers "$1/" 2>/dev/null) || true
+  if has_header content-security-policy-report-only "$answer"; then
+    echo webv3
+  elif [[ $(head -n1 <<<"$answer") =~ ^HTTP/[0-9.]+\ [1-4] ]]; then
+    echo other
+  else
+    echo down
+  fi
+}
+serves_webv3() { [[ $(kind "$1") == webv3 ]]; }
+
+failures=0
+expect() {
+  local name=$1
+  shift
+  if "$@"; then
+    echo "ok    $name"
+  else
+    echo "FAIL  $name"
+    failures=$((failures + 1))
+  fi
+}
+
+verify() {
+  local page robots
+  page=$(fetch "$apex/")
+  expect "$apex/ answers 200" grep -q '^HTTP/[0-9.]* 200' <<<"$page"
+  expect "$apex/ sends Webv3's Content-Security-Policy-Report-Only" has_header content-security-policy-report-only "$page"
+  expect "$apex/ sends X-Content-Type-Options: nosniff" grep -qiE '^x-content-type-options: *nosniff' <<<"$page"
+  expect "$apex/ sends no X-Robots-Tag" lacks_header x-robots-tag "$page"
+  expect "$apex/ links its canonical URL on $apex" grep -qiE "<link rel=\"canonical\" href=\"$apex/" <<<"$page"
+  robots=$(fetch "$apex/robots.txt")
+  expect "$apex/robots.txt answers 200" grep -q '^HTTP/[0-9.]* 200' <<<"$robots"
+  expect "$apex/robots.txt allows crawlers" allows_all "$robots"
+  expect "$apex/healthz answers 200" test "$(status_of "$apex/healthz")" = 200
+  expect "$next/ sends X-Robots-Tag: noindex" grep -qiE '^x-robots-tag:.*noindex' <<<"$(headers "$next/")"
+  expect "$next/robots.txt disallows /" robots_disallows_all "$(fetch "$next/robots.txt")"
+  expect "an /api/internal read answers 200" \
+    test "$(status_of "$apex/api/internal/immersion/contests/configuration-options")" = 200
+  expect "$account/login answers 200" test "$(status_of "$account/login")" = 200
+  echo "By hand: sign in and out through $account; signed in on $apex with your own account, save a log outside"
+  echo "any contest and delete it; reload a Webv2 tab opened before the switch and see Webv3."
+  ((failures == 0)) || fail "$failures checks failed."
+}
+
+check_admission() {
+  local app=$1 conditions
+  [[ $app == webv3 || $app == webv2 ]] || fail "check-admission takes webv3 or webv2; see --help."
+  # One line per status parent for tdk-prod-gateway/tadoku's https-apex: its conditions at the current generation.
+  conditions=$(kubectl -n "tdk-prod-frontend-$app" get httproute "frontend-$app" -o json | jq -r '.metadata.generation as $g
+    | .status.parents[]? | select(.parentRef | .name == "tadoku" and .namespace == "tdk-prod-gateway"
+      and .sectionName == "https-apex")
+    | [.conditions[] | select(.observedGeneration == $g) | "\(.type)=\(.status)"] | sort | join(" ")')
+  echo "${conditions:-no https-apex conditions}"
+  grep -qE '(^| )Accepted=True( .*)? ResolvedRefs=True( |$)' <<<"$conditions" ||
+    fail "frontend-$app is not admitted on https-apex; fix that before the next step."
+}
+
+main_sha() { gh api "repos/$repo/commits/main" | jq -r .sha; }
+# Asks GitHub for each active status across every page, so an old re-run cannot hide behind newer runs.
+active_runs() {
+  local status
+  # In lifecycle order, so a run that moves forward between two queries is seen by a later one.
+  for status in requested pending queued waiting in_progress; do
+    gh api "repos/$repo/actions/workflows/$workflow/runs?status=$status&per_page=100" --paginate || exit 1
+  done | jq -sc --arg head "${1:-}" \
+    '[.[].workflow_runs[] | select(.head_sha != $head) | {databaseId: .id, status, headSha: .head_sha}]'
+}
+
+canary_idle() {
+  local runs
+  # A failed query must not read as idle.
+  runs=$(active_runs "$(main_sha)") || fail "gh cannot list the canary's active runs, so the gate cannot tell; rerun it."
+  [[ $runs == '[]' ]] || fail "Canary runs from an earlier commit are still queued or in progress: $runs"
+  echo "No canary run from an earlier commit is queued or in progress."
+}
+
+canary() {
+  if [[ ${1:-} != --execute ]]; then
+    echo "dry run: would run gh workflow run $workflow -R $repo --ref main, then wait for it; nothing changed"
+    return
+  fi
+  local id
+  # gh workflow run prints the created run's URL; without it the run cannot be told from someone else's.
+  id=$(gh workflow run "$workflow" -R "$repo" --ref main | sed -nE 's|.*/actions/runs/([0-9]+).*|\1|p' | tail -n1)
+  [[ -n $id ]] || fail "gh returned no run URL for the dispatch (a current gh prints it); find the run in" \
+    "gh run list --workflow $workflow and watch it by hand."
+  gh run watch "$id" -R "$repo" --exit-status || fail "Canary run $id failed."
+  # A run whose canary job is skipped, as while WEBV3_CANARY_ENABLED is not true, also ends green.
+  gh run view "$id" -R "$repo" --json jobs |
+    jq -e '.jobs[] | select(.name == "Sign in and walk Webv3 production") | .conclusion == "success"' >/dev/null ||
+    fail "Canary run $id ended green, but its signed-in journey did not pass; check WEBV3_CANARY_ENABLED."
+  echo "Canary run $id passed."
+}
+
+status() {
+  local canary_url webv2 code=0
+  # The scheduled canary runs main's workflow, whatever this checkout holds.
+  canary_url=$(gh api "repos/$repo/contents/.github/workflows/$workflow?ref=main" -H 'Accept: application/vnd.github.raw' |
+    sed -nE 's/^ *WEBV3_BASE_URL: *(\S+).*/\1/p' | head -n1)
+  # Webv3's namespace exists on production in every phase, so its absence means another kube context.
+  kubectl get namespace tdk-prod-frontend-webv3 -o name >/dev/null ||
+    fail "The kube context $(kubectl config current-context 2>/dev/null) is not production: no tdk-prod-frontend-webv3."
+  webv2=$(kubectl -n tdk-prod-frontend-webv2 get deployment frontend-webv2 --ignore-not-found -o name)
+  case $(kind "$apex") in
+    webv3) echo "$apex: Webv3 (host switch done)" ;;
+    other) echo "$apex: not Webv3, so Webv2 (flagged release or before the switch)" ;;
+    *) echo "$apex: unknown, it does not answer; rerun status when it does"; code=1 ;;
+  esac
+  if [[ -n $canary_url ]] && serves_webv3 "$canary_url"; then
+    echo "canary: $canary_url, served by Webv3"
+    [[ $canary_url == "$apex" ]] || ! serves_webv3 "$apex" ||
+      echo "next: point the canary at $apex (host switch step 4)"
+  else
+    echo "canary: ${canary_url:-unset}, NOT served by Webv3; it goes red without a Webv3 fault"
+    code=1
+  fi
+  if [[ -n $webv2 ]]; then
+    echo "webv2: deployed, so a rollback is possible; only the owner closes the rollback window, so do not retire it"
+  else
+    echo "webv2: not deployed; no rollback to Webv2 is possible (phase 4: redirect next.tadoku.app)"
+  fi
+  return "$code"
+}
+
+case ${1:-} in
+  -h | --help | help) usage ;;
+  status) status ;;
+  check-admission) check_admission "${2:-}" ;;
+  serves-webv3)
+    [[ -n ${2:-} ]] || fail "serves-webv3 takes a URL; see --help."
+    case $(kind "${2%/}") in
+      webv3) echo "${2%/} is served by Webv3." ;;
+      other) fail "${2%/} is not served by Webv3: no Content-Security-Policy-Report-Only header." ;;
+      *) echo "${2%/} does not answer, so no other app serves it; the journey reports the outage." ;;
+    esac
+    ;;
+  verify) verify ;;
+  canary-idle) canary_idle ;;
+  canary) canary "${2:-}" ;;
+  *) usage >&2; exit 2 ;;
+esac

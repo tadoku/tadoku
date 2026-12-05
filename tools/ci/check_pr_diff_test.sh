@@ -198,5 +198,81 @@ tla fail "model source names a directory" false directory-source
 tla fail "model names a source that no longer exists" false \
   rm:services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
 
+# change <want> <name> <env> <path> <content> [<path> <content>...]: appends each content to its path on top of a base
+# holding an existing legacy and Webv3 file, then runs the check with the env assignments (or -).
+change() {
+  local want=$1 name=$2 vars=$3 repo got=pass
+  shift 3
+  repo=$(mktemp -d)
+  git -C "$repo" init -q
+  mkdir -p "$repo/frontend/apps/webv2/pages" "$repo/frontend/apps/webv3/src" "$repo/frontend/apps/webv3/e2e"
+  printf 'export const old = 1\n' >"$repo/frontend/apps/webv2/pages/old.tsx"
+  printf 'export const page = 1\n' >"$repo/frontend/apps/webv3/src/page.tsx"
+  printf 'import "x"\n' >"$repo/frontend/apps/webv3/e2e/page.spec.ts"
+  printf 'FROM node:22\nARG VITE_BUILD_ID=dev\n' >"$repo/frontend/apps/webv3/Dockerfile"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+  while (($#)); do
+    mkdir -p "$(dirname "$repo/$1")"
+    if [[ $2 == DELETE ]]; then rm "$repo/$1"; else printf '%b' "$2" >>"$repo/$1"; fi
+    shift 2
+  done
+  [[ $vars == - ]] && vars=''
+  # The workflow exports the PR's labels; a case sees only its own.
+  (cd "$repo" && env -u LEGACY_FIX -u TLA_UNAFFECTED $vars "$script" HEAD >/dev/null 2>&1) || got=fail
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: $name: got $got, want $want"
+    failures=$((failures + 1))
+  fi
+  rm -rf "$repo"
+}
+
+change fail "new file in the legacy ui package" - frontend/packages/ui/Button.tsx 'export const b = 1\n'
+change fail "new file in webv2" - frontend/apps/webv2/pages/new.tsx 'export const n = 1\n'
+change fail "new file in the legacy styleguide" - frontend/apps/styleguide/pages/new.tsx 'export const n = 1\n'
+change pass "new legacy file under the legacy-fix label" LEGACY_FIX=true frontend/apps/webv2/pages/new.tsx 'x\n'
+change pass "edit to an existing legacy file" - frontend/apps/webv2/pages/old.tsx 'export const fix = 2\n'
+change pass "new file in paper-ui" - frontend/packages/paper-ui/src/New.tsx 'export const n = 1\n'
+effect='// oxlint-disable-next-line paper/no-effect -- Synchronize the title with the DOM.\n'
+change fail "effect exception without a journey change" - frontend/apps/webv3/src/page.tsx "$effect"
+change pass "effect exception with its journey's spec" - frontend/apps/webv3/src/page.tsx "$effect" \
+  frontend/apps/webv3/e2e/page.spec.ts 'test("title")\n'
+change pass "paper-ui effect exception with its component test" - frontend/packages/paper-ui/src/Table.tsx "$effect" \
+  frontend/packages/paper-ui/tests/table.test.tsx 'x\n'
+change fail "effect exception with only an e2e helper edit" - frontend/apps/webv3/src/page.tsx "$effect" \
+  frontend/apps/webv3/e2e/env.ts '// a comment\n'
+change fail "effect exception that deletes its journey's only spec" - frontend/apps/webv3/src/page.tsx "$effect" \
+  frontend/apps/webv3/e2e/page.spec.ts DELETE
+change fail "effect exception with another app's spec" - frontend/apps/webv3/src/page.tsx "$effect" \
+  frontend/apps/authv2/e2e/login.spec.ts 'test("login")\n'
+change pass "an exception fixture in frontend tooling" - frontend/scripts/check-lint.mjs "$effect"
+change fail "effect exception with only a unit test" - frontend/apps/webv3/src/page.tsx "$effect" \
+  frontend/apps/webv3/src/page.test.ts 'x\n'
+change fail "build argument other than VITE_BUILD_ID" - frontend/apps/webv3/Dockerfile 'ARG API_TOKEN\n'
+change pass "VITE_BUILD_ID build argument" - frontend/apps/authv2/Dockerfile 'FROM node:22\nARG VITE_BUILD_ID=dev\n'
+change fail "CA certificate copied into an image" - frontend/apps/webv3/Dockerfile 'COPY lab-root-ca.crt /usr/local/share/\n'
+change fail "PEM file added to an image" - frontend/apps/authv2/Dockerfile 'FROM node:22\nADD certs/ca.pem /etc/\n'
+change fail "NODE_EXTRA_CA_CERTS baked into an image" - frontend/apps/webv3/Dockerfile 'ENV NODE_EXTRA_CA_CERTS=/ca.crt\n'
+change fail "build argument declared after another instruction" - frontend/apps/webv3/Dockerfile 'RUN true\n  ARG SESSION_SECRET=x\n'
+change pass "indented VITE_BUILD_ID build argument" - frontend/apps/webv3/Dockerfile 'RUN true\n  ARG VITE_BUILD_ID\n'
+change fail "build argument whose name only differs in case" - frontend/apps/webv3/Dockerfile 'ARG vite_build_id\n'
+change pass "lowercase instruction for VITE_BUILD_ID" - frontend/apps/webv3/Dockerfile 'arg VITE_BUILD_ID=dev\n'
+change fail "lowercase build argument" - frontend/apps/webv3/Dockerfile 'arg API_TOKEN\n'
+change fail "second build argument on the VITE_BUILD_ID line" - frontend/apps/webv3/Dockerfile 'ARG VITE_BUILD_ID API_TOKEN\n'
+change fail "certificate directory copied into the CA store" - frontend/apps/webv3/Dockerfile \
+  'COPY certs/ /usr/local/share/ca-certificates/\n'
+change fail "certificates added under /etc/ssl" - frontend/apps/webv3/Dockerfile 'ADD certs /etc/ssl/certs/\n'
+change fail "certificates copied to /etc/ssl on a continuation line" - frontend/apps/webv3/Dockerfile \
+  'COPY certs/ \\\n    /etc/ssl/certs/\n'
+change fail "another stage's CA store copied on a continuation line" - frontend/apps/webv3/Dockerfile \
+  'COPY --from=build \\\n    /etc/ssl/certs /etc/ssl/certs\n'
+change fail "CA store rebuilt in the image" - frontend/apps/webv3/Dockerfile 'RUN update-ca-certificates\n'
+change pass "system CA bundle installed" - frontend/apps/webv3/Dockerfile \
+  'RUN apt-get install -y --no-install-recommends ca-certificates\n'
+change fail "JSON-form COPY of a certificate" - frontend/apps/webv3/Dockerfile 'COPY ["lab.crt", "/certs/lab.crt"]\n'
+change fail "NODE_EXTRA_CA_CERTS on an ENV continuation line" - frontend/apps/webv3/Dockerfile 'ENV PORT=3000 \\\n    NODE_EXTRA_CA_CERTS=/ca.crt\n'
+change pass "a runtime CA path the image does not set" - frontend/apps/webv3/Dockerfile 'ENV PORT=3000\nCMD ["node", "server.mjs"]\n'
+change pass "a workflow's build arguments are not this rule's" - .github/workflows/build.yaml '      build-args: |\n        TOKEN=y\n'
+
 [[ $failures -eq 0 ]] && echo "check_pr_diff: all cases pass"
 exit "$failures"

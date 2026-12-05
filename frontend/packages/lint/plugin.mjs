@@ -16,6 +16,20 @@ const discards = ({body}) => {
   return !statement || (!more.length && statement.type === 'ReturnStatement' && (!statement.argument || empty(statement.argument)))
 }
 
+const adminModule = /\/src\/(routes\/admin\/|lib\/admin-|components\/(Admin|AnnouncementEditor\.|admin-refused\.|code-editor\.))/
+// A source as written, without its extension or a trailing /index, so ./CodeEditor.jsx matches ./CodeEditor.
+const bare = source => source.replace(/\.(jsx?|tsx?)$/, '').replace(/\/index$/, '')
+const adminImport = source => typeof source === 'string' && /(^|\/)(admin-[^/]+|Admin[^/]+|AnnouncementEditor|code-editor)$|(^|\/)admin(\/|$)/.test(bare(source)) &&
+  {messageId: 'admin', data: {source}}
+// An import() source as a string: a literal, or a template literal's static prefix (all of it without expressions).
+const importSource = node => node.type === 'TemplateLiteral' ? node.quasis[0].value.cooked : node.value
+const report = (context, node, problem) => problem && context.report({node, ...problem})
+// Visits value imports and re-exports; `problem(source)` returns a report or false.
+const staticImports = (context, problem) => {
+  const visit = node => node.importKind !== 'type' && node.exportKind !== 'type' && node.source &&
+    report(context, node.source, problem(node.source.value))
+  return {ImportDeclaration: visit, ExportNamedDeclaration: visit, ExportAllDeclaration: visit}
+}
 const advice = 'Tell the user in plain words what did not work, recover, or let the error reach a caller that does.'
 
 export default {
@@ -48,6 +62,42 @@ export default {
           }
         },
       }),
+    },
+    // Webv3: CodeMirror, Prettier and the editor that wraps them load with import() when an editor opens.
+    'lazy-imports': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {lazy: '{{source}} loads only when an editor opens: import() it instead of importing it statically.'},
+      },
+      create: context => {
+        if (context.filename.endsWith('/components/CodeEditor.tsx')) return {}
+        const lazy = source => typeof source === 'string' && /^(codemirror|@codemirror\/|prettier(\/|$))|\/CodeEditor$/.test(bare(source)) &&
+          {messageId: 'lazy', data: {source}}
+        // An import() outside any function runs when the module loads, which is no later than a static import.
+        let functions = 0
+        const enter = () => { functions++ }
+        const exit = () => { functions-- }
+        return {
+          ...staticImports(context, lazy),
+          ImportExpression: node => functions || report(context, node.source, lazy(importSource(node.source))),
+          FunctionDeclaration: enter, 'FunctionDeclaration:exit': exit,
+          FunctionExpression: enter, 'FunctionExpression:exit': exit,
+          ArrowFunctionExpression: enter, 'ArrowFunctionExpression:exit': exit,
+        }
+      },
+    },
+    // Webv3: admin modules are imported only from admin routes and other admin modules, so member scripts never carry them.
+    'admin-imports': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {admin: '{{source}} is admin code: import it only from admin routes and admin modules.'},
+      },
+      create: context => adminModule.test(context.filename) ? {} : {
+        ...staticImports(context, adminImport),
+        ImportExpression: node => report(context, node.source, adminImport(importSource(node.source))),
+      },
     },
   },
 }

@@ -75,7 +75,7 @@ test('a new language is picked from ISO 639-3 or typed, and its fields are check
   await proveBranch(adminContext)
   const page = await adminContext.newPage()
   await openLanguages(page, '/admin/languages?q=jpn')
-  await page.getByRole('link', { name: 'New language' }).click()
+  await page.getByRole('link', { name: 'Add language' }).click()
   await expect(page).toHaveURL(/\/admin\/languages\/new-language\?q=jpn$/)
   await expect(detailTitle(page)).toHaveText('New language')
   const form = page.getByRole('form', { name: 'New language' })

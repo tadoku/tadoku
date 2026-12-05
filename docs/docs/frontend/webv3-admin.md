@@ -108,11 +108,11 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   learners can log. The list holds every language with its code, searched by
   name or code in the browser as the search changes, which the address keeps
   through `?q=`. A language's page (`/admin/languages/<code>`) shows its display
-  name, code, ISO 639-3 reference name, or that the code is not in the ISO
+  name, code, ISO 639-3 name, or that the code is not in the ISO
   639-3 list, and a link to its ISO 639 page. Its inspector's Display name row
   has Rename, which edits the name in place: Enter saves, Escape puts it back.
   A rename confirms with a toast whose Undo writes the earlier name back; the
-  code never changes, so that undoes the whole change. New language in the
+  code never changes, so that undoes the whole change. Add in the
   list's header opens a form at `/admin/languages/new-language`, an address no
   code can take, that picks the language from ISO 639-3 or takes a typed code,
   which can't change afterwards; Add language tops its inspector, and the added

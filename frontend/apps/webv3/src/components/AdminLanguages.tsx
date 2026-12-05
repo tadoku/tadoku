@@ -49,8 +49,12 @@ function LanguageList({ selected, adding }: { selected: string | undefined; addi
     <section aria-labelledby="admin-languages-title" className="grid min-w-0 content-start gap-5 px-gutter py-frame-top lg:px-4 lg:py-5">
       <div className="flex items-center justify-between gap-inline">
         <Heading id="admin-languages-title" className="m-0 font-display text-section font-bold leading-section">Languages</Heading>
-        <AppLink className={buttonClassName({ className: 'shrink-0' })} href={`/admin/languages/new-language${stringifySearch(q ? { q } : {})}`}>
-          <PlusIcon className={iconClassName()} />New language
+        <AppLink
+          className={buttonClassName({ className: 'shrink-0' })}
+          aria-label="Add language"
+          href={`/admin/languages/new-language${stringifySearch(q ? { q } : {})}`}
+        >
+          <PlusIcon className={iconClassName()} />Add
         </AppLink>
       </div>
       <form.AppForm>

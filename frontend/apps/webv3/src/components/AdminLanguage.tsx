@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useStore } from '@tanstack/react-form'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ImmersionLanguage } from 'api-client'
-import { Button, DescriptionList, EmptyState, Flash, PageHeader, SectionHeading, Surface, buttonClassName, usePaperForm, useToast } from 'paper-ui'
+import { Button, DescriptionList, EmptyState, Flash, PageHeader, Surface, buttonClassName, usePaperForm, useToast } from 'paper-ui'
 import { ArrowTopRightOnSquareIcon, iconClassName } from 'paper-ui/icons'
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -63,25 +63,22 @@ export function AdminLanguage({ code }: { code: string }) {
     <AdminDetail label="Language sections" inspector={{ label: 'Language settings', rows: <NameRow key={language.code} language={language} /> }}>
       <PageHeader
         title={language.name}
-        lead={<span className="font-mono">{language.code}</span>}
         backLink={backLink}
         renderLink={renderLink}
         classNames={{
           back: 'lg:hidden',
           heading: 'my-0',
           title: 'text-section leading-section tracking-section wrap-anywhere',
-          lead: 'text-sm leading-metadata',
         }}
       />
-      <Surface as="section" aria-labelledby="admin-language-facts" className="p-record-inset">
-        <SectionHeading level={2} id="admin-language-facts" title="Language" />
+      <Surface as="section" aria-label="Language" className="p-record-inset">
         <DescriptionList
           layout="inline"
           items={[
             { label: 'Display name', value: <span className="wrap-anywhere">{language.name}</span> },
             { label: 'Code', value: <code>{language.code}</code> },
             {
-              label: 'ISO 639-3 reference name',
+              label: 'ISO 639-3 name',
               value: reference ?? <span className="font-semibold text-warning">Not in the ISO 639-3 list</span>,
             },
             { label: 'Reference', value: <IsoReference code={language.code} /> },

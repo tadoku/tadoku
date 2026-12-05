@@ -20,7 +20,9 @@ style and link in the inspector.
 Platform/moderation routes are `/admin/languages` and `/admin/users`; a
 language opens at `/admin/languages/<code>` and the new-language form at
 `/admin/languages/new-language`, keeping the list's `?q=`, and a user
-opens at `/admin/users/<id>`, keeping the list's `?q=` and `?page=`. Its
+opens at `/admin/users/<id>`, keeping the list's `?q=` and `?page=`, with
+Profile, Contests, Logs, Sign-ins and Audit log tabs at `/admin/users/<id>`,
+`…/contests`, `…/logs`, `…/sign-ins` and `…/audit`. Its
 inspector's Access section bans or lifts the ban of a non-admin user, and its
 Danger zone files the account's deletion; administrators get neither. Webv2's Admin link opens the same `/admin` on the
 Webv3 host.

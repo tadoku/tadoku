@@ -69,9 +69,9 @@ header's loading rail, and anyone else the site's frame.
 A section whose records are browsed one at a time lays out as a list beside
 the selected record with `AdminListDetail` and `AdminDetail` in
 `frontend/apps/webv3/src/components/AdminListDetail.tsx`. From `lg` a list column sits beside the record, whose
-route is a child of the list's. The record has a tab bar only when it has more
-than one view, and its optional inspector sits beside it from `xl` and below
-it under `xl`. A `flush` record, such as the CMS editor, fills its column edge
+route is a child of the list's. The record has a tab bar, under its optional
+header, only when it has more than one view, and its optional inspector sits
+beside it from `xl` and below it under `xl`. A `flush` record, such as the CMS editor, fills its column edge
 to edge and brings its own tabs. The inspector is a named landmark of
 `InspectorRow`s, each a small label with the `InspectorAction`s that change it
 on the same line and its value below, and an optional foot held at its bottom
@@ -94,9 +94,20 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   current year. Each card shows its own failure state.
 - **Users** (`/admin/users`): a list and detail page. The list holds every
   account, 20 to a page, searchable by name or email through `?q=`, with
-  administrators' and banned accounts tagged. A user's page
-  (`/admin/users/<id>`) shows their profile: display name, email, creation day,
-  role and ID. Its inspector's Access row shows Active, Banned or
+  administrators' and banned accounts tagged. A user's page keeps their name,
+  email and role above a tab bar of Profile (`/admin/users/<id>`), Contests
+  (`…/contests`), Logs (`…/logs`), Sign-ins (`…/sign-ins`) and Audit log
+  (`…/audit`), each a child route that marks itself current from the path. Tab
+  links keep the list's `?q=` and `?page=` and drop the open tab's own
+  `?filter=` and `?tabPage=`. A tab with filters shows them as pills under the
+  tab bar through `UserTabFilters` in
+  `frontend/apps/webv3/src/components/AdminUserFilters.tsx`, each labelled with
+  its count. A tab's route spreads `userTabSearch` from there, which parses
+  `?filter=`, whose first filter is the default, and `?tabPage=`, falls back to
+  the defaults on unknown values and leaves defaults out of the address.
+  Contests, Logs, Sign-ins and Audit log show a placeholder until their reads
+  land. Profile shows display name, email, creation day, role and ID. The
+  inspector stays beside every tab. Its Access row shows Active, Banned or
   Administrator, with Ban… or Unban…, which opens a dialog that asks for a
   reason the audit log keeps. Its foot's Delete account… opens a dialog that
   files the deletion once the administrator retypes the account's email address
@@ -218,7 +229,11 @@ changing the stored choice, opening a user with the list's search and page kept,
 an unknown user, the administrator's own account, a ban and its lifting on a
 newly registered account, whose pages show the suspended screen in between, the
 deletion form refusing another address and then filing that account's deletion,
-and the list and a user as separate pages on a phone. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
+and the list and a user as separate pages on a phone. `frontend/apps/webv3/e2e/admin-user-tabs.spec.ts`
+covers a user's tabs: each at its own address under the same header and
+inspector, the current tab after a reload and the browser's Back, tab links
+keeping the list's search and page without the open tab's filter and page,
+and the tab bar at phone width. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
 covers searching, a language at its own address and the browser's Back, the
 ISO 639-3 picker, field validation, the refusal of adding and renaming in a
 branch tenant with what was typed kept, and the list and a language as separate

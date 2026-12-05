@@ -26,6 +26,7 @@ check "a scratch URL without a database refuses" says 'must name a database' pro
 check "a scratch URL whose options redirect the connection refuses" says 'only sslmode' prod assess \
   --scratch-url 'postgresql://postgres@127.0.0.1/postgres?host=db.example.com' --execute
 check "force to a version the schema does not match refuses" says 'allows target 77, not 78' force 78 --reviewed-by ops --execute
+check "a glob target version refuses" says 'allows target 77, not *' force '*' --reviewed-by ops --execute
 check "force needs a reviewer" says 'needs --reviewed-by' force 77 --execute
 sql 'create table drift (id int)' >/dev/null
 check "force refuses when the schema changed after the assessment" says 'schema changed since' force 77 --reviewed-by ops --execute

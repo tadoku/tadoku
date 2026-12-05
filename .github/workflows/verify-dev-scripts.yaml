@@ -8,6 +8,7 @@ on:
       - scripts/dev/**
       - k8s/dev/base/routing/resources.yaml
       - .dev/acceptance.md
+      - Makefile
       - scripts/clean-branch-images*
       - scripts/testdata/**
       - tools/ci/pr_branch_authorize*

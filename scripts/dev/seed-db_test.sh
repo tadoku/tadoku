@@ -74,5 +74,12 @@ wait "$holder" 2>/dev/null || true
 check "seed after the running seed was killed" seed
 check "the killed seed's port-forward was stopped" stopped "$forward"
 
+# make dev-seed writes only for EXECUTE=1 given on its command line, never for one inherited from the shell.
+plan() { make -s -C "$root" -n dev-seed "$@" 2>&1; }
+check "make dev-seed EXECUTE=1 writes" bash -c '[[ $0 == *--execute* ]]' "$(plan EXECUTE=1)"
+check "make dev-seed EXECUTE=0 previews" bash -c '[[ $0 != *--execute* ]]' "$(plan EXECUTE=0)"
+check "make dev-seed EXECUTE=false previews" bash -c '[[ $0 != *--execute* ]]' "$(plan EXECUTE=false)"
+check "an exported EXECUTE does not make dev-seed write" bash -c '[[ $0 != *--execute* ]]' "$(EXECUTE=1 plan)"
+
 [[ $failures -eq 0 ]] && echo "seed-db: all cases pass"
 exit "$failures"

@@ -15,7 +15,7 @@ dev-reset:
 	@exit 1
 
 dev-seed:
-	./scripts/dev/seed-db.sh $(if $(EXECUTE),--execute)
+	./scripts/dev/seed-db.sh $(if $(and $(filter command line,$(origin EXECUTE)),$(filter 1,$(EXECUTE))),--execute)
 
 dev-logs:
 	dev logs

@@ -92,7 +92,7 @@ require_assessment() {
   [[ $line =~ version=([0-9]+)\ previous=(-?[0-9]+)\ state=([a-z-]+)\ targets=([0-9,-]*) ]] || die "unreadable $dir/assessment"
   [[ ${BASH_REMATCH[1]} == "$1" ]] || die "the assessment is of version ${BASH_REMATCH[1]}, not $1; assess again"
   [[ ${BASH_REMATCH[3]} != uncertain ]] || die "the assessment found the physical state uncertain: restore from backup or PITR; never force it"
-  [[ ,${BASH_REMATCH[4]}, == *,$2,* ]] || die "the assessment (${BASH_REMATCH[3]}) allows target ${BASH_REMATCH[4]//,/ or }, not $2"
+  [[ ,${BASH_REMATCH[4]}, == *,"$2",* ]] || die "the assessment (${BASH_REMATCH[3]}) allows target ${BASH_REMATCH[4]//,/ or }, not $2"
 }
 
 # assessed_schema_unchanged: dumps the schema again and refuses when it differs from the assessed one.

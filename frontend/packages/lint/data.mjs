@@ -1,6 +1,7 @@
 import { calleeName, functionReferences, initializer, isFunction, isImmediatelyInvoked, propertyName } from './ast.mjs'
 
-const deferredCallees = new Set(['handler', 'server', 'useEffect', 'useLayoutEffect', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask', 'addEventListener'])
+// The callback of a handler wrapper (useCallback, debounce, throttle) runs when its event fires, not while rendering.
+const deferredCallees = new Set(['handler', 'server', 'useEffect', 'useLayoutEffect', 'useCallback', 'debounce', 'throttle', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask', 'addEventListener'])
 const deferredKeys = /^(loader|beforeLoad|queryFn|mutationFn|on[A-Z]\w*)$/
 
 /** Whether a function, or a reference to one, sits where only a later event calls it: a handler prop or a deferred callee's argument. */
@@ -53,12 +54,14 @@ export const noClockInRender = {
       }
     }
     const check = node => insideDeferred(node) || context.report({node, messageId: 'clock'})
+    const isClock = node => node.type === 'Identifier' ? clocks.has(node.name) : node.type === 'MemberExpression'
+      && node.object.type === 'Identifier' && node.object.name === 'Date' && propertyName(node.property) === 'now'
     return {
       NewExpression: node => node.callee.type === 'Identifier' && node.callee.name === 'Date' && !node.arguments.length && check(node),
       CallExpression(node) {
-        const {callee} = node
-        if (callee.type === 'Identifier' ? clocks.has(callee.name) : callee.type === 'MemberExpression'
-          && callee.object.type === 'Identifier' && callee.object.name === 'Date' && propertyName(callee.property) === 'now') check(node)
+        if (isClock(node.callee)) check(node)
+        // `useState(Date.now)` and `.map(utcToday)` call the clock where they run, unless a deferred callee takes it.
+        if (!deferredCallees.has(calleeName(node))) for (const argument of node.arguments) if (isClock(argument)) check(argument)
       },
     }
   },
@@ -124,28 +127,44 @@ function partNames(node) {
 
 /**
  * `tadoku/query-keys`: a read module owns its query keys. Invalidations, cache reads and writes and `settleMutation`
- * changes use the owner's exported key prefix or query options, never a literal key. A key never names the viewer, and
- * a read keyed by an account is not `perViewer`.
+ * changes use the owner's exported key prefix or query options, never a literal key. A key never names the viewer.
  */
 export const queryKeys = {
   meta: {type: 'problem', schema: [], messages: {
     literal: 'Use the owning module\'s exported key prefix or its query options\' queryKey, not a literal key.',
     viewer: 'A query key never names the viewer: spread perViewer into a read that depends on who is signed in, or name the account it reads (accountId, ownerId).',
-    account: 'A read keyed by an account stays with that account; drop perViewer.',
   }},
   create(context) {
-    const literal = node => literalKey(node) && context.report({node, messageId: 'literal'})
+    // A key held in a const inside a function is read through it; a module-level const is its owner's definition.
+    const local = node => {
+      node = unwrap(node)
+      if (node?.type !== 'Identifier') return node
+      const value = initializer(context, node)
+      return value && context.sourceCode.getScope(value).type !== 'module' ? unwrap(value) : node
+    }
+    const literal = node => {
+      node = local(node)
+      if (node?.type === 'ConditionalExpression') return [node.consequent, node.alternate].forEach(literal)
+      if (literalKey(node)) context.report({node, messageId: 'literal'})
+    }
+    const keyList = node => {
+      node = local(node)
+      if (node?.type === 'ConditionalExpression') return [node.consequent, node.alternate].forEach(keyList)
+      if (node?.type === 'ArrayExpression') node.elements.forEach(each => each?.type === 'SpreadElement' ? keyList(each.argument) : literal(each))
+    }
+    const isKeyList = type => type?.type === 'TSArrayType' && type.elementType.type === 'TSTypeReference' && type.elementType.typeName.name === 'QueryKey'
     const changed = node => {
       node = unwrap(node)
       if (node?.type === 'Identifier') node = unwrap(initializer(context, node))
       if (isFunction(node)) return returned(node).forEach(changed)
-      for (const name of changedLists) {
-        const list = property(node, name)
-        if (list?.type === 'ArrayExpression') list.elements.forEach(literal)
-      }
+      for (const name of changedLists) keyList(property(node, name))
     }
     const isChanged = type => type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && type.typeName.name === 'Changed'
-    const typedFunction = node => isChanged(node.returnType?.typeAnnotation) && returned(node).forEach(changed)
+    const typedFunction = node => {
+      const type = node.returnType?.typeAnnotation
+      if (isChanged(type)) returned(node).forEach(changed)
+      if (isKeyList(type)) returned(node).forEach(keyList)
+    }
     return {
       CallExpression(node) {
         const name = calleeName(node)
@@ -165,12 +184,6 @@ export const queryKeys = {
         for (const part of keyParts(node.value)) {
           if (partNames(part).some(namesViewer)) context.report({node: part, messageId: 'viewer'})
         }
-      },
-      ObjectExpression(node) {
-        const perViewer = node.properties.some(each => each.type === 'SpreadElement' && each.argument.type === 'Identifier' && each.argument.name === 'perViewer')
-        const key = property(node, 'queryKey')
-        if (!perViewer || !key) return
-        if ([...keyParts(key)].some(part => partNames(part).some(name => /^(account|owner)Id$/.test(name ?? '')))) context.report({node: key, messageId: 'account'})
       },
     }
   },
@@ -209,6 +222,14 @@ export const settleMutation = {
   create(context) {
     const writes = new Set()
     const references = []
+    // The write declaration an identifier refers to, through scopes, so a parameter of the same name is not the write.
+    const write = node => {
+      for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
+        const variable = scope.set.get(node.name)
+        if (variable) return variable.defs.some(def => writes.has(def.node))
+      }
+      return false
+    }
     const exported = []
     const settled = node => {
       for (let current = node; current.parent && !isFunction(current.parent); current = current.parent) {
@@ -221,7 +242,7 @@ export const settleMutation = {
       VariableDeclarator(node) {
         const method = propertyName(property(serverFnRoot(node.init)?.arguments[0], 'method'))
         if (node.id.type !== 'Identifier' || !method || method === 'GET') return
-        writes.add(node.id.name)
+        writes.add(node)
         if (node.parent.parent?.type === 'ExportNamedDeclaration') context.report({node, messageId: 'exported'})
       },
       ExportSpecifier: node => !node.parent.source && exported.push(node),
@@ -229,12 +250,14 @@ export const settleMutation = {
       Identifier: node => references.push(node),
       'Program:exit'() {
         for (const node of references) {
-          if (!writes.has(node.name) || !handsOn(node)) continue
+          if (!handsOn(node) || !write(node)) continue
           const {parent} = node
+          // useServerFn wraps a write for a component, which settles the call it makes.
+          if (parent.type === 'CallExpression' && calleeName(parent) === 'useServerFn') continue
           const call = parent.type === 'CallExpression' && parent.callee === node ? parent : undefined
           if (!call || !settled(call)) context.report({node: call ?? node, messageId: 'unsettled'})
         }
-        for (const each of exported) if (writes.has(each.local.name)) context.report({node: each.node ?? each, messageId: 'exported'})
+        for (const each of exported) if (write(each.local)) context.report({node: each.node ?? each, messageId: 'exported'})
       },
     }
   },

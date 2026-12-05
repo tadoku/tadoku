@@ -97,6 +97,17 @@
                   "apps/*/src/lib/**"
                 ],
                 "message": "Define query options in the read module under src/lib and pass them to useQuery or ensureQueryData; screens and routes do not build their own."
+              },
+              {
+                "kind": "name",
+                "pattern": "^(setQueryData|setQueriesData|getQueryData|getQueriesData|invalidateQueries|removeQueries|refetchQueries|resetQueries|cancelQueries)$",
+                "files": [
+                  "apps/{webv3,authv2}/src/**"
+                ],
+                "owners": [
+                  "apps/*/src/lib/**"
+                ],
+                "message": "Keep cache reads and writes in the data hooks under src/lib; a route or screen loads a read module's query options and calls its hooks."
               }
             ]
           }

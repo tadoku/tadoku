@@ -31,3 +31,7 @@ whether retrying is safe. Admin screens show the message in
 A read whose answer depends on who is signed in spreads `perViewer` from
 `frontend/apps/webv3/src/lib/session.ts` into its options, so it resets when the
 viewer changes.
+
+A read keyed by an account ID, such as a draft's options, is not `perViewer`: it
+stays with the account it names, so a draft survives an account change and is
+never saved for the new account.

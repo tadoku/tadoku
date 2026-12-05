@@ -29,6 +29,7 @@ export const tadokuCases = [
   ['apps/webv3/src/lib', 'raw-fetch', 'export const read = () => fetch("/api/internal/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/authv2/src/components', 'window-fetch', 'export const read = () => window.fetch("/identity/session")', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/components', 'xhr', 'export const read = () => new XMLHttpRequest()', 'tadoku/no-raw-api-call'],
+  ['apps/webv3/src/components', 'window-websocket', 'export const open = (url: string) => new window.WebSocket(url)', 'tadoku/no-raw-api-call'],
   ['apps/webv3/server/plugins', 'beacon', 'export const send = () => navigator.sendBeacon("/immersion/logs", "{}")', 'tadoku/no-raw-api-call', 'plugin.ts'],
   ['apps/webv3/src/lib', 'axios', 'import axios from "axios"; export const read = () => axios.get("/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/lib', 'fetch-alias', 'const request = fetch; export const read = () => request("/immersion/logs")', 'tadoku/no-raw-api-call'],
@@ -55,6 +56,7 @@ export const tadokuCases = [
   ['scripts', 'tls-env', 'process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"', 'tadoku/owned-names', 'lint-acceptance.mjs'],
   ['apps/webv3/src/components', 'own-number-format', 'export const rate = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 })', 'tadoku/owned-names'],
   ['apps/webv3/src/components', 'locale-string', 'export const total = (count: number) => count.toLocaleString("en")', 'tadoku/owned-names'],
+  ['apps/webv3/src/components', 'number-format-type', 'export type Formats = { count: Intl.NumberFormat }', null],
   ['apps/webv3/src/lib', 'format-owner', 'export const numberFormat = new Intl.NumberFormat("en-US")', null, 'format.ts'],
   ['apps/authv2/src/routes', 'plain-script', 'export const Head = () => <script dangerouslySetInnerHTML={{ __html: "1" }} />', 'tadoku/owned-names'],
   ['apps/webv3/src/routes', 'script-once', 'import {ScriptOnce} from "@tanstack/react-router"; export const Head = () => <ScriptOnce>{"1"}</ScriptOnce>', null],
@@ -67,6 +69,8 @@ export const tadokuCases = [
   ['apps/webv3/src/components', 'markdown-schema', 'import ReactMarkdown from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; const schema = {}; export default function Markdown() { return <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[[rehypeSanitize, schema]]}>x</ReactMarkdown> }', 'tadoku/markdown-plugins', 'Markdown.tsx'],
   ['apps/webv3/src/components', 'markdown-default-alias', 'import { default as ReactMarkdown } from "react-markdown"; export default function Markdown() { return <ReactMarkdown>x</ReactMarkdown> }', 'tadoku/markdown-plugins', 'Markdown.tsx'],
   ['apps/webv3/src/components', 'markdown-spread', 'import ReactMarkdown, { type Options } from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; export default function Markdown(props: Options) { return <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} {...props} /> }', 'tadoku/markdown-plugins', 'Markdown.tsx'],
+  ['apps/webv3/src/components', 'markdown-spread-first', 'import ReactMarkdown, { type Options } from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; export default function Markdown(props: Options) { return <ReactMarkdown {...props} remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} /> }', null, 'Markdown.tsx'],
+  ['apps/webv3/src/components', 'markdown-hoisted', 'import ReactMarkdown from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; const remarkPlugins = [remarkGfm]; const rehypePlugins = [rehypeSanitize]; export default function Markdown() { return <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>x</ReactMarkdown> }', null, 'Markdown.tsx'],
 
   // tadoku/no-module-urls
   ['apps/webv2/app', 'module-urls', 'import {browserAppUrls} from "ui"; export const account = browserAppUrls().account', 'tadoku/no-module-urls'],

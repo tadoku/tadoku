@@ -1,6 +1,6 @@
 ---
 title: Tadoku API client
-description: The frontend client generated from the Tadoku API contract, what its response validators check and how applications call it.
+description: The frontend client generated from the Tadoku API contract, what its response validators check, how applications call it and its exceptions.
 ---
 
 # Tadoku API client
@@ -34,3 +34,11 @@ Some contract properties are optional only because request bodies or drafts shar
 the schema. Where a screen needs one, its adapter fails like a malformed answer
 when it is missing: webv2 uses `requireFields()` in `frontend/packages/ui/api.ts`,
 and webv3's server modules check the field before returning data.
+
+## Exceptions
+
+- The log export, `GET /immersion/logs/export`, is a download link that the
+  browser navigates to.
+- Form validation and error messages belong to each form.
+- Manual Playwright journeys read API responses directly to drive and check
+  flows.

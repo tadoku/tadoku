@@ -1,4 +1,4 @@
-import { calleeName, functionReferences, isBound, isFunction, isImmediatelyInvoked, matchesAny, propertyName } from './ast.mjs'
+import { calleeName, functionReferences, initializer, isBound, isFunction, isImmediatelyInvoked, matchesAny, propertyName } from './ast.mjs'
 
 const optionsSchema = properties => [{type: 'object', additionalProperties: false, properties}]
 const globs = {type: 'array', items: {type: 'string'}}
@@ -83,7 +83,11 @@ export const noRawApiCall = {
         if ((browserObjects.has(object) && property === 'fetch') || (object === 'navigator' && property === 'sendBeacon')) report(node)
       },
       NewExpression(node) {
-        if (node.callee.type === 'Identifier' && requestConstructors.has(node.callee.name) && !isBound(context, node, node.callee.name)) report(node)
+        const {callee} = node
+        if (callee.type === 'Identifier' && requestConstructors.has(callee.name) && !isBound(context, node, callee.name)) report(node)
+        // `new window.WebSocket(url)` is the same constructor.
+        if (callee.type === 'MemberExpression' && callee.object.type === 'Identifier' && browserObjects.has(callee.object.name)
+          && !isBound(context, callee.object, callee.object.name) && requestConstructors.has(propertyName(callee.property))) report(node)
       },
       ImportDeclaration(node) {
         if (httpLibraries.test(node.source.value)) report(node)
@@ -121,7 +125,8 @@ export const ownedNames = {
       }
     }
     return {
-      Identifier: node => check('name', node, node.name),
+      // A type such as `Intl.NumberFormat` in an annotation names no value.
+      Identifier: node => !(node.parent.type.startsWith('TS') && node.parent.expression !== node) && check('name', node, node.name),
       Literal: node => typeof node.value === 'string' && check('text', node, node.value),
       TemplateElement: node => check('text', node, node.value.cooked ?? node.value.raw),
       JSXText: node => check('text', node, node.value),
@@ -178,9 +183,12 @@ export const markdownPlugins = {
   meta: {type: 'problem', schema: [], messages: {plugins: "Render Markdown with remarkPlugins={[remarkGfm]} and rehypePlugins={[rehypeSanitize]}: rehype-sanitize's default schema, no options."}},
   create(context) {
     const locals = new Map()
+    const attribute = (element, name) => element.attributes.findIndex(each => each.type === 'JSXAttribute' && each.name.name === name)
     const plugins = (element, name) => {
-      const attribute = element.attributes.find(each => each.type === 'JSXAttribute' && each.name.name === name)
-      const list = attribute?.value?.type === 'JSXExpressionContainer' ? attribute.value.expression : undefined
+      const value = element.attributes[attribute(element, name)]?.value
+      let list = value?.type === 'JSXExpressionContainer' ? value.expression : undefined
+      // A list hoisted into a const of the file reads the same.
+      if (list?.type === 'Identifier') list = initializer(context, list)
       return list?.type === 'ArrayExpression' ? list.elements.map(each => each?.type === 'Identifier' ? each.name : undefined) : []
     }
     return {
@@ -191,8 +199,9 @@ export const markdownPlugins = {
       },
       JSXOpeningElement(node) {
         if (node.name.type !== 'JSXIdentifier' || node.name.name !== locals.get('react-markdown')) return
-        // A spread could replace either list, so the element names both itself.
-        if (node.attributes.some(each => each.type === 'JSXSpreadAttribute')
+        // A spread after a plugin attribute could replace that list; one before both is overridden by them.
+        const last = Math.min(attribute(node, 'remarkPlugins'), attribute(node, 'rehypePlugins'))
+        if (node.attributes.some((each, index) => each.type === 'JSXSpreadAttribute' && index > last)
           || !plugins(node, 'remarkPlugins').includes(locals.get('remark-gfm') ?? '')
           || !plugins(node, 'rehypePlugins').includes(locals.get('rehype-sanitize') ?? '')) context.report({node, messageId: 'plugins'})
       },

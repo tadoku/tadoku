@@ -128,9 +128,10 @@ Every service follows the shape of `services/tadoku-email/BUILD.bazel`:
 - an emitting `ts_project` named `lib` over `src/`, compiled to `dist/`;
 - a `js_binary` named after the service with `entry_point = "dist/main.js"`;
 - `node_image` from `tools/js/node_image.bzl`, which builds a linux/amd64 image
-  on a digest-pinned `node:24-slim` with `:load` and `:push` targets for
-  `ghcr.io/tadoku/tadoku/<name>`. List both in `//:load_images` and
-  `//:push_images`; CI fails when they are missing;
+  with `:load` and `:push` targets for `ghcr.io/tadoku/tadoku/<name>`. List both
+  in `//:load_images` and `//:push_images`, and add the image to the Trivy scan
+  list in `.github/workflows/build-bazel.yaml`; CI fails when the targets are
+  missing;
 - a `no_emit` `ts_project` named `tests` over sources and tests, whose
   `tests_typecheck_test` typechecks the tests;
 - a `vitest` test from the package's own vitest bin.
@@ -148,6 +149,13 @@ that extends `../../tsconfig.base.json`, and a `BUILD.bazel` copied from
 `services/tadoku-email`. Run `pnpm install` at the root and commit the
 lockfile. Add a dependency with `pnpm add` in the service directory and depend on
 `:node_modules/<package>` in `BUILD.bazel`.
+
+The image base is a digest-pinned `gcr.io/distroless/cc-debian13`, which has
+glibc and libstdc++ but no shell. Its entrypoint runs the Bazel-pinned Node from
+the binary's runfiles directly instead of the `js_binary` shell launcher, so the
+image ships the Node version the tests use. Debian and Node base images such as
+`node:24-slim` fail the Trivy scan that gates publication: they carry npm, which
+the service never runs, and Debian packages with fixable high-severity findings.
 
 Things that go wrong:
 

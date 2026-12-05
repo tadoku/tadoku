@@ -123,11 +123,11 @@ func runTests(m *testing.M) (code int) {
 		api.leaderboard,
 		tenant.Deployment{},
 	)
-	scoringEnabledHandler = sharedRouter{next: scoringRouter}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
+	scoringEnabledHandler = sharedRouter{next: scoringRouter}
 
 	jwt.TimeFunc = func() time.Time { return fixtureInstant }
 	if code = m.Run(); code != 0 {

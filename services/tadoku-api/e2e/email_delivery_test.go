@@ -145,6 +145,7 @@ func TestEmailWorkerDelivery(t *testing.T) {
 			api.reset(t, "")
 			fixture := emailSMTPServer(t, tc.reject)
 			synctest.Test(t, func(t *testing.T) {
+				serialtest.Require(t, "a worker outside a scenario")
 				ownerPool, err := pgxpool.NewWithConfig(t.Context(), api.db.Pool.Config())
 				if err != nil {
 					t.Fatal(err)

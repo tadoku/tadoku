@@ -10,7 +10,7 @@ var probeRoutes = map[string]bool{"GET /livez": true, "GET /readyz": true}
 
 // productionRoutes rejects a route that production code registers by hand: business routes come only from the
 // generated OpenAPI handlers, so a test or temporary endpoint can only live on a test router in a test file. A pattern
-// is a string literal or constant the rule can read, or a parameter a registrar forwards.
+// is a string literal or constant the rule can read, or a string parameter that transport/http/router.go forwards.
 func productionRoutes(s *source) {
 	ast.Inspect(s.file, func(node ast.Node) bool {
 		call, ok := node.(*ast.CallExpr)
@@ -18,7 +18,8 @@ func productionRoutes(s *source) {
 			!isSelectorNamed(call.Fun, "Handle") && !isSelectorNamed(call.Fun, "HandleFunc") {
 			return true
 		}
-		if pattern, forwarded, ok := routePattern(call.Args[0]); forwarded || ok && probeRoutes[pattern] {
+		pattern, kind := routePattern(call.Args[0])
+		if kind == notPattern || kind == forwarded && s.in(routeRegistrar) || kind == constant && probeRoutes[pattern] {
 			return true
 		}
 		s.report(
@@ -31,29 +32,47 @@ func productionRoutes(s *source) {
 	})
 }
 
-// routePattern returns the constant value of a route pattern expression, or forwarded when it is a parameter of the
-// enclosing function.
-func routePattern(expr ast.Expr) (pattern string, forwarded, ok bool) {
+type patternKind int
+
+const (
+	unreadable patternKind = iota
+	constant
+	forwarded
+	notPattern
+)
+
+const routeRegistrar = "transport/http/router.go"
+
+// routePattern returns the value of a constant route pattern, forwarded for a string parameter of the enclosing
+// function, notPattern for a parameter of another type, and unreadable otherwise.
+func routePattern(expr ast.Expr) (string, patternKind) {
 	switch expr := expr.(type) {
 	case *ast.BasicLit:
 		value, err := strconv.Unquote(expr.Value)
-		return value, false, expr.Kind == token.STRING && err == nil
+		if expr.Kind == token.STRING && err == nil {
+			return value, constant
+		}
 	case *ast.BinaryExpr:
-		left, _, leftOK := routePattern(expr.X)
-		right, _, rightOK := routePattern(expr.Y)
-		return left + right, false, expr.Op == token.ADD && leftOK && rightOK
+		left, leftKind := routePattern(expr.X)
+		right, rightKind := routePattern(expr.Y)
+		if expr.Op == token.ADD && leftKind == constant && rightKind == constant {
+			return left + right, constant
+		}
 	case *ast.ParenExpr:
 		return routePattern(expr.X)
 	case *ast.Ident:
 		if expr.Obj == nil {
-			return "", false, false
+			return "", unreadable
 		}
-		if _, parameter := expr.Obj.Decl.(*ast.Field); parameter {
-			return "", true, false
+		if parameter, ok := expr.Obj.Decl.(*ast.Field); ok {
+			if typeName, ok := parameter.Type.(*ast.Ident); ok && typeName.Name == "string" {
+				return "", forwarded
+			}
+			return "", notPattern
 		}
-		spec, constant := expr.Obj.Decl.(*ast.ValueSpec)
-		if expr.Obj.Kind != ast.Con || !constant {
-			return "", false, false
+		spec, ok := expr.Obj.Decl.(*ast.ValueSpec)
+		if expr.Obj.Kind != ast.Con || !ok {
+			return "", unreadable
 		}
 		for i, name := range spec.Names {
 			if name.Name == expr.Name && i < len(spec.Values) {
@@ -61,5 +80,5 @@ func routePattern(expr ast.Expr) (pattern string, forwarded, ok bool) {
 			}
 		}
 	}
-	return "", false, false
+	return "", unreadable
 }

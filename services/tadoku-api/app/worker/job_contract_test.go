@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -86,19 +87,28 @@ func TestJobContracts(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var stored bytes.Buffer
-			if err := json.Compact(&stored, payload); err != nil {
-				t.Fatal(err)
-			}
-			if !bytes.Equal(encoded, stored.Bytes()) {
+			if !reflect.DeepEqual(jsonValue(t, encoded), jsonValue(t, payload)) {
 				t.Errorf(
 					"payload shape changed: encodes as %s, stored rows hold %s; add a new versioned type",
 					encoded,
-					stored.Bytes(),
+					payload,
 				)
 			}
 		})
 	}
+}
+
+// jsonValue decodes raw keeping numbers as written, so field order does not matter but names, values and array order
+// do.
+func jsonValue(t *testing.T, raw []byte) any {
+	t.Helper()
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var value any
+	if err := decoder.Decode(&value); err != nil {
+		t.Fatal(err)
+	}
+	return value
 }
 
 func recordJob[J jobs.Job](got *[]jobs.Job) func(context.Context, J) error {

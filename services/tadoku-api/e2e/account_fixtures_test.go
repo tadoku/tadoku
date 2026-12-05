@@ -80,6 +80,7 @@ func TestAccountCastSeedComposition(t *testing.T) {
 	const readerID = "11111111-1111-4111-8111-111111111111"
 	for _, state := range []string{"active", "deleted", "locked", "inactive"} {
 		t.Run(state, func(t *testing.T) {
+			serialtest.Require(t, "the shared database reset")
 			resetIdentity(t, "testdata/accounts.sql")
 			seeds := append(fixtureSeeds(caseDir, "setup.sql"), "testdata/accounts.sql", "testdata/accounts.sql")
 			if err := api.db.Reset(t.Context(), seeds...); err != nil {

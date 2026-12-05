@@ -200,9 +200,12 @@ func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 			},
 		},
 		{
-			name:  "Flipt",
-			want:  "the Flipt fixture is unavailable",
-			leave: func(*testing.T) { flipt.SetUnavailable(true) },
+			name: "Flipt",
+			want: "the Flipt fixture is unavailable",
+			leave: func(t *testing.T) {
+				serialtest.Require(t, "a Flipt fault")
+				flipt.SetUnavailable(true)
+			},
 		},
 	} {
 		t.Run(leftover.name, func(t *testing.T) {

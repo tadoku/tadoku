@@ -29,7 +29,7 @@ function checkPolicies({ root, report }, docs) {
     if (['HOST', 'DATABASE'].some(key => !envValue(api, `API_POSTGRES_${key}`) || envValue(api, `API_POSTGRES_${key}`) !== envValue(worker, `WORKER_POSTGRES_${key}`))) throw new Error('The API and worker must use the same database: API_POSTGRES_HOST/DATABASE must equal WORKER_POSTGRES_HOST/DATABASE')
   }
 
-  const productionOverrides = gitGrep(root, ['-l', '--untracked', 'TENANT_PRODUCTION']).filter(file => !/^(\.dev|scripts\/dev|k8s\/dev)\/|_test\.go$/.test(file))
+  const productionOverrides = gitGrep(root, ['-l', '--untracked', 'TENANT_PRODUCTION']).filter(file => !/^(\.dev|scripts\/dev|k8s\/dev)\/|_test\.go$|\.mdx?$/.test(file))
   if (productionOverrides.length) throw new Error(`Only development deployments may set TENANT_PRODUCTION=false; found in ${productionOverrides.join(', ')}`)
 
   if (docs.some(d => ['HelmRelease', 'HelmChart'].includes(d.kind) || ['Deployment', 'StatefulSet', 'DaemonSet'].includes(d.kind) && d.spec.template.spec.containers.some(c => /(^|\/)(postgres|postgresql|spilo[\w-]*)[:@]/.test(c.image)))) throw new Error('Provision Postgres only through the Zalando postgresql resource: no Postgres server workloads or Helm releases')

@@ -50,10 +50,31 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			want: []string{"serial-mutation", "serial-mutation"},
 		},
 		{
-			name: "a guard in an enclosing function covers its subtests",
+			name: "a parent's guard, a conditional guard and a deferred guard",
 			path: api + "e2e/x_test.go",
 			source: header + "func TestX(t *testing.T) {\n" + guard +
-				"\tt.Run(\"sub\", func(t *testing.T) {\n\t\tuuid.SetRand(nil)\n\t})\n}\n",
+				"\tt.Run(\"sub\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\tuuid.SetRand(nil)\n\t})\n}\n\n" +
+				"func TestY(t *testing.T) {\n\tif ok {\n\t" + guard + "\t}\n\tuuid.SetRand(nil)\n}\n\n" +
+				"func TestZ(t *testing.T) {\n\tdefer serialtest.Require(t, \"x\")\n\tuuid.SetRand(nil)\n}\n",
+			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
+		},
+		{
+			name: "a subtest's own guard, and cleanups and helpers of a guarded test",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\tt.Run(\"sub\", func(t *testing.T) {\n\t" + guard + "\t\tuuid.SetRand(nil)\n\t})\n}\n\n" +
+				"func TestY(t *testing.T) {\n" + guard +
+				"\tt.Cleanup(func() { api.flipt.SetUnavailable(false) })\n" +
+				"\tfor range 2 {\n\t\tuuid.SetRand(nil)\n\t}\n}\n",
+		},
+		{
+			name: "scenario methods may start workers but not move the world",
+			path: api + "e2e/x_test.go",
+			source: header + "func (s *scenario) startWorker(t testing.TB) {\n" +
+				"\t_, _ = worker.NewApplication(deps, config)\n}\n\n" +
+				"func (s *scenario) at(t testing.TB) {\n" +
+				"\ttimex.TheWorld(t, instant, func() {})\n\tuuid.SetRand(nil)\n}\n",
+			want: []string{"e2e-the-world", "serial-mutation"},
 		},
 		{
 			name: "e2e TheWorld outside the wrapper",

@@ -141,6 +141,7 @@ func TestIdentityRecoveryAndEmailSettingsRollbackOnQueueFailure(t *testing.T) {
 	serialtest.Require(t, "a schema fault")
 	for _, operation := range []string{"recovery", "email settings"} {
 		t.Run(operation, func(t *testing.T) {
+			serialtest.Require(t, "a schema fault")
 			resetIdentity(t)
 			cookie := identityLoginCookie(t)
 			_, err := api.db.Pool.Exec(t.Context(), `alter table jobs add constraint identity_d_reject_email

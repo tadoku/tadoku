@@ -103,6 +103,7 @@ func TestContestEventFrozenScoresJourney(t *testing.T) {
 func TestContestEventRollbackJourney(t *testing.T) {
 	serialtest.Require(t, "a schema fault")
 	runJourneyWithSetup(t, api, scoringEnabledHandler, "ContestEventRollback", func(t *testing.T) {
+		serialtest.Require(t, "a schema fault")
 		t.Cleanup(func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()

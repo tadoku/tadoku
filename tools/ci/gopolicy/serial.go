@@ -12,20 +12,27 @@ var schemaChange = regexp.MustCompile(
 	`(?i)\b(create|alter|drop)\s+(or\s+replace\s+)?(table|trigger|function|sequence)\b|\bsetval\s*\(`,
 )
 
-// serialMutations requires serialtest.Require before every process-wide change in a test function, in the change's own
-// function literal or one enclosing it, so the runtime guard fails the test if it or a parent runs in parallel. In
-// e2e, timex.TheWorld runs only through the theWorld wrapper, which also checks scenarios and in-flight requests.
+// serialMutations requires serialtest.Require before every process-wide change, as an unconditional statement of the
+// function that owns the change's test: the nearest enclosing function, or function literal taking a *testing.T or
+// testing.TB, so the runtime guard binds the T that changes the state. A parent's guard does not stop a subtest from
+// calling t.Parallel. In e2e, timex.TheWorld runs only through the theWorld wrapper, and a scenario method may start a
+// worker, which the scenario scopes to its tenant.
 func serialMutations(s *source, function *ast.FuncDecl) {
-	if takesTestingM(s, function) || receiverNamed(function, "scenario") {
+	if takesTestingM(s, function) {
 		return
 	}
 	e2e := s.in("e2e/")
-	scopes := []ast.Node{function}
-	var guards, mutations []ast.Node
+	scenario := receiverNamed(function, "scenario")
+	owners := []ast.Node{function}
+	guards := map[ast.Node][]token.Pos{function: directGuards(s, function.Body)}
+	var mutations []ast.Node
 	ast.Inspect(function.Body, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.FuncLit:
-			scopes = append(scopes, node)
+			if takesTest(s, node.Type) {
+				owners = append(owners, node)
+				guards[node] = directGuards(s, node.Body)
+			}
 		case *ast.AssignStmt:
 			for _, target := range node.Lhs {
 				if s.is(target, "github.com/golang-jwt/jwt/v4", "TimeFunc") {
@@ -34,10 +41,9 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 			}
 		case *ast.CallExpr:
 			switch {
-			case s.is(node.Fun, apiModule+"internal/serialtest", "Require"):
-				guards = append(guards, node)
 			case s.is(node.Fun, "github.com/google/uuid", "SetRand"):
 				mutations = append(mutations, node)
+			case e2e && scenario && s.is(node.Fun, apiModule+"app/worker", "NewApplication"):
 			case e2e && sharedFixtureCall(s, node):
 				mutations = append(mutations, node)
 			case e2e && function.Name.Name != "theWorld" && s.is(node.Fun, apiModule+"internal/timex", "TheWorld"):
@@ -47,18 +53,41 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 		return true
 	})
 	for _, mutation := range mutations {
-		if !slices.ContainsFunc(guards, func(guard ast.Node) bool {
-			scope := innermostScope(scopes, guard.Pos())
-			return guard.Pos() < mutation.Pos() && scope.Pos() <= mutation.Pos() && mutation.End() <= scope.End()
-		}) {
+		owner := innermostScope(owners, mutation.Pos())
+		if !slices.ContainsFunc(guards[owner], func(guard token.Pos) bool { return guard < mutation.Pos() }) {
 			s.report(
 				mutation.Pos(),
 				"serial-mutation",
-				"call serialtest.Require(t, ...) before this change, in its function or one enclosing it: it changes "+
-					"process-wide state, so the test and its parents must not call t.Parallel",
+				"call serialtest.Require(t, ...) unconditionally before this change, "+
+					"in the function that owns its test: it changes process-wide state, "+
+					"so that test and its parents must not call t.Parallel",
 			)
 		}
 	}
+}
+
+// directGuards returns the serialtest.Require calls that are top-level statements of body.
+func directGuards(s *source, body *ast.BlockStmt) []token.Pos {
+	var guards []token.Pos
+	for _, statement := range body.List {
+		if expression, ok := statement.(*ast.ExprStmt); ok {
+			call, ok := expression.X.(*ast.CallExpr)
+			if ok && s.is(call.Fun, apiModule+"internal/serialtest", "Require") {
+				guards = append(guards, call.Pos())
+			}
+		}
+	}
+	return guards
+}
+
+// takesTest reports whether a function type has a *testing.T or testing.TB parameter.
+func takesTest(s *source, function *ast.FuncType) bool {
+	for _, param := range function.Params.List {
+		if s.is(starOf(param.Type), "testing", "T") || s.is(param.Type, "testing", "TB") {
+			return true
+		}
+	}
+	return false
 }
 
 // innermostScope returns the narrowest of scopes, a function and its function literals, that contains pos.

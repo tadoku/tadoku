@@ -20,6 +20,13 @@ func TestAnalyzeProductionRoutes(t *testing.T) {
 			want: []string{"production-route", "production-route", "production-route"},
 		},
 		{
+			name: "a pattern forwarded outside the registrar",
+			path: api + "app/debug.go",
+			source: "package app\n\nfunc register(mux *Mux, pattern string) {\n\tmux.HandleFunc(pattern, nil)\n}\n\n" +
+				"func log(handler *Handler, ctx context.Context, record Record) {\n\thandler.Handle(ctx, record)\n}\n",
+			want: []string{"production-route"},
+		},
+		{
 			name:   "a probe behind a constant",
 			path:   api + "transport/http/router.go",
 			source: "package http\n\nconst live = \"GET /livez\"\n\nfunc f(mux *Mux) {\n\tmux.Handle(live, nil)\n}\n",

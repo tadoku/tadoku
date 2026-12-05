@@ -492,7 +492,7 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 
 // rewrittenOnlyAddressesAndKeys fails when the local gateway files differ from the rendered ones outside listener and
 // upstream addresses, ports and signing keys, so matching, authenticators, mutators and logging run as rendered. The
-// rules may differ only by upstreams, the configuration only at the listed address and key fields.
+// rules may differ only at upstream.url, the configuration only at the listed address and key fields.
 func rewrittenOnlyAddressesAndKeys(
 	t *testing.T,
 	renderedConfig []byte,
@@ -518,9 +518,16 @@ func rewrittenOnlyAddressesAndKeys(
 		return raw
 	}
 
-	expectedRules := parse([]byte(upstreams.Replace(string(renderedRules))))
+	expectedRules, _ := parse(renderedRules).([]any)
+	for _, rule := range expectedRules {
+		if upstream, ok := rule.(map[string]any)["upstream"].(map[string]any); ok {
+			if address, ok := upstream["url"].(string); ok {
+				upstream["url"] = upstreams.Replace(address)
+			}
+		}
+	}
 	if !reflect.DeepEqual(expectedRules, parse(read(rulesPath))) {
-		t.Fatalf("the local gateway rules differ from the render beyond upstream addresses")
+		t.Fatalf("the local gateway rules differ from the render outside upstream.url")
 	}
 
 	rendered, local := parse(renderedConfig).(map[string]any), parse(read(configPath)).(map[string]any)

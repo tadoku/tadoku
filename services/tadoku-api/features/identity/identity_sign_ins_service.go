@@ -9,7 +9,6 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
-// ListSignIns lists the user's sign-ins of the retention period, newest first, 20 a page by default and at most 100.
 // The caller authorizes the reader and checks that the user exists.
 func (s *Service) ListSignIns(ctx context.Context, query ListSignIns) (SignInPage, error) {
 	if query.PageSize < 0 {

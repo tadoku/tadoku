@@ -17,6 +17,14 @@ handwritten seed between them, business time can move between steps, and one
 user can observe another's writes. Journeys keep the functionality users expect
 working, so cover every important user journey in the application.
 
+A journey that must use a value only the API generates, such as a session
+cookie or a recovery link, cannot keep its responses in golden files. Write it
+as a Go scenario test named `Test<Name>Journey` instead: send each request
+through the scenario's helpers, read a generated value from the response or the
+database, and compare every read's complete response body. Seed another
+tenant mid-journey only with a value an earlier step returned, such as a
+registered account's ID.
+
 ### Steps
 
 - A request step's optional `others` map replays the same request as other

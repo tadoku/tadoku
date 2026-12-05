@@ -1,12 +1,12 @@
 ---
 title: Sign-in recording
-description: The sign_ins history written with every new session, its device classification, stored IP address and user agent, retention and deletion.
+description: The sign_ins history written with every new session, its device classification, stored IP address and user agent, the admin read, retention and deletion.
 ---
 
 # Sign-in recording
 
-Read this before changing how sessions are created, what a sign-in records, or
-how long sign-ins are kept.
+Read this before changing how sessions are created, what a sign-in records or
+returns to admins, or how long sign-ins are kept.
 
 Every request that creates a session writes one row to `sign_ins` in the same
 SQL statement as the session (`RegisterAccount` and `CreateSession` in
@@ -58,8 +58,8 @@ authv2's node IP, because that call goes through the public edge, which sets
 The IP address and raw User-Agent are personal data, kept for abuse detection.
 Only the admin read `GET /profile/users/{id}/sign-ins` returns them, with the
 rest of the user's sign-ins of the last 90 days on the business clock. A row
-past retention is never listed or counted, even before the purge deletes it. The privacy page is CMS content, so an admin
-updates it in the admin CMS.
+past retention is never listed or counted, even before the purge deletes it.
+The privacy page is CMS content, so an admin updates it in the admin CMS.
 
 Sign-ins are kept for 90 days. After the hourly
 [expired credential removal](./jobs-operations.md#expired-credential-removal)

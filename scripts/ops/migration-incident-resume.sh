@@ -1,13 +1,23 @@
 # resume for scripts/ops/migration-incident, which sources this file.
 
-# synced_image: --image must be the migrations image, by digest, that Argo CD's target manifests run, so the
-# no-change rerun checks the release that synced.
+# synced_image: --image must be the image, by digest, of the migrate container of the migration Job ($job) in
+# Argo CD's target manifests, so the no-change rerun checks the release that synced.
 synced_image() {
-  local manifests digests
+  local manifests images
   manifests=$(read_ argocd app manifests "$app") || die "cannot read the manifests Argo CD syncs for $app"
-  digests=$(grep -oE "image: *[\"']?${opt[image]%@*}(:[^@\"' ]*)?@sha256:[0-9a-f]{64}" <<<"$manifests" | grep -oE 'sha256:[0-9a-f]{64}' | sort -u || true)
-  [[ $digests == "${opt[image]#*@}" ]] ||
-    die "Argo CD syncs ${opt[image]%@*} at ${digests:-no digest}, not ${opt[image]#*@}; pass the image it syncs"
+  images=$(python3 -c '
+import sys, yaml
+for doc in yaml.safe_load_all(sys.stdin):
+    if doc and doc.get("kind") == "Job" and doc.get("metadata", {}).get("name") == sys.argv[1]:
+        for c in doc["spec"]["template"]["spec"].get("containers", []):
+            if c.get("name") == "migrate":
+                print(c.get("image", ""))' "$job" <<<"$manifests") || die "cannot parse the manifests Argo CD syncs for $app"
+  [[ -n $images ]] || die "Argo CD's manifests for $app have no migration Job $job with a migrate container"
+  # Same repository (a tag next to the digest is ignored) and same digest.
+  repository() { local r=${1%@*}; [[ ${r##*/} != *:* ]] || r=${r%:*}; echo "$r"; }
+  [[ $images != *$'\n'* && $images == *@sha256:* && ${images#*@} == "${opt[image]#*@}" &&
+    $(repository "$images") == "$(repository "${opt[image]}")" ]] ||
+    die "Argo CD syncs the migration Job $job with $images, not ${opt[image]}; pass the image it syncs"
 }
 
 # manual_sync runs in a subshell on the left of ||, where errexit is off, so every step fails explicitly.

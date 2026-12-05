@@ -2,7 +2,7 @@
 # Stand-in curl for identity-health_test.sh and verify-identity-gateway_test.sh. It plays a Tadoku host: the
 # canonical cookie tadoku_session=good-session and banned-session are accounts, Bearer stub-bearer-secret opens
 # the session callback, password right-password signs in. Words in $STUB/broken break one behaviour each:
-# site-down, session-5xx, callback-open, trust-branch. Arguments are logged to $STUB/calls; header and body files
+# site-down, session-5xx, unreadable-session, callback-open, trust-branch. Arguments are logged to $STUB/calls; header and body files
 # are read, so secrets passed that way never reach the log.
 set -euo pipefail
 
@@ -42,7 +42,8 @@ case "$method $path" in
     else status=401 body=''; fi ;;
   "GET "*/identity/session)
     status=200 body=$(jq -nc --arg id "$id" '{account: (if $id == "" then null else {id: $id, email: "secret@example.test"} end), recentLogin: false}')
-    ! broken session-5xx || status=500 ;;
+    ! broken session-5xx || status=500
+    [[ -z $id ]] || ! broken unreadable-session || body='<html>not JSON</html>' ;;
   "POST "*/identity/logout)
     if [[ -z $(header Origin) || $(header Content-Type) != application/json ]]; then status=403
     else status=204 body=''; [[ -z $session ]] || echo "$session" >>"$STUB/revoked"; fi ;;

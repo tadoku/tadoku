@@ -62,7 +62,8 @@ check "a retrying failed Job refuses" says 'the failed Job retries' prod inspect
 mv "$STUB/job-ok.json" "$incident/job.json"
 check "collect kept the failed Job, its logs and the Application" test -s "$incident/job.json" -a -s "$incident/job.log" -a -s "$incident/application.json"
 check "collect recorded the failed image digest" grep -qx "$failed_image" "$incident/image.txt"
-check "collect listed the image's migrations" grep -qx '0078_sign_ins.up.sql' "$incident/migrations.txt"
+check "collect listed the image's migrations with their content hashes" \
+  grep -qx "$(cd "$STUB/migrations" && sha256sum 0078_sign_ins.up.sql)" "$incident/migrations.txt"
 check "collect ran inspect on the database" logged "$incident" inspect 'version=78 dirty=true'
 owner_and_version() { latest "$incident" metadata | grep -q 'postgres' && latest "$incident" metadata | grep -qE '^ *78 \| t$'; }
 check "collect read owner and schema_migrations" owner_and_version
@@ -131,6 +132,12 @@ echo 'select count(*) from repaired;' >"$STUB/check.sql"
 echo 'insert into repaired values (1);' >"$STUB/write.sql"
 resume() { prod resume --manual-sync --image "$failed_image" --smoke-url "file://$STUB/project.json" --check-sql "$1" --execute; }
 manual_sync_off() { own_windows | jq -e 'length == 1 and (.[0].manualSync // false) != true'; }
+cp "$STUB/manifests.yaml" "$STUB/manifests-job.yaml"
+printf -- '---\nkind: Deployment\nmetadata:\n  name: tadoku-api\nspec:\n  template:\n    spec:\n      containers:\n        - name: api\n          image: %s\n' \
+  "$failed_image" >"$STUB/manifests.yaml"
+check "resume refuses manifests whose image only a Deployment runs" says 'migration Job' prod resume --manual-sync \
+  --image "$failed_image" --smoke-url x --check-sql "$STUB/check.sql" --execute
+mv "$STUB/manifests-job.yaml" "$STUB/manifests.yaml"
 check "resume with an image Argo CD does not sync refuses" says 'Argo CD syncs' prod resume --manual-sync --image "${failed_image%:*}:$(printf '0%.0s' {1..64})" \
   --smoke-url x --check-sql "$STUB/check.sql" --execute
 check "resume --automated before the manual sync refuses" refuses prod resume --automated --execute

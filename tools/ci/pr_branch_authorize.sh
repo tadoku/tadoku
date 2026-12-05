@@ -2,8 +2,12 @@
 # Decides whether a pull_request_target event deploys, tears down or refuses a production branch, updates the
 # deploy label and the sticky comment, and writes action, sha, pr and reason to GITHUB_OUTPUT. The authorize job
 # stays checkout-free, so .github/workflows/pr-branch.yaml inlines this file as its run: script;
-# tools/ci/pr_branch_authorize_test.sh fails unless both are byte-identical. Edit both together.
+# tools/ci/pr_branch_authorize_test.sh fails unless both are byte-identical. Edit both together. It changes the
+# label and comment only with EXECUTE=true, which the workflow sets; otherwise it prints those writes.
 marker='<!-- tadoku-pr-branch -->'
+write() {
+  if [[ ${EXECUTE:-} == true ]]; then gh "$@"; else echo "dry run, would run: gh ${*:1:4}" >&2; fi
+}
 migrations=services/tadoku-api/migrations/
 sha_shown=none
 if [[ $HEAD_SHA =~ ^[0-9a-f]{40}$ ]]; then
@@ -43,9 +47,9 @@ sticky() {
     --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")" ||
     return 1
   if [[ -n $ids ]]; then
-    gh api -X PATCH "repos/$REPO/issues/comments/${ids%%$'\n'*}" -f body="$1" >/dev/null
+    write api -X PATCH "repos/$REPO/issues/comments/${ids%%$'\n'*}" -f body="$1" >/dev/null
   else
-    gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$1" >/dev/null
+    write api -X POST "repos/$REPO/issues/$PR/comments" -f body="$1" >/dev/null
   fi
 }
 
@@ -69,7 +73,7 @@ refuse() {
     action=teardown
     state="refused, tearing down"
   fi
-  gh api -X DELETE "repos/$REPO/issues/$PR/labels/deploy" >/dev/null ||
+  write api -X DELETE "repos/$REPO/issues/$PR/labels/deploy" >/dev/null ||
     echo "::warning::Could not remove the deploy label."
   finish "$action" "$state" "$1 The \`deploy\` label was removed."
 }

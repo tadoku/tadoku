@@ -20,6 +20,9 @@ check "force needs an assessment" says 'needs an assessment' force 77 --reviewed
 check "assess" prod assess --execute
 check "assess finds the schema rolled back to 77" state rolled-back 77
 check "assess kept the schema diffs" test -e "$incident/assess-78/vs-77.diff"
+check "the scratch server's password is not in the evidence" bash -c "! grep -q ':postgres@' '$incident/commands.log'"
+check "a scratch URL whose options redirect the connection refuses" says 'only sslmode' prod assess \
+  --scratch-url 'postgresql://postgres@127.0.0.1/postgres?host=db.example.com' --execute
 check "force to a version the schema does not match refuses" says 'allows target 77, not 78' force 78 --reviewed-by ops --execute
 check "force needs a reviewer" says 'needs --reviewed-by' force 77 --execute
 sql 'create table drift (id int)' >/dev/null

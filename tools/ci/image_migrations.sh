@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Usage: tools/ci/image_migrations.sh <registry>/<repository>(:<tag>|@sha256:<digest>)
+# Usage: tools/ci/image_migrations.sh [--sha256] <registry>/<repository>(:<tag>|@sha256:<digest>)
 # Prints the migration file names under /migrations in a linux/amd64 image, read anonymously from the registry
-# API without pulling the image.
+# API without pulling the image. --sha256 prints "<sha256>  <name>" lines instead, to compare contents.
 set -euo pipefail
 
+hashes=false
+[[ $1 != --sha256 ]] || { hashes=true; shift; }
 ref=$1
 registry=${ref%%/*}
 rest=${ref#*/}
@@ -28,11 +30,17 @@ platform=$(jq -r '.manifests[]? | select(.platform.os == "linux" and .platform.a
 # The migrations are in a late layer, so read layers from the top and stop at the first that has them.
 while read -r type digest; do
   [[ $type == *gzip ]] && unzip=(gzip -dc) || unzip=(cat)
-  names=$(get "https://$registry/v2/$repository/blobs/$digest" | "${unzip[@]}" | tar -t | sed -nE 's#^\.?/?migrations/([^/]+\.sql)$#\1#p')
-  if [[ -n $names ]]; then
+  layer=$(mktemp -d)
+  get "https://$registry/v2/$repository/blobs/$digest" | "${unzip[@]}" >"$layer/tar"
+  names=$(tar -t -f "$layer/tar" | sed -nE 's#^\.?/?migrations/([^/]+\.sql)$#\1#p')
+  if [[ -n $names ]] && ! $hashes; then
     sort <<<"$names"
-    exit 0
+  elif [[ -n $names ]]; then
+    mkdir "$layer/x" && tar -x -C "$layer/x" -f "$layer/tar" --wildcards '*migrations/*.sql'
+    (cd "$layer/x/migrations" && sort <<<"$names" | xargs sha256sum)
   fi
+  rm -rf "$layer"
+  [[ -z $names ]] || exit 0
 done < <(jq -r '.layers | reverse[] | "\(.mediaType) \(.digest)"' <<<"$body")
 echo "image_migrations: no /migrations/*.sql in $ref" >&2
 exit 1

@@ -99,7 +99,9 @@ result "guest session, private route" "$missing" "$([[ -n $missing ]] || account
 
 missing=$(needs session) id=''
 [[ -n $missing ]] || id=$(account "$public" session)
-result "authenticated session, public route" "$missing" "$([[ $id == none || $id == status* ]] && echo "$id" || echo account)" account
+result "authenticated session, public route" "$missing" "$([[ $id =~ ^(none|status|unreadable) ]] && echo "$id" || echo account)" account
+# Without a readable account the comparisons below must fail, not match one unreadable body against another.
+[[ -n $missing || ! $id =~ ^(none|status|unreadable) ]] || id="a readable account (the public route read: $id)"
 same() { [[ -n $missing ]] || account "$@"; }
 result "authenticated session with an unrelated cookie" "$missing" "$(same "$public" session-unrelated)" "$id"
 result "authenticated session with canonical and branch cookies" "$missing" "$(same "$public" session-branch)" "$id"
@@ -118,7 +120,7 @@ result "callback with its bearer reads the authenticated session" "$missing" "$g
 
 missing=$(needs banned_session)
 banned=$([[ -n $missing ]] || account "$public" banned)
-result "banned account reads its session" "$missing" "$([[ $banned == none || $banned == status* ]] && echo "$banned" || echo account)" account
+result "banned account reads its session" "$missing" "$([[ $banned =~ ^(none|status|unreadable) ]] && echo "$banned" || echo account)" account
 missing=$(needs banned_session execute)
 result "banned account signs out" "$missing" "$([[ -n $missing ]] || http POST "$host/api/internal/identity/logout" post banned)" 204
 

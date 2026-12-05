@@ -137,7 +137,8 @@ fi
 [[ -s $dir/id ]] || od -An -N6 -tx1 /dev/urandom | tr -d ' \n' >"$dir/id"
 window="migration-incident $(cat "$dir/id")"
 
-log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$(printf '%q ' "$@")" >>"$dir/commands.log"; }
+# The evidence never holds a URL's password.
+log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$(printf '%q ' "$@" | sed -E 's#(://[^:/@ ]*):[^@/ ]*@#\1:redacted@#g')" >>"$dir/commands.log"; }
 read_() {
   log "$@"
   "$@"
@@ -281,7 +282,7 @@ collect() {
   image=${image:-$(cat "$dir/image.txt" 2>/dev/null || true)}
   [[ -n $image ]] || die "the failed Job's Pods are gone; rerun collect with --image <ref@sha256:...> of the failed release"
   echo "$image" >"$dir/image.txt"
-  save migrations.txt read_ "$root/tools/ci/image_migrations.sh" "$image" || missing+=("migration list of $image")
+  save migrations.txt read_ "$root/tools/ci/image_migrations.sh" --sha256 "$image" || missing+=("migration list of $image")
   if ((${#missing[@]})); then
     printf '%s\n' "${missing[@]}" >"$dir/missing-evidence.txt"
     [[ ${opt[accept-missing-evidence]:-} == true ]] ||

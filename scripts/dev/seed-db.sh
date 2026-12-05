@@ -17,13 +17,14 @@ NATIVE_READER_ID="00000000-0000-4000-8000-000000000002"
 
 if [[ ${1:-} == -h || ${1:-} == --help ]]; then
   cat <<EOF
-Usage: scripts/dev/seed-db.sh  (make dev-seed)
+Usage: scripts/dev/seed-db.sh [--execute]  (make dev-seed [EXECUTE=1])
 
 Seeds the shared development base, tenant tadoku/prod in database tadoku on ${DB_NAMESPACE}/${DB_NAME}
 (context ${KUBE_CONTEXT}), with the fixture accounts, roles and contests. The first run, and any run that repairs
 missing fixtures, changes shared identities and base data. Reruns keep existing rows, including user edits.
 The next run stops a port-forward that a killed seed left running (PID in .dev/local/seed-port-forward.pid).
-One seed runs per worktree at a time (.dev/local/seed.lock); a second one refuses.
+One seed runs per worktree at a time (flock on .dev/local/seed.lock); a second one refuses.
+Without --execute it checks the context and prints what it would seed, changing nothing.
 
 Fixture accounts (password: TADOKU_DEV_ADMIN_PASSWORD / TADOKU_DEV_READER_PASSWORD, default ${DEFAULT_PASSWORD}):
 $(printf '  %-11s %-20s %-14s %s\n' "Dev Admin" "$ADMIN_EMAIL" Administrator "$NATIVE_ADMIN_ID" \
@@ -140,22 +141,16 @@ NATIVE_FORWARD_PID=""
 FORWARD_PID_FILE="$ROOT/.dev/local/seed-port-forward.pid"
 SEED_LOCK="$ROOT/.dev/local/seed.lock"
 
-# One seed per worktree: a second one would take the first one's live port-forward for a killed seed's. A lock
-# whose seed is gone (SIGKILL) is taken over.
+# One seed per worktree: a second one would take the first one's live port-forward for a killed seed's. The
+# kernel releases the lock when its seed exits, even on SIGKILL.
 acquire_seed_lock() {
-  local pid
   mkdir -p "$(dirname "$SEED_LOCK")"
-  if ! (set -o noclobber; echo "$$" >"$SEED_LOCK") 2>/dev/null; then
-    pid="$(cat "$SEED_LOCK" 2>/dev/null)" || true
-    if [[ $pid =~ ^[0-9]+$ && "$(ps -o args= -p "$pid" 2>/dev/null)" == *seed-db.sh* ]]; then
-      echo "another seed of this worktree is running (PID ${pid}); wait for it to finish" >&2
-      exit 1
-    fi
-    echo "$$" >"$SEED_LOCK"
+  exec 8>"$SEED_LOCK"
+  if ! flock -n 8; then
+    echo "another seed of this worktree is running; wait for it to finish" >&2
+    exit 1
   fi
-  trap release_seed_lock EXIT
 }
-release_seed_lock() { [[ "$(cat "$SEED_LOCK" 2>/dev/null)" != "$$" ]] || rm -f -- "$SEED_LOCK"; }
 
 # A SIGKILLed seed leaves its port-forward running. Stop it only if that PID is still a port-forward of this
 # script's command line owned by you; a reused PID is left alone.
@@ -186,7 +181,6 @@ cleanup_native_accounts() {
 # Cleans up, then ends the seed with the signal it received.
 interrupt_native_accounts() {
   cleanup_native_accounts
-  release_seed_lock
   trap - "$1"
   kill -"$1" "$$"
 }
@@ -197,7 +191,7 @@ seed_native_accounts() {
   local pod
   local port=""
   local database_password_value
-  trap 'cleanup_native_accounts; release_seed_lock' EXIT
+  trap cleanup_native_accounts EXIT
   trap 'interrupt_native_accounts HUP' HUP
   trap 'interrupt_native_accounts INT' INT
   trap 'interrupt_native_accounts TERM' TERM
@@ -210,7 +204,8 @@ seed_native_accounts() {
   NATIVE_FORWARD_LOG="$(mktemp)"
 
   kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" port-forward --address 127.0.0.1 "pod/${pod}" :5432 \
-    > "$NATIVE_FORWARD_LOG" 2>&1 &
+    > "$NATIVE_FORWARD_LOG" 2>&1 8>&- &
+  # 8>&- above: the port-forward must not inherit the seed lock, or a killed seed's forward would block the next.
   NATIVE_FORWARD_PID=$!
   mkdir -p "$(dirname "$FORWARD_PID_FILE")"
   echo "$NATIVE_FORWARD_PID" > "$FORWARD_PID_FILE"
@@ -240,8 +235,7 @@ seed_native_accounts() {
     TADOKU_DEV_READER_PASSWORD="$READER_PASSWORD" \
     "$NATIVE_RUNNER" canonical-development-accounts --admin-id "$admin_id" --reader-id "$reader_id" || status=$?
   cleanup_native_accounts
-  trap - HUP INT TERM
-  trap release_seed_lock EXIT
+  trap - EXIT HUP INT TERM
   if [ "$status" -ne 0 ]; then
     echo "native fixture accounts were not seeded; nothing else was changed" >&2
     exit "$status"
@@ -320,10 +314,16 @@ run_seed_sql() {
 
 require_cmd kubectl
 require_cmd bazel
+require_cmd flock
 cluster_server="$(kubectl --context "$KUBE_CONTEXT" config view --minify --output=jsonpath='{.clusters[0].cluster.server}')"
 if [ "$cluster_server" != "https://omni.lab:8100" ]; then
   echo "refusing to seed: homelab-talos-dev must point to https://omni.lab:8100" >&2
   exit 1
+fi
+if [[ ${1:-} != --execute ]]; then
+  echo "dry run: would seed tadoku/prod on ${DB_NAMESPACE}/${DB_NAME} with Dev Admin (${ADMIN_EMAIL}), Dev Reader"
+  echo "(${READER_EMAIL}), their roles and contests, and scripts/dev/seed/*.sql; rerun with --execute (make dev-seed EXECUTE=1)"
+  exit 0
 fi
 acquire_seed_lock
 stop_stale_port_forward

@@ -180,6 +180,9 @@ STEPS = {
     "verify-workflows.yaml verify: Check the workflow security and release policy @ff354033": [
         "node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs", "node tools/ci/workflowpolicy.mjs"],
     "verify-ops-scripts.yaml test: Install certutil @c7cf4f48": "ci-only: installs a runner package",
+    "verify-dev-scripts.yaml test: Run each script test @a0a15447": [
+        'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh '
+        'frontend/scripts/bump-transitive_test.sh; do "$test" || exit 1; done'],
     "verify-ops-scripts.yaml test: Run each scripts/ops test against disposable services @5465bf26": [
         'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'],
 }

@@ -1,6 +1,8 @@
+import type { AddressInfo } from 'node:net'
 import { createServer } from './server.ts'
 
-const port = Number(process.env.PORT || 8080)
-const server = createServer().listen(port, () => console.log(`tadoku-email listening on :${port}`))
+const server = createServer().listen(Number(process.env.PORT || 8080), () => {
+  console.log(`tadoku-email listening on :${(server.address() as AddressInfo).port}`)
+})
 
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => server.close())

@@ -1,10 +1,29 @@
 load("@aspect_rules_js//js:defs.bzl", "js_binary")
 load("@aspect_rules_ts//ts:defs.bzl", "ts_config", "ts_project")
+load("@bazel_lib//lib:write_source_files.bzl", "write_source_files")
 load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@npm//services/tadoku-email:openapi-typescript/package_json.bzl", openapi_typescript_bin = "bin")
 load("@npm//services/tadoku-email:vitest/package_json.bzl", vitest_bin = "bin")
 load("//tools/js:node_image.bzl", "node_image")
 
 npm_link_all_packages(name = "node_modules")
+
+SRCS = glob(
+    [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+    ],
+    exclude = ["src/**/*.test.ts"],
+)
+
+DEPS = [
+    ":node_modules/@types/node",
+    ":node_modules/@types/react",
+    ":node_modules/react",
+    ":node_modules/react-dom",
+    ":node_modules/react-email",
+    ":node_modules/zod",
+]
 
 ts_config(
     name = "tsconfig",
@@ -14,15 +33,12 @@ ts_config(
 
 ts_project(
     name = "lib",
-    srcs = glob(
-        ["src/**/*.ts"],
-        exclude = ["src/**/*.test.ts"],
-    ),
+    srcs = SRCS,
     out_dir = "dist",
     root_dir = "src",
     transpiler = "tsc",
     tsconfig = ":tsconfig",
-    deps = [":node_modules/@types/node"],
+    deps = DEPS,
 )
 
 js_binary(
@@ -38,27 +54,55 @@ node_image(
     exposed_ports = ["8080/tcp"],
 )
 
-# Typechecks sources and tests together (generates :tests_typecheck_test).
-ts_project(
-    name = "tests",
-    srcs = glob(["src/**/*.ts"]),
-    no_emit = True,
-    tsconfig = ":tsconfig",
-    validate = False,
-    deps = [
-        ":node_modules/@types/node",
-        ":node_modules/vitest",
+# Types for the spec's schemas. bazel run :openapi_types updates src/gen/openapi.ts.
+openapi_typescript_bin.openapi_typescript(
+    name = "openapi_types_gen",
+    srcs = ["//services/tadoku-email/spec"],
+    outs = ["openapi.gen.ts"],
+    args = [
+        "$(rootpath //services/tadoku-email/spec)",
+        "--output",
+        "$(rootpath openapi.gen.ts)",
     ],
 )
 
+write_source_files(
+    name = "openapi_types",
+    files = {"src/gen/openapi.ts": ":openapi_types_gen"},
+)
+
+# Typechecks sources and tests together (generates :tests_typecheck_test).
+ts_project(
+    name = "tests",
+    srcs = glob([
+        "src/**/*.ts",
+        "src/**/*.tsx",
+    ]),
+    no_emit = True,
+    tsconfig = ":tsconfig",
+    validate = False,
+    deps = DEPS + [
+        ":node_modules/vitest",
+        ":node_modules/yaml",
+    ],
+)
+
+# The unit tests, and the render E2E against the built :tadoku-email binary.
 vitest_bin.vitest_test(
     name = "vitest",
     size = "small",
     args = ["run"],
     chdir = package_name(),
-    data = glob(["src/**/*.ts"]) + [
+    data = glob([
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "snapshots/*",
+    ]) + DEPS + [
         "package.json",
         ":node_modules/vitest",
+        ":node_modules/yaml",
+        ":tadoku-email",
         ":tsconfig",
+        "//services/tadoku-email/spec",
     ],
 )

@@ -1,0 +1,9 @@
+RECOVER YOUR TADOKU ACCOUNT
+
+Someone asked to recover the Tadoku account for this email address. Use this link to recover it:
+
+Recover account https://account.tadoku.app/api/internal/identity/recovery/preview-token?return_to=https%3A%2F%2Ftadoku.app%2Fsettings%3Ftab%3Dsecurity%26from%3Demail
+
+This link expires in one hour. If you did not request it, you can ignore this email.
+
+You received this email because of activity on your Tadoku account at https://tadoku.app.

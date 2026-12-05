@@ -1,0 +1,9 @@
+YOUR ACCOUNT WAS DELETED
+
+Your Tadoku account was deleted on December 5, 2026 at 06:30 UTC.
+
+Your sign-in, your logs outside finished contests and your registrations in running contests were removed. Finished contests keep your scores as "Deleted participant", and contests you organized continue under "Deleted organizer".
+
+If you did not ask for this, contact Tadoku support.
+
+You received this email because of activity on your Tadoku account at https://tadoku.app.

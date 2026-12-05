@@ -41,7 +41,7 @@ describe('GET /healthz', () => {
 })
 
 describe('POST /render', () => {
-  it.each(['account.recovery', 'constructor', '__proto__', 'toString'])(
+  it.each(['account.unknown', 'constructor', '__proto__', 'toString'])(
     'rejects the unregistered template %s with 400',
     async (template) => {
       await expectError(await render(JSON.stringify({ template, data: {} })), 400)
@@ -99,6 +99,11 @@ describe('POST /render', () => {
     ['missing data', JSON.stringify({ template: 'account.recovery' })],
     ['array data', JSON.stringify({ template: 'account.recovery', data: [] })],
     ['a non-string data value', JSON.stringify({ template: 'account.recovery', data: { recovery_url: 1 } })],
+    ['an http recovery_url', JSON.stringify({ template: 'account.recovery', data: { recovery_url: 'http://tadoku.app' } })],
+    [
+      'a changed_at that is not RFC3339',
+      JSON.stringify({ template: 'account.email_changed', data: { new_email: 'a@example.com', changed_at: 'today' } }),
+    ],
   ])('rejects %s with 400', async (_, body) => {
     await expectError(await render(body), 400)
   })

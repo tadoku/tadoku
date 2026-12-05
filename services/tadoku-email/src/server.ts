@@ -1,7 +1,9 @@
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { registry } from './registry.ts'
+import type { components } from './gen/openapi.ts'
+import { isTemplateName, registry, type RenderResponse } from './registry.ts'
 
-type RenderRequest = { template: string; data: Record<string, string> }
+type RenderRequest = components['schemas']['RenderRequest']
+type ErrorBody = components['schemas']['Error']
 
 const maxBodyBytes = 1024 * 1024
 
@@ -35,13 +37,13 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     send(res, 400, { error: request })
     return
   }
-  const template = Object.hasOwn(registry, request.template) ? registry[request.template] : undefined
-  if (!template) {
-    send(res, 400, { error: `unknown template ${request.template}` })
+
+  const result = await registry[request.template].render(request.data)
+  if (!result.ok) {
+    send(res, 400, { error: `invalid data for ${request.template}: ${result.error}` })
     return
   }
-
-  send(res, 200, await template(request.data))
+  send(res, 200, result.email)
 }
 
 // Returns undefined when the body is over the limit. It still drains the rest, so the response can be sent.
@@ -68,6 +70,7 @@ function parseRenderRequest(body: string): RenderRequest | string {
   if (!isObject(data) || !Object.values(data).every((v) => typeof v === 'string')) {
     return 'data must be an object of strings'
   }
+  if (!isTemplateName(value.template)) return `unknown template ${value.template}`
   return { template: value.template, data: data as Record<string, string> }
 }
 
@@ -75,6 +78,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function send(res: ServerResponse, status: number, body: object) {
+function send(res: ServerResponse, status: number, body: RenderResponse | ErrorBody) {
   res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body))
 }

@@ -1,4 +1,8 @@
-exports_files(
-    ["openapi.yaml"],
+load("@aspect_rules_js//js:defs.bzl", "js_library")
+
+# A js_library, so rules_js targets in //services/tadoku-email can read the spec.
+js_library(
+    name = "spec",
+    srcs = ["openapi.yaml"],
     visibility = ["//services/tadoku-email:__subpackages__"],
 )

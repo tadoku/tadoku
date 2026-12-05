@@ -1,5 +1,6 @@
 # Each entry needs a reason and an expiry. Delete an entry once the base image ships the fix.
 # OpenSSL QUIC denial of service in distroless base-debian13's libssl3t64 3.5.9 (fixed in 3.5.10-1~deb13u1).
 # The images run pure Go binaries that never load libssl.
+# tadoku-email's Node never loads libssl but bundles OpenSSL 3.5.9; the service serves plain HTTP and never enables QUIC.
 CVE-2026-107494 exp:2027-01-04
 CVE-2026-124709 exp:2027-01-04

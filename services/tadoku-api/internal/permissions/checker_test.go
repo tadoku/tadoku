@@ -48,7 +48,6 @@ func TestCheckerAuthentication(t *testing.T) {
 	}
 }
 
-// TestCheckerBatchesWithoutStorage gives the checker no Tuples, so a batch that reached storage would panic.
 func TestCheckerAppliesBaselineBanPolicy(t *testing.T) {
 	t.Parallel()
 	ctx := productionContext(t)
@@ -76,6 +75,7 @@ func TestCheckerAppliesBaselineBanPolicy(t *testing.T) {
 	checkKind(t, "no ban policy ran AllowedEach", err, errx.Unavailable)
 }
 
+// TestCheckerBatchesWithoutStorage gives the checker no Tuples, so a batch that reached storage would panic.
 func TestCheckerBatchesWithoutStorage(t *testing.T) {
 	t.Parallel()
 	ctx := productionContext(t)

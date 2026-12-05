@@ -61,16 +61,6 @@ The harness replaces every stored relationship with the
 [production baseline](./scenario-fixtures.md#production-baseline) and the rows
 in `relationships.json`, so an absent file grants no roles.
 
-### Relationship files
-
-The harness replaces every stored relationship with the
-[production baseline](./scenario-fixtures.md#production-baseline) and the rows
-in `relationships.json`, so an absent file grants no roles. A row's tenant must
-be registered by then: for a test tenant, insert its registry row in the case's
-`setup.sql` with `on conflict (key) do nothing`. Scenario cases put test-tenant
-SQL in `setup.<role>.sql`; see
-[Golden cases and journeys as scenarios](./scenario-fixtures.md#golden-cases-and-journeys-as-scenarios).
-
 ### Comparison
 
 - Never rewrite SQL inside a test connector or rewrite response fields. The one

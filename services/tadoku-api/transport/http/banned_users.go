@@ -22,7 +22,7 @@ func RejectBannedUsers(
 				r = r.WithContext(permissions.WithBanState(r.Context(), permissions.NotBanned()))
 			case permissions.AdmittedBanUnknown:
 				userID, _ := identity.ActorID(r.Context())
-				logger.ErrorContext(r.Context(), "banned-user check unavailable; allowing request",
+				logger.ErrorContext(r.Context(), "banned-user check unavailable; actor checks will be unavailable",
 					"subject", userID, "error", admission.Err,
 				)
 				ctx := permissions.WithBanState(r.Context(), permissions.BanUnknown(admission.Err))

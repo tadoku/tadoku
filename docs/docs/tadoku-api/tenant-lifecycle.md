@@ -29,9 +29,9 @@ teardown, `tadoku-tenant inspect --tenant <key>` prints `"exists":false`.
 
 ## Email access tokens
 
-Run `tadoku-tenant access-token create` from a cluster shell with the intended
-database credentials, never from a Kubernetes Job or an API. Store the printed
-token privately; it cannot be recovered.
+Run `tadoku-tenant access-token` attached to a cluster shell with the intended
+database credentials; never create tokens through a Kubernetes Job, redirected
+log, CI step or API. Store the printed token privately; it cannot be recovered.
 
 ```sh
 tadoku-tenant access-token create --tenant tadoku/branch-0123abcd \

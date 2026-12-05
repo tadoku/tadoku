@@ -24,28 +24,43 @@ function classTokens(value) {
 }
 
 // The utilities a className attribute produces on every branch: a conditional or `&&` adds only what all its outcomes share.
-function requiredTokens(node) {
+// `resolve` maps an identifier to the string a const binds it to, so className={saveClasses} reads its classes.
+function requiredTokens(node, resolve) {
   if (!node) return []
+  const inner = child => requiredTokens(child, resolve)
   const split = text => text.split(/\s+/).filter(Boolean)
   switch (node.type) {
     case 'Literal': return typeof node.value === 'string' ? split(node.value) : []
-    case 'JSXExpressionContainer': return requiredTokens(node.expression)
-    case 'TemplateLiteral': return [...node.quasis.flatMap(quasi => split(quasi.value.cooked ?? '')), ...node.expressions.flatMap(requiredTokens)]
-    case 'CallExpression': return node.arguments.flatMap(requiredTokens)
-    case 'ArrayExpression': return node.elements.flatMap(requiredTokens)
+    case 'JSXExpressionContainer': return inner(node.expression)
+    case 'TemplateLiteral': return [...node.quasis.flatMap(quasi => split(quasi.value.cooked ?? '')), ...node.expressions.flatMap(inner)]
+    case 'CallExpression': return node.arguments.flatMap(inner)
+    case 'ArrayExpression': return node.elements.flatMap(inner)
     // clsx({btn: true, primary: active}) always emits btn.
     case 'ObjectExpression': return node.properties.filter(item => item.type === 'Property' && item.value.type === 'Literal' && item.value.value === true)
-      .flatMap(item => item.key.type === 'Identifier' ? [item.key.name] : requiredTokens(item.key))
+      .flatMap(item => item.key.type === 'Identifier' ? [item.key.name] : inner(item.key))
     case 'ConditionalExpression': {
-      const other = requiredTokens(node.alternate)
-      return requiredTokens(node.consequent).filter(token => other.includes(token))
+      const other = inner(node.alternate)
+      return inner(node.consequent).filter(token => other.includes(token))
     }
     case 'LogicalExpression': {
       if (node.operator === '&&') return []
-      const other = requiredTokens(node.right)
-      return requiredTokens(node.left).filter(token => other.includes(token))
+      const other = inner(node.right)
+      return inner(node.left).filter(token => other.includes(token))
+    }
+    case 'Identifier': {
+      const init = resolve?.(node)
+      return init ? requiredTokens(init) : []
     }
     default: return []
+  }
+}
+
+const constString = context => id => {
+  for (let scope = context.sourceCode.getScope(id); scope; scope = scope.upper) {
+    const variable = scope.set.get(id.name)
+    if (!variable) continue
+    const definition = variable.defs.find(item => item.type === 'Variable' && item.parent?.kind === 'const')
+    return definition?.node.init
   }
 }
 
@@ -66,7 +81,7 @@ const btnClasses = {
         const button = element === 'button' || (element === 'input' && buttonTypes.has(staticValue(attribute(node, 'type'))))
         if (!button && !['input', 'select', 'textarea'].includes(element)) return
         const tokens = classTokens(attribute(node, 'className')?.value)
-        if (button && !requiredTokens(attribute(node, 'className')?.value).includes('btn')) {
+        if (button && !requiredTokens(attribute(node, 'className')?.value, constString(context)).includes('btn')) {
           context.report({node, message: 'Style a legacy button with the ui classes: btn plus primary, secondary, danger or ghost'})
           return
         }

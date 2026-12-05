@@ -83,11 +83,8 @@ function scan(node, found, nested = false) {
     node.forEach(child => scan(child, found, nested))
     return found
   }
-  // `const {subscribe: watch} = store` makes `watch(...)` a subscription too.
-  if (node.type === 'Property' && node.parent?.type === 'ObjectPattern' && subscriptions.has(propertyName(node.key)) &&
-    node.value?.type === 'Identifier') (found.aliases ??= new Set()).add(node.value.name)
   if (node.type === 'CallExpression' && (subscriptions.has(calleeName(node.callee)) ||
-    (node.callee.type === 'Identifier' && found.aliases?.has(node.callee.name)))) found.calls.push(node)
+    (node.callee.type === 'Identifier' && found.renamed?.has(node.callee.name)))) found.calls.push(node)
   if (node.type === 'ReturnStatement' && !nested) found.returns.push(node)
   const inner = nested || functionTypes.has(node.type)
   for (const [key, value] of Object.entries(node)) if (key !== 'parent' && value && typeof value === 'object') scan(value, found, inner)
@@ -96,7 +93,29 @@ function scan(node, found, nested = false) {
 
 
 // `x as T`, `x!` and `x satisfies T` return x.
-const isSubscribe = node => node?.type === 'CallExpression' && calleeName(node.callee) === 'subscribe'
+const isSubscribe = (node, renamed) => node?.type === 'CallExpression' && (calleeName(node.callee) === 'subscribe' ||
+  (node.callee.type === 'Identifier' && renamed?.get(node.callee.name) === 'subscribe'))
+
+/**
+ * `const {subscribe: watch} = store` anywhere in the file makes `watch(...)` a subscription.
+ * ponytail: matched by name across the file, not by scope; resolve bindings if a same-named local ever collides.
+ */
+function renamedSubscriptions(program) {
+  const renamed = new Map()
+  const visit = node => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) return node.forEach(visit)
+    if (node.type === 'ObjectPattern') {
+      for (const property of node.properties) {
+        const name = property.type === 'Property' && propertyName(property.key)
+        if (name && subscriptions.has(name) && property.value?.type === 'Identifier') renamed.set(property.value.name, name)
+      }
+    }
+    for (const [key, value] of Object.entries(node)) if (key !== 'parent' && value && typeof value === 'object') visit(value)
+  }
+  visit(program)
+  return renamed
+}
 
 const unwrap = node => ['TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression'].includes(node?.type) ? unwrap(node.expression) : node
 
@@ -131,12 +150,12 @@ function reads(node, names) {
  * variable bound to one, is its own cleanup only when the effect has started nothing else. Whether the cleanup stops
  * everything is left to review.
  */
-function cleansUp(callback) {
+function cleansUp(callback, renamed) {
   const body = callback.body.body
-  const { calls, returns } = scan(callback.body, { calls: [], returns: [] })
+  const { calls, returns } = scan(callback.body, { calls: [], returns: [], renamed })
   // Calls inside a returned cleanup run at unmount, and a directly returned subscription is its own cleanup.
   const cleanups = returns.filter(r => functionTypes.has(unwrap(r.argument)?.type)).map(r => unwrap(r.argument))
-  const returned = new Set(returns.map(r => unwrap(r.argument)).filter(isSubscribe))
+  const returned = new Set(returns.map(r => unwrap(r.argument)).filter(node => isSubscribe(node, renamed)))
   const started = calls.filter(call => !returned.has(call) && !cleanups.some(fn => within(fn, call)))
   if (!started.length) return true
   const helpers = new Map(body.flatMap(definedHelpers))
@@ -162,7 +181,7 @@ function cleansUp(callback) {
     if (value?.type !== 'Identifier') return false
     const init = unwrap(initOf(value.name))
     if (functionTypes.has(init?.type)) return true
-    return isSubscribe(init) && started.every(call => call === init || call.range[0] > at.range[0])
+    return isSubscribe(init, renamed) && started.every(call => call === init || call.range[0] > at.range[0])
   }
   const endsWithCleanup = last?.type === 'ReturnStatement' && cleanupAt(last.argument, last)
   // After something starts, an earlier return must hand back a cleanup too.
@@ -179,7 +198,9 @@ export const effectCleanup = {
   } },
   create(context) {
     const aliases = new Set()
+    let renamed
     return {
+      Program(node) { renamed = renamedSubscriptions(node) },
       ImportDeclaration(node) {
         if (node.source.value !== 'react') return
         for (const specifier of node.specifiers) {
@@ -195,12 +216,12 @@ export const effectCleanup = {
           // An expression body returns its value: a cleanup function, or what `subscribe` returns, which unsubscribes
           // only the subscription it made itself.
           const body = unwrap(callback.body)
-          const calls = scan(callback.body, { calls: [], returns: [] }).calls
-          const cleans = functionTypes.has(body.type) || (isSubscribe(body) && calls.every(call => call === body))
+          const calls = scan(callback.body, { calls: [], returns: [], renamed }).calls
+          const cleans = functionTypes.has(body.type) || (isSubscribe(body, renamed) && calls.every(call => call === body))
           if (!cleans && calls.length) context.report({node: callback, messageId: 'missing'})
           return
         }
-        if (!cleansUp(callback)) context.report({node: callback, messageId: 'missing'})
+        if (!cleansUp(callback, renamed)) context.report({node: callback, messageId: 'missing'})
       },
     }
   },

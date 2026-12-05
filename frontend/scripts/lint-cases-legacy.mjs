@@ -36,4 +36,5 @@ export const legacyCases = [
   ['apps/webv2/app', 'legacy-handle-submit-alias', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const {handleSubmit: validate} = useForm(); return <form onSubmit={validate(save)} /> }', null],
   ['apps/webv2/app', 'legacy-btn-clsx-array', 'import clsx from "clsx"; export const Save = () => <button type="button" className={clsx(["btn", "primary"])}>Save</button>', null],
   ['apps/webv2/app', 'legacy-row-hex-alpha', 'export const Rows = () => <div className="table-container"><table className="default"><tbody><tr className="bg-[#0000000d]" /></tbody></table></div>', null],
+  ['apps/webv2/app', 'legacy-btn-class-constant', 'const saveClasses = "btn primary"; export const Save = () => <button type="button" className={saveClasses}>Save</button>', null],
 ]

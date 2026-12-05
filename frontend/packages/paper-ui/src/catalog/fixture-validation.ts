@@ -133,7 +133,7 @@ export function validateFixtureInto(
     (FIXTURE_OVERLAY_PATTERN.test(
       `${fixture.code ?? ""}\n${typeof fixture.render === "function" ? Function.prototype.toString.call(fixture.render) : ""}`,
     ) ||
-      FIXTURE_OVERLAY_NAME.test(`${fixture.id} ${fixture.tags.join(" ")}`))
+      FIXTURE_OVERLAY_NAME.test(`${fixture.id} ${Array.isArray(fixture.tags) ? fixture.tags.join(" ") : ""}`))
   ) {
     addIssue(
       issues,

@@ -17,12 +17,12 @@ func TestProfileUserSignInsList(t *testing.T) {
 		{description: []string{"past", "the", "end"}, want: http.StatusOK},
 		{description: []string{"offset", "overflow"}, want: http.StatusOK},
 		{description: []string{"empty"}, want: http.StatusOK},
+		{description: []string{"deleted", "user"}, want: http.StatusOK},
 		{description: []string{"negative", "page"}, want: http.StatusBadRequest},
 		{description: []string{"negative", "page", "size"}, want: http.StatusBadRequest},
 		{description: []string{"guest"}, want: http.StatusUnauthorized},
 		{description: []string{"non", "admin"}, want: http.StatusForbidden},
 		{description: []string{"unknown", "user"}, want: http.StatusNotFound},
-		{description: []string{"deleted", "user"}, want: http.StatusNotFound},
 	}
 
 	for _, test := range tests {

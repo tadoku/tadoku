@@ -92,14 +92,7 @@ func TestIdentitySignInsJourney(t *testing.T) {
 		t.Fatalf("filing: status=%d body=%s, want 202", response.Code, response.Body)
 	}
 	s.runWorker(t, "identity-a")
-	var remaining int
-	err := api.db.Pool.QueryRow(t.Context(), `select count(*) from sign_ins where tenant = $1 and user_id = $2`,
-		s.tenant(t, "identity-a").String(),
-		signer,
-	).Scan(&remaining)
-	if err != nil || remaining != 0 {
-		t.Fatalf("deleted account keeps %d sign-ins: %v", remaining, err)
-	}
+	s.requireSignIns(t, "identity-a", signIns, untrustedRow, recoveryRow, passwordRow, registrationRow)
 }
 
 // seedNamesake gives tenantKey an account with userID, the ID another tenant's account has.

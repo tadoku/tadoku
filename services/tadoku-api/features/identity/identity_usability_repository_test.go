@@ -57,7 +57,14 @@ func TestUsabilityGuardsMatchDomainRule(t *testing.T) {
 			name: "CreateSession",
 			matches: func(c credentials) (bool, error) {
 				session := AuthenticatedSession{Account: c.account, AuthenticatedAt: now, ExpiresAt: now.Add(time.Hour)}
-				err := repository.createSession(ctx, session, "token-"+c.account.ID.String(), c.passwordHash)
+				err := repository.createSession(
+					ctx,
+					session,
+					"token-"+c.account.ID.String(),
+					c.passwordHash,
+					signInPassword,
+					Device{},
+				)
 				if errors.Is(err, ErrWrongPassword) {
 					return false, nil
 				}

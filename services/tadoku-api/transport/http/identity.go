@@ -22,6 +22,7 @@ type identityRequestKey struct{}
 type identityRequestMetadata struct {
 	cookies api.IdentityCookieHeader
 	ip      string
+	device  api.IdentityDevice
 }
 
 func (s *server) withIdentityRequest(next openapi.StrictHandlerFunc, operation string) openapi.StrictHandlerFunc {
@@ -56,6 +57,7 @@ func (s *server) withIdentityRequest(next openapi.StrictHandlerFunc, operation s
 		metadata := identityRequestMetadata{
 			cookies: api.IdentityCookieHeader(strings.Join(r.Header.Values("Cookie"), "; ")),
 			ip:      ip,
+			device:  api.NewIdentityDevice(r.Header.Get("User-Agent"), ip),
 		}
 		return next(context.WithValue(ctx, identityRequestKey{}, metadata), w, r, request)
 	}
@@ -66,7 +68,7 @@ func (s *server) IdentityRegistrationCreate(
 	request openapi.IdentityRegistrationCreateRequestObject,
 ) (openapi.IdentityRegistrationCreateResponseObject, error) {
 	metadata := ctx.Value(identityRequestKey{}).(identityRequestMetadata)
-	command := api.IdentityRegistration{IP: metadata.ip}
+	command := api.IdentityRegistration{IP: metadata.ip, Device: metadata.device}
 	if request.Body != nil {
 		command.Email = string(request.Body.Email)
 		command.DisplayName, command.Password = request.Body.DisplayName, request.Body.Password
@@ -88,7 +90,7 @@ func (s *server) IdentityLoginCreate(
 	request openapi.IdentityLoginCreateRequestObject,
 ) (openapi.IdentityLoginCreateResponseObject, error) {
 	metadata := ctx.Value(identityRequestKey{}).(identityRequestMetadata)
-	command := api.IdentityLoginCommand{IP: metadata.ip}
+	command := api.IdentityLoginCommand{IP: metadata.ip, Device: metadata.device}
 	if request.Body != nil {
 		command.Email, command.Password = string(request.Body.Email), request.Body.Password
 	}

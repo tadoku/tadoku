@@ -1,0 +1,64 @@
+---
+title: Sign-in recording
+description: The sign_ins history written with every new session, its device classification, stored IP address and user agent, retention and deletion.
+---
+
+# Sign-in recording
+
+Read this before changing how sessions are created, what a sign-in records, or
+how long sign-ins are kept.
+
+Every request that creates a session writes one row to `sign_ins` in the same
+SQL statement as the session (`RegisterAccount` and `CreateSession` in
+`services/tadoku-api/sql/identity/identity.sql`). A request that creates no
+session writes nothing, so a refused login or a replayed recovery token leaves
+no row.
+
+| Method | Request |
+| --- | --- |
+| `registration` | `POST /identity/registration` |
+| `password` | `POST /identity/login`, including a login to confirm a sensitive change |
+| `recovery_link` | `GET /identity/recovery/{token}` |
+
+## What a row holds
+
+A row holds the tenant, user, time, method, browser family and major version,
+OS family, client IP address and raw User-Agent. It keeps no token hash and no
+link to the session.
+
+The identity HTTP boundary reads the User-Agent header once and passes it with
+the resolved client IP as an `identity.Device`
+(`services/tadoku-api/features/identity/identity_device.go`), the only place
+that classifies and caps them:
+
+- **Families** are read from the full header by an ordered token table, with
+  no user-agent library. Browsers are `chrome`, `edge`, `firefox`, `safari`,
+  `opera`, `samsung_internet` and `other`; operating systems are `windows`,
+  `macos`, `ios`, `android`, `chromeos`, `linux` and `other`. Bots, crawlers
+  and headless browsers are `other` for both. Families are best effort: an
+  agent that imitates another, such as iPadOS Safari asking for desktop sites,
+  is recorded as the one it imitates.
+- **Major version** is the leading number after the browser's token, or null
+  when it is missing, zero or too large.
+- **User agent** is stored as valid UTF-8 without NUL, cut to 512 bytes at a
+  character boundary. An absent or empty header stores null.
+- **IP address** is the client IP the login throttle uses (see
+  `API_IDENTITY_TRUSTED_PROXY_CIDRS` in [Configuration](./configuration.md)),
+  stored as `inet` without an IPv6 zone and with IPv4-mapped addresses
+  unmapped. A peer address that does not parse, such as a Unix socket, stores
+  null.
+
+authv2's no-JavaScript form calls the API from authv2's server, so those
+sign-ins record the server's own User-Agent, with `other` families, and
+authv2's node IP, because that call goes through the public edge, which sets
+`X-Real-IP` to the node's address.
+
+## Privacy and retention
+
+The IP address and raw User-Agent are personal data, kept for abuse detection.
+No API response includes them. The privacy page is CMS content, so an admin
+updates it in the admin CMS.
+
+Deleting an account deletes its sign-ins through the foreign key to `accounts`,
+and deleting a tenant deletes the tenant's sign-ins through the foreign key to
+`tenants`.

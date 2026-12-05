@@ -68,7 +68,7 @@ func (s *Service) Register(ctx context.Context, registration Registration) (Logi
 		return LoginResult{}, err
 	}
 
-	if err := s.repository.register(ctx, result, string(hash)); err != nil {
+	if err := s.repository.register(ctx, result, string(hash), registration.Device); err != nil {
 		return LoginResult{}, err
 	}
 	return result, nil
@@ -108,7 +108,7 @@ func (s *Service) Login(ctx context.Context, login Login) (LoginResult, error) {
 		return LoginResult{}, ErrWrongPassword
 	}
 
-	return s.loginSession(ctx, credential)
+	return s.loginSession(ctx, credential, signInPassword, login.Device)
 }
 
 func (s *Service) Logout(ctx context.Context, header CookieHeader) (Cookie, error) {
@@ -174,7 +174,12 @@ func (s *Service) clearedCookie(ctx context.Context) Cookie {
 	return cookie
 }
 
-func (s *Service) loginSession(ctx context.Context, credential credentials) (LoginResult, error) {
+func (s *Service) loginSession(
+	ctx context.Context,
+	credential credentials,
+	method signInMethod,
+	device Device,
+) (LoginResult, error) {
 	result, err := s.newLogin(ctx, credential.account)
 	if err != nil {
 		return LoginResult{}, err
@@ -184,6 +189,8 @@ func (s *Service) loginSession(ctx context.Context, credential credentials) (Log
 		result.Session,
 		hashToken(result.Cookie.Value),
 		credential.passwordHash,
+		method,
+		device,
 	)
 	if err != nil {
 		return LoginResult{}, err

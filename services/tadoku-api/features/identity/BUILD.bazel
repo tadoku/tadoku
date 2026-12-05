@@ -7,6 +7,7 @@ go_library(
         "identity_deletion_repository.go",
         "identity_deletion_service.go",
         "identity_development_service.go",
+        "identity_device.go",
         "identity_expiry_service.go",
         "identity_read_repository.go",
         "identity_read_service.go",
@@ -45,6 +46,7 @@ go_library(
 go_test(
     name = "identity_test",
     srcs = [
+        "identity_device_test.go",
         "identity_read_service_test.go",
         "identity_recovery_service_test.go",
         "identity_service_test.go",

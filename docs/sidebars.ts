@@ -61,6 +61,7 @@ const sidebars: SidebarsConfig = {
         'tadoku-api/conventions',
         'tadoku-api/contract',
         'tadoku-api/identity',
+        'tadoku-api/sign-ins',
         'tadoku-api/account-deletion',
         'tadoku-api/database',
         'tadoku-api/jobs',

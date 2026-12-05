@@ -92,8 +92,14 @@ type LoginResult struct {
 	Session AuthenticatedSession
 	Cookie  Cookie
 }
-type Registration struct{ Email, DisplayName, Password, IP string }
-type Login struct{ Email, Password, IP string }
+type Registration struct {
+	Email, DisplayName, Password, IP string
+	Device                           Device
+}
+type Login struct {
+	Email, Password, IP string
+	Device              Device
+}
 type Recovery struct{ Email, ReturnTo, IP string }
 type RecoveryResult struct{ Emails []mail.Message }
 type RecoveryLogin struct {

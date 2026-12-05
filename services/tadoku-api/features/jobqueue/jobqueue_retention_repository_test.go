@@ -1,7 +1,6 @@
 package jobqueue
 
 import (
-	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -260,7 +259,7 @@ func TestReplayCountsActorAndReasonLimitsInCharacters(t *testing.T) {
 	reason := strings.Repeat("再", 500)
 
 	var replayID int64
-	err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		var err error
 		replayID, err = NewService(NewRepository(db.Pool)).Replay(ctx, id, actor, reason, []jobs.Type{"future.job.v2"})
 		return err

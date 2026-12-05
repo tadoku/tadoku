@@ -17,7 +17,7 @@ import (
 // waits for a login, recovery, settings write or filing that holds the account row instead of deadlocking with it.
 func (a *Application) deleteAccount(ctx context.Context, job jobs.DeleteAccountV1) error {
 	now := timex.Now(ctx)
-	err := postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.identityDeletion.LockAccountForDeletion(ctx, job.UserID); err != nil {
 			return err
 		}
@@ -33,7 +33,7 @@ func (a *Application) deleteAccount(ctx context.Context, job jobs.DeleteAccountV
 	return err
 }
 
-func (a *Application) removeAccountData(ctx context.Context, userID uuid.UUID, now time.Time) error {
+func (a *Application) removeAccountData(ctx postgres.TxContext, userID uuid.UUID, now time.Time) error {
 	removedLogs, err := a.logs.RemoveUser(ctx, userID, now)
 	if err != nil {
 		return err

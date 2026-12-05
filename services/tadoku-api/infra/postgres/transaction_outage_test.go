@@ -25,7 +25,7 @@ func TestRunInTransactionFailedBeginNeverCallsWork(t *testing.T) {
 		cancel()
 
 		called := false
-		err := postgres.RunInTransaction(ctx, db, func(context.Context) error { called = true; return nil })
+		err := postgres.RunInTransaction(ctx, db, func(postgres.TxContext) error { called = true; return nil })
 		if !errors.Is(err, context.Canceled) || called {
 			t.Errorf("canceled begin: error=%v, called=%v", err, called)
 		}
@@ -37,7 +37,7 @@ func TestRunInTransactionFailedBeginNeverCallsWork(t *testing.T) {
 		ctx := tenant.WithKey(context.Background(), tenant.Production())
 
 		called := false
-		err := postgres.RunInTransaction(ctx, db, func(context.Context) error { called = true; return nil })
+		err := postgres.RunInTransaction(ctx, db, func(postgres.TxContext) error { called = true; return nil })
 		if err == nil || called {
 			t.Errorf("closed-pool begin: error=%v, called=%v", err, called)
 		}
@@ -63,7 +63,7 @@ func TestRunInTransactionFailedBeginNeverCallsWork(t *testing.T) {
 		defer stop()
 
 		called := false
-		err := postgres.RunInTransaction(blocked, db, func(context.Context) error { called = true; return nil })
+		err := postgres.RunInTransaction(blocked, db, func(postgres.TxContext) error { called = true; return nil })
 		if !errors.Is(err, context.DeadlineExceeded) || called {
 			t.Errorf("blocked begin: error=%v, called=%v", err, called)
 		}
@@ -101,7 +101,7 @@ func TestDatabaseOutagesAreUnavailable(t *testing.T) {
 		defer db.Close()
 
 		called := false
-		err = postgres.RunInTransaction(ctx, db, func(context.Context) error { called = true; return nil })
+		err = postgres.RunInTransaction(ctx, db, func(postgres.TxContext) error { called = true; return nil })
 		var connectError *pgconn.ConnectError
 		if errx.KindOf(err) != errx.Unavailable || !errors.As(err, &connectError) || called {
 			t.Errorf("unreachable begin: kind=%v, error=%v, called=%v", errx.KindOf(err), err, called)
@@ -127,7 +127,7 @@ func TestDatabaseOutagesAreUnavailable(t *testing.T) {
 			ctx, f := newFixture(t)
 
 			calls := 0
-			err := postgres.RunInTransaction(ctx, f.db, func(child context.Context) error {
+			err := postgres.RunInTransaction(ctx, f.db, func(child postgres.TxContext) error {
 				calls++
 				if err := f.books.Add(child, 1, "lost with the backend"); err != nil {
 					return err
@@ -201,7 +201,7 @@ func TestRunInTransactionClassifiesOnlyOutageSQLSTATEs(t *testing.T) {
 		{name: "no rows", err: pgx.ErrNoRows, want: errx.Unknown},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			err := postgres.RunInTransaction(ctx, db, func(context.Context) error { return test.err })
+			err := postgres.RunInTransaction(ctx, db, func(postgres.TxContext) error { return test.err })
 
 			if got := errx.KindOf(err); got != test.want {
 				t.Errorf("kind=%v, want %v", got, test.want)

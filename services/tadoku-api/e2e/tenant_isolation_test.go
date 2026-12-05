@@ -133,8 +133,13 @@ func TestTenantIsolation(t *testing.T) {
 	}
 
 	queue := jobqueue.NewService(jobqueue.NewRepository(api.db.AppPool))
+	enqueue := func(ctx context.Context, batch ...jobs.Job) error {
+		return postgres.RunInTransaction(ctx, api.db.AppPool, func(ctx postgres.TxContext) error {
+			return queue.Enqueue(ctx, batch...)
+		})
+	}
 	for _, queueContext := range []context.Context{tenant.WithKey(t.Context(), tenant.Production()), ctx} {
-		if err := queue.Enqueue(
+		if err := enqueue(
 			queueContext,
 			jobs.InvalidateContestLeaderboardV1{ContestID: uuid.New()},
 			jobs.InvalidateOfficialLeaderboardV1{Year: 2026},
@@ -160,7 +165,7 @@ func TestTenantIsolation(t *testing.T) {
 	}
 	runIsolationWorker(t, branch, 0, testJobs)
 
-	if err := queue.Enqueue(ctx, jobs.InvalidateOfficialLeaderboardV1{Year: 2026}); err != nil {
+	if err := enqueue(ctx, jobs.InvalidateOfficialLeaderboardV1{Year: 2026}); err != nil {
 		t.Fatal(err)
 	}
 	testJobs++
@@ -170,7 +175,7 @@ func TestTenantIsolation(t *testing.T) {
 	}
 	runIsolationWorker(t, base, productionJobs, testJobs)
 
-	if err := queue.Enqueue(ctx, jobs.InvalidateOfficialLeaderboardV1{Year: 2026}); err != nil {
+	if err := enqueue(ctx, jobs.InvalidateOfficialLeaderboardV1{Year: 2026}); err != nil {
 		t.Fatal(err)
 	}
 	claimed, err := queue.Claim(ctx, jobs.LeaderboardInvalidateOfficialV1, 1, time.Second, 5)

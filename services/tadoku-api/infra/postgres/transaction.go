@@ -196,13 +196,23 @@ func (row batchRow) Scan(dest ...any) error {
 	return classify(err)
 }
 
+// TxContext is the context of an open RunInTransaction callback. Only RunInTransaction creates a usable one, so a
+// function that takes a TxContext cannot be called outside a transaction; the zero value panics on use, and one kept
+// after its callback returns fails every statement. Pass it on as a context.Context to join the transaction.
+type TxContext struct{ ctx context.Context }
+
+func (tx TxContext) Deadline() (time.Time, bool) { return tx.ctx.Deadline() }
+func (tx TxContext) Done() <-chan struct{}       { return tx.ctx.Done() }
+func (tx TxContext) Err() error                  { return tx.ctx.Err() }
+func (tx TxContext) Value(key any) any           { return tx.ctx.Value(key) }
+
 // All transaction work must finish in the callback. Nested scopes are rejected;
 // cross-feature operations share this one outer context. Keep network, cache,
 // and asynchronous work outside the callback. Independent transactions may run
 // concurrently; SQL within a transaction must not run in parallel.
 //
 // A commit error can leave persistence uncertain; do not retry the callback.
-func RunInTransaction(ctx context.Context, db *pgxpool.Pool, work func(context.Context) error) (err error) {
+func RunInTransaction(ctx context.Context, db *pgxpool.Pool, work func(TxContext) error) (err error) {
 	defer func() { err = classify(err) }()
 
 	if s, ok := ctx.Value(scopeKey{}).(*scope); ok {
@@ -240,7 +250,7 @@ func RunInTransaction(ctx context.Context, db *pgxpool.Pool, work func(context.C
 		return fmt.Errorf("postgres: set transaction scope: %w", err)
 	}
 
-	if err := work(context.WithValue(ctx, scopeKey{}, s)); err != nil {
+	if err := work(TxContext{ctx: context.WithValue(ctx, scopeKey{}, s)}); err != nil {
 		return err
 	}
 

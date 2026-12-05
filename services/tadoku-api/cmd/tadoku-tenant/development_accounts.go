@@ -95,7 +95,7 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 	if canonical {
 		fixtures := []identity.DevelopmentAccount{adminAccount, readerAccount}
 		ctx = tenant.WithKey(ctx, tenant.Production())
-		return postgres.RunInTransaction(ctx, pool, func(ctx context.Context) error {
+		return postgres.RunInTransaction(ctx, pool, func(ctx postgres.TxContext) error {
 			return identity.SeedCanonicalDevelopmentAccounts(ctx, identity.NewRepository(pool), fixtures)
 		})
 	}

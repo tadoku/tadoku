@@ -18,7 +18,7 @@ func (a *Application) IdentityRequestAccountDeletion(
 	}
 
 	var cookie identity.Cookie
-	err = postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		userID, cleared, err := a.identity.RequestAccountDeletion(ctx, deletion)
 		if err != nil {
 			return err

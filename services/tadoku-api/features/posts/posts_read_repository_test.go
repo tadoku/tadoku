@@ -1,7 +1,6 @@
 package posts_test
 
 import (
-	"context"
 	"errors"
 	"math"
 	"reflect"
@@ -93,7 +92,7 @@ func TestPostsRepositoryFindUsesCurrentContentAndNamespace(t *testing.T) {
 	}
 
 	wantRollback := errors.New("roll back post read")
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		executor, err := postgres.Executor(ctx, db.Pool)
 		if err != nil {
 			return err

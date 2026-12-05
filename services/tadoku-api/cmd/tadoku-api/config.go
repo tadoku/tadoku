@@ -131,6 +131,9 @@ func loadConfig() (config, error) {
 		}
 		cfg.identityTrustedProxies = append(cfg.identityTrustedProxies, prefix)
 	}
+	if cfg.Production && len(cfg.identityTrustedProxies) == 0 {
+		return config{}, fmt.Errorf("validate config: production requires IdentityTrustedProxyCIDRs")
+	}
 
 	cfg.Postgres, err = postgresconfig.Load("API_POSTGRES", "API_POSTGRES_URL")
 	if err != nil {

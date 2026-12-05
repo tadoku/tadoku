@@ -23,10 +23,6 @@ The contract types the account `email` as a plain string, not `format: email`,
 because responses carry the stored address, which may be an imported address
 that is not RFC-valid.
 
-Production must configure its own trusted ingress boundary in
-`API_IDENTITY_TRUSTED_PROXY_CIDRS`. Without it, every client behind one proxy
-shares that proxy's login, registration and recovery budgets.
-
 Registration admission fails closed because it bounds the bcrypt work one
 address can cause. Recovery admission charges known and unknown addresses
 identically, so neither the answer nor the budget reveals whether an account

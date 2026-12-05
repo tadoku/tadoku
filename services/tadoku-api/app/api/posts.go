@@ -62,7 +62,7 @@ func (a *Application) CreatePost(ctx context.Context, parameters CreatePostParam
 	}
 
 	var result *posts.Post
-	err := postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) (err error) {
+	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) (err error) {
 		if err := a.posts.CreatePost(ctx, parameters); err != nil {
 			return err
 		}
@@ -83,7 +83,7 @@ func (a *Application) UpdatePost(ctx context.Context, parameters UpdatePostParam
 	}
 
 	var result *posts.Post
-	err := postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) (err error) {
+	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) (err error) {
 		if err := a.posts.UpdatePost(ctx, parameters); err != nil {
 			return err
 		}

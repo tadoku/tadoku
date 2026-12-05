@@ -27,7 +27,7 @@ func NewApplication(pool *pgxpool.Pool, cache *leaderboard.Cache, flipt *fliptma
 }
 
 func (app *Application) Provision(ctx context.Context, key tenant.TestKey, features []fliptmanagement.Resource) error {
-	if err := app.registry(ctx, key, true, func(ctx context.Context, q *queries.Queries) error {
+	if err := app.registry(ctx, key, true, func(ctx postgres.TxContext, q *queries.Queries) error {
 		if err := q.InsertTestTenant(ctx, key.String()); err != nil {
 			return err
 		}
@@ -58,14 +58,14 @@ func (app *Application) Teardown(ctx context.Context, key tenant.TestKey) error 
 	if err := app.flipt.DeleteTestNamespace(ctx, key); err != nil {
 		return fmt.Errorf("delete tenant flags: %w", err)
 	}
-	return app.registry(ctx, key, true, func(ctx context.Context, q *queries.Queries) error {
+	return app.registry(ctx, key, true, func(ctx postgres.TxContext, q *queries.Queries) error {
 		return q.DeleteTestTenant(ctx, key.String())
 	})
 }
 
 func (app *Application) Inspect(ctx context.Context, key tenant.TestKey) (bool, error) {
 	var exists bool
-	err := app.registry(ctx, key, true, func(ctx context.Context, q *queries.Queries) error {
+	err := app.registry(ctx, key, true, func(ctx postgres.TxContext, q *queries.Queries) error {
 		_, err := q.TenantKind(ctx, key.String())
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -83,7 +83,7 @@ func (app *Application) SetOverride(ctx context.Context, key tenant.TestKey, com
 	if component != jobqueue.WorkerComponent {
 		return errors.New("override component is not registered")
 	}
-	return app.registry(ctx, key, false, func(ctx context.Context, q *queries.Queries) error {
+	return app.registry(ctx, key, false, func(ctx postgres.TxContext, q *queries.Queries) error {
 		return q.SetOverride(ctx, queries.SetOverrideParams{Tenant: key.String(), Component: component})
 	})
 }
@@ -92,7 +92,7 @@ func (app *Application) ClearOverride(ctx context.Context, key tenant.TestKey, c
 	if component != jobqueue.WorkerComponent {
 		return errors.New("override component is not registered")
 	}
-	return app.registry(ctx, key, true, func(ctx context.Context, q *queries.Queries) error {
+	return app.registry(ctx, key, true, func(ctx postgres.TxContext, q *queries.Queries) error {
 		return q.ClearOverride(ctx, queries.ClearOverrideParams{Tenant: key.String(), Component: component})
 	})
 }
@@ -101,13 +101,13 @@ func (app *Application) registry(
 	ctx context.Context,
 	key tenant.TestKey,
 	allowMissing bool,
-	operation func(context.Context, *queries.Queries) error,
+	operation func(postgres.TxContext, *queries.Queries) error,
 ) error {
 	if key.Key() == (tenant.Key{}) {
 		return errors.New("tenant lifecycle requires a parsed test tenant")
 	}
 	ctx = tenant.WithKey(ctx, key.Key())
-	return postgres.RunInTransaction(ctx, app.pool, func(ctx context.Context) error {
+	return postgres.RunInTransaction(ctx, app.pool, func(ctx postgres.TxContext) error {
 		executor, err := postgres.Executor(ctx, app.pool)
 		if err != nil {
 			return err

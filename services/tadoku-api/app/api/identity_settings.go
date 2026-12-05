@@ -24,7 +24,7 @@ func (a *Application) IdentityRequestRecovery(ctx context.Context, recovery iden
 	if err != nil || request == nil {
 		return err
 	}
-	return postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		result, err := a.identity.WriteRecovery(ctx, *request)
 		if err != nil {
 			return err
@@ -43,7 +43,7 @@ func (a *Application) IdentityConsumeRecovery(
 		return identity.RecoveryLogin{}, err
 	}
 	var result identity.RecoveryLogin
-	err = postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var err error
 		result, err = a.identity.ConsumeRecovery(ctx, token)
 		return err
@@ -62,7 +62,7 @@ func (a *Application) IdentityUpdateProfile(
 		return identity.AuthenticatedSession{}, err
 	}
 
-	err = postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		result, err := a.identity.UpdateProfile(ctx, header, settings)
 		if err != nil {
 			return err
@@ -82,12 +82,12 @@ func (a *Application) IdentityUpdatePassword(ctx context.Context, header identit
 		return err
 	}
 
-	return postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		return a.identity.ApplyPasswordUpdate(ctx, update)
 	})
 }
 
-func (a *Application) writeIdentityEmails(ctx context.Context, messages []mail.Message) error {
+func (a *Application) writeIdentityEmails(ctx postgres.TxContext, messages []mail.Message) error {
 	for _, message := range messages {
 		result, err := a.email.Write(ctx, message)
 		if err != nil {

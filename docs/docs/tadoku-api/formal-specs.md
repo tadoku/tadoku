@@ -39,11 +39,8 @@ with the `tlc_test` macro in `services/tadoku-api/spec/tla/tlc.bzl`.
   the way a plausible code bug would, confirm TLC fails on the expected
   property, then revert.
 
-When the code breaks a property, put that property in a `manual`
-configuration. Its counterexample is the reproduction for the fix, and the
-fixing pull request moves the property into the CI configuration. A property
-the code breaks by design also gets a `manual` configuration, with a target
-comment saying it is accepted.
+When the code breaks a property, give its target `violation = "known"` or
+`violation = "accepted"`; `tlc.bzl` describes both.
 
 ## Read a counterexample
 

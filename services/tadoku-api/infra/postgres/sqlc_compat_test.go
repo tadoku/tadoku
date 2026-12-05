@@ -29,7 +29,7 @@ func TestSQLCUsesNativeExecutorWithoutAdapter(t *testing.T) {
 
 	refused := errors.New("synthetic rollback")
 	for _, rollback := range []bool{false, true} {
-		err := postgres.RunInTransaction(ctx, pool, func(ctx context.Context) error {
+		err := postgres.RunInTransaction(ctx, pool, func(ctx postgres.TxContext) error {
 			db, err := postgres.Executor(ctx, pool)
 			if err != nil {
 				return err

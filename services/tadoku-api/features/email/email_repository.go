@@ -23,13 +23,10 @@ type Repository struct{ pool *pgxpool.Pool }
 
 func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
-func (r *Repository) insert(ctx context.Context, row Email) error {
+func (r *Repository) insert(ctx postgres.TxContext, row Email) error {
 	executor, err := postgres.Executor(ctx, r.pool)
 	if err != nil {
 		return err
-	}
-	if _, ok := executor.(pgx.Tx); !ok {
-		return errx.NewInternalError("email write requires an enclosing business transaction")
 	}
 	params, err := json.Marshal(row.Params)
 	if err != nil {

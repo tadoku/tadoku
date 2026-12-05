@@ -1,7 +1,6 @@
 package posts_test
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -61,7 +60,7 @@ func TestPostsRepositoryUpdatePost(t *testing.T) {
 	publishedAt := time.Date(2026, 9, 11, 12, 0, 0, 0, time.UTC)
 	metadata.PublishedAt = &publishedAt
 	metadata.UpdatedAt = &publishedAt
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		return repository.UpdatePost(ctx, &metadata, nil)
 	})
 	if err != nil {
@@ -96,7 +95,7 @@ func TestPostsRepositoryUpdatePost(t *testing.T) {
 
 	stop := errors.New("roll back revised post")
 	for _, rollback := range []bool{true, false} {
-		err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+		err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 			contentID := uuid.New()
 			if err := repository.UpdatePost(ctx, &updated, &contentID); err != nil {
 				return err
@@ -205,7 +204,7 @@ func TestPostsRepositoryUpdatePost(t *testing.T) {
 			attempt := updated
 			test.change(&attempt)
 
-			err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+			err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 				contentID := uuid.New()
 				if err := repository.UpdatePost(ctx, &attempt, &contentID); err != nil {
 					return err
@@ -240,7 +239,7 @@ func TestPostsRepositoryUpdatePost(t *testing.T) {
 	if err := db.Pool.QueryRow(tenantCtx, snapshotSQL).Scan(&before); err != nil {
 		t.Fatal(err)
 	}
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		contentID := uuid.New()
 		if err := repository.UpdatePost(ctx, &updated, &contentID); err != nil {
 			return err

@@ -15,6 +15,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant/alltenants"
 )
 
 func recoveryMail() mail.Message {
@@ -41,7 +42,7 @@ func writeEmailWithPool(
 ) uuid.UUID {
 	t.Helper()
 	var id uuid.UUID
-	err := postgres.RunInTransaction(ctx, pool, func(ctx context.Context) error {
+	err := postgres.RunInTransaction(ctx, pool, func(ctx postgres.TxContext) error {
 		result, err := service.Write(ctx, message)
 		if err != nil {
 			return err
@@ -100,7 +101,7 @@ func TestEmailWriteValidation(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := tenant.WithKey(t.Context(), tenant.Production())
-			err := postgres.RunInTransaction(ctx, api.db.AppPool, func(ctx context.Context) error {
+			err := postgres.RunInTransaction(ctx, api.db.AppPool, func(ctx postgres.TxContext) error {
 				_, err := emailService().Write(ctx, tc.message)
 				return err
 			})
@@ -115,11 +116,15 @@ func TestEmailWriteTransactionAndPayload(t *testing.T) {
 	api.reset(t, "")
 	ctx := tenant.WithKey(t.Context(), tenant.Production())
 	service := emailService()
-	if _, err := service.Write(ctx, recoveryMail()); err == nil {
-		t.Error("write without business transaction succeeded")
+	err := postgres.RunInTransaction(alltenants.With(t.Context()), api.db.AppPool, func(ctx postgres.TxContext) error {
+		_, err := service.Write(ctx, recoveryMail())
+		return err
+	})
+	if errx.KindOf(err) != errx.Unavailable {
+		t.Errorf("write without a tenant = %v, want unavailable", err)
 	}
 	aborted := errors.New("business operation failed")
-	err := postgres.RunInTransaction(ctx, api.db.AppPool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, api.db.AppPool, func(ctx postgres.TxContext) error {
 		result, err := service.Write(ctx, recoveryMail())
 		if err != nil {
 			return err

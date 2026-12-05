@@ -62,7 +62,7 @@ func (a *Application) UpdateRole(ctx context.Context, parameters RoleUpdateParam
 		Description: parameters.Reason,
 	}
 
-	return postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, parameters.UserID); err != nil {
 			return err
 		}

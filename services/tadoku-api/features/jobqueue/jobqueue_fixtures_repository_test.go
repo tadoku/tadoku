@@ -36,7 +36,17 @@ func at(t *testing.T, instant time.Time, work func()) {
 	timex.TheWorld(instant, work)
 }
 
+// insertJob inserts the job in its own transaction.
 func insertJob(repo *Repository, ctx context.Context, job jobs.Job) (int64, error) {
+	var id int64
+	err := postgres.RunInTransaction(ctx, repo.db, func(ctx postgres.TxContext) (err error) {
+		id, err = insertJobIn(repo, ctx, job)
+		return err
+	})
+	return id, err
+}
+
+func insertJobIn(repo *Repository, ctx postgres.TxContext, job jobs.Job) (int64, error) {
 	payload, err := json.Marshal(job)
 	if err != nil {
 		return 0, err
@@ -46,7 +56,7 @@ func insertJob(repo *Repository, ctx context.Context, job jobs.Job) (int64, erro
 
 func replayJob(ctx context.Context, pool *pgxpool.Pool, id int64, supported ...jobs.Type) (int64, error) {
 	var replayID int64
-	err := postgres.RunInTransaction(ctx, pool, func(ctx context.Context) error {
+	err := postgres.RunInTransaction(ctx, pool, func(ctx postgres.TxContext) error {
 		var err error
 		replayID, err = NewService(NewRepository(pool)).Replay(ctx, id, "operator", "repair", supported)
 		return err

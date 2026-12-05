@@ -39,7 +39,7 @@ func (a *Application) UpdateLogContestRegistrations(
 	}
 
 	var updated *Log
-	err = postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		mutationErr := a.profile.LockUser(ctx, log.UserID)
 		if mutationErr != nil && !errors.Is(mutationErr, profile.ErrAccountDeletionInProgress) {
 			return mutationErr
@@ -106,7 +106,7 @@ func (a *Application) DeleteLog(ctx context.Context, logID uuid.UUID) error {
 		return err
 	}
 
-	return postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, log.UserID); err != nil {
 			return err
 		}
@@ -143,7 +143,7 @@ func (a *Application) DetachContestLog(ctx context.Context, contestID, logID uui
 		return err
 	}
 
-	return postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, log.UserID); err != nil {
 			return err
 		}

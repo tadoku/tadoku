@@ -44,7 +44,7 @@ func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Lo
 	}
 
 	var id uuid.UUID
-	err = postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, userID); err != nil {
 			return err
 		}
@@ -109,7 +109,7 @@ func (a *Application) UpdateLog(ctx context.Context, p LogUpdateParameters) (*Lo
 		return nil, err
 	}
 
-	err = postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, existing.UserID); err != nil {
 			return err
 		}

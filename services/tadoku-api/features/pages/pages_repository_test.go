@@ -1,7 +1,6 @@
 package pages_test
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -143,7 +142,7 @@ func TestPagesRepositoryCreatePageIsAtomic(t *testing.T) {
 	}
 
 	repository := pages.NewPagesRepository(db.Pool)
-	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		contentID := uuid.New()
 		if err := repository.CreatePage(ctx, item, contentID); err != nil {
 			return err
@@ -185,7 +184,7 @@ func TestPagesRepositoryCreatePageIsAtomic(t *testing.T) {
 
 	duplicate := *item
 	duplicate.ID = uuid.New()
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		return repository.CreatePage(ctx, &duplicate, uuid.New())
 	})
 	if !errors.Is(err, pages.ErrPageAlreadyExists) {
@@ -221,7 +220,7 @@ func TestPagesRepositoryCreatePageRollsBackWhenContentFails(t *testing.T) {
 	}
 
 	repository := pages.NewPagesRepository(db.Pool)
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		contentID := uuid.New()
 		if err := repository.CreatePage(ctx, item, contentID); err != nil {
 			return err

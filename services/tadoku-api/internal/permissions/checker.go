@@ -1,6 +1,7 @@
 package permissions
 
 import (
+	"cmp"
 	"context"
 	"errors"
 
@@ -24,11 +25,25 @@ type banStateKey struct{}
 type banStatus int
 
 const (
-	notBanned banStatus = iota
+	banUnchecked banStatus = iota
+	notBanned
 	banned
 	banUnknown
 )
 
+var (
+	errBanUnchecked = errors.New("no baseline ban policy ran for this actor")
+	errBanUnknown   = errors.New("the ban policy could not decide")
+)
+
+// NotBanned records that the baseline ban policy admitted the actor. Code that runs an operation outside the router
+// must apply an equivalent policy and record its outcome, or every check of the actor is unavailable.
+func NotBanned() BanState {
+	return BanState{status: notBanned}
+}
+
+// BanState is the outcome of the baseline ban policy. Its zero value means no policy ran, so every check of the
+// actor is unavailable.
 type BanState struct {
 	status banStatus
 	err    error
@@ -57,10 +72,13 @@ func IsBanned(ctx context.Context) bool {
 
 func banLookupError(ctx context.Context) error {
 	state := banStateFromContext(ctx)
-	if state.status != banUnknown {
-		return nil
+	switch state.status {
+	case banUnchecked:
+		return errBanUnchecked
+	case banUnknown:
+		return cmp.Or(state.err, errBanUnknown)
 	}
-	return state.err
+	return nil
 }
 
 func NewChecker(tuples Tuples, model Model) *Checker {
@@ -109,7 +127,7 @@ func (c *Checker) AllowedFor(ctx context.Context, check Check, userID uuid.UUID)
 // Otherwise each answer equals Allowed's.
 func (c *Checker) AllowedEach(ctx context.Context, checks ...Check) (map[Check]bool, error) {
 	allowed := make(map[Check]bool, len(checks))
-	if c.RequireAuthenticatedAllowingUnknownBan(ctx) != nil {
+	if _, ok := identity.ActorID(ctx); !ok {
 		return denyAll(allowed, checks), nil
 	}
 	if err := banLookupError(ctx); err != nil {
@@ -173,20 +191,17 @@ func denyAll(allowed map[Check]bool, checks []Check) map[Check]bool {
 	return allowed
 }
 
+// RequireAuthenticated returns unauthorized without a signed-in actor, forbidden for a confirmed ban, and unavailable
+// when the ban state is unknown or no baseline ban policy recorded one.
 func (c *Checker) RequireAuthenticated(ctx context.Context) error {
-	if err := c.RequireAuthenticatedAllowingUnknownBan(ctx); err != nil {
-		return err
+	if _, ok := identity.ActorID(ctx); !ok {
+		return errx.NewUnauthorizedError("unauthorized")
+	}
+	if IsBanned(ctx) {
+		return errx.NewForbiddenError("forbidden")
 	}
 	if err := banLookupError(ctx); err != nil {
 		return errx.NewUnavailableError("check ban permission", err)
-	}
-	return nil
-}
-
-// RequireAuthenticatedAllowingUnknownBan is safe only for read-only operations.
-func (c *Checker) RequireAuthenticatedAllowingUnknownBan(ctx context.Context) error {
-	if _, ok := identity.ActorID(ctx); !ok {
-		return errx.NewUnauthorizedError("unauthorized")
 	}
 	return nil
 }

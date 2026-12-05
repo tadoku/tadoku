@@ -26,7 +26,7 @@ func TestRunInTransactionCancellationBoundsBlockedSQLAndLeavesPoolUsable(t *test
 	defer cancel()
 	result := make(chan error, 1)
 	go func() {
-		result <- postgres.RunInTransaction(blocked, f.db, func(child context.Context) error {
+		result <- postgres.RunInTransaction(blocked, f.db, func(child postgres.TxContext) error {
 			return f.books.Add(child, 1, "must be canceled")
 		})
 	}()
@@ -94,7 +94,7 @@ func TestRunInTransactionCancellationAfterWritesCleansUpWithoutReplacingOutcome(
 			calls := 0
 			func() {
 				defer func() { recovered = recover() }()
-				err = postgres.RunInTransaction(parent, f.db, func(child context.Context) error {
+				err = postgres.RunInTransaction(parent, f.db, func(child postgres.TxContext) error {
 					calls++
 					retained = child
 					q, err := postgres.Executor(child, f.db)
@@ -199,7 +199,7 @@ func TestExecutorForwardsCancellationForEveryOperation(t *testing.T) {
 
 			var err error
 			if transactional {
-				err = postgres.RunInTransaction(ctx, db, work)
+				err = postgres.RunInTransaction(ctx, db, func(ctx postgres.TxContext) error { return work(ctx) })
 			} else {
 				err = work(ctx)
 			}

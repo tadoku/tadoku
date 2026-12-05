@@ -1,7 +1,6 @@
 package contests
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -251,7 +250,7 @@ func TestContestsRepositoryCreationTransaction(t *testing.T) {
 	}
 
 	var created *Contest
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		if err := repository.CreateContest(ctx, contest); err != nil {
 			return err
 		}
@@ -277,7 +276,7 @@ func TestContestsRepositoryCreationTransaction(t *testing.T) {
 	rolledBack := contest
 	rolledBack.ID = uuid.MustParse("88888888-8888-4888-8888-888888888888")
 	rollbackErr := errors.New("force rollback")
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		if err := repository.CreateContest(ctx, rolledBack); err != nil {
 			return err
 		}
@@ -461,7 +460,7 @@ func TestContestsRepositoryRegistrationPersistenceAndTransaction(t *testing.T) {
 	removedLanguages := []string{"eng"}
 
 	rollbackErr := errors.New("force registration rollback")
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		if _, err := repository.DetachContestLogsForLanguages(ctx, userID, contestID, removedLanguages); err != nil {
 			return err
 		}
@@ -490,7 +489,7 @@ func TestContestsRepositoryRegistrationPersistenceAndTransaction(t *testing.T) {
 		t.Errorf("rolled-back language codes=%+v", registration.LanguageCodes)
 	}
 
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		if _, err := repository.DetachContestLogsForLanguages(ctx, userID, contestID, removedLanguages); err != nil {
 			return err
 		}

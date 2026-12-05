@@ -1,4 +1,6 @@
-load(":tlc.bzl", "tlc_test")
+load(":tlc.bzl", "tlc_conventions_selftest", "tlc_test")
+
+tlc_conventions_selftest()
 
 tlc_test(
     name = "jobqueue_test",
@@ -40,7 +42,8 @@ tlc_test(
     name = "accountdeletion_session_test",
     config = "AccountDeletion_session.cfg",
     spec = "AccountDeletion.tla",
-    tags = ["manual"],
+    violated = "NoSessionAfterLock",
+    violation = "known",
 )
 
 # Three operators replaying a forked lineage: larger bounds than CI runs.
@@ -67,12 +70,12 @@ tlc_test(
     tags = ["manual"],
 )
 
-# Accepted at-least-once delivery: the provider can receive an email twice.
+# At-least-once delivery: the provider can receive an email twice.
 tlc_test(
     name = "emaildelivery_duplicates_test",
     config = "EmailDelivery_duplicates.cfg",
     spec = "EmailDelivery.tla",
-    tags = ["manual"],
+    violation = "accepted",
 )
 
 # Two readers against two writes.

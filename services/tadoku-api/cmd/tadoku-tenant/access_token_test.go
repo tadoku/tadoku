@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -69,6 +70,7 @@ func tokenCommand(t *testing.T, args ...string) (string, error) {
 	previous := os.Stdout
 	os.Stdout = write
 	defer func() { os.Stdout = previous; read.Close() }()
+	attachedTerminal(t)
 
 	err = run(t.Context(), append([]string{"access-token"}, args...))
 	write.Close()
@@ -79,6 +81,48 @@ func tokenCommand(t *testing.T, args ...string) (string, error) {
 	}
 
 	return strings.TrimSpace(string(raw)), err
+}
+
+// attachedTerminal makes create treat the test's piped stdout as an operator's terminal.
+func attachedTerminal(t *testing.T) {
+	previous := interactiveStdout
+	interactiveStdout = func() bool { return true }
+	t.Cleanup(func() { interactiveStdout = previous })
+}
+
+func TestAccessTokenCreateRequiresInteractiveTerminal(t *testing.T) {
+	db := accessTokenDatabase(t)
+	t.Setenv("CI", "")
+	redirected, err := os.Create(filepath.Join(t.TempDir(), "token.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = redirected.Close() })
+	discarded, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = discarded.Close() })
+
+	previous := os.Stdout
+	t.Cleanup(func() { os.Stdout = previous })
+	for name, stdout := range map[string]*os.File{"file": redirected, "null device": discarded} {
+		os.Stdout = stdout
+		err := run(t.Context(), []string{
+			"access-token", "create", "--tenant", "e2e/tokens-0123abcd", "--scope", "email:read",
+			"--name", "reader", "--expires-in", "1h",
+		})
+		if err == nil || !strings.Contains(err.Error(), "interactive terminal") {
+			t.Errorf("create with stdout redirected to a %s: %v, want an interactive-terminal refusal", name, err)
+		}
+	}
+	os.Stdout = previous
+
+	var created int
+	err = db.Pool.QueryRow(t.Context(), "select count(*) from access_tokens").Scan(&created)
+	if err != nil || created != 0 {
+		t.Errorf("refused create stored %d tokens (error %v), want none", created, err)
+	}
 }
 
 func TestAccessTokenCommandLifecycle(t *testing.T) {
@@ -217,6 +261,7 @@ func TestAccessTokenCommandConcurrentLimit(t *testing.T) {
 	previous := os.Stdout
 	os.Stdout = write
 	defer func() { os.Stdout = previous; read.Close() }()
+	attachedTerminal(t)
 
 	var wg sync.WaitGroup
 	results := make(chan error, 8)

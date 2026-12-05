@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
@@ -163,6 +164,7 @@ func TestRoleUpdateParametersValidation(t *testing.T) {
 
 func TestRoleUpdateKeepsStorageErrorKind(t *testing.T) {
 	t.Parallel()
+	db := newTestDatabase(t)
 
 	tests := []struct {
 		name string
@@ -185,7 +187,9 @@ func TestRoleUpdateKeepsStorageErrorKind(t *testing.T) {
 			roles := NewRoles(permissions.NewChecker(tuples, model), permissions.NewRelationships(tuples, model))
 			service := NewService(roles, nil)
 
-			err = service.UpdateRole(productionContext(t), RoleUpdate{userID: uuid.New(), banned: true})
+			err = postgres.RunInTransaction(productionContext(t), db.Pool, func(ctx postgres.TxContext) error {
+				return service.UpdateRole(ctx, RoleUpdate{userID: uuid.New(), banned: true})
+			})
 			if !errors.Is(err, test.err) || errx.KindOf(err) != test.want {
 				t.Errorf("UpdateRole() error = %v (kind %v), want kind %v", err, errx.KindOf(err), test.want)
 			}

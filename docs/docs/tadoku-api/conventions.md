@@ -82,9 +82,6 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
 
 The following rules decide where each check belongs.
 
-- Register application routes through the router's `Handle` or `HandleFunc`
-  methods during construction. Every such route inherits the shared request
-  deadline, authentication and ban check.
 - The actor is the authenticated user performing an operation; audit events
   record it as `ActorID`. Read the actor's user ID with `identity.ActorID`,
   which reports no actor for a missing identity or a guest, or with

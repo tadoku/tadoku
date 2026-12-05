@@ -1,7 +1,6 @@
 package authz
 
 import (
-	"context"
 	"errors"
 	"slices"
 	"testing"
@@ -22,7 +21,7 @@ func TestRepositoryJoinsTheContextTransaction(t *testing.T) {
 	admin := userTuple(uuid.New())
 
 	errRollback := errors.New("roll back")
-	err := postgres.RunInTransaction(ctx, db.AppPool, func(ctx context.Context) error {
+	err := postgres.RunInTransaction(ctx, db.AppPool, func(ctx postgres.TxContext) error {
 		if err := repository.Insert(ctx, []permissions.Tuple{admin}); err != nil {
 			return err
 		}

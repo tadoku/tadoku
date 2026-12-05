@@ -59,7 +59,7 @@ func TestCreateContestYearlyLimitUnderUserLock(t *testing.T) {
 				errs <- err
 				return
 			}
-			errs <- postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+			errs <- postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 				executor, err := postgres.Executor(ctx, db.Pool)
 				if err != nil {
 					return err

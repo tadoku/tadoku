@@ -82,7 +82,7 @@ func TestInsertSharesBusinessTransaction(t *testing.T) {
 	rollback := errors.New("roll back business write")
 
 	at(t, jobTestTime, func() {
-		err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+		err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 			executor, err := postgres.Executor(ctx, db.Pool)
 			if err != nil {
 				return err
@@ -91,7 +91,7 @@ func TestInsertSharesBusinessTransaction(t *testing.T) {
 			if _, err := executor.Exec(ctx, `insert into business_mutation (id) values (1)`); err != nil {
 				return err
 			}
-			if _, err := insertJob(repo, ctx, task); err != nil {
+			if _, err := insertJobIn(repo, ctx, task); err != nil {
 				return err
 			}
 			return rollback
@@ -384,7 +384,7 @@ func TestClaimSkipsLockedRows(t *testing.T) {
 	})
 }
 
-func TestInsertWithoutExplicitTransaction(t *testing.T) {
+func TestInsertPersistsPayload(t *testing.T) {
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
 	db := jobTestDB(t)
 	repo := NewRepository(db.Pool)
@@ -415,20 +415,20 @@ func TestInsertRejectsInvalidTransactionScope(t *testing.T) {
 	repo := NewRepository(db.Pool)
 	job := jobs.InvalidateOfficialLeaderboardV1{Year: 2026}
 
-	var ended context.Context
-	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	var ended postgres.TxContext
+	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		ended = ctx
 		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := insertJob(repo, ended, job); err == nil {
+	if _, err := insertJobIn(repo, ended, job); err == nil {
 		t.Fatal("accepted ended transaction")
 	}
 
 	other := jobTestDB(t)
-	err := postgres.RunInTransaction(tenantCtx, other.Pool, func(ctx context.Context) error {
-		_, err := insertJob(repo, ctx, job)
+	err := postgres.RunInTransaction(tenantCtx, other.Pool, func(ctx postgres.TxContext) error {
+		_, err := insertJobIn(repo, ctx, job)
 		return err
 	})
 	if !errors.Is(err, postgres.ErrWrongDatabase) {
@@ -450,7 +450,7 @@ func TestInsertFailureRollsBackBusinessWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx context.Context) error {
+	err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		executor, err := postgres.Executor(ctx, db.Pool)
 		if err != nil {
 			return err
@@ -459,10 +459,10 @@ func TestInsertFailureRollsBackBusinessWrite(t *testing.T) {
 		if _, err := executor.Exec(ctx, `insert into business_mutation (id) values (1)`); err != nil {
 			return err
 		}
-		if _, err := insertJob(repo, ctx, jobs.InvalidateContestLeaderboardV1{ContestID: uuid.New()}); err != nil {
+		if _, err := insertJobIn(repo, ctx, jobs.InvalidateContestLeaderboardV1{ContestID: uuid.New()}); err != nil {
 			return err
 		}
-		_, err = insertJob(repo, ctx, jobs.InvalidateOfficialLeaderboardV1{Year: 2026})
+		_, err = insertJobIn(repo, ctx, jobs.InvalidateOfficialLeaderboardV1{Year: 2026})
 		return err
 	})
 	if err == nil {

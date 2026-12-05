@@ -21,7 +21,7 @@ type Repository struct{ db *pgxpool.Pool }
 
 func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
 
-func (r *Repository) Insert(ctx context.Context, typ jobs.Type, payload json.RawMessage) (int64, error) {
+func (r *Repository) Insert(ctx postgres.TxContext, typ jobs.Type, payload json.RawMessage) (int64, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return 0, err

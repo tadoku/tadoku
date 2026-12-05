@@ -109,7 +109,7 @@ func TestPgBouncerTransactionTenantIsolation(t *testing.T) {
 					wrongReads.Add(1)
 				}
 
-				err := postgres.RunInTransaction(tenantCtx, pool, func(child context.Context) error {
+				err := postgres.RunInTransaction(tenantCtx, pool, func(child postgres.TxContext) error {
 					tx, err := postgres.Executor(child, pool)
 					if err != nil {
 						return err

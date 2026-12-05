@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -73,7 +75,7 @@ func resetRelationships(ctx context.Context, pool *pgxpool.Pool, seedFiles ...st
 		return tx.SendBatch(ctx, batch).Close()
 	})
 	if err != nil {
-		return fmt.Errorf("seed relationships: %w", err)
+		return fmt.Errorf("seed relationships (register a test tenant in the case's setup.sql first): %w", err)
 	}
 	return nil
 }
@@ -91,8 +93,17 @@ func readRelationships(seedFile string) ([]fixtureRelationship, error) {
 	decoder := json.NewDecoder(bytes.NewReader(contents))
 	decoder.DisallowUnknownFields()
 	var relationships []fixtureRelationship
-	if err := decoder.Decode(&relationships); err != nil {
-		return nil, fmt.Errorf("decode relationship seed %s: %w", seedFile, err)
+	err = decoder.Decode(&relationships)
+	if err == nil && relationships == nil {
+		err = errors.New("got null")
+	}
+	if err == nil && decoder.Decode(&json.RawMessage{}) != io.EOF {
+		err = errors.New("got more than one JSON value")
+	}
+	if err != nil {
+		return nil, fmt.Errorf(
+			"decode relationship seed %s, one array of {tenant, object, relation, subject}: %w", seedFile, err,
+		)
 	}
 
 	for index, relationship := range relationships {
@@ -178,4 +189,29 @@ func checkProductionBaseline(ctx context.Context, pool *pgxpool.Pool) error {
 		)
 	}
 	return nil
+}
+
+func TestReadRelationshipsRejectsAnythingButOneArray(t *testing.T) {
+	row := `{"tenant": "test/a", "object": "app:root", "relation": "admins", "subject": "user:u1"}`
+	for name, contents := range map[string]string{
+		"null":          `null`,
+		"object":        row,
+		"trailing JSON": "[" + row + "] []",
+	} {
+		file := filepath.Join(t.TempDir(), "relationships.json")
+		if err := os.WriteFile(file, []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if rows, err := readRelationships(file); err == nil {
+			t.Errorf("%s: read %d rows, want an error", name, len(rows))
+		}
+	}
+
+	file := filepath.Join(t.TempDir(), "relationships.json")
+	if err := os.WriteFile(file, []byte("["+row+"]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if rows, err := readRelationships(file); err != nil || len(rows) != 1 {
+		t.Errorf("one-row array: %d rows, error %v; want 1 row", len(rows), err)
+	}
 }

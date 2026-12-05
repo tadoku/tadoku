@@ -1,8 +1,7 @@
 package audit
 
 import (
-	"context"
-
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
@@ -14,7 +13,7 @@ func NewService(repository *Repository) *Service {
 	return &Service{repository: repository}
 }
 
-func (s *Service) Record(ctx context.Context, event Event) error {
+func (s *Service) Record(ctx postgres.TxContext, event Event) error {
 	event.recordedAt = timex.Now(ctx)
 	return s.repository.Create(ctx, event)
 }

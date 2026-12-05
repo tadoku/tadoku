@@ -124,7 +124,7 @@ func (a *Application) CreatePlatformScoringRuleSetDraft(ctx context.Context, par
 	draft.CreatedAt = timex.Now(ctx)
 
 	var created *ScoringRuleSet
-	err := postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var createErr error
 		created, createErr = a.scoring.CreatePlatformDraft(ctx, draft)
 		return createErr
@@ -167,7 +167,7 @@ func (a *Application) CreateContestScoringRuleSetDraft(ctx context.Context, cont
 	draft.CreatedAt = timex.Now(ctx)
 
 	var created *ScoringRuleSet
-	err = postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var createErr error
 		created, createErr = a.scoring.CreateContestDraft(ctx, draft)
 		return createErr
@@ -199,7 +199,7 @@ func (a *Application) PublishScoringRuleSet(ctx context.Context, id uuid.UUID) (
 	}
 
 	var published *ScoringRuleSet
-	err = postgres.RunInTransaction(ctx, a.db, func(ctx context.Context) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		published, err = a.scoring.PublishRuleSet(ctx, *ruleSet, timex.Now(ctx))
 		return err
 	})

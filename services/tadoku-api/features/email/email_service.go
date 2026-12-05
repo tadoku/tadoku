@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/mail"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
@@ -33,8 +34,8 @@ func NewService(repository *Repository, sender Sender) *Service {
 	return &Service{repository: repository, sender: sender}
 }
 
-// Write requires an enclosing business transaction; persist all returned jobs before committing.
-func (s *Service) Write(ctx context.Context, message mail.Message) (WriteResult, error) {
+// Write's caller persists every returned job in the same transaction.
+func (s *Service) Write(ctx postgres.TxContext, message mail.Message) (WriteResult, error) {
 	if _, ok := tenant.FromContext(ctx); !ok {
 		return WriteResult{}, errx.NewUnavailableError("email tenant missing", nil)
 	}

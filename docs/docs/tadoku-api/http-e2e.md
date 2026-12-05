@@ -55,7 +55,6 @@ e2e/testdata/<operation>/
     golden.http
 ```
 
-
 ### Relationship files
 
 `relationships.json` is an array of permission relationships:
@@ -77,10 +76,8 @@ rows, so an absent file grants no roles.
 
 ### Comparison
 
-- Never rewrite
-  SQL inside a test connector or rewrite response fields. The one exception is
-  a scenario case's
-  [tenant alias](./scenario-fixtures.md#golden-cases-and-journeys-as-scenarios).
+- Never rewrite SQL inside a test connector or rewrite response fields. The one
+  exception is a scenario case's [tenant alias](./scenario-fixtures.md#golden-cases-and-journeys-as-scenarios).
 
 ### Regenerating goldens
 
@@ -181,6 +178,8 @@ jq --slurpfile fixture "$fixture_output" \
 jq -r .token "$fixture_output"
 ```
 
+- Review the `.new` JWKS before replacing the fixture, and paste the printed
+  token into the new `request.http`.
 - Never use production signing keys or tokens in fixtures.
 
 ## Local account fixtures

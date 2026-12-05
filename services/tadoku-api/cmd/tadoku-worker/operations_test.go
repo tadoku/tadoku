@@ -302,7 +302,8 @@ func TestDeletionsListsPendingDeletionsWithTheirJobs(t *testing.T) {
 		values
 			('tadoku/prod', $1, $2, 'request_account_deletion',
 				jsonb_build_object('target_user_id', $2::text), 'filed'),
-			('tadoku/prod', $1, $2, 'ban_user', jsonb_build_object('target_user_id', $2::text), 'spam')`,
+			('tadoku/prod', $1, $2, 'ban_user',
+				jsonb_build_object('target_user_id', $2::text), 'spam')`,
 		uuid.New(), done,
 	)
 	if err != nil {

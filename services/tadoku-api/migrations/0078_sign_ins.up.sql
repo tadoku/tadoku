@@ -1,11 +1,8 @@
--- Records each session-creating sign-in for the admin Sign-ins tab. Rows are
--- written in the same statement that creates the session, kept for 90 days and
--- removed with their account or tenant.
+-- Holds one row per session-creating sign-in for the admin Sign-ins tab. Rows
+-- are removed with their account or tenant.
 begin;
 
 set local lock_timeout = '5s';
-
-select set_config('search_path', format('%I, pg_temp', current_schema()), true);
 
 create table sign_ins (
   tenant text not null default current_setting('tadoku.tenant'),

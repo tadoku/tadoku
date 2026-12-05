@@ -45,7 +45,7 @@ type RenderRequest struct {
 	// Data The template's parameters, the same string map as the email's stored params.
 	Data map[string]string `json:"data"`
 
-	// Template The email template. Each template reads these data keys: account.recovery reads recovery_url; account.email_changed reads new_email and changed_at (RFC3339); account.deleted reads deleted_at (RFC3339).
+	// Template The email template. Each template requires these data keys: account.recovery requires recovery_url; account.email_changed requires new_email and changed_at (RFC3339); account.deleted requires deleted_at (RFC3339).
 	Template TemplateName `json:"template"`
 }
 
@@ -56,7 +56,7 @@ type RenderResponse struct {
 	Text    string `json:"text"`
 }
 
-// TemplateName The email template. Each template reads these data keys: account.recovery reads recovery_url; account.email_changed reads new_email and changed_at (RFC3339); account.deleted reads deleted_at (RFC3339).
+// TemplateName The email template. Each template requires these data keys: account.recovery requires recovery_url; account.email_changed requires new_email and changed_at (RFC3339); account.deleted requires deleted_at (RFC3339).
 type TemplateName string
 
 // RenderJSONRequestBody defines body for Render for application/json ContentType.

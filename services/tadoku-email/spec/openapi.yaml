@@ -5,7 +5,7 @@ info:
   license:
     name: MIT
     url: https://github.com/tadoku/tadoku/blob/main/LICENSE
-  description: Renders Tadoku's transactional emails. tadoku-worker is its only caller.
+  description: Renders Tadoku's transactional emails.
 paths:
   /render:
     post:
@@ -48,9 +48,9 @@ components:
     TemplateName:
       type: string
       description: >-
-        The email template. Each template reads these data keys: account.recovery reads recovery_url;
-        account.email_changed reads new_email and changed_at (RFC3339); account.deleted reads deleted_at
-        (RFC3339).
+        The email template. Each template requires these data keys: account.recovery requires recovery_url;
+        account.email_changed requires new_email and changed_at (RFC3339); account.deleted requires
+        deleted_at (RFC3339).
       enum:
         - account.recovery
         - account.email_changed

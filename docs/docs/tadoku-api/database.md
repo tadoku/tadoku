@@ -13,11 +13,6 @@ Migrations live in `services/tadoku-api/migrations/` as numbered pairs,
 free number. Each ships as a standalone change; CI rejects mixed or edited
 migrations.
 
-A migration must stay compatible with the application version currently
-deployed. Additive migrations land before the code that uses them; destructive
-or cleanup migrations land later, in their own pull request, once the old code
-is no longer deployed.
-
 The **Migration safety** CI check flags risky patterns in changed `.up.sql`
 files; its messages state each rule. Run it locally with
 `bazel run //tools/ci/migrationsafety/cmd -- services/tadoku-api/migrations/NNNN_name.up.sql`.
@@ -104,10 +99,7 @@ For each new tenant-owned table:
 The owner role applies migrations, owns relations and bypasses row-level
 security; it is never the application credential. The runtime role has no
 superuser, `bypassrls` or owner membership, has application DML and sequence
-privileges, and can read but not change `schema_migrations`. The
-`tadoku_tenant_lifecycle` role's grants come from the production
-infrastructure hook, not migrations; see the
-[tenant lifecycle command](./tenant-lifecycle.md).
+privileges, and can read but not change `schema_migrations`.
 
 Data migrations and operator SQL must set the intended tenant explicitly
 inside their transaction:

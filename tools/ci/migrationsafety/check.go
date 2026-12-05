@@ -2,11 +2,81 @@ package migrationsafety
 
 import (
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	pg_query "github.com/pganalyze/pg_query_go/v6"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
+
+// approvedDBObjects are the functions and triggers that existed before new
+// ones needed the db-object-approved pull request label.
+var approvedDBObjects = []string{
+	// 0004: called by the pg_cron contest-round jobs.
+	"create_official_contest", "create_contest_round",
+	// 0050, 0051, 0069: copy production data into a new tenant.
+	"copy_production_platform_scoring", "copy_production_published_pages",
+	// 0076: leaderboard versions.
+	"raise_leaderboard_versions",
+	"leaderboard_versions_from_logs", "leaderboard_versions_from_contest_logs",
+	"leaderboard_versions_from_contest_registrations", "leaderboard_versions_from_users",
+	"leaderboard_versions_from_contests",
+	"leaderboard_versions_logs", "leaderboard_versions_contest_logs",
+	"leaderboard_versions_contest_registrations", "leaderboard_versions_users",
+	"leaderboard_versions_contests",
+}
+
+// Query is one statement of an sqlc query file and the identifiers it mentions.
+type Query struct {
+	File  string
+	Names map[string]bool
+}
+
+// LoadQueries reads every .sql file under dir.
+func LoadQueries(dir string) ([]Query, error) {
+	var queries []Query
+	err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || filepath.Ext(path) != ".sql" {
+			return err
+		}
+		sql, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(dir, path)
+		statements, err := pg_query.SplitWithScanner(string(sql), true)
+		if err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+		for _, statement := range statements {
+			scanned, err := pg_query.Scan(statement)
+			if err != nil {
+				return fmt.Errorf("%s: %w", path, err)
+			}
+			names := map[string]bool{}
+			previous := pg_query.Token_NUL
+			for _, token := range scanned.GetTokens() {
+				identifier := token.GetToken() == pg_query.Token_IDENT ||
+					token.GetKeywordKind() == pg_query.KeywordKind_UNRESERVED_KEYWORD
+				// An identifier after "as" names an output alias, not a stored column.
+				if identifier && previous != pg_query.Token_AS {
+					name := strings.Trim(statement[token.GetStart():token.GetEnd()], `"`)
+					names[strings.ToLower(name)] = true
+				}
+				previous = token.GetToken()
+			}
+			queries = append(queries, Query{File: rel, Names: names})
+		}
+		return nil
+	})
+	return queries, err
+}
+
+const cronJobs = "pg_cron jobs are configured manually with admin credentials, never in migrations; " +
+	"see services/tadoku-api/migrations/README.md"
 
 type Finding struct {
 	Rule    string
@@ -15,7 +85,8 @@ type Finding struct {
 }
 
 // Check reports migration patterns that require review before deployment.
-func Check(sql string) ([]Finding, error) {
+// queries are the application's SQL statements, to find dropped names still in use.
+func Check(sql string, queries []Query) ([]Finding, error) {
 	parsed, err := pg_query.Parse(sql)
 	if err != nil {
 		return nil, fmt.Errorf("parse migration: %w", err)
@@ -41,6 +112,16 @@ func Check(sql string) ([]Finding, error) {
 			findings = append(findings, Finding{Rule: rule, Line: line, Message: message})
 		}
 		stmt := raw.Stmt
+		inUse := func(table, column string) {
+			for _, query := range queries {
+				if query.Names[table] && (column == "" || query.Names[column]) {
+					name := strings.Trim(table+"."+column, ".")
+					add("dropped-name-in-use", fmt.Sprintf(
+						"%s is still used by %s; drop or rename it after the code stops using it", name, query.File))
+					return
+				}
+			}
+		}
 		if index := stmt.GetIndexStmt(); index != nil {
 			if index.GetConcurrent() && len(parsed.Stmts) > 1 {
 				add("concurrently-inside-transaction", "CREATE INDEX CONCURRENTLY must be the only statement in its migration file")
@@ -51,10 +132,67 @@ func Check(sql string) ([]Finding, error) {
 		if alter := stmt.GetAlterTableStmt(); alter != nil {
 			for _, command := range alter.GetCmds() {
 				checkAlter(command.GetAlterTableCmd(), add)
+				if cmd := command.GetAlterTableCmd(); cmd.GetSubtype() == pg_query.AlterTableType_AT_DropColumn {
+					inUse(alter.GetRelation().GetRelname(), cmd.GetName())
+				}
 			}
 		}
-		if stmt.GetRenameStmt() != nil {
+		if rename := stmt.GetRenameStmt(); rename != nil {
 			add("rename", "RENAME can break code using the old name")
+			switch rename.GetRenameType() {
+			case pg_query.ObjectType_OBJECT_TABLE:
+				inUse(rename.GetRelation().GetRelname(), "")
+			case pg_query.ObjectType_OBJECT_COLUMN:
+				inUse(rename.GetRelation().GetRelname(), rename.GetSubname())
+			}
+		}
+		if drop := stmt.GetDropStmt(); drop != nil && drop.GetRemoveType() == pg_query.ObjectType_OBJECT_TABLE {
+			for _, object := range drop.GetObjects() {
+				if names := object.GetList().GetItems(); len(names) > 0 {
+					inUse(names[len(names)-1].GetString_().GetSval(), "")
+				}
+			}
+		}
+		if nonTransactional(stmt) && len(parsed.Stmts) == 1 && !explainsPartialRun(sql[:start]) {
+			add("non-transactional-without-header", "a statement that runs outside a transaction needs a leading "+
+				"comment saying why it runs outside a transaction and how to detect and repair a partial run")
+		}
+		if name := dbObject(stmt); name != "" && !slices.Contains(approvedDBObjects, name) {
+			add("db-object", "creating a function, procedure or trigger needs the db-object-approved pull request "+
+				"label; keep business behavior in the application")
+		}
+		walk(stmt.ProtoReflect(), func(node protoreflect.ProtoMessage) {
+			switch node := node.(type) {
+			case *pg_query.RangeVar:
+				if node.GetSchemaname() == "cron" {
+					add("cron", cronJobs)
+				}
+			case *pg_query.FuncCall:
+				if names := node.GetFuncname(); len(names) > 1 && names[0].GetString_().GetSval() == "cron" {
+					add("cron", cronJobs)
+				}
+			case *pg_query.CreateExtensionStmt:
+				if node.GetExtname() == "pg_cron" {
+					add("cron", "pg_cron is installed manually in the tadoku database, never in migrations")
+				}
+			case *pg_query.UpdateStmt:
+				if node.GetRelation().GetRelname() == "jobs" {
+					add("jobs-rewrite", "stored jobs are never rewritten: add a new job version and let the old "+
+						"one drain")
+				}
+			case *pg_query.DeleteStmt:
+				if node.GetRelation().GetRelname() == "jobs" {
+					add("jobs-rewrite", "stored jobs are never deleted by migrations: failed rows stay as history "+
+						"and replay lineage")
+				}
+			}
+		})
+		if stmt.GetCreateRoleStmt() != nil ||
+			stmt.GetAlterRoleStmt() != nil ||
+			stmt.GetAlterRoleSetStmt() != nil ||
+			stmt.GetGrantStmt().GetIsGrant() ||
+			stmt.GetGrantRoleStmt().GetIsGrant() {
+			add("role-or-grant", "roles and grants come from the production infrastructure hook, not migrations")
 		}
 		if stmt.GetTruncateStmt() != nil {
 			add("truncate", "TRUNCATE takes an exclusive table lock")
@@ -146,4 +284,50 @@ func vacuumFull(stmt *pg_query.VacuumStmt) bool {
 		return true
 	}
 	return false
+}
+
+func nonTransactional(stmt *pg_query.Node) bool {
+	if stmt.GetIndexStmt().GetConcurrent() || stmt.GetDropStmt().GetConcurrent() {
+		return true
+	}
+	for _, node := range stmt.GetReindexStmt().GetParams() {
+		if node.GetDefElem().GetDefname() == "concurrently" {
+			return true
+		}
+	}
+	return false
+}
+
+func explainsPartialRun(header string) bool {
+	header = strings.ToLower(header)
+	return strings.Contains(header, "outside a transaction") &&
+		(strings.Contains(header, "detect") || strings.Contains(header, "inspect")) &&
+		strings.Contains(header, "repair")
+}
+
+// dbObject returns the name of the function, procedure or trigger stmt creates.
+func dbObject(stmt *pg_query.Node) string {
+	if function := stmt.GetCreateFunctionStmt(); function != nil {
+		names := function.GetFuncname()
+		return names[len(names)-1].GetString_().GetSval()
+	}
+	if trigger := stmt.GetCreateTrigStmt(); trigger != nil {
+		return trigger.GetTrigname()
+	}
+	return stmt.GetCreateEventTrigStmt().GetTrigname()
+}
+
+func walk(message protoreflect.Message, visit func(protoreflect.ProtoMessage)) {
+	visit(message.Interface())
+	message.Range(func(field protoreflect.FieldDescriptor, value protoreflect.Value) bool {
+		switch {
+		case field.IsList() && field.Message() != nil:
+			for i := range value.List().Len() {
+				walk(value.List().Get(i).Message(), visit)
+			}
+		case !field.IsMap() && field.Message() != nil:
+			walk(value.Message(), visit)
+		}
+		return true
+	})
 }

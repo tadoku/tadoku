@@ -1,9 +1,29 @@
 package migrationsafety
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
+
+const header = "-- Run outside a transaction so writes continue while the index builds.\n" +
+	"-- If it fails, inspect pg_index.indisvalid and repair by dropping the invalid index.\n"
+
+func queryDir(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, sql := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(sql), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
 
 func TestCheck(t *testing.T) {
 	tests := []struct {
@@ -12,32 +32,179 @@ func TestCheck(t *testing.T) {
 		want []string
 	}{
 		{"blocking index", `create index users_email on users(email);`, []string{"create-index-without-concurrently"}},
-		{"concurrent index", `create index concurrently users_email on users(email);`, nil},
-		{"concurrent index in transaction", `begin; create index concurrently users_email on users(email); commit;`, []string{"concurrently-inside-transaction"}},
-		{"concurrent index after transaction", `begin; select 1; commit; create index concurrently users_email on users(email);`, []string{"concurrently-inside-transaction"}},
-		{"concurrent index with other statements", `create table x (id int); create index concurrently x_id on x(id);`, []string{"concurrently-inside-transaction"}},
-		{"expression default", `alter table users add column token text default lower('X');`, []string{"add-column-expression-default"}},
+		{"concurrent index", header + `create index concurrently users_email on users(email);`, nil},
+		{
+			"concurrent index without header",
+			`create index concurrently users_email on users(email);`,
+			[]string{"non-transactional-without-header"},
+		},
+		{
+			"header without repair",
+			"-- Run outside a transaction.\n-- If it fails, inspect pg_index.indisvalid.\ncreate index " +
+				"concurrently users_email on users(email);",
+			[]string{"non-transactional-without-header"},
+		},
+		{
+			"drop index concurrently without header",
+			`drop index concurrently users_email;`,
+			[]string{"non-transactional-without-header"},
+		},
+		{
+			"reindex concurrently without header",
+			`reindex index concurrently users_email;`,
+			[]string{"non-transactional-without-header"},
+		},
+		{"function", `create function f() returns int language sql as 'select 1';`, []string{"db-object"}},
+		{"procedure", `create procedure p() language sql as 'select 1';`, []string{"db-object"}},
+		{"trigger", `create trigger t after insert on logs for each row execute function f();`, []string{"db-object"}},
+		{
+			"constraint trigger",
+			`create constraint trigger t after insert on logs deferrable initially deferred for each row execute ` +
+				`function f();`,
+			[]string{"db-object"},
+		},
+		{"event trigger", `create event trigger e on ddl_command_start execute function f();`, []string{"db-object"}},
+		{
+			"allowlisted function",
+			`create or replace function copy_production_platform_scoring(target_tenant text) returns void ` +
+				`language sql as 'select 1';`,
+			nil,
+		},
+		{
+			"allowlisted qualified function",
+			`create function data.create_contest_round(round_number int, contest_year int) returns void language ` +
+				`sql as 'select 1';`,
+			nil,
+		},
+		{
+			"allowlisted trigger",
+			`create constraint trigger leaderboard_versions_logs after insert on logs deferrable initially ` +
+				`deferred for each row execute function leaderboard_versions_from_logs();`,
+			nil,
+		},
+		{"cron function", `select cron.schedule('round', '0 1 21 12 *', 'select 1');`, []string{"cron"}},
+		{
+			"cron job insert",
+			`insert into cron.job (schedule, command) values ('0 1 21 12 *', 'select 1');`,
+			[]string{"cron"},
+		},
+		{"cron job update", `update cron.job set active = false;`, []string{"cron"}},
+		{"pg_cron extension", `create extension if not exists pg_cron;`, []string{"cron"}},
+		{"other extension", `create extension if not exists pgcrypto;`, nil},
+		{"grant", `grant select on logs to tadoku_tenant_lifecycle;`, []string{"role-or-grant"}},
+		{"grant role", `grant tadoku_tenant_lifecycle to tadoku_api;`, []string{"role-or-grant"}},
+		{"create role", `create role tadoku_reader nologin;`, []string{"role-or-grant"}},
+		{"alter role", `alter role tadoku_api set search_path = data;`, []string{"role-or-grant"}},
+		{"revoke", `revoke execute on function f(text) from public;`, nil},
+		{
+			"jobs update",
+			`update jobs set task_type = 'email.v2' where task_type = 'email.v1';`,
+			[]string{"jobs-rewrite"},
+		},
+		{"jobs delete", `delete from data.jobs where status = 'failed';`, []string{"jobs-rewrite"}},
+		{
+			"jobs delete in cte",
+			`with gone as (delete from jobs returning id) select count(*) from gone;`,
+			[]string{"jobs-rewrite"},
+		},
+		{"jobs insert", `insert into jobs (task_type) values ('email.v1');`, nil},
+		{"other update", `update logs set amount = 1;`, nil},
+		{
+			"concurrent index in transaction",
+			`begin; create index concurrently users_email on users(email); commit;`,
+			[]string{"concurrently-inside-transaction"},
+		},
+		{
+			"concurrent index after transaction",
+			`begin; select 1; commit; create index concurrently users_email on users(email);`,
+			[]string{"concurrently-inside-transaction"},
+		},
+		{
+			"concurrent index with other statements",
+			`create table x (id int); create index concurrently x_id on x(id);`,
+			[]string{"concurrently-inside-transaction"},
+		},
+		{
+			"expression default",
+			`alter table users add column token text default lower('X');`,
+			[]string{"add-column-expression-default"},
+		},
 		{"literal default", `alter table users add column enabled boolean default true;`, nil},
-		{"not null without default", `alter table users add column name text not null;`, []string{"add-column-not-null-without-default"}},
-		{"primary key without default", `alter table users add column id bigint primary key;`, []string{"add-column-not-null-without-default"}},
-		{"not null in multiple actions", `alter table users add column bio text, add column name text not null;`, []string{"add-column-not-null-without-default"}},
+		{
+			"not null without default",
+			`alter table users add column name text not null;`,
+			[]string{"add-column-not-null-without-default"},
+		},
+		{
+			"primary key without default",
+			`alter table users add column id bigint primary key;`,
+			[]string{"add-column-not-null-without-default"},
+		},
+		{
+			"not null in multiple actions",
+			`alter table users add column bio text, add column name text not null;`,
+			[]string{"add-column-not-null-without-default"},
+		},
 		{"not null with default", `alter table users add column name text not null default 'x';`, nil},
 		{"identity column", `alter table users add column id bigint generated always as identity primary key;`, nil},
-		{"stored generated column", `alter table users add column total int not null generated always as (a + b) stored;`, nil},
+		{
+			"stored generated column",
+			`alter table users add column total int not null generated always as (a + b) stored;`,
+			nil,
+		},
 		{"serial column", `alter table users add column seq serial not null;`, nil},
 		{"bigserial primary key", `alter table users add column id bigserial primary key;`, nil},
 		{"smallserial column", `alter table users add column seq smallserial not null;`, nil},
 		{"type change", `alter table users alter column name type varchar(50);`, []string{"alter-column-type"}},
-		{"validating foreign key", `alter table logs add constraint logs_user_fk foreign key (user_id) references users(id);`, []string{"foreign-key-validates-immediately"}},
-		{"unvalidated foreign key", `alter table logs add constraint logs_user_fk foreign key (user_id) references users(id) not valid;`, nil},
+		{
+			"validating foreign key",
+			`alter table logs add constraint logs_user_fk foreign key (user_id) references users(id);`,
+			[]string{"foreign-key-validates-immediately"},
+		},
+		{
+			"unvalidated foreign key",
+			`alter table logs add constraint logs_user_fk foreign key (user_id) references users(id) not valid;`,
+			nil,
+		},
 		{"validate constraint", `alter table logs validate constraint logs_user_fk;`, nil},
 		{"set not null", `alter table logs alter column user_id set not null;`, []string{"set-not-null"}},
-		{"drop column", `alter table logs drop column old_value;`, []string{"drop-column"}},
-		{"rename", `alter table logs rename to activity_logs;`, []string{"rename"}},
-		{"unique constraint", `alter table users add constraint users_email_unique unique (email);`, []string{"unique-constraint"}},
+		{"drop column", `alter table logs drop column unused;`, []string{"drop-column"}},
+		{
+			"drop column still queried",
+			`alter table logs drop column old_value;`,
+			[]string{"drop-column", "dropped-name-in-use"},
+		},
+		{"drop column named like an output alias", `alter table logs drop column doubled;`, []string{"drop-column"}},
+		{
+			"drop column queried on another table",
+			`alter table languages drop column old_value;`,
+			[]string{"drop-column"},
+		},
+		{"drop table still queried", `drop table users;`, []string{"dropped-name-in-use"}},
+		{"drop unqueried table", `drop table if exists archived_users;`, nil},
+		{"rename queried table", `alter table users rename to accounts;`, []string{"rename", "dropped-name-in-use"}},
+		{
+			"rename queried column",
+			`alter table logs rename column old_value to amount;`,
+			[]string{"rename", "dropped-name-in-use"},
+		},
+		{"rename", `alter table archived_logs rename to old_logs;`, []string{"rename"}},
+		{
+			"unique constraint",
+			`alter table users add constraint users_email_unique unique (email);`,
+			[]string{"unique-constraint"},
+		},
 		{"inline unique column", `alter table users add column email text unique;`, []string{"unique-constraint"}},
-		{"inline foreign key column", `alter table logs add column user_id bigint references users(id);`, []string{"foreign-key-validates-immediately"}},
-		{"unique using index", `alter table users add constraint users_email_unique unique using index users_email_idx;`, nil},
+		{
+			"inline foreign key column",
+			`alter table logs add column user_id bigint references users(id);`,
+			[]string{"foreign-key-validates-immediately"},
+		},
+		{
+			"unique using index",
+			`alter table users add constraint users_email_unique unique using index users_email_idx;`,
+			nil,
+		},
 		{"truncate", `truncate table logs;`, []string{"truncate"}},
 		{"vacuum full", `vacuum full logs;`, []string{"rewrite-command"}},
 		{"vacuum full option", `vacuum (full) logs;`, []string{"rewrite-command"}},
@@ -47,12 +214,24 @@ func TestCheck(t *testing.T) {
 		{"vacuum full off", `vacuum (full off) logs;`, nil},
 		{"vacuum full 0", `vacuum (full 0) logs;`, nil},
 		{"cluster", `cluster logs using logs_id_idx;`, []string{"rewrite-command"}},
-		{"multiple actions", `alter table logs add column token text default lower('X'), drop column old_value;`, []string{"add-column-expression-default", "drop-column"}},
+		{
+			"multiple actions",
+			`alter table logs add column token text default lower('X'), drop column unused;`,
+			[]string{"add-column-expression-default", "drop-column"},
+		},
 		{"ordinary SQL", `create table users (id bigint primary key);`, nil},
+	}
+	queries, err := LoadQueries(queryDir(t, map[string]string{
+		"logs/logs.sql": "-- name: ListLogs :many\n" +
+			"select id, old_value, amount * 2 as doubled from logs where tenant = @tenant;\n",
+		"users/users.sql": "-- name: FindUser :one\nselect name from users where id = sqlc.arg(id);\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			findings, err := Check(tt.sql)
+			findings, err := Check(tt.sql, queries)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -74,12 +253,12 @@ func TestCheckReportsLineAndParseError(t *testing.T) {
 		"select 1;\n-- add an index\n\ncreate index users_email on users(email);":    4,
 		"-- header\n/* block\ncomment */\ncreate index users_email on users(email);": 4,
 	} {
-		findings, err := Check(sql)
+		findings, err := Check(sql, nil)
 		if err != nil || len(findings) != 1 || findings[0].Line != want {
 			t.Errorf("%q: findings=%v, err=%v; want one finding on line %d", sql, findings, err, want)
 		}
 	}
-	if _, err := Check("alter table users add"); err == nil || !strings.Contains(err.Error(), "syntax error") {
+	if _, err := Check("alter table users add", nil); err == nil || !strings.Contains(err.Error(), "syntax error") {
 		t.Fatalf("parse error=%v, want syntax error", err)
 	}
 }

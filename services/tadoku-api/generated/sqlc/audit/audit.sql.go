@@ -50,14 +50,15 @@ func (q *Queries) CreateAudit(ctx context.Context, arg CreateAuditParams) error 
 	return err
 }
 
-const listTargetEvents = `-- name: ListTargetEvents :many
+const listDeletionEvents = `-- name: ListDeletionEvents :many
 select user_id, action, metadata, description, created_at
 from moderation_audit_log
-where metadata->>'target_user_id' = $1::text
+where action in ('request_account_deletion', 'complete_account_deletion')
+  and metadata->>'target_user_id' = $1::text
 order by created_at, id
 `
 
-type ListTargetEventsRow struct {
+type ListDeletionEventsRow struct {
 	UserID      pgtype.UUID
 	Action      string
 	Metadata    []byte
@@ -65,15 +66,15 @@ type ListTargetEventsRow struct {
 	CreatedAt   pgtype.Timestamp
 }
 
-func (q *Queries) ListTargetEvents(ctx context.Context, targetUserID string) ([]ListTargetEventsRow, error) {
-	rows, err := q.db.Query(ctx, listTargetEvents, targetUserID)
+func (q *Queries) ListDeletionEvents(ctx context.Context, targetUserID string) ([]ListDeletionEventsRow, error) {
+	rows, err := q.db.Query(ctx, listDeletionEvents, targetUserID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListTargetEventsRow{}
+	items := []ListDeletionEventsRow{}
 	for rows.Next() {
-		var i ListTargetEventsRow
+		var i ListDeletionEventsRow
 		if err := rows.Scan(
 			&i.UserID,
 			&i.Action,

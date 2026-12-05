@@ -21,7 +21,7 @@ func (s *Service) Record(ctx postgres.TxContext, event Event) error {
 	return s.repository.Create(ctx, event)
 }
 
-// TargetEvents lists the audit events whose metadata names targetUserID, oldest first.
-func (s *Service) TargetEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
-	return s.repository.ListTargetEvents(ctx, targetUserID)
+// DeletionEvents lists the deletion request and completion events of targetUserID, oldest first.
+func (s *Service) DeletionEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
+	return s.repository.ListDeletionEvents(ctx, targetUserID)
 }

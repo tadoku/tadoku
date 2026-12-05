@@ -225,7 +225,7 @@ func deletions(ctx context.Context, args []string, out io.Writer) error {
 				orDash(job.State), job.Attempts, text(job.LastError), number(job.ReplayOf))
 		}
 		if account != nil {
-			events, err := audit.NewService(audit.NewRepository(pool)).TargetEvents(tx, *account)
+			events, err := audit.NewService(audit.NewRepository(pool)).DeletionEvents(tx, *account)
 			if err != nil {
 				return err
 			}

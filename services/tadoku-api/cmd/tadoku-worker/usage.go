@@ -2,7 +2,8 @@ package main
 
 const overviewUsage = `usage: tadoku-worker [<command> [flags]]
 
-Without a command, runs the worker. Commands run inside the worker container and connect with its
+Without a command, runs the worker. Run a command inside the worker container, where the binary is
+/tadoku-worker: kubectl exec <worker pod> -- /tadoku-worker <command>. Commands connect with the container's
 WORKER_POSTGRES_* settings, which name the non-owner runtime role, so row-level security applies. Each refuses
 the owner role, which bypasses it.
 
@@ -12,7 +13,7 @@ the owner role, which bypasses it.
   unsupported   release gate: no pending or running job has a type this worker does not register
   retire-check  retirement gate: a job type is drained and every replayable failure is decided
 
-Run tadoku-worker <command> --help for its procedure.
+Run /tadoku-worker <command> --help for its procedure.
 `
 
 const inspectUsage = `usage: tadoku-worker inspect (--tenant <tenant> | --all-tenants) [--type <type> | --id <job-id>]
@@ -38,8 +39,8 @@ each account.delete.v1 job's state, attempts, last_error and replay_of_id. A pen
 deletion_locked_at set and deleted_at empty. --tenant is the tenant the deletion was filed in; production is
 tadoku/prod.
 
-With --account it shows that account's deletion even after it completed, and the audit events whose metadata
-names it as the target.
+With --account it shows that account's deletion even after it completed, and the deletion's request and
+completion audit events.
 `
 
 const replayUsage = `usage: tadoku-worker replay --tenant <tenant> --id <id> --actor <name> --reason <text>
@@ -74,7 +75,9 @@ For each failure it lists, either repair the cause and replay it while the type 
 job of the same type, so rerun this check until it finishes), or record a no-replay decision as a line
 "<job id> <reason>" in the decisions file. Blank lines and lines starting with # are skipped. The worker
 image has no shell, so pass the file on standard input with --decisions -, for example
-kubectl exec -i <worker pod> -- tadoku-worker retire-check --type <type> --decisions - < decisions.
+
+  kubectl exec -i <worker pod> -- /tadoku-worker retire-check --type <type> --decisions - < decisions
+
 The output lists each decided failure with its reason; keep it with the retirement's review.
 
 Retire the type only when this passes, no current or supported rollback producer can emit it, and every

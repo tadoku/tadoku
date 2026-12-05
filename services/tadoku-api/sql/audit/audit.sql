@@ -15,8 +15,9 @@ insert into moderation_audit_log (
   sqlc.arg(recorded_at)::timestamp
 );
 
--- name: ListTargetEvents :many
+-- name: ListDeletionEvents :many
 select user_id, action, metadata, description, created_at
 from moderation_audit_log
-where metadata->>'target_user_id' = sqlc.arg('target_user_id')::text
+where action in ('request_account_deletion', 'complete_account_deletion')
+  and metadata->>'target_user_id' = sqlc.arg('target_user_id')::text
 order by created_at, id;

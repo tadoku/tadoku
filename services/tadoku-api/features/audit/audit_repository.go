@@ -53,12 +53,12 @@ func (r *Repository) Create(ctx postgres.TxContext, event Event) error {
 	return nil
 }
 
-func (r *Repository) ListTargetEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
+func (r *Repository) ListDeletionEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := queries.New(executor).ListTargetEvents(ctx, targetUserID.String())
+	rows, err := queries.New(executor).ListDeletionEvents(ctx, targetUserID.String())
 	if err != nil {
 		return nil, fmt.Errorf("list audit events: %w", err)
 	}

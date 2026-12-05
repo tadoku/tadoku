@@ -299,9 +299,9 @@ func TestDeletionsListsPendingDeletionsWithTheirJobs(t *testing.T) {
 	_, err := db.Pool.Exec(
 		t.Context(),
 		`insert into moderation_audit_log (tenant, user_id, action, metadata, description)
-		values (
-			'tadoku/prod', $1, 'request_account_deletion', jsonb_build_object('target_user_id', $2::text), 'filed'
-		)`,
+		values
+			('tadoku/prod', $1, 'request_account_deletion', jsonb_build_object('target_user_id', $2::text), 'filed'),
+			('tadoku/prod', $1, 'ban_user', jsonb_build_object('target_user_id', $2::text), 'spam')`,
 		uuid.New(), done,
 	)
 	if err != nil {
@@ -327,6 +327,9 @@ func TestDeletionsListsPendingDeletionsWithTheirJobs(t *testing.T) {
 	}
 	if !line(out, done.String()) || !strings.Contains(out, "request_account_deletion") {
 		t.Errorf("deletions --account output lacks the completed deletion and its audit event:\n%s", out)
+	}
+	if strings.Contains(out, "ban_user") {
+		t.Errorf("deletions --account output shows a moderation event unrelated to the deletion:\n%s", out)
 	}
 }
 

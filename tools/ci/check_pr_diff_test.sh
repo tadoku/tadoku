@@ -79,7 +79,8 @@ jobs_contract() {
   dir=$repo/services/tadoku-api/domain/jobs
   mkdir -p "$dir/testdata"
   printf '{"year": 2025}\n' >"$dir/testdata/a.v1.json"
-  printf 'package jobs\n\ntype A struct {\n\tYear int `json:"year"`\n}\n' >"$dir/jobs.go"
+  printf 'package jobs\n\ntype Type string\n\nconst AV1 Type = "a.v1"\n\ntype A struct {\n\tYear int `json:"year"`\n}\n\nfunc (A) Type() Type { return AV1 }\n' \
+    >"$dir/jobs.go"
   git -C "$repo" add -A
   git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
   (cd "$dir" && eval "$change")
@@ -101,8 +102,10 @@ jobs_contract fail "payload field added with omitempty" \
   'sed -i "s/^}$/\tNote string \`json:\"note,omitempty\"\`\n}/" jobs.go'
 jobs_contract fail "payload field added with omitzero" \
   'sed -i "s/^}$/\tAt int \`json:\"at,omitzero\"\`\n}/" jobs.go'
+jobs_contract fail "released payload struct renamed and given an omitempty field" \
+  'sed -i "s/\bA\b/Renamed/g; s/^}$/\tNote string \`json:\"note,omitempty\"\`\n}/" jobs.go'
 jobs_contract pass "new versioned type with an omitempty field" \
-  'printf "\ntype B struct {\n\tYear int \`json:\"year\"\`\n\tNote string \`json:\"note,omitempty\"\`\n}\n" >>jobs.go'
+  'printf "\nconst BV1 Type = \"b.v1\"\n\ntype B struct {\n\tNote string \`json:\"note,omitempty\"\`\n}\n\nfunc (B) Type() Type { return BV1 }\n" >>jobs.go'
 jobs_contract pass "payload field added without omission" 'sed -i "s/^}$/\tNote string \`json:\"note\"\`\n}/" jobs.go'
 
 tla() {

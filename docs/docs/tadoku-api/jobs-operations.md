@@ -53,8 +53,9 @@ missing completed row is not proof that an effect never ran.
 ## Inspect and replay retained work
 
 Run `tadoku-worker inspect` and `tadoku-worker replay` in the worker
-container; `tadoku-worker --help` lists the commands and each one's `--help`
-is its procedure.
+container, where the binary is `/tadoku-worker`;
+`kubectl exec <worker pod> -- /tadoku-worker --help` lists the commands and
+each one's `--help` is its procedure.
 
 - Replaying a failed `email.send.v1` job can deliver a message the provider
   already accepted. It renders an email that has no content, and in a tenant

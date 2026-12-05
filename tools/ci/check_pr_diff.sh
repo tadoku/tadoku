@@ -62,11 +62,21 @@ while read -r path; do
 its own golden instead of changing it."
   status=1
 done < <(tree_diff -M --name-only --diff-filter=MRT "$base" -- 'services/tadoku-api/domain/jobs/testdata/*.json')
-# A field omitted when empty is invisible to the payload golden; a new versioned type may still use one.
+# A field omitted when empty is invisible to the payload golden; a new versioned type may still use one. A payload
+# is released when the base has a golden for the type its Type method returns, whatever the struct is called.
+jobs_go=(services/tadoku-api/domain/jobs/*.go)
 while IFS=: read -r path line; do
   [[ -n $path ]] || continue
   type=$(head -n "$line" "$path" | sed -nE 's/^type ([A-Za-z0-9_]+) struct.*/\1/p' | tail -n1)
-  git grep -qE "^type $type struct" "$base" -- services/tadoku-api/domain/jobs/ || continue
+  const=$(sed -nE "s/^func \($type\) Type\(\) Type \{ return ([A-Za-z0-9_]+) \}.*/\1/p" "${jobs_go[@]}" | head -n1)
+  persisted=
+  [[ -n $const ]] && persisted=$(sed -nE "s/^(const)?[[:space:]]*$const[[:space:]]+Type[[:space:]]*=[[:space:]]*\"([^\"]+)\".*/\2/p" \
+    "${jobs_go[@]}" | head -n1)
+  if [[ -n $persisted ]]; then
+    git cat-file -e "$base:services/tadoku-api/domain/jobs/testdata/$persisted.json" 2>/dev/null || continue
+  else
+    git grep -qE "^type $type struct" "$base" -- services/tadoku-api/domain/jobs/ || continue
+  fi
   echo "::error file=$path,line=$line::$path:$line adds an omitted-when-empty field to released job payload $type, \
 which strict decoding in older workers rejects and its golden cannot see; add a new versioned type instead."
   status=1

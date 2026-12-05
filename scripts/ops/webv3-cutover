@@ -12,7 +12,8 @@ kubectl commands use your current context, which must be production; gh needs re
 
 Commands:
   status                    Infer the phase: who serves tadoku.app, where the canary points, whether Webv2 is
-                            still deployed. Exits 1 when the canary points at a host Webv3 does not serve.
+                            still deployed. Exits 1 when the canary points at a host Webv3 does not serve. The
+                            canary's host comes from the workflow on main, read through gh api, not this checkout.
   check-admission webv3|webv2
                             Exits 0 only when that HTTPRoute is Accepted=True and ResolvedRefs=True for Gateway
                             tdk-prod-gateway/tadoku's https-apex listener, as observed at the route's current
@@ -75,7 +76,6 @@ next=${WEBV3_CUTOVER_NEXT:-https://next.tadoku.app}
 account=${WEBV3_CUTOVER_ACCOUNT:-https://account.tadoku.app}
 repo=tadoku/tadoku
 workflow=webv3-production-canary.yaml
-root=$(cd "$(dirname "$0")/../.." && pwd)
 
 fail() {
   echo "$*" >&2
@@ -88,10 +88,14 @@ headers() { curl --silent --show-error --max-time 15 --output /dev/null --dump-h
 status_of() { headers "$1" | head -n1 | awk '{print $2}'; }
 has_header() { sed '/^\r\{0,1\}$/q' <<<"$2" | grep -qi "^$1:"; }
 lacks_header() { ! has_header "$@"; }
-# A directive is judged without its # comment, CR and surrounding whitespace.
-disallows_all() {
-  grep -qiE '^disallow:[[:space:]]*/$' <<<"$(sed -E 's/\r//; s/#.*//; s/^[[:space:]]+|[[:space:]]+$//g' <<<"$1")"
+# star_rules <robots.txt>: the rules of its User-agent: * group, lowercased, as `field:value` without comments,
+# CRs or whitespace. A group is a run of User-agent lines and the rules after them.
+star_rules() {
+  awk '{ line = tolower($0); sub(/#.*/, "", line); gsub(/[ \t\r]/, "", line) }
+    line ~ /^user-agent:/ { if (!agents) star = 0; agents = 1; if (line == "user-agent:*") star = 1; next }
+    line != "" { agents = 0; if (star) print line }' <<<"$1"
 }
+disallows_all() { grep -qx 'disallow:/' <<<"$(star_rules "$1")"; }
 allows_all() { ! disallows_all "$1"; }
 
 # kind <url>: webv3, other (2xx/3xx without Webv3's header) or down, judged from one response.
@@ -188,7 +192,9 @@ canary() {
 
 status() {
   local canary_url webv2 code=0
-  canary_url=$(sed -nE 's/^ *WEBV3_BASE_URL: *(\S+).*/\1/p' "$root/.github/workflows/$workflow" | head -n1)
+  # The scheduled canary runs main's workflow, whatever this checkout holds.
+  canary_url=$(gh api "repos/$repo/contents/.github/workflows/$workflow?ref=main" -H 'Accept: application/vnd.github.raw' |
+    sed -nE 's/^ *WEBV3_BASE_URL: *(\S+).*/\1/p' | head -n1)
   webv2=$(kubectl -n tdk-prod-frontend-webv2 get deployment frontend-webv2 --ignore-not-found -o name)
   case $(kind "$apex") in
     webv3) echo "$apex: Webv3 (host switch done)" ;;

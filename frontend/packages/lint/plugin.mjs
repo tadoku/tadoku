@@ -17,7 +17,9 @@ const discards = ({body}) => {
 }
 
 const adminModule = /\/src\/(routes\/admin\/|lib\/admin-|components\/(Admin|AnnouncementEditor\.|admin-refused\.|code-editor\.))/
-const adminImport = source => typeof source === 'string' && /(^|\/)(admin-[^/]+|Admin[^/]+|AnnouncementEditor|code-editor)$|(^|\/)admin\//.test(source) &&
+// A source as written, without its extension or a trailing /index, so ./CodeEditor.jsx matches ./CodeEditor.
+const bare = source => source.replace(/\.(jsx?|tsx?)$/, '').replace(/\/index$/, '')
+const adminImport = source => typeof source === 'string' && /(^|\/)(admin-[^/]+|Admin[^/]+|AnnouncementEditor|code-editor)$|(^|\/)admin\//.test(bare(source)) &&
   {messageId: 'admin', data: {source}}
 const report = (context, node, problem) => problem && context.report({node, ...problem})
 // Visits value imports and re-exports; `problem(source)` returns a report or false.
@@ -68,7 +70,8 @@ export default {
       },
       create: context => {
         if (context.filename.endsWith('/components/CodeEditor.tsx')) return {}
-        const lazy = source => /^(codemirror|@codemirror\/|prettier(\/|$))|\/CodeEditor$/.test(source) && {messageId: 'lazy', data: {source}}
+        const lazy = source => typeof source === 'string' && /^(codemirror|@codemirror\/|prettier(\/|$))|\/CodeEditor$/.test(bare(source)) &&
+          {messageId: 'lazy', data: {source}}
         // An import() outside any function runs when the module loads, which is no later than a static import.
         let functions = 0
         const enter = () => { functions++ }

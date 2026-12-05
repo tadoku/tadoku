@@ -42,7 +42,7 @@ cat >"$STUB/sites.json" <<EOF
   "webv3": {
     "/": {"status": 200, "headers": {$csp, "X-Content-Type-Options": "nosniff"},
       "body": "<link rel=\"canonical\" href=\"{origin}/\" nonce=\"n\"/>"},
-    "/robots.txt": {"status": 200, "body": "User-agent: *\nAllow: /\n"},
+    "/robots.txt": {"status": 200, "body": "User-agent: ExampleBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n"},
     "/healthz": {"status": 200},
     "/api/internal/immersion/contests/configuration-options": {"status": 200}
   },
@@ -55,8 +55,9 @@ cat >"$STUB/sites.json" <<EOF
   },
   "next": {
     "/": {"status": 200, "headers": {$csp, "X-Robots-Tag": "noindex, nofollow"}},
-    "/robots.txt": {"status": 200, "body": "User-agent: *\r\nDisallow: /\r\n"}
+    "/robots.txt": {"status": 200, "body": "User-agent: ExampleBot\r\nUser-agent: *\r\nDisallow: /\r\n"}
   },
+  "botonly": {"/robots.txt": {"status": 200, "body": "User-agent: ExampleBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n"}},
   "webv2": {"/": {"status": 200, "body": "<html>Webv2</html>"}},
   "account": {"/login": {"status": 200}},
   "outage": {"/": {"status": 503}},
@@ -66,13 +67,14 @@ EOF
 coproc SERVER { exec python3 "$data/server.py" "$STUB/sites.json"; }
 server=$SERVER_PID
 declare -A site
-for _ in 1 2 3 4 5 6 7; do
+for _ in 1 2 3 4 5 6 7 8; do
   IFS='=' read -r name origin <&"${SERVER[0]}"
   site[$name]=$origin
 done
 export WEBV3_CUTOVER_APEX=${site[webv3]} WEBV3_CUTOVER_NEXT=${site[next]} WEBV3_CUTOVER_ACCOUNT=${site[account]}
 
-# status reads the canary's host from the workflow beside the script, so each case gets its own tree.
+# status reads the canary's host from main's workflow through gh ($STUB/main-workflow); the workflow beside the
+# script is a decoy that must not count.
 tree() {
   local dir=$STUB/tree-$1
   mkdir -p "$dir/scripts/ops" "$dir/.github/workflows"
@@ -109,6 +111,8 @@ check "verify fails on a noindex apex" says "FAIL  ${site[noindex]}/ sends no X-
   with_apex "${site[noindex]}" "$tool" verify
 check "verify reads a robots.txt that blocks crawlers with a comment and CRLF" says "FAIL  ${site[noindex]}/robots.txt allows crawlers" \
   with_apex "${site[noindex]}" "$tool" verify
+check "verify reads only the User-agent: * group of next's robots.txt" says "FAIL  ${site[botonly]}/robots.txt disallows /" \
+  env WEBV3_CUTOVER_NEXT="${site[botonly]}" "$tool" verify
 check "verify fails when next is indexable" says 'robots.txt disallows /' \
   env WEBV3_CUTOVER_NEXT="${site[webv3]}" "$tool" verify
 
@@ -164,12 +168,17 @@ check "canary --execute refuses to guess the run when gh returns no URL" says 'n
 check "each --execute dispatched once" test "$(dispatched)" = 4
 
 touch "$STUB/deployment-frontend-webv2"
-before=$(tree before "${site[next]}")
+main_canary() { printf 'env:\n  WEBV3_BASE_URL: %s\n' "$1" >"$STUB/main-workflow"; }
+main_canary "${site[next]}"
+before=$(tree before "${site[webv2]}")
 check "status before the switch: Webv2 serves the apex" prints 'not Webv3, so Webv2' with_apex "${site[webv2]}" "$before" status
 check "status keeps Webv2 while it is deployed" prints 'do not retire it' "$before" status
 check "status after the switch asks to move the canary" prints 'point the canary at' "$before" status
-wrong=$(tree wrong "${site[webv2]}")
-check "status fails when the canary points at Webv2" says 'NOT served by Webv3' "$wrong" status
+wrong=$(tree wrong "${site[next]}")
+main_canary "${site[webv2]}"
+check "status fails when main's canary points at Webv2, whatever this checkout says" says 'NOT served by Webv3' \
+  "$wrong" status
+main_canary "${site[next]}"
 rm "$STUB/deployment-frontend-webv2"
 check "status after retirement" prints 'webv2: not deployed' "$before" status
 check "status does not guess while the apex is down" says 'unknown' with_apex http://127.0.0.1:1 "$before" status

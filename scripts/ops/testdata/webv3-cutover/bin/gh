@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Stand-in gh: runs come from $STUB/runs.json, main's head from $STUB/main-sha, and `run watch` exits with
 # $STUB/watch-status. `workflow run` prints the created run's URL, numbered from 3, unless $STUB/no-run-url exists.
-# Logs every call.
+# main's canary workflow is $STUB/main-workflow. Logs every call.
 echo "gh $*" >>"$STUB/calls"
 case "$1 $2" in
+  "api repos/tadoku/tadoku/contents/.github/workflows/webv3-production-canary.yaml?ref=main") cat "$STUB/main-workflow" ;;
   "api repos/tadoku/tadoku/commits/main") jq -n --arg sha "$(cat "$STUB/main-sha")" '{sha: $sha}' ;;
   "run list") cat "$STUB/runs.json" ;;
   "workflow run")

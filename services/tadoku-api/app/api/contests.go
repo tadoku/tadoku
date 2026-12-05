@@ -150,6 +150,9 @@ func (a *Application) nameContestLanguages(
 	ctx context.Context,
 	view *contests.ContestView,
 ) (*contests.ContestView, error) {
+	if len(view.AllowedLanguages) == 0 {
+		return view, nil
+	}
 	allowed := make(map[string]bool, len(view.AllowedLanguages))
 	for _, language := range view.AllowedLanguages {
 		allowed[language.Code] = true

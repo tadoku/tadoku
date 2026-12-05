@@ -81,6 +81,23 @@ func TestOwnerRules(t *testing.T) {
 			"select set_config('tadoku.all_tenants', 'on', true);\n" +
 				"create function f() returns void language sql as $$ delete from public.scoring_rule_sets $$;\n",
 			"2: published-rule-set"},
+		{"rule set delete in a function with a standard sql body", migration,
+			"select set_config('tadoku.all_tenants', 'on', true);\n" +
+				"create function f() returns void begin atomic delete from scoring_rule_sets; end;\n",
+			"2: published-rule-set"},
+		{"function with a return body", migration,
+			"create function f() returns int return 1;\n",
+			""},
+		{"tenant set from a set-returning function", migration,
+			"select set_config('tadoku.tenant', generate_series(1, 0)::text, true);\ndelete from logs;\n",
+			"2: migration-tenant"},
+		{"tenant cleared with a cast empty string", migration,
+			"select set_config('tadoku.tenant', ''::text, true);\ndelete from logs;\n",
+			"2: migration-tenant"},
+		{"tenant cleared with an upper-case name", migration,
+			"select set_config('tadoku.tenant', 'tadoku/prod', true);\n" +
+				"select set_config('TADOKU.TENANT', '', true);\ndelete from logs;\n",
+			"3: migration-tenant"},
 		{"rule delete", scoring,
 			"delete from scoring_rules where rule_set_id = 1;\n",
 			"1: published-rule-set"},

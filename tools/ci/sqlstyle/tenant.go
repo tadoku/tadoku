@@ -19,9 +19,10 @@ func (t tenant) set() bool           { return t.one || t.all }
 func (t tenant) and(o tenant) tenant { return tenant{t.one && o.one, t.all && o.all} }
 
 // routine checks the body of a do block or function, PL/pgSQL statement by statement or SQL as statements,
-// and returns the tenant state after it. A body in any other language fails closed.
+// and returns the tenant state after it. A body in any other language fails closed. A function with a
+// standard SQL body (begin atomic or return) has no as string; the statement walk checks that body.
 func (c *checker) routine(n node, text string, line int, name string, state tenant) tenant {
-	language, body := "plpgsql", ""
+	language, body := "", ""
 	for _, option := range append(list(n["args"]), list(n["options"])...) {
 		def, _ := option["DefElem"].(node)
 		arg, _ := def["arg"].(node)
@@ -34,6 +35,11 @@ func (c *checker) routine(n node, text string, line int, name string, state tena
 		case "as":
 			body = sval(arg)
 		}
+	}
+	if language == "" && body == "" {
+		language = "sql"
+	} else if language == "" {
+		language = "plpgsql"
 	}
 	switch {
 	case language == "sql" && body != "":
@@ -160,15 +166,15 @@ func (t tenant) after(stmt node) tenant {
 		if key != "FuncCall" || funcName(call) != "set_config" || len(args) == 0 {
 			return
 		}
-		setting := constant(args[0])
+		setting := strings.ToLower(constant(args[0]))
 		if _, literal := args[0]["A_Const"]; literal && !tenantSettings[setting] {
 			return
 		}
 		always := slices.ContainsFunc(direct, func(d node) bool {
 			return reflect.ValueOf(d).Pointer() == reflect.ValueOf(call).Pointer()
 		})
-		t = t.with(setting, always && len(args) == 3 && local(args[2]) && scopes(setting, constant(args[1]),
-			args[1]["A_Const"] != nil))
+		t = t.with(setting, always && len(args) == 3 && local(args[2]) && !calls(args[1]) &&
+			scopes(setting, constant(args[1]), isConstant(args[1])))
 	})
 	return t
 }
@@ -195,6 +201,23 @@ func scopes(setting, value string, known bool) bool {
 		return value == "on"
 	}
 	return !(known && value == "")
+}
+
+// calls reports whether a value calls a function or runs a subquery, either of which may return no row and
+// skip the set_config.
+func calls(value node) bool {
+	found := false
+	walk(value, func(key string, _ node) { found = found || key == "FuncCall" || key == "SubLink" })
+	return found
+}
+
+// isConstant reports whether a value is a constant, possibly cast.
+func isConstant(value node) bool {
+	if cast, ok := value["TypeCast"].(node); ok {
+		arg, _ := cast["arg"].(node)
+		return isConstant(arg)
+	}
+	return value["A_Const"] != nil
 }
 
 // local reports whether a set_config is_local argument is the constant true.

@@ -11,6 +11,7 @@ func TestCleanupCoversEveryMutableTable(t *testing.T) {
 	kept := map[string]string{
 		"schema_migrations": "migration state",
 		"tenant_overrides":  "deleted with its test tenant through on delete cascade",
+		"email_contents":    "deleted with its email through on delete cascade",
 	}
 	db, err := New(t.Context())
 	if err != nil {

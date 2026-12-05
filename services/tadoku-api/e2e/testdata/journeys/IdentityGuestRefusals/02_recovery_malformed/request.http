@@ -1,7 +1,0 @@
-POST /identity/recovery HTTP/1.1
-Host: api.test
-Content-Type: application/json
-Origin: https://account.tadoku.dev.lab
-Content-Length: 26
-
-{"email":"not-an-address"}

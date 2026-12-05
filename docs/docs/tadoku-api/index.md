@@ -38,6 +38,7 @@ All paths are relative to `services/tadoku-api/`.
 | `transport/http/` | The router (`router.go`) with standard method/path registrations, request deadlines and health checks; JWT authentication and the ban gate; mapping application errors to HTTP statuses. |
 | `app/api/` | API application operations: actor authorization, cross-feature locks and transactions, and composition of feature results. |
 | `generated/` | Generated code: sqlc queries per feature (`generated/sqlc/<feature>/`) and HTTP bindings (`generated/openapi/`). |
+| `app/worker/` | Typed handlers, registration, bounded execution and feature composition. |
 | `app/permissionmodel/` | The list of every feature's permission namespace, from which composition roots build the permission model. |
 | `cmd/tadoku-worker/` | Worker composition root and private health/metrics lifecycle. |
 | `app/tenantlifecycle/` and `cmd/tadoku-tenant/` | The owner-only test-tenant lifecycle application and its command; see [Tenant lifecycle command](./tenant-lifecycle.md). |

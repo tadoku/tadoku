@@ -17,7 +17,7 @@ sidebar_position: 2
 - Compose independent features in the application layer. Features never import
   or call sibling features, except that a feature named exactly in the
   `features/identity` library's visibility may read accounts through the
-  provider-free `identity.Reader`; see
+  provider-free `identity.ReadService`; see
   [Import boundaries](./import-boundaries.md#adding-a-package).
 
 ## Shared domain packages
@@ -51,10 +51,6 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
 
 ## Write workflows
 
-- The application authorizes the actor, coordinates locks and transactions
-  across features, and composes their results.
-- A feature service validates or normalizes its own inputs and sequences its
-  own repository calls, including related rows.
 - Do not add feature service methods that only pass a repository call through
   so an application operation can assemble that feature's write.
 - A write has one feature operation that validates, normalizes, allocates IDs
@@ -89,18 +85,10 @@ The following rules decide where each check belongs.
 - Register application routes through the router's `Handle` or `HandleFunc`
   methods during construction. Every such route inherits the shared request
   deadline, authentication and ban check.
-- Application operations own full actor-access checks, such as
-  authenticated-user and administrator requirements. They call
-  `*permissions.Checker` (`internal/permissions`) for authentication and
-  namespace checks and `*authz.Roles` for administrator checks. Do not enforce
-  administrator access with HTTP middleware.
 - The actor is the authenticated user performing an operation; audit events
   record it as `ActorID`. Read the actor's user ID with `identity.ActorID`,
   which reports no actor for a missing identity or a guest, or with
-  `identity.RequireActorID`, which returns unauthorized in those cases. Only
-  JWT authentication parses the token subject, with `identity.ParseSubject`;
-  pass the parsed `identity.Actor` on instead of comparing the actor against
-  `guest` or re-parsing its account ID.
+  `identity.RequireActorID`, which returns unauthorized in those cases.
 - When the owner of a resource or an administrator may act on it, call the
   application's `requireOwnerOrAdmin` with the owner's user ID after
   `RequireAuthenticated`. It passes when the actor is the owner and otherwise
@@ -140,37 +128,20 @@ The following rules decide where each check belongs.
 - Caches and stores are concrete structs in the same feature package, in
   `<feature>_cache.go` or `<feature>_store.go`. They reach only their own
   provider, such as Valkey, and never import PostgreSQL, pgx or sqlc packages.
-- A repository and a cache or store never call each other. The feature service
-  composes them and owns the policy between them, such as cache selection,
-  rebuilds and fallback to the repository. The composition root constructs the
-  cache or store and passes it to the service, so the service never receives a
-  provider client that it would only pass through.
+- The feature service owns the policy between a repository and a cache or
+  store, such as cache selection, rebuilds and fallback to the repository. The
+  composition root constructs the cache or store and passes it to the service,
+  so the service never receives a provider client that it would only pass
+  through.
 - Primitive PostgreSQL conversions, including nullable values, UUIDs and
   timestamps, belong in `services/tadoku-api/infra/postgres/`. Repository
   files use those shared helpers; only feature domain and sqlc row mappings
   stay local. `tools/ci/repopolicy` rejects primitive conversion helper
   signatures in handwritten repository files.
-- Keep each repository method to one SQL statement. A coherent join or CTE
-  counts as one statement and is appropriate when the data needs one database
-  snapshot. Compose independent repository reads and writes in the feature
-  service or application layer, inside an application-owned transaction when
-  the operation must commit atomically. `tools/ci/repopolicy` enforces this in
-  CI: handwritten repository functions issue at most one database statement and
-  never allocate IDs or control transactions. Statements reached through calls
-  to package functions or methods on the same receiver, in any repository file
-  of the package, count toward the caller, so a repository method cannot
-  delegate a second statement to another repository method.
 
 ## Dependencies
 
-- Pass concrete application-owned collaborators through constructors.
-- Introduce a narrow, consumer-owned interface only for a genuine provider or
-  layer boundary with multiple implementations, or for the port that core logic
-  in `internal/` declares for state it cannot import (see the header of
-  `.depolicy.yaml`). Never
-  add an interface, including
-  a feature or repository interface, solely to inject mocks. Exercise concrete
-  providers through their boundary tests and HTTP E2Es.
+- Exercise concrete providers through their boundary tests and HTTP E2Es.
 - Provider-backed feature services may consume the API-local feature-flag
   evaluator and an application-owned provider client. The evaluator accepts a
   verified subject; provider types stay in the infrastructure package.

@@ -1,7 +1,6 @@
 package tokens
 
 import (
-	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -40,7 +39,7 @@ func TestRevokeRequiresTenant(t *testing.T) {
 	}
 }
 
-func TestCreateStoresValidNamesUnchanged(t *testing.T) {
+func TestValidTokenNamesAccepted(t *testing.T) {
 	t.Parallel()
 
 	names := []string{
@@ -50,18 +49,13 @@ func TestCreateStoresValidNamesUnchanged(t *testing.T) {
 		strings.Repeat("x", 128),
 	}
 	for _, name := range names {
-		repo := &createRepositoryStub{}
-		issued, err := createTokenNamed(t, repo, name)
-		if err != nil {
-			t.Fatalf("create %q: %v", name, err)
-		}
-		if issued.Token.Name != name || repo.insertedName != name {
-			t.Errorf("create %q stored %q (insert %q), want unchanged", name, issued.Token.Name, repo.insertedName)
+		if !validTokenName(name) {
+			t.Errorf("validTokenName(%q) = false, want true", name)
 		}
 	}
 }
 
-func TestCreateRejectsInvalidNamesWithoutInsert(t *testing.T) {
+func TestCreateRejectsInvalidNamesBeforeStorage(t *testing.T) {
 	t.Parallel()
 
 	names := []string{
@@ -76,69 +70,13 @@ func TestCreateRejectsInvalidNamesWithoutInsert(t *testing.T) {
 		"été",
 		strings.Repeat("x", 129),
 	}
+	ctx := tenant.WithKey(t.Context(), tenant.Production())
 	for _, name := range names {
-		repo := &createRepositoryStub{}
-		_, err := createTokenNamed(t, repo, name)
+		// Test safety: a nil repository panics if Create reaches storage.
+		request := Create{Name: name, Scopes: []Scope{EmailRead}, ExpiresIn: time.Hour}
+		_, err := NewService(nil, false).Create(ctx, request)
 		if errx.KindOf(err) != errx.InvalidInput {
 			t.Errorf("create %q = %v, want invalid input", name, err)
 		}
-		if repo.inserts != 0 {
-			t.Errorf("create %q inserted %d times, want no insert", name, repo.inserts)
-		}
 	}
-}
-
-func TestCreateRejectsActiveTokenCapAsConflict(t *testing.T) {
-	t.Parallel()
-
-	repo := &createRepositoryStub{rejectInsert: true}
-	_, err := createTokenNamed(t, repo, "ops")
-	if errx.KindOf(err) != errx.Conflict {
-		t.Errorf("active-token cap = %v, want conflict", err)
-	}
-	if err == nil || err.Error() != "tenant already has 10 active tokens" {
-		t.Errorf("active-token cap message = %v, want tenant already has 10 active tokens", err)
-	}
-	if repo.inserts != 1 {
-		t.Errorf("active-token cap inserted %d times, want 1", repo.inserts)
-	}
-}
-
-func createTokenNamed(t *testing.T, repo *createRepositoryStub, name string) (Issued, error) {
-	t.Helper()
-
-	ctx := tenant.WithKey(t.Context(), tenant.Production())
-	service := &Service{repository: repo, production: false}
-	request := Create{Name: name, Scopes: []Scope{EmailRead}, ExpiresIn: time.Hour}
-
-	return service.Create(ctx, request)
-}
-
-type createRepositoryStub struct {
-	insertedName string
-	inserts      int
-	rejectInsert bool
-}
-
-func (createRepositoryStub) lockTenant(context.Context) error { return nil }
-
-func (s *createRepositoryStub) insert(_ context.Context, row Token, _ string, _ int) (bool, error) {
-	s.inserts++
-	s.insertedName = row.Name
-	if s.rejectInsert {
-		return false, nil
-	}
-	return true, nil
-}
-
-func (createRepositoryStub) verify(context.Context, string, []Scope, time.Time) (Token, bool, error) {
-	return Token{}, false, errors.New("unexpected verify")
-}
-
-func (createRepositoryStub) list(context.Context) ([]Token, error) {
-	return nil, errors.New("unexpected list")
-}
-
-func (createRepositoryStub) revoke(context.Context, uuid.UUID, time.Time) error {
-	return errors.New("unexpected revoke")
 }

@@ -1,7 +1,8 @@
 package identity
 
 import (
-	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"time"
 
@@ -117,8 +118,7 @@ type AccountPage struct {
 type CookieHeader string
 type RecoveryToken string
 
-type Reader interface {
-	FindAccount(ctx context.Context, userID uuid.UUID) (Account, error)
-	UserExists(ctx context.Context, userID uuid.UUID) (bool, error)
-	ListAccounts(ctx context.Context, query ListAccounts) (AccountPage, error)
+func hashToken(raw string) string {
+	digest := sha256.Sum256([]byte(raw))
+	return hex.EncodeToString(digest[:])
 }

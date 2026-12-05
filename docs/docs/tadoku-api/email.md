@@ -11,7 +11,7 @@ retention live in `services/tadoku-api/features/email/`.
 
 ## Write inside the business transaction
 
-Pass a `domain/mail.Message` to `email.Writer.Write` inside the caller's existing
+Pass a `domain/mail.Message` to `email.Service.Write` inside the caller's existing
 PostgreSQL transaction, and persist every returned `WriteResult.Jobs` through
 `jobqueue.Service.Enqueue` before committing that same transaction. Never
 enqueue after commit. The job payload contract is in

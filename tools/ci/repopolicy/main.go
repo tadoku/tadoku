@@ -68,6 +68,7 @@ func check(root string, out io.Writer) error {
 
 	fset := token.NewFileSet()
 	packages := map[string][]*ast.File{}
+	boundaries := map[string][]sourceFile{}
 	var findings []finding
 	var files, repositories int
 	err := filepath.WalkDir(filepath.Join(root, "services/tadoku-api"), func(filePath string, entry fs.DirEntry, walkErr error) error {
@@ -96,6 +97,7 @@ func check(root string, out io.Writer) error {
 		}
 
 		findings = append(findings, analyzeImports(path.Base(rel), file)...)
+		boundaries[path.Dir(rel)] = append(boundaries[path.Dir(rel)], sourceFile{name: path.Base(rel), file: file})
 		if repository {
 			packages[path.Dir(rel)] = append(packages[path.Dir(rel)], file)
 			repositories++
@@ -109,6 +111,9 @@ func check(root string, out io.Writer) error {
 
 	for _, packageFiles := range packages {
 		findings = append(findings, analyze(packageFiles...)...)
+	}
+	for _, packageFiles := range boundaries {
+		findings = append(findings, analyzeBoundaries(packageFiles...)...)
 	}
 	sort.Slice(findings, func(i, j int) bool { return findings[i].pos < findings[j].pos })
 	for _, f := range findings {
@@ -360,7 +365,8 @@ func (p packageStatements) singleStatement(fn *funcStatements) (finding, bool) {
 		pos:  pos,
 		rule: "single-statement",
 		message: fmt.Sprintf(
-			"%s; compose statements in the feature service or application layer (%s)",
+			"%s; use one coherent join or CTE when the data needs one snapshot, or compose statements in the "+
+				"feature service or application layer (%s)",
 			message,
 			convention,
 		),

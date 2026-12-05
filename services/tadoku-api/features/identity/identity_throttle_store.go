@@ -2,8 +2,6 @@ package identity
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"strconv"
@@ -123,9 +121,4 @@ func (t *Throttle) charge(
 		return nil, fmt.Errorf("%w: %w", errCountersUnavailable, err)
 	}
 	return counts, nil
-}
-
-func hashToken(raw string) string {
-	digest := sha256.Sum256([]byte(raw))
-	return hex.EncodeToString(digest[:])
 }

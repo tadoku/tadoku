@@ -18,8 +18,6 @@ type ReadService struct {
 	repository *readRepository
 }
 
-var _ Reader = (*ReadService)(nil)
-
 func NewReader(pool *pgxpool.Pool) *ReadService {
 	return &ReadService{repository: &readRepository{pool: pool}}
 }

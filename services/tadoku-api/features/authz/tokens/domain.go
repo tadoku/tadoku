@@ -1,7 +1,6 @@
 package tokens
 
 import (
-	"context"
 	"errors"
 	"time"
 
@@ -34,14 +33,4 @@ type Create struct {
 type Issued struct {
 	Token  Token
 	Secret string
-}
-
-// Verifier accepts only unrevoked, unexpired tokens scoped exactly to email:read.
-type Verifier interface {
-	Verify(context.Context, string, tenant.Deployment) (Principal, error)
-}
-type Manager interface {
-	Create(context.Context, Create) (Issued, error)
-	List(context.Context) ([]Token, error)
-	Revoke(context.Context, uuid.UUID) error
 }

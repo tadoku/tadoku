@@ -38,6 +38,7 @@ func check(root string, out io.Writer) error {
 		fmt.Fprintf(out, "%s: %s: %s\n", location, rule, message)
 	}
 	packages := newIndex()
+	interfaces := newInterfaceIndex()
 	for _, dir := range []string{"services", "tools"} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(name string, entry fs.DirEntry, walkErr error) error {
 			if errors.Is(walkErr, fs.ErrNotExist) && name == filepath.Join(root, dir) {
@@ -74,6 +75,7 @@ func check(root string, out io.Writer) error {
 			}
 			files++
 			packages.add(rel, fset, file)
+			interfaces.add(rel, fset, file)
 			if !formatted(source) {
 				violations++
 				fmt.Fprintf(out, "%s: gofmt: run gofmt -w %s\n", rel, rel)
@@ -83,7 +85,7 @@ func check(root string, out io.Writer) error {
 				findings = append(analyzeCalls(rel, file), findings...)
 			}
 			findings = append(findings, analyzeAuthz(rel, file)...)
-			for _, f := range findings {
+			for _, f := range append(findings, analyzeRepo(rel, file)...) {
 				report(fmt.Sprintf("%s:%d", rel, fset.Position(f.pos).Line), f.rule, f.message)
 			}
 			return nil
@@ -93,6 +95,7 @@ func check(root string, out io.Writer) error {
 		}
 	}
 	packages.report(report)
+	interfaces.report(report)
 	if err := checkModule(root, report); err != nil {
 		return err
 	}

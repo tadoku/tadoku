@@ -13,10 +13,10 @@ import (
 
 type Service struct {
 	roles *Roles
-	users identity.Reader
+	users *identity.ReadService
 }
 
-func NewService(roles *Roles, users identity.Reader) *Service {
+func NewService(roles *Roles, users *identity.ReadService) *Service {
 	return &Service{roles: roles, users: users}
 }
 

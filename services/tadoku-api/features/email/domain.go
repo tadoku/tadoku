@@ -1,7 +1,6 @@
 package email
 
 import (
-	"context"
 	"time"
 
 	"github.com/google/uuid"
@@ -63,13 +62,4 @@ type Page struct {
 type WriteResult struct {
 	EmailID uuid.UUID
 	Jobs    []jobs.Job
-}
-
-type Writer interface {
-	// Write requires an enclosing business transaction; persist all returned jobs before committing.
-	Write(context.Context, mail.Message) (WriteResult, error)
-}
-type Reader interface {
-	List(context.Context, Filter) (Page, error)
-	Find(context.Context, uuid.UUID) (Email, error)
 }

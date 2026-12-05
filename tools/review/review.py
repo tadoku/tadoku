@@ -5,11 +5,13 @@ Reviews the changes since base (default: the merge-base with origin/main), inclu
 files, against tools/review/rules.md with a local model: codex exec, else claude -p. tools/check runs it last.
 The description it checks is PR_TITLE and PR_BODY when set, else the commit messages since base.
 
-A violation fails with its rule ID, file and line. A passing review prints the line the pull request body needs:
+Two runs review each change in parallel; a violation both report fails with its rule ID, file and line, and a
+finding only one reports is printed as unconfirmed. A passing review prints the line the pull request body needs:
   Review-Stamp: rules=<sha256 of tools/review/rules.md> tree=<the reviewed tree>
 Commit everything first: the stamp names the tree of the working copy, which must be the pull request head.
 Without a usable model it warns and prints no stamp, so the pull request body check fails until someone reviews.
-A passing review is cached per prompt, so rerunning on an unchanged tree costs no model call.
+A passing review is cached per prompt, so rerunning on an unchanged tree costs no model call. A model call that
+takes longer than TADOKU_REVIEW_TIMEOUT seconds (default 900) counts as no answer.
 """
 
 import hashlib
@@ -21,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 RULES = "tools/review/rules.md"
 CODEX = ["codex", "exec", "--ignore-user-config", "--ignore-rules", "--sandbox", "read-only", "--skip-git-repo-check",
@@ -45,7 +48,8 @@ report.
 For each finding give the rule's first ID, the file and line in the new version (file "description" and line 0 for
 the description), the offending line quoted exactly, and one sentence on how it breaks the rule. Return
 {"findings": []} when nothing breaks a rule.
-
+CONTEXT"""
+CONTEXT = """
 <rules>
 RULES</rules>
 
@@ -83,32 +87,59 @@ def chunks(diff):
 
 
 def schema(ids):
-    finding = {"type": "object", "additionalProperties": False, "required": ["rule", "file", "line", "quote", "problem"],
+    finding = {"type": "object", "additionalProperties": False,
+               "required": ["rule", "file", "line", "quote", "problem"],
                "properties": {"rule": {"type": "string", "enum": ids}, "file": {"type": "string"},
-                              "line": {"type": "integer"}, "quote": {"type": "string"}, "problem": {"type": "string"}}}
+                              "line": {"type": "integer"}, "quote": {"type": "string"},
+                              "problem": {"type": "string"}}}
     return {"type": "object", "additionalProperties": False, "required": ["findings"],
             "properties": {"findings": {"type": "array", "items": finding}}}
 
 
+def fill(template, values):
+    """Fills the upper-case placeholders in one pass, so placeholder words inside the values stay literal."""
+    return re.sub("|".join(values), lambda match: values[match[0]], template)
+
+
+def review(cli, context, ids):
+    """Findings that two independent runs both report (same rule and file); None when the CLI gives no usable answer.
+    A false alarm rarely repeats, a real violation does."""
+    shape = schema(ids)
+    with ThreadPoolExecutor() as pool:
+        answers = list(pool.map(lambda _: ask(cli, fill(PROMPT, {"CONTEXT": context}), shape), range(2)))
+    if None in answers or not all(f["rule"] in ids for answer in answers for f in answer["findings"]):
+        return None
+    first, second = ({(f["rule"], f["file"]) for f in answer["findings"]} for answer in answers)
+    confirmed = first & second
+    for finding in answers[0]["findings"] + answers[1]["findings"]:
+        if (finding["rule"], finding["file"]) not in confirmed:
+            print(f"review: unconfirmed {finding['rule']} {finding['file']}:{finding['line']}: {finding['problem']}",
+                  file=sys.stderr)
+    return [f for f in answers[0]["findings"] if (f["rule"], f["file"]) in confirmed]
+
+
 def ask(cli, prompt, shape):
-    """The model's findings, or None when the CLI fails or answers without the schema."""
+    """The model's answer in the shape of the JSON schema, or None when the CLI fails or answers without it."""
     with tempfile.TemporaryDirectory() as work:
         if cli == "codex":
             Path(work, "schema.json").write_text(json.dumps(shape))
             command = CODEX + ["-C", os.getcwd(), "--output-schema", f"{work}/schema.json", "-o", f"{work}/out", "-"]
         else:
             command = CLAUDE + ["--json-schema", json.dumps(shape)]
-        result = subprocess.run(command, input=prompt, capture_output=True, text=True)
+        try:
+            result = subprocess.run(command, input=prompt, capture_output=True, text=True,
+                                    timeout=int(os.environ.get("TADOKU_REVIEW_TIMEOUT", "900")))
+        except subprocess.TimeoutExpired:
+            print(f"review: {cli} gave no answer in time", file=sys.stderr)
+            return None
         try:
             if cli == "codex":
                 answer = json.loads(Path(work, "out").read_text())
             else:
                 reply = json.loads(result.stdout)
                 answer = None if reply.get("is_error") else reply.get("structured_output")
-            findings = answer["findings"]
-            if result.returncode == 0 and all(f["rule"] in shape["properties"]["findings"]["items"]["properties"]
-                                              ["rule"]["enum"] for f in findings):
-                return findings
+            if result.returncode == 0 and isinstance(answer[next(iter(shape["properties"]))], list):
+                return answer
         except (OSError, ValueError, KeyError, TypeError):
             pass
     print(f"review: {cli} gave no usable answer (exit {result.returncode}): "
@@ -124,18 +155,18 @@ def main():
     tree, diff = snapshot(base)
     title, body = os.environ.get("PR_TITLE"), os.environ.get("PR_BODY")
     description = f"{title or ''}\n\n{body or ''}" if title or body else git("log", "--format=%B", f"{base}..HEAD")
-    prompts = [PROMPT.replace("RULES", rules.decode()).replace("DESCRIPTION", description).replace("DIFF", piece)
-               for piece in chunks(diff)]
+    contexts = [fill(CONTEXT, {"RULES": rules.decode(), "DESCRIPTION": description, "DIFF": piece})
+                for piece in chunks(diff)]
     stamp = f"Review-Stamp: rules={hashlib.sha256(rules).hexdigest()} tree={tree}"
     cache = Path(git("rev-parse", "--git-common-dir").strip(), "tadoku-review")
-    key = hashlib.sha256("\0".join([*prompts, *CODEX, *CLAUDE]).encode()).hexdigest()
+    key = hashlib.sha256("\0".join([PROMPT, *contexts, *CODEX, *CLAUDE]).encode()).hexdigest()
     if (cache / key).exists():
         print(f"review: passed before for this tree and description\n{stamp}")
         return 0
     for cli in (cli for cli in ("codex", "claude") if shutil.which(cli)):
         findings = []
-        for prompt in prompts:
-            answer = ask(cli, prompt, schema(ids))
+        for context in contexts:
+            answer = review(cli, context, ids)
             if answer is None:
                 break
             findings += answer

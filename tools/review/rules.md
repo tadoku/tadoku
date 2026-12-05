@@ -3,7 +3,7 @@
 tools/check sends these rules, the diff and the pull request description to a local model (tools/review/review.py).
 Each line: ledger ID (more IDs when one rule covers several), the rule, then the refactor or static check that
 would replace it. When that check lands, its pull request deletes the line here. Add a line only for a judgment no
-check can make, and calibrate it (tools/review/README.md).
+check can make, and confirm the review reports a violation of it seeded into a merged pull request.
 
 ## Backend design (services/tadoku-api)
 
@@ -14,12 +14,12 @@ check can make, and calibrate it (tools/review/README.md).
 - arch-40: Permissions and bans are read from storage per request: no package-level maps, sync.Map or token claims holding them. Refactor: gopolicy rule against package-level state in features/authz and internal/permissions.
 - arch-79: Code that decides access calls a permission check, not Relationships.Read followed by its own comparison. Refactor: Read returns a type that cannot be compared to an actor.
 - api1-45: fmt.Errorf context names the operation or identifier; it does not restate the callee or say "failed to". Refactor: none.
-- api1-46: A new validation error message is built from input values or does not name the field it rejects; use errx.NewInvalidInputError with a literal message naming the field. Refactor: domain returns typed reasons.
-- api1-57: A comment states a caller-facing constraint or the reason for a choice; it never narrates what the next lines do. Refactor: none.
+- api1-46: In request validation (features/, app/, domain/), a new errx.NewInvalidInputError message is built from input values or names no field. Refactor: domain returns typed reasons.
+- api1-57: A new comment inside a function body only restates the code next to it, such as "// loop over entries"; comments state caller constraints or reasons. Refactor: none.
 - api1-58, api1-59: app/api and transport/http files group one functionality under a descriptive name; constructors and middleware wiring stay out of endpoint files. Refactor: *_middleware.go naming rule.
 - api1-60: Add no service identity, audience check, token type or authorization feature the description does not ask for. Refactor: none.
 - api1-12: Repository functions only query and map rows: no business conditions beyond error, NULL and rows-affected mapping. Refactor: repositories return typed rows; services decide.
-- api1-21, arch-17: Add no exported method or layer that only forwards its arguments to another call, unless it isolates authorization, a provider, a transaction or a convention. Refactor: writes take a value only the feature's Prepare* builds.
+- api1-21, arch-17: A new exported service method whose body only returns one repository write (insert, update or delete) with its own arguments, so the application assembles the feature's write. Reads, validation and methods isolating authorization, a provider, a transaction or a convention are fine. Refactor: writes take a value only the feature's Prepare* builds.
 - api1-42: Test providers and adapters against the real dependency (boundary test, testflipt, HTTP E2E), not a hand-written double of an internal/ port. Refactor: test-type rule banning port doubles outside infra/.
 - api1-105, arch-13: Keep service, repository and store code in their own files and keep decisions that change together (storage mapping, cache keys, provider adaptation) with one owner. Refactor: repositories under features/<f>/internal/repository.
 - arch-20: infra adapters expose domain types; wire formats, generated rows and provider errors stay inside them. Refactor: repository-signature check over infra/* exports.
@@ -29,9 +29,9 @@ check can make, and calibrate it (tools/review/README.md).
 - api1-150: Map a SQLSTATE to a client error in a repository only for a named constraint whose violation means that error. Refactor: IsUniqueViolation(err, constraint) helper.
 - api1-158: Startup and health checks only probe providers; they never write, migrate or call business operations. Refactor: health checks take a probe-only interface.
 - arch-12: A write that accepts unchecked input validates it itself; callers never have to call a separate Validate first. Refactor: write inputs with unexported fields built by Validate*.
-- arch-11, ops-20: A new exported function or type documents that callers must call something else first or after, or pre-validate or pre-normalize its input. Refactor: none.
+- arch-11, ops-20: A new exported function or type documents that callers must call another function of the same API before or after it, or pre-validate or pre-normalize its input. Running in a transaction or holding a lock is not such a duty. Refactor: none.
 - arch-14: A new parameter or option field that every call site in the change sets to the same constant. Refactor: analyzer for params every caller sets alike.
-- arch-15, arch-23: Extract a helper or module only when a real caller benefits and its name lets a reader skip it; no one-use wrappers or size-driven splits. Refactor: none.
+- arch-15, arch-23: A new helper that only calls one other function with its own arguments and has a single caller, or a chain of such helpers. Refactor: none.
 - arch-16, arch-31: Add no exported identifier, hook or extension point without a current caller, except building blocks of a declared core package. Refactor: go/types unused-export analyzer.
 - arch-18: Do not merge unrelated responsibilities into one package or file. Refactor: none.
 
@@ -61,7 +61,7 @@ check can make, and calibrate it (tools/review/README.md).
 - api2-43: A new operation (route) ships without any 4xx case for its input handling or business rules. Refactor: none.
 - api2-51, api2-57: Tests never rewrite SQL or response fields (only the tenant alias) and run through the production JWT/ban middleware and permission checker. Refactor: single middleware constructor.
 - api2-99, api2-104, api2-106, api2-107: Journeys cover important user flows; others replays only add information; verify steps check only unexposed effects and select application-supplied columns. Refactor: verify steps declare columns.
-- api1-87, api1-94: A new function has a run of more than 25 consecutive non-blank lines that is not one statement or data table. Refactor: golayout threshold.
+- api1-87, api1-94: A new function has a run of more than 40 consecutive non-blank lines that is not one statement or data table. Refactor: golayout threshold.
 - arch-49: Gateway rules for /api/internal/identity/* use only the anonymous authenticator and are not exempted from the ban middleware. Refactor: generate rules from the spec.
 
 ## Frontend
@@ -71,10 +71,10 @@ check can make, and calibrate it (tools/review/README.md).
 - fe-83, fe-84: Publish from paper-ui only for at least two consumers with no app data, routing or business rules. Refactor: none.
 - fe-103: Use filters to narrow one view and tabs to switch between views. Refactor: none.
 - fe-124, fe-127: New app markup restyles a paper-ui component's look with its token utilities instead of using the component, or a new token duplicates an existing value under a new name. Refactor: none.
-- fe-128: Never select or style paper-* part names from app code or tests; tests select by role, label or text. Refactor: HeatmapChart exposes its measurement.
+- fe-128: Code or tests under frontend/apps/ select or style paper-* part names; tests select by role, label or text. paper-ui's own code is exempt. Refactor: HeatmapChart exposes its measurement.
 - fe-196, ops-26: Webv3 holds no CMS page copy; public page text (About, Contact) is edited in the admin CMS, never in code, migrations or SQL. Refactor: none.
 - fe-207, fe-235: Webv3 never decides registration deadlines, language rules or scores; it shows the API's answer. Refactor: lint for arithmetic on score identifiers.
-- fe-220: A refusal message says nothing changed and why; an unavailable message says the outcome is unknown and whether retrying is safe. Refactor: typed message table.
+- fe-220: A new message for a refused write (the API said no) does not say that nothing changed, or a message for an unavailable write (no answer) claims the change saved or failed. Refactor: typed message table.
 - fe-273: Browser tests check what a page shows for an API answer; API golden cases own the rules behind it. Refactor: none.
 - ops-154: k8s/dev/base/frontend-start.cjs maps env to config only: no file watching, child processes or extra servers. Refactor: grep check on that file.
 

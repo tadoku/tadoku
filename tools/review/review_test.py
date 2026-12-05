@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "review.py"
@@ -18,7 +19,8 @@ import check_pr_body  # noqa: E402
 
 RULES = "# Review rules\n\n- api1-11: A rule.\n- arch-53: Another rule.\n"
 FINDING = {"findings": [{"rule": "arch-53", "file": "services/a.go", "line": 7, "problem": "decides access"}]}
-# The fakes log each prompt to $FAKE_LOG and answer as $FAKE_<CLI> says: pass, finding, error or garbage.
+# The fakes log each prompt to $FAKE_LOG and answer as $FAKE_<CLI> says: pass, finding,
+# flaky (a finding on the first call only), error, hang or garbage.
 FAKE_CODEX = r"""#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
@@ -26,10 +28,20 @@ prompt = sys.stdin.read()
 open(os.environ["FAKE_LOG"], "a").write("codex\n" + prompt + "\0")
 mode = os.environ.get("FAKE_CODEX", "pass")
 schema = json.load(open(args[args.index("--output-schema") + 1]))
+if mode == "flaky":  # the call that creates the marker reports the finding, the other passes
+    try:
+        os.close(os.open(os.environ["FAKE_LOG"] + ".flaky", os.O_CREAT | os.O_EXCL))
+        mode = "finding"
+    except FileExistsError:
+        mode = "pass"
 assert "arch-53" in schema["properties"]["findings"]["items"]["properties"]["rule"]["enum"]
 if mode == "error":
     sys.exit("not logged in")
-answer = {"pass": '{"findings": []}', "finding": json.dumps(FINDING), "garbage": "I could not decide."}[mode]
+if mode == "hang":
+    import time
+    time.sleep(60)
+answer = {"pass": '{"findings": []}', "finding": json.dumps(FINDING),
+          "garbage": "I could not decide."}[mode]
 open(args[args.index("-o") + 1], "w").write(answer)
 """.replace("FINDING", repr(FINDING))
 FAKE_CLAUDE = r"""#!/usr/bin/env python3
@@ -95,7 +107,7 @@ def stamp_errors(repo, output):
         os.chdir(here)
 
 
-def case(name, clis, env=None, want_code=0, want=(), unwanted=(), stamped=False, calls=None, check=None):
+def case(name, clis, env=None, want_code=0, want=(), unwanted=(), stamped=False, calls=None, check=None, seconds=30):
     global failures
     with tempfile.TemporaryDirectory() as work:
         repo = repository(work)
@@ -104,10 +116,14 @@ def case(name, clis, env=None, want_code=0, want=(), unwanted=(), stamped=False,
         write(repo, {"services/a.go": "package a\n\nfunc Changed() {}\n", "services/new.go": "package a // untracked\n",
                      "services/tadoku-api/generated/sqlc/q.go": "package q // GENERATED-MARKER\n",
                      "ignored.txt": "IGNORED-MARKER\n"})
+        started = time.monotonic()
         result = run(repo, tools(work, clis), log, env)
+        elapsed = time.monotonic() - started
         output = result.stdout + result.stderr
         prompts = [p for p in Path(log).read_text().split("\0") if p]
         problems = []
+        if elapsed > seconds:
+            problems.append(f"took {elapsed:.0f}s, want at most {seconds}s")
         if result.returncode != want_code:
             problems.append(f"exit {result.returncode}, want {want_code}")
         problems += [f"missing {w!r}" for w in want if w not in output]
@@ -136,26 +152,36 @@ def cached(repo, work, output, prompts, clis):
     """A second run on the same tree passes from the cache; a change asks the model again."""
     log = os.path.join(work, "prompts")
     second = run(repo, os.path.join(work, "bin"), log)
-    problems = [] if "Review-Stamp:" in second.stdout and len(Path(log).read_text().split("\0")) == 2 else [
+    problems = [] if "Review-Stamp:" in second.stdout and len(Path(log).read_text().split("\0")) == 3 else [
         "second run on the same tree asked the model again or printed no stamp"]
     write(repo, {"services/a.go": "package a\n\nfunc Changed2() {}\n"})
     third = run(repo, os.path.join(work, "bin"), log)
-    if third.returncode or len([p for p in Path(log).read_text().split("\0") if p]) != 2:
+    if third.returncode or len([p for p in Path(log).read_text().split("\0") if p]) != 4:
         problems.append("a changed tree did not ask the model again")
     return problems
 
 
 case("no model CLI skips with a warning and no stamp", [], want=["skipped", "no Review-Stamp"])
-case("passing review prints the stamp CI accepts", ["codex"], stamped=True, calls=["codex"],
+case("passing review prints the stamp CI accepts", ["codex"], stamped=True, calls=["codex", "codex"],
      env={"PR_TITLE": "fix(x): the title", "PR_BODY": "the body"}, check=prompt_contents)
-case("finding fails with rule ID and location", ["codex"], env={"FAKE_CODEX": "finding"}, want_code=1,
-     want=["arch-53", "services/a.go:7", "decides access"])
+case("placeholder words in the description stay literal", ["codex"], stamped=True,
+     env={"PR_BODY": "keep DIFF and RULES"},
+     check=lambda repo, work, output, prompts, clis: [] if "keep DIFF and RULES</description>" in prompts[0]
+     else ["the description's placeholder words were replaced"])
+case("a finding both runs report fails with rule ID and location", ["codex"], env={"FAKE_CODEX": "finding"},
+     want_code=1, want=["arch-53", "services/a.go:7", "decides access"], calls=["codex", "codex"])
+case("a finding only one run reports passes", ["codex"], env={"FAKE_CODEX": "flaky"}, stamped=True,
+     want=["unconfirmed arch-53 services/a.go:7"], calls=["codex", "codex"])
 case("codex unavailable falls back to claude", ["codex", "claude"], env={"FAKE_CODEX": "error"}, stamped=True,
-     calls=["codex", "claude"])
+     calls=["codex", "codex", "claude", "claude"])
 case("unreadable answer and no fallback skip with a warning", ["codex", "claude"],
-     env={"FAKE_CODEX": "garbage", "FAKE_CLAUDE": "error"}, want=["skipped"], calls=["codex", "claude"])
-case("claude alone", ["claude"], stamped=True, calls=["claude"])
-case("a passed tree is cached", ["codex"], stamped=True, calls=["codex"], check=cached)
+     env={"FAKE_CODEX": "garbage", "FAKE_CLAUDE": "error"}, want=["skipped"],
+     calls=["codex", "codex", "claude", "claude"])
+case("claude alone", ["claude"], stamped=True, calls=["claude", "claude"])
+case("a hung codex times out and claude reviews", ["codex", "claude"],
+     env={"FAKE_CODEX": "hang", "TADOKU_REVIEW_TIMEOUT": "2"}, stamped=True,
+     calls=["codex", "codex", "claude", "claude"], seconds=20)
+case("a passed tree is cached", ["codex"], stamped=True, calls=["codex", "codex"], check=cached)
 
 if failures == 0:
     print("review: all cases pass")

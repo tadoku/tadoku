@@ -37,7 +37,7 @@ routing or login.
 ## Start a branch
 
 Create a feature branch and make your edits before starting the loop. If the
-shared fixture accounts are missing, ask the operator to run `make dev-seed`
+shared fixture accounts are missing, ask the operator to run `make dev-seed EXECUTE=1`
 (see [Seed data](./development-data.md#seed-data)).
 
 ```sh

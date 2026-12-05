@@ -60,7 +60,12 @@ check "a refused activation changes nothing" bash -c "! grep -q . '$STUB/calls'"
 app feature-branch
 check "an Application not syncing k8s/dev/base from main refuses" says 'main' "$activate" --approved-by alice
 reset
+echo https://prod.example:6443 >"$STUB/server"
 app main Succeeded https://prod.example:6443
+check "a mislabeled context whose server the Application also targets refuses" says 'https://omni.lab:8100' \
+  "$activate" --approved-by alice
+check "the mislabeled context synced nothing" bash -c "! grep -q 'app sync' '$STUB/calls'"
+rm "$STUB/server"
 check "an Application deploying to another cluster refuses" says 'destination' "$activate" --approved-by alice
 app main Succeeded https://kubernetes.default.svc
 echo '{"items": [{"metadata": {"uid": "u-other"}}]}' >"$STUB/applications.json"
@@ -78,7 +83,7 @@ reset
 dry_run() {
   local out
   out=$("$activate" --approved-by alice) || return 1
-  [[ $out == *"dry run, would run: argocd app sync tadoku-dev"* && $out == *"dry run, would run: make dev-seed"* ]] || return 1
+  [[ $out == *"dry run, would run: argocd app sync tadoku-dev"* && $out == *"dry run, would run: make dev-seed EXECUTE=1"* ]] || return 1
   [[ $out == *"Failure modes and gates"* ]] || return 1
   ! changed
 }
@@ -88,7 +93,7 @@ reset
 check "an approved activation runs" "$activate" --approved-by alice --execute
 check "it syncs fully, waits for the Secrets, bootstraps, waits for Healthy, then seeds" in_order \
   '^argocd app sync tadoku-dev --async --info approved-by=alice$' 'wait --for=create.*secret/' \
-  'apply --server-side' '^argocd app wait tadoku-dev .*--health' '^make dev-seed$'
+  'apply --server-side' '^argocd app wait tadoku-dev .*--health' '^make dev-seed EXECUTE=1$'
 check "the sync is full" bash -c "! grep -qE 'app sync.*--(resource|apply-out-of-sync-only)' '$STUB/calls'"
 check "the bootstrap records the approval" jq -e '.metadata.annotations["tadoku.app/bootstrap-approved-by"] == "alice"' \
   "$STUB/secrets/tdk-dev-oathkeeper/dev-oathkeeper-authz.json"

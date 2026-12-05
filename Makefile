@@ -2,7 +2,7 @@
 .DEFAULT_GOAL := dev-up
 
 help:
-	@echo "make dev-up | dev-down | dev-logs: dev-cli shortcuts; make dev-seed: scripts/dev/seed-db.sh, see its --help"
+	@echo "make dev-up | dev-down | dev-logs: dev-cli shortcuts; make dev-seed [EXECUTE=1]: scripts/dev/seed-db.sh, see its --help"
 
 dev-up:
 	dev up
@@ -15,7 +15,7 @@ dev-reset:
 	@exit 1
 
 dev-seed:
-	./scripts/dev/seed-db.sh
+	./scripts/dev/seed-db.sh $(if $(EXECUTE),--execute)
 
 dev-logs:
 	dev logs

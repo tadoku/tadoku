@@ -15,7 +15,7 @@ store() {
   printf '%s\n' "$manifest" >"$STUB/secrets/$(jq -r '.metadata.namespace + "/" + .metadata.name' <<<"$manifest").json"
 }
 case "$1 ${2:-}" in
-  "config view") echo https://omni.lab:8100 ;;
+  "config view") cat "$STUB/server" 2>/dev/null || echo https://omni.lab:8100 ;;
   "get namespace") echo tadoku-dev ;;
   "get secret")
     file=$STUB/secrets/$namespace/$3.json

@@ -32,7 +32,7 @@ expect() {
   eval "$setup"
   env -i PATH="$PATH" STUB="$STUB" HOME="$HOME" GITHUB_OUTPUT="$STUB/output" GITHUB_SERVER_URL=https://github.com GITHUB_RUN_ID=1 \
     GH_TOKEN=t REPO=tadoku/tadoku ACTION=labeled LABEL=deploy LABELS='["deploy"]' PR=7 PR_STATE=open PR_AUTHOR=alice \
-    HEAD_REPO=tadoku/tadoku HEAD_SHA=$sha SENDER=bob TRIGGERING_ACTOR=gh-actor "${vars[@]}" \
+    HEAD_REPO=tadoku/tadoku HEAD_SHA=$sha SENDER=bob TRIGGERING_ACTOR=gh-actor EXECUTE=true "${vars[@]}" \
     bash --noprofile --norc -eo pipefail "$script" >"$STUB/log" 2>&1 || { fail "$name: exited non-zero: $(cat "$STUB/log")"; return; }
   got=$(sed -n 's/^action=//p' "$STUB/output")
   [[ $got == "$want" ]] || fail "$name: action $got, want $want ($(sed -n 's/^reason=//p' "$STUB/output"))"
@@ -44,6 +44,9 @@ expect "eligible same-repository pull request" deploy no
 expect "deploy writes the head SHA" deploy no -- ':'
 grep -qx "sha=$sha" "$STUB/output" || fail "deploy did not output the head SHA"
 expect "another label" none no LABEL=bug
+expect "a run without EXECUTE=true removes no label" none no HEAD_REPO=someone/tadoku EXECUTE=
+grep -qE -- '-X (POST|PATCH|DELETE)' "$STUB/calls" && fail "a run without EXECUTE=true wrote to GitHub: $(cat "$STUB/calls")"
+grep -q 'would run' "$STUB/log" || fail "a run without EXECUTE=true did not print the writes it skipped"
 expect "fork" none yes HEAD_REPO=someone/tadoku
 expect "closed pull request" none yes PR_STATE=closed
 expect "malformed head SHA" none yes HEAD_SHA=abc

@@ -47,6 +47,15 @@ check "every check passes against a healthy gateway" full_passes
 check "a callback open without its bearer fails" broken callback-open 'callback'
 check "a gateway trusting a client tenant header fails" broken trust-branch 'tenant'
 check "identity routes answering 5xx fail" broken session-5xx 'guest'
+check "an unreadable authenticated session fails" broken unreadable-session 'authenticated session, public route'
+unreadable_not_same() {
+  local o
+  echo unreadable-session >"$STUB/broken"
+  o=$(full 2>&1) || true
+  rm -f "$STUB/broken"
+  ! grep -qE '^PASS.*(authenticated|trusted tenant)' <<<"$o"
+}
+check "unreadable authenticated sessions never pass as the same account" unreadable_not_same
 check "a missing --host refuses" bash -c '! "$0"' "$tool"
 check "the bearer and cookies never reach the output" no_secrets_out
 check "the bearer and cookies never reach curl's arguments" no_secrets_in_args

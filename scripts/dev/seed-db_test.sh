@@ -14,7 +14,7 @@ mkdir -p "$SEED_ROOT/scripts/dev/seed" "$SEED_ROOT/.dev/local"
 cp "$root/scripts/dev/seed-db.sh" "$SEED_ROOT/scripts/dev/"
 touch "$SEED_ROOT/scripts/dev/seed/immersion.sql" "$SEED_ROOT/scripts/dev/seed/content.sql"
 pidfile=$SEED_ROOT/.dev/local/seed-port-forward.pid
-seed() { "$SEED_ROOT/scripts/dev/seed-db.sh"; }
+seed() { "$SEED_ROOT/scripts/dev/seed-db.sh" --execute; }
 
 failures=0
 check() {
@@ -34,6 +34,12 @@ leftover() {
   echo $! >"$pidfile"
 }
 
+preview() {
+  local out
+  out=$("$SEED_ROOT/scripts/dev/seed-db.sh") && [[ $out == *"dry run"* ]] && [[ ! -e $STUB/pid-during-run ]] &&
+    ! grep -qE 'port-forward|exec' "$STUB/calls"
+}
+check "without --execute the seed previews and changes nothing" preview
 check "seed" seed
 check "the seed recorded its port-forward while it ran" test -s "$STUB/pid-during-run"
 check "the seed stopped its port-forward" stopped "$(cat "$STUB/pid-during-run")"
@@ -55,18 +61,18 @@ check "a port-forward with another command line is left alone" alive "$other"
 lockfile=$SEED_ROOT/.dev/local/seed.lock
 leftover kubectl --context homelab-talos-dev -n tdk-dev-data port-forward --address 127.0.0.1 pod/tadoku-dev-db-0 :5432
 forward=${pids[-1]}
-bash -c 'exec -a "$0" sleep 30' "$SEED_ROOT/scripts/dev/seed-db.sh" &
-running=$!
-pids+=("$running")
-echo "$running" >"$lockfile"
+# A running seed holds the kernel lock; two seeds racing over the stale PID file cannot both pass it.
+bash -c 'exec 8>"$0"; flock 8; exec sleep 30' "$lockfile" &
+holder=$!
+pids+=("$holder")
+for _ in $(seq 50); do ! flock -n "$lockfile" true || { sleep 0.1; continue; }; break; done
 refused() { local out; ! out=$(seed 2>&1) && [[ $out == *"another seed"* ]]; }
 check "a second seed while one runs in this worktree refuses" refused
 check "the running seed's port-forward is left alone" alive "$forward"
-kill "$running"
-wait "$running" 2>/dev/null || true
+kill "$holder"
+wait "$holder" 2>/dev/null || true
 check "seed after the running seed was killed" seed
 check "the killed seed's port-forward was stopped" stopped "$forward"
-check "the seed released its lock" test ! -e "$lockfile"
 
 [[ $failures -eq 0 ]] && echo "seed-db: all cases pass"
 exit "$failures"

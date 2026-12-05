@@ -23,7 +23,7 @@ keep_sql() {
 same_migrations() {
   [[ $command != resume && $1 != "$(cat "$dir/image.txt" 2>/dev/null)" && $1 != "${checked_image:-}" ]] || return 0
   [[ -f $dir/migrations.txt ]] || die "no $dir/migrations.txt to compare $1 with; run collect first"
-  [[ $(read_ "$root/tools/ci/image_migrations.sh" "$1") == "$(cat "$dir/migrations.txt")" ]] ||
+  [[ $(read_ "$root/tools/ci/image_migrations.sh" --sha256 "$1") == "$(cat "$dir/migrations.txt")" ]] ||
     die "$1 does not hold the failed image's migrations; use the failed image or one with the same migration set"
   checked_image=$1
 }

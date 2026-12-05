@@ -1,4 +1,5 @@
 import { stack, Surface, typography } from 'paper-ui'
+import { DocumentLink } from '../CatalogText'
 
 export default function ReadingSummary() {
   return (
@@ -10,7 +11,7 @@ export default function ReadingSummary() {
       <p className={typography({ role: 'metadata' })}>
         Japanese · September 1–5
       </p>
-      <a href="#reading">View reading</a>
+      <DocumentLink id="pattern.logging">View reading</DocumentLink>
     </Surface>
   )
 }

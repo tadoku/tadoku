@@ -172,6 +172,7 @@ function suppliesClass(node) {
     if (parent.type === 'ConditionalExpression') { if (parent.test === current) return false; continue }
     if (parent.type === 'LogicalExpression') { if (parent.operator === '&&' && parent.left === current) return false; continue }
     if (['ArrayExpression', 'TemplateLiteral', 'SpreadElement'].includes(parent.type)) continue
+    if (parent.type === 'BinaryExpression' && parent.operator === '+') continue
     // An object's values are classes in a classNames slot map or under a *class* key; elsewhere they are options.
     if (parent.type === 'Property' && parent.value === current) {
       const slots = parent.parent?.parent?.type === 'JSXExpressionContainer'
@@ -187,6 +188,14 @@ function suppliesClass(node) {
 const staticClassName = /([cC]lass(Name|es)?|_CLASS(_NAME|ES)?)$/
 const isStaticString = (node) => (node?.type === 'Literal' && typeof node.value === 'string') || (node?.type === 'TemplateLiteral' && node.expressions.length === 0)
 
+// The static text at one edge of a string expression, or undefined when that edge is dynamic.
+function edgeText(node, side) {
+  if (node?.type === 'Literal' && typeof node.value === 'string') return node.value
+  if (node?.type === 'TemplateLiteral') return node.quasis[side === 'end' ? node.quasis.length - 1 : 0].value.cooked ?? ''
+  if (node?.type === 'BinaryExpression' && node.operator === '+') return edgeText(side === 'end' ? node.right : node.left, side)
+  return undefined
+}
+
 /** Static application classes belong in JSX; template expressions in class strings must be whole classes. */
 const noClassFragments = {
   meta: { type: 'problem', docs: { description: 'Disallow class-string constants and class fragments' }, schema: [] },
@@ -199,6 +208,15 @@ const noClassFragments = {
         // Only reads of this binding count, not of another variable with the same name in a different scope.
         const reads = context.sourceCode.getDeclaredVariables(node).flatMap((variable) => variable.references)
         if (reads.some(({ identifier }) => suppliesClass(identifier) && isClassContext(identifier))) report(node)
+      },
+      BinaryExpression(node) {
+        if (node.operator !== '+' || !isClassContext(node)) return
+        const before = edgeText(node.left, 'end')
+        const after = edgeText(node.right, 'start')
+        if (before === undefined && after === undefined) return
+        const glued = (before !== undefined && after === undefined && /\S$/.test(before)) ||
+          (after !== undefined && before === undefined && /^\S/.test(after))
+        if (glued) context.report({ node, message: 'Build class names from complete strings; a fragment such as "p-" + size hides the utility from Tailwind and the class checks' })
       },
       TemplateLiteral(node) {
         if (!node.expressions.length || !isClassContext(node)) return

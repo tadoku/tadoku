@@ -90,8 +90,6 @@ function scan(node, found, nested = false) {
   return found
 }
 
-// `return`, `return undefined`, `return null` or `return void x` stops nothing.
-const stopsSomething = argument => argument && argument.type !== 'Literal' && !(argument.type === 'Identifier' && argument.name === 'undefined') && !(argument.type === 'UnaryExpression' && argument.operator === 'void')
 
 // `x as T`, `x!` and `x satisfies T` return x.
 const isSubscribe = node => node?.type === 'CallExpression' && calleeName(node.callee) === 'subscribe'
@@ -151,8 +149,10 @@ function cleansUp(callback) {
     (started.some(call => within(statement, call)) || reads(statement, subscribing)))
   const last = body.at(-1)
   const value = last?.type === 'ReturnStatement' ? unwrap(last.argument) : undefined
-  const helperReturns = fn => fn.body.type !== 'BlockStatement' ||
-    scan(fn.body, { calls: [], returns: [] }).returns.some(r => stopsSomething(r.argument))
+  // A helper's result is a cleanup only when it returns a function, a variable holding one, or a subscription.
+  const helperReturns = fn => (fn.body.type === 'BlockStatement'
+    ? scan(fn.body, { calls: [], returns: [] }).returns.map(r => r.argument) : [fn.body])
+    .some(value => cleanupShaped(unwrap(value)) || isSubscribe(unwrap(value)))
   const endsWithCleanup = value && (cleanupShaped(value) ||
     (value.type === 'CallExpression' && value.callee.type === 'Identifier' && helpers.has(value.callee.name) &&
       helperReturns(helpers.get(value.callee.name))))

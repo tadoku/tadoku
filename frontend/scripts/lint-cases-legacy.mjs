@@ -25,4 +25,6 @@ export const legacyCases = [
   ['apps/webv2/app', 'legacy-btn-one-branch', 'export const Save = ({primary}: {primary: boolean}) => <button type="button" className={primary ? "btn primary" : "secondary"}>Save</button>', 'legacy/btn-classes'],
   ['apps/webv2/app', 'legacy-btn-every-branch', 'export const Save = ({primary}: {primary: boolean}) => <button type="button" className={primary ? "btn primary" : "btn secondary"}>Save</button>', null],
   ['apps/webv2/app', 'legacy-table-container-one-branch', 'export const Rows = ({scroll}: {scroll: boolean}) => <div className={scroll ? "table-container" : ""}><table className="default"><tbody /></table></div>', 'legacy/table-container'],
+  ['apps/webv2/app', 'legacy-handle-submit-variable', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); const submit = methods.handleSubmit(save); return <form onSubmit={submit} /> }', null],
+  ['apps/webv2/app', 'legacy-raw-submit-variable', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); const submit = () => save(); return <form onSubmit={submit} /> }', 'legacy/handle-submit'],
 ]

@@ -14,4 +14,7 @@ export const classCases = [
   ['apps/webv3/src', 'used-string-constant', 'const styles = "p-4"; export const Example = () => <div className={styles} />', 'paper/no-class-fragments'],
   ['apps/webv3/src', 'unrelated-string-constant', 'const label = "Save"; export const Example = () => <a href="/save" aria-label={label} />', null],
   ['apps/webv3/src', 'class-name-in-another-scope', 'function label() { const value = "Loading"; return value } export const Example = ({value}: {value: string}) => <div className={value}>{label()}</div>', null],
+  ['apps/webv3/src', 'class-fragment-concatenated', 'export const Example = ({size}: {size: string}) => <div className={"p-" + size} />', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-constant-concatenated', 'const base = "grid gap-2"; export const Example = ({wide}: {wide: boolean}) => <div className={base + (wide ? " w-full" : "")} />', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-whole-strings-concatenated', 'export const Example = ({extra}: {extra: string}) => <div className={"grid gap-2 " + extra} />', null],
 ]

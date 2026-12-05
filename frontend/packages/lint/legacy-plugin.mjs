@@ -104,8 +104,18 @@ const handleSubmit = {
       },
       JSXOpeningElement(node) {
         if (!hookForm || node.name.type !== 'JSXIdentifier' || node.name.name !== 'form') return
-        const expression = attribute(node, 'onSubmit')?.value?.expression
+        let expression = attribute(node, 'onSubmit')?.value?.expression
         if (!expression) return
+        // `const submit = methods.handleSubmit(save)` and then onSubmit={submit}.
+        if (expression.type === 'Identifier') {
+          for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
+            const variable = scope.set.get(expression.name)
+            if (!variable) continue
+            const definition = variable.defs.find(item => item.type === 'Variable')
+            if (definition?.node.init) expression = definition.node.init
+            break
+          }
+        }
         const callee = expression.type === 'CallExpression' ? expression.callee : undefined
         const name = callee?.type === 'Identifier' ? callee.name : callee?.property?.name
         if (name !== 'handleSubmit') context.report({node, message: 'Submit a react-hook-form form with onSubmit={methods.handleSubmit(...)} so validation runs'})

@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Usage: scripts/dev/probe-route --route <route> [--api-overlay] [--cookies <file>] <api-url>
+#
+# Read-only. Requests <api-url>, an API URL on your branch host (see dev url), and prints the routing headers:
+#   X-Dev-Selected       the requested selection (intent only)
+#   X-Dev-Backend        the upstream that actually served the request
+#   X-Dev-Proxy-Backend  the outer Oathkeeper hop, not necessarily the final API
+# It exits non-zero unless X-Dev-Selected names <route>, and with --api-overlay unless X-Dev-Backend is the route's
+# API overlay. Run it before every write in a verification, with --api-overlay when the proof covers changed API
+# code: the base can serve requests for a while after dev up prints a link. A frontend-only branch uses the base
+# API with its branch tenant, so a base backend alone does not mean canonical data; confirm the persisted tenant
+# when proving isolation. For authv2 or Webv3 admin writes, probe the matching branch app API host too.
+# --cookies passes a curl cookie file with your branch session, for endpoints that need sign-in.
+set -euo pipefail
+
+die() {
+  echo "probe-route: $*" >&2
+  exit 1
+}
+
+route='' overlay=false cookies=() url=''
+while (($#)); do
+  case $1 in
+    -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+    --api-overlay) overlay=true ;;
+    --route) (($# > 1)) || die "--route needs a value"; route=$2; shift ;;
+    --cookies) (($# > 1)) || die "--cookies needs a file"; cookies=(-b "$2"); shift ;;
+    -*) die "unknown option $1; see --help" ;;
+    *) [[ -z $url ]] || die "unexpected argument $1"; url=$1 ;;
+  esac
+  shift
+done
+[[ $route =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || die "invalid route '$route'; see --help"
+[[ -n $url ]] || die "missing <api-url>; see --help"
+
+response=$(curl -sS -o /dev/null -D - "${cookies[@]}" "$url") || die "request failed: $url"
+header() { tr -d '\r' <<<"$response" | sed -n "s/^$1: *//Ip" | tail -n1; }
+selected=$(header x-dev-selected) backend=$(header x-dev-backend)
+echo "X-Dev-Selected: $selected"
+echo "X-Dev-Backend: $backend"
+echo "X-Dev-Proxy-Backend: $(header x-dev-proxy-backend)"
+
+# ponytail: an overlay is recognised by its route in X-Dev-Backend; match dev-cli's exact format if that drifts.
+names_route() { [[ $1 =~ (^|[^a-z0-9])$route([^a-z0-9]|$) ]]; }
+[[ -n $selected ]] || die "no X-Dev-Selected header: $url is not a dev-cli branch host"
+names_route "$selected" || die "X-Dev-Selected '$selected' does not name $route; you are not on your route"
+if $overlay && ! names_route "$backend"; then
+  die "X-Dev-Backend '$backend' is not the API overlay of $route; wait for the overlay (dev status), then probe again"
+fi

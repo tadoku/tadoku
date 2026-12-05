@@ -67,17 +67,8 @@ overlay has no Service or route, and the NetworkPolicy in
 
 ## Routing headers
 
-| Header | Meaning |
-| --- | --- |
-| `X-Dev-Selected` | The requested selection (intent only) |
-| `X-Dev-Backend` | The upstream that actually served the request |
-| `X-Dev-Proxy-Backend` | The outer Oathkeeper hop, not necessarily the final API |
-
-Check `X-Dev-Backend` before testing overlay behavior: the base can serve
-requests for a while after `dev up` prints a link. A frontend-only branch uses
-the base API with its branch tenant, so a base backend header alone does not
-mean canonical data. For writes, verify `X-Dev-Selected` and the persisted
-tenant as well.
+`scripts/dev/probe-route --help` explains the `X-Dev-*` routing headers; run it
+before testing overlay behavior or writing.
 
 ## Clean up
 

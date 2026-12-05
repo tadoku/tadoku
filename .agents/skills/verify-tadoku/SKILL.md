@@ -43,10 +43,10 @@ Start the branch with the [dev-cli skill](../dev-cli/SKILL.md), then:
 - Use the product's browser tool with labels, roles and visible navigation.
   Inspect the rendered page and relevant network responses; do not invoke
   internal React handlers or mock the API to claim an E2E pass.
-- Before writes, confirm `X-Dev-Selected` on the API response names your route.
-  Require an overlay `X-Dev-Backend` when verifying changed API code.
-  `X-Dev-Selected` alone does not prove isolation: verify the persisted tenant
-  when testing routing.
+- Before writes, run `scripts/dev/probe-route --route <route> <api-url>` on the
+  branch API host (`--api-overlay` when verifying changed API code) and stop if
+  it fails. It does not prove isolation: verify the persisted tenant when
+  testing routing.
 - Exercise the relevant feature-map steps, including a reload or second view for
   persisted changes. Keep writes, role changes and Flipt changes in your branch
   tenant and its `test/tadoku_<route>` namespace; use its fixture or owned

@@ -20,11 +20,8 @@ Start a dev-cli branch overlay as described in
 real browser through the printed `dev url` links. Keep the real login,
 frontend, gateway and API path: no mocked API, injected identity or auth bypass.
 
-- Before a write, check `X-Dev-Selected` on the API response for your route.
-  A frontend-only branch uses the base API with its branch tenant; require an
-  overlay `X-Dev-Backend` only when verifying changed API code. Confirm the
-  persisted tenant when proving isolation. Use the matching branch app API host for authv2
-  or Webv3 admin writes as well as the branch frontend hostname.
+- Before a write, run `scripts/dev/probe-route` against your branch API host;
+  its `--help` says when to add `--api-overlay`.
 - Accounts belong to your branch tenant. Use its fixture accounts or
   disposable accounts you own without changing canonical credentials or roles.
   Change only your tenant's roles and Flipt namespace.

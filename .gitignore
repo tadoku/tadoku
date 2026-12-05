@@ -23,7 +23,8 @@ bazel-*
 /api/
 
 node_modules/
-.claude
+.claude/*
+!.claude/skills
 
 # Environment-specific dev-cli settings and rendered manifests.
 .dev/config.json

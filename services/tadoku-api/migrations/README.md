@@ -5,23 +5,19 @@ Every migration ships in its own pull request; see
 
 ## Scheduled official contests
 
-Production runs `pg_cron` 1.6 in the `tadoku` application database. These jobs
-are configured separately from application migrations because their setup
-requires administrative credentials. They call the historical
-`data.create_contest_round` function retained in migration `0004`.
+Production runs `pg_cron` 1.6 in the `tadoku` application database. The jobs
+are configured outside migrations because their setup needs administrative
+credentials. They call `data.create_contest_round` from migration `0004`; keep
+that function.
 
-Use the direct PostgreSQL port 5432 for administrative and migration work;
-runtime connections use PgBouncer on port 6432. Production cron executes as
-`postgres`, with background workers and GMT schedules. Keep each existing job's
-schedule, database, username and active state when updating its command.
+Use the direct PostgreSQL port 5432 for this work, not PgBouncer on 6432. Cron
+executes as `postgres` with GMT schedules. When updating a job's command, keep
+its schedule, database, username and active state.
 
-`create_official_contest` catches insert errors and returns null. A successful
-cron run therefore does not prove that a round exists: verify the expected
-official contest row and its `tenant = 'tadoku/prod'`. Manual round creation
-must also set the transaction-local tenant before calling the function.
-
-Both statements in each command below run in one implicit transaction, so the
-tenant setting lasts through contest creation and resets afterward.
+`create_official_contest` swallows insert errors, so a successful cron run does
+not prove a round exists: check for the official contest row with
+`tenant = 'tadoku/prod'`. Manual round creation must set the transaction-local
+tenant first, as each command below does within one implicit transaction.
 
 ```sql
 insert into cron.job (schedule, command, nodename, nodeport, database, username)

@@ -7,276 +7,90 @@ description: Paper account screens, native and enhanced JSON submissions, recove
 
 Read this when you run or extend `frontend/apps/authv2`.
 
-Authv2 is the account application on the [Webv3 stack](webv3.md):
-TanStack Start, Router, Query and Form, Zod, Vite, Nitro and Paper. `/` is
-Settings, the identity API's recovery redirect target; `/settings` opens the
-same screen for existing caller links. `/login`, `/register` and `/recovery`
-log in, create an account and request a password-reset email.
-`/delete-account` requests the account's deletion and `/deleted` confirms it.
+Authv2 is the account application on the [Webv3 stack](webv3.md). Its routes
+live in `frontend/apps/authv2/src/routes/`.
 
 ## Forms and recovery
 
-Each form uses `useAccountForm` from `frontend/apps/authv2/src/lib/account-form.ts`
-with Paper's `usePaperForm` controls. The server renders enabled native forms that
-post to `/actions/{operation}`, so every form works with JavaScript disabled or
-before hydration. On hydration the form adopts values already typed into those
-controls, and again from the live controls at submission.
+Every form must work without JavaScript. The server renders native forms that
+post to `/actions/{operation}`; once hydrated, `useAccountForm` in
+`frontend/apps/authv2/src/lib/account-form.ts` adopts what was already typed
+and sends JSON instead. Both paths go through `sendIdentity()` in
+`frontend/apps/authv2/src/lib/identity.ts`, which sends only that form's fields
+and maps the API's error codes onto fields or the form.
 
-A hydrated form sends JSON from the browser to the identity API under
-`/api/internal/identity/` on the tenant's main host, with credentials and the API's CORS rules. Login throttling therefore sees each
-visitor's own address. Branch account hosts do not route `/api/internal`. Client
-validation mirrors the API's length rules; the API's similarity rule and other
-rejections map onto the field they concern (`email_taken`, `invalid_email`,
-`invalid_display_name`, `invalid_password`, `confirmation_mismatch`) or onto the
-form (`wrong_password`, `throttled`, `stale_session`, `admin_account`,
-`banned_account`, a 401 without a code, `invalid_origin` and service failures).
-A wrong password clears and focuses the password field. On registration,
-`throttled` means the tenant's per-network registration budget is spent, and
-the message says to wait 15 minutes; on login it names the login limit. A
-registration answer with an undocumented status, such as the API's `504` or
-`499`, or a malformed body counts as a service failure.
+Hydrated forms call the identity API under `/api/internal/identity/` on the
+tenant's main host, so login throttling sees each visitor's own address. Branch
+account hosts do not route `/api/internal`. Native logins reach the API from
+the authv2 server, so the throttle counts them under that server's address.
 
-Both paths send the form through `sendIdentity()` in
-`frontend/apps/authv2/src/lib/identity.ts`, which calls the generated identity
-operation with only that form's fields and reads error codes with the generated
-error validator.
+The `/actions/{operation}` route accepts only same-origin, bounded,
+single-valued forms. Passwords, typed addresses and other account values never
+enter URLs; failures redirect with a public error code only.
 
-The `/actions/{operation}` server route completes native submissions only. It
-accepts a bounded, single-valued form from this host's own pages (the `Origin`
-must match the request host, itself an allowed Tadoku app), calls the fixed
-identity operation with JSON, forwards Cookie and the trusted `X-Dev-Branch`,
-returns the API's Set-Cookie headers and redirects. Failures redirect with a
-public error code shown as a form message; passwords and account values never
-enter URLs. Native logins reach the API from the authv2 server, so the API's
-per-address throttle counts them under that server's address.
-
-The header is the account header: the Tadoku brand, linking to the Tadoku
-home page, beside an **Account** label, and for a signed-in visitor their
-display name and **Log out**. It has no site navigation.
-
-Settings has three tabs: Profile holds the avatar and the display name,
-Appearance the theme, and Sign-in and security the email address and password.
-The tabs are links that set the `tab` query parameter (`profile`, `appearance`
-or `security`, Profile by default) and keep the path and the trusted
-`return_to`. Below Sign-in and security, one plain, muted **Delete account** link opens
-`/delete-account` with the trusted `return_to`; Settings has no other delete
-control. Each row shows its stored value and a **Change** link. The `edit`
-query parameter (`display-name`, `email` or `password`) opens one editor in
-place of its row's value. `settingsView()` in
-`frontend/apps/authv2/src/lib/search.ts` reads it with the other Settings
-parameters: a failed native submission's `form` and `error` reopen the editor
-that sent it ahead of any `edit`, `saved` shows a row's confirmation only while
-no editor is open, and an open, failed or saved row shows its own tab ahead of
-`tab`. **Change** and the editor's **Cancel** are links that keep the path, the
-row's tab and the trusted `return_to`, so they work without JavaScript and only
-one editor is open at a time. The open editor focuses its input and has the
-page's only filled button.
-
-Appearance offers System, Light and Dark. The choice is stored in this browser
-only, in the `tadoku-theme` cookie on the domain authv2 and Webv3 share, so
-every Tadoku page follows it; it is not saved to the account. System, the
-default, follows the device's setting. `frontend/packages/paper-ui/src/foundations/theme.ts`
-owns the cookie's format. The session read returns the stored choice, so the
-server renders it checked. Before hydration or without JavaScript, **Save theme** posts to
-`/actions/theme`, which accepts posts from the request's own host, sets the
-cookie and returns to the tab. Once hydrated, the button is gone and a choice,
-even one tapped before hydration, applies at once.
-
-The Avatar row shows the account's Gravatar from
-`GET /immersion/users/{userId}/avatar` over the display name's initials, says
-it comes from Gravatar for the account's email, and has a **Fetch latest**
-button instead of **Change**. Like the editors' forms, it posts to
-`/actions/avatar` without JavaScript and calls
-`POST /immersion/profile/avatar/refresh` from the browser once hydrated; both
-land on `?saved=avatar`. A hydrated fetch also reloads the browser's cached
-copy of the plain avatar URL, so other Tadoku pages show the new image. A
-native fetch adds a fresh `fetched` token, which the row puts on the image URL
-so the browser can't show a cached copy. Its failures show in the Avatar row.
-
-Each form sends only its own field. A hydrated save navigates to the same
-`?saved=<operation>` URL that a native save redirects to. That navigation reads
-the session again, collapses the row and shows its confirmation. Email and
-password changes need a login within the last hour; their stale-session
-message links to a login that returns to the same Settings URL with that editor
-open. Logout posts to the identity API through the native route. A guest
-opening Settings is sent to login with Settings as the continuation.
-
-The account's email is shown exactly as the API sends it, which for an imported
-address can include control characters. An email input drops line breaks and
-surrounding ASCII whitespace, so its value can differ from the stored address.
-The email form therefore also carries the stored address in a hidden
-`current_email` field. When the submitted address equals the stored one as an
-input shows it, `sendIdentity()` sends nothing and reports `unchanged_email` on
-the email field, on both the hydrated and native paths. An edited address is
-sent as typed.
+The theme is stored per browser in the `tadoku-theme` cookie on the domain
+authv2 and Webv3 share, not on the account.
+`frontend/packages/paper-ui/src/foundations/theme.ts` owns the cookie's format.
 
 An incoming `return_to` is external input. `continuation()` in
 `frontend/apps/authv2/src/lib/identity.ts` accepts only HTTPS URLs on the
-identity API's host allowlist whose longest Settings URL,
-`/?edit=password&return_to=…`, fits 2,048 bytes. That budget is 14 bytes more
-than a bare `/?return_to=…`, so authv2 never offers a destination the recovery
-redirect would refuse. Anything else is ignored and never rendered. Login and
-registration continue to it. Settings offers it as **Back to Tadoku** and
-follows it after a password change; display name and email changes stay on
-Settings. Recovery requests carry it, or the Tadoku home page, into the emailed
-link. A recovery redirect that carries `edit=password` lands with the Password
-editor open, and with a continuation its button reads **Save password and
-continue**. Invalid, expired or reused recovery
-links still return the identity API's `400` JSON response; request another at
-`/recovery`. Recovery requests show the same confirmation for known and unknown
-addresses. Development mail remains held.
+identity API's host allowlist that still fit the recovery redirect's 2,048-byte
+budget when nested in the longest Settings URL; anything else is ignored and
+never rendered. `settingsView()` in `frontend/apps/authv2/src/lib/search.ts`
+decides which Settings tab and editor a URL opens.
 
 ## Account deletion
 
-`/delete-account` says what a deletion removes and keeps and that it can't be
-undone, and links to the log export on the visitor's Webv2 profile. Its field,
-**Type your email address to confirm**, has autocomplete and spellcheck off.
-**Delete my account** is the destructive button; **Cancel** returns to Settings
-with the trusted `return_to`.
-
-The route's `beforeLoad` runs during server rendering as well as in the
-browser, so its redirects work without JavaScript. A guest goes to login and
-comes back. A session whose `recent_login` is false goes to `/login?reauth=1`,
-continuing to the page and its `return_to`; a `return_to` too long to nest is
-dropped, not the return to the page. `/login` with `reauth` and a session is titled
-**Confirm account deletion** when it continues to `/delete-account` and
-**Confirm it’s you** otherwise, shows "Enter your password to continue." in
-place of the signed-in notice and prefills the account's email, also after a
-failed native login. A session without `recent_login` reaches the page, and the API's
-`stale_session` answer applies.
-
-Before hydration and without JavaScript, the button posts to
-`/actions/delete-account`. Once hydrated, it stays disabled until the typed
-value matches the account's address, ignoring letter case and surrounding
-whitespace; the identity API makes the authoritative comparison. Both paths
-send only `email` to `POST /identity/settings/account-deletion` and land on
-`/deleted` after its `202`; the native path forwards the API's cookie-clearing
-Set-Cookie. A `stale_session`, meaning the hour ran out while the page was
-open, or a 401 without a code goes to the same fresh-login URL.
-`confirmation_mismatch`, `admin_account` and `banned_account` show as error
-messages. A failed native submission returns to
-`/delete-account?error=…&form=delete-account`; the typed address never enters
-a URL.
-
-`/deleted` is static and reads no account: the account is deleted, removing
-its data finishes shortly and a notice went to the old address. It links to the
-Tadoku home page. The deletion it confirms has already been accepted, so the
-root loader skips the session read on this page and never waits for the
-identity API.
+`/delete-account` redirects in `beforeLoad`, which runs during server rendering
+too, so guests and sessions without a recent login are sent to login without
+JavaScript. The identity API makes the authoritative email comparison. `/deleted`
+reads no account, and the root loader skips the session read there.
 
 ## Session
 
-`frontend/apps/authv2/src/lib/session.server.ts` requests `GET /identity/session`
-for every page except `/deleted` through the [generated client](api-client.md)
-from the configured Tadoku API root,
-forwarding only the incoming Cookie and `X-Dev-Branch` request headers. The
-generated session schema checks the response shape; the
-API owns account field constraints, so imported display names and email formats
-pass. Session data is request-scoped; both the upstream read and rendered response disable caching.
-The server function in `frontend/apps/authv2/src/lib/session.ts` keeps server
-configuration and request credentials out of the browser bundle.
-
-A missing endpoint, non-success response, timeout or invalid payload shows an
-unavailable page with a retry link. An unavailable answer does not invent an
-authenticated account.
+`frontend/apps/authv2/src/lib/session.server.ts` reads `GET /identity/session`
+through the [generated client](api-client.md), forwarding only the incoming
+Cookie and `X-Dev-Branch` headers. Session data is request-scoped: neither the
+upstream read nor the rendered response may be cached. The server function in
+`frontend/apps/authv2/src/lib/session.ts` keeps server configuration and
+credentials out of the browser bundle. An unavailable answer never invents an
+account.
 
 `frontend/apps/authv2/src/lib/urls.server.ts` resolves origins per request.
-Authv2 is the account app: development serves it on `account.tadoku.dev.lab`
-and `<route>.account.tadoku.dev.lab`, production on `account.tadoku.app` and
-`<route>.account.preview.tadoku.app`. `urls.server.ts` also accepts
-`<route>.authv2.` branch hosts while `authv2.tadoku.app` redirects to
-`account.tadoku.app`; remove them together. A valid branch label selects the sibling Webv2 origin
-and API gateway. Other hosts retain the configured origins. Forwarded host
-headers cannot select an upstream.
+It still accepts `<route>.authv2.` branch hosts while `authv2.tadoku.app`
+redirects to `account.tadoku.app`; remove both together. Forwarded host headers
+cannot select an upstream.
 
 ## Local development
 
-Use Node 22.12 or newer and pnpm. From `frontend/`:
+From `frontend/`, after `pnpm install --frozen-lockfile`:
 
 ```sh
-pnpm install --frozen-lockfile
 NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/lab-root-ca.crt pnpm authv2
 ```
 
-`predev` builds `paper-ui`; Vite listens on port 5184. Check existing listener
-ownership before starting another instance.
-Nitro's development runner uses `self` so SSR starts in the Vite process and
-page requests do not race worker initialization. Source edits update the browser
-through Vite's live connection.
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `TADOKU_WEB_URL` | `https://tadoku.dev.lab` | Webv2 origin and trusted sibling-host root |
-| `TADOKU_API_URL` | `https://tadoku.dev.lab/api/internal` | Server-only API root |
-| `HOST` | `0.0.0.0` | Listener address |
-| `PORT` | `5184` | Vite listener port |
+The CA, listener and Nitro runner notes in
+[Webv3 local development](webv3.md#local-development) apply here too.
 
 ## Branch overlays and base
 
 Use [Development environment](../develop/environment.md) to start a branch and
-obtain its authv2 link. Authv2 source changes select its deployable; shared
-`paper-ui` changes select both authv2 and Webv3, and `api-client` or workspace
-manifest and lockfile changes select every frontend deployable. The Paper runtime uses Node 22,
-builds shared declarations initially, watches Paper assets and runs the selected
-app's Vite server on port 3000. Public Paper type changes require another full
-`paper-ui` build. API and tenant provisioning remain separate responsibilities.
-
-The base lives in `k8s/dev/base/frontend-authv2/`, with a native Nitro server,
-Lab CA trust, API-independent `/healthz` probes and canonical gateway routes
-that strip client-supplied branch headers. Public `/api/internal/identity/*` requests use Oathkeeper's anonymous
-authenticator and signed `id_token`, retaining the original Cookie for the
-identity API. They do not invoke the global session callback: the identity API
-owns session authentication and CSRF, including session reads and logout for
-banned users. Other API rules keep their own authentication.
-Authv2 runs in the `tdk-dev-frontend-auth` namespace. Authv2 overlays set
-`TADOKU_WEB_URL`, `TADOKU_API_URL` and `NODE_EXTRA_CA_CERTS` inline and mount
-`tadoku-cli-ca` (see `.dev/authv2.yaml`); they do not need the base's
-`tadoku-cli-authv2` ConfigMap.
+obtain its authv2 link. Changes to a Paper component's public types need a full
+`pnpm --filter paper-ui build`. The base lives in `k8s/dev/base/frontend-authv2/`.
 
 ## Checks and manual browser smoke
 
-From `frontend/`:
-
-```sh
-pnpm --filter authv2 exec tsc --noEmit
-pnpm --filter authv2 lint
-pnpm --filter authv2 build
-pnpm check:paper-boundaries
-AUTHV2_BASE_URL=http://127.0.0.1:5184 pnpm --filter authv2 test:e2e
-```
-
-The Playwright smoke suite in `frontend/apps/authv2/e2e/` is run by hand, never
-in CI. Its real account journeys need an owned tenant with native Dev Reader and
-Dev Admin fixtures and the real API, gateway and worker. Its local fixtures
-serve controlled API answers to a loopback server; they prove application
-HTTP/SSR behavior, not real authentication, Oathkeeper, tenant isolation or
-shared-cluster routing. `frontend/apps/authv2/e2e/README.md` describes which
-specs need which setup. TLS verification remains enabled. Reports, screenshots
-and recordings go outside source control. Tracing is disabled because
-authenticated network payloads contain credentials and links.
-
-In CI the development-base E2E builds authv2 from the tested revision and selects
-that local image through `TADOKU_BASE_AUTHV2_IMAGE`; without it, the E2E uses the
-pinned image. This deliberate source check
-works before or after publication; other images remain published inputs. It does
-not verify authv2 publication, registry visibility or Image Updater.
+The Playwright suite in `frontend/apps/authv2/e2e/` is run by hand, never in
+CI; its `README.md` says which specs need which setup. Real account journeys
+need an owned tenant with native Dev Reader and Dev Admin fixtures; the local
+fixtures prove HTTP and SSR behaviour only, not authentication, Oathkeeper,
+tenant isolation or routing. Keep TLS verification on, keep reports outside
+source control, and leave tracing disabled because payloads contain
+credentials.
 
 ## Images and deployment
 
-`frontend/apps/authv2/Dockerfile` builds the standalone Node 22 Nitro runtime.
-It runs as UID/GID 1000 on port 3000 with a read-only root filesystem and no
-Kubernetes API token. `/healthz` remains healthy when the identity API is absent.
-The production image defaults runtime origins to `https://tadoku.app` and
-`https://tadoku.app/api/internal`; development overrides them through ConfigMaps.
-
-`frontend/scripts/publish-image.sh` and `//frontend:authv2_branch_push` publish
-explicitly requested tags from committed source. The authv2 build workflow
-checks types, lint, boundaries and the container without running Playwright.
-On `main` it publishes `ghcr.io/tadoku/tadoku/frontend-authv2` with the commit,
-`latest` and `prod` tags. Production serves
-authv2 at `account.tadoku.app`; the maintainer owns its manifests, DNS,
-certificates and deployment in the separate GitOps repository.
-
-The homelab Image Updater resolves the development image by digest and writes
-it to `k8s/dev/base/kustomization.yaml`; the homelab infrastructure repository
-owns that configuration.
+Production serves authv2 at `account.tadoku.app`; the maintainer owns its
+manifests, DNS, certificates and deployment in the separate GitOps repository.
+The homelab Image Updater writes the development image digest to
+`k8s/dev/base/kustomization.yaml`.

@@ -8,115 +8,41 @@ description: The frontend client generated from the Tadoku API contract, what it
 Read this when frontend code calls Tadoku API, or after you change the API contract.
 
 `frontend/packages/api-client` is generated from
-`services/tadoku-api/spec/openapi.yaml` by the pinned `@hey-api/openapi-ts`
-version in its `package.json`. It provides:
-
-- request and response types, in `src/generated/types.gen.ts`;
-- one function per operation, in `src/generated/sdk.gen.ts`, named after its
-  `operationId` in camelCase;
-- Zod validators, in `src/generated/zod.gen.ts`. Each operation validates its
-  success response before the caller sees it;
-- each operation's documented success statuses and whether each has a body, in
-  `src/generated/responses.gen.ts`, written by
-  `frontend/packages/api-client/scripts/generate-responses.mjs`.
-
-Every frontend calls Tadoku API through this package. Do not write a request
-URL, request or response type, or response schema for a Tadoku API operation by
-hand.
+`services/tadoku-api/spec/openapi.yaml`. Every frontend calls Tadoku API through
+it. Do not write a request URL, request or response type, or response schema for
+a Tadoku API operation by hand.
 
 ## Regenerate and verify
 
-After changing the contract and running `./scripts/generate-openapi.sh`, run from
-`frontend/`:
-
-```sh
-pnpm --filter api-client generate          # rewrites packages/api-client/src/generated/
-pnpm --filter api-client check:generated   # refuses uncommitted output, regenerates, then fails on any change
-pnpm --filter api-client typecheck
-pnpm --filter api-client test       # replays recorded API responses through the client
-```
-
-Generation needs Node 22.18 or later. Commit the complete output and never edit
-`src/generated/` by hand. The `verify-frontend-api-client.yaml` workflow runs
-`check:generated` when the contract, the recorded HTTP golden responses or the
-package change, then typechecks and tests the client.
-
-`frontend/packages/api-client/test/contract.test.ts` sends every recorded
-response in `services/tadoku-api/e2e/testdata/` through the generated operations.
-Each documented success must validate, and must fail under an undocumented
-status or with its body added or removed. Each non-empty documented error body
-must match its error validator. It also sends malformed answers and values that
-break the contract's constraints, which must fail.
+After changing the contract and running `./scripts/generate-openapi.sh`, run the
+package's `generate` script and commit the complete output; never edit
+`src/generated/` by hand. Generation needs Node 22.18 or later.
 
 ## What a response must satisfy
 
-- A success uses a status the operation documents, with a body exactly when that
-  status documents one. Anything else, such as `201` for a `200` operation or an
-  empty `200` where the contract has JSON, fails. Error statuses reach the caller
-  with their status, with or without a body.
-- Validators check JSON types, required properties, nullability, enum values,
-  formats, lengths, patterns, ranges, item counts and objects the contract
-  closes with `additionalProperties: false`.
-- Four string rules in `openapi-ts.config.mjs` follow the API rather than Zod's
-  defaults:
-  - `format: uuid` accepts any well-formed 8-4-4-4-12 hexadecimal identifier,
-    including imported IDs without RFC version or variant bits, through Zod’s
-    GUID validator.
-  - Lengths count characters (code points), not UTF-16 units.
-  - `format: email` accepts an address `net/mail` reads back unchanged, at most
-    320 UTF-8 bytes as written. That is the email feature's `validAddress`,
-    which admits every email recipient, the one response field with this
-    format. `reader@localhost`, `é@localhost`, IP literals and non-ASCII
-    characters, including non-ASCII spaces, pass; `a..b@localhost`, quoted
-    local parts, display names and ASCII spaces fail. The API is more lenient
-    with email input: it trims and lowercases it first.
-  - `format: date-time` accepts RFC 3339 as Go writes it: seconds, two-digit
-    fields and `Z` or a `±hh:mm` offset under 24 hours. Go's `time.Parse` also
-    reads some forms outside RFC 3339, such as `+24:00` or a one-digit hour,
-    that Go never writes; the client rejects them.
-
-  `frontend/packages/api-client/test/formats.json` lists Go's verdict on each
-  tested value and the account emails the API sends for stored addresses,
-  including imported ones; `frontend/packages/api-client/test/formats.test.ts` sends
-  them through the generated email and session operations.
-- An account's `email` in identity responses is not `format: email`. The API
-  sends the stored address as `net/mail` reads it, which can be unquoted text,
-  keep non-ASCII spaces and case, or exceed 320 bytes for an imported account.
-  An imported address `net/mail` can't read is sent as stored. The contract
-  therefore only requires an `@` between non-empty parts.
-- Every answer is parsed as JSON. An HTML page fails.
+- The contract is the only source of validation rules. When the API's real
+  answers differ from it, fix the contract in `services/tadoku-api/spec/openapi/`;
+  never patch it in the generator configuration. The four string formats that
+  follow Go rather than Zod's defaults live in `openapi-ts.config.mjs`, with Go's
+  verdicts in `frontend/packages/api-client/test/formats.json`.
 - Validation does not transform data: a call returns the JSON as sent. Use only
   the properties the types declare.
 - Operations do not validate error bodies. Code that reads one parses it with the
-  operation's error validator from `src/generated/zod.gen.ts`.
-- Requests are not validated in the browser; the API validates them.
-
-The contract is the only source of these rules. When the API's real answers
-differ from it, fix the contract in `services/tadoku-api/spec/openapi/`; never
-patch it in the generator configuration. Many documented JSON errors arrive
-without a body, and callers fall back to the status. The two Oathkeeper callback
-operations are excluded, because no frontend calls them.
+  operation's error validator from `src/generated/zod.gen.ts`. Many documented
+  JSON errors arrive without a body, so callers fall back to the status.
 
 ## Call the client
 
 Pass `baseUrl` on every call: the client has no default server. Pass `headers` as
 a plain object: operations with a JSON body spread it, which drops a `Headers`
-instance. The API requires `Content-Type: application/json` on every identity
-write; the shared transport sets it on bodyless ones such as logout, which the
-generated client would send without it. Thin adapters own base URLs, cookie and branch forwarding, `Origin`,
-credentials, caching and timeouts.
+instance. Thin adapters own base URLs, cookie and branch forwarding, `Origin`,
+credentials, caching and timeouts: `frontend/apps/authv2/src/lib/identity.ts`,
+the `*.server.ts` modules in `frontend/apps/webv3/src/lib/` and
+`frontend/packages/ui/api.ts`.
 
-| Application | Adapters |
-| --- | --- |
-| authv2 | `frontend/apps/authv2/src/lib/session.server.ts` reads the session. `sendIdentity()` in `frontend/apps/authv2/src/lib/identity.ts` sends every account form, from the browser or the native form route, and reads error codes with `zIdentityErrorResponse`. |
-| webv3 | The `*.server.ts` modules in `frontend/apps/webv3/src/lib/` call operations on the server with options from `frontend/apps/webv3/src/lib/session.server.ts`: `sessionRequest()` sends the cookie string it is given, so a call that needs the visitor's session passes the value from `sessionCookie()`, which keeps only Tadoku session cookies. `publicReadRequest()` never sends cookies, even when the visitor has a session. |
-| webv2 | `frontend/packages/ui/identity.ts` reads the session and logs out. `browserApi()` and `apiData()` in `frontend/packages/ui/api.ts` call operations from React Query hooks and throw `Error(<status>)` for API errors. |
-
-The validators run on the package's pinned Zod 4 and use GUID validation for
-UUID fields to match the API. Their consumers require TypeScript 5.5 or newer.
-An application declares `zod` only when its own code uses it. Vite server builds
-keep `zod` in `ssr.noExternal`, so generated validators retain their package's
-runtime dependency instead of resolving it from the consuming application.
+An application declares `zod` only when its own code uses it. Webv3's Vite server
+build keeps `zod` in `ssr.noExternal`, so generated validators resolve their
+package's runtime dependency instead of the application's.
 
 Some contract properties are optional only because request bodies or drafts share
 the schema. Where a screen needs one, its adapter fails like a malformed answer

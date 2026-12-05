@@ -9,11 +9,22 @@ permissions:
 
 jobs:
   verify:
-    name: Verify handwritten files stay under 20,000 bytes
+    name: Verify file sizes and pull request diff hygiene
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
 
       - name: Reject handwritten files over the size limit
         run: ./tools/ci/check_file_sizes.sh
+
+      - name: Reject long added Go lines and stray plan, notes or media files
+        if: github.event_name == 'pull_request'
+        run: |
+          tools/ci/check_pr_diff_test.sh
+          tools/check_test.sh
+          tools/ci/check_file_sizes_test.sh
+          # HEAD is the PR merge commit; its first parent is the base branch tip.
+          tools/ci/check_pr_diff.sh HEAD^1

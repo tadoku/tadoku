@@ -12,15 +12,8 @@ job. [Jobs and worker](./jobs.md) covers defining and registering a job.
 A versioned name and its payload form a protocol between independently deployed
 API and worker images, and stored rows outlive both. Use a new version when the
 payload shape, validation or meaning changes. Run both versions while v1 drains;
-never rewrite stored rows. These facts drive the sequence:
-
-- A worker claims only names it registers. Rows with other names stay `pending`
-  and appear in the unsupported gauges.
-- Decoding is strict. A v1 handler fails a payload with an extra field as
-  `invalid_payload`.
-- Replay copies the failed row's name and payload unchanged, and only for a
-  name the replaying binary registers.
-- Failed rows stay in `jobs` indefinitely, in every tenant.
+never rewrite stored rows. A worker claims and replays only names it
+registers, and replay copies the failed row's payload unchanged.
 
 ## Define and register both versions
 
@@ -67,17 +60,10 @@ Remove the v1 registration only when all of these conditions hold:
 - The previous gates passed.
 
 Delete the v1 `handle` entry and its `registrations` parameter; remove the
-payload type once nothing references it. Failed v1 rows then remain as history:
-
-- They can no longer be replayed; the replay command answers
-  `job is not failed or supported`. Replaying one later requires releasing a
-  worker that registers v1 again. Never redirect it to v2.
-- They count in `tadoku_worker_unsupported_failed_jobs`, and the worker logs
-  `unsupported job types remain outstanding` at startup while any remain. Use
-  the unsupported pending and running gauges to detect stranded new work.
-- The queue has no retirement flag, archive or conversion command. Any new
-  archive or conversion workflow requires its own review, preserves history and
-  replay lineage, and ships any SQL as a standalone migration.
+payload type once nothing references it. Failed v1 rows remain as history;
+replaying one later requires releasing a worker that registers v1 again. Never
+redirect it to v2. An archive or conversion workflow requires its own review
+and preserves history and replay lineage.
 
 ## Rollback and optional fields
 
@@ -91,9 +77,7 @@ Strict decoding rejects unknown fields. Adding an apparently optional JSON
 field can therefore break an older worker. Prefer a new version. A same-version
 extension requires readers that accept both forms to be deployed everywhere
 first, with old/new fixtures and the supported rollback direction verified.
-Do not silently relax decoding for the entire catalogue.
 
 If draining both versions is insufficient, design a separate reviewed data
 conversion with deterministic mapping, running-claim handling, idempotency,
 audit lineage and reconciliation. Never bulk relabel stored v1 rows as v2.
-A SQL data conversion remains a standalone migration PR and deployment.

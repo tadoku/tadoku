@@ -17,11 +17,13 @@ sh_test(
         "$(rlocationpath //tools/ci/depolicy)",
         "$(rlocationpath //tools/ci/repopolicy)",
         "$(rlocationpath //tools/ci/commentpolicy)",
+        "$(rlocationpath //tools/ci/gopolicy)",
     ],
     data = [
         "//:.depolicy.yaml",
         "//tools/ci/commentpolicy",
         "//tools/ci/depolicy",
+        "//tools/ci/gopolicy",
         "//tools/ci/repopolicy",
         "@bazel_tools//tools/bash/runfiles",
     ],

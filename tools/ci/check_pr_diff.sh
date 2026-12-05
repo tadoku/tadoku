@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Usage: tools/ci/check_pr_diff.sh [base]  (default: merge-base with origin/main)
+# Rejects added Go lines over 120 columns (tab = 4), added private keys or kubeconfig credentials, and added plan,
+# notes or media files outside asset directories.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+base=${1:-$(git merge-base origin/main HEAD)}
+status=0
+
+# Diff a throwaway index holding the whole working tree, so unstaged and untracked files count as added.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp "$(git rev-parse --git-path index)" "$tmp/index" 2>/dev/null || true
+export GIT_INDEX_FILE=$tmp/index
+git add -A
+# Fixed output format, whatever the user's git config says.
+tree_diff() { git -c core.quotePath=false diff --cached --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$@"; }
+
+long_lines=$(
+  tree_diff -U0 "$base" -- '*.go' ':!**/generated/**' |
+    awk '
+      /^\+\+\+ / { file = substr($0, 7); next }
+      /^@@/ { split($3, hunk, ","); line = substr(hunk[1], 2); next }
+      /^\+/ { text = substr($0, 2); gsub(/\t/, "    ", text)
+              if (length(text) > 120) print file ":" line ":" length(text) " columns"; line++ }
+    ' | while IFS=: read -r file line rest; do
+      head -n 5 "$file" | grep -q '^// Code generated .* DO NOT EDIT\.$' || echo "$file:$line:$rest"
+    done
+)
+while IFS=: read -r file line rest; do
+  [[ -n $file ]] || continue
+  echo "::error file=$file,line=$line::$file:$line is $rest; wrap Go lines at 120 columns, one parameter, argument or clause per line."
+  status=1
+done <<<"$long_lines"
+
+while IFS=: read -r path rest; do
+  [[ -n $path ]] || continue
+  echo "::error file=$path::$path adds a private key or kubeconfig credential; never commit secrets."
+  status=1
+done < <(tree_diff "$base" | awk '/^\+\+\+ / { file = substr($0, 7) }
+  /^\+.*(-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|client-key-data[:])/ { print file ":" }' | sort -u)
+
+while read -r path; do
+  [[ -n $path ]] || continue
+  name=$(basename "$path")
+  if [[ ${name,,} =~ ^(plan|plans|notes|todo|wip|scratch)([-_.].*)?\.md$ ]]; then
+    echo "::error file=$path::$path looks like a plan or work-in-progress note; keep it out of the repository."
+    status=1
+  elif [[ ${name,,} =~ \.(png|jpe?g|gif|webp|webm|mp4|mov)$ && ! $path =~ (^|/)(public|static|assets)/ ]]; then
+    echo "::error file=$path::$path is media outside a public, static or assets directory; attach verification evidence to the pull request instead."
+    status=1
+  fi
+done < <(tree_diff --no-renames --name-only --diff-filter=A "$base")
+exit "$status"

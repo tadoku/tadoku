@@ -65,7 +65,8 @@ NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/lab-root-ca.crt pnpm webv3
 ```
 
 The CA path is specific to Lab hosts. Elsewhere, supply the trusted Lab CA
-through `NODE_EXTRA_CA_CERTS`; never disable TLS verification. Nitro's development
+through `NODE_EXTRA_CA_CERTS`; never disable TLS verification. Check ownership
+of existing listeners before starting a second instance. Nitro's development
 runner uses `self` so SSR stays in the Vite process and page requests do not
 race worker initialization.
 

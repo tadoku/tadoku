@@ -282,18 +282,23 @@ func replay(ctx context.Context, args []string, logger *slog.Logger) error {
 	return nil
 }
 
+const usage = "usage: tadoku-worker [replay --tenant <tenant> --id <failed-id> --actor <actor> --reason <reason>]"
+
 func main() {
 	logger := slog.New(observability.NewTenantHandler(slog.NewJSONHandler(os.Stdout, nil)))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	if len(os.Args) > 1 {
 		var err error
-		if os.Args[1] == "replay" {
+		switch os.Args[1] {
+		case "replay":
 			err = replay(ctx, os.Args[2:], logger)
-		} else {
-			err = errors.New(
-				"usage: tadoku-worker [replay --tenant <tenant> --id <failed-id> --actor <actor> --reason <reason>]",
-			)
+		case "-h", "--help":
+			fmt.Println(usage + "\nIt reads these environment variables:")
+			_ = envconfig.Usage("WORKER", &config{})
+			fmt.Println(postgresconfig.Usage("WORKER_POSTGRES"))
+		default:
+			err = errors.New(usage)
 		}
 		if err != nil {
 			logger.Error("tadoku-worker command failed", "error", err)

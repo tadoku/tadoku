@@ -6,10 +6,7 @@ sidebar_position: 9.1
 
 # Job worker configuration
 
-Read this when you change the job worker's settings, its tenant scope, its
-listeners or its metrics. `services/tadoku-api/cmd/tadoku-worker` runs the
-worker and loads its `WORKER_*` settings, and development values are in
-`k8s/dev/base/services/tadoku-worker.yaml`.
+`tadoku-worker --help` lists its environment variables and their defaults.
 
 The API and worker must use the same database. Readiness reports whether the
 execution loop can operate, not whether jobs succeed, so monitor queued and

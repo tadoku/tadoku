@@ -76,22 +76,21 @@ func NewEvaluator(provider BooleanProvider, observer Observer) *Evaluator {
 }
 
 func (e *Evaluator) Boolean(ctx context.Context, flag BooleanFlag, actor identity.Actor) bool {
-	definition := flag.definition()
 	started := e.now()
 
 	defaultResult := func(reason EvaluationReason, isError bool) bool {
 		e.observe(Observation{
 			Flag:     flag,
-			Enabled:  definition.safeDefault,
+			Enabled:  flag.safeDefault,
 			Reason:   reason,
 			Source:   EvaluationSourceDefault,
 			Duration: e.now().Sub(started),
 			Err:      isError,
 		})
-		return definition.safeDefault
+		return flag.safeDefault
 	}
 
-	if definition.key == "" {
+	if flag.key == "" {
 		return defaultResult(EvaluationReasonInvalidFlag, true)
 	}
 	if err := ctx.Err(); err != nil {
@@ -106,7 +105,7 @@ func (e *Evaluator) Boolean(ctx context.Context, flag BooleanFlag, actor identit
 	}
 
 	result, err := e.provider.EvaluateBoolean(ctx, EvaluationRequest{
-		FlagKey:  definition.key,
+		FlagKey:  flag.key,
 		EntityID: userID.String(),
 		Context:  map[string]string{"authenticated": "true"},
 	})

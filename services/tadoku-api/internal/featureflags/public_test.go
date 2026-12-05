@@ -3,6 +3,7 @@ package featureflags
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -15,14 +16,13 @@ func TestEvaluatePublicReturnsAllowlistedDecisionForAuthenticatedUser(t *testing
 
 	decisions := evaluator.EvaluatePublic(context.Background(), identity.Account(uuid.New()))
 
-	if !decisions.ReleaseWebV3 {
-		t.Error("decisions.ReleaseWebV3 = false, want true")
+	if !decisions.ReleaseWebv3 {
+		t.Error("decisions.ReleaseWebv3 = false, want true")
 	}
-	if len(provider.requests) != 1 {
-		t.Fatalf("len(provider.requests) = %d, want 1", len(provider.requests))
-	}
-	if want := ReleaseWebV3.Key(); provider.requests[0].FlagKey != want {
-		t.Errorf("provider.requests[0].FlagKey = %v, want %v", provider.requests[0].FlagKey, want)
+	if !slices.ContainsFunc(provider.requests, func(request EvaluationRequest) bool {
+		return request.FlagKey == ReleaseWebv3.Key()
+	}) {
+		t.Errorf("provider.requests = %v, want a request for %q", provider.requests, ReleaseWebv3.Key())
 	}
 }
 
@@ -33,24 +33,27 @@ func TestEvaluatePublicTreatsGuestAsAnonymous(t *testing.T) {
 
 	decisions := evaluator.EvaluatePublic(context.Background(), identity.Actor{})
 
-	if decisions.ReleaseWebV3 {
-		t.Error("decisions.ReleaseWebV3 = true, want false")
+	if decisions.ReleaseWebv3 {
+		t.Error("decisions.ReleaseWebv3 = true, want false")
 	}
 	if len(provider.requests) != 0 {
 		t.Errorf("len(provider.requests) = %d, want 0", len(provider.requests))
 	}
-	if len(observer.observations) != 1 {
-		t.Fatalf("len(observer.observations) = %d, want 1", len(observer.observations))
+	index := slices.IndexFunc(observer.observations, func(observation Observation) bool {
+		return observation.Flag == ReleaseWebv3
+	})
+	if index < 0 {
+		t.Fatalf("observer.observations = %v, want an observation for ReleaseWebv3", observer.observations)
 	}
-	if observer.observations[0].Reason != EvaluationReasonAnonymous {
+	if observer.observations[index].Reason != EvaluationReasonAnonymous {
 		t.Errorf(
-			"observer.observations[0].Reason = %v, want %v",
-			observer.observations[0].Reason,
+			"observer.observations[index].Reason = %v, want %v",
+			observer.observations[index].Reason,
 			EvaluationReasonAnonymous,
 		)
 	}
-	if observer.observations[0].Err {
-		t.Error("observer.observations[0].Err = true, want false")
+	if observer.observations[index].Err {
+		t.Error("observer.observations[index].Err = true, want false")
 	}
 }
 
@@ -60,7 +63,7 @@ func TestEvaluatePublicUsesSafeDefaultWhenProviderFails(t *testing.T) {
 
 	decisions := evaluator.EvaluatePublic(context.Background(), identity.Account(uuid.New()))
 
-	if decisions.ReleaseWebV3 {
-		t.Error("decisions.ReleaseWebV3 = true, want false")
+	if decisions.ReleaseWebv3 {
+		t.Error("decisions.ReleaseWebv3 = true, want false")
 	}
 }

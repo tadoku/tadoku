@@ -26,7 +26,7 @@
 \*   services/tadoku-api/app/api/account_deletion.go (FileAccountDeletion)
 \*   services/tadoku-api/sql/profile/profile.sql (LockUser)
 \*   services/tadoku-api/sql/leaderboard/leaderboard.sql (OfficialLeaderboard)
-\*   docs/docs/tadoku-api/contest-events.md
+\*   services/tadoku-api/spec/openapi/paths/immersion-contest-events.yaml
 \*
 \* Every writer of a user's logs, contest_logs rows and registrations first
 \* locks that user's users row through profile.LockUser or Tombstone and holds

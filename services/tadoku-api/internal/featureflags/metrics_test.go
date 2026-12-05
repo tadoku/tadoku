@@ -20,7 +20,7 @@ func TestMetricsExposeOnlyBoundedLabelsAndConfigAge(t *testing.T) {
 	metrics.ObserveConfigRefresh()
 	now = now.Add(25 * time.Second)
 	metrics.ObserveEvaluation(Observation{
-		Flag:     ReleaseWebV3,
+		Flag:     ReleaseWebv3,
 		Enabled:  false,
 		Reason:   EvaluationReasonProviderError,
 		Source:   EvaluationSourceDefault,
@@ -28,7 +28,7 @@ func TestMetricsExposeOnlyBoundedLabelsAndConfigAge(t *testing.T) {
 		Err:      true,
 	})
 	metrics.ObserveEvaluation(Observation{
-		Flag:    ReleaseWebV3,
+		Flag:    ReleaseWebv3,
 		Reason:  EvaluationReason("sensitive@example.com"),
 		Source:  EvaluationSource("user-4c47b265"),
 		Enabled: true,

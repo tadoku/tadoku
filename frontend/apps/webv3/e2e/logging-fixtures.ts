@@ -3,9 +3,10 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test as base, type Browser, type BrowserContext, type Cookie, type Page, type Request } from '@playwright/test'
+import { env } from './env'
 
-export const webv3 = process.env.WEBV3_BASE_URL
-export const api = process.env.TADOKU_API_URL
+export const webv3 = env.webv3
+export const api = env.api
 export const branch = webv3 ? new URL(webv3).hostname.split('.next.')[0] : undefined
 
 /** An account a test can sign in as by typing its credentials into authv2. */
@@ -14,8 +15,8 @@ export interface Account { email?: string; password?: string; name: string }
 /** A freshly registered account and a context signed in as it. */
 export interface Learner extends Required<Account> { id: string; context: BrowserContext }
 
-export const reader: Account = { email: process.env.E2E_READER_EMAIL, password: process.env.E2E_READER_PASSWORD, name: 'Dev Reader' }
-export const admin: Account = { email: process.env.E2E_SECOND_EMAIL, password: process.env.E2E_SECOND_PASSWORD, name: 'Dev Admin' }
+export const reader: Account = { ...env.reader, name: 'Dev Reader' }
+export const admin: Account = { ...env.admin, name: 'Dev Admin' }
 
 /**
  * Waits until a Webv3 page has hydrated, when Paper's navbar replaces its link to the menu with a button, which wide

@@ -20,3 +20,9 @@ jobs:
 
       - name: Reject removed or renamed production config items
         run: python3 tools/ci/configcontract/check.py
+
+      - name: Prove the flag registry check catches stale output
+        run: scripts/generate-feature-flags_test.sh
+
+      - name: Reject flag registries that differ from feature-flags.contract.json
+        run: python3 scripts/generate-feature-flags.py --check

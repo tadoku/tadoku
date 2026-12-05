@@ -673,6 +673,61 @@
         "node": true
       },
       "rules": {}
+    },
+    {
+      "files": [
+        "apps/webv3/src/**/*.{ts,tsx}",
+        "apps/webv3/server/**/*.ts",
+        "apps/webv2/app/**/*.{ts,tsx}",
+        "apps/webv2/pages/**/*.{ts,tsx}",
+        "packages/ui/**/*.{ts,tsx}"
+      ],
+      "plugins": [
+        "node"
+      ],
+      "rules": {
+        "node/no-process-env": 2
+      }
+    },
+    {
+      "files": [
+        "apps/webv3/src/lib/urls.server.ts",
+        "apps/webv3/src/server.ts",
+        "apps/webv3/server/plugins/runtime-env.ts",
+        "apps/webv2/**/*.test.{ts,tsx}",
+        "packages/ui/app-urls.tsx",
+        "packages/ui/**/*.test.{ts,tsx}"
+      ],
+      "plugins": [
+        "node"
+      ],
+      "rules": {
+        "node/no-process-env": 0
+      }
+    },
+    {
+      "files": [
+        "apps/webv3/e2e/**/*.ts",
+        "apps/webv3/playwright.config.ts"
+      ],
+      "plugins": [
+        "node"
+      ],
+      "rules": {
+        "node/no-process-env": 2
+      }
+    },
+    {
+      "files": [
+        "apps/webv3/e2e/env.ts",
+        "apps/webv3/e2e/fault-server.ts"
+      ],
+      "plugins": [
+        "node"
+      ],
+      "rules": {
+        "node/no-process-env": 0
+      }
     }
   ],
   "options": {

@@ -1,8 +1,7 @@
 import { z } from 'zod'
+import { featureFlagRegistry } from './registry.gen'
 
-export const featureFlagRegistry = {
-  'release-webv3': { defaultValue: false },
-} as const
+export { featureFlagRegistry }
 
 export type FeatureFlagKey = keyof typeof featureFlagRegistry
 export type FeatureFlagDecisions = Record<FeatureFlagKey, boolean>

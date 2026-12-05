@@ -58,7 +58,9 @@ go_test(
         "config_test.go",
         "fixtures_test.go",
         "main_test.go",
+        "manifest_test.go",
     ],
+    data = ["//k8s/dev/base/services:tadoku-api.yaml"],
     embed = [":tadoku-api_lib"],
     env_inherit = [
         "TADOKU_TEST_POSTGRES_URL",
@@ -66,12 +68,16 @@ go_test(
     ],
     tags = [
         "no-remote-exec",
+        "race",
         "requires-network",
     ],
     deps = [
         "//services/common/postgresconfig",
         "//services/tadoku-api/internal/testpostgres",
         "//services/tadoku-api/internal/testvalkey",
+        "@com_github_kelseyhightower_envconfig//:envconfig",
         "@com_github_valkey_io_valkey_go//:valkey-go",
+        "@in_yaml_go_yaml_v3//:yaml",
+        "@rules_go//go/runfiles",
     ],
 )

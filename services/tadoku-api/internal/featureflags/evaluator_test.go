@@ -34,11 +34,11 @@ func (o *recordingObserver) ObserveEvaluation(observation Observation) {
 }
 
 func TestRegistryOwnsPilotKeyAndSafeDefault(t *testing.T) {
-	if got := ReleaseWebV3.Key(); got != "release-webv3" {
-		t.Errorf("ReleaseWebV3.Key() = %q, want %q", got, "release-webv3")
+	if got := ReleaseWebv3.Key(); got != "release-webv3" {
+		t.Errorf("ReleaseWebv3.Key() = %q, want %q", got, "release-webv3")
 	}
-	if ReleaseWebV3.SafeDefault() {
-		t.Error("ReleaseWebV3.SafeDefault() = true, want false")
+	if ReleaseWebv3.SafeDefault() {
+		t.Error("ReleaseWebv3.SafeDefault() = true, want false")
 	}
 }
 
@@ -48,7 +48,7 @@ func TestEvaluatorUsesOnlyStableSubjectAndAllowlistedContext(t *testing.T) {
 	evaluator := NewEvaluator(provider, observer)
 	subject := uuid.New()
 
-	enabled := evaluator.Boolean(context.Background(), ReleaseWebV3, identity.Account(subject))
+	enabled := evaluator.Boolean(context.Background(), ReleaseWebv3, identity.Account(subject))
 
 	if !enabled {
 		t.Error("enabled = false, want true")
@@ -103,12 +103,12 @@ func TestEvaluatorPreservesNamedTargetingAndStickyEntity(t *testing.T) {
 	targetedUser, otherUser := identity.Account(targetedSubject), identity.Account(otherSubject)
 
 	for range 3 {
-		if !evaluator.Boolean(context.Background(), ReleaseWebV3, targetedUser) {
-			t.Error("evaluator.Boolean(context.Background(), ReleaseWebV3, targetedUser) = false, want true")
+		if !evaluator.Boolean(context.Background(), ReleaseWebv3, targetedUser) {
+			t.Error("evaluator.Boolean(context.Background(), ReleaseWebv3, targetedUser) = false, want true")
 		}
 	}
-	if evaluator.Boolean(context.Background(), ReleaseWebV3, otherUser) {
-		t.Error("evaluator.Boolean(context.Background(), ReleaseWebV3, otherUser) = true, want false")
+	if evaluator.Boolean(context.Background(), ReleaseWebv3, otherUser) {
+		t.Error("evaluator.Boolean(context.Background(), ReleaseWebv3, otherUser) = true, want false")
 	}
 
 	if len(provider.requests) != 4 {
@@ -134,14 +134,74 @@ func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
 		wantReason EvaluationReason
 		wantError  bool
 	}{
-		{name: "anonymous cold start", provider: &fakeProvider{}, ctx: context.Background, flag: ReleaseWebV3, wantReason: EvaluationReasonAnonymous},
-		{name: "provider not initialized", ctx: context.Background, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonProviderError, wantError: true},
-		{name: "empty provider missing flag", provider: &fakeProvider{err: ErrFlagNotFound}, ctx: context.Background, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonNotFound},
-		{name: "malformed provider response", provider: &fakeProvider{err: ErrInvalidResponse}, ctx: context.Background, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonInvalidResponse, wantError: true},
-		{name: "provider outage", provider: &fakeProvider{err: errors.New("connection refused")}, ctx: context.Background, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonProviderError, wantError: true},
-		{name: "provider deadline", provider: &fakeProvider{err: context.DeadlineExceeded}, ctx: context.Background, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonCanceled, wantError: true},
-		{name: "unknown flag", provider: &fakeProvider{result: ProviderResult{Enabled: true}}, ctx: context.Background, actor: identity.Account(uuid.New()), flag: BooleanFlag(200), wantReason: EvaluationReasonInvalidFlag, wantError: true},
-		{name: "canceled", provider: &fakeProvider{result: ProviderResult{Enabled: true}}, ctx: canceledContext, actor: identity.Account(uuid.New()), flag: ReleaseWebV3, wantReason: EvaluationReasonCanceled, wantError: true},
+		{
+			name:       "anonymous cold start",
+			provider:   &fakeProvider{},
+			ctx:        context.Background,
+			flag:       ReleaseWebv3,
+			wantReason: EvaluationReasonAnonymous,
+		},
+		{
+			name:       "provider not initialized",
+			ctx:        context.Background,
+			actor:      identity.Account(uuid.New()),
+			flag:       ReleaseWebv3,
+			wantReason: EvaluationReasonProviderError,
+			wantError:  true,
+		},
+		{
+			name:       "empty provider missing flag",
+			provider:   &fakeProvider{err: ErrFlagNotFound},
+			ctx:        context.Background,
+			actor:      identity.Account(uuid.New()),
+			flag:       ReleaseWebv3,
+			wantReason: EvaluationReasonNotFound,
+		},
+		{
+			name:       "malformed provider response",
+			provider:   &fakeProvider{err: ErrInvalidResponse},
+			ctx:        context.Background,
+			actor:      identity.Account(uuid.New()),
+			flag:       ReleaseWebv3,
+			wantReason: EvaluationReasonInvalidResponse,
+			wantError:  true,
+		},
+		{
+			name:       "provider outage",
+			provider:   &fakeProvider{err: errors.New("connection refused")},
+			ctx:        context.Background,
+			actor:      identity.Account(uuid.New()),
+			flag:       ReleaseWebv3,
+			wantReason: EvaluationReasonProviderError,
+			wantError:  true,
+		},
+		{
+			name:       "provider deadline",
+			provider:   &fakeProvider{err: context.DeadlineExceeded},
+			ctx:        context.Background,
+			actor:      identity.Account(uuid.New()),
+			flag:       ReleaseWebv3,
+			wantReason: EvaluationReasonCanceled,
+			wantError:  true,
+		},
+		{
+			name:       "unknown flag",
+			provider:   &fakeProvider{result: ProviderResult{Enabled: true}},
+			ctx:        context.Background,
+			actor:      identity.Account(uuid.New()),
+			flag:       BooleanFlag{},
+			wantReason: EvaluationReasonInvalidFlag,
+			wantError:  true,
+		},
+		{
+			name:       "canceled",
+			provider:   &fakeProvider{result: ProviderResult{Enabled: true}},
+			ctx:        canceledContext,
+			actor:      identity.Account(uuid.New()),
+			flag:       ReleaseWebv3,
+			wantReason: EvaluationReasonCanceled,
+			wantError:  true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -182,9 +242,9 @@ func TestEvaluatorMarksLastKnownGoodDecisionAsStale(t *testing.T) {
 	observer := &recordingObserver{}
 	evaluator := NewEvaluator(provider, observer)
 
-	if !evaluator.Boolean(context.Background(), ReleaseWebV3, identity.Account(uuid.New())) {
+	if !evaluator.Boolean(context.Background(), ReleaseWebv3, identity.Account(uuid.New())) {
 		t.Error(
-			"evaluator.Boolean(context.Background(), ReleaseWebV3, identity.Account(uuid.New())) = false, want true",
+			"evaluator.Boolean(context.Background(), ReleaseWebv3, identity.Account(uuid.New())) = false, want true",
 		)
 	}
 	if len(observer.observations) != 1 {

@@ -8,6 +8,8 @@ import (
 
 const privateNoStore = "private, no-store"
 
+// ImmersionFeatureFlagDecisions converts the decisions rather than copying fields, so the build fails while the
+// schema and the flag contract differ.
 func (s *server) ImmersionFeatureFlagDecisions(
 	ctx context.Context,
 	_ openapi.ImmersionFeatureFlagDecisionsRequestObject,
@@ -15,9 +17,7 @@ func (s *server) ImmersionFeatureFlagDecisions(
 	decisions := s.application.FeatureFlagDecisions(ctx)
 	return openapi.ImmersionFeatureFlagDecisions200JSONResponse{
 		Body: openapi.ImmersionFeatureFlagDecisionsResponse{
-			Decisions: openapi.ImmersionFeatureFlagDecisions{
-				ReleaseWebv3: decisions.ReleaseWebV3,
-			},
+			Decisions: openapi.ImmersionFeatureFlagDecisions(decisions),
 		},
 		Headers: openapi.ImmersionFeatureFlagDecisions200ResponseHeaders{
 			CacheControl: pointer(privateNoStore),

@@ -104,6 +104,7 @@ go_test(
         "panic_recovery_test.go",
     ],
     embed = [":http"],
+    tags = ["race"],
     deps = [
         "//services/tadoku-api/app/api",
         "//services/tadoku-api/generated/openapi",

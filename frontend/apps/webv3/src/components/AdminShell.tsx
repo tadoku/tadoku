@@ -7,6 +7,7 @@ import { announcementHref } from '../lib/admin-announcements'
 import { contentHref, contentKinds, defaultNamespace } from '../lib/admin-content'
 import { initialSidebarCollapsed, storeSidebarCollapsed } from '../lib/admin-sidebar'
 import { viewerQueryOptions } from '../lib/session'
+import type { FileRoutesByFullPath } from '../routeTree.gen'
 import { AccountMenu, LogoutForm } from './AccountMenu'
 import { HeaderBrand, MobileAccount, routeAnnouncerId } from './AppShell'
 import { renderExactLink, renderLink } from './router-link'
@@ -20,6 +21,10 @@ const inSection = (path: string, section: string) => path === section || path.st
 /** Sections laid out edge to edge as a list beside the selected item; see `AdminListDetail`. */
 const listDetailSections = ['/admin/users', '/admin/posts', '/admin/pages', '/admin/announcements', '/admin/languages']
 
+/** An admin area: the first path segment under `/admin/` of the route tree's pages, such as `users`. */
+type AdminArea = Exclude<AreaOf<keyof FileRoutesByFullPath>, ''>
+type AreaOf<Path> = Path extends `/admin/${infer Area}/${string}` ? Area : Path extends `/admin/${infer Area}` ? Area : never
+
 function adminSections(currentPath: string): SidebarSection[] {
   const link = (id: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href: string, section = href) => ({
     id,
@@ -28,22 +33,22 @@ function adminSections(currentPath: string): SidebarSection[] {
     icon: <Icon className={iconClassName()} />,
     current: section === '/admin' ? currentPath === section : inSection(currentPath, section),
   })
+  const area = (section: 'content' | 'platform', id: AdminArea, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href = `/admin/${id}`) =>
+    ({ section, link: link(id, label, Icon, href, `/admin/${id}`) })
+  // Each admin area's section and sidebar link, in sidebar order: an area without one fails the type check.
+  const areas = {
+    posts: area('content', 'posts', contentKinds.posts.plural, NewspaperIcon, contentHref.list('posts', defaultNamespace)),
+    pages: area('content', 'pages', contentKinds.pages.plural, DocumentTextIcon, contentHref.list('pages', defaultNamespace)),
+    announcements: area('content', 'announcements', 'Announcements', MegaphoneIcon, announcementHref.list(defaultNamespace)),
+    languages: area('platform', 'languages', 'Languages', LanguageIcon),
+    users: area('platform', 'users', 'Users', UsersIcon),
+  } satisfies Record<AdminArea, unknown>
+  const linksIn = (section: 'content' | 'platform') =>
+    Object.values(areas).filter(entry => entry.section === section).map(entry => entry.link)
   return [
     { id: 'overview', title: 'Overview', links: [link('dashboard', 'Dashboard', HomeIcon, '/admin')] },
-    {
-      id: 'content',
-      title: 'Content',
-      links: [
-        link('posts', contentKinds.posts.plural, NewspaperIcon, contentHref.list('posts', defaultNamespace), '/admin/posts'),
-        link('pages', contentKinds.pages.plural, DocumentTextIcon, contentHref.list('pages', defaultNamespace), '/admin/pages'),
-        link('announcements', 'Announcements', MegaphoneIcon, announcementHref.list(defaultNamespace), '/admin/announcements'),
-      ],
-    },
-    {
-      id: 'platform',
-      title: 'Platform',
-      links: [link('languages', 'Languages', LanguageIcon, '/admin/languages'), link('users', 'Users', UsersIcon, '/admin/users')],
-    },
+    { id: 'content', title: 'Content', links: linksIn('content') },
+    { id: 'platform', title: 'Platform', links: linksIn('platform') },
   ]
 }
 

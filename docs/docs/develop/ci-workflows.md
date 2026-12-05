@@ -44,8 +44,8 @@ run pays the repository upload cost; later jobs can reuse those results without
 repeating repository generation. This is separate from compiled action caching.
 
 Manual dispatch can select the hosted control for an equivalent-workload
-comparison. `bazel-performance` artifacts retain build profiles and build-event
-JSON; include queue/setup time and publication when comparing complete CI runs.
+comparison. `bazel-performance` artifacts retain build profiles, build-event JSON and
+`bazel-timing.json`.
 
 See [CI setup verification](./ci-setup.md) for the Bazel wrapper and
 publication checks and the setup checks in the build job.

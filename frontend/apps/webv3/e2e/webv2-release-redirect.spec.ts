@@ -1,8 +1,9 @@
 import type { APIRequestContext, BrowserContext } from '@playwright/test'
+import { env } from './env'
 import { api, branch, expect, hydrated, test, webv3 } from './logging-fixtures'
 
 /** Port-forward to the development Flipt, whose test environment holds this branch tenant's namespace. */
-const flipt = process.env.E2E_FLIPT_URL
+const flipt = env.flipt
 const webv2 = api ? new URL(api).origin : undefined
 const account = webv3?.replace('.next.', '.account.')
 const segment = 'release-webv3-access'
@@ -32,7 +33,7 @@ const get = (context: BrowserContext, url: string) => context.request.get(url, {
 // Before any fixture runs, so a run without Flipt spends no registration on this test.
 test.skip(!flipt || !webv2, 'Set E2E_FLIPT_URL, WEBV3_BASE_URL and TADOKU_API_URL for a branch tenant')
 
-test('webv2 sends an account with release-webv3 to the same page on Webv3 and nothing else', async ({ browser, learner }) => {
+test('webv2 sends an account with release-webv3 to the same page on Webv3 and nothing else', { tag: '@no-branch-tenant' }, async ({ browser, learner }) => {
   test.setTimeout(240_000)
   const { context, id } = learner
   const guest = await browser.newContext({ baseURL: webv3 })

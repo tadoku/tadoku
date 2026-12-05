@@ -1,10 +1,11 @@
 import { get } from 'node:http'
 import type { APIRequestContext, Page } from '@playwright/test'
+import { env } from './env'
 import { accountId, admin, api, expect, test, webv3 } from './logging-fixtures'
 
 const base = new URL(webv3 || 'http://127.0.0.1:5183')
 /** The web host this deployment's pages belong on: `next.` dropped from a Webv3 host, or `WEBV3_WEB_URL`. */
-const canonical = new URL(process.env.WEBV3_WEB_URL || base.origin.replace(/\/\/(.+\.)?next\./, '//$1'))
+const canonical = new URL(env.webUrl || base.origin.replace(/\/\/(.+\.)?next\./, '//$1'))
 const onWebHost = base.host === canonical.host
 
 async function apiJson<T>(request: APIRequestContext, path: string): Promise<T> {
@@ -61,7 +62,7 @@ test('every page names its canonical URL on the web host, and other hosts are no
   if (!onWebHost) expect(await robots.text()).toMatch(/^User-agent: \*\nDisallow: \/\n$/)
 })
 
-test('the web host is indexable and lets crawlers in', async () => {
+test('the web host is indexable and lets crawlers in', { tag: '@no-branch-tenant' }, async () => {
   test.skip(base.protocol !== 'http:' || onWebHost, 'Needs a plain-HTTP server that is not the web host, such as the image smoke')
   const page = await asWebHost('/pages/manual')
   expect(page.status).toBe(200)

@@ -9,24 +9,10 @@ Read this when you record a failure or a slow call on Webv3's server or query it
 
 `frontend/apps/webv3/src/lib/log.server.ts` writes one JSON line to stdout per
 upstream failure, server rendering error, browser error report and slow call,
-plus a startup marker. All lines use the field names of Tadoku API's `log/slog`
-JSON handler (`services/tadoku-api/transport/http/observability.go`), so one
-Loki query reads both; keep them aligned when you add a field.
-
-| Field | Value |
-| --- | --- |
-| `time`, `level`, `msg` | As slog writes them; `msg` is a fixed string per event |
-| `event` | `upstream_failure`, `ssr_error`, `client_error`, `slow_upstream`, `slow_request` or `startup` |
-| `correlation_id` | The request's ID |
-| `host` | The API gateway host this request reads from |
-| `operation` | The generated API operation that failed or was slow |
-| `status` | The HTTP status, when there is one |
-| `latency` | The upstream call's or response's duration in integer nanoseconds, as slog encodes a `time.Duration` |
-| `handler` | What answered a slow response: `router` for a page, `serverFn` for a server function, `nitro` for anything else, such as a Nitro route or a static file |
-| `error_type` | `http_status`, `invalid_response`, `timeout` or `network` for an upstream failure; the error's class for a thrown server error, or `other` for a class outside the sink's list; the report's kind for a browser error |
-| `issue_paths` | The first 20 Zod issue paths of an invalid response, as dotted paths; `$` is the response root |
-| `path` | A slow response's request path, or a browser error's page path, never with its query |
-| `error`, `stack`, `build_id`, `user_agent` | A browser error's message, stack, build (`VITE_BUILD_ID`, the image's commit) and browser; see [Browser errors](#browser-errors) |
+plus a startup marker; its `LogLine` type describes each field. All lines use
+the field names of Tadoku API's `log/slog` JSON handler
+(`services/tadoku-api/transport/http/observability.go`), so one Loki query reads
+both; keep them aligned when you add a field.
 
 Server-side events copy only named, typed fields, so they never carry cookies, tokens,
 request bodies, URLs or error messages; keep it that way. Every upstream call

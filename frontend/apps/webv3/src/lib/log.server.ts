@@ -125,27 +125,53 @@ export function withRequestLog<T>(request: Request, handler: 'router' | 'serverF
   return run()
 }
 
-/** Keeps field names in step with Tadoku API's slog JSON handler, so one Loki query covers both. */
+/**
+ * One JSON line on stdout. Field names follow Tadoku API's `log/slog` JSON handler
+ * (`services/tadoku-api/transport/http/observability.go`), so one Loki query reads both services.
+ * Server-side events copy only these named, typed fields: never cookies, tokens, request bodies, URLs or error messages.
+ */
+type LogLine = {
+  /** As slog writes them; `msg` is a fixed string per event. */
+  time: string
+  level: 'ERROR' | 'WARN' | 'INFO'
+  msg: string
+  event: 'upstream_failure' | 'ssr_error' | 'client_error' | 'slow_upstream' | 'slow_request' | 'startup'
+  /** The request's ID. */
+  correlation_id?: string
+  /** The API gateway host this request reads from. */
+  host?: string
+  /** The generated API operation that failed or was slow. */
+  operation?: ApiOperation
+  /** The HTTP status, when there is one. */
+  status?: number
+  /** The upstream call's or response's duration in integer nanoseconds, as slog encodes a `time.Duration`. */
+  latency?: number
+  /**
+   * `http_status`, `invalid_response`, `timeout` or `network` for an upstream failure; the error's class for a thrown
+   * server error, or `other` for a class outside `reportedErrorNames`; the report's kind for a browser error.
+   */
+  error_type?: string
+  /** The first 20 Zod issue paths of an invalid response, as dotted paths; `$` is the response root. */
+  issue_paths?: string[]
+  /** A browser error's message, stack, build (`VITE_BUILD_ID`, the image's commit) and browser. */
+  error?: string
+  stack?: string
+  build_id?: string
+  user_agent?: string
+  /** A slow response's request path, or a browser error's page path, never with its query. */
+  path?: string
+  /** What answered a slow response. */
+  handler?: RequestHandler
+}
+
 function write(
-  event: string,
+  event: LogLine['event'],
   msg: string,
-  fields: {
-    operation?: ApiOperation
-    status?: number
-    latency?: number
-    error_type?: string
-    issue_paths?: string[]
-    error?: string
-    stack?: string
-    path?: string
-    build_id?: string
-    user_agent?: string
-    handler?: RequestHandler
-  },
-  level: 'ERROR' | 'WARN' | 'INFO' = 'ERROR',
+  fields: Omit<LogLine, 'time' | 'level' | 'msg' | 'event' | 'correlation_id' | 'host'>,
+  level: LogLine['level'] = 'ERROR',
 ) {
   const request = requestLog.getStore()
-  const entry = {
+  const entry: LogLine = {
     time: new Date().toISOString(),
     level,
     msg,

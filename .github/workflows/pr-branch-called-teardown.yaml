@@ -12,14 +12,19 @@ on:
       reason:
         type: string
         required: true
+    # The prod-branch environment's secrets; pr-branch-called-deploy.yaml describes the same set.
     secrets:
       KUBE_SERVER:
+        description: The cluster API server's https:// URL
         required: true
       KUBE_CA:
+        description: The cluster CA as base64-encoded PEM, the ca.crt data of the ServiceAccount's token Secret
         required: true
       KUBE_TOKEN:
+        description: The pr-branch-deployer ServiceAccount token
         required: true
       ARGOCD_DEPLOY_KEY:
+        description: The private half of a read-only SSH deploy key for the infrastructure repository
         required: true
 
 permissions: {}

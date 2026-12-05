@@ -175,7 +175,6 @@ jobs:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
       GATE_FORCE_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_failure }}
       NODE_EXTRA_CA_CERTS: /usr/local/share/ca-certificates/lab-root-ca.crt
-      DEV_CLI_VERSION: v0.13.0
     steps:
       # The runner set mounts these files only into its own pods. Without either one, the gate fails here.
       - name: Require the gate's configuration
@@ -213,7 +212,7 @@ jobs:
           cache: false
       - name: Install dev-cli
         run: |
-          go install "github.com/antonve/dev-cli/cmd/dev@$DEV_CLI_VERSION"
+          go install "github.com/antonve/dev-cli/cmd/dev@$(tr -d '[:space:]' <.dev/dev-cli-version)"
           dev version
       - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3 # 0.19.1
         with:

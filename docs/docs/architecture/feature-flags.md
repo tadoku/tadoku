@@ -10,10 +10,7 @@ Read this when you add a flag, change targeting or retire a flagged behavior.
 
 ## Declarations and defaults
 
-Declare flag vocabulary centrally in `feature-flags.contract.json`,
-`services/tadoku-api/internal/featureflags/registry.go` and
-`frontend/apps/webv2/app/feature-flags/registry.ts`; contract tests beside the
-registries keep them consistent. Choose a behavior-preserving safe default.
+Choose a behavior-preserving safe default.
 
 ## Public decision contract
 
@@ -45,10 +42,6 @@ shared services. See [Development environment](../develop/environment.md) for th
 owner-scoped commands.
 
 ## Adding a flag
-
-Update declarations, typed public mappings and schema fragments together, then
-regenerate as [API contract](../tadoku-api/contract.md) and
-[Frontend API client](../frontend/api-client.md) describe.
 
 Verify defaults, provider errors and tenant isolation through the actual API.
 Provider-protocol fixtures are simulations; record that boundary separately

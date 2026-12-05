@@ -61,19 +61,3 @@ repository's scheduled workflows hours late; the homelab
 maintainer can dispatch it by hand. It touches only markers of owner `gh` on
 `pr-<number>` branches, and it never runs `dev cleanup`, which tears down
 expired routes of every owner.
-
-## Environment secrets and variables
-
-The `prod-branch` environment holds every credential the jobs use:
-
-| Name | Kind | Value |
-| --- | --- | --- |
-| `KUBE_SERVER` | Secret | The cluster API server's `https://` URL |
-| `KUBE_CA` | Secret | The cluster CA as base64-encoded PEM: the `ca.crt` data of the ServiceAccount's token Secret, as stored |
-| `KUBE_TOKEN` | Secret | The `pr-branch-deployer` ServiceAccount token |
-| `ARGOCD_DEPLOY_KEY` | Secret | The private half of a read-only SSH deploy key for the infrastructure repository |
-| `FEATURE_FLAGS_TOKEN` | Secret | A fine-grained token with read access to the contents of `tadoku/feature-flags` |
-| `DEV_CLI_VERSION` | Variable | A dev-cli release tag |
-
-The ServiceAccount, its permissions and token rotation are documented in the
-infrastructure repository's production runbook.

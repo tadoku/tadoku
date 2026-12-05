@@ -56,15 +56,8 @@ seeds Dev Reader and Dev Admin into `tadoku/<route>` (see
 [Branch tenants](../develop/development-data.md#branch-tenants)). Pull-request
 deploys create no fixture accounts and no administrator; to run the credentialed
 suite there, Dev Reader and Dev Admin must first exist in the branch tenant and
-their credentials be supplied through the variables below. Run it from
-`frontend/` with the branch's hosts:
-
-| Variable | Value |
-| --- | --- |
-| `WEBV3_BASE_URL` | `https://<route>.next.tadoku.dev.lab` |
-| `TADOKU_API_URL` | `https://<route>.tadoku.dev.lab/api/internal` |
-| `E2E_READER_EMAIL`, `E2E_READER_PASSWORD` | Dev Reader in the branch tenant |
-| `E2E_SECOND_EMAIL`, `E2E_SECOND_PASSWORD` | Dev Admin in the branch tenant |
+their credentials be supplied through the variables that
+`frontend/apps/webv3/e2e/env.ts` lists.
 
 Without the Dev Reader credentials, tests that need an account skip; the
 container smoke runs that way.

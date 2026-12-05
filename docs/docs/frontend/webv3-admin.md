@@ -36,10 +36,6 @@ Only administrators reach the admin pages, and the check happens twice.
   only decides what renders; a server function can be called without the page.
   Tadoku API enforces its own authorization on top.
 
-Name each new admin server function in `adminServerFunctions` in
-`frontend/apps/webv3/e2e/admin-shell.spec.ts`, which calls every one without a
-session and as Dev Reader and expects 403.
-
 ## Frame
 
 `frontend/apps/webv3/src/components/AdminShell.tsx` renders admin pages in
@@ -51,8 +47,7 @@ announcements. Below the `lg` breakpoint the sidebar and account menu hide, and
 the header's menu offers the sections and the account's links, as the site's
 header does. The sidebar is a paper band like the header, and admin tables sit
 on a paper surface, as the leaderboard does. Tables and editors fill the column;
-give forms and other reading content their own measure. Add each area's sidebar
-link, with its icon, in `adminSections` when its pages land.
+give forms and other reading content their own measure.
 
 The sidebar starts collapsed to an icon rail through paper-ui's `Sidebar` `rail`: icons
 keep their place, section titles become dividers, the current page shows as a

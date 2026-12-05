@@ -1,13 +1,14 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { defineConfig } from '@playwright/test'
+import { env } from './e2e/env'
 
-const artifacts = process.env.PLAYWRIGHT_OUTPUT_DIR || join(tmpdir(), 'tadoku-webv3-e2e')
+const artifacts = env.outputDir || join(tmpdir(), 'tadoku-webv3-e2e')
 
 export default defineConfig({
   testDir: './e2e',
   // A committed test.only would silently drop every other test, so CI refuses it.
-  forbidOnly: !!process.env.CI,
+  forbidOnly: env.ci,
   workers: 1,
   fullyParallel: false,
   reporter: [
@@ -17,7 +18,7 @@ export default defineConfig({
   ],
   outputDir: join(artifacts, 'results'),
   use: {
-    baseURL: process.env.WEBV3_BASE_URL || 'http://127.0.0.1:5183',
+    baseURL: env.webv3 || 'http://127.0.0.1:5183',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

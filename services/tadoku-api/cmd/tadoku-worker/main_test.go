@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"os/exec"
 	"reflect"
 	"slices"
 	"strings"
@@ -340,4 +341,24 @@ func TestLoadConfigWorkerSettings(t *testing.T) {
 			t.Fatalf("valid branch scope rejected: %v", err)
 		}
 	})
+}
+
+func TestHelpListsTheEnvironmentVariables(t *testing.T) {
+	if os.Getenv("TADOKU_WORKER_HELP_HELPER") == "1" {
+		os.Args = []string{"tadoku-worker", "--help"}
+		main()
+		return
+	}
+
+	cmd := exec.Command(os.Args[0], "-test.run=^TestHelpListsTheEnvironmentVariables$")
+	cmd.Env = []string{"TADOKU_WORKER_HELP_HELPER=1"}
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("help error=%v output=%s", err, output)
+	}
+	for _, want := range []string{"WORKER_CONCURRENCY", "WORKER_EMAIL_ENABLED", "WORKER_POSTGRES_SSLMODE", "replay"} {
+		if !strings.Contains(string(output), want) {
+			t.Errorf("help output lacks %s:\n%s", want, output)
+		}
+	}
 }

@@ -6,13 +6,31 @@ DB_NAME="tadoku-dev-db"
 DB_NAMESPACE="${TADOKU_DEV_NAMESPACE:-tdk-dev-data}"
 KUBE_CONTEXT="${TADOKU_DEV_CONTEXT:-homelab-talos-dev}"
 ADMIN_EMAIL="${TADOKU_DEV_ADMIN_EMAIL:-dev@tadoku.app}"
-ADMIN_PASSWORD="${TADOKU_DEV_ADMIN_PASSWORD:-tadoku}"
+DEFAULT_PASSWORD=tadoku
+ADMIN_PASSWORD="${TADOKU_DEV_ADMIN_PASSWORD:-$DEFAULT_PASSWORD}"
 READER_EMAIL="${TADOKU_DEV_READER_EMAIL:-reader@tadoku.app}"
-READER_PASSWORD="${TADOKU_DEV_READER_PASSWORD:-tadoku}"
+READER_PASSWORD="${TADOKU_DEV_READER_PASSWORD:-$DEFAULT_PASSWORD}"
 ADMIN_CONTEST_ID="00000000-0000-4000-8000-000000000101"
 READER_CONTEST_ID="00000000-0000-4000-8000-000000000102"
 NATIVE_ADMIN_ID="00000000-0000-4000-8000-000000000001"
 NATIVE_READER_ID="00000000-0000-4000-8000-000000000002"
+
+if [[ ${1:-} == -h || ${1:-} == --help ]]; then
+  cat <<EOF
+Usage: scripts/dev/seed-db.sh  (make dev-seed)
+
+Seeds the shared development base, tenant tadoku/prod in database tadoku on ${DB_NAMESPACE}/${DB_NAME}
+(context ${KUBE_CONTEXT}), with the fixture accounts, roles and contests. The first run, and any run that repairs
+missing fixtures, changes shared identities and base data. Reruns keep existing rows, including user edits.
+
+Fixture accounts (password: TADOKU_DEV_ADMIN_PASSWORD / TADOKU_DEV_READER_PASSWORD, default ${DEFAULT_PASSWORD}):
+$(printf '  %-11s %-20s %-14s %s\n' "Dev Admin" "$ADMIN_EMAIL" Administrator "$NATIVE_ADMIN_ID" \
+    "Dev Reader" "$READER_EMAIL" Reader "$NATIVE_READER_ID")
+
+Override outside Git: TADOKU_DEV_{ADMIN,READER}_{EMAIL,PASSWORD}, TADOKU_DEV_NAMESPACE.
+EOF
+  exit 0
+fi
 
 if [ "$KUBE_CONTEXT" != "homelab-talos-dev" ]; then
   echo "refusing to seed: only the homelab-talos-dev Kubernetes context is supported" >&2

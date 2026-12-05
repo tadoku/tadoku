@@ -18,10 +18,8 @@ release.
 
 ## Seed data
 
-`make dev-seed` seeds the shared base with tenant `tadoku/prod`; its steps are
-in `scripts/dev/seed-db.sh`, and the fixture account rules are in
-[Tenant lifecycle](../tadoku-api/tenant-lifecycle.md#development-accounts-and-cleanup-inspection).
-The first run, and any run that repairs missing fixtures, changes shared
+`scripts/dev/seed-db.sh --help` describes `make dev-seed` and lists the fixture
+accounts. The first run, and any run that repairs missing fixtures, changes shared
 identities and base data. Reruns keep existing rows, including user edits. After
 a `SIGKILL`, stop the leftover `kubectl port-forward` yourself.
 
@@ -31,12 +29,7 @@ account cannot become a fixture. See
 [Authorization](../architecture/authorization.md#seeding-an-administrator-in-development)
 for the role details.
 
-| Account | Email | Role |
-| --- | --- | --- |
-| Dev Admin | `dev@tadoku.app` | Administrator |
-| Dev Reader | `reader@tadoku.app` | Reader |
-
-The development fixture password is `tadoku`. Override the emails and passwords
+Override the emails and passwords
 outside Git with `TADOKU_DEV_ADMIN_EMAIL`, `TADOKU_DEV_ADMIN_PASSWORD`,
 `TADOKU_DEV_READER_EMAIL` and `TADOKU_DEV_READER_PASSWORD`. Do not change shared
 fixture passwords, profiles or canonical roles.

@@ -25,16 +25,11 @@ Leaderboard standings are otherwise read anonymously and render through
 
 ## Stack and ownership
 
-React stays on the workspace's 18.2 version so Paper and the legacy
-applications keep their compatibility. No browser-supplied value chooses an
-upstream URL.
+No browser-supplied value chooses an upstream URL.
 
-Numbers use one locale, `en-US`, through `frontend/apps/webv3/src/lib/format.ts`;
-every whole count written with its noun goes through `countLabel`. Dates are
-formatted by hand or pinned to `en-US` and UTC, and screens read today's date
-and the current year from loader data, never from the clock while rendering, so
-server HTML and hydration match in every browser locale. The UI calls the list
-of logs "activity" and one entry a "log".
+Every whole count written with its noun goes through `countLabel` in
+`frontend/apps/webv3/src/lib/format.ts`. The UI calls the list of logs
+"activity" and one entry a "log".
 
 [Data reads and mutations](webv3-data.md) covers response parsing, shared
 result types, query keys and how mutation hooks settle.
@@ -51,9 +46,7 @@ document, such as a new draft for another account, stays plain.
 
 ### Avatars
 
-`frontend/apps/webv3/src/components/Avatar.tsx` shows a learner's Gravatar
-through the API's avatar endpoint on the public web origin, so the learner's
-email and its hash never reach the browser. It falls back to initials with or
+`frontend/apps/webv3/src/components/Avatar.tsx` falls back to initials with or
 without JavaScript and is decorative; the name beside it carries the meaning.
 
 ## Local development

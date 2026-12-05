@@ -27,10 +27,6 @@ The `/actions/{operation}` route accepts only same-origin, bounded,
 single-valued forms. Passwords, typed addresses and other account values never
 enter URLs; failures redirect with a public error code only.
 
-The theme is stored per browser in the `tadoku-theme` cookie on the domain
-authv2 and Webv3 share, not on the account.
-`frontend/packages/paper-ui/src/foundations/theme.ts` owns the cookie's format.
-
 An incoming `return_to` is external input. `continuation()` in
 `frontend/apps/authv2/src/lib/identity.ts` accepts only HTTPS URLs on the
 identity API's host allowlist that still fit the recovery redirect's 2,048-byte

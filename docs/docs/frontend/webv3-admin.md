@@ -27,14 +27,11 @@ Only administrators reach the admin pages, and the check happens twice.
   admin pages are not advertised. An unavailable account service fails the page
   with 503. An open admin page closes the same way when a refresh of the viewer,
   such as on returning to the tab, ends admin access.
-- Every admin server function takes `adminOnly` from
-  `frontend/apps/webv3/src/lib/admin-access.ts` as its first middleware, which
-  answers 403 unless the session belongs to an administrator, or 503 when the
-  account service can't say. An admin change refused this way shows that the
-  session no longer has admin access and keeps the page open with what was
-  entered. The route check
-  only decides what renders; a server function can be called without the page.
-  Tadoku API enforces its own authorization on top.
+- `adminOnly` in `frontend/apps/webv3/src/lib/admin-access.ts` answers 403
+  unless the session belongs to an administrator, or 503 when the account
+  service can't say. An admin change refused this way shows that the session no
+  longer has admin access and keeps the page open with what was entered. Tadoku
+  API enforces its own authorization on top.
 
 ## Frame
 
@@ -77,10 +74,8 @@ its own page and its header links back to the list. Keep the list's search and
 page in the address of every record link.
 
 Admin code stays out of member pages' scripts. Admin modules are imported only
-from admin routes and other admin modules, and every admin route with a loader
-sets `codeSplitGroupings: [['loader', 'component']]`: TanStack Router keeps loaders
-in the entry script by default, which would carry the admin queries to every
-page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
+from admin routes and other admin modules. The CMS editor's CodeMirror and
+Prettier load only when an editor opens.
 
 ## Pages
 

@@ -1,13 +1,13 @@
 ---
 title: Frontend linting
-description: Rule ownership, swallowed errors, type-aware coverage, effect exceptions and the CLI acceptance checks.
+description: Rule ownership, swallowed errors, effect exceptions and the CLI acceptance checks.
 ---
 
 # Frontend linting
 
 Read this when changing frontend lint policy or investigating a lint failure.
 
-`frontend/.oxlintrc.json` owns fast linting and lists explicit rules rather than an evolving all-rules preset. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
+`frontend/.oxlintrc.json` owns fast linting. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
 
 ## Effects and timers
 
@@ -40,11 +40,6 @@ default when the write that stores it tells the user. Otherwise rethrow, or let
 the error reach a caller that handles it.
 `tadoku-lint` rejects any directive that disables this rule.
 `eslint/no-empty` covers other empty blocks.
-
-## Type-aware checks
-
-`oxlint-tsgolint` is the pinned type-aware backend; do not also install `tsrs`.
-Never disable unsafe-value checks for a whole application.
 
 ## Changing policy
 

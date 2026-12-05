@@ -57,7 +57,6 @@ preserve the existing dependency and security rules.
 | --- | --- | --- |
 | Backend feature | Feature validation, IDs and stored-state construction, and related row updates | Application actor authorization, composition of independent features and cross-feature locks and transactions |
 | Provider adapter | Wire formats and provider-specific error translation | Domain inputs, results and meaningful failures |
-| Frontend data hook | Requests, response parsing, query keys and invalidation inherent to its mutation | Screen navigation, messages and other product effects |
 | UI control | Interaction mechanics, accessible structure and visual defaults | Application data, permissions and callbacks |
 
 Keep [actor authorization](./authorization.md) in the application. Screens

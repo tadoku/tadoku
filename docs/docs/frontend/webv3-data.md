@@ -16,10 +16,6 @@ each module names its own failure reasons, which always include `forbidden` and
 `unavailable`. An adapter maps the API's own 403 to a refusal, never to
 `unavailable`.
 
-Each read module exports its query key prefixes; other modules invalidate its
-reads only through them, never through a literal key. Every mutation hook
-settles through `settleMutation` in `frontend/apps/webv3/src/lib/mutation.ts`.
-
 ## Failed changes
 
 Every change tells the user when it fails, beside the action that sent it: the
@@ -32,10 +28,6 @@ whether retrying is safe. Admin screens show the message in
 
 ## Query keys and the viewer
 
-Query keys never name the viewer. A read whose answer depends on who is signed
-in spreads `perViewer` from `frontend/apps/webv3/src/lib/session.ts` into its
-options, so it resets when the viewer changes.
-
-A read keyed by an account ID, such as a draft's options, is not `perViewer`: it
-stays with the account it names, so a draft survives an account change and is
-never saved for the new account.
+A read whose answer depends on who is signed in spreads `perViewer` from
+`frontend/apps/webv3/src/lib/session.ts` into its options, so it resets when the
+viewer changes.

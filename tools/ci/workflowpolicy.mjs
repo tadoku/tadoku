@@ -4,7 +4,8 @@
 //
 // ops-1    verify-bazel-wrapper.yaml runs on every pull request, so a new hosted runner image is caught on the next one.
 // ops-2    build-bazel.yaml regenerates the OpenAPI bundle and Go code unconditionally and fails on a diff.
-// ops-9    A step that pushes a latest or prod tag, or Bazel's release images, runs only on main.
+// ops-9    A step that pushes a latest or prod tag, or Bazel's release images, runs only on main; off main, a push
+//          uses only the commit tag.
 // ops-10   Webv3's prod tag moves only to the digest the release gate tested.
 // ops-86   pr-branch.yaml's authorize job uses no action and has only pull-requests and issues write.
 // ops-87   No run or github-script script contains a ${{ }} expression; pass values through env.
@@ -122,8 +123,12 @@ for (const [file, wf] of Object.entries(workflows)) {
       if (/\$\{\{/.test(text(step.run) + text(step.with?.script))) fail(at, 'ops-87', 'pass the expression through env instead of writing it into the script')
       const release = /\bbazel\s+run\b.*\bpush/.test(script(step)) || RELEASE_TAG.test(script(step) + text(step.with)) ||
         Object.values({ ...wf.env, ...job.env, ...step.env }).some((value) => /^(latest|prod)$/.test(text(value)) || RELEASE_TAG.test(text(value)))
-      if (pushes(step) && release && (!(mainOnlyIf(step.if) || mainOnly(wf, name)) || prTarget.has(file))) {
-        fail(at, 'ops-9', `push latest, prod or release images only under if: ${MAIN}`)
+      const onMain = (mainOnlyIf(step.if) || mainOnly(wf, name)) && !prTarget.has(file)
+      if (pushes(step) && release && !onMain) fail(at, 'ops-9', `push latest, prod or release images only under if: ${MAIN}`)
+      // Off main, only the immutable commit tag.
+      const tags = [...script(step).matchAll(/(?:--tag|-t)[ =]+(\S+)/g)].map((m) => m[1].replace(/^["']|["']$/g, ''))
+      if (pushes(step) && !onMain && tags.some((tag) => !/^\$\{?GITHUB_SHA\}?$|:\$\{?GITHUB_SHA\}?$/.test(tag))) {
+        fail(at, 'ops-9', 'off main, push only the commit tag "$GITHUB_SHA"')
       }
       if (pushes(step) && !writesPackages(perms)) fail(at, 'ops-150', 'publishes an image outside the allowlisted publishing jobs')
     }
@@ -145,11 +150,10 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
 {
   const job = workflows['build-bazel.yaml']?.jobs?.build
   const step = steps(job ?? {}).find((s) => /\.\/scripts\/generate-openapi\.sh/.test(text(s.run)))
-  const run = text(step?.run)
-  const line = /git diff --exit-code -- (.*)/.exec(run)?.[1] ?? ''
-  const generate = run.split('\n').findIndex((l) => l.trim() === './scripts/generate-openapi.sh')
-  const after = generate >= 0 && generate < run.split('\n').findIndex((l) => l.includes('git diff --exit-code'))
-  const diff = line.includes('||') || !after ? [] : line.split(/\s+/)
+  // The generator and the diff are the script's first two commands, so neither can sit inside a shell condition.
+  const [generate, line = ''] = text(step?.run).split('\n').map((l) => l.trim()).filter(Boolean)
+  const args = /^git diff --exit-code -- (.*)$/.exec(line)?.[1] ?? ''
+  const diff = generate !== './scripts/generate-openapi.sh' || args.includes('||') ? [] : args.split(/\s+/)
   const covered = ['services/tadoku-api/spec/openapi.yaml', 'services/tadoku-api/generated/openapi'].every((path) => diff.includes(path))
   if (!step || job.if || step.if || step['continue-on-error'] || !covered) {
     fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh, then git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi, in one step with no if or continue-on-error')
@@ -168,8 +172,8 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const verify = /steps\.([\w-]+)\.outputs/.exec(text(gate.outputs?.tested_digest))?.[1]
   const last = steps(gate).findIndex((s) => s.id === verify)
   const lenient = (x) => x['continue-on-error'] || /\b(always|failure|cancelled)\(/.test(condition(x.if))
-  if (last < 0 || lenient(gate) || steps(gate).slice(0, last + 1).some(lenient)) {
-    fail('build-frontend-webv3.yaml gate', 'ops-10', 'output tested_digest from a step, and let no step up to it continue after a failure')
+  if (last < 0 || lenient(gate) || steps(gate).slice(0, last + 1).some((st) => st.if || st['continue-on-error'])) {
+    fail('build-frontend-webv3.yaml gate', 'ops-10', 'output tested_digest from a step, and let no step up to it be skipped or continue after a failure')
   }
   if (!steps(promote).some((st) => pushes(st) && /:prod\b/.test(text(st.run) + text(st.with)))) {
     fail('build-frontend-webv3.yaml promote', 'ops-10', 'tag prod in promote with a literal :prod, so this check can see it')

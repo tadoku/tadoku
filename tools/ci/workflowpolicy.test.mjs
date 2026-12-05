@@ -67,6 +67,7 @@ test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml\n']] })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi || true\n']] })
   fails('ops-2', { 'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n', '          if false; then ./scripts/generate-openapi.sh; fi\n']] })
+  fails('ops-2', { 'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n', '          if [[ $GITHUB_EVENT_NAME == push ]]; then\n          ./scripts/generate-openapi.sh\n          fi\n']] })
 })
 
 test('ops-9: only main pushes prod or latest tags', () => {
@@ -74,6 +75,8 @@ test('ops-9: only main pushes prod or latest tags', () => {
   fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"', '--tag "$GITHUB_SHA" --tag latest']] })
   const webv2Publish = '          ./scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n'
   fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, '          docker build --push -t "$IMAGE_NAME:latest" .\n']] })
+  // dev/ branches publish only the commit tag, never a shared mutable one.
+  fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"\n', '--tag "$GITHUB_SHA" --tag dev\n']] })
   fails('ops-9', {
     'build-frontend-webv2.yaml': [['      - name: Publish images\n', "      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8\n        with:\n          push: ${{ github.event_name != 'pull_request' }}\n          tags: ghcr.io/tadoku/tadoku/frontend-webv2:prod\n      - name: Publish images\n"]],
   })
@@ -102,6 +105,7 @@ test('ops-10: Webv3 prod moves only to the digest the gate tested', () => {
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', "      - name: Decide\n        if: env.DRY_RUN == 'true'\n"]] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', '      - name: Run the suite against the candidate\n        continue-on-error: true\n']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', '      - name: Run the suite against the candidate\n        if: always()\n']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', "      - name: Run the suite against the candidate\n        if: github.event_name == 'workflow_dispatch'\n"]] })
   fails('ops-10', {
     'build-frontend-webv3.yaml': [["      - name: Tag the tested digest prod\n        if: ${{ success() && !cancelled() && env.DRY_RUN != 'true' }}", "      - name: Tag the tested digest prod\n        if: ${{ always() && env.DRY_RUN != 'true' }}"]],
   })

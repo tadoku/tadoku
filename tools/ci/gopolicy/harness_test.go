@@ -12,6 +12,15 @@ func TestAnalyzeBubblesOutsideE2E(t *testing.T) {
 				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(pool)\n\t})\n}\n",
 			want: []string{"e2e-bubble"},
 		},
+		{
+			name: "a repository or transport test bubble with its own pool and handler",
+			path: api + "features/logs/logs_repository_test.go",
+			source: "package logs\n\nimport (\n\t\"testing\"\n\t\"testing/synctest\"\n\n" +
+				"\t\"github.com/jackc/pgx/v5/pgxpool\"\n)\n\n" +
+				"func TestX(t *testing.T) {\n\tdb := newDatabase(t)\n\tsynctest.Test(t, func(t *testing.T) {\n" +
+				"\t\tpool, _ := pgxpool.NewWithConfig(t.Context(), db.AppPool.Config())\n\t\tt.Cleanup(pool.Close)\n" +
+				"\t\thandler := newHandler(pool)\n\t\thandler.ServeHTTP(recorder, request)\n\t})\n}\n",
+		},
 	})
 }
 
@@ -41,7 +50,7 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 				"\t_ = resetRelationships(t.Context(), api.db.Pool)\n" +
 				"\t_ = checkProductionBaseline(ctx, api.db.Pool)\n" +
 				"\t_ = tenantlifecycle.NewApplication(api.db.Pool, cache, management)\n" +
-				"\tconfig := api.db.Pool.Config()\n\tuse(config)\n}\n",
+				"\tuse(api.db.AppPool.Config())\n}\n",
 		},
 		{
 			name: "shared pools, routers and listeners inside a synctest bubble",
@@ -105,7 +114,7 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 			source: header + "func TestX(t *testing.T) {\n\tsynctest.Test(t, func(t *testing.T) {\n" +
 				"\t\tdeps := workerDependencies(t, openBubblePool(t, api.db.Pool.Config(), nil))\n" +
 				"\t\tuse(deps)\n\t})\n}\n",
-			want: []string{"e2e-bubble"},
+			want: []string{"e2e-bubble", "e2e-owner-pool"},
 		},
 		{
 			name: "a raw bubble pool constructor value and shared Valkey clients in a bubble",
@@ -114,6 +123,14 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 				"\tclient := leaderboardValkey.client\n\tsynctest.Test(t, func(t *testing.T) {\n" +
 				"\t\tuse(open, client, leaderboardValkey.client)\n\t})\n}\n",
 			want: []string{"e2e-bubble", "e2e-bubble", "e2e-bubble"},
+		},
+		{
+			name: "an owner-role router built from the owner pool's configuration",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\tpool, _ := pgxpool.NewWithConfig(t.Context(), api.db.Pool.Config())\n" +
+				"\thandler, _, _ := newTestRouterWithLogger(t.Context(), pool, pool, logger)\n\tuse(handler)\n}\n",
+			want: []string{"e2e-owner-pool"},
 		},
 		{
 			name: "a reset method value",

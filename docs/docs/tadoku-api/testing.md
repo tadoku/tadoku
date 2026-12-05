@@ -62,8 +62,8 @@ separately.
   [Time in tests](./http-e2e.md#time-in-tests). Split a slow serial target with
   `shard_count`.
 - Code a `testing/synctest` bubble calls through a helper never reaches a pool
-  or Valkey client opened outside the bubble; the checks see only the bubble's
-  own body.
+  or Valkey client opened outside the bubble. The checks see only the bubble's
+  own body, and outside `e2e/` only its pools.
 
 ## Property tests
 

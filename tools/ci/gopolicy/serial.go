@@ -9,7 +9,7 @@ import (
 )
 
 var schemaChange = regexp.MustCompile(
-	`(?i)\b(create|alter|drop)\s+(or\s+replace\s+)?` +
+	`(?i)\b(create|alter|drop)\s+(or\s+replace\s+|unique\s+|temp(orary)?\s+)?` +
 		`(table|trigger|function|sequence|policy|index|role|type|view|schema|extension)\b` +
 		`|(^|;)\s*(grant|revoke|truncate)\b|\bsetval\s*\(`,
 )

@@ -40,8 +40,12 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			source: header + "func TestX(t *testing.T) {\n" +
 				"\t_, _ = api.db.Pool.Exec(t.Context(), `grant select on jobs to reader`)\n" +
 				"\t_, _ = api.db.Pool.Exec(t.Context(), `truncate languages`)\n" +
-				"\t_, _ = api.db.Pool.Exec(t.Context(), `alter table jobs disable trigger x`)\n}\n",
-			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `alter table jobs disable trigger x`)\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `create unique index x on jobs (id)`)\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `create temporary table x (id int)`)\n}\n",
+			want: []string{
+				"serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation",
+			},
 		},
 		{
 			name: "tenant-scoped writes, scenario workers and suite setup",

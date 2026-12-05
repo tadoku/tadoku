@@ -10,7 +10,7 @@ import (
 
 var (
 	ownerPoolMethods = setOf("Begin", "BeginTx", "Config", "CopyFrom", "Exec", "Query", "QueryRow", "SendBatch")
-	ownerPoolUsers   = setOf("bubblePool", "checkProductionBaseline", "resetRelationships")
+	ownerPoolUsers   = setOf("checkProductionBaseline", "resetRelationships")
 	goldenRunners    = setOf("runBaselineCase", "runCase", "runCaseAt", "runScenarioCase", "runScenarioCaseAt")
 	seedStatement    = regexp.MustCompile(`(?is)^\s*(insert\s+into|update\s+\w+\s+set|delete\s+from)\b`)
 )
@@ -38,7 +38,7 @@ func harnessRules(s *source, function *ast.FuncDecl, reported map[token.Pos]bool
 				s.report(node.Pos(), "e2e-db", dbMessage)
 			}
 			if node.Sel.Name == "Pool" && lastName(node.X) == "db" && !reported[node.Pos()] &&
-				!ownerPoolUse(s, node, parent) {
+				!ownerPoolUse(s, node, parent, function.Name.Name) {
 				s.report(node.Pos(), "e2e-owner-pool",
 					"the owner pool runs fixture reset and verification SQL only; give application code api.db.AppPool")
 			}
@@ -77,9 +77,9 @@ func harnessRules(s *source, function *ast.FuncDecl, reported map[token.Pos]bool
 	}
 }
 
-// bubbles checks every testing/synctest bubble in an API test function with bubbleRules and returns the positions it
-// reported.
-func bubbles(s *source, function *ast.FuncDecl) map[token.Pos]bool {
+// bubbles checks every testing/synctest bubble in an API test function with bubbleRules, with the e2e harness parts
+// only in e2e, and returns the positions it reported.
+func bubbles(s *source, function *ast.FuncDecl, e2e bool) map[token.Pos]bool {
 	reported := map[token.Pos]bool{}
 	ast.Inspect(function.Body, func(node ast.Node) bool {
 		call, ok := node.(*ast.CallExpr)
@@ -87,7 +87,7 @@ func bubbles(s *source, function *ast.FuncDecl) map[token.Pos]bool {
 			return true
 		}
 		if bubble, ok := call.Args[1].(*ast.FuncLit); ok {
-			bubbleRules(s, bubble, reported)
+			bubbleRules(s, bubble, reported, e2e)
 		} else {
 			s.report(call.Args[1].Pos(), "e2e-bubble",
 				"pass synctest.Test a function literal, so the bubble is checked")
@@ -114,10 +114,11 @@ func suiteDatabaseUse(db *ast.SelectorExpr, parent ast.Node) bool {
 }
 
 // ownerPoolUse reports whether parent uses the owner pool selector for fixture SQL or hands it to a fixture helper.
-func ownerPoolUse(s *source, pool *ast.SelectorExpr, parent ast.Node) bool {
+// Only bubbleOwnerPool, in function, may copy its configuration, since a pool opened from it runs as the owner.
+func ownerPoolUse(s *source, pool *ast.SelectorExpr, parent ast.Node, function string) bool {
 	switch parent := parent.(type) {
 	case *ast.SelectorExpr:
-		return ownerPoolMethods[parent.Sel.Name]
+		return ownerPoolMethods[parent.Sel.Name] && (parent.Sel.Name != "Config" || function == "bubbleOwnerPool")
 	case *ast.CallExpr:
 		if !slices.Contains(parent.Args, ast.Expr(pool)) {
 			return false
@@ -133,7 +134,7 @@ func ownerPoolUse(s *source, pool *ast.SelectorExpr, parent ast.Node) bool {
 // bubbleRules flags, in a synctest.Test callback, the suite's shared pools, routers and listeners and any pool
 // captured from outside the bubble: a bubble opens and closes its own pools with bubbleAppPool and bubbleOwnerPool,
 // serves requests only through a handler newBubbleRouter builds in it, and keeps listeners outside.
-func bubbleRules(s *source, bubble *ast.FuncLit, reported map[token.Pos]bool) {
+func bubbleRules(s *source, bubble *ast.FuncLit, reported map[token.Pos]bool, e2e bool) {
 	report := func(node ast.Node, message string) {
 		reported[node.Pos()] = true
 		s.report(node.Pos(), "e2e-bubble", message)
@@ -158,19 +159,22 @@ func bubbleRules(s *source, bubble *ast.FuncLit, reported map[token.Pos]bool) {
 				if !isSelectorNamed(asExpr(parent), "Config") {
 					report(node, "a bubble opens and closes its own pools with bubbleAppPool and bubbleOwnerPool")
 				}
-			case node.Sel.Name == "handler" && isIdent(node.X, "api"):
+			case e2e && node.Sel.Name == "handler" && isIdent(node.X, "api"):
 				report(node, "serve bubble requests through newBubbleRouter, never a shared router")
 			}
 		case *ast.Ident:
 			switch {
-			case node.Name == "scoringEnabledHandler":
+			case e2e && node.Name == "scoringEnabledHandler":
 				report(node, "serve bubble requests through newBubbleRouter, never a shared router")
-			case node.Name == "leaderboardValkey":
+			case e2e && node.Name == "leaderboardValkey":
 				report(node, "a bubble opens its own Valkey client, as newBubbleRouter does; never use the suite's")
 			case node.Obj != nil && !inside(node.Obj.Pos()) && capturedPool(s, node):
 				report(node, "a bubble opens and closes its own pools; never use one opened outside it")
 			}
 		case *ast.CallExpr:
+			if !e2e {
+				return true
+			}
 			switch {
 			case s.is(node.Fun, "github.com/jackc/pgx/v5/pgxpool", "New", "NewWithConfig"):
 				report(node, "open bubble pools with bubbleAppPool or bubbleOwnerPool, which close them in the bubble")

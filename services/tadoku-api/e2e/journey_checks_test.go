@@ -3,10 +3,72 @@ package e2e_test
 import (
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
+
+const journeyProbeEnv = "TADOKU_E2E_JOURNEY_PROBE"
+
+// TestJourneyRunnerGuards runs each probe in a child test process, because the probe's journey must fail its own
+// process, not this test. The child gets no Bazel shard or XML report variables, so it runs the probe and leaves this
+// test's report alone.
+func TestJourneyRunnerGuards(t *testing.T) {
+	for _, probe := range []struct {
+		name string
+		want string
+	}{
+		{name: "TestProbeJourneyResetTwice", want: "a serial journey is reset once"},
+		{name: "TestProbeJourneyLeavesFault", want: "remove a fault afterReset installs in its cleanup"},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			command := exec.Command(os.Args[0], "-test.run=^"+probe.name+"$", "-test.v")
+			command.Env = []string{journeyProbeEnv + "=1"}
+			for _, variable := range os.Environ() {
+				if !strings.HasPrefix(variable, "XML_OUTPUT_FILE=") && !strings.HasPrefix(variable, "TEST_SHARD_") &&
+					!strings.HasPrefix(variable, "TEST_TOTAL_SHARDS=") {
+					command.Env = append(command.Env, variable)
+				}
+			}
+			output, err := command.CombinedOutput()
+			if err == nil || !strings.Contains(string(output), probe.want) {
+				t.Fatalf("probe error = %v, want a failure containing %q\n%s", err, probe.want, output)
+			}
+		})
+	}
+}
+
+func TestProbeJourneyResetTwice(t *testing.T) {
+	if os.Getenv(journeyProbeEnv) == "" {
+		return
+	}
+	runJourneyWithSetup(t, api, api.handler, "ModerationAuditFailure", func(t *testing.T) {
+		api.resetDatabase(t, t.Context(), nil)
+	}, nil, moderationAuditFailureSteps)
+}
+
+func TestProbeJourneyLeavesFault(t *testing.T) {
+	if os.Getenv(journeyProbeEnv) == "" {
+		return
+	}
+	runJourneyWithSetup(t, api, api.handler, "ModerationAuditFailure", func(t *testing.T) {
+		serialtest.Require(t, "a schema fault")
+		_, err := api.db.Pool.Exec(t.Context(), `create function probe_fault() returns trigger language plpgsql as $$
+			begin
+				raise exception 'probe fault' using errcode = 'disk_full';
+			end
+			$$;
+			create trigger probe_fault before insert on moderation_audit_log
+				for each row execute function probe_fault()`)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}, nil, moderationAuditFailureSteps)
+}
 
 func TestStepDirNames(t *testing.T) {
 	tests := []struct {

@@ -39,6 +39,8 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           TLA_UNAFFECTED: ${{ contains(github.event.pull_request.labels.*.name, 'tla-unaffected') }}
+          REFORMAT: ${{ contains(github.event.pull_request.labels.*.name, 'reformat') }}
+          AUTH_BUNDLED: ${{ contains(github.event.pull_request.labels.*.name, 'auth-bundled') }}
         run: |
           tools/ci/check_pr_diff_test.sh
           tools/check_test.sh

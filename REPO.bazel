@@ -1,1 +1,4 @@
-ignore_directories(["tools/oapi-codegen"])
+ignore_directories([
+    "**/node_modules",
+    "tools/oapi-codegen",
+])

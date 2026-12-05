@@ -1,0 +1,7 @@
+# The Bazel TypeScript workspace. frontend/ and docs/ are separate pnpm projects.
+packages:
+  - services/*
+# rules_js lays out node_modules like pnpm with hoisting disabled; match it outside Bazel.
+hoist: false
+# rules_js needs the list even when empty; pnpm 10.10.0 predates allowBuilds.
+onlyBuiltDependencies: []

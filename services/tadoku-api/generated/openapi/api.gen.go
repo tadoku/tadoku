@@ -5330,6 +5330,14 @@ func (response ContentAnnouncementList200JSONResponse) VisitContentAnnouncementL
 	return err
 }
 
+type ContentAnnouncementList400Response struct {
+}
+
+func (response ContentAnnouncementList400Response) VisitContentAnnouncementListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ContentAnnouncementCreateRequestObject struct {
 	Namespace string `json:"namespace"`
 	Body      *ContentAnnouncementCreateJSONRequestBody
@@ -5408,6 +5416,14 @@ func (response ContentAnnouncementDelete204Response) VisitContentAnnouncementDel
 	return nil
 }
 
+type ContentAnnouncementDelete400Response struct {
+}
+
+func (response ContentAnnouncementDelete400Response) VisitContentAnnouncementDeleteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ContentAnnouncementDelete403Response struct {
 }
 
@@ -5437,6 +5453,14 @@ func (response ContentAnnouncementFindByID200JSONResponse) VisitContentAnnouncem
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type ContentAnnouncementFindByID400Response struct {
+}
+
+func (response ContentAnnouncementFindByID400Response) VisitContentAnnouncementFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
 }
 
 type ContentAnnouncementFindByID403Response struct {
@@ -5547,6 +5571,14 @@ func (response ContentPageList200JSONResponse) VisitContentPageListResponse(w ht
 	return err
 }
 
+type ContentPageList400Response struct {
+}
+
+func (response ContentPageList400Response) VisitContentPageListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ContentPageCreateRequestObject struct {
 	Namespace string `json:"namespace"`
 	Body      *ContentPageCreateJSONRequestBody
@@ -5609,6 +5641,14 @@ func (response ContentPageVersionList200JSONResponse) VisitContentPageVersionLis
 	return err
 }
 
+type ContentPageVersionList400Response struct {
+}
+
+func (response ContentPageVersionList400Response) VisitContentPageVersionListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ContentPageVersionList403Response struct {
 }
 
@@ -5641,6 +5681,14 @@ func (response ContentPageVersionGet200JSONResponse) VisitContentPageVersionGetR
 	return err
 }
 
+type ContentPageVersionGet400Response struct {
+}
+
+func (response ContentPageVersionGet400Response) VisitContentPageVersionGetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ContentPageVersionGet403Response struct {
 }
 
@@ -5671,6 +5719,14 @@ type ContentPageDelete204Response struct {
 
 func (response ContentPageDelete204Response) VisitContentPageDeleteResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
+	return nil
+}
+
+type ContentPageDelete400Response struct {
+}
+
+func (response ContentPageDelete400Response) VisitContentPageDeleteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
 	return nil
 }
 
@@ -5813,6 +5869,14 @@ func (response ContentPostList200JSONResponse) VisitContentPostListResponse(w ht
 	return err
 }
 
+type ContentPostList400Response struct {
+}
+
+func (response ContentPostList400Response) VisitContentPostListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ContentPostCreateRequestObject struct {
 	Namespace string `json:"namespace"`
 	Body      *ContentPostCreateJSONRequestBody
@@ -5875,6 +5939,14 @@ func (response ContentPostVersionList200JSONResponse) VisitContentPostVersionLis
 	return err
 }
 
+type ContentPostVersionList400Response struct {
+}
+
+func (response ContentPostVersionList400Response) VisitContentPostVersionListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ContentPostVersionList403Response struct {
 }
 
@@ -5907,6 +5979,14 @@ func (response ContentPostVersionGet200JSONResponse) VisitContentPostVersionGetR
 	return err
 }
 
+type ContentPostVersionGet400Response struct {
+}
+
+func (response ContentPostVersionGet400Response) VisitContentPostVersionGetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ContentPostVersionGet403Response struct {
 }
 
@@ -5937,6 +6017,14 @@ type ContentPostDelete204Response struct {
 
 func (response ContentPostDelete204Response) VisitContentPostDeleteResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
+	return nil
+}
+
+type ContentPostDelete400Response struct {
+}
+
+func (response ContentPostDelete400Response) VisitContentPostDeleteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
 	return nil
 }
 
@@ -7577,6 +7665,14 @@ func (response ImmersionContestFetchLeaderboard200JSONResponse) VisitImmersionCo
 	return err
 }
 
+type ImmersionContestFetchLeaderboard400Response struct {
+}
+
+func (response ImmersionContestFetchLeaderboard400Response) VisitImmersionContestFetchLeaderboardResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ImmersionContestFetchLeaderboard404Response struct {
 }
 
@@ -7621,6 +7717,14 @@ type ImmersionContestFetchLeaderboardEntry204Response struct {
 
 func (response ImmersionContestFetchLeaderboardEntry204Response) VisitImmersionContestFetchLeaderboardEntryResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
+	return nil
+}
+
+type ImmersionContestFetchLeaderboardEntry400Response struct {
+}
+
+func (response ImmersionContestFetchLeaderboardEntry400Response) VisitImmersionContestFetchLeaderboardEntryResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
 	return nil
 }
 
@@ -8317,6 +8421,14 @@ func (response ImmersionFetchLeaderboardGlobal200JSONResponse) VisitImmersionFet
 	return err
 }
 
+type ImmersionFetchLeaderboardGlobal400Response struct {
+}
+
+func (response ImmersionFetchLeaderboardGlobal400Response) VisitImmersionFetchLeaderboardGlobalResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type ImmersionFetchLeaderboardGlobal404Response struct {
 }
 
@@ -8354,6 +8466,14 @@ func (response ImmersionFetchLeaderboardForYear200JSONResponse) VisitImmersionFe
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type ImmersionFetchLeaderboardForYear400Response struct {
+}
+
+func (response ImmersionFetchLeaderboardForYear400Response) VisitImmersionFetchLeaderboardForYearResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
 }
 
 type ImmersionFetchLeaderboardForYear404Response struct {

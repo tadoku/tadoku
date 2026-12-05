@@ -5,6 +5,7 @@ Tadoku monorepo.
 | Path | Contains |
 | --- | --- |
 | `services/tadoku-api/` | Tadoku API and job worker, the only backend (Go, built with Bazel) |
+| `services/tadoku-email/` | Email renderer (TypeScript, built with Bazel) |
 | `frontend/` | pnpm workspace of web apps and packages |
 | `tools/`, `scripts/` | Checks, code generation and dev helpers |
 

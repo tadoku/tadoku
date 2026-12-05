@@ -3,3 +3,6 @@ build:release --@rules_go//go/config:pure
 
 # TLC runs on a hermetic JDK, so hosts and CI runners need no Java install.
 common --java_runtime_version=remotejdk_21
+
+# The Aspect JS and TS rules report ruleset usage to Aspect unless told not to.
+common --repo_env=ASPECT_TOOLS_TELEMETRY=-all

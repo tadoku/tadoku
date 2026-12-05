@@ -810,6 +810,10 @@ export type ContentPageDeleteData = {
 
 export type ContentPageDeleteErrors = {
     /**
+     * Page ID is not a valid UUID
+     */
+    400: unknown;
+    /**
      * Not allowed
      */
     403: unknown;
@@ -903,6 +907,13 @@ export type ContentPageListData = {
     url: '/content/pages/{namespace}';
 };
 
+export type ContentPageListErrors = {
+    /**
+     * A query parameter is malformed or repeated, or page or page_size is negative
+     */
+    400: unknown;
+};
+
 export type ContentPageListResponses = {
     /**
      * successful operation
@@ -956,6 +967,10 @@ export type ContentPageVersionListData = {
 
 export type ContentPageVersionListErrors = {
     /**
+     * Page ID is not a valid UUID
+     */
+    400: unknown;
+    /**
      * Not allowed
      */
     403: unknown;
@@ -988,6 +1003,10 @@ export type ContentPageVersionGetData = {
 };
 
 export type ContentPageVersionGetErrors = {
+    /**
+     * Page ID or content ID is not a valid UUID
+     */
+    400: unknown;
     /**
      * Not allowed
      */
@@ -1044,6 +1063,10 @@ export type ContentPostDeleteData = {
 };
 
 export type ContentPostDeleteErrors = {
+    /**
+     * Post ID is not a valid UUID
+     */
+    400: unknown;
     /**
      * Not allowed
      */
@@ -1138,6 +1161,13 @@ export type ContentPostListData = {
     url: '/content/posts/{namespace}';
 };
 
+export type ContentPostListErrors = {
+    /**
+     * A query parameter is malformed or repeated, or page or page_size is negative
+     */
+    400: unknown;
+};
+
 export type ContentPostListResponses = {
     /**
      * successful operation
@@ -1191,6 +1221,10 @@ export type ContentPostVersionListData = {
 
 export type ContentPostVersionListErrors = {
     /**
+     * Post ID is not a valid UUID
+     */
+    400: unknown;
+    /**
      * Not allowed
      */
     403: unknown;
@@ -1223,6 +1257,10 @@ export type ContentPostVersionGetData = {
 };
 
 export type ContentPostVersionGetErrors = {
+    /**
+     * Post ID or content ID is not a valid UUID
+     */
+    400: unknown;
     /**
      * Not allowed
      */
@@ -1270,6 +1308,13 @@ export type ContentAnnouncementListData = {
         page?: number;
     };
     url: '/content/announcements/{namespace}';
+};
+
+export type ContentAnnouncementListErrors = {
+    /**
+     * A query parameter is malformed or repeated, or page or page_size is negative
+     */
+    400: unknown;
 };
 
 export type ContentAnnouncementListResponses = {
@@ -1325,6 +1370,10 @@ export type ContentAnnouncementDeleteData = {
 
 export type ContentAnnouncementDeleteErrors = {
     /**
+     * Announcement ID is not a valid UUID
+     */
+    400: unknown;
+    /**
      * Not allowed
      */
     403: unknown;
@@ -1353,6 +1402,10 @@ export type ContentAnnouncementFindByIdData = {
 };
 
 export type ContentAnnouncementFindByIdErrors = {
+    /**
+     * Announcement ID is not a valid UUID
+     */
+    400: unknown;
     /**
      * Not allowed
      */
@@ -1647,6 +1700,10 @@ export type ImmersionContestFetchLeaderboardData = {
 };
 
 export type ImmersionContestFetchLeaderboardErrors = {
+    /**
+     * contest ID is not a valid UUID; a query parameter is malformed or repeated; page or page_size is negative; activity_id is unknown; or language_code is not valid UTF-8 or contains a NUL character
+     */
+    400: unknown;
     /**
      * not found
      */
@@ -2660,6 +2717,10 @@ export type ImmersionFetchLeaderboardForYearData = {
 
 export type ImmersionFetchLeaderboardForYearErrors = {
     /**
+     * year or a query parameter is malformed, or a query parameter is repeated; year is not between 1 and 9999; page or page_size is negative; activity_id is unknown; or language_code is not valid UTF-8 or contains a NUL character
+     */
+    400: unknown;
+    /**
      * not found
      */
     404: unknown;
@@ -2692,6 +2753,10 @@ export type ImmersionFetchLeaderboardGlobalData = {
 
 export type ImmersionFetchLeaderboardGlobalErrors = {
     /**
+     * a query parameter is malformed or repeated; page or page_size is negative; activity_id is unknown; or language_code is not valid UTF-8 or contains a NUL character
+     */
+    400: unknown;
+    /**
      * not found
      */
     404: unknown;
@@ -2721,6 +2786,10 @@ export type ImmersionContestFetchLeaderboardEntryData = {
 };
 
 export type ImmersionContestFetchLeaderboardEntryErrors = {
+    /**
+     * contest ID or user ID is not a valid UUID
+     */
+    400: unknown;
     /**
      * not found
      */

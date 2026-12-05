@@ -106,8 +106,15 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   `frontend/apps/webv3/src/lib/admin-user-tabs.ts`, which parses
   `?filter=`, whose first filter is the default, and `?tabPage=`, falls back to
   the defaults on unknown values and leaves defaults out of the address.
-  Contests, Logs, Sign-ins and Audit log show a placeholder. Profile shows
-  display name, email, creation day, role and ID. The inspector stays beside
+  Contests, Sign-ins and Audit log show a placeholder. Profile shows
+  display name, email, creation day, role and ID. Logs lists the user's logs,
+  newest first, 20 to a page through `?tabPage=`, with each one's UTC date,
+  activity, description as plain text, language and amount; deleted logs stay
+  in place, muted and tagged Deleted. When the tab is narrower than the `panel`
+  container, as beside both the list and the inspector or on a phone, each log
+  stacks as two lines. While it loads, three placeholder rows show; a failed
+  read shows an inline error with Try again, and a page past the end links back
+  to the first. The inspector stays beside
   every tab. Its Access row shows Active, Banned or
   Administrator, with Ban… or Unban…, which opens a dialog that asks for a
   reason the audit log keeps. Its foot's Delete account… opens a dialog that
@@ -234,7 +241,10 @@ and the list and a user as separate pages on a phone. `frontend/apps/webv3/e2e/a
 covers a user's tabs: each at its own address under the same header and
 inspector, the current tab after a reload and the browser's Back, tab links
 keeping the list's search and page without the open tab's filter and page,
-and the tab bar at phone width. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
+and the tab bar at phone width; and the Logs tab's rows with a deleted log as a
+table and stacked, a page across a reload, a page past the end, and its
+loading rows and failed read. The ban journey in `admin-users.spec.ts` checks
+the Logs tab's empty state on its new account. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
 covers searching, a language at its own address and the browser's Back, the
 ISO 639-3 picker, field validation, the refusal of adding and renaming in a
 branch tenant with what was typed kept, and the list and a language as separate

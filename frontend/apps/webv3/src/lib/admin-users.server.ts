@@ -1,7 +1,8 @@
-import { authzRoleUpdate, profileAccountDeletionCreate, profileUserFindById, profileUsersList, zProfileErrorResponse } from 'api-client'
+import { authzRoleUpdate, immersionProfileListLogs, profileAccountDeletionCreate, profileUserFindById, profileUsersList, zProfileErrorResponse } from 'api-client'
 import type { ProfileUserListEntry } from 'api-client'
-import type { AdminUser, DeletionOutcome, DeletionRefusal, DeletionRequest, RoleChange, RoleChangeResult, UserPage } from './admin-users'
-import { usersPageSize } from './admin-users'
+import type { AdminUser, DeletionOutcome, DeletionRefusal, DeletionRequest, RoleChange, RoleChangeResult, UserLogPage, UserPage } from './admin-users'
+import { userLogsPageSize, usersPageSize } from './admin-users'
+import { formatTracking } from './format'
 import type { Content, Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
@@ -34,6 +35,33 @@ export async function readUser(id: string): Promise<Content<AdminUser>> {
   }).catch(() => failed)
   if (data) return { kind: 'found', data: adminUser(data) }
   return response?.status === 404 ? { kind: 'not-found' } : { kind: 'unavailable' }
+}
+
+export async function readUserLogs(id: string, page: number): Promise<Read<UserLogPage>> {
+  // Only administrators may include deleted logs; the API refuses anyone else with 403, which reads as a failure here.
+  const { data } = await immersionProfileListLogs({
+    ...sessionRequest('immersionProfileListLogs', sessionCookie()),
+    path: { user_id: id },
+    query: { include_deleted: true, page_size: userLogsPageSize, page: page - 1 },
+  }).catch(() => failed)
+  if (!data) return { ok: false }
+
+  return {
+    ok: true,
+    data: {
+      page,
+      total: data.total_size,
+      logs: data.logs.map(log => ({
+        id: log.id,
+        createdAt: log.created_at,
+        activity: log.activity.name,
+        description: log.description ?? '',
+        language: log.language.name,
+        amount: formatTracking(log),
+        deleted: log.deleted,
+      })),
+    },
+  }
 }
 
 const adminUser = (user: ProfileUserListEntry): AdminUser => ({

@@ -25,6 +25,53 @@ bazel_dep(name = "rules_go", version = "0.63.0")
 bazel_dep(name = "gazelle", version = "0.54.0")
 bazel_dep(name = "platforms", version = "1.1.0")
 
+# TypeScript services
+
+bazel_dep(name = "aspect_rules_js", version = "3.6.1")
+bazel_dep(name = "aspect_rules_ts", version = "3.10.1")
+bazel_dep(name = "rules_nodejs", version = "6.7.7")
+bazel_dep(name = "bazel_lib", version = "3.9.0")
+
+node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")
+# rules_nodejs 6.7.7 predates the 24.22.3 security release, so its archives are listed here.
+node.toolchain(
+    node_repositories = {
+        "24.22.3-darwin_amd64": [
+            "node-v24.22.3-darwin-x64.tar.gz",
+            "node-v24.22.3-darwin-x64",
+            "977614af0504c81045e7fd85596dbca0e5f951b96681516dadafedcca8c447f7",
+        ],
+        "24.22.3-darwin_arm64": [
+            "node-v24.22.3-darwin-arm64.tar.gz",
+            "node-v24.22.3-darwin-arm64",
+            "ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd",
+        ],
+        "24.22.3-linux_amd64": [
+            "node-v24.22.3-linux-x64.tar.xz",
+            "node-v24.22.3-linux-x64",
+            "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb",
+        ],
+        "24.22.3-linux_arm64": [
+            "node-v24.22.3-linux-arm64.tar.xz",
+            "node-v24.22.3-linux-arm64",
+            "6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c",
+        ],
+    },
+    node_version = "24.22.3",
+)
+use_repo(node, "nodejs_linux_amd64")
+
+npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm")
+npm.npm_translate_lock(
+    name = "npm",
+    pnpm_lock = "//:pnpm-lock.yaml",
+)
+use_repo(npm, "npm")
+
+typescript = use_extension("@aspect_rules_ts//ts:extensions.bzl", "typescript")
+typescript.deps(version_from = "//:package.json")
+use_repo(typescript, "npm_typescript")
+
 # Shell
 
 bazel_dep(name = "rules_shell", version = "0.8.0")
@@ -141,7 +188,16 @@ oci.pull(
 )
 use_repo(oci, "tadoku_dev_postgres", "tadoku_dev_postgres_linux_amd64")
 
-# Pinned pnpm for dev-cli frontend images; no Corepack or new JS build framework.
+# Base for TypeScript service images; tools/js/node_image.bzl.
+oci.pull(
+    name = "distroless_cc",
+    digest = "sha256:e8343d4a7da8bb210df0c3ea29de38bbadbba6c773bed0cd8bde506fca3a5c44",
+    image = "gcr.io/distroless/cc-debian13",
+    platforms = ["linux/amd64"],
+)
+use_repo(oci, "distroless_cc", "distroless_cc_linux_amd64")
+
+# Pinned pnpm for dev-cli frontend images; no Corepack.
 http_archive(
     name = "tadoku_dev_pnpm",
     build_file_content = """

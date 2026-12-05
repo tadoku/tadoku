@@ -39,6 +39,9 @@ Run `tools/check`; it runs the CI checks that apply to the paths you changed.
 For a TLA+ model, also confirm each new property fails against a deliberate bug
 as described in [TLA+ models](../tadoku-api/formal-specs.md#write-a-model).
 
+When a TypeScript service's `package.json` changes, run `pnpm install` at the
+repository root and commit `pnpm-lock.yaml`.
+
 For tenant image, overlay or lifecycle changes, `verify-dev-base.yaml` runs the
 disposable base proof. No workflow validates the rendered base, so also run:
 

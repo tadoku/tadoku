@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Stand-in pnpm for bump-transitive_test.sh. install --lockfile-only resolves each pnpm.overrides entry into
+# pnpm-lock.yaml and otherwise keeps the locked versions, unless $STUB/relock-old restores the old one;
+# $STUB/fail makes it fail.
+set -euo pipefail
+
+echo "pnpm $* overrides=$(jq -c '.pnpm.overrides' package.json)" >>"$STUB/calls"
+[[ "$*" == "install --lockfile-only" ]] || { echo "pnpm stub: unexpected: $*" >&2; exit 1; }
+[[ ! -e $STUB/fail ]] || { echo "ERR_PNPM_FETCH_404" >&2; exit 1; }
+if [[ -e $STUB/relock-old ]] && [[ $(jq '.pnpm.overrides | length' package.json) == 1 ]]; then
+  cp "$STUB/old-lock.yaml" pnpm-lock.yaml
+  exit 0
+fi
+jq -r '.pnpm.overrides | to_entries[] | select(.key != "react") | "\(.key) \(.value)"' package.json |
+  while read -r name version; do
+    grep -v "^  '\?$name@" pnpm-lock.yaml >pnpm-lock.yaml.new || true
+    case $name in @*) echo "  '$name@$version':" ;; *) echo "  $name@$version:" ;; esac >>pnpm-lock.yaml.new
+    mv pnpm-lock.yaml.new pnpm-lock.yaml
+  done

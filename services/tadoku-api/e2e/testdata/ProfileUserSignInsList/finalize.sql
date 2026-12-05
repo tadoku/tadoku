@@ -1,0 +1,14 @@
+-- Test safety: the cases run at 2026-09-12 12:00:00Z, so 2026-06-14 12:00:00Z is exactly 90 days earlier and
+-- the row a second before it is past retention.
+insert into sign_ins (id, user_id, signed_in_at, method, browser, browser_major_version, os, ip_address, user_agent)
+values
+  ('b0000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', '2026-09-12 11:00:00Z', 'password', 'chrome', 143, 'windows', '203.0.113.10', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'),
+  ('b0000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', '2026-09-10 08:00:00Z', 'recovery_link', 'edge', 142, 'android', '2001:db8::7a1', 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36 EdgA/142.0.0.0'),
+  ('b0000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', '2026-09-01 08:00:00Z', 'password', 'firefox', 146, 'linux', '198.51.100.23', 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0'),
+  ('b0000000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111', '2026-08-20 08:00:00Z', 'password', 'safari', 19, 'ios', '2001:db8:0:1::25', 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Mobile/15E148 Safari/604.1'),
+  ('b0000000-0000-4000-8000-000000000005', '11111111-1111-4111-8111-111111111111', '2026-08-01 08:00:00Z', 'password', 'opera', 124, 'macos', '192.0.2.44', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 OPR/124.0.0.0'),
+  ('b0000000-0000-4000-8000-000000000006', '11111111-1111-4111-8111-111111111111', '2026-08-01 08:00:00Z', 'password', 'samsung_internet', 28, 'android', '192.0.2.45', 'Mozilla/5.0 (Linux; Android 15; SM-S931B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36'),
+  ('b0000000-0000-4000-8000-000000000007', '11111111-1111-4111-8111-111111111111', '2026-07-01 08:00:00Z', 'password', 'chrome', 141, 'chromeos', '198.51.100.24', 'Mozilla/5.0 (X11; CrOS x86_64 16181.61.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
+  ('b0000000-0000-4000-8000-000000000008', '11111111-1111-4111-8111-111111111111', '2026-06-14 12:00:00Z', 'registration', 'other', null, 'other', null, null),
+  ('b0000000-0000-4000-8000-000000000009', '11111111-1111-4111-8111-111111111111', '2026-06-14 11:59:59Z', 'password', 'chrome', 143, 'windows', '203.0.113.11', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'),
+  ('b0000000-0000-4000-8000-000000000010', '33333333-3333-4333-8333-333333333333', '2026-09-11 08:00:00Z', 'password', 'firefox', 146, 'linux', '198.51.100.99', 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0');

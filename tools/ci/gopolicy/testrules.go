@@ -79,19 +79,11 @@ func testRules(s *source) {
 			}
 		case *ast.CallExpr:
 			testCall(s, node, base)
-			if e2e && isIdent(node.Fun, "new") && len(node.Args) == 1 && s.isOpenAPIType(node.Args[0]) {
-				s.report(node.Pos(), "e2e-openapi", decodeMessage)
-			}
-		case *ast.ValueSpec:
-			if e2e && s.isOpenAPIType(node.Type) {
-				s.report(node.Pos(), "e2e-openapi", decodeMessage)
-			}
-		case *ast.CompositeLit:
-			if e2e && len(node.Elts) == 0 && s.isOpenAPIType(node.Type) {
+			if target := decodeTarget(node); e2e && target != nil && s.isOpenAPIType(targetType(target)) {
 				s.report(node.Pos(), "e2e-openapi", decodeMessage)
 			}
 		case *ast.IndexExpr:
-			if e2e && s.isOpenAPIType(node.Index) {
+			if e2e && isDecoder(node.X) && s.isOpenAPIType(node.Index) {
 				s.report(node.Pos(), "e2e-openapi", decodeMessage)
 			}
 		}
@@ -198,11 +190,68 @@ func isSentinel(expr ast.Expr) bool {
 const decodeMessage = "compare the raw response; do not decode it into generated OpenAPI types"
 
 func (s *source) isOpenAPIType(expr ast.Expr) bool {
-	if star := starOf(expr); star != nil {
-		expr = star
+	switch typed := expr.(type) {
+	case *ast.StarExpr:
+		return s.isOpenAPIType(typed.X)
+	case *ast.ArrayType:
+		return s.isOpenAPIType(typed.Elt)
+	case *ast.MapType:
+		return s.isOpenAPIType(typed.Value)
+	case nil:
+		return false
 	}
 	importPath, name := s.ref(expr)
 	return strings.HasPrefix(importPath, apiModule+"generated/openapi") && name != "StrictServerInterface"
+}
+
+func isDecoder(expr ast.Expr) bool {
+	name := strings.ToLower(lastName(expr))
+	return strings.Contains(name, "decode") || strings.Contains(name, "unmarshal")
+}
+
+// decodeTarget returns the destination of json.Unmarshal(data, dst), a Decode(dst) method or a decode helper.
+func decodeTarget(call *ast.CallExpr) ast.Expr {
+	if !isDecoder(call.Fun) || len(call.Args) == 0 {
+		return nil
+	}
+	return call.Args[len(call.Args)-1]
+}
+
+// targetType returns the declared type of a decode destination, or nil when the file does not show it.
+func targetType(target ast.Expr) ast.Expr {
+	if unary, ok := target.(*ast.UnaryExpr); ok && unary.Op == token.AND {
+		target = unary.X
+	}
+	switch target := target.(type) {
+	case *ast.CompositeLit:
+		return target.Type
+	case *ast.CallExpr:
+		if isIdent(target.Fun, "new") && len(target.Args) == 1 {
+			return target.Args[0]
+		}
+	case *ast.Ident:
+		if target.Obj == nil {
+			return nil
+		}
+		switch decl := target.Obj.Decl.(type) {
+		case *ast.ValueSpec:
+			if decl.Type != nil {
+				return decl.Type
+			}
+			for i, name := range decl.Names {
+				if name.Name == target.Name && i < len(decl.Values) {
+					return targetType(decl.Values[i])
+				}
+			}
+		case *ast.AssignStmt:
+			for i, lhs := range decl.Lhs {
+				if isIdent(lhs, target.Name) && i < len(decl.Rhs) {
+					return targetType(decl.Rhs[i])
+				}
+			}
+		}
+	}
+	return nil
 }
 
 func updateFlag(call *ast.CallExpr) bool {

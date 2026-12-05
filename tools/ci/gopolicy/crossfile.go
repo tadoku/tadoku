@@ -20,12 +20,14 @@ var (
 		"features/identity.NewReader":   true,
 		"features/profile.NewAvatars":   true,
 	}
-	secretColumn = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
-	devImagePull = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
-	pullName     = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
-	pullTag      = regexp.MustCompile(`\btag = "([^"]*)"`)
-	pullDigest   = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
-	majorVersion = regexp.MustCompile(`^[0-9]+$`)
+	secretColumn  = regexp.MustCompile(`(?i)hash|password|digest|secret|token`)
+	devImagePull  = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
+	pullName      = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
+	pullTag       = regexp.MustCompile(`\btag = "([^"]*)"`)
+	selectList    = regexp.MustCompile(`(?is)\bselect\b(.*?)\bfrom\b`)
+	moduleComment = regexp.MustCompile(`(?m)#.*$`)
+	pullDigest    = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
+	majorVersion  = regexp.MustCompile(`^[0-9]+$`)
 )
 
 type declaration struct {
@@ -218,14 +220,23 @@ func analyzeGenerated(rel string, file *ast.File) []finding {
 	if !strings.HasPrefix(rel, apiDir+"generated/sqlc/identity/reads/") {
 		return nil
 	}
+	secret := func(pos token.Pos) {
+		out = append(out, finding{pos: pos, rule: "secret-read",
+			message: "identity reads never select password or token hashes; read them in the identity repository",
+		})
+	}
 	ast.Inspect(file, func(node ast.Node) bool {
-		if field, ok := node.(*ast.Field); ok {
-			for _, name := range field.Names {
+		switch node := node.(type) {
+		case *ast.Field:
+			for _, name := range node.Names {
 				if secretColumn.MatchString(name.Name) {
-					out = append(out, finding{pos: name.Pos(), rule: "secret-read",
-						message: "identity reads never select password or token hashes; " +
-							"read them in the identity repository",
-					})
+					secret(name.Pos())
+				}
+			}
+		case *ast.BasicLit:
+			for _, projection := range selectList.FindAllStringSubmatch(node.Value, -1) {
+				if secretColumn.MatchString(projection[1]) || strings.Contains(projection[1], "*") {
+					secret(node.Pos())
 				}
 			}
 		}
@@ -242,7 +253,7 @@ func checkModule(root string, report func(location, rule, message string)) error
 	if err != nil {
 		return err
 	}
-	text := string(content)
+	text := moduleComment.ReplaceAllString(string(content), "")
 	for _, match := range devImagePull.FindAllStringSubmatchIndex(text, -1) {
 		body := text[match[2]:match[3]]
 		name := pullName.FindStringSubmatch(body)

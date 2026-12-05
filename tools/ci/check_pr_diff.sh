@@ -3,6 +3,7 @@
 # Rejects added Go lines over 120 columns (tab = 4), added private keys or kubeconfig credentials, and added plan,
 # notes or media files outside asset directories.
 set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
 
 base=${1:-$(git merge-base origin/main HEAD)}
 status=0
@@ -44,9 +45,9 @@ while read -r path; do
   if [[ ${name,,} =~ ^(plan|plans|notes|todo|wip|scratch)([-_.].*)?\.md$ ]]; then
     echo "::error file=$path::$path looks like a plan or work-in-progress note; keep it out of the repository."
     status=1
-  elif [[ ${name,,} =~ \.(png|jpe?g|gif|webp|webm|mp4|mov)$ && ! $path =~ /(public|static|assets)/ ]]; then
+  elif [[ ${name,,} =~ \.(png|jpe?g|gif|webp|webm|mp4|mov)$ && ! $path =~ (^|/)(public|static|assets)/ ]]; then
     echo "::error file=$path::$path is media outside a public, static or assets directory; attach verification evidence to the pull request instead."
     status=1
   fi
-done < <(git diff --cached --name-only --diff-filter=A "$base")
+done < <(git diff --cached --no-renames --name-only --diff-filter=A "$base")
 exit "$status"

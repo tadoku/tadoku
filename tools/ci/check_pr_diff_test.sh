@@ -45,11 +45,25 @@ expect fail "screenshot outside an asset directory" evidence/after.png "png"
 expect pass "image under public" frontend/apps/web/public/logo.png "png"
 expect pass "image under assets" docs/docs/adr/assets/001/diagram.png "png"
 expect pass "ordinary markdown" docs/docs/guide.md "# Guide\n"
+expect pass "image under top-level assets" assets/logo.png "png"
 pk="PRIVATE KEY"
 expect fail "private key" k8s/dev/key.pem "-----BEGIN RSA ${pk}-----\nMIIE\n-----END RSA ${pk}-----\n"
 expect fail "openssh private key" scripts/id_ed25519 "-----BEGIN OPENSSH ${pk}-----\nb3Bl\n"
 expect fail "kubeconfig credentials" k8s/kubeconfig.yaml "users:\n- name: a\n  user:\n    client-key""-data: LS0tLS1C\n"
 expect pass "public key" k8s/dev/key.pub "-----BEGIN PUBLIC KEY-----\nMIIB\n"
+
+repo=$(mktemp -d)
+git -C "$repo" init -q
+mkdir -p "$repo/docs"
+echo '# Auth' >"$repo/docs/auth.md"
+git -C "$repo" add -A
+git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+git -C "$repo" mv docs/auth.md docs/PLAN.md
+if (cd "$repo/docs" && "$script" HEAD >/dev/null 2>&1); then
+  echo "FAIL: file renamed to a plan file, run from a subdirectory: got pass, want fail"
+  failures=$((failures + 1))
+fi
+rm -rf "$repo"
 
 [[ $failures -eq 0 ]] && echo "check_pr_diff: all cases pass"
 exit "$failures"

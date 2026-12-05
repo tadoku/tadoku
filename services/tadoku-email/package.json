@@ -2,8 +2,22 @@
   "name": "@tadoku/email",
   "private": true,
   "type": "module",
+  "scripts": {
+    "dev": "email dev --dir src/templates"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-email": "6.11.19",
+    "zod": "4.6.7"
+  },
   "devDependencies": {
+    "@react-email/ui": "6.11.19",
     "@types/node": "24.19.4",
-    "vitest": "5.1.2"
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "openapi-typescript": "7.13.0",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }

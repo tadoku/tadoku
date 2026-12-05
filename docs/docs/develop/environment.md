@@ -77,8 +77,7 @@ Check `X-Dev-Backend` before testing overlay behavior: the base can serve
 requests for a while after `dev up` prints a link. A frontend-only branch uses
 the base API with its branch tenant, so a base backend header alone does not
 mean canonical data. For writes, verify `X-Dev-Selected` and the persisted
-tenant as well. The branch hostname wins over any routing header a client
-supplies.
+tenant as well.
 
 ## Clean up
 

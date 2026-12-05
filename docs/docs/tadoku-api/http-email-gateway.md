@@ -20,9 +20,7 @@ chart into a scratch file and pass its absolute path through
 `TADOKU_TEST_EMAIL_GATEWAY_RENDER`. The render must include the public
 `tadoku.app` identity rule, preview identity rules, email rules and the
 callback configuration; without the public identity rules, gateway login fails.
-Rendering activates nothing in any deployment. Only listener and upstream
-addresses, ports, signing keys and the callback bearer may be rewritten; keep
-matching, authenticators, mutators and logging as rendered.
+Rendering activates nothing in any deployment.
 
 ```sh
 eval "$(tools/test-services.sh up)"

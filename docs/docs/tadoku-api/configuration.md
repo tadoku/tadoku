@@ -19,8 +19,7 @@ sidebar_position: 9
 
 ## Startup
 
-Provider availability and cache refresh are not startup or health-check gates,
-and startup and health checks never mutate provider state.
+Startup and health checks never mutate provider state.
 
 ## Metrics
 

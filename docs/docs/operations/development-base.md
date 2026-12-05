@@ -21,9 +21,6 @@ instead.
 branches use their own test tenant, `tadoku/<route>`, in the base `tadoku`
 database, isolated by row-level security; migration branches get their own
 database, see [Migration branches](../develop/development-data.md#migration-branches).
-Provision Postgres only through the Zalando `postgresql` custom resource; do
-not add hand-rolled Postgres Deployments or Helm releases. The base holds no
-production data, external backups or notification configuration.
 
 ## Images and Image Updater
 
@@ -36,9 +33,7 @@ production data, external backups or notification configuration.
   them there; Image Updater reverts a selection edited only in the
   Kustomization.
 - Hook migration images need Image Updater's `force-update`, because successful
-  Jobs are removed from the live resource list. Kustomize mirrors the migration
-  digest into an API Deployment annotation so a migration-only update triggers a
-  full sync.
+  Jobs are removed from the live resource list.
 
 ## Frontend start adapter
 
@@ -49,8 +44,8 @@ deployment adapter, not a source-sync server or reusable CLI runtime. See
 
 ## Identity session callback
 
-[Identity gateway configuration](identity-gateway.md) covers credentials,
-logging, private SSR and activation.
+[Identity gateway configuration](identity-gateway.md) covers private SSR and
+activation.
 
 ## Development email
 
@@ -68,11 +63,10 @@ only when its Pod restarts.
 ## Automatic migrations
 
 Full Argo CD syncs apply the resources in the order of their
-`argocd.argoproj.io/sync-wave` annotations; migration Jobs are hooks that run
-before the API and frontends.
+`argocd.argoproj.io/sync-wave` annotations.
 
-- A failed Job remains for diagnosis and prevents the later application waves
-  from starting. Existing healthy application replicas are not deleted.
+- A failed migration Job prevents the later application waves from starting.
+  Existing healthy application replicas are not deleted.
 - A failure does not authorize a database reset, schema downgrade or rollback.
   Fix forward and run another full sync. If a Tadoku API migration left
   `schema_migrations` dirty, follow
@@ -112,9 +106,6 @@ After activation, run the live acceptance gates listed under
 
 ## Data safety
 
-- The Postgres custom resource and the `tdk-dev-data` namespace have
-  `Prune=false,Delete=false`. Keep them: ordinary Argo CD pruning or removing
-  the Application must not destroy data.
 - The former Keto namespace, database, role and credential Secrets are retained
   without a runtime consumer. Do not delete them without an exact inventory and
   separate authorization.

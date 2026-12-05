@@ -16,7 +16,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/email"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 func emailTokens(t *testing.T) map[string]string {
@@ -56,7 +55,7 @@ func TestEmailReadAuthorizationAuditAndPagination(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	timex.TheWorld(fixtureInstant, func() {
+	theWorld(t, fixtureInstant, func() {
 		emailReadAuthorizationAuditAndPagination(t)
 	})
 }
@@ -157,7 +156,7 @@ func TestEmailRetention(t *testing.T) {
 	api.reset(t, "")
 	ctx := tenant.WithKey(t.Context(), tenant.Production())
 	now := fixtureInstant
-	timex.TheWorld(now, func() {
+	theWorld(t, now, func() {
 		emailRetention(t, ctx, now)
 	})
 }
@@ -250,7 +249,7 @@ func TestEmailRetentionCountsSessionCalendarDays(t *testing.T) {
 		}
 	}
 
-	timex.TheWorld(now, func() {
+	theWorld(t, now, func() {
 		err = email.NewService(email.NewRepository(pool), nil).Retain(ctx)
 	})
 	if err != nil {

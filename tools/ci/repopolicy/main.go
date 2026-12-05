@@ -115,6 +115,11 @@ func check(root string, out io.Writer) error {
 	for _, packageFiles := range boundaries {
 		findings = append(findings, analyzeBoundaries(packageFiles...)...)
 	}
+	permissionFiles, err := parsePermissionFiles(root, fset)
+	if err != nil {
+		return err
+	}
+	findings = append(findings, analyzePermissionNamespaces(permissionFiles)...)
 	sort.Slice(findings, func(i, j int) bool { return findings[i].pos < findings[j].pos })
 	for _, f := range findings {
 		position := fset.Position(f.pos)

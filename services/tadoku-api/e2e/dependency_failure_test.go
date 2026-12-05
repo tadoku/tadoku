@@ -186,7 +186,7 @@ func TestDependencyFailures(t *testing.T) {
 			description: []string{"provider", "unavailable", "safe", "default"},
 			want:        http.StatusOK,
 			suite:       api,
-			handler:     withFliptUnavailable(api.handler),
+			handler:     withFliptUnavailable(t, api.handler),
 		},
 		{
 			operation:   "BannedUsers",

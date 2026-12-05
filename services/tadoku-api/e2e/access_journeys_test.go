@@ -5,12 +5,15 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 // Test safety: the trigger changes the suite database's schema, so the cleanup
 // drops it before the next test writes to the table.
 func failInserts(t *testing.T, table string) {
 	t.Helper()
+	serialtest.Require(t, "a schema fault")
 
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

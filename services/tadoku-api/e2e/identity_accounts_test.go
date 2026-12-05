@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 const identityBranchA = "tadoku/identity-a-0123abcd"
@@ -33,6 +35,7 @@ type identitySessionView struct {
 
 func resetIdentity(t *testing.T, seedFiles ...string) {
 	t.Helper()
+	serialtest.Require(t, "the shared database reset")
 	api.reset(t, "")
 	if len(seedFiles) == 0 {
 		seedFiles = []string{"testdata/IdentityV2/setup.sql"}
@@ -54,7 +57,7 @@ func identityRequest(
 	t.Helper()
 	request := newIdentityRequest(t, tenantKey, method, path, body, cookie, edit)
 	response := httptest.NewRecorder()
-	atFixtureInstant(func() { handler.ServeHTTP(response, request) })
+	atFixtureInstant(t, func() { handler.ServeHTTP(response, request) })
 	return response
 }
 

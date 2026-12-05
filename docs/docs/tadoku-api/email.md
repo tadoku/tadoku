@@ -41,8 +41,6 @@ Retention settings are in
 
 Live branch verification uses an already approved session or branch-owned
 account fixture and confirms the selected API backend. Creating a
-shared-provider session requires explicit maintainer authorization. If an
-account flow needs a temporary administrator-only test entrypoint, restrict it
-to the branch, remove it afterward and keep its patch and sanitized responses
-outside source control. Never add a permanent public send endpoint or change
-shared provider identities to manufacture verification.
+shared-provider session requires explicit maintainer authorization. Never add
+a permanent public send endpoint or change shared provider identities to
+manufacture verification.

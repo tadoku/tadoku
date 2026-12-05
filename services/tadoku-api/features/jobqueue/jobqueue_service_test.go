@@ -75,7 +75,7 @@ func TestServiceRejectsInvalidInputsBeforePersistence(t *testing.T) {
 		{"stats_type", func() error { _, err := queue.Stats(ctx, ""); return err }, "job type must not be empty"},
 		{"unsupported_type", func() error { _, err := queue.UnsupportedStats(ctx, []jobs.Type{valid.Type(), ""}); return err }, "registered job type must not be empty"},
 	}
-	timex.TheWorld(now, func() {
+	timex.TheWorld(t, now, func() {
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
 				err := tc.run()
@@ -94,7 +94,7 @@ func TestEnqueueEmptyBatch(t *testing.T) {
 }
 
 func TestCleanupRejectsZeroBusinessTime(t *testing.T) {
-	timex.TheWorld(time.Time{}, func() {
+	timex.TheWorld(t, time.Time{}, func() {
 		_, err := NewService(nil).CleanupCompleted(t.Context(), 1)
 		if errx.KindOf(err) != errx.InvalidInput || err.Error() != "cleanup time must not be zero" {
 			t.Errorf("cleanup error = %v", err)

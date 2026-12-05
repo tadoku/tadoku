@@ -12,11 +12,13 @@ import (
 	"github.com/google/uuid"
 	accountidentity "github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
 func seedIdentityReads(t *testing.T) {
 	t.Helper()
+	serialtest.Require(t, "the shared database reset")
 	api.reset(t, "")
 	if err := api.db.Reset(t.Context()); err != nil {
 		t.Fatal(err)
@@ -161,7 +163,7 @@ func TestIdentityCallersUseTenantAccounts(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, source.URL.String(), nil)
 	request.Header = source.Header.Clone()
 	response := httptest.NewRecorder()
-	atFixtureInstant(func() { api.handler.ServeHTTP(response, request) })
+	atFixtureInstant(t, func() { api.handler.ServeHTTP(response, request) })
 	var profile struct {
 		CreatedAt string `json:"created_at"`
 	}
@@ -188,7 +190,7 @@ func TestIdentityCallersUseTenantAccounts(t *testing.T) {
 		request.Header = admin.Header.Clone()
 		request.Header.Set("Content-Type", "application/json")
 		response := httptest.NewRecorder()
-		atFixtureInstant(func() { api.handler.ServeHTTP(response, request) })
+		atFixtureInstant(t, func() { api.handler.ServeHTTP(response, request) })
 		if response.Code != test.status {
 			t.Errorf("%s=%d %s", test.path, response.Code, response.Body)
 		}

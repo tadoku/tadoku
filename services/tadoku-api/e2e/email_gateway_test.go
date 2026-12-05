@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -29,12 +30,14 @@ import (
 	"github.com/bazelbuild/rules_go/go/runfiles"
 	"github.com/golang-jwt/jwt/v4"
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"go.yaml.in/yaml/v3"
 	"golang.org/x/crypto/bcrypt"
 )
 
 func TestEmailGatewayCookieAndBearer(t *testing.T) {
+	serialtest.Require(t, "jwt.TimeFunc")
 	previous := jwt.TimeFunc
 	jwt.TimeFunc = time.Now
 	t.Cleanup(func() { jwt.TimeFunc = previous })
@@ -410,19 +413,18 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 	mutators["id_token"].(map[string]any)["config"].(map[string]any)["jwks_url"] = "file://" + jwksPath
 
 	rulesPath := filepath.Join(configDir, "rules.yaml")
-	rules := strings.ReplaceAll(
-		string(rulesRaw),
-		"http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local",
-		backend,
+	upstreams := strings.NewReplacer(
+		"http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local", backend,
+		"http://tadoku-api-internal.tdk-prod-oathkeeper.svc.cluster.local", backend,
 	)
-	rules = strings.ReplaceAll(rules, "http://tadoku-api-internal.tdk-prod-oathkeeper.svc.cluster.local", backend)
-	if err := os.WriteFile(rulesPath, []byte(rules), 0600); err != nil {
+	if err := os.WriteFile(rulesPath, []byte(upstreams.Replace(string(rulesRaw))), 0600); err != nil {
 		t.Fatal(err)
 	}
 
 	config["access_rules"].(map[string]any)["repositories"] = []string{"file://" + rulesPath}
 	configPath := filepath.Join(configDir, "oathkeeper.json")
 	write(configPath, config)
+	rewrittenOnlyAddressesAndKeys(t, configRaw, configPath, rulesRaw, rulesPath, upstreams)
 
 	command := exec.CommandContext(
 		t.Context(), resolve(binary), "serve", "--sqa-opt-out", "--config", configPath,
@@ -486,6 +488,74 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 
 	t.Fatal("Oathkeeper readiness timed out")
 	return "", ""
+}
+
+// rewrittenOnlyAddressesAndKeys fails when the local gateway files differ from the rendered ones outside listener and
+// upstream addresses, ports and signing keys, so matching, authenticators, mutators and logging run as rendered. The
+// rules may differ only at upstream.url, the configuration only at the listed address and key fields.
+func rewrittenOnlyAddressesAndKeys(
+	t *testing.T,
+	renderedConfig []byte,
+	configPath string,
+	renderedRules []byte,
+	rulesPath string,
+	upstreams *strings.Replacer,
+) {
+	t.Helper()
+	parse := func(raw []byte) (value any) {
+		t.Helper()
+		if err := yaml.Unmarshal(raw, &value); err != nil {
+			t.Fatal(err)
+		}
+		return value
+	}
+	read := func(path string) []byte {
+		t.Helper()
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+
+	expectedRules, _ := parse(renderedRules).([]any)
+	for _, rule := range expectedRules {
+		if upstream, ok := rule.(map[string]any)["upstream"].(map[string]any); ok {
+			if address, ok := upstream["url"].(string); ok {
+				upstream["url"] = upstreams.Replace(address)
+			}
+		}
+	}
+	if !reflect.DeepEqual(expectedRules, parse(read(rulesPath))) {
+		t.Fatalf("the local gateway rules differ from the render outside upstream.url")
+	}
+
+	rendered, local := parse(renderedConfig).(map[string]any), parse(read(configPath)).(map[string]any)
+	for _, config := range []map[string]any{rendered, local} {
+		serve, _ := config["serve"].(map[string]any)
+		for _, listener := range []string{"proxy", "api", "prometheus"} {
+			if fields, ok := serve[listener].(map[string]any); ok {
+				delete(fields, "host")
+				delete(fields, "port")
+				if len(fields) == 0 {
+					delete(serve, listener)
+				}
+			}
+		}
+		delete(
+			config["authenticators"].(map[string]any)["cookie_session"].(map[string]any)["config"].(map[string]any),
+			"check_session_url",
+		)
+		delete(config["mutators"].(map[string]any)["id_token"].(map[string]any)["config"].(map[string]any), "jwks_url")
+		delete(config["access_rules"].(map[string]any), "repositories")
+	}
+	if !reflect.DeepEqual(rendered, local) {
+		t.Fatalf(
+			"the local gateway rewrote more than addresses, ports and signing keys:\nrendered %v\nlocal    %v",
+			rendered,
+			local,
+		)
+	}
 }
 
 func renderedEmailGateway(t *testing.T, path string) ([]byte, []byte) {

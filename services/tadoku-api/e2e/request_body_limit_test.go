@@ -73,7 +73,7 @@ func TestRequestBodyLimit(t *testing.T) {
 			request := fixtureRequestWithBody(t, directory, test.body)
 			response := httptest.NewRecorder()
 
-			atFixtureInstant(func() { api.handler.ServeHTTP(response, request) })
+			atFixtureInstant(t, func() { api.handler.ServeHTTP(response, request) })
 
 			if response.Code != test.want {
 				t.Errorf("status=%d, want %d", response.Code, test.want)
@@ -91,7 +91,7 @@ func TestRequestBodyLimitRejectsUndeclaredLength(t *testing.T) {
 	request.Header.Del("Content-Length")
 	response := httptest.NewRecorder()
 
-	atFixtureInstant(func() { api.handler.ServeHTTP(response, request) })
+	atFixtureInstant(t, func() { api.handler.ServeHTTP(response, request) })
 
 	if response.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("status=%d, want %d", response.Code, http.StatusRequestEntityTooLarge)

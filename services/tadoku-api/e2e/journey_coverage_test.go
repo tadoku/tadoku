@@ -77,3 +77,92 @@ func TestMutatingOperationsHaveJourneys(t *testing.T) {
 		}
 	}
 }
+
+// TestEveryOperationHasAGolden requires every operation in the OpenAPI contract to have at least one request under
+// testdata with a golden beside it, in a case or in a journey a step runner runs, so a new operation cannot ship
+// without an HTTP golden through the production router. A request counts for the most specific path template it
+// matches.
+func TestEveryOperationHasAGolden(t *testing.T) {
+	specPath, err := bazel.Runfile("services/tadoku-api/spec/openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	contract, err := openapi3.NewLoader().LoadFromFile(specPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type operationTemplate struct {
+		pattern *regexp.Regexp
+		params  int
+		ids     map[string]string
+	}
+	var templates []operationTemplate
+	for template, item := range contract.Paths.Map() {
+		ids := map[string]string{}
+		for method, operation := range item.Operations() {
+			ids[method] = operation.OperationID
+		}
+		segments := strings.Split(template, "/")
+		for i, segment := range segments {
+			if strings.HasPrefix(segment, "{") {
+				segments[i] = `[^/]+`
+			} else {
+				segments[i] = regexp.QuoteMeta(segment)
+			}
+		}
+		templates = append(templates, operationTemplate{
+			pattern: regexp.MustCompile("^" + strings.Join(segments, "/") + "$"),
+			params:  strings.Count(template, "{"),
+			ids:     ids,
+		})
+	}
+
+	run, _, _, err := journeyRegistrations(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	goldens := map[string]bool{}
+	requests := map[string]string{}
+	err = walkFixtures("testdata", func(name string, contents []byte) error {
+		switch {
+		case path.Base(name) == "golden.http":
+			goldens[path.Dir(name)] = true
+		case path.Ext(name) == ".http":
+			requests[name], _, _ = strings.Cut(string(contents), "\n")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	covered := map[string]bool{}
+	for name, line := range requests {
+		journey, inJourneys := strings.CutPrefix(name, "journeys/")
+		journey, _, _ = strings.Cut(journey, "/")
+		if !goldens[path.Dir(name)] || inJourneys && !run[journey] {
+			continue
+		}
+		method, target, _ := strings.Cut(strings.TrimSpace(line), " ")
+		target, _, _ = strings.Cut(target, " ")
+		target, _, _ = strings.Cut(target, "?")
+		best := -1
+		for _, candidate := range templates {
+			if candidate.ids[method] != "" && candidate.pattern.MatchString(target) &&
+				(best < 0 || candidate.params < best) {
+				best = candidate.params
+			}
+		}
+		for _, candidate := range templates {
+			if candidate.ids[method] != "" && candidate.pattern.MatchString(target) && candidate.params == best {
+				covered[candidate.ids[method]] = true
+			}
+		}
+	}
+	for _, candidate := range templates {
+		for _, id := range candidate.ids {
+			if !covered[id] {
+				t.Errorf("operation %s has no golden request under testdata; add a golden case for it", id)
+			}
+		}
+	}
+}

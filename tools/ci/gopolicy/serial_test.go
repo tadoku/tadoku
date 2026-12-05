@@ -1,0 +1,109 @@
+package main
+
+import "testing"
+
+func TestAnalyzeSerialMutations(t *testing.T) {
+	const header = "package e2e\n\nimport (\n\t\"testing\"\n\n\t\"github.com/golang-jwt/jwt/v4\"\n" +
+		"\t\"github.com/google/uuid\"\n\t\"github.com/tadoku/tadoku/services/tadoku-api/app/worker\"\n" +
+		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n" +
+		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/timex\"\n)\n\n"
+	const guard = "\tserialtest.Require(t, \"x\")\n"
+	runRuleCases(t, []ruleCase{
+		{
+			name: "process-wide mutations without the guard",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\tjwt.TimeFunc = nil\n\tuuid.SetRand(nil)\n" +
+				"\t_ = api.db.Reset(t.Context())\n\tflipt.Reset()\n\tapi.flipt.SetUnavailable(true)\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `alter table jobs add constraint x check (false)`)\n" +
+				"\tt.Cleanup(func() { _, _ = api.db.Pool.Exec(t.Context(), \"drop trigger x on \"+table) })\n" +
+				"\t_, _ = worker.NewApplication(deps, config)\n}\n",
+			want: []string{
+				"serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation",
+				"serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation",
+			},
+		},
+		{
+			name: "process-wide mutations behind the guard",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" + guard +
+				"\tjwt.TimeFunc = nil\n\tuuid.SetRand(nil)\n\t_ = api.db.Reset(t.Context())\n" +
+				"\tt.Cleanup(func() { api.flipt.SetUnavailable(false) })\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `create trigger x before insert on jobs`)\n" +
+				"\t_, _ = worker.NewApplication(deps, config)\n}\n",
+		},
+		{
+			name: "tenant-scoped writes, scenario workers and suite setup",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `insert into languages (code) values ('x')`)\n}\n\n" +
+				"func (s *scenario) startWorker(t testing.TB) {\n\t_, _ = worker.NewApplication(deps, config)\n}\n\n" +
+				"func runTests(m *testing.M) int {\n\tjwt.TimeFunc = nil\n\treturn m.Run()\n}\n",
+		},
+		{
+			name: "a guard in a sibling subtest or after the mutation",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\tt.Run(\"serial\", func(t *testing.T) {\n\t" + guard + "\t})\n" +
+				"\tt.Run(\"parallel\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\tuuid.SetRand(nil)\n\t})\n" +
+				"\tjwt.TimeFunc = nil\n" + guard + "}\n",
+			want: []string{"serial-mutation", "serial-mutation"},
+		},
+		{
+			name: "a parent's guard, a conditional guard and a deferred guard",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" + guard +
+				"\tt.Run(\"sub\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\tuuid.SetRand(nil)\n\t})\n}\n\n" +
+				"func TestY(t *testing.T) {\n\tif ok {\n\t" + guard + "\t}\n\tuuid.SetRand(nil)\n}\n\n" +
+				"func TestZ(t *testing.T) {\n\tdefer serialtest.Require(t, \"x\")\n\tuuid.SetRand(nil)\n}\n",
+			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
+		},
+		{
+			name: "a subtest guarding its parent's T",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(parent *testing.T) {\n" +
+				"\tparent.Run(\"sub\", func(child *testing.T) {\n\t\tchild.Parallel()\n" +
+				"\t\tserialtest.Require(parent, \"x\")\n\t\tuuid.SetRand(nil)\n\t})\n}\n",
+			want: []string{"serial-mutation"},
+		},
+		{
+			name: "a guarded parent's callback taking an unnamed test",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" + guard +
+				"\trunParallel(t, func(*testing.T) {\n\t\tuuid.SetRand(nil)\n\t})\n}\n",
+			want: []string{"serial-mutation"},
+		},
+		{
+			name: "a subtest's own guard, and cleanups and helpers of a guarded test",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\tt.Run(\"sub\", func(t *testing.T) {\n\t" + guard + "\t\tuuid.SetRand(nil)\n\t})\n}\n\n" +
+				"func TestY(t *testing.T) {\n" + guard +
+				"\tt.Cleanup(func() { api.flipt.SetUnavailable(false) })\n" +
+				"\tfor range 2 {\n\t\tuuid.SetRand(nil)\n\t}\n}\n",
+		},
+		{
+			name: "scenario methods may start workers but not move the world",
+			path: api + "e2e/x_test.go",
+			source: header + "func (s *scenario) startWorker(t testing.TB) {\n" +
+				"\t_, _ = worker.NewApplication(deps, config)\n}\n\n" +
+				"func (s *scenario) at(t testing.TB) {\n" +
+				"\ttimex.TheWorld(t, instant, func() {})\n\tuuid.SetRand(nil)\n}\n",
+			want: []string{"e2e-the-world", "serial-mutation"},
+		},
+		{
+			name: "e2e TheWorld outside the wrapper",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n\ttimex.TheWorld(t, instant, func() {})\n}\n\n" +
+				"func theWorld(t testing.TB, instant time.Time, fn func()) {\n\ttimex.TheWorld(t, instant, fn)\n}\n",
+			want: []string{"e2e-the-world"},
+		},
+		{
+			name: "clock and UUID writes outside e2e",
+			path: api + "transport/http/x_test.go",
+			source: header + "func TestX(t *testing.T) {\n\tjwt.TimeFunc = nil\n\tuuid.SetRand(nil)\n" +
+				"\t_ = db.Reset(t.Context())\n}\n",
+			want: []string{"serial-mutation", "serial-mutation"},
+		},
+	})
+}

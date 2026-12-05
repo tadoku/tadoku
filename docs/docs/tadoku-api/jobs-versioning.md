@@ -20,7 +20,6 @@ failed row's payload unchanged.
 Add a distinct v2 value, name and validation, and register its handler beside
 v1 in `registrations`. Keep the v1 payload and handler intact. Define whether
 v1 and v2 effects can overlap safely and how idempotency works across them.
-Verify old persisted v1 payloads and new v2 payloads against their handlers.
 
 **Gate:** both versions can be processed, replay behavior is understood, and
 supported producer and worker rollback versions have been identified.

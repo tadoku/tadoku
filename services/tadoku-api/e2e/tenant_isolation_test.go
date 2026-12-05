@@ -23,13 +23,14 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 const isolationTenant = "e2e/isolation-0123abcd"
 
 func TestTenantIsolation(t *testing.T) {
+	serialtest.Require(t, "the shared database reset")
 	api.reset(t, "")
 	if err := api.db.Reset(t.Context(), "testdata/TenantIsolation/setup.sql"); err != nil {
 		t.Fatal(err)
@@ -237,7 +238,7 @@ func isolationRequest(t *testing.T, token, method, path, body string, want int) 
 	request.Header.Set("Authorization", "Bearer "+token)
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
-	timex.TheWorld(fixtureInstant, func() { api.handler.ServeHTTP(response, request) })
+	theWorld(t, fixtureInstant, func() { api.handler.ServeHTTP(response, request) })
 	if response.Code != want {
 		t.Fatalf("%s %s status=%d want=%d body=%s", method, path, response.Code, want, response.Body.String())
 	}
@@ -287,6 +288,7 @@ func isolationOwnedRows(t *testing.T, key string) map[string]string {
 
 func runIsolationWorker(t *testing.T, scope jobqueue.Scope, production, test int) {
 	t.Helper()
+	serialtest.Require(t, "a worker outside a scenario")
 	queueCtx, err := scope.Context(t.Context())
 	if err != nil {
 		t.Fatal(err)

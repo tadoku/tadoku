@@ -7,7 +7,7 @@
 -- entry when the sign-in recording code lands.
 do $$
 begin
-  execute 'truncate table public.announcements, public.contest_events, public.contest_logs,
+  execute 'truncate table public.access_tokens, public.announcements, public.contest_events, public.contest_logs,
     public.contest_registrations, public.accounts, public.sessions, public.recovery_tokens,
     public.jobs, public.leaderboard_versions, public.log_tags, public.logs,
     public.moderation_audit_log, public.pages, public.pages_content, public.permission_relationships,
@@ -22,6 +22,9 @@ $$;
 delete from public.emails;
 
 delete from public.users;
+
+-- Test tenants registered by seeds; deleting them cascades to their tenant_overrides rows.
+delete from public.tenants where kind = 'test';
 
 -- Restore scoring seed data on every reset. Logs must be cleared first because
 -- their provenance references scoring rule sets.

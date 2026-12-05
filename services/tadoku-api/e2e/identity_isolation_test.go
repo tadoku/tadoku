@@ -70,7 +70,7 @@ func TestIdentityV2CookieTenantHostMatrix(t *testing.T) {
 			request.Header.Set("X-Dev-Branch", strings.TrimPrefix(key, "tadoku/"))
 		}
 		callback := httptest.NewRecorder()
-		atFixtureInstant(func() { api.handler.ServeHTTP(callback, request) })
+		atFixtureInstant(t, func() { api.handler.ServeHTTP(callback, request) })
 		requireIdentityStatus(t, callback, http.StatusOK)
 		var result struct {
 			Identity struct{ ID string } `json:"identity"`
@@ -93,7 +93,7 @@ func TestIdentitySessionCallbackGuestAndSelection(t *testing.T) {
 			request.Header.Set("X-Dev-Branch", branch)
 			request.Header.Set("Cookie", cookie)
 			response := httptest.NewRecorder()
-			atFixtureInstant(func() { api.handler.ServeHTTP(response, request) })
+			atFixtureInstant(t, func() { api.handler.ServeHTTP(response, request) })
 			requireIdentityStatus(t, response, http.StatusOK)
 			if response.Body.String() != "{\"identity\":{\"id\":\"guest\"}}\n" {
 				t.Errorf("unrelated/invalid cookie did not return guest: %s", response.Body)
@@ -124,7 +124,7 @@ func TestIdentityV2ExpiredSessionIsGuest(t *testing.T) {
 	request.Header.Set("X-Dev-Branch", strings.TrimPrefix(identityBranchA, "tadoku/"))
 	request.Header.Set("Cookie", cookie)
 	callback := httptest.NewRecorder()
-	atFixtureInstant(func() { api.handler.ServeHTTP(callback, request) })
+	atFixtureInstant(t, func() { api.handler.ServeHTTP(callback, request) })
 	requireIdentityStatus(t, callback, http.StatusOK)
 	if callback.Body.String() != "{\"identity\":{\"id\":\"guest\"}}\n" {
 		t.Error("expired session still authenticates through the callback")

@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
@@ -388,6 +389,7 @@ func loadCast(steps []step) (map[member]string, error) {
 
 func resetJourney(t *testing.T, s *suite, directory string) {
 	t.Helper()
+	serialtest.Require(t, "the shared database, Valkey and Flipt reset")
 
 	ctx := t.Context()
 	if err := s.db.Reset(

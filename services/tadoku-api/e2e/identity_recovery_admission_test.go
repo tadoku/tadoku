@@ -15,6 +15,8 @@ import (
 	"testing"
 
 	valkeygo "github.com/valkey-io/valkey-go"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 const (
@@ -369,6 +371,7 @@ func TestIdentityRecoveryAdmissionFailsClosed(t *testing.T) {
 }
 
 func TestIdentityRecoveryRetryAfterQueueFailure(t *testing.T) {
+	serialtest.Require(t, "a schema fault")
 	resetIdentity(t)
 	_, err := api.db.Pool.Exec(t.Context(), `alter table jobs add constraint identity_recovery_reject_email
 		check (task_type <> 'email.send.v1') not valid`)

@@ -26,20 +26,10 @@ gateway permissions or provider state.
 
 ## Provider state and development ownership
 
-Keep new rollout policy in `k8s/dev/base/flipt/features.yaml` disabled unless
-its release is explicitly authorized. Targeting
-changes belong in the authorized Flipt operator interface; Tadoku API has no
-management endpoint.
-
-Branch provisioning uses the provider's namespace mapping; it does not copy
-another tenant's members or revisions, and management requests do not write
-canonical Git-backed policy.
-
-The test environment is memory-only. A provider restart discards its namespaces;
-rerun the owned provisioning task to restore them. Teardown deletes only the
-owned namespace. Do not repair a branch by changing canonical policy or restarting
-shared services. See [Development environment](../develop/environment.md) for the
-owner-scoped commands.
+A provider restart discards branch namespaces; rerun the owned provisioning
+task to restore them. Do not repair a branch by changing canonical policy or
+restarting shared services. See [Development environment](../develop/environment.md)
+for the owner-scoped commands.
 
 ## Adding a flag
 

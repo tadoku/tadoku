@@ -225,7 +225,7 @@ func checkStoredCallback(t *testing.T, cookie, wire string) {
 	request.Header.Set("Authorization", "Bearer "+callbackToken)
 	request.Header.Set("Cookie", cookie)
 	response := httptest.NewRecorder()
-	atFixtureInstant(func() { api.handler.ServeHTTP(response, request) })
+	atFixtureInstant(t, func() { api.handler.ServeHTTP(response, request) })
 
 	if response.Code != http.StatusOK {
 		t.Errorf("callback status=%d body=%q, want 200", response.Code, response.Body)

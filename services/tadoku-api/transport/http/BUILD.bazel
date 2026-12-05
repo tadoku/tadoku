@@ -111,6 +111,7 @@ go_test(
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/identity",
         "//services/tadoku-api/internal/permissions",
+        "//services/tadoku-api/internal/serialtest",
         "//services/tadoku-api/internal/tenant",
         "@com_github_golang_jwt_jwt_v4//:jwt",
         "@com_github_google_uuid//:uuid",

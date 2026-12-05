@@ -4,6 +4,8 @@ import (
 	"context"
 	"sync/atomic"
 	"time"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 var fixedTime atomic.Pointer[time.Time]
@@ -20,10 +22,12 @@ func Now(ctx context.Context) time.Time {
 	return time.Now().UTC().Truncate(time.Microsecond)
 }
 
-// TheWorld changes time process-wide for contexts without a clock. Tests using it and their parents must
-// not use t.Parallel; all participating goroutines must finish before fn returns.
+// TheWorld changes time process-wide for contexts without a clock, so it fails t when t or a parent runs in parallel;
+// all participating goroutines must finish before fn returns.
 // Use real time for timeouts, deadlines, tickers, sleeping and elapsed measurements.
-func TheWorld(instant time.Time, fn func()) {
+func TheWorld(t serialtest.T, instant time.Time, fn func()) {
+	t.Helper()
+	serialtest.Require(t, "timex.TheWorld")
 	fixed := instant.UTC()
 	if !fixedTime.CompareAndSwap(nil, &fixed) {
 		panic("timex.TheWorld: override already active")

@@ -16,8 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/worker"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 type credentialCounts struct {
@@ -99,6 +99,7 @@ func (tracer *credentialExpiryTracer) scopedTenants() []string {
 // application role. A non-empty cancelTenant cancels the worker after that tenant's first deletion batch commits.
 func runCredentialExpiry(t *testing.T, scope jobqueue.Scope, cancelTenant string) []string {
 	t.Helper()
+	serialtest.Require(t, "a worker outside a scenario")
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 
@@ -124,7 +125,7 @@ func runCredentialExpiry(t *testing.T, scope jobqueue.Scope, cancelTenant string
 		t.Fatal(err)
 	}
 
-	timex.TheWorld(fixtureInstant, func() {
+	theWorld(t, fixtureInstant, func() {
 		done := make(chan error, 1)
 		go func() { done <- application.Run(ctx) }()
 		select {

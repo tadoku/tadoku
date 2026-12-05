@@ -1,0 +1,5 @@
+>>> POST /identity/logout
+HTTP/1.1 204 No Content
+Cache-Control: private, no-store
+Set-Cookie: tadoku_session_e2e_{primary}=; Path=/; Domain=tadoku.dev.lab; Expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; HttpOnly; Secure; SameSite=Lax
+

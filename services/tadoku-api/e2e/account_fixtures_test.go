@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v4"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 func TestAccountCastMatchesSignedSubjects(t *testing.T) {
@@ -73,10 +75,12 @@ func TestAccountCastMatchesSignedSubjects(t *testing.T) {
 }
 
 func TestAccountCastSeedComposition(t *testing.T) {
+	serialtest.Require(t, "the shared database reset")
 	const caseDir = "testdata/ImmersionContestListLogs/200_default_limit"
 	const readerID = "11111111-1111-4111-8111-111111111111"
 	for _, state := range []string{"active", "deleted", "locked", "inactive"} {
 		t.Run(state, func(t *testing.T) {
+			serialtest.Require(t, "the shared database reset")
 			resetIdentity(t, "testdata/accounts.sql")
 			seeds := append(fixtureSeeds(caseDir, "setup.sql"), "testdata/accounts.sql", "testdata/accounts.sql")
 			if err := api.db.Reset(t.Context(), seeds...); err != nil {

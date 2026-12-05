@@ -50,13 +50,6 @@ errors from the callback, so business rows and jobs roll back together. Never
 enqueue after commit, and report success only after commit succeeds. See
 [Transactions](./database.md#transactions).
 
-## Register typed handlers
-
-`registrations` in `app/worker/application.go` lists every executable job with
-its execution policy and drives claiming, dispatch, backlog metrics and replay
-eligibility. The compiler and `TestNewApplicationRequiresEveryDependency` fail
-until a new handler and its dependencies are wired in.
-
 ## Execution and failure guarantees
 
 Delivery is at least once: a process can complete an external effect and crash
@@ -75,13 +68,3 @@ Prove a job's effect through the real publication and execution path: send the
 producer request in a [user journey](./user-journeys.md), run a worker step,
 then prove the user-visible effect with a follow-up request or a verify step.
 Queue completion alone does not prove the effect.
-
-## Add a job
-
-1. Define the value type, constant versioned name and validation in
-   `domain/jobs`, and document its idempotency.
-2. Add its handler to `registrations`.
-3. Return the typed job from each producing feature and enqueue it in every
-   caller's transaction.
-4. Release in the order [Migrate a job contract](./jobs-versioning.md)
-   describes.

@@ -17,6 +17,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/email"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
 	smtpinfra "github.com/tadoku/tadoku/services/tadoku-api/infra/smtp"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
@@ -333,6 +334,7 @@ func emailWorker(
 	scope jobqueue.Scope,
 ) *worker.Application {
 	t.Helper()
+	serialtest.Require(t, "a worker outside a scenario")
 	deps := workerDependencies(t, pool)
 	deps.Email = service
 	application, err := worker.NewApplication(deps, worker.Config{

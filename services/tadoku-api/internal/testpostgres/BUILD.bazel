@@ -27,6 +27,7 @@ go_test(
     name = "testpostgres_test",
     srcs = [
         "application_pool_test.go",
+        "cleanup_test.go",
         "database_test.go",
         "template_test.go",
         "tenant_seed_test.go",

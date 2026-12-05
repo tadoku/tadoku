@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
@@ -71,7 +72,7 @@ func proveContestEventPublication(t *testing.T, tokens map[member]string, commit
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
 		response := httptest.NewRecorder()
-		timex.TheWorld(at, func() {
+		theWorld(t, at, func() {
 			scoringEnabledHandler.ServeHTTP(response, request.WithContext(ctx))
 		})
 		if response.Code != http.StatusOK {
@@ -149,7 +150,7 @@ func proveContestEventPublication(t *testing.T, tokens map[member]string, commit
 		t.Fatal(err)
 	}
 
-	timex.TheWorld(createdAt.Add(time.Hour), func() {
+	theWorld(t, createdAt.Add(time.Hour), func() {
 		history := readConcurrentContestEvents(t, feed, tokens)
 		if commitPending {
 			if len(history.Events) != 3 || history.Events[0].ID != eventID ||
@@ -208,6 +209,7 @@ func readConcurrentContestEvents(t *testing.T, path string, tokens map[member]st
 }
 
 func TestContestEventsOfALogFollowCommitOrder(t *testing.T) {
+	serialtest.Require(t, "uuid.SetRand")
 	const contestID = "f0000000-0000-4000-8000-000000000002"
 	const logID = "d0000000-0000-4000-8000-000000000002"
 
@@ -227,7 +229,7 @@ func TestContestEventsOfALogFollowCommitOrder(t *testing.T) {
 	authorize(remove, user, tokens)
 	holder := holdRow(t, "select 1 from users where id = $1 for update", readerUserID)
 
-	timex.TheWorld(fixtureInstant, func() {
+	theWorld(t, fixtureInstant, func() {
 		attached, attachFinished := serveScoringAsync(attach)
 		var removeFinished <-chan struct{}
 		// Test safety: releasing the row and waiting for both requests here keeps them inside this scope on every

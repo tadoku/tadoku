@@ -28,7 +28,7 @@ func TestTheWorldFixedUTCAndRestoration(t *testing.T) {
 		time.Date(2044, time.July, 12, 10, 11, 12, 13, time.UTC),
 	} {
 		called := false
-		timex.TheWorld(instant, func() {
+		timex.TheWorld(t, instant, func() {
 			called = true
 			for i := 0; i < 3; i++ {
 				if got := timex.Now(context.Background()); got != instant.UTC() {
@@ -50,7 +50,7 @@ func TestTheWorldFixedUTCAndRestoration(t *testing.T) {
 
 func TestTheWorldConcurrentReaders(t *testing.T) {
 	instant := time.Date(2001, time.February, 3, 4, 5, 6, 7, time.UTC)
-	timex.TheWorld(instant, func() {
+	timex.TheWorld(t, instant, func() {
 		var readers sync.WaitGroup
 		for i := 0; i < 32; i++ {
 			readers.Add(1)
@@ -76,7 +76,7 @@ func TestTheWorldRestoresAfterPanic(t *testing.T) {
 				t.Errorf("panic = %#v, want original value %#v", got, panicValue)
 			}
 		}()
-		timex.TheWorld(time.Time{}, func() { panic(panicValue) })
+		timex.TheWorld(t, time.Time{}, func() { panic(panicValue) })
 	}()
 	before := time.Now().UTC().Truncate(time.Microsecond)
 	got := timex.Now(context.Background())
@@ -85,7 +85,7 @@ func TestTheWorldRestoresAfterPanic(t *testing.T) {
 		t.Errorf("after panic: Now() = %v (%v), want UTC time between %v and %v", got, got.Location(), before, after)
 	}
 	instant := time.Date(2050, time.January, 2, 3, 4, 5, 6, time.UTC)
-	timex.TheWorld(instant, func() {
+	timex.TheWorld(t, instant, func() {
 		if got := timex.Now(context.Background()); got != instant {
 			t.Errorf("later scope: Now() = %#v, want %#v", got, instant)
 		}
@@ -96,8 +96,8 @@ func TestTheWorldRejectsNestedOverride(t *testing.T) {
 	done := make(chan any, 1)
 	go func() {
 		defer func() { done <- recover() }()
-		timex.TheWorld(time.Time{}, func() {
-			timex.TheWorld(time.Date(1990, time.January, 1, 0, 0, 0, 0, time.UTC), func() {
+		timex.TheWorld(t, time.Time{}, func() {
+			timex.TheWorld(t, time.Date(1990, time.January, 1, 0, 0, 0, 0, time.UTC), func() {
 				panic("nested callback must not run")
 			})
 		})
@@ -110,7 +110,7 @@ func TestTheWorldRejectsNestedOverride(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("nested override deadlocked")
 	}
-	timex.TheWorld(time.Time{}, func() {
+	timex.TheWorld(t, time.Time{}, func() {
 		if got := timex.Now(context.Background()); got != (time.Time{}) {
 			t.Errorf("scope after nested rejection: Now() = %#v, want zero time", got)
 		}
@@ -119,11 +119,11 @@ func TestTheWorldRejectsNestedOverride(t *testing.T) {
 
 func TestTheWorldRejectsConcurrentOverride(t *testing.T) {
 	instant := time.Date(2020, time.April, 5, 6, 7, 8, 9, time.UTC)
-	timex.TheWorld(instant, func() {
+	timex.TheWorld(t, instant, func() {
 		done := make(chan any, 1)
 		go func() {
 			defer func() { done <- recover() }()
-			timex.TheWorld(time.Time{}, func() {
+			timex.TheWorld(t, time.Time{}, func() {
 				panic("concurrent callback must not run")
 			})
 		}()
@@ -144,7 +144,7 @@ func TestTheWorldRejectsConcurrentOverride(t *testing.T) {
 func TestAdvanceMovesTheActiveScope(t *testing.T) {
 	instant := time.Date(2026, time.September, 30, 23, 59, 59, 0, time.UTC)
 
-	timex.TheWorld(instant, func() {
+	timex.TheWorld(t, instant, func() {
 		timex.Advance(time.Second)
 		if got, want := timex.Now(context.Background()), instant.Add(time.Second); got != want {
 			t.Errorf("after one advance: Now() = %#v, want %#v", got, want)

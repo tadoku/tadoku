@@ -75,7 +75,7 @@ func TestAccountDeletionKeepsContestsEndedBeforeToday(t *testing.T) {
 // runJobs runs the journey worker at the fixture instant and returns the number of jobs that failed.
 func runJobs(t *testing.T) (failed int) {
 	t.Helper()
-	atFixtureInstant(func() {
+	atFixtureInstant(t, func() {
 		stop := startWorker(t, t.Context(), api, "")
 		defer stop()
 		failed = waitForWorker(t, api, "")
@@ -111,7 +111,7 @@ func readerDeletionRequest() *http.Request {
 func fileReaderDeletion(t *testing.T, tokens map[member]string) {
 	t.Helper()
 	response := httptest.NewRecorder()
-	atFixtureInstant(func() { api.handler.ServeHTTP(response, readerDeletion(tokens)) })
+	atFixtureInstant(t, func() { api.handler.ServeHTTP(response, readerDeletion(tokens)) })
 	if response.Code != http.StatusAccepted {
 		t.Fatalf("filing: status=%d body=%s, want 202", response.Code, response.Body)
 	}

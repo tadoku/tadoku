@@ -16,8 +16,9 @@ matches a model.
 ## Before changing code
 
 Search `services/tadoku-api/spec/tla/` for the path of the file you are
-changing. When a model's header names it, update the model in the same pull
-request and run its check. CI reruns a model only when its own files change, so
+changing. A model's header must name every source file it describes. When a
+model's header names yours, update the model in the same pull request and run
+its check. CI reruns a model only when its own files change, so
 it never notices code drift.
 
 ## Run the checks

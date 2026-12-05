@@ -7,12 +7,13 @@
 #   released payload type;
 # - a whitespace-only change to a handwritten file: reformat only what you change; the reformat label
 #   (REFORMAT=true) allows a deliberate reformatting pull request;
-# - a change to authentication or shared ban enforcement bundled with anything but its tests, test data and docs;
+# - a change to authentication or shared ban enforcement (internal/permissions) bundled with anything but its tests, test data and docs;
 #   the auth-bundled label (AUTH_BUNDLED=true) allows it;
 # - removing a key from the fixture JWKS, which signed tokens in the e2e test data still name;
 # - new Kratos references in services/ or k8s/: Kratos is offline, and nothing may start it or call its APIs;
 # - fixture credentials (TADOKU_DEV_{ADMIN,READER}_{EMAIL,PASSWORD}) set to a literal: override them outside Git;
-# - a file under .dev/ that is not a task, workload or dev-cli file: pass local overrides with --config;
+# - a file under .dev/ that is not a task or workload .dev/config.yaml or .dev/BUILD.bazel names, or a dev-cli file:
+#   pass local overrides with dev <command> --config <ignored file>;
 # - a literal token, password, secret or key in a bazelrc: Bazel records flags in its logs;
 # - a dependency promoted from // indirect in go.mod with a different version: promote it as pinned;
 # - newTag or newName edits in k8s/dev/base/kustomization.yaml: change tag selections in the homelab
@@ -156,7 +157,7 @@ if [[ ${REFORMAT:-} != true ]]; then
   done < <(tree_diff --no-renames --name-only --diff-filter=M "$base")
 fi
 
-auth='^services/tadoku-api/(transport/http/(authentication|banned_users|callback_authentication|token_authentication)[^/]*\.go|internal/callbackauth/)'
+auth='^services/tadoku-api/(transport/http/(authentication|banned_users|callback_authentication|token_authentication)[^/]*\.go|internal/(callbackauth|permissions)/)'
 if [[ ${AUTH_BUNDLED:-} != true ]] && grep -qE "$auth" <<<"$changed"; then
   while read -r path; do
     [[ -n $path ]] && fail "$path" "changes alongside authentication or ban enforcement; ship that change in its own pull \
@@ -177,7 +178,11 @@ done < <(tree_diff --no-renames --name-only --diff-filter=D "$base" -- 'scripts/
 while read -r path; do
   [[ $path =~ ^\.dev/[^/]+$ ]] || { [[ $path == .dev/* ]] && fail "$path" "is under .dev/ but not a task, workload or \
 dev-cli file; keep local overrides in an ignored file and pass it with dev <command> --config <path>."; continue; }
-  [[ ${path#.dev/} =~ ^([a-z0-9-]+\.(yaml|bzl)|BUILD\.bazel|seed\.sql|tenant\.sh|README\.md|acceptance\.md|dev-cli-version)$ ]] ||
+  name=${path#.dev/}
+  # A task or workload YAML is one that .dev/config.yaml or .dev/BUILD.bazel names.
+  [[ $name != *.yaml || $name == config.yaml ]] ||
+    grep -qE "(\.dev/|\")${name//./\\.}(\"|[[:space:]]|$)" .dev/config.yaml .dev/BUILD.bazel 2>/dev/null || name=override
+  [[ $name =~ ^([a-z0-9-]+\.(yaml|bzl)|BUILD\.bazel|seed\.sql|tenant\.sh|README\.md|acceptance\.md|dev-cli-version)$ ]] ||
     fail "$path" "is under .dev/ but not a task, workload or dev-cli file; keep local overrides in an ignored file and \
 pass it with dev <command> --config <path>."
 done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- .dev)

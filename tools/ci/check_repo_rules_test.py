@@ -39,10 +39,13 @@ BASE = {
     ".dev/tenant.yaml": "env:\n  - name: FIXTURE_PASSWORD\n    valueFrom:\n      secretKeyRef:\n        name: x\n"
                         "  - name: TENANT\n    value: tadoku/x\n",
     "package.json": '{"packageManager": "pnpm@10.10.0"}\n',
+    "docs/package.json": '{"packageManager": "pnpm@10.10.0"}\n',
+    "go.mod": "module x\n\ngo 1.26\n\nrequire (\n\tgithub.com/a/direct v1.0.0\n)\n\nrequire (\n\tgithub.com/b/x v1.0.0 // indirect\n)\n",
     "frontend/package.json": '{"packageManager": "pnpm@10.10.0+sha512.abc", "pnpm": {"patchedDependencies": '
                              '{"react-dom@18.2.0": "patches/react-dom@18.2.0.patch"}}}\n',
     "frontend/patches/react-dom@18.2.0.patch": "diff\n",
-    "frontend/pnpm-lock.yaml": "packages:\n  react-dom@18.2.0:\n    resolution: {}\n",
+    "frontend/pnpm-lock.yaml": "patchedDependencies:\n  react-dom@18.2.0:\n    hash: x\n\npackages:\n\n  react-dom@18.2.0:\n"
+                               "    resolution: {}\n",
     "frontend/apps/webv3/Dockerfile": "RUN corepack prepare pnpm@10.10.0 --activate\n",
     "renovate.json": '{"constraints": {"pnpm": "10.10.0"}}\n',
     ".github/workflows/build-bazel.yaml": WORKFLOW,
@@ -119,6 +122,26 @@ CASES = [
      "paths:\n  /logs:\n    get:\n      x-tadoku-source: AuthzProxy\n"}, "x-tadoku-source"),
     ("fail", "schema without its fragment's source prefix", {f"{SPEC}/schemas/authz-proxy.yaml":
      "components:\n  schemas:\n    ImmersionLog:\n      type: object\n"}, "x-tadoku-source"),
+    ("fail", "docs manifest without its pnpm pin", {"docs/package.json": "{}\n"}, "pnpm"),
+    ("fail", "patched version only in the lockfile's patch metadata", {"frontend/pnpm-lock.yaml":
+     "patchedDependencies:\n  react-dom@18.2.0:\n    hash: x\n\npackages: {}\n"}, "patch"),
+    ("fail", "direct dependency in a later require block", {"go.mod": BASE["go.mod"].replace(
+        "github.com/b/x v1.0.0 // indirect", "github.com/b/x v1.0.0")}, "require"),
+    ("fail", "indirect dependency in the first require block", {"go.mod": BASE["go.mod"].replace(
+        "github.com/a/direct v1.0.0\n", "github.com/a/direct v1.0.0\n\tgithub.com/c/y v1.0.0 // indirect\n")}, "require"),
+    ("fail", "property-test dependency through a variable",
+     {"services/tadoku-api/features/authz/BUILD.bazel": 'RAPID = ["@net_pgregory_rapid//:rapid"]\n\n'
+      'go_test(\n    name = "authz_test",\n    deps = [":base"] + RAPID,\n)\n'}, "no-cache"),
+    ("pass", "go_test with variable-backed attributes", {"services/tadoku-api/features/logs/BUILD.bazel":
+     'LABEL = ":extra"\nTAGS = ["race"]\n\ngo_test(\n    name = "logs_test",\n    tags = TAGS,\n    deps = [":base", LABEL],\n)\n'}, ""),
+    ("fail", "clock variable on a one-line declaration",
+     {f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\nVARIABLES state, clock\n\nInit == TRUE\n====\n"}, "clock"),
+    ("pass", "a shell test in the TLA package that does not run TLC",
+     {f"{TLA}/BUILD.bazel": BASE[f"{TLA}/BUILD.bazel"] + 'sh_test(\n    name = "lint",\n    srcs = ["lint.sh"],\n)\n'}, ""),
+    ("fail", "flow-style literal password in a .dev task",
+     {".dev/tenant.yaml": "env:\n  - {name: PGPASSWORD, value: example}\n"}, "secretKeyRef"),
+    ("fail", ".dev credential from a ConfigMap", {".dev/tenant.yaml": "env:\n  - name: PGPASSWORD\n    valueFrom:\n"
+                                                  "      configMapKeyRef:\n        name: x\n"}, "secretKeyRef"),
     ("fail", "literal password in a .dev task",
      {".dev/tenant.yaml": "env:\n  - name: FIXTURE_PASSWORD\n    value: hunter2\n"}, "secretKeyRef"),
 ]

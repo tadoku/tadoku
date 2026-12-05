@@ -3,6 +3,8 @@
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/check_pr_diff.sh"
+# CI exports the pull request's labels; each case sets the overrides it tests.
+unset REFORMAT AUTH_BUNDLED TLA_UNAFFECTED
 failures=0
 
 expect() {
@@ -247,7 +249,11 @@ edit pass "fake fixture credential in a test" - tools/a.test.mjs='export {}\n' -
 edit fail "local override under .dev" - .dev/config.yaml='a: 1\n' -- .dev/config.local.yaml='a: 2\n'
 edit fail "override in a .dev subdirectory" - .dev/config.yaml='a: 1\n' -- .dev/local/config.yaml='a: 2\n'
 edit fail "JSON config under .dev" - .dev/config.yaml='a: 1\n' -- .dev/config.json='{}\n'
-edit pass "new workload under .dev" - .dev/config.yaml='a: 1\n' -- .dev/tadoku-cron.yaml='a: 2\n' .dev/x.bzl='x = 1\n'
+edit pass "new workload under .dev" - .dev/config.yaml='a: 1\n' -- .dev/tadoku-cron.yaml='a: 2\n' .dev/x.bzl='x = 1\n' \
+  .dev/BUILD.bazel='exports_files(["tadoku-cron.yaml"])\n'
+edit pass "new task under .dev" - .dev/config.yaml='a: 1\n' -- .dev/cron.yaml='a: 2\n' \
+  .dev/config.yaml='a: 1\ntasks:\n  cron:\n    manifest: .dev/cron.yaml\n'
+edit fail "private override YAML under .dev" - .dev/config.yaml='a: 1\n' -- .dev/alice-local.yaml='a: 2\n'
 edit fail "secret value in bazelrc" - .bazelrc='build --jobs=4\n' -- \
   .bazelrc='build --jobs=4\nbuild --action_env=NPM_''TOKEN=abc123\n'
 edit fail "secret value in a nested bazelrc" - x/.bazelrc='build --jobs=4\n' -- \
@@ -296,6 +302,9 @@ edit fail "authentication change bundled with a feature" - "$http/authentication
   "$http/authentication.go=package http\n\nvar a = 1\n" services/tadoku-api/features/logs/a.go='package logs\n\nvar a = 1\n'
 edit fail "ban enforcement change bundled with a feature" - "$http/banned_users.go=package http\n" -- \
   "$http/banned_users.go=package http\n\nvar a = 1\n" frontend/x.ts='export {}\n'
+edit fail "shared ban policy change bundled with a feature" - services/tadoku-api/internal/permissions/checker.go='package permissions\n' \
+  -- services/tadoku-api/internal/permissions/checker.go='package permissions\n\nvar a = 1\n' \
+  services/tadoku-api/features/logs/a.go='package logs\n'
 edit pass "authentication change with its tests and docs" - "$http/authentication.go=package http\n" -- \
   "$http/authentication.go=package http\n\nvar a = 1\n" "$http/authentication_test.go=package http\n" \
   services/tadoku-api/internal/callbackauth/a.go='package callbackauth\n' docs/docs/auth.md='# Auth\n' \

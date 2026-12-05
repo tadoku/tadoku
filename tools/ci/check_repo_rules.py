@@ -22,10 +22,13 @@ Checks rules that hold for the whole tree, tracked and untracked files alike:
 - OpenAPI fragments are named paths/<source>[-<area>].yaml and schemas/<source>[-<area>].yaml after a key of root.yaml's
   x-tadoku-sources in kebab case: every operation in a paths fragment has that x-tadoku-source, and every schema in a
   schemas fragment carries that source's prefix. scripts/generate-openapi.sh lists them and their headers.
+- go.mod lists direct dependencies in its first require block and only // indirect ones after it; go mod tidy
+  keeps the markers right, MODULE.bazel's use_repo is checked by Bazel itself.
 - .dev/ tasks take password, secret and token environment variables from a secretKeyRef, never a literal value.
 """
 
 import ast
+import itertools
 import json
 from pathlib import Path
 import re
@@ -43,13 +46,34 @@ CLOCK = re.compile(r"(?i)clock|^ticks?$|^(current_?)?time$")  # a per-process no
 
 
 def calls(text, name):
-    """The keyword arguments of each top-level call to name in a BUILD file."""
+    """The keyword arguments of each top-level call to name in a BUILD file. Values are evaluated through the file's
+    top-level assignments and list concatenation; anything else, such as a select(), becomes Unknown."""
+    tree, names = ast.parse(text), {}
+
+    def value(node):
+        if isinstance(node, ast.Constant):
+            return node.value
+        if isinstance(node, ast.List):
+            return [value(item) for item in node.elts]
+        if isinstance(node, ast.Name):
+            return names.get(node.id, Unknown(node.id))
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            left, right = value(node.left), value(node.right)
+            if isinstance(left, list) and isinstance(right, list):
+                return left + right
+        return Unknown(ast.unparse(node))
+
     found = []
-    for node in ast.parse(text).body:
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            names[node.targets[0].id] = value(node.value)
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and getattr(node.value.func, "id", "") == name:
-            found.append({kw.arg: ast.literal_eval(kw.value) for kw in node.value.keywords
-                          if isinstance(kw.value, (ast.Constant, ast.List))})
+            found.append({kw.arg: value(kw.value) for kw in node.value.keywords})
     return found
+
+
+class Unknown(str):
+    """A BUILD attribute the check cannot evaluate statically."""
 
 
 def main():
@@ -90,8 +114,8 @@ def main():
     pnpm = re.search(r"pnpm@([\d.]+)", json.loads(read("frontend/package.json")).get("packageManager", ""))[1]
     for path in files:
         found = []
-        if path.endswith("package.json") and "node_modules" not in path and path.count("/") <= 1:
-            found = re.findall(r'"packageManager"\s*:\s*"pnpm@([\d.]+)', read(path))
+        if path in ("package.json", "docs/package.json", "frontend/package.json"):
+            found = re.findall(r'"packageManager"\s*:\s*"pnpm@([\d.]+)', read(path)) or ["none"]
         elif Path(path).name.startswith("Dockerfile"):
             found = re.findall(r"pnpm@([\d.]+)", read(path))
         elif path == "renovate.json":
@@ -106,6 +130,7 @@ def main():
     patched = package.get("pnpm", {}).get("patchedDependencies", {})
     patches = {path.removeprefix("frontend/") for path in files if path.startswith("frontend/patches/")}
     lock = read("frontend/pnpm-lock.yaml") if "frontend/pnpm-lock.yaml" in files else ""
+    lock = (re.search(r"^packages:(.*?)(?=^\S|\Z)", lock, re.M | re.S) or [None, ""])[1]  # not patchedDependencies:
     for dependency, patch in patched.items():
         if patch not in patches:
             errors.append(f"frontend/package.json: patchedDependencies names {patch}, which does not exist.")
@@ -119,8 +144,14 @@ def main():
         if Path(path).name not in ("BUILD.bazel", "BUILD"):
             continue
         for test in calls(read(path), "go_test"):
-            rapid = any(dep.endswith("@net_pgregory_rapid//:rapid") for dep in test.get("deps", []))
-            tags, args, name = test.get("tags", []), test.get("args", []), test.get("name", "?")
+            deps, tags, args, name = (test.get(key, []) for key in ("deps", "tags", "args", "name"))
+            unknown = [attr for attr, v in (("deps", deps), ("tags", tags), ("args", args))
+                       if not isinstance(v, list) or any(isinstance(item, Unknown) for item in v)]
+            if unknown:
+                errors.append(f"{path}: write go_test {name}'s {', '.join(unknown)} as lists of string literals and "
+                              "named lists, so this check can read them.")
+                continue
+            rapid = any(dep.endswith("@net_pgregory_rapid//:rapid") for dep in deps)
             if rapid and "no-cache" not in tags:
                 errors.append(f"{path}: {name} runs property tests; tag it no-cache so every run draws new seeds.")
             if rapid and "-rapid.nofailfile" not in args:
@@ -134,7 +165,7 @@ def main():
         for path in files:
             if re.fullmatch(rf"{TLA}/[^/]+\.cfg", path) and configs.count(Path(path).name) != 1:
                 errors.append(f"{path}: needs exactly one tlc_test in {build}, not {configs.count(Path(path).name)}.")
-        if calls(read(build), "sh_test"):
+        if any("tlc_test.sh" in str(test.get("srcs")) or "tla2tools" in str(test) for test in calls(read(build), "sh_test")):
             errors.append(f"{build}: run TLC only through the tlc_test macro in tlc.bzl, not a raw sh_test.")
     for path in files:
         if not re.fullmatch(rf"{TLA}/[^/]+\.tla", path):
@@ -143,7 +174,7 @@ def main():
         if re.search(r"--(fair\s+)?algorithm\b", text):
             errors.append(f"{path}: write plain TLA+, not PlusCal.")
         block = re.search(r"^VARIABLES?\b(.*?)(?=^\s*$|^\S)", text, re.M | re.S)
-        for name in re.findall(r"^\s*(\w+)", re.sub(r"\\\*.*", "", block[1] if block else ""), re.M):
+        for name in re.findall(r"[A-Za-z_]\w*", re.sub(r"\\\*.*", "", block[1] if block else "")):
             if CLOCK.search(name):
                 errors.append(f"{path}: {name} models a clock; let a lease or deadline lapse through its own action.")
 
@@ -164,9 +195,24 @@ def main():
         if re.fullmatch(r"\.dev/[^/]+\.ya?ml", path):
             lines = read(path).splitlines()
             for number, line in enumerate(lines, 1):
-                if re.match(r"\s*- name:\s*\S*(PASSWORD|SECRET|TOKEN)", line) and number < len(lines) and \
-                        re.match(r"\s*value:", lines[number]):
-                    errors.append(f"{path}:{number}: take this credential from a secretKeyRef, not a literal value.")
+                item = re.match(r"(\s*)- (?:\{\s*)?name:\s*['\"]?([A-Z0-9_]*(PASSWORD|SECRET|TOKEN)[A-Z0-9_]*)", line)
+                if not item:
+                    continue
+                # The env entry: this line, plus deeper-indented lines for block style.
+                body = [line] + list(itertools.takewhile(
+                    lambda next_line: not next_line.strip() or len(next_line) - len(next_line.lstrip()) > len(item[1]),
+                    lines[number:])) if "{" not in line else [line]
+                if not re.search(r"valueFrom:\s*(\{\s*)?\n?\s*secretKeyRef:|valueFrom:\s*\{\s*secretKeyRef:",
+                                 "\n".join(body)):
+                    errors.append(f"{path}:{number}: take {item[2]} from a secretKeyRef, not a literal value.")
+
+    blocks = re.findall(r"^require\s*\((.*?)^\)|^require\s+(\S+ \S+.*)$", read("go.mod"), re.M | re.S) \
+        if "go.mod" in files else []
+    for index, (block, single) in enumerate(blocks):
+        for line in filter(str.strip, (block or single).splitlines()):
+            if ("// indirect" in line) != (index > 0):
+                errors.append(f"go.mod: {line.strip()} belongs in the {'second' if index == 0 else 'first'} require "
+                              "block: direct dependencies first, then one block of // indirect ones.")
 
     spec = "services/tadoku-api/spec/openapi"
     if f"{spec}/root.yaml" in files:

@@ -2845,6 +2845,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProfileUserList"
+        "400":
+          description: >-
+            invalid request, such as a negative page size or a search query that is not valid UTF-8 or contains
+            a NUL character
         "401":
           description: unauthorized
         "403":

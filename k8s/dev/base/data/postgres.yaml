@@ -9,6 +9,8 @@ metadata:
 spec:
   teamId: tadoku
   numberOfInstances: 1
+  # The operator generates each role's credentials in tdk-dev-data. The owner/runtime role split is cooperative
+  # isolation, not hostile multi-tenancy.
   users:
     tadoku_owner: []
     tadoku: []

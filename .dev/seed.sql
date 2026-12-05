@@ -1,3 +1,5 @@
+-- Branch-only contest data the API cannot create: it attaches logs only to started, unfinished contests and
+-- locks scoring from a contest's first day.
 \if :{?tenant}
 \else
   do $$ begin raise exception 'tenant psql variable is required'; end $$;

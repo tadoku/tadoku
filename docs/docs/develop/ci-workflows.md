@@ -7,8 +7,8 @@ description: What each GitHub Actions workflow checks and when it runs, how back
 
 Read this when you need to know what CI checks on a pull request, why a
 workflow ran, how backend CI caches its work or how a Webv3 image reaches
-`prod`. The commands each workflow runs
-are explained in [Toolchain and repository](./toolchain.md).
+`prod`. Gazelle and code generation commands are in
+[Toolchain and repository](./toolchain.md).
 
 All workflows live in `.github/workflows/`.
 
@@ -30,8 +30,6 @@ The scan reads `.trivyignore` at the repository root. Give each ignored
 vulnerability a reason and an `exp:` date, and remove it once the base image
 ships the fix; an expired entry fails the scan again.
 Race tests run separately and never gate publication; see [Race tests](./race-tests.md).
-ARC admits at most five Tadoku build runners, and each backend run takes two;
-resource reservations may keep excess jobs queued.
 
 The runners use the private Bazel HTTP action cache and Lab CA. Pull requests
 read existing results without uploading; trusted non-PR runs populate the cache.
@@ -44,19 +42,7 @@ upload policy applies to all Bazel commands, including dependency resolution
 and queries. The first trusted
 run pays the repository upload cost; later jobs can reuse those results without
 repeating repository generation. This is separate from compiled action caching.
-Each runner Pod prefetches trusted public `main` dependencies while becoming
-idle: frozen module metadata, Gazelle and the OpenAPI generator, plus the
-workflow's digest-pinned service images. Native repository archives and extracted
-source trees use the Pod's private Bazelisk `emptyDir` under
-`/home/runner/bazelisk/repositories`; output roots and Bazel servers remain
-separate and disposable. Source-cache hits differ from HTTP action-cache hits.
-Prewarm failure falls back to ordinary cold setup. The `bazel-prewarm.json`
-receipt in `bazel-performance` records the seed revision, duration and size, or
-reports `cold` when no successful source seed receipt was available. A `ready`
-receipt means repository fetches completed; service-image pulls are best effort.
 
-Local action outputs and service data are disposable per runner. Fork pull
-requests retain GitHub-hosted isolation and cannot use the private runner pool.
 Manual dispatch can select the hosted control for an equivalent-workload
 comparison. `bazel-performance` artifacts retain build profiles and build-event
 JSON; include queue/setup time and publication when comparing complete CI runs.
@@ -109,26 +95,6 @@ images.
 `build-frontend-webv3.yaml` tags `prod` only on an image digest that passed the credentialed browser suite on a development branch tenant. See [Webv3 release gate](./webv3-release-gate.md).
 
 ## Production config contract
-
-Production manifests depend on names and paths that this repository defines:
-runtime environment variables, ingress hosts, probe paths, the auth cookie
-domain and feature flag keys.
-`tools/ci/configcontract/contract.json` lists each item with the files that
-consume it and the text that must appear there.
-`tools/ci/configcontract/check.py` fails and names the item and file when that
-text or file is missing. The text must not be part of a longer name: a key does
-not match a longer key, `HOST=` does not match `APP_HOST=` and `tadoku.app` does
-not match `tadoku.app.example`. When an entry's text ends in punctuation, such
-as a template literal, include its closing delimiter so a suffix cannot extend
-it. Matching ignores comments. An equivalent rewrite of the consuming code, such as
-`process.env['X']` for `process.env.X`, fails until its entry is updated.
-`verify-config-contract.yaml` runs it on every pull request, so it can be a
-required check.
-
-```sh
-python3 tools/ci/configcontract/check.py
-python3 tools/ci/configcontract/self_check.py
-```
 
 When you add, rename or remove an item that production depends on, change the
 production configuration and the contract in step: add one entry line per file

@@ -28,7 +28,6 @@ frontend, gateway and API path: no mocked API, injected identity or auth bypass.
 - Accounts belong to your branch tenant. Use its fixture accounts or
   disposable accounts you own without changing canonical credentials or roles.
   Change only your tenant's roles and Flipt namespace.
-- Finish with `dev down` for your owner.
 
 Changes to dev-cli routing or synchronization must also pass the gates in
 `.dev/acceptance.md`.

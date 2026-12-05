@@ -9,7 +9,7 @@ Read this when a pull request has, or will get, the `deploy` label, when you
 change `.github/workflows/pr-branch.yaml` or
 `.github/workflows/pr-branch-reconcile.yaml`, or when you are asked to verify a
 pull-request branch. [Production branches](./production-branches.md) describes
-the images, hosts, tenant and access every production branch shares.
+the images and access every production branch shares.
 
 The `deploy` label deploys a pull request into `main` beside production.
 `.github/workflows/pr-branch.yaml` authorizes each event on a GitHub-hosted
@@ -60,13 +60,6 @@ addresses. That runner accepts only jobs from `pr-branch.yaml` or
 `pr-branch-reconcile.yaml` on `main`, one at a time, and its network allows only
 DNS, public HTTPS and public TCP/6379 for the isolation check's Valkey reads.
 The homelab repository defines the runner set and its image.
-
-The deploy job brackets `dev up` with the infrastructure repository's
-`argocd/scripts/branch-isolation-check.sh`. A failed `dev up` tears nothing
-down; push a fix or relabel to retry. An isolation FAIL is the only failure
-that tears down, as `torn down by containment`; UNVERIFIED checks are a
-warning. There is no fixed limit on concurrent branches; cluster capacity is
-the limit.
 
 ## The teardown job
 

@@ -76,6 +76,7 @@ concurrency:
 jobs:
   build:
     name: Build Tadoku
+    # ARC admits at most five tadoku-ci runners and each run takes two (build, dev-images); excess jobs queue.
     runs-on: ${{ inputs.runner || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'tadoku-ci' || 'ubuntu-latest') }}
     outputs:
       migration-findings: ${{ steps.migration-safety.outcome == 'failure' }}
@@ -169,6 +170,8 @@ jobs:
           test --remote_download_regex=.*test[.](xml|log)$
           test --test_env=TADOKU_TEST_SERVICES=$services
           EOF
+          # Idle runner Pods prefetch main's module metadata, Gazelle, the OpenAPI generator and service images.
+          # Prewarm failure falls back to cold setup; the receipt then reports cold.
           if test -r "$HOME/bazelisk/repositories/prewarm.json"; then
             cp "$HOME/bazelisk/repositories/prewarm.json" "$RUNNER_TEMP/bazel-prewarm.json"
           else
@@ -309,6 +312,7 @@ jobs:
           done <<< "${BACKEND_IMAGES}"
           exit "${scan_status}"
 
+      # Publication across repositories is not atomic and never rolls back: another image may already be published.
       - name: Publish validated images
         if: github.ref == 'refs/heads/main'
         env:
@@ -317,6 +321,7 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
           bazel run --lockfile_mode=error --config=release //:push_images
 
+      # cgroup snapshots cover setup and the build and test phase, not scheduler or runner-factory queue time.
       - name: Retain CI performance evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

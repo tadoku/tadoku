@@ -1,6 +1,6 @@
 ---
 title: Development environment
-description: How to install dev-cli and run, open, verify and clean up your branch of Tadoku on the shared Talos development cluster.
+description: How to install dev-cli and run, verify and clean up your branch of Tadoku on the shared Talos development cluster.
 ---
 
 # Development environment
@@ -8,11 +8,7 @@ description: How to install dev-cli and run, open, verify and clean up your bran
 Read this when you want to run your branch of webv2, webv3, authv2, Tadoku API or its worker
 on the shared development cluster, or check that a change works there.
 
-dev-cli deploys live branch overlays to the `homelab-talos-dev` Kubernetes
-cluster, beside a shared base that Argo CD keeps running; see
-[Development base](../operations/development-base.md). There is no local
-Kubernetes cluster to run. `.dev/config.yaml` holds the committed configuration:
-hosts, registry and TTL. Always use the `homelab-talos-dev` context for
+Always use the `homelab-talos-dev` context for
 development kubectl commands. Running a branch beside production is covered in
 [Production branches](./production-branches.md);
 [Development data](./development-data.md) covers seed data, branch tenants and
@@ -78,29 +74,7 @@ relative to the merge base with `origin/main`, including uncommitted edits;
 every deployable. Discovery happens once at startup: restart the loop to add a
 service.
 
-A frontend-only overlay reads and writes its branch tenant through the base
-API. Add `--service tadoku-api` when you need to run changed API code. Paper
-styleguide has no live overlay; run it with `cd frontend && pnpm paper-styleguide`.
-
-## Open and inspect your branch
-
-In another terminal, in the same checkout:
-
-```sh
-dev status --owner alice
-dev url --owner alice '/'
-dev url --owner alice --host next.tadoku.dev.lab '/admin'
-dev url --owner alice --host account.tadoku.dev.lab '/login'
-dev logs --owner alice tadoku-api
-```
-
-Flags come before positional paths and service names. Open the printed
-branch-host link, including for deep links; it keeps navigation across apps on
-the same branch, but does not create an overlay or prove readiness. Each
-service independently uses its healthy overlay or the base fallback. Sign in on
-the branch host to get the branch tenant's session.
-
-### Routing headers
+## Routing headers
 
 | Header | Meaning |
 | --- | --- |
@@ -112,33 +86,14 @@ Check `X-Dev-Backend` before testing overlay behavior: the base can serve
 requests for a while after `dev up` prints a link. A frontend-only branch uses
 the base API with its branch tenant, so a base backend header alone does not
 mean canonical data. For writes, verify `X-Dev-Selected` and the persisted
-tenant as well.
-
-### How requests reach your overlay
-
-```text
-browser → Envoy edge → Envoy routing Gateway → webv2 / webv3 / authv2
-                                             → Oathkeeper → Envoy → Tadoku API
-```
-
-The branch hostname wins over any routing header a client supplies. The
-development Oathkeeper signs tenant `tadoku/<route>` for a selected branch and
-`tadoku/prod` otherwise; see
-[Authorization](../architecture/authorization.md). Webv3 and authv2 send
-server-side requests through the public branch host; webv2 sends them to the
-in-cluster Oathkeeper with `X-Dev-Branch`. Either way an API-only selection also
-applies to server-rendered pages.
+tenant as well. The branch hostname wins over any routing header a client
+supplies.
 
 ## Clean up
 
 ```sh
 dev down --owner alice
 ```
-
-`dev down` removes only the current owner and branch's overlays and runs the
-`tenant-teardown` hook. It does not stop the Argo CD base, and Ctrl-C alone
-leaves overlays running. `dev cleanup` and startup clean up expired environments
-across owners.
 
 - If teardown fails, its marker and tenant row remain for diagnosis. Rerun
   `dev down`, or `dev cleanup` for expired routes; never force removal of the
@@ -158,8 +113,6 @@ across owners.
 - Backend restarts can briefly return 503 while fallback catches up.
 - Without a running `dev up`, replacement pods start from their image, not the
   synced source.
-- If an ignored `.dev/config.json` exists next to `.dev/config.yaml`, dev-cli
-  rejects the ambiguous defaults. Move it into an override file.
 - For a shared-base failure, inspect the Argo CD application and follow
   [Development base](../operations/development-base.md). Do not restart or
   delete shared databases as a troubleshooting shortcut.

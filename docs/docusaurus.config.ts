@@ -7,7 +7,6 @@ import type * as Preset from '@docusaurus/preset-classic';
 import type * as OpenApiPlugin from 'docusaurus-plugin-openapi-docs';
 
 const llmsSections: [string, string][] = [
-  ['Start here', 'index'],
   ['Develop', 'develop'],
   ['Architecture', 'architecture'],
   ['Decisions', 'adr'],

@@ -84,10 +84,9 @@ function scan(node, found, nested = false, helper = undefined) {
     return found
   }
   if (node.type === 'CallExpression' && subscriptions.has(calleeName(node.callee))) found.calls.push(node)
-  // Where the effect runs a named helper: a call of it, or a call that takes it as a callback, except a subscribing
-  // call, whose own subscription owns what the helper starts.
-  if (helper && !nested && node.type === 'CallExpression' && ((node.callee.type === 'Identifier' && node.callee.name === helper) ||
-    (!subscriptions.has(calleeName(node.callee)) && node.arguments.some(arg => arg.type === 'Identifier' && arg.name === helper)))) {
+  // Where the effect runs a named helper, at any depth: a call of it, or a call that takes it as a callback.
+  if (helper && node.type === 'CallExpression' && ((node.callee.type === 'Identifier' && node.callee.name === helper) ||
+    node.arguments.some(arg => arg.type === 'Identifier' && arg.name === helper))) {
     (found.invocations ??= []).push(node)
   }
   if (node.type === 'ReturnStatement' && !nested) found.returns.push(node)
@@ -108,8 +107,12 @@ const indexIn = (block, node) => block.body.findIndex(statement => statement.ran
 /** The name a helper function defined in the effect is called by, or undefined. */
 const helperName = fn => fn.id?.name ?? (fn.parent?.type === 'VariableDeclarator' ? fn.parent.id.name : undefined)
 
+// A subscription's own cleanup stops it from firing again, which stops only one-shot timers it started.
+const oneShot = new Set(['setTimeout', 'requestAnimationFrame'])
+
 /** A later return in the subscribing call's own block, or a block around it, so every path that subscribes cleans up. */
-function cleanedUp(call, calls, returns, callback) {
+function cleanedUp(call, calls, returns, callback, kind = calleeName(call.callee), depth = 0) {
+  if (depth > 4) return false
   // `return store.subscribe(on)` returns the unsubscribe function for that subscription.
   if (calleeName(call.callee) === 'subscribe' && returns.some(statement => unwrap(statement.argument) === call)) return true
   let helper
@@ -119,18 +122,26 @@ function cleanedUp(call, calls, returns, callback) {
   if (!helper) return pathCleanedUp(call, calls, returns, callback)
   const name = helperName(helper)
   if (!name) {
-    // An inline callback of a subscribing call runs when that subscription fires, and its owner cleans up; any other,
-    // such as the callback of elements.forEach, runs where it is written.
+    // An inline callback of a subscribing call runs when that subscription fires; any other, such as the callback of
+    // elements.forEach or promise.then, runs where it is written.
     const owner = helper.parent
-    if (owner?.type === 'CallExpression' && owner.arguments.includes(helper) && subscriptions.has(calleeName(owner.callee))) return true
+    if (owner?.type === 'CallExpression' && owner.arguments.includes(helper) && subscriptions.has(calleeName(owner.callee))) return oneShot.has(kind)
     return pathCleanedUp(helper, calls, returns, callback)
   }
-  // A named helper subscribes where the effect runs it, and `return helper(...)` returns the unsubscribe function
-  // the helper returns.
-  const runs = scan(callback.body, { calls: [], returns: [] }, false, name).invocations ?? []
+  // A named helper subscribes wherever the effect runs it, and `return helper(...)` returns the cleanup the helper
+  // returns.
+  const runs = (scan(callback.body, { calls: [], returns: [] }, false, name).invocations ?? [])
+    .filter(run => (run.range[0] < helper.range[0] || run.range[1] > helper.range[1]) &&
+      // The cleanup the effect returns runs at unmount, as with removeEventListener("scroll", helper).
+      !returns.some(statement => functionTypes.has(statement.argument?.type) &&
+        statement.argument.range[0] <= run.range[0] && run.range[1] <= statement.argument.range[1]))
   const handsBack = returnsCleanup(helper, call)
-  return runs.every(run => (handsBack && returns.some(statement => unwrap(statement.argument) === run)) ||
-    pathCleanedUp(run, calls, returns, callback))
+  return runs.every(run => {
+    const passed = !(run.callee.type === 'Identifier' && run.callee.name === name)
+    if (passed && subscriptions.has(calleeName(run.callee))) return oneShot.has(kind)
+    if (handsBack && returns.some(statement => unwrap(statement.argument) === run)) return true
+    return cleanedUp(run, calls, returns, callback, kind, depth + 1)
+  })
 }
 
 /** Whether every path of a helper returns a cleanup for `call`: the subscription itself, or a cleanup it builds. */

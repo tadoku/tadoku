@@ -39,7 +39,7 @@ fi
 if has '^services/tadoku-api/(sql|migrations)/|(^|/)sqlc\.yaml$'; then
   run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated
 fi
-if has '^services/tadoku-api/spec/openapi/'; then
+if has '^services/tadoku-api/spec/(openapi/|[^/]+-codegen\.yaml$)|^services/[^/]+/spec/openapi\.yaml$|^tools/oapi-codegen/|^scripts/generate-openapi\.sh$'; then
   run unchanged ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi
   run "cd docs && pnpm install --frozen-lockfile && pnpm api:check"
   run "cd frontend && pnpm install --frozen-lockfile && pnpm --filter api-client check:generated && pnpm --filter api-client test"

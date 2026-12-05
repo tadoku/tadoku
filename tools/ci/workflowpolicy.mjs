@@ -39,7 +39,8 @@ const PROD_BRANCH_JOBS = new Set(['pr-branch-called-deploy.yaml deploy', 'pr-bra
 const MAIN = "github.ref == 'refs/heads/main'"
 // A dev command at a command position: a line start, after $( or a separator, or after env -u NAME.
 const DEV = /(?:^|\$\(|[;&|]\s*|\benv(?:\s+-u\s+\S+)+\s+)dev\s+([a-z-]+)(.*)/
-const PUSH = /\bdocker\s+(?:image\s+)?push\b|\bimagetools\s+create\b|publish-image\.sh|\bbazel\s+run\b.*\bpush/
+const PUSH =
+  /\bdocker\s+(?:image\s+)?push\b|\bimagetools\s+create\b|publish-image\.sh|\bbazel\s+run\b.*\bpush|\bbuildx\s+(?:build|bake)\b.*(?:--push\b|type=registry|push=true)/
 const RELEASE_TAG = /(?::|--tag[ =]+)["']?(?:latest|prod)\b/
 
 const dir = resolve(process.argv[2] ?? '.github/workflows')
@@ -99,7 +100,8 @@ for (const [file, wf] of Object.entries(workflows)) {
     for (const [index, step] of steps(job).entries()) {
       const at = `${where} step ${step.name ?? index + 1}`
       if (/\$\{\{/.test(text(step.run))) fail(at, 'ops-87', 'pass the expression through env instead of writing it into the script')
-      const release = /\bbazel\s+run\b.*\bpush/.test(text(step.run)) || RELEASE_TAG.test(text(step.run) + text(step.with))
+      const release = /\bbazel\s+run\b.*\bpush/.test(text(step.run)) || RELEASE_TAG.test(text(step.run) + text(step.with)) ||
+        /^(latest|prod)$/m.test(Object.values({ ...wf.env, ...job.env, ...step.env }).map(text).join('\n'))
       if (pushes(step) && release && (!(mainOnlyIf(step.if) || mainOnly(wf, name)) || triggers(wf).includes('pull_request_target'))) {
         fail(at, 'ops-9', `push latest, prod or release images only under if: ${MAIN}`)
       }
@@ -110,16 +112,22 @@ for (const [file, wf] of Object.entries(workflows)) {
 
 // ops-1
 const wrapper = workflows['verify-bazel-wrapper.yaml']
-if (!wrapper || !triggers(wrapper).includes('pull_request') || Object.keys(wrapper.on.pull_request ?? {}).some((key) => /paths/.test(key))) {
-  fail('verify-bazel-wrapper.yaml', 'ops-1', 'run on every pull request, without a path filter')
+if (!wrapper || !triggers(wrapper).includes('pull_request') || Object.keys(wrapper.on.pull_request ?? {}).length) {
+  fail('verify-bazel-wrapper.yaml', 'ops-1', 'run on every pull request, with no paths, branches or types filter')
+}
+for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
+  const runs = jobs(wrapper ?? {}).some(([, job]) => !job.if && steps(job).some((s) => !s.if && text(s.run).includes(`tools/ci/${check}`)))
+  if (!runs) fail('verify-bazel-wrapper.yaml', 'ops-1', `run tools/ci/${check} in a step and job with no if`)
 }
 
 // ops-2
 {
   const job = workflows['build-bazel.yaml']?.jobs?.build
   const step = steps(job ?? {}).find((s) => /\.\/scripts\/generate-openapi\.sh/.test(text(s.run)))
-  if (!step || job.if || step.if || step['continue-on-error'] || !/git diff --exit-code/.test(text(step.run))) {
-    fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh and git diff --exit-code in one step with no if or continue-on-error')
+  const diff = /git diff --exit-code -- (.*)/.exec(text(step?.run))?.[1].split(/\s+/) ?? []
+  const covered = ['services/tadoku-api/spec/openapi.yaml', 'services/tadoku-api/generated/openapi'].every((path) => diff.includes(path))
+  if (!step || job.if || step.if || step['continue-on-error'] || !covered) {
+    fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh, then git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi, in one step with no if or continue-on-error')
   }
 }
 
@@ -127,7 +135,9 @@ if (!wrapper || !triggers(wrapper).includes('pull_request') || Object.keys(wrapp
 {
   const wf = workflows['build-frontend-webv3.yaml'] ?? { jobs: {} }
   const promote = wf.jobs.promote ?? {}
-  const decided = steps(promote).findIndex((s) => /\$TESTED != "\$CANDIDATE"/.test(text(s.run)) && /exit 1/.test(text(s.run)))
+  const decided = steps(promote).findIndex(
+    (s) => !s.if && !s['continue-on-error'] && /\$TESTED != "\$CANDIDATE"/.test(text(s.run)) && /exit 1/.test(text(s.run)),
+  )
   for (const [name, job] of jobs(wf)) {
     for (const [index, step] of steps(job).entries()) {
       if (!pushes(step) || !/:prod\b/.test(text(step.run) + text(step.with))) continue
@@ -139,7 +149,7 @@ if (!wrapper || !triggers(wrapper).includes('pull_request') || Object.keys(wrapp
         decided < index &&
         !/\b(always|failure)\(/.test(condition(step.if)) &&
         /@\$CANDIDATE\b/.test(text(step.run))
-      if (!ok) fail(`build-frontend-webv3.yaml ${name}`, 'ops-10', 'tag prod only in promote, which needs gate, after a step that fails unless $TESTED (the gate\'s tested_digest) equals $CANDIDATE, on $CANDIDATE')
+      if (!ok) fail(`build-frontend-webv3.yaml ${name}`, 'ops-10', 'tag prod only in promote, which needs gate, after an unconditional step without continue-on-error that fails unless $TESTED (the gate\'s tested_digest) equals $CANDIDATE, on $CANDIDATE')
     }
   }
 }
@@ -157,7 +167,13 @@ if (!wrapper || !triggers(wrapper).includes('pull_request') || Object.keys(wrapp
 // ops-88: pull_request_target workflows and the workflows they call.
 for (const [file, wf] of Object.entries(workflows)) {
   if (!triggers(wf).includes('pull_request_target')) continue
-  const reached = [file, ...jobs(wf).map(([, job]) => /^\.\/\.github\/workflows\/(.+)$/.exec(job.uses ?? '')?.[1]).filter(Boolean)]
+  const reached = new Set([file])
+  for (const target of reached) {
+    for (const [, job] of jobs(workflows[target] ?? {})) {
+      const local = /^\.\/\.github\/workflows\/(.+)$/.exec(job.uses ?? '')?.[1]
+      if (local) reached.add(local)
+    }
+  }
   for (const target of reached) {
     for (const [name, job] of jobs(workflows[target] ?? {})) {
       for (const [index, step] of steps(job).entries()) {

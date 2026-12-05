@@ -50,6 +50,8 @@ test('the checked-in workflows pass', () => {
 
 test('ops-1: the Bazel wrapper check runs on every pull request', () => {
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['  pull_request:\n', '  pull_request:\n    paths: ["tools/bazel"]\n']] })
+  fails('ops-1', { 'verify-bazel-wrapper.yaml': [['  pull_request:\n', '  pull_request:\n    types: [closed]\n']] })
+  fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - name: Verify image publication authentication\n', "      - name: Verify image publication authentication\n        if: github.event_name != 'pull_request'\n"]] })
 })
 
 const openapi = '      - name: Verify Tadoku API OpenAPI generation\n'
@@ -57,11 +59,13 @@ test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        if: github.event_name == 'push'\n`]] })
   fails('ops-2', { 'build-bazel.yaml': [['          git diff --exit-code -- services/tadoku-api/spec', '          echo']] })
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        continue-on-error: true\n`]] })
+  fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml\n']] })
 })
 
 test('ops-9: only main pushes prod or latest tags', () => {
   // The commit tag on dev/ branches is allowed; the checked-in webv2 workflow pushes it.
   fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"', '--tag "$GITHUB_SHA" --tag latest']] })
+  fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"\n', '--tag "$GITHUB_SHA" --tag "$EXTRA"\n'], ['          GHCR_TOKEN:', '          EXTRA: prod\n          GHCR_TOKEN:']] })
   fails('ops-9', {
     'build-frontend-webv2.yaml': [["        if: github.ref == 'refs/heads/main'\n", "        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/')\n"]],
   })
@@ -72,6 +76,8 @@ test('ops-10: Webv3 prod moves only to the digest the gate tested', () => {
   fails('ops-10', { 'build-frontend-webv3.yaml': [['    needs: [publish, gate]\n', '    needs: [publish]\n']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['needs.gate.outputs.tested_digest', 'needs.publish.outputs.digest']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['$TESTED != "$CANDIDATE" || ', '']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', '      - name: Decide\n        continue-on-error: true\n']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', "      - name: Decide\n        if: env.DRY_RUN == 'true'\n"]] })
   fails('ops-10', {
     'build-frontend-webv3.yaml': [["      - name: Tag the tested digest prod\n        if: ${{ success() && !cancelled() && env.DRY_RUN != 'true' }}", "      - name: Tag the tested digest prod\n        if: ${{ always() && env.DRY_RUN != 'true' }}"]],
   })
@@ -91,6 +97,11 @@ test('ops-88: nothing reachable from pull_request_target saves a cache or upload
   fails('ops-88', { 'pr-branch-called-deploy.yaml': [['          cache-save: false\n', '          cache-save: true\n']] })
   fails('ops-88', { 'pr-branch-called-teardown.yaml': [['          cache-save: false\n', '']] })
   fails('ops-88', { 'pr-branch-called-deploy.yaml': [['          cache: false\n', '          cache: true\n']] })
+  // Two hops: pr-branch.yaml calls the deploy workflow, which calls another local workflow.
+  fails('ops-88', {
+    'pr-branch-called-deploy.yaml': [['jobs:\n', 'jobs:\n  nested:\n    uses: ./.github/workflows/nested.yaml\n']],
+    'nested.yaml': 'name: nested\non:\n  workflow_call:\npermissions: {}\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809\n        with: {key: x, path: x}\n',
+  })
   fails('ops-88', {
     'pr-branch-called-deploy.yaml': [['      - name: Install dev-cli\n', '      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with: {name: x, path: x}\n      - name: Install dev-cli\n']],
   })
@@ -137,6 +148,8 @@ test('ops-145: only the main-only Webv3 gate job uses the release-gate runner', 
 test('ops-150: only the allowlisted jobs publish images or write packages', () => {
   fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    permissions:\n      packages: write\n    steps:\n      - run: docker push ghcr.io/tadoku/tadoku/x:abc\n') })
   fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: docker push example.com/x:abc\n') })
+  fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: docker buildx build --push -t example.com/x:abc .\n') })
+  fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: docker buildx build --output type=registry -t example.com/x:abc .\n') })
   fails('ops-150', { 'x.yaml': 'name: x\non:\n  pull_request:\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n' })
   fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    permissions: write-all\n    steps:\n      - run: "true"\n') })
 })

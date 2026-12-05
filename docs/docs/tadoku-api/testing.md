@@ -62,8 +62,9 @@ separately.
   [Time in tests](./http-e2e.md#time-in-tests). Split a slow serial target with
   `shard_count`.
 - A `testing/synctest` bubble never uses any pool or client opened outside it,
-  also not through a helper. The checks see only the bubble's own body, and
-  outside `e2e/` only its pools and listeners.
+  also not through a helper, and starts listeners outside the bubble. The
+  checks see only the bubble's own body, and outside `e2e/` only its pools and
+  listeners.
 
 ## Property tests
 

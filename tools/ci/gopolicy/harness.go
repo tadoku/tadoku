@@ -177,7 +177,8 @@ func bubbleRules(s *source, bubble *ast.FuncLit, reported map[token.Pos]bool, e2
 				report(node, "a bubble opens and closes its own pools; never use one opened outside it")
 			}
 		case *ast.CallExpr:
-			if s.is(node.Fun, "net", "Listen", "ListenTCP") || isIdent(node.Fun, "emailSMTPServer") {
+			if s.is(node.Fun, "net", "Listen", "ListenTCP") || isIdent(node.Fun, "emailSMTPServer") ||
+				isIdent(node.Fun, "startSMTPFixture") {
 				report(node, "start listeners such as the SMTP fixture outside the bubble")
 			}
 			if !e2e {
@@ -224,7 +225,8 @@ func capturedPool(s *source, ident *ast.Ident) bool {
 				return poolSource(s, decl.Values[i])
 			}
 		}
-		return s.is(starOf(decl.Type), "github.com/jackc/pgx/v5/pgxpool", "Pool")
+		return s.is(starOf(decl.Type), "github.com/jackc/pgx/v5/pgxpool", "Pool") ||
+			s.is(decl.Type, "github.com/valkey-io/valkey-go", "Client")
 	}
 	return false
 }
@@ -249,6 +251,7 @@ func poolSource(s *source, expr ast.Expr) bool {
 	call, ok := expr.(*ast.CallExpr)
 	return ok && (s.is(call.Fun, "github.com/jackc/pgx/v5/pgxpool", "New", "NewWithConfig") ||
 		s.is(call.Fun, "github.com/valkey-io/valkey-go", "NewClient") ||
+		s.is(call.Fun, apiModule+"infra/valkey", "Open") ||
 		isIdent(call.Fun, "bubbleAppPool") || isIdent(call.Fun, "bubbleOwnerPool") ||
 		isIdent(call.Fun, "openBubblePool"))
 }

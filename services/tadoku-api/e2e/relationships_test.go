@@ -159,12 +159,16 @@ func requireProductionBaseline(t testing.TB, relationship fixtureRelationship) {
 	}
 }
 
-// checkTokenBaseline fails a request whose bearer token names a production baseline subject unless the case
-// declares that relationship as its baseline, a case whose declared baseline is not its token's subject, and a
-// declared baseline tadoku/prod no longer holds, so a case proving a production grant or ban stays in production
-// cannot pass without testing it.
+// checkTokenBaseline fails a request whose bearer token names a production baseline subject unless the case declares
+// that relationship as its baseline, a declared case that sends other than exactly one Authorization value or whose
+// token's subject is not its baseline's, and a declared baseline tadoku/prod no longer holds, so a case proving a
+// production grant or ban stays in production cannot pass without testing it.
 func checkTokenBaseline(t testing.TB, declared *fixtureRelationship, request *http.Request) {
 	t.Helper()
+	if values := request.Header.Values("Authorization"); declared != nil && len(values) != 1 {
+		t.Fatalf("a baseline case sends exactly one bearer token, so the router authenticates its subject; got %d "+
+			"Authorization values", len(values))
+	}
 	var subjects []string
 	var named *fixtureRelationship
 	for _, value := range request.Header.Values("Authorization") {
@@ -246,6 +250,9 @@ func TestScenarioRequestsCheckTheirTokensProductionBaseline(t *testing.T) {
 	lowercase.Header.Set("Authorization", "bearer "+token)
 	second := readHTTPRequest(t, "testdata/BannedUsers/200_test_production_admin")
 	second.Header["Authorization"] = []string{"Bearer malformed", "Bearer " + token}
+	two := readHTTPRequest(t, "testdata/BannedUsers/200_test_production_ban_not_inherited")
+	member := readHTTPRequest(t, "testdata/BannedUsers/200_admin").Header.Get("Authorization")
+	two.Header["Authorization"] = []string{member, two.Header.Get("Authorization")}
 	check := func(declared *fixtureRelationship, request *http.Request) []string {
 		return observe(t, func(t testing.TB) { checkTokenBaseline(t, declared, request) })
 	}
@@ -261,6 +268,12 @@ func TestScenarioRequestsCheckTheirTokensProductionBaseline(t *testing.T) {
 		{name: "undeclared baseline subject", request: admin, want: "run the case with runBaselineCase"},
 		{name: "lowercase scheme", request: lowercase, want: "run the case with runBaselineCase"},
 		{name: "baseline subject in a later header", request: second, want: "run the case with runBaselineCase"},
+		{
+			name:     "a declared case sending two tokens",
+			declared: &productionBan,
+			request:  two,
+			want:     "exactly one bearer",
+		},
 		{name: "another user's token", declared: &productionAdmin, request: guest, want: "its token's subject"},
 		{name: "the other baseline", declared: &productionAdmin, request: banned, want: "its token's subject"},
 	} {

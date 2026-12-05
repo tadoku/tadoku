@@ -15,6 +15,14 @@ func TestAnalyzeBubblesOutsideE2E(t *testing.T) {
 			want: []string{"e2e-bubble", "e2e-bubble", "e2e-bubble"},
 		},
 		{
+			name: "an SMTP fixture started inside its bubble",
+			path: api + "infra/smtp/smtp_test.go",
+			source: "package smtp_test\n\nimport (\n\t\"testing\"\n\t\"testing/synctest\"\n)\n\n" +
+				"func TestX(t *testing.T) {\n\tsynctest.Test(t, func(t *testing.T) {\n" +
+				"\t\tconfig, _ := startSMTPFixture(t, true)\n\t\tuse(config)\n\t})\n}\n",
+			want: []string{"e2e-bubble"},
+		},
+		{
 			name: "an SMTP test listening inside its bubble",
 			path: api + "infra/smtp/smtp_test.go",
 			source: "package smtp_test\n\nimport (\n\t\"net\"\n\t\"testing\"\n\t\"testing/synctest\"\n)\n\n" +
@@ -40,6 +48,7 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 		"\t\"github.com/tadoku/tadoku/services/tadoku-api/app/tenantlifecycle\"\n" +
 		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n" +
 		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres\"\n" +
+		"\tvalkeyinfra \"github.com/tadoku/tadoku/services/tadoku-api/infra/valkey\"\n" +
 		"\tvalkeygo \"github.com/valkey-io/valkey-go\"\n)\n\n"
 	const path = api + "e2e/x_test.go"
 	runRuleCases(t, []ruleCase{
@@ -190,6 +199,15 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 				"func TestX(t *testing.T) {\n\tclient, _ := valkeygo.NewClient(option)\n" +
 				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(client)\n\t})\n}\n",
 			want: []string{"e2e-owner-pool", "e2e-bubble"},
+		},
+		{
+			name: "Valkey clients declared or opened through infra before the bubble",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\tvar client valkeygo.Client\n" +
+				"\tclient, _ = valkeygo.NewClient(option)\n" +
+				"\topened, _ := valkeyinfra.Open(t.Context(), url, timeout)\n" +
+				"\tsynctest.Test(t, func(t *testing.T) {\n\t\tuse(client, opened)\n\t})\n}\n",
+			want: []string{"e2e-bubble", "e2e-bubble"},
 		},
 		{
 			name: "a suite Valkey client handed to a bubble as a parameter",

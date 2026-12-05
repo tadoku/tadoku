@@ -161,6 +161,17 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			want: []string{"serial-mutation"},
 		},
 		{
+			name: "Flipt constructors referenced in tables, returns, closures and maps",
+			path: api + "infra/flipt/x_test.go",
+			source: "package flipt\n\nimport \"testing\"\n\n" +
+				"var openReal = func(ctx context.Context) { _, _ = New(ctx, cfg, nil) }\n\n" +
+				"func realFactory() clientFactory {\n\treturn New\n}\n\n" +
+				"func TestX(t *testing.T) {\n\tfor _, test := range []struct{ factory any }{{factory: New}} {\n" +
+				"\t\tt.Run(\"x\", func(t *testing.T) {\n\t\t\tt.Parallel()\n\t\t\tuse(test.factory)\n\t\t})\n\t}\n" +
+				"\tuse(map[string]any{\"real\": NewProvider}, client.New)\n}\n",
+			want: []string{"serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation"},
+		},
+		{
 			name: "production helpers that open a real SDK engine",
 			path: api + "infra/flipt/x_test.go",
 			source: "package flipt\n\nimport \"testing\"\n\n" +

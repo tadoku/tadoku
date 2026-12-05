@@ -28,7 +28,11 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 	owners := []ast.Node{function}
 	guards := map[ast.Node][]token.Pos{function: directGuards(s, function.Type, function.Body)}
 	var mutations []ast.Node
+	named := map[*ast.Ident]bool{}
 	ast.Inspect(function.Body, func(node ast.Node) bool {
+		if reference, ok := node.(ast.Expr); ok && fliptReference(s, reference, named) {
+			mutations = append(mutations, node)
+		}
 		switch node := node.(type) {
 		case *ast.FuncLit:
 			if len(testParams(s, node.Type)) > 0 {
@@ -42,9 +46,6 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 					mutations = append(mutations, node)
 				}
 			}
-			if slices.ContainsFunc(node.Rhs, func(value ast.Expr) bool { return fliptConstructor(s, value) }) {
-				mutations = append(mutations, node)
-			}
 		case *ast.KeyValueExpr:
 			if isIdent(node.Key, "FliptEnabled") && !isIdent(node.Value, "false") {
 				mutations = append(mutations, node)
@@ -55,8 +56,7 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 			}
 		case *ast.CallExpr:
 			switch {
-			case s.is(node.Fun, "github.com/google/uuid", "SetRand") || fliptConstructor(s, node.Fun) ||
-				slices.ContainsFunc(node.Args, func(arg ast.Expr) bool { return fliptConstructor(s, arg) }):
+			case s.is(node.Fun, "github.com/google/uuid", "SetRand"):
 				mutations = append(mutations, node)
 			case e2e && scenario && s.is(node.Fun, apiModule+"app/worker", "NewApplication"):
 			case e2e && sharedFixtureCall(s, node):
@@ -173,7 +173,13 @@ func fliptAliases(s *source) {
 		}
 		for _, spec := range general.Specs {
 			for _, value := range spec.(*ast.ValueSpec).Values {
-				if fliptConstructor(s, value) {
+				named, found := map[*ast.Ident]bool{}, false
+				ast.Inspect(value, func(node ast.Node) bool {
+					reference, ok := node.(ast.Expr)
+					found = found || ok && fliptReference(s, reference, named)
+					return !found
+				})
+				if found {
 					s.report(value.Pos(), "serial-mutation",
 						"call the Flipt constructor in the test that guards it with serialtest.Require, not through a "+
 							"package-level variable")
@@ -181,6 +187,24 @@ func fliptAliases(s *source) {
 			}
 		}
 	}
+}
+
+// fliptReference reports whether expr refers to a Flipt constructor, called or not: a constructor kept in a table, map,
+// closure or return value still opens a real client wherever it runs. named collects the selector names and literal
+// keys it has seen, so neither counts again as a bare identifier.
+func fliptReference(s *source, expr ast.Expr, named map[*ast.Ident]bool) bool {
+	switch expr := expr.(type) {
+	case *ast.SelectorExpr:
+		named[expr.Sel] = true
+		return fliptConstructor(s, expr)
+	case *ast.KeyValueExpr:
+		if key, ok := expr.Key.(*ast.Ident); ok {
+			named[key] = true
+		}
+	case *ast.Ident:
+		return !named[expr] && fliptConstructor(s, expr)
+	}
+	return false
 }
 
 // fliptConstructor reports a function that may create a real Flipt SDK client, called or passed on as a factory:

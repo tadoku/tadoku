@@ -59,6 +59,10 @@ for model in services/tadoku-api/spec/tla/*.tla; do
   [[ -f $model ]] || continue
   model_changed=false
   grep -qxF "$model" <<<"$changed" && model_changed=true
+  if ! grep -qE '^\\\* Sources:' "$model"; then
+    echo "::error file=$model::$model has no \"\\* Sources:\" header block naming the files it describes."
+    status=1
+  fi
   while read -r source; do
     if [[ ! -e $source ]]; then
       echo "::error file=$model::$model names $source, which does not exist; update the model's header."

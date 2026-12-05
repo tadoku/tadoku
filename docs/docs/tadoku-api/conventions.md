@@ -166,8 +166,8 @@ The following rules decide where each check belongs.
 - Pass concrete application-owned collaborators through constructors.
 - Introduce a narrow, consumer-owned interface only for a genuine provider or
   layer boundary with multiple implementations, or for the port that core logic
-  in `internal/` declares for state it cannot import; see
-  [Cross-cutting concerns](../architecture/cross-cutting-concerns.md). Never
+  in `internal/` declares for state it cannot import (see the header of
+  `.depolicy.yaml`). Never
   add an interface, including
   a feature or repository interface, solely to inject mocks. Exercise concrete
   providers through their boundary tests and HTTP E2Es.

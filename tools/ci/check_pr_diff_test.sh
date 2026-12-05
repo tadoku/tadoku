@@ -91,7 +91,9 @@ tla() {
   git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
   local path
   for path in "$@"; do
-    if [[ $path == rm:* ]]; then
+    if [[ $path == no-sources ]]; then
+      sed -i 's/Sources:/Source files:/' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    elif [[ $path == rm:* ]]; then
       rm "$repo/${path#rm:}"
     else
       printf '\n' >>"$repo/$path"
@@ -114,6 +116,7 @@ tla pass "model source changed under the tla-unaffected label" true services/tad
 tla pass "file no model names" false services/tadoku-api/app/other.go
 tla fail "model source outside services changed without its model" false k8s/cache.yaml
 tla fail "root-level model source changed without its model" false go.mod
+tla fail "model without a Sources block" false no-sources
 tla fail "model names a source that no longer exists" false \
   rm:services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
 

@@ -148,6 +148,21 @@ const motionTokens = classRule('Disallow motion utilities that bypass Paper moti
 const noPartSelectors = classRule("Disallow arbitrary variants that select Paper's internal parts", partSelectorProblem)
 const noDarkColours = classRule('Disallow dark: colour twins; Paper colours switch with data-theme', darkColourProblem)
 
+/** Whether a value reaches a class attribute or class call as a class, not as a condition or comparison operand. */
+function suppliesClass(node) {
+  for (let current = node, parent = node.parent; parent; current = parent, parent = parent.parent) {
+    if (parent.type === 'JSXExpressionContainer' || parent.type === 'JSXAttribute') return true
+    if (parent.type === 'CallExpression') return parent.callee !== current
+    if (parent.type === 'ConditionalExpression') { if (parent.test === current) return false; continue }
+    if (parent.type === 'LogicalExpression') { if (parent.operator === '&&' && parent.left === current) return false; continue }
+    if (['ArrayExpression', 'TemplateLiteral', 'SpreadElement'].includes(parent.type)) continue
+    if (parent.type === 'Property' && parent.value === current) continue
+    if (parent.type === 'ObjectExpression') continue
+    return false
+  }
+  return false
+}
+
 const staticClassName = /([cC]lass(Name|es)?|_CLASS(_NAME|ES)?)$/
 const isStaticString = (node) => (node?.type === 'Literal' && typeof node.value === 'string') || (node?.type === 'TemplateLiteral' && node.expressions.length === 0)
 
@@ -165,7 +180,7 @@ const noClassFragments = {
         else strings.set(node.id.name, node)
       },
       Identifier(node) {
-        if (node.parent?.type !== 'VariableDeclarator' && isClassContext(node)) classReads.add(node.name)
+        if (suppliesClass(node) && isClassContext(node)) classReads.add(node.name)
       },
       'Program:exit'() {
         for (const [name, node] of strings) if (classReads.has(name)) report(node)

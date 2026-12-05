@@ -122,7 +122,13 @@ const sessionOrRedirect = {
       'Program:exit'(program) {
         const exported = program.body.find(statement => statement.type === 'ExportDefaultDeclaration')?.declaration
         const page = exported?.type === 'Identifier' ? declarationOf(program, exported.name) : exported
-        const inside = call => page && call.range[0] >= page.range[0] && call.range[1] <= page.range[1]
+        const functions = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
+        const owner = call => {
+          let current = call.parent
+          while (current && !functions.has(current.type)) current = current.parent
+          return current
+        }
+        const inside = call => page && owner(call) === page
         if (!calls.some(inside)) context.report({node: program, message: `${name} is neither protected with useSessionOrRedirect() in its default-exported page nor listed in legacy/session-or-redirect's public pages`})
       },
     }

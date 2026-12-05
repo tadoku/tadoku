@@ -74,22 +74,32 @@ export const noEffect = {
 const subscriptions = new Set(['setTimeout', 'setInterval', 'requestAnimationFrame', 'addEventListener', 'observe', 'subscribe'])
 const calleeName = callee => callee.type === 'Identifier' ? callee.name : callee.type === 'MemberExpression' ? propertyName(callee.property) : undefined
 
-function subscribes(node) {
-  if (!node || typeof node !== 'object') return false
-  if (Array.isArray(node)) return node.some(subscribes)
-  if (node.type === 'CallExpression' && subscriptions.has(calleeName(node.callee))) return true
-  return Object.entries(node).some(([key, value]) => key !== 'parent' && value && typeof value === 'object' && subscribes(value))
-}
-
 const functionTypes = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
 
-/** Whether the callback returns a value anywhere in its own body, such as a cleanup inside the branch that subscribed. */
-function returnsValue(node) {
-  if (!node || typeof node !== 'object') return false
-  if (Array.isArray(node)) return node.some(returnsValue)
-  if (functionTypes.has(node.type)) return false
-  if (node.type === 'ReturnStatement' && node.argument) return true
-  return Object.entries(node).some(([key, value]) => key !== 'parent' && value && typeof value === 'object' && returnsValue(value))
+/** Collects subscribing calls anywhere in the callback, and the returns that belong to the callback itself. */
+function scan(node, found, nested = false) {
+  if (!node || typeof node !== 'object') return found
+  if (Array.isArray(node)) {
+    node.forEach(child => scan(child, found, nested))
+    return found
+  }
+  if (node.type === 'CallExpression' && subscriptions.has(calleeName(node.callee))) found.calls.push(node)
+  if (node.type === 'ReturnStatement' && !nested) found.returns.push(node)
+  const inner = nested || functionTypes.has(node.type)
+  for (const [key, value] of Object.entries(node)) if (key !== 'parent' && value && typeof value === 'object') scan(value, found, inner)
+  return found
+}
+
+// `return`, `return undefined`, `return null` or `return void x` stops nothing.
+const stopsSomething = argument => argument && argument.type !== 'Literal' && !(argument.type === 'Identifier' && argument.name === 'undefined') && !(argument.type === 'UnaryExpression' && argument.operator === 'void')
+
+/** A later return in the subscribing call's own block, or a block around it, so every path that subscribes cleans up. */
+function cleanedUp(call, returns, callback) {
+  const blocks = new Set()
+  for (let current = call.parent; current && current !== callback; current = current.parent) {
+    if (current.type === 'BlockStatement') blocks.add(current)
+  }
+  return returns.some(statement => blocks.has(statement.parent) && statement.range[0] > call.range[1] && stopsSomething(statement.argument))
 }
 
 /** An effect that starts a timer, listener, observer or subscription returns the cleanup that stops it. */
@@ -103,10 +113,14 @@ export const effectCleanup = {
         if (!effects.has(calleeName(node.callee))) return
         const callback = node.arguments[0]
         if (callback?.type !== 'ArrowFunctionExpression' && callback?.type !== 'FunctionExpression') return
-        if (!subscribes(callback.body)) return
-        // An expression body returns its value: a cleanup function, or what `subscribe` returns, which unsubscribes.
-        const cleans = callback.body.type === 'BlockStatement' ? returnsValue(callback.body) : functionTypes.has(callback.body.type) || (callback.body.type === 'CallExpression' && calleeName(callback.body.callee) === 'subscribe')
-        if (!cleans) context.report({node: callback, messageId: 'missing'})
+        if (callback.body.type !== 'BlockStatement') {
+          // An expression body returns its value: a cleanup function, or what `subscribe` returns, which unsubscribes.
+          const cleans = functionTypes.has(callback.body.type) || (callback.body.type === 'CallExpression' && calleeName(callback.body.callee) === 'subscribe')
+          if (!cleans && scan(callback.body, { calls: [], returns: [] }).calls.length) context.report({node: callback, messageId: 'missing'})
+          return
+        }
+        const { calls, returns } = scan(callback.body, { calls: [], returns: [] })
+        if (calls.some(call => !cleanedUp(call, returns, callback))) context.report({node: callback, messageId: 'missing'})
       },
     }
   },

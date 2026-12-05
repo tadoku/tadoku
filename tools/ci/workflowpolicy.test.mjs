@@ -51,6 +51,8 @@ test('the checked-in workflows pass', () => {
 test('ops-1: the Bazel wrapper check runs on every pull request', () => {
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['  pull_request:\n', '  pull_request:\n    paths: ["tools/bazel"]\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['  pull_request:\n', '  pull_request:\n    types: [closed]\n']] })
+  fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - name: Verify image publication authentication\n', '      - name: Verify image publication authentication\n        continue-on-error: true\n']] })
+  fails('ops-1', { 'verify-bazel-wrapper.yaml': [['    runs-on: ubuntu-latest\n', '    runs-on: ubuntu-latest\n    continue-on-error: true\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - name: Verify image publication authentication\n', "      - name: Verify image publication authentication\n        if: github.event_name != 'pull_request'\n"]] })
 })
 
@@ -59,6 +61,9 @@ test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        if: github.event_name == 'push'\n`]] })
   fails('ops-2', { 'build-bazel.yaml': [['          git diff --exit-code -- services/tadoku-api/spec', '          echo']] })
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        continue-on-error: true\n`]] })
+  fails('ops-2', {
+    'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n          git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', '          git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n          ./scripts/generate-openapi.sh\n']],
+  })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml\n']] })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi || true\n']] })
 })
@@ -67,6 +72,7 @@ test('ops-9: only main pushes prod or latest tags', () => {
   // The commit tag on dev/ branches is allowed; the checked-in webv2 workflow pushes it.
   fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"', '--tag "$GITHUB_SHA" --tag latest']] })
   fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"\n', '--tag "$GITHUB_SHA" --tag "$EXTRA"\n'], ['          GHCR_TOKEN:', '          EXTRA: prod\n          GHCR_TOKEN:']] })
+  fails('ops-9', { 'build-frontend-webv2.yaml': [['./scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n', './scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n          docker push "$DEST"\n'], ['          GHCR_TOKEN:', '          DEST: ghcr.io/tadoku/tadoku/frontend-webv2:prod\n          GHCR_TOKEN:']] })
   fails('ops-9', {
     'build-frontend-webv2.yaml': [["        if: github.ref == 'refs/heads/main'\n", "        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/')\n"]],
   })
@@ -86,6 +92,8 @@ test('ops-10: Webv3 prod moves only to the digest the gate tested', () => {
   fails('ops-10', { 'build-frontend-webv3.yaml': [['$TESTED != "$CANDIDATE" || ', '']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', '      - name: Decide\n        continue-on-error: true\n']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', "      - name: Decide\n        if: env.DRY_RUN == 'true'\n"]] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', '      - name: Run the suite against the candidate\n        continue-on-error: true\n']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', '      - name: Run the suite against the candidate\n        if: always()\n']] })
   fails('ops-10', {
     'build-frontend-webv3.yaml': [["      - name: Tag the tested digest prod\n        if: ${{ success() && !cancelled() && env.DRY_RUN != 'true' }}", "      - name: Tag the tested digest prod\n        if: ${{ always() && env.DRY_RUN != 'true' }}"]],
   })

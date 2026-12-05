@@ -121,7 +121,7 @@ for (const [file, wf] of Object.entries(workflows)) {
       const at = `${where} step ${step.name ?? index + 1}`
       if (/\$\{\{/.test(text(step.run) + text(step.with?.script))) fail(at, 'ops-87', 'pass the expression through env instead of writing it into the script')
       const release = /\bbazel\s+run\b.*\bpush/.test(script(step)) || RELEASE_TAG.test(script(step) + text(step.with)) ||
-        /^(latest|prod)$/m.test(Object.values({ ...wf.env, ...job.env, ...step.env }).map(text).join('\n'))
+        Object.values({ ...wf.env, ...job.env, ...step.env }).some((value) => /^(latest|prod)$/.test(text(value)) || RELEASE_TAG.test(text(value)))
       if (pushes(step) && release && (!(mainOnlyIf(step.if) || mainOnly(wf, name)) || prTarget.has(file))) {
         fail(at, 'ops-9', `push latest, prod or release images only under if: ${MAIN}`)
       }
@@ -136,16 +136,19 @@ if (!wrapper || !triggers(wrapper).includes('pull_request') || Object.keys(wrapp
   fail('verify-bazel-wrapper.yaml', 'ops-1', 'run on every pull request, with no paths, branches or types filter')
 }
 for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
-  const runs = jobs(wrapper ?? {}).some(([, job]) => !job.if && steps(job).some((s) => !s.if && text(s.run).includes(`tools/ci/${check}`)))
-  if (!runs) fail('verify-bazel-wrapper.yaml', 'ops-1', `run tools/ci/${check} in a step and job with no if`)
+  const strict = (x) => !x.if && !x['continue-on-error']
+  const runs = jobs(wrapper ?? {}).some(([, job]) => strict(job) && steps(job).some((s) => strict(s) && text(s.run).includes(`tools/ci/${check}`)))
+  if (!runs) fail('verify-bazel-wrapper.yaml', 'ops-1', `run tools/ci/${check} in a step and job with no if or continue-on-error`)
 }
 
 // ops-2
 {
   const job = workflows['build-bazel.yaml']?.jobs?.build
   const step = steps(job ?? {}).find((s) => /\.\/scripts\/generate-openapi\.sh/.test(text(s.run)))
-  const line = /git diff --exit-code -- (.*)/.exec(text(step?.run))?.[1] ?? ''
-  const diff = line.includes('||') ? [] : line.split(/\s+/)
+  const run = text(step?.run)
+  const line = /git diff --exit-code -- (.*)/.exec(run)?.[1] ?? ''
+  const after = run.indexOf('./scripts/generate-openapi.sh') < run.indexOf('git diff --exit-code')
+  const diff = line.includes('||') || !after ? [] : line.split(/\s+/)
   const covered = ['services/tadoku-api/spec/openapi.yaml', 'services/tadoku-api/generated/openapi'].every((path) => diff.includes(path))
   if (!step || job.if || step.if || step['continue-on-error'] || !covered) {
     fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh, then git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi, in one step with no if or continue-on-error')
@@ -159,6 +162,14 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const decided = steps(promote).findIndex(
     (s) => !s.if && !s['continue-on-error'] && /\$TESTED != "\$CANDIDATE"/.test(text(s.run)) && /exit 1/.test(text(s.run)),
   )
+  // Every gate step up to the one that outputs tested_digest must fail the job when it fails.
+  const gate = wf.jobs.gate ?? {}
+  const verify = /steps\.([\w-]+)\.outputs/.exec(text(gate.outputs?.tested_digest))?.[1]
+  const last = steps(gate).findIndex((s) => s.id === verify)
+  const lenient = (x) => x['continue-on-error'] || /\b(always|failure|cancelled)\(/.test(condition(x.if))
+  if (last < 0 || lenient(gate) || steps(gate).slice(0, last + 1).some(lenient)) {
+    fail('build-frontend-webv3.yaml gate', 'ops-10', 'output tested_digest from a step, and let no step up to it continue after a failure')
+  }
   for (const [name, job] of jobs(wf)) {
     for (const [index, step] of steps(job).entries()) {
       if (!pushes(step) || !/:prod\b/.test(text(step.run) + text(step.with))) continue

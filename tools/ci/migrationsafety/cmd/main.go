@@ -72,7 +72,8 @@ func run(args []string, stderr io.Writer) int {
 			continue
 		}
 		for _, finding := range findings {
-			if *only != "" && finding.Rule != *only || finding.Rule == *skip {
+			unparsed := finding.Rule == "unparsed-block"
+			if !unparsed && (*only != "" && finding.Rule != *only || finding.Rule == *skip) {
 				continue
 			}
 			fmt.Fprintf(stderr, "%s:%d: %s: %s\n", path, finding.Line, finding.Rule, finding.Message)

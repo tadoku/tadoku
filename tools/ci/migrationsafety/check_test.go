@@ -123,6 +123,21 @@ func TestCheck(t *testing.T) {
 			`do $$ declare n bigint; begin n := cron.schedule('r', '0 1 * * *', 'select 1'); end $$;`,
 			[]string{"cron"},
 		},
+		{
+			"drops in do block",
+			`do $$ begin alter table logs drop column amount; create user tadoku_reader; end $$;`,
+			[]string{"drop-column", "dropped-name-in-use", "role-or-grant"},
+		},
+		{
+			"drop keyword-named column",
+			`alter table logs drop column position;`,
+			[]string{"drop-column", "dropped-name-in-use"},
+		},
+		{
+			"detach partition concurrently",
+			`alter table logs detach partition logs_2020 concurrently;`,
+			[]string{"non-transactional-without-header"},
+		},
 		{"unscannable do block", `do $$ begin raise notice 'open; end $$;`, []string{"unparsed-block"}},
 		{
 			"jobs read in do block",
@@ -293,7 +308,7 @@ func TestCheck(t *testing.T) {
 	}
 	queries, err := LoadQueries(queryDir(t, map[string]string{
 		"logs/logs.sql": "-- name: ListLogs :many\n" +
-			"select id, old_value, amount * 2 as doubled from logs where tenant = @tenant;\n",
+			"select id, old_value, position, amount * 2 as doubled from logs where tenant = @tenant;\n",
 		"users/users.sql": "-- name: FindUser :one\nselect name from users where id = sqlc.arg(id);\n",
 	}))
 	if err != nil {

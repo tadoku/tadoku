@@ -62,7 +62,8 @@ func LoadQueries(dir string) ([]Query, error) {
 			previous := pg_query.Token_NUL
 			for _, token := range scanned.GetTokens() {
 				identifier := token.GetToken() == pg_query.Token_IDENT ||
-					token.GetKeywordKind() == pg_query.KeywordKind_UNRESERVED_KEYWORD
+					token.GetKeywordKind() == pg_query.KeywordKind_UNRESERVED_KEYWORD ||
+					token.GetKeywordKind() == pg_query.KeywordKind_COL_NAME_KEYWORD
 				alias := previous == pg_query.Token_AS
 				if identifier && !alias {
 					name := strings.Trim(statement[token.GetStart():token.GetEnd()], `"`)
@@ -384,6 +385,11 @@ func enabled(options []*pg_query.Node, name string) bool {
 func nonTransactional(stmt *pg_query.Node) bool {
 	if stmt.GetIndexStmt().GetConcurrent() || stmt.GetDropStmt().GetConcurrent() {
 		return true
+	}
+	for _, command := range stmt.GetAlterTableStmt().GetCmds() {
+		if command.GetAlterTableCmd().GetDef().GetPartitionCmd().GetConcurrent() {
+			return true
+		}
 	}
 	return enabled(stmt.GetReindexStmt().GetParams(), "concurrently")
 }

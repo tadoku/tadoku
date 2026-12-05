@@ -246,83 +246,121 @@ func analyzeGenerated(rel string, file *ast.File) []finding {
 	return out
 }
 
-// selectsSecret reports whether a sqlc query returns a secret column, a star or a whole row, such as to_jsonb(a).
-// A query that does not parse counts as a secret read.
+// selectsSecret reports whether a sqlc query can return a secret column or a whole row. Identity reads must be plain
+// SELECTs; anything it can't parse or follow counts as a secret (fail closed).
 func selectsSecret(literal string) bool {
 	query := strings.Trim(literal, "`\"")
 	tree, err := pg_query.ParseToJSON(query)
 	if err != nil {
 		return true
 	}
-	var root any
+	var root map[string]any
 	if err := json.Unmarshal([]byte(tree), &root); err != nil {
 		return true
 	}
-	found := false
-	walkJSON(root, func(key string, node map[string]any) {
-		if key == "SelectStmt" && selectReturnsSecret(node) {
-			found = true
+	for _, item := range listField(root, "stmts") {
+		stmt, _ := item.(map[string]any)["stmt"].(map[string]any)
+		selectStmt, ok := stmt["SelectStmt"].(map[string]any)
+		if !ok || selectReturnsSecret(selectStmt, nil) {
+			return true
 		}
-	})
-	return found
+	}
+	return false
 }
 
-func selectReturnsSecret(stmt map[string]any) bool {
+// selectReturnsSecret checks a SELECT's targets against its own relations and those of the queries around it (outer).
+func selectReturnsSecret(stmt map[string]any, outer map[string]bool) bool {
 	relations := map[string]bool{}
-	var collect func(any)
-	collect = func(item any) {
+	for name := range outer {
+		relations[name] = true
+	}
+	if with, ok := stmt["withClause"].(map[string]any); ok {
+		for _, item := range listField(with, "ctes") {
+			cte, _ := item.(map[string]any)["CommonTableExpr"].(map[string]any)
+			relations[stringField(cte, "ctename")] = true
+			query, _ := cte["ctequery"].(map[string]any)
+			nested, ok := query["SelectStmt"].(map[string]any)
+			if !ok || selectReturnsSecret(nested, relations) {
+				return true
+			}
+		}
+	}
+	for _, side := range []string{"larg", "rarg"} {
+		if nested, ok := stmt[side].(map[string]any); ok && selectReturnsSecret(nested, relations) {
+			return true
+		}
+	}
+	var fromSecret func(any) bool
+	fromSecret = func(item any) bool {
 		node, _ := item.(map[string]any)
 		if rangeVar, ok := node["RangeVar"].(map[string]any); ok {
 			relations[stringField(rangeVar, "relname")] = true
 			if alias, ok := rangeVar["alias"].(map[string]any); ok {
 				relations[stringField(alias, "aliasname")] = true
 			}
+			return false
 		}
 		if join, ok := node["JoinExpr"].(map[string]any); ok {
-			collect(join["larg"])
-			collect(join["rarg"])
+			_, aliased := join["alias"]
+			return aliased || fromSecret(join["larg"]) || fromSecret(join["rarg"])
 		}
+		if sub, ok := node["RangeSubselect"].(map[string]any); ok {
+			if alias, ok := sub["alias"].(map[string]any); ok {
+				relations[stringField(alias, "aliasname")] = true
+			}
+			query, _ := sub["subquery"].(map[string]any)
+			nested, ok := query["SelectStmt"].(map[string]any)
+			return !ok || selectReturnsSecret(nested, relations)
+		}
+		return true
 	}
 	for _, item := range listField(stmt, "fromClause") {
-		collect(item)
+		if fromSecret(item) {
+			return true
+		}
 	}
-	secret := false
 	for _, target := range listField(stmt, "targetList") {
 		resTarget, _ := target.(map[string]any)["ResTarget"].(map[string]any)
-		walkJSON(resTarget["val"], func(key string, node map[string]any) {
-			if key != "ColumnRef" {
-				return
-			}
-			fields := listField(node, "fields")
+		if valueReturnsSecret(resTarget["val"], relations) {
+			return true
+		}
+	}
+	return false
+}
+
+// valueReturnsSecret checks a target expression; a subquery in it is checked by its targets only, not its WHERE.
+func valueReturnsSecret(value any, relations map[string]bool) bool {
+	switch value := value.(type) {
+	case map[string]any:
+		if ref, ok := value["ColumnRef"].(map[string]any); ok {
+			fields := listField(ref, "fields")
 			for _, field := range fields {
 				if _, star := field.(map[string]any)["A_Star"]; star {
-					secret = true
+					return true
 				}
 			}
 			last, _ := fields[len(fields)-1].(map[string]any)["String"].(map[string]any)
 			name := stringField(last, "sval")
-			if secretColumn.MatchString(name) || len(fields) == 1 && relations[name] {
-				secret = true
+			return secretColumn.MatchString(name) || len(fields) == 1 && relations[name]
+		}
+		if link, ok := value["SubLink"].(map[string]any); ok {
+			query, _ := link["subselect"].(map[string]any)
+			nested, ok := query["SelectStmt"].(map[string]any)
+			return !ok || selectReturnsSecret(nested, relations) || valueReturnsSecret(link["testexpr"], relations)
+		}
+		for _, child := range value {
+			if valueReturnsSecret(child, relations) {
+				return true
 			}
-		})
-	}
-	return secret
-}
-
-func walkJSON(value any, visit func(key string, node map[string]any)) {
-	switch value := value.(type) {
-	case map[string]any:
-		for key, child := range value {
-			if node, ok := child.(map[string]any); ok {
-				visit(key, node)
-			}
-			walkJSON(child, visit)
 		}
 	case []any:
 		for _, child := range value {
-			walkJSON(child, visit)
+			if valueReturnsSecret(child, relations) {
+				return true
+			}
 		}
 	}
+	return false
 }
 
 func listField(node map[string]any, key string) []any {

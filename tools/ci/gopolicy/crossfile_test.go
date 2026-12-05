@@ -79,7 +79,9 @@ func TestCheckTree(t *testing.T) {
 					"select 'a.*' as label, a.email, extract(epoch from a.created_at) from accounts a\n`\n\n" +
 					"const outputAlias = `-- name: OutputAlias :one\nselect a.email as a from accounts a\n`\n\n" +
 					"const nestedAlias = `-- name: NestedAlias :many\n" +
-					"select email from accounts where exists (select 1 from users as email)\n`\n",
+					"select email from accounts where exists (select 1 from users as email)\n`\n\n" +
+					"const hasSession = `-- name: HasSession :one\n" +
+					"select a.email, (select 1 from sessions s where s.token_hash = $1 limit 1) from accounts a\n`\n",
 				api + "e2e/access_level_test.go": e2eHeader +
 					"var _ openapi.StrictServerInterface\n\n" +
 					"var _, _ = json.Marshal(openapi.LogCreateJSONRequestBody{})\n",
@@ -121,7 +123,14 @@ func TestCheckTree(t *testing.T) {
 					"const findJoined = `-- name: FindJoined :one\n" +
 					"select to_jsonb(a) from users join accounts a on a.user_id = users.id\n`\n\n" +
 					"const findAfterExtract = `-- name: FindAfterExtract :one\n" +
-					"select extract(epoch from now()), (select count(*) from users), to_jsonb(a) from accounts a\n`\n",
+					"select extract(epoch from now()), (select count(*) from users), to_jsonb(a)\n" +
+					"from accounts a\n`\n\n" +
+					"const findLateral = `-- name: FindLateral :one\n" +
+					"select x.payload from accounts a cross join lateral (select to_jsonb(a) as payload) x\n`\n\n" +
+					"const findJoinAlias = `-- name: FindJoinAlias :one\n" +
+					"select to_jsonb(j) from (accounts a join users u using (user_id)) as j\n`\n\n" +
+					"const touch = `-- name: Touch :one\n" +
+					"update accounts set seen_at = now() where user_id = $1 returning email as value\n`\n",
 				api + "e2e/logs_test.go": e2eHeader +
 					"func f(raw []byte, d decoder) {\n\tvar logs []openapi.Log\n\t_ = json.Unmarshal(raw, &logs)\n" +
 					"\tone := new(openapi.Log)\n\t_ = d.Decode(one)\n\t_ = json.Unmarshal(raw, &openapi.Log{})\n" +
@@ -141,6 +150,9 @@ func TestCheckTree(t *testing.T) {
 				api + "features/email/email_sender_service.go extra-service",
 				api + "features/email/email_sender_service.go optional-dependency",
 				api + "features/posts/posts_service.go duplicated-constant",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",

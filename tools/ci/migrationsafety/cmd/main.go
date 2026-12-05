@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -9,6 +10,19 @@ import (
 
 	"github.com/tadoku/tadoku/tools/ci/migrationsafety"
 )
+
+const usage = `usage: migrationsafety [-queries dir] [-only rule] <migration.up.sql>...
+
+Reports risky patterns in forward migrations; each finding names its rule.
+CI runs it on changed .up.sql files as the Migration safety check. Locally:
+  bazel run //tools/ci/migrationsafety/cmd -- services/tadoku-api/migrations/NNNN_name.up.sql
+`
+
+const footer = `It does not query a database or judge table size: change the migration to clear a finding.
+When a finding is intended and safe, a required reviewer of the migration-safety-override
+environment can approve the run's "Approve migration safety findings" job. The approval
+covers every finding on the run, so read them all first.
+`
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stderr))
@@ -19,8 +33,16 @@ func run(args []string, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	queriesDir := flags.String("queries", "services/tadoku-api/sql", "directory of the application's SQL queries")
 	only := flags.String("only", "", "report only this rule")
-	if err := flags.Parse(args); err != nil || flags.NArg() == 0 {
-		fmt.Fprintln(stderr, "usage: migrationsafety [-queries dir] [-only rule] <migration.up.sql>...")
+	flags.Usage = func() {
+		fmt.Fprint(stderr, usage, "\n", footer, "\n")
+		flags.PrintDefaults()
+	}
+	err := flags.Parse(args)
+	if errors.Is(err, flag.ErrHelp) {
+		return 0
+	}
+	if err != nil || flags.NArg() == 0 {
+		flags.Usage()
 		return 2
 	}
 	resolve := func(path string) string {
@@ -34,7 +56,7 @@ func run(args []string, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "load queries: %v\n", err)
 		return 1
 	}
-	failed := false
+	failed, found := false, false
 	for _, path := range flags.Args() {
 		sql, err := os.ReadFile(resolve(path))
 		if err != nil {
@@ -53,8 +75,11 @@ func run(args []string, stderr io.Writer) int {
 				continue
 			}
 			fmt.Fprintf(stderr, "%s:%d: %s: %s\n", path, finding.Line, finding.Rule, finding.Message)
-			failed = true
+			failed, found = true, true
 		}
+	}
+	if found && *only == "" {
+		fmt.Fprint(stderr, "\n", footer)
 	}
 	if failed {
 		return 1

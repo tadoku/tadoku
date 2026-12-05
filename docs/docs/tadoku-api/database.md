@@ -13,15 +13,6 @@ Migrations live in `services/tadoku-api/migrations/` as numbered pairs,
 free number. Each ships as a standalone change; CI rejects mixed or edited
 migrations.
 
-The **Migration safety** CI check flags risky patterns in changed `.up.sql`
-files; its messages state each rule. Run it locally with
-`bazel run //tools/ci/migrationsafety/cmd -- services/tadoku-api/migrations/NNNN_name.up.sql`.
-It does not query a database or judge table size, so change the migration to
-clear a finding. When a finding is intended and safe, a required reviewer of
-the `migration-safety-override` environment can approve that run's **Approve
-migration safety findings** job; the approval covers every finding on the run,
-so read them first.
-
 ## Schema design
 
 - Do not create application-defined database functions, stored procedures or

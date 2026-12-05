@@ -108,7 +108,8 @@ func TestCheckTree(t *testing.T) {
 					"const findAll = `-- name: FindAll :many\nselect a.* from accounts a\n`\n\n" +
 					"const findJSON = `-- name: FindJSON :one\n" +
 					"select row_to_json(a.*) as account from accounts a\n`\n\n" +
-					"const findRow = `-- name: FindRow :one\nselect row_to_json(a) as account from accounts a\n`\n",
+					"const findRow = `-- name: FindRow :one\nselect row_to_json(a) as account from accounts a\n`\n\n" +
+					"const findDistinct = `-- name: FindDistinct :many\nselect distinct * from accounts\n`\n",
 				api + "e2e/logs_test.go": e2eHeader +
 					"func f(raw []byte, d decoder) {\n\tvar logs []openapi.Log\n\t_ = json.Unmarshal(raw, &logs)\n" +
 					"\tone := new(openapi.Log)\n\t_ = d.Decode(one)\n\t_ = json.Unmarshal(raw, &openapi.Log{})\n" +
@@ -128,6 +129,7 @@ func TestCheckTree(t *testing.T) {
 				api + "features/email/email_sender_service.go extra-service",
 				api + "features/email/email_sender_service.go optional-dependency",
 				api + "features/posts/posts_service.go duplicated-constant",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",

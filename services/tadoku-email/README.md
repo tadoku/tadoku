@@ -16,6 +16,7 @@ describe how TypeScript services build.
 | `src/registry.ts` | Maps each spec `TemplateName` to its template |
 | `src/gen/openapi.ts` | Types generated from the spec; never edit it by hand |
 | `snapshots/` | The rendered HTML and text of every template's `PreviewProps` |
+| `logo/render.sh` | Renders the header logo PNG that Webv2 and Webv3 serve at `/email/logo.png` |
 
 ## Add a template
 
@@ -59,6 +60,23 @@ bazel test //services/tadoku-email:vitest \
   --sandbox_writable_path="$PWD/services/tadoku-email/snapshots" \
   --cache_test_results=no
 ```
+
+## Logo
+
+Gmail and Outlook do not render SVG or `data:` images, so the header loads a PNG from
+`https://tadoku.app/email/logo.png`. It is Webv3's header lockup, paper-ui's
+`cut-meter.svg` and `wordmark-accent.svg`, at 2x on a white tile that keeps it
+readable when a dark-mode client darkens the email but not its images. Both
+Webv2 and Webv3 serve the same file from `public/email/logo.png`, so the URL
+keeps working when Webv3 takes over `tadoku.app`; Webv3's E2E checks that it
+does. After a brand asset changes, regenerate it from the repository root with
+a pinned resvg release, then release Webv2 and Webv3:
+
+```sh
+services/tadoku-email/logo/render.sh
+```
+
+Sent emails keep loading this URL, so never delete or move the file.
 
 ## Brand values
 

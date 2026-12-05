@@ -33,19 +33,32 @@
 #                docs/docs/operations/identity-recovery.md#database-recovery. If pscale output ever stops
 #                matching (id, state "success"), repair and force refuse: create the Jobs from render-job
 #                with kubectl by hand and record that in the incident.
-#   inspect      Runs migrate-recovery inspect: version=<V> dirty=<true|false>.
-#   (diagnose)   Compare the failed V.up.sql with the database. Classify it as rolled back, completed, partly
-#                applied but repairable, or uncertain; restore an uncertain database, never force it.
-#   repair --sql <file> --backup-id <id> [--non-transactional]
+#   inspect      Runs migrate-recovery inspect (version=<V> dirty=<true|false>) and reads schema_migrations
+#                directly, as collect does too; if they disagree it stops: check the database URL, search_path
+#                and migration table configuration.
+#   assess [--scratch-url <url>]
+#                Dumps the database schema with a Job and compares it with the failed image's migrations built up
+#                to V and up to the version before it on a disposable PostgreSQL 17 on this machine (default
+#                TADOKU_TEST_POSTGRES_URL from tools/test-services.sh up; needs docker): rolled-back, completed,
+#                schema-unchanged (V changes no schema) or uncertain. Writes <dir>/assessment and the diffs.
+#                A dirty V does not show how much of it ran: a multi-statement file runs in one implicit
+#                transaction, but a non-transactional one (create index concurrently) can stop halfway. assess
+#                compares only the schema: check row counts, data invariants and the migration and PostgreSQL logs
+#                yourself. Restore an uncertain database from backup or PITR; never force it.
+#   repair --sql <file> --backup-id <id> --reviewed-by <name> [--non-transactional]
 #                Runs reviewed repair SQL that finishes V or reverses only its partial effects, in one
 #                transaction unless --non-transactional. Keeps the file and its sha256 in <dir>, then reruns
-#                inspect. Repeat every schema and data check afterwards.
-#   force --expected-version V --target-version T --confirm-target-version T --backup-id <id>
+#                inspect. Discards the assessment: repeat the data checks and assess again.
+#   force --expected-version V --target-version T --confirm-target-version T --backup-id <id> --reviewed-by <name>
 #                Sets schema_migrations to version T, dirty=false, then runs a separate inspect that must
-#                print version=T dirty=false. Only after the physical schema is verified to match T.
+#                print version=T dirty=false. T must be a version the latest assessment matched: force changes
+#                only schema_migrations, never tables or data, so it cannot make an error go away.
+#                repair and force refuse while another session holds or waits for golang-migrate's lock on the
+#                database, and append --reviewed-by, the person who reviewed the assessment, the repair SQL and
+#                the target version, to <dir>/reviews.log with the SQL hash or assessment.
 #   (fix forward) Never edit an applied migration: add a new one through a normal pull request.
 #   resume --manual-sync --image <ref@sha256:...> --smoke-url <url> --check-sql <file>
-#                Allows manual sync in this incident's window and syncs once with automated sync still off,
+#                --image must be the migrations image Argo CD's target manifests run. Allows manual sync in this incident's window and syncs once with automated sync still off,
 #                then turns manual sync off again, also on failure, so the command can be rerun. Checks the
 #                sync succeeded with the migration hook before the Deployments (Argo CD runs the hook's wave
 #                first), inspect with that image shows dirty=false, Deployments are available, the smoke URL
@@ -54,10 +67,12 @@
 #   resume --automated
 #                At least 24 hours after the manual sync, restores the Application's sync policy from before
 #                contain and removes this incident's deny window.
-#   render-job <inspect|force|migrate|repair|check|metadata> [--image <ref@sha256:...>] [command options]
-#                Prints the Job a command creates. It runs migrate-recovery (see its -h), the migration or
-#                psql with the failed Job's digest-pinned image, environment, Secret references and migration
-#                source, and has no TTL: keep recovery Jobs and their logs until the incident closes.
+#   render-job <inspect|force|migrate|repair|check|metadata|schema|locks> [--image <ref@sha256:...>] [options]
+#                Prints the Job a command creates. It runs migrate-recovery (see its -h), the migration,
+#                pg_dump or psql with the failed Job's digest-pinned image, environment, Secret references and
+#                migration source, and has no TTL: keep recovery Jobs and their logs until the incident closes.
+#                An --image other than the failed one must hold exactly its migrations; never substitute a
+#                newer image.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -87,7 +102,8 @@ while (($#)); do
   case $1 in
     --execute) execute=true ;;
     --manual-sync | --automated | --non-transactional | --accept-missing-evidence) opt[${1#--}]=true ;;
-    --image | --sql | --check-sql | --backup-id | --database | --pscale-branch | --org | --smoke-url | --expected-version | --target-version | --confirm-target-version)
+    --image | --sql | --check-sql | --backup-id | --database | --pscale-branch | --org | --smoke-url | --expected-version | --target-version | \
+      --confirm-target-version | --reviewed-by | --scratch-url)
       (($# > 1)) || die "$1 needs a value"
       opt[${1#--}]=$2
       shift
@@ -208,6 +224,10 @@ check_available() {
 source "$root/scripts/ops/migration-incident-jobs.sh"
 # shellcheck source=scripts/ops/migration-incident-backup.sh
 source "$root/scripts/ops/migration-incident-backup.sh"
+# shellcheck source=scripts/ops/migration-incident-assess.sh
+source "$root/scripts/ops/migration-incident-assess.sh"
+# shellcheck source=scripts/ops/migration-incident-resume.sh
+source "$root/scripts/ops/migration-incident-resume.sh"
 
 contain() {
   [[ -z $branch ]] || die "contain is for production; for a branch, stop its dev loop"
@@ -268,26 +288,32 @@ collect() {
   fi
   run_job inspect
   run_job metadata
+  cross_check
   if $execute; then touch "$dir/collected"; fi
 }
 
 repair() {
-  need sql
+  need sql reviewed-by
   require_collected
   require_contained
   require_backup
-  if $execute; then rm -f "$dir/manual-sync-finished"; fi
+  no_migration_lock
   keep_sql repair "${opt[sql]}"
+  reviewed "sql=$(tail -n1 "$dir/repair.sha256" | cut -d' ' -f1)"
+  if $execute; then rm -f "$dir/manual-sync-finished" "$dir/assessment"; fi
   run_job repair
   run_job inspect
-  echo "Repeat every schema and data check before force." >&2
+  echo "Repeat every data check and assess again before force." >&2
 }
 
 force() {
-  need expected-version target-version confirm-target-version
+  need expected-version target-version confirm-target-version reviewed-by
   require_collected
   require_contained
   require_backup
+  require_assessment "${opt[expected-version]}" "${opt[target-version]}"
+  no_migration_lock
+  reviewed "$(cat "$dir/assessment")"
   if $execute; then rm -f "$dir/manual-sync-finished"; fi
   run_job force
   $execute || return 0
@@ -297,65 +323,14 @@ force() {
   grep -qx "version=$want dirty=false" "$last_log" || die "inspect does not show version=$want dirty=false; see $last_log"
 }
 
-# manual_sync runs in a subshell on the left of ||, where errexit is off, so every step fails explicitly.
-manual_sync() {
-  change argocd app sync "$app" || die "argocd app sync failed"
-  change argocd app wait "$app" --operation --health --timeout 1800 || die "argocd app wait failed"
-  $execute || return 0
-  read_ argocd app get "$app" -o json >"$dir/application-after.json" || die "cannot read $app"
-  jq -e --arg job "$job" '.status.operationState.phase == "Succeeded" and (.status.operationState.syncResult.resources // [] | any(
-      .kind == "Job" and .name == $job and .hookPhase == "Succeeded") and any(.kind == "Deployment" and .status == "Synced"))' \
-    "$dir/application-after.json" >/dev/null || die "the sync, its migration hook or its Deployment rollout did not succeed; see $dir/application-after.json"
-  run_job inspect
-  grep -q ' dirty=false$' "$last_log" || die "the database is still dirty; see $last_log"
-  check_available
-  read_ curl -fsS -o /dev/null "${opt[smoke-url]}" || die "smoke check ${opt[smoke-url]} failed"
-  run_job check
-  run_job migrate
-  grep -qx 'no change' "$last_log" || die "rerunning the migration did not print no change; see $last_log"
-}
-
-resume() {
-  [[ -z $branch ]] || die "resume is for production; for a branch, rerun dev up"
-  local project status=0 id
-  require_collected
-  if [[ ${opt[automated]:-} == true ]]; then
-    [[ -f $dir/manual-sync-finished ]] || die "run resume --manual-sync first"
-    local soak=$(($(cat "$dir/manual-sync-finished") + 86400))
-    (($(date +%s) >= soak)) || die "the soak runs until $(date -u -d "@$soak" +%FT%TZ); resume automated sync after it"
-    jq -e '.spec.syncPolicy.automated | . != null and .enabled != false' "$dir/application-before.json" >/dev/null ||
-      echo "warning: $app did not sync automatically before contain either; restoring that policy" >&2
-    project=$(read_ argocd app get "$app" -o json | jq -r .spec.project)
-    manual_sync_off "$project"
-    id=$own_any
-    change argocd app patch "$app" --type json --patch "$(jq -c '[{op: "add", path: "/spec/syncPolicy", value: .spec.syncPolicy}]' "$dir/application-before.json")"
-    if [[ -n $id ]]; then change argocd proj windows delete "$project" "$id"; fi
-    return 0
-  fi
-  [[ ${opt[manual-sync]:-} == true ]] || die "resume needs --manual-sync or --automated"
-  need image smoke-url check-sql
-  require_contained
-  keep_sql check "${opt[check-sql]}"
-  if $execute; then rm -f "$dir/manual-sync-finished"; fi
-  project=$(read_ argocd app get "$app" -o json | jq -r .spec.project)
-  windows "$project"
-  change argocd proj windows enable-manual-sync "$project" "$own_off"
-  trap 'windows "$project"; change argocd proj windows disable-manual-sync "$project" "$own_any"' EXIT
-  (manual_sync) || status=$?
-  trap - EXIT
-  windows "$project"
-  change argocd proj windows disable-manual-sync "$project" "$own_any" ||
-    die "could not turn manual sync off for this incident's deny window; turn it off, then rerun resume --manual-sync"
-  ((status == 0)) || die "resume failed; the deny window stays with manual sync off. Fix the cause, then rerun resume --manual-sync"
-  if $execute; then date +%s >"$dir/manual-sync-finished"; fi
-}
-
 case $command in
-  contain | collect | backup | repair | force | resume) "$command" ;;
+  contain | collect | backup | repair | force | resume | assess) "$command" ;;
   inspect)
     require_collected
     require_contained
     run_job inspect
+    run_job metadata
+    cross_check
     ;;
   render-job)
     case $kind in

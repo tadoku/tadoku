@@ -1,0 +1,420 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	pg_query "github.com/pganalyze/pg_query_go/v6"
+	"go.yaml.in/yaml/v3"
+)
+
+type node = map[string]any
+
+var jobLeaseFeatures = []string{"jobqueue"}
+
+// readOwners reads owners.yaml and reports owners added to a table the base revision already lists.
+func readOwners(root string, base []byte, add func(int, string, string)) (map[string][]string, error) {
+	content, err := os.ReadFile(filepath.Join(root, ownersPath))
+	if err != nil {
+		return nil, err
+	}
+	owners, lines, err := parseOwners(content)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", ownersPath, err)
+	}
+	if base != nil {
+		before, _, err := parseOwners(base)
+		if err != nil {
+			return nil, fmt.Errorf("%s at the base revision: %w", ownersPath, err)
+		}
+		for table, list := range owners {
+			previous, existed := before[table]
+			for _, owner := range list {
+				if existed && !slices.Contains(previous, owner) {
+					message := fmt.Sprintf("%s gains owner %s; an existing table's owners only shrink", table, owner)
+					add(lines[table], "owner-added", message)
+				}
+			}
+		}
+	}
+	return owners, nil
+}
+
+func parseOwners(content []byte) (map[string][]string, map[string]int, error) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(content, &doc); err != nil {
+		return nil, nil, err
+	}
+	owners, lines := map[string][]string{}, map[string]int{}
+	if len(doc.Content) == 0 {
+		return owners, lines, nil
+	}
+	mapping := doc.Content[0]
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		key := mapping.Content[i]
+		var list []string
+		if err := mapping.Content[i+1].Decode(&list); err != nil || len(list) == 0 {
+			return nil, nil, fmt.Errorf("line %d: %s needs a list of owners", key.Line, key.Value)
+		}
+		owners[key.Value], lines[key.Value] = list, key.Line
+	}
+	return owners, lines, nil
+}
+
+var (
+	queryName          = regexp.MustCompile(`--\s*name:\s*(\w+)`)
+	clockFunctions     = []string{"now", "clock_timestamp", "statement_timestamp", "transaction_timestamp", "timeofday"}
+	untenanted         = []string{"tenants", "tenant_overrides", "languages"}
+	ruleSetTables      = []string{"scoring_rule_sets", "scoring_rules"}
+	pageTables         = []string{"pages", "pages_content"}
+	seedAccountMessage = "seed accounts are extra participants with an @example.invalid address and the " +
+		"unusable password hash '!'; fixture accounts come from the fixture command"
+)
+
+// checkStatements applies the parse-tree rules: table ownership and clock filters in
+// queries, tenant and page-copy rules in migrations, account rules in seeds, and
+// rule-set immutability in queries and migrations.
+func checkStatements(kind, rel, sql string, owners map[string][]string, add func(int, string, string)) error {
+	parsed, err := pg_query.ParseToJSON(sql)
+	if err != nil {
+		add(1, "parse", err.Error())
+		return nil
+	}
+	var tree struct {
+		Stmts []struct {
+			Stmt     node
+			Location int `json:"stmt_location"`
+			Len      int `json:"stmt_len"`
+		}
+	}
+	if err := json.Unmarshal([]byte(parsed), &tree); err != nil {
+		return err
+	}
+	feature := strings.SplitN(strings.TrimPrefix(rel, sqlDir), "/", 2)[0]
+	src := newSource(sql, 1)
+	tenantSet := false
+	for _, raw := range tree.Stmts {
+		text := sql[raw.Location:]
+		if raw.Len > 0 {
+			text = sql[raw.Location : raw.Location+raw.Len]
+		}
+		line := src.line(raw.Location + len(text) - len(strings.TrimLeft(stripComments(text), " \t\r\n")))
+		name := "this statement"
+		if m := queryName.FindStringSubmatch(text); m != nil {
+			name = m[1]
+		}
+		ctes, locked := map[string]bool{}, map[string]bool{}
+		walk(raw.Stmt, func(key string, n node) {
+			if key == "CommonTableExpr" {
+				ctes[str(n["ctename"])] = true
+			}
+			if key == "LockingClause" {
+				for _, rel := range list(n["lockedRels"]) {
+					rv, _ := rel["RangeVar"].(node)
+					locked[str(rv["relname"])] = true
+				}
+			}
+		})
+		walk(raw.Stmt, func(key string, n node) {
+			switch key {
+			case "InsertStmt", "UpdateStmt", "DeleteStmt":
+				table := relname(n["relation"])
+				if kind == "query" && !slices.Contains(owners[table], feature) {
+					add(line, "table-owner", fmt.Sprintf("%s writes %s, owned by %s in %s; %s",
+						name, table, ownerList(owners[table]), ownersPath, ownershipRules))
+				}
+				changesRuleSet := table == "scoring_rules" || !draftOnly(n["whereClause"])
+				if slices.Contains(ruleSetTables, table) && key != "InsertStmt" && changesRuleSet {
+					add(line, "published-rule-set", fmt.Sprintf("%s changes %s; published rule-set versions are "+
+						"immutable: update or delete only scoring_rule_sets rows with status = 'draft'", name, table))
+				}
+				if kind == "migration" && slices.Contains(pageTables, table) {
+					add(line, "page-copy", "page copy is edited in the admin CMS, never in a migration")
+				}
+				if kind == "migration" && !tenantSet && !slices.Contains(untenanted, table) {
+					add(line, "migration-tenant", fmt.Sprintf("%s writes %s; first set the intended tenant in "+
+						"the same transaction with select set_config('tadoku.tenant', <key>, true)", name, table))
+				}
+				if kind == "seed" && key == "InsertStmt" && table == "accounts" && !seedAccounts(n) {
+					add(line, "seed-account", seedAccountMessage)
+				}
+			case "RangeVar":
+				table := str(n["relname"])
+				if kind == "query" && n["schemaname"] == nil && !ctes[table] && !locked[table] && owners[table] == nil {
+					message := fmt.Sprintf("%s uses %s, which has no owner in %s", name, table, ownersPath)
+					add(line, "table-owner", message)
+				}
+			case "FuncCall":
+				if funcName(n) == "set_config" && tenantConfig(n) {
+					tenantSet = true
+				}
+			case "whereClause", "havingClause", "quals":
+				if kind == "query" && !slices.Contains(jobLeaseFeatures, feature) && readsClock(n) {
+					add(line, "clock", fmt.Sprintf("%s filters by the current time; bind bounds computed in Go "+
+						"(domain/contestwindow for contest windows) instead", name))
+				}
+			}
+		})
+		if kind == "query" {
+			for _, table := range mainTables(raw.Stmt, ctes) {
+				if owners[table] != nil && !slices.Contains(owners[table], feature) {
+					add(line, "table-owner", fmt.Sprintf("%s lists %s, owned by %s; join it to your own table or ask "+
+						"its owner for the list (%s)", name, table, ownerList(owners[table]), ownershipRules))
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// readsClock reports whether an expression calls now() or reads current_date or a similar clock value.
+func readsClock(expr node) bool {
+	found := false
+	walk(node{"expr": expr}, func(key string, n node) {
+		op := str(n["op"])
+		found = found || (key == "FuncCall" && slices.Contains(clockFunctions, funcName(n))) ||
+			(key == "SQLValueFunction" && (strings.Contains(op, "TIME") || op == "SVFOP_CURRENT_DATE"))
+	})
+	return found
+}
+
+// mainTables returns the first table after from in every select of the statement
+// that is not a subquery: the statement itself, its CTEs, set operations and derived tables.
+func mainTables(stmt node, ctes map[string]bool) []string {
+	var found []string
+	var visit func(n node)
+	visit = func(n node) {
+		for key, value := range n {
+			body, _ := value.(node)
+			if with, ok := body["withClause"].(node); ok {
+				for _, cte := range list(with["ctes"]) {
+					if expr, ok := cte["CommonTableExpr"].(node); ok {
+						if query, ok := expr["ctequery"].(node); ok {
+							visit(query)
+						}
+					}
+				}
+			}
+			if key != "SelectStmt" {
+				continue
+			}
+			for _, arm := range []string{"larg", "rarg"} {
+				if sub, ok := body[arm].(node); ok {
+					visit(node{"SelectStmt": sub})
+				}
+			}
+			if from := list(body["fromClause"]); len(from) > 0 {
+				item := from[0]
+				for item["JoinExpr"] != nil {
+					join, _ := item["JoinExpr"].(node)
+					item, _ = join["larg"].(node)
+				}
+				if rv, ok := item["RangeVar"].(node); ok && !ctes[str(rv["relname"])] && rv["schemaname"] == nil {
+					found = append(found, str(rv["relname"]))
+				}
+				if sub, ok := item["RangeSubselect"].(node); ok {
+					if query, ok := sub["subquery"].(node); ok {
+						visit(query)
+					}
+				}
+			}
+		}
+	}
+	visit(stmt)
+	return found
+}
+
+// draftOnly reports whether a where clause has a top-level status = 'draft' condition.
+func draftOnly(where any) bool {
+	n, _ := where.(node)
+	if b, ok := n["BoolExpr"].(node); ok && b["boolop"] == "AND_EXPR" {
+		return slices.ContainsFunc(list(b["args"]), func(arg node) bool { return draftOnly(arg) })
+	}
+	e, ok := n["A_Expr"].(node)
+	if !ok || e["kind"] != "AEXPR_OP" {
+		return false
+	}
+	op := list(e["name"])
+	if len(op) != 1 {
+		return false
+	}
+	if s, _ := op[0]["String"].(node); str(s["sval"]) != "=" {
+		return false
+	}
+	return (column(e["lexpr"]) == "status" && constant(e["rexpr"]) == "draft") ||
+		(column(e["rexpr"]) == "status" && constant(e["lexpr"]) == "draft")
+}
+
+// tenantConfig reports whether a set_config call sets tadoku.tenant or tadoku.all_tenants for the transaction.
+func tenantConfig(call node) bool {
+	args := list(call["args"])
+	if len(args) != 3 {
+		return false
+	}
+	setting := constant(args[0])
+	local, _ := args[2]["A_Const"].(node)
+	value, _ := local["boolval"].(node)
+	return (setting == "tadoku.tenant" || setting == "tadoku.all_tenants") && value["boolval"] == true
+}
+
+// seedAccounts reports whether every account row an insert writes has an
+// @example.invalid address and the unusable password hash.
+func seedAccounts(insert node) bool {
+	columns := map[string]int{}
+	for i, target := range list(insert["cols"]) {
+		res, _ := target["ResTarget"].(node)
+		columns[str(res["name"])] = i
+	}
+	selectStmt, _ := insert["selectStmt"].(node)
+	body, _ := selectStmt["SelectStmt"].(node)
+	var rows [][]node
+	for _, values := range list(body["valuesLists"]) {
+		items, _ := values["List"].(node)
+		rows = append(rows, list(items["items"]))
+	}
+	if targets := list(body["targetList"]); len(targets) > 0 {
+		var row []node
+		for _, target := range targets {
+			res, _ := target["ResTarget"].(node)
+			val, _ := res["val"].(node)
+			row = append(row, val)
+		}
+		rows = append(rows, row)
+	}
+	email, hasEmail := columns["email"]
+	hash, hasHash := columns["password_hash"]
+	for _, row := range rows {
+		if hasHash && (hash >= len(row) || constant(row[hash]) != "!") {
+			return false
+		}
+		if !hasEmail {
+			continue
+		}
+		if email >= len(row) {
+			return false
+		}
+		invalid, other := false, false
+		walk(node{"email": row[email]}, func(key string, n node) {
+			if key != "A_Const" {
+				return
+			}
+			value := constant(node{"A_Const": n})
+			invalid = invalid || strings.HasSuffix(value, "@example.invalid")
+			other = other || (strings.Contains(value, "@") && !strings.HasSuffix(value, "@example.invalid"))
+		})
+		if !invalid || other {
+			return false
+		}
+	}
+	return true
+}
+
+// tables returns the tables a statement references, or nil when it does not parse.
+func tables(sql string) []string {
+	parsed, err := pg_query.ParseToJSON(sql)
+	if err != nil {
+		return nil
+	}
+	var tree any
+	if err := json.Unmarshal([]byte(parsed), &tree); err != nil {
+		return nil
+	}
+	var found []string
+	walk(tree, func(key string, n node) {
+		if key == "RangeVar" || key == "relation" {
+			found = append(found, str(n["relname"]))
+		}
+	})
+	return found
+}
+
+func parses(sql string) bool {
+	_, err := pg_query.Parse(sql)
+	return err == nil && strings.TrimSpace(sql) != ""
+}
+
+func walk(value any, visit func(key string, n node)) {
+	switch value := value.(type) {
+	case node:
+		for key, child := range value {
+			if n, ok := child.(node); ok {
+				visit(key, n)
+			}
+			walk(child, visit)
+		}
+	case []any:
+		for _, child := range value {
+			walk(child, visit)
+		}
+	}
+}
+
+func list(value any) []node {
+	items, _ := value.([]any)
+	var nodes []node
+	for _, item := range items {
+		if n, ok := item.(node); ok {
+			nodes = append(nodes, n)
+		}
+	}
+	return nodes
+}
+
+func str(value any) string {
+	s, _ := value.(string)
+	return s
+}
+
+func relname(value any) string {
+	n, _ := value.(node)
+	return str(n["relname"])
+}
+
+func funcName(call node) string {
+	names := list(call["funcname"])
+	if len(names) == 0 {
+		return ""
+	}
+	s, _ := names[len(names)-1]["String"].(node)
+	return str(s["sval"])
+}
+
+func column(value any) string {
+	n, _ := value.(node)
+	ref, _ := n["ColumnRef"].(node)
+	fields := list(ref["fields"])
+	if len(fields) == 0 {
+		return ""
+	}
+	s, _ := fields[len(fields)-1]["String"].(node)
+	return str(s["sval"])
+}
+
+func constant(value any) string {
+	n, _ := value.(node)
+	if cast, ok := n["TypeCast"].(node); ok {
+		return constant(cast["arg"])
+	}
+	c, _ := n["A_Const"].(node)
+	s, _ := c["sval"].(node)
+	return str(s["sval"])
+}
+
+func ownerList(owners []string) string {
+	if len(owners) == 0 {
+		return "no feature"
+	}
+	return strings.Join(owners, ", ")
+}
+
+var comments = regexp.MustCompile(`(?m)^\s*--.*$`)
+
+// stripComments blanks line comments without moving offsets.
+func stripComments(text string) string {
+	return comments.ReplaceAllStringFunc(text, func(c string) string { return strings.Repeat(" ", len(c)) })
+}

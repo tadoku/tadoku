@@ -108,6 +108,9 @@ if has '^services/tadoku-api/(spec|e2e/testdata)/|^frontend/(packages/api-client
   run "cd frontend && pnpm install --frozen-lockfile && pnpm --filter api-client check:generated" \
     "&& pnpm --filter api-client typecheck && pnpm --filter api-client test"
 fi
+if has '^services/|^tools/ci/sqlstyle/|^\.dev/seed\.sql$|^scripts/dev/seed/'; then
+  run bazel run //tools/ci/sqlstyle -- -base "$base"
+fi
 services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
 [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
 if has "$bazel"; then

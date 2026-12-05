@@ -1,0 +1,268 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	gotoken "go/token"
+	"io"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+const (
+	ownersPath     = "services/tadoku-api/sql/owners.yaml"
+	sqlDir         = "services/tadoku-api/sql/"
+	migrationsDir  = "services/tadoku-api/migrations/"
+	ownershipRules = "the feature that owns a table writes it and lists it; other features join it or ask its owner"
+)
+
+const lastMigrationBeforeCheck = 78
+
+type finding struct {
+	path          string
+	line          int
+	rule, message string
+}
+
+func main() {
+	base := flag.String("base", "", "git revision whose owners.yaml the change may only shrink")
+	flag.Parse()
+	root := os.Getenv("BUILD_WORKSPACE_DIRECTORY")
+	if root == "" {
+		root = "."
+	}
+	var baseOwners []byte
+	if *base != "" {
+		out, err := exec.Command("git", "-C", root, "show", *base+":"+ownersPath).Output()
+		var exit *exec.ExitError
+		switch {
+		case err == nil:
+			baseOwners = out
+		case errors.As(err, &exit) && missingAtBase(string(exit.Stderr)):
+		default:
+			fmt.Fprintf(os.Stderr, "read %s at %s: %v\n", ownersPath, *base, err)
+			os.Exit(2)
+		}
+	}
+	if err := check(root, baseOwners, os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func missingAtBase(stderr string) bool {
+	return strings.Contains(stderr, "does not exist in") || strings.Contains(stderr, "but not in")
+}
+
+func check(root string, baseOwners []byte, out io.Writer) error {
+	var findings []finding
+	seen := map[finding]bool{}
+	adder := func(path string) func(int, string, string) {
+		return func(line int, rule, message string) {
+			f := finding{path, line, rule, message}
+			if !seen[finding{path: path, line: line, rule: rule}] {
+				seen[finding{path: path, line: line, rule: rule}] = true
+				findings = append(findings, f)
+			}
+		}
+	}
+	owners, err := readOwners(root, baseOwners, adder(ownersPath))
+	if err != nil {
+		return err
+	}
+	files := 0
+	err = filepath.WalkDir(root, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel := filepath.ToSlash(strings.TrimPrefix(name, root+string(filepath.Separator)))
+		if entry.IsDir() {
+			base := entry.Name()
+			if base == "generated" || base == "node_modules" || strings.HasPrefix(base, "bazel-") ||
+				(strings.HasPrefix(base, ".") && base != "." && base != ".dev") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		kind := classify(rel)
+		if kind == "" {
+			return nil
+		}
+		content, err := os.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		files++
+		add := adder(rel)
+		if kind == "go" {
+			return checkGo(rel, content, add)
+		}
+		sql := string(content)
+		if kind == "seed" {
+			sql = psqlVariables(sql)
+		}
+		if err := styleFindings(newSource(sql, 1), add); err != nil {
+			add(1, "parse", err.Error())
+			return nil
+		}
+		return checkStatements(kind, rel, sql, owners, add)
+	})
+	if err != nil {
+		return err
+	}
+	sort.Slice(findings, func(i, j int) bool {
+		a, b := findings[i], findings[j]
+		if a.path != b.path {
+			return a.path < b.path
+		}
+		return a.line < b.line || (a.line == b.line && a.rule < b.rule)
+	})
+	for _, f := range findings {
+		fmt.Fprintf(out, "%s:%d: %s: %s\n", f.path, f.line, f.rule, f.message)
+	}
+	fmt.Fprintf(out, "sqlstyle checked %d files and found %d problems\n", files, len(findings))
+	if len(findings) > 0 {
+		return fmt.Errorf("sqlstyle found %d violations", len(findings))
+	}
+	return nil
+}
+
+var migrationNumber = regexp.MustCompile(`^(\d+)_.*\.sql$`)
+
+func classify(rel string) string {
+	switch {
+	case strings.HasPrefix(rel, sqlDir) && strings.HasSuffix(rel, ".sql") && strings.Count(rel[len(sqlDir):], "/") == 1:
+		return "query"
+	case strings.HasPrefix(rel, migrationsDir):
+		if m := migrationNumber.FindStringSubmatch(rel[len(migrationsDir):]); m != nil {
+			if n, _ := strconv.Atoi(m[1]); n > lastMigrationBeforeCheck {
+				return "migration"
+			}
+		}
+	case rel == ".dev/seed.sql" || (strings.HasPrefix(rel, "scripts/dev/seed/") && strings.HasSuffix(rel, ".sql")):
+		return "seed"
+	case strings.HasPrefix(rel, "services/") && strings.HasSuffix(rel, ".go"):
+		return "go"
+	}
+	return ""
+}
+
+var (
+	psqlVariable = regexp.MustCompile(`(^|[^:]):'?([A-Za-z_][A-Za-z0-9_]*)'?`)
+	psqlCommand  = regexp.MustCompile(`(?m)^[ \t]*\\(\S*).*$`)
+)
+
+// psqlVariables makes a psql script parseable without moving any line: meta-commands
+// become blank lines (\gset and \g end the statement) and :variables become literals.
+func psqlVariables(sql string) string {
+	sql = psqlCommand.ReplaceAllStringFunc(sql, func(line string) string {
+		if command := psqlCommand.FindStringSubmatch(line)[1]; command == "gset" || command == "g" {
+			return ";"
+		}
+		return ""
+	})
+	return psqlVariable.ReplaceAllString(sql, "$1'$2'")
+}
+
+var executorMethods = []string{"Exec", "Query", "QueryRow", "Queue"}
+
+// checkGo checks SQL passed as a literal (or a constant) to a pgx executor method.
+func checkGo(rel string, content []byte, add func(int, string, string)) error {
+	fset := gotoken.NewFileSet()
+	file, err := parser.ParseFile(fset, rel, content, parser.ParseComments)
+	if err != nil {
+		return err
+	}
+	if ast.IsGenerated(file) {
+		return nil
+	}
+	constants := map[string]*ast.BasicLit{}
+	ast.Inspect(file, func(n ast.Node) bool {
+		if spec, ok := n.(*ast.ValueSpec); ok {
+			for i, name := range spec.Names {
+				if i < len(spec.Values) {
+					if lit, ok := spec.Values[i].(*ast.BasicLit); ok && lit.Kind == gotoken.STRING {
+						constants[name.Name] = lit
+					}
+				}
+			}
+		}
+		return true
+	})
+	lines := strings.Split(string(content), "\n")
+	tableQueries := !strings.HasSuffix(rel, "_test.go") && !strings.Contains(rel, "/internal/testpostgres/")
+	checked := map[*ast.BasicLit]bool{}
+	ast.Inspect(file, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || !slices.Contains(executorMethods, sel.Sel.Name) {
+			return true
+		}
+		for _, arg := range call.Args {
+			lit := literal(arg, constants)
+			if lit == nil {
+				continue
+			}
+			sql, err := strconv.Unquote(lit.Value)
+			if err != nil || !parses(sql) || checked[lit] {
+				break
+			}
+			checked[lit] = true
+			start := fset.Position(lit.Pos())
+			_, concatenated := arg.(*ast.BinaryExpr)
+			if concatenated || (lit.Value[0] == '"' && strings.Contains(sql, "\n")) {
+				add(start.Line, "go-raw-string", "write a multi-line statement as a multi-line raw string")
+			}
+			if lit.Value[0] == '`' && strings.Contains(sql, "\n") {
+				line := lines[start.Line-1]
+				indent := line[:len(line)-len(strings.TrimLeft(line, "\t "))]
+				if strings.TrimSpace(line[:start.Column-1]) != "" {
+					indent += "\t"
+				}
+				for i, l := range strings.Split(sql, "\n")[1:] {
+					if strings.TrimSpace(l) != "" && strings.TrimSpace(l) != "`" && !strings.HasPrefix(l, indent) {
+						add(start.Line+i+1, "go-indent", "indent a multi-line statement one tab inside the call")
+					}
+				}
+			}
+			if err := styleFindings(newSource(sql, start.Line), add); err != nil {
+				return false
+			}
+			if tableQueries && len(tables(sql)) > 0 {
+				add(start.Line, "table-query", "query tables through sqlc in "+sqlDir+"<owner>/; "+ownershipRules)
+			}
+			break
+		}
+		return true
+	})
+	return nil
+}
+
+func literal(arg ast.Expr, constants map[string]*ast.BasicLit) *ast.BasicLit {
+	switch arg := arg.(type) {
+	case *ast.BasicLit:
+		if arg.Kind == gotoken.STRING {
+			return arg
+		}
+	case *ast.Ident:
+		return constants[arg.Name]
+	case *ast.BinaryExpr:
+		if right := literal(arg.Y, constants); arg.Op == gotoken.ADD && right != nil {
+			return literal(arg.X, constants)
+		}
+	}
+	return nil
+}

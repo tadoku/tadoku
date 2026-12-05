@@ -29,6 +29,7 @@ for (const [command, args, expected] of [
   ['scripts/ops/identity-db-recovery', ['--help'], /never makes/],
   ['scripts/ops/identity-health', ['--help'], /real sign-in works/],
   ['scripts/ops/verify-identity-gateway', ['--help'], /trusted tenant/],
+  ['tools/queryclimb/qualify.sh', ['--help'], /aa_page/],
 ]) {
   test(`${[command, ...args].join(' ')} prints its help`, () => {
     const result = run(command, args)

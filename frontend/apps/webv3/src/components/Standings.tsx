@@ -95,7 +95,7 @@ export function Standings({ result, page, caption, pageHref, profileHref, empty,
         tableClassName="tabular-nums border-y-0 [&_tbody_tr:last-child>*]:border-b-0 [&_td]:px-5 [&_th]:px-5 max-md:[&_td]:px-4 max-md:[&_th]:px-4"
       />
       {totalPages > 1 ? (
-        <div className={listFooter().root({className: 'standings-pagination border-t border-rule px-5 py-3 max-md:px-4'})}>
+        <div className={listFooter().root({className: 'border-t border-rule px-5 py-3 max-md:px-4'})}>
           <p className={listFooter().summary()}>
             {numberFormat.format(first)}–{numberFormat.format(first + entries.length - 1)} of {countLabel(total, 'participant')}
           </p>

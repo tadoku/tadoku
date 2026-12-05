@@ -20,7 +20,7 @@ function classTokens(value) {
   return strings.join(' ').split(/\s+/).filter(Boolean)
 }
 
-const base = token => token.split(':').pop()
+const base = token => token.split(':').pop().replace(/^!|!$/g, '')
 const staticValue = item => item?.value?.type === 'Literal' ? item.value.value : undefined
 
 // Colour, padding and border utilities restyle what the ui classes already define.
@@ -48,7 +48,7 @@ const btnClasses = {
   },
 }
 
-const tableParts = new Set(['table', 'thead', 'tbody', 'tr'])
+const tableParts = new Set(['table', 'thead', 'tbody', 'tr', 'th', 'td'])
 const opaque = token => /^bg-/.test(token) && !token.includes('/') && token !== 'bg-transparent'
 
 const tableContainer = {

@@ -4,8 +4,6 @@ import type { ReactNode } from "react";
 export interface DescriptionListItem {
   readonly label: ReactNode;
   readonly value: ReactNode;
-  /** Placement for this item, such as hiding it at a breakpoint where the page shows it elsewhere. */
-  readonly className?: string;
 }
 
 export interface DescriptionListProps {
@@ -46,7 +44,7 @@ export function DescriptionList({ items, layout = "stacked", className }: Descri
   return (
     <dl className={slots.root({ className })}>
       {items.map((item, index) => (
-        <div key={index} className={slots.item({ className: item.className })}>
+        <div key={index} className={slots.item()}>
           <dt className={slots.label()}>{item.label}</dt>
           <dd className={slots.value()}>{item.value}</dd>
         </div>

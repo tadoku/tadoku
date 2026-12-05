@@ -43,15 +43,15 @@ const utilityOf = (candidate) => partsOf(candidate).utility
 
 /** Elements a descendant selector such as `[&_.prose_a]` may name after an underscore, which Tailwind reads as a space. */
 const descendantTags = new Set(['a', 'p', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'div', 'svg', 'path', 'img', 'button', 'input', 'label', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'form', 'section', 'strong', 'em', 'iframe', 'dl', 'dt', 'dd', 'select', 'textarea', 'small', 'time', 'nav', 'header', 'footer', 'main', 'aside', 'article', 'figure', 'figcaption', 'hr', 'blockquote', 'summary', 'details'])
-const untokenedScale = /^-?(z|opacity)-\d+$/
-const fullScale = new Set(['z-0', 'opacity-0', 'opacity-100'])
+const untokenedScale = /^-?(z|opacity|scale(-[xy])?|rotate|stroke)-\d+$/
+const fullScale = new Set(['z-0', 'opacity-0', 'opacity-100', 'scale-100', 'rotate-0', 'stroke-0'])
 
 /** A class name inside an arbitrary variant that contains `_`, which Tailwind turns into a space. */
 function underscoreClassProblem(candidate) {
   for (const variant of partsOf(candidate).variants) {
     for (const [, name] of variant.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) {
       const underscore = name.indexOf('_')
-      if (underscore < 0) continue
+      if (underscore < 0 || underscore === name.length - 1) continue
       const after = name.slice(underscore + 1)
       if (!after.startsWith('_') && descendantTags.has(after.match(/^[a-z][a-z0-9]*/)?.[0])) continue
       return `${candidate} names .${name}; Tailwind reads _ as a space, so arbitrary variants cannot select class names that contain underscores`
@@ -63,7 +63,7 @@ function underscoreClassProblem(candidate) {
 export function arbitraryValueProblem(candidate) {
   const utility = utilityOf(candidate)
   if (untokenedScale.test(utility) && !fullScale.has(utility.replace(/^-/, ''))) {
-    return `${candidate} is a bare numeric scale; use a Paper token such as z-lift, z-header or opacity-faded, or add one in paper-ui/src/tokens`
+    return `${candidate} is a bare numeric scale; use a Paper token such as z-lift, opacity-faded, rotate-flip or stroke-ring, or add one in paper-ui/src/tokens`
   }
   const underscore = underscoreClassProblem(candidate)
   if (underscore) return underscore

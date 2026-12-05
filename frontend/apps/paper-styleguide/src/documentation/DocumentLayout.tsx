@@ -118,7 +118,7 @@ export function DocumentLayout({
             >
               On this page
               <ChevronDownIcon
-                className={iconClassName('compact', 'group-open:rotate-180')}
+                className={iconClassName('compact', 'group-open:rotate-flip')}
                 aria-hidden="true"
               />
             </summary>

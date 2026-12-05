@@ -8,6 +8,8 @@ select
     where sessions.tenant = users.tenant and sessions.user_id = users.id) as sessions,
   (select count(*) from recovery_tokens
     where recovery_tokens.tenant = users.tenant and recovery_tokens.user_id = users.id) as recovery_tokens,
+  (select count(*) from sign_ins
+    where sign_ins.tenant = users.tenant and sign_ins.user_id = users.id) as sign_ins,
   (select count(*) from permission_relationships
     where permission_relationships.tenant = users.tenant
       and permission_relationships.subject_type = 'user'

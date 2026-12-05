@@ -6,6 +6,7 @@
     "accounts": 0,
     "sessions": 0,
     "recovery_tokens": 0,
+    "sign_ins": 1,
     "permission_relationships": 0,
     "log_tags": 0,
     "logs": [

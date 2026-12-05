@@ -1,5 +1,6 @@
--- Validation fails while sign-in rows of deleted accounts remain; remove them
--- or wait for the 90-day purge before rolling back.
+-- Validation fails, and the migration is left dirty, while sign-ins of deleted
+-- accounts remain. Wait for the 90-day purge to remove them before rolling back
+-- rather than deleting that history; see docs/docs/operations/migration-recovery.md.
 begin;
 
 set local lock_timeout = '5s';

@@ -56,15 +56,32 @@ with visible as (
     moderation_audit_log.id,
     moderation_audit_log.user_id,
     moderation_audit_log.action,
-    moderation_audit_log.metadata->>'target_user_id' as subject_id,
+    moderation_audit_log.target_user_id as subject_id,
     moderation_audit_log.description,
     moderation_audit_log.created_at
   from moderation_audit_log
-  where
-    (
-      moderation_audit_log.user_id = $1::uuid
-      or moderation_audit_log.metadata->>'target_user_id' = $1::uuid::text
+  where moderation_audit_log.target_user_id = $1::uuid
+    and moderation_audit_log.action in (
+      'ban_user',
+      'unban_user',
+      'request_account_deletion',
+      'detach_log',
+      'read_email'
     )
+    and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
+
+  union all
+
+  select
+    moderation_audit_log.id,
+    moderation_audit_log.user_id,
+    moderation_audit_log.action,
+    moderation_audit_log.target_user_id as subject_id,
+    moderation_audit_log.description,
+    moderation_audit_log.created_at
+  from moderation_audit_log
+  where moderation_audit_log.user_id = $1::uuid
+    and moderation_audit_log.target_user_id is distinct from $1::uuid
     and moderation_audit_log.action in (
       'ban_user',
       'unban_user',
@@ -96,7 +113,7 @@ with visible as (
       end
     )::text as actor_display_name,
     selected.action,
-    selected.subject_id::uuid as subject_id,
+    selected.subject_id,
     (
       case
         when subjects.deleted_at is null then subjects.display_name
@@ -106,7 +123,7 @@ with visible as (
     selected.created_at
   from selected
   left join users as actors on actors.id = selected.user_id
-  left join users as subjects on subjects.id = selected.subject_id::uuid
+  left join users as subjects on subjects.id = selected.subject_id
   order by selected.created_at desc, selected.id desc
   limit $4
   offset $3

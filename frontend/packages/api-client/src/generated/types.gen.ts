@@ -636,7 +636,7 @@ export type ProfileAuditEvent = {
     action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email';
     actor: ProfileAuditEventUser;
     /**
-     * The user the action was taken on; null for an email read and for a log detachment recorded before detachments named the log's owner.
+     * The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
      */
     subject: {
         id: string;

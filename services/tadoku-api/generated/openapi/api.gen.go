@@ -1541,14 +1541,14 @@ type ProfileAuditEvent struct {
 	// Reason The reason recorded with the action; null when none was given.
 	Reason nullable.Nullable[string] `json:"reason"`
 
-	// Subject The user the action was taken on; null for an email read and for a log detachment recorded before detachments named the log's owner.
+	// Subject The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
 	Subject nullable.Nullable[ProfileAuditEventSubject] `json:"subject"`
 }
 
 // ProfileAuditEventAction defines model for ProfileAuditEvent.Action.
 type ProfileAuditEventAction string
 
-// ProfileAuditEventSubject The user the action was taken on; null for an email read and for a log detachment recorded before detachments named the log's owner.
+// ProfileAuditEventSubject The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
 type ProfileAuditEventSubject struct {
 	// DisplayName null once the user's deletion has completed.
 	DisplayName nullable.Nullable[string] `json:"display_name"`

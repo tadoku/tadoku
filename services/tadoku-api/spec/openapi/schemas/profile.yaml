@@ -166,8 +166,8 @@ components:
           type: object
           x-go-type-name: ProfileAuditEventSubject
           description: >-
-            The user the action was taken on; null for an email read and for a log detachment recorded before
-            detachments named the log's owner.
+            The user the action was taken on; null when the entry records none, such as an email read of an
+            email with no recipient user.
           nullable: true
           required:
             - id

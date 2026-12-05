@@ -85,7 +85,9 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
 - The admin user audit read (`GET /profile/users/{id}/audit-events`) lists only
   the actions named in its query in `services/tadoku-api/sql/audit/audit.sql`
   and its contract's `action` enum. Add a new action to both when
-  administrators should see it on a user's page.
+  administrators should see it on a user's page. It finds an entry by its
+  actor and by `target_user_id` only, so an entry without a `Subject` appears
+  on its actor's page alone.
 - An audit entry is never updated after it is written.
 
 ## Routes and actor authorization

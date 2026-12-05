@@ -19,6 +19,7 @@ Checks a pull request's title and body against its diff (base..merge) and its he
 """
 
 import hashlib
+import ipaddress
 import os
 from pathlib import Path
 import re
@@ -45,7 +46,6 @@ NOT_RUNTIME = re.compile(r"(_test\.go|\.(test|spec|stories)\.[cm]?[jt]sx?|\.md|\
                          r"|/(e2e|testdata|tests?|__tests__)/")
 UI = re.compile(r"^frontend/(apps/|packages/(paper-ui|ui)/)")
 BRANCH_HOSTS = (".tadoku.dev.lab", ".preview.tadoku.app")
-LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
 BOUNDARY = re.compile(r"visibility\s*=\s*(?:\[[^\]]*\]|[^,\n)\[+]+)(?:\s*\+\s*(?:\[[^\]]*\]|[^,\n)\[+]+))*"
                       r"|package_group\((?:[^()]|\([^()]*\))*\)")
 EVIDENCE = ".agents/skills/verify-tadoku/references/pr-evidence.md"
@@ -176,9 +176,16 @@ def changed_after(tested, base, head, commits):
 
 def host(url):
     try:
-        return urlparse(url).hostname or ""
+        return (urlparse(url).hostname or "").rstrip(".,;:!?")
     except ValueError:
         return ""
+
+
+def local(name):
+    try:
+        return ipaddress.ip_address(name).is_loopback or ipaddress.ip_address(name).is_unspecified
+    except ValueError:
+        return name == "localhost" or name.endswith(".localhost")
 
 
 def check_verification(body, base, head, changed):
@@ -200,7 +207,7 @@ def check_verification(body, base, head, changed):
     if not re.search(r"^> \[!WARNING\]\s*\n>.*\S", proof, re.M):
         errors.append("## Verification needs a \"> [!WARNING]\" alert naming what was not verified (or none).")
     hosts = {host(url) for url in re.findall(r"https?://(?:\[[^\]\s]*\])?[^\s)<>\]\"'`]*", proof)}
-    if not any(host.endswith(BRANCH_HOSTS) for host in hosts) or hosts & LOCAL_HOSTS:
+    if not any(host.endswith(BRANCH_HOSTS) for host in hosts) or any(map(local, hosts)):
         errors.append("## Verification must link the branch URLs it used (*.tadoku.dev.lab or *.preview.tadoku.app) "
                       "and no localhost URL: verify through dev url with the real login, gateway and API, no mocks.")
     named = re.findall(r"`([0-9a-f]{7,40})`", proof)

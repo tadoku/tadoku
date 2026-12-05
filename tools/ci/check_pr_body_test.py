@@ -191,6 +191,12 @@ case("verification on localhost", "fail", go, body=lambda sha: verification(sha,
      message="branch")
 case("verification on IPv6 localhost", "fail", go, body=lambda sha: verification(sha, host="http://[::1]:3000/"),
      message="branch")
+case("branch host ending a sentence", "pass", go,
+     body=lambda sha: verification(sha, host="https://webv3-abcd1234.tadoku.dev.lab."))
+for local in ("http://localhost.", "http://localhost, then", "http://app.localhost:3000/", "http://127.0.0.2/"):
+    case(f"also verified on {local}", "fail", go,
+         body=lambda sha, local=local: verification(sha).replace("| Check |", f"Also {local}\n\n| Check |"),
+         message="branch")
 case("branch id before the tested commit", "pass", go,
      body=lambda sha: verification(sha).replace("**Passed**", "Branch id `1a2b3c4d`. **Passed**"))
 case("verification on a dev branch host", "pass", go,

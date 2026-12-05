@@ -23,6 +23,9 @@ go_binary(
 
 go_test(
     name = "sqlstyle_test",
-    srcs = ["main_test.go"],
+    srcs = [
+        "main_test.go",
+        "owners_test.go",
+    ],
     embed = [":sqlstyle_lib"],
 )

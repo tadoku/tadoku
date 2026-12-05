@@ -48,6 +48,7 @@ BASE = {
                                "    resolution: {}\n",
     "frontend/apps/webv3/Dockerfile": "RUN corepack prepare pnpm@10.10.0 --activate\n",
     "renovate.json": '{"constraints": {"pnpm": "10.10.0"}}\n',
+    "MODULE.bazel": 'http_archive(\n    urls = ["https://registry.npmjs.org/pnpm/-/pnpm-10.10.0.tgz"],\n)\n',
     ".github/workflows/build-bazel.yaml": WORKFLOW,
     ".github/workflows/race-bazel.yaml": WORKFLOW,
     "services/tadoku-api/features/authz/BUILD.bazel": RAPID_TEST,
@@ -141,6 +142,32 @@ CASES = [
      "pnpm"),
     ("fail", "clock variable in a second declaration", {f"{TLA}/Jobs.tla": BASE[f"{TLA}/Jobs.tla"].replace(
         "\nInit == TRUE", "\nVARIABLE clock\n\nInit == TRUE")}, "clock"),
+    ("fail", "credential value before its name", {".dev/tenant.yaml": "env:\n  - value: fixture-example\n    name: PGPASSWORD\n"},
+     "secretKeyRef"),
+    ("pass", "a token URL is not a credential", {".dev/tenant.yaml": "env:\n  - name: OAUTH_TOKEN_URL\n    value: http://x\n"}, ""),
+    ("fail", "property-test dependency through a helper library",
+     {"services/tadoku-api/features/logs/BUILD.bazel": 'go_library(\n    name = "prop",\n    deps = ["@net_pgregory_rapid//:rapid"],\n)\n\n'
+      'go_test(\n    name = "logs_test",\n    deps = [":prop"],\n)\n'}, "no-cache"),
+    ("pass", "go_test with platform-specific deps",
+     {"services/tadoku-api/features/logs/BUILD.bazel": 'go_test(\n    name = "logs_test",\n'
+      '    deps = select({"//conditions:default": []}),\n)\n'}, ""),
+    ("fail", "Renovate without its pnpm constraint", {"renovate.json": '{"constraints": {}}\n'}, "pnpm"),
+    ("fail", "dev image pnpm pin drift", {"MODULE.bazel": 'http_archive(\n    urls = ["https://registry.npmjs.org/pnpm/-/pnpm-10.11.0.tgz"],\n)\n'},
+     "pnpm"),
+    ("fail", "bootstrap writes a key with -out", {"scripts/dev/bootstrap-gitops-secrets.sh": "openssl genrsa -out key.pem 2048\n"},
+     "bootstrap"),
+    ("fail", "bootstrap writes a key with ssh-keygen -f",
+     {"scripts/dev/bootstrap-gitops-secrets.sh": "ssh-keygen -t ed25519 -N '' -f key\n"}, "bootstrap"),
+    ("pass", "bootstrap arithmetic and arrows", {"scripts/dev/bootstrap-gitops-secrets.sh":
+     'if (( count > max )); then echo "a -> b"; fi\n'}, ""),
+    ("fail", "patch whose package is only a lookalike in the lockfile", {"frontend/pnpm-lock.yaml":
+     "packages:\n\n  preact-dom@18.2.0:\n    resolution: {}\n"}, "patch"),
+    ("fail", "quoted schema name from another source", {f"{SPEC}/schemas/authz-proxy.yaml":
+     "components:\n  schemas:\n    'ImmersionLog':\n      type: object\n"}, "x-tadoku-source"),
+    ("fail", "clock variable after a blank line in the declaration",
+     {f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\nVARIABLES state,\n\n    clock\n\nInit == TRUE\n====\n"}, "clock"),
+    ("pass", "a comment naming time inside the declaration",
+     {f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\nVARIABLES state, (* time is not modelled *) leaseAt\n\nInit == TRUE\n====\n"}, ""),
     ("pass", "a shell test in the TLA package that does not run TLC",
      {f"{TLA}/BUILD.bazel": BASE[f"{TLA}/BUILD.bazel"] + 'sh_test(\n    name = "lint",\n    srcs = ["lint.sh"],\n)\n'}, ""),
     ("fail", "flow-style literal password in a .dev task",

@@ -5,9 +5,9 @@
 # model's .tla file; the tla-unaffected label (TLA_UNAFFECTED=true) allows the change. Also rejects:
 # - changing a released job payload golden (domain/jobs/testdata), or adding an omitempty or omitzero field to a
 #   released payload type;
-# - a whitespace-only change to a handwritten file other than Python, YAML, Markdown and Makefiles, where
-#   indentation is syntax: reformat only what you change; the reformat label
-#   (REFORMAT=true) allows a deliberate reformatting pull request;
+# - a whitespace-only change to a handwritten file other than test data and Python, YAML, Markdown, Starlark, TLA+
+#   and Makefiles, where indentation is syntax: reformat only what you change; the reformat label (REFORMAT=true)
+#   allows a deliberate reformatting pull request;
 # - a change to authentication or shared ban enforcement (internal/permissions) bundled with anything but its tests, test data and docs;
 #   the auth-bundled label (AUTH_BUNDLED=true) allows it;
 # - removing a key from the fixture JWKS, which signed tokens in the e2e test data still name;
@@ -128,25 +128,20 @@ done < <(tree_diff -U0 "$base" | awk '
   /^[-+]/ { sign = substr($0, 1, 1); text = substr($0, 2) } !/^[-+]/ { next }
   sign == "+" && file ~ /^(services|k8s)\// && file !~ /(_test\.go|\.md)$/ && tolower(text) ~ /kratos/ {
     print file "\tnames Kratos. Production Kratos is offline: never start it or use its APIs." }
-  sign == "+" && file !~ /(_test\.[a-z]+|\.test\.[cm]?[jt]s)$/ &&
+  sign == "+" && file !~ /(_test\.[a-z]+|\.test\.[cm]?[jt]s|\.md)$/ &&
     text ~ /TADOKU_DEV_(ADMIN|READER)_(EMAIL|PASSWORD)["'"'"']?[ \t]*[:=][ \t]*["'"'"']?[^$"'"'"' \t-]/ {
     print file "\tsets a fixture credential to a literal; override TADOKU_DEV_* outside Git." }
   sign == "+" && file ~ /(^|\/)\.?bazelrc$|\.bazelrc$/ && text ~ /[A-Z_]*(TOKEN|PASSWORD|SECRET|KEY)[A-Z_]*=[^$ \t]/ {
     print file "\tputs a secret value in a Bazel flag, which Bazel logs; pass the variable by name instead." }
-  file == "k8s/dev/base/kustomization.yaml" && match(text, /^[ \t-]*(newTag|newName):/) {
-    key = text; sub(/^[ \t-]*/, "", key); sub(/:.*/, "", key); image[sign key] = 1 }
   sign == "+" && file == "services/tadoku-api/internal/testpostgres/cleanup.sql" && tolower(text) ~ /^[^-]*cascade/ {
     print file "\tuses cascade; list each table the reset truncates." }
   sign == "+" && file ~ /^services\/tadoku-api\/internal\/testpostgres\// && file !~ /(_test\.go|\/testdata\/.*)$/ &&
-    text ~ /information_schema|pg_tables/ { print file "\tdiscovers tables; list each table the reset truncates." }
+    tolower(text) ~ /information_schema|pg_tables/ { print file "\tdiscovers tables; list each table the reset truncates." }
   sign == "+" && file == "services/tadoku-api/MIGRATION_LOG.md" && text !~ /^(#.*|[ \t]*|- \[[ x]\] .*)$/ {
     print file "\tkeeps notes only as headings and - [ ] checkbox items." }
   file ~ /(^|\/)go\.mod$/ && sign == "-" && text ~ /\/\/ indirect/ { split(text, f, " "); was[file " " f[1]] = f[2] }
   file ~ /(^|\/)go\.mod$/ && sign == "+" && text !~ /\/\/ indirect/ && split(text, f, " ") >= 2 { now[file " " f[1]] = f[2] }
-  END { for (k in image) if (substr(k, 1, 1) == "-" && ("+" substr(k, 2)) in image)
-    print "k8s/dev/base/kustomization.yaml\tedits an image " substr(k, 2) "; change tag selections in the homelab " \
-      "tadoku-dev Application instead."
-    for (m in now) if (m in was && now[m] != was[m]) { split(m, f, " ")
+  END { for (m in now) if (m in was && now[m] != was[m]) { split(m, f, " ")
     print f[1] "\tpromotes " f[2] " from indirect and changes its version from " was[m] " to " now[m] \
       "; promote it at its pinned version, then upgrade it separately." } }
 ' | sort -u)
@@ -155,11 +150,23 @@ done < <(tree_diff -U0 "$base" | awk '
 if [[ ${REFORMAT:-} != true ]]; then
   while read -r path; do
     [[ -n $path && -f $path ]] || continue
-    [[ ! $path =~ \.(py|ya?ml|md)$|(^|/)Makefile$ ]] || continue # indentation is syntax there
+    [[ ! $path =~ \.(py|ya?ml|mdx?|bzl|star|tla)$|(^|/)(Makefile|BUILD(\.bazel)?)$|/testdata/ ]] || continue # indentation is syntax there
     head -n 5 "$path" | grep -q 'Code generated .* DO NOT EDIT' && continue
     tree_diff --quiet -w --ignore-blank-lines "$base" -- "$path" &&
       fail "$path" "changes only whitespace; reformat only code you change, or add the reformat label."
   done < <(tree_diff --no-renames --name-only --diff-filter=M "$base")
+fi
+
+# Image Updater tag selections: an image in both revisions keeps its newTag and newName.
+kust=k8s/dev/base/kustomization.yaml
+selections() { awk '/^[ \t]*- name:/ { image = $3 } image && /^[ \t]*(newTag|newName):/ { print image, $1, $2 }' | sort; }
+if [[ -f $kust ]] && git cat-file -e "$base:$kust" 2>/dev/null; then
+  before=$(git show "$base:$kust" | selections) after=$(selections <"$kust")
+  while read -r image; do
+    if [[ -n $image && $(grep "^$image " <<<"$before") != "$(grep "^$image " <<<"$after")" ]]; then
+      fail "$kust" "changes the tag selection of $image; change it in the homelab tadoku-dev Application instead."
+    fi
+  done < <(comm -12 <(cut -d' ' -f1 <<<"$before" | sort -u) <(cut -d' ' -f1 <<<"$after" | sort -u))
 fi
 
 auth='^services/tadoku-api/(transport/http/(authentication|banned_users|callback_authentication|token_authentication)[^/]*\.go|internal/(callbackauth|permissions)/)'
@@ -195,6 +202,7 @@ done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- .dev)
 last=$(git ls-tree --name-only "$base" docs/docs/adr/ | sed -nE 's|.*/([0-9]{3})-[^/]*\.md$|\1|p' | sort | tail -n 1)
 while read -r path; do
   [[ -n $path ]] || continue
+  [[ $path =~ ^docs/docs/adr/[0-9]{3}-[a-z0-9-]+\.md$ ]] || { fail "$path" "name ADRs docs/docs/adr/NNN-title.md."; continue; }
   number=${path#docs/docs/adr/}
   number=${number%%-*}
   last=$(printf '%03d' $((10#${last:-0} + 1)))
@@ -213,7 +221,7 @@ while read -r path; do
 ## Outcome"
     break
   done
-done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- 'docs/docs/adr/[0-9][0-9][0-9]-*.md' | sort)
+done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- 'docs/docs/adr/*.md' | sort)
 
 # A model lists its sources in a "\* Sources:" header block; docs pages it cites are background, not sources.
 for model in services/tadoku-api/spec/tla/*.tla; do

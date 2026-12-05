@@ -7,8 +7,8 @@ Checks rules that hold for the whole tree, tracked and untracked files alike:
 - Development scripts (scripts/dev/, infra/dev/, tools/, the Makefile) pass kubectl a --context, directly or
   through a helper such as kube() { kubectl --context homelab-talos-dev "$@"; }.
 - scripts/dev/ names no production namespace (tdk-prod-*), host (*.tadoku.app URLs), PlanetScale or prod image tag.
-- One pnpm version: every packageManager, Dockerfile pnpm@, pnpm/action-setup version and Renovate's constraints.pnpm
-  equals frontend/package.json's packageManager.
+- One pnpm version: every packageManager, Dockerfile pnpm@, pnpm/action-setup version, Renovate's required
+  constraints.pnpm and the dev image's pnpm archive in MODULE.bazel equals frontend/package.json's packageManager.
 - Each frontend/patches/ file has a pnpm.patchedDependencies entry in frontend/package.json and the reverse, and the
   patched version is in frontend/pnpm-lock.yaml. Delete a patch with its entry once the dependency no longer needs it.
 - A go_test that depends on rapid (property tests) is tagged no-cache, so each run draws fresh seeds, and passes
@@ -24,16 +24,18 @@ Checks rules that hold for the whole tree, tracked and untracked files alike:
   schemas fragment carries that source's prefix. scripts/generate-openapi.sh lists them and their headers.
 - go.mod lists direct dependencies in its first require block and only // indirect ones after it; go mod tidy
   keeps the markers right, MODULE.bazel's use_repo is checked by Bazel itself.
-- .dev/ tasks take password, secret and token environment variables from a secretKeyRef, never a literal value.
+- .dev/ tasks take *_PASSWORD, *_SECRET, *_TOKEN and *_API_KEY environment variables from a secretKeyRef, never a
+  literal value.
 """
 
 import ast
-import itertools
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
+
+import yaml
 
 SERVICES = {"common", "image-webhook-gateway", "tadoku-api", "tadoku-email", "token-reflector"}
 BINARIES = {"services/common/migrate-recovery", "services/common/migrate-runner", "services/image-webhook-gateway",
@@ -45,35 +47,27 @@ KUBECTL = re.compile(r"(?:^|[\s;&|(`])kubectl\s+(?!config\b)")
 CLOCK = re.compile(r"(?i)clock|^ticks?$|^(current_?)?time$")  # a per-process now reading is not a clock
 
 
-def calls(text, name):
-    """The keyword arguments of each top-level call to name in a BUILD file. Values are evaluated through the file's
-    top-level assignments and list concatenation; anything else, such as a select(), becomes Unknown."""
+def targets(text):
+    """Each top-level rule call in a BUILD file as (rule, attributes), where an attribute is every string literal in
+    its value, following the file's top-level assignments; that reads lists, concatenation and select() alike."""
     tree, names = ast.parse(text), {}
 
-    def value(node):
-        if isinstance(node, ast.Constant):
-            return node.value
-        if isinstance(node, ast.List):
-            return [value(item) for item in node.elts]
-        if isinstance(node, ast.Name):
-            return names.get(node.id, Unknown(node.id))
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-            left, right = value(node.left), value(node.right)
-            if isinstance(left, list) and isinstance(right, list):
-                return left + right
-        return Unknown(ast.unparse(node))
+    def strings(node):
+        found = []
+        for child in ast.walk(node):
+            if isinstance(child, ast.Constant) and isinstance(child.value, str):
+                found.append(child.value)
+            elif isinstance(child, ast.Name):
+                found += names.get(child.id, [])
+        return found
 
-    found = []
+    rules = []
     for node in tree.body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            names[node.targets[0].id] = value(node.value)
-        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and getattr(node.value.func, "id", "") == name:
-            found.append({kw.arg: value(kw.value) for kw in node.value.keywords})
-    return found
-
-
-class Unknown(str):
-    """A BUILD attribute the check cannot evaluate statically."""
+            names[node.targets[0].id] = strings(node.value)
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name):
+            rules.append((node.value.func.id, {kw.arg: strings(kw.value) for kw in node.value.keywords}))
+    return rules
 
 
 def main():
@@ -118,8 +112,10 @@ def main():
             found = re.findall(r'"packageManager"\s*:\s*"pnpm@([\d.]+)', read(path)) or ["none"]
         elif Path(path).name.startswith("Dockerfile"):
             found = re.findall(r"pnpm@([\d.]+)", read(path))
-        elif path == "renovate.json":
-            found = re.findall(r'"pnpm"\s*:\s*"([\d.]+)"', read(path))  # Renovate allows JSON5
+        elif path == "renovate.json":  # JSON5: read the pin as text; without it Renovate falls back to pnpm@latest
+            found = re.findall(r'"pnpm"\s*:\s*"([\d.]+)"', read(path)) or ["none"]
+        elif path == "MODULE.bazel":  # the dev image's pnpm
+            found = re.findall(r"pnpm/-/pnpm-(\d+(?:\.\d+)*)\.tgz", read(path))
         elif path.startswith(".github/workflows/"):
             found = re.findall(r"pnpm/action-setup@\S*[^\n]*\n(?:(?!\s*- )[^\n]*\n)*?\s+version:\s*['\"]?([\d.]+)",
                                read(path))
@@ -131,41 +127,53 @@ def main():
     patches = {path.removeprefix("frontend/") for path in files if path.startswith("frontend/patches/")}
     lock = read("frontend/pnpm-lock.yaml") if "frontend/pnpm-lock.yaml" in files else ""
     lock = (re.search(r"^packages:(.*?)(?=^\S|\Z)", lock, re.M | re.S) or [None, ""])[1]  # not patchedDependencies:
+    locked = set(re.findall(r"^  '?([^'\s]+?)'?:\s*$", lock, re.M))
     for dependency, patch in patched.items():
         if patch not in patches:
             errors.append(f"frontend/package.json: patchedDependencies names {patch}, which does not exist.")
-        if f"{dependency}:" not in lock and f"'{dependency}':" not in lock:
+        if dependency not in locked and not any(key.startswith(dependency + "@") for key in locked):
             errors.append(f"frontend/package.json: {dependency} is patched but not in pnpm-lock.yaml; delete the "
                           "patch and its entry, or update both to the locked version.")
     for patch in sorted(patches - set(patched.values())):
         errors.append(f"frontend/{patch}: no patchedDependencies entry applies this patch; delete it.")
 
+    rules = {}  # //package:name -> (rule, attributes, BUILD file)
     for path in files:
-        if Path(path).name not in ("BUILD.bazel", "BUILD"):
+        if Path(path).name in ("BUILD.bazel", "BUILD"):
+            for rule, attributes in targets(read(path)):
+                if attributes.get("name"):
+                    rules[f"//{path.rpartition('/')[0]}:{attributes['name'][0]}"] = (rule, attributes, path)
+    rapid = {}
+
+    def uses_rapid(label):  # directly or through the repository's own libraries
+        if label not in rapid:
+            rapid[label] = False
+            package = label[2:].split(":")[0]
+            attributes = rules.get(label, ("", {}))[1]
+            rapid[label] = any(dep.endswith("@net_pgregory_rapid//:rapid") or uses_rapid(
+                f"//{package}{dep}" if dep.startswith(":") else dep if ":" in dep else f"{dep}:{dep.rsplit('/', 1)[-1]}")
+                for dep in attributes.get("deps", []) + attributes.get("embed", []))
+        return rapid[label]
+
+    for label, (rule, attributes, path) in sorted(rules.items()):
+        if rule != "go_test":
             continue
-        for test in calls(read(path), "go_test"):
-            deps, tags, args, name = (test.get(key, []) for key in ("deps", "tags", "args", "name"))
-            unknown = [attr for attr, v in (("deps", deps), ("tags", tags), ("args", args))
-                       if not isinstance(v, list) or any(isinstance(item, Unknown) for item in v)]
-            if unknown:
-                errors.append(f"{path}: write go_test {name}'s {', '.join(unknown)} as lists of string literals and "
-                              "named lists, so this check can read them.")
-                continue
-            rapid = any(dep.endswith("@net_pgregory_rapid//:rapid") for dep in deps)
-            if rapid and "no-cache" not in tags:
-                errors.append(f"{path}: {name} runs property tests; tag it no-cache so every run draws new seeds.")
-            if rapid and "-rapid.nofailfile" not in args:
-                errors.append(f"{path}: {name} runs property tests; pass -rapid.nofailfile in its args.")
-            if not rapid and "no-cache" in tags:
-                errors.append(f"{path}: {name} is tagged no-cache without property tests; cache its results.")
+        name, tags, args = label.split(":")[1], attributes.get("tags", []), attributes.get("args", [])
+        if uses_rapid(label) and "no-cache" not in tags:
+            errors.append(f"{path}: {name} runs property tests; tag it no-cache so every run draws new seeds.")
+        if uses_rapid(label) and "-rapid.nofailfile" not in args:
+            errors.append(f"{path}: {name} runs property tests; pass -rapid.nofailfile in its args.")
+        if not uses_rapid(label) and "no-cache" in tags:
+            errors.append(f"{path}: {name} is tagged no-cache without property tests; cache its results.")
 
     build = f"{TLA}/BUILD.bazel"
     if build in files:
-        configs = [test.get("config") for test in calls(read(build), "tlc_test")]
+        configs = [(attributes.get("config") or [None])[0] for rule, attributes in targets(read(build)) if rule == "tlc_test"]
         for path in files:
             if re.fullmatch(rf"{TLA}/[^/]+\.cfg", path) and configs.count(Path(path).name) != 1:
                 errors.append(f"{path}: needs exactly one tlc_test in {build}, not {configs.count(Path(path).name)}.")
-        if any("tlc_test.sh" in str(test.get("srcs")) or "tla2tools" in str(test) for test in calls(read(build), "sh_test")):
+        if any("tlc_test.sh" in str(attributes.get("srcs")) or "tla2tools" in str(attributes)
+               for rule, attributes in targets(read(build)) if rule == "sh_test"):
             errors.append(f"{build}: run TLC only through the tlc_test macro in tlc.bzl, not a raw sh_test.")
     for path in files:
         if not re.fullmatch(rf"{TLA}/[^/]+\.tla", path):
@@ -173,8 +181,8 @@ def main():
         text = read(path)
         if re.search(r"--(fair\s+)?algorithm\b", text):
             errors.append(f"{path}: write plain TLA+, not PlusCal.")
-        blocks = "".join(re.findall(r"^VARIABLES?\b(.*?)(?=^\s*$|^\S)", text, re.M | re.S))
-        for name in re.findall(r"[A-Za-z_]\w*", re.sub(r"\\\*.*", "", blocks)):
+        code = re.sub(r"\\\*.*", "", re.sub(r"\(\*.*?\*\)", " ", text, flags=re.S))
+        for name in re.findall(r"\w+", " ".join(re.findall(r"^VARIABLES?\s+(\w+(?:\s*,\s*\w+)*)", code, re.M))):
             if CLOCK.search(name):
                 errors.append(f"{path}: {name} models a clock; let a lease or deadline lapse through its own action.")
 
@@ -187,24 +195,28 @@ def main():
     bootstrap = "scripts/dev/bootstrap-gitops-secrets.sh"
     if bootstrap in files:
         for number, line in enumerate(read(bootstrap).splitlines(), 1):
-            if re.search(r"\btee\b|(?<![<>&\d])>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]", line.split("#", 1)[0]):
+            code = re.sub(r"\(\(.*?\)\)", "", line.split("#", 1)[0])  # (( a > b )) compares
+            if re.search(r"\btee\b|\s-(out|keyout)\b|\bssh-keygen\b.*\s-f\b|(?<![<>&\d-])>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]",
+                         code):
                 errors.append(f"{bootstrap}:{number}: the bootstrap writes no file; pipe generated keys straight "
                               "into development Secrets.")
 
+    def env(node):  # every env entry in a parsed YAML document
+        if isinstance(node, dict):
+            for key, value in node.items():
+                yield from (item for item in value if isinstance(item, dict)) if key == "env" and isinstance(value, list) else ()
+                yield from env(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from env(value)
+
     for path in files:
         if re.fullmatch(r"\.dev/[^/]+\.ya?ml", path):
-            lines = read(path).splitlines()
-            for number, line in enumerate(lines, 1):
-                item = re.match(r"(\s*)- (?:\{\s*)?name:\s*['\"]?([A-Z0-9_]*(PASSWORD|SECRET|TOKEN)[A-Z0-9_]*)", line)
-                if not item:
-                    continue
-                # The env entry: this line, plus deeper-indented lines for block style.
-                body = [line] + list(itertools.takewhile(
-                    lambda next_line: not next_line.strip() or len(next_line) - len(next_line.lstrip()) > len(item[1]),
-                    lines[number:])) if "{" not in line else [line]
-                if not re.search(r"valueFrom:\s*(\{\s*)?\n?\s*secretKeyRef:|valueFrom:\s*\{\s*secretKeyRef:",
-                                 "\n".join(body)):
-                    errors.append(f"{path}:{number}: take {item[2]} from a secretKeyRef, not a literal value.")
+            for item in (item for document in yaml.safe_load_all(read(path)) for item in env(document)):
+                name = str(item.get("name", ""))
+                if re.search(r"(PASSWORD|SECRET|TOKEN|API_KEY|SECRET_KEY)$", name) and "secretKeyRef" not in (
+                        item.get("valueFrom") or {}):
+                    errors.append(f"{path}: take {name} from a secretKeyRef, not a literal value.")
 
     blocks = re.findall(r"^require\s*\((.*?)^\)|^require\s+(\S+ \S+.*)$", read("go.mod"), re.M | re.S) \
         if "go.mod" in files else []
@@ -224,11 +236,12 @@ def main():
             if not match:
                 continue
             owners = [s for s in sources if match[2] == kebab[s] or match[2].startswith(kebab[s] + "-")]
+            fragment = yaml.safe_load(read(path)) or {}
             if match[1] == "paths":
-                used = re.findall(r"x-tadoku-source:\s*(\w+)", read(path))
+                used = re.findall(r"'x-tadoku-source': '?(\w+)", str(fragment))
             else:
-                used = [max((s for s in sources if name.startswith(s)), key=len, default=name)
-                        for name in re.findall(r"^    (\w+):", read(path), re.M)]
+                used = [max((s for s in sources if str(name).startswith(s)), key=len, default=str(name))
+                        for name in (fragment.get("components") or {}).get("schemas") or {}]
             for source in sorted(set(used) - set(owners)) if owners else ["none"]:
                 errors.append(f"{path}: name a fragment <source>[-<area>] after the x-tadoku-source of everything in "
                               f"it ({', '.join(owners) or 'no source matches its name'}); it holds {source}.")

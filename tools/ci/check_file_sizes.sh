@@ -14,7 +14,9 @@ oversized=$(
   git ls-files -z --cached --others --exclude-standard |
     { xargs -0 stat -c '%s %n' 2>/dev/null || true; } |
     while read -r size path; do
-      ((size > $(limit_for "$path"))) || continue
+      max=$limit
+      [[ $path != services/tadoku-api/spec/openapi/* ]] || max=16384
+      ((size > max)) || continue
       grep -Iq . "$path" || continue
       [[ $(git check-attr linguist-generated -- "$path") == *": true" ]] && continue
       echo "$path"

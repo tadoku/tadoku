@@ -64,6 +64,9 @@ func testRules(s *source) {
 		}
 		scenarioParallel(s, function)
 		serialMutations(s, function)
+		if e2e {
+			harnessRules(s, function)
+		}
 		for _, statement := range function.Body.List {
 			if deferred, ok := statement.(*ast.DeferStmt); ok && isSelectorNamed(deferred.Call.Fun, "Close") &&
 				!iterationScoped[lastName(deferred.Call.Fun.(*ast.SelectorExpr).X)] && takesTesting(s, function) {

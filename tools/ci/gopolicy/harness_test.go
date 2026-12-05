@@ -1,0 +1,117 @@
+package main
+
+import "testing"
+
+func TestAnalyzeHarnessRules(t *testing.T) {
+	const header = "package e2e_test\n\nimport (\n\t\"net\"\n\t\"testing\"\n\t\"testing/synctest\"\n\n" +
+		"\t\"github.com/golang-jwt/jwt/v4\"\n\t\"github.com/jackc/pgx/v5\"\n\t\"github.com/jackc/pgx/v5/pgxpool\"\n" +
+		"\t\"github.com/tadoku/tadoku/services/tadoku-api/app/tenantlifecycle\"\n" +
+		"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n)\n\n"
+	const path = api + "e2e/x_test.go"
+	runRuleCases(t, []ruleCase{
+		{
+			name: "the owner pool handed to application code",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\thandler, _, _ := newTestRouterWithLogger(t.Context(), api.db.Pool, api.db.AppPool, logger)\n" +
+				"\tdeps := workerDependencies(t, s.db.Pool)\n\tpool := api.db.Pool\n\tuse(handler, deps, pool)\n}\n",
+			want: []string{"e2e-owner-pool", "e2e-owner-pool", "e2e-owner-pool"},
+		},
+		{
+			name: "the owner pool runs fixture SQL",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `delete from tenants`)\n" +
+				"\t_ = api.db.Pool.QueryRow(t.Context(), `select 1`).Scan(&one)\n" +
+				"\t_ = pgx.BeginTxFunc(t.Context(), api.db.Pool, options, read)\n" +
+				"\t_ = resetRelationships(t.Context(), api.db.Pool)\n" +
+				"\t_ = checkProductionBaseline(ctx, api.db.Pool)\n" +
+				"\t_ = tenantlifecycle.NewApplication(api.db.Pool, cache, management)\n" +
+				"\tconfig := api.db.Pool.Config()\n\tuse(config)\n}\n",
+		},
+		{
+			name: "shared pools, routers and listeners inside a synctest bubble",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\tsynctest.Test(t, func(t *testing.T) {\n" +
+				"\t\tpool, _ := pgxpool.NewWithConfig(t.Context(), api.db.AppPool.Config())\n" +
+				"\t\tservice := email.NewService(email.NewRepository(api.db.AppPool), nil)\n" +
+				"\t\thandler, _, _ := newTestRouterWithLogger(t.Context(), pool, pool, logger)\n" +
+				"\t\tapi.handler.ServeHTTP(recorder, request)\n\t\ts.serve(t, \"a\", guest, request)\n" +
+				"\t\tlistener, _ := net.Listen(\"tcp\", \"127.0.0.1:0\")\n\t\tfixture := emailSMTPServer(t, false)\n" +
+				"\t\tuse(service, handler, listener, fixture)\n\t})\n}\n",
+			want: []string{
+				"e2e-bubble", "e2e-bubble", "e2e-bubble", "e2e-bubble", "e2e-bubble", "e2e-bubble", "e2e-bubble",
+			},
+		},
+		{
+			name: "a bubble serving a router another helper built",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\tsynctest.Test(t, func(t *testing.T) {\n" +
+				"\t\thandler := timingHandler(t, jwks)\n\t\ts.serveWith(t, handler, \"a\", guest, request)\n" +
+				"\t\thandler.ServeHTTP(recorder, request)\n\t})\n}\n",
+			want: []string{"e2e-bubble", "e2e-bubble"},
+		},
+		{
+			name: "a bubble that opens its own pools and router",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\tfixture := emailSMTPServer(t, false)\n" +
+				"\tsynctest.Test(t, func(t *testing.T) {\n" +
+				"\t\towner := bubblePool(t, api.db.Pool, nil)\n\t\tpool := bubblePool(t, api.db.AppPool, tracer)\n" +
+				"\t\thandler := newBubbleRouter(t, delay, jwks)\n\t\ts.serveWith(t, handler, \"a\", guest, request)\n" +
+				"\t\tuse(owner, pool, fixture)\n\t})\n}\n\n" +
+				"func bubblePool(t *testing.T, fixture *pgxpool.Pool, tracer pgx.QueryTracer) *pgxpool.Pool {\n" +
+				"\tpool, _ := pgxpool.NewWithConfig(t.Context(), fixture.Config())\n\treturn pool\n}\n\n" +
+				"func newBubbleRouter(t *testing.T, delay any, jwks []byte) http.Handler {\n" +
+				"\thandler, _, _ := newTestRouterWithLogger(t.Context(), pool, pool, logger)\n\treturn handler\n}\n",
+		},
+		{
+			name: "PostgreSQL resets outside resetDatabase",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n" + "\tserialtest.Require(t, \"x\")\n" +
+				"\t_ = api.db.Reset(t.Context(), \"testdata/x/setup.sql\")\n}\n",
+			want: []string{"e2e-reset"},
+		},
+		{
+			name: "resetDatabase resets PostgreSQL and the relationships",
+			path: path,
+			source: header + "func resetDatabase(t testing.TB, seeds []string, relationships ...string) {\n" +
+				"\tserialtest.Require(t, \"x\")\n\t_ = api.db.Reset(t.Context(), seeds...)\n}\n\n" +
+				"func TestX(t *testing.T) {\n\tresetDatabase(t, nil)\n}\n",
+		},
+		{
+			name: "jwt.TimeFunc written by a test",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\tserialtest.Require(t, \"x\")\n" +
+				"\tprevious := jwt.TimeFunc\n\tjwt.TimeFunc = time.Now\n" +
+				"\tt.Cleanup(func() { jwt.TimeFunc = previous })\n}\n",
+			want: []string{"e2e-jwt-time", "e2e-jwt-time"},
+		},
+		{
+			name: "jwt.TimeFunc in the suite and withJWTTime",
+			path: path,
+			source: header +
+				"func runTests(m *testing.M) int {\n\tjwt.TimeFunc = fixtureTime\n\treturn m.Run()\n}\n\n" +
+				"func withJWTTime(t testing.TB, now func() time.Time) {\n\tserialtest.Require(t, \"x\")\n" +
+				"\tjwt.TimeFunc = now\n\tt.Cleanup(func() { jwt.TimeFunc = fixtureTime })\n}\n\n" +
+				"func TestX(t *testing.T) {\n\twithJWTTime(t, time.Now)\n}\n",
+		},
+		{
+			name: "golden cases seeded from Go",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `insert into languages (code) values ('x')`)\n" +
+				"\tt.Run(\"case\", func(t *testing.T) {\n\t\tbatch.Queue(\"update logs set x = 1\")\n" +
+				"\t\trunScenarioCase(t, name, 200, impl)\n\t})\n}\n",
+			want: []string{"e2e-case-seed", "e2e-case-seed"},
+		},
+		{
+			name: "golden cases that only read, and Go seeds in tests without cases",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n" +
+				"\t_ = api.db.Pool.QueryRow(t.Context(), `select count(*) from logs`).Scan(&n)\n" +
+				"\trunCase(t, api, name, 200, impl)\n}\n\n" +
+				"func TestY(t *testing.T) {\n" +
+				"\t_, _ = api.db.Pool.Exec(t.Context(), `insert into tenants (key) values ($1)`, key)\n}\n",
+		},
+	})
+}

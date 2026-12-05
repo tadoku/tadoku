@@ -21,6 +21,7 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			want: []string{
 				"serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation",
 				"serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation",
+				"e2e-jwt-time", "e2e-reset",
 			},
 		},
 		{
@@ -31,6 +32,7 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 				"\tt.Cleanup(func() { api.flipt.SetUnavailable(false) })\n" +
 				"\t_, _ = api.db.Pool.Exec(t.Context(), `create trigger x before insert on jobs`)\n" +
 				"\t_, _ = worker.NewApplication(deps, config)\n}\n",
+			want: []string{"e2e-jwt-time", "e2e-reset"},
 		},
 		{
 			name: "tenant-scoped writes, scenario workers and suite setup",
@@ -47,7 +49,7 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 				"\tt.Run(\"serial\", func(t *testing.T) {\n\t" + guard + "\t})\n" +
 				"\tt.Run(\"parallel\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\tuuid.SetRand(nil)\n\t})\n" +
 				"\tjwt.TimeFunc = nil\n" + guard + "}\n",
-			want: []string{"serial-mutation", "serial-mutation"},
+			want: []string{"serial-mutation", "serial-mutation", "e2e-jwt-time"},
 		},
 		{
 			name: "a parent's guard, a conditional guard and a deferred guard",
@@ -97,6 +99,36 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			source: header + "func TestX(t *testing.T) {\n\ttimex.TheWorld(t, instant, func() {})\n}\n\n" +
 				"func theWorld(t testing.TB, instant time.Time, fn func()) {\n\ttimex.TheWorld(t, instant, fn)\n}\n",
 			want: []string{"e2e-the-world"},
+		},
+		{
+			name: "real Flipt SDK clients without the guard",
+			path: api + "infra/flipt/x_test.go",
+			source: "package flipt\n\nimport (\n\t\"testing\"\n\n\tfliptsdk \"go.flipt.io/flipt-client\"\n)\n\n" +
+				"func TestX(t *testing.T) {\n\t_, _ = New(t.Context(), cfg, nil)\n" +
+				"\t_, _ = NewProvider(t.Context(), cfg, targets, nil)\n" +
+				"\t_, _ = newClient(t.Context(), cfg, nil,\n" +
+				"\t\tfunc(ctx context.Context, options ...fliptsdk.Option) (sdkClient, error) {\n" +
+				"\t\treturn fliptsdk.NewClient(ctx, options...)\n\t})\n}\n",
+			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
+		},
+		{
+			name: "real Flipt SDK clients behind the guard, and fakes",
+			path: api + "infra/flipt/x_test.go",
+			source: "package flipt\n\nimport (\n\t\"testing\"\n\n\tfliptsdk \"go.flipt.io/flipt-client\"\n" +
+				"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n)\n\n" +
+				"func TestX(t *testing.T) {\n\tserialtest.Require(t, \"a real Flipt SDK client\")\n" +
+				"\t_, _ = New(t.Context(), cfg, nil)\n\t_, _ = fliptsdk.NewClient(t.Context())\n}\n\n" +
+				"func TestY(t *testing.T) {\n\tt.Parallel()\n\t_, _ = newClient(t.Context(), cfg, nil, fakeFactory)\n" +
+				"\t_, _ = NewTargets(\"local\", \"default\", \"test\")\n}\n",
+		},
+		{
+			name: "a real Flipt provider in another package",
+			path: api + "e2e/x_test.go",
+			source: "package e2e_test\n\nimport (\n\t\"testing\"\n\n" +
+				"\tfliptclient \"github.com/tadoku/tadoku/services/tadoku-api/infra/flipt\"\n)\n\n" +
+				"func TestX(t *testing.T) {\n\t_, _ = fliptclient.NewProvider(t.Context(), cfg, targets, nil)\n" +
+				"\t_, _ = fliptclient.NewTargets(\"local\", \"default\", \"test\")\n}\n",
+			want: []string{"serial-mutation"},
 		},
 		{
 			name: "clock and UUID writes outside e2e",

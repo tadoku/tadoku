@@ -41,7 +41,7 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 			}
 		case *ast.CallExpr:
 			switch {
-			case s.is(node.Fun, "github.com/google/uuid", "SetRand"):
+			case s.is(node.Fun, "github.com/google/uuid", "SetRand") || fliptSDKClient(s, node):
 				mutations = append(mutations, node)
 			case e2e && scenario && s.is(node.Fun, apiModule+"app/worker", "NewApplication"):
 			case e2e && sharedFixtureCall(s, node):
@@ -146,6 +146,16 @@ func sharedFixtureCall(s *source, call *ast.CallExpr) bool {
 		return changes
 	}
 	return s.is(call.Fun, apiModule+"app/worker", "NewApplication")
+}
+
+// fliptSDKClient reports a call that may create a real Flipt SDK client: concurrent clients race in the SDK's
+// WebAssembly runtime, so a test that creates one stays serial.
+func fliptSDKClient(s *source, call *ast.CallExpr) bool {
+	if s.is(call.Fun, "go.flipt.io/flipt-client", "NewClient") ||
+		s.is(call.Fun, apiModule+"infra/flipt", "New", "NewProvider") {
+		return true
+	}
+	return s.in("infra/flipt/") && (isIdent(call.Fun, "New") || isIdent(call.Fun, "NewProvider"))
 }
 
 func takesTestingM(s *source, function *ast.FuncDecl) bool {

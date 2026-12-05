@@ -45,6 +45,7 @@ case "$1 $2" in
       {kind: "Job", name: "tadoku-api-migrate", hookPhase: "Succeeded"}, {kind: "Deployment", name: "tadoku-api", status: "Synced"}]}}'
     ;;
   "app wait") ;;
+  "app manifests") cat "$STUB/manifests.yaml" ;;
   "app patch") [[ $5 == json ]] && update "$app" --argjson p "$7" '.spec.syncPolicy = $p[0].value' ;;
   *) echo "argocd stub: unexpected: $*" >&2; exit 1 ;;
 esac

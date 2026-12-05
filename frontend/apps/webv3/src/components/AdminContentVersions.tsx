@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, EmptyState, Flash, Modal, StatusTag, listRows } from 'paper-ui'
-import { useState } from 'react'
+import { Button, EmptyState, Flash, Modal, StatusTag, cn, listRows } from 'paper-ui'
+import { useRef, useState } from 'react'
 import {
   contentKinds,
   contentVersionQuery,
@@ -16,23 +16,30 @@ const rows = listRows()
 const versionsPerPage = 10
 
 /**
- * A saved document's versions. Choosing an earlier one shows it as the public site would, and `restore` saves its title
- * and body as the current ones, resolving to why it failed or null. Restoring asks first while `unsaved()` is true,
- * and waits while the editor is `writing`.
+ * A saved document's versions beside the one chosen, which shows as the public site would; the newest is chosen first.
+ * `restore` saves an earlier one's title and body as the current ones, resolving to why it failed or null. Restoring
+ * asks first while `unsaved()` is true, and waits while the editor is `writing`.
  */
-export function AdminContentVersions({ kind, namespace, id, unsaved, writing, restore }: {
+export function AdminContentVersions({ kind, namespace, id, unsaved, writing, beside, restore }: {
   kind: ContentKind
   namespace: string
   id: string
   unsaved: () => boolean
   writing: boolean
+  /** Whether the editor is wide enough to show the chosen version beside the list rather than under it. */
+  beside: boolean
   restore: (version: ContentVersionDetail) => Promise<string | null>
 }) {
   const format = contentKinds[kind].body
   const versions = useQuery(contentVersionsQuery(kind, namespace, id))
-  const [selected, setSelected] = useState<ContentVersion | null>(null)
+  // Null follows the newest version, which a restore adds.
+  const [chosen, setChosen] = useState<ContentVersion | null>(null)
+  const latest = versions.data?.ok ? versions.data.data.at(-1) : undefined
+  const selected = chosen ?? latest ?? null
+  const earlier = selected !== null && selected.id !== latest?.id
   const version = useQuery({ ...contentVersionQuery(kind, namespace, id, selected?.id ?? ''), enabled: selected !== null })
   const viewing = selected && version.data?.ok ? version.data.data : null
+  const shown = useRef<HTMLElement>(null)
   const [restoring, setRestoring] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -42,7 +49,7 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, re
     setFailure(null)
     const failed = await restore(viewing)
     setRestoring(false)
-    if (!failed) setSelected(null)
+    if (!failed) setChosen(null)
     return failed
   }
 
@@ -57,28 +64,35 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, re
       />
     )
   }
-  if (!versions.data) return <p className="m-0 text-muted">Loading versions…</p>
+  if (!versions.data || !selected) return <p className="m-0 text-muted">Loading versions…</p>
 
   return (
-    <div className="grid content-start gap-8">
+    <div className={cn('grid content-start items-start gap-8', beside && 'grid-cols-list-preview')}>
       <VersionHistory
         versions={versions.data.data}
         selected={selected}
         select={choice => {
           // Choosing the version again retries a read that failed.
-          if (choice && choice.id === selected?.id && (version.isError || version.data?.ok === false)) void version.refetch()
-          setSelected(choice)
+          if (choice.id === selected.id && (version.isError || version.data?.ok === false)) void version.refetch()
+          setChosen(choice.id === latest?.id ? null : choice)
           setFailure(null)
+          // Stacked in a narrow editor, the version shows below the list.
+          shown.current?.scrollIntoView({ block: 'nearest' })
         }}
       />
-      {selected ? (
-        <section aria-labelledby="content-version" aria-busy={!viewing && version.isFetching} className="grid min-w-0 gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-inline">
-            <h2 id="content-version" className="m-0 font-display text-section font-bold leading-section">
-              {viewing?.title ?? selected.title} (version {selected.version})
-            </h2>
-            <div className="flex flex-wrap gap-inline">
-              <Button variant="ghost" disabled={restoring} onClick={() => setSelected(null)}>Back to current</Button>
+      <section
+        ref={shown}
+        aria-labelledby="content-version"
+        aria-busy={!viewing && version.isFetching}
+        className={cn('grid min-w-0 gap-4 border-rule-subtle', beside ? 'border-s ps-gutter' : 'border-t pt-6')}
+      >
+        <div className="flex min-h-control flex-wrap items-center justify-between gap-inline">
+          <p className="m-0 text-metadata text-muted">
+            <span id="content-version" className="font-semibold text-ink">Version {selected.version}</span>
+            {earlier ? ', saved ' : ', current, saved '}{formatInstant(selected.createdAt)}
+          </p>
+          {earlier ? (
+            <>
               <Button
                 variant="outline"
                 disabled={!viewing || restoring || writing}
@@ -94,25 +108,28 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, re
               >
                 <p>Restoring version {selected.version} saves it as the current one and discards the changes you haven’t saved.</p>
               </Modal>
-            </div>
-          </div>
-          {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
-          {viewing
-            ? <AdminContentBody body={viewing.body} format={format} />
-            : !version.isFetching && (version.isError || version.data?.ok === false)
-              ? <Flash variant="danger" role="alert">Version {selected.version} couldn’t be loaded. Choose it again to retry.</Flash>
-              : <p className="m-0 text-muted">Loading version {selected.version}…</p>}
-        </section>
-      ) : null}
+            </>
+          ) : null}
+        </div>
+        {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
+        {viewing ? (
+          <>
+            <h2 className="m-0 font-display text-section font-bold leading-section">{viewing.title}</h2>
+            <AdminContentBody body={viewing.body} format={format} />
+          </>
+        ) : !version.isFetching && (version.isError || version.data?.ok === false) ? (
+          <Flash variant="danger" role="alert">Version {selected.version} couldn’t be loaded. Choose it again to retry.</Flash>
+        ) : <p className="m-0 text-muted">Loading version {selected.version}…</p>}
+      </section>
     </div>
   )
 }
 
-/** Saved versions, newest first and ten at a time; choosing the newest returns to the current document. */
+/** Saved versions, newest first and ten at a time, with the chosen one marked. */
 function VersionHistory({ versions, selected, select }: {
   versions: ContentVersion[]
-  selected: ContentVersion | null
-  select: (version: ContentVersion | null) => void
+  selected: ContentVersion
+  select: (version: ContentVersion) => void
 }) {
   const [page, setPage] = useState(0)
   const newestFirst = [...versions].reverse()
@@ -120,18 +137,16 @@ function VersionHistory({ versions, selected, select }: {
   const latest = newestFirst[0]
 
   return (
-    <section className="grid max-w-measure gap-3" aria-labelledby="content-versions">
+    <section className="grid min-w-0 gap-3" aria-labelledby="content-versions">
       <h2 id="content-versions" className="m-0 font-body text-label leading-label text-muted uppercase">Version history</h2>
       <ol className={rows.root()}>
-        {newestFirst.slice(page * versionsPerPage, (page + 1) * versionsPerPage).map(version => {
-          const current = selected ? selected.id === version.id : version.id === latest.id
-          return (
+        {newestFirst.slice(page * versionsPerPage, (page + 1) * versionsPerPage).map(version => (
             <li key={version.id} className={rows.item()}>
               <button
                 type="button"
-                aria-current={current || undefined}
+                aria-current={selected.id === version.id || undefined}
                 className="grid cursor-pointer gap-1 border-0 bg-transparent p-0 text-start text-link hover:text-link-hover aria-[current=true]:text-ink"
-                onClick={() => select(version.id === latest.id ? null : version)}
+                onClick={() => select(version)}
               >
                 <span className="flex flex-wrap items-center gap-inline font-semibold">
                   Version {version.version}
@@ -140,8 +155,7 @@ function VersionHistory({ versions, selected, select }: {
                 <span className="text-metadata text-muted">{formatInstant(version.createdAt)}</span>
               </button>
             </li>
-          )
-        })}
+        ))}
       </ol>
       {pages > 1 ? (
         <div className="flex items-center justify-between gap-inline">

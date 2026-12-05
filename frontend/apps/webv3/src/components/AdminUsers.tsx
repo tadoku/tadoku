@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, Outlet, getRouteApi, useMatch, useNavigate, useRouterState } from '@tanstack/react-router'
-import { useStore } from '@tanstack/react-form'
-import { Button, EmptyState, Pagination, StatusTag, buttonClassName, cn, usePaperForm } from 'paper-ui'
+import { Button, EmptyState, Pagination, StatusTag, cn, usePaperForm } from 'paper-ui'
+import { MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
+import { useRef } from 'react'
 import { usersPageSize, usersQuery, type AdminUser } from '../lib/admin-users'
 import { stringifySearch } from '../lib/search'
 import { AdminListDetail } from './AdminListDetail'
@@ -26,6 +27,7 @@ function UserList({ selected }: { selected: string | undefined }) {
   const { q = '', page = 1 } = route.useSearch()
   const path = useRouterState({ select: state => state.location.pathname })
   const users = useQuery(usersQuery(q, page))
+  const refocusSearch = useRef(false)
   const pages = users.data?.ok ? Math.ceil(users.data.data.total / usersPageSize) : 0
   const search = (target: number) => ({ ...(q ? { q } : {}), page: target })
   // The list's title is the page's while no user is open.
@@ -40,7 +42,7 @@ function UserList({ selected }: { selected: string | undefined }) {
         <Heading id="admin-users-title" className="m-0 font-display text-section font-bold leading-section">Users</Heading>
         {users.data?.ok ? <span className="text-metadata text-muted">{users.data.data.total.toLocaleString('en')} total</span> : null}
       </div>
-      <SearchForm key={q} query={q} path={path} />
+      <SearchForm key={q} query={q} path={path} refocus={refocusSearch} />
       {users.data?.ok === false ? (
         <EmptyState
           headingLevel={2}
@@ -54,7 +56,7 @@ function UserList({ selected }: { selected: string | undefined }) {
           {users.data.data.users.length === 0 ? (
             <p className="m-0 text-sm text-muted">{q ? 'No users match this search.' : 'No users yet.'}</p>
           ) : (
-            <ul aria-label={q ? `Users matching “${q}”` : 'Users'} className="m-0 grid list-none gap-1 p-0 lg:-mx-2">
+            <ul aria-label={q ? `Users matching “${q}”` : 'Users'} className="-mx-2 m-0 grid list-none gap-1 p-0">
               {users.data.data.users.map(user => (
                 <li key={user.id}>
                   <UserRow user={user} current={user.id === selected} href={`/admin/users/${user.id}${stringifySearch(search(page))}`} />
@@ -70,7 +72,7 @@ function UserList({ selected }: { selected: string | undefined }) {
               currentPage={page}
               getHref={target => `${path}${stringifySearch(search(target))}`}
               renderLink={renderLink}
-              classNames={{ list: 'flex-wrap' }}
+              compact
             />
           ) : null}
         </>
@@ -88,7 +90,7 @@ function UserRow({ user, current, href }: { user: AdminUser; current: boolean; h
       aria-current={current ? 'page' : undefined}
       className={cn(
         'grid grid-cols-icon-content-end items-center gap-3 px-2 py-2 text-ink no-underline',
-        'not-aria-[current=page]:hover:bg-raised aria-[current=page]:bg-action-soft aria-[current=page]:shadow-current-bar-start',
+        'not-aria-[current=page]:hover:bg-raised aria-[current=page]:bg-action-soft',
       )}
     >
       <Avatar userId={user.id} name={user.displayName || user.email} size="nav" />
@@ -101,22 +103,47 @@ function UserRow({ user, current, href }: { user: AdminUser; current: boolean; h
   )
 }
 
-function SearchForm({ query, path }: { query: string; path: string }) {
+/**
+ * One search field: Enter searches, and its clear button empties it and drops the search. A new search remounts the
+ * form with its value, so `refocus` carries focus from the cleared field to the new one.
+ */
+function SearchForm({ query, path, refocus }: { query: string; path: string; refocus: { current: boolean } }) {
   const navigate = useNavigate()
-  const form = usePaperForm({
-    defaultValues: { q: query },
-    onSubmit: ({ value }) => navigate({ to: path, search: value.q.trim() ? { q: value.q.trim() } : {} }),
-  })
-  const pending = useStore(form.store, state => state.isSubmitting)
+  const input = useRef<HTMLInputElement | null>(null)
+  const searchFor = (value: string) => navigate({ to: path, search: value.trim() ? { q: value.trim() } : {} })
+  const form = usePaperForm({ defaultValues: { q: query }, onSubmit: ({ value }) => searchFor(value.q) })
 
   return (
     <form.AppForm>
-      <form.Form role="search" aria-label="Users" className="flex flex-wrap items-end gap-inline">
+      <form.Form role="search" aria-label="Users">
         <form.AppField name="q">
-          {field => <field.Input label="Name or email" type="search" className="min-w-0 flex-1" />}
+          {field => (
+            <field.Input
+              ref={node => {
+                input.current = node
+                if (node && refocus.current) {
+                  refocus.current = false
+                  node.focus()
+                }
+              }}
+              label="Name or email"
+              labelVisibility="screen-reader"
+              placeholder="Name or email"
+              type="search"
+              icon={<MagnifyingGlassIcon className={iconClassName('compact')} />}
+              action={field.state.value ? {
+                label: 'Clear search',
+                icon: <XMarkIcon className={iconClassName('compact')} aria-hidden="true" />,
+                onClick: () => {
+                  field.handleChange('')
+                  input.current?.focus()
+                  refocus.current = query !== ''
+                  if (query) void searchFor('')
+                },
+              } : undefined}
+            />
+          )}
         </form.AppField>
-        <Button type="submit" variant="outline" disabled={pending}>Search</Button>
-        {query ? <AppLink className={buttonClassName({ variant: 'ghost' })} href={path}>Clear</AppLink> : null}
       </form.Form>
     </form.AppForm>
   )

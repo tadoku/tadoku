@@ -24,6 +24,7 @@ import type {
   ContentNamespace,
   ContentPage,
   ContentSave,
+  ContentSummary,
   ContentVersion,
   ContentVersionDetail,
   ContentWriteResult,
@@ -36,17 +37,21 @@ const unanswered = { item: undefined, status: undefined }
 const session = <Operation extends Parameters<typeof sessionRequest>[0]>(operation: Operation) =>
   sessionRequest(operation, sessionCookie())
 
-function item(record: ApiPage | ApiPost, body: string | undefined): ContentItem | undefined {
+function summary(record: ApiPage | ApiPost): ContentSummary | undefined {
   if (!record.id) return undefined
   return {
     id: record.id,
     slug: record.slug,
     title: record.title,
-    body: body ?? '',
     publishedAt: record.published_at ?? null,
     createdAt: record.created_at ?? '',
     updatedAt: record.updated_at ?? '',
   }
+}
+
+function item(record: ApiPage | ApiPost, body: string | undefined): ContentItem | undefined {
+  const found = summary(record)
+  return found && { ...found, body: body ?? '' }
 }
 
 const writtenFields = (save: ContentSave) => ({
@@ -65,7 +70,7 @@ const api = {
       ...session('contentPageList'),
       path: { namespace },
       query: { page_size: contentPageSize, page: page - 1, include_drafts: true },
-    }).then(({ data }) => data && { items: data.pages.map(page => item(page, page.html)), total: data.total_size }),
+    }).then(({ data }) => data && { items: data.pages.map(summary), total: data.total_size }),
     find: (namespace: string, id: string) => contentPageFindBySlug({ ...session('contentPageFindBySlug'), path: { namespace, slug: id } })
       .then(({ data, response }) => ({ item: data && item(data, data.html), status: response?.status })),
     create: (save: ContentSave) => contentPageCreate({
@@ -93,7 +98,7 @@ const api = {
       ...session('contentPostList'),
       path: { namespace },
       query: { page_size: contentPageSize, page: page - 1, include_drafts: true },
-    }).then(({ data }) => data && { items: data.posts.map(post => item(post, post.content)), total: data.total_size }),
+    }).then(({ data }) => data && { items: data.posts.map(summary), total: data.total_size }),
     find: (namespace: string, id: string) => contentPostFindBySlug({ ...session('contentPostFindBySlug'), path: { namespace, slug: id } })
       .then(({ data, response }) => ({ item: data && item(data, data.content), status: response?.status })),
     create: (save: ContentSave) => contentPostCreate({

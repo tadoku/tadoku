@@ -1,11 +1,14 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Button, Modal } from 'paper-ui'
+import { TrashIcon, iconClassName } from 'paper-ui/icons'
 import { contentHref, contentKinds, useDeleteContent, type ContentItem, type ContentKind } from '../lib/admin-content'
 import { adminRefused } from './admin-refused'
 import { writePending } from './AdminContentDraft'
+import { inspectorFootAction } from './AdminListDetail'
 
 /**
- * Deletes a saved document after confirming, then opens its namespace's list. It waits while the editor is `writing`,
+ * The inspector foot's delete action: confirms in a dialog that names the document, deletes it, then opens its
+ * namespace's list. It waits while the editor is `writing`,
  * and deletes through the editor's `exclusive` so no other write runs alongside it.
  */
 export function AdminContentDelete({ kind, namespace, item, writing, exclusive }: {
@@ -21,11 +24,20 @@ export function AdminContentDelete({ kind, namespace, item, writing, exclusive }
 
   return (
     <Modal
-      trigger={<Button variant="destructive-ghost" className="justify-self-start" disabled={writing}>Delete {label.toLowerCase()}</Button>}
-      title={`Delete ${label.toLowerCase()}`}
+      trigger={(
+        <Button
+          variant="destructive-ghost"
+          className={inspectorFootAction}
+          leadingIcon={<TrashIcon className={iconClassName('compact')} />}
+          disabled={writing}
+        >
+          Delete {label.toLowerCase()}…
+        </Button>
+      )}
+      title={`Delete “${item.title}”?`}
       footer={{
         kind: 'confirm',
-        label: 'Delete',
+        label: `Delete ${label.toLowerCase()}`,
         pendingLabel: 'Deleting…',
         variant: 'destructive',
         onConfirm: async () => {
@@ -39,7 +51,7 @@ export function AdminContentDelete({ kind, namespace, item, writing, exclusive }
         },
       }}
     >
-      <p>Delete “{item.title}”? This can’t be undone.</p>
+      <p className="m-0">The {label.toLowerCase()} and its versions are removed. This can’t be undone.</p>
     </Modal>
   )
 }

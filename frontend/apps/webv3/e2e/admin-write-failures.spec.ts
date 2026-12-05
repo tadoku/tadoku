@@ -8,6 +8,7 @@ const adminHydrated = (page: Page) =>
   expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 15_000 })
 
 const publishing = (page: Page) => page.getByRole('region', { name: 'Publishing' })
+const pageInspector = (page: Page) => page.getByRole('complementary', { name: 'Publishing' })
 
 async function proveBranch(context: BrowserContext) {
   // Writes go to this branch's tenant only.
@@ -72,21 +73,21 @@ test('a page\'s save, publish and delete name an outage and a lost admin session
   await page.keyboard.insertText('<p>Kept through failures</p>')
 
   await failTwiceThenRetry(page, 'page-save', page.getByRole('alert'), 'The page couldn’t be saved. Your changes are still here; try again.', async () => {
-    await publishing(page).getByRole('button', { name: 'Save draft' }).click()
+    await pageInspector(page).getByRole('button', { name: 'Save draft' }).click()
   })
   await expect(page).toHaveURL(/\/admin\/pages\/tadoku\/[0-9a-f-]{36}$/)
   await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue(title)
 
-  await failTwiceThenRetry(page, 'page-publish', page.getByRole('alert'), 'It couldn’t be published. Try again.', async () => {
-    await publishing(page).getByRole('button', { name: 'Publish', exact: true }).click()
+  await failTwiceThenRetry(page, 'page-publish', page.getByRole('alert'), 'The page couldn’t be published. Your changes are still here; try again.', async () => {
+    await pageInspector(page).getByRole('button', { name: 'Publish', exact: true }).click()
   })
-  await expect(publishing(page).getByText('Published', { exact: true })).toBeVisible()
+  await expect(pageInspector(page).getByText('Published', { exact: true })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 
-  await page.getByRole('region', { name: 'Danger zone' }).getByRole('button', { name: 'Delete page' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Delete page' })
+  await pageInspector(page).getByRole('button', { name: 'Delete page…' }).click()
+  const dialog = page.getByRole('dialog', { name: `Delete “${title}”?` })
   await failTwiceThenRetry(page, 'page-delete', dialog.getByRole('alert'), 'The page couldn’t be deleted. Try again.', async () => {
-    await dialog.getByRole('button', { name: 'Delete' }).click()
+    await dialog.getByRole('button', { name: 'Delete page', exact: true }).click()
   })
   await expect(page).toHaveURL(`${webv3}/admin/pages/tadoku`)
   await expect(page.getByRole('list', { name: 'Pages' }).getByRole('link', { name: new RegExp(`^${title}`) })).toHaveCount(0)
@@ -132,27 +133,29 @@ test('a ban and an account deletion name an outage and a lost admin session apar
   await page.goto('/admin/users')
   await adminHydrated(page)
   await page.getByRole('searchbox', { name: 'Name or email' }).fill(learner.email)
-  await page.getByRole('button', { name: 'Search', exact: true }).click()
-  await page.getByRole('list', { name: /^Users/ }).getByRole('link', { name: new RegExp(`^${learner.name}`) }).click()
+  await page.getByRole('searchbox', { name: 'Name or email' }).press('Enter')
+  await page.getByRole('list', { name: `Users matching “${learner.email}”` }).getByRole('link', { name: new RegExp(`^${learner.name}`) }).click()
   await expect(page.getByRole('heading', { level: 1, name: learner.name })).toBeVisible()
 
-  const ban = page.getByRole('region', { name: 'Access' })
-  await ban.getByRole('button', { name: 'Ban user' }).click()
+  const account = page.getByRole('complementary', { name: 'Account' })
+  await account.getByRole('region', { name: 'Access' }).getByRole('button', { name: 'Ban…' }).click()
+  const ban = page.getByRole('dialog', { name: /^Ban / })
   await ban.getByRole('textbox', { name: 'Reason' }).fill('Webv3 write failures: ban a disposable account')
   await failTwiceThenRetry(page, 'ban', ban.getByRole('alert'), 'The change couldn’t be saved. Try again.', async () => {
     await ban.getByRole('button', { name: 'Ban user' }).click()
   })
-  await expect(ban.getByText('User banned.')).toBeVisible()
+  await expect(ban).toBeHidden()
+  await expect(account.getByRole('region', { name: 'Access' }).getByText('Banned', { exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Profile' }).getByText('Banned', { exact: true })).toBeVisible()
 
-  const deletion = page.getByRole('region', { name: 'Danger zone' })
-  await deletion.getByRole('button', { name: 'Delete account…' }).click()
+  await account.getByRole('button', { name: 'Delete account…' }).click()
+  const deletion = page.getByRole('dialog', { name: /account\?$/ })
   await deletion.getByRole('textbox', { name: 'Reason' }).fill('Webv3 write failures: delete a disposable account')
-  await deletion.getByRole('textbox', { name: /email address to confirm/ }).fill(learner.email)
+  await deletion.getByRole('textbox', { name: /to confirm$/ }).fill(learner.email)
   const unconfirmed = 'The API did not confirm the filing, so the deletion may or may not be filed. Trying again is safe: '
     + 'it files the deletion or says that it is already filed or the account no longer exists.'
   await failTwiceThenRetry(page, 'deletion', deletion.getByRole('alert'), unconfirmed, async () => {
     await deletion.getByRole('button', { name: 'Delete account', exact: true }).click()
   })
-  await expect(deletion.getByText('Deletion filed. The account is locked.')).toBeVisible()
+  await expect(account.getByText('Deletion filed. The account is locked.')).toBeVisible()
 })

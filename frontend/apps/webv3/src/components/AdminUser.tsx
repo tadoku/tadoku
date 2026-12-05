@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { Button, DescriptionList, EmptyState, PageHeader, SectionHeading, StatusTag, Surface, buttonClassName, type StatusTagTone } from 'paper-ui'
+import { Button, DescriptionList, EmptyState, PageHeader, SectionHeading, Surface, buttonClassName, cn, type StatusTagTone } from 'paper-ui'
 import { userQuery, type UserRole } from '../lib/admin-users'
 import { formatDate } from '../lib/format'
 import { stringifySearch } from '../lib/search'
 import { AdminDetail } from './AdminListDetail'
-import { AccessSection, DangerZoneSection } from './AdminUserActions'
+import { AccessRow, DeleteAccountAction } from './AdminUserActions'
 import { Avatar } from './Avatar'
 import { AppLink, renderLink } from './router-link'
 
@@ -17,7 +17,7 @@ export const roleTags: Record<UserRole, { label: string; tone: StatusTagTone }> 
 
 const route = getRouteApi('/admin/users')
 
-/** One account: its profile, with its ban and deletion in the inspector. Below `lg` it links back to the list. */
+/** One account: its profile, with its access in the inspector and its deletion at the inspector's foot. Below `lg` it links back to the list. */
 export function AdminUser({ id }: { id: string }) {
   const { q, page } = route.useSearch()
   const user = useQuery(userQuery(id))
@@ -46,19 +46,37 @@ export function AdminUser({ id }: { id: string }) {
   return (
     <AdminDetail
       label="User sections"
-      inspector={<>
-        <AccessSection key={`access-${account.id}`} user={account} />
-        <DangerZoneSection key={`delete-${account.id}`} user={account} />
-      </>}
+      inspector={{ label: 'Account', rows: <AccessRow key={account.id} user={account} />, foot: <DeleteAccountAction key={account.id} user={account} /> }}
     >
+      {/* The avatar comes last so the heading leads; the grid puts it before the name and email, centred on both. */}
       <PageHeader
-        title={<><Avatar userId={account.id} name={account.displayName || account.email} size="nav" className="me-3" />{name}</>}
-        status={<StatusTag tone={roleTags[account.role].tone}>{roleTags[account.role].label}</StatusTag>}
+        title={name}
+        status={
+          <span
+            className={cn(
+              'text-metadata font-semibold',
+              account.role === 'user' && 'text-muted',
+              account.role === 'admin' && 'text-information',
+              account.role === 'banned' && 'text-danger',
+            )}
+          >
+            {roleTags[account.role].label}
+          </span>
+        }
         lead={<span className="wrap-anywhere">{account.email}</span>}
         backLink={backLink}
         renderLink={renderLink}
-        classNames={{ back: 'lg:hidden' }}
-      />
+        classNames={{
+          back: 'lg:hidden',
+          text: 'grid grid-cols-icon-content items-center gap-x-4 gap-y-0.5',
+          heading: 'col-start-2 my-0 items-baseline gap-x-3 gap-y-0',
+          title: 'text-section leading-section tracking-section',
+          status: 'my-0',
+          lead: 'col-start-2 text-sm leading-metadata',
+        }}
+      >
+        <Avatar userId={account.id} name={account.displayName || account.email} size="lg" className="col-start-1 row-span-2 row-start-1 size-14" />
+      </PageHeader>
       <Surface as="section" aria-labelledby="admin-user-profile" className="p-record-inset">
         <SectionHeading level={2} id="admin-user-profile" title="Profile" />
         <DescriptionList

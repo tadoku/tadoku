@@ -1,7 +1,7 @@
 import type { Request } from '@playwright/test'
 import {
   adminHydrated,
-  dangerZone,
+  changeStatus,
   deleteOpen,
   documentLink,
   draftPost,
@@ -9,8 +9,12 @@ import {
   namespaceButton,
   namespaceList,
   proveBranch,
+  publishAt,
   publishing,
+  statusRow,
   titleBox,
+  toasted,
+  toasts,
   unique,
 } from './admin-content-helpers'
 import { admin, api, expect, test, webv3 } from './logging-fixtures'
@@ -33,8 +37,7 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await expect(titleBox(page)).toHaveValue(`Webv3 kept ${run}`)
   await titleBox(page).fill(`Webv3 kept ${run} v2`)
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
-  await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
-  await expect(publishing(page).getByText(/^Last saved \d{1,2} \S+ \d{4}, \d{2}:\d{2} UTC$/)).toBeVisible()
+  await expect(toasted(page, 'Saved.')).toBeVisible()
 
   // Saving from another tab shows the field that needs fixing.
   await titleBox(page).fill('')
@@ -74,12 +77,15 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await adminHydrated(page)
   await expect(titleBox(page)).toHaveValue(`Webv3 kept ${run}`)
 
-  // A half-typed publish time is an unsaved change too.
-  await publishing(page).getByLabel('Publish at (UTC)').focus()
+  // A half-typed publish time is an unsaved change too, until it is cancelled.
+  await changeStatus(page, 'Schedule…')
+  await expect(publishAt(page)).toBeFocused()
   await page.keyboard.type('01')
   await documentLink(page, 'Posts', `Webv3 other ${run}`).click()
   await leave.getByRole('button', { name: 'Keep editing' }).click()
   await expect(page).toHaveURL(`${webv3}${first}`)
+  await publishing(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(publishAt(page)).toHaveCount(0)
 
   // Discarding leaves.
   await titleBox(page).fill(`Webv3 kept ${run} dropped`)
@@ -96,7 +102,7 @@ test('an editor keeps unsaved changes until the administrator discards them, and
     : route.continue())
   await titleBox(page).fill(`Webv3 other ${run} saved`)
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
-  await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(toasted(page, 'Saved.')).toBeVisible()
   await expect(page.getByText('The latest copy of this post couldn’t be loaded.')).toBeVisible()
   await expect(titleBox(page)).toHaveValue(`Webv3 other ${run} saved`)
   await page.unrouteAll()
@@ -107,7 +113,7 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await page.route('**/_serverFn/**', route => contentRead(route.request()) ? route.abort('failed') : route.continue())
   await titleBox(page).fill(`Webv3 other ${run} saved again`)
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
-  await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(toasted(page, 'Saved.')).toBeVisible()
   await expect(page.getByText('The latest copy of this post couldn’t be loaded.')).toBeVisible()
   await expect(titleBox(page)).toHaveValue(`Webv3 other ${run} saved again`)
   await page.unrouteAll()
@@ -120,18 +126,20 @@ test('an editor keeps unsaved changes until the administrator discards them, and
     await route.continue()
   })
   await publishing(page).getByRole('button', { name: 'Publish', exact: true }).click()
-  await expect(publishing(page).getByRole('button', { name: 'Publish', exact: true })).toBeDisabled()
+  await expect(publishing(page).getByRole('button', { name: 'Publishing…', exact: true })).toBeDisabled()
   await expect(publishing(page).getByRole('button', { name: 'Save draft' })).toBeDisabled()
-  await expect(dangerZone(page).getByRole('button', { name: 'Delete post' })).toBeDisabled()
+  await expect(publishing(page).getByRole('button', { name: 'Edit address' })).toBeDisabled()
+  await expect(publishing(page).getByRole('button', { name: 'Schedule…' })).toBeDisabled()
+  await expect(publishing(page).getByRole('button', { name: 'Delete post…' })).toBeDisabled()
   await expect(titleBox(page)).not.toBeEditable()
   await expect(editor(page, /^Content/)).toHaveAttribute('contenteditable', 'false')
-  await expect(publishing(page).getByRole('textbox', { name: 'Slug', exact: true })).not.toBeEditable()
-  await expect(publishing(page).getByLabel('Publish at (UTC)')).not.toBeEditable()
+  await expect(page.getByRole('button', { name: 'Format Markdown' })).toBeDisabled()
   await page.getByRole('tab', { name: 'Versions' }).click()
   await page.getByRole('region', { name: 'Version history' }).getByRole('button').last().click()
   await expect(page.getByRole('button', { name: 'Restore this version' })).toBeDisabled()
   answer()
-  await expect(publishing(page).getByRole('button', { name: 'Unpublish', exact: true })).toBeEnabled()
+  await expect(publishing(page).getByRole('button', { name: 'Save changes', exact: true })).toBeEnabled()
+  await expect(publishing(page).getByText('Published', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Restore this version' })).toBeEnabled()
   await page.unrouteAll()
 
@@ -141,4 +149,38 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await adminHydrated(page)
   await deleteOpen(page, 'post')
   await expect(page).toHaveURL(`${webv3}/admin/posts/${namespace}`)
+})
+
+test('a schedule needs a future time, and Undo puts back only the publication, keeping a later restore', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(120_000)
+  await proveBranch(adminContext)
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const title = `Webv3 undo ${unique()}`
+  await draftPost(page, 'tadoku', title, 'Undo body.')
+  await changeStatus(page, 'Schedule…')
+  await publishAt(page).fill('2000-01-01T09:00')
+  await publishing(page).getByRole('button', { name: 'Schedule', exact: true }).click()
+  await expect(publishing(page).getByText('Choose a time in the future.')).toBeVisible()
+  await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
+  await publishing(page).getByRole('button', { name: 'Cancel' }).click()
+
+  await titleBox(page).fill(`${title} renamed`)
+  await publishing(page).getByRole('button', { name: 'Publish' }).click()
+  await changeStatus(page, 'Unpublish')
+  const undo = toasts(page).getByRole('button', { name: 'Undo' }).first()
+  await expect(undo).toBeVisible()
+  // Restoring the first version while the Undo is still open, then undoing, republishes the restored title.
+  await page.getByRole('tab', { name: 'Versions' }).click()
+  await page.getByRole('region', { name: 'Version history' }).getByRole('button').last().click()
+  await page.getByRole('button', { name: 'Restore this version' }).click()
+  await expect(titleBox(page)).toHaveValue(title)
+  await undo.click()
+  await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
+  await page.reload()
+  await adminHydrated(page)
+  await expect(titleBox(page)).toHaveValue(title)
+  await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
+  await deleteOpen(page, 'post')
 })

@@ -1,19 +1,14 @@
 import { useStore } from '@tanstack/react-form'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Button, Tabs, cn, usePaperForm } from 'paper-ui'
-import { ArrowPathIcon, ArrowTopRightOnSquareIcon, ChevronLeftIcon, iconClassName } from 'paper-ui/icons'
+import { Tabs, buttonClassName, cn, usePaperForm, useToast } from 'paper-ui'
+import { ArrowPathIcon, Bars3BottomLeftIcon, ChevronLeftIcon, iconClassName } from 'paper-ui/icons'
 import { lazy, Suspense, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import {
   contentHref,
   contentKinds,
-  contentStatus,
-  defaultNamespace,
   formatBody,
-  formatInstant,
-  fromFieldTime,
   slugify,
-  toFieldTime,
   useLoaderClock,
   useSaveContent,
   type ContentItem,
@@ -24,29 +19,38 @@ import {
 import { stringifySearch } from '../lib/search'
 import { adminRefused } from './admin-refused'
 import { AdminContentBody } from './AdminContentBody'
-import { ContentStatusTag } from './AdminContentList'
 import { AdminContentDelete } from './AdminContentDelete'
 import { contentFields, UnsavedChangesPrompt, useSavedContent, writePending } from './AdminContentDraft'
+import { AdminContentPublishing, type PublicationChange, type SaveIntent } from './AdminContentPublishing'
 import { AdminContentVersions } from './AdminContentVersions'
-import { AdminDetail, InspectorSection } from './AdminListDetail'
-import { AdminPublishPanel } from './AdminPublishPanel'
+import { AdminDetail } from './AdminListDetail'
 import { AppLink } from './router-link'
+import { loadCodeEditor } from './code-editor'
 
-// CodeMirror and Prettier load only with the editor, so other admin and member pages never fetch them.
-const CodeEditor = lazy(() => import('./CodeEditor'))
+// CodeMirror loads only with the editor, so other admin and member pages never fetch it.
+const CodeEditor = lazy(loadCodeEditor)
 
 /** From this width the editor shows the preview beside what is written instead of on its own tab. */
 const splitWidth = 900
 
-function saveFailure(reason: Extract<ContentWriteResult<unknown>, { ok: false }>['reason'], label: string) {
+type Refusal = Extract<ContentWriteResult<unknown>, { ok: false }>['reason']
+
+function saveFailure(reason: Refusal, label: string, intent: SaveIntent) {
+  const document = label.toLowerCase()
   switch (reason) {
-    case 'conflict': return `Another ${label.toLowerCase()} in this namespace already uses this slug.`
+    case 'conflict': return `Another ${document} in this namespace already uses this slug.`
     case 'rejected': return 'The API rejected these fields. Check the slug, title and content.'
-    case 'not-found': return `This ${label.toLowerCase()} no longer exists.`
+    case 'not-found': return `This ${document} no longer exists.`
     case 'forbidden': return adminRefused
-    case 'unavailable': return `The ${label.toLowerCase()} couldn’t be saved. Your changes are still here; try again.`
+    case 'unavailable':
+      return `The ${document} couldn’t be ${intent === 'publish' ? 'published' : 'saved'}. Your changes are still here; try again.`
   }
 }
+
+const changeFailure = (publishedAt: PublicationChange) =>
+  publishedAt === null ? 'It couldn’t be made a draft. Try again.'
+    : publishedAt === 'now' ? 'It couldn’t be published. Try again.'
+    : 'It couldn’t be scheduled. Try again.'
 
 /** Whether the element is at least `width` wide, measured before paint and again whenever it resizes. */
 function useWiderThan(element: RefObject<HTMLElement | null>, width: number) {
@@ -60,19 +64,15 @@ function useWiderThan(element: RefObject<HTMLElement | null>, width: number) {
   return wider
 }
 
+/** A saved document with the loader's clock and why it may be out of date, or nothing for a new document. */
+type EditedDocument = { item: ContentItem; now: number; stale: string | null } | { item?: never; now?: never; stale?: never }
+
 /**
  * Writes a new document, or edits a saved one, on one flat surface: the title and body, with the preview beside them
  * once the editor is `splitWidth` wide and on its own tab below that, and a saved document's versions on another tab.
- * The inspector saves the form, and publishes, unpublishes or deletes the saved document. `stale` says why `item` may
- * be out of date.
+ * The publishing section saves the form, changes when the saved document is public, and deletes it.
  */
-export function AdminContentEditor({ kind, namespace, item, now, stale }: {
-  kind: ContentKind
-  namespace: string
-  item?: ContentItem
-  now: number
-  stale?: string | null
-}) {
+export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind: ContentKind; namespace: string } & EditedDocument) {
   const { label, plural, body: format } = contentKinds[kind]
   const formatName = format === 'html' ? 'HTML' : 'Markdown'
   const navigate = useNavigate()
@@ -85,24 +85,47 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
   const [tab, setTab] = useState<'write' | 'preview' | 'versions'>('write')
   // A wide editor shows the preview with what is written, so its tab is Write's.
   const shown = split && tab === 'preview' ? 'write' : tab
-  const readClock = useLoaderClock(now)
-  const [clock, setClock] = useState(now)
+  // A new document has no publication time, so its clock is never read.
+  const readClock = useLoaderClock(now ?? 0)
+  const [clock, setClock] = useState(now ?? 0)
   const [failure, setFailure] = useState<string | null>(null)
-  const [confirmation, setConfirmation] = useState<string | null>(null)
+  const toast = useToast()
+  // One confirmation at a time; an Undo puts back only the publication, on the document as it is when pressed.
+  const shownToast = useRef<{ id: string; undo: boolean }>()
+  const mounted = useRef(true)
+  const notify = (title: string, change?: PublicationChange) => {
+    if (shownToast.current) toast.close(shownToast.current.id)
+    // A write that finishes after the editor closed confirms without an Undo.
+    const undo = change !== undefined && mounted.current
+    const id = toast.add({
+      title,
+      variant: 'success',
+      actionProps: undo ? { children: 'Undo', onClick: () => void changeLatest.current(change) } : undefined,
+    })
+    shownToast.current = { id, undo }
+  }
+  // oxlint-disable-next-line paper/no-effect -- An Undo belongs to this editor's document, so it closes with the editor.
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (shownToast.current?.undo) toast.close(shownToast.current.id)
+    }
+  }, [toast])
   const [formatting, setFormatting] = useState(false)
-  // An unchanged field keeps the saved instant, seconds included, rather than the minute the field shows.
-  const resolvePublishedAt = (value: string) =>
-    saved?.publishedAt && value === toFieldTime(saved.publishedAt) ? saved.publishedAt : fromFieldTime(value)
-  // A half-typed time reads as empty; only a cleared field may save a draft.
+  const [intent, setIntent] = useState<SaveIntent>('save')
+  const [editingSlug, setEditingSlug] = useState(false)
+  // A half-typed time reads as empty, so the field's own validity tells that it holds an unsaved change.
   const timeIsIncomplete = () =>
     document.getElementById(formId)?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.validity.badInput ?? false
   // Stays the first document read: `saved` is the baseline, and new defaults would reset an untouched form.
   const [defaultValues] = useState(() => contentFields(item))
   const form = usePaperForm({
     defaultValues,
-    onSubmit: ({ value }) => exclusive(async () => {
+    // Set by each submit button before it submits, so Enter in a field saves without publishing.
+    onSubmitMeta: { intent },
+    onSubmit: ({ value, meta }) => exclusive(async () => {
       setFailure(null)
-      setConfirmation(null)
       const id = saved?.id ?? crypto.randomUUID()
       const result = await saveContent({
         kind,
@@ -112,21 +135,29 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
         slug: value.slug.trim().toLowerCase(),
         title: value.title.trim(),
         body: value.body,
-        publishedAt: resolvePublishedAt(value.publishedAt) ?? null,
+        publishedAt: meta.intent === 'publish' ? 'now' : saved?.publishedAt ?? null,
       })
-      if (!result.ok) setFailure(saveFailure(result.reason, label))
-      else if (saved) {
-        adopt(result.data, 'replace')
-        setConfirmation('Saved.')
-      } else await navigate({ href: contentHref.item(kind, namespace, id), ignoreBlocker: true })
+      if (!result.ok) return setFailure(saveFailure(result.reason, label, meta.intent))
+      const published = meta.intent === 'publish'
+      if (!saved) {
+        notify(published ? 'Published.' : 'Saved.')
+        return navigate({ href: contentHref.item(kind, namespace, id), ignoreBlocker: true })
+      }
+      adopt(result.data, 'replace')
+      setEditingSlug(false)
+      notify(published ? 'Published.' : 'Saved.', published ? saved.publishedAt : undefined)
+      if (published) movedPublication(result.data)
     }),
-    // Title and body errors show only with the editing tab, which Save may not be on.
+    // Title and body errors show only with the editing tab, which saving may not be on, and the slug only as an input.
     onSubmitInvalid: ({ formApi }) => {
       const title = formApi.getFieldMeta('title')?.errors.length
-      if (!title && !formApi.getFieldMeta('body')?.errors.length) return
-      flushSync(() => setTab('write'))
+      const body = formApi.getFieldMeta('body')?.errors.length
+      flushSync(() => {
+        if (formApi.getFieldMeta('slug')?.errors.length) setEditingSlug(true)
+        if (title || body) setTab('write')
+      })
       // Paper's form focuses an invalid input after this; CodeMirror's content isn't one.
-      if (!title) document.getElementById(formId)?.querySelector<HTMLElement>('.cm-content')?.focus()
+      if (!title && body) document.getElementById(formId)?.querySelector<HTMLElement>('.cm-content')?.focus()
     },
   })
   const { saved, edited, adopt, write, exclusive, writing } = useSavedContent(kind, namespace, item, form)
@@ -134,55 +165,62 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
   const pending = useStore(form.store, state => state.isSubmitting)
   const title = useStore(form.store, state => state.values.title)
   const body = useStore(form.store, state => state.values.body)
-  const publishedAt = useStore(form.store, state => resolvePublishedAt(state.values.publishedAt))
-  // The button names what saving does to the public site. It starts from the loader's clock and reads the browser's
-  // whenever the publication time changes.
-  const outcome = publishedAt === undefined ? null : contentStatus(publishedAt, clock)
-  const nextChange = [publishedAt, saved?.publishedAt ?? null]
-    .map(instant => instant ? Date.parse(instant) : NaN)
-    .filter(time => time > clock)
-    .sort((a, b) => a - b)[0]
+  // Publication starts from the loader's clock and moves on with it, so a scheduled document turns published on time.
+  const nextChange = saved?.publishedAt ? Date.parse(saved.publishedAt) : NaN
 
-  // oxlint-disable-next-line paper/no-effect -- Move the label's clock on when a publication time arrives while editing.
+  // oxlint-disable-next-line paper/no-effect -- Move the clock on when the saved publication time arrives while editing.
   useEffect(() => {
-    if (nextChange === undefined) return
-    // Elapsed time moves the clock, so neither a skewed browser clock nor a late timer changes when the label flips.
+    if (!(nextChange > clock)) return
+    // Elapsed time moves the clock, so neither a skewed browser clock nor a late timer changes when the status flips.
     const delay = Math.min(nextChange - clock, 2 ** 31 - 1)
     // oxlint-disable-next-line paper/no-effect -- One timer for the next publication time, cleared on change.
     const timer = setTimeout(() => setClock(Math.max(clock + delay, readClock())), delay)
     return () => clearTimeout(timer)
   }, [nextChange, clock, readClock])
-  const savedStatus = contentStatus(saved?.publishedAt ?? null, clock)
-  const live = savedStatus === 'published'
-  const submitLabel = outcome === null ? 'Save'
-    : outcome === 'draft' ? (live ? 'Unpublish and save draft' : 'Save draft')
-    : outcome === 'scheduled' ? (live ? 'Unpublish and schedule' : 'Schedule')
-    : live ? `Update published ${label.toLowerCase()}` : `Publish ${label.toLowerCase()}`
-  // The public site shows the default namespace's documents.
-  const publicHref = saved && live && namespace === defaultNamespace
-    ? (kind === 'pages' ? `/pages/${saved.slug}` : `/blog/posts/${saved.slug}`)
-    : null
 
-  const publish = async (document: ContentItem) => {
+  // Publishing stamps the server's time, which counts as now even if this page's clock lags behind it.
+  const movedPublication = (written: ContentItem) =>
+    setClock(Math.max(readClock(), written.publishedAt ? Date.parse(written.publishedAt) : 0))
+  const changePublication = async (publishedAt: PublicationChange) => {
+    if (!saved) return
     setFailure(null)
-    setConfirmation(null)
-    const result = await write(document, { publishedAt: document.publishedAt ? null : 'now' }, 'keep')
+    const result = await write(saved, { publishedAt }, 'keep')
     if (!result) return setFailure(writePending)
-    if (!result.ok) {
-      const failed = document.publishedAt ? 'It couldn’t be made a draft. Try again.' : 'It couldn’t be published. Try again.'
-      return setFailure(result.reason === 'forbidden' ? adminRefused : failed)
-    }
-    // Publishing stamps the server's time, which counts as now even if this page's clock lags behind it.
-    setClock(Math.max(readClock(), result.data.publishedAt ? Date.parse(result.data.publishedAt) : 0))
+    if (!result.ok) return setFailure(result.reason === 'forbidden' ? adminRefused : changeFailure(publishedAt))
+    if (publishedAt === 'now') movedPublication(result.data)
+    else setClock(readClock())
+    notify(
+      // Undo restores the earlier time, which may already have passed.
+      publishedAt ? (publishedAt !== 'now' && Date.parse(publishedAt) > readClock() ? 'Scheduled.' : 'Published.')
+        : `${saved.publishedAt && Date.parse(saved.publishedAt) > clock ? 'Unscheduled' : 'Unpublished'}.`,
+      saved.publishedAt,
+    )
   }
+  const changeLatest = useRef(changePublication)
+  // oxlint-disable-next-line paper/no-effect -- Undo reads the latest saved document, which each render's writer holds.
+  useEffect(() => {
+    changeLatest.current = changePublication
+  })
   const restore = async (document: ContentItem, version: ContentVersionDetail) => {
     setFailure(null)
-    setConfirmation(null)
     const result = await write(document, { title: version.title, body: version.body }, 'replace')
     if (!result) return writePending
     if (!result.ok) return result.reason === 'forbidden' ? adminRefused : 'The version couldn’t be restored. Try again.'
     setTab('write')
     return null
+  }
+  const formatContent = async () => {
+    const current = form.getFieldValue('body')
+    setFormatting(true)
+    setFailure(null)
+    try {
+      const formatted = await formatBody(current, format)
+      // Typing while Prettier loaded wins over the format.
+      if (form.getFieldValue('body') === current) form.setFieldValue('body', formatted)
+    } catch (error) {
+      setFailure(`Format failed: ${error instanceof Error ? error.message : 'the content could not be parsed'}`)
+    }
+    setFormatting(false)
   }
 
   const preview = (
@@ -203,60 +241,28 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
         <AdminDetail
           label={`${label} views`}
           flush
-          inspector={<>
-            <AdminPublishPanel
-              placement="inspector"
-              status={saved ? <ContentStatusTag publishedAt={saved.publishedAt} now={clock} /> : undefined}
-              saved={saved ? formatInstant(saved.updatedAt) : undefined}
-              failure={failure ?? stale}
-              confirmation={confirmation}
-              action={<>
-                <Button type="submit" fullWidth disabled={writing || formatting}>{pending ? 'Saving…' : submitLabel}</Button>
-                {saved ? (
-                  <Button variant="outline" fullWidth disabled={writing} onClick={() => void publish(saved)}>
-                    {!saved.publishedAt ? 'Publish' : savedStatus === 'scheduled' ? 'Cancel schedule' : 'Unpublish'}
-                  </Button>
-                ) : null}
-              </>}
-              secondary={publicHref ? (
-                <a href={publicHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover">
-                  View on site<ArrowTopRightOnSquareIcon className={iconClassName('compact')} aria-hidden="true" />
-                </a>
-              ) : undefined}
-            >
-              <form.AppField name="slug" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a slug.' }}>
-                {field => (
-                  <field.Input
-                    label="Slug"
-                    required
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    readOnly={writing}
-                    action={{
-                      label: 'Make slug from title',
-                      icon: <ArrowPathIcon className={iconClassName()} />,
-                      disabled: writing || !title.trim(),
-                      onClick: () => form.setFieldValue('slug', slugify(title)),
-                    }}
-                  />
-                )}
-              </form.AppField>
-              <form.AppField
-                name="publishedAt"
-                listeners={{ onChange: () => setClock(readClock()) }}
-                validators={{
-                  onSubmit: ({ value }) => timeIsIncomplete() || resolvePublishedAt(value) === undefined ? 'Enter a valid date and time.' : undefined,
-                }}
-              >
-                {field => <field.Input label="Publish at (UTC)" type="datetime-local" hint="Leave empty to save a draft." readOnly={writing} />}
-              </form.AppField>
-            </AdminPublishPanel>
-            {saved ? (
-              <InspectorSection id="content-danger" title="Danger zone">
-                <AdminContentDelete kind={kind} namespace={namespace} item={saved} writing={writing} exclusive={exclusive} />
-              </InspectorSection>
-            ) : null}
-          </>}
+          inspector={{
+            label: 'Publishing',
+            foot: saved ? <AdminContentDelete kind={kind} namespace={namespace} item={saved} writing={writing} exclusive={exclusive} /> : null,
+            rows: (
+              <AdminContentPublishing
+                form={form}
+                kind={kind}
+                namespace={namespace}
+                saved={saved}
+                now={clock}
+                readClock={readClock}
+                writing={writing}
+                blocked={formatting}
+                pending={pending ? intent : null}
+                failure={failure ?? stale}
+                editingSlug={editingSlug}
+                setEditingSlug={setEditingSlug}
+                intend={next => flushSync(() => setIntent(next))}
+                changePublication={changePublication}
+              />
+            ),
+          }}
         >
           <h1 className="sr-only">{saved ? `Edit ${label.toLowerCase()}` : `New ${label.toLowerCase()}`}</h1>
           <AppLink
@@ -271,45 +277,34 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
             onValueChange={value => setTab(value as typeof tab)}
             className="flex min-w-0 flex-1 flex-col bg-raised"
           >
-            <div className="flex items-center justify-between gap-inline bg-paper pe-gutter shadow-rule-bottom">
-              <Tabs.List aria-label={`${label} views`} className="w-auto shadow-none">
-                <Tabs.Tab value="write">{split ? 'Write' : 'Edit'}</Tabs.Tab>
-                {split ? null : <Tabs.Tab value="preview">Preview</Tabs.Tab>}
-                {saved ? <Tabs.Tab value="versions">Versions</Tabs.Tab> : null}
-              </Tabs.List>
-              {shown === 'write' ? (
-                <form.Subscribe selector={state => state.values.body}>
-                  {current => (
-                    <Button
-                      variant="ghost"
-                      disabled={writing || formatting || !current.trim()}
-                      onClick={async () => {
-                        setFormatting(true)
-                        setFailure(null)
-                        try {
-                          const formatted = await formatBody(current, format)
-                          // Typing while Prettier loaded wins over the format.
-                          if (form.getFieldValue('body') === current) form.setFieldValue('body', formatted)
-                        } catch (error) {
-                          setFailure(`Format failed: ${error instanceof Error ? error.message : 'the content could not be parsed'}`)
-                        }
-                        setFormatting(false)
-                      }}
-                    >
-                      {formatting ? 'Formatting…' : 'Format'}
-                    </Button>
-                  )}
-                </form.Subscribe>
-              ) : null}
-            </div>
+            <Tabs.List aria-label={`${label} views`} className="bg-paper shadow-rule-bottom">
+              <Tabs.Tab value="write">{split ? 'Write' : 'Edit'}</Tabs.Tab>
+              {split ? null : <Tabs.Tab value="preview">Preview</Tabs.Tab>}
+              {saved ? <Tabs.Tab value="versions">Versions</Tabs.Tab> : null}
+            </Tabs.List>
             <Tabs.Panel value="write" className={cn('flex-1 bg-raised p-0 [&[hidden]]:hidden', split ? 'grid grid-cols-halves' : 'flex flex-col')}>
               <div className="flex min-w-0 flex-col gap-4 px-gutter py-6">
-                {split ? <h2 className="m-0 font-body text-label leading-label text-muted uppercase">{formatName}</h2> : null}
-                <form.AppField
-                  name="title"
-                  validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a title.' }}
-                  listeners={{ onChange: ({ value }) => { if (!saved) form.setFieldValue('slug', slugify(value)) } }}
-                >
+                <div className="flex min-h-target items-center justify-between gap-4">
+                  <h2 className={cn('m-0 font-body text-label leading-label text-muted uppercase', !split && 'sr-only')}>{formatName}</h2>
+                  <form.Subscribe selector={state => !state.values.body.trim()}>
+                    {empty => (
+                      <button
+                        type="button"
+                        aria-label={`Format ${formatName}`}
+                        title={`Format ${formatName}`}
+                        aria-busy={formatting || undefined}
+                        disabled={writing || formatting || empty}
+                        onClick={() => void formatContent()}
+                        className={buttonClassName({ variant: 'ghost', className: '-me-2 ms-auto w-target min-h-target min-w-target p-0' })}
+                      >
+                        {formatting
+                          ? <ArrowPathIcon className={iconClassName('default', 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
+                          : <Bars3BottomLeftIcon className={iconClassName()} aria-hidden="true" />}
+                      </button>
+                    )}
+                  </form.Subscribe>
+                </div>
+                <form.AppField name="title" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a title.' }}>
                   {field => (
                     <div className="grid gap-1">
                       <input
@@ -319,7 +314,12 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
                         required
                         readOnly={writing}
                         value={field.state.value}
-                        onChange={event => field.handleChange(event.target.value)}
+                        onChange={event => {
+                          // A new document's slug follows its title until the slug is edited by hand.
+                          const follows = !saved && form.getFieldValue('slug') === slugify(field.state.value)
+                          field.handleChange(event.target.value)
+                          if (follows) form.setFieldValue('slug', slugify(event.target.value))
+                        }}
                         onBlur={field.handleBlur}
                         className={cn(
                           'w-full border-0 border-b border-dashed border-transparent bg-transparent p-0 pb-1 font-display text-section font-bold',
@@ -364,6 +364,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: {
                   id={saved.id}
                   unsaved={unsaved}
                   writing={writing}
+                  beside={split}
                   restore={version => restore(saved, version)}
                 />
               </Tabs.Panel>

@@ -234,6 +234,17 @@ export const inputDocument = defineCatalogDocument({
         "description": "An icon button inside the field's end that acts on the value, such as making it from another field. Its label is the accessible name and tooltip."
       },
       {
+        "name": "icon",
+        "type": "ReactNode",
+        "description": "A decorative icon inside the field's start, such as a magnifier on a search field. It is hidden from assistive technology."
+      },
+      {
+        "name": "labelVisibility",
+        "type": "\"visible\" | \"screen-reader\"",
+        "description": "Hides the label visually while it still names the field. Use `screen-reader` only when a placeholder or the surrounding context says the same, as in a search field whose placeholder repeats its label.",
+        "defaultValue": "\"visible\""
+      },
+      {
         "name": "id / ref",
         "type": "string / Ref<HTMLInputElement>",
         "description": "Optional explicit ID or imperative focus target."

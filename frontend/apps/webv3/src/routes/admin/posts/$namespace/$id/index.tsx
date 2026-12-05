@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { AdminContentDocument } from '../../../../../components/AdminContentDocument'
+import { loadCodeEditor } from '../../../../../components/code-editor'
 import { contentItemQuery, namespacePattern, serverNow } from '../../../../../lib/admin-content'
 import { z } from '../../../../../lib/zod'
 
@@ -9,8 +10,13 @@ export const Route = createFileRoute('/admin/posts/$namespace/$id/')({
   head: () => ({ meta: [{ title: 'Post · Admin · Tadoku' }] }),
   loader: async ({ context: { queryClient }, params }) => {
     if (!namespacePattern.test(params.namespace) || !z.guid().safeParse(params.id).success) throw notFound()
-    await queryClient.ensureQueryData(contentItemQuery('posts', params.namespace, params.id))
-    return { now: await serverNow() }
+    // The editor's code and both reads load together rather than one after another.
+    void loadCodeEditor()
+    const [, now] = await Promise.all([
+      queryClient.ensureQueryData(contentItemQuery('posts', params.namespace, params.id)),
+      serverNow(),
+    ])
+    return { now }
   },
   component: function PostEditor() {
     const { namespace, id } = Route.useParams()

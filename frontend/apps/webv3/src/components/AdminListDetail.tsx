@@ -1,12 +1,11 @@
 import { useRouterState } from '@tanstack/react-router'
-import { SectionHeading, Tabbar, cn, type TabbarItem } from 'paper-ui'
-import type { ReactNode } from 'react'
+import { Button, Tabbar, cn, type TabbarItem } from 'paper-ui'
+import { forwardRef, useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { renderLink } from './router-link'
 
 /**
- * An admin section as a list beside the selected item. Name the section in `listDetailSections` in `AdminShell`, which
- * keeps the admin sections on their rail there. From `lg` the list column stays beside `children`; below it the list is
- * the page until an item is `open`, whose page then replaces it and links back.
+ * An admin section as a list beside the selected item. From `lg` the list column stays beside `children`; below it the
+ * list is the page until an item is `open`, whose page then replaces it and links back.
  */
 export function AdminListDetail({ list, open, children }: { list: ReactNode; open: boolean; children: ReactNode }) {
   return (
@@ -26,15 +25,15 @@ export function AdminListDetail({ list, open, children }: { list: ReactNode; ope
 
 /**
  * The selected item in an `AdminListDetail`: a tab bar when it has more than one view, the view, and an optional
- * inspector of actions that sits beside the view from `xl` and below it under `xl`. A `flush` view, such as an
- * editor, fills the column edge to edge and at least its height, and brings its own tabs.
+ * inspector that sits beside the view from `xl` and below it under `xl`. A `flush` view, such as an editor, fills the
+ * column edge to edge and at least its height, and brings its own tabs.
  */
 export function AdminDetail({ label, tabs = [], flush = false, inspector, children }: {
   /** Names the tab bar, such as "User sections". */
   label: string
   tabs?: TabbarItem[]
   flush?: boolean
-  inspector?: ReactNode
+  inspector?: Inspector
   children: ReactNode
 }) {
   const currentPath = useRouterState({ select: state => state.location.pathname })
@@ -46,25 +45,53 @@ export function AdminDetail({ label, tabs = [], flush = false, inspector, childr
         {children}
       </div>
       {inspector ? (
-        <div
+        <aside
+          aria-label={inspector.label}
           className={cn(
-            'grid min-w-0 content-start gap-8 border-rule bg-paper px-gutter py-frame-top max-xl:border-t',
+            'flex min-w-0 flex-col border-rule bg-paper max-xl:border-t',
             'xl:sticky xl:top-admin-header xl:h-admin-sidebar xl:overflow-y-auto xl:border-s',
           )}
         >
-          {inspector}
-        </div>
+          <div className="grid min-w-0 flex-1 content-start px-gutter py-frame-top">{inspector.rows}</div>
+          {inspector.foot ? <div className="border-t border-rule-subtle px-gutter py-2">{inspector.foot}</div> : null}
+        </aside>
       ) : null}
     </div>
   )
 }
 
-/** A section of an `AdminDetail` inspector, named by its heading. */
-export function InspectorSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+/** An `AdminDetail` inspector: its `InspectorRow`s, and a `foot`, such as a delete action, held at its bottom edge. */
+export interface Inspector {
+  /** Names the inspector's landmark, such as "Publishing". */
+  label: string
+  rows: ReactNode
+  foot?: ReactNode
+}
+
+/**
+ * One fact in an `AdminDetail` inspector: its label, with the `actions` that change it on the same line, and its
+ * value below. Rows after the first are ruled off from the one above.
+ */
+export function InspectorRow({ label, actions, children }: { label: string; actions?: ReactNode; children: ReactNode }) {
+  const id = useId()
+
   return (
-    <section aria-labelledby={id} className="grid min-w-0 content-start gap-4">
-      <SectionHeading level={2} id={id} title={title} className="mb-0" />
+    <section aria-labelledby={id} className="grid min-w-0 gap-1 border-rule-subtle py-4 first:pt-0 not-first:border-t">
+      <div className="flex min-h-6 items-center justify-between gap-3">
+        <h2 id={id} className="m-0 text-xs font-bold uppercase tracking-label text-muted">{label}</h2>
+        {actions ? <div className="flex shrink-0 items-center gap-3">{actions}</div> : null}
+      </div>
       {children}
     </section>
   )
 }
+
+/** A quiet action in an `InspectorRow`'s label line, such as Unpublish or Edit. */
+export const InspectorAction = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
+  function InspectorAction({ children, ...props }, ref) {
+    return <Button ref={ref} variant="link" {...props}>{children}</Button>
+  },
+)
+
+/** Places a `destructive-ghost` action at an inspector's `foot` so its label lines up with the rows above. */
+export const inspectorFootAction = '-ms-button-x'

@@ -60,10 +60,12 @@ const toast = tv({
       motion({ enter: "slide" }),
     ],
     icon: "paper-toast__icon grid size-icon place-items-center",
-    content: "paper-toast__content grid min-w-0 gap-1 wrap-anywhere",
+    content: "paper-toast__content grid min-w-0 gap-1 self-center wrap-anywhere",
     title: "paper-toast__title m-0 text-body leading-125 font-semibold",
     description: "m-0",
-    close: "paper-toast__close size-8 cursor-pointer self-start border-0 bg-transparent text-muted",
+    /** The action and the close button share the last column, so an action never pushes the close onto a new row. */
+    end: "paper-toast__end flex items-center gap-2 self-start",
+    close: "paper-toast__close size-8 cursor-pointer border-0 bg-transparent text-muted",
   },
   variants: {
     variant: {
@@ -331,17 +333,18 @@ function PaperToastViewport() {
                 <Toast.Description className={slots.description()}>{toastItem.description}</Toast.Description>
               ) : null}
             </Toast.Content>
-            {toastItem.actionProps ? (
-              <Toast.Action className={buttonClassName({ variant: "outline" })} {...toastItem.actionProps} />
-            ) : null}
-            <button
-              type="button"
-              className={slots.close()}
-              aria-label="Dismiss notification"
-              onClick={() => manager.close(toastItem.id)}
-            >
-              <XMarkIcon className={iconClassName("prominent")} aria-hidden="true" />
-            </button>
+            <div className={slots.end()}>
+              {/* Base UI applies the toast's actionProps itself; spreading them again would run each handler twice. */}
+              {toastItem.actionProps ? <Toast.Action className={buttonClassName({ variant: "outline" })} /> : null}
+              <button
+                type="button"
+                className={slots.close()}
+                aria-label="Dismiss notification"
+                onClick={() => manager.close(toastItem.id)}
+              >
+                <XMarkIcon className={iconClassName("prominent")} aria-hidden="true" />
+              </button>
+            </div>
           </Toast.Root>
         );
       })}

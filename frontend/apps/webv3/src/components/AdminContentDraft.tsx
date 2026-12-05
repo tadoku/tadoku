@@ -55,14 +55,15 @@ export function useSavedContent(kind: ContentKind, namespace: string, item: Cont
   const fill = (fields: ContentFields, names: (keyof ContentFields)[]) =>
     names.forEach(name => form.setFieldValue(name, fields[name], { dontUpdateMeta: true, dontRunListeners: true }))
 
-  // The fields still showing the previous saved document follow it to the new one.
+  // The fields still showing the previous saved document follow it to the new one. The publication time always does:
+  // it is edited only in the publishing section, which closes when the saved document changes.
   const shown = useRef(saved)
   // oxlint-disable-next-line paper/no-effect -- The form's store is outside React.
   useEffect(() => {
     if (saved === shown.current) return
     const before = contentFields(shown.current)
     shown.current = saved
-    fill(contentFields(saved), fieldNames.filter(name => form.state.values[name] === before[name]))
+    fill(contentFields(saved), fieldNames.filter(name => name === 'publishedAt' || form.state.values[name] === before[name]))
   })
 
   const exclusive = async <T,>(run: () => Promise<T>) => {

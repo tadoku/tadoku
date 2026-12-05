@@ -1,15 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { AdminContentEditor } from '../../../../components/AdminContentEditor'
-import { serverNow } from '../../../../lib/admin-content'
+import { loadCodeEditor } from '../../../../components/code-editor'
 
 export const Route = createFileRoute('/admin/posts/$namespace/new')({
   // Split with the page so admin reads stay out of every page's entry scripts.
   codeSplitGroupings: [['loader', 'component']],
   head: () => ({ meta: [{ title: 'New post · Admin · Tadoku' }] }),
-  loader: async () => ({ now: await serverNow() }),
+  // A new document has no publication time to compare with the clock, so it waits for no read.
+  loader: () => void loadCodeEditor(),
   component: function NewPost() {
     const { namespace } = Route.useParams()
-    const { now } = Route.useLoaderData()
-    return <AdminContentEditor kind="posts" namespace={namespace} now={now} />
+    return <AdminContentEditor kind="posts" namespace={namespace} />
   },
 })

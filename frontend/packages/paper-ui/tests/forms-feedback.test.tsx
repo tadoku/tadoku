@@ -64,6 +64,15 @@ async function notify(run: (toast: ToastManager) => void) {
 }
 
 describe("toast variants", () => {
+  it("runs the action once per press and keeps the close button beside it", async () => {
+    const undo = vi.fn();
+    await notify((toast) => toast.add({ title: "Unpublished.", actionProps: { children: "Undo", onClick: undo } }));
+    const action = await screen.findByRole("button", { name: "Undo", hidden: true });
+    await userEvent.setup().click(action);
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(action.parentElement).toContainElement(screen.getByRole("button", { name: "Dismiss notification", hidden: true }));
+  });
+
   it("marks a failure with the danger rail and urgent priority", async () => {
     await notify((toast) => toast.add({ title: "Could not sync entry", variant: "danger" }));
     const root = await screen.findByRole("alertdialog", { hidden: true });

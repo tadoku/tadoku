@@ -1,18 +1,25 @@
 import {
   adminHydrated,
   adminSections,
+  changeStatus,
   deleteOpen,
   documentLink,
   documents,
   draftPost,
   editor,
+  expectRowStatus,
   fits,
   namespaceButton,
   namespaceList,
   preview,
   proveBranch,
+  publishAt,
   publishing,
+  slugBox,
+  statusRow,
   titleBox,
+  toasted,
+  toasts,
   typeContent,
   unique,
 } from './admin-content-helpers'
@@ -31,7 +38,10 @@ test('a page goes from draft to published, keeps its versions, restores one and 
 
   await page.getByRole('link', { name: 'New page' }).click()
   await expect(page).toHaveURL(`${webv3}/admin/pages/tadoku/new`)
-  await expect(publishing(page).getByText('Not saved yet')).toBeVisible()
+  // A new page is an untitled draft with two save actions, the address's Edit and nothing to delete.
+  await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
+  await expect(publishing(page).getByText('/pages/untitled', { exact: true })).toBeVisible()
+  await expect(publishing(page).getByRole('button')).toHaveText(['Save draft', 'Publish', 'Edit'])
   // The publishing panel is the inspector, beside the editor on a wide screen.
   await expect.poll(async () => {
     const [title, panel] = await Promise.all([titleBox(page).boundingBox(), publishing(page).boundingBox()])
@@ -39,9 +49,14 @@ test('a page goes from draft to published, keeps its versions, restores one and 
   }, { message: 'the panel is beside the editor' }).toBe(true)
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
   await expect(page.getByText('Enter a title.')).toBeVisible()
+  await expect(titleBox(page)).toBeFocused()
+  // The empty slug opens as an input that says so.
+  await expect(publishing(page).getByText('Enter a slug.')).toBeVisible()
   await titleBox(page).fill(`Webv3 page ${run}`)
-  const slug = publishing(page).getByRole('textbox', { name: 'Slug', exact: true })
-  await expect(slug).toHaveValue(`webv3-page-${run}`)
+  await expect(slugBox(page)).toHaveValue(`webv3-page-${run}`)
+  await slugBox(page).press('Enter')
+  const slug = publishing(page).getByText(`/pages/webv3-page-${run}`, { exact: true })
+  await expect(slug).toBeVisible()
   await typeContent(page, /^Content/, `<p>First body ${run}</p><img src="x" onerror="window.pwned=1">`)
   await expect(preview(page).getByText(`First body ${run}`)).toBeVisible()
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
@@ -49,7 +64,7 @@ test('a page goes from draft to published, keeps its versions, restores one and 
   await expect(page).toHaveURL(/\/admin\/pages\/tadoku\/[0-9a-f-]{36}$/)
   const listed = documentLink(page, 'Pages', `Webv3 page ${run}`)
   await expect(listed).toHaveAttribute('aria-current', 'page')
-  await expect(listed.getByText('Draft', { exact: true })).toBeVisible()
+  await expectRowStatus(listed, 'Draft')
   await expect(publishing(page).getByText('Draft', { exact: true })).toBeVisible()
   await expect(titleBox(page)).toHaveValue(`Webv3 page ${run}`)
   await expect(preview(page).getByText(`First body ${run}`)).toBeVisible()
@@ -58,21 +73,23 @@ test('a page goes from draft to published, keeps its versions, restores one and 
 
   const reading = await readerContext.newPage()
   expect((await reading.goto(`/pages/webv3-page-${run}`))?.status(), 'a draft is not public').toBe(404)
-  // Publish acts on the saved page in one click, stamping the server's time.
+  // Publish saves the page and publishes it in one click, stamping the server's time.
   await publishing(page).getByRole('button', { name: 'Publish', exact: true }).click()
-  await expect(publishing(page).getByText('Published', { exact: true })).toBeVisible()
-  await expect(publishing(page).getByRole('button', { name: 'Unpublish', exact: true })).toBeVisible()
-  await expect(listed.getByText('Published', { exact: true }), 'the row beside the editor follows Publish').toBeVisible()
-  await expect(publishing(page).getByRole('link', { name: /^View on site/ })).toHaveAttribute('href', `/pages/webv3-page-${run}`)
+  await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
+  await expect(statusRow(page).getByText(/^Since \d{1,2} \S+ \d{4}$/)).toBeVisible()
+  await expect(publishing(page).getByRole('button', { name: 'Publish', exact: true })).toHaveCount(0)
+  // A published page only goes back to a draft; its time is never edited in place.
+  await expect(statusRow(page).getByRole('button')).toHaveText(['Unpublish'])
+  await expectRowStatus(listed, 'Published')
+  await expect(publishing(page).getByRole('link', { name: `/pages/webv3-page-${run}` })).toHaveAttribute('href', `/pages/webv3-page-${run}`)
   await expect.poll(async () => (await reading.goto(`/pages/webv3-page-${run}`))?.status(), { message: 'the published page is public', timeout: 15_000 })
     .toBe(200)
   await expect(reading.getByText(`First body ${run}`)).toBeVisible()
 
   await titleBox(page).fill(`Webv3 page ${run} renamed`)
-  await expect(slug, 'a saved slug stays').toHaveValue(`webv3-page-${run}`)
-  await expect(publishing(page).getByText(/^Last saved /)).toBeVisible()
-  await publishing(page).getByRole('button', { name: 'Update published page' }).click()
-  await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(slug, 'a saved slug stays').toBeVisible()
+  await publishing(page).getByRole('button', { name: 'Save changes' }).click()
+  await expect(toasted(page, 'Saved.')).toBeVisible()
   await expect(documentLink(page, 'Pages', `Webv3 page ${run} renamed`)).toHaveAttribute('aria-current', 'page')
 
   // Creating and renaming each saved a version; restoring the oldest saves it at once.
@@ -81,15 +98,15 @@ test('a page goes from draft to published, keeps its versions, restores one and 
   await expect.poll(() => history.getByRole('button').count()).toBeGreaterThanOrEqual(2)
   await expect(titleBox(page)).toBeHidden()
   await history.getByRole('button').last().click()
-  await expect(page.getByRole('heading', { name: new RegExp(`^Webv3 page ${run} \\(version \\d+\\)$`) })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^Version \d+$/ }).getByRole('heading', { name: `Webv3 page ${run}` })).toBeVisible()
   await page.getByRole('button', { name: 'Restore this version' }).click()
   await expect(titleBox(page)).toHaveValue(`Webv3 page ${run}`)
   await expect(documentLink(page, 'Pages', `Webv3 page ${run}`)).toHaveAttribute('aria-current', 'page')
-  await expect(listed.getByText('Published', { exact: true })).toBeVisible()
+  await expectRowStatus(listed, 'Published')
   await page.reload()
   await adminHydrated(page)
   await expect(titleBox(page)).toHaveValue(`Webv3 page ${run}`)
-  await expect(listed.getByText('Published', { exact: true })).toBeVisible()
+  await expectRowStatus(listed, 'Published')
 
   await deleteOpen(page, 'page')
   await expect(page).toHaveURL(`${webv3}/admin/pages/tadoku`)
@@ -107,26 +124,70 @@ test('a post is formatted, scheduled, its slug must be unique, and its old edit 
   await page.goto('/admin/posts/tadoku/new')
   await adminHydrated(page)
 
+  // The slug follows the title until it is edited by hand, and can be made from the title again while editing.
   await titleBox(page).fill(`Webv3 post ${run}`)
-  const slug = publishing(page).getByRole('textbox', { name: 'Slug', exact: true })
+  await expect(publishing(page).getByText(`/blog/posts/webv3-post-${run}`, { exact: true })).toBeVisible()
+  await publishing(page).getByRole('button', { name: 'Edit address' }).click()
+  await expect(slugBox(page)).toBeFocused()
   const remake = publishing(page).getByRole('button', { name: 'Make slug from title' })
   await expect.poll(async () => {
-    const [field, button] = await Promise.all([slug.boundingBox(), remake.boundingBox()])
+    const [field, button] = await Promise.all([slugBox(page).boundingBox(), remake.boundingBox()])
     return button!.x > field!.x && button!.x + button!.width <= field!.x + field!.width
       && button!.y >= field!.y && button!.y + button!.height <= field!.y + field!.height
   }, { message: 'the slug button sits inside the slug input' }).toBe(true)
-  await slug.fill('hand-typed')
+  await slugBox(page).fill('hand-typed')
+  await titleBox(page).fill(`Webv3 post ${run} retitled`)
+  await expect(slugBox(page), 'a slug edited by hand stays').toHaveValue('hand-typed')
+  await titleBox(page).fill(`Webv3 post ${run}`)
   await remake.click()
-  await expect(slug).toHaveValue(`webv3-post-${run}`)
+  await expect(slugBox(page)).toHaveValue(`webv3-post-${run}`)
+  await slugBox(page).press('Enter')
+  await expect(publishing(page).getByRole('button', { name: 'Edit address' })).toBeFocused()
+  await expect(remake).toHaveCount(0)
+
+  // Format sits in the editor pane’s header, not over the code.
   await typeContent(page, /^Content/, `# Heading ${run}\n\n* first\n* second`)
-  await page.getByRole('button', { name: 'Format' }).click()
+  const format = page.getByRole('button', { name: 'Format Markdown' })
+  const [code, title, button] = await Promise.all([editor(page, /^Content/).boundingBox(), titleBox(page).boundingBox(), format.boundingBox()])
+  expect(button!.x + button!.width, 'Format sits at the editor pane’s right edge').toBeGreaterThan(code!.x + code!.width - button!.width)
+  expect(button!.y + button!.height, 'Format sits in the pane’s header, above the title').toBeLessThanOrEqual(title!.y)
+  await expect(format).toHaveAttribute('title', 'Format Markdown')
+  await format.click()
   await expect(editor(page, /^Content/)).toContainText('- first')
   await expect(preview(page).getByRole('heading', { name: `Heading ${run}` })).toBeVisible()
-  await publishing(page).getByLabel('Publish at (UTC)').fill('2099-01-01T09:00')
-  await publishing(page).getByRole('button', { name: 'Schedule' }).click()
+  await publishing(page).getByRole('button', { name: 'Save draft' }).click()
   await expect(page).toHaveURL(/\/admin\/posts\/tadoku\/[0-9a-f-]{36}$/)
+
+  // Scheduling asks for a time only once it is chosen, and needs one.
+  await expect(publishAt(page)).toHaveCount(0)
+  await expect(statusRow(page).getByRole('button')).toHaveText(['Schedule…'])
+  await changeStatus(page, 'Schedule…')
+  await expect(publishAt(page)).toBeFocused()
+  await publishing(page).getByRole('button', { name: 'Schedule', exact: true }).click()
+  await expect(publishing(page).getByText('Enter a date and time.')).toBeVisible()
+  await publishAt(page).fill('2099-01-01T09:00')
+  await publishing(page).getByRole('button', { name: 'Schedule', exact: true }).click()
+  await expect(statusRow(page).getByText('Scheduled', { exact: true })).toBeVisible()
+  await expect(statusRow(page).getByText('Goes live 1 Jan 2099, 09:00 UTC', { exact: true })).toBeVisible()
+  await expect(publishAt(page)).toHaveCount(0)
+  await expect(publishing(page).getByRole('button', { name: 'Save changes' })).toBeVisible()
+  await expect(publishing(page).getByRole('link'), 'a scheduled post isn’t on the site yet').toHaveCount(0)
+
+  // A scheduled post publishes now or unschedules; Undo restores the time, and Cancel drops a new one.
+  await expect(statusRow(page).getByRole('button')).toHaveText(['Publish now', 'Unschedule'])
+  await changeStatus(page, 'Unschedule')
+  await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
+  await toasts(page).getByRole('button', { name: 'Undo' }).first().click()
+  await expect(statusRow(page).getByText('Goes live 1 Jan 2099, 09:00 UTC', { exact: true })).toBeVisible()
+  await changeStatus(page, 'Unschedule')
+  await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
+  await changeStatus(page, 'Schedule…')
+  await publishing(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(publishAt(page)).toHaveCount(0)
+  await changeStatus(page, 'Schedule…')
+  await publishAt(page).fill('2099-01-01T09:00')
+  await publishAt(page).press('Enter')
   await expect(publishing(page).getByText('Scheduled', { exact: true })).toBeVisible()
-  await expect(publishing(page).getByRole('link', { name: /^View on site/ }), 'a scheduled post isn’t on the site yet').toHaveCount(0)
   const created = page.url()
 
   await page.getByRole('link', { name: 'New post' }).click()
@@ -154,11 +215,12 @@ test('the editor sets edit and preview side by side when it is wide, and as tabs
   const page = await adminContext.newPage()
   await page.setViewportSize({ width: 1920, height: 1080 })
   await draftPost(page, 'tadoku', `Webv3 split ${run}`, `Split body ${run}`)
-  // The posts pages keep the admin sections on the icon rail.
-  await expect(adminSections(page).getByRole('button', { name: /(Expand|Collapse) sidebar/ })).toHaveCount(0)
+  // A browser that never expanded the admin sections sees them on the icon rail.
+  await expect(adminSections(page).getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
 
-  // Wide: Write and Versions, with the preview beside the editor and following what is typed.
+  // Wide: Write and Versions, with the preview beside the editor and following what is typed, and Format over the code.
   await expect(page.getByRole('tab')).toHaveText(['Write', 'Versions'])
+  await expect(page.getByRole('button', { name: 'Format Markdown' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true')
   await titleBox(page).fill(`Webv3 split ${run} draft`)
   await expect(preview(page).getByText(`Webv3 split ${run} draft`)).toBeVisible()
@@ -169,6 +231,7 @@ test('the editor sets edit and preview side by side when it is wide, and as tabs
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(page.getByRole('tab')).toHaveText(['Edit', 'Preview', 'Versions'])
   await expect(page.getByRole('tab', { name: 'Edit' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('button', { name: 'Format Markdown' })).toBeVisible()
   await expect(preview(page)).toBeHidden()
   await page.getByRole('tab', { name: 'Preview' }).click()
   await expect(preview(page).getByText(`Webv3 split ${run} draft`)).toBeVisible()
@@ -232,7 +295,7 @@ test('the namespace picker lists namespaces with their counts, opens one that is
   await titleBox(page).fill(`Webv3 picked ${run} edited`)
   await typeContent(page, /^Content/, `Edited body ${run}`)
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
-  await expect(publishing(page).getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(toasted(page, 'Saved.')).toBeVisible()
   await page.reload()
   await adminHydrated(page)
   await expect(titleBox(page)).toHaveValue(`Webv3 picked ${run} edited`)
@@ -264,6 +327,7 @@ test('on a phone the list and a post are separate pages, with a way back', async
   const item = await draftPost(page, 'tadoku', `Webv3 phone ${run}`, `Phone body ${run}`)
   await expect(documents(page, 'Posts')).toBeHidden()
   await expect(page.getByRole('tab')).toHaveText(['Edit', 'Preview', 'Versions'])
+  await expect(page.getByRole('button', { name: 'Format Markdown' })).toBeVisible()
   await expect(publishing(page)).toBeVisible()
   expect(await fits(page), 'the post fits 390px').toBe(true)
 

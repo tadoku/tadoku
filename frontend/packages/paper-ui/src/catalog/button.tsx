@@ -372,7 +372,7 @@ export const buttonDocument = defineCatalogDocument({
       "variants": {
         "heading": "Variants",
         "content": [
-          "Use `default` for the main action in a task, `outline` for a visible alternative, `ghost` for compact secondary actions, `link` for button behavior that belongs inline with text, `destructive` for a destructive operation, and `destructive-ghost` for a quieter destructive action that opens a confirmation, such as Delete in an editor toolbar. `buttonClassName()` gives a real anchor the same visual hierarchy without changing its navigation semantics."
+          "Use `default` for the main action in a task, `outline` for a visible alternative, `ghost` for compact secondary actions, `link` for button behavior that belongs inline with text, `destructive` only for the button that commits a destructive operation, inside its confirmation, and `destructive-ghost` for the action that opens that confirmation, such as Delete in an editor toolbar or at the foot of an inspector. A destructive action that opens a confirmation never gets a fill or an outline: red text on no surface reads as an action, while red text in a box reads as an invalid field. Name it with the verb and object and end it with an ellipsis, such as “Delete page…”, and repeat the verb on the committing button, such as “Delete page”. `buttonClassName()` gives a real anchor the same visual hierarchy without changing its navigation semantics."
         ]
       },
       "statesAndAdaptation": {

@@ -77,16 +77,19 @@ const calleeName = callee => callee.type === 'Identifier' ? callee.name : callee
 const functionTypes = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
 
 /** Collects subscribing calls anywhere in the callback, and the returns that belong to the callback itself. */
-function scan(node, found, nested = false) {
+function scan(node, found, nested = false, helper = undefined) {
   if (!node || typeof node !== 'object') return found
   if (Array.isArray(node)) {
-    node.forEach(child => scan(child, found, nested))
+    node.forEach(child => scan(child, found, nested, helper))
     return found
   }
   if (node.type === 'CallExpression' && subscriptions.has(calleeName(node.callee))) found.calls.push(node)
+  if (helper && !nested && node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === helper) {
+    (found.invocations ??= []).push(node)
+  }
   if (node.type === 'ReturnStatement' && !nested) found.returns.push(node)
   const inner = nested || functionTypes.has(node.type)
-  for (const [key, value] of Object.entries(node)) if (key !== 'parent' && value && typeof value === 'object') scan(value, found, inner)
+  for (const [key, value] of Object.entries(node)) if (key !== 'parent' && value && typeof value === 'object') scan(value, found, inner, helper)
   return found
 }
 
@@ -99,22 +102,37 @@ const unwrap = node => ['TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExp
 /** The index of the statement in `block` that holds `node`, or -1. */
 const indexIn = (block, node) => block.body.findIndex(statement => statement.range[0] <= node.range[0] && node.range[1] <= statement.range[1])
 
+/** The name a helper function defined in the effect is called by, or undefined. */
+const helperName = fn => fn.id?.name ?? (fn.parent?.type === 'VariableDeclarator' ? fn.parent.id.name : undefined)
+
 /** A later return in the subscribing call's own block, or a block around it, so every path that subscribes cleans up. */
 function cleanedUp(call, calls, returns, callback) {
-  // `return store.subscribe(on)` returns the unsubscribe function, which stops nothing else the effect started.
-  if (calls.length === 1 && calleeName(call.callee) === 'subscribe' && returns.some(statement => unwrap(statement.argument) === call)) return true
-  const blocks = []
-  let nested = false
+  // `return store.subscribe(on)` returns the unsubscribe function for that subscription.
+  if (calleeName(call.callee) === 'subscribe' && returns.some(statement => unwrap(statement.argument) === call)) return true
+  let helper
   for (let current = call.parent; current && current !== callback; current = current.parent) {
-    if (current.type === 'BlockStatement') blocks.push(current)
-    if (functionTypes.has(current.type)) nested = true
+    if (functionTypes.has(current.type)) helper = current
   }
-  const cleanup = returns.find(statement => blocks.includes(statement.parent) && statement.range[0] > call.range[1] && stopsSomething(statement.argument))
+  if (!helper) return pathCleanedUp(call, calls, returns, callback)
+  // A helper defined in the effect subscribes where the effect calls it; passed elsewhere, such as to
+  // addEventListener, it subscribes later and its owner cleans up.
+  const name = helperName(helper)
+  const invocations = name ? scan(callback.body, { calls: [], returns: [] }, false, name).invocations ?? [] : []
+  return invocations.every(invocation => pathCleanedUp(invocation, calls, returns, callback))
+}
+
+/** Whether a cleanup return follows `node` on its path, with no bare exit between them. */
+function pathCleanedUp(node, calls, returns, callback) {
+  const blocks = []
+  for (let current = node.parent; current && current !== callback; current = current.parent) {
+    if (current.type === 'BlockStatement') blocks.push(current)
+  }
+  // A returned subscription cleans up only itself, so it is not the cleanup for another call.
+  const cleanup = returns.find(statement => blocks.includes(statement.parent) && statement.range[0] > node.range[1] &&
+    stopsSomething(statement.argument) && !calls.includes(unwrap(statement.argument)))
   if (!cleanup) return false
-  // A helper defined in the effect subscribes when it runs, not where it is written.
-  if (nested) return true
   // An exit on the call's path before the cleanup, such as `if (!ready) return`, leaves the subscription running.
-  const afterCall = statement => blocks.some(block => indexIn(block, statement) > indexIn(block, call))
+  const afterCall = statement => blocks.some(block => indexIn(block, statement) > indexIn(block, node))
   return !returns.some(statement => statement.range[0] < cleanup.range[0] && !stopsSomething(statement.argument) && afterCall(statement))
 }
 

@@ -32,10 +32,11 @@ done
 cd "$(git rev-parse --show-toplevel)"
 base=${base:-$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD)}
 git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "unknown base $base" >&2; exit 2; }
-changed=$({ git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)
-$all && changed=$(git ls-files)
+base=$(git rev-parse "$base^{commit}")
+# -z: git quotes paths with special characters in line output, even with core.quotePath=false.
+changed=$({ git diff -z --no-renames --name-only "$base"; git ls-files -z --others --exclude-standard; } | tr '\0' '\n' | sort -u)
 
-has() { grep -qE "$1" <<<"$changed"; }
+has() { $all || grep -qE "$1" <<<"$changed"; }
 failed=()
 run() {
   echo "+ $*"
@@ -43,6 +44,22 @@ run() {
     failed+=("$*")
   fi
 }
+# unchanged <generator command> <pathspecs...>: runs the generator and fails if it changes, adds or deletes files
+# matching the pathspecs (tracked or untracked, committed or not).
+unchanged() {
+  local generator=$1 before after
+  shift
+  snapshot() { git ls-files -z -co --exclude-standard -- "$@" | sort -zu | xargs -0r sha256sum 2>/dev/null || true; }
+  before=$(snapshot "$@")
+  [[ -n $before ]] || { echo "no files match $*"; return 1; }
+  bash -c "$generator" || return
+  after=$(snapshot "$@")
+  [[ $after == "$before" ]] && return
+  echo "$generator changed these files; review and keep its output:"
+  diff <(echo "$before") <(echo "$after") | sed -nE 's/^[<>] [0-9a-f]+  /  /p' | sort -u
+  return 1
+}
+export -f unchanged
 
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
@@ -56,7 +73,6 @@ if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_file_sizes_test.sh
   run tools/ci/check_migration_edits_test.sh
   run tools/ci/check_pr_body_test.py
-  run tools/ci/check_generated_test.sh
   run tools/ci/summarize_test_failures_test.py
   run python3 tools/ci/configcontract/self_check.py
 fi
@@ -68,12 +84,13 @@ run node --test docs/scripts/docs-check.test.mjs
 # Selects the Bazel build, as build-bazel.yaml's paths filter does; the OpenAPI drift check runs there too.
 bazel='\.go$|(^|/)BUILD(\.bazel)?$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$|^\.bazel(rc|version)$'
 bazel+='|^REPO\.bazel$|^scripts/(check-tadoku-api-visibility|generate-openapi)\.sh$'
+bazel+='|^(package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.base\.json)$'
 if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$'; then
-  run tools/ci/check_generated.sh ./scripts/generate-sqlc.sh services/tadoku-api/generated \
+  run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated \
     services/tadoku-api/infra/postgres/internal/pgxcompat
 fi
 if has "$bazel"; then
-  run tools/ci/check_generated.sh ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml \
+  run unchanged ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml \
     services/tadoku-api/generated/openapi
 fi
 if has '^docs/|^services/tadoku-api/spec/'; then
@@ -86,18 +103,17 @@ if has '^services/tadoku-api/(spec|e2e/testdata)/|^frontend/(packages/api-client
 fi
 if has "$bazel"; then
   run bazel mod deps --lockfile_mode=error
-  run bazel run //:gazelle
-  run "git diff --quiet -- '*BUILD.bazel' || { echo 'gazelle updated BUILD files; review and keep them'; git diff --stat -- '*BUILD.bazel'; }"
+  run unchanged "'bazel run //:gazelle'" "'*BUILD.bazel'"
   run ./scripts/check-tadoku-api-visibility.sh
   run ./tools/ci/check_tadoku_api_provider_deps.sh
   run ./tools/ci/check_http_error_mapping.sh
   run ./tools/ci/check_image_targets.sh
-  run "{ git diff --name-only --diff-filter=ACMR $base -- 'services/tadoku-api/migrations/*.up.sql';" \
-    "git ls-files --others --exclude-standard -- 'services/tadoku-api/migrations/*.up.sql'; }" \
-    "| xargs -r bazel run //tools/ci/migrationsafety/cmd --"
-  services='eval "$(tools/test-services.sh up)" && trap "tools/test-services.sh down" EXIT &&'
+  run "{ git diff -z --name-only --diff-filter=ACMR $base -- 'services/tadoku-api/migrations/*.up.sql';" \
+    "git ls-files -z --others --exclude-standard -- 'services/tadoku-api/migrations/*.up.sql'; }" \
+    "| xargs -0r bazel run //tools/ci/migrationsafety/cmd --"
+  services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
   [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
-  run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --test_output=errors -- //... "${excluded[@]/#/-}"'
+  run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --nobuild_tests_only --test_output=errors -- //... "${excluded[@]/#/-}"'
 fi
 if has '^frontend/|^scripts/webv3-release-gate\.sh$'; then
   run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries" \

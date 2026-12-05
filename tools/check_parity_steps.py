@@ -17,7 +17,7 @@ STEPS = {
     "build-bazel.yaml build: Check image aggregates cover all production image targets @e37912e5": [
         "tools/ci/check_image_targets.sh"],
     "build-bazel.yaml build: Disable PostgreSQL durability @13459fc8": "ci-only: tools/test-services.sh starts it that way",
-    "build-bazel.yaml build: Build and run tests @82b4b1fd": ["tools/ci/dev_image_targets", "bazel test"],
+    "build-bazel.yaml build: Build and run tests @82b4b1fd": ["tools/ci/dev_image_targets", "bazel test", "--nobuild_tests_only"],
     "build-bazel.yaml build: Summarize failed tests @78d64082": "ci-only: writes the job summary",
     "build-bazel.yaml build: Show PgBouncer regression evidence @2a796c2b": "ci-only: prints a test log",
     "build-bazel.yaml build: Record test resource evidence @03a2356b": "ci-only: records runner resource use",
@@ -115,9 +115,9 @@ STEPS = {
     "verify-docs.yaml verify: Check descriptions, repository paths and links @83ba46d4": [
         "node --test docs/scripts/docs-check.test.mjs"],
     "verify-file-sizes.yaml verify: Reject handwritten files over the size limit @4ef1bc97": ["tools/ci/check_file_sizes.sh"],
-    "verify-file-sizes.yaml verify: Reject long added Go lines and stray plan, notes or media files @a3c42c3f": [
+    "verify-file-sizes.yaml verify: Reject long added Go lines and stray plan, notes or media files @406e45e0": [
         "tools/ci/check_pr_diff_test.sh", "tools/check_test.sh", "tools/check_parity_test.py",
-        "tools/ci/check_file_sizes_test.sh", "tools/ci/check_generated_test.sh",
+        "tools/ci/check_file_sizes_test.sh",
         "tools/ci/summarize_test_failures_test.py", "tools/ci/check_pr_diff.sh"],
     "verify-frontend-api-client.yaml verify: pnpm install --frozen-lockfile --filter frontend --filter api-client... @66535542": [
         "pnpm install --frozen-lockfile"],
@@ -134,7 +134,7 @@ STEPS = {
     "verify-pr-body.yaml verify: Check the pull request title and body @7c2032d6": "ci-only: reads the pull request",
     "verify-sqlc.yaml verify: Regenerate sqlc code @be6e88ad": ["./scripts/generate-sqlc.sh"],
     "verify-sqlc.yaml verify: Verify generated code is current @455a2bcc": [
-        "git status --porcelain => tools/ci/check_generated.sh ./scripts/generate-sqlc.sh"],
+        "git status --porcelain => unchanged ./scripts/generate-sqlc.sh"],
     "verify-standalone-migrations.yaml verify: Reject migrations bundled with other changes @ca110bf6": [
         "tools/ci/check_standalone_migrations.sh"],
     "verify-standalone-migrations.yaml verify: Reject edits to applied migrations @4a6244ed": [

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: tools/check [--dry-run] [base]  (default base: merge-base with origin/main, else HEAD)
 # Runs the CI checks that apply to the files changed since base, including uncommitted and untracked files.
+# DB_OBJECT_APPROVED=true skips the database function/trigger check for a pull request labelled db-object-approved.
 set -euo pipefail
 
 dry_run=false
@@ -57,7 +58,13 @@ if has '\.go$|BUILD\.bazel$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^to
     [[ -f $f ]] && printf '%q ' "$f"
   done || true)
   if [[ -n $migrations ]]; then
-    run "bazel run //tools/ci/migrationsafety/cmd -- $migrations"
+    run "bazel run //tools/ci/migrationsafety/cmd -- -skip db-object $migrations"
+  fi
+  all_migrations=$(grep -E '^services/tadoku-api/migrations/.*\.sql$' <<<"$changed" | while IFS= read -r f; do
+    [[ -f $f ]] && printf '%q ' "$f"
+  done || true)
+  if [[ -n $all_migrations && ${DB_OBJECT_APPROVED:-} != true ]]; then
+    run "bazel run //tools/ci/migrationsafety/cmd -- -only db-object $all_migrations"
   fi
   services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
   [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''

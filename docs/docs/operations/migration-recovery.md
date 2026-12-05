@@ -144,9 +144,7 @@ A dirty version means migration `V` started but did not complete cleanly. It
 does not prove whether zero, some, or all statements took effect. The runner
 sends each file as one query, so PostgreSQL applies a multi-statement file in
 one implicit transaction. A non-transactional migration, such as
-`create index concurrently`, can leave partial state; its header comment must
-say why it runs outside a transaction and how to detect and repair a partial
-run.
+`create index concurrently`, can leave partial state.
 
 Compare the failed `V.up.sql` with:
 

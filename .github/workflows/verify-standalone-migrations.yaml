@@ -44,3 +44,26 @@ jobs:
         run: |
           tools/ci/check_migration_edits_test.sh
           tools/ci/check_migration_edits.sh HEAD^1 HEAD
+
+      - name: List changed migrations
+        id: migrations
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'db-object-approved') }}
+        run: |
+          git diff --name-only --diff-filter=ACMR HEAD^1 HEAD -- 'services/tadoku-api/migrations/*.sql' > "$RUNNER_TEMP/migrations"
+          if [[ -s $RUNNER_TEMP/migrations ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Go
+        if: ${{ steps.migrations.outputs.changed == 'true' }}
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+
+      - name: Require the db-object-approved label for new functions and triggers
+        if: ${{ steps.migrations.outputs.changed == 'true' }}
+        run: |
+          if ! xargs go run ./tools/ci/migrationsafety/cmd -only db-object < "$RUNNER_TEMP/migrations"; then
+            echo "::error::A migration creates a database function, procedure or trigger, or contains SQL the check cannot read (see the output above). Keep the behavior in the application, or ask the maintainer to add the db-object-approved label."
+            exit 1
+          fi

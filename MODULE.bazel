@@ -126,6 +126,7 @@ use_repo(
     "io_flipt_go_flipt_client",
     "in_yaml_go_yaml_v3",
     "org_golang_x_crypto",
+    "org_golang_google_protobuf",
     "org_golang_x_tools",
     "net_pgregory_rapid",
 )

@@ -11,9 +11,9 @@ job. [Jobs and worker](./jobs.md) covers defining and registering a job.
 
 A versioned name and its payload form a protocol between independently deployed
 API and worker images, and stored rows outlive both. Use a new version when the
-payload shape, validation or meaning changes. Run both versions while v1 drains;
-never rewrite stored rows. A worker claims and replays only names it
-registers, and replay copies the failed row's payload unchanged.
+payload shape, validation or meaning changes. Run both versions while v1 drains.
+A worker claims and replays only names it registers, and replay copies the
+failed row's payload unchanged.
 
 ## Define and register both versions
 
@@ -58,9 +58,9 @@ Remove the v1 registration only when all of these conditions hold:
 - Every supported worker rollback can execute every version that may be queued.
 - The previous gates passed.
 
-Delete the v1 `handle` entry and its `registrations` parameter. Failed v1 rows remain as history;
-replaying one later requires releasing a worker that registers v1 again. Never
-redirect it to v2. An archive or conversion workflow requires its own review
+Delete the v1 `handle` entry and its `registrations` parameter. Failed v1 rows
+remain as history; replaying one later requires releasing a worker that
+registers v1 again. An archive or conversion workflow requires its own review
 and preserves history and replay lineage.
 
 ## Rollback and optional fields
@@ -78,4 +78,4 @@ first, with old/new fixtures and the supported rollback direction verified.
 
 If draining both versions is insufficient, design a separate reviewed data
 conversion with deterministic mapping, running-claim handling, idempotency,
-audit lineage and reconciliation. Never bulk relabel stored v1 rows as v2.
+audit lineage and reconciliation.

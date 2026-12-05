@@ -1,0 +1,22 @@
+// check-lint.mjs acceptance cases for the legacy/* rules in packages/lint/legacy-plugin.mjs: [directory, name, source, rule, filename].
+export const legacyCases = [
+  ['apps/webv2/app', 'legacy-custom-button', 'export const Menu = () => <button type="button" className="p-2 text-slate-600 hover:text-slate-900">Menu</button>', 'legacy/btn-classes'],
+  ['apps/styleguide/pages', 'legacy-unstyled-button', 'export const Menu = () => <button type="button">Menu</button>', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-custom-submit', 'export const Save = () => <input type="submit" className="btn bg-red-500" />', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-custom-field', 'export const Name = () => <input className="input border-2 px-3" />', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-btn-classes', 'export const Save = ({danger}: {danger: boolean}) => <><button type="button" className="btn primary w-full">Save</button><button type="button" className={`btn ${danger ? "danger" : "ghost"}`}>Undo</button><input type="submit" className="btn" /><input className="input" /><input type="hidden" className="hidden" /></>', null],
+  ['packages/ui/components', 'ui-owns-buttons', 'export const Close = () => <button type="button" className="p-2 text-slate-600">Close</button>', null],
+  ['apps/styleguide/pages', 'legacy-bare-table', 'export const Colors = () => <table className="w-full"><tbody /></table>', 'legacy/table-container'],
+  ['apps/webv2/app', 'legacy-opaque-row', 'export const Rows = () => <div className="table-container"><table className="default"><tbody><tr className="bg-white" /></tbody></table></div>', 'legacy/table-container'],
+  ['apps/webv2/app', 'legacy-contained-table', 'export const Rows = () => <div className="table-container shadow-transparent" role="region" tabIndex={0} aria-label="Rows"><table className="default"><tbody><tr className="bg-secondary/10 hover:bg-secondary/20" /></tbody></table></div>', null],
+  ['packages/ui/components', 'ui-bare-table', 'export const Rows = () => <table className="bg-white"><tbody /></table>', 'legacy/table-container'],
+  ['apps/webv2/pages', 'legacy-guard-elsewhere', 'import {useSessionOrRedirect} from "@app/common/session"; function Unused() { useSessionOrRedirect(); return null } export default function Page() { return <h1>Mine</h1> }', 'legacy/session-or-redirect', 'mine.tsx'],
+  ['apps/webv2/pages', 'legacy-guarded-const-page', 'import {useSessionOrRedirect} from "@app/common/session"; const Page = () => { useSessionOrRedirect(); return <h1>Mine</h1> }; export default Page', null, 'mine.tsx'],
+  ['apps/webv2/app', 'legacy-important-fill', 'export const Rows = () => <div className="table-container"><table className="default"><tbody><tr className="!bg-white"><td className="bg-slate-100" /></tr></tbody></table></div>', 'legacy/table-container'],
+  ['apps/webv2/app', 'legacy-important-button', 'export const Save = () => <button type="button" className="btn !p-4">Save</button>', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-raw-submit', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); return <form onSubmit={save} /> }', 'legacy/handle-submit'],
+  ['apps/webv2/app', 'legacy-handle-submit', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); return <form onSubmit={methods.handleSubmit(save)} /> }', null],
+  ['apps/webv2/pages', 'legacy-unguarded-page', 'export default function Page() { return <h1>Mine</h1> }', 'legacy/session-or-redirect', 'mine.tsx'],
+  ['apps/webv2/pages', 'legacy-guarded-page', 'import {useSessionOrRedirect} from "@app/common/session"; export default function Page() { useSessionOrRedirect(); return <h1>Mine</h1> }', null, 'mine.tsx'],
+  ['apps/webv2/pages', 'legacy-public-page', 'export default function Page() { return <h1>Manual</h1> }', null, 'pages/manual.tsx'],
+]

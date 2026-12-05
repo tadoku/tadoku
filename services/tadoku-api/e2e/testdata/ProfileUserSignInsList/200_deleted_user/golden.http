@@ -1,6 +1,6 @@
 >>> GET /profile/users/44444444-4444-4444-8444-444444444444/sign-ins
 HTTP/1.1 200 OK
-Content-Length: 286
+Content-Length: 287
 Content-Type: application/json; charset=UTF-8
 
 {"next_page_token":"","sign_ins":[{"browser":"firefox","browser_major_version":146,"ip_address":"198.51.100.41","method":"password","os":"linux","signed_in_at":"2026-09-10T08:00:00Z","user_agent":"Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0"}],"total_size":1}

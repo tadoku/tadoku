@@ -81,6 +81,17 @@ function subscribes(node) {
   return Object.entries(node).some(([key, value]) => key !== 'parent' && value && typeof value === 'object' && subscribes(value))
 }
 
+const functionTypes = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
+
+/** Whether the callback returns a value anywhere in its own body, such as a cleanup inside the branch that subscribed. */
+function returnsValue(node) {
+  if (!node || typeof node !== 'object') return false
+  if (Array.isArray(node)) return node.some(returnsValue)
+  if (functionTypes.has(node.type)) return false
+  if (node.type === 'ReturnStatement' && node.argument) return true
+  return Object.entries(node).some(([key, value]) => key !== 'parent' && value && typeof value === 'object' && returnsValue(value))
+}
+
 /** An effect that starts a timer, listener, observer or subscription returns the cleanup that stops it. */
 export const effectCleanup = {
   meta: { type: 'problem', schema: [], messages: {
@@ -92,10 +103,10 @@ export const effectCleanup = {
         if (!effects.has(calleeName(node.callee))) return
         const callback = node.arguments[0]
         if (callback?.type !== 'ArrowFunctionExpression' && callback?.type !== 'FunctionExpression') return
-        if (callback.body.type !== 'BlockStatement' || !subscribes(callback.body)) return
-        if (!callback.body.body.some(statement => statement.type === 'ReturnStatement' && statement.argument)) {
-          context.report({node: callback, messageId: 'missing'})
-        }
+        if (!subscribes(callback.body)) return
+        // An expression body returns its value: a cleanup function, or what `subscribe` returns, which unsubscribes.
+        const cleans = callback.body.type === 'BlockStatement' ? returnsValue(callback.body) : functionTypes.has(callback.body.type) || (callback.body.type === 'CallExpression' && calleeName(callback.body.callee) === 'subscribe')
+        if (!cleans) context.report({node: callback, messageId: 'missing'})
       },
     }
   },

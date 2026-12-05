@@ -80,7 +80,7 @@ export function arbitraryValueProblem(candidate) {
 
 export function isClassContext(node) {
   for (let current = node.parent; current; current = current.parent) {
-    if (current.type === 'JSXAttribute') return ['class', 'className', 'classNames'].includes(current.name.name)
+    if (current.type === 'JSXAttribute') return /^class(Name|Names)?$|ClassName$/.test(current.name.name)
     if (current.type === 'CallExpression') {
       const callee = current.callee.type === 'Identifier' ? current.callee.name : current.callee.property?.name
       if (classCallees.has(callee) || /ClassName$/.test(callee ?? '')) return true
@@ -133,7 +133,7 @@ export function partSelectorProblem(candidate) {
     : null
 }
 
-const colourUtility = /^-?(bg|text|border|fill|stroke|outline|ring|shadow|decoration|from|via|to|accent|caret|divide|placeholder)-/
+const colourUtility = /^-?(bg|text|border|fill|stroke|outline|ring|shadow|decoration|from|via|to|accent|caret|divide|placeholder)-(?!\d+$)/
 
 /** Colours follow `data-theme`; `dark:` is only for content that differs per theme, such as a reversed logo. */
 export function darkColourProblem(candidate) {
@@ -155,11 +155,20 @@ const isStaticString = (node) => (node?.type === 'Literal' && typeof node.value 
 const noClassFragments = {
   meta: { type: 'problem', docs: { description: 'Disallow class-string constants and class fragments' }, schema: [] },
   create(context) {
+    const report = (node) => context.report({ node, message: `${node.id.name} stores static classes; write them in the JSX that uses them, or use cn() with complete class strings` })
+    const strings = new Map()
+    const classReads = new Set()
     return {
       VariableDeclarator(node) {
-        if (node.id.type === 'Identifier' && staticClassName.test(node.id.name) && isStaticString(node.init)) {
-          context.report({ node, message: `${node.id.name} stores static classes; write them in the JSX that uses them, or use cn() with complete class strings` })
-        }
+        if (node.id.type !== 'Identifier' || !isStaticString(node.init)) return
+        if (staticClassName.test(node.id.name)) report(node)
+        else strings.set(node.id.name, node)
+      },
+      Identifier(node) {
+        if (node.parent?.type !== 'VariableDeclarator' && isClassContext(node)) classReads.add(node.name)
+      },
+      'Program:exit'() {
+        for (const [name, node] of strings) if (classReads.has(name)) report(node)
       },
       TemplateLiteral(node) {
         if (!node.expressions.length || !isClassContext(node)) return
@@ -242,7 +251,7 @@ const noCatalogDefinitions = {
         if (catalogType(node.typeAnnotation)) context.report({ node, message })
       },
       VariableDeclarator(node) {
-        if (node.init && catalogType(node.id.typeAnnotation?.typeAnnotation)) context.report({ node, message })
+        if (['ObjectExpression', 'ArrayExpression'].includes(node.init?.type) && catalogType(node.id.typeAnnotation?.typeAnnotation)) context.report({ node, message })
       },
     }
   },

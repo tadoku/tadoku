@@ -225,8 +225,8 @@ export function ContestFacts({ contest, phase, live = [] }: { contest: Immersion
   return (
     <DescriptionList
       items={[
-        { label: 'Dates', value: formatPeriod(contest) },
-        { label: 'Registration', value: phase.registrationOpen ? `Open until ${formatDate(contest.registration_end)}` : 'Closed to new participants' },
+        { label: 'Dates', value: formatPeriod(contest), className: 'max-tablet:hidden' },
+        { label: 'Registration', value: phase.registrationOpen ? `Open until ${formatDate(contest.registration_end)}` : 'Closed to new participants', className: 'max-tablet:hidden' },
         ...live,
         { label: 'Languages', value: contest.allowed_languages?.length ? contest.allowed_languages.map(language => language.name).join(', ') : 'No restrictions' },
         { label: 'Activities', value: contest.allowed_activities.map(activity => activity.name).join(', ') || 'No restrictions' },

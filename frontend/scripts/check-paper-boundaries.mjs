@@ -76,7 +76,9 @@ function entryProblem(source, rendersCatalog) {
 }
 
 async function inspectStylesheets(path, application, rendersCatalog = false) {
-  for (const file of await sourceFiles(path)) {
+  const files = await sourceFiles(path)
+  if (application && !files.some((file) => relative(path, file) === ENTRY_STYLESHEET)) report(join(path, ENTRY_STYLESHEET), 'missing entry stylesheet')
+  for (const file of files) {
     if (extname(file) !== '.css') continue
     if (application && relative(path, file) === ENTRY_STYLESHEET) {
       const problem = entryProblem(await readFile(file, 'utf8'), rendersCatalog)
@@ -128,11 +130,11 @@ async function inspectTree(path, system, role = 'app') {
     if (system === 'paper') {
       if (modules.some((name) => name === 'ui' || name.startsWith('ui/'))) report(file, 'legacy ui import in Paper code')
       if (modules.some((name) => name === 'next' || name.startsWith('next/') || name === '@headlessui/react' || name.startsWith('@headlessui/react/'))) report(file, 'Next or Headless UI import in Paper code')
-      if (modules.includes('react-hook-form')) report(file, 'react-hook-form import in Paper code; Paper forms use usePaperForm')
+      if (modules.some((name) => packageOf(name) === 'react-hook-form')) report(file, 'react-hook-form import in Paper code; Paper forms use usePaperForm')
       if (role === 'app' && modules.some((name) => packageOf(name) === '@tanstack/react-form')) {
         report(file, '@tanstack/react-form import in a Paper application; use usePaperForm and useStore from paper-ui')
       }
-      if (modules.includes('tailwind-variants') && !file.endsWith(RECIPE_SOURCE)) report(file, 'tailwind-variants import; use tv from paper-ui so className merges with Paper tokens')
+      if (modules.some((name) => packageOf(name) === 'tailwind-variants') && !file.endsWith(RECIPE_SOURCE)) report(file, 'tailwind-variants import; use tv from paper-ui so className merges with Paper tokens')
       if (role === 'package') {
         for (const name of modules) {
           if (SERVICES_AND_ROUTERS.has(packageOf(name))) report(file, `${name} import in paper-ui; applications own routing, data and services`)
@@ -169,22 +171,25 @@ try {
 
 // An app may allow a class shadcn/no-unknown-classes does not know only as a hook a test selects.
 const frontendRoot = new URL('..', import.meta.url).pathname
-async function testHookSources() {
-  const files = []
-  for (const area of ['apps', 'packages']) {
-    try {
-      files.push(...(await sourceFiles(join(frontendRoot, area))))
-    } catch (error) {
-      if (error?.code !== 'ENOENT') throw error
-    }
+// Tests and e2e specs of each app, plus frontend tooling scripts (the check-* scripts hold lint fixtures, not hooks).
+async function hookSources(application) {
+  const tests = []
+  try {
+    const files = await sourceFiles(join(frontendRoot, 'apps', application))
+    tests.push(...files.filter((file) => /\/(e2e|tests)\/|\.(test|spec)\.[cm]?[jt]sx?$/.test(file)))
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error
   }
-  const tests = files.filter((file) => /\/(e2e|tests)\/|\.(test|spec)\.[cm]?[jt]sx?$/.test(file))
-  return Promise.all(tests.map((file) => readFile(file, 'utf8')))
+  const scripts = (await sourceFiles(join(frontendRoot, 'scripts'))).filter((file) => !/\/check-[^/]*$/.test(file))
+  return Promise.all([...tests, ...scripts].map((file) => readFile(file, 'utf8')))
+}
+const applicationsOf = (glob) => {
+  const name = glob.match(/^apps\/(\{[^}]+\}|[^/{]+)\//)?.[1] ?? ''
+  return name.startsWith('{') ? name.slice(1, -1).split(',') : [name]
 }
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 try {
   const lint = JSON.parse(await readFile(join(frontendRoot, '.oxlintrc.paper.json'), 'utf8'))
-  const tests = await testHookSources()
   for (const override of lint.overrides ?? []) {
     const allow = override.rules?.['shadcn/no-unknown-classes']?.[1]?.allow ?? []
     for (const files of override.files.filter((glob) => glob.startsWith('apps/'))) {
@@ -194,7 +199,8 @@ try {
           continue
         }
         const hook = new RegExp(`\\.${escapeRegExp(name)}(?![\\w-])|(["'\`])${escapeRegExp(name)}\\1`)
-        if (!tests.some((source) => hook.test(source))) report(join(frontendRoot, '.oxlintrc.paper.json'), `${files} allows ${name}, which no test selects; style it with utilities instead`)
+        const owners = await Promise.all(applicationsOf(files).map(hookSources))
+        if (!owners.every((tests) => tests.some((source) => hook.test(source)))) report(join(frontendRoot, '.oxlintrc.paper.json'), `${files} allows ${name}, which no test selects; style it with utilities instead`)
       }
     }
   }

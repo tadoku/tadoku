@@ -16,7 +16,7 @@ async function check(files, applications = { example: 'paper' }) {
     await writeFile(join(directory, 'scripts', 'check-paper-boundaries.mjs'), await readFile(new URL('./check-paper-boundaries.mjs', import.meta.url)))
     await writeFile(join(directory, 'paper-boundaries.json'), JSON.stringify({ schemaVersion: 1, applications }))
     for (const [name, source] of Object.entries(files)) {
-      const path = /^(packages\/|apps\/|\.oxlintrc)/.test(name) ? join(directory, name) : join(directory, 'apps', 'example', name)
+      const path = /^(packages\/|apps\/|scripts\/|\.oxlintrc)/.test(name) ? join(directory, name) : join(directory, 'apps', 'example', name)
       await mkdir(dirname(path), { recursive: true })
       await writeFile(path, source)
     }
@@ -175,4 +175,26 @@ test('allows an app class name only as a test hook', async () => {
   assert.match(result.stderr, /\.oxlintrc\.paper\.json: apps\/example\/src\/\*\*\/\*\.tsx allows paper-\*; Paper part names are not app hooks/)
   assert.match(result.stderr, /\.oxlintrc\.paper\.json: apps\/example\/src\/\*\*\/\*\.tsx allows page-shell, which no test selects/)
   assert.doesNotMatch(result.stderr, /row-hook|table-hook/)
+})
+
+test('requires the entry stylesheet and recipes only through paper-ui, including package subpaths', async () => {
+  const result = await check({
+    'src/main.ts': 'import "./other";',
+    'src/recipe.ts': 'import { tv } from "tailwind-variants/lite";',
+  })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /src\/styles\.css: missing entry stylesheet/)
+  assert.match(result.stderr, /src\/recipe\.ts: tailwind-variants import/)
+})
+
+test('counts a test hook only in the app that allows it', async () => {
+  const result = await check({
+    'src/styles.css': entry,
+    '.oxlintrc.paper.json': lintConfig(['row-hook', 'smoke-hook']),
+    'apps/other/tests/rows.test.tsx': 'container.querySelector(".row-hook")',
+    'scripts/smoke.mjs': 'page.locator(".smoke-hook")',
+  })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /allows row-hook, which no test selects/)
+  assert.doesNotMatch(result.stderr, /smoke-hook/)
 })

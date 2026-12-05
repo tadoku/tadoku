@@ -91,6 +91,18 @@ const handleSubmit = {
   },
 }
 
+// The function a module-level `function Name` or `const Name = ...` declares.
+function declarationOf(program, name) {
+  for (const statement of program.body) {
+    const declaration = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement
+    if (declaration?.type === 'FunctionDeclaration' && declaration.id?.name === name) return declaration
+    if (declaration?.type === 'VariableDeclaration') {
+      const declarator = declaration.declarations.find(item => item.id.type === 'Identifier' && item.id.name === name)
+      if (declarator) return declarator.init
+    }
+  }
+}
+
 const sessionOrRedirect = {
   meta: {
     type: 'problem',
@@ -98,16 +110,20 @@ const sessionOrRedirect = {
     schema: [{type: 'object', properties: {public: {type: 'array', items: {type: 'string'}}}, additionalProperties: false}],
   },
   create(context) {
-    const page = (context.filename ?? context.getFilename()).replaceAll('\\', '/').match(/\/apps\/webv2\/pages\/(.+)$/)?.[1]
-    if (!page || page.startsWith('_') || page.startsWith('api/')) return {}
-    if ((context.options[0]?.public ?? []).includes(page)) return {}
-    let guarded = false
+    const name = (context.filename ?? context.getFilename()).replaceAll('\\', '/').match(/\/apps\/webv2\/pages\/(.+)$/)?.[1]
+    if (!name || name.startsWith('_') || name.startsWith('api/')) return {}
+    if ((context.options[0]?.public ?? []).includes(name)) return {}
+    // The guard must run in the default-exported page component itself, not in some other function in the file.
+    const calls = []
     return {
       CallExpression(node) {
-        if (node.callee.type === 'Identifier' && node.callee.name === 'useSessionOrRedirect') guarded = true
+        if (node.callee.type === 'Identifier' && node.callee.name === 'useSessionOrRedirect') calls.push(node)
       },
-      'Program:exit'(node) {
-        if (!guarded) context.report({node, message: `${page} is neither protected with useSessionOrRedirect() nor listed in legacy/session-or-redirect's public pages`})
+      'Program:exit'(program) {
+        const exported = program.body.find(statement => statement.type === 'ExportDefaultDeclaration')?.declaration
+        const page = exported?.type === 'Identifier' ? declarationOf(program, exported.name) : exported
+        const inside = call => page && call.range[0] >= page.range[0] && call.range[1] <= page.range[1]
+        if (!calls.some(inside)) context.report({node: program, message: `${name} is neither protected with useSessionOrRedirect() in its default-exported page nor listed in legacy/session-or-redirect's public pages`})
       },
     }
   },

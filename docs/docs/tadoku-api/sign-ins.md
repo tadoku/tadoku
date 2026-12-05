@@ -69,6 +69,8 @@ for the next run. The pass runs for every tenant, including one whose
 credential removal failed. A database error is logged for its tenant and the
 pass continues. The purge reads through the `(tenant, signed_in_at)` index.
 
-Deleting an account deletes its sign-ins through the foreign key to `accounts`,
-and deleting a tenant deletes the tenant's sign-ins through the foreign key to
-`tenants`.
+Sign-ins outlive their account: deleting an account keeps them, so its
+sign-in history stays available for abuse investigation until the purge removes
+them like any other row. `sign_ins` has no foreign key to `accounts` for this
+reason. Deleting a tenant deletes the tenant's sign-ins through the foreign key
+to `tenants`.

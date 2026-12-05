@@ -246,6 +246,7 @@ generated diff and never edit generated files by hand.
 | OpenAPI bundle and oapi-codegen | Changing a fragment in `services/tadoku-api/spec/openapi/`, or another service's spec that Tadoku API generates a client from | `./scripts/generate-openapi.sh` | `services/tadoku-api/spec/openapi.yaml` and `services/tadoku-api/generated/openapi/` |
 | API reference | Changing the OpenAPI contract, after `./scripts/generate-openapi.sh` | `pnpm api:generate` in `docs/` | `docs/docs/api/` |
 | Frontend API client | Changing the OpenAPI contract, after `./scripts/generate-openapi.sh` | `pnpm --filter api-client generate` in `frontend/` | `frontend/packages/api-client/src/generated/` |
+| tadoku-email spec types | Changing `services/tadoku-email/spec/openapi.yaml` | `bazel run //services/tadoku-email:openapi_types` | `services/tadoku-email/src/gen/openapi.ts` |
 
 `./scripts/generate-sqlc.sh` downloads the checksum-verified sqlc release pinned
 in the script and runs it for every tracked `sqlc.yaml`, so it needs only `curl`,

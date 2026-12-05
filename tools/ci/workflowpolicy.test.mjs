@@ -53,6 +53,7 @@ test('ops-1: the Bazel wrapper check runs on every pull request', () => {
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['  pull_request:\n', '  pull_request:\n    types: [closed]\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - name: Verify image publication authentication\n', '      - name: Verify image publication authentication\n        continue-on-error: true\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['    runs-on: ubuntu-latest\n', '    runs-on: ubuntu-latest\n    continue-on-error: true\n']] })
+  fails('ops-1', { 'verify-bazel-wrapper.yaml': [['--evidence-dir "$RUNNER_TEMP/bazel-publish"', '--evidence-dir "$RUNNER_TEMP/bazel-publish" || true']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - name: Verify image publication authentication\n', "      - name: Verify image publication authentication\n        if: github.event_name != 'pull_request'\n"]] })
 })
 
@@ -61,6 +62,7 @@ test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        if: github.event_name == 'push'\n`]] })
   fails('ops-2', { 'build-bazel.yaml': [['          git diff --exit-code -- services/tadoku-api/spec', '          echo']] })
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        continue-on-error: true\n`]] })
+  fails('ops-2', { 'build-bazel.yaml': [['    outputs:\n      migration-findings', '    continue-on-error: true\n    outputs:\n      migration-findings']] })
   fails('ops-2', {
     'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n          git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', '          git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n          ./scripts/generate-openapi.sh\n']],
   })
@@ -101,6 +103,12 @@ test('ops-10: Webv3 prod moves only to the digest the gate tested', () => {
   fails('ops-10', { 'build-frontend-webv3.yaml': [['$TESTED != "$CANDIDATE" || ', '']] })
   // A prod tag the checker cannot see is not a pass.
   fails('ops-10', { 'build-frontend-webv3.yaml': [['--tag "$IMAGE:prod"', '--tag "$IMAGE:$RELEASE"']] })
+  const promoted = "        if: ${{ success() && !cancelled() && env.DRY_RUN != 'true' }}\n"
+  const loosened = "        if: ${{ !cancelled() && env.DRY_RUN != 'true' }}\n"
+  fails('ops-10', { 'build-frontend-webv3.yaml': [[promoted, loosened], [promoted, loosened], [promoted, loosened]] })
+  fails('ops-10', {
+    'build-frontend-webv3.yaml': [['      - name: Record the candidate\n', '      - name: Tag prod early\n        run: ./frontend/scripts/publish-image.sh webv3 --repository ghcr.io/tadoku/tadoku/frontend-webv3 --tag prod\n      - name: Record the candidate\n']],
+  })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', '      - name: Decide\n        continue-on-error: true\n']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', "      - name: Decide\n        if: env.DRY_RUN == 'true'\n"]] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', '      - name: Run the suite against the candidate\n        continue-on-error: true\n']] })
@@ -150,6 +158,7 @@ test('ops-89: secrets reach steps only', () => {
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    container:\n      image: alpine\n      env:\n        GH_TOKEN: ${{ github.token }}\n    env:\n      DEV_CONFIG:']] })
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', "    env:\n      KUBE: ${{ secrets['KUBE_TOKEN'] }}\n      DEV_CONFIG:"]] })
   fails('ops-89', { 'verify-file-sizes.yaml': [['          TLA_UNAFFECTED:', '          ALL: ${{ toJSON(secrets) }}\n          TLA_UNAFFECTED:']] })
+  fails('ops-89', { 'verify-file-sizes.yaml': [['          TLA_UNAFFECTED:', '          ALL: ${{ toJson(secrets) }}\n          TLA_UNAFFECTED:']] })
   fails('ops-89', { 'x.yaml': workflow('  x:\n    uses: ./.github/workflows/race-bazel.yaml\n    secrets: inherit\n') })
 })
 

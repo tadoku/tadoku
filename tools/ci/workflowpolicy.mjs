@@ -49,6 +49,7 @@ const PR_TARGET_ACTIONS = new Set(['actions/checkout', 'actions/setup-go', 'baze
 const PUSH =
   /\bdocker\s+(?:image\s+)?push\b|\bimagetools\s+create\b|publish-image\.sh|\bbazel\s+run\b.*\bpush|\b(?:docker|buildx)\s+(?:buildx\s+)?(?:build|bake)\b.*(?:--push\b|type=registry|push=true)/
 const RELEASE_TAG = /(?::|--tag[ =]+)["']?(?:latest|prod)\b/
+const PROD_TAG = /(?::|--tag[ =]+)["']?prod\b/
 
 const dir = resolve(process.argv[2] ?? '.github/workflows')
 const findings = []
@@ -64,12 +65,13 @@ const steps = (job) => job.steps ?? []
 const script = (step) => text(step.run).replace(/\\\n\s*/g, ' ')
 const text = (value) => (value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value))
 const condition = (value) => text(value).replace(/^\s*\$\{\{|\}\}\s*$/g, '')
-// Whether a condition holds only on main: `github.ref == 'refs/heads/main'` is a top-level conjunct.
-function mainOnlyIf(value) {
-  let top = condition(value)
+// Whether `conjunct` must hold for the condition to hold: it is a top-level && term and there is no top-level ||.
+function requires(value, conjunct) {
+  let top = condition(value).replace(/\(\)/g, '')
   while (/\([^()]*\)/.test(top)) top = top.replace(/\([^()]*\)/g, '_')
-  return !top.includes('||') && top.split('&&').some((part) => part.trim() === MAIN)
+  return !top.includes('||') && top.split('&&').some((part) => part.trim() === conjunct.replace(/\(\)/g, ''))
 }
+const mainOnlyIf = (value) => requires(value, MAIN)
 const needs = (job) => [job.needs ?? []].flat()
 // A job runs only on main when its condition says so, or when it needs a job that does and no status function
 // (always, cancelled, failure) lets it run after that job was skipped.
@@ -96,7 +98,7 @@ for (const file of prTarget) {
 const SECRET = /\bsecrets\b|\bgithub\.token\b/
 
 for (const [file, wf] of Object.entries(workflows)) {
-  if (/toJSON\(\s*secrets\s*\)/.test(sources[file])) fail(file, 'ops-89', 'never pass all secrets with toJSON(secrets)')
+  if (/toJSON\(\s*secrets\s*\)/i.test(sources[file])) fail(file, 'ops-89', 'never pass all secrets with toJSON(secrets)')
   // Workflow-level env reaches every step.
   for (const [key, value] of Object.entries(wf.env ?? {})) {
     if (SECRET.test(text(value))) fail(file, 'ops-89', `workflow env ${key} holds a secret; set it on the steps that need it`)
@@ -142,7 +144,9 @@ if (!wrapper || !triggers(wrapper).includes('pull_request') || Object.keys(wrapp
 }
 for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const strict = (x) => !x.if && !x['continue-on-error']
-  const runs = jobs(wrapper ?? {}).some(([, job]) => strict(job) && steps(job).some((s) => strict(s) && text(s.run).includes(`tools/ci/${check}`)))
+  const runs = jobs(wrapper ?? {}).some(
+    ([, job]) => strict(job) && steps(job).some((s) => strict(s) && text(s.run).includes(`tools/ci/${check}`) && !text(s.run).includes('||')),
+  )
   if (!runs) fail('verify-bazel-wrapper.yaml', 'ops-1', `run tools/ci/${check} in a step and job with no if or continue-on-error`)
 }
 
@@ -155,7 +159,7 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const args = /^git diff --exit-code -- (.*)$/.exec(line)?.[1] ?? ''
   const diff = generate !== './scripts/generate-openapi.sh' || args.includes('||') ? [] : args.split(/\s+/)
   const covered = ['services/tadoku-api/spec/openapi.yaml', 'services/tadoku-api/generated/openapi'].every((path) => diff.includes(path))
-  if (!step || job.if || step.if || step['continue-on-error'] || !covered) {
+  if (!step || job.if || job['continue-on-error'] || step.if || step['continue-on-error'] || !covered) {
     fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh, then git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi, in one step with no if or continue-on-error')
   }
 }
@@ -175,19 +179,20 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   if (last < 0 || lenient(gate) || steps(gate).slice(0, last + 1).some((st) => st.if || st['continue-on-error'])) {
     fail('build-frontend-webv3.yaml gate', 'ops-10', 'output tested_digest from a step, and let no step up to it be skipped or continue after a failure')
   }
-  if (!steps(promote).some((st) => pushes(st) && /:prod\b/.test(text(st.run) + text(st.with)))) {
+  if (!steps(promote).some((st) => pushes(st) && PROD_TAG.test(script(st) + text(st.with)))) {
     fail('build-frontend-webv3.yaml promote', 'ops-10', 'tag prod in promote with a literal :prod, so this check can see it')
   }
   for (const [name, job] of jobs(wf)) {
     for (const [index, step] of steps(job).entries()) {
-      if (!pushes(step) || !/:prod\b/.test(text(step.run) + text(step.with))) continue
+      if (!pushes(step) || !PROD_TAG.test(script(step) + text(step.with))) continue
       const ok =
         name === 'promote' &&
         needs(promote).includes('gate') &&
         /needs\.gate\.outputs\.tested_digest/.test(text(promote.env?.TESTED)) &&
         decided >= 0 &&
         decided < index &&
-        !/\b(always|failure)\(/.test(condition(step.if)) &&
+        // A status function in the condition drops the implicit success(), so it must be stated.
+        (!/\b(always|failure|cancelled|success)\(/.test(condition(step.if)) || requires(step.if, 'success()')) &&
         /@\$CANDIDATE\b/.test(text(step.run))
       if (!ok) fail(`build-frontend-webv3.yaml ${name}`, 'ops-10', 'tag prod only in promote, which needs gate, after an unconditional step without continue-on-error that fails unless $TESTED (the gate\'s tested_digest) equals $CANDIDATE, on $CANDIDATE')
     }

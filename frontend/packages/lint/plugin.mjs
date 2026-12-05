@@ -19,7 +19,7 @@ const discards = ({body}) => {
 const adminModule = /\/src\/(routes\/admin\/|lib\/admin-|components\/(Admin|AnnouncementEditor\.|admin-refused\.|code-editor\.))/
 // A source as written, without its extension or a trailing /index, so ./CodeEditor.jsx matches ./CodeEditor.
 const bare = source => source.replace(/\.(jsx?|tsx?)$/, '').replace(/\/index$/, '')
-const adminImport = source => typeof source === 'string' && /(^|\/)(admin-[^/]+|Admin[^/]+|AnnouncementEditor|code-editor)$|(^|\/)admin\//.test(bare(source)) &&
+const adminImport = source => typeof source === 'string' && /(^|\/)(admin-[^/]+|Admin[^/]+|AnnouncementEditor|code-editor)$|(^|\/)admin(\/|$)/.test(bare(source)) &&
   {messageId: 'admin', data: {source}}
 const report = (context, node, problem) => problem && context.report({node, ...problem})
 // Visits value imports and re-exports; `problem(source)` returns a report or false.

@@ -239,6 +239,8 @@ change pass "effect exception with its journey's spec" - frontend/apps/webv3/src
   frontend/apps/webv3/e2e/page.spec.ts 'test("title")\n'
 change pass "paper-ui effect exception with its component test" - frontend/packages/paper-ui/src/Table.tsx "$effect" \
   frontend/packages/paper-ui/tests/table.test.tsx 'x\n'
+change fail "effect exception with only an e2e helper edit" - frontend/apps/webv3/src/page.tsx "$effect" \
+  frontend/apps/webv3/e2e/env.ts '// a comment\n'
 change fail "effect exception that deletes its journey's only spec" - frontend/apps/webv3/src/page.tsx "$effect" \
   frontend/apps/webv3/e2e/page.spec.ts DELETE
 change fail "effect exception with another app's spec" - frontend/apps/webv3/src/page.tsx "$effect" \

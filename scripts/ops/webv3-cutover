@@ -95,7 +95,7 @@ star_rules() {
     line ~ /^user-agent:/ { if (!agents) star = 0; agents = 1; if (line == "user-agent:*") star = 1; next }
     line != "" { agents = 0; if (star) print line }' <<<"$1"
 }
-disallows_all() { grep -qx 'disallow:/' <<<"$(star_rules "$1")"; }
+disallows_all() { grep -qxE 'disallow:(/|/\*|\*)' <<<"$(star_rules "$1")"; }
 allows_all() { ! disallows_all "$1"; }
 
 # kind <url>: webv3, other (2xx/3xx without Webv3's header) or down, judged from one response.
@@ -160,9 +160,13 @@ check_admission() {
 }
 
 main_sha() { gh api "repos/$repo/commits/main" | jq -r .sha; }
+# Asks GitHub for each active status across every page, so an old re-run cannot hide behind newer runs.
 active_runs() {
-  gh run list -R "$repo" --workflow "$workflow" --limit 50 --json databaseId,status,headSha,createdAt |
-    jq -c --arg head "${1:-}" '[.[] | select(.status != "completed" and .headSha != $head)]'
+  local status
+  for status in queued in_progress waiting requested pending; do
+    gh api "repos/$repo/actions/workflows/$workflow/runs?status=$status&per_page=100" --paginate
+  done | jq -sc --arg head "${1:-}" \
+    '[.[].workflow_runs[] | select(.head_sha != $head) | {databaseId: .id, status, headSha: .head_sha}]'
 }
 
 canary_idle() {

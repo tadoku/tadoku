@@ -49,7 +49,7 @@ cat >"$STUB/sites.json" <<EOF
   "noindex": {
     "/": {"status": 200, "headers": {$csp, "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex"},
       "body": "<link rel=\"canonical\" href=\"{origin}/\" nonce=\"n\"/>"},
-    "/robots.txt": {"status": 200, "body": "User-agent: *\r\nDisallow:  /  # prelaunch\r\n"},
+    "/robots.txt": {"status": 200, "body": "User-agent: *\r\nDisallow:  /*  # prelaunch\r\n"},
     "/healthz": {"status": 200},
     "/api/internal/immersion/contests/configuration-options": {"status": 200}
   },
@@ -109,7 +109,7 @@ check "verify fails while the apex serves Webv2" says "FAIL  ${site[webv2]}/ sen
   with_apex "${site[webv2]}" "$tool" verify
 check "verify fails on a noindex apex" says "FAIL  ${site[noindex]}/ sends no X-Robots-Tag" \
   with_apex "${site[noindex]}" "$tool" verify
-check "verify reads a robots.txt that blocks crawlers with a comment and CRLF" says "FAIL  ${site[noindex]}/robots.txt allows crawlers" \
+check "verify reads Disallow: /* with a comment and CRLF as blocking crawlers" says "FAIL  ${site[noindex]}/robots.txt allows crawlers" \
   with_apex "${site[noindex]}" "$tool" verify
 check "verify reads only the User-agent: * group of next's robots.txt" says "FAIL  ${site[botonly]}/robots.txt disallows /" \
   env WEBV3_CUTOVER_NEXT="${site[botonly]}" "$tool" verify
@@ -150,6 +150,9 @@ check "canary-idle waits for a run from an earlier commit" says '"databaseId":2'
 echo '[{"databaseId": 1, "event": "schedule", "status": "completed", "headSha": "old"},
   {"databaseId": 2, "event": "schedule", "status": "queued", "headSha": "new"}]' >"$STUB/runs.json"
 check "canary-idle passes when only main's head runs" prints 'No canary run' "$tool" canary-idle
+jq -n '[{databaseId: 1, event: "schedule", status: "in_progress", headSha: "old"}] +
+  [range(2; 62) | {databaseId: ., event: "schedule", status: "completed", headSha: "new"}]' >"$STUB/runs.json"
+check "canary-idle finds an active run older than the newest 50" says '"databaseId":1' "$tool" canary-idle
 
 dispatched() { grep -c '^gh workflow run' "$STUB/calls" || true; }
 journey() { jq -n --arg c "$1" '{jobs: [{name: "Sign in and walk Webv3 production", conclusion: $c}]}' >"$STUB/jobs.json"; }

@@ -114,16 +114,16 @@ legacy-fix label (LEGACY_FIX=true locally) for a fix to webv2 or its ui package.
     frontend/apps/styleguide)
 fi
 
-# An added paper/no-effect exception in an app or package needs an added or changed e2e spec of that app (tests/ of
-# that package) in the same pull request; a deletion does not verify a journey.
+# An added paper/no-effect exception in an app or package needs an added or changed *.spec.* or *.test.* file in that
+# app's e2e/ (that package's tests/) in the same pull request; a deletion or a helper edit does not verify a journey.
 specs=$(tree_diff --no-renames --name-only --diff-filter=AM "$base" -- frontend)
 while IFS=: read -r path line; do
   [[ -n $path ]] || continue
   owner=$(cut -d/ -f1-3 <<<"$path")
   tests=$owner/e2e
   [[ $owner == frontend/packages/* ]] && tests=$owner/tests
-  grep -q "^$tests/" <<<"$specs" && continue
-  echo "::error file=$path,line=$line::$path:$line adds a paper/no-effect exception; add or change a spec in $tests/ \
+  grep -qE "^$tests/(.*/)?[^/]+\.(spec|test)\.[^/]+$" <<<"$specs" && continue
+  echo "::error file=$path,line=$line::$path:$line adds a paper/no-effect exception; add or change a *.spec.* or *.test.* file in $tests/ \
 for the journey it affects in the same pull request, so the journey is verified."
   status=1
 done < <(tree_diff -U0 "$base" -- 'frontend/apps/*' 'frontend/packages/*' | awk '

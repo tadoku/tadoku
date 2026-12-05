@@ -56,5 +56,8 @@ func (s *Service) RetirementBlockers(ctx context.Context, typ jobs.Type) ([]Reti
 }
 
 func (s *Service) Outcome(ctx context.Context, id int64) (Outcome, error) {
+	if id < 1 {
+		return Outcome{}, errx.NewInvalidInputError("job ID must be positive")
+	}
 	return s.repository.Outcome(ctx, id)
 }

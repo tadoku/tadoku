@@ -195,6 +195,13 @@ func (s *Service) FindProfile(ctx context.Context, userID uuid.UUID) (*PublicPro
 	return &PublicProfile{DisplayName: account.DisplayName.String(), CreatedAt: account.CreatedAt}, nil
 }
 
+// RequireUser returns ErrLocalUserNotFound only when the user has no users row. A deleted user's tombstone counts as
+// a user.
+func (s *Service) RequireUser(ctx context.Context, userID uuid.UUID) error {
+	_, err := s.repository.DeletionState(ctx, userID)
+	return err
+}
+
 func (s *Service) FetchAccountCreatedAt(ctx context.Context, userID uuid.UUID) (time.Time, error) {
 	account, err := s.identities.FindAccount(ctx, userID)
 	if err != nil {

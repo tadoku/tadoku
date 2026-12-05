@@ -118,6 +118,7 @@ var operationAccess = map[string]accessLevel{
 
 	"ProfileAccountDeletionCreate": accessAdmin,
 	"ProfileUserFindByID":          accessAdmin,
+	"ProfileUserSignInsList":       accessAdmin,
 	"ProfileUsersList":             accessAdmin,
 }
 
@@ -178,6 +179,7 @@ var operationFixtures = map[string]string{
 
 	"ProfileAccountDeletionCreate": "ProfileAccountDeletionCreate",
 	"ProfileUserFindByID":          "ProfileUserFindByID",
+	"ProfileUserSignInsList":       "ProfileUserSignInsList",
 	"ProfileUsersList":             "ProfileUsersList",
 }
 

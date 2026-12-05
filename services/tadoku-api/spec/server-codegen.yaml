@@ -9,6 +9,7 @@ output-options:
     - AuthzRoleUpdate
     - ProfileUsersList
     - ProfileUserFindByID
+    - ProfileUserSignInsList
     - ProfileAccountDeletionCreate
     - ContentPageFindBySlug
     - ContentPageList

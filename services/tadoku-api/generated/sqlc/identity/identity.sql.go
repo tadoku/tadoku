@@ -341,6 +341,105 @@ func (q *Queries) InvalidateRecoveryTokens(ctx context.Context, arg InvalidateRe
 	return err
 }
 
+const listSignIns = `-- name: ListSignIns :many
+with recent as (
+  select
+    sign_ins.id,
+    sign_ins.signed_in_at,
+    sign_ins.method,
+    sign_ins.browser,
+    sign_ins.browser_major_version,
+    sign_ins.os,
+    sign_ins.ip_address,
+    sign_ins.user_agent
+  from sign_ins
+  where
+    sign_ins.user_id = $1
+    and sign_ins.signed_in_at >= $2
+), page as (
+  select
+    recent.id,
+    recent.signed_in_at,
+    recent.method,
+    recent.browser,
+    recent.browser_major_version,
+    recent.os,
+    recent.ip_address,
+    recent.user_agent
+  from recent
+  order by recent.signed_in_at desc, recent.id desc
+  limit $4::integer
+  offset $3::integer
+), total as (
+  select count(*) as total_size
+  from recent
+)
+select
+  page.signed_in_at,
+  page.method,
+  page.browser,
+  page.browser_major_version,
+  page.os,
+  page.ip_address,
+  page.user_agent,
+  total.total_size
+from total
+left join page on true
+order by page.signed_in_at desc, page.id desc
+`
+
+type ListSignInsParams struct {
+	UserID    pgtype.UUID
+	Cutoff    pgtype.Timestamptz
+	StartFrom int32
+	PageSize  int32
+}
+
+type ListSignInsRow struct {
+	SignedInAt          pgtype.Timestamptz
+	Method              pgtype.Text
+	Browser             pgtype.Text
+	BrowserMajorVersion pgtype.Int4
+	Os                  pgtype.Text
+	IpAddress           *netip.Addr
+	UserAgent           pgtype.Text
+	TotalSize           int64
+}
+
+func (q *Queries) ListSignIns(ctx context.Context, arg ListSignInsParams) ([]ListSignInsRow, error) {
+	rows, err := q.db.Query(ctx, listSignIns,
+		arg.UserID,
+		arg.Cutoff,
+		arg.StartFrom,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSignInsRow{}
+	for rows.Next() {
+		var i ListSignInsRow
+		if err := rows.Scan(
+			&i.SignedInAt,
+			&i.Method,
+			&i.Browser,
+			&i.BrowserMajorVersion,
+			&i.Os,
+			&i.IpAddress,
+			&i.UserAgent,
+			&i.TotalSize,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockAccount = `-- name: LockAccount :one
 select a.user_id, a.email, u.display_name, a.created_at, a.password_hash,
   a.state, u.deleted_at, u.deletion_locked_at

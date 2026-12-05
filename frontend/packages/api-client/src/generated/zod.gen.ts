@@ -481,6 +481,42 @@ export const zProfileUserList = z.object({
     total_size: z.int()
 });
 
+export const zProfileSignIn = z.object({
+    signed_in_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
+    method: z.enum([
+        'password',
+        'registration',
+        'recovery_link'
+    ]),
+    browser: z.enum([
+        'chrome',
+        'edge',
+        'firefox',
+        'safari',
+        'opera',
+        'samsung_internet',
+        'other'
+    ]),
+    browser_major_version: z.int().nullable(),
+    os: z.enum([
+        'windows',
+        'macos',
+        'ios',
+        'android',
+        'chromeos',
+        'linux',
+        'other'
+    ]),
+    ip_address: z.string().nullable(),
+    user_agent: z.string().nullable()
+});
+
+export const zProfileSignInList = z.object({
+    sign_ins: z.array(zProfileSignIn),
+    total_size: z.int(),
+    next_page_token: z.string()
+});
+
 export const zProfileAccountDeletionRequest = z.object({
     email: z.string().regex(/^[\s\S]{0,320}$/u),
     reason: z.string().regex(/^[\s\S]{1,1000}$/u)
@@ -1342,6 +1378,20 @@ export const zProfileUserFindByIdPath = z.object({
  * successful operation
  */
 export const zProfileUserFindByIdResponse = zProfileUserListEntry;
+
+export const zProfileUserSignInsListPath = z.object({
+    id: z.string().guid()
+});
+
+export const zProfileUserSignInsListQuery = z.object({
+    page: z.int().optional(),
+    page_size: z.int().optional()
+});
+
+/**
+ * successful operation
+ */
+export const zProfileUserSignInsListResponse = zProfileSignInList;
 
 export const zProfileAccountDeletionCreateBody = zProfileAccountDeletionRequest;
 

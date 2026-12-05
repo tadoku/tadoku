@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
@@ -119,6 +120,26 @@ type ListAccounts struct {
 type AccountPage struct {
 	Accounts   []Account
 	NextCursor string
+}
+
+type ListSignIns struct {
+	UserID   uuid.UUID
+	PageSize int
+	Page     int
+}
+type SignInPage struct {
+	SignIns       []SignIn
+	TotalSize     int
+	NextPageToken string
+}
+type SignIn struct {
+	SignedInAt          time.Time
+	Method              string
+	Browser             string
+	BrowserMajorVersion *int32
+	OS                  string
+	IPAddress           *netip.Addr
+	UserAgent           *string
 }
 
 type CookieHeader string

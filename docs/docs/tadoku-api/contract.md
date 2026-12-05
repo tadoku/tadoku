@@ -30,9 +30,10 @@ sidebar_position: 3
 
 ## Compatibility
 
-Every operation must preserve its documented inputs, outputs and business
-behavior, including response status, headers, field shapes, nullability, empty
-results, filtering, ordering and limits. Prove it with HTTP golden cases
+`tools/ci/check_api_compat.sh` rejects contract changes that break an
+operation's documented inputs and outputs. Behavior the contract does not
+describe, such as empty results, filtering, ordering and limits, must stay the
+same too. Prove it with HTTP golden cases
 against the production router, using real authentication, authorization and
 persistence; see [HTTP golden cases](./http-e2e.md#http-golden-cases).
 

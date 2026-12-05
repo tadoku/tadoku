@@ -674,6 +674,56 @@ export type ProfileErrorResponse = {
     error: 'admin_account' | 'account_deletion_in_progress';
 };
 
+export type ProfileUserContestCounts = {
+    participating: number;
+    organizing: number;
+};
+
+export type ProfileUserParticipatingContest = {
+    id: string;
+    title: string;
+    official: boolean;
+    private: boolean;
+    contest_start: string;
+    contest_end: string;
+    /**
+     * The languages the user registered with.
+     */
+    language_codes: Array<string>;
+    /**
+     * The user's place on the contest leaderboard, or null when it has none.
+     */
+    standing: {
+        score: number;
+        rank: number;
+        is_tie: boolean;
+    } | null;
+};
+
+export type ProfileUserParticipatingContests = {
+    counts: ProfileUserContestCounts;
+    contests: Array<ProfileUserParticipatingContest>;
+    total_size: number;
+    next_page_token: string;
+};
+
+export type ProfileUserOrganizedContest = {
+    id: string;
+    title: string;
+    official: boolean;
+    private: boolean;
+    contest_start: string;
+    contest_end: string;
+    registered_count: number;
+};
+
+export type ProfileUserOrganizedContests = {
+    counts: ProfileUserContestCounts;
+    contests: Array<ProfileUserOrganizedContest>;
+    total_size: number;
+    next_page_token: string;
+};
+
 export type IdentityErrorResponse = {
     message: string;
     code?: 'wrong_password' | 'throttled' | 'email_taken' | 'stale_session' | 'invalid_display_name' | 'invalid_email' | 'invalid_password' | 'invalid_recovery_token' | 'invalid_origin' | 'invalid_return_to' | 'confirmation_mismatch' | 'admin_account' | 'banned_account' | 'not_implemented' | 'unavailable';
@@ -3390,6 +3440,106 @@ export type ProfileAccountDeletionCreateResponses = {
      */
     202: unknown;
 };
+
+export type ProfileUserContestsParticipatingData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * Contests per page. 0 or absent means 20, and larger values are capped at 20.
+         */
+        page_size?: number;
+        /**
+         * Zero-based page number.
+         */
+        page?: number;
+    };
+    url: '/profile/users/{id}/contests/participating';
+};
+
+export type ProfileUserContestsParticipatingErrors = {
+    /**
+     * invalid request, such as an ID that is not a UUID or a negative page or page size
+     */
+    400: unknown;
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * user not found
+     */
+    404: unknown;
+    /**
+     * authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ProfileUserContestsParticipatingResponses = {
+    /**
+     * successful operation
+     */
+    200: ProfileUserParticipatingContests;
+};
+
+export type ProfileUserContestsParticipatingResponse = ProfileUserContestsParticipatingResponses[keyof ProfileUserContestsParticipatingResponses];
+
+export type ProfileUserContestsOrganizingData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * Contests per page. 0 or absent means 20, and larger values are capped at 100.
+         */
+        page_size?: number;
+        /**
+         * Zero-based page number.
+         */
+        page?: number;
+    };
+    url: '/profile/users/{id}/contests/organizing';
+};
+
+export type ProfileUserContestsOrganizingErrors = {
+    /**
+     * invalid request, such as an ID that is not a UUID or a negative page or page size
+     */
+    400: unknown;
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * user not found
+     */
+    404: unknown;
+    /**
+     * authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ProfileUserContestsOrganizingResponses = {
+    /**
+     * successful operation
+     */
+    200: ProfileUserOrganizedContests;
+};
+
+export type ProfileUserContestsOrganizingResponse = ProfileUserContestsOrganizingResponses[keyof ProfileUserContestsOrganizingResponses];
 
 export type IdentityRegistrationCreateData = {
     body: IdentityRegistration;

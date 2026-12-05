@@ -80,6 +80,8 @@ export const successResponses: Readonly<Record<string, Readonly<Record<number, b
   'GET /profile/users/{id}/sign-ins': { 200: true },
   'GET /profile/users/{id}/audit-events': { 200: true },
   'POST /profile/users/{id}/account-deletion': { 202: false },
+  'GET /profile/users/{id}/contests/participating': { 200: true },
+  'GET /profile/users/{id}/contests/organizing': { 200: true },
   'POST /authz/internal/v1/proxy/admin-check': { 200: false },
   'POST /identity/registration': { 201: true },
   'POST /identity/login': { 200: true },

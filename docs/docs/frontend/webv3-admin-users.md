@@ -80,5 +80,6 @@ reload, a page past the end, and its loading rows and failed read.
 `frontend/apps/webv3/e2e/admin-user-sign-ins.spec.ts` covers the Sign-ins tab:
 a sign-in through authv2's form without JavaScript and with a set user agent,
 listed with that browser, OS and raw user agent as a table and stacked; a page
-past the end across a reload; an empty tab; and its loading rows and failed
-read.
+past the end across a reload; the second page of Field Reader 2's seeded
+sign-ins with the list's search kept across a reload, including one without an
+address or user agent; an empty tab; and its loading rows and failed read.

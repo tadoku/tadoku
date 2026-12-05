@@ -140,3 +140,32 @@ where id = :'scoring_contest_id'::uuid
   and scoring_rule_set_id is null;
 
 commit;
+
+-- Twenty-one sign-ins in the last 90 days for Field Reader 2, one more than the admin Sign-ins tab's page, so a browser
+-- test can open its second page. Logins allow ten per account in 15 minutes, so no run can create them. The oldest has
+-- neither an address nor a user agent.
+begin;
+select set_config('tadoku.tenant', :'tenant', true);
+
+with reader as (
+  select uuid_generate_v5('00000000-0000-4000-8000-000000000401'::uuid, :'tenant' || '/user/2') as user_id
+)
+insert into sign_ins (tenant, user_id, signed_in_at, method, browser, browser_major_version, os, ip_address, user_agent)
+select
+  :'tenant',
+  reader.user_id,
+  now() - n * interval '1 day',
+  (array['password', 'recovery_link', 'registration'])[least(n, 21) / 10 + 1],
+  'firefox',
+  146,
+  'linux',
+  case
+    when n < 21 then ('198.51.100.' || n)::inet
+  end,
+  case
+    when n < 21 then 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0'
+  end
+from reader, generate_series(1, 21) as n
+where not exists (select from sign_ins where sign_ins.user_id = reader.user_id);
+
+commit;

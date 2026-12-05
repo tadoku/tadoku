@@ -6,9 +6,9 @@ const adminHydrated = (page: Page) =>
   expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 15_000 })
 
 const signInsTab = (page: Page) => page.getByRole('region', { name: 'Sign-ins' })
-// Each sign-in is a row of cells followed by a row holding its User agent disclosure.
+// Each sign-in is a row led by its time, followed by a row holding its user agent.
 const signInRows = (page: Page) => signInsTab(page).getByRole('table', { name: 'Sign-ins' }).getByRole('row')
-  .filter({ has: page.getByRole('cell') }).filter({ hasNot: page.getByRole('group') })
+  .filter({ has: page.getByRole('cell', { name: /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/ }) })
 const signInEntries = (page: Page) => signInsTab(page).getByRole('list', { name: 'Sign-ins' }).getByRole('listitem')
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
 
@@ -84,6 +84,35 @@ test('a no-JavaScript sign-in through authv2 shows its browser, OS and raw user 
   await signInsTab(page).getByRole('link', { name: 'Back to first page' }).click()
   await expect(page).toHaveURL(url => url.pathname === tabPath && url.search === '?page=2')
   await expect(signInEntries(page)).toHaveCount(shown)
+})
+
+test('the Sign-ins tab’s second page keeps the list’s search and survives a reload', async ({ adminContext }) => {
+  test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1920, height: 1000 })
+  // The branch seed gives Field Reader 2 exactly 21 sign-ins; the oldest has no address and no user agent.
+  const email = 'field-reader-2@example.invalid'
+  const id = await userId(page, email)
+  const tabPath = `/admin/users/${id}/sign-ins`
+  await page.goto(`${tabPath}?q=${encodeURIComponent(email)}`)
+  await adminHydrated(page)
+  await expect(signInRows(page)).toHaveCount(20)
+  await expect(signInsTab(page).getByText('1–20 of 21 sign-ins')).toBeVisible()
+
+  await signInsTab(page).getByRole('navigation', { name: 'Sign-in pages' }).getByRole('link', { name: 'Next page' }).click()
+  await expect(page).toHaveURL(url => url.pathname === tabPath && url.searchParams.get('q') === email
+    && url.searchParams.get('tabPage') === '2')
+  for (const reload of [false, true]) {
+    if (reload) {
+      await page.reload()
+      await adminHydrated(page)
+    }
+    await expect(signInsTab(page).getByText('21–21 of 21 sign-ins')).toBeVisible()
+    await expect(signInRows(page)).toHaveCount(1)
+    await expect(signInRows(page).getByRole('cell')).toHaveText([/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, 'Firefox 146', 'Linux', 'Registration', 'Unknown'])
+    await expect(signInsTab(page).getByRole('table').getByText('No user agent', { exact: true })).toBeVisible()
+    await expect(signInsTab(page).getByRole('group')).toHaveCount(0)
+  }
 })
 
 test('a user who never signed in has an empty Sign-ins tab', async ({ adminContext }) => {

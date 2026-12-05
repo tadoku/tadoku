@@ -152,7 +152,11 @@ test('an editor keeps unsaved changes until the administrator discards them, and
 })
 
 test('a schedule needs a future time, and Undo puts back only the publication, keeping a later restore', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(120_000)
+  await proveBranch(adminContext)
   const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1440, height: 900 })
   const title = `Webv3 undo ${unique()}`
   await draftPost(page, 'tadoku', title, 'Undo body.')
   await changeStatus(page, 'Schedule…')

@@ -93,6 +93,10 @@ tla() {
   for path in "$@"; do
     if [[ $path == no-sources ]]; then
       sed -i 's/Sources:/Source files:/' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    elif [[ $path == empty-sources ]]; then
+      printf '%s\n' '---- MODULE Jobs ----' '\* Sources:' '\*' '====' >"$repo/services/tadoku-api/spec/tla/Jobs.tla"
+    elif [[ $path == dot-source ]]; then
+      sed -i 's|   go.mod|   ./go.mod|' "$repo/services/tadoku-api/spec/tla/Jobs.tla"
     elif [[ $path == rm:* ]]; then
       rm "$repo/${path#rm:}"
     else
@@ -117,6 +121,8 @@ tla pass "file no model names" false services/tadoku-api/app/other.go
 tla fail "model source outside services changed without its model" false k8s/cache.yaml
 tla fail "root-level model source changed without its model" false go.mod
 tla fail "model without a Sources block" false no-sources
+tla fail "model with an empty Sources block" false empty-sources
+tla fail "model source written as a non-canonical path" false dot-source
 tla fail "model names a source that no longer exists" false \
   rm:services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
 

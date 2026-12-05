@@ -59,12 +59,18 @@ for model in services/tadoku-api/spec/tla/*.tla; do
   [[ -f $model ]] || continue
   model_changed=false
   grep -qxF "$model" <<<"$changed" && model_changed=true
-  if ! grep -qE '^\\\* Sources:' "$model"; then
-    echo "::error file=$model::$model has no \"\\* Sources:\" header block naming the files it describes."
+  sources=$(awk '/^\\\* Sources:/ { block = 1; next } block && /^\\\*[[:space:]]+[^[:space:]]/ { print $2; next } block { exit }' \
+    "$model" | grep -v '^docs/' || true)
+  if [[ -z $sources ]]; then
+    echo "::error file=$model::$model has no \"\\* Sources:\" header block naming the code it describes."
     status=1
   fi
   while read -r source; do
-    if [[ ! -e $source ]]; then
+    [[ -n $source ]] || continue
+    if [[ $source == /* || $source == ./* || $source == */./* || $source == *../* ]]; then
+      echo "::error file=$model::$model names $source; write sources as repository-relative paths."
+      status=1
+    elif [[ ! -e $source ]]; then
       echo "::error file=$model::$model names $source, which does not exist; update the model's header."
       status=1
     elif [[ $model_changed == false && ${TLA_UNAFFECTED:-} != true ]] && grep -qxF "$source" <<<"$changed"; then
@@ -72,7 +78,6 @@ for model in services/tadoku-api/spec/tla/*.tla; do
 its check, or add the tla-unaffected label (TLA_UNAFFECTED=true locally) when the change cannot affect the model."
       status=1
     fi
-  done < <(awk '/^\\\* Sources:/ { block = 1; next } block && /^\\\*[[:space:]]+[^[:space:]]/ { print $2; next } block { exit }' \
-    "$model" | grep -v '^docs/')
+  done <<<"$sources"
 done
 exit "$status"

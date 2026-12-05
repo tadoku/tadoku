@@ -97,7 +97,7 @@ imports no production data or credentials.
 5. Once the migration Jobs and base workloads are Healthy, seed.
 
 ```sh
-bash scripts/dev/bootstrap-gitops-secrets.sh
+bash scripts/dev/bootstrap-gitops-secrets.sh --approved-by <name>
 # Wait for migration Jobs and base workloads to become Healthy, then:
 make dev-seed
 ```

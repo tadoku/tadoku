@@ -51,7 +51,7 @@ unchanged() {
   shift
   snapshot() { git ls-files -z -co --exclude-standard -- "$@" | sort -zu | xargs -0r sha256sum 2>/dev/null || true; }
   before=$(snapshot "$@")
-  [[ -n $before ]] || { echo "no files match $*"; return 1; }
+  [[ -n $before ]] || { echo "no files match $*, or sha256sum is missing"; return 1; }
   bash -c "$generator" || return
   after=$(snapshot "$@")
   [[ $after == "$before" ]] && return

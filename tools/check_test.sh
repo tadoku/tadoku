@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Runs tools/check --dry-run in throwaway repositories and asserts which checks it selects.
+# Runs tools/check in throwaway repositories (dry runs, and real runs against a fake bazel) and asserts which
+# checks it selects and what they do. Your MIGRATION_MOVE setting must not change the expectations.
+unset MIGRATION_MOVE
 set -euo pipefail
 
 source_dir="$(cd "$(dirname "$0")" && pwd)"

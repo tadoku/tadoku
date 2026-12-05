@@ -1,10 +1,7 @@
 package api
 
 import (
-	"cmp"
 	"context"
-	"slices"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -147,26 +144,26 @@ func (a *Application) FindLatestOfficialContest(ctx context.Context) (*contests.
 }
 
 // nameContestLanguages names a contest's allowed languages through the languages
-// feature, which owns them, keeping known codes ordered by name.
+// feature, which owns them, in the languages feature's order (by name, in the
+// database collation).
 func (a *Application) nameContestLanguages(
 	ctx context.Context,
 	view *contests.ContestView,
 ) (*contests.ContestView, error) {
-	codes := make([]string, 0, len(view.AllowedLanguages))
+	allowed := make(map[string]bool, len(view.AllowedLanguages))
 	for _, language := range view.AllowedLanguages {
-		codes = append(codes, language.Code)
+		allowed[language.Code] = true
 	}
-	names, err := a.languages.LanguageNames(ctx, codes)
+	all, err := a.languages.ListLanguages(ctx)
 	if err != nil {
 		return nil, err
 	}
-	named := make([]contests.Language, 0, len(names))
-	for code, name := range names {
-		named = append(named, contests.Language{Code: code, Name: name})
+	named := make([]contests.Language, 0, len(allowed))
+	for _, language := range all {
+		if allowed[language.Code] {
+			named = append(named, contests.Language{Code: language.Code, Name: language.Name})
+		}
 	}
-	slices.SortFunc(named, func(x, y contests.Language) int {
-		return cmp.Or(strings.Compare(x.Name, y.Name), strings.Compare(x.Code, y.Code))
-	})
 	view.AllowedLanguages = named
 	return view, nil
 }

@@ -49,3 +49,44 @@ func (q *Queries) CreateAudit(ctx context.Context, arg CreateAuditParams) error 
 	)
 	return err
 }
+
+const listTargetEvents = `-- name: ListTargetEvents :many
+select user_id, action, metadata, description, created_at
+from moderation_audit_log
+where metadata->>'target_user_id' = $1::text
+order by created_at, id
+`
+
+type ListTargetEventsRow struct {
+	UserID      pgtype.UUID
+	Action      string
+	Metadata    []byte
+	Description pgtype.Text
+	CreatedAt   pgtype.Timestamp
+}
+
+func (q *Queries) ListTargetEvents(ctx context.Context, targetUserID string) ([]ListTargetEventsRow, error) {
+	rows, err := q.db.Query(ctx, listTargetEvents, targetUserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTargetEventsRow{}
+	for rows.Next() {
+		var i ListTargetEventsRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Action,
+			&i.Metadata,
+			&i.Description,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -1,10 +1,12 @@
 package audit
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
@@ -49,4 +51,26 @@ func (r *Repository) Create(ctx postgres.TxContext, event Event) error {
 	}
 
 	return nil
+}
+
+func (r *Repository) ListTargetEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := queries.New(executor).ListTargetEvents(ctx, targetUserID.String())
+	if err != nil {
+		return nil, fmt.Errorf("list audit events: %w", err)
+	}
+	events := make([]TargetEvent, len(rows))
+	for i, row := range rows {
+		events[i] = TargetEvent{
+			ActorID:     row.UserID.Bytes,
+			Action:      row.Action,
+			Metadata:    row.Metadata,
+			Description: postgres.TextPointer(row.Description),
+			CreatedAt:   row.CreatedAt.Time,
+		}
+	}
+	return events, nil
 }

@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,4 +16,12 @@ type Event struct {
 	Metadata    map[string]any
 	Description string
 	recordedAt  time.Time
+}
+
+type TargetEvent struct {
+	ActorID     uuid.UUID
+	Action      string
+	Metadata    json.RawMessage
+	Description *string
+	CreatedAt   time.Time
 }

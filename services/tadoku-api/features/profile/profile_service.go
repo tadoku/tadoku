@@ -216,3 +216,9 @@ func formatAccountCreatedAt(value time.Time) string {
 	}
 	return value.UTC().Format("2006-01-02T15:04:05Z")
 }
+
+// Deletions lists filed account deletions that have not completed, one row per account.delete job, or with account
+// set, that account's deletion whether or not it completed.
+func (s *Service) Deletions(ctx context.Context, account *uuid.UUID) ([]Deletion, error) {
+	return s.repository.ListDeletions(ctx, account)
+}

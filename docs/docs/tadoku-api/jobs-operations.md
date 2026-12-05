@@ -39,13 +39,6 @@ curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/readyz
 curl -s localhost:9090/metrics | grep '^tadoku_worker_'
 ```
 
-To inspect rows, connect psql to database `tadoku` (`tadoku-<route>` on a
-migration branch) as the non-owner runtime role, using the credentials in
-Secret `tadoku.tadoku-dev-db.credentials.postgresql.acid.zalan.do` in
-`tdk-dev-tadoku-api` and a port forward to the primary pod selected by
-`cluster-name=tadoku-dev-db,spilo-role=master` in `tdk-dev-data`. Run the
-[inspection queries](#inspect-and-replay-retained-work) with your own tenant.
-
 To replay a failed job in your tenant, run the
 [replay command](#inspect-and-replay-retained-work) in your branch's worker pod
 with `--tenant tadoku/<route>`; that pod already connects to the database your
@@ -59,59 +52,17 @@ missing completed row is not proof that an effect never ran.
 
 ## Inspect and replay retained work
 
-`jobs` has row-level security. Connect as the runtime role and set the scope
-inside the transaction; without it, the queries return no rows. Set
-`tadoku.tenant` to inspect one tenant:
-
-```sql
-begin;
-select set_config('tadoku.tenant', 'tadoku/prod', true);
-
-select task_type, state, count(*)
-from jobs
-group by task_type, state
-order by task_type, state;
-
-select id, state, attempts, next_attempt_at, lease_expires_at,
-       failed_at, last_error, replay_of_id
-from jobs
-where task_type = 'leaderboard.invalidate_contest.v1'
-  and state <> 'completed'
-order by id;
-rollback;
-```
-
-A version retirement must count every tenant. The jobs policy admits the
-all-tenants scope:
-
-```sql
-begin;
-select set_config('tadoku.all_tenants', 'on', true);
-
-select tenant, task_type, state, count(*)
-from jobs
-where task_type like 'leaderboard.invalidate_contest.%'
-group by tenant, task_type, state
-order by tenant, task_type, state;
-rollback;
-```
-
-After repairing the cause, replay a failed job with the worker binary's `replay`
-subcommand, inside the worker container and as the runtime role so row-level
-security applies:
-
-```sh
-tadoku-worker replay --tenant tadoku/prod --id 123 --actor operator-name --reason 'cause repaired'
-```
+Run `tadoku-worker inspect` and `tadoku-worker replay` in the worker
+container; `tadoku-worker --help` lists the commands and each one's `--help`
+is its procedure.
 
 - Replaying a failed `email.send.v1` job can deliver a message the provider
   already accepted. It renders an email that has no content, and in a tenant
   that holds its mail it holds the email without sending. Check the email's
   status as well as the job's; see
   [Retained email](./email.md#render-on-the-first-send-attempt).
-- Verify the new job reaches `completed`. An invalid payload remains invalid on
-  replay; repair requires its own reviewed procedure, not repeated replay or a
-  name change.
+- An invalid payload remains invalid on replay; repair requires its own
+  reviewed procedure, not repeated replay or a name change.
 
 ## Retained email maintenance
 

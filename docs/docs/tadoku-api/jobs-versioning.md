@@ -17,9 +17,8 @@ failed row's payload unchanged.
 
 ## Define and register both versions
 
-Add a distinct v2 value, name and validation, and register its handler beside
-v1 in `registrations`. Keep the v1 payload and handler intact. Define whether
-v1 and v2 effects can overlap safely and how idempotency works across them.
+Define whether v1 and v2 effects can overlap safely and how idempotency works
+across them.
 
 **Gate:** both versions can be processed, replay behavior is understood, and
 supported producer and worker rollback versions have been identified.
@@ -31,31 +30,12 @@ verify the running revision processes v2 through a controlled workflow. Then
 release the producers that emit v2. Producer replicas still being replaced may
 write v1 meanwhile, which is safe while v1 is registered.
 
-**Gate:** all intended producers emit v2, the worker processes both versions,
-and the unsupported pending and running gauges are zero.
+**Gate:** `tadoku-worker unsupported` passes in the running worker.
 
-## Drain v1 and decide on its failures
+## Drain and retire v1
 
-Count v1 rows in every tenant with the
-[all-tenants query](./jobs-operations.md#inspect-and-replay-retained-work);
-branch tenants share the queue. Pending rows include delayed retries, and
-running rows hold leases; let the worker drain them. For each failed v1 row
-that can still be replayed (it has no replay, and no job in its lineage is
-pending, running or completed), either repair the cause and replay it while v1
-is registered, or record why it needs no replay. Replays of v1 are v1 rows too,
-and a successful replay leaves its failed original in place.
-
-**Gate:** no pending or running v1 rows remain in any tenant, and every failed
-v1 row has a recorded replay or no-replay decision.
-
-## Retire v1
-
-Remove the v1 registration only when all of these conditions hold:
-
-- No current producer can emit v1.
-- No supported producer rollback can emit v1.
-- Every supported worker rollback can execute every version that may be queued.
-- The previous gates passed.
+**Gate:** `tadoku-worker retire-check --type <v1 name>` passes; its `--help`
+is the drain, decision and retirement procedure.
 
 Delete the v1 `handle` entry and its `registrations` parameter. Failed v1 rows
 remain as history; replaying one later requires releasing a worker that
@@ -69,11 +49,6 @@ rows even if producers have already reverted. Keep a compatible consumer for
 every version that remains queued or may still be published. A producer rollback
 to v1 is safe only while v1 support remains. These are compatibility conditions,
 not permission to perform a rollback.
-
-Strict decoding rejects unknown fields. Adding an apparently optional JSON
-field can therefore break an older worker. Prefer a new version. A same-version
-extension requires readers that accept both forms to be deployed everywhere
-first, with old/new fixtures and the supported rollback direction verified.
 
 If draining both versions is insufficient, design a separate reviewed data
 conversion with deterministic mapping, running-claim handling, idempotency,

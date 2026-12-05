@@ -157,39 +157,9 @@ files with your administrator session.
 
 ## Follow pending deletions
 
-The worker usually finishes within seconds. A pending deletion has
-`deletion_locked_at` set and `deleted_at` empty. Query with `psql` as the
-non-owner runtime role and the `search_path` that the Tadoku API uses. Row-level
-security returns no rows until a transaction sets the tenant; see
-[Tenancy](./database.md#tenancy). Never use the owner role: it bypasses
-row-level security.
-
-```sql
-\set ON_ERROR_STOP on
-\set tenant 'tadoku/prod'
-\set account_id '<ACCOUNT_ID>'
-
-begin transaction read only;
-select set_config('tadoku.tenant', :'tenant', true);
-
-select users.id, users.deletion_locked_at, jobs.id as job_id, jobs.state,
-       jobs.attempts, jobs.last_error, jobs.replay_of_id
-from users
-left join jobs
-  on jobs.task_type = 'account.delete.v1'
-  and jobs.payload->>'user_id' = users.id::text
-where users.deletion_locked_at is not null
-  and users.deleted_at is null
-order by users.deletion_locked_at, jobs.id;
-
-select user_id as actor_id, action, metadata, description, created_at
-from moderation_audit_log
-where action in ('request_account_deletion', 'complete_account_deletion')
-  and metadata->>'target_user_id' = :'account_id'
-order by created_at;
-
-commit;
-```
+The worker usually finishes within seconds. Run
+`tadoku-worker deletions --tenant <TENANT> --account <ACCOUNT_ID>` in the
+worker container; its `--help` explains the output.
 
 The request event of an administrator's filing names the administrator as the
 actor, with `source` `admin` and the reason. A self-service request names the
@@ -215,7 +185,7 @@ tadoku-worker replay --tenant <TENANT> --id <FAILED_JOB_ID> --actor <YOUR_NAME> 
 `<TENANT>` is the tenant the deletion was filed in, the same key the queries
 above set; production is `tadoku/prod`.
 
-Follow the new job with the queries above. A job that failed with
+Follow the new job with `tadoku-worker deletions`. A job that failed with
 `rejected` named a user without a deletion lock or without a `users`
 row; it changed nothing and a replay fails the same way. Replaying a job for an
 account that is already deleted completes without changes.

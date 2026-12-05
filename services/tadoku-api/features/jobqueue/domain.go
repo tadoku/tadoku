@@ -110,3 +110,38 @@ func componentFromContext(ctx context.Context) *string {
 	}
 	return &scope.component
 }
+
+type JobCount struct {
+	Tenant string
+	Type   jobs.Type
+	State  string
+	Jobs   int64
+}
+
+type OutstandingJob struct {
+	ID             int64
+	Tenant         string
+	Type           jobs.Type
+	State          string
+	Attempts       int32
+	NextAttemptAt  *time.Time
+	LeaseExpiresAt *time.Time
+	FailedAt       *time.Time
+	LastError      *string
+	ReplayOf       *int64
+	Payload        json.RawMessage
+}
+
+// RetirementBlocker is a job that keeps its type from being retired: it is pending or running, or it failed and can
+// still be replayed (it has no replay, and nothing in its lineage is pending, running or completed).
+type RetirementBlocker struct {
+	ID        int64
+	Tenant    string
+	State     string
+	LastError *string
+}
+
+type Outcome struct {
+	State     string
+	LastError string
+}

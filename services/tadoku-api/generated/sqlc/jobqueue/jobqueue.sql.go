@@ -161,6 +161,49 @@ func (q *Queries) Complete(ctx context.Context, arg CompleteParams) (int64, erro
 	return result.RowsAffected(), nil
 }
 
+const countJobs = `-- name: CountJobs :many
+select tenant, task_type, state, count(*) as jobs
+from jobs
+where $1::text is null
+  or task_type = $1::text
+  or (right($1::text, 1) = '.'
+    and starts_with(task_type, $1::text))
+group by tenant, task_type, state
+order by tenant, task_type, state
+`
+
+type CountJobsRow struct {
+	Tenant   string
+	TaskType string
+	State    string
+	Jobs     int64
+}
+
+func (q *Queries) CountJobs(ctx context.Context, typeFilter pgtype.Text) ([]CountJobsRow, error) {
+	rows, err := q.db.Query(ctx, countJobs, typeFilter)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountJobsRow{}
+	for rows.Next() {
+		var i CountJobsRow
+		if err := rows.Scan(
+			&i.Tenant,
+			&i.TaskType,
+			&i.State,
+			&i.Jobs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const enqueue = `-- name: Enqueue :one
 insert into jobs (task_type, payload, created_at, next_attempt_at)
 values ($1::text, $2::jsonb,
@@ -288,6 +331,24 @@ func (q *Queries) FailExhausted(ctx context.Context, arg FailExhaustedParams) ([
 	return items, nil
 }
 
+const jobOutcome = `-- name: JobOutcome :one
+select state, coalesce(last_error, '')::text as last_error
+from jobs
+where id = $1::bigint
+`
+
+type JobOutcomeRow struct {
+	State     string
+	LastError string
+}
+
+func (q *Queries) JobOutcome(ctx context.Context, id int64) (JobOutcomeRow, error) {
+	row := q.db.QueryRow(ctx, jobOutcome, id)
+	var i JobOutcomeRow
+	err := row.Scan(&i.State, &i.LastError)
+	return i, err
+}
+
 const lockReplayLineage = `-- name: LockReplayLineage :one
 with recursive ancestry as (
   select id, replay_of_id
@@ -317,6 +378,63 @@ func (q *Queries) LockReplayLineage(ctx context.Context, arg LockReplayLineagePa
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const outstandingJobs = `-- name: OutstandingJobs :many
+select id, tenant, task_type, state, attempts, next_attempt_at, lease_expires_at,
+  failed_at, last_error, replay_of_id, payload
+from jobs
+where state <> 'completed'
+  and (task_type = $1::text
+    or (right($1::text, 1) = '.'
+      and starts_with(task_type, $1::text)))
+order by id
+`
+
+type OutstandingJobsRow struct {
+	ID             int64
+	Tenant         string
+	TaskType       string
+	State          string
+	Attempts       int32
+	NextAttemptAt  pgtype.Timestamptz
+	LeaseExpiresAt pgtype.Timestamptz
+	FailedAt       pgtype.Timestamptz
+	LastError      pgtype.Text
+	ReplayOfID     pgtype.Int8
+	Payload        []byte
+}
+
+func (q *Queries) OutstandingJobs(ctx context.Context, typeFilter string) ([]OutstandingJobsRow, error) {
+	rows, err := q.db.Query(ctx, outstandingJobs, typeFilter)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OutstandingJobsRow{}
+	for rows.Next() {
+		var i OutstandingJobsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Tenant,
+			&i.TaskType,
+			&i.State,
+			&i.Attempts,
+			&i.NextAttemptAt,
+			&i.LeaseExpiresAt,
+			&i.FailedAt,
+			&i.LastError,
+			&i.ReplayOfID,
+			&i.Payload,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const renew = `-- name: Renew :one
@@ -420,6 +538,65 @@ func (q *Queries) Replay(ctx context.Context, arg ReplayParams) (ReplayRow, erro
 	return i, err
 }
 
+const retirementBlockers = `-- name: RetirementBlockers :many
+with recursive lineage as (
+  select id, id as root
+  from jobs
+  where task_type = $1::text
+    and replay_of_id is null
+  union all
+  select child.id, lineage.root
+  from jobs as child
+  join lineage on child.replay_of_id = lineage.id
+)
+select task.id, task.tenant, task.state, task.last_error
+from jobs as task
+join lineage on lineage.id = task.id
+where task.state in ('pending', 'running')
+  or (task.state = 'failed'
+    and not exists (select 1 from jobs as replay where replay.replay_of_id = task.id)
+    and not exists (
+      select 1
+      from lineage as member
+      join jobs as other on other.id = member.id
+      where member.root = lineage.root
+        and other.state <> 'failed'
+    ))
+order by task.id
+`
+
+type RetirementBlockersRow struct {
+	ID        int64
+	Tenant    string
+	State     string
+	LastError pgtype.Text
+}
+
+func (q *Queries) RetirementBlockers(ctx context.Context, taskType string) ([]RetirementBlockersRow, error) {
+	rows, err := q.db.Query(ctx, retirementBlockers, taskType)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RetirementBlockersRow{}
+	for rows.Next() {
+		var i RetirementBlockersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Tenant,
+			&i.State,
+			&i.LastError,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const retry = `-- name: Retry :execrows
 with locked as materialized (
   select id, lease_expires_at
@@ -468,6 +645,17 @@ func (q *Queries) Retry(ctx context.Context, arg RetryParams) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const rowSecurityActive = `-- name: RowSecurityActive :one
+select row_security_active('jobs')::boolean
+`
+
+func (q *Queries) RowSecurityActive(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, rowSecurityActive)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const stats = `-- name: Stats :one

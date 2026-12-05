@@ -20,7 +20,7 @@ import (
 )
 
 type Sender interface {
-	Send(context.Context, uuid.UUID, string, string, string) (string, error)
+	Send(ctx context.Context, id uuid.UUID, recipient, subject, text string, html *string) (string, error)
 }
 
 type Service struct {
@@ -151,7 +151,7 @@ func (s *Service) SendAttempt(ctx context.Context, id uuid.UUID, final bool) err
 		return s.repository.finish(ctx, id, Held{})
 	}
 
-	messageID, err := s.sender.Send(ctx, id, row.Recipient, row.Subject, row.Body)
+	messageID, err := s.sender.Send(ctx, id, row.Recipient, row.Subject, row.Body, nil)
 	if err != nil {
 		if final {
 

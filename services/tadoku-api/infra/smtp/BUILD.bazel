@@ -10,7 +10,10 @@ go_library(
 
 go_test(
     name = "smtp_test",
-    srcs = ["smtp_test.go"],
+    srcs = [
+        "smtp_message_test.go",
+        "smtp_test.go",
+    ],
     deps = [
         ":smtp",
         "@com_github_google_uuid//:uuid",

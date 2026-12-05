@@ -117,7 +117,10 @@ without a reload, with Dev Admin, the UTC minute and the quoted reason,
 also on a phone; Dev Admin's own log linking to the account, two pages of
 further bans with the second across a reload, a page past the end of a full and
 of an empty filter, and then the deletion form refusing another address and
-filing that account's deletion. On Dev Reader it checks an unknown filter, a
+filing that account's deletion. Once the worker completes it,
+`frontend/apps/webv3/e2e/admin-deleted-user.ts` checks that account's read-only
+page, and its Logs and Contests tabs while Field Reader 1's reads stand in for
+its own. On Dev Reader it checks an unknown filter, a
 picked filter opening at its first page across a reload, the pills on a phone,
 the loading rows and failed read, loading rows while another filter loads, also
 after a read the API failed, and a refused read closing the admin pages.

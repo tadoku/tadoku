@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { expectDeletedUserReadOnly } from './admin-deleted-user'
 import { accountId, admin, api, branch, expect, reader, test, webv3 } from './logging-fixtures'
 
 const adminHydrated = (page: Page) =>
@@ -23,9 +24,9 @@ async function readerId(page: Page) {
 }
 
 // The ban journey continues on its own account: the release gate's registration budget has no room for another.
-test('a ban needs a reason, lifting it restores the site and the Audit log tab lists both, then deleting the account refuses another address, needs a reason and files it', async ({ adminContext, learner }) => {
+test('a ban needs a reason, lifting it restores the site and the Audit log tab lists both, then deleting the account refuses another address, needs a reason and files it, and the deleted account opens read-only', async ({ adminContext, learner }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
-  test.setTimeout(90_000)
+  test.setTimeout(120_000)
   // Prove the administrator's requests reach this branch's tenant before changing a role.
   expect((await adminContext.request.get(`${api}/authz/current-user/role`)).headers()['x-dev-selected']).toBe(branch)
   const page = await adminContext.newPage()
@@ -173,6 +174,7 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
     await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible()
     return page.getByText('No users match this search.').isVisible()
   }, { timeout: 30_000 }).toBe(true)
+  await expectDeletedUserReadOnly(page, adminContext, learner.id, 'Webv3 admin journey: delete a disposable account')
 })
 
 test('the Audit log tab falls back to All for an unknown filter, opens a picked filter at its first page, keeps it across a reload and fits a phone', async ({ adminContext }) => {

@@ -41,6 +41,8 @@ case_ "generated openapi client" services/tadoku-api/generated/openapi/x/api.gen
 case_ "pgxcompat sqlc fixture" services/tadoku-api/infra/postgres/testdata/sqlc/queries.sql "generate-sqlc,infra/postgres/internal/pgxcompat" "pnpm"
 case_ "hand edit to generated sqlc" services/tadoku-api/generated/sqlc/logs/x.go "generate-sqlc" "pnpm"
 case_ "generated pgxcompat" services/tadoku-api/infra/postgres/internal/pgxcompat/queries.sql.go "generate-sqlc" "pnpm"
+case_ "sqlc version bump" scripts/generate-sqlc.sh "generate-sqlc" "pnpm"
+case_ "non-ASCII docs page" "docs/docs/café.md" "docs-check,pnpm build" "bazel test"
 case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build" "bazel test,docs-check"
 case_ "docs page" docs/docs/page.md "docs-check,pnpm build" "bazel test,pnpm lint"
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"
@@ -96,6 +98,10 @@ if (eval "$(sed -n '/^unchanged() {/,/^}/p' "$source_dir/check")"; unchanged fal
   failures=$((failures + 1))
 fi
 rm -rf "$dir"
+if (eval "$(sed -n '/^unchanged() {/,/^}/p' "$source_dir/check")"; unchanged true /nonexistent/tadoku-generated) >/dev/null 2>&1; then
+  echo "FAIL: unchanged passes when a snapshotted path is missing"
+  failures=$((failures + 1))
+fi
 
 [[ $failures -eq 0 ]] && echo "check: all cases pass"
 exit "$failures"

@@ -10,7 +10,7 @@ if [[ ${1:-} == --dry-run ]]; then
 fi
 cd "$(git rev-parse --show-toplevel)"
 base=${1:-$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD)}
-changed=$({ git diff --no-renames --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)
+changed=$({ git -c core.quotePath=false diff --no-renames --name-only "$base"; git -c core.quotePath=false ls-files --others --exclude-standard; } | sort -u)
 
 has() { grep -qE "$1" <<<"$changed"; }
 run() {
@@ -19,12 +19,13 @@ run() {
 }
 # unchanged <generator> <paths...>: runs the generator and fails if it changes the paths' working-tree contents.
 unchanged() {
-  local generator=$1 before
+  local generator=$1 before after
   shift
   snapshot() { find "$@" -type f -print0 | sort -z | xargs -0 sha256sum; }
-  before=$(snapshot "$@")
+  before=$(set -o pipefail; snapshot "$@") || return
   "$generator" || return
-  [[ $(snapshot "$@") == "$before" ]] || { echo "$generator changed $*; keep its output"; return 1; }
+  after=$(set -o pipefail; snapshot "$@") || return
+  [[ $after == "$before" ]] || { echo "$generator changed $*; keep its output"; return 1; }
 }
 export -f unchanged
 
@@ -36,7 +37,7 @@ fi
 if has '^docs/'; then
   run "cd docs && pnpm install --frozen-lockfile && pnpm build"
 fi
-if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$'; then
+if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$'; then
   run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated services/tadoku-api/infra/postgres/internal/pgxcompat
 fi
 if has '^services/tadoku-api/spec/(openapi/|[^/]+-codegen\.yaml$)|^services/[^/]+/spec/openapi\.yaml$|^services/tadoku-api/generated/openapi/|^tools/oapi-codegen/|^scripts/generate-openapi\.sh$'; then

@@ -80,8 +80,11 @@ func baseline(ctx context.Context, root string, args []string) error {
 	batches := flags.Int("batches", 15, "alternating batches per side; minimum 15")
 	outputPath := flags.String("output", "", "retain each completed case even if a later case fails")
 	pageOracles := flags.String("page-oracles", "", "baseline legal-page oracle file for this scale")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
+	}
+	if _, err := os.Lstat(*outputPath); *outputPath != "" && err == nil {
+		return fmt.Errorf("%s already exists; keep earlier raw results and write this run to a new file", *outputPath)
 	}
 	if *batches < 15 || *iterations < 0 {
 		return errors.New("need at least 15 batches; iterations must be nonnegative")
@@ -110,19 +113,25 @@ func collectBaseline(
 	iterations, batches int,
 	outputPath, pageOracles string,
 ) ([]latency, error) {
-	queries, err := inventory(root)
-	if err != nil {
-		return nil, err
-	}
-	candidates, err := inventory(candidateRoot)
-	if err != nil {
-		return nil, err
-	}
 	cases, err := readCases(casesPath)
 	if err != nil {
 		return nil, err
 	}
 	qualification, err := readQualifications(pageOracles, "", "", false)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range cases {
+		if _, page := qualification.pages["0/"+c.Query+"/"+c.Name]; c.IncludeRows && !page {
+			return nil, fmt.Errorf("%s/%s: include_rows is only for inspection cases that need page evidence; "+
+				"remove it from timed cases", c.Query, c.Name)
+		}
+	}
+	queries, err := inventory(root)
+	if err != nil {
+		return nil, err
+	}
+	candidates, err := inventory(candidateRoot)
 	if err != nil {
 		return nil, err
 	}
@@ -235,14 +244,21 @@ func collectBaseline(
 			}
 		}
 		noise := pairedNoise(probe[0], probe[1])
-		if noise > 0.10 {
-			raw, _ := json.Marshal(probe)
-			fmt.Fprintf(os.Stderr, "noise probe samples (ms): %s\n", raw)
-			return nil, fmt.Errorf("%s/%s: noise probe %.2f%% exceeds 10%%; retry later", c.Query, c.Name, noise*100)
-		}
 		result := latency{
 			Query: c.Query, Case: c.Name, Noise: noise, Threshold: math.Max(0.02, 2*noise),
 			Executions: caseIterations, Probe: probe, AA: sameInput,
+		}
+		// keep writes the failing case after the completed ones so its raw samples survive.
+		keep := func(err error) ([]latency, error) {
+			if outputPath != "" {
+				err = errors.Join(err, writeJSON(outputPath, append(results, result)))
+			}
+			return nil, err
+		}
+		if noise > 0.10 {
+			raw, _ := json.Marshal(probe)
+			fmt.Fprintf(os.Stderr, "noise probe samples (ms): %s\n", raw)
+			return keep(fmt.Errorf("%s/%s: noise probe %.2f%% exceeds 10%%; retry later", c.Query, c.Name, noise*100))
 		}
 		for n := 0; n < batches; n++ {
 			for side := 0; side < 2; side++ {
@@ -253,7 +269,7 @@ func collectBaseline(
 				result.Noise = math.Max(result.Noise, batchNoise)
 				result.Threshold = math.Max(0.02, 2*result.Noise)
 				if err != nil {
-					return nil, err
+					return keep(err)
 				}
 				if side == 0 {
 					result.Baseline = append(result.Baseline, ms)
@@ -270,7 +286,7 @@ func collectBaseline(
 		if result.AA && result.Noise > 0.10 {
 			raw, _ := json.Marshal(result)
 			fmt.Fprintf(os.Stderr, "A/A result: %s\n", raw)
-			return nil, fmt.Errorf("%s/%s: A/A noise exceeds 10%%", c.Query, c.Name)
+			return keep(fmt.Errorf("%s/%s: A/A noise exceeds 10%%", c.Query, c.Name))
 		}
 		results = append(results, result)
 		if outputPath != "" {

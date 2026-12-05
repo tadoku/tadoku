@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/deleteduser"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 )
@@ -127,4 +128,36 @@ func (r *Repository) DisplayNames(ctx context.Context, ids []uuid.UUID) (map[uui
 		names[uuid.UUID(row.ID.Bytes)] = row.DisplayName
 	}
 	return names, nil
+}
+
+func (r *Repository) ListDeletions(ctx context.Context, account *uuid.UUID) ([]Deletion, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := queries.New(executor).ListDeletions(ctx, queries.ListDeletionsParams{
+		TaskType:  string(jobs.AccountDeleteV1),
+		AccountID: postgres.NullableUUID(account),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list deletions: %w", err)
+	}
+	deletions := make([]Deletion, len(rows))
+	for i, row := range rows {
+		deletions[i] = Deletion{
+			UserID:   row.ID.Bytes,
+			LockedAt: row.DeletionLockedAt.Time,
+			Deleted:  postgres.TimestampPointer(row.DeletedAt),
+		}
+		if row.JobID.Valid {
+			deletions[i].Job = &DeletionJob{
+				ID:        row.JobID.Int64,
+				State:     row.JobState.String,
+				Attempts:  row.JobAttempts.Int32,
+				LastError: postgres.TextPointer(row.JobLastError),
+				ReplayOf:  postgres.Int8Pointer(row.JobReplayOfID),
+			}
+		}
+	}
+	return deletions, nil
 }

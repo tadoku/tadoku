@@ -116,3 +116,10 @@ select
 from total
 left join page on true
 order by page.created_at desc, page.id desc;
+
+-- name: ListDeletionEvents :many
+select user_id, action, metadata, description, created_at
+from moderation_audit_log
+where action in ('request_account_deletion', 'complete_account_deletion')
+  and target_user_id = sqlc.arg('target_user_id')::uuid
+order by created_at, id;

@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"time"
@@ -97,4 +98,12 @@ func nextPageToken(pageSize, page, total int) string {
 		return fmt.Sprint(page + 1)
 	}
 	return ""
+}
+
+type TargetEvent struct {
+	ActorID     uuid.UUID
+	Action      string
+	Metadata    json.RawMessage
+	Description *string
+	CreatedAt   time.Time
 }

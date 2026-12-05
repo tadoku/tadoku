@@ -71,6 +71,69 @@ if (cd "$repo/docs" && "$script" HEAD >/dev/null 2>&1); then
 fi
 rm -rf "$repo"
 
+jobs_contract() {
+  local want=$1 name=$2 change=$3
+  local repo dir
+  repo=$(mktemp -d)
+  git -C "$repo" init -q
+  dir=$repo/services/tadoku-api/domain/jobs
+  mkdir -p "$dir/testdata"
+  printf '{"year": 2025}\n' >"$dir/testdata/a.v1.json"
+  printf 'package jobs\n\ntype Type string\n\nconst AV1 Type = "a.v1"\n\ntype A struct {\n\tYear int `json:"year"`\n}\n\nfunc (A) Type() Type { return AV1 }\n' \
+    >"$dir/jobs.go"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+  (cd "$dir" && eval "$change")
+  local got=pass out
+  out=$(cd "$repo" && "$script" HEAD 2>&1) || got=fail
+  [[ $got == fail && $out != *"::error"* ]] && got="a crash: $out"
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: $name: got $got, want $want"
+    failures=$((failures + 1))
+  fi
+  rm -rf "$repo"
+}
+
+jobs_contract fail "released payload golden edited" 'printf "{\"year\": 2026}\n" >testdata/a.v1.json'
+jobs_contract fail "released payload golden edited and staged" 'printf "{\"year\": 1}\n" >testdata/a.v1.json; git add -A'
+jobs_contract pass "released golden retired while a similar new version is added" \
+  'git mv testdata/a.v1.json testdata/a.v3.json'
+jobs_contract pass "payload golden deleted with its retired type" 'rm testdata/a.v1.json'
+jobs_contract pass "new version golden added" 'printf "{\"year\": 2025, \"month\": 1}\n" >testdata/a.v2.json'
+jobs_contract fail "payload field added with omitempty" \
+  'sed -i "s/^}$/\tNote string \`json:\"note,omitempty\"\`\n}/" jobs.go'
+jobs_contract fail "payload field added with omitzero" \
+  'sed -i "s/^}$/\tAt int \`json:\"at,omitzero\"\`\n}/" jobs.go'
+jobs_contract fail "released payload struct renamed and given an omitempty field" \
+  'sed -i "s/\bA\b/Renamed/g; s/^}$/\tNote string \`json:\"note,omitempty\"\`\n}/" jobs.go'
+jobs_contract fail "released payload renamed with a named Type receiver and given an omitempty field" \
+  'sed -i "s/^func (A)/func (j A)/; s/\bA\b/Renamed/g; s/^}$/\tNote string \`json:\"note,omitempty\"\`\n}/" jobs.go'
+jobs_contract pass "new versioned type with an omitempty field" \
+  'printf "\nconst BV1 Type = \"b.v1\"\n\ntype B struct {\n\tNote string \`json:\"note,omitempty\"\`\n}\n\nfunc (b B) Type() Type { return BV1 }\n" >>jobs.go'
+jobs_contract fail "omitempty field added to a struct in a type block" \
+  'printf "package jobs\n\ntype (\n\tC struct {\n\t\tNote string \`json:\"note,omitempty\"\`\n\t}\n)\n" >other.go'
+grouped_released=$'package jobs\n\ntype Type string\n\nconst (\n\tAV1 Type = "a.v1"\n\tBV2 Type = "b.v2"\n)\n
+type B struct {\n\tYear int `json:"year"`\n}\n\nfunc (B) Type() Type { return BV2 }\n
+type (\n\tA struct {\n\t\tYear int `json:"year"`\n\t\tNote string `json:"note,omitempty"`\n\t}\n)\n
+func (A) Type() Type { return AV1 }\n'
+grouped_new=$'\nconst BV1 Type = "b.v1"\n\ntype (\n\tB struct {\n\t\tNote string `json:"note,omitempty"`\n\t}\n)\n
+func (B) Type() Type { return BV1 }\n'
+commented_released=$'package jobs\n\ntype Type string\n\nconst (\n\tAV1 Type = "a.v1"\n\tBV2 Type = "b.v2"\n)\n
+type B struct {\n\tRaw string /* Object starts with { */\n}\n\nfunc (B) Type() Type { return BV2 }\n
+type A struct {\n\tYear int `json:"year"`\n\tNote string `json:"note,omitempty"`\n}\n
+func (A) Type() Type { return AV1 }\n'
+jobs_contract fail "omitempty field added to a released payload below a block comment holding a brace" \
+  'printf "%s" "$commented_released" >jobs.go'
+jobs_contract fail "omitempty field added to a released payload in a type block below a new type" \
+  'printf "%s" "$grouped_released" >jobs.go'
+jobs_contract pass "new versioned type in a type block with an omitempty field" 'printf "%s" "$grouped_new" >>jobs.go'
+jobs_contract fail "omitempty field added under a new JSON path whose leaf name a released field already has" \
+  'sed -i "s/^}$/\tFrom struct {\n\t\tNote string \`json:\"note,omitempty\"\`\n\t} \`json:\"from\"\`\n}/" jobs.go
+  git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm from
+  sed -i "s/^}$/\tTo struct {\n\t\tNote string \`json:\"note,omitempty\"\`\n\t} \`json:\"to\"\`\n}/" jobs.go'
+jobs_contract fail "payload package that does not parse" 'printf "package jobs\n\ntype B struct {\n" >other.go'
+jobs_contract pass "payload field added without omission" 'sed -i "s/^}$/\tNote string \`json:\"note\"\`\n}/" jobs.go'
+
 tla() {
   local want=$1 name=$2 unaffected=$3
   shift 3

@@ -85,3 +85,24 @@ func UUIDs(values []pgtype.UUID) []uuid.UUID {
 	}
 	return result
 }
+
+func Int8Pointer(value pgtype.Int8) *int64 {
+	if !value.Valid {
+		return nil
+	}
+	return &value.Int64
+}
+
+func TimestampPointer(value pgtype.Timestamp) *time.Time {
+	if !value.Valid {
+		return nil
+	}
+	return &value.Time
+}
+
+func TimestamptzPointer(value pgtype.Timestamptz) *time.Time {
+	if !value.Valid {
+		return nil
+	}
+	return &value.Time
+}

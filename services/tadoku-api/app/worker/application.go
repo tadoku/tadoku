@@ -176,6 +176,21 @@ func Replay(
 	id int64,
 	actor, reason string,
 ) (int64, error) {
+	supported, err := RegisteredTypes()
+	if err != nil {
+		return 0, err
+	}
+
+	var replayID int64
+	err = postgres.RunInTransaction(ctx, db, func(ctx postgres.TxContext) error {
+		replayID, err = queue.Replay(ctx, id, actor, reason, supported)
+		return err
+	})
+	return replayID, err
+}
+
+// RegisteredTypes lists the job types this worker claims and replays; every other type counts as unsupported.
+func RegisteredTypes() ([]jobs.Type, error) {
 	handlers, err := registrations(
 		ignoreJob[jobs.InvalidateContestLeaderboardV1],
 		ignoreJob[jobs.InvalidateOfficialLeaderboardV1],
@@ -183,15 +198,9 @@ func Replay(
 		ignoreJob[jobs.DeleteAccountV1],
 	)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-
-	var replayID int64
-	err = postgres.RunInTransaction(ctx, db, func(ctx postgres.TxContext) error {
-		replayID, err = queue.Replay(ctx, id, actor, reason, handlers.types())
-		return err
-	})
-	return replayID, err
+	return handlers.types(), nil
 }
 
 func ignoreJob[J jobs.Job](context.Context, J) error { return nil }

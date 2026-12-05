@@ -48,10 +48,10 @@ that classifies and caps them:
   unmapped. A peer address that does not parse, such as a Unix socket, stores
   null.
 
-authv2's no-JavaScript form calls the API from authv2's server, so those
-sign-ins record the server's own User-Agent, with `other` families, and
-authv2's node IP, because that call goes through the public edge, which sets
-`X-Real-IP` to the node's address.
+authv2's no-JavaScript form forwards the browser's User-Agent to the API, so
+those sign-ins record the browser's families. They record authv2's node IP,
+because that form calls the API through the public edge, which sets `X-Real-IP`
+to the node's address.
 
 ## Privacy and retention
 

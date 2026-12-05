@@ -296,10 +296,10 @@ func baselineSubjectIDs() []string {
 }
 
 // lintJourneyRegistrations requires every journey directory under root/testdata/journeys to be named by a journey
-// runner call (runJourney*, runScenarioJourney* or resetJourney with the name as its first string argument) in a
-// test source in root, so no orphan journey counts towards coverage.
+// step runner (runJourney* or runScenarioJourney*) in a test source in root, so no orphan journey counts towards
+// coverage. A directory only resetJourney names holds seeds alone: nothing runs or checks its steps.
 func lintJourneyRegistrations(root string) ([]string, error) {
-	sources, err := testSources(root)
+	run, reset, problems, err := journeyRegistrations(root)
 	if err != nil {
 		return nil, err
 	}
@@ -307,31 +307,26 @@ func lintJourneyRegistrations(root string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	run := map[string]bool{}
-	for _, source := range sources {
-		ast.Inspect(source, func(node ast.Node) bool {
-			call, ok := node.(*ast.CallExpr)
-			if !ok {
-				return true
+	for _, entry := range entries {
+		switch {
+		case !entry.IsDir() || run[entry.Name()]:
+		case reset[entry.Name()]:
+			files, err := os.ReadDir(filepath.Join(root, journeysDir, entry.Name()))
+			if err != nil {
+				return nil, err
 			}
-			runner, ok := call.Fun.(*ast.Ident)
-			if !ok || !strings.HasPrefix(runner.Name, "runJourney") &&
-				!strings.HasPrefix(runner.Name, "runScenarioJourney") && runner.Name != "resetJourney" {
-				return true
-			}
-			for _, arg := range call.Args {
-				if literal, ok := arg.(*ast.BasicLit); ok && literal.Kind == token.STRING {
-					name, _ := strconv.Unquote(literal.Value)
-					run[strings.TrimPrefix(name, journeysDir+"/")] = true
-					break
+			for _, file := range files {
+				if file.Name() != "setup.sql" && file.Name() != "relationships.json" {
+					problems = append(problems, fmt.Sprintf(
+						"%s/%s/%s is in a journey only resetJourney names, so no step sends or checks it; "+
+							"run the journey's steps or delete it",
+						journeysDir,
+						entry.Name(),
+						file.Name(),
+					))
 				}
 			}
-			return true
-		})
-	}
-	var problems []string
-	for _, entry := range entries {
-		if entry.IsDir() && !run[entry.Name()] {
+		default:
 			problems = append(problems, fmt.Sprintf(
 				"%s/%s/ is run by no journey test; add its step table or delete it",
 				journeysDir,
@@ -340,6 +335,121 @@ func lintJourneyRegistrations(root string) ([]string, error) {
 		}
 	}
 	return problems, nil
+}
+
+// journeyRegistrations reads the journey runner calls in the test sources in root and returns the journeys whose
+// steps a runner sends and the journeys only resetJourney names. A journey is the runner's first string parameter: a
+// literal, a constant or a concatenation of them. It reports every call whose journey it cannot resolve.
+func journeyRegistrations(root string) (run, reset map[string]bool, problems []string, err error) {
+	files := token.NewFileSet()
+	sources, err := testSources(files, root)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	isRunner := func(name string) bool {
+		return strings.HasPrefix(name, "runJourney") || strings.HasPrefix(name, "runScenarioJourney") ||
+			name == "resetJourney"
+	}
+	constants := map[string]ast.Expr{}
+	journeyParameter := map[string]int{}
+	for _, source := range sources {
+		for _, decl := range source.Decls {
+			switch decl := decl.(type) {
+			case *ast.GenDecl:
+				for _, spec := range decl.Specs {
+					if spec, ok := spec.(*ast.ValueSpec); ok && decl.Tok == token.CONST {
+						for index, name := range spec.Names {
+							if index < len(spec.Values) {
+								constants[name.Name] = spec.Values[index]
+							}
+						}
+					}
+				}
+			case *ast.FuncDecl:
+				if decl.Recv != nil || !isRunner(decl.Name.Name) {
+					continue
+				}
+				position := 0
+				for _, field := range decl.Type.Params.List {
+					if kind, ok := field.Type.(*ast.Ident); ok && kind.Name == "string" {
+						journeyParameter[decl.Name.Name] = position
+						break
+					}
+					position += max(len(field.Names), 1)
+				}
+			}
+		}
+	}
+
+	var resolve func(ast.Expr) (string, bool)
+	resolve = func(expr ast.Expr) (string, bool) {
+		switch expr := expr.(type) {
+		case *ast.BasicLit:
+			value, err := strconv.Unquote(expr.Value)
+			return value, expr.Kind == token.STRING && err == nil
+		case *ast.ParenExpr:
+			return resolve(expr.X)
+		case *ast.BinaryExpr:
+			left, leftOK := resolve(expr.X)
+			right, rightOK := resolve(expr.Y)
+			return left + right, expr.Op == token.ADD && leftOK && rightOK
+		case *ast.Ident:
+			value, ok := constants[expr.Name]
+			if expr.Obj != nil {
+				spec, isSpec := expr.Obj.Decl.(*ast.ValueSpec)
+				index := -1
+				if isSpec {
+					index = slices.IndexFunc(spec.Names, func(name *ast.Ident) bool { return name.Name == expr.Name })
+				}
+				ok = expr.Obj.Kind == ast.Con && index >= 0 && index < len(spec.Values)
+				if ok {
+					value = spec.Values[index]
+				}
+			}
+			if ok {
+				return resolve(value)
+			}
+		}
+		return "", false
+	}
+
+	run, reset = map[string]bool{}, map[string]bool{}
+	for _, source := range sources {
+		ast.Inspect(source, func(node ast.Node) bool {
+			if decl, ok := node.(*ast.FuncDecl); ok && decl.Recv == nil && isRunner(decl.Name.Name) {
+				return false
+			}
+			call, ok := node.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			runner, ok := call.Fun.(*ast.Ident)
+			if !ok || !isRunner(runner.Name) {
+				return true
+			}
+			position, declared := journeyParameter[runner.Name]
+			var journey string
+			if declared && position < len(call.Args) {
+				journey, declared = resolve(call.Args[position])
+			}
+			if !declared {
+				problems = append(problems, fmt.Sprintf(
+					"%s: the lint cannot resolve the journey %s runs; pass a string literal or constant",
+					files.Position(call.Pos()),
+					runner.Name,
+				))
+				return true
+			}
+			journey = strings.TrimPrefix(journey, journeysDir+"/")
+			if runner.Name == "resetJourney" {
+				reset[journey] = true
+			} else {
+				run[journey] = true
+			}
+			return true
+		})
+	}
+	return run, reset, problems, nil
 }
 
 // lintSourceBaselineSubjects keeps the production baseline's subjects out of every test source but the one that
@@ -373,7 +483,7 @@ func lintSourceBaselineSubjects(root string) ([]string, error) {
 
 // testSources parses the Go sources in root except the fixture lint's own, which hold fixtures rather than tests;
 // the e2e target ships them as data.
-func testSources(root string) ([]*ast.File, error) {
+func testSources(fileSet *token.FileSet, root string) ([]*ast.File, error) {
 	files, err := filepath.Glob(filepath.Join(root, "*.go"))
 	if err != nil {
 		return nil, err
@@ -386,7 +496,7 @@ func testSources(root string) ([]*ast.File, error) {
 		if strings.HasPrefix(filepath.Base(file), "fixture_lint") {
 			continue
 		}
-		source, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		source, err := parser.ParseFile(fileSet, file, nil, 0)
 		if err != nil {
 			return nil, err
 		}

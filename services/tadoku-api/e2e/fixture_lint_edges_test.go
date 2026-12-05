@@ -122,15 +122,47 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 			name: "journey directory no test registers",
 			rule: lintJourneyRegistrations,
 			allowed: map[string]string{
-				"testdata/journeys/Known/01_read/request.http":  "GET / HTTP/1.1\n\n",
-				"testdata/journeys/Pathed/01_read/request.http": "GET / HTTP/1.1\n\n",
+				"testdata/journeys/Known/01_read/request.http":    "GET / HTTP/1.1\n\n",
+				"testdata/journeys/Local/01_read/request.http":    "GET / HTTP/1.1\n\n",
+				"testdata/journeys/Shared/01_read/request.http":   "GET / HTTP/1.1\n\n",
+				"testdata/journeys/Joined/setup.sql":              "select 1;\n",
+				"testdata/journeys/Scenario/01_read/request.http": "GET / HTTP/1.1\n\n",
+				"testdata/journeys/Pathed/setup.sql":              "select 1;\n",
+				"testdata/journeys/Pathed/relationships.json":     "[]\n",
+				"runners_test.go": "package e2e_test\n\nconst journeysDir = \"testdata/journeys\"\n\n" +
+					"func runJourney(t *testing.T, s *suite, name string, steps []step) {\n" +
+					"\tresetJourney(t, s, name)\n}\n\n" +
+					"func runScenarioJourney(t *testing.T, handler http.Handler, name string, steps []step) {}\n\n" +
+					"func resetJourney(t *testing.T, s *suite, directory string) {}\n",
+				"shared_test.go": "package e2e_test\n\nconst (\n\tshared = \"Shared\"\n\tjoined = \"Joined\"\n)\n",
 				"known_test.go": "package e2e_test\n\nfunc TestKnown(t *testing.T) {\n" +
+					"\tconst journey = \"Local\"\n" +
 					"\trunJourney(\n\t\tt,\n\t\ts,\n\t\t\"Known\",\n\t\tsteps,\n\t)\n" +
+					"\trunJourney(t, s, journey, steps)\n" +
+					"\trunJourney(t, s, shared, steps)\n" +
+					"\trunScenarioJourney(t, handler, (\"Scen\" + \"ario\"), steps)\n" +
+					"\tresetJourney(t, api, journeysDir+\"/\"+joined)\n" +
 					"\tresetJourney(t, api, \"testdata/journeys/Pathed\")\n" +
+					"\tresetJourney(t, api, \"testdata/journeys/ResetOnly\")\n" +
 					"\t// runJourney(t, s, \"Orphan\", steps)\n}\n\nvar op = \"Orphan\"\n",
 			},
-			violating: map[string]string{"testdata/journeys/Orphan/01_read/request.http": "GET / HTTP/1.1\n\n"},
-			reported:  []string{"testdata/journeys/Orphan/"},
+			violating: map[string]string{
+				"testdata/journeys/Orphan/01_read/request.http":      "GET / HTTP/1.1\n\n",
+				"testdata/journeys/ResetOnly/setup.sql":              "select 1;\n",
+				"testdata/journeys/ResetOnly/01_create/request.http": "POST /content/posts/main HTTP/1.1\n\n",
+				"dynamic_test.go": "package e2e_test\n\nvar named = \"Known\"\n\n" +
+					"func TestDynamic(t *testing.T) {\n" +
+					"\tfor _, test := range tests {\n\t\trunJourney(t, s, test.journey, steps)\n\t}\n" +
+					"\trunJourney(t, s, named, steps)\n" +
+					"\trunJourneyUndeclared(t, s, \"Known\", steps)\n}\n",
+			},
+			reported: []string{
+				"testdata/journeys/Orphan/",
+				"testdata/journeys/ResetOnly/01_create",
+				"dynamic_test.go:7:",
+				"dynamic_test.go:9:",
+				"dynamic_test.go:10:",
+			},
 		},
 		{
 			name:    "test source names a production baseline subject",

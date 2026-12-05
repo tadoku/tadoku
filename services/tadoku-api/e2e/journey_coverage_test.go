@@ -22,7 +22,7 @@ var journeylessOperations = map[string]string{
 }
 
 // TestMutatingOperationsHaveJourneys requires every mutating operation in the contract to be sent by at least one
-// journey step, unless journeylessOperations names where else its flow is proven.
+// step of a journey a step runner runs, unless journeylessOperations names where else its flow is proven.
 func TestMutatingOperationsHaveJourneys(t *testing.T) {
 	specPath, err := bazel.Runfile("services/tadoku-api/spec/openapi.yaml")
 	if err != nil {
@@ -33,9 +33,14 @@ func TestMutatingOperationsHaveJourneys(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	run, _, _, err := journeyRegistrations(".")
+	if err != nil {
+		t.Fatal(err)
+	}
 	var sent []string
 	err = walkFixtures(journeysDir, func(name string, contents []byte) error {
-		if path.Base(name) == "request.http" {
+		journey, _, _ := strings.Cut(name, "/")
+		if path.Base(name) == "request.http" && run[journey] {
 			line, _, _ := strings.Cut(string(contents), "\n")
 			method, target, _ := strings.Cut(line, " ")
 			target, _, _ = strings.Cut(target, " ")

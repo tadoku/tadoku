@@ -24,7 +24,10 @@ var (
 	devImagePull   = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
 	pullName       = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
 	pullTag        = regexp.MustCompile(`\btag = "([^"]*)"`)
-	wildcardColumn = regexp.MustCompile(`(?i)(^|,)\s*(distinct\s+)?\*|[\w"]\.\*|\brow_to_json\s*\(\s*\w+\s*\)`)
+	wildcardColumn = regexp.MustCompile(`(?i)(^|,)\s*(distinct\s+)?\*|[\w"]\.\*`)
+	sqlLiteral     = regexp.MustCompile(`'(?:[^']|'')*'`)
+	sqlRelation    = regexp.MustCompile(`(?i)\b(?:from|join)\s+(?:\w+\.)?(\w+)(?:\s+(?:as\s+)?(\w+))?`)
+	sqlIdentifier  = regexp.MustCompile(`[.\w]*\w`)
 	selectList     = regexp.MustCompile(`(?is)\bselect\b(.*?)\bfrom\b`)
 	moduleComment  = regexp.MustCompile(`(?m)#.*$`)
 	pullDigest     = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)
@@ -236,8 +239,11 @@ func analyzeGenerated(rel string, file *ast.File) []finding {
 				}
 			}
 		case *ast.BasicLit:
-			for _, projection := range selectList.FindAllStringSubmatch(node.Value, -1) {
-				if secretColumn.MatchString(projection[1]) || wildcardColumn.MatchString(projection[1]) {
+			query := sqlLiteral.ReplaceAllString(node.Value, "''")
+			relations := sqlRelations(query)
+			for _, projection := range selectList.FindAllStringSubmatch(query, -1) {
+				if secretColumn.MatchString(projection[1]) || wildcardColumn.MatchString(projection[1]) ||
+					selectsWholeRow(projection[1], relations) {
 					secret(node.Pos())
 				}
 			}
@@ -245,6 +251,33 @@ func analyzeGenerated(rel string, file *ast.File) []finding {
 		return true
 	})
 	return out
+}
+
+// sqlRelations returns the table names and aliases a query reads from.
+func sqlRelations(query string) map[string]bool {
+	keywords := map[string]bool{"where": true, "join": true, "left": true, "right": true, "inner": true,
+		"full": true, "cross": true, "natural": true, "on": true, "using": true, "group": true, "order": true,
+		"limit": true, "offset": true, "lateral": true, "for": true, "union": true, "having": true, "window": true}
+	relations := map[string]bool{}
+	for _, match := range sqlRelation.FindAllStringSubmatch(query, -1) {
+		for _, name := range match[1:] {
+			if name != "" && !keywords[strings.ToLower(name)] {
+				relations[strings.ToLower(name)] = true
+			}
+		}
+	}
+	return relations
+}
+
+// selectsWholeRow reports whether a projection names a relation as a value, such as to_jsonb(a) or array_agg(a),
+// which returns every column of the row.
+func selectsWholeRow(projection string, relations map[string]bool) bool {
+	for _, identifier := range sqlIdentifier.FindAllString(projection, -1) {
+		if !strings.Contains(identifier, ".") && relations[strings.ToLower(identifier)] {
+			return true
+		}
+	}
+	return false
 }
 
 func checkModule(root string, report func(location, rule, message string)) error {

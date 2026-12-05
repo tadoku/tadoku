@@ -122,6 +122,10 @@ STEPS = {
         "python3 tools/ci/configcontract/self_check.py"],
     "verify-config-contract.yaml verify: Reject removed or renamed production config items @d0b9b2f1": [
         "python3 tools/ci/configcontract/check.py"],
+    "verify-dev-base-static.yaml verify: Install locked YAML parser dependencies @ec5cf318": [
+        "pnpm install --frozen-lockfile --ignore-scripts"],
+    "verify-dev-base-static.yaml verify: Check the rendered base, gateway rules and flag policy @71d4e8a4": [
+        "node k8s/dev/base/e2e/static.cjs"],
     "verify-dev-base.yaml verify: Install locked YAML parser dependencies @ec5cf318": "ci-only: part of the base image proof",
     "verify-dev-base.yaml verify: Build authv2 from the tested revision for isolated E2E @66b2f6df":
         "ci-only: part of the base image proof",

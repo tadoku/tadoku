@@ -77,6 +77,8 @@ function checkConfiguration({ root, report }, docs) {
   }
   const lifecycleIngress = docs.find(doc => doc.kind === 'NetworkPolicy' && doc.metadata.namespace === 'tdk-dev-flipt' && doc.metadata.name === 'allow-tenant-lifecycle-ingress')
   if (!lifecycleIngress?.spec.ingress.some(rule => rule.ports?.some(port => port.port === 8080 && port.protocol === 'TCP') && rule.from?.some(source => source.namespaceSelector?.matchLabels?.['kubernetes.io/metadata.name'] === 'tdk-dev-data' && source.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'tadoku-tenant'))) throw new Error('Only lifecycle-labelled data Jobs must receive direct Flipt management access')
+  const flipt = Y.parse(docs.find(doc => doc.kind === 'ConfigMap' && doc.metadata.namespace === 'tdk-dev-flipt' && doc.metadata.name === 'flipt')?.data['default.yml'] ?? 'null')
+  if (flipt?.storage?.[flipt.environments?.test?.storage]?.backend?.type !== 'memory' || flipt.environments.test.default) throw new Error('The Flipt test environment that branch tenants provision into must be memory-only and not the default environment')
   if (workerPod.automountServiceAccountToken !== false || workerContainer.image === apiContainer.image || !workerContainer.image.startsWith('ghcr.io/tadoku/tadoku/tadoku-worker:latest')) throw new Error('Worker image or private Pod configuration is invalid')
   if (docs.some(d => d.kind === 'Service' && d.spec?.selector?.app === 'tadoku-worker') || docs.some(d => d.kind === 'HTTPRoute' && JSON.stringify(d.spec).includes('tadoku-worker'))) throw new Error('Worker must have no Service or public route')
   const resources = workerContainer.resources

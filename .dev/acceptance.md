@@ -25,6 +25,8 @@ with the PR evidence, never in Git and never with credentials or cookies.
    Verify selected backend headers with no selection cookies, and a base host
    still seeing base. Open both owners’ branch hosts in one profile; each must
    select its own backend. Webv3's `/admin` must call the matching branch app API host.
+   Send `X-Dev-Branch` naming the other owner's route to each branch host; the
+   host's own branch must still serve and persist the request.
    Keep real authentication: no mocked auth or bypass.
 5. Change a visible application string again while the same loop runs. Verify
    browser HMR without navigation/state loss and unchanged Pod UID/image.

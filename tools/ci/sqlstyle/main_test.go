@@ -15,6 +15,7 @@ logs: [logs]
 jobs: [jobqueue]
 accounts: [identity]
 pages: [pages]
+pages_content: [pages]
 tenants: [tenantlifecycle]
 scoring_rule_sets: [scoring]
 scoring_rules: [scoring]
@@ -116,6 +117,12 @@ func TestCheck(t *testing.T) {
 		{"join conditions leading", query,
 			"select logs.id\nfrom logs\njoin users\n  on users.id = logs.user_id\n  and users.tenant = logs.tenant;\n",
 			""},
+		{"distinct on", query,
+			"select distinct on (id) id, a and b as both\nfrom logs;\n",
+			""},
+		{"conflict update with or", query,
+			"insert into logs (id, x)\nvalues (1, 2)\non conflict (id) do update set x = excluded.x or logs.x;\n",
+			""},
 		{"one-line case", query,
 			"select case when id = 1 then 'a' else 'b' end\nfrom logs;\n",
 			"1: case-line"},
@@ -156,7 +163,7 @@ func TestCheck(t *testing.T) {
 			"4: go-raw-string"},
 		{"go concatenated keywords", goTest,
 			goFile("\tdb.Exec(ctx, \"update \"+\"logs SET id = 1\")"),
-			"4: go-raw-string, 4: keyword-case"},
+			"4: keyword-case"},
 		{"go continuation not indented", goTest,
 			goFile("\tdb.QueryRow(ctx, `select id\nfrom logs`)"),
 			"5: go-indent"},
@@ -181,6 +188,13 @@ func TestCheck(t *testing.T) {
 		{"go batch statement", goTest,
 			goFile("\tbatch.Queue(\"DELETE FROM logs\")"),
 			"4: keyword-case"},
+		{"go statement passed to a helper", goTest,
+			goFile("\twriteRows(t, `update logs\n\t\tset id = 1\n\t\twhere id = 2 and user_id = 3`)"),
+			"6: condition-line"},
+		{"go one-line statement around a constant", goTest,
+			"package logs\n\nconst cols = \"id, user_id\"\n\n" +
+				"func f() { db.Query(ctx, \"select \"+cols+\" from logs where id = $1\", id) }\n",
+			""},
 		{"go statement built at run time", goTest,
 			goFile("\tdb.QueryRow(ctx, \"select count(*) \"+where)"),
 			""},
@@ -269,8 +283,9 @@ func TestCheck(t *testing.T) {
 				"do $$ begin update scoring_rules set rate = 2; end $$;\n",
 			"2: published-rule-set"},
 		{"rule set delete in a function", migration,
-			"create function f() returns void language sql as $$ delete from public.scoring_rule_sets $$;\n",
-			"1: published-rule-set"},
+			"select set_config('tadoku.all_tenants', 'on', true);\n" +
+				"create function f() returns void language sql as $$ delete from public.scoring_rule_sets $$;\n",
+			"2: published-rule-set"},
 		{"rule delete", scoring,
 			"delete from scoring_rules where rule_set_id = 1;\n",
 			"1: published-rule-set"},
@@ -293,6 +308,15 @@ func TestCheck(t *testing.T) {
 			"2: published-rule-set"},
 		{"rule truncate in a do block", migration,
 			"select set_config('tadoku.all_tenants', 'on', true);\ndo $$ begin truncate scoring_rules; end $$;\n",
+			"2: published-rule-set"},
+		{"rule upsert in a do block", migration,
+			"select set_config('tadoku.all_tenants', 'on', true);\n" +
+				"do $$ begin insert into scoring_rules (id) values (1)\n" +
+				"on conflict (id) do update set rate = 2; end $$;\n",
+			"2: published-rule-set"},
+		{"rule merge in a do block", migration,
+			"select set_config('tadoku.all_tenants', 'on', true);\n" +
+				"do $$ begin merge into scoring_rules r using logs on true when matched then delete; end $$;\n",
 			"2: published-rule-set"},
 		{"grandfathered migration", oldMigration,
 			"UPDATE scoring_rules SET rate = 2;\n",
@@ -335,6 +359,17 @@ func TestCheck(t *testing.T) {
 			"begin;\nselect set_config('tadoku.tenant', 'tadoku/prod', true);\nreset tadoku.tenant;\n" +
 				"update logs set id = 1;\ncommit;\n",
 			"4: migration-tenant"},
+		{"data migration in a do block without tenant", migration,
+			"do $$ begin update logs set amount = 0; end $$;\n",
+			"1: migration-tenant"},
+		{"locking read in a do block", migration,
+			"select set_config('tadoku.all_tenants', 'on', true);\n" +
+				"do $$ begin perform id from logs for update; end $$;\n",
+			""},
+		{"page copy in a do block", migration,
+			"select set_config('tadoku.all_tenants', 'on', true);\n" +
+				"do $$ begin update pages_content set html = 'x'; end $$;\n",
+			"2: page-copy"},
 		{"page copy in a migration", migration,
 			"select set_config('tadoku.tenant', 'tadoku/prod', true);\nupdate pages set html = 'x';\n",
 			"2: page-copy"},
@@ -371,6 +406,9 @@ func TestCheck(t *testing.T) {
 		{"seed accounts in a union", seed,
 			"insert into accounts (user_id, email, password_hash)\nselect user_id, 'a@example.invalid', '!'\n" +
 				"from field\nunion all\nselect user_id, 'b@example.org', 'x'\nfrom field;\n",
+			"1: seed-account"},
+		{"seed account update in a do block", seed,
+			"do $$ begin update accounts set password_hash = 'x'; end $$;\n",
 			"1: seed-account"},
 		{"seed participant", seed,
 			"select set_config('tadoku.tenant', :'tenant', true)\n\\gset\n" +

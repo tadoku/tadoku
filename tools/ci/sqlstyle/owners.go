@@ -75,9 +75,12 @@ var (
 	tenantSettings    = map[string]bool{"tadoku.tenant": true, "tadoku.all_tenants": true}
 	seedIDColumns     = map[string]string{"users": "id", "accounts": "user_id"}
 	transactionStarts = []string{"TRANS_STMT_BEGIN", "TRANS_STMT_START", "TRANS_STMT_SAVEPOINT", "TRANS_STMT_RELEASE"}
-	ruleSetChange     = regexp.MustCompile(
-		`(?is)(?:\b(?:update|delete\s+from)\s+(?:only\s+)?(?:\w+\.)?|\btruncate\b[^;]*?\b)(scoring_rule(?:_set)?s)\b`,
+	bodyWrite         = regexp.MustCompile(
+		`(?is)\b(insert\s+into|update|delete\s+from|merge\s+into|truncate(?:\s+table)?)\s+` +
+			`(?:only\s+)?(?:\w+\.)?(\w+)([^;]*)`,
 	)
+	conflictUpdate     = regexp.MustCompile(`(?is)\bon\s+conflict\b.*\bdo\s+update\b`)
+	word               = regexp.MustCompile(`\w+`)
 	seedAccountMessage = "seed accounts are extra participants with an @example.invalid address and the " +
 		"unusable password hash '!'; fixture accounts come from the fixture command"
 )
@@ -169,9 +172,18 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 				}
 			case "DoStmt", "CreateFunctionStmt":
 				walk(n, func(_ string, s node) {
-					if m := ruleSetChange.FindStringSubmatch(str(s["sval"])); m != nil {
-						add(line, "published-rule-set", fmt.Sprintf("%s changes %s in a function body; published "+
-							"rule-set versions are immutable and the check cannot see a draft guard there", name, m[1]))
+					for _, m := range bodyWrite.FindAllStringSubmatch(str(s["sval"]), -1) {
+						verb := strings.ToLower(strings.Fields(m[1])[0])
+						tables := []string{m[2]}
+						if verb == "truncate" {
+							tables = word.FindAllString(m[2]+m[3], -1)
+						}
+						for _, table := range tables {
+							if owners[table] != nil {
+								checkBodyWrite(kind, name, table, verb != "insert" || conflictUpdate.MatchString(m[3]),
+									tenantSet, func(rule, message string) { add(line, rule, message) })
+							}
+						}
 					}
 				})
 			case "RangeVar":
@@ -197,6 +209,25 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 		}
 	}
 	return nil
+}
+
+// checkBodyWrite applies the write rules to a table written inside a do block or function body, where the
+// check sees only the statement text: changes says whether existing rows may change.
+func checkBodyWrite(kind, name, table string, changes, tenantSet bool, add func(rule, message string)) {
+	if slices.Contains(ruleSetTables, table) && changes {
+		add("published-rule-set", fmt.Sprintf("%s changes %s in a function body; published rule-set versions "+
+			"are immutable and the check cannot see a draft guard there", name, table))
+	}
+	if kind == "migration" && slices.Contains(pageTables, table) {
+		add("page-copy", "page copy is edited in the admin CMS, never in a migration")
+	}
+	if kind == "migration" && !tenantSet && !slices.Contains(untenanted, table) {
+		add("migration-tenant", fmt.Sprintf("%s writes %s in a function body; first set the intended tenant "+
+			"before it with select set_config('tadoku.tenant', <key>, true)", name, table))
+	}
+	if kind == "seed" && seedIDColumns[table] != "" {
+		add("seed-account", seedAccountMessage)
+	}
 }
 
 // written returns the tables a write statement changes.

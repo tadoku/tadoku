@@ -170,7 +170,11 @@ func layout(tokens []token, add func(int, string, string)) {
 			}
 		}
 		if t.is("on") && sc.cases == 0 {
-			sc.clause = "on"
+			clause := "on conflict or distinct on"
+			if sc.clause == "join" {
+				clause = "on"
+			}
+			sc.clause = clause
 		}
 		if t.is("join") {
 			sc.clause = "join"

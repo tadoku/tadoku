@@ -37,7 +37,8 @@ export function AdminLanguageNew() {
       const result = await saveLanguage({ kind: 'add', code, name })
       if (!result.ok) return setFailure(languageFailures[result.reason])
       toast.add({ title: `${name} added`, variant: 'success' })
-      await navigate({ href: languageHref(code, q) })
+      // Without the list's search, which could hide the language just added.
+      await navigate({ href: languageHref(code) })
     },
   })
   const pending = useStore(form.store, state => state.isSubmitting)

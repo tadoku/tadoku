@@ -4,7 +4,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import type { ImmersionLanguage } from 'api-client'
 import { Button, DescriptionList, EmptyState, Flash, PageHeader, Surface, buttonClassName, usePaperForm, useToast } from 'paper-ui'
 import { ArrowTopRightOnSquareIcon, iconClassName } from 'paper-ui/icons'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { isoReferenceHref, languageFailures, languageLimits, languagesQuery, requiredText, useSaveLanguage } from '../lib/admin-languages'
 import { iso639_3 } from '../lib/iso639-3'
@@ -100,6 +100,16 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
   const [editing, setEditing] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const rename = (name: string) => saveLanguage({ kind: 'rename', code: language.code, name })
+  // One Undo at a time, for the latest rename; it closes with this language.
+  const undoToast = useRef<string>()
+  const closeUndo = () => {
+    if (undoToast.current) toast.close(undoToast.current)
+    undoToast.current = undefined
+  }
+  // oxlint-disable-next-line paper/no-effect -- An Undo belongs to the open language, so it closes with it.
+  useEffect(() => () => {
+    if (undoToast.current) toast.close(undoToast.current)
+  }, [toast])
   const open = () => {
     form.reset({ name: language.name })
     setFailure(null)
@@ -119,12 +129,14 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
       if (!result.ok) return setFailure(languageFailures[result.reason])
       const previous = language.name
       close()
-      toast.add({
+      closeUndo()
+      undoToast.current = toast.add({
         title: `Renamed to ${name}`,
         variant: 'success',
         actionProps: {
           children: 'Undo',
           onClick: async () => {
+            closeUndo()
             const undone = await rename(previous)
             toast.add(undone.ok
               ? { title: `Name restored to ${previous}`, variant: 'success' }

@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useStore } from '@tanstack/react-form'
-import { Outlet, getRouteApi, useMatch, useNavigate } from '@tanstack/react-router'
+import { Outlet, getRouteApi, useMatch, useNavigate, useRouter } from '@tanstack/react-router'
 import type { ImmersionLanguage } from 'api-client'
 import { Button, EmptyState, buttonClassName, cn, usePaperForm } from 'paper-ui'
 import { MagnifyingGlassIcon, PlusIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { languageHref, languagesQuery } from '../lib/admin-languages'
 import { stringifySearch } from '../lib/search'
 import { AdminListDetail } from './AdminListDetail'
@@ -34,12 +34,23 @@ export function AdminLanguages() {
 function LanguageList({ selected, adding }: { selected: string | undefined; adding: boolean }) {
   const { q = '' } = route.useSearch()
   const navigate = useNavigate()
+  const router = useRouter()
   const languages = useQuery(languagesQuery())
   const input = useRef<HTMLInputElement | null>(null)
   // Stays the first search read, so a search the address catches up with never resets the field.
   const [defaultValues] = useState(() => ({ q }))
   const form = usePaperForm({ defaultValues })
   const search = useStore(form.store, state => state.values.q)
+  // Typing replaces the address's search, which lags the field; any other navigation sets the search.
+  const navigated = useRef(false)
+  // oxlint-disable-next-line paper/no-effect -- The history tells a search typing wrote from one a navigation set.
+  useEffect(() => router.history.subscribe(({ action }) => {
+    navigated.current = action.type !== 'REPLACE'
+  }), [router])
+  // oxlint-disable-next-line paper/no-effect -- A navigation's search fills the field.
+  useEffect(() => {
+    if (navigated.current && form.getFieldValue('q').trim() !== q) form.setFieldValue('q', q)
+  }, [form, q])
   const query = search.trim().toLowerCase()
   const shown = languages.data?.ok ? languages.data.data.filter(language => matches(language, query)) : []
   // The list's title is the page's while no language is open.

@@ -65,6 +65,13 @@ test('an administrator searches languages by name or code and opens one at its o
   await expect(detailTitle(page)).toHaveText('English')
   await page.goBack()
   await expect(detailTitle(page)).toHaveText('Japanese')
+  // The search follows the address back to the list it filtered, and forward again.
+  await page.goBack()
+  await expect(search).toHaveValue('jpn')
+  await expect(languageLinks(page)).toHaveCount(1)
+  await page.goForward()
+  await expect(search).toHaveValue('eng')
+  await expect(detailTitle(page)).toHaveText('Japanese')
 
   await page.goto('/admin/languages/zz-unknown')
   await expect(page.getByRole('heading', { level: 1, name: 'Language not found' })).toBeVisible()
@@ -209,6 +216,8 @@ test.describe('successful changes', () => {
     inject(write)
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(page.getByText('Name restored to Japanese')).toBeVisible()
+    // An Undo is spent once pressed.
+    await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
     await expect(detailTitle(page)).toHaveText('Japanese')
     expect(write.bodies).toEqual([JSON.stringify({ name: 'Japanese (renamed)' }), JSON.stringify({ name: 'Japanese' })])
   })
@@ -217,7 +226,8 @@ test.describe('successful changes', () => {
     await proveBranch(adminContext)
     const { page, origin, languages } = await localAdmin(adminContext)
     expect(languages.map(language => language.code)).not.toContain('cym')
-    await openLanguages(page, `${origin}/admin/languages/new-language`)
+    // A search that would hide the new language is dropped once it is added.
+    await openLanguages(page, `${origin}/admin/languages/new-language?q=jpn`)
     const form = page.getByRole('form', { name: 'New language' })
 
     await form.getByRole('textbox', { name: 'Code (ISO 639-3)' }).fill('jpn')

@@ -14,7 +14,8 @@ func TestAnalyzeProductionRoutes(t *testing.T) {
 		{
 			name: "routes hidden behind constants, variables and other packages",
 			path: api + "transport/http/router.go",
-			source: "package http\n\nconst prefix = \"GET /test\"\n\nconst route = prefix + \"/x\"\n\n" +
+			source: "package http\n\nimport \"net/http\"\n\n" +
+				"const prefix = \"GET /test\"\n\nconst route = prefix + \"/x\"\n\n" +
 				"var dynamic = \"GET /y\"\n\nfunc f(mux *Mux) {\n\tmux.Handle(route, nil)\n" +
 				"\tmux.Handle(dynamic, nil)\n\tmux.Handle(routes.Admin, nil)\n}\n",
 			want: []string{"production-route", "production-route", "production-route"},
@@ -25,6 +26,13 @@ func TestAnalyzeProductionRoutes(t *testing.T) {
 			source: "package app\n\nfunc register(mux *Mux, pattern string) {\n\tmux.HandleFunc(pattern, nil)\n}\n\n" +
 				"func log(handler *Handler, ctx context.Context, record Record) {\n\thandler.Handle(ctx, record)\n}\n",
 			want: []string{"production-route"},
+		},
+		{
+			name: "a log handler forwarding a derived context outside HTTP code",
+			path: api + "infra/observability/handler.go",
+			source: "package observability\n\nimport \"log/slog\"\n\n" +
+				"func f(handler slog.Handler, record slog.Record) {\n\tctx := context.Background()\n" +
+				"\t_ = handler.Handle(ctx, record)\n}\n",
 		},
 		{
 			name:   "a probe behind a constant",

@@ -74,6 +74,9 @@ change.
 - A test outside the golden and journey runners that needs fixed business time
   attaches a `timex.Clock` to its requests' contexts with `timex.WithClock`, or
   wraps them in `timex.TheWorld` (`atFixtureInstant` for the fixture instant).
+  Before a `TheWorld` scope returns, release and await every in-flight request
+  to a private router, on failure paths too; `theWorld` checks only the shared
+  routers.
 
 Latency-padding checks with `testing/synctest` test timer policy only: keep the
 real router, restricted role, admission store and transactional writes, and

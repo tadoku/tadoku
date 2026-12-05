@@ -138,11 +138,19 @@ func definedJobTypes(t *testing.T, dir string) []jobs.Type {
 			}
 			for _, spec := range constants.Specs {
 				value := spec.(*ast.ValueSpec)
-				if typeName, ok := value.Type.(*ast.Ident); !ok || typeName.Name != "Type" {
-					continue
-				}
-				for _, literal := range value.Values {
-					name, err := strconv.Unquote(literal.(*ast.BasicLit).Value)
+				typed := isIdent(value.Type, "Type")
+				for _, expr := range value.Values {
+					if call, ok := expr.(*ast.CallExpr); ok && isIdent(call.Fun, "Type") && len(call.Args) == 1 {
+						typed, expr = true, call.Args[0]
+					}
+					if !typed {
+						continue
+					}
+					literal, ok := expr.(*ast.BasicLit)
+					if !ok || literal.Kind != token.STRING {
+						t.Fatalf("%s: declare job type %s as a string literal", source, value.Names[0].Name)
+					}
+					name, err := strconv.Unquote(literal.Value)
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -152,4 +160,9 @@ func definedJobTypes(t *testing.T, dir string) []jobs.Type {
 		}
 	}
 	return types
+}
+
+func isIdent(expr ast.Expr, name string) bool {
+	ident, ok := expr.(*ast.Ident)
+	return ok && ident.Name == name
 }

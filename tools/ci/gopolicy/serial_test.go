@@ -59,6 +59,14 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
 		},
 		{
+			name: "a subtest guarding its parent's T",
+			path: api + "e2e/x_test.go",
+			source: header + "func TestX(parent *testing.T) {\n" +
+				"\tparent.Run(\"sub\", func(child *testing.T) {\n\t\tchild.Parallel()\n" +
+				"\t\tserialtest.Require(parent, \"x\")\n\t\tuuid.SetRand(nil)\n\t})\n}\n",
+			want: []string{"serial-mutation"},
+		},
+		{
 			name: "a subtest's own guard, and cleanups and helpers of a guarded test",
 			path: api + "e2e/x_test.go",
 			source: header + "func TestX(t *testing.T) {\n" +

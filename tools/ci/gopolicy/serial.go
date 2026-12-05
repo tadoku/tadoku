@@ -24,14 +24,14 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 	e2e := s.in("e2e/")
 	scenario := receiverNamed(function, "scenario")
 	owners := []ast.Node{function}
-	guards := map[ast.Node][]token.Pos{function: directGuards(s, function.Body)}
+	guards := map[ast.Node][]token.Pos{function: directGuards(s, function.Type, function.Body)}
 	var mutations []ast.Node
 	ast.Inspect(function.Body, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.FuncLit:
-			if takesTest(s, node.Type) {
+			if len(testParams(s, node.Type)) > 0 {
 				owners = append(owners, node)
-				guards[node] = directGuards(s, node.Body)
+				guards[node] = directGuards(s, node.Type, node.Body)
 			}
 		case *ast.AssignStmt:
 			for _, target := range node.Lhs {
@@ -66,13 +66,15 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 	}
 }
 
-// directGuards returns the serialtest.Require calls that are top-level statements of body.
-func directGuards(s *source, body *ast.BlockStmt) []token.Pos {
+// directGuards returns the serialtest.Require calls that are top-level statements of body and, when the function
+// takes a test, pass that test.
+func directGuards(s *source, function *ast.FuncType, body *ast.BlockStmt) []token.Pos {
+	tests := testParams(s, function)
 	var guards []token.Pos
 	for _, statement := range body.List {
 		if expression, ok := statement.(*ast.ExprStmt); ok {
 			call, ok := expression.X.(*ast.CallExpr)
-			if ok && s.is(call.Fun, apiModule+"internal/serialtest", "Require") {
+			if ok && s.is(call.Fun, apiModule+"internal/serialtest", "Require") && passesOneOf(call, tests) {
 				guards = append(guards, call.Pos())
 			}
 		}
@@ -80,14 +82,26 @@ func directGuards(s *source, body *ast.BlockStmt) []token.Pos {
 	return guards
 }
 
-// takesTest reports whether a function type has a *testing.T or testing.TB parameter.
-func takesTest(s *source, function *ast.FuncType) bool {
+// testParams returns the names of a function type's *testing.T and testing.TB parameters.
+func testParams(s *source, function *ast.FuncType) []string {
+	var names []string
 	for _, param := range function.Params.List {
 		if s.is(starOf(param.Type), "testing", "T") || s.is(param.Type, "testing", "TB") {
-			return true
+			for _, name := range param.Names {
+				names = append(names, name.Name)
+			}
 		}
 	}
-	return false
+	return names
+}
+
+// passesOneOf reports whether a call's first argument is one of tests, or tests is empty.
+func passesOneOf(call *ast.CallExpr, tests []string) bool {
+	if len(tests) == 0 {
+		return true
+	}
+	argument, ok := call.Args[0].(*ast.Ident)
+	return ok && slices.Contains(tests, argument.Name)
 }
 
 // innermostScope returns the narrowest of scopes, a function and its function literals, that contains pos.

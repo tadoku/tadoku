@@ -52,7 +52,7 @@ func TestCleanupCoversEveryMutableTable(t *testing.T) {
 }
 
 var (
-	sqlComment   = regexp.MustCompile(`(?s)--[^\n]*|/\*.*?\*/`)
+	ignoredSQL   = regexp.MustCompile(`(?s)--[^\n]*|/\*.*?\*/|\bto_regclass\([^)]*\)`)
 	truncateList = regexp.MustCompile(`(?is)\btruncate\s+table\s+(.*?)\brestart\s+identity\b`)
 	deleteTarget = regexp.MustCompile(`(?i)\bdelete\s+from\s+public\.(\w+)`)
 	publicTable  = regexp.MustCompile(`\bpublic\.(\w+)`)
@@ -60,7 +60,7 @@ var (
 
 // clearedTables returns the tables a cleanup script truncates or deletes from, ignoring comments.
 func clearedTables(script string) map[string]bool {
-	script = sqlComment.ReplaceAllString(script, "")
+	script = ignoredSQL.ReplaceAllString(script, "")
 	cleared := map[string]bool{}
 	for _, list := range truncateList.FindAllStringSubmatch(script, -1) {
 		for _, table := range publicTable.FindAllStringSubmatch(list[1], -1) {
@@ -78,7 +78,8 @@ func TestClearedTablesReadsOnlyClearingStatements(t *testing.T) {
 -- delete from public.commented;
 /* truncate table public.blocked restart identity; */
 select * from public.read_only;
-truncate table public.a, public.b' || ', public.c restart identity;
+truncate table public.a, public.b' || ', public.c'
+  || case when to_regclass('public.probed') is null then '' else '' end || ' restart identity;
 delete from public.d;`)
 	want := map[string]bool{"a": true, "b": true, "c": true, "d": true}
 	if !reflect.DeepEqual(got, want) {

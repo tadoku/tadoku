@@ -73,7 +73,9 @@ function checkPolicies({ root, report }, docs) {
     const [authenticator, ...extraAuthenticators] = rule.authenticators
     const [mutator, ...extraMutators] = rule.mutators
     const claims = mutator?.handler === 'id_token' && JSON.parse(mutator.config.claims.replace(/{{[^}]*}}/g, 'x'))
-    if (!target || extraAuthenticators.length || authenticator.handler !== 'jwt' || authenticator.config.target_audience.join() !== caller || rule.authorizer.handler !== 'remote_json' || !/"expected_subject": "system:serviceaccount:[^"{}]+"/.test(rule.authorizer.config.payload) || extraMutators.length || claims.aud?.join() !== target) throw new Error(`Service token exchange rule ${rule.id} must be /token-exchange/<target>/<caller> accepting only the caller audience, require a literal expected_subject and sign aud=[<target>]`)
+    const account = docs.find(d => d.kind === 'ServiceAccount' && d.metadata.name === caller)
+    const payload = rule.authorizer.handler === 'remote_json' && JSON.parse(rule.authorizer.config.payload.replace(/{{[^}]*}}/g, '"x"'))
+    if (!target || !account || extraAuthenticators.length || authenticator.handler !== 'jwt' || authenticator.config.target_audience.join() !== caller || payload?.expected_subject !== `system:serviceaccount:${account.metadata.namespace}:${caller}` || extraMutators.length || claims.aud?.join() !== target) throw new Error(`Service token exchange rule ${rule.id} must be /token-exchange/<target>/<caller> accepting only the caller audience, require expected_subject to be the caller's service account and sign aud=[<target>]`)
     audiences.add(target)
   }
   for (const rule of rules.filter(rule => !rule.id.startsWith('s2s:'))) {

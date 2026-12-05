@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails when a handwritten text file is over 20,000 bytes (about 5,000 tokens at 4 bytes per token).
-# Checks tracked and untracked, unignored files. Skips binary files and files marked
+# Checks tracked and untracked, unignored files that exist. Skips binary files and files marked
 # linguist-generated=true in .gitattributes.
 set -euo pipefail
 
@@ -9,7 +9,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 oversized=$(
   git ls-files -z --cached --others --exclude-standard |
-    xargs -0 stat -c '%s %n' 2>/dev/null |
+    { xargs -0 stat -c '%s %n' 2>/dev/null || true; } |
     while read -r size path; do
       ((size > limit)) || continue
       grep -Iq . "$path" || continue

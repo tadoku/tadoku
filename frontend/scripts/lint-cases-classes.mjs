@@ -18,4 +18,5 @@ export const classCases = [
   ['apps/webv3/src', 'class-constant-concatenated', 'const base = "grid gap-2"; export const Example = ({wide}: {wide: boolean}) => <div className={base + (wide ? " w-full" : "")} />', 'paper/no-class-fragments'],
   ['apps/webv3/src', 'class-whole-strings-concatenated', 'export const Example = ({extra}: {extra: string}) => <div className={"grid gap-2 " + extra} />', null],
   ['apps/webv3/src', 'class-comparison-concatenated', 'export const Example = ({selected, size}: {selected: string, size: string}) => <div className={selected === "row-" + size ? "font-bold" : "hidden"} />', null],
+  ['apps/webv3/src', 'class-comparison-template', 'export const Example = ({selected, id}: {selected: string, id: string}) => <div className={selected === `row-${id}` ? "underline" : ""} />', null],
 ]

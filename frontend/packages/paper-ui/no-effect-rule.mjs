@@ -149,8 +149,9 @@ function cleansUp(callback) {
   const last = body.at(-1)
   // A cleanup is a function, or a variable the effect binds to one. A variable bound to `subscribe(...)` counts only
   // when that subscription is all the effect has started by the return. A call's result is never trusted.
-  const initOf = name => body.flatMap(statement => statement.type === 'VariableDeclaration' ? statement.declarations : [])
-    .find(declarator => declarator.id.type === 'Identifier' && declarator.id.name === name)?.init
+  const initOf = name => body.find(statement => statement.type === 'FunctionDeclaration' && statement.id?.name === name) ??
+    body.flatMap(statement => statement.type === 'VariableDeclaration' ? statement.declarations : [])
+      .find(declarator => declarator.id.type === 'Identifier' && declarator.id.name === name)?.init
   const cleanupAt = (node, at) => {
     const value = unwrap(node)
     if (functionTypes.has(value?.type)) return true
@@ -184,8 +185,8 @@ export const effectCleanup = {
       CallExpression(node) {
         if (!effects.has(calleeName(node.callee)) && !(node.callee.type === 'Identifier' && aliases.has(node.callee.name))) return
         const callback = node.arguments[0]
-        if (callback?.type === 'Identifier') return context.report({node: callback, messageId: 'inline'})
-        if (callback?.type !== 'ArrowFunctionExpression' && callback?.type !== 'FunctionExpression') return
+        if (!callback) return
+        if (callback.type !== 'ArrowFunctionExpression' && callback.type !== 'FunctionExpression') return context.report({node: callback, messageId: 'inline'})
         if (callback.body.type !== 'BlockStatement') {
           // An expression body returns its value: a cleanup function, or what `subscribe` returns, which unsubscribes
           // only the subscription it made itself.

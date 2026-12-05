@@ -8,6 +8,9 @@ function classTokens(value) {
   const strings = []
   const visit = node => {
     if (!node || typeof node.type !== 'string') return
+    // A comparison or a condition yields a boolean, never a class.
+    if (node.type === 'BinaryExpression' && node.operator !== '+') return
+    if (node.type === 'ConditionalExpression') return [node.consequent, node.alternate].forEach(visit)
     if (node.type === 'Literal' && typeof node.value === 'string') strings.push(node.value)
     else if (node.type === 'TemplateElement') strings.push(node.value.cooked ?? '')
     else for (const [key, child] of Object.entries(node)) {
@@ -29,6 +32,9 @@ function requiredTokens(node) {
     case 'JSXExpressionContainer': return requiredTokens(node.expression)
     case 'TemplateLiteral': return [...node.quasis.flatMap(quasi => split(quasi.value.cooked ?? '')), ...node.expressions.flatMap(requiredTokens)]
     case 'CallExpression': return node.arguments.flatMap(requiredTokens)
+    // clsx({btn: true, primary: active}) always emits btn.
+    case 'ObjectExpression': return node.properties.filter(item => item.type === 'Property' && item.value.type === 'Literal' && item.value.value === true)
+      .flatMap(item => item.key.type === 'Identifier' ? [item.key.name] : requiredTokens(item.key))
     case 'ConditionalExpression': {
       const other = requiredTokens(node.alternate)
       return requiredTokens(node.consequent).filter(token => other.includes(token))
@@ -46,7 +52,7 @@ const base = token => token.split(':').pop().replace(/^!|!$/g, '')
 const staticValue = item => item?.value?.type === 'Literal' ? item.value.value : undefined
 
 // Colour, padding and border utilities restyle what the ui classes already define.
-const customStyle = /^(p[xytrbsel]?-|bg-|border(-|$)|ring(-|$)|text-(white|black|[a-z]+-\d{2,3})$)/
+const customStyle = /^(p[xytrbsel]?-|bg-|border(-|$)|ring(-|$)|text-(?!(xs|sm|base|lg|\d?xl|left|center|right|justify|start|end|ellipsis|clip|wrap|nowrap|balance|pretty)$))/
 const buttonTypes = new Set(['submit', 'button', 'reset'])
 
 const btnClasses = {
@@ -72,7 +78,8 @@ const btnClasses = {
 
 const tableParts = new Set(['table', 'thead', 'tbody', 'tr', 'th', 'td'])
 // Background colours only: size, position, repeat, attachment, clip, origin and image utilities paint no fill.
-const opaque = token => /^bg-/.test(token) && (!token.includes('/') || /\/100$/.test(token)) && !/^bg-(transparent|none|cover|contain|auto|fixed|local|scroll|center|top|bottom|left|right|(left|right)-(top|bottom)|(no-)?repeat(-[xy]|-round|-space)?|clip-.+|origin-.+|(linear|radial|conic|gradient)-.+)$/.test(token)
+// ponytail: an arbitrary rgba()/hsla() counts as translucent whatever its alpha; parse the alpha if opaque ones show up.
+const opaque = token => /^bg-/.test(token) && (!token.includes('/') || /\/100$/.test(token)) && !/^bg-\[(rgba|hsla|transparent)/.test(token) && !/^bg-(transparent|none|cover|contain|auto|fixed|local|scroll|center|top|bottom|left|right|(left|right)-(top|bottom)|(no-)?repeat(-[xy]|-round|-space)?|clip-.+|origin-.+|(linear|radial|conic|gradient)-.+)$/.test(token)
 
 const tableContainer = {
   meta: {type: 'problem', docs: {description: 'Legacy tables sit in .table-container and stay transparent'}, schema: []},
@@ -113,7 +120,17 @@ const handleSubmit = {
           }
         }
         const callee = expression.type === 'CallExpression' ? expression.callee : undefined
-        const name = callee?.type === 'Identifier' ? callee.name : callee?.property?.name
+        let name = callee?.type === 'Identifier' ? callee.name : callee?.property?.name
+        // `const {handleSubmit: validate} = useForm()` and then onSubmit={validate(save)}.
+        if (callee?.type === 'Identifier') {
+          for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
+            const variable = scope.set.get(callee.name)
+            if (!variable) continue
+            const property = variable.defs[0]?.name?.parent
+            if (property?.type === 'Property' && property.value === variable.defs[0].name) name = property.key.name ?? property.key.value
+            break
+          }
+        }
         if (name !== 'handleSubmit') context.report({node, message: 'Submit a react-hook-form form with onSubmit={methods.handleSubmit(...)} so validation runs'})
       },
     }

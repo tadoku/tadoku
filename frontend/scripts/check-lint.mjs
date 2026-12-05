@@ -87,6 +87,7 @@ const cases = process.argv.includes('--effects')
   ['packages/paper-ui/src/catalog/examples', 'fixture-clock', 'export const today = () => [new Date(), Date.now(), Math.random()]', 'paper/deterministic-fixtures'],
   ['packages/paper-ui/src/catalog/examples', 'fixture-date', 'export const today = new Date("2026-05-01T00:00:00Z")', null],
   ['apps/paper-styleguide/src', 'catalogue-href', 'export const Example = () => <a href="/patterns/logging">Logging</a>', 'paper/no-catalogue-routes'],
+  ['apps/paper-styleguide/src', 'catalogue-governance-href', 'export const Example = () => <a href="/contributing">Contribute</a>', 'paper/no-catalogue-routes'],
   ['apps/paper-styleguide/src', 'catalog-definition', 'import type {CatalogDocument} from "paper-ui/catalog"; export const page = {} as unknown satisfies CatalogDocument', 'paper/no-catalog-definitions'],
   ['apps/paper-styleguide/src', 'catalog-typed-read', 'import type {CatalogDocument} from "paper-ui/catalog"; import {catalogRegistry} from "paper-ui/catalog"; export const first: CatalogDocument | undefined = catalogRegistry.documents[0]', null],
   ['apps/paper-styleguide/src', 'catalog-reader', 'import type {CatalogDocument} from "paper-ui/catalog"; export const title = (document: CatalogDocument) => <a href="https://paper.tadoku.app/">{document.name}</a>', null],

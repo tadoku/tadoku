@@ -29,4 +29,9 @@ export const legacyCases = [
   ['apps/webv2/app', 'legacy-raw-submit-variable', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const methods = useForm(); const submit = () => save(); return <form onSubmit={submit} /> }', 'legacy/handle-submit'],
   ['apps/webv2/app', 'legacy-raw-submit-without-hook-form', 'export function Form({save}: {save: () => void}) { return <form onSubmit={save}><input name="title" /></form> }', 'legacy/handle-submit'],
   ['apps/webv2/app', 'legacy-opaque-row-full-alpha', 'export const Rows = () => <div className="table-container"><table className="default"><tbody><tr className="bg-white/100" /></tbody></table></div>', 'legacy/table-container'],
+  ['apps/webv2/app', 'legacy-btn-theme-text', 'export const Save = () => <button type="button" className="btn text-secondary">Save</button>', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-btn-clsx-object', 'import clsx from "clsx"; export const Save = ({active}: {active: boolean}) => <button type="button" className={clsx({btn: true, primary: active})}>Save</button>', null],
+  ['apps/webv2/app', 'legacy-row-rgba-tint', 'export const Rows = () => <div className="table-container"><table className="default"><tbody><tr className="bg-[rgba(0,0,0,0.05)]" /></tbody></table></div>', null],
+  ['apps/webv2/app', 'legacy-row-class-comparison', 'export const Rows = ({color}: {color: string}) => <div className="table-container"><table className="default"><tbody><tr className={color === "bg-white" ? "font-bold" : ""} /></tbody></table></div>', null],
+  ['apps/webv2/app', 'legacy-handle-submit-alias', 'import {useForm} from "react-hook-form"; export function Form({save}: {save: () => void}) { const {handleSubmit: validate} = useForm(); return <form onSubmit={validate(save)} /> }', null],
 ]

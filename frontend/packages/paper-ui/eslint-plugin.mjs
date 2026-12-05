@@ -219,7 +219,7 @@ const noClassFragments = {
         if (glued) context.report({ node, message: 'Build class names from complete strings; a fragment such as "p-" + size hides the utility from Tailwind and the class checks' })
       },
       TemplateLiteral(node) {
-        if (!node.expressions.length || !isClassContext(node)) return
+        if (!node.expressions.length || !isClassContext(node) || !suppliesClass(node)) return
         node.quasis.forEach((quasi, index) => {
           const text = quasi.value.cooked ?? ''
           const gluedBefore = index < node.expressions.length && /\S$/.test(text)
@@ -267,7 +267,7 @@ const deterministicFixtures = {
   },
 }
 
-const catalogueRoute = /^\/(components|patterns|foundations)(\/|$)/
+const catalogueRoute = /^\/(components|patterns|foundations|contributing|changelog)(\/|$)/
 
 /** The styleguide links catalogue pages through DocumentLink, which owns their routes. */
 const noCatalogueRoutes = {

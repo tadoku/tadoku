@@ -62,6 +62,11 @@ func run(args []string, stdout, stderr io.Writer, factory migrationFactory) int 
 
 	if migrationErr != nil && !errors.Is(migrationErr, migrate.ErrNoChange) {
 		fmt.Fprintf(stderr, "migrate: up: %s\n", redact(migrationErr))
+		recovery := os.Getenv("MIGRATE_RECOVERY_COMMAND")
+		if recovery == "" {
+			recovery = "scripts/ops/migration-incident --help"
+		}
+		fmt.Fprintf(stderr, "migrate: recover with: %s\n", recovery)
 		return 1
 	}
 	if sourceCloseErr != nil {

@@ -1,6 +1,6 @@
 ---
 title: Contributing workflow
-description: The change rules, the PR-body notes reviewers expect, the migration-move label and CMS-managed content.
+description: The change rules and CMS-managed content.
 sidebar_position: 4
 ---
 
@@ -19,14 +19,6 @@ covers proving a change works.
 - Design for callers: small interfaces that hide real complexity, and types
   that make invalid states unrepresentable. See
   [Module design](../architecture/module-design.md).
-
-## Migrations ship alone
-
-`verify-standalone-migrations.yaml` rejects a pull request that mixes migration
-files with other changes or edits an applied migration. A pull request that only
-moves existing migrations may set the `migration-move` label to bypass both
-checks. Merge and deploy a migration before the runtime changes that depend on
-it, then rebase those onto `main`. See [Tadoku API database](../tadoku-api/database.md).
 
 ## CMS-managed content
 

@@ -14,6 +14,22 @@ import (
 	"github.com/tadoku/tadoku/services/common/postgresconfig"
 )
 
+const usage = `Usage: migrate-recovery -source <url> inspect
+       migrate-recovery -source <url> -expected-version V -target-version T -confirm-target-version T force
+
+Reads and repairs golang-migrate metadata (schema_migrations) for the database in the POSTGRES_* or
+POSTGRES_URL environment. Run it through scripts/ops/migration-incident, which renders it as a Job with the
+failed migration Job's image, Secret and source; see scripts/ops/migration-incident --help for the incident
+procedure.
+
+  inspect  prints version=<V|nil> dirty=<true|false>.
+  force    sets the version to T and clears dirty. It changes only schema_migrations, never tables or data:
+           run it only after the physical schema is verified to match version T. It refuses unless the
+           database is dirty at exactly -expected-version, T is at most that version (-1 clears the
+           version) and -confirm-target-version repeats T, then verifies the result.
+
+`
+
 type migration interface {
 	Version() (version uint, dirty bool, err error)
 	Force(version int) error
@@ -40,6 +56,10 @@ func closeMigration(runner migration, stderr io.Writer, redact func(any) string)
 func run(args []string, stdout, stderr io.Writer, factory migrationFactory) int {
 	flags := flag.NewFlagSet("migrate-recovery", flag.ContinueOnError)
 	flags.SetOutput(stderr)
+	flags.Usage = func() {
+		fmt.Fprint(stderr, usage)
+		flags.PrintDefaults()
+	}
 
 	sourceURL := flags.String("source", "", "migration source URL")
 	expectedVersion := flags.Int("expected-version", 0, "dirty version observed during inspection")
@@ -47,6 +67,9 @@ func run(args []string, stdout, stderr io.Writer, factory migrationFactory) int 
 	confirmation := flags.String("confirm-target-version", "", "repeat target version to confirm metadata repair")
 
 	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
 		return 2
 	}
 	if *sourceURL == "" {

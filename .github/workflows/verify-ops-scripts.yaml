@@ -1,0 +1,23 @@
+name: verify-ops-scripts
+
+on:
+  pull_request:
+    paths:
+      - scripts/ops/**
+      - tools/ci/image_migrations.sh
+      - tools/test-services.sh
+      - .github/workflows/verify-ops-scripts.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test operations scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Run each scripts/ops test against disposable services
+        run: for test in scripts/ops/*_test.sh; do "$test" || exit 1; done

@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Stand-in argocd for migration-incident_test.sh. Keeps the Application in $STUB/application.json and its
+# project in $STUB/project.json. A terminated sync reads as Terminating once, then Failed, with a synced
+# Deployment if $STUB/deploy-on-terminate exists. $STUB/fail-terminate, $STUB/fail-sync and $STUB/fail-disable
+# make terminate-op, sync and disable-manual-sync fail; $STUB/fail-proj-get makes the next proj get fail.
+set -euo pipefail
+
+echo "argocd $*" >>"$STUB/calls"
+app=$STUB/application.json project=$STUB/project.json
+update() { jq "${@:2}" "$1" >"$1.new" && mv "$1.new" "$1"; }
+case "$1 $2" in
+  "app get")
+    cat "$app"
+    update "$app" --argjson deploy "$([[ -e $STUB/deploy-on-terminate ]] && echo true || echo false)" 'if .status.operationState.phase == "Terminating" then
+      .status.operationState.phase = "Failed" | if $deploy then .status.operationState.syncResult.resources += [{kind: "Deployment", name: "tadoku-api", status: "Synced"}] else . end
+      else . end'
+    ;;
+  "proj get")
+    [[ ! -e $STUB/fail-proj-get ]] || { rm "$STUB/fail-proj-get"; echo "connection reset" >&2; exit 1; }
+    cat "$project"
+    ;;
+  "app terminate-op")
+    [[ ! -e $STUB/fail-terminate ]] || { echo "permission denied" >&2; exit 1; }
+    update "$app" '.status.operationState.phase = "Terminating"'
+    ;;
+  "app set") [[ "$4 $5" == "--sync-policy none" ]] && update "$app" '.spec.syncPolicy.automated.enabled = false' ;;
+  "proj windows")
+    case $3 in
+      add)
+        shift 4
+        window='{}'
+        while (($#)); do window=$(jq --arg k "${1#--}" --arg v "$2" '.[$k] = (if $k == "applications" then [$v] else $v end)' <<<"$window"); shift 2; done
+        update "$project" --argjson w "$window" '.spec.syncWindows += [$w]'
+        ;;
+      delete) update "$project" "del(.spec.syncWindows[$5])" ;;
+      enable-manual-sync) update "$project" ".spec.syncWindows[$5].manualSync = true" ;;
+      disable-manual-sync)
+        [[ ! -e $STUB/fail-disable ]] || { echo "permission denied" >&2; exit 1; }
+        update "$project" ".spec.syncWindows[$5].manualSync = false" ;;
+    esac
+    ;;
+  "app sync")
+    [[ ! -e $STUB/fail-sync ]] || { echo "sync failed" >&2; exit 1; }
+    update "$app" '.status.operationState = {phase: "Succeeded", syncResult: {resources: [
+      {kind: "Job", name: "tadoku-api-migrate", hookPhase: "Succeeded"}, {kind: "Deployment", name: "tadoku-api", status: "Synced"}]}}'
+    ;;
+  "app wait") ;;
+  "app patch") [[ $5 == json ]] && update "$app" --argjson p "$7" '.spec.syncPolicy = $p[0].value' ;;
+  *) echo "argocd stub: unexpected: $*" >&2; exit 1 ;;
+esac

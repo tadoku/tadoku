@@ -8,10 +8,8 @@ sidebar_position: 4
 
 ## Migrations
 
-Migrations live in `services/tadoku-api/migrations/` as numbered pairs,
-`NNNN_<description>.up.sql` and `NNNN_<description>.down.sql`, using the next
-free number. Each ships as a standalone change; CI rejects mixed or edited
-migrations.
+Each migration in `services/tadoku-api/migrations/` ships as a standalone
+change; CI rejects mixed or edited migrations.
 
 ## Schema design
 

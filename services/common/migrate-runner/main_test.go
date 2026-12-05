@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -130,6 +131,33 @@ func TestRunMigrationFailureFailsAndCloses(t *testing.T) {
 	}
 	if got := stderr.String(); !strings.Contains(got, "migration failed") {
 		t.Errorf("stderr.String() = %q, want containing %q", got, "migration failed")
+	}
+	want := "migrate: recover with: scripts/ops/migration-incident --help\n"
+	if got := stderr.String(); !strings.HasSuffix(got, want) {
+		t.Errorf("stderr.String() = %q, want ending with %q", got, want)
+	}
+}
+
+func TestRunMigrationFailurePrintsConfiguredRecoveryCommand(t *testing.T) {
+	setPostgresEnvironment(t)
+	t.Setenv("MIGRATE_RECOVERY_COMMAND", "scripts/ops/migration-incident --branch r1 collect")
+	var stderr bytes.Buffer
+
+	exitCode := run(
+		[]string{"-source", "file:///migrations", "up"},
+		io.Discard,
+		&stderr,
+		func(string, string) (migration, error) {
+			return &fakeMigration{upErr: errors.New("migration failed")}, nil
+		},
+	)
+
+	if exitCode != 1 {
+		t.Errorf("exitCode = %v, want %v", exitCode, 1)
+	}
+	want := "migrate: recover with: scripts/ops/migration-incident --branch r1 collect\n"
+	if got := stderr.String(); !strings.HasSuffix(got, want) {
+		t.Errorf("stderr.String() = %q, want ending with %q", got, want)
 	}
 }
 

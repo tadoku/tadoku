@@ -1,0 +1,368 @@
+#!/usr/bin/env bash
+# Usage: scripts/ops/migration-incident [--app <argocd-app> | --branch <route>] [--execute] --incident <dir> <command> [options]
+#
+# Recovers a Tadoku API migration that failed and left schema_migrations dirty. Without --execute it only
+# reads: each change to the cluster, Argo CD, the database or PlanetScale is printed instead of run. Every
+# command it runs is appended to <dir>/commands.log, and its output is kept in <dir> as incident evidence.
+# <dir> belongs to the first --app or --branch used with it; use a new directory for every incident.
+#
+# Production is the default: Job tadoku-api-migrate in tdk-prod-tadoku-api, run by the Argo CD Application
+# named with --app, which must deploy to that namespace. --branch <route> targets a development branch's
+# database tadoku-<route> and its failed migrate task Job in tdk-dev-data instead: stop that branch's dev loop
+# first. Branch databases have no provider backup, so branch commands skip the backup checks. If Git manages
+# the Application or its AppProject with self-heal, pause that first, or it reverts the sync policy and window.
+#
+# Steps, in order:
+#   contain      Refuses if the failed sync already applied a Deployment. Terminates a running sync and checks
+#                it stopped, sets the sync policy to none and adds this incident's always-on deny sync window,
+#                which stops automated retries, image-update rollouts and every other sync. Then checks every
+#                Deployment in the namespace is available and no Job Pod is running. Later commands need a
+#                contain --execute that completed all of this.
+#   collect [--accept-missing-evidence]
+#                Saves the failed Job, its Pods and logs, the Application with its operation result and Git
+#                revision, the image digest and the migrations in it, then runs inspect and a read-only query
+#                of the database owner, marker and schema_migrations. Missing logs or migration list fail it
+#                unless accepted; they are listed in <dir>/missing-evidence.txt. Later commands need a
+#                completed collect --execute, and refuse while automated sync is on, this incident's deny
+#                window is missing, the failed Job retries or a Job Pod runs.
+#   backup --database <db> --pscale-branch <branch> --org <org>
+#                Creates a PlanetScale backup of the database's production branch for this incident and
+#                waits until it is listed as successful.
+#                Backups cost money: get the incident owner's approval first. repair and force accept only
+#                this backup's ID. Record the point-in-time recovery window from PlanetScale too; see
+#                docs/docs/operations/identity-recovery.md#database-recovery. If pscale output ever stops
+#                matching (id, state "success"), repair and force refuse: create the Jobs from render-job
+#                with kubectl by hand and record that in the incident.
+#   inspect      Runs migrate-recovery inspect: version=<V> dirty=<true|false>.
+#   (diagnose)   Compare the failed V.up.sql with the database. Classify it as rolled back, completed, partly
+#                applied but repairable, or uncertain; restore an uncertain database, never force it.
+#   repair --sql <file> --backup-id <id> [--non-transactional]
+#                Runs reviewed repair SQL that finishes V or reverses only its partial effects, in one
+#                transaction unless --non-transactional. Keeps the file and its sha256 in <dir>, then reruns
+#                inspect. Repeat every schema and data check afterwards.
+#   force --expected-version V --target-version T --confirm-target-version T --backup-id <id>
+#                Sets schema_migrations to version T, dirty=false, then runs a separate inspect that must
+#                print version=T dirty=false. Only after the physical schema is verified to match T.
+#   (fix forward) Never edit an applied migration: add a new one through a normal pull request.
+#   resume --manual-sync --image <ref@sha256:...> --smoke-url <url> --check-sql <file>
+#                Allows manual sync in this incident's window and syncs once with automated sync still off,
+#                then turns manual sync off again, also on failure, so the command can be rerun. Checks the
+#                sync succeeded with the migration hook before the Deployments (Argo CD runs the hook's wave
+#                first), inspect with that image shows dirty=false, Deployments are available, the smoke URL
+#                answers, the data-integrity SQL succeeds in a read-only transaction and rerunning the
+#                migration prints "no change".
+#   resume --automated
+#                At least 24 hours after the manual sync, restores the Application's sync policy from before
+#                contain and removes this incident's deny window.
+#   render-job <inspect|force|migrate|repair|check|metadata> [--image <ref@sha256:...>] [command options]
+#                Prints the Job a command creates. It runs migrate-recovery (see its -h), the migration or
+#                psql with the failed Job's digest-pinned image, environment, Secret references and migration
+#                source, and has no TTL: keep recovery Jobs and their logs until the incident closes.
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+psql_image=docker.io/library/postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+die() {
+  echo "migration-incident: $*" >&2
+  exit 1
+}
+
+execute=false app='' branch='' incident=''
+while (($#)); do
+  case $1 in
+    -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+    --execute) execute=true ;;
+    --app | --branch | --incident) (($# > 1)) || die "$1 needs a value"; printf -v "${1#--}" %s "$2"; shift ;;
+    -*) die "unknown option $1; see --help" ;;
+    *) break ;;
+  esac
+  shift
+done
+(($#)) || die "missing command; see --help"
+command=$1
+shift
+declare -A opt
+kind=''
+while (($#)); do
+  case $1 in
+    --execute) execute=true ;;
+    --manual-sync | --automated | --non-transactional | --accept-missing-evidence) opt[${1#--}]=true ;;
+    --image | --sql | --check-sql | --backup-id | --database | --pscale-branch | --org | --smoke-url | --expected-version | --target-version | --confirm-target-version)
+      (($# > 1)) || die "$1 needs a value"
+      opt[${1#--}]=$2
+      shift
+      ;;
+    -*) die "unknown option $1; see --help" ;;
+    *) [[ -z $kind ]] || die "unexpected argument $1"; kind=$1 ;;
+  esac
+  shift
+done
+need() { for name; do [[ -n ${opt[$name]:-} ]] || die "$command needs --$name"; done; }
+
+[[ -n $incident ]] || die "--incident <dir> is required"
+dir=$incident
+mkdir -p "$dir"
+if [[ -n $branch ]]; then
+  [[ $branch =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || die "invalid route $branch"
+  [[ -z $app ]] || die "--app and --branch exclude each other"
+  namespace=tdk-dev-data job=''
+else
+  [[ -n $app ]] || die "--app <argocd-application> is required for production"
+  namespace=tdk-prod-tadoku-api job=tadoku-api-migrate
+fi
+target=${branch:+branch=$branch}
+target=${target:-app=$app}
+if [[ -f $dir/target ]]; then
+  [[ $(cat "$dir/target") == "$target" ]] || die "$dir belongs to $(cat "$dir/target"), not $target; use another --incident directory"
+else
+  echo "$target" >"$dir/target"
+fi
+[[ -s $dir/id ]] || od -An -N6 -tx1 /dev/urandom | tr -d ' \n' >"$dir/id"
+window="migration-incident $(cat "$dir/id")"
+
+log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$(printf '%q ' "$@")" >>"$dir/commands.log"; }
+read_() {
+  log "$@"
+  "$@"
+}
+change() {
+  if ! $execute; then
+    echo "dry run, would run: $(printf '%q ' "$@")" >&2
+    return 0
+  fi
+  log "$@"
+  "$@"
+}
+
+failed_job() {
+  if [[ -z $branch ]]; then
+    read_ kubectl -n "$namespace" get job "$job" -o json
+    return
+  fi
+  read_ kubectl -n "$namespace" get jobs -o json | jq --arg db "tadoku-$branch" '
+    [.items[] | select(any(.spec.template.spec.initContainers[]?, .spec.template.spec.containers[]
+      | select(.name == "migrate") | .env[]?; .name == "POSTGRES_DATABASE" and .value == $db))]
+    | sort_by(.metadata.creationTimestamp) | last // error("no migrate Job for \($db)")'
+}
+
+no_job_pods() {
+  local running
+  running=$(read_ kubectl -n "$namespace" get pods -o json | jq -r --arg branch "$branch" --arg job "$(jq -r .metadata.name "$dir/job.json" 2>/dev/null)" '
+    .items[] | select(.status.phase == "Running" or .status.phase == "Pending") | .metadata.labels // {}
+    | select(.["job-name"] and ($branch == "" or .["job-name"] == $job or (.["job-name"] | startswith("tadoku-api-migration-"))))
+    | .["job-name"]')
+  [[ -z $running ]] || die "Job Pods are running; let them finish or stop them first: $running"
+}
+
+# windows <project> sets own_any to the index of this incident's deny window and own_off to it only while it
+# blocks manual syncs too; each is empty without such a window. A failed read stops the command.
+windows() {
+  local project found
+  project=$(read_ argocd proj get "$1" -o json) || die "cannot read Argo CD project $1"
+  found=$(jq -r --arg app "$app" --arg window "$window" '[.spec.syncWindows // [] | to_entries[]
+    | select(.value.kind == "deny" and .value.description == $window and .value.schedule == "* * * * *" and .value.applications == [$app])]
+    | "\(first(.[].key) // "-") \(first(.[] | select((.value.manualSync // false) != true) | .key) // "-")"' <<<"$project") ||
+    die "cannot read the sync windows of Argo CD project $1"
+  read -r own_any own_off <<<"$found"
+  [[ $own_any != - ]] || own_any=''
+  [[ $own_off != - ]] || own_off=''
+}
+
+manual_sync_off() {
+  windows "$1"
+  [[ -z $own_any || -n $own_off ]] || die "manual sync is on for this incident's deny window; turn it off first"
+}
+
+check_application() {
+  jq -e --arg ns "$namespace" '.spec.destination.namespace == $ns' <<<"$1" >/dev/null || die "$app does not deploy to $namespace"
+}
+
+require_contained() {
+  [[ -f $dir/job.json ]] || die "no $dir/job.json; run collect first"
+  jq -e '.spec.backoffLimit == 0' "$dir/job.json" >/dev/null || die "the failed Job retries (backoffLimit is not 0); stop it first"
+  no_job_pods
+  [[ -z $branch ]] || return 0
+  local application
+  application=$(read_ argocd app get "$app" -o json) || die "cannot read $app"
+  check_application "$application"
+  jq -e '.spec.syncPolicy.automated | . == null or .enabled == false' <<<"$application" >/dev/null ||
+    die "$app still syncs automatically; run contain first"
+  jq -e '.status.operationState.phase // "" | . != "Running" and . != "Terminating"' <<<"$application" >/dev/null ||
+    die "a sync of $app is still running"
+  windows "$(jq -r .spec.project <<<"$application")"
+  [[ -n $own_off ]] || die "$app has no deny sync window from this incident; run contain first"
+  [[ -f $dir/contained ]] || die "contain has not completed for $dir; rerun contain --execute"
+}
+
+require_collected() {
+  [[ -f $dir/collected ]] || die "collect has not completed for $dir; run collect --execute"
+}
+
+check_available() {
+  read_ kubectl -n "$namespace" get deployments -o json |
+    jq -e '.items | length > 0 and all((.status.availableReplicas // 0) >= .spec.replicas and (.status.updatedReplicas // 0) == .spec.replicas)' >/dev/null ||
+    die "a Deployment in $namespace is not fully available"
+}
+
+# shellcheck source=scripts/ops/migration-incident-jobs.sh
+source "$root/scripts/ops/migration-incident-jobs.sh"
+# shellcheck source=scripts/ops/migration-incident-backup.sh
+source "$root/scripts/ops/migration-incident-backup.sh"
+
+contain() {
+  [[ -z $branch ]] || die "contain is for production; for a branch, stop its dev loop"
+  local application project deployed
+  application=$(read_ argocd app get "$app" -o json) || die "cannot read $app"
+  check_application "$application"
+  deployed=$(jq -r '.status.operationState.syncResult.resources[]? | select(.kind == "Deployment" and .status == "Synced") | .name' <<<"$application")
+  [[ -z $deployed ]] || die "the failed sync already applied Deployment $deployed, so the old release is gone; handle that rollout first"
+  if $execute; then rm -f "$dir/contained"; fi
+  if $execute && [[ ! -f $dir/application-before.json ]]; then printf '%s\n' "$application" >"$dir/application-before.json"; fi
+  project=$(jq -r .spec.project <<<"$application")
+  manual_sync_off "$project"
+  change argocd app set "$app" --sync-policy none
+  [[ -n $own_off ]] ||
+    change argocd proj windows add "$project" --kind deny --schedule '* * * * *' --duration 1h --applications "$app" --description "$window"
+  if [[ $(jq -r '.status.operationState.phase // ""' <<<"$application") == Running ]]; then
+    change argocd app terminate-op "$app"
+  fi
+  if ! $execute; then
+    echo "dry run: nothing changed; rerun with --execute" >&2
+    return 0
+  fi
+  for _ in $(seq 60); do
+    application=$(read_ argocd app get "$app" -o json) || die "cannot read $app"
+    [[ $(jq -r '.status.operationState.phase // ""' <<<"$application") =~ ^(Running|Terminating)$ ]] || break
+    sleep 2
+  done
+  [[ ! $(jq -r '.status.operationState.phase // ""' <<<"$application") =~ ^(Running|Terminating)$ ]] || die "the sync operation did not stop"
+  deployed=$(jq -r '.status.operationState.syncResult.resources[]? | select(.kind == "Deployment" and .status == "Synced") | .name' <<<"$application")
+  [[ -z $deployed ]] || die "the sync applied Deployment $deployed before it stopped; handle that rollout first"
+  check_available
+  no_job_pods
+  touch "$dir/contained"
+}
+
+collect() {
+  local name image
+  if $execute; then rm -f "$dir/collected" "$dir/missing-evidence.txt"; fi
+  save job.json failed_job
+  require_contained
+  name=$(jq -r .metadata.name "$dir/job.json")
+  local pods
+  pods=$(read_ kubectl -n "$namespace" get pods -l "job-name=$name" -o json)
+  if jq -e '.items | length > 0' <<<"$pods" >/dev/null || [[ ! -s $dir/pods.json ]]; then printf '%s\n' "$pods" >"$dir/pods.json"; fi
+  local missing=()
+  save job.log read_ kubectl -n "$namespace" logs "job/$name" --all-containers || missing+=("Pod logs of job/$name")
+  [[ -n $branch ]] || save application.json read_ argocd app get "$app" -o json
+  image=${opt[image]:-$(jq -r '[.items[].status | .initContainerStatuses[]?, .containerStatuses[]? | select(.name == "migrate") | .imageID
+    | sub("^docker-pullable://"; "") | select(test("@sha256:"))][0] // empty' "$dir/pods.json")}
+  image=${image:-$(cat "$dir/image.txt" 2>/dev/null || true)}
+  [[ -n $image ]] || die "the failed Job's Pods are gone; rerun collect with --image <ref@sha256:...> of the failed release"
+  echo "$image" >"$dir/image.txt"
+  save migrations.txt read_ "$root/tools/ci/image_migrations.sh" "$image" || missing+=("migration list of $image")
+  if ((${#missing[@]})); then
+    printf '%s\n' "${missing[@]}" >"$dir/missing-evidence.txt"
+    [[ ${opt[accept-missing-evidence]:-} == true ]] ||
+      die "missing evidence: ${missing[*]}. Record why in the incident, then rerun with --accept-missing-evidence"
+  fi
+  run_job inspect
+  run_job metadata
+  if $execute; then touch "$dir/collected"; fi
+}
+
+repair() {
+  need sql
+  require_collected
+  require_contained
+  require_backup
+  if $execute; then rm -f "$dir/manual-sync-finished"; fi
+  keep_sql repair "${opt[sql]}"
+  run_job repair
+  run_job inspect
+  echo "Repeat every schema and data check before force." >&2
+}
+
+force() {
+  need expected-version target-version confirm-target-version
+  require_collected
+  require_contained
+  require_backup
+  if $execute; then rm -f "$dir/manual-sync-finished"; fi
+  run_job force
+  $execute || return 0
+  run_job inspect
+  local want=${opt[target-version]}
+  [[ $want != -1 ]] || want=nil
+  grep -qx "version=$want dirty=false" "$last_log" || die "inspect does not show version=$want dirty=false; see $last_log"
+}
+
+# manual_sync runs in a subshell on the left of ||, where errexit is off, so every step fails explicitly.
+manual_sync() {
+  change argocd app sync "$app" || die "argocd app sync failed"
+  change argocd app wait "$app" --operation --health --timeout 1800 || die "argocd app wait failed"
+  $execute || return 0
+  read_ argocd app get "$app" -o json >"$dir/application-after.json" || die "cannot read $app"
+  jq -e --arg job "$job" '.status.operationState.phase == "Succeeded" and (.status.operationState.syncResult.resources // [] | any(
+      .kind == "Job" and .name == $job and .hookPhase == "Succeeded") and any(.kind == "Deployment" and .status == "Synced"))' \
+    "$dir/application-after.json" >/dev/null || die "the sync, its migration hook or its Deployment rollout did not succeed; see $dir/application-after.json"
+  run_job inspect
+  grep -q ' dirty=false$' "$last_log" || die "the database is still dirty; see $last_log"
+  check_available
+  read_ curl -fsS -o /dev/null "${opt[smoke-url]}" || die "smoke check ${opt[smoke-url]} failed"
+  run_job check
+  run_job migrate
+  grep -qx 'no change' "$last_log" || die "rerunning the migration did not print no change; see $last_log"
+}
+
+resume() {
+  [[ -z $branch ]] || die "resume is for production; for a branch, rerun dev up"
+  local project status=0 id
+  require_collected
+  if [[ ${opt[automated]:-} == true ]]; then
+    [[ -f $dir/manual-sync-finished ]] || die "run resume --manual-sync first"
+    local soak=$(($(cat "$dir/manual-sync-finished") + 86400))
+    (($(date +%s) >= soak)) || die "the soak runs until $(date -u -d "@$soak" +%FT%TZ); resume automated sync after it"
+    jq -e '.spec.syncPolicy.automated | . != null and .enabled != false' "$dir/application-before.json" >/dev/null ||
+      echo "warning: $app did not sync automatically before contain either; restoring that policy" >&2
+    project=$(read_ argocd app get "$app" -o json | jq -r .spec.project)
+    manual_sync_off "$project"
+    id=$own_any
+    change argocd app patch "$app" --type json --patch "$(jq -c '[{op: "add", path: "/spec/syncPolicy", value: .spec.syncPolicy}]' "$dir/application-before.json")"
+    if [[ -n $id ]]; then change argocd proj windows delete "$project" "$id"; fi
+    return 0
+  fi
+  [[ ${opt[manual-sync]:-} == true ]] || die "resume needs --manual-sync or --automated"
+  need image smoke-url check-sql
+  require_contained
+  keep_sql check "${opt[check-sql]}"
+  if $execute; then rm -f "$dir/manual-sync-finished"; fi
+  project=$(read_ argocd app get "$app" -o json | jq -r .spec.project)
+  windows "$project"
+  change argocd proj windows enable-manual-sync "$project" "$own_off"
+  trap 'windows "$project"; change argocd proj windows disable-manual-sync "$project" "$own_any"' EXIT
+  (manual_sync) || status=$?
+  trap - EXIT
+  windows "$project"
+  change argocd proj windows disable-manual-sync "$project" "$own_any" ||
+    die "could not turn manual sync off for this incident's deny window; turn it off, then rerun resume --manual-sync"
+  ((status == 0)) || die "resume failed; the deny window stays with manual sync off. Fix the cause, then rerun resume --manual-sync"
+  if $execute; then date +%s >"$dir/manual-sync-finished"; fi
+}
+
+case $command in
+  contain | collect | backup | repair | force | resume) "$command" ;;
+  inspect)
+    require_collected
+    require_contained
+    run_job inspect
+    ;;
+  render-job)
+    case $kind in
+      repair) need sql && keep_sql repair "${opt[sql]}" ;;
+      check) need check-sql && keep_sql check "${opt[check-sql]}" ;;
+    esac
+    render_job "$kind"
+    ;;
+  *) die "unknown command $command; see --help" ;;
+esac

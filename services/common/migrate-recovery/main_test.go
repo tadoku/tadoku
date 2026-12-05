@@ -448,3 +448,21 @@ func TestRejectsUnsupportedCommandBeforeInitialization(t *testing.T) {
 		t.Errorf("stderr.String() = %q, want containing %q", got, "expected command: inspect or force")
 	}
 }
+
+func TestHelpDescribesCommandsAndSucceeds(t *testing.T) {
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+	exitCode := run([]string{"-h"}, &stdout, &stderr, func(string, string) (migration, error) {
+		t.Fatal("factory called for -h")
+		return nil, nil
+	})
+
+	if exitCode != 0 {
+		t.Errorf("exitCode = %v, want 0", exitCode)
+	}
+	for _, want := range []string{"inspect", "force", "-confirm-target-version", "scripts/ops/migration-incident"} {
+		if !strings.Contains(stderr.String(), want) {
+			t.Errorf("help = %q, want containing %q", stderr.String(), want)
+		}
+	}
+}

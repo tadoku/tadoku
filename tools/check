@@ -15,7 +15,7 @@
 # regenerates the OpenAPI bundle and server, the docs API reference, the frontend api-client and sqlc, and
 # fails while the output differs from your checkout. Review and commit the output, then run it again.
 #
-# A pull request labelled migration-move may change applied migrations and bundle them with other files; set
+# A pull request labelled migration-move may only move applied migrations, unchanged and in whole pairs; set
 # MIGRATION_MOVE=true to check one locally. Likewise DB_OBJECT_APPROVED=true mirrors the db-object-approved label,
 # which allows a migration to create a database function, procedure or trigger, and TLA_UNAFFECTED=true the
 # tla-unaffected label, which allows a TLA+ model source change without its model.
@@ -66,7 +66,7 @@ export -f unchanged
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
 run tools/ci/check_standalone_migrations.sh "$base"
-[[ ${MIGRATION_MOVE:-} == true ]] || run tools/ci/check_migration_edits.sh "$base"
+run tools/ci/check_migration_edits.sh "$base"
 if has '^services/tadoku-api/migrations/' && [[ ${DB_OBJECT_APPROVED:-} != true ]]; then
   run "{ git diff -z --name-only --diff-filter=ACMR $base --" \
     "'services/tadoku-api/migrations/*.sql'; git ls-files -z --others --exclude-standard --" \
@@ -107,6 +107,15 @@ fi
 if has '^services/tadoku-api/(spec|e2e/testdata)/|^frontend/(packages/api-client/|package\.json$|pnpm-(workspace|lock)\.yaml$|\.oxlintrc[^/]*\.json$|\.npmrc$)|^\.github/workflows/verify-frontend-api-client\.yaml$'; then
   run "cd frontend && pnpm install --frozen-lockfile && pnpm --filter api-client check:generated" \
     "&& pnpm --filter api-client typecheck && pnpm --filter api-client test"
+fi
+if has '^tools/ci/(check_migrations_deployed|image_migrations)'; then
+  run tools/ci/check_migrations_deployed_test.sh
+fi
+if has '^services/tadoku-api/(sql/|generated/sqlc/|sqlc\.yaml$)'; then
+  run tools/ci/check_migrations_deployed.sh "$base"
+fi
+if has '^scripts/ops/|^tools/ci/image_migrations\.sh$|^tools/test-services\.sh$|^\.github/workflows/verify-ops-scripts\.yaml$'; then
+  run 'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'
 fi
 services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
 [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''

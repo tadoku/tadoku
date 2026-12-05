@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Stand-in pscale for migration-incident_test.sh: backup create returns b1; b0 (an older backup) and b1 show as
+# successful, unless $STUB/fail-backup exists. Only branch main is a production branch.
+set -euo pipefail
+
+echo "pscale $*" >>"$STUB/calls"
+case "$1 $2" in
+  "branch show") jq -n --arg b "$4" '{name: $b, production: ($b == "main")}' ;;
+  "backup create") echo '{"id": "b1", "state": "pending"}' ;;
+  "backup show")
+    [[ ! -e $STUB/fail-backup ]] || { echo '{"id": "b1", "state": "failed"}'; exit 0; }
+    [[ $5 == b0 || $5 == b1 ]] && echo '{"id": "b1", "state": "success"}' || { echo "not found" >&2; exit 1; } ;;
+  *) echo "pscale stub: unexpected: $*" >&2; exit 1 ;;
+esac

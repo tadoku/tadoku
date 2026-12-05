@@ -7,6 +7,7 @@ go_library(
         "crossfile.go",
         "main.go",
         "rules.go",
+        "testrules.go",
     ],
     importpath = "github.com/tadoku/tadoku/tools/ci/gopolicy",
     visibility = ["//visibility:private"],
@@ -25,6 +26,7 @@ go_test(
         "crossfile_test.go",
         "main_test.go",
         "rules_test.go",
+        "testrules_test.go",
     ],
     embed = [":gopolicy_lib"],
 )

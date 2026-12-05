@@ -255,8 +255,10 @@ func TestIdentityStoredAccountEmailChange(t *testing.T) {
 		original := storedEmailCase{stored: " stored@example.test", login: "stored@example.test"}
 		s, tenantKey := newStoredScenario(t, original, "identity-a")
 		cookie := insertStoredSession(t, tenantKey)
-		writeTenantRows(t, tenantKey, `update sessions set authenticated_at = $2
-			where tenant = $3 and user_id = $1`, storedAccountID, fixtureInstant.Add(-2*time.Hour), tenantKey)
+		writeTenantRows(t, tenantKey, `update sessions
+			set authenticated_at = $2
+			where tenant = $3
+			  and user_id = $1`, storedAccountID, fixtureInstant.Add(-2*time.Hour), tenantKey)
 
 		response := s.identityRequest(t, api.handler, "identity-a", "PATCH", "/identity/settings/profile",
 			`{"email":"changed@example.test"}`, cookie, nil)

@@ -84,9 +84,9 @@ func TestScenarioSeedIsConfinedToItsTenant(t *testing.T) {
 	}
 	switched := filepath.Join(t.TempDir(), "switch_tenant.sql")
 	switchScript := fmt.Sprintf(`select set_config('canary.saved', current_setting('tadoku.tenant'), true);
-select set_config('tadoku.tenant', '%s', true);
-delete from sessions;
-select set_config('tadoku.tenant', current_setting('canary.saved'), true);
+		select set_config('tadoku.tenant', '%s', true);
+		delete from sessions;
+		select set_config('tadoku.tenant', current_setting('canary.saved'), true);
 `, activeKey)
 	err := os.WriteFile(switched, []byte(switchScript), 0o644)
 	if err != nil {

@@ -139,10 +139,10 @@ func insertStoredAccount(t *testing.T, tenantKey string, tc storedEmailCase) {
 		insert into users (tenant, id, display_name)
 		values ($6, $1, 'Stored Reader')
 		returning tenant, id
-	)
-	insert into accounts (tenant, user_id, email, email_normalized, password_hash, created_at)
-	select tenant, id, $2, $3, $4, $5
-	from stored_user`, storedAccountID, tc.stored, tc.login, string(hash), storedCreatedAt, tenantKey)
+		)
+		insert into accounts (tenant, user_id, email, email_normalized, password_hash, created_at)
+		select tenant, id, $2, $3, $4, $5
+		from stored_user`, storedAccountID, tc.stored, tc.login, string(hash), storedCreatedAt, tenantKey)
 }
 
 func checkStoredRow(t *testing.T, tenantKey string, tc storedEmailCase, displayName string) {

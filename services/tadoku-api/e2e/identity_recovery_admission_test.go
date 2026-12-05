@@ -127,7 +127,8 @@ func seedSecondRecoveryAccount(t *testing.T, tenantKey string) {
 		insert into accounts (tenant, user_id, email, email_normalized, password_hash, created_at, updated_at)
 		select created.tenant, created.id, 'second@example.test', 'second@example.test',
 			reader.password_hash, created.created_at, created.created_at
-		from created cross join reader`,
+		from created
+		cross join reader`,
 		tenantKey,
 	)
 }

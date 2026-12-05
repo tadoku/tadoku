@@ -139,7 +139,7 @@ test('the last logged language and activity are restored for the next log, and `
   expect(consoleErrors.filter(error => /hydrat/i.test(error))).toEqual([])
 })
 
-test('without browser storage the form starts from its defaults and still saves', async ({ readerContext }) => {
+test('without browser storage the form starts from its defaults, saves, and says it could not remember the choices', async ({ readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const page = await readerContext.newPage()
   await page.addInitScript(() => {
@@ -151,6 +151,7 @@ test('without browser storage the form starts from its defaults and still saves'
   await amountInput(page).fill('5')
   const id = await createLog(page)
   expect((await record(readerContext, id)).amount).toBe(5)
+  await expect(page.getByText("Your log is saved, but we couldn't remember its language and activity for next time.", { exact: false })).toBeVisible()
   expect(errors).toEqual([])
 })
 

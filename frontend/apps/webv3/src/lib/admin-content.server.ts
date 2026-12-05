@@ -123,12 +123,12 @@ const api = {
 } satisfies Record<ContentKind, unknown>
 
 export async function readContentNamespaces(kind: ContentKind): Promise<Read<ContentNamespace[]>> {
-  const namespaces = await api[kind].namespaces().catch(() => undefined)
+  const namespaces = await api[kind].namespaces()
   return namespaces ? { ok: true, data: namespaces } : { ok: false }
 }
 
 export async function readContentList(kind: ContentKind, namespace: string, page: number): Promise<Read<ContentPage>> {
-  const data = await api[kind].list(namespace, page).catch(() => undefined)
+  const data = await api[kind].list(namespace, page)
   if (!data) return { ok: false }
   const items = data.items.filter(each => each !== undefined)
   return { ok: true, data: { items, total: data.total, readAt: Date.now() } }
@@ -141,7 +141,7 @@ export async function readContentItem(kind: ContentKind, namespace: string, id: 
 }
 
 export async function readContentVersions(kind: ContentKind, namespace: string, id: string): Promise<Read<ContentVersion[]>> {
-  const versions = await api[kind].versions(namespace, id).catch(() => undefined)
+  const versions = await api[kind].versions(namespace, id)
   if (!versions) return { ok: false }
   return { ok: true, data: versions.map(({ id, version, title, created_at }) => ({ id, version, title, createdAt: created_at })) }
 }
@@ -152,7 +152,7 @@ export async function readContentVersion(
   id: string,
   versionId: string,
 ): Promise<Read<ContentVersionDetail>> {
-  const version = await api[kind].version(namespace, id, versionId).catch(() => undefined)
+  const version = await api[kind].version(namespace, id, versionId)
   if (!version) return { ok: false }
   return { ok: true, data: { id: version.id, version: version.version, title: version.title, createdAt: version.created_at, body: version.body } }
 }
@@ -171,6 +171,6 @@ export async function writeContent(save: ContentSave): Promise<ContentWriteResul
 }
 
 export async function removeContent(kind: ContentKind, namespace: string, id: string): Promise<ContentWriteResult<null>> {
-  const status = await api[kind].remove(namespace, id).catch(() => undefined)
+  const status = await api[kind].remove(namespace, id)
   return status !== undefined && status >= 200 && status < 300 ? { ok: true, data: null } : { ok: false, reason: refusal(status) }
 }

@@ -42,8 +42,10 @@ export function ContestLogs({ contest, userId, page, filters, pageHref, showPart
     ? viewer.userId
     : undefined
 
-  if (!logs.data) return <p className="mb-0 mt-2 text-metadata leading-160 text-muted" role="status">Loading activity…</p>
-  if (!logs.data.ok) {
+  if (!logs.data && !logs.isError) {
+    return <p className="mb-0 mt-2 text-metadata leading-160 text-muted" role="status">Loading activity…</p>
+  }
+  if (!logs.data?.ok) {
     return (
       <EmptyState
         variant="plain"

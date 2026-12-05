@@ -110,13 +110,7 @@ export function ResolvedCatalogueRoute() {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
       return
     }
-    let id = location.hash.slice(1)
-    try {
-      id = decodeURIComponent(id)
-    } catch {
-      return
-    }
-    document.getElementById(id)?.scrollIntoView?.({ block: 'start' })
+    document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView?.({ block: 'start' })
   }, [location.hash, location.pathname])
 
   if (location.pathname === '/') return <CatalogIndex />

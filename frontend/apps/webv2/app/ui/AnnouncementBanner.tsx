@@ -4,21 +4,21 @@ import { ArrowTopRightOnSquareIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import ReactMarkdown from 'react-markdown'
 import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
+import { toast } from 'react-toastify'
 
 const STORAGE_KEY = 'dismissed_announcements'
 
+// Blocked or unreadable storage reads as nothing dismissed; the next dismissal tells the visitor if it can't be kept.
 function getDismissedIds(): string[] {
   if (typeof window === 'undefined') return []
   try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored) {
-      const parsed = JSON.parse(stored)
-      if (Array.isArray(parsed)) return parsed
-    }
-  } catch {}
-  return []
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
 }
 
 function getPathname(href: string): string {
@@ -26,16 +26,6 @@ function getPathname(href: string): string {
     return new URL(href, window.location.origin).pathname
   } catch {
     return href
-  }
-}
-
-function dismissAnnouncement(id: string) {
-  const dismissed = getDismissedIds()
-  if (!dismissed.includes(id)) {
-    dismissed.push(id)
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(dismissed))
-    } catch {}
   }
 }
 
@@ -47,17 +37,19 @@ export default function AnnouncementBanner() {
   useEffect(() => {
     if (!announcements) return
     const activeIds = new Set(announcements.map(a => a.id))
-    const dismissed = getDismissedIds().filter(id => activeIds.has(id))
-    setDismissedIds(dismissed)
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(dismissed))
-    } catch {}
+    setDismissedIds(getDismissedIds().filter(id => activeIds.has(id)))
   }, [announcements])
 
-  const handleDismiss = useCallback((id: string) => {
-    dismissAnnouncement(id)
-    setDismissedIds(prev => [...prev, id])
-  }, [])
+  // The state holds only running announcements, so storing it forgets dismissals of ones that have ended.
+  const handleDismiss = (id: string) => {
+    const next = [...dismissedIds, id]
+    setDismissedIds(next)
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      toast.warning("We couldn't remember that you closed this announcement, so you may see it again later. Your browser might be blocking this site from saving data.")
+    }
+  }
 
   if (!announcements || announcements.length === 0) {
     return null

@@ -64,7 +64,6 @@ export async function readGettingGoingCleared(userId: string): Promise<boolean> 
   if (account?.status !== 'account' || account.userId !== userId) return false
 
   const profile = await immersionProfileFindByUserId({ ...sessionRequest('immersionProfileFindByUserId'), path: { userId } })
-    .catch(() => undefined)
   if (!profile?.data) return false
 
   const first = new Date(profile.data.created_at).getUTCFullYear()

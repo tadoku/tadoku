@@ -222,7 +222,14 @@ const sessions = join(tmpdir(), 'tadoku-webv3-e2e-sessions')
 /** The file that holds `key`'s state for this host, shared by every worker and run on the machine. */
 const stateFile = (key: string) => join(sessions, `${createHash('sha256').update(`${webv3}\n${key}`).digest('hex').slice(0, 16)}.json`)
 
-const readState = <T>(file: string) => readFile(file, 'utf8').then(text => JSON.parse(text) as T, () => undefined)
+// No file yet means no stored state; any other read failure is a broken machine the run should report.
+const readState = <T>(file: string) => readFile(file, 'utf8').then(
+  text => JSON.parse(text) as T,
+  (error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined
+    throw error
+  },
+)
 
 async function writeState(file: string, state: unknown) {
   await mkdir(sessions, { recursive: true, mode: 0o700 })

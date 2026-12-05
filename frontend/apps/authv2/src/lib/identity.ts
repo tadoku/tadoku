@@ -229,11 +229,7 @@ export function continuation(raw: unknown, origin: string): string | undefined {
   const authority = /^https:\/\/([^/?#]*)/iu.exec(raw)?.[1]?.toLowerCase()
   if (!authority || !allowedHost.test(authority)) return
   if (new TextEncoder().encode(`${origin}/?edit=password&return_to=`).length + queryEscapedLength(raw) > 2048) return
-  try {
-    if (new URL(raw).hostname === authority) return raw
-  } catch {
-    return
-  }
+  if (URL.canParse(raw) && new URL(raw).hostname === authority) return raw
 }
 
 export function withReturnTo(path: string, destination: string | undefined) {

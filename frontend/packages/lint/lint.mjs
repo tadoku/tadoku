@@ -25,7 +25,9 @@ for (const file of selection.stdout.split('\n').filter(Boolean)) {
     let message
     if (!rules.length) message = 'Name the rules being suppressed; blanket disables are forbidden.'
     else if (description.join('--').trim().length < 10) message = 'Lint suppressions need -- followed by a concrete reason.'
-    else if (rules.includes('paper/no-effect') && directive[1] !== 'disable-next-line') {
+    else if (rules.some(rule => rule.endsWith('no-swallowed-errors'))) {
+      message = 'Swallowed errors cannot be suppressed; handle the error, report it or let it reach a caller that does.'
+    } else if (rules.includes('paper/no-effect') && directive[1] !== 'disable-next-line') {
       message = 'Effect and timer exceptions must use disable-next-line for the reviewed call only.'
     }
     if (message) {

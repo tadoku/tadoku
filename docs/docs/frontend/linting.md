@@ -1,6 +1,6 @@
 ---
 title: Frontend linting
-description: Oxlint commands, rule ownership, type-aware coverage, effect exceptions and the CLI acceptance checks.
+description: Oxlint commands, rule ownership, swallowed errors, type-aware coverage, effect exceptions and the CLI acceptance checks.
 ---
 
 # Frontend linting
@@ -38,6 +38,8 @@ supplies the deprecated React API rule. These plugins run inside Oxlint; ESLint
 is not a second lint command. Plugin peer dependencies may still install ESLint.
 `frontend/scripts/lint-compat.mjs` preserves legacy octal and duplicate-parameter
 checks in CommonJS, where the parser permits syntax that modules reject.
+`frontend/packages/lint/plugin.mjs` holds Tadoku's own rules, under the `tadoku`
+prefix.
 Next's duplicate Head rule applies to custom document files, where Next owns
 that constraint. Route files retain their framework export exemption from the
 refresh rule. Webv3 imports Zod through its configured adapter.
@@ -71,6 +73,29 @@ Oxlint before running the rules. This separate check rejects blanket disables
 and file-level effect exceptions even when a directive disables lint rules.
 The language server reports rule violations; the package command additionally
 enforces this suppression policy.
+
+## Swallowed errors
+
+`tadoku/no-swallowed-errors`, from `frontend/packages/lint/plugin.mjs`, rejects
+code that drops an error unseen in every handwritten frontend file except tests:
+
+- a `catch` block with no statements other than `console` calls and a bare
+  `return`, counting a block of only comments as empty;
+- an inline promise rejection handler, in `.catch` or as `.then`'s second
+  argument, that does nothing, only calls `console`, or returns `undefined`,
+  `void 0`, `null` or `{}`.
+
+Logging to the console is not handling: visitors don't read it and nothing
+collects it. When something the user did fails or doesn't stick, tell them in
+plain words what happened and what it means for them, without error codes or
+jargon. A failure the page shows as unavailable belongs in the state the page
+renders. A failure that only loses part of an action, such as blocked browser
+storage, gets a warning toast: Paper's `useToast` in Paper applications, or
+`react-toastify` in webv2. A read of a stored preference may fall back to its
+default when the write that stores it tells the user. Otherwise rethrow, or let
+the error reach a caller that handles it.
+`tadoku-lint` rejects any directive that disables this rule.
+`eslint/no-empty` covers other empty blocks.
 
 ## Type-aware checks
 

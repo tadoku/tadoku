@@ -137,10 +137,11 @@ export function useChangeRole() {
 export function useFileDeletion() {
   const queryClient = useQueryClient()
   return async (request: DeletionRequest): Promise<DeletionOutcome> => {
-    const answer: DeletionOutcome | Response | undefined = await fileDeletion({ data: request }).catch(() => undefined)
-    const outcome: DeletionOutcome = answer === undefined || answer instanceof Response
-      ? { kind: 'refused', reason: unanswered(answer) }
-      : answer
+    const outcome = await fileDeletion({ data: request }).then(
+      (answer: DeletionOutcome | Response): DeletionOutcome =>
+        answer instanceof Response ? { kind: 'refused', reason: unanswered(answer) } : answer,
+      (failure: unknown): DeletionOutcome => ({ kind: 'refused', reason: unanswered(failure) }),
+    )
     if (outcome.kind === 'filed') {
       await Promise.all([usersKey, userCountKey].map(queryKey => queryClient.invalidateQueries({ queryKey })))
     }

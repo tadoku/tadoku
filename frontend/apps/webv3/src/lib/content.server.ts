@@ -22,7 +22,7 @@ const purify = createDOMPurify(new JSDOM('').window)
  * reserves for administrators is refused, which is no published item for a visitor either.
  */
 async function find<T, R>(request: Promise<{ data?: T; response?: Response }>, parse: (data: T) => R | undefined): Promise<Content<R>> {
-  const answer = await request.catch(() => undefined)
+  const answer = await request
   if (answer?.response && [401, 403, 404].includes(answer.response.status)) return { kind: 'not-found' }
 
   const data = answer?.data === undefined ? undefined : parse(answer.data)

@@ -243,13 +243,9 @@ export function ExampleCanvas({
                   event.preventDefault()
                   const href = link.getAttribute('href')!
                   if (href.startsWith('#')) {
-                    try {
-                      link.ownerDocument
-                        .getElementById(decodeURIComponent(href.slice(1)))
-                        ?.scrollIntoView?.({ block: 'nearest' })
-                    } catch {
-                      /* A malformed example fragment has no scroll target. */
-                    }
+                    link.ownerDocument
+                      .getElementById(decodeURIComponent(href.slice(1)))
+                      ?.scrollIntoView?.({ block: 'nearest' })
                   }
                 }}
               >

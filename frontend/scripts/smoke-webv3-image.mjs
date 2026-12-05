@@ -14,15 +14,18 @@ await mkdir(artifacts, { recursive: true })
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim()
 const run = promisify(execFile)
 async function waitForHealth(base) {
+  let last = 'no answer'
   for (let attempt = 0; attempt < 60; attempt++) {
     try {
-      if ((await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(2_000) })).ok) return
-    } catch {
-      // Connection failures are expected until the container becomes healthy.
+      const response = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(2_000) })
+      if (response.ok) return
+      last = `status ${response.status}`
+    } catch (error) {
+      last = error.cause?.code ?? error.message
     }
     await new Promise(resolve => setTimeout(resolve, 500))
   }
-  assert.fail('Standalone container did not become healthy')
+  assert.fail(`Standalone container did not become healthy; the last check got ${last}`)
 }
 
 async function checkRuntimeLinks(base, cases) {

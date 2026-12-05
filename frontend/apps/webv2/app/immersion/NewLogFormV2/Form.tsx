@@ -10,6 +10,7 @@ import {
 import { useOngoingContestRegistrations } from '@app/immersion/contest-api'
 import { useScorePreview } from '@app/immersion/scoring-api'
 import { useRouter } from 'next/router'
+import { toast } from 'react-toastify'
 import { routes } from '@app/common/routes'
 import {
   filterUnits,
@@ -111,7 +112,11 @@ export const LogFormV2 = ({
 
   const router = useRouter()
   const createLogMutation = useCreateLogV2(log => {
-    storeLastLoggedPreferences(log.language.code, log.activity.id)
+    try {
+      storeLastLoggedPreferences(log.language.code, log.activity.id)
+    } catch {
+      toast.warning("Your log is saved, but we couldn't remember its language and activity for next time. Your browser might be blocking this site from saving data.")
+    }
 
     const hasRegistrations =
       registrations.data &&

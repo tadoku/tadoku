@@ -3,6 +3,7 @@ const LAST_LOGGED_ACTIVITY_STORAGE_KEY = 'log-form-v2:last-logged-activity'
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
+// Blocked storage reads as nothing remembered; saving a log then says the choices couldn't be remembered.
 const getLocalStorage = (): StorageLike | undefined => {
   if (typeof window === 'undefined') {
     return undefined
@@ -43,20 +44,12 @@ export const getLastLoggedActivityId = (
   )
 }
 
+/** Throws when the browser blocks storage. */
 export const storeLastLoggedPreferences = (
   languageCode: string,
   activityId: number,
-  storage: StorageLike | undefined = getLocalStorage(),
+  storage: StorageLike = window.localStorage,
 ) => {
-  if (storage === undefined) {
-    return
-  }
-
-  try {
-    storage.setItem(LAST_LOGGED_LANGUAGE_STORAGE_KEY, languageCode)
-  } catch {}
-
-  try {
-    storage.setItem(LAST_LOGGED_ACTIVITY_STORAGE_KEY, activityId.toString())
-  } catch {}
+  storage.setItem(LAST_LOGGED_LANGUAGE_STORAGE_KEY, languageCode)
+  storage.setItem(LAST_LOGGED_ACTIVITY_STORAGE_KEY, activityId.toString())
 }

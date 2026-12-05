@@ -4,7 +4,10 @@ import type { LastLogged } from './log-draft'
 const languageKey = 'log-form-v2:last-logged-language'
 const activityKey = 'log-form-v2:last-logged-activity'
 
-/** The browser's remembered choices; nothing when storage is unavailable. Read it only after hydration. */
+/**
+ * The browser's remembered choices; nothing when storage is blocked, since saving a log then says it couldn't
+ * remember them. Read it only after hydration.
+ */
 export function readLastLogged(): LastLogged {
   try {
     return { languageCode: localStorage.getItem(languageKey), activityId: localStorage.getItem(activityKey) }
@@ -13,12 +16,8 @@ export function readLastLogged(): LastLogged {
   }
 }
 
-/** Remembers a saved log's language and activity. Unavailable storage is ignored. */
+/** Remembers a saved log's language and activity. Throws when the browser blocks storage. */
 export function rememberLastLogged(languageCode: string, activityId: number) {
-  try {
-    localStorage.setItem(languageKey, languageCode)
-    localStorage.setItem(activityKey, String(activityId))
-  } catch {
-    // The form works without remembered choices.
-  }
+  localStorage.setItem(languageKey, languageCode)
+  localStorage.setItem(activityKey, String(activityId))
 }

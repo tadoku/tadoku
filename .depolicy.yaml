@@ -94,7 +94,11 @@ policies:
       rules:
         - use: language-dependencies
         - id: infrastructure-dependencies
-          allow: [local:services/tadoku-api/infra/..., local:services/tadoku-api/internal/..., local:services/tadoku-api/features/identity]
+          allow:
+            - local:services/tadoku-api/infra/...
+            - local:services/tadoku-api/internal/...
+            - local:services/tadoku-api/features/identity
+            - local:services/tadoku-api/generated/openapi/emailrender
 
   - id: generated
     packages: [local:services/tadoku-api/generated/...]

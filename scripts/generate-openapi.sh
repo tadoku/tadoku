@@ -98,4 +98,8 @@ cat "$bundle" >"$SPEC/openapi.yaml"
     -config "$SPEC/callback-server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/callback/api.gen.go" \
     "$SPEC/openapi.yaml"
+  bazel run --lockfile_mode=error @com_github_oapi_codegen_oapi_codegen_v2//cmd/oapi-codegen -- \
+    -config "$SPEC/emailrender-client-codegen.yaml" \
+    -o "$API_ROOT/services/tadoku-api/generated/openapi/emailrender/api.gen.go" \
+    "$API_ROOT/services/tadoku-email/spec/openapi.yaml"
 )

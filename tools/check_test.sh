@@ -38,6 +38,8 @@ case_ "client codegen config" services/tadoku-api/spec/x-client-codegen.yaml "ge
 case_ "called service spec" services/tadoku-email/spec/openapi.yaml "generate-openapi" "generate-sqlc"
 case_ "tla model" services/tadoku-api/spec/tla/X.tla "bazel test" "generate-openapi"
 case_ "generated openapi client" services/tadoku-api/generated/openapi/x/api.gen.go "generate-openapi" "generate-sqlc"
+case_ "pgxcompat sqlc fixture" services/tadoku-api/infra/postgres/testdata/sqlc/queries.sql "generate-sqlc,infra/postgres/internal/pgxcompat" "pnpm"
+case_ "hand edit to generated sqlc" services/tadoku-api/generated/sqlc/logs/x.go "generate-sqlc" "pnpm"
 case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build" "bazel test,docs-check"
 case_ "docs page" docs/docs/page.md "docs-check,pnpm build" "bazel test,pnpm lint"
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"

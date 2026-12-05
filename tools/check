@@ -36,8 +36,8 @@ fi
 if has '^docs/'; then
   run "cd docs && pnpm install --frozen-lockfile && pnpm build"
 fi
-if has '^services/tadoku-api/(sql|migrations)/|(^|/)sqlc\.yaml$'; then
-  run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated
+if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/testdata/sqlc)/|(^|/)sqlc\.yaml$'; then
+  run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated services/tadoku-api/infra/postgres/internal/pgxcompat
 fi
 if has '^services/tadoku-api/spec/(openapi/|[^/]+-codegen\.yaml$)|^services/[^/]+/spec/openapi\.yaml$|^services/tadoku-api/generated/openapi/|^tools/oapi-codegen/|^scripts/generate-openapi\.sh$'; then
   run unchanged ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi

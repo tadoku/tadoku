@@ -24,13 +24,13 @@ type Sender interface {
 	Send(ctx context.Context, id uuid.UUID, recipient, subject, text string, html *string) (string, error)
 }
 
-// Render returns a nil html for a plain-text render. Every error is retryable.
+// Every Render error is retryable.
 type Renderer interface {
 	Render(
 		ctx context.Context,
 		template string,
 		params map[string]string,
-	) (subject, text string, html *string, err error)
+	) (subject, text, html string, err error)
 }
 
 type Service struct {
@@ -39,12 +39,9 @@ type Service struct {
 	renderer   Renderer
 }
 
-// A nil sender holds every email. Supply a sender only in deployments that enable delivery. A nil renderer renders
-// the plain-text fallback.
+// A nil sender holds every email. Supply a sender only in deployments that enable delivery. A nil renderer fails
+// every send attempt of an email that has no content, so supply one wherever emails are sent.
 func NewService(repository *Repository, sender Sender, renderer Renderer) *Service {
-	if renderer == nil {
-		renderer = textRenderer{}
-	}
 	return &Service{repository: repository, sender: sender, renderer: renderer}
 }
 
@@ -58,17 +55,11 @@ func (s *Service) Write(ctx postgres.TxContext, message mail.Message) (WriteResu
 		return WriteResult{}, err
 	}
 
-	subject, body, _, err := textRenderer{}.Render(ctx, string(message.Template), message.Params)
-	if err != nil {
-		return WriteResult{}, err
-	}
-
 	row := Email{
 		ID:        uuidx.New(ctx),
 		Template:  message.Template,
 		Recipient: message.Recipient,
 		Params:    maps.Clone(message.Params),
-		Text:      &Content{Subject: subject, Text: body},
 		Delivery:  Pending{},
 		CreatedAt: timex.Now(ctx),
 	}
@@ -164,12 +155,14 @@ func (s *Service) SendAttempt(ctx context.Context, id uuid.UUID, final bool) err
 	}
 
 	if row.Content == nil {
-		var rendered Content
-		rendered.Subject, rendered.Text, rendered.HTML, err = s.renderer.Render(ctx, string(row.Template), row.Params)
+		if s.renderer == nil {
+			return s.fail(ctx, id, final, errx.NewUnavailableError("email renderer missing", nil))
+		}
+		subject, text, html, err := s.renderer.Render(ctx, string(row.Template), row.Params)
 		if err != nil {
 			return s.fail(ctx, id, final, err)
 		}
-		if err := s.repository.insertContent(ctx, id, rendered); err != nil {
+		if err := s.repository.insertContent(ctx, id, Content{Subject: subject, Text: text, HTML: &html}); err != nil {
 			return err
 		}
 

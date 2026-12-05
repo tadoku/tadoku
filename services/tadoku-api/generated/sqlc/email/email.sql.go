@@ -14,7 +14,6 @@ import (
 const find = `-- name: Find :one
 select e.id, e.tenant, e.template, e.recipient, e.params, e.created_at,
   e.status, e.sent_at, e.provider_message_id, e.error, e.recipient_user_id,
-  e.subject as legacy_subject, e.body as legacy_body,
   c.subject, c.text, c.html
 from emails as e
 left join email_contents as c
@@ -35,8 +34,6 @@ type FindRow struct {
 	ProviderMessageID pgtype.Text
 	Error             pgtype.Text
 	RecipientUserID   pgtype.UUID
-	LegacySubject     string
-	LegacyBody        string
 	Subject           pgtype.Text
 	Text              pgtype.Text
 	Html              pgtype.Text
@@ -57,8 +54,6 @@ func (q *Queries) Find(ctx context.Context, id pgtype.UUID) (FindRow, error) {
 		&i.ProviderMessageID,
 		&i.Error,
 		&i.RecipientUserID,
-		&i.LegacySubject,
-		&i.LegacyBody,
 		&i.Subject,
 		&i.Text,
 		&i.Html,
@@ -93,16 +88,14 @@ func (q *Queries) Finish(ctx context.Context, arg FinishParams) error {
 }
 
 const insert = `-- name: Insert :exec
-insert into emails (id, template, recipient, subject, body, params, created_at, recipient_user_id)
-values ($1, $2, $3, $4, $5, $6, $7, $8)
+insert into emails (id, template, recipient, params, created_at, recipient_user_id)
+values ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertParams struct {
 	ID              pgtype.UUID
 	Template        string
 	Recipient       string
-	Subject         string
-	Body            string
 	Params          []byte
 	CreatedAt       pgtype.Timestamptz
 	RecipientUserID pgtype.UUID
@@ -113,8 +106,6 @@ func (q *Queries) Insert(ctx context.Context, arg InsertParams) error {
 		arg.ID,
 		arg.Template,
 		arg.Recipient,
-		arg.Subject,
-		arg.Body,
 		arg.Params,
 		arg.CreatedAt,
 		arg.RecipientUserID,
@@ -148,7 +139,6 @@ func (q *Queries) InsertContent(ctx context.Context, arg InsertContentParams) er
 const list = `-- name: List :many
 select e.id, e.tenant, e.template, e.recipient, e.params, e.created_at,
   e.status, e.sent_at, e.provider_message_id, e.error, e.recipient_user_id,
-  e.subject as legacy_subject, e.body as legacy_body,
   c.subject, c.text, c.html
 from emails as e
 left join email_contents as c
@@ -186,8 +176,6 @@ type ListRow struct {
 	ProviderMessageID pgtype.Text
 	Error             pgtype.Text
 	RecipientUserID   pgtype.UUID
-	LegacySubject     string
-	LegacyBody        string
 	Subject           pgtype.Text
 	Text              pgtype.Text
 	Html              pgtype.Text
@@ -222,8 +210,6 @@ func (q *Queries) List(ctx context.Context, arg ListParams) ([]ListRow, error) {
 			&i.ProviderMessageID,
 			&i.Error,
 			&i.RecipientUserID,
-			&i.LegacySubject,
-			&i.LegacyBody,
 			&i.Subject,
 			&i.Text,
 			&i.Html,

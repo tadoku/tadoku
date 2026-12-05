@@ -22,9 +22,10 @@ lower.
 ## Email delivery
 
 The settings are in `services/tadoku-api/cmd/tadoku-worker/email.go`.
-`WORKER_EMAIL_RENDERER_URL` is the base URL of `tadoku-email`, and
-`WORKER_EMAIL_RENDERER_TIMEOUT` (default `5s`) bounds each render call. With no
-URL, the worker renders the Go plain-text fallback; see
+`WORKER_EMAIL_RENDERER_URL`, the base URL of `tadoku-email`, is required: the
+worker does not start without an absolute `http` or `https` URL, because every
+tenant's email is rendered before it is held or sent.
+`WORKER_EMAIL_RENDERER_TIMEOUT` (default `5s`) bounds each render call; see
 [Retained email](./email.md#render-on-the-first-send-attempt).
 Production manifests and the namespace-local Secret prerequisite belong in
 `tadoku-argocd`; the maintainer controls activation. See

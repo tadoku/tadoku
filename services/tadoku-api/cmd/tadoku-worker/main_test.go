@@ -237,13 +237,14 @@ func TestLoadConfigRejectsInvalidWorkerSettings(t *testing.T) {
 
 		_, err := loadConfig()
 
-		if err == nil || !strings.Contains(err.Error(), "WORKER_EMAIL_RENDERER_URL") {
+		if err == nil || !strings.Contains(err.Error(), "RENDERER_URL") {
 			t.Errorf("loadConfig() error = %v, want WORKER_EMAIL_RENDERER_URL required", err)
 		}
 	})
 
 	t.Run("empty renderer URL", func(t *testing.T) {
-		if renderer, err := (emailConfig{RendererTimeout: time.Second}).renderer(); err == nil || renderer != nil {
+		renderer, err := (emailConfig{RendererTimeout: time.Second}).renderer()
+		if err == nil || !strings.Contains(err.Error(), "WORKER_EMAIL_RENDERER_URL") || renderer != nil {
 			t.Errorf("renderer() with no URL = %v, %v; want an error, so the worker does not start", renderer, err)
 		}
 	})

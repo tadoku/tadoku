@@ -769,12 +769,12 @@ type EmailList struct {
 
 // EmailMessage defines model for EmailMessage.
 type EmailMessage struct {
-	// Body The plain-text part, or before rendering the plain-text message written with the email.
+	// Body The rendered plain-text part. Absent until the email is rendered.
 	Body      *string                   `json:"body,omitempty"`
 	CreatedAt time.Time                 `json:"created_at"`
 	Error     nullable.Nullable[string] `json:"error"`
 
-	// Html The HTML part. Absent until the email is rendered, and for a plain-text render.
+	// Html The rendered HTML part. Absent until the email is rendered, and for content stored by the retired plain-text fallback.
 	Html              *string                      `json:"html,omitempty"`
 	Id                openapi_types.UUID           `json:"id"`
 	Params            map[string]string            `json:"params"`
@@ -783,7 +783,7 @@ type EmailMessage struct {
 	SentAt            nullable.Nullable[time.Time] `json:"sent_at"`
 	Status            EmailStatus                  `json:"status"`
 
-	// Subject The rendered subject, or before rendering the plain-text subject written with the email.
+	// Subject The rendered subject. Absent until the email is rendered.
 	Subject  *string `json:"subject,omitempty"`
 	Template string  `json:"template"`
 	Tenant   string  `json:"tenant"`

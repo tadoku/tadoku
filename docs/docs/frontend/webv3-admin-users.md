@@ -27,7 +27,7 @@ current from the path. Tab links keep the list's `?q=` and `?page=` and drop the
 open tab's own `?filter=` and `?tabPage=`. A tab with filters shows them as
 pills under the tab bar through `UserTabFilters` in
 `frontend/apps/webv3/src/components/AdminUserFilters.tsx`, each labelled with
-its count once it is read. A tab's route
+its count once it is read, and touch-sized below `sm`. A tab's route
 spreads `userTabSearch` from `frontend/apps/webv3/src/lib/admin-user-tabs.ts`,
 which parses `?filter=`, whose first filter is the default, and `?tabPage=`,
 falls back to the defaults on unknown values and leaves defaults out of the
@@ -55,7 +55,14 @@ so.
   JavaScript records authv2's address as its IP. Narrower than
   the `panel` container each sign-in stacks as two lines, its address on the
   second.
-- **Audit log** shows a placeholder.
+- **Audit log** is one timeline of the moderation actions on the user and by
+  them, newest first, from `GET /profile/users/{id}/audit-events`: bans,
+  unbans, account deletion requests, log detachments and an administrator's
+  email reads. Each entry shows the action's icon, what happened, who did it
+  and when, and the reason as a quote. An action on another user names them
+  and links to their page; a user whose deletion has completed shows as a
+  deleted user. Its filters are All, Bans for bans and unbans, and Deletion for
+  deletion requests, each with its count of the user's events.
 
 The inspector stays beside every tab. Its Access row shows Active, Banned or
 Administrator, with Ban… or Unban…, which opens a dialog that asks for a reason
@@ -69,11 +76,8 @@ describes. Administrators get neither action.
 `frontend/apps/webv3/e2e/admin-users.spec.ts` covers listing, search and
 paging, the rail the users pages keep without changing the stored choice,
 opening a user with the list's search and page kept, an unknown user, the
-administrator's own account, a ban and its lifting on a newly registered
-account, whose pages show the suspended screen in between, the deletion form
-refusing another address and then filing that account's deletion, and the list
-and a user as separate pages on a phone. The ban journey also checks that
-account's Logs and Contests tabs' empty states.
+administrator's own account, and the list and a user as separate pages on a
+phone.
 
 `frontend/apps/webv3/e2e/admin-user-tabs.spec.ts` covers a user's tabs: each at
 its own address under the same header and inspector, the current tab after a
@@ -93,3 +97,16 @@ listed with that browser, OS and raw user agent as a table and stacked; a page
 past the end across a reload; the second page of Field Reader 2's seeded
 sign-ins with the list's search kept across a reload, including one without an
 address or user agent; an empty tab; and its loading rows and failed read.
+
+`frontend/apps/webv3/e2e/admin-user-audit.spec.ts` covers the ban journey and
+the Audit log tab. On a newly registered account it checks the Logs and
+Contests tabs' and every audit filter's empty state, a ban and its lifting,
+whose pages show the suspended screen in between, each joining the open Audit
+log tab without a reload, with Dev Admin, the UTC minute and the quoted reason,
+also on a phone; Dev Admin's own log linking to the account, two pages of
+further bans with the second across a reload, a page past the end of a full and
+of an empty filter, and then the deletion form refusing another address and
+filing that account's deletion. On Dev Reader it checks an unknown filter, a
+picked filter opening at its first page across a reload, the pills on a phone,
+the loading rows and failed read, loading rows while another filter loads, also
+after a read the API failed, and a refused read closing the admin pages.

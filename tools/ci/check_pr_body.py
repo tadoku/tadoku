@@ -11,11 +11,12 @@ Checks a pull request's title and body against its diff (base..merge) and its he
   Logs/created, named under "## Golden changes" with the intended contract change.
 - A change to .depolicy.yaml or a BUILD visibility line has an "## Import boundaries" section that explains
   the new dependency direction.
-- A runtime change (services/, frontend apps and UI packages; not tests, docs or BUILD files) has the
-  "## Verification" block of .agents/skills/verify-tadoku/references/pr-evidence.md: the tested commit in
-  backticks, a Check | Result | Proof table, a "> [!WARNING]" coverage-limits alert and the branch URLs it
-  used (*.tadoku.dev.lab or *.preview.tadoku.app, never localhost). Runtime files may not change after the
-  tested commit. A frontend runtime change links at least two GitHub attachments: its states before and after.
+- A runtime change (services/, frontend apps and UI packages; not tests, docs or BUILD files) has a
+  "## Verification" section naming the tested commit in backticks, with one line or table row per check and its
+  result. Runtime files may not change after the tested commit. A frontend change (an app, paper-ui or ui) needs
+  the full block of .agents/skills/verify-tadoku/references/pr-evidence.md instead: a Check | Result | Proof table,
+  a "> [!WARNING]" coverage-limits alert, the branch URLs it used (*.tadoku.dev.lab or *.preview.tadoku.app, never
+  localhost) and at least two GitHub attachments, its states before and after.
 """
 
 import hashlib
@@ -192,30 +193,40 @@ def check_verification(body, base, head, changed):
     runtime = [path for path in changed if RUNTIME.match(path) and not NOT_RUNTIME.search(path)]
     if not runtime:
         return []
+    frontend = any(UI.match(path) for path in runtime)
     proof = section(body, "Verification")
     if proof is None:
-        return [f"Runtime files changed ({runtime[0]}...), so the body needs the \"## Verification\" block that "
-                f"{EVIDENCE} describes: the tested commit, a Check | Result | Proof table with the user action, "
-                "visible result, persisted effect and the empty, failure or permission state, a \"> [!WARNING]\" "
-                "coverage-limits alert, and the branch URLs it used."]
+        if not frontend:
+            return [f"Runtime files changed ({runtime[0]}...), so the body needs a \"## Verification\" section with the "
+                    "tested commit in backticks and one line per check with its result."]
+        return [f"Frontend runtime files changed ({next(p for p in runtime if UI.match(p))}...), so the body needs the "
+                f"\"## Verification\" block that {EVIDENCE} describes: the tested commit, a Check | Result | Proof "
+                "table with the user action, visible result, persisted effect and the empty, failure or permission "
+                "state, a \"> [!WARNING]\" coverage-limits alert, and the branch URLs it used."]
     errors = []
     table = re.search(r"^\|\s*Check\s*\|\s*Result\s*\|\s*Proof\s*\|.*\n\|[\s:|-]+\|\s*\n((?:\|.*\n?)+)", proof, re.M)
     rows = [[cell.strip() for cell in row.strip().strip("|").split("|")] for row in (table[1] if table else "").splitlines()]
-    if not rows or any(len(row) < 3 or not all(row[:3]) for row in rows):
+    filled = bool(rows) and all(len(row) >= 3 and all(row[:3]) for row in rows)
+    if not frontend:
+        if not re.search(r"^\s*(?:[-*]|\d+\.)\s+\S|^\|[\s:|-]+\|\s*\n\|.*[^\s|]", proof, re.M):
+            errors.append("## Verification needs one line per check with its result, such as "
+                          "- `bazel test //services/tadoku-api/...`: passed.")
+    elif not filled:
         errors.append("## Verification needs a | Check | Result | Proof | table, one filled row per check, failures "
                       "and skips included.")
-    if not re.search(r"^> \[!WARNING\]\s*\n>.*\S", proof, re.M):
-        errors.append("## Verification needs a \"> [!WARNING]\" alert naming what was not verified (or none).")
     hosts = {host(url) for url in re.findall(r"https?://(?:\[[^\]\s]*\])?[^\s)<>\]\"'`]*", proof)}
-    if not any(host.endswith(BRANCH_HOSTS) for host in hosts) or any(map(local, hosts)):
+    if frontend and not re.search(r"^> \[!WARNING\]\s*\n>.*\S", proof, re.M):
+        errors.append("## Verification needs a \"> [!WARNING]\" alert naming what was not verified (or none).")
+    if frontend and (not any(host.endswith(BRANCH_HOSTS) for host in hosts) or any(map(local, hosts))):
         errors.append("## Verification must link the branch URLs it used (*.tadoku.dev.lab or *.preview.tadoku.app) "
                       "and no localhost URL: verify through dev url with the real login, gateway and API, no mocks.")
     named = re.findall(r"`([0-9a-f]{7,40})`", proof)
-    if not named:
+    commits = (os.environ.get("PR_COMMITS") or git("rev-list", f"{base}..{head}").stdout).split()
+    tested = next((name for name in named + re.findall(r"\b[0-9a-f]{7,40}\b", proof)
+                   if any(commit.startswith(name) for commit in commits)), named[0] if named else None)
+    if not tested:
         errors.append("## Verification names no tested commit; put its SHA in backticks.")
     else:
-        commits = (os.environ.get("PR_COMMITS") or git("rev-list", f"{base}..{head}").stdout).split()
-        tested = next((name for name in named if any(commit.startswith(name) for commit in commits)), named[0])
         matches = [commit for commit in commits if commit.startswith(tested)]
         sha = matches[0] if len(matches) == 1 else tested
         if len(matches) != 1:
@@ -226,7 +237,7 @@ def check_verification(body, base, head, changed):
             if later:
                 errors.append(f"Runtime files changed after the tested commit {sha}: rerun the verification on the "
                               "head and update the block:\n  " + "\n  ".join(later))
-    if any(UI.match(path) for path in runtime):
+    if frontend:
         shots = set(re.findall(r"https://github\.com/user-attachments/assets/[\w-]+", proof))
         if len(shots) < 2:
             errors.append("Frontend runtime files changed: attach the changed states before and after (at least two "

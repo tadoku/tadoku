@@ -175,52 +175,69 @@ case("BUILD change without visibility", "pass",
      {"services/tadoku-api/features/logs/BUILD.bazel": BASE_FILES["services/tadoku-api/features/logs/BUILD.bazel"]
       + "# deps\n"}, title="build(tadoku-api): x")
 
-# Verification: runtime changes need the verify-tadoku evidence block, proven on the code that ships.
+# Verification: a runtime change names the tested commit and its checks; a frontend change needs the full
+# verify-tadoku evidence block on a branch host.
+web = {"frontend/apps/webv3/src/page.tsx": "export const a = 2\n"}
+
+
+def checks(sha, lines="- `bazel test //services/tadoku-api/...`: passed\n"):
+    return f"## Verification\n\nTested on `{sha}`.\n\n{lines}"
+
+
 case("runtime change without verification", "fail", go, message="## Verification")
 case("runtime change verified", "pass", go, body=verification)
+case("backend change with its tested commit and check lines", "pass", go, body=checks)
+case("backend change without check lines", "fail", go, body=lambda sha: checks(sha, ""), message="one line per check")
+case("backend checks run on localhost", "pass", go, body=lambda sha: checks(sha, "- curl http://localhost:8080/: 200\n"))
+case("backend change with a bare SHA and a two-column table", "pass", go,
+     body=lambda sha: f"## Verification\n\nRan on {sha[:9]}:\n\n| Check | Result |\n| --- | --- |\n| `bazel test //x` | pass |\n")
+case("bare hex that is not a pull request commit", "fail", go,
+     body=lambda sha: checks(sha).replace(f"`{sha}`", "deadbeef1"), message="no tested commit")
+case("frontend change with only check lines", "fail", web, title="fix(webv3): x", body=checks, message="Check | Result")
+case("frontend change verified", "pass", web, title="fix(webv3): x", body=lambda sha: verification(sha, shots=2))
 case("test-only change needs no verification", "pass", {"services/tadoku-api/features/logs/a_test.go": "package logs\n"})
 case("lint plugin change needs no verification", "pass", {"frontend/packages/lint/plugin.mjs": "x\n"},
      title="fix(lint): x")
-case("verification without a results table", "fail", go,
-     body=lambda sha: verification(sha).replace("| Check | Result | Proof |", "| A | B | C |"), message="Check | Result")
-case("verification without coverage limits", "fail", go,
-     body=lambda sha: verification(sha).replace("> [!WARNING]", ">"), message="[!WARNING]")
+case("verification without a results table", "fail", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2).replace("| Check | Result | Proof |", "| A | B | C |"), message="Check | Result")
+case("verification without coverage limits", "fail", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2).replace("> [!WARNING]", ">"), message="[!WARNING]")
 case("verification without a tested commit", "fail", go, body=lambda sha: verification("abc"), message="commit")
 case("verification of an unknown commit", "fail", go, body=lambda sha: verification("0" * 40), message="0" * 40)
-case("verification on localhost", "fail", go, body=lambda sha: verification(sha, host="http://localhost:3000/"),
+case("verification on localhost", "fail", web, title="fix(webv3): x", body=lambda sha: verification(sha, shots=2, host="http://localhost:3000/"),
      message="branch")
-case("verification on IPv6 localhost", "fail", go, body=lambda sha: verification(sha, host="http://[::1]:3000/"),
+case("verification on IPv6 localhost", "fail", web, title="fix(webv3): x", body=lambda sha: verification(sha, shots=2, host="http://[::1]:3000/"),
      message="branch")
-case("branch host ending a sentence", "pass", go,
-     body=lambda sha: verification(sha, host="https://webv3-abcd1234.tadoku.dev.lab."))
+case("branch host ending a sentence", "pass", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2, host="https://webv3-abcd1234.tadoku.dev.lab."))
 for local in ("http://localhost.", "http://localhost, then", "http://app.localhost:3000/", "http://127.0.0.2/"):
-    case(f"also verified on {local}", "fail", go,
-         body=lambda sha, local=local: verification(sha).replace("| Check |", f"Also {local}\n\n| Check |"),
+    case(f"also verified on {local}", "fail", web, title="fix(webv3): x",
+         body=lambda sha, local=local: verification(sha, shots=2).replace("| Check |", f"Also {local}\n\n| Check |"),
          message="branch")
 case("branch id before the tested commit", "pass", go,
      body=lambda sha: verification(sha).replace("**Passed**", "Branch id `1a2b3c4d`. **Passed**"))
-case("verification on a dev branch host", "pass", go,
-     body=lambda sha: verification(sha, host="https://antonve-x-1a2b3c4d.tadoku.dev.lab/"))
+case("verification on a dev branch host", "pass", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2, host="https://antonve-x-1a2b3c4d.tadoku.dev.lab/"))
 case("evidence from a commit outside the pull request", "fail", go, body=verification, side=go | docs, message="not a commit")
 case("abbreviated evidence commit listed by the pull request", "pass", go, body=lambda sha: verification(sha[:9]),
      commits=True)
-case("results table without a row", "fail", go,
-     body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |\n", ""),
+case("results table without a row", "fail", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2).replace("| Log | Pass | [Recording](" + SHOT + "9999) |\n", ""),
      message="Check | Result")
-case("evidence row without a result or proof", "fail", go,
-     body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log | | |"), message="Check | Result")
-case("evidence row with one cell", "fail", go, body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log |"),
+case("evidence row without a result or proof", "fail", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log | | |"), message="Check | Result")
+case("evidence row with one cell", "fail", web, title="fix(webv3): x", body=lambda sha: verification(sha, shots=2).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log |"),
      message="Check | Result")
-case("empty second evidence row", "fail", go,
-     body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log | Pass | [Recording](" + SHOT + "9999) |" + "\n| Empty state | | |"), message="Check | Result")
-case("two filled evidence rows", "pass", go,
-     body=lambda sha: verification(sha).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log | Pass | [Recording](" + SHOT + "9999) |" + "\n| Empty state | Pass | [Shot](" + SHOT + "8888) |"))
-case("coverage alert without text", "fail", go,
-     body=lambda sha: verification(sha).replace("> **Coverage limits:** none.\n", ""), message="[!WARNING]")
-case("branch host as a prefix of another domain", "fail", go,
-     body=lambda sha: verification(sha, host="https://pr-1-abcd1234.preview.tadoku.app.example.com/"), message="branch")
-case("shell comment in a fence inside the block", "pass", go,
-     body=lambda sha: verification(sha).replace("| Check |", "```sh\n# reproduce\nbazel test //x\n```\n\n| Check |"))
+case("empty second evidence row", "fail", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log | Pass | [Recording](" + SHOT + "9999) |" + "\n| Empty state | | |"), message="Check | Result")
+case("two filled evidence rows", "pass", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2).replace("| Log | Pass | [Recording](" + SHOT + "9999) |", "| Log | Pass | [Recording](" + SHOT + "9999) |" + "\n| Empty state | Pass | [Shot](" + SHOT + "8888) |"))
+case("coverage alert without text", "fail", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2).replace("> **Coverage limits:** none.\n", ""), message="[!WARNING]")
+case("branch host as a prefix of another domain", "fail", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2, host="https://pr-1-abcd1234.preview.tadoku.app.example.com/"), message="branch")
+case("shell comment in a fence inside the block", "pass", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2).replace("| Check |", "```sh\n# reproduce\nbazel test //x\n```\n\n| Check |"))
 case("evidence older than a later runtime change", "fail", go, body=verification,
      after={"services/tadoku-api/features/logs/service.go": "package logs\n\nfunc G() {}\n"}, message="rerun")
 flags = go | {"services/tadoku-api/features/logs/flags.go": "package logs\n"}

@@ -196,6 +196,11 @@ def local(name):
         return name == "localhost" or name.endswith(".localhost")
 
 
+def names_check(line):
+    """Whether a Verification list item or table row says more than which commit was tested."""
+    return bool(re.sub(r"(?i)\b(?:[0-9a-f]{7,40}|tested|commit|sha|head|ran|on|at|the|of)\b|[\W_]+", "", line))
+
+
 def check_verification(body, base, head, changed):
     runtime = [path for path in changed if RUNTIME.match(path) and not NOT_RUNTIME.search(path)]
     if not runtime:
@@ -215,9 +220,9 @@ def check_verification(body, base, head, changed):
     rows = [[cell.strip() for cell in row.strip().strip("|").split("|")] for row in (table[1] if table else "").splitlines()]
     filled = bool(rows) and all(len(row) >= 3 and all(row[:3]) for row in rows)
     if not frontend:
-        items = [line for line in re.findall(r"^\s*(?:[-*]|\d+\.)\s+\S.*", proof, re.M)
-                 if not re.search(r"\b[0-9a-f]{7,40}\b", line)]  # the line naming the tested commit is no check
-        if not items and not re.search(r"^\|[\s:|-]+\|\s*\n\|.*[^\s|]", proof, re.M):
+        lines = re.findall(r"^\s*(?:[-*]|\d+\.)\s+\S.*", proof, re.M) + [
+            row for rows in re.findall(r"^\|[\s:|-]+\|\s*\n((?:\|.*\n?)+)", proof, re.M) for row in rows.splitlines()]
+        if not any(map(names_check, lines)):
             errors.append("## Verification needs one line per check with its result, such as "
                           "- `bazel test //services/tadoku-api/...`: passed.")
     elif not filled:

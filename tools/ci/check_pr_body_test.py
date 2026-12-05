@@ -70,6 +70,7 @@ def case(name, want, change, title="fix(tadoku-api): x", body="", message="", be
         if after:
             head = commit(repo, after)
         text = body(side_commit if side else evidence) if callable(body) else body
+        text = text.replace("{tree}", git(repo, "rev-parse", f"{evidence}^{{tree}}"))
         env = {"PR_TITLE": title, "PR_BODY": text}
         if commits:
             env["PR_COMMITS"] = git(repo, "rev-list", "--reverse", f"{base}..{head}")
@@ -112,27 +113,11 @@ def stamp(repo_rules, tree_of):
     return lambda _sha: f"Review-Stamp: rules={hashlib.sha256(repo_rules.encode()).hexdigest()} tree={tree_of}\n"
 
 
-def tree_case(name, want, tree_from_head, message="", rules=rules):
-    """The stamp's tree comes from the evidence commit; a later commit makes it stale."""
-    global failures
-    with tempfile.TemporaryDirectory() as repo:
-        git(repo, "init", "-q")
-        base = commit(repo, BASE_FILES | rules)
-        first = commit(repo, docs)
-        head = commit(repo, {"docs/docs/other.md": "# Other\n"}) if not tree_from_head else first
-        tree = git(repo, "rev-parse", f"{first}^{{tree}}")
-        body = stamp(rules[RULES], tree)("")
-        result = subprocess.run([sys.executable, str(SCRIPT), base, head, head], cwd=repo, capture_output=True,
-                                text=True, env=os.environ | {"PR_TITLE": "docs(repo): x", "PR_BODY": body})
-        got = "pass" if result.returncode == 0 else "fail"
-        if got != want or message not in result.stdout:
-            print(f"FAIL: {name}: got {got}, want {want}\n{result.stdout}")
-            failures += 1
-
-
-tree_case("stamp matches the head", "pass", True)
-tree_case("stamp of an older tree", "fail", False, message="tree")
-tree_case("CRLF rules file hashed as bytes", "pass", True, rules={RULES: "- a\r\n"})
+# {tree} is the evidence commit's tree; a later commit makes it stale.
+case("stamp matches the head", "pass", docs, before=rules, body=stamp(rules[RULES], "{tree}"))
+case("stamp of an older tree", "fail", docs, before=rules, body=stamp(rules[RULES], "{tree}"),
+     after={"docs/docs/other.md": "# Other\n"}, message="tree")
+case("CRLF rules file hashed as bytes", "pass", docs, before={RULES: "- a\r\n"}, body=stamp("- a\r\n", "{tree}"))
 case("stamp of an older rules file", "fail", docs, before=rules, body=stamp("- old\n", "0" * 40), message="rules")
 
 # Golden changes: each rewritten golden's case directory is named under "## Golden changes".
@@ -205,6 +190,10 @@ case("runtime file renamed to a test after the evidence", "fail", go, body=check
 case("runtime entry point renamed to a test", "fail",
      {"frontend/apps/webv3/src/page.tsx": None, "frontend/apps/webv3/src/page.test.tsx": "export {}\n"},
      title="fix(webv3): x", message="## Verification")
+case("backend check line naming the tested commit", "pass", go,
+     body=lambda sha: f"## Verification\n\n- `bazel test //x` on `{sha}`: passed\n")
+case("backend table naming only the tested commit", "fail", go, message="one line per check",
+     body=lambda sha: f"## Verification\n\n| Check | Result |\n| --- | --- |\n| Tested commit | `{sha}` |\n")
 case("backend checks run on localhost", "pass", go, body=lambda sha: checks(sha, "- curl http://localhost:8080/: 200\n"))
 case("backend change with a bare SHA and a two-column table", "pass", go,
      body=lambda sha: f"## Verification\n\nRan on {sha[:9]}:\n\n| Check | Result |\n| --- | --- |\n| `bazel test //x` | pass |\n")

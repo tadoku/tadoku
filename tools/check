@@ -123,7 +123,7 @@ if has "$bazel"; then
 fi
 if has '^\.github/workflows/race-bazel\.yaml$'; then
   # The race workflow's own targets, read from its step so the two cannot drift.
-  run "$services"' bazel test --@rules_go//go/config:race --nocache_test_results --test_output=errors' \
+  run "$services"' bazel test --lockfile_mode=error --@rules_go//go/config:race --nocache_test_results --test_output=errors' \
     '$(sed -n "/Race-test Tadoku API and helpers/,/^$/s|^ *\(//[^ ]*\)$|\1|p" .github/workflows/race-bazel.yaml)'
 fi
 if has '^frontend/|^scripts/webv3-release-gate\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then

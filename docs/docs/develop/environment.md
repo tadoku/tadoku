@@ -8,8 +8,7 @@ description: How to install dev-cli and run, verify and clean up your branch of 
 Read this when you want to run your branch of webv2, webv3, authv2, Tadoku API or its worker
 on the shared development cluster, or check that a change works there.
 
-Always use the `homelab-talos-dev` context for
-development kubectl commands. Running a branch beside production is covered in
+Running a branch beside production is covered in
 [Production branches](./production-branches.md);
 [Development data](./development-data.md) covers seed data, branch tenants and
 migration branches.

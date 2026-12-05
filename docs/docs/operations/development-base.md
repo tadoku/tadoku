@@ -9,8 +9,7 @@ Read this when you operate the Argo CD development base in `k8s/dev/base/`:
 first activation, credentials, migrations, image updates, worker ownership or
 recovery.
 
-`k8s/dev/base/` is exclusively for the `homelab-talos-dev` cluster.
-**Never apply it to another Kubernetes context.** Production is deployed from a
+`k8s/dev/base/` is exclusively for the `homelab-talos-dev` cluster. Production is deployed from a
 private repository and is not affected by these manifests. To run and verify
 your own branch, use [Development environment](../develop/environment.md)
 instead.

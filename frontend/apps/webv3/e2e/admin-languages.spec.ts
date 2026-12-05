@@ -203,7 +203,7 @@ test.describe('successful changes', () => {
     await proveBranch(adminContext)
     const { page, origin, languages } = await localAdmin(adminContext)
     const renamed = languages.map(language => language.code === 'jpn' ? { ...language, name: 'Japanese (renamed)' } : language)
-    const write: Fault = { path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} }
+    const write: Fault & { kind: 'json' } = { path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} }
     const list: Fault = { path: /^\/immersion\/languages$/, kind: 'json', body: { languages: renamed } }
     await openLanguages(page, `${origin}/admin/languages/jpn`)
 
@@ -218,9 +218,13 @@ test.describe('successful changes', () => {
     await expect(inspector(page).getByRole('button', { name: 'Rename' })).toBeFocused()
     expect(write.bodies).toEqual([JSON.stringify({ name: 'Japanese (renamed)' })])
 
+    // Renaming waits for an Undo, so the next Undo still knows the name before it.
+    write.delayMs = 1000
     inject(write)
     await page.getByRole('button', { name: 'Undo' }).dblclick()
+    await expect(inspector(page).getByRole('button', { name: 'Rename' })).toBeDisabled()
     await expect(page.getByText('Name restored to Japanese')).toBeVisible()
+    await expect(inspector(page).getByRole('button', { name: 'Rename' })).toBeEnabled()
     // An Undo is spent once pressed.
     await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
     await expect(detailTitle(page)).toHaveText('Japanese')

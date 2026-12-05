@@ -99,6 +99,8 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
   const renameButton = useRef<HTMLButtonElement>(null)
   const [editing, setEditing] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  // A rename waits for an Undo in flight, as the name it would replace is not yet the restored one.
+  const [undoing, setUndoing] = useState(false)
   const rename = (name: string) => saveLanguage({ kind: 'rename', code: language.code, name })
   // One Undo at a time, for the latest rename, spent once pressed; it closes with this language.
   const undoToast = useRef<string>()
@@ -151,7 +153,9 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
           onClick: async () => {
             if (undoToast.current !== id) return
             closeUndo()
+            setUndoing(true)
             const undone = await rename(previous)
+            if (mounted.current) setUndoing(false)
             toast.add(undone.ok
               ? { title: `Name restored to ${previous}`, variant: 'success' }
               : { title: languageFailures[undone.reason], variant: 'danger' })
@@ -167,7 +171,7 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
     <InspectorRow
       label="Display name"
       actions={editing ? null : (
-        <InspectorAction ref={renameButton} onClick={open}>Rename</InspectorAction>
+        <InspectorAction ref={renameButton} disabled={undoing} onClick={open}>Rename</InspectorAction>
       )}
     >
       {editing ? (
@@ -193,7 +197,7 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
             {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" disabled={pending} onClick={close}>Cancel</Button>
-              <Button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
+              <Button type="submit" disabled={pending || undoing}>{pending ? 'Saving…' : 'Save'}</Button>
             </div>
           </form.Form>
         </form.AppForm>

@@ -11,7 +11,8 @@ const route = getRouteApi('/admin/users')
 
 /**
  * The Logs tab: a user's logs, newest first, with deleted ones in place but muted and tagged. Descriptions are plain
- * text, so a link in one never opens. Below `sm` each log stacks as two lines.
+ * text, so a link in one never opens. Narrower than the `panel` container, as beside the users list and the inspector or
+ * on a phone, each log stacks as two lines.
  */
 export function AdminUserLogs({ id, page }: { id: string; page: number }) {
   const { q, page: listPage } = route.useSearch()
@@ -24,7 +25,7 @@ export function AdminUserLogs({ id, page }: { id: string; page: number }) {
   })}`
 
   return (
-    <Surface as="section" aria-labelledby="admin-user-logs" className="grid gap-4 p-record-inset">
+    <Surface as="section" aria-labelledby="admin-user-logs" className="@container grid gap-4 p-record-inset">
       <SectionHeading level={2} id="admin-user-logs" title="Logs" />
       {logs.isError || logs.data?.ok === false ? (
         <Flash
@@ -34,11 +35,14 @@ export function AdminUserLogs({ id, page }: { id: string; page: number }) {
           Couldn’t load this user’s logs.
         </Flash>
       ) : !logs.data ? (
-        <LogTable rows={skeletonRows} busy />
+        <div aria-busy="true">
+          <LogTable rows={skeletonRows} />
+          <LogList rows={skeletonRows} />
+        </div>
       ) : logs.data.data.logs.length > 0 ? (
         <>
           <LogTable rows={logs.data.data.logs} />
-          <LogList logs={logs.data.data.logs} />
+          <LogList rows={logs.data.data.logs} />
           <LogPager page={page} shown={logs.data.data.logs.length} total={logs.data.data.total} pageHref={pageHref} />
         </>
       ) : logs.data.data.total > 0 ? (
@@ -81,8 +85,8 @@ const columns: TableColumn<Row>[] = [
   { id: 'amount', header: 'Amount', align: 'end', width: '9rem', cell: cell(amountOf) },
 ]
 
-/** From `sm`: the logs as a table, or its head over three loading rows while `busy`. */
-function LogTable({ rows, busy = false }: { rows: Row[]; busy?: boolean }) {
+/** From the `panel` width: the logs, or loading rows, as a table. */
+function LogTable({ rows }: { rows: Row[] }) {
   return (
     <Table
       caption="Logs"
@@ -91,9 +95,8 @@ function LogTable({ rows, busy = false }: { rows: Row[]; busy?: boolean }) {
       rows={rows}
       getRowKey={row => row.id}
       getRowProps={row => ('deleted' in row && row.deleted ? { className: 'text-muted' } : {})}
-      aria-busy={busy || undefined}
       minWidth="36rem"
-      className={cn('max-sm:hidden', busy && 'max-sm:block')}
+      className="@max-panel:hidden"
       tableClassName="[&_td]:wrap-anywhere"
     />
   )
@@ -108,11 +111,13 @@ function Description({ log }: { log: UserLog }) {
   )
 }
 
-/** Below `sm`: each log as its description over its date, activity, language and amount. */
-function LogList({ logs }: { logs: UserLog[] }) {
+/** Below the `panel` width: each log, or loading row, as its description over its date, activity, language and amount. */
+function LogList({ rows }: { rows: Row[] }) {
   return (
-    <ol aria-label="Logs" className="m-0 grid list-none divide-y divide-rule border-y border-rule p-0 sm:hidden">
-      {logs.map(log => (
+    <ol aria-label="Logs" className="m-0 grid list-none divide-y divide-rule border-y border-rule p-0 @panel:hidden">
+      {rows.map(log => 'skeleton' in log ? (
+        <li key={log.id} className="grid gap-2 py-3">{bar}{bar}</li>
+      ) : (
         <li key={log.id} className={cn('grid gap-0.5 py-3 wrap-anywhere', log.deleted && 'text-muted')}>
           <span className="text-sm"><Description log={log} /></span>
           <span className="text-metadata text-muted">

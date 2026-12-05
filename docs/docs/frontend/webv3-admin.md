@@ -110,9 +110,11 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   display name, email, creation day, role and ID. Logs lists the user's logs,
   newest first, 20 to a page through `?tabPage=`, with each one's UTC date,
   activity, description as plain text, language and amount; deleted logs stay
-  in place, muted and tagged Deleted. Below `sm` each log stacks as two lines.
-  While it loads, the table shows three placeholder rows; a failed read shows an
-  inline error with Try again, and a page past the end links back to the first. The inspector stays beside
+  in place, muted and tagged Deleted. When the tab is narrower than the `panel`
+  container, as beside both the list and the inspector or on a phone, each log
+  stacks as two lines. While it loads, three placeholder rows show; a failed
+  read shows an inline error with Try again, and a page past the end links back
+  to the first. The inspector stays beside
   every tab. Its Access row shows Active, Banned or
   Administrator, with Ban… or Unban…, which opens a dialog that asks for a
   reason the audit log keeps. Its foot's Delete account… opens a dialog that

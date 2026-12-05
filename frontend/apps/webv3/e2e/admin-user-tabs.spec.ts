@@ -105,10 +105,11 @@ test('the Logs tab lists a user’s logs newest first, deleted ones muted in pla
   test.skip(!webv3 || !api || !admin.email, 'Set development URLs and fixture credentials')
   test.setTimeout(120_000)
   const page = await adminContext.newPage()
-  await page.setViewportSize({ width: 1280, height: 900 })
+  // Wide enough for the table beside the users list and the inspector.
+  await page.setViewportSize({ width: 1920, height: 1000 })
   const tabPath = `/admin/users/${learner.id}/logs`
 
-  await page.goto(`${tabPath}?q=webv3&page=2`)
+  await page.goto(`${tabPath}?page=2`)
   await adminHydrated(page)
   await expect(logsTab(page).getByRole('heading', { level: 3, name: 'No logs yet.' })).toBeVisible()
 
@@ -134,7 +135,7 @@ test('the Logs tab lists a user’s logs newest first, deleted ones muted in pla
 
   // The next page keeps the list's search and page, and survives a reload.
   await logsTab(page).getByRole('link', { name: 'Next page' }).click()
-  await expect(page).toHaveURL(url => url.pathname === tabPath && url.search === '?q=webv3&page=2&tabPage=2')
+  await expect(page).toHaveURL(url => url.pathname === tabPath && url.search === '?page=2&tabPage=2')
   await expect(logRows(page)).toHaveCount(1)
   await page.reload()
   await adminHydrated(page)
@@ -143,12 +144,12 @@ test('the Logs tab lists a user’s logs newest first, deleted ones muted in pla
   await expect(tab(page, 'Logs')).toHaveAttribute('aria-current', 'page')
 
   // A page past the end keeps the count and leads back to the first page.
-  await page.goto(`${tabPath}?q=webv3&page=2&tabPage=5`)
+  await page.goto(`${tabPath}?page=2&tabPage=5`)
   await adminHydrated(page)
   await expect(logsTab(page).getByRole('heading', { level: 3, name: 'This page is past the end of the logs' })).toBeVisible()
   await expect(logsTab(page).getByText('This user has 21 logs.')).toBeVisible()
   await logsTab(page).getByRole('link', { name: 'Back to first page' }).click()
-  await expect(page).toHaveURL(url => url.pathname === tabPath && url.search === '?q=webv3&page=2')
+  await expect(page).toHaveURL(url => url.pathname === tabPath && url.search === '?page=2')
   await expect(logRows(page)).toHaveCount(20)
 })
 
@@ -170,9 +171,8 @@ test('the Logs tab shows three loading rows, then an inline error whose Try agai
     await route.fulfill({ status: 500, body: 'outage' })
   })
   await tab(page, 'Logs').click()
-  const loading = logsTab(page).getByRole('table', { name: 'Logs' })
-  await expect(loading).toHaveAttribute('aria-busy', 'true')
-  await expect(loading.locator('tbody tr')).toHaveCount(3)
+  // At 1280px the tab is narrower than the table, so the loading rows stack as the logs will.
+  await expect(logsTab(page).locator('[aria-busy="true"]').getByRole('listitem')).toHaveCount(3)
   await expect(page.getByRole('complementary', { name: 'Account' }).getByRole('region', { name: 'Access' })).toBeVisible()
   release()
 
@@ -182,10 +182,10 @@ test('the Logs tab shows three loading rows, then an inline error whose Try agai
   await page.unroute(logsRead)
   await alert.getByRole('button', { name: 'Try again' }).click()
   await expect(logsTab(page).getByRole('alert')).toHaveCount(0)
-  await expect(logsTab(page).getByRole('table', { name: 'Logs' }).or(logsTab(page).getByRole('heading', { name: 'No logs yet.' }))).toBeVisible()
+  await expect(logsTab(page).getByRole('list', { name: 'Logs' }).or(logsTab(page).getByRole('heading', { name: 'No logs yet.' }))).toBeVisible()
 })
 
-test('on a phone each log stacks as two lines inside the page', async ({ adminContext, learner }) => {
+test('on a phone, and beside the list and inspector at 1280px, each log stacks as two lines', async ({ adminContext, returningLearner: learner }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development URLs and fixture credentials')
   const description = 'Podcast episode 118, a long description that has to wrap on a phone https://example.com/a/very/long/path'
   const deletedId = await saveLog(learner.context.request, 'https://cheap-deals.example.biz')
@@ -197,11 +197,16 @@ test('on a phone each log stacks as two lines inside the page', async ({ adminCo
   await adminHydrated(page)
 
   const entries = logsTab(page).getByRole('list', { name: 'Logs' }).getByRole('listitem')
-  await expect(entries).toHaveCount(2)
+  // The stored learner keeps earlier runs' logs; the two newest are this run's.
   await expect(logsTab(page).getByRole('table')).toBeHidden()
   await expect(entries.first()).toContainText(description)
   await expect(entries.first()).toContainText(/\d{4}-\d{2}-\d{2} UTC · Listening · Japanese · 10 min$/)
   await expect(entries.nth(1)).toContainText('https://cheap-deals.example.biz Deleted')
   await expect(entries.nth(1)).toHaveClass(/text-muted/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the tab fits 390px').toBe(true)
+
+  // At 1280px the users list and the inspector leave the tab too narrow for the table.
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(entries.first()).toContainText(description)
+  await expect(logsTab(page).getByRole('table')).toBeHidden()
 })

@@ -104,8 +104,9 @@ func seedEveryTenantTable(t *testing.T, db *testpostgres.Database, key string) {
 		insert into recovery_tokens (tenant, token_hash, user_id, expires_at)
 		values ($1, 'synthetic-recovery-hash', uuid_generate_v5(uuid_nil(), $1 || '/user'),
 			now() + interval '1 hour');
-		insert into emails (tenant, template, recipient, subject, body, params)
-		values ($1, 'account.recovery', 'lifecycle@example.test', 'Lifecycle', 'Fixture', '{}');
+		insert into emails (tenant, id, template, recipient, subject, body, params)
+		values ($1, uuid_generate_v5(uuid_nil(), $1 || '/email'), 'account.recovery', 'lifecycle@example.test',
+			'Lifecycle', 'Fixture', '{}');
 		insert into access_tokens (tenant, name, token_hash, scopes, expires_at)
 		values ($1, 'Lifecycle', 'synthetic-access-hash', array['email:read'], now() + interval '1 day');
 		insert into permission_relationships (tenant, object_type, object_id, relation, subject_type, subject_id)
@@ -166,6 +167,18 @@ func seedEveryTenantTable(t *testing.T, db *testpostgres.Database, key string) {
 	if hasSignIns {
 		_, err := tx.Exec(t.Context(), `insert into sign_ins (tenant, user_id, signed_in_at, method, browser, os)
 			values ($1, uuid_generate_v5(uuid_nil(), $1 || '/user'), now(), 'password', 'other', 'other')`, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var hasEmailContents bool
+	if err := tx.QueryRow(t.Context(), "select to_regclass('email_contents') is not null").Scan(&hasEmailContents); err != nil {
+		t.Fatal(err)
+	}
+	if hasEmailContents {
+		_, err := tx.Exec(t.Context(), `insert into email_contents (tenant, email_id, subject, text)
+			values ($1, uuid_generate_v5(uuid_nil(), $1 || '/email'), 'Lifecycle', 'Fixture')`, key)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -137,6 +137,7 @@ services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.s
 [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
 if has "$bazel"; then
   run bazel mod deps --lockfile_mode=error
+  run bazel run @rules_go//go -- mod tidy -diff
   run unchanged "'bazel run //:gazelle'" "'*BUILD.bazel'"
   run ./scripts/check-tadoku-api-visibility.sh
   run ./tools/ci/check_tadoku_api_provider_deps.sh

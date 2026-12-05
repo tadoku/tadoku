@@ -16,6 +16,8 @@ STEPS = {
     "build-bazel.yaml build: Verify Tadoku API Go library visibility @767d7e7d": ["./scripts/check-tadoku-api-visibility.sh"],
     "build-bazel.yaml build: Verify Tadoku API provider dependencies @4b5f8a44": ["./tools/ci/check_tadoku_api_provider_deps.sh"],
     "build-bazel.yaml build: Expose Bazel Go SDK for OpenAPI formatting @efd7a1a1": "ci-only: puts Bazel's Go on the runner's PATH",
+    "build-bazel.yaml build: Require a tidy go.mod, direct dependencies in its first require block @f00d3a15": [
+        "go mod tidy -diff => @rules_go//go -- mod tidy -diff"],
     "build-bazel.yaml build: Verify Tadoku API OpenAPI generation @6b345394": ["./scripts/generate-openapi.sh"],
     "build-bazel.yaml build: Check image aggregates cover all production image targets @e37912e5": [
         "tools/ci/check_image_targets.sh"],

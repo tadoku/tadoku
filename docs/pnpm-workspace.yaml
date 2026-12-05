@@ -1,0 +1,3 @@
+# docs/ is its own pnpm project. This file stops pnpm from joining the root workspace.
+packages:
+  - .

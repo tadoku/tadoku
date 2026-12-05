@@ -25,6 +25,27 @@ bazel_dep(name = "rules_go", version = "0.63.0")
 bazel_dep(name = "gazelle", version = "0.54.0")
 bazel_dep(name = "platforms", version = "1.1.0")
 
+# TypeScript services
+
+bazel_dep(name = "aspect_rules_js", version = "3.6.1")
+bazel_dep(name = "aspect_rules_ts", version = "3.10.1")
+bazel_dep(name = "rules_nodejs", version = "6.7.7")
+bazel_dep(name = "bazel_lib", version = "3.9.0")
+
+node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")
+node.toolchain(node_version = "24.22.1")
+
+npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm")
+npm.npm_translate_lock(
+    name = "npm",
+    pnpm_lock = "//:pnpm-lock.yaml",
+)
+use_repo(npm, "npm")
+
+typescript = use_extension("@aspect_rules_ts//ts:extensions.bzl", "typescript")
+typescript.deps(version_from = "//:package.json")
+use_repo(typescript, "npm_typescript")
+
 # Shell
 
 bazel_dep(name = "rules_shell", version = "0.8.0")
@@ -141,7 +162,17 @@ oci.pull(
 )
 use_repo(oci, "tadoku_dev_postgres", "tadoku_dev_postgres_linux_amd64")
 
-# Pinned pnpm for dev-cli frontend images; no Corepack or new JS build framework.
+# Base for TypeScript service images; tools/bazel/node_image.bzl.
+oci.pull(
+    name = "node_24_slim",
+    digest = "sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f",
+    image = "index.docker.io/library/node",
+    platforms = ["linux/amd64"],
+    tag = "24-slim",
+)
+use_repo(oci, "node_24_slim", "node_24_slim_linux_amd64")
+
+# Pinned pnpm for dev-cli frontend images; no Corepack.
 http_archive(
     name = "tadoku_dev_pnpm",
     build_file_content = """

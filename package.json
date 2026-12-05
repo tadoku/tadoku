@@ -1,0 +1,9 @@
+{
+  "name": "tadoku",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.10.0",
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

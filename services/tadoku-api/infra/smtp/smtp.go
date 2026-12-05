@@ -6,10 +6,14 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"io"
+	"mime"
+	"mime/multipart"
 	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	stdsmtp "net/smtp"
+	"net/textproto"
 	"strconv"
 	"strings"
 	"time"
@@ -63,10 +67,24 @@ func New(config Config) (*Sender, error) {
 	return &Sender{config: config, host: host}, nil
 }
 
-func (s *Sender) Send(ctx context.Context, id uuid.UUID, recipient, subject, body string) (string, error) {
+// Send delivers text alone when html is nil, and otherwise a multipart/alternative message with the text part before
+// the HTML part. A non-nil html must not be empty.
+func (s *Sender) Send(
+	ctx context.Context,
+	id uuid.UUID,
+	recipient, subject, text string,
+	html *string,
+) (string, error) {
 	parsed, err := mail.ParseAddress(recipient)
 	if err != nil || parsed.Address != recipient || strings.ContainsAny(recipient+subject, "\r\n") {
 		return "", errors.New("invalid SMTP message headers")
+	}
+	if html != nil && *html == "" {
+		return "", errors.New("SMTP HTML body cannot be empty")
+	}
+	message, err := s.message(id, recipient, subject, text, html)
+	if err != nil {
+		return "", err
 	}
 
 	bounded, cancel := context.WithTimeout(ctx, s.config.Timeout)
@@ -116,33 +134,8 @@ func (s *Sender) Send(ctx context.Context, id uuid.UUID, recipient, subject, bod
 		return "", err
 	}
 
-	var message bytes.Buffer
-	for _, header := range [][2]string{
-		{"From", s.config.Sender},
-		{"To", recipient},
-		{"Subject", subject},
-		{"Message-ID", fmt.Sprintf("<%s@tadoku.app>", id)},
-		{"X-SES-SOURCE-ARN", s.config.SourceARN},
-		{"X-SES-FROM-ARN", s.config.FromARN},
-		{"X-SES-RETURN-PATH-ARN", s.config.ReturnPathARN},
-		{"MIME-Version", "1.0"},
-		{"Content-Type", "text/plain; charset=utf-8"},
-		{"Content-Transfer-Encoding", "quoted-printable"},
-	} {
-		fmt.Fprintf(&message, "%s: %s\r\n", header[0], header[1])
-	}
-
-	message.WriteString("\r\n")
-	encoder := quotedprintable.NewWriter(&message)
-	if _, err := encoder.Write([]byte(body)); err != nil {
-		return "", err
-	}
-	if err := encoder.Close(); err != nil {
-		return "", err
-	}
-
 	writer := client.Text.DotWriter()
-	if _, err := writer.Write(message.Bytes()); err != nil {
+	if _, err := writer.Write(message); err != nil {
 		return "", err
 	}
 	if err := writer.Close(); err != nil {
@@ -158,4 +151,70 @@ func (s *Sender) Send(ctx context.Context, id uuid.UUID, recipient, subject, bod
 		return "", errors.New("SMTP server returned no provider message ID")
 	}
 	return fields[len(fields)-1], nil
+}
+
+// Keep every part quoted-printable: its output never contains "=_", so the "=_" boundary cannot collide with a part.
+func (s *Sender) message(id uuid.UUID, recipient, subject, text string, html *string) ([]byte, error) {
+	var message bytes.Buffer
+	parts := multipart.NewWriter(&message)
+	if err := parts.SetBoundary("=_" + id.String()); err != nil {
+		return nil, err
+	}
+
+	content := [][2]string{
+		{"Content-Type", "text/plain; charset=utf-8"},
+		{"Content-Transfer-Encoding", "quoted-printable"},
+	}
+	if html != nil {
+		content = [][2]string{
+			{"Content-Type", mime.FormatMediaType("multipart/alternative", map[string]string{"boundary": parts.Boundary()})},
+		}
+	}
+	for _, header := range append([][2]string{
+		{"From", s.config.Sender},
+		{"To", recipient},
+		{"Subject", subject},
+		{"Message-ID", fmt.Sprintf("<%s@tadoku.app>", id)},
+		{"X-SES-SOURCE-ARN", s.config.SourceARN},
+		{"X-SES-FROM-ARN", s.config.FromARN},
+		{"X-SES-RETURN-PATH-ARN", s.config.ReturnPathARN},
+		{"MIME-Version", "1.0"},
+	}, content...) {
+		fmt.Fprintf(&message, "%s: %s\r\n", header[0], header[1])
+	}
+	message.WriteString("\r\n")
+
+	if html == nil {
+		if err := writeQuotedPrintable(&message, text); err != nil {
+			return nil, err
+		}
+		return message.Bytes(), nil
+	}
+	for _, part := range [][2]string{
+		{"text/plain; charset=utf-8", text},
+		{"text/html; charset=utf-8", *html},
+	} {
+		writer, err := parts.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {part[0]},
+			"Content-Transfer-Encoding": {"quoted-printable"},
+		})
+		if err != nil {
+			return nil, err
+		}
+		if err := writeQuotedPrintable(writer, part[1]); err != nil {
+			return nil, err
+		}
+	}
+	if err := parts.Close(); err != nil {
+		return nil, err
+	}
+	return message.Bytes(), nil
+}
+
+func writeQuotedPrintable(destination io.Writer, body string) error {
+	encoder := quotedprintable.NewWriter(destination)
+	if _, err := encoder.Write([]byte(body)); err != nil {
+		return err
+	}
+	return encoder.Close()
 }

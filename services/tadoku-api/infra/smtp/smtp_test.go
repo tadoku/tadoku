@@ -21,6 +21,48 @@ import (
 func TestSendAuthRejectionPreservesCause(t *testing.T) {
 	t.Parallel()
 
+	const username = "smtp-user-secret"
+	const password = "smtp-pass-secret"
+	config, _ := startSMTPFixture(t, false)
+	config.Username = username
+	config.Password = password
+	sender, err := smtpinfra.New(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = sender.Send(
+		context.Background(),
+		uuid.MustParse("11111111-1111-4111-8111-111111111111"),
+		"reader@example.com",
+		"subject",
+		"body",
+		nil,
+	)
+
+	if err == nil {
+		t.Fatal("expected authentication failure")
+	}
+	if !strings.Contains(err.Error(), "SMTP authentication failed") {
+		t.Fatalf("missing wrapper text: %v", err)
+	}
+	var proto *textproto.Error
+	if !errors.As(err, &proto) {
+		t.Fatalf("expected *textproto.Error cause, got %T: %v", err, err)
+	}
+	if proto.Code != 535 {
+		t.Fatalf("reply code=%d, want 535", proto.Code)
+	}
+	if strings.Contains(err.Error(), username) || strings.Contains(err.Error(), password) {
+		t.Fatalf("error leaked credentials: %v", err)
+	}
+}
+
+// Test safety: acceptAuth false rejects AUTH with 535. Otherwise the channel receives each DATA payload as sent on the
+// wire, with CRLF line endings and dot-stuffing intact.
+func startSMTPFixture(t *testing.T, acceptAuth bool) (smtpinfra.Config, <-chan []byte) {
+	t.Helper()
+
 	certServer := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	cert := certServer.TLS.Certificates[0]
 	parsed, err := x509.ParseCertificate(cert.Certificate[0])
@@ -37,14 +79,12 @@ func TestSendAuthRejectionPreservesCause(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = listener.Close() })
 
-	go serveAuthRejectSMTP(listener, cert)
-
-	const username = "smtp-user-secret"
-	const password = "smtp-pass-secret"
-	sender, err := smtpinfra.New(smtpinfra.Config{
+	messages := make(chan []byte, 16)
+	go serveSMTP(listener, cert, acceptAuth, messages)
+	return smtpinfra.Config{
 		Address:       listener.Addr().String(),
-		Username:      username,
-		Password:      password,
+		Username:      "smtp-user",
+		Password:      "smtp-pass",
 		Sender:        "no-reply@tadoku.app",
 		SourceARN:     "arn:source",
 		FromARN:       "arn:from",
@@ -55,38 +95,10 @@ func TestSendAuthRejectionPreservesCause(t *testing.T) {
 			ServerName: "example.com",
 			MinVersion: tls.VersionTLS12,
 		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	_, err = sender.Send(
-		context.Background(),
-		uuid.MustParse("11111111-1111-4111-8111-111111111111"),
-		"reader@example.com",
-		"subject",
-		"body",
-	)
-	if err == nil {
-		t.Fatal("expected authentication failure")
-	}
-	if !strings.Contains(err.Error(), "SMTP authentication failed") {
-		t.Fatalf("missing wrapper text: %v", err)
-	}
-
-	var proto *textproto.Error
-	if !errors.As(err, &proto) {
-		t.Fatalf("expected *textproto.Error cause, got %T: %v", err, err)
-	}
-	if proto.Code != 535 {
-		t.Fatalf("reply code=%d, want 535", proto.Code)
-	}
-	if strings.Contains(err.Error(), username) || strings.Contains(err.Error(), password) {
-		t.Fatalf("error leaked credentials: %v", err)
-	}
+	}, messages
 }
 
-func serveAuthRejectSMTP(listener net.Listener, cert tls.Certificate) {
+func serveSMTP(listener net.Listener, cert tls.Certificate, acceptAuth bool, messages chan<- []byte) {
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
@@ -116,9 +128,28 @@ func serveAuthRejectSMTP(listener net.Listener, cert tls.Certificate) {
 					}
 					conn = secured
 					peer = textproto.NewConn(conn)
-				case strings.HasPrefix(line, "AUTH PLAIN"):
+				case strings.HasPrefix(line, "AUTH PLAIN") && !acceptAuth:
 					_ = peer.PrintfLine("535 credentials invalid")
 					return
+				case strings.HasPrefix(line, "AUTH PLAIN"):
+					_ = peer.PrintfLine("235 authenticated")
+				case strings.HasPrefix(line, "MAIL FROM"), strings.HasPrefix(line, "RCPT TO"):
+					_ = peer.PrintfLine("250 ok")
+				case line == "DATA":
+					_ = peer.PrintfLine("354 data")
+					var raw []byte
+					for {
+						line, err := peer.R.ReadBytes('\n')
+						if err != nil {
+							return
+						}
+						if string(line) == ".\r\n" {
+							break
+						}
+						raw = append(raw, line...)
+					}
+					messages <- raw
+					_ = peer.PrintfLine("250 Ok fixture-message-id")
 				case line == "QUIT":
 					_ = peer.PrintfLine("221 bye")
 					return

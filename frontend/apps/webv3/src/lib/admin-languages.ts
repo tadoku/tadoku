@@ -4,6 +4,7 @@ import type { ImmersionLanguage } from 'api-client'
 import { adminKeys, adminOnly } from './admin-access'
 import { settleMutation } from './mutation'
 import type { Read } from './result'
+import { stringifySearch } from './search'
 import { z } from './zod'
 
 /** Adding a language, whose code can't change afterwards, or renaming one. */
@@ -14,6 +15,27 @@ export type LanguageSave =
 export type LanguageSaveResult = { ok: true } | { ok: false; reason: 'exists' | 'rejected' | 'forbidden' | 'unavailable' }
 
 export const languageLimits = { code: 10, name: 100 }
+
+/** Why a language change failed, as the page shows it beside what was entered. */
+export const languageFailures: Record<Extract<LanguageSaveResult, { ok: false }>['reason'], string> = {
+  exists: 'A language with this code already exists.',
+  rejected: 'The API rejected this language. Check the code and name.',
+  forbidden: 'Every tenant shares the language list, so only an administrator in production can change it. Nothing changed.',
+  unavailable: 'The language couldn’t be saved. Try again.',
+}
+
+/** A form validator for a required value of at most `limit` characters, named by `label`. */
+export const requiredText = (label: string, limit: number) => ({ value }: { value: string }) => {
+  if (!value.trim()) return `Enter a ${label}.`
+  return value.trim().length > limit ? `The ${label} can be at most ${limit} characters.` : undefined
+}
+
+/** A language's address in the admin, keeping the list's search. */
+export const languageHref = (code: string, q?: string) =>
+  `/admin/languages/${encodeURIComponent(code)}${stringifySearch(q ? { q } : {})}`
+
+/** ISO 639's page on Wikipedia for a code, which links to the official tables. */
+export const isoReferenceHref = (code: string) => `https://en.wikipedia.org/wiki/ISO_639:${encodeURIComponent(code)}`
 
 const getLanguages = createServerFn({ method: 'GET' })
   .middleware([adminOnly])

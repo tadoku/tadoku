@@ -17,7 +17,9 @@ inspector; the old `/<id>/edit` address redirects there. The list's namespace
 picker counts each namespace's documents and opens another by name.
 Announcements are list and detail pages the same way, with their window,
 style and link in the inspector.
-Platform/moderation routes are `/admin/languages` and `/admin/users`; a user
+Platform/moderation routes are `/admin/languages` and `/admin/users`; a
+language opens at `/admin/languages/<code>` and the new-language form at
+`/admin/languages/new-language`, keeping the list's `?q=`, and a user
 opens at `/admin/users/<id>`, keeping the list's `?q=` and `?page=`. Its
 inspector's Access section bans or lifts the ban of a non-admin user, and its
 Danger zone files the account's deletion; administrators get neither. Webv2's Admin link opens the same `/admin` on the
@@ -40,9 +42,11 @@ Webv3 host.
   fields, cancel and publication state rather than only a success toast.
 - Announcements: verify title/body/style/link and start/end window, reload the
   edit form, then observe the matching public display. Use owned records only.
-- Languages: filter by name/code, check no-match and clear, open Add/Edit Language
-  and cancel. For authorized write tests, use an owned branch record; verify
-  validation and persisted display name. Existing language codes aren't editable.
+- Languages: search by name/code, check no-match and clear, open a language and
+  check its ISO 639-3 reference, then Rename and New language. A branch tenant
+  refuses every language change inline, keeping what was typed; only
+  production accepts one, so the spec's successful rename with Undo and add run
+  against stand-in API answers. Existing language codes aren't editable.
 - Users: search by name/email, clear and verify empty results, then open a user
   from the list and check the profile, and below `lg` the way back. For moderation changes, use a disposable identity, confirm/cancel the action,
   reload, and verify the affected user's real journey in another context. Record

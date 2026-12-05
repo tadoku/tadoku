@@ -123,8 +123,6 @@ Dev Admin from `tadoku-tenant development-accounts`; see
 Every business route passes JWT authentication
 (`services/tadoku-api/transport/http/authentication.go`), then the tenant
 admission and ban gate (`services/tadoku-api/transport/http/banned_users.go`).
-Code after authentication reads the parsed `identity.Actor` and tenant from the
-context and never re-parses the token.
 
 Every tenant admits requests by the same rules, so test tenants are open to
 anonymous visitors and to signed-in users without any grant. A confirmed ban
@@ -145,9 +143,6 @@ and `*authz.Roles` in `services/tadoku-api/features/authz/roles.go`.
 
 - `RequireAuthenticatedAllowingUnknownBan` is for read-only operations only;
   mutations must never use it.
-- Feature services may inspect permissions only to expand behavior inside an
-  operation the application has already authorized, and never repeat the ban
-  gate.
 - `authz.Roles.UserRoles` reports other users' roles and never authorizes the
   actor.
 

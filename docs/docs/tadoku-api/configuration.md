@@ -28,10 +28,6 @@ and startup and health checks never mutate provider state.
 
 - Do not rename `tadoku_api_proxy_request_duration_seconds` or its labels;
   dashboards depend on them.
-- Never use a full tenant key as a metric label; use `tenant_kind`, so test
-  tenants cannot create unbounded series.
-- Log tenant work with the caller's or job's context so the line carries the
-  `tenant` attribute.
 
 ## Production credentials
 

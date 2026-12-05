@@ -28,10 +28,6 @@ exception.
 - **Queries on a table live only in the repository of the feature that owns
   it,** or in an owner-only application such as `app/tenantlifecycle`.
   `internal/` and `infra/` hold no table queries.
-- **Do not move code into `infra/` or `internal/` to avoid a visibility
-  rule.** A concern that seems to need an import exception is a design question
-  for the pull request; see
-  [Import boundaries](../tadoku-api/import-boundaries.md).
 - **Core logic provides the complete set of building blocks for its domain,**
   so features compose them instead of extending it. Its options and
   configuration still follow current needs.
@@ -39,9 +35,6 @@ exception.
   composition root wires them.** A port with one production implementation is
   allowed at this boundary; see
   [Dependencies](../tadoku-api/conventions.md#dependencies).
-- **Only the state owner may wrap the concern's runtime for its own
-  vocabulary.** Other features hold none of the runtime; they declare
-  vocabulary and return values.
 - **`app/` enforces inside the transaction of the write it follows.** Features
   return values for it to act on, such as jobs to enqueue.
 
@@ -52,14 +45,11 @@ Feature-flag vocabulary is the exception: it is declared centrally, as
 
 1. Declare the entries in the feature, or in `domain/<concept>` when another
    feature consumes them.
-2. Export typed constructors for them, so call sites never spell a name.
-3. Enforce them in `app/`: checks in the operation, writes inside its
+2. Enforce them in `app/`: checks in the operation, writes inside its
    transaction.
-4. Register them where the concern's page says.
+3. Register them where the concern's page says.
 
 ## Design a new concern
 
 Give each part its home from the table. When the only logic is the state's own
-protocol, there is no core logic package. To add an `internal/` package, see
-[Adding a package](../tadoku-api/import-boundaries.md#adding-a-package); any
-other import or visibility change is a design question for the pull request.
+protocol, there is no core logic package.

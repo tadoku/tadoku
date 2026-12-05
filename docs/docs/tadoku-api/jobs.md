@@ -14,10 +14,8 @@ stored job contract. Paths on this page are relative to `services/tadoku-api/`.
 
 ## Ownership
 
-A producing feature decides which typed jobs must follow its business writes
-and returns them with its result. The application passes them through without
-reconstructing payloads, and persists the feature write and every returned job
-in one transaction.
+The application persists the feature write and every job it returns in one
+transaction.
 
 A tenant override pauses the base worker for that tenant: add it before
 starting a branch worker and remove it only after stopping that worker. See
@@ -37,9 +35,6 @@ Choose the smallest sufficient facts:
 - Use an ID when the handler should read current state.
 - Define an explicit snapshot when it needs facts as they were at publication.
   The producing feature copies its data into those fields.
-- Use a pure shared domain value when a business concept really belongs to
-  multiple features. Move the small value and its rules, not an entire feature
-  model or service, into the shared domain.
 
 Keep secrets out of payloads.
 
@@ -87,8 +82,7 @@ directly.
 ## Add a job
 
 1. Define the value type, constant versioned name and validation in
-   `domain/jobs`, and document its idempotency, cancellation and replay
-   behavior.
+   `domain/jobs`.
 2. Add its handler to `registrations`.
 3. Return the typed job from each producing feature and enqueue it in every
    caller's transaction.

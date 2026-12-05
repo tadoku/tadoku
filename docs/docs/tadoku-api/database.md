@@ -119,10 +119,6 @@ select set_config('tadoku.tenant', 'tadoku/prod', true);
 commit;
 ```
 
-Never set the tenant per session, in pool startup parameters, on a role or on
-a database; PgBouncer transaction pooling hands the server session to other
-clients.
-
 ## sqlc code generation
 
 Queries live in `services/tadoku-api/sql/<feature>/`. Regenerate after
@@ -162,7 +158,6 @@ return queries.New(db).InsertItem(ctx, params)
 
 ## PostgreSQL errors
 
-- A repository translates `pgx.ErrNoRows` into the operation's own error.
 - Check a SQLSTATE in a repository only where the operation gives that
   constraint a meaning. Other constraint violations are not client conflicts.
 - A `503` is not a safe-retry signal; failed transactions are never retried or

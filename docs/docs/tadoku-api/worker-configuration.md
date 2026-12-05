@@ -19,9 +19,7 @@ failed jobs: queued email and account deletions wait until they complete.
 
 An empty `WORKER_BRANCH` selects the base worker, which claims every tenant
 except those with a `tenant_overrides` row for `WORKER_COMPONENT`. A non-empty
-`WORKER_BRANCH` claims only that non-production tenant. Either way, each handler
-runs with the tenant persisted on its claimed job, and database helpers never
-supply a default tenant.
+`WORKER_BRANCH` claims only that non-production tenant.
 
 ## Worker metrics
 

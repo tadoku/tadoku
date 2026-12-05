@@ -28,7 +28,6 @@ the [API reference](../api/index.md).
 ```text
 transport/http -> app/api -> features/<feature> -> generated/sqlc/<feature>
 app/api and features/<feature> -> domain/<concept>
-cmd/tadoku-api constructs and owns the pgx/v5 pool, the Valkey client and the HTTP resources
 ```
 
 All paths are relative to `services/tadoku-api/`.

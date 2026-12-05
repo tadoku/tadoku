@@ -22,17 +22,9 @@ sidebar_position: 2
 
 ## Shared domain packages
 
-- Put business values and pure rules used by multiple features in
-  `services/tadoku-api/domain/<concept>`. Application operations and features
-  may import these packages.
-- Put fixed business values shared across features in a domain package instead
-  of embedding them in a write operation.
 - Shared domain packages must not import application, feature, transport,
   generated, infrastructure or `internal` packages. Keep services, repositories
   and provider APIs out of them.
-- Keep types, errors and validation used by only one feature in that feature's
-  `domain.go`. Sharing a concept does not require moving its feature
-  operations.
 - Technical support concerns, such as business-time control and request
   identity, stay under `internal/`.
 - Changing a layer boundary follows [Import boundaries](./import-boundaries.md).
@@ -43,9 +35,9 @@ Group a feature's operations by responsibility, not one file per operation:
 
 | File | Contains |
 | --- | --- |
-| `domain.go` | Feature domain types, errors and shared validation. Declare the feature's domain errors together in one `var` block and reuse them from the service and repository. |
+| `domain.go` | Feature domain types, errors and shared validation. |
 | `<feature>_service.go` | The service struct, its constructor and the business operations. |
-| `<feature>_service_test.go` | Service and validation tests, always database-free. |
+| `<feature>_service_test.go` | Service and validation tests. |
 | `<feature>_repository.go` | The repository struct, its constructor and the queries. |
 | `<feature>_repository_test.go` | The feature's only database tests, which exercise the repository directly. |
 | `<feature>_cache.go` or `<feature>_store.go` | Optional. The cache or store struct, its constructor and its provider commands; see [Repositories and stores](#repositories-and-stores). |
@@ -118,8 +110,7 @@ The following rules decide where each check belongs.
   on its own objects as the
   [permission model](../architecture/permission-model.md#namespaces-and-handles)
   describes.
-- Do not duplicate the shared ban gate in application operations or feature
-  services. Code that invokes an application operation outside the application
+- Code that invokes an application operation outside the application
   router must provide an equivalent baseline ban policy.
 - A feature service may inspect authorization facts only to expand behavior
   inside an operation the application has already authorized.
@@ -196,15 +187,8 @@ The following rules decide where each check belongs.
 
 - Application errors use `internal/errx.Error`, which carries a
   transport-neutral `Kind`, a message and an optional cause.
-- Create them with named constructors such as
-  `errx.NewInvalidInputError(message)` or
-  `errx.NewUnavailableError(message, cause)`; the latter accepts `nil` when
-  there is no underlying cause.
 - `errx.KindOf` reads the outermost typed error with `errors.As`. The HTTP
   boundary maps its kind to a status; unknown or unclassified errors return 500.
-- Ordinary `%w` wrapping preserves the metadata, and `Unwrap` preserves causes
-  for `errors.Is` and `errors.As`. Do not encode categories in error text or
-  wrap category sentinels.
 - Add call-site context only when it contributes useful diagnostics.
 
 ## Validation
@@ -213,10 +197,7 @@ The following rules decide where each check belongs.
   direct call to `errx.NewInvalidInputError`, and a message that identifies the
   invalid field or rule. Combine conditions only when they intentionally share
   one message.
-- Do not create per-validation sentinel errors or error types.
-- Use `Validate` for checks that leave request data unchanged and `Normalize`
-  for canonicalization of local service or persistence input. Do not make
-  validation functions return a rewritten request. Reserve `Prepare` for the
+- Reserve `Prepare` for the
   first half of a [Prepare → Write pair](#write-workflows).
 
 ## Request types
@@ -231,34 +212,14 @@ exported.
 
 ## Business time
 
-- Never call `time.Now()` for business time; use `internal/timex.Now(ctx)`
-  with the operation's context. This applies to services, repositories and
-  background workers. A pure domain rule takes the instant as a parameter
-  instead.
 - A request that judges contest windows reads business time once, after it
   takes the users row lock, and passes that instant to its window checks,
   registration selection and the stamps of the events they produce. A helper
   it calls takes the instant as a parameter rather than reading the clock
   again.
-- A context built for follow-up work, such as a job's final transition, derives
-  from the operation's context with `context.WithoutCancel`, not
-  `context.Background()`, so business time and the ID source carry over.
 - Tests control business time by attaching a `timex.Clock` with
   `timex.WithClock`, or for code without such a context with the process-wide
   `timex.TheWorld`.
-- Real time that only drives expiry, deadlines or latency, such as token-cache
-  expiry or request duration, reads `time.Now()` and stays independent of
-  business time.
-- A shared `services/common` package that needs controllable real time gives
-  the struct an unexported `now func() time.Time` field that defaults to
-  `time.Now`. Only tests in the same package override it.
-
-## Generated IDs
-
-- Create a new record ID with `internal/uuidx.New(ctx)` and a request ID with
-  `uuidx.NewV7(ctx)`, not `uuid.New()`. Production attaches no source, so both
-  stay random; tests attach a deterministic stream with `uuidx.WithSource`.
-- Security tokens, secrets and salts read `crypto/rand` directly.
 
 ## Readability
 

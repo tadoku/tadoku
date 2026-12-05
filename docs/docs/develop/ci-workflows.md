@@ -120,10 +120,7 @@ text or file is missing. The text must not be part of a longer name: a key does
 not match a longer key, `HOST=` does not match `APP_HOST=` and `tadoku.app` does
 not match `tadoku.app.example`. When an entry's text ends in punctuation, such
 as a template literal, include its closing delimiter so a suffix cannot extend
-it. Matching searches the raw file text, comments and strings included. It
-catches a missing file and an ordinary rename but does not prove the consumer is
-still active, so when you rename a consumer, also update comments that quote its
-old name. An equivalent rewrite of the consuming code, such as
+it. Matching ignores comments. An equivalent rewrite of the consuming code, such as
 `process.env['X']` for `process.env.X`, fails until its entry is updated.
 `verify-config-contract.yaml` runs it on every pull request, so it can be a
 required check.

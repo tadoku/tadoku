@@ -17,9 +17,6 @@ handwritten seed between them, business time can move between steps, and one
 user can observe another's writes. Journeys keep the functionality users expect
 working, so cover every important user journey in the application.
 
-Put a journey's step table in the `*_journeys_test.go` file for its domain in
-`services/tadoku-api/e2e/`.
-
 ### Steps
 
 - An identity step that needs a signed-in account sends a synthetic

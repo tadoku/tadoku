@@ -1,20 +1,16 @@
 # Publishing PR evidence
 
 Use this when delivering verification on an authorized Tadoku PR. Put one
-evidence block in the PR description. The existing dev-cli/browser workflow
-supplies the evidence; GitHub hosts the media. Do not add screenshots, videos
-or one-off capture scripts to source commits, and do not create another upload
-service. Posting evidence does not authorize merging the PR.
-
-Every PR with a visible change carries this evidence, whether it was verified on
-the development cluster or locally, such as in the Paper styleguide. Show the
-changed state itself, not just the page it lives on.
+evidence block in the PR description; GitHub hosts the media. Show the changed
+state itself, not just the page it lives on. Posting evidence does not authorize
+merging the PR.
 
 ## Capture the behavior
 
-- Record the tested commit, any uncommitted changes, branch/owner, selected
-  development URLs, actual frontend/API backend identity, fixtures, exact commands
-  and expected/actual assertions. Link to the relevant feature-map journey.
+- Record the tested commit and any uncommitted diff, dev-cli version, branch and
+  owner, selected URLs, actual frontend and API backend identity, fixture IDs,
+  exact commands, expected and actual assertions, test skips, TLS bypasses and
+  unverified boundaries. Link to the relevant feature-map journey.
 - For visual changes, capture the relevant states. For multi-step workflows,
   record a short video showing the trigger, interaction and stable result in one
   sequence. Include before/after evidence for regressions when available; never
@@ -24,7 +20,7 @@ changed state itself, not just the page it lives on.
   context that exercised the selected environment. Close that context to finalize
   the video before uploading. Wait for observable state, not arbitrary sleeps.
   Inspect screenshots and play the recording; a blank/truncated video is not proof.
-- Keep originals outside tracked source. Show synthetic development data only.
+- Show synthetic development data only.
   Exclude passwords, cookies, authorization headers, recovery links, tokens,
   Secret contents and authenticated browser-storage dumps, even on private PRs.
   Review the full recording, not only its final frame. If redacting/trimming,
@@ -94,14 +90,11 @@ For example, replace the placeholders and omit media that was not captured:
 
 Keep the tables short enough to read on a narrow screen. Use descriptive link
 labels and image alt text. Link previews to the full-size hosted attachment;
-use text links when a thumbnail would not help. GitHub supports
-[tables](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-tables),
-[collapsed sections](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections)
-and [alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts).
+use text links when a thumbnail would not help.
 
 ## Upload through GitHub CLI
 
-GitHub CLI introduced attachments in 2.99.0. Check the executable actually on PATH:
+Attachments need GitHub CLI 2.99.0 or newer. Check the executable on PATH:
 
 ```sh
 gh version
@@ -140,8 +133,7 @@ those links with small linked HTML previews, first read the uploaded URLs from
 the PR body, then edit that same body with the hosted URLs in both `href` and
 `src`. Do not use local paths in HTML: the CLI attachment rewrite covers
 Markdown references. For already-hosted media, reuse its URLs and edit the body
-once. Avoid duplicate media references. `gh pr create --body-file ... --attach`
-also works when opening a new PR.
+once. Avoid duplicate media references.
 
 Use PNG/JPEG for screenshots, or MP4/WebM for video (H.264 MP4 is GitHub's
 compatibility recommendation). Keep each file below 10 MB unless the repository's
@@ -164,5 +156,4 @@ boundaries and capture failures honestly. If code changed after recording, rerun
 affected verification or label the evidence with its older SHA; do not imply that
 a recording proves a different revision.
 
-Reference: [GitHub CLI attachments](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli)
-and [file types, limits and access](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files).
+Reference: [file types, limits and access](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files).

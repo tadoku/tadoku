@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { classCases } from './lint-cases-classes.mjs'
 import { cleanupCases } from './lint-cases-cleanup.mjs'
 import { legacyCases } from './lint-cases-legacy.mjs'
 
@@ -71,29 +72,17 @@ const cases = process.argv.includes('--effects')
   ['apps/webv3/src', 'numeric-stroke', 'export const Example = () => <svg className="stroke-2 scale-95" />', 'paper/no-arbitrary-values'],
   ['apps/webv3/src', 'numeric-widths', 'export const Example = () => <div className="border-2 outline-offset-2 opacity-2.5" />', 'paper/no-arbitrary-values'],
   ['apps/webv3/src', 'side-width', 'export const Example = () => <div className="border-l-2" />', 'paper/no-arbitrary-values'],
-  ['apps/webv3/src', 'condition-constants', 'import {cn} from "paper-ui"; const BASE = "/contests"; const tab = "overview"; export const Example = ({path, isActive}: {path: string, isActive: (t: string) => boolean}) => <a className={cn("p-2", path.startsWith(BASE) && "font-semibold", isActive(tab) && "underline")} />', null],
-  ['apps/webv3/src', 'aliased-helper-constant', 'import {cn as cx} from "paper-ui"; const inset = "p-4"; export const Example = () => <div className={cx(inset)} />', 'paper/no-class-fragments'],
-  ['apps/webv3/src', 'aliased-helper-value', 'import {cn as join} from "paper-ui"; const build = (wide: boolean) => join("p-[17px]", wide && "w-full"); export const Example = () => <div className={build(true)} />', 'paper/no-arbitrary-values'],
-  ['apps/webv3/src', 'predicate-constant', 'const ADMIN = "admin"; export const Example = ({roles}: {roles: string[]}) => <div className={roles.includes(ADMIN) ? "p-4" : "p-2"} />', null],
   ['apps/webv3/src', 'zero-widths', 'export const Example = () => <div className="border-0 border-y-0 outline-0 outline-offset-0" />', null],
-  ['apps/webv3/src', 'option-constants', 'import {buttonClassName} from "paper-ui"; const variant = "ghost"; const title = "Standings"; const label = "Save"; export const Example = ({styles}: {styles: Record<string, string>}) => <><a className={buttonClassName({variant})} /><div classNames={{title: "mt-4"}} /><div className={styles.label} title={title} aria-label={label} /></>', null],
-  ['apps/webv3/src', 'slot-constant', 'const heading = "mt-4"; export const Example = () => <div classNames={{title: heading}} />', 'paper/no-class-fragments'],
   ['apps/webv3/src', 'token-transforms', 'export const Example = () => <svg className="scale-100 rotate-0 stroke-0" />', null],
   ['apps/webv3/src', 'descendant-separators', 'export const Example = () => <div className="[&_.prose_.lead]:mt-4 [&_.prose_>_a]:underline" />', null],
   ['apps/webv3/src', 'dark-colour', 'export const Example = () => <div className="bg-paper dark:bg-rule" />', 'paper/no-dark-colours'],
   ['apps/webv3/src', 'dark-content', 'export const Example = () => <img className="block dark:hidden" alt="" />', null],
-  ['apps/webv3/src', 'class-constant', 'const cardClassName = "p-4"; export const Example = () => <div className={cardClassName} />', 'paper/no-class-fragments'],
-  ['apps/webv3/src', 'upper-class-constant', 'const LINK_CLASS = `text-link`; export const Example = () => <a className={LINK_CLASS} />', 'paper/no-class-fragments'],
-  ['apps/webv3/src', 'class-fragment', 'export const Example = ({size}: {size: string}) => <div className={`p-${size}`} />', 'paper/no-class-fragments'],
-  ['apps/webv3/src', 'complete-classes', 'import {cn} from "paper-ui"; export const Example = ({wide, extra}: {wide: boolean, extra: string}) => <div className={cn("p-4", wide && "w-full", `${extra} mt-4`)} />', null],
   ['apps/webv3/src', 'raw-button', 'export const Example = () => <button type="button" className="border-0 p-2">Save</button>', 'paper/button-recipe'],
   ['apps/webv3/src', 'unstyled-button', 'export const Example = () => <button type="button">Save</button>', 'paper/button-recipe'],
   ['apps/webv3/src', 'recipe-button', 'import {buttonClassName, cn} from "paper-ui"; export const Example = () => <><button type="button" className={buttonClassName({variant: "ghost"})}>Save</button><button type="button" className={cn(buttonClassName({variant: "outline"}), "w-full")}>Save</button></>', null],
+  ...classCases,
   ...cleanupCases,
-  ['apps/webv3/src', 'status-constant', 'const ACTIVE = "active"; export const Example = ({status}: {status: string}) => <div className={status === ACTIVE ? "p-4" : "p-2"} />', null],
   ['apps/webv3/src', 'slot-part-selector', 'import {Table} from "paper-ui"; export const Example = () => <Table tableClassName="[&_.paper-button]:hidden" rows={[]} columns={[]} />', 'paper/no-part-selectors'],
-  ['apps/webv3/src', 'used-string-constant', 'const styles = "p-4"; export const Example = () => <div className={styles} />', 'paper/no-class-fragments'],
-  ['apps/webv3/src', 'unrelated-string-constant', 'const label = "Save"; export const Example = () => <a href="/save" aria-label={label} />', null],
   ['apps/webv3/src', 'dark-stroke-width', 'export const Example = () => <svg className="dark:stroke-0" />', null],
   ['packages/paper-ui/src/catalog/examples', 'fixture-clock', 'export const today = () => [new Date(), Date.now(), Math.random()]', 'paper/deterministic-fixtures'],
   ['packages/paper-ui/src/catalog/examples', 'fixture-date', 'export const today = new Date("2026-05-01T00:00:00Z")', null],

@@ -203,3 +203,8 @@ where tenant = current_setting('tadoku.tenant')
   and deleted_at is null
   and deletion_locked_at is null
 on conflict (tenant, user_id) do nothing;
+
+-- name: FindUserIDsByEmail :many
+select email_normalized, user_id
+from accounts
+where email_normalized = any(sqlc.arg(emails_normalized)::text[]);

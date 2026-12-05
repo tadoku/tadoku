@@ -53,12 +53,10 @@ func (a *Application) UpdateRole(ctx context.Context, parameters RoleUpdateParam
 		action = "ban_user"
 	}
 	event := audit.Event{
-		ActorID: actorID,
-		Action:  action,
-		Metadata: map[string]any{
-			"target_user_id": parameters.UserID.String(),
-			"new_role":       string(parameters.Role),
-		},
+		ActorID:     actorID,
+		Subject:     &parameters.UserID,
+		Action:      action,
+		Metadata:    map[string]any{"new_role": string(parameters.Role)},
 		Description: parameters.Reason,
 	}
 

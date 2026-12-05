@@ -14,30 +14,34 @@ import (
 const createAudit = `-- name: CreateAudit :exec
 insert into moderation_audit_log (
   user_id,
+  target_user_id,
   action,
   metadata,
   description,
   created_at
 ) values (
   $1::uuid,
-  $2,
-  $3::jsonb,
-  $4::text,
-  $5::timestamp
+  $2::uuid,
+  $3,
+  $4::jsonb,
+  $5::text,
+  $6::timestamp
 )
 `
 
 type CreateAuditParams struct {
-	ActorID     pgtype.UUID
-	Action      string
-	Metadata    []byte
-	Description string
-	RecordedAt  pgtype.Timestamp
+	ActorID      pgtype.UUID
+	TargetUserID pgtype.UUID
+	Action       string
+	Metadata     []byte
+	Description  string
+	RecordedAt   pgtype.Timestamp
 }
 
 func (q *Queries) CreateAudit(ctx context.Context, arg CreateAuditParams) error {
 	_, err := q.db.Exec(ctx, createAudit,
 		arg.ActorID,
+		arg.TargetUserID,
 		arg.Action,
 		arg.Metadata,
 		arg.Description,

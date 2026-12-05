@@ -86,7 +86,7 @@ time.
 | --- | --- |
 | Leaderboards | Yearly and global leaderboards leave out deleted users. Contest leaderboards list every registration, so the user stays on finished contests' leaderboards as `Deleted participant` with the scores of the kept logs. Both rules are in `services/tadoku-api/sql/leaderboard/leaderboard.sql`. |
 | Contest event feeds | `log.withdrawn` for each log leaving an unfinished contest and `log.updated` for each kept log whose description or tags were cleared. |
-| `moderation_audit_log` | One `complete_account_deletion` event, with the deleted user as actor and the deleted and kept log and registration counts and the owned contest count. |
+| `moderation_audit_log` | One `complete_account_deletion` event, with the deleted user as actor and subject, and the deleted and kept log and registration counts and the owned contest count. |
 | `emails` | The worker adds an `account.deleted` notice to the account's address, unless that address cannot receive mail. |
 
 The deleted-user labels come from `services/tadoku-api/domain/deleteduser/`; the email

@@ -22,8 +22,9 @@ The writer stores it as `emails.recipient_user_id`, never in the template
 parameters, and email-read audits name it as their subject.
 
 `Write` validates the message, makes no network call inside the transaction
-and stores no content: the first send attempt renders it. The legacy
-`emails.subject` and `emails.body` columns stay empty and nothing reads them.
+and stores no content: the first send attempt renders it. It leaves the
+legacy `emails.subject` and `emails.body` columns empty, and this version never
+reads them.
 
 ## Render on the first send attempt
 

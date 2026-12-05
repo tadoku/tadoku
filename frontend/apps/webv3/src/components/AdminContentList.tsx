@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useStore } from '@tanstack/react-form'
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Button, EmptyState, Pagination, StatusTag, buttonClassName, cn, usePaperForm, type StatusTagTone } from 'paper-ui'
+import { Button, EmptyState, Pagination, buttonClassName, cn, usePaperForm } from 'paper-ui'
 import { ChevronDownIcon, PlusIcon, iconClassName } from 'paper-ui/icons'
 import { useId, useState } from 'react'
 import {
@@ -11,26 +11,30 @@ import {
   contentNamespacesQuery,
   contentPageSize,
   contentStatus,
+  contentStatusLabels,
   formatInstant,
   namespacePattern,
-  type ContentItem,
   type ContentKind,
   type ContentStatus,
+  type ContentSummary,
 } from '../lib/admin-content'
 import { stringifySearch } from '../lib/search'
 import { AdminListDetail } from './AdminListDetail'
 import { AppLink, renderLink } from './router-link'
 
-const statusTags: Record<ContentStatus, { label: string; tone: StatusTagTone }> = {
-  draft: { label: 'Draft', tone: 'warning' },
-  scheduled: { label: 'Scheduled', tone: 'information' },
-  published: { label: 'Published', tone: 'success' },
-}
-
-/** Whether a document is a draft, scheduled or published at `now`. */
-export function ContentStatusTag({ publishedAt, now }: { publishedAt: string | null; now: number }) {
-  const status = statusTags[contentStatus(publishedAt, now)]
-  return <StatusTag tone={status.tone}>{status.label}</StatusTag>
+/** A document's status as a coloured dot, named by its tooltip. Its text goes beside it or in the accessible name. */
+export function ContentStatusDot({ status, className }: { status: ContentStatus; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      title={contentStatusLabels[status]}
+      className={cn(
+        'inline-block size-2 shrink-0 rounded-pill',
+        status === 'published' ? 'bg-success' : status === 'scheduled' ? 'bg-information' : 'bg-warning',
+        className,
+      )}
+    />
+  )
 }
 
 /**
@@ -117,24 +121,27 @@ function DocumentList({ kind, namespace, page, path, open }: {
   )
 }
 
-/** A document in the list: its title, slug and when it last changed, and its status. */
-function DocumentRow({ item, now, current, href }: { item: ContentItem; now: number; current: boolean; href: string }) {
+/** A document in the list: its status dot, title, slug and when it last changed. Its status ends its accessible name. */
+function DocumentRow({ item, now, current, href }: { item: ContentSummary; now: number; current: boolean; href: string }) {
+  const status = contentStatus(item.publishedAt, now)
   return (
     <AppLink
       href={href}
       aria-current={current ? 'page' : undefined}
       className={cn(
-        'flex items-center gap-3 px-2 py-2 text-ink no-underline',
-        'not-aria-[current=page]:hover:bg-raised aria-[current=page]:bg-action-soft aria-[current=page]:shadow-current-bar-start',
+        'flex items-start gap-2 px-2 py-2 text-ink no-underline',
+        'not-aria-[current=page]:hover:bg-raised aria-[current=page]:bg-action-soft',
       )}
     >
+      {/* Centred on the title's line. */}
+      <ContentStatusDot status={status} className="mt-2" />
       <span className="grid min-w-0 flex-1">
         <span className="truncate text-sm font-semibold">{item.title}</span>
         <span className="truncate text-metadata text-muted">
           {item.slug}{item.updatedAt ? ` · ${formatInstant(item.updatedAt)}` : null}
         </span>
       </span>
-      <ContentStatusTag publishedAt={item.publishedAt} now={now} />
+      <span className="sr-only">, {contentStatusLabels[status]}</span>
     </AppLink>
   )
 }

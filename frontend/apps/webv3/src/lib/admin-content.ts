@@ -10,24 +10,29 @@ import { z } from './zod'
 /** The CMS's two kinds of documents: pages hold HTML, posts hold Markdown. */
 export type ContentKind = 'pages' | 'posts'
 
+/** Each kind's names, body format and where the public site shows the default namespace's documents. */
 export const contentKinds = {
-  pages: { label: 'Page', plural: 'Pages', body: 'html' },
-  posts: { label: 'Post', plural: 'Posts', body: 'markdown' },
-} as const satisfies Record<ContentKind, { label: string; plural: string; body: 'html' | 'markdown' }>
+  pages: { label: 'Page', plural: 'Pages', body: 'html', publicPath: '/pages' },
+  posts: { label: 'Post', plural: 'Posts', body: 'markdown', publicPath: '/blog/posts' },
+} as const satisfies Record<ContentKind, { label: string; plural: string; body: 'html' | 'markdown'; publicPath: string }>
 
 export const defaultNamespace = 'tadoku'
 export const namespacePattern = /^[a-z0-9-]+$/
 
-export interface ContentItem {
+/** A document as its namespace's list shows it, without its body. */
+export interface ContentSummary {
   id: string
   slug: string
   title: string
-  /** HTML for pages, Markdown for posts, as stored. */
-  body: string
   /** ISO instant; null for a draft. */
   publishedAt: string | null
   createdAt: string
   updatedAt: string
+}
+
+export interface ContentItem extends ContentSummary {
+  /** HTML for pages, Markdown for posts, as stored. */
+  body: string
 }
 
 /** A namespace that holds documents of one kind, with how many, drafts and scheduled ones included. */
@@ -48,7 +53,7 @@ export interface ContentVersionDetail extends ContentVersion {
 }
 
 export interface ContentPage {
-  items: ContentItem[]
+  items: ContentSummary[]
   total: number
   /** The server's time when it read the page, which its documents' statuses compare against. */
   readAt: number
@@ -56,6 +61,8 @@ export interface ContentPage {
 
 /** A draft, a document whose publication is still ahead, or a published one. */
 export type ContentStatus = 'draft' | 'scheduled' | 'published'
+
+export const contentStatusLabels: Record<ContentStatus, string> = { draft: 'Draft', scheduled: 'Scheduled', published: 'Published' }
 
 export function contentStatus(publishedAt: string | null, now: number): ContentStatus {
   if (!publishedAt) return 'draft'

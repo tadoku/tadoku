@@ -54,10 +54,11 @@ on a paper surface, as the leaderboard does. Tables and editors fill the column;
 give forms and other reading content their own measure. Add each area's sidebar
 link, with its icon, in `adminSections` when its pages land.
 
-The sidebar collapses to an icon rail through paper-ui's `Sidebar` `rail`: icons
+The sidebar starts collapsed to an icon rail through paper-ui's `Sidebar` `rail`: icons
 keep their place, section titles become dividers, the current page shows as a
 soft tile and each icon names itself in a tooltip. The browser remembers the
-choice in the `admin_sidebar` cookie, which the admin route's loader reads
+choice to expand or collapse it in the `admin_sidebar` cookie, the same on every
+admin page, which the admin route's loader reads
 through `frontend/apps/webv3/src/lib/admin-sidebar.ts`, so the server renders
 the frame at the width it keeps. While the admin route checks access and loads,
 an account already known as an administrator sees the admin frame with the
@@ -67,15 +68,16 @@ header's loading rail, and anyone else the site's frame.
 
 A section whose records are browsed one at a time lays out as a list beside
 the selected record with `AdminListDetail` and `AdminDetail` in
-`frontend/apps/webv3/src/components/AdminListDetail.tsx`, and names its path in
-`listDetailSections` in `AdminShell`. There the sidebar stays on its icon rail
-without its collapse control, and the `admin_sidebar` cookie keeps the choice
-made on other pages. From `lg` a list column sits beside the record, whose
+`frontend/apps/webv3/src/components/AdminListDetail.tsx`. From `lg` a list column sits beside the record, whose
 route is a child of the list's. The record has a tab bar only when it has more
-than one view, and its optional inspector of actions sits beside it from `xl`
-and below it under `xl`. A `flush` record, such as the CMS editor, fills its
-column edge to edge and brings its own tabs, and its inspector's sections use
-`InspectorSection`. Below `lg` the list is the page, the record opens as
+than one view, and its optional inspector sits beside it from `xl` and below
+it under `xl`. A `flush` record, such as the CMS editor, fills its column edge
+to edge and brings its own tabs. The inspector is a named landmark of
+`InspectorRow`s, each a small label with the `InspectorAction`s that change it
+on the same line and its value below, and an optional foot held at its bottom
+edge for the record's destructive action. That action is a `destructive-ghost`
+button ending in an ellipsis, such as Delete page…, that opens a dialog naming
+the record; only the dialog's committing button is filled red. Below `lg` the list is the page, the record opens as
 its own page and its header links back to the list. Keep the list's search and
 page in the address of every record link.
 
@@ -94,11 +96,13 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   account, 20 to a page, searchable by name or email through `?q=`, with
   administrators' and banned accounts tagged. A user's page
   (`/admin/users/<id>`) shows their profile: display name, email, creation day,
-  role and ID. Its inspector bans the account or lifts its ban, with a reason
-  the audit log keeps, and files its deletion once the administrator retypes
-  its email address and gives a reason, as
+  role and ID. Its inspector's Access row shows Active, Banned or
+  Administrator, with Ban… or Unban…, which opens a dialog that asks for a
+  reason the audit log keeps. Its foot's Delete account… opens a dialog that
+  files the deletion once the administrator retypes the account's email address
+  and gives a reason, as
   [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
-  describes. Administrators get neither. `frontend/apps/webv3/src/lib/admin-users.ts`
+  describes. Administrators get neither action. `frontend/apps/webv3/src/lib/admin-users.ts`
   owns the reads and writes.
 - **Languages** (`/admin/languages`): the languages learners can log, filtered
   by name or code in the browser. Adding one picks it from ISO 639-3 or takes a
@@ -111,43 +115,56 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
 - **Posts and pages** (`/admin/posts/<namespace>`, `/admin/pages/<namespace>`):
   list and detail pages. The list holds a namespace's documents, drafts
   included, 20 to a page, each with its slug, when it was last saved and its
-  status: a draft, a scheduled document whose publication time is ahead, or a
-  published one. Above it a namespace picker lists every namespace that holds
-  that kind of document with how many it holds, read from `GET /content/posts`
-  and `GET /content/pages`, marks the current one, and opens one that isn't
+  status as a coloured dot, named by its tooltip and the end of the row's
+  accessible name: a draft, a scheduled document whose publication time is
+  ahead, or a published one. The list reads no document bodies. Above it a
+  namespace picker lists every namespace that holds that kind of document with
+  how many it holds, read from `GET /content/posts` and `GET /content/pages`
+  without holding up the list, marks the current one, and opens one that isn't
   listed by name. A document opens in its editor at
   `/admin/<kind>/<namespace>/<id>`, a new one at `/admin/<kind>/<namespace>/new`;
   the old `/<id>/edit` address redirects to the editor. The editor is one flat
-  surface: a borderless title and the body in CodeMirror, formatted on request
-  with Prettier. While the editor is at least 900px wide, measured on the editor
+  surface: a borderless title and the body in CodeMirror, formatted with
+  Prettier by an icon button at the right of the write pane's header. While the editor is at least 900px wide, measured on the editor
   itself rather than the viewport, the preview sits beside the body under a
   Write tab; below that, Edit and Preview are tabs of their own. The preview
   sanitizes page HTML with DOMPurify's defaults and renders post Markdown as
-  the blog does. A saved document's Versions tab lists its versions; an earlier
-  one can be viewed, and restoring it saves its title and body as the current
-  ones at once, after asking when the editor holds unsaved changes. The
-  inspector's Publishing section holds the saved status, the slug, made from
-  the title for a new document, and the optional publication time in UTC; why
-  the last change failed or that a save succeeded; the save button; Publish,
-  Cancel schedule or Unpublish; when it was last saved; and View on site for a
-  published document in the `tadoku` namespace, which the site shows. Its
-  Danger zone deletes the document. The save button writes the form and names
-  what that does to the public site: Save draft, Schedule, Publish or Update
-  published, and Unpublish and save draft or Unpublish and schedule for a
-  published document. Publish, Cancel schedule and Unpublish change only the
-  saved document's publication, Publish at the server's current time, and leave
-  unsaved changes in the form. Every save, publication change, restore and
-  delete replaces the whole document, so the editor runs one at a time: while
-  one is pending, the others are disabled and the title, body and inspector
-  fields are read-only. After a save the form holds the document as the
+  the blog does. A saved document's Versions tab lists its versions beside the
+  one chosen, the newest at first, shown as the site would; on a narrow editor
+  the chosen one follows the list. Restoring an earlier one saves its title and
+  body as the current ones at once, after asking when the editor holds unsaved
+  changes. The
+  inspector, the Publishing landmark, starts with the save buttons: a draft,
+  new or saved, has Save draft and Publish, which saves the form and publishes
+  it; a scheduled or published document has Save changes, which keeps its
+  publication. Below them comes why the last change failed; what it did shows
+  as a toast, one at a time. The
+  Status row shows Draft, Scheduled with Goes live and its UTC time, or
+  Published with Since and its day, and on its label line the changes that
+  status allows: Schedule… for a saved draft, Publish now and Unschedule for a
+  scheduled document, and Unpublish for a published one. A publication time is
+  never edited in place; to move it, the document goes back to a draft and is
+  scheduled again. Schedule… opens a UTC time field with Cancel and Schedule.
+  These changes write only the saved document's publication, Publish now at the
+  server's current time, and leave unsaved changes in the form; each toast has
+  an Undo that writes the previous publication back. The Address
+  row shows the slug as the document's public address, a link to the page for
+  a published document in the `tadoku` namespace, which the site shows. Its
+  Edit turns it into an input with a button that makes it from the title, and
+  Enter or Escape closes it. A new document's slug follows its title until it
+  is edited by hand. A saved document's foot has Delete page… or Delete
+  post…, which deletes it after a dialog that names it. Every save, publication change, restore and delete replaces the
+  whole document, so the editor runs one at a time: while one is pending, the
+  others are disabled and the title, body and inspector fields are read-only. After a save the form holds the document as the
   API returned it, and a newer read of the document fills every field without
   unsaved changes. Leaving the document with unsaved changes, including a
   half-typed publication time, through the list, the namespace picker, the back
   link or by closing the tab, asks first; a read that fails or never answers
   while the editor is open keeps it open and says so. Saving with an
-  empty title or body opens the tab that shows it. A new document's save lands
-  on its editor. The editor's statuses and save labels compare times against
-  the server's clock, read by its loader and carried forward by elapsed time,
+  empty title or body opens the tab that shows it, and an empty slug opens its
+  input. A new document's save lands
+  on its editor. The editor's status compares times against the server's clock,
+  read by its loader alongside the document and carried forward by elapsed time,
   so a browser clock set wrong doesn't change them; the list's statuses compare
   against the server's time at each read of the list, which a write rereads. `frontend/apps/webv3/src/lib/admin-content.ts` owns both kinds' reads
   and writes.
@@ -177,7 +194,8 @@ covers filtering, the ISO 639-3 picker, field validation and the refusal of
 adding and renaming in a branch tenant. A successful change can only run
 against production. `frontend/apps/webv3/e2e/admin-content.spec.ts` covers a page
 from draft to published and public, in the editor and its list row at once, its versions, a restore and its deletion,
-HTML sanitizing, a formatted and scheduled post, a duplicate slug, the old edit
+HTML sanitizing, a new document's slug following its title until it is edited,
+a formatted post, scheduling, rescheduling and unscheduling, a duplicate slug, the old edit
 address, the editor's split and tabs at a wide and a narrower width, the
 namespace picker's counts, opening a namespace that isn't listed, editing a
 post opened from the list across a reload, and the list and a post as separate

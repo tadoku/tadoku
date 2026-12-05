@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { AdminContentList } from '../../../components/AdminContentList'
-import { contentListQuery, contentNamespacesQuery, namespacePattern } from '../../../lib/admin-content'
+import { contentListQuery, namespacePattern } from '../../../lib/admin-content'
 import { z } from '../../../lib/zod'
 
 /** A namespace's pages, kept beside the open page; the list's page stays in the address of every page. */
@@ -11,10 +11,8 @@ export const Route = createFileRoute('/admin/pages/$namespace')({
   loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
   loader: async ({ context: { queryClient }, params, deps }) => {
     if (!namespacePattern.test(params.namespace)) throw notFound()
-    await Promise.all([
-      queryClient.ensureQueryData(contentListQuery('pages', params.namespace, deps.page)),
-      queryClient.ensureQueryData(contentNamespacesQuery('pages')),
-    ])
+    // The namespace picker reads its namespaces itself, so the list doesn't wait for them.
+    await queryClient.ensureQueryData(contentListQuery('pages', params.namespace, deps.page))
   },
   component: function Pages() {
     const { namespace } = Route.useParams()

@@ -49,6 +49,32 @@ func TestCheckerAuthentication(t *testing.T) {
 }
 
 // TestCheckerBatchesWithoutStorage gives the checker no Tuples, so a batch that reached storage would panic.
+func TestCheckerAppliesBaselineBanPolicy(t *testing.T) {
+	t.Parallel()
+	ctx := productionContext(t)
+	checker := NewChecker(nil, testModel)
+	actor := identity.WithUser(ctx, &identity.User{Actor: identity.Account(uuid.New())})
+
+	for name, test := range map[string]struct {
+		ctx  context.Context
+		want errx.Kind
+	}{
+		"no ban policy ran": {actor, errx.Unavailable},
+		"confirmed ban":     {WithBanState(actor, ConfirmedBan()), errx.Forbidden},
+		"not banned":        {WithBanState(actor, NotBanned()), granted},
+	} {
+		checkKind(t, name+" RequireAuthenticated", checker.RequireAuthenticated(test.ctx), test.want)
+		if test.want != granted {
+			checkKind(t, name+" Require", checker.Require(test.ctx, siteAdmin), test.want)
+			_, err := checker.Allowed(test.ctx, siteAdmin)
+			checkKind(t, name+" Allowed", err, test.want)
+		}
+	}
+
+	_, err := checker.AllowedEach(actor, siteAdmin)
+	checkKind(t, "no ban policy ran AllowedEach", err, errx.Unavailable)
+}
+
 func TestCheckerBatchesWithoutStorage(t *testing.T) {
 	t.Parallel()
 	ctx := productionContext(t)

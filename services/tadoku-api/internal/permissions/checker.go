@@ -187,9 +187,14 @@ func denyAll(allowed map[Check]bool, checks []Check) map[Check]bool {
 	return allowed
 }
 
+// RequireAuthenticated returns unauthorized without a signed-in actor, forbidden for a confirmed ban, and unavailable
+// when the ban state is unknown or no baseline ban policy recorded one.
 func (c *Checker) RequireAuthenticated(ctx context.Context) error {
 	if _, ok := identity.ActorID(ctx); !ok {
 		return errx.NewUnauthorizedError("unauthorized")
+	}
+	if IsBanned(ctx) {
+		return errx.NewForbiddenError("forbidden")
 	}
 	if err := banLookupError(ctx); err != nil {
 		return errx.NewUnavailableError("check ban permission", err)

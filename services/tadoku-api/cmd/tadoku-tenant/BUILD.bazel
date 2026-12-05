@@ -9,6 +9,8 @@ go_library(
         "development_accounts.go",
         "inspect.go",
         "main.go",
+        "terminal_linux.go",
+        "terminal_other.go",
     ],
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/cmd/tadoku-tenant",
     visibility = ["//visibility:private"],

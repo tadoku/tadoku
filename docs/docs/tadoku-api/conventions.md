@@ -74,14 +74,14 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
 
 ### Auditing a write
 
+- Call `audit.Service.Record` for an entry that belongs to a PostgreSQL write,
+  inside that write's transaction.
 - An audit entry is never updated after it is written.
 
 ## Routes and actor authorization
 
 The following rules decide where each check belongs.
 
-  methods during construction. Every such route inherits the shared request
-  deadline, authentication and ban check.
 - The actor is the authenticated user performing an operation; audit events
   record it as `ActorID`. Read the actor's user ID with `identity.ActorID`,
   which reports no actor for a missing identity or a guest, or with
@@ -95,6 +95,8 @@ The following rules decide where each check belongs.
   on its own objects as the
   [permission model](../architecture/permission-model.md#namespaces-and-handles)
   describes.
+- Code that invokes an application operation outside the application
+  router must provide an equivalent baseline ban policy.
 - A feature service may inspect authorization facts only to expand behavior
   inside an operation the application has already authorized.
 - Facts about other users come from the feature that owns their namespace.

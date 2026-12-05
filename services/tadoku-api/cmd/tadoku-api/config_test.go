@@ -7,6 +7,36 @@ import (
 	"time"
 )
 
+// TestMain gives every case the trusted proxy CIDRs a production configuration requires.
+func TestMain(m *testing.M) {
+	if err := os.Setenv("API_IDENTITY_TRUSTED_PROXY_CIDRS", "10.0.0.0/8"); err != nil {
+		panic(err)
+	}
+	os.Exit(m.Run())
+}
+
+func TestLoadConfigRequiresTrustedProxiesInProduction(t *testing.T) {
+	t.Setenv("API_SCORING_ENGINE_ENABLED", "false")
+	t.Setenv("API_JWKS", "http://jwks.test")
+	t.Setenv("API_OATHKEEPER_AUTHZ_TOKEN", "callback-token")
+	t.Setenv("API_VALKEY_URL", "redis://valkey:6379")
+	for key, value := range map[string]string{
+		"HOST": "localhost", "DATABASE": "tadoku", "USER": "tadoku", "PASSWORD": "synthetic", "SSLMODE": "disable",
+	} {
+		t.Setenv("API_POSTGRES_"+key, value)
+	}
+	t.Setenv("API_IDENTITY_TRUSTED_PROXY_CIDRS", "")
+
+	t.Setenv("API_PRODUCTION", "true")
+	if _, err := loadConfig(); err == nil || !strings.Contains(err.Error(), "IdentityTrustedProxyCIDRs") {
+		t.Errorf("production without trusted proxies: %v, want an IdentityTrustedProxyCIDRs error", err)
+	}
+	t.Setenv("API_PRODUCTION", "false")
+	if _, err := loadConfig(); err != nil {
+		t.Errorf("development without trusted proxies: %v", err)
+	}
+}
+
 func TestLoadConfigUsesValidatedDefaults(t *testing.T) {
 	t.Setenv("API_SCORING_ENGINE_ENABLED", "false")
 	t.Setenv("API_JWKS", "http://jwks.test")

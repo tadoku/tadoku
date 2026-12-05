@@ -19,13 +19,6 @@ import (
 
 var interactiveStdout = stdoutIsTerminal
 
-// stdoutIsTerminal reports whether stdout is an operator's terminal outside CI, so a created token is never written
-// to a Kubernetes Job, CI or redirected log.
-func stdoutIsTerminal() bool {
-	info, err := os.Stdout.Stat()
-	return err == nil && info.Mode()&os.ModeCharDevice != 0 && os.Getenv("CI") == ""
-}
-
 func runAccessToken(ctx context.Context, args []string) error {
 	if len(args) == 0 || (args[0] != "create" && args[0] != "list" && args[0] != "revoke") {
 		return errors.New("access-token requires create, list or revoke")

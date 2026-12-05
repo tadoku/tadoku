@@ -14,7 +14,8 @@ stored job contract. Paths on this page are relative to `services/tadoku-api/`.
 
 ## Ownership
 
-The application enqueues every job a feature returns.
+The application persists the feature write and every job it returns in one
+transaction.
 
 A tenant override pauses the base worker for that tenant: add it before
 starting a branch worker and remove it only after stopping that worker. See
@@ -46,8 +47,9 @@ credentials stay in the email feature.
 ## Publish atomically
 
 Every caller of a job-producing operation, including worker handlers, enqueues
-all returned jobs and propagates errors from the callback, so business rows and
-jobs roll back together. Report success only after commit succeeds. See
+all returned jobs inside the business write's transaction and propagates
+errors from the callback, so business rows and jobs roll back together. Never
+enqueue after commit, and report success only after commit succeeds. See
 [Transactions](./database.md#transactions).
 
 ## Register typed handlers

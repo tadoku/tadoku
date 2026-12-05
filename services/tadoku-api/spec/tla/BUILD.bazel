@@ -42,6 +42,7 @@ tlc_test(
     name = "accountdeletion_session_test",
     config = "AccountDeletion_session.cfg",
     spec = "AccountDeletion.tla",
+    violated = "NoSessionAfterLock",
     violation = "known",
 )
 

@@ -31,9 +31,9 @@ working, so cover every important user journey in the application.
 
 ### Reset and time
 
-- A serial journey is reset once, with no resets between steps. A journey may
-  seed an external cache or install a fault after reset; it removes a fault in
-  cleanup.
+- A serial journey is reset once, with no resets between steps; see
+  [Relationship files](./http-e2e.md#relationship-files). A journey may seed an
+  external cache or install a fault after reset; it removes a fault in cleanup.
 
 ### Tenant isolation
 

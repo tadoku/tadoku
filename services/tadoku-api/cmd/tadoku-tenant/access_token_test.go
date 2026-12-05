@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -91,15 +92,32 @@ func attachedTerminal(t *testing.T) {
 
 func TestAccessTokenCreateRequiresInteractiveTerminal(t *testing.T) {
 	db := accessTokenDatabase(t)
-
-	err := run(t.Context(), []string{
-		"access-token", "create", "--tenant", "e2e/tokens-0123abcd", "--scope", "email:read",
-		"--name", "reader", "--expires-in", "1h",
-	})
-
-	if err == nil || !strings.Contains(err.Error(), "interactive terminal") {
-		t.Errorf("create with redirected stdout: %v, want an interactive-terminal refusal", err)
+	t.Setenv("CI", "")
+	redirected, err := os.Create(filepath.Join(t.TempDir(), "token.log"))
+	if err != nil {
+		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = redirected.Close() })
+	discarded, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = discarded.Close() })
+
+	previous := os.Stdout
+	t.Cleanup(func() { os.Stdout = previous })
+	for name, stdout := range map[string]*os.File{"file": redirected, "null device": discarded} {
+		os.Stdout = stdout
+		err := run(t.Context(), []string{
+			"access-token", "create", "--tenant", "e2e/tokens-0123abcd", "--scope", "email:read",
+			"--name", "reader", "--expires-in", "1h",
+		})
+		if err == nil || !strings.Contains(err.Error(), "interactive terminal") {
+			t.Errorf("create with stdout redirected to a %s: %v, want an interactive-terminal refusal", name, err)
+		}
+	}
+	os.Stdout = previous
+
 	var created int
 	err = db.Pool.QueryRow(t.Context(), "select count(*) from access_tokens").Scan(&created)
 	if err != nil || created != 0 {

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stand-in curl for clean-branch-images_test.sh: a registry token, and image manifests without children.
+[[ $* == *ghcr.io/token* ]] && echo '{"token": "t"}' || echo '{"schemaVersion": 2}'

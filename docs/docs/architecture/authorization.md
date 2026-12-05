@@ -15,10 +15,11 @@ Read this when you add or change an operation's access rules, work with administ
   never put in the token.
 
 
-Admin reads of one user under `/profile/users/{id}`, such as its sign-ins
-(`GET /profile/users/{id}/sign-ins`), call `Roles.RequireAdmin` first and
-then return `404` unless the target has an account in the request tenant whose
-deletion has not completed.
+Admin reads of one user under `/profile/users/{id}` call `Roles.RequireAdmin`
+first and then return `404` unless the target has an account in the request
+tenant whose deletion has not completed. The sign-ins read
+(`GET /profile/users/{id}/sign-ins`) returns `404` only when the tenant has no
+such user, so a deleted user's retained sign-ins stay readable.
 
 ## Permission model
 

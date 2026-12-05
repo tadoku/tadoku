@@ -33,7 +33,7 @@ func (a *Application) ListUserSignIns(
 		return identity.SignInPage{}, err
 	}
 
-	if _, err := a.profile.FindProfile(ctx, query.UserID); err != nil {
+	if err := a.profile.RequireUser(ctx, query.UserID); err != nil {
 		return identity.SignInPage{}, err
 	}
 	return a.identity.ListSignIns(ctx, query)

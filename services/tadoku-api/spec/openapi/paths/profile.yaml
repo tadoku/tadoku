@@ -86,8 +86,8 @@ paths:
       summary: Lists a user's sign-ins of the last 90 days (admin only)
       description: >-
         Returns the user's session-creating sign-ins, newest first: registrations, password logins and recovery
-        links. Sign-ins are kept for 90 days, and older ones are never listed or counted. The total stays set on a
-        page past the end. Times are UTC.
+        links. Sign-ins are kept for 90 days, and older ones are never listed or counted. A deleted user's sign-ins
+        stay listed until then. The total stays set on a page past the end. Times are UTC.
       operationId: ProfileUserSignInsList
       tags:
         - admin
@@ -126,7 +126,7 @@ paths:
         "403":
           description: forbidden (not admin)
         "404":
-          description: user not found or already deleted
+          description: user not found
         "503":
           description: authorization unavailable
       x-tadoku-source: Profile

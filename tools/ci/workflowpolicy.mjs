@@ -23,6 +23,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
+import { checkPrBranch } from './workflowpolicy_prbranch.mjs'
 
 const YAML = createRequire(import.meta.url)('../../frontend/node_modules/yaml')
 
@@ -40,14 +41,8 @@ const PACKAGE_WRITERS = new Set([
 ])
 const PROD_BRANCH_JOBS = new Set(['pr-branch-called-deploy.yaml deploy', 'pr-branch-called-teardown.yaml teardown', 'pr-branch-reconcile.yaml reconcile'])
 const MAIN = "github.ref == 'refs/heads/main'"
-// A dev command anywhere on a script line; echo, printf and comment lines are prose.
-const DEV = /(?<![\w.-])dev\s+([a-z-]+)((?:(?!(?<![\w.-])dev\s+[a-z-]).)*)/g
-const PROSE = /^(#|echo\b|printf\b)/
-// Actions allowed in workflows reachable from pull_request_target; none of them saves a cache when configured as
-// ops-88 requires.
-const PR_TARGET_ACTIONS = new Set(['actions/checkout', 'actions/setup-go', 'bazel-contrib/setup-bazel', 'docker/login-action'])
 const PUSH =
-  /\bdocker\s+(?:image\s+)?push\b|\bimagetools\s+create\b|(?:^|[;&|(]|\$\()\s*\S*publish-image\.sh\b|\bbazel\s+run\b.*\bpush|\b(?:docker|buildx)\s+(?:buildx\s+)?(?:build|bake)\b.*(?:--push\b|type=registry|push=true)/m
+  /\bdocker\s+(?:image\s+)?push\b|\bimagetools\s+create\b|(?:^|[;&|(]|\$\()\s*\S*publish-image\.sh\b|\bbazel\s+run\b.*\bpush|\b(?:docker|buildx)\s+(?:buildx\s+)?(?:build|bake)\b.*(?:--push\b|(?:--output|-o)[ =]+\S*(?:type=registry|push=true))/m
 const RELEASE_TAG = /(?::|--tag[ =]+)["']?(?:latest|prod)\b/
 const PROD_TAG = /(?::|--tag[ =]+)["']?prod\b/
 
@@ -96,7 +91,7 @@ for (const file of prTarget) {
   }
 }
 // A secret, the job token or the whole github context, which holds the token.
-const SECRET = /\bsecrets\s*[.[]|\bgithub\.token\b|toJSON\(\s*(?:secrets|github)\s*\)/i
+const SECRET = /\bsecrets\s*[.[]|\bgithub\s*(?:\.\s*token\b|\[\s*['"]token['"]\s*\])|toJSON\(\s*(?:secrets|github)\s*\)/i
 
 for (const [file, wf] of Object.entries(workflows)) {
   if (/toJSON\(\s*secrets\s*\)/i.test(sources[file])) fail(file, 'ops-89', 'never pass all secrets with toJSON(secrets)')
@@ -136,6 +131,8 @@ for (const [file, wf] of Object.entries(workflows)) {
         ...[...script(step).matchAll(/\bdocker\s+(?:image\s+)?push\s+(\S+)/g)].map((m) => m[1]),
         ...[...script(step).matchAll(/\bdocker\s+(?:image\s+)?tag\s+\S+\s+(\S+)/g)].map((m) => m[1]),
         ...text(step.with?.tags).split(/[\n,]/).map((tag) => tag.trim()).filter(Boolean),
+        // A buildx registry output names its image with name=, possibly several comma-separated.
+        ...[...script(step).matchAll(/(?:--output|-o)[ =]+(\S+)/g)].flatMap((m) => [...unquote(m[1]).matchAll(/name=([^,]+)/g)].map((n) => n[1])),
       ].map(unquote)
       const commit = /(^|:)(\$\{?GITHUB_SHA\}?|\$\{\{\s*github\.sha\s*\}\})$/
       const words = script(step) + text(step.with) + text(step.env)
@@ -158,9 +155,10 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
     ([, job]) =>
       strict(job) &&
       /^(ubuntu|macos|windows)-/.test(text(job['runs-on'])) &&
-      steps(job).some((s) => strict(s) && text(s.run).includes(`tools/ci/${check}`) && !text(s.run).includes('||')),
+      // The probe is the whole script, one command, so no shell condition, pipe or earlier exit can hide its status.
+      steps(job).some((s) => strict(s) && new RegExp(`^python3 tools/ci/${check.replace('.', '\\.')}(?: [^|;&\n]*)?$`).test(text(s.run).trim())),
   )
-  if (!runs) fail('verify-bazel-wrapper.yaml', 'ops-1', `run tools/ci/${check} on a GitHub-hosted runner, in a step and job with no if, || or continue-on-error`)
+  if (!runs) fail('verify-bazel-wrapper.yaml', 'ops-1', `run tools/ci/${check} on a GitHub-hosted runner, as a step's whole one-command script, in a step and job with no if or continue-on-error`)
 }
 
 // ops-2
@@ -182,12 +180,23 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const wf = workflows['build-frontend-webv3.yaml'] ?? { jobs: {} }
   const promote = wf.jobs.promote ?? {}
   const decided = steps(promote).findIndex(
-    (s) => !s.if && !s['continue-on-error'] && /\$TESTED != "\$CANDIDATE"/.test(text(s.run)) && /^\s*exit 1\b/m.test(text(s.run)),
+    (s) => !s.if && !s['continue-on-error'] && /\$GATE != success\b/.test(text(s.run)) && /\$TESTED != "\$CANDIDATE"/.test(text(s.run)) && /^\s*exit 1\b/m.test(text(s.run)),
   )
   // Every gate step up to the one that outputs tested_digest must fail the job when it fails.
   const gate = wf.jobs.gate ?? {}
-  const verify = /steps\.([\w-]+)\.outputs/.exec(text(gate.outputs?.tested_digest))?.[1]
-  const last = steps(gate).findIndex((s) => s.id === verify)
+  const last = steps(gate).findIndex((s) => s.id === 'verify')
+  // tested_digest comes only from the verify step, which only webv3-release-gate.sh verify writes, through the gate's
+  // output into promote's TESTED.
+  const verifyRun = /^scripts\/webv3-release-gate\.sh verify [^|;&\n]*$/.test(text(steps(gate)[last]?.run).trim())
+  const otherWrites = steps(gate).some((st, i) => i !== last && /tested_digest/.test(script(st)))
+  if (
+    text(gate.outputs?.tested_digest) !== '${{ steps.verify.outputs.tested_digest }}' ||
+    text(promote.env?.TESTED) !== '${{ needs.gate.outputs.tested_digest }}' ||
+    !verifyRun ||
+    otherWrites
+  ) {
+    fail('build-frontend-webv3.yaml gate', 'ops-10', 'wire tested_digest only from step verify (scripts/webv3-release-gate.sh verify) through the gate output into TESTED')
+  }
   const lenient = (x) => x['continue-on-error'] || /\b(always|failure|cancelled)\(/.test(condition(x.if))
   const swallowed = (st) => st.if || st['continue-on-error'] || /webv3-release-gate\.sh.*\|\|/.test(script(st))
   if (last < 0 || lenient(gate) || steps(gate).slice(0, last + 1).some(swallowed)) {
@@ -203,97 +212,17 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
       const ok =
         name === 'promote' &&
         needs(promote).includes('gate') &&
-        /needs\.gate\.outputs\.tested_digest/.test(text(promote.env?.TESTED)) &&
         decided >= 0 &&
         decided < index &&
         // A status function in the condition drops the implicit success(), so it must be stated.
         (!/\b(always|failure|cancelled|success)\(/.test(condition(step.if)) || requires(step.if, 'success()')) &&
         /@\$CANDIDATE\b/.test(text(step.run))
-      if (!ok) fail(`build-frontend-webv3.yaml ${name}`, 'ops-10', 'tag prod only in promote, which needs gate, after an unconditional step without continue-on-error that fails unless $TESTED (the gate\'s tested_digest) equals $CANDIDATE, on $CANDIDATE')
+      if (!ok) fail(`build-frontend-webv3.yaml ${name}`, 'ops-10', 'tag prod only in promote, which needs gate, after an unconditional step without continue-on-error that fails unless $GATE is success and $TESTED (the gate\'s tested_digest) equals $CANDIDATE, on $CANDIDATE')
     }
   }
 }
 
-// ops-86
-{
-  const authorize = workflows['pr-branch.yaml']?.jobs?.authorize
-  const perms = authorize?.permissions ?? {}
-  if (!authorize || JSON.stringify(Object.entries(perms).sort()) !== JSON.stringify([['issues', 'write'], ['pull-requests', 'write']])) {
-    fail('pr-branch.yaml authorize', 'ops-86', 'permissions must be exactly pull-requests: write and issues: write')
-  }
-  if (steps(authorize ?? {}).some((s) => s.uses)) fail('pr-branch.yaml authorize', 'ops-86', 'use no action: no checkout, cache or other uses')
-}
-
-// ops-88: pull_request_target workflows and the workflows they call.
-for (const target of prTarget) {
-  for (const [name, job] of jobs(workflows[target] ?? {})) {
-    if (job.uses && !job.uses.startsWith('./')) fail(`${target} ${name}`, 'ops-88', 'call only local reusable workflows, which this check follows')
-    for (const [index, step] of steps(job).entries()) {
-      const at = `${target} ${name} step ${step.name ?? index + 1}`
-      const uses = step.uses ?? ''
-      const off = (key) => String(step.with?.[key]) === 'false'
-      if (uses && !PR_TARGET_ACTIONS.has(uses.split('@')[0])) fail(at, 'ops-88', `${uses.split('@')[0]} is not on the allowlist of actions that save no cache`)
-      if (/^bazel-contrib\/setup-bazel@/.test(uses) && !off('cache-save')) fail(at, 'ops-88', 'set cache-save: false')
-      if (/^actions\/setup-go@/.test(uses) && !off('cache')) fail(at, 'ops-88', 'set cache: false')
-    }
-  }
-}
-
-// ops-92
-{
-  const caller = workflows['pr-branch.yaml']
-  const target = caller?.on?.pull_request_target
-  if (!caller || triggers(caller).join() !== 'pull_request_target' || [target?.branches ?? []].flat().join() !== 'main') {
-    fail('pr-branch.yaml', 'ops-92', 'trigger only on pull_request_target with branches: [main], so it always runs main')
-  }
-  for (const where of PROD_BRANCH_JOBS) {
-    const [file, name] = where.split(' ')
-    const wf = workflows[file]
-    const job = wf?.jobs?.[name]
-    const environment = typeof job?.environment === 'string' ? job.environment : job?.environment?.name
-    if (!job || text(job['runs-on']) !== 'tadoku-prod-branch' || environment !== 'prod-branch') {
-      fail(where, 'ops-92', 'run on tadoku-prod-branch in environment prod-branch')
-    }
-    if (where !== 'pr-branch-called-deploy.yaml deploy' && steps(job ?? {}).some((st) => /^actions\/checkout@/.test(st.uses ?? '') && st.with?.ref !== 'main')) {
-      fail(where, 'ops-92', 'check out ref: main; only the deploy job checks out the pull request')
-    }
-    if (file.startsWith('pr-branch-called-') && wf && triggers(wf).join() !== 'workflow_call') {
-      fail(file, 'ops-92', 'trigger only on workflow_call, from pr-branch.yaml')
-    }
-  }
-}
-
-// ops-94
-{
-  if (writesPackages(workflows['pr-branch.yaml']?.jobs?.teardown?.permissions)) fail('pr-branch.yaml teardown', 'ops-94', 'teardown must not write packages')
-  for (const [name, job] of jobs(workflows['pr-branch-called-teardown.yaml'] ?? {})) {
-    if (writesPackages(job.permissions)) fail(`pr-branch-called-teardown.yaml ${name}`, 'ops-94', 'teardown must not write packages')
-    for (const step of steps(job)) {
-      if (/^actions\/checkout@/.test(step.uses ?? '') && step.with?.ref !== 'main') {
-        fail(`pr-branch-called-teardown.yaml ${name}`, 'ops-94', 'check out ref: main')
-      }
-    }
-  }
-}
-
-// ops-95
-{
-  const wf = workflows['pr-branch-reconcile.yaml']
-  if (!wf || triggers(wf).join() !== 'workflow_dispatch') fail('pr-branch-reconcile.yaml', 'ops-95', 'trigger only on workflow_dispatch; the homelab CronJob dispatches it')
-  for (const [name, job] of jobs(wf ?? {})) {
-    for (const line of steps(job).flatMap((s) => text(s.run).split('\n'))) {
-      if (/\bgit\s+(switch|checkout)\b/.test(line) && !line.includes('"pr-$pr"')) {
-        fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', 'switch only to the branch "pr-$pr" before running dev')
-      }
-      // Each dev call on the line, with its arguments up to the next command separator.
-      for (const [, command, rest] of PROSE.test(line.trim()) ? [] : line.matchAll(DEV)) {
-        const args = rest.split(/\|\||&&|[;|]/)[0]
-        if (command === 'cleanup') fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', "never run dev cleanup; it removes every owner's expired routes")
-        else if (command !== 'version' && !/(^|\s)--owner gh(\s|$)/.test(args)) fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', `pass --owner gh to dev ${command}`)
-      }
-    }
-  }
-}
+checkPrBranch({ workflows, prTarget, fail, text, triggers, jobs, steps, writesPackages, PROD_BRANCH_JOBS })
 
 // ops-145
 {

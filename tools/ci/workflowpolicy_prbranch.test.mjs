@@ -44,6 +44,7 @@ test('ops-89: secrets reach steps only', () => {
   fails('ops-89', { 'verify-file-sizes.yaml': [['          TLA_UNAFFECTED:', '          ALL: ${{ toJSON(secrets) }}\n          TLA_UNAFFECTED:']] })
   fails('ops-89', { 'verify-file-sizes.yaml': [['          TLA_UNAFFECTED:', '          ALL: ${{ toJson(secrets) }}\n          TLA_UNAFFECTED:']] })
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    env:\n      CONTEXT: ${{ toJSON(github) }}\n      DEV_CONFIG:']] })
+  fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', "    env:\n      TOKEN: ${{ github['token'] }}\n      DEV_CONFIG:"]] })
   passes({ 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    env:\n      KEY_FILE: /run/secrets/key\n      DEV_CONFIG:']] })
   fails('ops-89', { 'x.yaml': workflow('  x:\n    uses: ./.github/workflows/race-bazel.yaml\n    secrets: inherit\n') })
 })

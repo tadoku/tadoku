@@ -34,9 +34,15 @@ case_() {
   [[ -z $suite ]] || echo "$suite" >"$evidence/suite.json"
   PATH="$work/bin:$PATH" KUBECONFIG='' GITHUB_OUTPUT="$evidence/output" "$script" verify "$candidate" "$evidence" \
     >"$evidence/log" 2>&1 || status=$?
-  local got=pass
-  ((status == 0)) && grep -qx "tested_digest=$candidate" "$evidence/output" 2>/dev/null || got=fail
-  [[ $got == "$want" ]] || { echo "FAIL: $name: want $want, got $got"; cat "$evidence/log"; failures=$((failures + 1)); }
+  # A pass exits 0 and writes the digest; a failure does neither.
+  local exited=fail wrote=fail
+  ((status == 0)) && exited=pass
+  grep -qx "tested_digest=$candidate" "$evidence/output" 2>/dev/null && wrote=pass
+  if [[ $exited != "$want" || $wrote != "$want" ]]; then
+    echo "FAIL: $name: want $want, exit status $status, digest written: $wrote"
+    cat "$evidence/log"
+    failures=$((failures + 1))
+  fi
 }
 
 case_ "passed suite" pass '{"passed": true}'

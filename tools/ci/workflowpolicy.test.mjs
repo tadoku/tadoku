@@ -17,6 +17,11 @@ test('ops-1: the Bazel wrapper check runs on every pull request', () => {
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['--evidence-dir "$RUNNER_TEMP/bazel-publish"', '--evidence-dir "$RUNNER_TEMP/bazel-publish" || true']] })
   // A new hosted runner image is the drift this catches, so the probes run on GitHub-hosted runners.
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['    runs-on: ubuntu-latest\n', '    runs-on: tadoku-ci\n']] })
+  const probe = 'run: python3 tools/ci/check_bazel_publish.py --evidence-dir "$RUNNER_TEMP/bazel-publish"\n'
+  fails('ops-1', {
+    'verify-bazel-wrapper.yaml': [[probe, 'run: |\n          if [[ $GITHUB_EVENT_NAME == schedule ]]; then\n            python3 tools/ci/check_bazel_publish.py --evidence-dir "$RUNNER_TEMP/bazel-publish"\n          fi\n']],
+  })
+  fails('ops-1', { 'verify-bazel-wrapper.yaml': [[probe, 'run: python3 tools/ci/check_bazel_publish.py --evidence-dir "$RUNNER_TEMP/bazel-publish" | tee "$RUNNER_TEMP/publish.log"\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - name: Verify image publication authentication\n', "      - name: Verify image publication authentication\n        if: github.event_name != 'pull_request'\n"]] })
 })
 
@@ -43,6 +48,9 @@ test('ops-9: only main pushes prod or latest tags', () => {
   // dev/ branches publish only the commit tag, never a shared mutable one.
   fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"\n', '--tag "$GITHUB_SHA" --tag dev\n']] })
   fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker push "$IMAGE_NAME:preview"\n`]] })
+  fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker buildx build --output type=registry,name=$IMAGE_NAME:preview .\n`]] })
+  fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker buildx build -o type=image,name=$IMAGE_NAME:preview,push=true .\n`]] })
+  passes({ 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker buildx build --output type=registry,name=$IMAGE_NAME:$GITHUB_SHA .\n`]] })
   fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker tag "$IMAGE_NAME:$GITHUB_SHA" "$IMAGE_NAME:dev"\n          docker push "$IMAGE_NAME:dev"\n`]] })
   fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          for tag in latest prod; do docker push "$IMAGE_NAME:$tag"; done\n`]] })
   fails('ops-9', {
@@ -85,6 +93,14 @@ test('ops-10: Webv3 prod moves only to the digest the gate tested', () => {
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', '      - name: Run the suite against the candidate\n        if: always()\n']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', "      - name: Run the suite against the candidate\n        if: github.event_name == 'workflow_dispatch'\n"]] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['scripts/webv3-release-gate.sh test "$EVIDENCE"\n', 'scripts/webv3-release-gate.sh test "$EVIDENCE" || echo "::warning::suite failed"\n']] })
+  // The tested digest comes only from the gate's verify step, through the gate's output.
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['      TESTED: ${{ needs.gate.outputs.tested_digest }}\n', '      TESTED: ${{ needs.gate.outputs.tested_digest || needs.publish.outputs.digest }}\n']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['      tested_digest: ${{ steps.verify.outputs.tested_digest }}\n', '      tested_digest: ${{ needs.publish.outputs.digest }}\n']] })
+  fails('ops-10', {
+    'build-frontend-webv3.yaml': [['scripts/webv3-release-gate.sh test "$EVIDENCE"\n', 'scripts/webv3-release-gate.sh test "$EVIDENCE"\n          echo "tested_digest=$CANDIDATE" >>"$GITHUB_OUTPUT"\n']],
+  })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['run: scripts/webv3-release-gate.sh verify "$CANDIDATE" "$EVIDENCE"\n', 'run: echo "tested_digest=$CANDIDATE" >>"$GITHUB_OUTPUT"\n']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['$GATE != success || ', '']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['echo "::error::Webv3 release $decision."\n            exit 1\n', 'echo "::error::Webv3 release $decision."\n            # exit 1\n']] })
   fails('ops-10', {
     'build-frontend-webv3.yaml': [['      - name: Record the candidate\n', '      - name: Tag early\n        env:\n          TAG: prod\n        run: docker push "ghcr.io/tadoku/tadoku/frontend-webv3:$TAG"\n      - name: Record the candidate\n']],
@@ -114,4 +130,6 @@ test('ops-150: only the allowlisted jobs publish images or write packages', () =
   fails('ops-150', { 'x.yaml': 'name: x\non:\n  pull_request:\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n' })
   fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    permissions: write-all\n    steps:\n      - run: "true"\n') })
   passes({ 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: shellcheck frontend/scripts/publish-image.sh\n') })
+  // A registry cache source is a read, not a push.
+  passes({ 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: docker buildx build --cache-from type=registry,ref=ghcr.io/tadoku/tadoku/x:buildcache --load .\n') })
 })

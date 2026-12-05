@@ -96,4 +96,4 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           IMAGE_NAME: ghcr.io/tadoku/tadoku/frontend-webv2
-        run: docker buildx imagetools create --tag "$IMAGE_NAME:latest" --tag "$IMAGE_NAME:prod" "$IMAGE_NAME:$GITHUB_SHA"
+        run: docker buildx imagetools create --prefer-index=false --tag "$IMAGE_NAME:latest" --tag "$IMAGE_NAME:prod" "$IMAGE_NAME:$GITHUB_SHA"

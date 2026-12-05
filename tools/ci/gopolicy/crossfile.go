@@ -295,10 +295,9 @@ func selectReturnsSecret(stmt map[string]any, outer map[string]bool) bool {
 		node, _ := item.(map[string]any)
 		if rangeVar, ok := node["RangeVar"].(map[string]any); ok {
 			relations[stringField(rangeVar, "relname")] = true
-			if alias, ok := rangeVar["alias"].(map[string]any); ok {
-				relations[stringField(alias, "aliasname")] = true
-			}
-			return false
+			alias, _ := rangeVar["alias"].(map[string]any)
+			relations[stringField(alias, "aliasname")] = true
+			return len(listField(alias, "colnames")) > 0
 		}
 		if join, ok := node["JoinExpr"].(map[string]any); ok {
 			_, aliased := join["alias"]
@@ -325,7 +324,7 @@ func selectReturnsSecret(stmt map[string]any, outer map[string]bool) bool {
 			return true
 		}
 	}
-	return false
+	return valueReturnsSecret(stmt["valuesLists"], relations)
 }
 
 // valueReturnsSecret checks a target expression; a subquery in it is checked by its targets only, not its WHERE.
@@ -346,7 +345,10 @@ func valueReturnsSecret(value any, relations map[string]bool) bool {
 		if link, ok := value["SubLink"].(map[string]any); ok {
 			query, _ := link["subselect"].(map[string]any)
 			nested, ok := query["SelectStmt"].(map[string]any)
-			return !ok || selectReturnsSecret(nested, relations) || valueReturnsSecret(link["testexpr"], relations)
+			if stringField(link, "subLinkType") != "EXISTS_SUBLINK" && (!ok || selectReturnsSecret(nested, relations)) {
+				return true
+			}
+			return valueReturnsSecret(link["testexpr"], relations)
 		}
 		for _, child := range value {
 			if valueReturnsSecret(child, relations) {

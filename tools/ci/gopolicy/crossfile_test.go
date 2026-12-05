@@ -81,7 +81,10 @@ func TestCheckTree(t *testing.T) {
 					"const nestedAlias = `-- name: NestedAlias :many\n" +
 					"select email from accounts where exists (select 1 from users as email)\n`\n\n" +
 					"const hasSession = `-- name: HasSession :one\n" +
-					"select a.email, (select 1 from sessions s where s.token_hash = $1 limit 1) from accounts a\n`\n",
+					"select a.email, (select 1 from sessions s where s.token_hash = $1 limit 1)\n" +
+					"from accounts a\n`\n\n" +
+					"const sessionExists = `-- name: SessionExists :one\n" +
+					"select exists (select * from sessions where user_id = $1)\n`\n",
 				api + "e2e/access_level_test.go": e2eHeader +
 					"var _ openapi.StrictServerInterface\n\n" +
 					"var _, _ = json.Marshal(openapi.LogCreateJSONRequestBody{})\n",
@@ -130,7 +133,11 @@ func TestCheckTree(t *testing.T) {
 					"const findJoinAlias = `-- name: FindJoinAlias :one\n" +
 					"select to_jsonb(j) from (accounts a join users u using (user_id)) as j\n`\n\n" +
 					"const touch = `-- name: Touch :one\n" +
-					"update accounts set seen_at = now() where user_id = $1 returning email as value\n`\n",
+					"update accounts set seen_at = now() where user_id = $1 returning email as value\n`\n\n" +
+					"const findValues = `-- name: FindValues :one\n" +
+					"select v.value from accounts a cross join lateral (values (a.password_hash)) v(value)\n`\n\n" +
+					"const findRenamed = `-- name: FindRenamed :one\n" +
+					"select s.session_key from sessions s(session_id, session_key) where s.session_id = $1\n`\n",
 				api + "e2e/logs_test.go": e2eHeader +
 					"func f(raw []byte, d decoder) {\n\tvar logs []openapi.Log\n\t_ = json.Unmarshal(raw, &logs)\n" +
 					"\tone := new(openapi.Log)\n\t_ = d.Decode(one)\n\t_ = json.Unmarshal(raw, &openapi.Log{})\n" +
@@ -150,6 +157,8 @@ func TestCheckTree(t *testing.T) {
 				api + "features/email/email_sender_service.go extra-service",
 				api + "features/email/email_sender_service.go optional-dependency",
 				api + "features/posts/posts_service.go duplicated-constant",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
+				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",
 				api + "generated/sqlc/identity/reads/identity_reads.sql.go secret-read",

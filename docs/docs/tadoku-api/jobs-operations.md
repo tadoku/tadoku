@@ -18,14 +18,8 @@ deferred triggers in PostgreSQL raise on every write a board reads. A served
 board therefore reflects every write committed before the read began, without
 the worker, and a lost cache key is only a miss.
 `services/tadoku-api/spec/tla/LeaderboardCache.tla` models the read path.
-`TestLeaderboardVersionsCoverEveryLeaderboardInput` in
-`services/tadoku-api/features/leaderboard/` fails when a relation in
-`services/tadoku-api/sql/leaderboard/leaderboard.sql` lacks its triggers; add
-the triggers with the query change. Production's Valkey is Upstash, configured
+Production's Valkey is Upstash, configured
 outside this repository, with eviction off.
-
-Leftover leaderboard invalidation jobs complete without doing anything; a
-pending or failed one leaves no board stale and needs no replay.
 
 The worker's `/readyz` does not check Valkey or mean that every job succeeded.
 Watch the [worker metrics](./worker-configuration.md#worker-metrics): pending
@@ -34,14 +28,6 @@ and unsupported-job gauges show work this worker cannot claim. The backlog
 gauges refresh every fifteen seconds.
 
 ## Run jobs on your development branch
-
-dev-cli runs your branch's worker beside its API on the shared development
-cluster; see [Development environment](../develop/environment.md) for setup.
-
-A `tadoku-worker` override keeps the base worker away from your branch tenant
-while your worker runs; a frontend-only branch has no worker, and the base
-worker processes its jobs. A branch worker's backlog gauges count only its
-tenant.
 
 To check the worker's readiness and metrics, forward its private ports:
 
@@ -67,12 +53,6 @@ branch uses. A frontend-only branch has no worker; run it in the base worker
 pod instead.
 
 ## Successful-job retention
-
-The worker deletes completed jobs after 90 days
-(`jobqueue.Service.CleanupCompleted`). Completed replays stay indefinitely,
-like the failed jobs they replay, because a completed replay is what refuses
-further replays in its lineage. Pending, running and failed records are never
-deleted automatically.
 
 Record important completion evidence before successful history expires. A
 missing completed row is not proof that an effect never ran.

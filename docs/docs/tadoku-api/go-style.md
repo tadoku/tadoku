@@ -69,7 +69,6 @@ code in an unrelated change.
   Derived contexts such as `tenantCtx` follow them.
 - Group a test into arrange, act and assert, with a blank line between each.
   A test with several scenarios separates each scenario as its own group.
-- Test structure and fixture rules are in [Testing](./testing.md).
 
 ## SQL in Go
 

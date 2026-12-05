@@ -6,20 +6,12 @@ sidebar_position: 5.5
 
 # TLA+ models
 
-Read this when you change a TLA+ model, or change code that a model describes.
-
-A model is a small, hand-written TLA+ description of a concurrent design; TLC
-explores every reachable state within small bounds. Models catch interleaving
-bugs, not Go or SQL bugs, and nothing checks automatically that the code still
-matches a model.
-
 ## Before changing code
 
 Search `services/tadoku-api/spec/tla/` for the path of the file you are
 changing. A model's header must name every source file it describes. When a
 model's header names yours, update the model in the same pull request and run
-its check. CI reruns a model only when its own files change, so
-it never notices code drift.
+its check.
 
 ## Run the checks
 
@@ -55,9 +47,3 @@ configuration. Its counterexample is the reproduction for the fix, and the
 fixing pull request moves the property into the CI configuration. A property
 the code breaks by design also gets a `manual` configuration, with a target
 comment saying it is accepted.
-
-## Read a counterexample
-
-The test log shows TLC's error and the shortest trace to the violation; each
-state names the action that produced it. Decide whether the code, the model or
-the property is wrong.

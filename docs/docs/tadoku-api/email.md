@@ -31,14 +31,12 @@ investigate a delivered message with the recorded provider message ID.
 ## Read retained messages
 
 `GET /emails` and `GET /emails/{id}` return rendered content and params, so
-treat the response as sensitive even in development. Production reads write
-`read_email` audit entries (`services/tadoku-api/app/api/emails.go`). Token
-access is in
+treat the response as sensitive even in development. Token access is in
 [access-token commands](./tenant-lifecycle.md#email-access-tokens).
 
 ## Retention and operations
 
-`email.Service.Retain` owns the retention periods. Settings are in
+Retention settings are in
 [Worker configuration](./worker-configuration.md#email-delivery).
 
 Live branch verification uses an already approved session or branch-owned

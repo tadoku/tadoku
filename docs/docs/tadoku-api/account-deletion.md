@@ -8,13 +8,6 @@ description: How a user requests their own account deletion and an administrator
 Read this when you file, follow or replay an account deletion, change how one
 is filed or executed, or need to know what a deletion removes and keeps.
 
-A deletion has two transactions: filing locks the account at once, and the
-worker deletes its data later. Users request their own deletion with
-`POST /identity/settings/account-deletion`; see
-[Self-service requests](#self-service-requests). Administrators file from the
-Users page of [Webv3's admin](../frontend/webv3-admin.md), which calls `POST /profile/users/{id}/account-deletion`; see
-[File a deletion](#file-a-deletion).
-
 ## Filing
 
 The admin operation, `RequestAccountDeletion` in
@@ -91,23 +84,15 @@ time.
 
 | Data | Effect |
 | --- | --- |
-| `accounts`, `sessions`, `recovery_tokens` | Deleted. The address is free; a later registration creates an unrelated user. |
-| `users` | Kept as a tombstone: `display_name` becomes `Deleted participant` and `deleted_at` is set. The ID and `created_at` stay. |
-| Logs attached to a finished contest | Kept with their contest scores, without description or tags, and frozen. |
-| Every other log, including soft-deleted logs, with its contest logs and tags | Deleted. |
-| Registrations | Deleted in unfinished contests, kept in finished ones. |
-| Contests the user owns | Kept. Contest and log reads show the organizer as `Deleted organizer` because the owner is deleted, never from the stored name. The stored copy of the organizer name is overwritten with the same label so it keeps no former name. |
-| `permission_relationships` with the user as subject | Deleted. |
 | Leaderboards | Yearly and global leaderboards leave out deleted users. Contest leaderboards list every registration, so the user stays on finished contests' leaderboards as `Deleted participant` with the scores of the kept logs. Both rules are in `services/tadoku-api/sql/leaderboard/leaderboard.sql`. |
 | Contest event feeds | `log.withdrawn` for each log leaving an unfinished contest and `log.updated` for each kept log whose description or tags were cleared. |
 | `moderation_audit_log` | One `complete_account_deletion` event, with the deleted user as actor and the deleted and kept log and registration counts and the owned contest count. |
-| `emails` | Unchanged; [email retention](./email.md#retention-and-operations) removes earlier messages. The worker adds an `account.deleted` notice to the account's address, unless that address cannot receive mail. |
+| `emails` | The worker adds an `account.deleted` notice to the account's address, unless that address cannot receive mail. |
 
-Both labels come from `services/tadoku-api/domain/deleteduser/`; the email
+The deleted-user labels come from `services/tadoku-api/domain/deleteduser/`; the email
 notice quotes them from there.
 
-Neither audit event stores the email address or display name. The
-administrator's reason is free text in the request event's description.
+The administrator's reason is free text in the request event's description.
 
 Every contest event of a deletion carries the time the worker started, but feed
 readers see them only when the transaction commits, which takes seconds on a
@@ -139,13 +124,7 @@ for any of them instead of deadlocking.
 ## File a deletion
 
 Start only after you have confirmed that the request comes from the account's
-owner. Administrators delete:
-
-- a banned account;
-- an administrator's account, after
-  [revoking the administrator role](../architecture/authorization.md#granting-an-administrator),
-  because filing refuses administrators;
-- the account of a user who cannot sign in.
+owner.
 
 A deletion cannot be undone. Only a database backup holds the earlier rows; see
 [Database recovery](../operations/identity-recovery.md#database-recovery).
@@ -172,9 +151,7 @@ A refusal changes nothing, and the dialog says why: the address does not match
 (`400` `confirmation_mismatch`), the account is an administrator (`409`
 `admin_account`), its deletion is already filed (`409`
 `account_deletion_in_progress`) or it no longer exists (`404`). The dialog
-files with your administrator session; the account ID it sends is
-`accounts.user_id` and `users.id`, and imported accounts keep their former
-Kratos identity ID.
+files with your administrator session.
 
 ## Follow pending deletions
 
@@ -243,15 +220,9 @@ account that is already deleted completes without changes.
 
 ## Data outside the deletion
 
-- **Feature access.** Flipt allowlist segments declared in
-  `k8s/dev/base/flipt/features.yaml` may still name the account ID. The ID
-  stays on the tombstone `users` row and can no longer sign in.
 - **Legacy identity data.** Production accounts were imported from Ory Kratos.
   Production Kratos is offline, and its database and Secrets are retained, so
   they still hold the identity's pre-import email address and password hash.
   Never start Kratos or use its self-service or admin APIs for a deletion.
   Record the account ID with the request's evidence so that the separately
   authorized disposition of retained legacy data can include it.
-- **Database backups** keep earlier copies until the provider's retention
-  removes them; see
-  [Database recovery](../operations/identity-recovery.md#database-recovery).

@@ -18,12 +18,10 @@ user can observe another's writes. Journeys keep the functionality users expect
 working, so cover every important user journey in the application.
 
 Put a journey's step table in the `*_journeys_test.go` file for its domain in
-`services/tadoku-api/e2e/`. `services/tadoku-api/e2e/journey_test.go` defines
-the fixture layout and step kinds and fails on anything it does not expect.
+`services/tadoku-api/e2e/`.
 
 ### Steps
 
-- Request steps name a cast member; the runner injects its token.
 - An identity step that needs a signed-in account sends a synthetic
   `Cookie: tadoku_session=…` in `request.http`. The journey's `setup.sql` seeds
   the session with the cookie value's SHA-256 hex digest and a `-- Test safety:`
@@ -39,15 +37,9 @@ the fixture layout and step kinds and fails on anything it does not expect.
   request or a repository test.
 - Verify queries end with `order by` and select only application-supplied
   columns; database-defaulted IDs and `now()` timestamps are not deterministic.
-- A `run_worker` step fails when no eligible job is queued, and completes every
-  eligible job, including jobs those jobs enqueue, before the next step.
-  `run_branch_worker` with `forTenant` does the same for one test tenant.
 
 ### Reset and time
 
-- A journey passed to `runScenarioJourney` seeds its own tenants instead of a
-  reset; see
-  [Scenario fixtures](./scenario-fixtures.md#golden-cases-and-journeys-as-scenarios).
 - A serial journey is reset once, with no resets between steps; see
   [Relationship files](./http-e2e.md#relationship-files). A journey may seed an
   external cache or install a fault after reset; it removes a fault in cleanup.

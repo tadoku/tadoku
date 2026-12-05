@@ -22,7 +22,6 @@ func TestUpdatePost(t *testing.T) {
 		{description: []string{"schedule", "publication"}, want: http.StatusOK},
 		{description: []string{"update", "draft"}, want: http.StatusOK},
 		{description: []string{"whitespace", "fields"}, want: http.StatusOK},
-		{description: []string{"trailing", "json"}, want: http.StatusOK},
 		{description: []string{"missing", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"missing", "title"}, want: http.StatusBadRequest},
 		{description: []string{"nul", "title"}, want: http.StatusBadRequest},

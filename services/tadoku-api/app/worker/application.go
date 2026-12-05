@@ -91,8 +91,8 @@ func NewApplication(deps Dependencies, config Config) (*Application, error) {
 	handlers, err := registrations(
 		ignoreJob[jobs.InvalidateContestLeaderboardV1],
 		ignoreJob[jobs.InvalidateOfficialLeaderboardV1],
-		a.SendEmail,
-		a.DeleteAccount,
+		a.sendEmail,
+		a.deleteAccount,
 	)
 	if err != nil {
 		return nil, err
@@ -196,7 +196,7 @@ func Replay(
 
 func ignoreJob[J jobs.Job](context.Context, J) error { return nil }
 
-func (a *Application) SendEmail(ctx context.Context, job jobs.SendEmailV1) error {
+func (a *Application) sendEmail(ctx context.Context, job jobs.SendEmailV1) error {
 	final, _ := ctx.Value(finalAttemptKey{}).(bool)
 	return a.email.SendAttempt(ctx, job.EmailID, final)
 }

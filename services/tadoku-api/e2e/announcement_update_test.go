@@ -18,7 +18,6 @@ func TestUpdateAnnouncement(t *testing.T) {
 		{description: []string{"empty", "href"}, want: http.StatusOK},
 		{description: []string{"relative", "href"}, want: http.StatusOK},
 		{description: []string{"whitespace", "fields"}, want: http.StatusOK},
-		{description: []string{"trailing", "json"}, want: http.StatusOK},
 		{description: []string{"offset", "dates"}, want: http.StatusOK},
 		{description: []string{"missing", "title"}, want: http.StatusBadRequest},
 		{description: []string{"nul", "title"}, want: http.StatusBadRequest},

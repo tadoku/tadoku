@@ -45,6 +45,19 @@ func TestAnnouncementLifecycleJourney(t *testing.T) {
 			others:  cast{guest: http.StatusUnauthorized, user: http.StatusForbidden},
 		},
 		{
+			request: "update_announcement",
+			as:      admin,
+			want:    http.StatusOK,
+			at:      afterExpiry,
+			others:  cast{guest: http.StatusUnauthorized, user: http.StatusForbidden, banned: http.StatusForbidden},
+		},
+		{
+			request: "announced_again",
+			as:      guest,
+			want:    http.StatusOK,
+			at:      afterExpiry,
+		},
+		{
 			request: "delete_announcement",
 			as:      admin,
 			want:    http.StatusNoContent,

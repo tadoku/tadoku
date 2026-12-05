@@ -85,6 +85,7 @@ func check(root string, out io.Writer) error {
 				findings = append(analyzeCalls(rel, file), findings...)
 			}
 			findings = append(findings, analyzeAuthz(rel, file)...)
+			findings = append(findings, analyzeE2E(rel, file)...)
 			for _, f := range append(findings, analyzeRepo(rel, file)...) {
 				report(fmt.Sprintf("%s:%d", rel, fset.Position(f.pos).Line), f.rule, f.message)
 			}

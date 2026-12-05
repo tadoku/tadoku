@@ -126,7 +126,16 @@ func runTests(m *testing.M) (code int) {
 	}
 
 	jwt.TimeFunc = func() time.Time { return fixtureInstant }
-	return m.Run()
+	if code = m.Run(); code != 0 {
+		return code
+	}
+	// Test safety: parallel scenarios run after every serial reset, so the final relationships show whether one wrote
+	// the production baseline.
+	if err := checkProductionBaseline(ctx, api.db.Pool); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	return 0
 }
 
 type suite struct {
@@ -412,6 +421,8 @@ func (s *suite) resetProfileService() {
 	}
 }
 
+// fixtureSeeds resolves a case seed: the case directory's file replaces the operation directory's file of the same
+// name, a zero-byte case file opts out of it, and a missing one inherits it.
 func fixtureSeeds(caseDir, name string) []string {
 	caseSeed := filepath.Join(caseDir, name)
 	info, err := os.Stat(caseSeed)

@@ -19,35 +19,21 @@ working, so cover every important user journey in the application.
 
 ### Steps
 
-- An identity step that needs a signed-in account sends a synthetic
-  `Cookie: tadoku_session=…` in `request.http`. The journey's `setup.sql` seeds
-  the session with the cookie value's SHA-256 hex digest and a `-- Test safety:`
-  comment naming the raw value.
 - A request step's optional `others` map replays the same request as other
   members and checks only their status. Add replays only where they add
   information: identities that must be rejected on mutating steps, `banned`
   included, and a second user only to observe limited visibility of a resource.
-- Replays must not legitimately mutate state, so an identity that is supposed to
-  succeed at a write gets its own step.
 - Reserve verify steps for effects no endpoint exposes, such as soft deletes,
   job rows and audit entries; API-observable persistence belongs in the next
   request or a repository test.
-- Verify queries end with `order by` and select only application-supplied
-  columns; database-defaulted IDs and `now()` timestamps are not deterministic.
+- Verify queries select only application-supplied columns; database-defaulted
+  IDs and `now()` timestamps are not deterministic.
 
 ### Reset and time
 
 - A serial journey is reset once, with no resets between steps; see
   [Relationship files](./http-e2e.md#relationship-files). A journey may seed an
   external cache or install a fault after reset; it removes a fault in cleanup.
-
-### Cast
-
-To add a cast member, sign a token with the
-[fixture recipe](./http-e2e.md#signing-a-new-fixture-token), add it to
-`cast.json` and its `member` constant to
-`services/tadoku-api/e2e/journey_test.go`, and add any relationship to
-`relationships.json`.
 
 ### Tenant isolation
 

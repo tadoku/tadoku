@@ -152,6 +152,9 @@ The following rules decide where each check belongs.
 
 ## Validation
 
+- Return specific validation errors: one validation condition per branch and a
+  direct call to `errx.NewInvalidInputError`. Combine conditions only when they
+  intentionally share one message.
 - Reserve `Prepare` for the
   first half of a [Prepare → Write pair](#write-workflows).
 
@@ -178,9 +181,13 @@ exported.
 
 ## Readability
 
-- Put Go comments directly on the declaration. Do not write package summaries
-  or comments that track known defects; record defects as issues. Preserve
-  `//go:` tool directives. Configure lint rules instead of suppressing them in
+- Write Go comments only for information a caller needs but cannot readily
+  infer from the declaration and code, such as lifecycle, concurrency or error
+  constraints. Put them directly on the declaration. Do not write package
+  summaries, symbol-name restatements, or comments that track known defects;
+  record defects as issues. Comments summarizing return values, ownership or
+  constructor defaults add no value when the code shows them. Preserve `//go:`
+  tool directives. Configure lint rules instead of suppressing them in
   comments.
 - A test fixture may keep a local comment for a concrete isolation or
   shared-resource risk. Start that comment group with `// Test safety:` and

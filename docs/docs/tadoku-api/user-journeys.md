@@ -41,7 +41,8 @@ registered account's ID. Put it in a `<domain>_<name>_journey_test.go` file;
 
 Flipt evaluation and management in journeys use the suite's tenant-aware
 protocol fixture, so they verify application routing and independent flag
-state, not the Flipt server's storage or SDK snapshot behavior.
+state, not the Flipt server's storage or SDK snapshot behavior. Those boundaries
+require separate real-provider verification.
 
 ### Regenerating journey goldens
 

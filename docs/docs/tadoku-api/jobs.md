@@ -33,7 +33,6 @@ Keep secrets out of payloads.
 tenant comes from the queue row, and recipients, rendered content and
 credentials stay in the email feature.
 
-
 ## Execution and failure guarantees
 
 Delivery is at least once: a process can complete an external effect and crash

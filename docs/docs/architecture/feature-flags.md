@@ -28,3 +28,7 @@ A provider restart discards branch namespaces; rerun the owned provisioning
 task to restore them. Do not repair a branch by changing canonical policy or
 restarting shared services. See [Development environment](../develop/environment.md)
 for the owner-scoped commands.
+
+## Adding a flag
+
+Verify defaults, provider errors and tenant isolation through the actual API.

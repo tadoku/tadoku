@@ -43,6 +43,9 @@ code in an unrelated change.
 
 ## Grouping with blank lines
 
+- A function body is a sequence of cohesive groups, each doing one thing,
+  separated by single blank lines: validation, setup, the main work, cleanup,
+  result mapping; in handlers, authorization, input, persistence, response.
 - Keep an `if err != nil` check attached to the statement that produced the
   error, and a `defer` attached to the acquisition it releases.
 - Do not add a blank line after every statement or at the start or end of a
@@ -62,6 +65,8 @@ code in an unrelated change.
 
 - `t.Helper()` and `t.Parallel()` are the first statements in a test or helper.
   Derived contexts such as `tenantCtx` follow them.
+- Group a test into arrange, act and assert, with a blank line between each.
+  A test with several scenarios separates each scenario as its own group.
 
 ## SQL in Go
 

@@ -12,6 +12,8 @@ Read this when you add or change a Tadoku API test. HTTP golden cases are in
 
 ## Principles
 
+- No new test is a valid choice for trivial, documentation-only,
+  generated-output-only and test-removal changes.
 - Prefer real-database repository tests plus HTTP E2Es over isolated
   feature-service tests. Do not add database-backed feature-service tests.
   Unit tests cover pure parameter validation and domain rules.

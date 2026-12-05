@@ -63,5 +63,7 @@ one. Token access is in
 Retention settings are in
 [Worker configuration](./worker-configuration.md#email-delivery).
 
-Never add a permanent public send endpoint or change shared provider identities
+Live branch verification confirms the selected API backend. Creating a
+shared-provider session requires explicit maintainer authorization. Never add
+a permanent public send endpoint or change shared provider identities
 to manufacture verification.

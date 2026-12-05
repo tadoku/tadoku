@@ -19,9 +19,6 @@ build again. `.depolicy.yaml` lists its four parts and where each lives.
    transaction.
 3. Register them where the concern's page says.
 
-Feature-flag vocabulary is the exception: it is declared centrally, as
-[Feature flags](./feature-flags.md) describes.
-
 ## Design a new concern
 
 Give each part its home from the table. When the only logic is the state's own

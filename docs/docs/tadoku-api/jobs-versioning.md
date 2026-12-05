@@ -43,5 +43,7 @@ registers v1 again.
 ## Rollback
 
 After producers start writing v2, reverting every consumer to v1 strands v2
-rows even if producers have already reverted. Compatibility does not grant
-permission to perform a rollback.
+rows even if producers have already reverted. Keep a compatible consumer for
+every version that remains queued or may still be published. A producer rollback
+to v1 is safe only while v1 support remains. These are compatibility conditions,
+not permission to perform a rollback.

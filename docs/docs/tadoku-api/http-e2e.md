@@ -32,6 +32,8 @@ golden.
 
 - Add a case by adding a descriptive table row and its request and golden files.
 - Persistence assertions belong in repository tests.
+- Cover each operation's response mapping, input handling, business rules and
+  relevant boundaries.
 
 ### Relationship files
 
@@ -44,7 +46,6 @@ in `relationships.json`, so an absent file grants no roles.
 To regenerate existing goldens intentionally, run `scripts/update-e2e-goldens.sh`.
 
 ## Authentication in E2Es
-
 
 ### Time in tests
 

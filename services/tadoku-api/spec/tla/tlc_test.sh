@@ -34,7 +34,8 @@ if ((status == 12)) && grep -qxF "Error: Invariant $violated is violated." "$TES
   exit 0
 fi
 if ((status == 0)); then
-  echo "TLC found no violation: the fix landed, so move $violated into the CI configuration and drop violation."
+  echo "TLC found no violation of $violated. For a known violation the fix landed: move $violated into the CI"
+  echo "configuration and drop violation. For a mutant the model no longer catches the planted bug."
 else
   echo "TLC failed (exit $status) without reporting that $violated is violated."
 fi

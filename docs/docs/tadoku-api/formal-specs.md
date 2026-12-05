@@ -35,9 +35,6 @@ with the `tlc_test` macro in `services/tadoku-api/spec/tla/tlc.bzl`.
 - Keep CI bounds small, such as two workers and two jobs, so each model checks
   in seconds. Put larger bounds in a `manual` configuration
   (`<Name>_<purpose>.cfg`).
-- Check a model against a deliberate bug before trusting it: change an action
-  the way a plausible code bug would, confirm TLC fails on the expected
-  property, then revert.
 
 When the code breaks a property, give its target `violation = "known"` or
 `violation = "accepted"`; `tlc.bzl` describes both.

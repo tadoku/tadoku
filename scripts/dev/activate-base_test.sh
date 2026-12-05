@@ -25,7 +25,8 @@ says() {
   [[ $out == *"$1"* ]] || { echo "unexpected failure: $out"; return 1; }
 }
 app() { jq -n --arg rev "${1:-main}" --arg phase "${2:-Succeeded}" --arg server "${3:-https://omni.lab:8100}" \
-  '{metadata: {uid: "u-1"}, spec: {source: {path: "k8s/dev/base", targetRevision: $rev}, destination: {server: $server}},
+  '{metadata: {uid: "u-1"}, spec: {source: {repoURL: ($ENV.REPO // "https://github.com/tadoku/tadoku.git"), path: "k8s/dev/base",
+    targetRevision: $rev}, destination: {server: $server}},
     status: {operationState: {phase: $phase}}}' >"$STUB/app.json"; }
 reset() {
   rm -rf "$STUB"/*
@@ -57,6 +58,10 @@ check "without --approved-by it refuses" says 'needs --approved-by' "$activate"
 check "an empty --approved-by refuses" says 'needs --approved-by' "$activate" --approved-by '' --execute
 check "a refused activation changes nothing" bash -c "! grep -q . '$STUB/calls'"
 
+REPO=https://github.com/someone/fork.git app
+check "an Application syncing k8s/dev/base from another repository refuses" says 'tadoku/tadoku' "$activate" --approved-by alice
+check "the other repository's Application is not synced, even as a preview" bash -c "! grep -q 'would run: argocd app sync' <(\"$activate\" --approved-by alice 2>&1)"
+app
 app feature-branch
 check "an Application not syncing k8s/dev/base from main refuses" says 'main' "$activate" --approved-by alice
 reset

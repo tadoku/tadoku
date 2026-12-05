@@ -48,8 +48,8 @@ change() {
 }
 
 application=$(argocd app get tadoku-dev -o json) || die "cannot read the Argo CD Application tadoku-dev"
-jq -e '[.spec.source // empty, .spec.sources[]?] | any(.path == "k8s/dev/base" and (.targetRevision == "main" or .targetRevision == "HEAD"))' \
-  <<<"$application" >/dev/null || die "Refusing activation: tadoku-dev does not sync k8s/dev/base from main"
+jq -e '[.spec.source // empty, .spec.sources[]?] | any((.repoURL // "" | test("^(https://|git@|ssh://git@)github\\.com[:/]tadoku/tadoku(\\.git)?/?$")) and .path == "k8s/dev/base" and (.targetRevision == "main" or .targetRevision == "HEAD"))' \
+  <<<"$application" >/dev/null || die "Refusing activation: tadoku-dev does not sync k8s/dev/base from main of github.com/tadoku/tadoku"
 # The Application must deploy to the development cluster: its destination is that cluster's API server, or the
 # in-cluster one of an Argo CD whose Application object lives in the development cluster.
 kube() { kubectl --context homelab-talos-dev "$@"; }

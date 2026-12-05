@@ -27,20 +27,23 @@ manifest() {
 body=$(manifest "$reference")
 platform=$(jq -r '.manifests[]? | select(.platform.os == "linux" and .platform.architecture == "amd64") | .digest' <<<"$body" | head -n1)
 [[ -z $platform ]] || body=$(manifest "$platform")
-# The migrations are in a late layer, so read layers from the top and stop at the first that has them.
+# Exactly one layer may touch /migrations: files or whiteouts in another would change the image's real set.
+found='' tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 while read -r type digest; do
   [[ $type == *gzip ]] && unzip=(gzip -dc) || unzip=(cat)
-  layer=$(mktemp -d)
-  get "https://$registry/v2/$repository/blobs/$digest" | "${unzip[@]}" >"$layer/tar"
-  names=$(tar -t -f "$layer/tar" | sed -nE 's#^\.?/?migrations/([^/]+\.sql)$#\1#p')
-  if [[ -n $names ]] && ! $hashes; then
-    sort <<<"$names"
-  elif [[ -n $names ]]; then
-    mkdir "$layer/x" && tar -x -C "$layer/x" -f "$layer/tar" --wildcards '*migrations/*.sql'
-    (cd "$layer/x/migrations" && sort <<<"$names" | xargs sha256sum)
-  fi
-  rm -rf "$layer"
-  [[ -z $names ]] || exit 0
-done < <(jq -r '.layers | reverse[] | "\(.mediaType) \(.digest)"' <<<"$body")
-echo "image_migrations: no /migrations/*.sql in $ref" >&2
-exit 1
+  get "https://$registry/v2/$repository/blobs/$digest" | "${unzip[@]}" >"$tmp/layer"
+  tar -t -f "$tmp/layer" >"$tmp/list"
+  grep -qE '^\.?/?(migrations/.|\.wh\.migrations$)' "$tmp/list" || continue
+  [[ -z $found ]] || { echo "image_migrations: /migrations is in more than one layer of $ref" >&2; exit 1; }
+  found=$digest
+  mv "$tmp/layer" "$tmp/migrations.tar" && mv "$tmp/list" "$tmp/migrations.list"
+done < <(jq -r '.layers[] | "\(.mediaType) \(.digest)"' <<<"$body")
+names=$([[ -z $found ]] || sed -nE 's#^\.?/?migrations/([^/]+\.sql)$#\1#p' "$tmp/migrations.list" | sort)
+[[ -n $names ]] || { echo "image_migrations: no /migrations/*.sql in $ref" >&2; exit 1; }
+if ! $hashes; then
+  echo "$names"
+else
+  mkdir "$tmp/x" && tar -x -C "$tmp/x" -f "$tmp/migrations.tar" --wildcards '*migrations/*.sql'
+  (cd "$tmp/x/migrations" && xargs sha256sum <<<"$names")
+fi

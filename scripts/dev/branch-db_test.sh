@@ -39,6 +39,10 @@ not_dropped() { [[ ! -e $STUB/dropped ]]; }
 reset
 check "--help prints the runbook" bash -c "'$tool' --help | grep -q 'WITH (FORCE)'"
 check "an invalid route refuses" says 'invalid route' "$tool" inventory 'Alice;drop'
+echo https://prod.example:6443 >"$STUB/server"
+check "a context pointing at another cluster refuses" says 'https://omni.lab:8100' "$tool" inventory "$route"
+check "the refusal ran no SQL" bash -c "! grep -q -- ' exec ' '$STUB/calls'"
+rm "$STUB/server"
 check "a clean branch database passes inventory" bash -c "'$tool' inventory $route | grep -q 'oid=4242'"
 check "every kubectl call names the development context" bash -c "! grep -v -- '--context homelab-talos-dev' '$STUB/calls' | grep -q '^kubectl'"
 db_is ''

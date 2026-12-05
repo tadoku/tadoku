@@ -77,21 +77,16 @@ const calleeName = callee => callee.type === 'Identifier' ? callee.name : callee
 const functionTypes = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
 
 /** Collects subscribing calls anywhere in the callback, and the returns that belong to the callback itself. */
-function scan(node, found, nested = false, helper = undefined) {
+function scan(node, found, nested = false) {
   if (!node || typeof node !== 'object') return found
   if (Array.isArray(node)) {
-    node.forEach(child => scan(child, found, nested, helper))
+    node.forEach(child => scan(child, found, nested))
     return found
   }
   if (node.type === 'CallExpression' && subscriptions.has(calleeName(node.callee))) found.calls.push(node)
-  // Where the effect runs a named helper, at any depth: a call of it, or a call that takes it as a callback.
-  if (helper && node.type === 'CallExpression' && ((node.callee.type === 'Identifier' && node.callee.name === helper) ||
-    node.arguments.some(arg => arg.type === 'Identifier' && arg.name === helper))) {
-    (found.invocations ??= []).push(node)
-  }
   if (node.type === 'ReturnStatement' && !nested) found.returns.push(node)
   const inner = nested || functionTypes.has(node.type)
-  for (const [key, value] of Object.entries(node)) if (key !== 'parent' && value && typeof value === 'object') scan(value, found, inner, helper)
+  for (const [key, value] of Object.entries(node)) if (key !== 'parent' && value && typeof value === 'object') scan(value, found, inner)
   return found
 }
 
@@ -101,76 +96,67 @@ const stopsSomething = argument => argument && argument.type !== 'Literal' && !(
 // `x as T`, `x!` and `x satisfies T` return x.
 const unwrap = node => ['TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression'].includes(node?.type) ? unwrap(node.expression) : node
 
-/** The index of the statement in `block` that holds `node`, or -1. */
-const indexIn = (block, node) => block.body.findIndex(statement => statement.range[0] <= node.range[0] && node.range[1] <= statement.range[1])
+const within = (outer, node) => outer.range[0] <= node.range[0] && node.range[1] <= outer.range[1]
 
-/** The name a helper function defined in the effect is called by, or undefined. */
-const helperName = fn => fn.id?.name ?? (fn.parent?.type === 'VariableDeclarator' ? fn.parent.id.name : undefined)
-
-// A subscription's own cleanup stops it from firing again, which stops only one-shot timers it started.
-const oneShot = new Set(['setTimeout', 'requestAnimationFrame'])
-
-/** A later return in the subscribing call's own block, or a block around it, so every path that subscribes cleans up. */
-function cleanedUp(call, calls, returns, callback, kind = calleeName(call.callee), depth = 0) {
-  if (depth > 4) return false
-  // `return store.subscribe(on)` returns the unsubscribe function for that subscription.
-  if (calleeName(call.callee) === 'subscribe' && returns.some(statement => unwrap(statement.argument) === call)) return true
-  let helper
-  for (let current = call.parent; current && current !== callback; current = current.parent) {
-    if (functionTypes.has(current.type)) helper = current
-  }
-  if (!helper) return pathCleanedUp(call, calls, returns, callback)
-  const name = helperName(helper)
-  if (!name) {
-    // An inline callback of a subscribing call runs when that subscription fires; any other, such as the callback of
-    // elements.forEach or promise.then, runs where it is written.
-    const owner = helper.parent
-    if (owner?.type === 'CallExpression' && owner.arguments.includes(helper) && subscriptions.has(calleeName(owner.callee))) return oneShot.has(kind)
-    return pathCleanedUp(helper, calls, returns, callback)
-  }
-  // A named helper subscribes wherever the effect runs it, and `return helper(...)` returns the cleanup the helper
-  // returns.
-  const runs = (scan(callback.body, { calls: [], returns: [] }, false, name).invocations ?? [])
-    .filter(run => (run.range[0] < helper.range[0] || run.range[1] > helper.range[1]) &&
-      // The cleanup the effect returns runs at unmount, as with removeEventListener("scroll", helper).
-      !returns.some(statement => functionTypes.has(statement.argument?.type) &&
-        statement.argument.range[0] <= run.range[0] && run.range[1] <= statement.argument.range[1]))
-  const handsBack = returnsCleanup(helper, call)
-  return runs.every(run => {
-    const passed = !(run.callee.type === 'Identifier' && run.callee.name === name)
-    if (passed && subscriptions.has(calleeName(run.callee))) return oneShot.has(kind)
-    if (handsBack && returns.some(statement => unwrap(statement.argument) === run)) return true
-    return cleanedUp(run, calls, returns, callback, kind, depth + 1)
-  })
+/** The helpers a top-level statement defines: `function f() {}` or `const f = () => {}`. */
+function definedHelpers(statement) {
+  if (statement.type === 'FunctionDeclaration' && statement.id) return [[statement.id.name, statement]]
+  if (statement.type !== 'VariableDeclaration') return []
+  return statement.declarations.filter(d => d.id.type === 'Identifier' && functionTypes.has(d.init?.type)).map(d => [d.id.name, d.init])
 }
 
-/** Whether every path of a helper returns a cleanup for `call`: the subscription itself, or a cleanup it builds. */
-function returnsCleanup(fn, call) {
-  if (fn.body.type !== 'BlockStatement') return unwrap(fn.body) === call && calleeName(call.callee) === 'subscribe'
-  const own = scan(fn.body, { calls: [], returns: [] }).returns
-  if (own.length === 1 && unwrap(own[0].argument) === call) return calleeName(call.callee) === 'subscribe'
-  return pathCleanedUp(call, [], own, fn)
+/** Whether `node` reads one of `names` anywhere, other than as a declared name or a property key. */
+function reads(node, names) {
+  let found = false
+  const visit = n => {
+    if (found || !n || typeof n !== 'object') return
+    if (Array.isArray(n)) return n.forEach(visit)
+    if (n.type === 'Identifier' && names.has(n.name) && !(n.parent?.type === 'VariableDeclarator' && n.parent.id === n) &&
+      !(n.parent?.type === 'FunctionDeclaration' && n.parent.id === n) && !(n.parent?.type === 'Property' && n.parent.key === n && !n.parent.computed) &&
+      !(n.parent?.type === 'MemberExpression' && n.parent.property === n && !n.parent.computed)) found = true
+    for (const [key, value] of Object.entries(n)) if (key !== 'parent' && value && typeof value === 'object') visit(value)
+  }
+  visit(node)
+  return found
 }
 
-/** Whether a cleanup return follows `node` on its path, with no bare exit between them. */
-function pathCleanedUp(node, calls, returns, callback) {
-  const blocks = []
-  for (let current = node.parent; current && current !== callback; current = current.parent) {
-    if (current.type === 'BlockStatement') blocks.push(current)
+/**
+ * Whether a block-body effect that subscribes cleans up, judged by its shape, so the rule stays predictable:
+ * every bare `return` comes before the first statement that subscribes or runs a subscribing helper, and the effect
+ * ends with `return` of a cleanup: a function, a variable holding one, or a call of a helper it defines. A directly
+ * returned `subscribe(...)` is its own cleanup, but only when the effect starts nothing else.
+ */
+function cleansUp(callback) {
+  const body = callback.body.body
+  const { calls, returns } = scan(callback.body, { calls: [], returns: [] })
+  // Calls inside a returned cleanup run at unmount, and a directly returned subscription is its own cleanup.
+  const cleanups = returns.filter(r => functionTypes.has(unwrap(r.argument)?.type)).map(r => unwrap(r.argument))
+  const returned = new Set(returns.map(r => unwrap(r.argument)))
+  const started = calls.filter(call => !returned.has(call) && !cleanups.some(fn => within(fn, call)))
+  if (!started.length) return true
+  const helpers = new Map(body.flatMap(definedHelpers))
+  const subscribing = new Set([...helpers].filter(([, fn]) => started.some(call => within(fn, call))).map(([name]) => name))
+  // A helper that runs a subscribing helper subscribes too.
+  for (let grew = true; grew;) {
+    grew = false
+    for (const [name, fn] of helpers) if (!subscribing.has(name) && reads(fn, subscribing)) { subscribing.add(name); grew = true }
   }
-  // A returned subscription cleans up only itself, so it is not the cleanup for another call.
-  const cleanup = returns.find(statement => blocks.includes(statement.parent) && statement.range[0] > node.range[1] &&
-    stopsSomething(statement.argument) && !calls.includes(unwrap(statement.argument)))
-  if (!cleanup) return false
-  // An exit on the call's path before the cleanup, such as `if (!ready) return`, leaves the subscription running.
-  const afterCall = statement => blocks.some(block => indexIn(block, statement) > indexIn(block, node))
-  return !returns.some(statement => statement.range[0] < cleanup.range[0] && !stopsSomething(statement.argument) && afterCall(statement))
+  const isDefinition = statement => definedHelpers(statement).length > 0 && (statement.type === 'FunctionDeclaration' ||
+    statement.declarations.every(d => functionTypes.has(d.init?.type)))
+  const first = body.findIndex(statement => !isDefinition(statement) &&
+    (started.some(call => within(statement, call)) || reads(statement, subscribing)))
+  const last = body.at(-1)
+  const value = last?.type === 'ReturnStatement' ? unwrap(last.argument) : undefined
+  const endsWithCleanup = value && (functionTypes.has(value.type) || (value.type === 'Identifier' && value.name !== 'undefined') ||
+    (value.type === 'CallExpression' && value.callee.type === 'Identifier' && helpers.has(value.callee.name)))
+  const lateExit = returns.some(r => !stopsSomething(r.argument) && body.findIndex(statement => within(statement, r)) >= first)
+  return Boolean(endsWithCleanup) && !lateExit
 }
 
 /** An effect that starts a timer, listener, observer or subscription returns the cleanup that stops it. */
 export const effectCleanup = {
   meta: { type: 'problem', schema: [], messages: {
-    missing: 'This effect starts a timer, listener, observer or subscription; return a cleanup function that stops it.',
+    missing: 'This effect starts a timer, listener, observer or subscription: put early returns before anything that starts one, and end the effect with `return` of a cleanup function that stops it.',
   } },
   create(context) {
     return {
@@ -185,8 +171,7 @@ export const effectCleanup = {
           if (!cleans && scan(callback.body, { calls: [], returns: [] }).calls.length) context.report({node: callback, messageId: 'missing'})
           return
         }
-        const { calls, returns } = scan(callback.body, { calls: [], returns: [] })
-        if (calls.some(call => !cleanedUp(call, calls, returns, callback))) context.report({node: callback, messageId: 'missing'})
+        if (!cleansUp(callback)) context.report({node: callback, messageId: 'missing'})
       },
     }
   },

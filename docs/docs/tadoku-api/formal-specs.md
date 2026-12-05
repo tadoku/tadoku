@@ -47,3 +47,9 @@ configuration. Its counterexample is the reproduction for the fix, and the
 fixing pull request moves the property into the CI configuration. A property
 the code breaks by design also gets a `manual` configuration, with a target
 comment saying it is accepted.
+
+## Read a counterexample
+
+The test log shows TLC's error and the shortest trace to the violation; each
+state names the action that produced it. Decide whether the code, the model or
+the property is wrong.

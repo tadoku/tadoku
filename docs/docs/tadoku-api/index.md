@@ -6,6 +6,9 @@ sidebar_position: 1
 
 # Tadoku API
 
+Tadoku API (`services/tadoku-api/`) is the only backend. It serves every public
+HTTP operation, which the gateway exposes under `/api/internal`.
+
 ## Public API domains
 
 The public contract is grouped by domain. Each has a filtered view in
@@ -63,3 +66,49 @@ same infrastructure contract.
 Public pages such as Contact and About store their HTML in the CMS (`pages` and
 `pages_content`, namespace `tadoku`). That copy is edited in the admin CMS only;
 see [Contributing workflow](../develop/contributing.md#cms-managed-content).
+
+## Pages in this section
+
+- [Conventions](./conventions.md): read before adding or changing an
+  application operation, a feature service or repository, or a shared domain
+  package.
+- [Go style](./go-style.md): read before writing or changing any handwritten
+  Go, including tests; covers wrapping, blank-line grouping and SQL in Go.
+- [Contract and OpenAPI](./contract.md): read before changing
+  the OpenAPI contract, a request or response shape, or generated HTTP code.
+- [Contest event feeds](./contest-events.md): poll submission changes and read
+  current contest log contents for integrations.
+- [Database and migrations](./database.md): read before writing a migration,
+  changing a SQL query or opening a transaction.
+- [Identity accounts and sessions](./identity.md): read before changing account
+  or session behavior, recovery or settings.
+- [Retained email](./email.md): read before sending email from a business
+  operation, inspecting retained email or configuring delivery.
+- [Account deletion](./account-deletion.md): read before filing, following or
+  replaying an account deletion, or changing how one is filed or executed.
+- [Jobs and worker](./jobs.md): read before adding background work or changing
+  how a job is defined, published or handled.
+- [Operate jobs and the worker](./jobs-operations.md): read before checking
+  worker health, running jobs on a branch or replaying failed work.
+- [Migrate a job contract from v1 to v2](./jobs-versioning.md): read before
+  changing a persisted message version.
+- [Testing](./testing.md): read before adding or changing any test; covers
+  principles, test infrastructure and repository tests.
+- [TLA+ models](./formal-specs.md): read before changing a TLA+ model or code
+  that a model describes.
+- [HTTP end-to-end tests](./http-e2e.md): read before adding or changing an
+  operation's golden cases, fixture tokens, relationships or local identity fixtures.
+- [HTTP email gateway fixture](./http-email-gateway.md): read before changing or
+  running the email gateway fixture.
+- [Scenario fixtures](./scenario-fixtures.md): read before writing an E2E
+  scenario that owns its tenants or making an E2E test parallel.
+- [User journeys](./user-journeys.md): read before changing a chained user
+  journey or its fixtures.
+- [Import boundaries](./import-boundaries.md): read before adding an import, a
+  package or a feature, or changing Bazel visibility.
+- [Runtime configuration](./configuration.md): read before changing startup,
+  environment variables, authentication wiring or provider clients.
+- [Job worker configuration](./worker-configuration.md): read before changing
+  the job worker's settings, tenant scope, listeners or metrics.
+- [Tenant lifecycle command](./tenant-lifecycle.md): read before changing test
+  tenant provisioning, teardown or worker overrides.

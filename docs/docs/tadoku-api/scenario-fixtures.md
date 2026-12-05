@@ -11,9 +11,10 @@ instead of resetting the whole database, or make an E2E test parallel. Golden-ca
 [HTTP end-to-end tests](./http-e2e.md) and journeys in
 [User journeys](./user-journeys.md).
 
-Call `newScenario` after any `t.Parallel`, and move time with `s.clock`, never
-`timex.TheWorld`. Scenario seeds run through `testpostgres.Database.SeedTenant`,
-which confines every statement to the role's tenant, so let column defaults
+A scenario never calls `reset`. Call `newScenario` after any `t.Parallel`, and
+move time with `s.clock`, never `timex.TheWorld`. Scenario seeds run through
+`testpostgres.Database.SeedTenant`, which confines every statement to the
+role's tenant, so let column defaults
 supply the tenant.
 
 ## Golden cases and journeys as scenarios

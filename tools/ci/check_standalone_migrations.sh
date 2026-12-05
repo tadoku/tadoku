@@ -3,7 +3,7 @@
 # Rejects migrations bundled with other changes unless MIGRATION_MOVE=true (the migration-move label).
 set -euo pipefail
 
-changed=$(git diff --name-only "$@"; (($# > 1)) || git ls-files --others --exclude-standard)
+changed=$({ git diff -z --name-only "$@"; (($# > 1)) || git ls-files -z --others --exclude-standard; } | tr '\0' '\n')
 migrations=$(grep -E '^services/tadoku-api/migrations/[^/]+\.sql$' <<<"$changed" || true)
 others=$(grep -v '^services/tadoku-api/migrations/' <<<"$changed" || true)
 [[ -z $migrations || -z $others ]] && exit 0

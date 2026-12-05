@@ -5,7 +5,7 @@ tools/check_parity_steps.py classifies every `run:` step of a workflow with a pu
 hash of its script. A new or changed CI step therefore fails this test until tools/check runs it or it is
 declared CI-only there.
 
-For a workflow with a pull_request `paths` filter, each pattern (other than negations and workflow files) becomes
+For a workflow with a pull_request `paths` filter, each pattern (other than negations) becomes
 one sample path, and tools/check must run that workflow's checks when only the sample changes.
 """
 
@@ -103,7 +103,7 @@ def main():
                 errors.append(f"{key}: tools/check --all does not run {local or ci!r}{where}")
     for workflow, patterns in path_filters(root / ".github/workflows").items():
         for pattern in patterns:
-            if pattern.startswith(("!", ".github/")):
+            if pattern.startswith("!"):
                 continue
             path = pattern.replace("**", "x/y").replace("*", "x")
             sample = selected(root / "tools/check", path, env)

@@ -188,6 +188,14 @@ case("runtime change without verification", "fail", go, message="## Verification
 case("runtime change verified", "pass", go, body=verification)
 case("backend change with its tested commit and check lines", "pass", go, body=checks)
 case("backend change without check lines", "fail", go, body=lambda sha: checks(sha, ""), message="one line per check")
+case("backend change with only its tested commit", "fail", go,
+     body=lambda sha: f"## Verification\n\n- Tested commit: `{sha}`\n", message="one line per check")
+case("non-ASCII frontend file needs the frontend evidence", "fail", {"frontend/apps/webv3/src/caf\u00e9.tsx": "x\n"},
+     title="fix(repo): x", message="Check | Result | Proof")
+case("non-ASCII frontend file is in its app's scope", "pass", {"frontend/apps/webv3/src/caf\u00e9.tsx": "x\n"},
+     title="fix(webv3): x", body=lambda sha: verification(sha, shots=2))
+case("runtime file with a space changed after the evidence", "fail", go, body=checks,
+     after={"services/tadoku-api/features/logs/a b.go": "package logs\n"}, message="features/logs/a b.go")
 case("backend checks run on localhost", "pass", go, body=lambda sha: checks(sha, "- curl http://localhost:8080/: 200\n"))
 case("backend change with a bare SHA and a two-column table", "pass", go,
      body=lambda sha: f"## Verification\n\nRan on {sha[:9]}:\n\n| Check | Result |\n| --- | --- |\n| `bazel test //x` | pass |\n")

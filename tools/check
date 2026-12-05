@@ -56,7 +56,7 @@ unchanged() {
   after=$(snapshot "$@")
   [[ $after == "$before" ]] && return
   echo "$generator changed these files; review and keep its output:"
-  diff <(echo "$before") <(echo "$after") | sed -nE 's/^[<>] [0-9a-f]+  /  /p' | sort -u
+  diff <(echo "$before") <(echo "$after") | sed -nE 's/^[<>] \\?[0-9a-f]+  /  /p' | sort -u
   return 1
 }
 export -f unchanged
@@ -76,7 +76,7 @@ if has '^tools/|^\.github/workflows/'; then
   run tools/ci/summarize_test_failures_test.py
   run python3 tools/ci/configcontract/self_check.py
 fi
-if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$'; then
+if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
   run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)"'
   run python3 tools/ci/check_bazel_publish.py --evidence-dir '"$(mktemp -d)"'
 fi
@@ -84,7 +84,7 @@ run node --test docs/scripts/docs-check.test.mjs
 # Selects the Bazel build, as build-bazel.yaml's paths filter does; the OpenAPI drift check runs there too.
 bazel='\.go$|(^|/)BUILD(\.bazel)?$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$|^\.bazel(rc|version)$'
 bazel+='|^REPO\.bazel$|^scripts/(check-tadoku-api-visibility|generate-openapi)\.sh$'
-bazel+='|^(package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.base\.json)$'
+bazel+='|^(package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.base\.json)$|^\.github/workflows/build-bazel\.yaml$'
 if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$'; then
   run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated \
     services/tadoku-api/infra/postgres/internal/pgxcompat
@@ -93,11 +93,11 @@ if has "$bazel"; then
   run unchanged ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml \
     services/tadoku-api/generated/openapi
 fi
-if has '^docs/|^services/tadoku-api/spec/'; then
+if has '^docs/|^services/tadoku-api/spec/|^\.github/workflows/deploy-docs\.yaml$'; then
   run "cd docs && pnpm install --frozen-lockfile && pnpm api:check && pnpm typecheck && pnpm build" \
     "&& pnpm api:check-build && ! grep -rnE 'internal-api|/internal/v1/|authz-api:8080|profile-api:8080' docs/api build/api"
 fi
-if has '^services/tadoku-api/(spec|e2e/testdata)/|^frontend/(packages/api-client/|package\.json$|pnpm-(workspace|lock)\.yaml$|\.oxlintrc[^/]*\.json$|\.npmrc$)'; then
+if has '^services/tadoku-api/(spec|e2e/testdata)/|^frontend/(packages/api-client/|package\.json$|pnpm-(workspace|lock)\.yaml$|\.oxlintrc[^/]*\.json$|\.npmrc$)|^\.github/workflows/verify-frontend-api-client\.yaml$'; then
   run "cd frontend && pnpm install --frozen-lockfile && pnpm --filter api-client check:generated" \
     "&& pnpm --filter api-client typecheck && pnpm --filter api-client test"
 fi
@@ -115,7 +115,7 @@ if has "$bazel"; then
   [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
   run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --nobuild_tests_only --test_output=errors -- //... "${excluded[@]/#/-}"'
 fi
-if has '^frontend/|^scripts/webv3-release-gate\.sh$'; then
+if has '^frontend/|^scripts/webv3-release-gate\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
   run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries" \
     "&& node --test scripts/check-paper-boundaries.test.mjs && pnpm lint && pnpm lint:types && pnpm check:lint" \
     "&& pnpm build && pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide" \

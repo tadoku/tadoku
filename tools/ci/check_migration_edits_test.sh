@@ -60,6 +60,7 @@ standalone() {
 }
 
 standalone pass "untracked migration alone" "echo 'create table b ();' >$dir/0002_b.up.sql"
+standalone fail "non-ASCII migration with another change" "echo 'create table b ();' >$dir/0002_café.up.sql; echo more >>README.md"
 standalone fail "untracked migration with another change" "echo 'create table b ();' >$dir/0002_b.up.sql; echo more >>README.md"
 
 [[ $failures -eq 0 ]] && echo "check_migration_edits: all cases pass"

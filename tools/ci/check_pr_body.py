@@ -59,6 +59,11 @@ def git(*args, check=True):
     return result
 
 
+def names(command, *args):
+    """The paths a git diff or log --name-only lists, NUL-delimited so git does not quote unusual names."""
+    return [name.strip("\n") for name in git(command, "-z", *args).stdout.split("\0") if name.strip("\n")]
+
+
 def section(body, heading):
     """Returns the text under "## heading" up to the next "## " heading, or None."""
     match = re.search(rf"^##\s+{re.escape(heading)}\s*$(.*?)(?=^##\s|\Z)", body, re.M | re.S)
@@ -123,7 +128,7 @@ def check_stamp(body, head):
 
 
 def check_goldens(body, base, merge):
-    rewritten = sorted({m.group(1) for path in git("diff", "--name-only", "--diff-filter=M", base, merge).stdout.splitlines()
+    rewritten = sorted({m.group(1) for path in names("diff", "--name-only", "--diff-filter=M", base, merge)
                         if (m := GOLDEN.match(path))})
     if not rewritten:
         return []
@@ -166,12 +171,12 @@ def fetched(commit):
 def changed_after(tested, base, head, commits):
     """Paths the pull request's own non-merge commits after tested change; base changes merged in do not count."""
     if not os.environ.get("PR_COMMITS"):
-        return git("log", "--no-merges", "--name-only", "--format=", head, f"^{tested}", f"^{base}").stdout.split()
+        return names("log", "--no-merges", "--name-only", "--format=", head, f"^{tested}", f"^{base}")
     paths = []
     for commit in commits[commits.index(tested) + 1:]:  # the API lists them oldest first
         parents = re.findall(r"^parent (\w+)", fetched(commit) and git("cat-file", "-p", commit).stdout, re.M)
         if len(parents) == 1 and fetched(parents[0]):  # the raw object names its parent even in a shallow clone
-            paths += git("diff", "--name-only", parents[0], commit).stdout.split()
+            paths += names("diff", "--name-only", parents[0], commit)
     return paths
 
 
@@ -208,7 +213,9 @@ def check_verification(body, base, head, changed):
     rows = [[cell.strip() for cell in row.strip().strip("|").split("|")] for row in (table[1] if table else "").splitlines()]
     filled = bool(rows) and all(len(row) >= 3 and all(row[:3]) for row in rows)
     if not frontend:
-        if not re.search(r"^\s*(?:[-*]|\d+\.)\s+\S|^\|[\s:|-]+\|\s*\n\|.*[^\s|]", proof, re.M):
+        items = [line for line in re.findall(r"^\s*(?:[-*]|\d+\.)\s+\S.*", proof, re.M)
+                 if not re.fullmatch(r"\s*(?:[-*]|\d+\.)\s+(?:[^:`]*:\s*)?`?[0-9a-f]{7,40}`?\.?\s*", line)]
+        if not items and not re.search(r"^\|[\s:|-]+\|\s*\n\|.*[^\s|]", proof, re.M):
             errors.append("## Verification needs one line per check with its result, such as "
                           "- `bazel test //services/tadoku-api/...`: passed.")
     elif not filled:
@@ -249,7 +256,7 @@ def main():
     base, merge, head = sys.argv[1:4]
     title, body = os.environ.get("PR_TITLE", ""), os.environ.get("PR_BODY", "").replace("\r\n", "\n")
     body = re.sub(r"<!--.*?(?:-->|\Z)", "", body, flags=re.S)  # GitHub does not show HTML comments
-    changed = git("diff", "--name-only", base, merge).stdout.splitlines()
+    changed = names("diff", "--name-only", base, merge)
     errors = (check_title(title, changed, head) + check_stamp(body, head) + check_goldens(body, base, merge)
               + check_boundaries(body, base, merge, changed) + check_verification(body, base, head, changed))
     for error in errors:

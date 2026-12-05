@@ -32,25 +32,10 @@ migrations.
 - Use declarative database features for data integrity and performance:
   `not null`, `check`, unique and foreign-key constraints, and indexes.
 
-## SQL style
-
-Always write SQL keywords in lowercase: `select` and `create table`, not
-`SELECT` and `CREATE TABLE`.
-
-Layout applies to migrations, sqlc queries, seed scripts and SQL embedded in
-Go:
-
-- A statement that does not fit on one line puts each clause (`select`,
-  `from`, `where`, `order by` and so on) on its own line. A `where` with
-  several conditions puts one condition per line, with `and` or `or` leading.
-- Write `case` expressions over several lines: `case`, each `when ... then`,
-  `else` and `end` on their own lines.
-- Separate items in column and value lists with `, `.
-- An `insert` with several rows puts one row per line.
+## Contest windows
 
 Contest-window rules belong to `services/tadoku-api/domain/contestwindow`. Go
-calls its predicates; SQL that filters by the window binds the date bounds it
-computes instead of the current time.
+calls its predicates.
 
 ## Paginated query enrichment
 
@@ -92,8 +77,7 @@ security; it is never the application credential. The runtime role has no
 superuser, `bypassrls` or owner membership, has application DML and sequence
 privileges, and can read but not change `schema_migrations`.
 
-Data migrations and operator SQL must set the intended tenant explicitly
-inside their transaction:
+Operator SQL must set the intended tenant explicitly inside its transaction:
 
 ```sql
 begin;

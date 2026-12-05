@@ -121,10 +121,7 @@ Application operations authorize the actor. Two limits apply:
 ## Shared data
 
 `languages` and the `tenants` registry have no tenant scope: every tenant reads
-the same rows. Only `tadoku-tenant` writes the registry. Operations that write
-shared data call `RequireProductionAdmin`, so an administrator acting through a
-test tenant receives `403`; row-level security also rejects `languages` writes
-from other tenants.
+the same rows. Only `tadoku-tenant` writes the registry.
 
 ## Error to HTTP status mapping
 

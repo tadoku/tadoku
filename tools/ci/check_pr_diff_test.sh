@@ -111,6 +111,15 @@ jobs_contract pass "new versioned type with an omitempty field" \
   'printf "\nconst BV1 Type = \"b.v1\"\n\ntype B struct {\n\tNote string \`json:\"note,omitempty\"\`\n}\n\nfunc (b B) Type() Type { return BV1 }\n" >>jobs.go'
 jobs_contract fail "omitempty field added to a struct in a type block" \
   'printf "package jobs\n\ntype (\n\tC struct {\n\t\tNote string \`json:\"note,omitempty\"\`\n\t}\n)\n" >other.go'
+grouped_released=$'package jobs\n\ntype Type string\n\nconst (\n\tAV1 Type = "a.v1"\n\tBV2 Type = "b.v2"\n)\n
+type B struct {\n\tYear int `json:"year"`\n}\n\nfunc (B) Type() Type { return BV2 }\n
+type (\n\tA struct {\n\t\tYear int `json:"year"`\n\t\tNote string `json:"note,omitempty"`\n\t}\n)\n
+func (A) Type() Type { return AV1 }\n'
+grouped_new=$'\nconst BV1 Type = "b.v1"\n\ntype (\n\tB struct {\n\t\tNote string `json:"note,omitempty"`\n\t}\n)\n
+func (B) Type() Type { return BV1 }\n'
+jobs_contract fail "omitempty field added to a released payload in a type block below a new type" \
+  'printf "%s" "$grouped_released" >jobs.go'
+jobs_contract pass "new versioned type in a type block with an omitempty field" 'printf "%s" "$grouped_new" >>jobs.go'
 jobs_contract pass "payload field added without omission" 'sed -i "s/^}$/\tNote string \`json:\"note\"\`\n}/" jobs.go'
 
 tla() {

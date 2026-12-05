@@ -11,27 +11,14 @@ instead of resetting the whole database, or make an E2E test parallel. Golden-ca
 [HTTP end-to-end tests](./http-e2e.md) and journeys in
 [User journeys](./user-journeys.md).
 
-A scenario never calls `reset`.
-
 ## Golden cases and journeys as scenarios
-
-Cases with process-wide fixtures and journeys with an `afterReset` fault stay
-on the serial runners; the other cases may switch to `runScenarioCase` or
-`runScenarioJourney`.
 
 ### Production baseline
 
 A scenario cannot write `tadoku/prod`, yet some authorization rules evaluate
 it whatever the request's tenant. `resetRelationships` in
 `services/tadoku-api/e2e/relationships_test.go` seeds a fixed production
-administrator and ban for two dedicated subjects. A serial test that resets
-PostgreSQL without a relationship seed still calls `resetRelationships`, so the
-last serial reset leaves the baseline for the parallel phase.
-
-- A scenario case that proves a production grant or ban does not reach a test
-  tenant names the baseline relationship in its table row and first checks
-  read-only that `tadoku/prod` still holds it, so a missing baseline fails the
-  case instead of passing without testing anything.
+administrator and ban for two dedicated subjects.
 
 ## Parallel scenarios
 

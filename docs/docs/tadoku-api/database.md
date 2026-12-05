@@ -104,8 +104,7 @@ changing a query, from the repository root:
 
 - Open a transaction only when the operation needs one.
 - Finish all work and row iteration before the `postgres.RunInTransaction`
-  callback returns. Do not run parallel SQL on one transaction or hold it
-  across network or cache operations.
+  callback returns. Do not hold it across network or cache operations.
 
 ## PostgreSQL errors
 

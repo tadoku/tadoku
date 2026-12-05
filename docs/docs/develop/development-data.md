@@ -5,7 +5,7 @@ description: How to seed fixture accounts, reseed a branch tenant and run a bran
 
 # Development data
 
-Read this when you seed the shared base or your branch tenant, run a branch that
+Read this when you seed the shared base or your branch tenant, or run a branch that
 changes a migration. [Development environment](./environment.md) covers
 installing dev-cli and starting, opening and cleaning up a branch.
 

@@ -3,6 +3,7 @@ import {
   immersionLanguageList,
   immersionProfileListLogs,
   profileAccountDeletionCreate,
+  profileUserAuditEventsList,
   profileUserContestsOrganizing,
   profileUserContestsParticipating,
   profileUserFindById,
@@ -13,6 +14,8 @@ import {
 import type { ProfileSignIn, ProfileUserListEntry } from 'api-client'
 import type {
   AdminUser,
+  AuditCategory,
+  AuditEventPage,
   DeletionOutcome,
   DeletionRefusal,
   DeletionRequest,
@@ -25,7 +28,7 @@ import type {
   UserSignIn,
   UserSignInPage,
 } from './admin-users'
-import { userContestsPageSize, userLogsPageSize, userSignInsPageSize, usersPageSize } from './admin-users'
+import { auditEventsPageSize, userContestsPageSize, userLogsPageSize, userSignInsPageSize, usersPageSize } from './admin-users'
 import { formatTracking } from './format'
 import type { Content, Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
@@ -195,6 +198,36 @@ export async function readUserContests(id: string, filter: UserContestFilter, pa
         visibility: visibility(contest),
         languages: contest.language_codes.map(code => names.get(code) ?? code),
         standing: contest.standing && { score: contest.standing.score, rank: contest.standing.rank, tie: contest.standing.is_tie },
+      })),
+    },
+  }
+}
+
+/** Throws a 403 response when the API refuses the session, as the contests read does. */
+export async function readUserAuditEvents(id: string, category: AuditCategory, page: number): Promise<Read<AuditEventPage>> {
+  const { data, response } = await profileUserAuditEventsList({
+    ...sessionRequest('profileUserAuditEventsList', sessionCookie()),
+    path: { id },
+    query: { category, page_size: auditEventsPageSize, page: page - 1 },
+  }).catch(() => failed)
+  if (response?.status === 403) throw refused()
+  if (!data) return { ok: false }
+
+  const user = (user: { id: string; display_name: string | null }) => ({ id: user.id, name: user.display_name })
+  return {
+    ok: true,
+    data: {
+      category,
+      page,
+      counts: data.counts,
+      total: data.total_size,
+      events: data.events.map(event => ({
+        id: event.id,
+        occurredAt: event.occurred_at,
+        action: event.action,
+        actor: user(event.actor),
+        subject: event.subject ? user(event.subject) : null,
+        reason: event.reason,
       })),
     },
   }

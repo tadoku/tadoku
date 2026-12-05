@@ -30,6 +30,12 @@ export const requiredText = (label: string, limit: number) => ({ value }: { valu
   return value.trim().length > limit ? `The ${label} can be at most ${limit} characters.` : undefined
 }
 
+const isDotSegment = (code: string) => code === '.' || code === '..'
+
+/** A form validator for a language code, which becomes a path segment of the language's address. */
+export const languageCode = ({ value }: { value: string }) =>
+  isDotSegment(value.trim()) ? 'A code can’t be “.” or “..”.' : requiredText('code', languageLimits.code)({ value })
+
 /** A language's address in the admin, keeping the list's search. */
 export const languageHref = (code: string, q?: string) =>
   `/admin/languages/${encodeURIComponent(code)}${stringifySearch(q ? { q } : {})}`
@@ -48,7 +54,7 @@ const saveLanguage = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .inputValidator(z.object({
     kind: z.enum(['add', 'rename']),
-    code: z.string().trim().min(1).max(languageLimits.code),
+    code: z.string().trim().min(1).max(languageLimits.code).refine(code => !isDotSegment(code)),
     name: z.string().trim().min(1).max(languageLimits.name),
   }))
   .handler(async ({ data }) => {

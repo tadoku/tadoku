@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useStore } from '@tanstack/react-form'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { Button, Flash, PageHeader, usePaperForm, useToast } from 'paper-ui'
-import { useId, useState } from 'react'
-import { languageFailures, languageHref, languageLimits, languagesQuery, requiredText, useSaveLanguage } from '../lib/admin-languages'
+import { useEffect, useId, useRef, useState } from 'react'
+import { languageCode, languageFailures, languageHref, languageLimits, languagesQuery, requiredText, useSaveLanguage } from '../lib/admin-languages'
 import { iso639_3 } from '../lib/iso639-3'
 import { stringifySearch } from '../lib/search'
 import { IsoReference } from './AdminLanguage'
@@ -28,6 +28,14 @@ export function AdminLanguageNew() {
   const languages = useQuery(languagesQuery())
   const formId = useId()
   const [failure, setFailure] = useState<string | null>(null)
+  const mounted = useRef(true)
+  // oxlint-disable-next-line paper/no-effect -- An add that finishes after the form was left stays where the admin went.
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   const form = usePaperForm({
     defaultValues: { iso: null as IsoLanguage | null, code: '', name: '' },
     onSubmit: async ({ value }) => {
@@ -35,6 +43,12 @@ export function AdminLanguageNew() {
       const code = value.code.trim()
       const name = value.name.trim()
       const result = await saveLanguage({ kind: 'add', code, name })
+      if (!mounted.current) {
+        toast.add(result.ok
+          ? { title: `${name} added`, variant: 'success' }
+          : { title: languageFailures[result.reason], variant: 'danger' })
+        return
+      }
       if (!result.ok) return setFailure(languageFailures[result.reason])
       toast.add({ title: `${name} added`, variant: 'success' })
       // Without the list's search, which could hide the language just added.
@@ -92,7 +106,7 @@ export function AdminLanguageNew() {
             )}
           </form.AppField>
           <div className="grid gap-2">
-            <form.AppField name="code" validators={{ onSubmit: requiredText('code', languageLimits.code) }}>
+            <form.AppField name="code" validators={{ onSubmit: languageCode }}>
               {field => (
                 <field.Input
                   label="Code (ISO 639-3)"

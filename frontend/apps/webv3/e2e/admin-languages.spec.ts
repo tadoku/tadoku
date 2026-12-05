@@ -101,6 +101,11 @@ test('a new language is picked from ISO 639-3 or typed, and its fields are check
   await expect(page.getByRole('option')).toHaveCount(50)
   await page.keyboard.press('Escape')
 
+  // A dot segment would make the language's address another page's.
+  await form.getByRole('textbox', { name: 'Code (ISO 639-3)' }).fill('..')
+  await inspector(page).getByRole('button', { name: 'Add language' }).click()
+  await expect(form.getByText('A code can’t be “.” or “..”.')).toBeVisible()
+
   const code = `x${Date.now().toString(36)}`.slice(0, 10)
   await form.getByRole('textbox', { name: 'Code (ISO 639-3)' }).fill(code)
   await expect(form.getByText('This code is not in the ISO 639-3 list. Make sure this is intentional.')).toBeVisible()
@@ -214,12 +219,43 @@ test.describe('successful changes', () => {
     expect(write.bodies).toEqual([JSON.stringify({ name: 'Japanese (renamed)' })])
 
     inject(write)
-    await page.getByRole('button', { name: 'Undo' }).click()
+    await page.getByRole('button', { name: 'Undo' }).dblclick()
     await expect(page.getByText('Name restored to Japanese')).toBeVisible()
     // An Undo is spent once pressed.
     await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
     await expect(detailTitle(page)).toHaveText('Japanese')
     expect(write.bodies).toEqual([JSON.stringify({ name: 'Japanese (renamed)' }), JSON.stringify({ name: 'Japanese' })])
+  })
+
+  test('a save finishing after its language was left confirms without moving or offering an Undo', async ({ adminContext }) => {
+    await proveBranch(adminContext)
+    const { page, origin, languages } = await localAdmin(adminContext)
+    await openLanguages(page, `${origin}/admin/languages/jpn`)
+
+    await inspector(page).getByRole('button', { name: 'Rename' }).click()
+    inject({ path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {}, delayMs: 1500 })
+    await inspector(page).getByRole('textbox', { name: 'Display name' }).fill('Japanese (renamed)')
+    await inspector(page).getByRole('textbox', { name: 'Display name' }).press('Enter')
+    await languageList(page).getByRole('link', { name: /English/ }).click()
+    await expect(detailTitle(page)).toHaveText('English')
+    await expect(page.getByText('Renamed to Japanese (renamed)')).toBeVisible()
+    // Counted once, as a toast left unhovered closes on its own.
+    expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(0)
+
+    await openLanguages(page, `${origin}/admin/languages/new-language`)
+    const form = page.getByRole('form', { name: 'New language' })
+    await form.getByRole('textbox', { name: 'Code (ISO 639-3)' }).fill('cym')
+    await form.getByRole('textbox', { name: 'Display name' }).fill('Welsh')
+    inject({
+      path: /^\/immersion\/languages$/,
+      kind: 'json',
+      body: { languages: [...languages, { code: 'cym', name: 'Welsh' }] },
+      delayMs: 1500,
+    })
+    await inspector(page).getByRole('button', { name: 'Add language' }).click()
+    await languageList(page).getByRole('link', { name: /English/ }).click()
+    await expect(page.getByText('Welsh added')).toBeVisible()
+    await expect(page).toHaveURL(`${origin}/admin/languages/eng`)
   })
 
   test('an added language opens with a toast, and a duplicate code is refused beside what was typed', async ({ adminContext }) => {

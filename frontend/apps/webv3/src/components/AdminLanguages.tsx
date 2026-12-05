@@ -49,7 +49,7 @@ function LanguageList({ selected, adding }: { selected: string | undefined; addi
   }), [router])
   // oxlint-disable-next-line paper/no-effect -- A navigation's search fills the field.
   useEffect(() => {
-    if (navigated.current && form.getFieldValue('q').trim() !== q) form.setFieldValue('q', q)
+    if (navigated.current && form.getFieldValue('q').trim() !== q) form.setFieldValue('q', q, { dontRunListeners: true })
   }, [form, q])
   const query = search.trim().toLowerCase()
   const shown = languages.data?.ok ? languages.data.data.filter(language => matches(language, query)) : []

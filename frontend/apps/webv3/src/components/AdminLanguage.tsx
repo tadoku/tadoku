@@ -100,15 +100,20 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
   const [editing, setEditing] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const rename = (name: string) => saveLanguage({ kind: 'rename', code: language.code, name })
-  // One Undo at a time, for the latest rename; it closes with this language.
+  // One Undo at a time, for the latest rename, spent once pressed; it closes with this language.
   const undoToast = useRef<string>()
+  const mounted = useRef(true)
   const closeUndo = () => {
     if (undoToast.current) toast.close(undoToast.current)
     undoToast.current = undefined
   }
   // oxlint-disable-next-line paper/no-effect -- An Undo belongs to the open language, so it closes with it.
-  useEffect(() => () => {
-    if (undoToast.current) toast.close(undoToast.current)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (undoToast.current) toast.close(undoToast.current)
+    }
   }, [toast])
   const open = () => {
     form.reset({ name: language.name })
@@ -125,17 +130,26 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
       const name = value.name.trim()
       if (name === language.name) return close()
       setFailure(null)
-      const result = await rename(name)
-      if (!result.ok) return setFailure(languageFailures[result.reason])
-      const previous = language.name
-      close()
+      // A new rename spends the earlier one's Undo.
       closeUndo()
-      undoToast.current = toast.add({
+      const previous = language.name
+      const result = await rename(name)
+      // A save that finishes after its language was left confirms without an Undo.
+      if (!mounted.current) {
+        toast.add(result.ok
+          ? { title: `Renamed to ${name}`, variant: 'success' }
+          : { title: languageFailures[result.reason], variant: 'danger' })
+        return
+      }
+      if (!result.ok) return setFailure(languageFailures[result.reason])
+      close()
+      const id = toast.add({
         title: `Renamed to ${name}`,
         variant: 'success',
         actionProps: {
           children: 'Undo',
           onClick: async () => {
+            if (undoToast.current !== id) return
             closeUndo()
             const undone = await rename(previous)
             toast.add(undone.ok
@@ -144,6 +158,7 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
           },
         },
       })
+      undoToast.current = id
     },
   })
   const pending = useStore(form.store, state => state.isSubmitting)

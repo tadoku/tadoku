@@ -112,11 +112,12 @@ page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
   639-3 list, and a link to its ISO 639 page. Its inspector's Display name row
   has Rename, which edits the name in place: Enter saves, Escape puts it back.
   A rename confirms with a toast whose Undo writes the earlier name back; the
-  code never changes, so that undoes the whole change. Add in the
+  code never changes, so that undoes the whole change. Only the latest rename's
+  Undo works, once, and it closes when the language does. Add in the
   list's header opens a form at `/admin/languages/new-language`, an address no
   code can take, that picks the language from ISO 639-3 or takes a typed code,
-  which can't change afterwards; Add language tops its inspector, and the added
-  language opens with a toast. Languages have no deletion. Every tenant shares
+  other than `.` or `..`, which can't change afterwards; Add language tops its
+  inspector, and the added language opens with a toast, outside any search. Languages have no deletion. Every tenant shares
   the language list, so only production administrators can change it, and any
   other tenant's change is refused with that explanation beside what was
   entered; see [Shared data](../architecture/authorization.md#shared-data). The

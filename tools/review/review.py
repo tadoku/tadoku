@@ -3,12 +3,14 @@
 
 Reviews the changes since base (default: the merge-base with origin/main), including uncommitted and untracked
 files, against tools/review/rules.md with a local model: codex exec, else claude -p. tools/check runs it last.
-The description it checks is PR_TITLE and PR_BODY when set, else the commit messages since base.
+The description it checks is PR_TITLE and PR_BODY when set, else the commit messages since base, with a warning:
+the rules about the pull request description apply to the body.
 
 Two runs review each change in parallel; a violation both report fails with its rule ID, file and line, and a
 finding only one reports is printed as unconfirmed. A passing review prints the line the pull request body needs:
   Review-Stamp: rules=<sha256 of tools/review/rules.md> tree=<the reviewed tree>
-Commit everything first: the stamp names the tree of the working copy, which must be the pull request head.
+only when base is the merge-base with origin/main. The stamp names the tree of the working copy, untracked files
+included, so commit exactly that as the pull request head.
 Without a usable model it warns and prints no stamp, so the pull request body check fails until someone reviews.
 A passing review is cached per prompt, so rerunning on an unchanged tree costs no model call. A model call that
 takes longer than TADOKU_REVIEW_TIMEOUT seconds (default 900) counts as no answer.
@@ -107,7 +109,9 @@ def review(cli, context, ids):
     shape = schema(ids)
     with ThreadPoolExecutor() as pool:
         answers = list(pool.map(lambda _: ask(cli, fill(PROMPT, {"CONTEXT": context}), shape), range(2)))
-    if None in answers or not all(f["rule"] in ids for answer in answers for f in answer["findings"]):
+    fields = {"rule", "file", "line", "problem"}
+    if None in answers or not all(isinstance(f, dict) and fields <= f.keys() and f["rule"] in ids
+                                  for answer in answers for f in answer["findings"]):
         return None
     first, second = ({(f["rule"], f["file"]) for f in answer["findings"]} for answer in answers)
     confirmed = first & second
@@ -149,32 +153,39 @@ def ask(cli, prompt, shape):
 
 def main():
     os.chdir(git("rev-parse", "--show-toplevel").strip())
-    base = sys.argv[1] if len(sys.argv) > 1 else git("merge-base", "origin/main", "HEAD").strip()
+    merge_base = subprocess.run(["git", "merge-base", "origin/main", "HEAD"], capture_output=True,
+                                text=True).stdout.strip()
+    base = git("rev-parse", (sys.argv[1] if len(sys.argv) > 1 else merge_base or "HEAD") + "^{commit}").strip()
     rules = Path(RULES).read_bytes()
     ids = re.findall(r"(?m)^- ([a-z0-9]+-\d+)", rules.decode())
     tree, diff = snapshot(base)
     title, body = os.environ.get("PR_TITLE"), os.environ.get("PR_BODY")
     description = f"{title or ''}\n\n{body or ''}" if title or body else git("log", "--format=%B", f"{base}..HEAD")
+    if not (title or body):
+        print("review: PR_TITLE and PR_BODY are unset, so the description rules check the commit messages; set them "
+              "to the pull request's title and body", file=sys.stderr)
+    # An empty diff still has a description to review.
     contexts = [fill(CONTEXT, {"RULES": rules.decode(), "DESCRIPTION": description, "DIFF": piece})
-                for piece in chunks(diff)]
-    stamp = f"Review-Stamp: rules={hashlib.sha256(rules).hexdigest()} tree={tree}"
+                for piece in chunks(diff) or [""]]
+    stamp = (f"Review-Stamp: rules={hashlib.sha256(rules).hexdigest()} tree={tree}" if base == merge_base else
+             "review: the base is not the merge-base with origin/main, so the review may miss changes and prints no "
+             "stamp")
     cache = Path(git("rev-parse", "--git-common-dir").strip(), "tadoku-review")
-    key = hashlib.sha256("\0".join([PROMPT, *contexts, *CODEX, *CLAUDE]).encode()).hexdigest()
+    # The tree is in the key because the model may read files beyond the diff.
+    key = hashlib.sha256("\0".join([tree, PROMPT, *contexts, *CODEX, *CLAUDE]).encode()).hexdigest()
     if (cache / key).exists():
         print(f"review: passed before for this tree and description\n{stamp}")
         return 0
     for cli in (cli for cli in ("codex", "claude") if shutil.which(cli)):
-        findings = []
         for context in contexts:
-            answer = review(cli, context, ids)
-            if answer is None:
+            findings = review(cli, context, ids)
+            if findings is None:
                 break
-            findings += answer
-        else:
-            for f in findings:
-                print(f"review: {f['rule']} {f['file']}:{f['line']}: {f['problem']} (see {RULES})")
-            if findings:
+            if findings:  # fail now: a later chunk without an answer must not turn this into a skip or a pass
+                for f in findings:
+                    print(f"review: {f['rule']} {f['file']}:{f['line']}: {f['problem']} (see {RULES})")
                 return 1
+        else:
             cache.mkdir(exist_ok=True)
             (cache / key).touch()
             print(f"review: {cli} found no rule violations\n{stamp}")
@@ -182,7 +193,6 @@ def main():
     print("review: skipped: no usable codex or claude CLI, so there is no Review-Stamp; install and log in to one "
           "and rerun tools/check", file=sys.stderr)
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

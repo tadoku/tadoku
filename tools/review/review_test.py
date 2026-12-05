@@ -20,7 +20,8 @@ import check_pr_body  # noqa: E402
 RULES = "# Review rules\n\n- api1-11: A rule.\n- arch-53: Another rule.\n"
 FINDING = {"findings": [{"rule": "arch-53", "file": "services/a.go", "line": 7, "problem": "decides access"}]}
 # The fakes log each prompt to $FAKE_LOG and answer as $FAKE_<CLI> says: pass, finding,
-# flaky (a finding on the first call only), error, hang or garbage.
+# flaky (a finding on the first call only), chunked (a finding for the chunk with BIG-MARKER, no answer otherwise),
+# error, hang, garbage or malformed (a finding without its fields).
 FAKE_CODEX = r"""#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
@@ -35,13 +36,15 @@ if mode == "flaky":  # the call that creates the marker reports the finding, the
     except FileExistsError:
         mode = "pass"
 assert "arch-53" in schema["properties"]["findings"]["items"]["properties"]["rule"]["enum"]
+if mode == "chunked":  # a finding in the chunk with the big file, no answer for the rest
+    mode = "finding" if "BIG-MARKER" in prompt else "error"
 if mode == "error":
     sys.exit("not logged in")
 if mode == "hang":
     import time
     time.sleep(60)
-answer = {"pass": '{"findings": []}', "finding": json.dumps(FINDING),
-          "garbage": "I could not decide."}[mode]
+answer = {"pass": '{"findings": []}', "finding": json.dumps(FINDING), "garbage": "I could not decide.",
+          "malformed": '{"findings": [{"rule": "arch-53"}]}'}[mode]
 open(args[args.index("-o") + 1], "w").write(answer)
 """.replace("FINDING", repr(FINDING))
 FAKE_CLAUDE = r"""#!/usr/bin/env python3
@@ -74,6 +77,7 @@ def repository(work):
     write(repo, {"tools/review/rules.md": RULES, "services/a.go": "package a\n", ".gitignore": "ignored.txt\n"})
     git(repo, "add", "-A")
     git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "base")
+    git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
     return repo
 
 
@@ -89,9 +93,9 @@ def tools(work, clis):
     return bin_dir
 
 
-def run(repo, bin_dir, log, env=None):
+def run(repo, bin_dir, log, env=None, args=()):
     clean = {k: v for k, v in os.environ.items() if k not in ("PR_TITLE", "PR_BODY", "PATH")}
-    return subprocess.run([sys.executable, str(SCRIPT), "HEAD"], cwd=repo, capture_output=True, text=True,
+    return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=repo, capture_output=True, text=True,
                           env=clean | {"PATH": bin_dir, "FAKE_LOG": log} | (env or {}))
 
 
@@ -107,17 +111,24 @@ def stamp_errors(repo, output):
         os.chdir(here)
 
 
-def case(name, clis, env=None, want_code=0, want=(), unwanted=(), stamped=False, calls=None, check=None, seconds=30):
+CHANGES = {"services/a.go": "package a\n\nfunc Changed() {}\n", "services/new.go": "package a // untracked\n",
+           "services/tadoku-api/generated/sqlc/q.go": "package q // GENERATED-MARKER\n",
+           "ignored.txt": "IGNORED-MARKER\n"}
+
+
+def case(name, clis, env=None, want_code=0, want=(), unwanted=(), stamped=False, calls=None, check=None,
+         seconds=30, changes=CHANGES, setup=None, args=()):
+    """Reviews changes (written on top of the base commit, after setup(repo)) with review.py args and the fake CLIs."""
     global failures
     with tempfile.TemporaryDirectory() as work:
         repo = repository(work)
         log = os.path.join(work, "prompts")
         Path(log).touch()
-        write(repo, {"services/a.go": "package a\n\nfunc Changed() {}\n", "services/new.go": "package a // untracked\n",
-                     "services/tadoku-api/generated/sqlc/q.go": "package q // GENERATED-MARKER\n",
-                     "ignored.txt": "IGNORED-MARKER\n"})
+        if setup:
+            setup(repo)
+        write(repo, changes)
         started = time.monotonic()
-        result = run(repo, tools(work, clis), log, env)
+        result = run(repo, tools(work, clis), log, env, args)
         elapsed = time.monotonic() - started
         output = result.stdout + result.stderr
         prompts = [p for p in Path(log).read_text().split("\0") if p]
@@ -151,13 +162,13 @@ def prompt_contents(repo, work, output, prompts, clis):
 def cached(repo, work, output, prompts, clis):
     """A second run on the same tree passes from the cache; a change asks the model again."""
     log = os.path.join(work, "prompts")
-    second = run(repo, os.path.join(work, "bin"), log)
+    second = run(repo, os.path.join(work, "bin"), log, {"PR_BODY": "the body"})
     problems = [] if "Review-Stamp:" in second.stdout and len(Path(log).read_text().split("\0")) == 3 else [
         "second run on the same tree asked the model again or printed no stamp"]
-    write(repo, {"services/a.go": "package a\n\nfunc Changed2() {}\n"})
-    third = run(repo, os.path.join(work, "bin"), log)
+    write(repo, {"services/tadoku-api/generated/sqlc/q.go": "package q // regenerated\n"})
+    third = run(repo, os.path.join(work, "bin"), log, {"PR_BODY": "the body"})
     if third.returncode or len([p for p in Path(log).read_text().split("\0") if p]) != 4:
-        problems.append("a changed tree did not ask the model again")
+        problems.append("a different tree with the same prompt did not ask the model again")
     return problems
 
 
@@ -181,7 +192,26 @@ case("claude alone", ["claude"], stamped=True, calls=["claude", "claude"])
 case("a hung codex times out and claude reviews", ["codex", "claude"],
      env={"FAKE_CODEX": "hang", "TADOKU_REVIEW_TIMEOUT": "2"}, stamped=True,
      calls=["codex", "codex", "claude", "claude"], seconds=20)
-case("a passed tree is cached", ["codex"], stamped=True, calls=["codex", "codex"], check=cached)
+case("a passed tree is cached", ["codex"], env={"PR_BODY": "the body"}, stamped=True, calls=["codex", "codex"],
+     check=cached)
+
+
+def branch_commit(repo):
+    write(repo, {"services/b.go": "package a // committed on the branch\n"})
+    git(repo, "add", "-A")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "branch")
+
+
+case("a description-only change is still reviewed", ["codex"], env={"FAKE_CODEX": "finding", "PR_BODY": "the body"},
+     changes={}, want_code=1, want=["arch-53"], calls=["codex", "codex"])
+case("a base other than the merge-base with origin/main gives no stamp", ["codex"], setup=branch_commit, changes={},
+     args=["HEAD"], want=["prints no stamp"])
+case("a confirmed finding in one chunk fails even when a later chunk gets no answer", ["codex", "claude"],
+     env={"FAKE_CODEX": "chunked", "FAKE_CLAUDE": "pass"}, want_code=1, want=["arch-53"],
+     changes={"services/big.go": "// BIG-MARKER\n" + "x\n" * 160_000, "services/small.go": "package a\n"})
+case("without PR_TITLE and PR_BODY it warns that it reviews the commit messages", ["codex"], stamped=True,
+     want=["PR_TITLE and PR_BODY are unset"])
+case("a finding without its fields counts as no answer", ["codex"], env={"FAKE_CODEX": "malformed"}, want=["skipped"])
 
 if failures == 0:
     print("review: all cases pass")

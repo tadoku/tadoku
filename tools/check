@@ -23,6 +23,8 @@
 # When every check passes, tools/review/review.py reviews the change against tools/review/rules.md with a local
 # model (codex or claude) and prints the Review-Stamp line the pull request body needs. The stamp names the
 # working tree, untracked files included, so commit exactly that. Without a model it warns and prints no stamp.
+# Set PR_TITLE and PR_BODY to the pull request's title and body so the review checks its description rules
+# against them; otherwise it reviews the commit messages.
 set -euo pipefail
 
 dry_run=false all=false base=''

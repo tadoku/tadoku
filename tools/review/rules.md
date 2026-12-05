@@ -34,6 +34,8 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - arch-15, arch-23: A new helper that only calls one other function with its own arguments and has a single caller, or a chain of such helpers. Refactor: none.
 - arch-16, arch-31: Add no exported identifier, hook or extension point without a current caller, except building blocks of a declared core package. Refactor: go/types unused-export analyzer.
 - arch-18: Do not merge unrelated responsibilities into one package or file. Refactor: none.
+- api1-87, api1-94: A new function has a run of more than 40 consecutive non-blank lines that is not one statement or data table. Refactor: golayout threshold.
+- arch-49: Gateway rules for /api/internal/identity/* use only the anonymous authenticator and are not exempted from the ban middleware. Refactor: generate rules from the spec.
 
 ## Transactions, jobs and data
 
@@ -47,7 +49,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api2-148: An index on session or recovery-token expiry ships with a measured plan in the description. Refactor: migrationsafety EXPLAIN artifact.
 - api1-191: In a .tla model, one locking statement is one action; multi-lock transactions use a program counter; read-then-write splits into two actions. Refactor: none.
 - api2-119: A job payload carries the smallest sufficient facts: an ID for current state, a snapshot only for publication-time facts. Refactor: none.
-- api2-151, api2-153, api2-162: A second version of a job family states in the description whether versions overlap safely, how idempotency spans them and which rollback versions stay processable. Refactor: none.
+- api2-151, api2-153: A second version of a job family states in the description whether versions overlap safely, how idempotency spans them and which rollback versions stay processable. Refactor: none.
 - api2-161, api2-164: Never redirect a failed v1 job row to v2 or relabel stored rows; archive or conversion code needs a deterministic, lineage-preserving design. Refactor: reviewed tadoku-worker convert command.
 
 ## Backend tests
@@ -61,8 +63,6 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api2-43: A new operation (route) ships without any 4xx case for its input handling or business rules. Refactor: none.
 - api2-51, api2-57: Tests never rewrite SQL or response fields (only the tenant alias) and run through the production JWT/ban middleware and permission checker. Refactor: single middleware constructor.
 - api2-99, api2-104, api2-106, api2-107: Journeys cover important user flows; others replays only add information; verify steps check only unexposed effects and select application-supplied columns. Refactor: verify steps declare columns.
-- api1-87, api1-94: A new function has a run of more than 40 consecutive non-blank lines that is not one statement or data table. Refactor: golayout threshold.
-- arch-49: Gateway rules for /api/internal/identity/* use only the anonymous authenticator and are not exempted from the ban middleware. Refactor: generate rules from the spec.
 
 ## Frontend
 

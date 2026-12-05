@@ -20,6 +20,7 @@
     },
     "./scripts/lint-compat.mjs",
     "./packages/lint/plugin.mjs",
+    "./packages/lint/legacy-plugin.mjs",
     "@shadcn/lint"
   ],
   "categories": {
@@ -462,7 +463,8 @@
       "rules": {
         "paper/no-arbitrary-values": "error",
         "paper/no-literal-styles": "error",
-        "paper/motion-tokens": "error"
+        "paper/motion-tokens": "error",
+        "paper/no-dark-colours": "error"
       }
     },
     {
@@ -601,7 +603,8 @@
         "packages/paper-ui/src/**/*.{ts,tsx}"
       ],
       "rules": {
-        "paper/no-effect": "error"
+        "paper/no-effect": "error",
+        "paper/effect-cleanup": "error"
       }
     },
     {
@@ -734,6 +737,7 @@
     "reportUnusedDisableDirectives": "error"
   },
   "extends": [
-    "./.oxlintrc.paper.json"
+    "./.oxlintrc.paper.json",
+    "./.oxlintrc.legacy.json"
   ]
 }

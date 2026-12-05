@@ -1,5 +1,4 @@
-import { useStore } from '@tanstack/react-form'
-import { usePaperForm } from 'paper-ui'
+import { usePaperForm, useStore } from 'paper-ui'
 import { useState, type FormEvent } from 'react'
 import { problemFor, sendIdentity, type Code, type Operation, type Problem } from './identity'
 import { useIdentity } from './session'

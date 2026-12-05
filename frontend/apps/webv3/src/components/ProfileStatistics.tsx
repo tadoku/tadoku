@@ -23,7 +23,7 @@ export function ProfileStatistics({ statistics, year, page, owner }: {
   const empty = activity.ok && activity.data.total_updates === 0
 
   return (
-    <div className="profile-page">
+    <div>
       <ProfileHeader profile={profile} owner={owner} view="overview" overviewHref={`/profile/${profile.id}/statistics/${year}`} />
       <section className="mt-8 border border-rule bg-paper" aria-labelledby="profile-year-heading">
         <h2 id="profile-year-heading" className="sr-only">{name}’s activity in {year}</h2>
@@ -76,7 +76,7 @@ function YearTotals({ statistics, year }: { statistics: Found; year: number }) {
 
   return (
     <StatGrid
-      className="profile-stats mb-8 max-sm:[&>:first-child]:col-span-full"
+      className="mb-8 max-sm:[&>:first-child]:col-span-full"
       stats={[
         { label: 'Overall score', value: total === undefined ? 'Unavailable' : scoreFormat.format(total), detail: average },
         ...(activity.ok ? [{ label: 'Logs', value: activity.data.total_updates, detail: countLabel(activeDays(activity.data.scores), 'active day') }] : []),

@@ -11,6 +11,7 @@ import {
   categoryForKindIsValid,
   expectedRoutePattern,
   validateDocumentMetadata,
+  validatePatternDocument,
   validateStableDocument,
 } from "./document-validation";
 import { validateFixtureInto } from "./fixture-validation";
@@ -158,6 +159,7 @@ export function validateCatalogRegistry(
 
     validateDocumentMetadata(document, path, issues);
     validateStableDocument(document, path, issues);
+    validatePatternDocument(document, path, issues);
 
     document.aliases?.forEach((alias: string, aliasIndex: number) => {
       const aliasPath = `${path}.aliases[${aliasIndex}]`;

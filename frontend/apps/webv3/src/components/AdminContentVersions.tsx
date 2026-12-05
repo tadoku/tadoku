@@ -142,6 +142,7 @@ function VersionHistory({ versions, selected, select }: {
       <ol className={rows.root()}>
         {newestFirst.slice(page * versionsPerPage, (page + 1) * versionsPerPage).map(version => (
             <li key={version.id} className={rows.item()}>
+              {/* oxlint-disable-next-line paper/button-recipe -- A two-line version row that reads as a link, not a button. */}
               <button
                 type="button"
                 aria-current={selected.id === version.id || undefined}

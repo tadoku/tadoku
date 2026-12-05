@@ -1,5 +1,4 @@
-import { useStore } from '@tanstack/react-form'
-import { withPaperForm } from 'paper-ui'
+import { useStore, withPaperForm } from 'paper-ui'
 import { normalizeTag, parseTags, type LogDraft } from '../lib/log-draft'
 import { ChevronRightIcon } from 'paper-ui/icons'
 type SuggestedTag = { tag: string; modifier?: true }
@@ -89,6 +88,7 @@ export const TagsSidebar = withPaperForm({
         <h2 className={hideTitle ? 'sr-only' : 'mb-2 mt-0 font-body text-sm leading-150 font-semibold text-muted'}>{title}</h2>
         <div className="flex flex-wrap gap-2">
           {items.map(({ tag }) => (
+            // oxlint-disable-next-line paper/button-recipe -- A pressed-state tag chip; struck through when selected.
             <button
               key={tag}
               type="button"

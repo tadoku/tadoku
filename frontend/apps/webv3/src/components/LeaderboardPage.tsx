@@ -14,8 +14,8 @@ export function LeaderboardFrame({ period, currentYear, actions, children }: {
   children: ReactNode
 }) {
   return (
-    <div className="standings-page">
-      <PageHeader className="standings-header mb-5" classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }} title="Leaderboard" actions={actions} />
+    <div>
+      <PageHeader className="mb-5" classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }} title="Leaderboard" actions={actions} />
       <Tabbar
         label="Leaderboard period"
         renderLink={renderLink}

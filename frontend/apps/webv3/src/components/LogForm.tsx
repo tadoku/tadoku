@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useStore } from '@tanstack/react-form'
 import { Link, useHydrated, useNavigate } from '@tanstack/react-router'
-import { Button, cn, formFooter, type Option, type OptionGroup, PageHeader, Surface, usePaperForm, useToast, withPaperForm } from 'paper-ui'
+import { Button, cn, formFooter, type Option, type OptionGroup, PageHeader, Surface, usePaperForm, useStore, useToast, withPaperForm } from 'paper-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   draftFromLog,
@@ -79,7 +78,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
   const editing = target.kind === 'edit' ? target.log : null
 
   return (
-    <div className="log-form-page">
+    <div>
       {editing ? (
         <PageHeader
           title="Edit log"
@@ -92,7 +91,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
       <form.AppForm>
         <div className="grid min-w-0 items-start gap-6 lg:grid-cols-log lg:gap-12">
           <form.Form className="grid min-w-0 max-w-panel gap-4" aria-busy={pending}>
-            <Surface className="min-w-0 overflow-hidden p-0 wrap-anywhere [&>.paper-flash]:mx-record-inset [&>.paper-flash]:mb-0 [&>.paper-flash]:mt-4 [&>[role=alert]]:mx-record-inset [&>[role=alert]]:mb-0 [&>[role=alert]]:mt-4">
+            <Surface className="min-w-0 overflow-hidden p-0 wrap-anywhere">
               <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0 p-record-inset" disabled={disabled}>
                 {/* An edit can't change the activity, nor the language once submitted to a contest; the header states them. */}
                 <ChoiceFields form={form} options={options} showLanguage={!editing || languageEditable(editing)} showActivity={!editing} />
@@ -295,7 +294,7 @@ const ScoreEstimate = withPaperForm({
 
     const score = input !== undefined && data?.ok ? data.data.platform.score : undefined
     return (
-      <p className="log-form__estimate m-0 tabular-nums max-sm:basis-full" aria-live="polite">
+      <p className="m-0 tabular-nums max-sm:basis-full" aria-live="polite">
         Estimated score: <strong className="data-pending:font-regular data-pending:text-muted" data-pending={score === undefined ? '' : undefined}>{score === undefined ? '—' : score ? numberFormat.format(score) : 'N/A'}</strong>
       </p>
     )
@@ -336,7 +335,7 @@ const editFailureMessages: Partial<Record<LogFailure, string>> = {
 /** Explains why nothing was saved. The draft stays in the form. */
 function SaveFailure({ failure, viewerId, editing }: { failure: LogFailure; viewerId: string; editing: ImmersionLog | null }) {
   return (
-    <div role="alert">
+    <div role="alert" className="mx-record-inset mt-4">
       <p>{(editing && editFailureMessages[failure]) ?? failureMessages[failure]}</p>
       {editing ? <EditFailureAction failure={failure} /> : <FailureAction failure={failure} viewerId={viewerId} />}
     </div>

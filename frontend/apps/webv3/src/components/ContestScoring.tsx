@@ -111,7 +111,7 @@ function RuleSetVersion({ ruleSet, options, change }: {
   const action = change && (ruleSet.status === 'draft' ? 'publish' : ruleSet.active ? null : 'activate')
 
   return (
-    <Surface as="article" className="scoring-version grid min-w-0 gap-3 p-version wrap-anywhere" aria-labelledby={`version-${ruleSet.id}`}>
+    <Surface as="article" className="grid min-w-0 gap-3 p-version wrap-anywhere" aria-labelledby={`version-${ruleSet.id}`}>
       <SectionHeading
         level={3}
         id={`version-${ruleSet.id}`}

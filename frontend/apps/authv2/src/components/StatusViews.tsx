@@ -1,6 +1,6 @@
 import { useLocation, useRouteContext } from '@tanstack/react-router'
 import { buttonClassName } from 'paper-ui'
-import { CardPage } from './CardPage'
+import { CardPage } from '../patterns/CardPage'
 export function Unavailable() {
   const location = useLocation({ select: current => current.href })
   return (

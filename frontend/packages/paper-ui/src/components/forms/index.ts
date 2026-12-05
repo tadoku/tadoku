@@ -27,4 +27,4 @@ export {
   type AutocompleteMultiInputProps,
   type TagsInputProps,
 } from "./autocomplete-controls";
-export { usePaperForm, withPaperForm } from "./form";
+export { usePaperForm, useStore, withPaperForm } from "./form";

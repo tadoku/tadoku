@@ -7,8 +7,6 @@ description: How Tadoku Paper splits UI into paper-ui controls, documented produ
 
 Read this when you build or review a screen in a Paper application or change `paper-ui`.
 
-Screens may import local pattern components and `paper-ui` controls. Pattern components may import `paper-ui`. `paper-ui` must not import an application, router, API client, or product service. An application passes data, links, and callbacks into any extracted pattern component; it still owns their effects.
-
 ## Form composition
 
 Paper screens use `usePaperForm` from `paper-ui`, built with TanStack Form's
@@ -84,11 +82,7 @@ actions do.
 application-owned button through `trigger`. A supplied trigger owns its markup
 and appearance; Paper adds the accessible menu name, open state, keyboard
 behavior and focus return while preserving its ref. Do not combine it with
-`iconOnly`, `triggerIcon` or `triggerVariant`.
-
-Style the supplied button and its owned children through hover and
-`data-popup-open` state. Never reach through Paper's internal wrappers with
-descendant selectors. The implementation is in
+`iconOnly`, `triggerIcon` or `triggerVariant`. The implementation is in
 `frontend/packages/paper-ui/src/components/overlays/ActionMenu/ActionMenu.tsx`.
 
 ## Filters
@@ -108,11 +102,10 @@ The Filter bar catalogue pattern, in `frontend/packages/paper-ui/src/catalog/exa
 
 For each catalogue pattern, record:
 
-- The task it helps with, when to use it, and when to avoid it.
 - Its anatomy and content order, including what each action does.
 - Relevant loading, empty, error, unavailable, permission-limited, and success states. Show only states that the task can actually reach.
-- Responsive, keyboard, and assistive-technology behavior.
+- Responsive behavior.
 - Which data and effects belong to the consuming screen, and whether the example is guidance or an exported component.
 - The controls it composes and at least one consuming screen or journey.
 
-Use realistic, deterministic catalogue fixtures to illustrate the contract. Verify application behavior through the real screen; a fixture alone cannot prove data flow or persistence. When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.
+Use realistic catalogue fixtures to illustrate the contract. Verify application behavior through the real screen; a fixture alone cannot prove data flow or persistence. When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.

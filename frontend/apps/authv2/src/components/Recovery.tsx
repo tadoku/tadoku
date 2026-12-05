@@ -4,7 +4,7 @@ import { useAccountForm } from '../lib/account-form'
 import type { AccountSearch } from '../lib/search'
 import { useIdentity } from '../lib/session'
 import { FormProblem, ReturnTo } from './AccountForm'
-import { CardPage } from './CardPage'
+import { CardPage } from '../patterns/CardPage'
 export function Recovery({ search }: { readonly search: AccountSearch }) {
   const { origin, webUrl } = useIdentity()
   const next = continuation(search.return_to, origin)

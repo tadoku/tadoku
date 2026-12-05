@@ -12,11 +12,9 @@ Source: `frontend/apps/paper-styleguide`. Published at https://paper.tadoku.app.
 
 ## What it is
 
-Catalogue entries, examples and pattern guidance live in `paper-ui`, in `frontend/packages/paper-ui/src/catalog/`; the styleguide only renders them. A document's long-form section, such as a pattern's composition table or the Contributing steps, is its `guide`. Each example renders in an iframe so its media queries are real; a fixture that opens a dialog, menu or toast sets `minHeight` so its open state has room. [Paper composition](paper-composition.md) explains what belongs in a control, a product pattern or a screen.
+A document's long-form section, such as a pattern's composition table or the Contributing steps, is its `guide`. Each example renders in an iframe so its media queries are real. [Paper composition](paper-composition.md) explains what belongs in a control, a product pattern or a screen.
 
-## Catalogue prose
-
-Links are explicit; link a page at its first mention in a section, not on every repeat. Prose the styleguide writes itself links pages with `DocumentLink` from `frontend/apps/paper-styleguide/src/documentation/CatalogText.tsx`; do not hand-write catalogue routes.
+In catalogue prose, link a page at its first mention in a section; catalogue validation rejects a repeated link but cannot see an unlinked first mention.
 
 ## Development
 

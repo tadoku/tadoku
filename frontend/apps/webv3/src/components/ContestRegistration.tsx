@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { useStore } from '@tanstack/react-form'
 import { useHydrated, useNavigate } from '@tanstack/react-router'
 import type { ImmersionContestView, ImmersionLanguage } from 'api-client'
-import { Button, buttonClassName, EmptyState, Flash, formFooter, PageHeader, Surface, typography, usePaperForm } from 'paper-ui'
+import { Button, buttonClassName, EmptyState, Flash, formFooter, PageHeader, Surface, typography, usePaperForm, useStore } from 'paper-ui'
 import { useState } from 'react'
 import { contestBoardQuery, contestPhase, readDay, type ContestPhase } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
@@ -72,9 +71,9 @@ function Registration({ contest, viewerId, phase }: { contest: ImmersionContestV
   const registered = registration.data?.kind === 'registered' ? registration.data.languages : null
 
   return (
-    <div className="standings-page">
+    <div>
       <PageHeader
-        className="standings-header mb-5"
+        className="mb-5"
         backLink={{ href: links.contest(contest.id), label: contest.title }}
         renderLink={renderLink}
         title={registered ? 'Update registration' : `Join ${contest.title}`}
@@ -83,7 +82,7 @@ function Registration({ contest, viewerId, phase }: { contest: ImmersionContestV
         <div>
           <RegistrationState contest={contest} viewerId={viewerId} phase={phase} />
         </div>
-        <aside className="min-w-0 pt-1 text-sm leading-170 wrap-anywhere [&_p]:mb-4 [&_p]:mt-0 [&>p]:text-muted [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-rule [&>section+section]:pt-6 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-component [&_h2]:leading-component [&_h2]:font-bold [&_.paper-description-list+.text-link]:mt-4 [&_.paper-description-list+.text-link]:inline-block">
+        <aside className="min-w-0 pt-1 text-sm leading-170 wrap-anywhere [&_p]:mb-4 [&_p]:mt-0 [&>p]:text-muted [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-rule [&>section+section]:pt-6 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-component [&_h2]:leading-component [&_h2]:font-bold">
           <section aria-labelledby="registration-round">
             <h2 id="registration-round" className={typography({ role: 'component' })}>About this contest</h2>
             {contest.description ? <p className="whitespace-pre-line">{contest.description}</p> : null}

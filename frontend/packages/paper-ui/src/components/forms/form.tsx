@@ -1,4 +1,5 @@
 import { createFormHook } from '@tanstack/react-form'
+export { useStore } from '@tanstack/react-form'
 import type { FormHTMLAttributes } from 'react'
 import { fieldContext, formContext, useFormContext } from './field'
 import { Input } from './Input'

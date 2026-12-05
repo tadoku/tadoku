@@ -37,6 +37,7 @@ case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate
 case_ "client codegen config" services/tadoku-api/spec/x-client-codegen.yaml "generate-openapi" "migrationsafety"
 case_ "called service spec" services/tadoku-email/spec/openapi.yaml "generate-openapi" "generate-sqlc"
 case_ "tla model" services/tadoku-api/spec/tla/X.tla "bazel test" "generate-openapi"
+case_ "generated openapi client" services/tadoku-api/generated/openapi/x/api.gen.go "generate-openapi" "generate-sqlc"
 case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build" "bazel test,docs-check"
 case_ "docs page" docs/docs/page.md "docs-check,pnpm build" "bazel test,pnpm lint"
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"
@@ -54,6 +55,28 @@ if ! out=$(cd "$repo" && tools/check --dry-run 2>&1) || ! grep -q docs-check <<<
   failures=$((failures + 1))
 fi
 rm -rf "$repo"
+
+repo=$(mktemp -d)
+mkdir -p "$repo/tools" "$repo/services/tadoku-api/migrations"
+cp "$source_dir/check" "$repo/tools/check"
+echo 'create table a ();' >"$repo/services/tadoku-api/migrations/0001_a.up.sql"
+git -C "$repo" init -q
+git -C "$repo" add -A
+git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+git -C "$repo" mv services/tadoku-api/migrations/0001_a.up.sql 0001_a.up.sql
+out=$(cd "$repo" && tools/check --dry-run HEAD)
+if ! grep -q check_migration_edits <<<"$out" || grep -q 'migrationsafety/cmd -- services' <<<"$out"; then
+  echo "FAIL: migration moved out of its directory: want check_migration_edits and no migrationsafety on the old path"
+  failures=$((failures + 1))
+fi
+rm -rf "$repo"
+
+dir=$(mktemp -d)
+if (eval "$(sed -n '/^unchanged() {/,/^}/p' "$source_dir/check")"; unchanged false "$dir") >/dev/null 2>&1; then
+  echo "FAIL: unchanged passes when the generator fails"
+  failures=$((failures + 1))
+fi
+rm -rf "$dir"
 
 [[ $failures -eq 0 ]] && echo "check: all cases pass"
 exit "$failures"

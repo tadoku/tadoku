@@ -30,6 +30,7 @@ sh_binary(
         "$(rlocationpath //services/tadoku-api:load)",
         "$(rlocationpath //services/tadoku-api/cmd/tadoku-worker:load)",
         "$(rlocationpath //services/tadoku-api/migrations:load)",
+        "$(rlocationpath //services/tadoku-email:load)",
         "$(rlocationpath //services/token-reflector:load)",
     ],
     data = [
@@ -37,6 +38,7 @@ sh_binary(
         "//services/tadoku-api:load",
         "//services/tadoku-api/cmd/tadoku-worker:load",
         "//services/tadoku-api/migrations:load",
+        "//services/tadoku-email:load",
         "//services/token-reflector:load",
         "@bazel_tools//tools/bash/runfiles",
     ],
@@ -54,6 +56,7 @@ sh_binary(
         "$(rlocationpath //services/tadoku-api:push)",
         "$(rlocationpath //services/tadoku-api/cmd/tadoku-worker:push)",
         "$(rlocationpath //services/tadoku-api/migrations:push)",
+        "$(rlocationpath //services/tadoku-email:push)",
         "$(rlocationpath //services/token-reflector:push)",
     ],
     data = [
@@ -61,6 +64,7 @@ sh_binary(
         "//services/tadoku-api:push",
         "//services/tadoku-api/cmd/tadoku-worker:push",
         "//services/tadoku-api/migrations:push",
+        "//services/tadoku-email:push",
         "//services/token-reflector:push",
         "@bazel_tools//tools/bash/runfiles",
     ],

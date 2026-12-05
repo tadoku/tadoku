@@ -56,7 +56,9 @@ go_test(
     ],
     deps = [
         "//services/common/postgresconfig",
+        "//services/tadoku-api/features/jobqueue",
         "//services/tadoku-api/internal/errx",
+        "//services/tadoku-api/internal/tenant",
         "//services/tadoku-api/internal/testpostgres",
     ],
 )

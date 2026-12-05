@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/tadoku/tadoku/services/common/postgresconfig"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 )
 
@@ -313,6 +315,16 @@ func TestLoadConfigWorkerSettings(t *testing.T) {
 		if cfg.Concurrency != 4 || cfg.ShutdownTimeout != 15*time.Second {
 			t.Errorf("worker settings = (%d, %s), want (4, 15s)", cfg.Concurrency, cfg.ShutdownTimeout)
 		}
+		base, err := jobqueue.AllTenantsExcept("tadoku-worker")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.scope != base {
+			t.Errorf("empty WORKER_BRANCH scope = %+v, want every tenant except tadoku-worker overrides", cfg.scope)
+		}
+		if sender, err := cfg.Email.sender(); err != nil || sender != nil {
+			t.Errorf("default email sender = %v, %v; want delivery disabled unless WORKER_EMAIL_ENABLED=true", sender, err)
+		}
 	})
 
 	t.Run("explicit settings", func(t *testing.T) {
@@ -337,8 +349,16 @@ func TestLoadConfigWorkerSettings(t *testing.T) {
 		if err != nil {
 			t.Fatalf("loadConfig rejected a valid branch: %v", err)
 		}
-		if _, err := cfg.scope.Context(t.Context()); err != nil {
-			t.Fatalf("valid branch scope rejected: %v", err)
+		key, err := tenant.Parse("e2e/worker-0123abcd")
+		if err != nil {
+			t.Fatal(err)
+		}
+		branch, err := jobqueue.OnlyTenant(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.scope != branch {
+			t.Errorf("WORKER_BRANCH scope = %+v, want only tenant %s", cfg.scope, key)
 		}
 	})
 }

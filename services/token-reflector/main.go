@@ -24,6 +24,7 @@ type TokenResponse struct {
 type JWKSProxy struct {
 	client *http.Client
 	token  string
+	url    string
 }
 
 var errExpiredToken = errors.New("token is expired")
@@ -34,15 +35,7 @@ func main() {
 	http.Handle("/", newTokenHandler(time.Now))
 	http.Handle("/authorize-service-account", newServiceAccountAuthorizer())
 
-	http.HandleFunc("/jwks", func(w http.ResponseWriter, r *http.Request) {
-		body, err := jwksProxy.Fetch(r.Context())
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadGateway)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(body)
-	})
+	http.Handle("/jwks", newJWKSHandler(jwksProxy))
 
 	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -55,6 +48,18 @@ func main() {
 	}
 
 	_ = http.ListenAndServe(":"+port, nil)
+}
+
+func newJWKSHandler(proxy *JWKSProxy) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := proxy.Fetch(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(body)
+	})
 }
 
 func newServiceAccountAuthorizer() http.Handler {
@@ -174,6 +179,7 @@ func newJWKSProxy() *JWKSProxy {
 	return &JWKSProxy{
 		client: client,
 		token:  token,
+		url:    "https://kubernetes.default.svc/openid/v1/jwks",
 	}
 }
 
@@ -182,7 +188,7 @@ func (p *JWKSProxy) Fetch(ctx context.Context) ([]byte, error) {
 		return nil, fmt.Errorf("missing service account token")
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "GET", "https://kubernetes.default.svc/openid/v1/jwks", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", p.url, nil)
 	if err != nil {
 		return nil, err
 	}

@@ -241,9 +241,10 @@ and the list and a user as separate pages on a phone. `frontend/apps/webv3/e2e/a
 covers a user's tabs: each at its own address under the same header and
 inspector, the current tab after a reload and the browser's Back, tab links
 keeping the list's search and page without the open tab's filter and page,
-and the tab bar at phone width; and the Logs tab's rows with a deleted log,
-its empty state, a page across a reload, a page past the end, its loading rows
-and failed read, and its phone layout. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
+and the tab bar at phone width; and the Logs tab's rows with a deleted log as a
+table and stacked, a page across a reload, a page past the end, and its
+loading rows and failed read. The ban journey in `admin-users.spec.ts` checks
+the Logs tab's empty state on its new account. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
 covers searching, a language at its own address and the browser's Back, the
 ISO 639-3 picker, field validation, the refusal of adding and renaming in a
 branch tenant with what was typed kept, and the list and a language as separate

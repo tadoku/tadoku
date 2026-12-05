@@ -2,6 +2,7 @@ import { authzRoleUpdate, immersionProfileListLogs, profileAccountDeletionCreate
 import type { ProfileUserListEntry } from 'api-client'
 import type { AdminUser, DeletionOutcome, DeletionRefusal, DeletionRequest, RoleChange, RoleChangeResult, UserLogPage, UserPage } from './admin-users'
 import { userLogsPageSize, usersPageSize } from './admin-users'
+import { formatTracking } from './format'
 import type { Content, Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
@@ -48,6 +49,7 @@ export async function readUserLogs(id: string, page: number): Promise<Read<UserL
   return {
     ok: true,
     data: {
+      page,
       total: data.total_size,
       logs: data.logs.map(log => ({
         id: log.id,
@@ -55,9 +57,7 @@ export async function readUserLogs(id: string, page: number): Promise<Read<UserL
         activity: log.activity.name,
         description: log.description ?? '',
         language: log.language.name,
-        amount: log.amount,
-        unitName: log.unit_name,
-        ...(log.duration_seconds === undefined ? {} : { durationSeconds: log.duration_seconds }),
+        amount: formatTracking(log),
         deleted: log.deleted,
       })),
     },

@@ -156,6 +156,13 @@ test('a ban needs a reason and lifting it restores the site, then deleting the a
   await openUsers(page)
   await openUser(page, learner.email, learner.name)
 
+  // The new account has no logs yet: its Logs tab says so, beside the same inspector.
+  const userTabs = page.getByRole('navigation', { name: 'User sections' })
+  await userTabs.getByRole('link', { name: 'Logs', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Logs' }).getByRole('heading', { level: 3, name: 'No logs yet.' })).toBeVisible()
+  await userTabs.getByRole('link', { name: 'Profile', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Profile' })).toBeVisible()
+
   await access(page).getByRole('button', { name: 'Ban…' }).click()
   const ban = page.getByRole('dialog', { name: `Ban ${learner.name}?` })
   await expect(ban.getByText('They are signed out and can’t use Tadoku until the ban is lifted.')).toBeVisible()

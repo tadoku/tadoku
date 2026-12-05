@@ -31,13 +31,14 @@ export interface UserLog {
   activity: string
   description: string
   language: string
-  amount: number
-  unitName: string
-  durationSeconds?: number
+  /** The amount in its unit and the duration, such as `12 pages · 30 min`. */
+  amount: string
   deleted: boolean
 }
 
 export interface UserLogPage {
+  /** The page these logs are, counted from 1. */
+  page: number
   logs: UserLog[]
   total: number
 }
@@ -152,10 +153,14 @@ export const userQuery = (id: string) => queryOptions({
   retry: false,
 })
 
-/** One page of a user's logs, counted from 1, newest first and deleted ones included. */
+/**
+ * One page of a user's logs, counted from 1, newest first and deleted ones included. While another page of the same
+ * user loads, the page before stays, so the pager keeps focus.
+ */
 export const userLogsQuery = (id: string, page: number) => queryOptions({
   queryKey: [...adminKeys.all, 'user-logs', id, page],
   queryFn: (): Promise<Read<UserLogPage>> => getUserLogs({ data: { id, page } }),
+  placeholderData: (previous, query) => (query?.queryKey[2] === id ? previous : undefined),
   staleTime: 30_000,
   retry: false,
 })

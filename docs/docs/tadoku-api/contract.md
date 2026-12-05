@@ -15,9 +15,6 @@ sidebar_position: 3
 - Operation IDs and component names carry their source prefix to avoid
   collisions.
 
-## Contract fragments
-
-
 ## Compatibility
 
 Every operation must preserve its documented inputs, outputs and business

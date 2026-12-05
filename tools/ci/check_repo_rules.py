@@ -121,7 +121,7 @@ def main():
         elif path == "renovate.json":
             found = re.findall(r'"pnpm"\s*:\s*"([\d.]+)"', read(path))  # Renovate allows JSON5
         elif path.startswith(".github/workflows/"):
-            found = re.findall(r"pnpm/action-setup@\S*[^\n]*\n\s+with:\n(?:\s+\w[\w-]*:.*\n)*?\s+version:\s*['\"]?([\d.]+)",
+            found = re.findall(r"pnpm/action-setup@\S*[^\n]*\n(?:(?!\s*- )[^\n]*\n)*?\s+version:\s*['\"]?([\d.]+)",
                                read(path))
         errors += [f"{path}: pins pnpm {version}; frontend/package.json's packageManager is pnpm@{pnpm}. Keep one "
                    "pnpm version everywhere." for version in found if version != pnpm]
@@ -173,8 +173,8 @@ def main():
         text = read(path)
         if re.search(r"--(fair\s+)?algorithm\b", text):
             errors.append(f"{path}: write plain TLA+, not PlusCal.")
-        block = re.search(r"^VARIABLES?\b(.*?)(?=^\s*$|^\S)", text, re.M | re.S)
-        for name in re.findall(r"[A-Za-z_]\w*", re.sub(r"\\\*.*", "", block[1] if block else "")):
+        blocks = "".join(re.findall(r"^VARIABLES?\b(.*?)(?=^\s*$|^\S)", text, re.M | re.S))
+        for name in re.findall(r"[A-Za-z_]\w*", re.sub(r"\\\*.*", "", blocks)):
             if CLOCK.search(name):
                 errors.append(f"{path}: {name} models a clock; let a lease or deadline lapse through its own action.")
 

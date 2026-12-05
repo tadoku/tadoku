@@ -5,7 +5,8 @@
 # model's .tla file; the tla-unaffected label (TLA_UNAFFECTED=true) allows the change. Also rejects:
 # - changing a released job payload golden (domain/jobs/testdata), or adding an omitempty or omitzero field to a
 #   released payload type;
-# - a whitespace-only change to a handwritten file: reformat only what you change; the reformat label
+# - a whitespace-only change to a handwritten file other than Python, YAML, Markdown and Makefiles, where
+#   indentation is syntax: reformat only what you change; the reformat label
 #   (REFORMAT=true) allows a deliberate reformatting pull request;
 # - a change to authentication or shared ban enforcement (internal/permissions) bundled with anything but its tests, test data and docs;
 #   the auth-bundled label (AUTH_BUNDLED=true) allows it;
@@ -16,8 +17,8 @@
 #   pass local overrides with dev <command> --config <ignored file>;
 # - a literal token, password, secret or key in a bazelrc: Bazel records flags in its logs;
 # - a dependency promoted from // indirect in go.mod with a different version: promote it as pinned;
-# - newTag or newName edits in k8s/dev/base/kustomization.yaml: change tag selections in the homelab
-#   repository's tadoku-dev Application, whose Image Updater writes only digests here;
+# - newTag or newName edits in k8s/dev/base/kustomization.yaml (adding or removing an image is fine): change tag
+#   selections in the homelab repository's tadoku-dev Application, whose Image Updater writes only digests here;
 # - deleting or renaming a shared SQL fixture in scripts/dev/seed/;
 # - cascade or table discovery (information_schema, pg_tables) in the e2e test cleanup: list each table;
 # - a line in services/tadoku-api/MIGRATION_LOG.md that is not a heading or a - [ ] / - [x] checkbox;
@@ -132,8 +133,8 @@ done < <(tree_diff -U0 "$base" | awk '
     print file "\tsets a fixture credential to a literal; override TADOKU_DEV_* outside Git." }
   sign == "+" && file ~ /(^|\/)\.?bazelrc$|\.bazelrc$/ && text ~ /[A-Z_]*(TOKEN|PASSWORD|SECRET|KEY)[A-Z_]*=[^$ \t]/ {
     print file "\tputs a secret value in a Bazel flag, which Bazel logs; pass the variable by name instead." }
-  sign == "-" && file == "k8s/dev/base/kustomization.yaml" && text ~ /^[ \t-]*(newTag|newName):/ {
-    print file "\tchanges an image tag selection; change it in the homelab tadoku-dev Application instead." }
+  file == "k8s/dev/base/kustomization.yaml" && match(text, /^[ \t-]*(newTag|newName):/) {
+    key = text; sub(/^[ \t-]*/, "", key); sub(/:.*/, "", key); image[sign key] = 1 }
   sign == "+" && file == "services/tadoku-api/internal/testpostgres/cleanup.sql" && tolower(text) ~ /^[^-]*cascade/ {
     print file "\tuses cascade; list each table the reset truncates." }
   sign == "+" && file ~ /^services\/tadoku-api\/internal\/testpostgres\// && file !~ /(_test\.go|\/testdata\/.*)$/ &&
@@ -142,7 +143,10 @@ done < <(tree_diff -U0 "$base" | awk '
     print file "\tkeeps notes only as headings and - [ ] checkbox items." }
   file ~ /(^|\/)go\.mod$/ && sign == "-" && text ~ /\/\/ indirect/ { split(text, f, " "); was[file " " f[1]] = f[2] }
   file ~ /(^|\/)go\.mod$/ && sign == "+" && text !~ /\/\/ indirect/ && split(text, f, " ") >= 2 { now[file " " f[1]] = f[2] }
-  END { for (m in now) if (m in was && now[m] != was[m]) { split(m, f, " ")
+  END { for (k in image) if (substr(k, 1, 1) == "-" && ("+" substr(k, 2)) in image)
+    print "k8s/dev/base/kustomization.yaml\tedits an image " substr(k, 2) "; change tag selections in the homelab " \
+      "tadoku-dev Application instead."
+    for (m in now) if (m in was && now[m] != was[m]) { split(m, f, " ")
     print f[1] "\tpromotes " f[2] " from indirect and changes its version from " was[m] " to " now[m] \
       "; promote it at its pinned version, then upgrade it separately." } }
 ' | sort -u)
@@ -151,6 +155,7 @@ done < <(tree_diff -U0 "$base" | awk '
 if [[ ${REFORMAT:-} != true ]]; then
   while read -r path; do
     [[ -n $path && -f $path ]] || continue
+    [[ ! $path =~ \.(py|ya?ml|md)$|(^|/)Makefile$ ]] || continue # indentation is syntax there
     head -n 5 "$path" | grep -q 'Code generated .* DO NOT EDIT' && continue
     tree_diff --quiet -w --ignore-blank-lines "$base" -- "$path" &&
       fail "$path" "changes only whitespace; reformat only code you change, or add the reformat label."
@@ -167,7 +172,7 @@ fi
 
 jwks=services/tadoku-api/e2e/testdata/authentication.jwks.json
 kids() { grep -oE '"kid"[[:space:]]*:[[:space:]]*"[^"]*"' | sed -E 's/.*"([^"]*)"$/\1/' | sort -u; }
-for kid in $(comm -23 <(git show "$base:$jwks" 2>/dev/null | kids) <(kids <"$jwks" 2>/dev/null || true)); do
+for kid in $(comm -23 <(git show "$base:$jwks" 2>/dev/null | kids) <(cat "$jwks" 2>/dev/null | kids || true)); do
   fail "$jwks" "removes key $kid; checked-in tokens name it. Only add keys."
 done
 

@@ -136,6 +136,11 @@ CASES = [
      'LABEL = ":extra"\nTAGS = ["race"]\n\ngo_test(\n    name = "logs_test",\n    tags = TAGS,\n    deps = [":base", LABEL],\n)\n'}, ""),
     ("fail", "clock variable on a one-line declaration",
      {f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\nVARIABLES state, clock\n\nInit == TRUE\n====\n"}, "clock"),
+    ("fail", "pnpm version drift in a setup step with a name and id", {".github/workflows/x.yaml": WORKFLOW.replace(
+        "# v4\n", "# v4\n        name: Install pnpm\n        id: pnpm\n").replace("10.10.0", "9.0.0")},
+     "pnpm"),
+    ("fail", "clock variable in a second declaration", {f"{TLA}/Jobs.tla": BASE[f"{TLA}/Jobs.tla"].replace(
+        "\nInit == TRUE", "\nVARIABLE clock\n\nInit == TRUE")}, "clock"),
     ("pass", "a shell test in the TLA package that does not run TLC",
      {f"{TLA}/BUILD.bazel": BASE[f"{TLA}/BUILD.bazel"] + 'sh_test(\n    name = "lint",\n    srcs = ["lint.sh"],\n)\n'}, ""),
     ("fail", "flow-style literal password in a .dev task",

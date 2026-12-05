@@ -62,6 +62,7 @@ separately.
 
 ## Repository and package tests
 
+- Database helpers return errors and give their resources an explicit `Close`.
 - Raw owner-pool fixture inserts name the tenant column explicitly; a context
   value alone does not scope raw pool SQL.
 - Rules for parallel tests and process-wide state are in

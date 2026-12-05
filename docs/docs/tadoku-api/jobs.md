@@ -82,7 +82,7 @@ directly.
 ## Add a job
 
 1. Define the value type, constant versioned name and validation in
-   `domain/jobs`.
+   `domain/jobs`, and document its idempotency.
 2. Add its handler to `registrations`.
 3. Return the typed job from each producing feature and enqueue it in every
    caller's transaction.

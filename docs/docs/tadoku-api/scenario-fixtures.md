@@ -14,8 +14,7 @@ instead of resetting the whole database, or make an E2E test parallel. Golden-ca
 A scenario never calls `reset`. Call `newScenario` after any `t.Parallel`, and
 move time with `s.clock`, never `timex.TheWorld`. Scenario seeds run through
 `testpostgres.Database.SeedTenant`, which confines every statement to the
-role's tenant, so let column defaults
-supply the tenant.
+role's tenant, so let column defaults supply the tenant.
 
 ## Golden cases and journeys as scenarios
 

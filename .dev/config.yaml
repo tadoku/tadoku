@@ -8,6 +8,7 @@ namespaces:
   - tdk-dev-frontend-auth
   - tdk-dev-oathkeeper
   - tdk-dev-tadoku-api
+  - tdk-dev-tadoku-email
 registry: registry.dev.lab/tadoku-dev-cli
 ingressHost: tadoku.dev.lab
 publicHosts:

@@ -4,6 +4,7 @@ load("@bazel_lib//lib:write_source_files.bzl", "write_source_files")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//services/tadoku-email:openapi-typescript/package_json.bzl", openapi_typescript_bin = "bin")
 load("@npm//services/tadoku-email:vitest/package_json.bzl", vitest_bin = "bin")
+load("//.dev:deployable.bzl", "dev_deployable")
 load("//tools/js:node_image.bzl", "node_image")
 
 npm_link_all_packages(name = "node_modules")
@@ -69,6 +70,30 @@ openapi_typescript_bin.openapi_typescript(
 write_source_files(
     name = "openapi_types",
     files = {"src/gen/openapi.ts": ":openapi_types_gen"},
+)
+
+# No sourceRoots: dev-cli live-swaps single-file binaries, so edits need a loop restart.
+# buildTarget is the image's launcher, which dev-cli re-syncs after a Pod replacement.
+dev_deployable(
+    name = "dev",
+    metadata = json.encode({
+        "name": "tadoku-email",
+        "kind": "worker",
+        "namespace": "tdk-dev-tadoku-email",
+        "buildTarget": "//services/tadoku-email:image_cli_launcher",
+        "imageTarget": "//services/tadoku-email:cli_image",
+        "imageName": "tadoku-email",
+        "pushTarget": "//services/tadoku-email:cli_push",
+        "containerPath": "/tadoku-email",
+        "port": 8080,
+        "readinessPath": "/healthz",
+        "devContainer": "tadoku-email",
+    }),
+    workload_template = "//.dev:tadoku-email.yaml",
+    deps = [
+        ":cli_image",
+        ":image",
+    ],
 )
 
 # Typechecks sources and tests together (generates :tests_typecheck_test).

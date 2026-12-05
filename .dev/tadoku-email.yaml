@@ -1,0 +1,11 @@
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: tadoku-email
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
+        limits:
+          cpu: "1"
+          memory: 256Mi

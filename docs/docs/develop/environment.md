@@ -74,6 +74,11 @@ relative to the merge base with `origin/main`, including uncommitted edits;
 every deployable. Discovery happens once at startup: restart the loop to add a
 service.
 
+tadoku-email has no live updates: restart the loop after editing it. Its
+overlay has no Service or route, and the NetworkPolicy in
+`k8s/dev/base/services/tadoku-email.yaml` admits only worker Pods; see
+`services/tadoku-email/BUILD.bazel` for its deployable.
+
 ## Routing headers
 
 | Header | Meaning |

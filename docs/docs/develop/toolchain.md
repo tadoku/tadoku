@@ -55,7 +55,8 @@ Every service follows the shape of `services/tadoku-email/BUILD.bazel`:
   with `:load` and `:push` targets for `ghcr.io/tadoku/tadoku/<name>`. List both
   in `//:load_images` and `//:push_images`, and add the image to the Trivy scan
   list in `.github/workflows/build-bazel.yaml`; CI fails when the targets are
-  missing;
+  missing. It also provides `:cli_image` and `:cli_push` for a dev-cli
+  deployable;
 - a `no_emit` `ts_project` named `tests` over sources and tests, whose
   `tests_typecheck_test` typechecks the tests;
 - a `vitest` test from the package's own vitest bin.

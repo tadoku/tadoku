@@ -5,6 +5,9 @@
 -- emails predate emails.recipient_user_id, and retention removes them within
 -- days. Other rows stay NULL. Only NULL rows are updated, so a rerun changes
 -- nothing.
+-- Run it as the owner of moderation_audit_log and logs: their tenant_isolation
+-- policies accept only tadoku.tenant, so a role they restrict would update one
+-- tenant or fail. tadoku.all_tenants declares the all-tenant scope.
 begin;
 
 set local lock_timeout = '5s';

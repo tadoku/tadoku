@@ -78,11 +78,24 @@ export function arbitraryValueProblem(candidate) {
     : `${candidate} is an arbitrary value; add a token in paper-ui/src/tokens instead`
 }
 
+/** A call's helper name, read through an import alias such as `import {cn as cx}`. */
+function helperName(call) {
+  const callee = call.callee
+  if (callee.type !== 'Identifier') return callee.property?.name
+  let program = call
+  while (program.parent) program = program.parent
+  for (const statement of program.body ?? []) {
+    const specifier = statement.type === 'ImportDeclaration' && statement.specifiers.find(item => item.type === 'ImportSpecifier' && item.local.name === callee.name)
+    if (specifier) return specifier.imported.name ?? specifier.imported.value
+  }
+  return callee.name
+}
+
 export function isClassContext(node) {
   for (let current = node.parent; current; current = current.parent) {
     if (current.type === 'JSXAttribute') return /^class(Name|Names)?$|ClassName$/.test(current.name.name)
     if (current.type === 'CallExpression') {
-      const callee = current.callee.type === 'Identifier' ? current.callee.name : current.callee.property?.name
+      const callee = helperName(current)
       if (classCallees.has(callee) || /ClassName$/.test(callee ?? '')) return true
     }
     if (current.type === 'VariableDeclarator') return /[cC]lass(Name|es)?$/.test(current.id.name ?? '')
@@ -155,7 +168,7 @@ const classHelper = /^(cn|clsx|tv)$|ClassName$/
 function suppliesClass(node) {
   for (let current = node, parent = node.parent; parent; current = parent, parent = parent.parent) {
     if (parent.type === 'JSXExpressionContainer' || parent.type === 'JSXAttribute') return true
-    if (parent.type === 'CallExpression') return parent.callee !== current && classHelper.test(parent.callee.name ?? parent.callee.property?.name ?? '')
+    if (parent.type === 'CallExpression') return parent.callee !== current && classHelper.test(helperName(parent) ?? '')
     if (parent.type === 'ConditionalExpression') { if (parent.test === current) return false; continue }
     if (parent.type === 'LogicalExpression') { if (parent.operator === '&&' && parent.left === current) return false; continue }
     if (['ArrayExpression', 'TemplateLiteral', 'SpreadElement'].includes(parent.type)) continue

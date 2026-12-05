@@ -93,17 +93,29 @@ function scan(node, found, nested = false) {
 // `return`, `return undefined`, `return null` or `return void x` stops nothing.
 const stopsSomething = argument => argument && argument.type !== 'Literal' && !(argument.type === 'Identifier' && argument.name === 'undefined') && !(argument.type === 'UnaryExpression' && argument.operator === 'void')
 
+// `x as T`, `x!` and `x satisfies T` return x.
+const unwrap = node => ['TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression'].includes(node?.type) ? unwrap(node.expression) : node
+
+/** The index of the statement in `block` that holds `node`, or -1. */
+const indexIn = (block, node) => block.body.findIndex(statement => statement.range[0] <= node.range[0] && node.range[1] <= statement.range[1])
+
 /** A later return in the subscribing call's own block, or a block around it, so every path that subscribes cleans up. */
-function cleanedUp(call, returns, callback) {
-  // `return store.subscribe(on)` returns the unsubscribe function.
-  if (calleeName(call.callee) === 'subscribe' && returns.some(statement => statement.argument === call)) return true
-  const blocks = new Set()
+function cleanedUp(call, calls, returns, callback) {
+  // `return store.subscribe(on)` returns the unsubscribe function, which stops nothing else the effect started.
+  if (calls.length === 1 && calleeName(call.callee) === 'subscribe' && returns.some(statement => unwrap(statement.argument) === call)) return true
+  const blocks = []
+  let nested = false
   for (let current = call.parent; current && current !== callback; current = current.parent) {
-    if (current.type === 'BlockStatement') blocks.add(current)
+    if (current.type === 'BlockStatement') blocks.push(current)
+    if (functionTypes.has(current.type)) nested = true
   }
-  const cleanup = returns.find(statement => blocks.has(statement.parent) && statement.range[0] > call.range[1] && stopsSomething(statement.argument))
-  // An earlier exit such as `if (!ready) return` leaves the subscription running.
-  return Boolean(cleanup) && !returns.some(statement => statement.range[0] > call.range[1] && statement.range[0] < cleanup.range[0] && !stopsSomething(statement.argument))
+  const cleanup = returns.find(statement => blocks.includes(statement.parent) && statement.range[0] > call.range[1] && stopsSomething(statement.argument))
+  if (!cleanup) return false
+  // A helper defined in the effect subscribes when it runs, not where it is written.
+  if (nested) return true
+  // An exit on the call's path before the cleanup, such as `if (!ready) return`, leaves the subscription running.
+  const afterCall = statement => blocks.some(block => indexIn(block, statement) > indexIn(block, call))
+  return !returns.some(statement => statement.range[0] < cleanup.range[0] && !stopsSomething(statement.argument) && afterCall(statement))
 }
 
 /** An effect that starts a timer, listener, observer or subscription returns the cleanup that stops it. */
@@ -119,12 +131,13 @@ export const effectCleanup = {
         if (callback?.type !== 'ArrowFunctionExpression' && callback?.type !== 'FunctionExpression') return
         if (callback.body.type !== 'BlockStatement') {
           // An expression body returns its value: a cleanup function, or what `subscribe` returns, which unsubscribes.
-          const cleans = functionTypes.has(callback.body.type) || (callback.body.type === 'CallExpression' && calleeName(callback.body.callee) === 'subscribe')
+          const body = unwrap(callback.body)
+          const cleans = functionTypes.has(body.type) || (body.type === 'CallExpression' && calleeName(body.callee) === 'subscribe')
           if (!cleans && scan(callback.body, { calls: [], returns: [] }).calls.length) context.report({node: callback, messageId: 'missing'})
           return
         }
         const { calls, returns } = scan(callback.body, { calls: [], returns: [] })
-        if (calls.some(call => !cleanedUp(call, returns, callback))) context.report({node: callback, messageId: 'missing'})
+        if (calls.some(call => !cleanedUp(call, calls, returns, callback))) context.report({node: callback, messageId: 'missing'})
       },
     }
   },

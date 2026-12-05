@@ -24,7 +24,7 @@ var (
 	devImagePull   = regexp.MustCompile(`(?s)oci\.pull\((.*?)\n\)`)
 	pullName       = regexp.MustCompile(`name = "(tadoku_dev_[a-z0-9_]+)"`)
 	pullTag        = regexp.MustCompile(`\btag = "([^"]*)"`)
-	wildcardColumn = regexp.MustCompile(`(^|,)\s*(\w+\.)?\*`)
+	wildcardColumn = regexp.MustCompile(`(^|,)\s*\*|\b\w+\.\*|(?i)\brow_to_json\s*\(\s*\w+\s*\)`)
 	selectList     = regexp.MustCompile(`(?is)\bselect\b(.*?)\bfrom\b`)
 	moduleComment  = regexp.MustCompile(`(?m)#.*$`)
 	pullDigest     = regexp.MustCompile(`\bdigest = "sha256:[0-9a-f]{64}"`)

@@ -446,6 +446,29 @@ func (q *Queries) LockRecoveryAccount(ctx context.Context, emailNormalized strin
 	return i, err
 }
 
+const purgeSignIns = `-- name: PurgeSignIns :exec
+delete from sign_ins as expired
+where expired.signed_in_at < $1
+  and (expired.tenant, expired.user_id, expired.signed_in_at, expired.id) in (
+    select old.tenant, old.user_id, old.signed_in_at, old.id
+    from sign_ins as old
+    where old.signed_in_at < $1
+    order by old.signed_in_at
+    limit $2::integer
+    for update skip locked
+  )
+`
+
+type PurgeSignInsParams struct {
+	Cutoff    pgtype.Timestamptz
+	BatchSize int32
+}
+
+func (q *Queries) PurgeSignIns(ctx context.Context, arg PurgeSignInsParams) error {
+	_, err := q.db.Exec(ctx, purgeSignIns, arg.Cutoff, arg.BatchSize)
+	return err
+}
+
 const recoveryAccount = `-- name: RecoveryAccount :one
 select user_id from recovery_tokens where token_hash = $1
 `

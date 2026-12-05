@@ -173,6 +173,18 @@ select
   (select count(*) from expired_sessions)::integer as sessions,
   (select count(*) from expired_recovery_tokens)::integer as recovery_tokens;
 
+-- name: PurgeSignIns :exec
+delete from sign_ins as expired
+where expired.signed_in_at < sqlc.arg(cutoff)
+  and (expired.tenant, expired.user_id, expired.signed_in_at, expired.id) in (
+    select old.tenant, old.user_id, old.signed_in_at, old.id
+    from sign_ins as old
+    where old.signed_in_at < sqlc.arg(cutoff)
+    order by old.signed_in_at
+    limit sqlc.arg(batch_size)::integer
+    for update skip locked
+  );
+
 -- name: UpdateAccountEmail :exec
 update accounts
 set email = sqlc.arg(email), email_normalized = sqlc.arg(email), updated_at = sqlc.arg(now)

@@ -248,3 +248,14 @@ func (r *Repository) deleteExpiredCredentials(ctx context.Context, now time.Time
 	})
 	return row.Sessions, row.RecoveryTokens, err
 }
+
+func (r *Repository) purgeSignIns(ctx context.Context, cutoff time.Time, limit int32) error {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
+		return err
+	}
+	return queries.New(db).PurgeSignIns(ctx, queries.PurgeSignInsParams{
+		Cutoff:    postgres.Timestamptz(cutoff),
+		BatchSize: limit,
+	})
+}

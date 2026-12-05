@@ -59,6 +59,16 @@ The IP address and raw User-Agent are personal data, kept for abuse detection.
 No API response includes them. The privacy page is CMS content, so an admin
 updates it in the admin CMS.
 
+Sign-ins are kept for 90 days. After the hourly
+[expired credential removal](./jobs-operations.md#expired-credential-removal)
+has visited every tenant, the worker runs a second pass over the same tenants
+within the same five-second budget. For each tenant, `identity.Expiry.PurgeSignIns`
+deletes at most 5,000 of the oldest sign-ins older than 90 days on the business
+clock, skipping rows a concurrent transaction holds locked; any remainder waits
+for the next run. The pass runs for every tenant, including one whose
+credential removal failed. A database error is logged for its tenant and the
+pass continues. The purge reads through the `(tenant, signed_in_at)` index.
+
 Deleting an account deletes its sign-ins through the foreign key to `accounts`,
 and deleting a tenant deletes the tenant's sign-ins through the foreign key to
 `tenants`.

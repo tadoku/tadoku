@@ -22,6 +22,7 @@ Usage: scripts/dev/seed-db.sh  (make dev-seed)
 Seeds the shared development base, tenant tadoku/prod in database tadoku on ${DB_NAMESPACE}/${DB_NAME}
 (context ${KUBE_CONTEXT}), with the fixture accounts, roles and contests. The first run, and any run that repairs
 missing fixtures, changes shared identities and base data. Reruns keep existing rows, including user edits.
+The next run stops a port-forward that a killed seed left running (PID in .dev/local/seed-port-forward.pid).
 
 Fixture accounts (password: TADOKU_DEV_ADMIN_PASSWORD / TADOKU_DEV_READER_PASSWORD, default ${DEFAULT_PASSWORD}):
 $(printf '  %-11s %-20s %-14s %s\n' "Dev Admin" "$ADMIN_EMAIL" Administrator "$NATIVE_ADMIN_ID" \
@@ -135,12 +136,27 @@ SQL
 NATIVE_RUNNER=""
 NATIVE_FORWARD_LOG=""
 NATIVE_FORWARD_PID=""
+FORWARD_PID_FILE="$ROOT/.dev/local/seed-port-forward.pid"
+
+# A SIGKILLed seed leaves its port-forward running. Stop it only if that PID is still a port-forward of this
+# script's command line owned by you; a reused PID is left alone.
+stop_stale_port_forward() {
+  local pid forward
+  pid="$(cat "$FORWARD_PID_FILE" 2>/dev/null)" || return 0
+  forward="^ *$(id -u) +(.*[ /])?kubectl --context ${KUBE_CONTEXT} -n ${DB_NAMESPACE} port-forward --address 127\.0\.0\.1 pod/[^ ]+ :5432$"
+  if [[ $pid =~ ^[0-9]+$ && "$(ps -o uid= -o args= -p "$pid" 2>/dev/null)" =~ $forward ]]; then
+    echo "stopping the port-forward ${pid} that a killed seed left running"
+    kill "$pid"
+  fi
+  rm -f -- "$FORWARD_PID_FILE"
+}
 
 # Stops the owned port-forward and removes the runner and its log; safe to run more than once.
 cleanup_native_accounts() {
   if [ -n "$NATIVE_FORWARD_PID" ]; then
     kill "$NATIVE_FORWARD_PID" 2>/dev/null || true
     wait "$NATIVE_FORWARD_PID" 2>/dev/null || true
+    rm -f -- "$FORWARD_PID_FILE"
   fi
   rm -f -- ${NATIVE_RUNNER:+"$NATIVE_RUNNER"} ${NATIVE_FORWARD_LOG:+"$NATIVE_FORWARD_LOG"}
   NATIVE_RUNNER=""
@@ -176,6 +192,8 @@ seed_native_accounts() {
   kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" port-forward --address 127.0.0.1 "pod/${pod}" :5432 \
     > "$NATIVE_FORWARD_LOG" 2>&1 &
   NATIVE_FORWARD_PID=$!
+  mkdir -p "$(dirname "$FORWARD_PID_FILE")"
+  echo "$NATIVE_FORWARD_PID" > "$FORWARD_PID_FILE"
   for _ in $(seq 1 100); do
     port="$(sed -n 's/^Forwarding from 127\.0\.0\.1:\([0-9][0-9]*\) -> 5432$/\1/p' "$NATIVE_FORWARD_LOG")"
     if [ -n "$port" ] || ! kill -0 "$NATIVE_FORWARD_PID" 2>/dev/null; then
@@ -286,6 +304,7 @@ if [ "$cluster_server" != "https://omni.lab:8100" ]; then
   echo "refusing to seed: homelab-talos-dev must point to https://omni.lab:8100" >&2
   exit 1
 fi
+stop_stale_port_forward
 wait_for_db
 
 wait_for_relation tadoku tadoku users

@@ -7,7 +7,9 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -337,18 +339,36 @@ func lintJourneyRegistrations(root string) ([]string, error) {
 	return problems, nil
 }
 
-// journeyRegistrations reads the journey runner calls in the test sources in root and returns the journeys whose
-// steps a runner sends and the journeys only resetJourney names. A journey is the runner's first string parameter: a
-// literal, a constant or a concatenation of them. It reports every call whose journey it cannot resolve.
+// journeyRegistrations reads the journey runner calls that a Test function reaches, directly or through package
+// functions it names, in the test sources the e2e target compiles in root. It returns the journeys whose steps a
+// runner sends and the journeys only resetJourney names. A journey is the runner's first string parameter: a literal,
+// a constant, including one that repeats its group's previous values, or a concatenation of them. It reports every
+// call whose journey it cannot resolve.
 func journeyRegistrations(root string) (run, reset map[string]bool, problems []string, err error) {
 	files := token.NewFileSet()
-	sources, err := testSources(files, root)
+	sources, problems, err := testSources(files, root)
 	if err != nil {
 		return nil, nil, nil, err
 	}
 	isRunner := func(name string) bool {
 		return strings.HasPrefix(name, "runJourney") || strings.HasPrefix(name, "runScenarioJourney") ||
 			name == "resetJourney"
+	}
+	constValues := map[*ast.ValueSpec][]ast.Expr{}
+	for _, source := range sources {
+		ast.Inspect(source, func(node ast.Node) bool {
+			if decl, ok := node.(*ast.GenDecl); ok && decl.Tok == token.CONST {
+				var values []ast.Expr
+				for _, spec := range decl.Specs {
+					spec := spec.(*ast.ValueSpec)
+					if len(spec.Values) > 0 {
+						values = spec.Values
+					}
+					constValues[spec] = values
+				}
+			}
+			return true
+		})
 	}
 	constants := map[string]ast.Expr{}
 	journeyParameter := map[string]int{}
@@ -359,8 +379,8 @@ func journeyRegistrations(root string) (run, reset map[string]bool, problems []s
 				for _, spec := range decl.Specs {
 					if spec, ok := spec.(*ast.ValueSpec); ok && decl.Tok == token.CONST {
 						for index, name := range spec.Names {
-							if index < len(spec.Values) {
-								constants[name.Name] = spec.Values[index]
+							if values := constValues[spec]; index < len(values) {
+								constants[name.Name] = values[index]
 							}
 						}
 					}
@@ -401,9 +421,9 @@ func journeyRegistrations(root string) (run, reset map[string]bool, problems []s
 				if isSpec {
 					index = slices.IndexFunc(spec.Names, func(name *ast.Ident) bool { return name.Name == expr.Name })
 				}
-				ok = expr.Obj.Kind == ast.Con && index >= 0 && index < len(spec.Values)
+				ok = expr.Obj.Kind == ast.Con && index >= 0 && index < len(constValues[spec])
 				if ok {
-					value = spec.Values[index]
+					value = constValues[spec][index]
 				}
 			}
 			if ok {
@@ -414,11 +434,11 @@ func journeyRegistrations(root string) (run, reset map[string]bool, problems []s
 	}
 
 	run, reset = map[string]bool{}, map[string]bool{}
-	for _, source := range sources {
-		ast.Inspect(source, func(node ast.Node) bool {
-			if decl, ok := node.(*ast.FuncDecl); ok && decl.Recv == nil && isRunner(decl.Name.Name) {
-				return false
-			}
+	for _, decl := range reachedFunctions(sources) {
+		if decl.Recv == nil && isRunner(decl.Name.Name) {
+			continue
+		}
+		ast.Inspect(decl, func(node ast.Node) bool {
 			call, ok := node.(*ast.CallExpr)
 			if !ok {
 				return true
@@ -429,7 +449,8 @@ func journeyRegistrations(root string) (run, reset map[string]bool, problems []s
 			}
 			position, declared := journeyParameter[runner.Name]
 			var journey string
-			if declared && position < len(call.Args) {
+			declared = declared && position < len(call.Args)
+			if declared {
 				journey, declared = resolve(call.Args[position])
 			}
 			if !declared {
@@ -481,26 +502,89 @@ func lintSourceBaselineSubjects(root string) ([]string, error) {
 	return problems, nil
 }
 
-// testSources parses the Go sources in root except the fixture lint's own, which hold fixtures rather than tests;
-// the e2e target ships them as data.
-func testSources(fileSet *token.FileSet, root string) ([]*ast.File, error) {
+// reachedFunctions returns the package functions and methods a Test function reaches by naming them, starting with
+// the Test functions. Methods match by name alone.
+func reachedFunctions(sources []*ast.File) []*ast.FuncDecl {
+	declared := map[string][]*ast.FuncDecl{}
+	var queue []*ast.FuncDecl
+	for _, source := range sources {
+		for _, decl := range source.Decls {
+			decl, ok := decl.(*ast.FuncDecl)
+			if !ok {
+				continue
+			}
+			declared[decl.Name.Name] = append(declared[decl.Name.Name], decl)
+			params := decl.Type.Params.List
+			if decl.Recv == nil && testFunctionPattern.MatchString(decl.Name.Name) && len(params) == 1 &&
+				len(params[0].Names) <= 1 && types.ExprString(params[0].Type) == "*testing.T" {
+				queue = append(queue, decl)
+			}
+		}
+	}
+	reached := map[*ast.FuncDecl]bool{}
+	for len(queue) > 0 {
+		decl := queue[0]
+		queue = queue[1:]
+		if reached[decl] {
+			continue
+		}
+		reached[decl] = true
+		ast.Inspect(decl.Body, func(node ast.Node) bool {
+			if ident, ok := node.(*ast.Ident); ok {
+				queue = append(queue, declared[ident.Name]...)
+			}
+			return true
+		})
+	}
+	return slices.Collect(maps.Keys(reached))
+}
+
+var (
+	testFunctionPattern = regexp.MustCompile(`^Test(?:$|[^a-z])`)
+	goTestSrcsPattern   = regexp.MustCompile(`(?s)\bsrcs\s*=\s*\[(.*?)\]`)
+	quotedPattern       = regexp.MustCompile(`"([^"]+)"`)
+)
+
+// testSources parses the Go sources in root that the go_test in root/BUILD.bazel compiles, except the fixture lint's
+// own, which hold fixtures rather than tests; the e2e target ships them as data. It reports every test source the
+// target does not compile, since Bazel never runs it.
+func testSources(fileSet *token.FileSet, root string) ([]*ast.File, []string, error) {
 	files, err := filepath.Glob(filepath.Join(root, "*.go"))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(files) == 0 {
-		return nil, fmt.Errorf("no Go sources in %s; add them to the target's data", root)
+		return nil, nil, fmt.Errorf("no Go sources in %s; add them to the target's data", root)
+	}
+	build, err := os.ReadFile(filepath.Join(root, "BUILD.bazel"))
+	if err != nil {
+		return nil, nil, err
+	}
+	srcs := goTestSrcsPattern.FindSubmatch(build)
+	if srcs == nil {
+		return nil, nil, fmt.Errorf("no srcs in %s/BUILD.bazel", root)
+	}
+	var compiled []string
+	for _, match := range quotedPattern.FindAllSubmatch(srcs[1], -1) {
+		compiled = append(compiled, string(match[1]))
 	}
 	var sources []*ast.File
+	var problems []string
 	for _, file := range files {
-		if strings.HasPrefix(filepath.Base(file), "fixture_lint") {
+		base := filepath.Base(file)
+		switch {
+		case strings.HasPrefix(base, "fixture_lint"):
+			continue
+		case !slices.Contains(compiled, base):
+			problems = append(problems, fmt.Sprintf(
+				"%s is not in the go_test srcs of BUILD.bazel, so Bazel never runs it; run gazelle", base))
 			continue
 		}
 		source, err := parser.ParseFile(fileSet, file, nil, 0)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		sources = append(sources, source)
 	}
-	return sources, nil
+	return sources, problems, nil
 }

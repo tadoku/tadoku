@@ -151,6 +151,7 @@ go_test(
         "testdata/**/*.json",
         "testdata/**/*.sql",
     ]) + glob(["*.go"]) + [
+        "BUILD.bazel",
         "//k8s/dev/base/flipt:features.yaml",
         "//k8s/dev/base/oathkeeper:oathkeeper.yaml",
         "//k8s/dev/base/oathkeeper:rules.yaml",

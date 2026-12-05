@@ -72,6 +72,7 @@ const cases = process.argv.includes('--effects')
   ['apps/webv3/src', 'numeric-widths', 'export const Example = () => <div className="border-2 outline-offset-2 opacity-2.5" />', 'paper/no-arbitrary-values'],
   ['apps/webv3/src', 'side-width', 'export const Example = () => <div className="border-l-2" />', 'paper/no-arbitrary-values'],
   ['apps/webv3/src', 'condition-constants', 'import {cn} from "paper-ui"; const BASE = "/contests"; const tab = "overview"; export const Example = ({path, isActive}: {path: string, isActive: (t: string) => boolean}) => <a className={cn("p-2", path.startsWith(BASE) && "font-semibold", isActive(tab) && "underline")} />', null],
+  ['apps/webv3/src', 'predicate-constant', 'const ADMIN = "admin"; export const Example = ({roles}: {roles: string[]}) => <div className={roles.includes(ADMIN) ? "p-4" : "p-2"} />', null],
   ['apps/webv3/src', 'zero-widths', 'export const Example = () => <div className="border-0 border-y-0 outline-0 outline-offset-0" />', null],
   ['apps/webv3/src', 'option-constants', 'import {buttonClassName} from "paper-ui"; const variant = "ghost"; const title = "Standings"; const label = "Save"; export const Example = ({styles}: {styles: Record<string, string>}) => <><a className={buttonClassName({variant})} /><div classNames={{title: "mt-4"}} /><div className={styles.label} title={title} aria-label={label} /></>', null],
   ['apps/webv3/src', 'slot-constant', 'const heading = "mt-4"; export const Example = () => <div classNames={{title: heading}} />', 'paper/no-class-fragments'],

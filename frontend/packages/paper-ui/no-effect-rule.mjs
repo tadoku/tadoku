@@ -101,7 +101,9 @@ function cleanedUp(call, returns, callback) {
   for (let current = call.parent; current && current !== callback; current = current.parent) {
     if (current.type === 'BlockStatement') blocks.add(current)
   }
-  return returns.some(statement => blocks.has(statement.parent) && statement.range[0] > call.range[1] && stopsSomething(statement.argument))
+  const cleanup = returns.find(statement => blocks.has(statement.parent) && statement.range[0] > call.range[1] && stopsSomething(statement.argument))
+  // An earlier exit such as `if (!ready) return` leaves the subscription running.
+  return Boolean(cleanup) && !returns.some(statement => statement.range[0] > call.range[1] && statement.range[0] < cleanup.range[0] && !stopsSomething(statement.argument))
 }
 
 /** An effect that starts a timer, listener, observer or subscription returns the cleanup that stops it. */

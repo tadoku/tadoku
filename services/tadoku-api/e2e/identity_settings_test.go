@@ -58,14 +58,31 @@ func TestIdentitySettingsEmailNoticeAndPersistence(t *testing.T) {
 		view.Account.DisplayName != "Changed Reader" {
 		t.Fatal("settings response/session did not persist normalized email and display name")
 	}
-	var recipient, template, newEmail, changedAt string
-	err := api.db.Pool.QueryRow(t.Context(), `select recipient, template, params->>'new_email', params->>'changed_at'
+	var recipient, recipientUserID, template, newEmail, changedAt, otherParams string
+	err := api.db.Pool.QueryRow(t.Context(), `select recipient,
+		  coalesce(recipient_user_id::text, ''),
+		  template,
+		  params->>'new_email',
+		  params->>'changed_at',
+		  (params - 'new_email' - 'changed_at')::text
 		from emails
-		where tenant = $1`, s.tenant(t, "identity-a").String()).Scan(&recipient, &template, &newEmail, &changedAt)
-	if err != nil || recipient != "reader@example.test" || template != "account.email_changed" ||
-		newEmail != "changed@example.test" || changedAt != fixtureInstant.Format(time.RFC3339) {
-		t.Fatalf("email notice recipient=%q template=%q new=%q changed=%q error=%v",
-			recipient, template, newEmail, changedAt, err)
+		where tenant = $1`, s.tenant(t, "identity-a").String()).Scan(
+		&recipient,
+		&recipientUserID,
+		&template,
+		&newEmail,
+		&changedAt,
+		&otherParams,
+	)
+	if err != nil ||
+		recipient != "reader@example.test" ||
+		recipientUserID != "11111111-1111-4111-8111-111111111111" ||
+		template != "account.email_changed" ||
+		newEmail != "changed@example.test" ||
+		changedAt != fixtureInstant.Format(time.RFC3339) ||
+		otherParams != "{}" {
+		t.Fatalf("email notice recipient=%q user=%q template=%q new=%q changed=%q other params=%s error=%v",
+			recipient, recipientUserID, template, newEmail, changedAt, otherParams, err)
 	}
 	response = s.identityRequest(t, api.handler, "identity-a", "POST", "/identity/login",
 		`{"email":"changed@example.test","password":"Fixture-login-482!"}`, "", nil)

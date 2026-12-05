@@ -119,20 +119,25 @@ func emailReadAuthorizationAuditAndPagination(t *testing.T) {
 		t.Fatalf("unauthorized audits=%d err=%v", unauthorized, err)
 	}
 
-	stranger := recoveryMail()
-	stranger.Recipient = "stranger@example.test"
-	strangerID := writeEmail(t, ctx, emailService(), stranger)
-	emailRequest(t, tokens["admin"], http.MethodGet, "/emails/"+strangerID.String(), "", 200)
+	previousHolder := "33333333-3333-4333-8333-333333333333"
+	moved := writeEmail(t, ctx, emailService(), recoveryMail())
+	_, err := api.db.Pool.Exec(ctx,
+		"update emails set recipient_user_id = $1 where id = $2",
+		previousHolder,
+		moved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	emailRequest(t, tokens["admin"], http.MethodGet, "/emails/"+moved.String(), "", 200)
 	var subjects string
 	if err := api.db.Pool.QueryRow(ctx, `
-		select string_agg(coalesce(target_user_id::text, 'none'), ',' order by created_at, target_user_id nulls last)
+		select string_agg(coalesce(target_user_id::text, 'none'), ',' order by target_user_id nulls first)
 		from moderation_audit_log
 		where action = 'read_email'
 	`).Scan(&subjects); err != nil {
 		t.Fatal(err)
 	}
-	reader := "11111111-1111-4111-8111-111111111111"
-	if want := strings.Join([]string{reader, reader, reader, "none"}, ","); subjects != want {
+	if want := "none,none,none," + previousHolder; subjects != want {
 		t.Fatalf("read_email subjects=%s, want %s", subjects, want)
 	}
 	key, _ := tenant.Parse("e2e/alpha-0000000a")

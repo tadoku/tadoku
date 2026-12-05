@@ -12,6 +12,7 @@ select
   (select json_agg(json_build_object(
       'template', emails.template,
       'recipient', emails.recipient,
+      'recipient_user_id', emails.recipient_user_id,
       'subject', emails.subject,
       'body', emails.body,
       'params', emails.params,

@@ -155,6 +155,13 @@ func TestAccessTokenCanonicalDeploymentAndAudit(t *testing.T) {
 	key := tenant.Production()
 
 	id := writeEmail(t, tenant.WithKey(t.Context(), key), emailService(), recoveryMail())
+	if _, err := api.db.Pool.Exec(t.Context(), `
+		update emails
+		set recipient_user_id = '33333333-3333-4333-8333-333333333333'
+		where id = $1
+	`, id); err != nil {
+		t.Fatal(err)
+	}
 	secret := make([]byte, 32)
 	if _, err := rand.Read(secret); err != nil {
 		t.Fatal(err)
@@ -206,7 +213,7 @@ func TestAccessTokenCanonicalDeploymentAndAudit(t *testing.T) {
 		  and action='read_email'
 		  and user_id=$1
 		  and metadata->>'access_token_id'=$2
-		  and target_user_id='11111111-1111-4111-8111-111111111111'`, tokenID, tokenID.String()).Scan(&audits)
+		  and target_user_id='33333333-3333-4333-8333-333333333333'`, tokenID, tokenID.String()).Scan(&audits)
 	if err != nil || audits != 1 {
 		t.Errorf("canonical token audit count=%d error=%v, want 1", audits, err)
 	}

@@ -15,11 +15,12 @@ export function createServer() {
 }
 
 async function handle(req: IncomingMessage, res: ServerResponse) {
-  if (req.method === 'GET' && req.url === '/healthz') {
+  const path = req.url?.split('?')[0]
+  if (req.method === 'GET' && path === '/healthz') {
     res.writeHead(200).end()
     return
   }
-  if (req.method !== 'POST' || req.url !== '/render') {
+  if (req.method !== 'POST' || path !== '/render') {
     send(res, 404, { error: 'not found' })
     return
   }

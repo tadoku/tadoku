@@ -33,8 +33,8 @@ async function expectError(response: Response, status: number) {
 }
 
 describe('GET /healthz', () => {
-  it('returns 200', async () => {
-    const response = await fetch(`${base}/healthz`)
+  it.each(['/healthz', '/healthz?probe=1'])('%s returns 200', async (path) => {
+    const response = await fetch(`${base}${path}`)
 
     expect(response.status).toBe(200)
   })

@@ -6,7 +6,12 @@ script="$(cd "$(dirname "$0")" && pwd)/check_pr_diff.sh"
 failures=0
 
 expect() {
-  local want=$1 name=$2 path=$3 content=$4
+  expect_once "$@" staged
+  expect_once "$@" untracked
+}
+
+expect_once() {
+  local want=$1 name="$2 ($5)" path=$3 content=$4 mode=$5
   local repo
   repo=$(mktemp -d)
   git -C "$repo" init -q
@@ -16,7 +21,7 @@ expect() {
   git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
   mkdir -p "$(dirname "$repo/$path")"
   printf '%b' "$content" >>"$repo/$path"
-  git -C "$repo" add -A
+  [[ $mode == untracked ]] || git -C "$repo" add -A
   local got=pass
   (cd "$repo" && "$script" HEAD >/dev/null 2>&1) || got=fail
   if [[ $got != "$want" ]]; then

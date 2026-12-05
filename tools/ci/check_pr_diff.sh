@@ -7,8 +7,15 @@ set -euo pipefail
 base=${1:-$(git merge-base origin/main HEAD)}
 status=0
 
+# Diff a throwaway index holding the whole working tree, so unstaged and untracked files count as added.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp "$(git rev-parse --git-path index)" "$tmp/index" 2>/dev/null || true
+export GIT_INDEX_FILE=$tmp/index
+git add -A
+
 long_lines=$(
-  git diff -U0 "$base" -- '*.go' ':!**/generated/**' |
+  git diff --cached -U0 "$base" -- '*.go' ':!**/generated/**' |
     awk '
       /^\+\+\+ / { file = substr($0, 7); next }
       /^@@/ { split($3, hunk, ","); line = substr(hunk[1], 2); next }
@@ -28,7 +35,7 @@ while IFS=: read -r path rest; do
   [[ -n $path ]] || continue
   echo "::error file=$path::$path adds a private key or kubeconfig credential; never commit secrets."
   status=1
-done < <(git diff "$base" | awk '/^\+\+\+ / { file = substr($0, 7) }
+done < <(git diff --cached "$base" | awk '/^\+\+\+ / { file = substr($0, 7) }
   /^\+.*(-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|client-key-data[:])/ { print file ":" }' | sort -u)
 
 while read -r path; do
@@ -41,5 +48,5 @@ while read -r path; do
     echo "::error file=$path::$path is media outside a public, static or assets directory; attach verification evidence to the pull request instead."
     status=1
   fi
-done < <(git diff --name-only --diff-filter=A "$base")
+done < <(git diff --cached --name-only --diff-filter=A "$base")
 exit "$status"

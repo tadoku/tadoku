@@ -99,10 +99,10 @@ vitest_bin.vitest_test(
         "snapshots/*",
     ]) + DEPS + [
         "package.json",
-        "//services/tadoku-email/spec",
         ":node_modules/vitest",
         ":node_modules/yaml",
         ":tadoku-email",
         ":tsconfig",
+        "//services/tadoku-email/spec",
     ],
 )

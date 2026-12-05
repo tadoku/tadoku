@@ -53,7 +53,7 @@ Put a component in its own file when its API, examples, tests, or consumers warr
 | Filters for one list | `FilterMenu` beside the section heading, and `AppliedFilters` with `variant="removable"` below it. See [Filters](#filters) |
 | Page links for a long list | `Pagination`, once, below the list it pages. It isn't designed to sit above a list. In a narrow column, such as a list beside its detail, pass `compact` for one line of Previous, Page X of Y and Next |
 
-[Paper styling](paper-styling.md) explains the tokens and utilities these controls use.
+These controls own semantics, spacing and type roles, not page layout: screens keep page grids, columns, breakpoints, a main column beside an aside, and page-specific typography, and pass `className`, or `classNames` keyed by part, for them. [Paper styling](paper-styling.md) explains the tokens and utilities they use.
 
 When a group pairs a quiet action (ghost, destructive ghost or a Cancel) with a filled or outline one, the quiet action comes first so the stronger action ends the row.
 

@@ -74,16 +74,6 @@
                   "grid-cols-*"
                 ],
                 "message": "Pagination owns its spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
-              },
-              {
-                "pattern": "^(StatusTag|StatGrid|StackedBarChart|DescriptionList|FilterMenu|AppliedFilters)$",
-                "allow": [
-                  "layout",
-                  "typography",
-                  "gap-*",
-                  "grid-cols-*"
-                ],
-                "message": "Paper's page structure controls own their spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
               }
             ]
           }

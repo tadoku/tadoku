@@ -28,13 +28,19 @@ case_() {
   rm -rf "$repo"
 }
 
-case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,test-services.sh,bazel test" "pnpm,docs-check,generate-sqlc"
+case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,test-services.sh,bazel test" "pnpm,generate-sqlc"
 case_ "untracked go change" services/new/new.go "bazel test" "pnpm"
 case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd" "pnpm"
 case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc" "generate-openapi"
 case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,api:check,api-client" "generate-sqlc"
-case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build,pnpm -r --if-present typecheck" "bazel test,docs-check"
-case_ "bundled spec" services/tadoku-api/spec/openapi.yaml "api:check,api-client check:generated" "generate-openapi"
+case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build,pnpm -r --if-present typecheck" "bazel test"
+case_ "bundled spec" services/tadoku-api/spec/openapi.yaml "generate-openapi,api:check,api-client check:generated" "generate-sqlc"
+case_ "generated server" services/tadoku-api/generated/openapi/api.gen.go "generate-openapi" "generate-sqlc"
+case_ "generated queries" services/tadoku-api/generated/sqlc/logs/query.sql.go "generate-sqlc" "generate-openapi"
+case_ "pgxcompat output" services/tadoku-api/infra/postgres/internal/pgxcompat/db.go "generate-sqlc" "generate-openapi"
+case_ "api-client lockfile" frontend/pnpm-lock.yaml "check:generated" "generate-openapi"
+case_ "bazelrc" .bazelrc "bazel test" "pnpm"
+case_ "non-markdown file" frontend/apps/webv3/public/logo.svg "docs-check" "bazel test"
 case_ "HTTP golden" services/tadoku-api/e2e/testdata/Logs/a/golden.http "api-client check:generated" "generate-openapi"
 case_ "api-client generator config" frontend/packages/api-client/openapi-ts.config.mjs "check:generated" "generate-openapi"
 case_ "docs page" docs/docs/page.md "docs-check,pnpm build,pnpm typecheck,pnpm api:check &&" "bazel test,pnpm lint"
@@ -44,7 +50,7 @@ case_ "oapi-codegen tool" tools/oapi-codegen/go.mod "generate-openapi" "generate
 case_ "sqlc test queries" services/tadoku-api/infra/postgres/testdata/sqlc/queries.sql "generate-sqlc,internal/pgxcompat" "generate-openapi"
 case_ "sqlc generator" scripts/generate-sqlc.sh "generate-sqlc" "generate-openapi"
 case_ "root markdown" AGENTS.md "docs-check" "bazel test,pnpm build"
-case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check" "bazel,docs-check,pnpm"
+case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check" "bazel,pnpm"
 
 repo=$(mktemp -d)
 mkdir -p "$repo/tools"
@@ -75,6 +81,11 @@ if [[ -z $generate || -z $docs || $generate -gt $docs ]]; then
   failures=$((failures + 1))
 fi
 rm -rf "$repo"
+
+if (cd "$source_dir" && ./check --dry-run no-such-base >/dev/null 2>&1); then
+  echo "FAIL: an unknown base was accepted"
+  failures=$((failures + 1))
+fi
 
 if "$source_dir/check" --dry-run HEAD extra >/dev/null 2>&1; then
   echo "FAIL: a second base argument was accepted"

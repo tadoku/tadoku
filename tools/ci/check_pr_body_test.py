@@ -140,6 +140,8 @@ golden = {"services/tadoku-api/e2e/testdata/Logs/created/golden.http": "HTTP/1.1
 case("rewritten golden without explanation", "fail", golden, title="test(tadoku-api): x", message="Logs/created")
 case("rewritten golden explained", "pass", golden, title="test(tadoku-api): x",
      body="## Golden changes\n\n- Logs/created: creating a log now returns 200.\n")
+case("golden named by its full path", "pass", golden, title="test(tadoku-api): x",
+     body="## Golden changes\n\n- `services/tadoku-api/e2e/testdata/Logs/created/golden.http`: now 200.\n")
 case("golden named outside the section", "fail", golden, title="test(tadoku-api): x",
      body="Logs/created changed.\n\n## Golden changes\n\n- none\n", message="Logs/created")
 both = golden | {"services/tadoku-api/e2e/testdata/Logs/created_twice/golden.http": "HTTP/1.1 200\n"}
@@ -184,6 +186,10 @@ case("verification without a tested commit", "fail", go, body=lambda sha: verifi
 case("verification of an unknown commit", "fail", go, body=lambda sha: verification("0" * 40), message="0" * 40)
 case("verification on localhost", "fail", go, body=lambda sha: verification(sha, host="http://localhost:3000/"),
      message="branch")
+case("verification on IPv6 localhost", "fail", go, body=lambda sha: verification(sha, host="http://[::1]:3000/"),
+     message="branch")
+case("branch id before the tested commit", "pass", go,
+     body=lambda sha: verification(sha).replace("**Passed**", "Branch id `1a2b3c4d`. **Passed**"))
 case("verification on a dev branch host", "pass", go,
      body=lambda sha: verification(sha, host="https://antonve-x-1a2b3c4d.tadoku.dev.lab/"))
 case("evidence from a commit outside the pull request", "fail", go, body=verification, side=go | docs, message="not a commit")
@@ -219,7 +225,7 @@ with tempfile.TemporaryDirectory() as repo:
     git(repo, "init", "-q")
     base = commit(repo, BASE_FILES)
     tested = commit(repo, go)
-    git(repo, "switch", "-qc", "main", base)
+    git(repo, "switch", "-qc", "moved-base", base)
     main = commit(repo, {"services/tadoku-api/features/other/service.go": "package other\n"})
     git(repo, "switch", "-q", "-")
     git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "merge", "-q", "--no-edit", main)

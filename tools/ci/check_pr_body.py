@@ -126,7 +126,8 @@ def check_goldens(body, base, merge):
     if not rewritten:
         return []
     explained = section(body, "Golden changes") or ""
-    missing = [case for case in rewritten if not re.search(rf"(?<![\w/-]){re.escape(case)}(?![\w/-])", explained)]
+    missing = [case for case in rewritten if not re.search(
+        rf"(?<![\w/-]){re.escape(case)}(?![\w/-])|e2e/testdata/{re.escape(case)}/", explained)]
     if not missing:
         return []
     return ["Review each rewritten HTTP golden and its full diff, then name its case directory under "
@@ -154,6 +155,13 @@ def check_boundaries(body, base, merge, changed):
             "section that explains the new dependency direction and why the boundary changes."]
 
 
+def host(url):
+    try:
+        return urlparse(url).hostname or ""
+    except ValueError:
+        return ""
+
+
 def check_verification(body, base, head, changed):
     runtime = [path for path in changed if RUNTIME.match(path) and not NOT_RUNTIME.search(path)]
     if not runtime:
@@ -172,17 +180,18 @@ def check_verification(body, base, head, changed):
                       "and skips included.")
     if not re.search(r"^> \[!WARNING\]\s*\n>.*\S", proof, re.M):
         errors.append("## Verification needs a \"> [!WARNING]\" alert naming what was not verified (or none).")
-    hosts = {urlparse(url).hostname or "" for url in re.findall(r"https?://[^\s)<>\]\"'`]+", proof)}
+    hosts = {host(url) for url in re.findall(r"https?://(?:\[[^\]\s]*\])?[^\s)<>\]\"'`]*", proof)}
     if not any(host.endswith(BRANCH_HOSTS) for host in hosts) or hosts & LOCAL_HOSTS:
         errors.append("## Verification must link the branch URLs it used (*.tadoku.dev.lab or *.preview.tadoku.app) "
                       "and no localhost URL: verify through dev url with the real login, gateway and API, no mocks.")
-    tested = re.search(r"`([0-9a-f]{7,40})`", proof)
-    if not tested:
+    named = re.findall(r"`([0-9a-f]{7,40})`", proof)
+    if not named:
         errors.append("## Verification names no tested commit; put its SHA in backticks.")
     else:
-        commits = os.environ.get("PR_COMMITS") or git("rev-list", f"{base}..{head}").stdout
-        matches = [commit for commit in commits.split() if commit.startswith(tested.group(1))]
-        sha = matches[0] if len(matches) == 1 else tested.group(1)
+        commits = (os.environ.get("PR_COMMITS") or git("rev-list", f"{base}..{head}").stdout).split()
+        tested = next((name for name in named if any(commit.startswith(name) for commit in commits)), named[0])
+        matches = [commit for commit in commits if commit.startswith(tested)]
+        sha = matches[0] if len(matches) == 1 else tested
         if len(matches) != 1:
             errors.append(f"## Verification names {sha}, which is not a commit of this pull request.")
         else:

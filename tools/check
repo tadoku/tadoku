@@ -31,6 +31,7 @@ for arg; do
 done
 cd "$(git rev-parse --show-toplevel)"
 base=${base:-$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD)}
+git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "unknown base $base" >&2; exit 2; }
 changed=$({ git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)
 $all && changed=$(git ls-files)
 
@@ -60,17 +61,15 @@ if has '^tools/|^\.github/workflows/'; then
   run python3 tools/ci/configcontract/self_check.py
 fi
 if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$'; then
-  run python3 tools/ci/check_bazel_wrapper.py --evidence-dir "$(mktemp -d)"
-  run python3 tools/ci/check_bazel_publish.py --evidence-dir "$(mktemp -d)"
+  run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)"'
+  run python3 tools/ci/check_bazel_publish.py --evidence-dir '"$(mktemp -d)"'
 fi
-if has '\.(md|mdx)$'; then
-  run node --test docs/scripts/docs-check.test.mjs
-fi
-if has '^services/tadoku-api/(sql|migrations|infra/postgres/testdata/sqlc)/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$'; then
+run node --test docs/scripts/docs-check.test.mjs
+if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$'; then
   run tools/ci/check_generated.sh ./scripts/generate-sqlc.sh services/tadoku-api/generated \
     services/tadoku-api/infra/postgres/internal/pgxcompat
 fi
-if has '^services/tadoku-api/spec/(openapi/|[^/]*codegen\.yaml$)|^scripts/generate-openapi\.sh$|^tools/oapi-codegen/'; then
+if has '^services/tadoku-api/spec/(openapi/|[^/]+-codegen\.yaml$)|^services/[^/]+/spec/openapi\.yaml$|^services/tadoku-api/generated/openapi/|^tools/oapi-codegen/|^scripts/generate-openapi\.sh$'; then
   run tools/ci/check_generated.sh ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml \
     services/tadoku-api/generated/openapi
 fi
@@ -81,10 +80,10 @@ fi
 if has '^services/tadoku-api/spec/' && ! has '^docs/'; then
   run "cd docs && pnpm install --frozen-lockfile && pnpm api:check"
 fi
-if has '^services/tadoku-api/(spec|e2e/testdata)/|^frontend/packages/api-client/'; then
+if has '^services/tadoku-api/(spec|e2e/testdata)/|^frontend/packages/api-client/|^frontend/pnpm-lock\.yaml$'; then
   run "cd frontend && pnpm install --frozen-lockfile && pnpm --filter api-client check:generated && pnpm --filter api-client test"
 fi
-if has '\.go$|BUILD\.bazel$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$'; then
+if has '\.go$|BUILD\.bazel$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$|^\.bazel(rc|version)$|^REPO\.bazel$'; then
   run bazel mod deps --lockfile_mode=error
   run bazel run //:gazelle
   run "git diff --quiet -- '*BUILD.bazel' || { echo 'gazelle updated BUILD files; review and keep them'; git diff --stat -- '*BUILD.bazel'; }"

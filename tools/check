@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Usage: tools/check [--dry-run] [base]  (default base: merge-base with origin/main, else HEAD)
+# Runs the CI checks that apply to the files changed since base, including uncommitted and untracked files.
+set -euo pipefail
+
+dry_run=false
+if [[ ${1:-} == --dry-run ]]; then
+  dry_run=true
+  shift
+fi
+cd "$(git rev-parse --show-toplevel)"
+base=${1:-$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD)}
+changed=$({ git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)
+
+has() { grep -qE "$1" <<<"$changed"; }
+run() {
+  echo "+ $*"
+  $dry_run || bash -c "$*"
+}
+
+run tools/ci/check_file_sizes.sh
+run tools/ci/check_pr_diff.sh "$base"
+if has '\.(md|mdx)$'; then
+  run node --test docs/scripts/docs-check.test.mjs
+fi
+if has '^docs/'; then
+  run "cd docs && pnpm install --frozen-lockfile && pnpm build"
+fi
+if has '^services/tadoku-api/(sql|migrations)/|(^|/)sqlc\.yaml$'; then
+  run "./scripts/generate-sqlc.sh && git diff --exit-code -- services/tadoku-api/generated"
+fi
+if has '^services/tadoku-api/spec/openapi/'; then
+  run "./scripts/generate-openapi.sh && git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi"
+  run "cd docs && pnpm api:check"
+  run "cd frontend && pnpm --filter api-client check:generated && pnpm --filter api-client test"
+fi
+if has '\.go$|BUILD\.bazel$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$'; then
+  run bazel run //:gazelle
+  run "git diff --quiet -- '*BUILD.bazel' || { echo 'gazelle updated BUILD files; review and keep them'; git diff --stat -- '*BUILD.bazel'; }"
+  run ./scripts/check-tadoku-api-visibility.sh
+  run ./tools/ci/check_tadoku_api_provider_deps.sh
+  migrations=$(grep -E '^services/tadoku-api/migrations/.*\.up\.sql$' <<<"$changed" | paste -sd' ' || true)
+  if [[ -n $migrations ]]; then
+    run bazel run //tools/ci/migrationsafety/cmd -- $migrations
+  fi
+  services='eval "$(tools/test-services.sh up)" && trap "tools/test-services.sh down" EXIT &&'
+  [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
+  run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --test_output=errors -- //... "${excluded[@]/#/-}"'
+fi
+if has '^frontend/'; then
+  run "cd frontend && pnpm install --frozen-lockfile && pnpm lint && pnpm lint:types && pnpm check:lint && pnpm build"
+fi

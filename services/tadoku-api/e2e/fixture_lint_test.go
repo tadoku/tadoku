@@ -31,6 +31,9 @@ var fixtureRules = []struct {
 	{"session_cookies", lintSessionCookies},
 	{"verify_order", lintVerifyOrder},
 	{"cast_members", lintCastMembers},
+	{"role_seed_tenants", lintRoleSeedTenants},
+	{"journey_registrations", func(string) ([]string, error) { return lintJourneyRegistrations(".") }},
+	{"source_baseline_subjects", func(string) ([]string, error) { return lintSourceBaselineSubjects(".") }},
 }
 
 func TestFixtureLint(t *testing.T) {
@@ -131,6 +134,9 @@ var (
 	uuidPattern          = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
 	setupSeedPattern     = regexp.MustCompile(`(^|/)setup(\.[a-z0-9_-]+)?\.sql$`)
 	accountDeletePattern = regexp.MustCompile(`(?is)\bdelete\s+from\s+(?:public\.)?(?:users|accounts)\b[^;]*`)
+	// Test safety: the only setup deletes the lint can check name the deleted rows by UUID.
+	idDeletePattern = regexp.MustCompile(`(?is)\bwhere\s+(?:user_)?id\s*(?:=\s*'[0-9a-f-]{36}'|` +
+		`in\s*\(\s*'[0-9a-f-]{36}'(?:\s*,\s*'[0-9a-f-]{36}')*\s*\))\s*$`)
 )
 
 // lintCastDeletes refuses a setup seed that deletes a member of the account cast: accounts.sql runs after it and
@@ -148,6 +154,12 @@ func lintCastDeletes(root string) ([]string, error) {
 			return nil
 		}
 		for _, statement := range accountDeletePattern.FindAllString(string(contents), -1) {
+			if !idDeletePattern.MatchString(statement) {
+				problems = append(problems, fmt.Sprintf(
+					"%s deletes users or accounts by something other than id or user_id UUIDs; name the rows so the "+
+						"lint can tell they are not in the cast", name))
+				continue
+			}
 			for _, id := range uuidPattern.FindAllString(statement, -1) {
 				if slices.Contains(cast, id) {
 					problems = append(problems, fmt.Sprintf(
@@ -160,8 +172,8 @@ func lintCastDeletes(root string) ([]string, error) {
 	return problems, err
 }
 
-// lintBaselineSubjects keeps the production baseline's subjects out of every seed, so scenarios only read the
-// baseline and no test grants, bans or creates its subjects.
+// lintBaselineSubjects keeps the production baseline's subjects out of every fixture input, so scenarios only read
+// the baseline and no seed or request grants, bans or creates its subjects. Goldens and verify results may show them.
 func lintBaselineSubjects(root string) ([]string, error) {
 	var subjects []string
 	for _, relationship := range []fixtureRelationship{productionAdmin, productionBan} {
@@ -171,14 +183,13 @@ func lintBaselineSubjects(root string) ([]string, error) {
 
 	var problems []string
 	err := walkFixtures(root, func(name string, contents []byte) error {
-		seed := strings.HasSuffix(name, ".sql") && path.Base(name) != "verify.sql"
-		if !seed && path.Base(name) != "relationships.json" {
+		if base := path.Base(name); base == "golden.http" || base == "verify.json" {
 			return nil
 		}
 		for _, subject := range subjects {
 			if bytes.Contains(contents, []byte(subject)) {
 				problems = append(problems, fmt.Sprintf(
-					"%s seeds production baseline subject %s; scenarios only read the baseline",
+					"%s names production baseline subject %s; scenarios only read the baseline",
 					name,
 					subject,
 				))
@@ -190,13 +201,13 @@ func lintBaselineSubjects(root string) ([]string, error) {
 }
 
 var (
-	sqlCommentPattern = regexp.MustCompile(`--[^\n]*`)
-	topLevelFrom      = regexp.MustCompile(`(?i)\bfrom\b`)
+	sqlCommentPattern = regexp.MustCompile(`(?s)--[^\n]*|/\*.*?\*/`)
+	topLevelFrom      = regexp.MustCompile(`(?i)\b(?:from|values)\b`)
 	topLevelOrderBy   = regexp.MustCompile(`(?i)\border\s+by\b`)
 )
 
 // lintVerifyOrder requires a verify query that reads rows to end with order by, so the aggregated result is
-// deterministic. A query without a top-level from returns one row.
+// deterministic. A query without a top-level from or values returns one row.
 func lintVerifyOrder(root string) ([]string, error) {
 	var problems []string
 	err := walkFixtures(root, func(name string, contents []byte) error {
@@ -256,4 +267,98 @@ func walkFixtures(root string, fn func(name string, contents []byte) error) erro
 		}
 		return fn(filepath.ToSlash(name), contents)
 	})
+}
+
+var roleSeedTenantPattern = regexp.MustCompile(`(?i)\btenant\b`)
+
+// lintRoleSeedTenants keeps the tenant column out of scenario role seeds: SeedTenant binds each role's tenant and the
+// column default supplies it.
+func lintRoleSeedTenants(root string) ([]string, error) {
+	var problems []string
+	err := walkFixtures(root, func(name string, contents []byte) error {
+		base := path.Base(name)
+		if base == "setup.sql" || !setupSeedPattern.MatchString(name) {
+			return nil
+		}
+		if roleSeedTenantPattern.Match(sqlCommentPattern.ReplaceAll(contents, nil)) {
+			problems = append(problems, fmt.Sprintf("%s names a tenant; let the column default supply it", name))
+		}
+		return nil
+	})
+	return problems, err
+}
+
+// lintJourneyRegistrations requires every journey directory under root/testdata/journeys to be named by a string
+// literal in a test source in root, so no orphan journey counts towards coverage.
+func lintJourneyRegistrations(root string) ([]string, error) {
+	sources, err := testSources(root)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(filepath.Join(root, journeysDir))
+	if err != nil {
+		return nil, err
+	}
+	var problems []string
+	for _, entry := range entries {
+		named := strings.Contains(sources, `"`+entry.Name()+`"`) ||
+			strings.Contains(sources, `"`+journeysDir+"/"+entry.Name()+`"`)
+		if entry.IsDir() && !named {
+			problems = append(problems, fmt.Sprintf(
+				"%s/%s/ is run by no journey test; add its step table or delete it",
+				journeysDir,
+				entry.Name(),
+			))
+		}
+	}
+	return problems, nil
+}
+
+// lintSourceBaselineSubjects keeps the production baseline's subjects out of every test source but the one that
+// seeds the baseline.
+func lintSourceBaselineSubjects(root string) ([]string, error) {
+	files, err := filepath.Glob(filepath.Join(root, "*.go"))
+	if err != nil {
+		return nil, err
+	}
+	var problems []string
+	for _, file := range files {
+		if filepath.Base(file) == "relationships_test.go" {
+			continue
+		}
+		contents, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		for _, relationship := range []fixtureRelationship{productionAdmin, productionBan} {
+			if _, id, _ := strings.Cut(relationship.Subject, ":"); bytes.Contains(contents, []byte(id)) {
+				problems = append(problems, fmt.Sprintf(
+					"%s names production baseline subject %s; only relationships_test.go seeds it",
+					filepath.Base(file),
+					id,
+				))
+			}
+		}
+	}
+	return problems, nil
+}
+
+// testSources concatenates the Go sources in root, which the e2e target ships as data.
+func testSources(root string) (string, error) {
+	files, err := filepath.Glob(filepath.Join(root, "*.go"))
+	if err != nil {
+		return "", err
+	}
+	if len(files) == 0 {
+		return "", fmt.Errorf("no Go sources in %s; add them to the target's data", root)
+	}
+	var sources strings.Builder
+	for _, file := range files {
+		contents, err := os.ReadFile(file)
+		if err != nil {
+			return "", err
+		}
+		sources.Write(contents)
+	}
+	return sources.String(), nil
 }

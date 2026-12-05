@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/golang-jwt/jwt/v4"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
 var caseStatusPattern = regexp.MustCompile(`^([1-5][0-9][0-9])_`)
@@ -47,7 +48,6 @@ func lintRequestBodies(root string) ([]string, error) {
 }
 
 // checkRequestBody requires a JSON request body unless the case expects the API to refuse the request with a 4xx.
-// A body is JSON when its first value decodes, as the API's decoder reads it.
 func checkRequestBody(raw []byte, want int) error {
 	request, err := http.ReadRequest(bufio.NewReader(bytes.NewReader(raw)))
 	if err != nil {
@@ -57,7 +57,7 @@ func checkRequestBody(raw []byte, want int) error {
 	if err != nil {
 		return fmt.Errorf("read request body: %w", err)
 	}
-	if len(bytes.TrimSpace(body)) == 0 || (want >= 400 && want < 500) {
+	if len(body) == 0 || (want >= 400 && want < 500) {
 		return nil
 	}
 	mediaType, _, _ := mime.ParseMediaType(request.Header.Get("Content-Type"))
@@ -67,8 +67,8 @@ func checkRequestBody(raw []byte, want int) error {
 			mediaType,
 		)
 	}
-	if err := json.NewDecoder(bytes.NewReader(body)).Decode(new(any)); err != nil {
-		return fmt.Errorf("request body is not JSON (%v); only a refused request may send one", err)
+	if !json.Valid(body) {
+		return fmt.Errorf("request body is not one JSON value; only a refused request may send one")
 	}
 	return nil
 }
@@ -96,12 +96,13 @@ func checkReplays(method string, others cast) error {
 
 var fixtureTokenPattern = regexp.MustCompile(`eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*`)
 
-var credentialBoundaries = []string{"Authentication/", "AuthenticationBranch/"}
+var credentialBoundaries = []string{"Authentication/", "AuthenticationBranch/", "AuthzProxyProxyAdminCheck/"}
 
 // lintRequestCredentials requires every fixture token to verify against the checked-in JWKS, each claim set to be
-// signed by one key only, and every golden request except 401 cases to send a user token. The shared middleware
-// boundary (credentialBoundaries) sends missing, malformed and bad credentials on purpose, so its 401 tokens may fail
-// to verify and its cases need no bearer token.
+// signed by one key only, and every golden request except 401 cases to send a user token. The credential boundaries
+// (credentialBoundaries: the shared middleware, and the Oathkeeper callback that sends its own opaque secret) send
+// missing, malformed or non-JWT credentials on purpose, so their 401 tokens may fail to verify and their cases need no
+// user bearer token.
 func lintRequestCredentials(root string) ([]string, error) {
 	keys, err := readFixtureKeys(filepath.Join(root, "authentication.jwks.json"))
 	if err != nil {
@@ -123,6 +124,17 @@ func lintRequestCredentials(root string) ([]string, error) {
 			return strings.HasPrefix(name, prefix)
 		})
 		refused := strings.HasPrefix(path.Base(path.Dir(name)), "401_")
+		if name == "journeys/cast.json" {
+			var tokens map[string]string
+			if err := json.Unmarshal(contents, &tokens); err != nil {
+				return fmt.Errorf("decode %s: %w", name, err)
+			}
+			for _, who := range slices.Sorted(maps.Keys(tokens)) {
+				if _, err := parser.ParseWithClaims(tokens[who], jwt.MapClaims{}, keyFunc); err != nil {
+					problems = append(problems, fmt.Sprintf("%s: %s's token does not verify: %v", name, who, err))
+				}
+			}
+		}
 		for _, raw := range fixtureTokenPattern.FindAllString(string(contents), -1) {
 			if boundary && refused {
 				continue
@@ -166,7 +178,9 @@ func lintRequestCredentials(root string) ([]string, error) {
 				"%s sends no bearer token; sign one and put it in request.http",
 				name,
 			))
-		} else if _, err := parser.ParseWithClaims(raw, claims, keyFunc); err == nil && claims["type"] != "user" {
+		} else if _, err := parser.ParseWithClaims(raw, claims, keyFunc); err != nil {
+			problems = append(problems, fmt.Sprintf("%s: bearer token does not verify: %v", name, err))
+		} else if claims["type"] != "user" {
 			problems = append(problems, fmt.Sprintf(
 				"%s sends a %v token; golden cases send user or guest tokens",
 				name,
@@ -201,8 +215,6 @@ func readFixtureKeys(file string) (map[string]*rsa.PublicKey, error) {
 	return keys, nil
 }
 
-var sessionCookiePattern = regexp.MustCompile(`(?m)^Cookie:.*\btadoku_session=([^;\s]+)`)
-
 // lintSessionCookies requires the journey seed behind every synthetic session cookie to store the cookie's SHA-256
 // hex digest and name the raw value in a Test safety comment.
 func lintSessionCookies(root string) ([]string, error) {
@@ -212,17 +224,21 @@ func lintSessionCookies(root string) ([]string, error) {
 		if len(parts) != 4 || parts[0] != "journeys" || parts[3] != "request.http" {
 			return nil
 		}
-		match := sessionCookiePattern.FindSubmatch(contents)
-		if match == nil {
+		request, err := http.ReadRequest(bufio.NewReader(bytes.NewReader(contents)))
+		if err != nil {
+			return fmt.Errorf("%s: parse request: %w", name, err)
+		}
+		session, err := request.Cookie("tadoku_session")
+		if err != nil {
 			return nil
 		}
-		cookie := string(match[1])
+		cookie := session.Value
 		seedName := path.Join(parts[0], parts[1], "setup.sql")
 		seed, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(seedName)))
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
-		if !bytes.Contains(seed, []byte(sha256Hex(cookie))) {
+		if !bytes.Contains(sqlCommentPattern.ReplaceAll(seed, nil), []byte(sha256Hex(cookie))) {
 			problems = append(problems, fmt.Sprintf(
 				"%s sends session cookie %s, but %s does not seed its SHA-256 hex digest",
 				name,
@@ -297,3 +313,16 @@ func sha256Hex(value string) string {
 	sum := sha256.Sum256([]byte(value))
 	return hex.EncodeToString(sum[:])
 }
+
+// checkPrimarySeed refuses a scenario seed for the primary role that names a test tenant: the primary role stands in
+// for tadoku/prod, so test-tenant SQL belongs in setup.<role>.sql, where SeedTenant binds that role's tenant.
+func checkPrimarySeed(seed []byte) error {
+	for _, literal := range sqlStringPattern.FindAllSubmatch(sqlCommentPattern.ReplaceAll(seed, nil), -1) {
+		if _, err := tenant.ParseTestTenant(string(literal[1])); err == nil {
+			return fmt.Errorf("names test tenant %s; put its SQL in setup.<role>.sql", literal[1])
+		}
+	}
+	return nil
+}
+
+var sqlStringPattern = regexp.MustCompile(`'([^']*)'`)

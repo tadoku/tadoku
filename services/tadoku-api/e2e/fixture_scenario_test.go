@@ -2,11 +2,13 @@ package e2e_test
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"maps"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -167,6 +169,18 @@ func runScenarioJourneyWithSetup(
 // primary tenant alone. It gives each relationship row to the tenant standing in for the row's fixture tenant.
 func (s *fixtureScenario) seedFixtures(t *testing.T, setup map[string][]string, finalize, relationshipFiles []string) {
 	t.Helper()
+	for _, file := range append(slices.Clone(setup[primaryRole]), finalize...) {
+		contents, err := os.ReadFile(file)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := checkPrimarySeed(contents); err != nil {
+			t.Fatalf("%s %v", file, err)
+		}
+	}
 	relationships := map[string][]fixtureRelationship{}
 	for _, file := range relationshipFiles {
 		rows, err := readRelationships(file)

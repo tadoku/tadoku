@@ -14,7 +14,7 @@ const tenantlessSeedKeysSQL = `select i.indexrelid::regclass::text
 	join pg_attribute a on a.attrelid = i.indrelid and a.attname = 'tenant'
 	where i.indisunique
 		and i.indrelid::regclass::text = any($1)
-		and not a.attnum = any(i.indkey)
+		and not a.attnum = any((i.indkey::int2[])[0:i.indnkeyatts - 1])
 	order by 1`
 
 // TestSeedTablesKeyUniqueIndexesByTenant fails when a table the seeding login may write has a unique index without
@@ -62,7 +62,10 @@ func TestSeedTablesKeyUniqueIndexesByTenant(t *testing.T) {
 
 		_, err := tx.Exec(t.Context(), `create table lint_probe (
 				tenant text not null default current_setting('tadoku.tenant'),
-				id uuid not null unique
+				id uuid not null,
+				code text not null,
+				constraint lint_probe_covering unique (id) include (tenant),
+				constraint lint_probe_keyed unique (tenant, code)
 			);
 			alter table lint_probe enable row level security;
 			create policy tenant_isolation on lint_probe
@@ -71,8 +74,12 @@ func TestSeedTablesKeyUniqueIndexesByTenant(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if keys := tenantlessKeys(t.Context(), tx); !slices.Contains(keys, "lint_probe_id_key") {
-			t.Errorf("tenantless unique key on a seedable table not reported; got %v", keys)
+		keys := tenantlessKeys(t.Context(), tx)
+		if !slices.Contains(keys, "lint_probe_covering") {
+			t.Errorf("unique key that only includes tenant as a payload column not reported; got %v", keys)
+		}
+		if slices.Contains(keys, "lint_probe_keyed") {
+			t.Errorf("unique key on (tenant, code) reported; got %v", keys)
 		}
 		return errRollback
 	})

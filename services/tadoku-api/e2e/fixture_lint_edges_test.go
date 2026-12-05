@@ -1,0 +1,109 @@
+package e2e_test
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/golang-jwt/jwt/v4"
+)
+
+func TestFixtureLintEdgeCases(t *testing.T) {
+	signer := newLintSigner(t)
+	reader := signer.sign(t, "kid-a", jwt.MapClaims{"sub": "11111111-1111-4111-8111-111111111111", "type": "user"})
+	jwks := signer.jwks(t)
+	casts := map[string]string{}
+	for _, who := range castMembers {
+		casts[string(who)] = reader
+	}
+	casts[string(user2)] = "broken"
+	brokenCast, err := json.Marshal(casts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	accounts := "insert into users (id) values ('11111111-1111-4111-8111-111111111111');\n"
+	cookie := "c2Vzc2lvbg"
+	lowerCookieRequest := "POST /identity/logout HTTP/1.1\nHost: api.test\ncookie: tadoku_session=" + cookie + "\n\n"
+	baseline := strings.TrimPrefix(productionAdmin.Subject, "user:")
+
+	checkFixtureRuleCases(t, []fixtureRuleCase{
+		{
+			name:    "unparsable bearer token",
+			rule:    lintRequestCredentials,
+			allowed: map[string]string{"authentication.jwks.json": jwks},
+			violating: map[string]string{
+				"Op/200_broken/request.http": "GET /items HTTP/1.1\nAuthorization: Bearer broken\n\n",
+			},
+		},
+		{
+			name:      "cast value that is not a fixture token",
+			rule:      lintRequestCredentials,
+			allowed:   map[string]string{"authentication.jwks.json": jwks},
+			violating: map[string]string{"journeys/cast.json": string(brokenCast)},
+		},
+		{
+			name: "setup deletes cast accounts by another column",
+			rule: lintCastDeletes,
+			allowed: map[string]string{
+				"accounts.sql": accounts,
+				"Op/200_missing/setup.sql": "delete from users\nwhere id in ('99999999-9999-4999-8999-999999999999', " +
+					"'77777777-7777-4777-8777-777777777777');\n",
+			},
+			violating: map[string]string{
+				"Op/200_email/setup.sql": "delete from accounts where email = 'reader@example.test';\n",
+			},
+		},
+		{
+			name:    "order by inside a block comment",
+			rule:    lintVerifyOrder,
+			allowed: map[string]string{"journeys/J/01_one/verify.sql": "select 1 as one;\n"},
+			violating: map[string]string{
+				"journeys/J/02_commented/verify.sql": "select id from users /* order by id */;\n",
+				"journeys/J/03_values/verify.sql":    "values (2), (1);\n",
+			},
+		},
+		{
+			name: "lowercase cookie header and a digest only in a comment",
+			rule: lintSessionCookies,
+			violating: map[string]string{
+				"journeys/Commented/setup.sql": "-- Test safety: synthetic session (cookie " + cookie + ")\n" +
+					"-- " + sha256Hex(cookie) + "\nselect 1;\n",
+				"journeys/Commented/01_logout/request.http": lowerCookieRequest,
+			},
+		},
+		{
+			name:    "request writes a production baseline subject",
+			rule:    lintBaselineSubjects,
+			allowed: map[string]string{"Op/200_read/verify.json": `["` + baseline + `"]`},
+			violating: map[string]string{
+				"Op/204_grant/request.http": "PUT /authz/users/" + baseline + "/role HTTP/1.1\n\n",
+			},
+		},
+		{
+			name:      "role seed names the tenant column",
+			rule:      lintRoleSeedTenants,
+			allowed:   map[string]string{"Op/setup.other.sql": "insert into logs (id) values ('a');\n"},
+			violating: map[string]string{"Other/setup.other.sql": "insert into logs (tenant, id) values ('x', 'a');\n"},
+		},
+		{
+			name: "journey directory no test registers",
+			rule: lintJourneyRegistrations,
+			allowed: map[string]string{
+				"testdata/journeys/Known/01_read/request.http":  "GET / HTTP/1.1\n\n",
+				"testdata/journeys/Pathed/01_read/request.http": "GET / HTTP/1.1\n\n",
+				"known_test.go": "package e2e_test\n\nvar journey = \"Known\"\n" +
+					"var pathed = \"testdata/journeys/Pathed\"\n",
+			},
+			violating: map[string]string{"testdata/journeys/Orphan/01_read/request.http": "GET / HTTP/1.1\n\n"},
+			reported:  []string{"testdata/journeys/Orphan/"},
+		},
+		{
+			name:    "test source names a production baseline subject",
+			rule:    lintSourceBaselineSubjects,
+			allowed: map[string]string{"relationships_test.go": "package e2e_test\n\nvar s = \"" + baseline + "\"\n"},
+			violating: map[string]string{
+				"grant_test.go": "package e2e_test\n\nvar s = \"" + baseline + "\"\n",
+			},
+		},
+	})
+}

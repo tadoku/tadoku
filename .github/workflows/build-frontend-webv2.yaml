@@ -17,6 +17,10 @@ on:
       - "frontend/Dockerfile"
       - "frontend/scripts/publish-image.sh"
       - "frontend/.npmrc"
+
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build webv2
@@ -69,6 +73,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/')
+    permissions:
+      contents: read
+      packages: write
     defaults:
       run:
         working-directory: frontend
@@ -78,12 +85,15 @@ jobs:
 
       - name: Publish images
         env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE_NAME: ghcr.io/tadoku/tadoku/frontend-webv2
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" |
-            docker login ghcr.io -u tadoku --password-stdin
-          tags=(--tag "$GITHUB_SHA")
-          if [ "$GITHUB_REF" = refs/heads/main ]; then
-            tags+=(--tag latest --tag prod)
-          fi
-          ./scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" "${tags[@]}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u tadoku --password-stdin
+          ./scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"
+
+      # Only main moves latest and prod; other branches publish only the commit tag.
+      - name: Tag latest and prod
+        if: github.ref == 'refs/heads/main'
+        env:
+          IMAGE_NAME: ghcr.io/tadoku/tadoku/frontend-webv2
+        run: docker buildx imagetools create --tag "$IMAGE_NAME:latest" --tag "$IMAGE_NAME:prod" "$IMAGE_NAME:$GITHUB_SHA"

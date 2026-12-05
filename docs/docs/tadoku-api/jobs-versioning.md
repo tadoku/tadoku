@@ -17,8 +17,8 @@ failed row's payload unchanged.
 
 ## Define and register both versions
 
-Define whether v1 and v2 effects can overlap safely and how idempotency works
-across them.
+Keep the v1 handler intact. Define whether v1 and v2 effects can overlap safely
+and how idempotency works across them.
 
 **Gate:** both versions can be processed, replay behavior is understood, and
 supported producer and worker rollback versions have been identified.

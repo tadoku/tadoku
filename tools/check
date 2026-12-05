@@ -67,6 +67,7 @@ export -f unchanged
 
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
+run tools/ci/check_repo_rules.py
 run tools/ci/check_dev_cli_version.sh
 run node --test tools/ci/commands.test.mjs
 if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$|/feature-flags/registry\.gen\.ts$'; then
@@ -87,6 +88,7 @@ run python3 tools/ci/configcontract/check.py
 run python3 tools/ci/configcontract/self_check.py
 if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_pr_diff_test.sh
+  run tools/ci/check_repo_rules_test.py
   run tools/check_test.sh
   run tools/check_parity_test.py
   run tools/ci/check_file_sizes_test.sh

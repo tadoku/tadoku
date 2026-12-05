@@ -26,6 +26,11 @@ jobs:
           tools/ci/check_dev_cli_version_test.sh
           tools/ci/check_dev_cli_version.sh
 
+      - name: Check repository-wide rules
+        run: |
+          tools/ci/check_repo_rules_test.py
+          tools/ci/check_repo_rules.py
+
       - name: Smoke-test the commands whose help replaced documentation
         run: node --test tools/ci/commands.test.mjs
 

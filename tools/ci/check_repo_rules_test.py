@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Runs tools/ci/check_repo_rules.py against throwaway trees: one violating and one allowed case per rule."""
+
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+SCRIPT = Path(__file__).resolve().parent / "check_repo_rules.py"
+TLA = "services/tadoku-api/spec/tla"
+RAPID_TEST = '''go_test(
+    name = "authz_test",
+    args = ["-rapid.nofailfile"],
+    tags = ["no-cache", "race"],
+    deps = ["@net_pgregory_rapid//:rapid"],
+)
+'''
+WORKFLOW = '''jobs:
+  build:
+    services:
+      postgres:
+        image: postgres:17@sha256:aa
+    steps:
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10.10.0
+'''
+BASE = {
+    "services/tadoku-api/cmd/tadoku-api/main.go": "package main\n",
+    "services/tadoku-api/features/logs/logs.go": "package logs\n",
+    "services/token-reflector/main.go": "package main\n",
+    "services/tadoku-email/package.json": "{}\n",
+    "tools/ci/gopolicy/main.go": "package main\n",
+    "scripts/dev/seed-db.sh": 'kubectl --context "$KUBE_CONTEXT" get pods\nrequire_cmd kubectl\n'
+                              "printf 'kubectl is required\\n' >&2\n# kubectl get pods\n",
+    "scripts/dev/bootstrap-gitops-secrets.sh": "kube() { kubectl --context homelab-talos-dev \"$@\"; }\n"
+                                               "kube get secret x >/dev/null 2>&1\njq 'length > 0' <<<\"$x\"\n",
+    "infra/dev/kubeconfig.sh": 'KUBECONFIG="$tmp" kubectl config use-context dev\ncommand -v kubectl\n',
+    ".dev/tenant.yaml": "env:\n  - name: FIXTURE_PASSWORD\n    valueFrom:\n      secretKeyRef:\n        name: x\n"
+                        "  - name: TENANT\n    value: tadoku/x\n",
+    "package.json": '{"packageManager": "pnpm@10.10.0"}\n',
+    "frontend/package.json": '{"packageManager": "pnpm@10.10.0+sha512.abc", "pnpm": {"patchedDependencies": '
+                             '{"react-dom@18.2.0": "patches/react-dom@18.2.0.patch"}}}\n',
+    "frontend/patches/react-dom@18.2.0.patch": "diff\n",
+    "frontend/pnpm-lock.yaml": "packages:\n  react-dom@18.2.0:\n    resolution: {}\n",
+    "frontend/apps/webv3/Dockerfile": "RUN corepack prepare pnpm@10.10.0 --activate\n",
+    "renovate.json": '{"constraints": {"pnpm": "10.10.0"}}\n',
+    ".github/workflows/build-bazel.yaml": WORKFLOW,
+    ".github/workflows/race-bazel.yaml": WORKFLOW,
+    "services/tadoku-api/features/authz/BUILD.bazel": RAPID_TEST,
+    "tools/ci/setup/BUILD.bazel": 'sh_test(\n    name = "policies_test",\n    tags = ["external", "no-cache"],\n)\n',
+    f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\nVARIABLES\n    state,  \\* jobs.state\n    leaseAt \\* lease\n\nInit == TRUE\n====\n",
+    f"{TLA}/Jobs.cfg": "INIT Init\n",
+    f"{TLA}/Jobs_large.cfg": "INIT Init\n",
+    f"{TLA}/BUILD.bazel": 'load(":tlc.bzl", "tlc_test")\n\ntlc_test(\n    name = "jobs_test",\n    config = "Jobs.cfg",\n'
+                          '    spec = "Jobs.tla",\n)\n\ntlc_test(\n    name = "jobs_large_test",\n'
+                          '    config = "Jobs_large.cfg",\n    spec = "Jobs.tla",\n    tags = ["manual"],\n)\n',
+}
+CASES = [
+    # (want, name, changes, expected message fragment)
+    ("pass", "the base tree", {}, ""),
+    ("fail", "a new Go backend under services", {"services/search/main.go": "package main\n"}, "backend"),
+    ("fail", "a new non-Go service", {"services/notifier/package.json": "{}\n"}, "backend"),
+    ("pass", "a new tool binary", {"tools/ci/newcheck/main.go": "package main\n"}, ""),
+    ("fail", "kubectl without a context", {"scripts/dev/x.sh": "kubectl -n tdk-dev-data get pods\n"}, "--context"),
+    ("fail", "kubectl in a pipeline without a context",
+     {"tools/x.sh": 'pods=$(kubectl get pods | wc -l)\n'}, "--context"),
+    ("fail", "kubectl in the Makefile without a context", {"Makefile": "dev:\n\tkubectl apply -k k8s/dev/base\n"},
+     "--context"),
+    ("pass", "kubectl through a helper or with a context",
+     {"scripts/dev/x.sh": 'kube() { kubectl --context homelab-talos-dev "$@"; }\nkube get pods\n'}, ""),
+    ("fail", "production host in a development script",
+     {"scripts/dev/x.sh": "curl https://api.tadoku.app/health\n"}, "production"),
+    ("fail", "production namespace in a development script", {"scripts/dev/x.sh": "ns=tdk-prod-data\n"}, "production"),
+    ("fail", "PlanetScale in a development script", {"scripts/dev/x.sh": "pscale branch list\n"}, "production"),
+    ("pass", "fixture email on the production domain", {"scripts/dev/x.sh": "email=dev@tadoku.app\n"}, ""),
+    ("fail", "pnpm version differs in a Dockerfile",
+     {"frontend/apps/webv3/Dockerfile": "RUN corepack prepare pnpm@10.11.0 --activate\n"}, "pnpm"),
+    ("fail", "pnpm version differs in a workflow",
+     {".github/workflows/x.yaml": WORKFLOW.replace("10.10.0", "10.9.0")}, "pnpm"),
+    ("fail", "pnpm version differs in Renovate", {"renovate.json": '{"constraints": {"pnpm": "10.9.0"}}\n'}, "pnpm"),
+    ("fail", "pnpm version differs in a packageManager", {"package.json": '{"packageManager": "pnpm@9.0.0"}\n'}, "pnpm"),
+    ("fail", "patch without a patchedDependencies entry", {"frontend/patches/left-pad@1.0.0.patch": "diff\n"}, "patch"),
+    ("fail", "patchedDependencies entry without its patch", {"frontend/patches/react-dom@18.2.0.patch": None}, "patch"),
+    ("fail", "patched version missing from the lockfile",
+     {"frontend/pnpm-lock.yaml": "packages:\n  react-dom@18.3.0:\n    resolution: {}\n"}, "patch"),
+    ("fail", "property-test target without no-cache",
+     {"services/tadoku-api/features/authz/BUILD.bazel": RAPID_TEST.replace('"no-cache", ', "")}, "no-cache"),
+    ("fail", "property-test target without -rapid.nofailfile",
+     {"services/tadoku-api/features/authz/BUILD.bazel": RAPID_TEST.replace('"-rapid.nofailfile"', "")},
+     "nofailfile"),
+    ("fail", "no-cache go_test without property tests",
+     {"services/tadoku-api/features/logs/BUILD.bazel": 'go_test(\n    name = "logs_test",\n    tags = ["no-cache"],\n)\n'},
+     "no-cache"),
+    ("fail", "TLC configuration without a target", {f"{TLA}/Jobs_replay.cfg": "INIT Init\n"}, "tlc_test"),
+    ("fail", "TLC configuration with two targets",
+     {f"{TLA}/BUILD.bazel": BASE[f"{TLA}/BUILD.bazel"].replace("Jobs_large.cfg", "Jobs.cfg")}, "tlc_test"),
+    ("fail", "TLC run by a raw sh_test",
+     {f"{TLA}/BUILD.bazel": BASE[f"{TLA}/BUILD.bazel"] + 'sh_test(\n    name = "raw",\n    srcs = ["tlc_test.sh"],\n)\n'},
+     "tlc_test"),
+    ("fail", "PlusCal algorithm", {f"{TLA}/Jobs.tla": BASE[f"{TLA}/Jobs.tla"].replace(
+        "Init == TRUE", "(* --algorithm jobs\nbegin skip; end algorithm; *)\nInit == TRUE")}, "PlusCal"),
+    ("fail", "clock variable", {f"{TLA}/Jobs.tla": BASE[f"{TLA}/Jobs.tla"].replace("leaseAt", "clock")}, "clock"),
+    ("fail", "race workflow service image differs",
+     {".github/workflows/race-bazel.yaml": WORKFLOW.replace("sha256:aa", "sha256:bb")}, "image"),
+    ("fail", "bootstrap writes a key to a file",
+     {"scripts/dev/bootstrap-gitops-secrets.sh": 'openssl genrsa 2048 > "$dir/key.pem"\n'}, "bootstrap"),
+    ("fail", "bootstrap tees a key", {"scripts/dev/bootstrap-gitops-secrets.sh": "openssl genrsa 2048 | tee key.pem\n"},
+     "bootstrap"),
+    ("fail", "literal password in a .dev task",
+     {".dev/tenant.yaml": "env:\n  - name: FIXTURE_PASSWORD\n    value: hunter2\n"}, "secretKeyRef"),
+]
+
+
+def run(tree):
+    return subprocess.run([sys.executable, str(SCRIPT), tree], capture_output=True, text=True)
+
+
+def main():
+    failures = 0
+    for want, name, changes, fragment in CASES:
+        with tempfile.TemporaryDirectory() as tree:
+            for path, content in {**BASE, **changes}.items():
+                target = Path(tree, path)
+                if content is None:
+                    target.unlink(missing_ok=True)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content)
+            subprocess.run(["git", "init", "-q", tree], check=True)
+            result = run(tree)
+            got = "pass" if result.returncode == 0 else "fail"
+            output = result.stdout + result.stderr
+            if got != want or (want == "fail" and fragment not in output):
+                print(f"FAIL: {name}: got {got}, want {want} mentioning {fragment!r}\n{output}")
+                failures += 1
+    print("check_repo_rules: all cases pass" if not failures else f"check_repo_rules: {failures} failing cases")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

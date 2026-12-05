@@ -132,6 +132,8 @@ STEPS = {
     "verify-dev-base.yaml verify: Run real-image migration, ownership and frontend E2E @061db9b2": "ci-only: image build",
     "verify-docs.yaml verify: Check descriptions, repository paths and links @83ba46d4": [
         "node --test docs/scripts/docs-check.test.mjs"],
+    "verify-file-sizes.yaml verify: Check repository-wide rules @9c8cf2fa": [
+        "tools/ci/check_repo_rules_test.py", "tools/ci/check_repo_rules.py"],
     "verify-file-sizes.yaml verify: Reject handwritten files over the size limit @4ef1bc97": ["tools/ci/check_file_sizes.sh"],
     "verify-file-sizes.yaml verify: Reject long added Go lines, stray plan, notes or media files and stale TLA+ models @4d636045": [
         "tools/ci/check_pr_diff_test.sh", "tools/check_test.sh", "tools/check_parity_test.py",

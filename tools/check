@@ -98,10 +98,11 @@ if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_
   run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)"'
   run python3 tools/ci/check_bazel_publish.py --evidence-dir '"$(mktemp -d)"'
 fi
-if has '^\.github/|^tools/ci/(actionlint\.sh|workflowpolicy)'; then
+if has '^\.github/|^tools/ci/(actionlint\.sh|workflowpolicy)|^scripts/webv3-release-gate'; then
   run tools/ci/actionlint.sh
-  run node --test tools/ci/workflowpolicy.test.mjs
+  run node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
   run node tools/ci/workflowpolicy.mjs
+  run scripts/webv3-release-gate_test.sh
 fi
 run node --test docs/scripts/docs-check.test.mjs
 # Selects the Bazel build, as build-bazel.yaml's paths filter does; the OpenAPI drift check runs there too.

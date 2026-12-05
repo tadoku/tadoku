@@ -165,8 +165,10 @@ STEPS = {
     "verify-workflows.yaml verify: Install locked YAML parser dependencies @ec5cf318": [
         "pnpm install --frozen-lockfile --ignore-scripts"],
     "verify-workflows.yaml verify: Lint workflows with pinned actionlint and shellcheck @519493cb": ["tools/ci/actionlint.sh"],
-    "verify-workflows.yaml verify: Check the workflow security and release policy @38748b63": [
-        "node --test tools/ci/workflowpolicy.test.mjs", "node tools/ci/workflowpolicy.mjs"],
+    "verify-workflows.yaml verify: Check the workflow security and release policy @ff354033": [
+        "node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs", "node tools/ci/workflowpolicy.mjs"],
+    "verify-workflows.yaml verify: Test that the Webv3 release gate outputs a digest only after a passing suite @0ad0f032": [
+        "scripts/webv3-release-gate_test.sh"],
     "verify-ops-scripts.yaml test: Run each scripts/ops test against disposable services @5465bf26": [
         'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'],
 }

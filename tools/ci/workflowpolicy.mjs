@@ -1,6 +1,6 @@
 // Checks the GitHub Actions workflows' security and release rules. Each finding names its rule ID.
 // Run: node tools/ci/workflowpolicy.mjs [workflow directory, default .github/workflows]
-// Needs `pnpm install` in frontend/ for the YAML parser. Tests: node --test tools/ci/workflowpolicy.test.mjs
+// Needs `pnpm install` in frontend/ for the YAML parser. Tests: node --test tools/ci/workflowpolicy*.test.mjs
 //
 // ops-1    verify-bazel-wrapper.yaml runs on every pull request, so a new hosted runner image is caught on the next one.
 // ops-2    build-bazel.yaml regenerates the OpenAPI bundle and Go code unconditionally and fails on a diff.
@@ -41,13 +41,13 @@ const PACKAGE_WRITERS = new Set([
 const PROD_BRANCH_JOBS = new Set(['pr-branch-called-deploy.yaml deploy', 'pr-branch-called-teardown.yaml teardown', 'pr-branch-reconcile.yaml reconcile'])
 const MAIN = "github.ref == 'refs/heads/main'"
 // A dev command anywhere on a script line; echo, printf and comment lines are prose.
-const DEV = /\bdev\s+([a-z-]+)((?:(?!\bdev\s+[a-z-]).)*)/g
+const DEV = /(?<![\w.-])dev\s+([a-z-]+)((?:(?!(?<![\w.-])dev\s+[a-z-]).)*)/g
 const PROSE = /^(#|echo\b|printf\b)/
 // Actions allowed in workflows reachable from pull_request_target; none of them saves a cache when configured as
 // ops-88 requires.
 const PR_TARGET_ACTIONS = new Set(['actions/checkout', 'actions/setup-go', 'bazel-contrib/setup-bazel', 'docker/login-action'])
 const PUSH =
-  /\bdocker\s+(?:image\s+)?push\b|\bimagetools\s+create\b|publish-image\.sh|\bbazel\s+run\b.*\bpush|\b(?:docker|buildx)\s+(?:buildx\s+)?(?:build|bake)\b.*(?:--push\b|type=registry|push=true)/
+  /\bdocker\s+(?:image\s+)?push\b|\bimagetools\s+create\b|(?:^|[;&|(]|\$\()\s*\S*publish-image\.sh\b|\bbazel\s+run\b.*\bpush|\b(?:docker|buildx)\s+(?:buildx\s+)?(?:build|bake)\b.*(?:--push\b|type=registry|push=true)/m
 const RELEASE_TAG = /(?::|--tag[ =]+)["']?(?:latest|prod)\b/
 const PROD_TAG = /(?::|--tag[ =]+)["']?prod\b/
 
@@ -95,7 +95,8 @@ for (const file of prTarget) {
     if (local) prTarget.add(local)
   }
 }
-const SECRET = /\bsecrets\b|\bgithub\.token\b/
+// A secret, the job token or the whole github context, which holds the token.
+const SECRET = /\bsecrets\s*[.[]|\bgithub\.token\b|toJSON\(\s*(?:secrets|github)\s*\)/i
 
 for (const [file, wf] of Object.entries(workflows)) {
   if (/toJSON\(\s*secrets\s*\)/i.test(sources[file])) fail(file, 'ops-89', 'never pass all secrets with toJSON(secrets)')
@@ -127,9 +128,18 @@ for (const [file, wf] of Object.entries(workflows)) {
         Object.values({ ...wf.env, ...job.env, ...step.env }).some((value) => /^(latest|prod)$/.test(text(value)) || RELEASE_TAG.test(text(value)))
       const onMain = (mainOnlyIf(step.if) || mainOnly(wf, name)) && !prTarget.has(file)
       if (pushes(step) && release && !onMain) fail(at, 'ops-9', `push latest, prod or release images only under if: ${MAIN}`)
-      // Off main, only the immutable commit tag.
-      const tags = [...script(step).matchAll(/(?:--tag|-t)[ =]+(\S+)/g)].map((m) => m[1].replace(/^["']|["']$/g, ''))
-      if (pushes(step) && !onMain && tags.some((tag) => !/^\$\{?GITHUB_SHA\}?$|:\$\{?GITHUB_SHA\}?$/.test(tag))) {
+      // Off main, only the immutable commit tag: every --tag/-t, docker tag or push target and with.tags entry names
+      // it, and no latest or prod word appears anywhere in the step.
+      const unquote = (ref) => ref.replace(/^["']|["']$/g, '')
+      const refs = [
+        ...[...script(step).matchAll(/(?:--tag|-t)[ =]+(\S+)/g)].map((m) => m[1]),
+        ...[...script(step).matchAll(/\bdocker\s+(?:image\s+)?push\s+(\S+)/g)].map((m) => m[1]),
+        ...[...script(step).matchAll(/\bdocker\s+(?:image\s+)?tag\s+\S+\s+(\S+)/g)].map((m) => m[1]),
+        ...text(step.with?.tags).split(/[\n,]/).map((tag) => tag.trim()).filter(Boolean),
+      ].map(unquote)
+      const commit = /(^|:)(\$\{?GITHUB_SHA\}?|\$\{\{\s*github\.sha\s*\}\})$/
+      const words = script(step) + text(step.with) + text(step.env)
+      if (pushes(step) && !onMain && (refs.some((ref) => !commit.test(ref)) || /\b(latest|prod)\b/.test(words))) {
         fail(at, 'ops-9', 'off main, push only the commit tag "$GITHUB_SHA"')
       }
       if (pushes(step) && !writesPackages(perms)) fail(at, 'ops-150', 'publishes an image outside the allowlisted publishing jobs')
@@ -145,9 +155,12 @@ if (!wrapper || !triggers(wrapper).includes('pull_request') || Object.keys(wrapp
 for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const strict = (x) => !x.if && !x['continue-on-error']
   const runs = jobs(wrapper ?? {}).some(
-    ([, job]) => strict(job) && steps(job).some((s) => strict(s) && text(s.run).includes(`tools/ci/${check}`) && !text(s.run).includes('||')),
+    ([, job]) =>
+      strict(job) &&
+      /^(ubuntu|macos|windows)-/.test(text(job['runs-on'])) &&
+      steps(job).some((s) => strict(s) && text(s.run).includes(`tools/ci/${check}`) && !text(s.run).includes('||')),
   )
-  if (!runs) fail('verify-bazel-wrapper.yaml', 'ops-1', `run tools/ci/${check} in a step and job with no if or continue-on-error`)
+  if (!runs) fail('verify-bazel-wrapper.yaml', 'ops-1', `run tools/ci/${check} on a GitHub-hosted runner, in a step and job with no if, || or continue-on-error`)
 }
 
 // ops-2
@@ -169,14 +182,15 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const wf = workflows['build-frontend-webv3.yaml'] ?? { jobs: {} }
   const promote = wf.jobs.promote ?? {}
   const decided = steps(promote).findIndex(
-    (s) => !s.if && !s['continue-on-error'] && /\$TESTED != "\$CANDIDATE"/.test(text(s.run)) && /exit 1/.test(text(s.run)),
+    (s) => !s.if && !s['continue-on-error'] && /\$TESTED != "\$CANDIDATE"/.test(text(s.run)) && /^\s*exit 1\b/m.test(text(s.run)),
   )
   // Every gate step up to the one that outputs tested_digest must fail the job when it fails.
   const gate = wf.jobs.gate ?? {}
   const verify = /steps\.([\w-]+)\.outputs/.exec(text(gate.outputs?.tested_digest))?.[1]
   const last = steps(gate).findIndex((s) => s.id === verify)
   const lenient = (x) => x['continue-on-error'] || /\b(always|failure|cancelled)\(/.test(condition(x.if))
-  if (last < 0 || lenient(gate) || steps(gate).slice(0, last + 1).some((st) => st.if || st['continue-on-error'])) {
+  const swallowed = (st) => st.if || st['continue-on-error'] || /webv3-release-gate\.sh.*\|\|/.test(script(st))
+  if (last < 0 || lenient(gate) || steps(gate).slice(0, last + 1).some(swallowed)) {
     fail('build-frontend-webv3.yaml gate', 'ops-10', 'output tested_digest from a step, and let no step up to it be skipped or continue after a failure')
   }
   if (!steps(promote).some((st) => pushes(st) && PROD_TAG.test(script(st) + text(st.with)))) {
@@ -184,7 +198,8 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   }
   for (const [name, job] of jobs(wf)) {
     for (const [index, step] of steps(job).entries()) {
-      if (!pushes(step) || !PROD_TAG.test(script(step) + text(step.with))) continue
+      const prodEnv = Object.values({ ...wf.env, ...job.env, ...step.env }).some((value) => text(value) === 'prod' || PROD_TAG.test(text(value)))
+      if (!pushes(step) || !(PROD_TAG.test(script(step) + text(step.with)) || prodEnv)) continue
       const ok =
         name === 'promote' &&
         needs(promote).includes('gate') &&
@@ -286,8 +301,9 @@ for (const target of prTarget) {
   if (wf?.jobs?.gate && (!mainOnly(wf, 'gate') || triggers(wf).includes('pull_request_target'))) {
     fail('build-frontend-webv3.yaml gate', 'ops-145', `run only on main: needs a job whose if has ${MAIN}, with no status function`)
   }
-  if (steps(wf?.jobs?.gate ?? {}).some((st) => /^actions\/checkout@/.test(st.uses ?? '') && (st.with?.ref ?? 'main') !== 'main')) {
-    fail('build-frontend-webv3.yaml gate', 'ops-145', "check out the workflow's own main commit; no other ref")
+  const own = (ref) => ref === undefined || /^\$\{\{\s*github\.sha\s*\}\}$/.test(ref)
+  if (steps(wf?.jobs?.gate ?? {}).some((st) => /^actions\/checkout@/.test(st.uses ?? '') && !own(st.with?.ref))) {
+    fail('build-frontend-webv3.yaml gate', 'ops-145', "check out the workflow's own commit: no ref, or ref: ${{ github.sha }}")
   }
 }
 

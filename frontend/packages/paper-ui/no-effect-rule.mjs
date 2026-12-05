@@ -84,7 +84,10 @@ function scan(node, found, nested = false, helper = undefined) {
     return found
   }
   if (node.type === 'CallExpression' && subscriptions.has(calleeName(node.callee))) found.calls.push(node)
-  if (helper && !nested && node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === helper) {
+  // Where the effect runs a named helper: a call of it, or a call that takes it as a callback, except a subscribing
+  // call, whose own subscription owns what the helper starts.
+  if (helper && !nested && node.type === 'CallExpression' && ((node.callee.type === 'Identifier' && node.callee.name === helper) ||
+    (!subscriptions.has(calleeName(node.callee)) && node.arguments.some(arg => arg.type === 'Identifier' && arg.name === helper)))) {
     (found.invocations ??= []).push(node)
   }
   if (node.type === 'ReturnStatement' && !nested) found.returns.push(node)
@@ -114,11 +117,27 @@ function cleanedUp(call, calls, returns, callback) {
     if (functionTypes.has(current.type)) helper = current
   }
   if (!helper) return pathCleanedUp(call, calls, returns, callback)
-  // A helper defined in the effect subscribes where the effect calls it; passed elsewhere, such as to
-  // addEventListener, it subscribes later and its owner cleans up.
   const name = helperName(helper)
-  const invocations = name ? scan(callback.body, { calls: [], returns: [] }, false, name).invocations ?? [] : []
-  return invocations.every(invocation => pathCleanedUp(invocation, calls, returns, callback))
+  if (!name) {
+    // An inline callback of a subscribing call runs when that subscription fires, and its owner cleans up; any other,
+    // such as the callback of elements.forEach, runs where it is written.
+    const owner = helper.parent
+    if (owner?.type === 'CallExpression' && owner.arguments.includes(helper) && subscriptions.has(calleeName(owner.callee))) return true
+    return pathCleanedUp(helper, calls, returns, callback)
+  }
+  // A named helper subscribes where the effect runs it, and `return helper(...)` returns the unsubscribe function
+  // the helper returns.
+  const runs = scan(callback.body, { calls: [], returns: [] }, false, name).invocations ?? []
+  const returnsCall = returnedValue(helper) === call && calleeName(call.callee) === 'subscribe'
+  return runs.every(run => (returnsCall && returns.some(statement => unwrap(statement.argument) === run)) ||
+    pathCleanedUp(run, calls, returns, callback))
+}
+
+/** The expression a function returns directly: an expression body, or a single `return` statement's argument. */
+function returnedValue(fn) {
+  if (fn.body.type !== 'BlockStatement') return unwrap(fn.body)
+  const own = scan(fn.body, { calls: [], returns: [] }).returns
+  return own.length === 1 ? unwrap(own[0].argument) : undefined
 }
 
 /** Whether a cleanup return follows `node` on its path, with no bare exit between them. */

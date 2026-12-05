@@ -73,25 +73,9 @@ roles, Secret bootstrap, provider keys and rotation.
 
 ## Activation and bootstrap
 
-1. Obtain approval for provisioning.
-2. Inventory the canonical hosts and confirm there are no competing Ingresses
-   or HTTPRoutes. A conflicting route can keep serving another workload even
-   when these resources are healthy.
-3. Make sure `k8s/dev/base/` is on `main`, configure development repository
-   access for the Argo CD Application, then start a **full** sync.
-4. Once the namespaces and operator-generated Secrets exist, run the bootstrap.
-   The initial sync can wait at the Oathkeeper wave until it supplies the
-   runtime Secrets.
-5. Once the migration Jobs and base workloads are Healthy, seed.
-
-```sh
-bash scripts/dev/bootstrap-gitops-secrets.sh --approved-by <name>
-# Wait for migration Jobs and base workloads to become Healthy, then:
-make dev-seed
-```
-
-After activation, run the live acceptance gates listed under
-[Verification](#verification).
+`scripts/dev/activate-base.sh --help` covers first activation and rebuilds:
+approval, the competing-route inventory, the full sync, bootstrap, seed and the
+live acceptance gates.
 
 ## Data safety
 
@@ -105,8 +89,6 @@ After activation, run the live acceptance gates listed under
 - Database or namespace deletion is never an implicit setup or cleanup step.
   Inspect the exact resources and obtain explicit approval for any destructive
   operation. Never run namespace-wide deletion.
-- Any future rebuild of the environment needs its own data-disposition
-  decision. A previous deletion approval is not permission to erase later data.
 
 ## Verification
 

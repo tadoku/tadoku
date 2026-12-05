@@ -27,6 +27,12 @@ func TestAnalyzeCalls(t *testing.T) {
 			want:   []string{"uuid-outside-uuidx"},
 		},
 		{
+			name:   "uuid from a reader",
+			path:   "services/tadoku-api/app/api/x.go",
+			source: "package api\n\nimport \"github.com/google/uuid\"\n\nvar a, _ = uuid.NewRandomFromReader(nil)\n",
+			want:   []string{"uuid-outside-uuidx"},
+		},
+		{
 			name: "parsing a uuid",
 			path: "services/tadoku-api/app/api/x.go",
 			source: "package api\n\nimport \"github.com/google/uuid\"\n\n" +

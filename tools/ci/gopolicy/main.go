@@ -51,7 +51,7 @@ func check(root string, out io.Writer) error {
 				return err
 			}
 			fset := token.NewFileSet()
-			file, err := parser.ParseFile(fset, name, source, 0)
+			file, err := parser.ParseFile(fset, name, source, parser.ParseComments)
 			if err != nil {
 				return err
 			}

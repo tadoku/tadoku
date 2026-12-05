@@ -7,11 +7,12 @@ import (
 )
 
 var uuidGenerators = map[string]bool{
-	"New":             true,
-	"NewRandom":       true,
-	"NewString":       true,
-	"NewV7":           true,
-	"NewV7FromReader": true,
+	"New":                 true,
+	"NewRandom":           true,
+	"NewRandomFromReader": true,
+	"NewString":           true,
+	"NewV7":               true,
+	"NewV7FromReader":     true,
 }
 
 func analyzeCalls(rel string, file *ast.File) []finding {

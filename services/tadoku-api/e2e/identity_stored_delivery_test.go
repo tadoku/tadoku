@@ -318,7 +318,8 @@ func storedMessages(t *testing.T, tenantKey, template string) []storedMessage {
 	err = api.db.Pool.QueryRow(t.Context(), `select count(*),
 		count(*) filter (where payload::jsonb = jsonb_build_object('email_id', e.id::text))
 		from jobs j
-		join emails e on e.tenant = j.tenant and e.id::text = j.payload::jsonb->>'email_id'
+		join emails e on e.tenant = j.tenant
+		  and e.id::text = j.payload::jsonb->>'email_id'
 		where j.tenant = $1
 		  and j.task_type = 'email.send.v1'
 		  and e.template = $2`, tenantKey, template,

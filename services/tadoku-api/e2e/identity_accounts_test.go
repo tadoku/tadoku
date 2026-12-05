@@ -353,7 +353,8 @@ func TestIdentityV2SessionJourney(t *testing.T) {
 	var storedHash, passwordHash string
 	err = api.db.Pool.QueryRow(t.Context(), `select s.token_hash, a.password_hash
 		from sessions s
-		join accounts a on a.tenant = s.tenant and a.user_id = s.user_id
+		join accounts a on a.tenant = s.tenant
+		  and a.user_id = s.user_id
 		where s.tenant = $1
 		  and a.email_normalized = 'new@example.test'`, s.tenant(t, "identity-a").String(),
 	).Scan(&storedHash, &passwordHash)

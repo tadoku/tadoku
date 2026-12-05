@@ -153,7 +153,8 @@ func checkStoredRow(t *testing.T, tenantKey string, tc storedEmailCase, displayN
 	err := api.db.Pool.QueryRow(t.Context(), `select a.email, a.email_normalized, a.password_hash, a.created_at,
 		u.display_name
 		from accounts a
-		join users u on u.tenant = a.tenant and u.id = a.user_id
+		join users u on u.tenant = a.tenant
+		  and u.id = a.user_id
 		where a.tenant = $1
 		  and a.user_id = $2`, tenantKey, storedAccountID,
 	).Scan(&email, &normalized, &hash, &created, &name)

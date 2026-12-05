@@ -32,7 +32,8 @@ select exists(
 -- name: OfficialLeaderboard :many
 select logs.user_id, sum(coalesce(logs.computed_score, logs.score))::real as score
 from logs
-inner join users on users.id = logs.user_id and users.deleted_at is null
+inner join users on users.id = logs.user_id
+  and users.deleted_at is null
 where logs.eligible_official_leaderboard = true
   and logs.deleted_at is null
   and (logs.year = sqlc.narg('year')::smallint or sqlc.narg('year') is null)

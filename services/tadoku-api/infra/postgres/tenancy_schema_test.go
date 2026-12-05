@@ -31,8 +31,11 @@ func TestTenancySchemaGuard(t *testing.T) {
 				end as policy_expression
 			from pg_class c
 			join pg_namespace n on n.oid = c.relnamespace
-			left join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant' and not a.attisdropped
-			left join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum
+			left join pg_attribute a on a.attrelid = c.oid
+			  and a.attname = 'tenant'
+			  and not a.attisdropped
+			left join pg_attrdef d on d.adrelid = c.oid
+			  and d.adnum = a.attnum
 			where n.nspname = current_schema()
 				and c.relkind in ('r', 'p')
 				and c.relname not in ('tenants', 'tenant_overrides', 'languages', 'schema_migrations')

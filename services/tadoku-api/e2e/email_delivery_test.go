@@ -210,7 +210,8 @@ func TestEmailWorkerDelivery(t *testing.T) {
 					err := ownerPool.QueryRow(ctx,
 						`select e.status, j.state, j.attempts
 						from emails e
-						join jobs j on j.tenant = e.tenant and j.payload->>'email_id' = e.id::text
+						join jobs j on j.tenant = e.tenant
+						  and j.payload->>'email_id' = e.id::text
 						where e.id = $1`,
 						id).Scan(&status,
 						&state,

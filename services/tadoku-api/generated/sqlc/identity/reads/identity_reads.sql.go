@@ -14,7 +14,8 @@ import (
 const findAccount = `-- name: FindAccount :one
 select a.user_id, a.email, u.display_name, a.created_at
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.user_id = $1
   and a.state = 'active'
   and u.deleted_at is null
@@ -42,7 +43,8 @@ func (q *Queries) FindAccount(ctx context.Context, userID pgtype.UUID) (FindAcco
 const listAccounts = `-- name: ListAccounts :many
 select a.user_id, a.email, u.display_name, a.created_at
 from accounts a
-join users u on u.tenant = a.tenant and u.id = a.user_id
+join users u on u.tenant = a.tenant
+  and u.id = a.user_id
 where a.state = 'active'
   and u.deleted_at is null
   and a.user_id > $1::uuid

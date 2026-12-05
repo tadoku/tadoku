@@ -157,7 +157,8 @@ select
   count(distinct logs.language_code) as language_count
 from contests
 left join contest_logs on contest_logs.contest_id = contests.id
-left join logs on contest_logs.log_id = logs.id and logs.deleted_at is null
+left join logs on contest_logs.log_id = logs.id
+  and logs.deleted_at is null
 where contests.id = $1
 `
 

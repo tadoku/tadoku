@@ -16,7 +16,9 @@ func ownedRows(t *testing.T, db *testpostgres.Database, key string) map[string]s
 		select c.relname
 		from pg_class c
 		join pg_namespace n on n.oid = c.relnamespace
-		join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant' and not a.attisdropped
+		join pg_attribute a on a.attrelid = c.oid
+		  and a.attname = 'tenant'
+		  and not a.attisdropped
 		where n.nspname = current_schema()
 			and c.relkind in ('r', 'p')
 			and not starts_with(c.relname, 'tadoku_test_')

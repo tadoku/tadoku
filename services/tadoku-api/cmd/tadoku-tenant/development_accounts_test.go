@@ -507,7 +507,8 @@ func TestDevelopmentAccountsCanonicalAge(t *testing.T) {
 	err = db.Pool.QueryRow(t.Context(), `select a.created_at = canonical.created_at at time zone 'UTC'
 		and a.created_at < now() - interval '1 month'
 		from accounts a
-		join users canonical on canonical.tenant = 'tadoku/prod' and canonical.id = a.user_id
+		join users canonical on canonical.tenant = 'tadoku/prod'
+		  and canonical.id = a.user_id
 		where a.tenant = $1
 		  and a.user_id = $2`, developmentTenant, developmentReader).Scan(&sameAge)
 	if err != nil || !sameAge {

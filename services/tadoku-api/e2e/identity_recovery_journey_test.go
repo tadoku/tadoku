@@ -54,7 +54,8 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 			var held int
 			err := api.db.Pool.QueryRow(t.Context(), `select count(*)
 				from emails e
-				join jobs j on j.tenant = e.tenant and j.payload->>'email_id' = e.id::text
+				join jobs j on j.tenant = e.tenant
+				  and j.payload->>'email_id' = e.id::text
 				where e.tenant = 'tadoku/prod'
 				  and e.status = 'held'
 				  and j.state = 'completed'`).Scan(&held)

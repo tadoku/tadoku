@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -44,6 +46,9 @@ type readCursor struct {
 }
 
 func (s *ReadService) ListAccounts(ctx context.Context, query ListAccounts) (AccountPage, error) {
+	if !utf8.ValidString(query.Query) || strings.ContainsRune(query.Query, 0) {
+		return AccountPage{}, errx.NewInvalidInputError("account query must be valid UTF-8 without a NUL character")
+	}
 	if query.Limit <= 0 {
 		query.Limit = 100
 	}

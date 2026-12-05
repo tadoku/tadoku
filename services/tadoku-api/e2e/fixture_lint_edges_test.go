@@ -2,6 +2,7 @@ package e2e_test
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -133,8 +134,11 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 				"testdata/journeys/Valued/01_read/request.http":   "GET / HTTP/1.1\n\n",
 				"testdata/journeys/Repeated/01_read/request.http": "GET / HTTP/1.1\n\n",
 				"testdata/journeys/LocalRep/01_read/request.http": "GET / HTTP/1.1\n\n",
-				"BUILD.bazel": "go_test(\n    name = \"e2e_test\",\n    srcs = [\n" +
+				"BUILD.bazel": "go_library(\n    name = \"lib\",\n    srcs = [\"listed_test.go\"],\n)\n\n" +
+					"go_test(\n    name = \"e2e_test\",\n    srcs = [\n" +
+					"        # Keep [sorted]; \"commented_test.go\" is off.\n" +
 					"        \"dynamic_test.go\",\n        \"known_test.go\",\n" +
+					"        # \"commented_test.go\",\n" +
 					"        \"runners_test.go\",\n        \"shared_test.go\",\n    ],\n)\n",
 				"runners_test.go": "package e2e_test\n\nconst journeysDir = \"testdata/journeys\"\n\n" +
 					"func runJourney(t *testing.T, s *suite, name string, steps []step) {\n" +
@@ -156,7 +160,8 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 					"\trunJourney(t, s, repeated, steps)\n" +
 					"\tconst (\n\t\tlocalFirst = \"LocalRep\"\n\t\tlocalRepeated\n\t)\n" +
 					"\trunJourney(t, s, localRepeated, steps)\n" +
-					"\thelp(t)\n\tt.Run(\"valued\", valued)\n}\n\n" +
+					"\thelp(t)\n\tt.Run(\"valued\", valued)\n\tbodyless(t)\n}\n\n" +
+					"func bodyless(t *testing.T)\n\n" +
 					"func help(t *testing.T) { runJourney(t, s, \"Helped\", steps) }\n\n" +
 					"func valued(t *testing.T) { runJourney(t, s, \"Valued\", steps) }\n\nvar op = \"Orphan\"\n",
 			},
@@ -176,6 +181,13 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 					"func renamedTest(t *testing.T) { runJourney(t, s, \"Renamed\", steps) }\n",
 				"unbuilt_test.go": "package e2e_test\n\n" +
 					"func TestUnbuilt(t *testing.T) { runJourney(t, s, \"Unbuilt\", steps) }\n",
+				"testdata/journeys/Listed/01_read/request.http":    "GET / HTTP/1.1\n\n",
+				"testdata/journeys/Commented/01_read/request.http": "GET / HTTP/1.1\n\n",
+				"listed_test.go": "package e2e_test\n\n" +
+					"func TestListed(t *testing.T) { runJourney(t, s, \"Listed\", steps) }\n",
+				"commented_test.go": "package e2e_test\n\n" +
+					"func TestCommented(t *testing.T) { runJourney(t, s, \"Commented\", steps) }\n",
+				"fixture_lint_extra_test.go": "package e2e_test\n",
 			},
 			reported: []string{
 				"testdata/journeys/Orphan/",
@@ -183,6 +195,11 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 				"testdata/journeys/Unbuilt/",
 				"testdata/journeys/Renamed/",
 				"unbuilt_test.go is not in",
+				"testdata/journeys/Listed/",
+				"listed_test.go is not in",
+				"testdata/journeys/Commented/",
+				"commented_test.go is not in",
+				"fixture_lint_extra_test.go is not in",
 				"dynamic_test.go:7:",
 				"dynamic_test.go:9:",
 				"dynamic_test.go:10:",
@@ -199,4 +216,31 @@ func TestFixtureLintEdgeCases(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestJourneyRegistrationsReportInSourceOrder(t *testing.T) {
+	root := t.TempDir()
+	var source strings.Builder
+	source.WriteString("package e2e_test\n")
+	for _, name := range strings.Split("ABCDEFGH", "") {
+		source.WriteString("\nfunc Test" + name + "(t *testing.T) { runJourney(t, s, journey" + name + ", steps) }\n")
+	}
+	writeFixtures(t, root, map[string]string{
+		"BUILD.bazel":   "go_test(\n    name = \"e2e_test\",\n    srcs = [\"order_test.go\"],\n)\n",
+		"order_test.go": source.String(),
+	})
+	for range 20 {
+		_, _, problems, err := journeyRegistrations(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(problems) != 8 {
+			t.Fatalf("want one problem per Test function, got %q", problems)
+		}
+		for index, problem := range problems {
+			if line := ":" + strconv.Itoa(3+2*index) + ":"; !strings.Contains(problem, line) {
+				t.Fatalf("problems not in source order: %q", problems)
+			}
+		}
+	}
 }

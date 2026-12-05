@@ -9,7 +9,6 @@ import (
 	"go/token"
 	"go/types"
 	"io/fs"
-	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -343,7 +342,7 @@ func lintJourneyRegistrations(root string) ([]string, error) {
 // functions it names, in the test sources the e2e target compiles in root. It returns the journeys whose steps a
 // runner sends and the journeys only resetJourney names. A journey is the runner's first string parameter: a literal,
 // a constant, including one that repeats its group's previous values, or a concatenation of them. It reports every
-// call whose journey it cannot resolve.
+// call whose journey it cannot resolve. A reached call always runs: gopolicy's test-skip rule refuses t.Skip in tests.
 func journeyRegistrations(root string) (run, reset map[string]bool, problems []string, err error) {
 	files := token.NewFileSet()
 	sources, problems, err := testSources(files, root)
@@ -502,17 +501,18 @@ func lintSourceBaselineSubjects(root string) ([]string, error) {
 	return problems, nil
 }
 
-// reachedFunctions returns the package functions and methods a Test function reaches by naming them, starting with
-// the Test functions. Methods match by name alone.
+// reachedFunctions returns, in source order, the package functions and methods a Test function reaches by naming
+// them, starting with the Test functions. Methods match by name alone.
 func reachedFunctions(sources []*ast.File) []*ast.FuncDecl {
 	declared := map[string][]*ast.FuncDecl{}
-	var queue []*ast.FuncDecl
+	var all, queue []*ast.FuncDecl
 	for _, source := range sources {
 		for _, decl := range source.Decls {
 			decl, ok := decl.(*ast.FuncDecl)
 			if !ok {
 				continue
 			}
+			all = append(all, decl)
 			declared[decl.Name.Name] = append(declared[decl.Name.Name], decl)
 			params := decl.Type.Params.List
 			if decl.Recv == nil && testFunctionPattern.MatchString(decl.Name.Name) && len(params) == 1 &&
@@ -525,7 +525,7 @@ func reachedFunctions(sources []*ast.File) []*ast.FuncDecl {
 	for len(queue) > 0 {
 		decl := queue[0]
 		queue = queue[1:]
-		if reached[decl] {
+		if reached[decl] || decl.Body == nil {
 			continue
 		}
 		reached[decl] = true
@@ -536,18 +536,20 @@ func reachedFunctions(sources []*ast.File) []*ast.FuncDecl {
 			return true
 		})
 	}
-	return slices.Collect(maps.Keys(reached))
+	return slices.DeleteFunc(all, func(decl *ast.FuncDecl) bool { return !reached[decl] })
 }
 
 var (
-	testFunctionPattern = regexp.MustCompile(`^Test(?:$|[^a-z])`)
-	goTestSrcsPattern   = regexp.MustCompile(`(?s)\bsrcs\s*=\s*\[(.*?)\]`)
-	quotedPattern       = regexp.MustCompile(`"([^"]+)"`)
+	testFunctionPattern    = regexp.MustCompile(`^Test(?:$|[^a-z])`)
+	goTestSrcsPattern      = regexp.MustCompile(`(?s)\bgo_test\(.*?\bsrcs\s*=\s*\[(.*?)\]`)
+	starlarkCommentPattern = regexp.MustCompile(`(?m)^((?:[^"#\n]|"(?:[^"\\\n]|\\.)*")*)#.*$`)
+	quotedPattern          = regexp.MustCompile(`"([^"]+)"`)
 )
 
 // testSources parses the Go sources in root that the go_test in root/BUILD.bazel compiles, except the fixture lint's
-// own, which hold fixtures rather than tests; the e2e target ships them as data. It reports every test source the
-// target does not compile, since Bazel never runs it.
+// own, which hold fixtures rather than tests; the e2e target ships them as data. It reads the go_test rule's srcs with
+// # comments removed, so a commented-out source counts as not compiled, and reports every Go source, the fixture
+// lint's included, that the target does not compile, since Bazel never runs it.
 func testSources(fileSet *token.FileSet, root string) ([]*ast.File, []string, error) {
 	files, err := filepath.Glob(filepath.Join(root, "*.go"))
 	if err != nil {
@@ -560,9 +562,9 @@ func testSources(fileSet *token.FileSet, root string) ([]*ast.File, []string, er
 	if err != nil {
 		return nil, nil, err
 	}
-	srcs := goTestSrcsPattern.FindSubmatch(build)
+	srcs := goTestSrcsPattern.FindSubmatch(starlarkCommentPattern.ReplaceAll(build, []byte("$1")))
 	if srcs == nil {
-		return nil, nil, fmt.Errorf("no srcs in %s/BUILD.bazel", root)
+		return nil, nil, fmt.Errorf("no go_test srcs in %s/BUILD.bazel", root)
 	}
 	var compiled []string
 	for _, match := range quotedPattern.FindAllSubmatch(srcs[1], -1) {
@@ -573,11 +575,11 @@ func testSources(fileSet *token.FileSet, root string) ([]*ast.File, []string, er
 	for _, file := range files {
 		base := filepath.Base(file)
 		switch {
-		case strings.HasPrefix(base, "fixture_lint"):
-			continue
 		case !slices.Contains(compiled, base):
 			problems = append(problems, fmt.Sprintf(
 				"%s is not in the go_test srcs of BUILD.bazel, so Bazel never runs it; run gazelle", base))
+			continue
+		case strings.HasPrefix(base, "fixture_lint"):
 			continue
 		}
 		source, err := parser.ParseFile(fileSet, file, nil, 0)

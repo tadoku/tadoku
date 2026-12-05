@@ -1,8 +1,10 @@
 package migrationsafety
 
 import (
+	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -207,8 +209,12 @@ func Check(file, sql string, queries []Query) ([]Finding, error) {
 		})
 		for _, arg := range stmt.GetDoStmt().GetArgs() {
 			if option := arg.GetDefElem(); option.GetDefname() == "as" {
-				if err := checkBlock(option.GetArg().GetString_().GetSval(), add); err != nil {
-					add("unparsed-block", fmt.Sprintf("cannot scan the DO block: %v", err))
+				inner, err := checkBlock(file, option.GetArg().GetString_().GetSval(), queries)
+				if err != nil {
+					add("unparsed-block", fmt.Sprintf("cannot parse the DO block: %v", err))
+				}
+				for _, finding := range inner {
+					add(finding.Rule, finding.Message)
 				}
 			}
 		}
@@ -230,81 +236,62 @@ func Check(file, sql string, queries []Query) ([]Finding, error) {
 	return findings, nil
 }
 
-// checkBlock scans the PL/pgSQL body of a DO block, which the parser keeps as a string, and the string
-// literals in it, which may be dynamic SQL, for functions, triggers, jobs rewrites, pg_cron calls and grants.
-func checkBlock(body string, add func(string, string)) error {
-	scanned, err := pg_query.Scan(body)
+// checkBlock parses the PL/pgSQL body of a DO block, which the SQL parser keeps as a string, and checks
+// every statement and expression in it like a migration statement. Dynamic SQL cannot be checked.
+func checkBlock(file, body string, queries []Query) ([]Finding, error) {
+	const tag = "$tadoku_do$"
+	if strings.Contains(body, tag) {
+		return nil, fmt.Errorf("body contains %s", tag)
+	}
+	parsed, err := pg_query.ParsePlPgSqlToJSON("create function tadoku_do() returns void language plpgsql as " +
+		tag + body + tag)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	var tokens []*pg_query.ScanToken
-	for _, token := range scanned.GetTokens() {
-		if token.GetToken() != pg_query.Token_SQL_COMMENT && token.GetToken() != pg_query.Token_C_COMMENT {
-			tokens = append(tokens, token)
+	var tree any
+	if err := json.Unmarshal([]byte(parsed), &tree); err != nil {
+		return nil, err
+	}
+	var findings []Finding
+	var visit func(node any) error
+	visit = func(node any) error {
+		switch node := node.(type) {
+		case []any:
+			for _, child := range node {
+				if err := visit(child); err != nil {
+					return err
+				}
+			}
+		case map[string]any:
+			for _, key := range slices.Sorted(maps.Keys(node)) {
+				child := node[key]
+				switch key {
+				case "PLpgSQL_stmt_dynexecute", "PLpgSQL_stmt_dynfors", "dynquery":
+					findings = append(findings, Finding{Rule: "dynamic-sql", Message: "a DO block runs dynamic " +
+						"SQL, which this check cannot read; write the statements directly"})
+				case "PLpgSQL_expr":
+					expr, _ := child.(map[string]any)
+					query, _ := expr["query"].(string)
+					if mode, _ := expr["parseMode"].(float64); mode != 0 {
+						if mode >= 3 {
+							_, query, _ = strings.Cut(strings.Replace(query, ":=", "=", 1), "=")
+						}
+						query = "select " + query
+					}
+					inner, err := Check(file, query, queries)
+					if err != nil {
+						return err
+					}
+					findings = append(findings, inner...)
+				}
+				if err := visit(child); err != nil {
+					return err
+				}
+			}
 		}
+		return nil
 	}
-	kind := func(i int) pg_query.Token {
-		if i < len(tokens) {
-			return tokens[i].GetToken()
-		}
-		return pg_query.Token_NUL
-	}
-	text := func(i int) string {
-		return strings.ToLower(strings.Trim(body[tokens[i].GetStart():tokens[i].GetEnd()], `"`))
-	}
-	relation := func(i int) string {
-		if kind(i) == pg_query.Token_ONLY {
-			i++
-		}
-		for kind(i+1) == pg_query.Token_ASCII_46 {
-			i += 2
-		}
-		if i < len(tokens) {
-			return text(i)
-		}
-		return ""
-	}
-	for i := range tokens {
-		switch {
-		case kind(i) == pg_query.Token_UPDATE && relation(i+1) == "jobs",
-			kind(i) == pg_query.Token_DELETE_P && kind(i+1) == pg_query.Token_FROM && relation(i+2) == "jobs":
-			add("jobs-rewrite", "stored jobs are never rewritten or deleted by migrations")
-		case kind(i) == pg_query.Token_IDENT && text(i) == "cron" && kind(i+1) == pg_query.Token_ASCII_46:
-			add("cron", cronJobs)
-		case kind(i) == pg_query.Token_GRANT,
-			kind(i) == pg_query.Token_ROLE && i > 0 &&
-				(kind(i-1) == pg_query.Token_CREATE || kind(i-1) == pg_query.Token_ALTER):
-			add("role-or-grant", "roles and grants come from the production infrastructure hook, not migrations")
-		case kind(i) == pg_query.Token_CREATE && createsDBObject(kind, i+1):
-			add("db-object", "creating a function, procedure or trigger needs the db-object-approved pull request "+
-				"label; keep business behavior in the application")
-		case kind(i) == pg_query.Token_SCONST:
-			_ = checkBlock(unquote(body[tokens[i].GetStart():tokens[i].GetEnd()]), add)
-		}
-	}
-	return nil
-}
-
-func createsDBObject(kind func(int) pg_query.Token, i int) bool {
-	if kind(i) == pg_query.Token_OR && kind(i+1) == pg_query.Token_REPLACE {
-		i += 2
-	}
-	if kind(i) == pg_query.Token_CONSTRAINT || kind(i) == pg_query.Token_EVENT {
-		i++
-	}
-	return kind(i) == pg_query.Token_FUNCTION ||
-		kind(i) == pg_query.Token_PROCEDURE ||
-		kind(i) == pg_query.Token_TRIGGER
-}
-
-// unquote returns the contents of a quoted, escape or dollar-quoted string literal.
-func unquote(literal string) string {
-	if strings.HasPrefix(literal, "$") {
-		tag := literal[:strings.Index(literal[1:], "$")+2]
-		return strings.TrimSuffix(strings.TrimPrefix(literal, tag), tag)
-	}
-	literal = strings.TrimLeft(literal, "eE")
-	return strings.ReplaceAll(strings.Trim(literal, "'"), "''", "'")
+	return findings, visit(tree)
 }
 
 func checkAlter(cmd *pg_query.AlterTableCmd, add func(string, string)) {
@@ -372,9 +359,14 @@ func literal(node *pg_query.Node) bool {
 }
 
 func vacuumFull(stmt *pg_query.VacuumStmt) bool {
-	for _, node := range stmt.GetOptions() {
+	return enabled(stmt.GetOptions(), "full")
+}
+
+// enabled reports whether the named boolean option in a parenthesized option list is on.
+func enabled(options []*pg_query.Node, name string) bool {
+	for _, node := range options {
 		option := node.GetDefElem()
-		if option.GetDefname() != "full" {
+		if option.GetDefname() != name {
 			continue
 		}
 		arg := option.GetArg()
@@ -393,12 +385,7 @@ func nonTransactional(stmt *pg_query.Node) bool {
 	if stmt.GetIndexStmt().GetConcurrent() || stmt.GetDropStmt().GetConcurrent() {
 		return true
 	}
-	for _, node := range stmt.GetReindexStmt().GetParams() {
-		if node.GetDefElem().GetDefname() == "concurrently" {
-			return true
-		}
-	}
-	return false
+	return enabled(stmt.GetReindexStmt().GetParams(), "concurrently")
 }
 
 func explainsPartialRun(header string) bool {

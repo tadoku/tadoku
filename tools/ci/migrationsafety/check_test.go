@@ -102,8 +102,26 @@ func TestCheck(t *testing.T) {
 		},
 		{
 			"role in do block",
-			`do $$ begin execute 'select 1'; create role tadoku_reader; end $$;`,
+			`do $$ begin create user tadoku_reader; end $$;`,
 			[]string{"role-or-grant"},
+		},
+		{
+			"jobs merge in do block",
+			`do $$ begin merge into jobs j using jobs old on j.id = old.id when matched then update set ` +
+				`task_type = 'email.v2'; end $$;`,
+			[]string{"jobs-rewrite"},
+		},
+		{"pg_cron in do block", `do $$ begin create extension if not exists pg_cron; end $$;`, []string{"cron"}},
+		{
+			"index in nested do block",
+			`do $$ begin begin create index x on logs(id); end; end $$;`,
+			[]string{"create-index-without-concurrently"},
+		},
+		{"message in do block", `do $$ begin raise notice 'create function manually, then update jobs'; end $$;`, nil},
+		{
+			"assignment in do block",
+			`do $$ declare n bigint; begin n := cron.schedule('r', '0 1 * * *', 'select 1'); end $$;`,
+			[]string{"cron"},
 		},
 		{"unscannable do block", `do $$ begin raise notice 'open; end $$;`, []string{"unparsed-block"}},
 		{
@@ -142,17 +160,17 @@ func TestCheck(t *testing.T) {
 		{
 			"dynamic sql in do block",
 			`do $$ begin execute 'create trigger t after insert on logs for each row execute function f()'; end $$;`,
-			[]string{"db-object"},
+			[]string{"dynamic-sql"},
 		},
 		{
-			"dollar-quoted dynamic sql in do block",
-			`do $$ begin execute $q$delete from jobs$q$; end $$;`,
-			[]string{"jobs-rewrite"},
+			"dynamic loop in do block",
+			`do $$ declare r record; begin for r in execute $q$select 1$q$ loop null; end loop; end $$;`,
+			[]string{"dynamic-sql"},
 		},
 		{
 			"dynamic jobs update in do block",
 			`do $$ begin execute format('update jobs set payload = %L', '{}'); end $$;`,
-			[]string{"jobs-rewrite"},
+			[]string{"dynamic-sql"},
 		},
 		{"other update", `update logs set amount = 1;`, nil},
 		{
@@ -170,6 +188,7 @@ func TestCheck(t *testing.T) {
 			`create table x (id int); create index concurrently x_id on x(id);`,
 			[]string{"concurrently-inside-transaction"},
 		},
+		{"reindex not concurrently", `reindex (concurrently false) index users_email; select 1;`, nil},
 		{
 			"concurrent drop with other statements",
 			`select 1; drop index concurrently users_email;`,

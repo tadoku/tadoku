@@ -84,8 +84,9 @@ jobs_contract() {
   git -C "$repo" add -A
   git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
   (cd "$dir" && eval "$change")
-  local got=pass
-  (cd "$repo" && "$script" HEAD >/dev/null 2>&1) || got=fail
+  local got=pass out
+  out=$(cd "$repo" && "$script" HEAD 2>&1) || got=fail
+  [[ $got == fail && $out != *"::error"* ]] && got="a crash: $out"
   if [[ $got != "$want" ]]; then
     echo "FAIL: $name: got $got, want $want"
     failures=$((failures + 1))
@@ -117,6 +118,12 @@ type (\n\tA struct {\n\t\tYear int `json:"year"`\n\t\tNote string `json:"note,om
 func (A) Type() Type { return AV1 }\n'
 grouped_new=$'\nconst BV1 Type = "b.v1"\n\ntype (\n\tB struct {\n\t\tNote string `json:"note,omitempty"`\n\t}\n)\n
 func (B) Type() Type { return BV1 }\n'
+commented_released=$'package jobs\n\ntype Type string\n\nconst (\n\tAV1 Type = "a.v1"\n\tBV2 Type = "b.v2"\n)\n
+type B struct {\n\tRaw string /* Object starts with { */\n}\n\nfunc (B) Type() Type { return BV2 }\n
+type A struct {\n\tYear int `json:"year"`\n\tNote string `json:"note,omitempty"`\n}\n
+func (A) Type() Type { return AV1 }\n'
+jobs_contract fail "omitempty field added to a released payload below a block comment holding a brace" \
+  'printf "%s" "$commented_released" >jobs.go'
 jobs_contract fail "omitempty field added to a released payload in a type block below a new type" \
   'printf "%s" "$grouped_released" >jobs.go'
 jobs_contract pass "new versioned type in a type block with an omitempty field" 'printf "%s" "$grouped_new" >>jobs.go'

@@ -95,7 +95,8 @@ func seedEveryTenantTable(t *testing.T, db *testpostgres.Database, key string) {
 		insert into jobs (tenant, task_type, payload)
 		values ($1, 'fixture.lifecycle.v1', '{}');
 		insert into tenant_overrides (tenant, component)
-		select $1, 'tadoku-worker' where $1 <> 'tadoku/prod'
+		select $1, 'tadoku-worker'
+		where $1 <> 'tadoku/prod'
 		on conflict do nothing;
 		insert into accounts (tenant, user_id, email, email_normalized, password_hash)
 		values ($1, uuid_generate_v5(uuid_nil(), $1 || '/user'),

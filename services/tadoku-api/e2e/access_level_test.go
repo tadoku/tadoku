@@ -117,6 +117,7 @@ var operationAccess = map[string]accessLevel{
 	"ImmersionFeatureFlagDecisions": accessPublic,
 
 	"ProfileAccountDeletionCreate": accessAdmin,
+	"ProfileUserAuditEventsList":   accessAdmin,
 	"ProfileUserFindByID":          accessAdmin,
 	"ProfileUserSignInsList":       accessAdmin,
 	"ProfileUsersList":             accessAdmin,
@@ -178,6 +179,7 @@ var operationFixtures = map[string]string{
 	"ImmersionProfileAvatarRefresh": "ImmersionProfileAvatarRefresh",
 
 	"ProfileAccountDeletionCreate": "ProfileAccountDeletionCreate",
+	"ProfileUserAuditEventsList":   "ProfileUserAuditEventsList",
 	"ProfileUserFindByID":          "ProfileUserFindByID",
 	"ProfileUserSignInsList":       "ProfileUserSignInsList",
 	"ProfileUsersList":             "ProfileUsersList",

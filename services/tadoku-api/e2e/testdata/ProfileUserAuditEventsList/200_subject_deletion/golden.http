@@ -1,0 +1,6 @@
+>>> GET /profile/users/11111111-1111-4111-8111-111111111111/audit-events?category=deletion
+HTTP/1.1 200 OK
+Content-Length: 389
+Content-Type: application/json; charset=UTF-8
+
+{"counts":{"all":5,"bans":3,"deletion":1},"events":[{"action":"request_account_deletion","actor":{"display_name":"Reader One","id":"11111111-1111-4111-8111-111111111111"},"id":"a0000000-0000-4000-8000-000000000006","occurred_at":"2026-09-05T08:00:00Z","reason":null,"subject":{"display_name":"Reader One","id":"11111111-1111-4111-8111-111111111111"}}],"next_page_token":"","total_size":1}

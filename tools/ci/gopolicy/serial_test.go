@@ -132,6 +132,15 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 				"\t_, _ = NewTargets(\"local\", \"default\", \"test\")\n}\n",
 		},
 		{
+			name: "Flipt constructors used as factories",
+			path: api + "e2e/x_test.go",
+			source: "package e2e_test\n\nimport (\n\t\"testing\"\n\n\tfliptsdk \"go.flipt.io/flipt-client\"\n" +
+				"\tfliptclient \"github.com/tadoku/tadoku/services/tadoku-api/infra/flipt\"\n)\n\n" +
+				"func TestX(t *testing.T) {\n\tt.Parallel()\n\topen := fliptclient.NewProvider\n" +
+				"\tbuild(fliptsdk.NewClient)\n\t_, _ = open(t.Context(), cfg, targets, nil)\n}\n",
+			want: []string{"serial-mutation", "serial-mutation"},
+		},
+		{
 			name: "a configuration that enables Flipt",
 			path: api + "cmd/tadoku-api/main_test.go",
 			source: "package main\n\nimport \"testing\"\n\n" +

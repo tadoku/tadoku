@@ -50,7 +50,8 @@ func harnessRules(s *source, function *ast.FuncDecl, reported map[token.Pos]bool
 			if s.is(node.Fun, apiModule+"internal/testpostgres", "New") && function.Name.Name != "newTestAPI" {
 				s.report(node.Pos(), "e2e-db", dbMessage)
 			}
-			if isIdent(node.Fun, "openBubblePool") && function.Name.Name != "bubbleAppPool" &&
+		case *ast.Ident:
+			if node.Name == "openBubblePool" && function.Name.Name != "bubbleAppPool" &&
 				function.Name.Name != "bubbleOwnerPool" {
 				s.report(node.Pos(), "e2e-bubble", "open bubble pools with bubbleAppPool or bubbleOwnerPool")
 			}
@@ -164,6 +165,8 @@ func bubbleRules(s *source, bubble *ast.FuncLit, reported map[token.Pos]bool) {
 			switch {
 			case node.Name == "scoringEnabledHandler":
 				report(node, "serve bubble requests through newBubbleRouter, never a shared router")
+			case node.Name == "leaderboardValkey":
+				report(node, "a bubble opens its own Valkey client, as newBubbleRouter does; never use the suite's")
 			case node.Obj != nil && !inside(node.Obj.Pos()) && capturedPool(s, node):
 				report(node, "a bubble opens and closes its own pools; never use one opened outside it")
 			}
@@ -192,8 +195,8 @@ func bubbleRules(s *source, bubble *ast.FuncLit, reported map[token.Pos]bool) {
 	}
 }
 
-// capturedPool reports whether ident names a pool: a *pgxpool.Pool or fixtureSQL parameter, or a variable assigned a
-// fixture pool or an opened pool.
+// capturedPool reports whether ident names a pool or client: a *pgxpool.Pool or fixtureSQL parameter, or a variable
+// assigned a fixture pool, an opened pool or the suite's Valkey client.
 func capturedPool(s *source, ident *ast.Ident) bool {
 	switch decl := ident.Obj.Decl.(type) {
 	case *ast.Field:
@@ -217,7 +220,8 @@ func capturedPool(s *source, ident *ast.Ident) bool {
 
 func poolSource(s *source, expr ast.Expr) bool {
 	if selector, ok := expr.(*ast.SelectorExpr); ok {
-		return (selector.Sel.Name == "Pool" || selector.Sel.Name == "AppPool") && lastName(selector.X) == "db"
+		return (selector.Sel.Name == "Pool" || selector.Sel.Name == "AppPool") && lastName(selector.X) == "db" ||
+			isIdent(selector.X, "leaderboardValkey")
 	}
 	call, ok := expr.(*ast.CallExpr)
 	return ok && (s.is(call.Fun, "github.com/jackc/pgx/v5/pgxpool", "New", "NewWithConfig") ||

@@ -93,6 +93,7 @@ go_test(
         "identity_stored_delivery_test.go",
         "identity_stored_email_test.go",
         "immersion_scenario_test.go",
+        "journey_checks_test.go",
         "journey_coverage_test.go",
         "journey_test.go",
         "language_create_test.go",

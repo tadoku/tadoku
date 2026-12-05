@@ -108,6 +108,14 @@ func TestAnalyzeHarnessRules(t *testing.T) {
 			want: []string{"e2e-bubble"},
 		},
 		{
+			name: "a raw bubble pool constructor value and shared Valkey clients in a bubble",
+			path: path,
+			source: header + "func TestX(t *testing.T) {\n\topen := openBubblePool\n" +
+				"\tclient := leaderboardValkey.client\n\tsynctest.Test(t, func(t *testing.T) {\n" +
+				"\t\tuse(open, client, leaderboardValkey.client)\n\t})\n}\n",
+			want: []string{"e2e-bubble", "e2e-bubble", "e2e-bubble"},
+		},
+		{
 			name: "a reset method value",
 			path: path,
 			source: header + "func TestX(t *testing.T) {\n\tserialtest.Require(t, \"x\")\n" +

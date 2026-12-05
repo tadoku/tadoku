@@ -86,8 +86,11 @@ func typeRules(s *source, rel string) {
 				s.report(node.Pos(), "secret-reveal", revealMessage)
 			}
 			if isSelectorNamed(node.Fun, "Reveal") && len(node.Args) == 0 && !s.test && hasPrefix(rel, revealers) &&
-				!strings.HasPrefix(rel, "services/common/postgresconfig/") && !passedDirectly(parent, node) {
-				s.report(node.Pos(), "secret-reveal", "hand a revealed secret straight to its consumer as an argument")
+				!strings.HasPrefix(rel, "services/common/postgresconfig/") && !s.revealConsumer(parent, node) &&
+				!s.writesTextCall(parent) {
+				s.report(node.Pos(), "secret-reveal",
+					"hand a revealed secret straight to pgxpool.ParseConfig, smtp.PlainAuth, the migration factory "+
+						"or a strings.TrimSpace emptiness check")
 			}
 			if !s.test && hasPrefix(rel, revealers) && s.writesText(node) {
 				ast.Inspect(node, func(inner ast.Node) bool {
@@ -101,7 +104,8 @@ func typeRules(s *source, rel string) {
 			text, ok := stringLiteral(node)
 			if ok && !tags[node] && tokenUser(s, rel) &&
 				(strings.HasPrefix(text, "/var/run/secrets/tokens/") ||
-					strings.HasSuffix(text, "/serviceaccount/token")) {
+					strings.HasSuffix(text, "/serviceaccount/token") ||
+					strings.Contains(strings.ToLower(text), "service_account_token_path")) {
 				s.report(node.Pos(), "service-token", serviceTokenMessage)
 			}
 		case *ast.AssignStmt:
@@ -170,10 +174,20 @@ func (s *source) validatesTokenPath(path *ast.SelectorExpr, parent ast.Node) boo
 	return false
 }
 
-// passedDirectly reports whether call is an argument of parent, another call.
-func passedDirectly(parent ast.Node, call *ast.CallExpr) bool {
+func (s *source) writesTextCall(node ast.Node) bool {
+	call, ok := node.(*ast.CallExpr)
+	return ok && s.writesText(call)
+}
+
+// revealConsumer reports whether call, a Reveal, is an argument of parent, a call to a consumer that needs the
+// plaintext: the PostgreSQL pool configuration, SMTP authentication, a migration factory or a blank check.
+func (s *source) revealConsumer(parent ast.Node, call *ast.CallExpr) bool {
 	outer, ok := parent.(*ast.CallExpr)
-	return ok && slices.Contains(outer.Args, ast.Expr(call))
+	return ok && slices.Contains(outer.Args, ast.Expr(call)) &&
+		(s.is(outer.Fun, "github.com/jackc/pgx/v5/pgxpool", "ParseConfig") ||
+			s.is(outer.Fun, "net/smtp", "PlainAuth") ||
+			s.is(outer.Fun, "strings", "TrimSpace") ||
+			isIdent(outer.Fun, "factory"))
 }
 
 func tokenUser(s *source, rel string) bool {

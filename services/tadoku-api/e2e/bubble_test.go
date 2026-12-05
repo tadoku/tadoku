@@ -16,11 +16,20 @@ import (
 	valkeygo "github.com/valkey-io/valkey-go"
 )
 
-// fixtureSQL runs fixture and verification SQL as the owner role. It has no *pgxpool.Pool to hand application code.
-type fixtureSQL interface {
-	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+// fixtureSQL runs fixture and verification SQL as the owner role. It holds the pool unexported, so neither a field
+// nor a type assertion hands the owner pool to application code.
+type fixtureSQL struct{ pool *pgxpool.Pool }
+
+func (f fixtureSQL) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	return f.pool.Exec(ctx, sql, args...)
+}
+
+func (f fixtureSQL) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	return f.pool.Query(ctx, sql, args...)
+}
+
+func (f fixtureSQL) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	return f.pool.QueryRow(ctx, sql, args...)
 }
 
 // bubbleAppPool opens a pool for application code in the calling testing/synctest bubble, with the restricted
@@ -35,7 +44,7 @@ func bubbleAppPool(t testing.TB, tracer pgx.QueryTracer) *pgxpool.Pool {
 // SQL only, and closes it before the bubble ends.
 func bubbleOwnerPool(t testing.TB) fixtureSQL {
 	t.Helper()
-	return openBubblePool(t, api.db.Pool.Config(), nil)
+	return fixtureSQL{pool: openBubblePool(t, api.db.Pool.Config(), nil)}
 }
 
 func openBubblePool(t testing.TB, config *pgxpool.Config, tracer pgx.QueryTracer) *pgxpool.Pool {

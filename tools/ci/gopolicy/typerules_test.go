@@ -62,9 +62,10 @@ func TestAnalyzeTypeRules(t *testing.T) {
 			want:   []string{"secret-reveal"},
 		},
 		{
-			name:   "the pool reveals its URL",
-			path:   api + "infra/postgres/pool.go",
-			source: "package postgres\n\nfunc Open(url Secret) { parse(url.Reveal()) }\n",
+			name: "the pool reveals its URL",
+			path: api + "infra/postgres/pool.go",
+			source: "package postgres\n\nimport \"github.com/jackc/pgx/v5/pgxpool\"\n\n" +
+				"func Open(url Secret) { _, _ = pgxpool.ParseConfig(url.Reveal()) }\n",
 		},
 		{
 			name: "a provider logging or formatting the plaintext",
@@ -89,9 +90,18 @@ func TestAnalyzeTypeRules(t *testing.T) {
 			want:   []string{"secret-reveal"},
 		},
 		{
-			name:   "SMTP reveals its password",
-			path:   api + "infra/smtp/smtp.go",
-			source: "package smtp\n\nfunc dial(cfg Config) { auth(cfg.Password.Reveal()) }\n",
+			name: "a provider writing the plaintext somewhere else",
+			path: api + "infra/smtp/smtp.go",
+			source: "package smtp\n\nimport \"io\"\n\n" +
+				"func dial(w io.Writer, cfg Config) { _, _ = io.WriteString(w, cfg.Password.Reveal()) }\n",
+			want: []string{"secret-reveal"},
+		},
+		{
+			name: "SMTP reveals its password",
+			path: api + "infra/smtp/smtp.go",
+			source: "package smtp\n\nimport (\n\tstdsmtp \"net/smtp\"\n\t\"strings\"\n)\n\n" +
+				"func dial(cfg Config) {\n\t_ = strings.TrimSpace(cfg.Password.Reveal()) == \"\"\n" +
+				"\t_ = stdsmtp.PlainAuth(\"\", cfg.Username, cfg.Password.Reveal(), host)\n}\n",
 		},
 		{
 			name:   "the migration tools reveal the database URL",
@@ -144,6 +154,13 @@ func TestAnalyzeTypeRules(t *testing.T) {
 			path: api + "cmd/tadoku-api/main.go",
 			source: "package main\n\nimport (\n\t\"os\"\n\t\"strings\"\n)\n\n" +
 				"func f() { _, _ = os.ReadFile(strings.TrimSpace(cfg.ServiceAccountTokenPath)) }\n",
+			want: []string{"service-token"},
+		},
+		{
+			name: "the token path read from the environment",
+			path: api + "cmd/tadoku-api/main.go",
+			source: "package main\n\nimport \"os\"\n\n" +
+				"func f() { _, _ = os.ReadFile(os.Getenv(\"API_SERVICE_ACCOUNT_TOKEN_PATH\")) }\n",
 			want: []string{"service-token"},
 		},
 		{

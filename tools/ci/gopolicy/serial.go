@@ -42,13 +42,17 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 					mutations = append(mutations, node)
 				}
 			}
+			if slices.ContainsFunc(node.Rhs, func(value ast.Expr) bool { return fliptConstructor(s, value) }) {
+				mutations = append(mutations, node)
+			}
 		case *ast.KeyValueExpr:
 			if isIdent(node.Key, "FliptEnabled") && !isIdent(node.Value, "false") {
 				mutations = append(mutations, node)
 			}
 		case *ast.CallExpr:
 			switch {
-			case s.is(node.Fun, "github.com/google/uuid", "SetRand") || fliptSDKClient(s, node):
+			case s.is(node.Fun, "github.com/google/uuid", "SetRand") || fliptConstructor(s, node.Fun) ||
+				slices.ContainsFunc(node.Args, func(arg ast.Expr) bool { return fliptConstructor(s, arg) }):
 				mutations = append(mutations, node)
 			case e2e && scenario && s.is(node.Fun, apiModule+"app/worker", "NewApplication"):
 			case e2e && sharedFixtureCall(s, node):
@@ -155,14 +159,15 @@ func sharedFixtureCall(s *source, call *ast.CallExpr) bool {
 	return s.is(call.Fun, apiModule+"app/worker", "NewApplication")
 }
 
-// fliptSDKClient reports a call that may create a real Flipt SDK client: concurrent clients race in the SDK's
-// WebAssembly runtime, so a test that creates one, or enables Flipt in a configuration it starts, stays serial.
-func fliptSDKClient(s *source, call *ast.CallExpr) bool {
-	if s.is(call.Fun, "go.flipt.io/flipt-client", "NewClient") ||
-		s.is(call.Fun, apiModule+"infra/flipt", "New", "NewProvider") {
+// fliptConstructor reports a function that may create a real Flipt SDK client, called or passed on as a factory:
+// concurrent clients race in the SDK's WebAssembly runtime, so a test that creates one, or enables Flipt in a
+// configuration it starts, stays serial.
+func fliptConstructor(s *source, function ast.Expr) bool {
+	if s.is(function, "go.flipt.io/flipt-client", "NewClient") ||
+		s.is(function, apiModule+"infra/flipt", "New", "NewProvider") {
 		return true
 	}
-	return s.in("infra/flipt/") && (isIdent(call.Fun, "New") || isIdent(call.Fun, "NewProvider"))
+	return s.in("infra/flipt/") && (isIdent(function, "New") || isIdent(function, "NewProvider"))
 }
 
 func takesTestingM(s *source, function *ast.FuncDecl) bool {

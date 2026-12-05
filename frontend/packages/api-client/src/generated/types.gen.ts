@@ -3409,7 +3409,7 @@ export type ProfileUserAuditEventsListErrors = {
      */
     403: unknown;
     /**
-     * user not found or already deleted
+     * user not found
      */
     404: unknown;
     /**

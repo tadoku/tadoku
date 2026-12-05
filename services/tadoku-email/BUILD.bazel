@@ -34,6 +34,7 @@ js_binary(
 node_image(
     name = "image",
     binary = ":tadoku-email",
+    entry_point = "dist/main.js",
     exposed_ports = ["8080/tcp"],
 )
 

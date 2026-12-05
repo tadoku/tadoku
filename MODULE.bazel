@@ -34,6 +34,7 @@ bazel_dep(name = "bazel_lib", version = "3.9.0")
 
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")
 node.toolchain(node_version = "24.22.1")
+use_repo(node, "nodejs_linux_amd64")
 
 npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm")
 npm.npm_translate_lock(
@@ -162,15 +163,14 @@ oci.pull(
 )
 use_repo(oci, "tadoku_dev_postgres", "tadoku_dev_postgres_linux_amd64")
 
-# Base for TypeScript service images; tools/bazel/node_image.bzl.
+# Base for TypeScript service images; tools/js/node_image.bzl.
 oci.pull(
-    name = "node_24_slim",
-    digest = "sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f",
-    image = "index.docker.io/library/node",
+    name = "distroless_cc",
+    digest = "sha256:e8343d4a7da8bb210df0c3ea29de38bbadbba6c773bed0cd8bde506fca3a5c44",
+    image = "gcr.io/distroless/cc-debian13",
     platforms = ["linux/amd64"],
-    tag = "24-slim",
 )
-use_repo(oci, "node_24_slim", "node_24_slim_linux_amd64")
+use_repo(oci, "distroless_cc", "distroless_cc_linux_amd64")
 
 # Pinned pnpm for dev-cli frontend images; no Corepack.
 http_archive(

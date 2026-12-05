@@ -323,7 +323,7 @@ func TestLoadConfigWorkerSettings(t *testing.T) {
 			t.Errorf("empty WORKER_BRANCH scope = %+v, want every tenant except tadoku-worker overrides", cfg.scope)
 		}
 		if sender, err := cfg.Email.sender(); err != nil || sender != nil {
-			t.Errorf("default email sender = %v, %v; want delivery disabled unless WORKER_EMAIL_ENABLED=true", sender, err)
+			t.Errorf("default email sender = %v, %v; want it disabled unless WORKER_EMAIL_ENABLED=true", sender, err)
 		}
 	})
 

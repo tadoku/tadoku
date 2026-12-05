@@ -26,29 +26,33 @@ const (
 // keyed by repository-relative path.
 func parsePermissionFiles(root string, fset *token.FileSet) (map[string]*ast.File, error) {
 	files := map[string]*ast.File{}
-	err := filepath.WalkDir(filepath.Join(root, "services/tadoku-api"), func(filePath string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil || entry.IsDir() || !strings.HasSuffix(filePath, ".go") || strings.HasSuffix(filePath, "_test.go") {
-			return walkErr
-		}
-		rel, err := filepath.Rel(root, filePath)
-		if err != nil {
-			return err
-		}
-		rel = filepath.ToSlash(rel)
-		source, err := os.ReadFile(filePath)
-		if err != nil {
-			return err
-		}
-		if rel != permissionModelPath && !bytes.Contains(source, []byte("MustDefine")) {
+	err := filepath.WalkDir(
+		filepath.Join(root, "services/tadoku-api"),
+		func(filePath string, entry fs.DirEntry, walkErr error) error {
+			if walkErr != nil || entry.IsDir() || !strings.HasSuffix(filePath, ".go") ||
+				strings.HasSuffix(filePath, "_test.go") {
+				return walkErr
+			}
+			rel, err := filepath.Rel(root, filePath)
+			if err != nil {
+				return err
+			}
+			rel = filepath.ToSlash(rel)
+			source, err := os.ReadFile(filePath)
+			if err != nil {
+				return err
+			}
+			if rel != permissionModelPath && !bytes.Contains(source, []byte("MustDefine")) {
+				return nil
+			}
+			file, err := parser.ParseFile(fset, filePath, source, 0)
+			if err != nil {
+				return err
+			}
+			files[rel] = file
 			return nil
-		}
-		file, err := parser.ParseFile(fset, filePath, source, 0)
-		if err != nil {
-			return err
-		}
-		files[rel] = file
-		return nil
-	})
+		},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -130,8 +134,8 @@ func analyzePermissionNamespaces(files map[string]*ast.File) []finding {
 				findings = append(findings, finding{
 					pos:  call.Pos(),
 					rule: "permission-namespace-location",
-					message: "define a permission namespace as a package-level variable in features/<feature>/<feature>_permissions.go " +
-						"of the feature that owns its objects",
+					message: "define a permission namespace as a package-level variable in " +
+						"features/<feature>/<feature>_permissions.go of the feature that owns its objects",
 				})
 			}
 			return true

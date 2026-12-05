@@ -91,7 +91,11 @@ func TestJobContracts(t *testing.T) {
 				t.Fatal(err)
 			}
 			if !bytes.Equal(encoded, stored.Bytes()) {
-				t.Errorf("payload shape changed: encodes as %s, stored rows hold %s; add a new versioned type", encoded, stored.Bytes())
+				t.Errorf(
+					"payload shape changed: encodes as %s, stored rows hold %s; add a new versioned type",
+					encoded,
+					stored.Bytes(),
+				)
 			}
 		})
 	}

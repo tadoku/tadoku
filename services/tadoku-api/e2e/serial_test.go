@@ -41,7 +41,10 @@ func theWorld(t testing.TB, instant time.Time, fn func()) {
 	timex.TheWorld(t, instant, func() {
 		fn()
 		if requests := inFlight.Load(); requests != 0 {
-			t.Errorf("%d requests are still in flight as the TheWorld scope returns; release and await them first", requests)
+			t.Errorf(
+				"%d requests are still in flight as the TheWorld scope returns; release and await them first",
+				requests,
+			)
 		}
 	})
 }
@@ -54,7 +57,11 @@ func (router sharedRouter) ServeHTTP(response http.ResponseWriter, request *http
 	inFlight.Add(1)
 	defer inFlight.Add(-1)
 	if parallelPhase.Load() && request.Context().Value(scenarioRequestKey{}) == nil {
-		http.Error(response, "E2E guard: a parallel test sent a request outside its scenario; use s.serve", http.StatusInternalServerError)
+		http.Error(
+			response,
+			"E2E guard: a parallel test sent a request outside its scenario; use s.serve",
+			http.StatusInternalServerError,
+		)
 		return
 	}
 	router.next.ServeHTTP(response, request)
@@ -124,14 +131,18 @@ where tenant = 'tadoku/prod'
 		leftovers = append(leftovers, fmt.Errorf("%d languages rows differ from the migration baseline", languages))
 	}
 	if !baseline {
-		leftovers = append(leftovers, errors.New("the production relationship baseline is missing; call resetRelationships after a reset"))
+		leftovers = append(
+			leftovers,
+			errors.New("the production relationship baseline is missing; call resetRelationships after a reset"),
+		)
 	}
 	if !flipt.Available() {
 		leftovers = append(leftovers, errors.New("the Flipt fixture is unavailable"))
 	}
 	if len(leftovers) != 0 {
 		return fmt.Errorf(
-			"a serial test left process-wide state behind for the parallel tests; restore it with resetAfter or cleanup: %w",
+			"a serial test left process-wide state behind for the parallel tests; "+
+				"restore it with resetAfter or cleanup: %w",
 			errors.Join(leftovers...),
 		)
 	}
@@ -153,7 +164,8 @@ func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 			name: "language",
 			want: "1 languages rows differ from the migration baseline",
 			leave: func(t *testing.T) {
-				if _, err := api.db.Pool.Exec(t.Context(), "insert into languages (code, name) values ('zzz', 'Leftover')"); err != nil {
+				insert := "insert into languages (code, name) values ('zzz', 'Leftover')"
+				if _, err := api.db.Pool.Exec(t.Context(), insert); err != nil {
 					t.Fatal(err)
 				}
 			},
@@ -162,7 +174,8 @@ func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 			name: "production relationships",
 			want: "the production relationship baseline is missing",
 			leave: func(t *testing.T) {
-				if _, err := api.db.Pool.Exec(t.Context(), "delete from permission_relationships where tenant = 'tadoku/prod'"); err != nil {
+				remove := "delete from permission_relationships where tenant = 'tadoku/prod'"
+				if _, err := api.db.Pool.Exec(t.Context(), remove); err != nil {
 					t.Fatal(err)
 				}
 			},
@@ -191,7 +204,8 @@ func TestSharedRouterRefusesParallelRequestsOutsideScenarios(t *testing.T) {
 
 	outside := httptest.NewRecorder()
 	api.handler.ServeHTTP(outside, httptest.NewRequest(http.MethodGet, "/livez", nil))
-	if outside.Code != http.StatusInternalServerError || !strings.Contains(outside.Body.String(), "outside its scenario") {
+	if outside.Code != http.StatusInternalServerError ||
+		!strings.Contains(outside.Body.String(), "outside its scenario") {
 		t.Errorf("request outside a scenario: status=%d body=%q, want the guard's refusal", outside.Code, outside.Body)
 	}
 

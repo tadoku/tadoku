@@ -515,12 +515,19 @@ func rewrittenOnlyAddressesAndKeys(t *testing.T, renderedRaw []byte, rewritten m
 		delete(proxy, "port")
 		delete(serve, "api")
 		delete(serve, "prometheus")
-		delete(config["authenticators"].(map[string]any)["cookie_session"].(map[string]any)["config"].(map[string]any), "check_session_url")
+		delete(
+			config["authenticators"].(map[string]any)["cookie_session"].(map[string]any)["config"].(map[string]any),
+			"check_session_url",
+		)
 		delete(config["mutators"].(map[string]any)["id_token"].(map[string]any)["config"].(map[string]any), "jwks_url")
 		delete(config["access_rules"].(map[string]any), "repositories")
 	}
 	if !reflect.DeepEqual(rendered, local) {
-		t.Fatalf("the local gateway rewrote more than addresses, ports and signing keys:\nrendered %v\nlocal    %v", rendered, local)
+		t.Fatalf(
+			"the local gateway rewrote more than addresses, ports and signing keys:\nrendered %v\nlocal    %v",
+			rendered,
+			local,
+		)
 	}
 }
 

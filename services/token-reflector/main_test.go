@@ -51,7 +51,11 @@ func TestServiceAccountAuthorizer(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			request := httptest.NewRequest(http.MethodPost, "/authorize-service-account", bytes.NewBufferString(test.body))
+			request := httptest.NewRequest(
+				http.MethodPost,
+				"/authorize-service-account",
+				bytes.NewBufferString(test.body),
+			)
 			recorder := httptest.NewRecorder()
 
 			newServiceAccountAuthorizer().ServeHTTP(recorder, request)
@@ -144,7 +148,9 @@ func TestJWKSHandlerReturnsUpstreamKeys(t *testing.T) {
 	defer upstream.Close()
 	recorder := httptest.NewRecorder()
 
-	newJWKSHandler(&JWKSProxy{client: upstream.Client(), token: "token", url: upstream.URL}).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/jwks", nil))
+	newJWKSHandler(
+		&JWKSProxy{client: upstream.Client(), token: "token", url: upstream.URL},
+	).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/jwks", nil))
 
 	if recorder.Code != http.StatusOK || recorder.Body.String() != `{"keys":[]}` {
 		t.Errorf("response = %v %q, want %v %q", recorder.Code, recorder.Body.String(), http.StatusOK, `{"keys":[]}`)

@@ -12,7 +12,8 @@ import (
 const probeEnv = "SERIALTEST_PROBE"
 
 // TestRequire runs each probe in a child test process, because a failing probe must fail its own process, not this
-// test. The child gets no Bazel shard or XML report variables, so it runs the probe and leaves this test's report alone.
+// test. The child gets no Bazel shard or XML report variables, so it runs the probe and leaves this test's report
+// alone.
 func TestRequire(t *testing.T) {
 	for _, probe := range []struct {
 		name string

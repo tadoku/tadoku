@@ -15,7 +15,11 @@ func Require(t T, what string) {
 	defer func() {
 		t.Helper()
 		if recovered := recover(); recovered != nil {
-			t.Fatalf("%s changes process-wide state: the test and its parents must not call t.Parallel (%v)", what, recovered)
+			t.Fatalf(
+				"%s changes process-wide state: the test and its parents must not call t.Parallel (%v)",
+				what,
+				recovered,
+			)
 		}
 	}()
 	t.Setenv("TADOKU_SERIAL_TEST", what)

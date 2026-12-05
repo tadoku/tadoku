@@ -152,7 +152,14 @@ func TestUsabilityGuardsMatchDomainRule(t *testing.T) {
 						t.Fatalf("%s for %+v: %v", guard.name, flags, err)
 					}
 					if got != want {
-						t.Errorf("%s for %+v matched = %v, want %v (Go usable = %v)", guard.name, flags, got, want, usable)
+						t.Errorf(
+							"%s for %+v matched = %v, want %v (Go usable = %v)",
+							guard.name,
+							flags,
+							got,
+							want,
+							usable,
+						)
 					}
 				}
 			}

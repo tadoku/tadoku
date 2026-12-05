@@ -41,7 +41,12 @@ func TestFeatureFlagOperationsAreReadOnly(t *testing.T) {
 		}
 		for method, operation := range item.Operations() {
 			if method != http.MethodGet && method != http.MethodHead {
-				t.Errorf("%s %s (%s) manages feature flags; change targeting in the Flipt operator interface", method, route, operation.OperationID)
+				t.Errorf(
+					"%s %s (%s) manages feature flags; change targeting in the Flipt operator interface",
+					method,
+					route,
+					operation.OperationID,
+				)
 			}
 		}
 	}

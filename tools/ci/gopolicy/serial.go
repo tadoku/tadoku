@@ -7,7 +7,9 @@ import (
 	"strconv"
 )
 
-var schemaChange = regexp.MustCompile(`(?i)\b(create|alter|drop)\s+(or\s+replace\s+)?(table|trigger|function|sequence)\b|\bsetval\s*\(`)
+var schemaChange = regexp.MustCompile(
+	`(?i)\b(create|alter|drop)\s+(or\s+replace\s+)?(table|trigger|function|sequence)\b|\bsetval\s*\(`,
+)
 
 // serialMutations requires serialtest.Require in every test function that changes process-wide state, so the runtime
 // guard fails the test if it or a parent runs in parallel. timex.TheWorld takes the test itself and needs no rule.
@@ -42,8 +44,12 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 		return
 	}
 	for _, mutation := range mutations {
-		s.report(mutation.Pos(), "serial-mutation",
-			"call serialtest.Require(t, ...) in this function: it changes process-wide state, so the test and its parents must not call t.Parallel")
+		s.report(
+			mutation.Pos(),
+			"serial-mutation",
+			"call serialtest.Require(t, ...) in this function: it changes process-wide state, "+
+				"so the test and its parents must not call t.Parallel",
+		)
 	}
 }
 

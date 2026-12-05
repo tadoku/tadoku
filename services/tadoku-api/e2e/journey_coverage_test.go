@@ -127,7 +127,8 @@ func TestEveryOperationHasAGolden(t *testing.T) {
 		target, _, _ = strings.Cut(target, "?")
 		best := -1
 		for _, candidate := range templates {
-			if candidate.ids[method] != "" && candidate.pattern.MatchString(target) && (best < 0 || candidate.params < best) {
+			if candidate.ids[method] != "" && candidate.pattern.MatchString(target) &&
+				(best < 0 || candidate.params < best) {
 				best = candidate.params
 			}
 		}

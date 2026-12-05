@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Stand-in gh: runs come from $STUB/runs.json (as one page per status), main's head from $STUB/main-sha, and `run watch` exits with
-# $STUB/watch-status. `workflow run` prints the created run's URL, numbered from 3, unless $STUB/no-run-url exists.
-# main's canary workflow is $STUB/main-workflow. Logs every call.
+# Stand-in gh: runs come from $STUB/runs.json (as one page per status), main's head from $STUB/main-sha, and
+# `run watch` exits with $STUB/watch-status. `workflow run` prints the created run's URL, numbered from 3, unless
+# $STUB/no-run-url exists.
+# main's canary workflow is $STUB/main-workflow; $STUB/fail-<status> fails that status's run query. Logs every call.
 echo "gh $*" >>"$STUB/calls"
 case "$1 $2" in
   "api repos/tadoku/tadoku/contents/.github/workflows/webv3-production-canary.yaml?ref=main") cat "$STUB/main-workflow" ;;
   "api repos/tadoku/tadoku/commits/main") jq -n --arg sha "$(cat "$STUB/main-sha")" '{sha: $sha}' ;;
   "api repos/tadoku/tadoku/actions/workflows/webv3-production-canary.yaml/runs?status="*)
     status=${2#*status=}
+    [[ ! -f $STUB/fail-${status%%&*} ]] || { echo "HTTP 502: Bad Gateway" >&2; exit 1; }
     jq --arg status "${status%%&*}" '{workflow_runs: [.[] | select(.status == $status)
       | {id: .databaseId, status, head_sha: .headSha}]}' "$STUB/runs.json"
     ;;

@@ -57,6 +57,7 @@ cat >"$STUB/sites.json" <<EOF
     "/": {"status": 200, "headers": {$csp, "X-Robots-Tag": "noindex, nofollow"}},
     "/robots.txt": {"status": 200, "body": "User-agent: ExampleBot\r\nUser-agent: *\r\nDisallow: /\r\n"}
   },
+  "reopened": {"/robots.txt": {"status": 200, "body": "User-agent: *\nDisallow: /\nAllow: /\n"}},
   "botonly": {"/robots.txt": {"status": 200, "body": "User-agent: ExampleBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n"}},
   "webv2": {"/": {"status": 200, "body": "<html>Webv2</html>"}},
   "account": {"/login": {"status": 200}},
@@ -67,7 +68,7 @@ EOF
 coproc SERVER { exec python3 "$data/server.py" "$STUB/sites.json"; }
 server=$SERVER_PID
 declare -A site
-for _ in 1 2 3 4 5 6 7 8; do
+for _ in 1 2 3 4 5 6 7 8 9; do
   IFS='=' read -r name origin <&"${SERVER[0]}"
   site[$name]=$origin
 done
@@ -113,6 +114,8 @@ check "verify reads Disallow: /* with a comment and CRLF as blocking crawlers" s
   with_apex "${site[noindex]}" "$tool" verify
 check "verify reads only the User-agent: * group of next's robots.txt" says "FAIL  ${site[botonly]}/robots.txt disallows /" \
   env WEBV3_CUTOVER_NEXT="${site[botonly]}" "$tool" verify
+check "verify reads Allow: / in the * group as crawlable" says "FAIL  ${site[reopened]}/robots.txt disallows /" \
+  env WEBV3_CUTOVER_NEXT="${site[reopened]}" "$tool" verify
 check "verify fails when next is indexable" says 'robots.txt disallows /' \
   env WEBV3_CUTOVER_NEXT="${site[webv3]}" "$tool" verify
 
@@ -153,6 +156,9 @@ check "canary-idle passes when only main's head runs" prints 'No canary run' "$t
 jq -n '[{databaseId: 1, event: "schedule", status: "in_progress", headSha: "old"}] +
   [range(2; 62) | {databaseId: ., event: "schedule", status: "completed", headSha: "new"}]' >"$STUB/runs.json"
 check "canary-idle finds an active run older than the newest 50" says '"databaseId":1' "$tool" canary-idle
+touch "$STUB/fail-in_progress"
+check "canary-idle fails when GitHub cannot list a status" says 'cannot list' "$tool" canary-idle
+rm "$STUB/fail-in_progress"
 
 dispatched() { grep -c '^gh workflow run' "$STUB/calls" || true; }
 journey() { jq -n --arg c "$1" '{jobs: [{name: "Sign in and walk Webv3 production", conclusion: $c}]}' >"$STUB/jobs.json"; }
@@ -170,6 +176,10 @@ touch "$STUB/no-run-url"
 check "canary --execute refuses to guess the run when gh returns no URL" says 'no run URL' "$tool" canary --execute
 check "each --execute dispatched once" test "$(dispatched)" = 4
 
+main_canary() { printf 'env:\n  WEBV3_BASE_URL: %s\n' "$1" >"$STUB/main-workflow"; }
+main_canary "${site[next]}"
+check "status refuses a kube context that is not production" says 'kube context staging is not production' "$(tree context "${site[webv2]}")" status
+touch "$STUB/namespace-tdk-prod-frontend-webv3"
 touch "$STUB/deployment-frontend-webv2"
 main_canary() { printf 'env:\n  WEBV3_BASE_URL: %s\n' "$1" >"$STUB/main-workflow"; }
 main_canary "${site[next]}"
@@ -186,7 +196,8 @@ rm "$STUB/deployment-frontend-webv2"
 check "status after retirement" prints 'webv2: not deployed' "$before" status
 check "status does not guess while the apex is down" says 'unknown' with_apex http://127.0.0.1:1 "$before" status
 
-check "kubectl was only read" test "$(grep -c '^kubectl' "$STUB/calls")" = "$(grep -c '^kubectl -n [a-z0-9-]* get ' "$STUB/calls")"
+check "kubectl was only read" test "$(grep -c '^kubectl' "$STUB/calls")" = \
+  "$(grep -cE '^kubectl (-n [a-z0-9-]* get |get namespace |config current-context$)' "$STUB/calls")"
 
 if ((failures)); then
   echo "$failures webv3-cutover checks failed" >&2

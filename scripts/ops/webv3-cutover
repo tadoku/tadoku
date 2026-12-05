@@ -95,7 +95,12 @@ star_rules() {
     line ~ /^user-agent:/ { if (!agents) star = 0; agents = 1; if (line == "user-agent:*") star = 1; next }
     line != "" { agents = 0; if (star) print line }' <<<"$1"
 }
-disallows_all() { grep -qxE 'disallow:(/|/\*|\*)' <<<"$(star_rules "$1")"; }
+# An Allow of the whole site in the same group reopens it: on equal length, Allow wins.
+disallows_all() {
+  local rules
+  rules=$(star_rules "$1")
+  grep -qxE 'disallow:(/|/\*|\*)' <<<"$rules" && ! grep -qxE 'allow:(/|/\*|\*)' <<<"$rules"
+}
 allows_all() { ! disallows_all "$1"; }
 
 # kind <url>: webv3, other (2xx/3xx without Webv3's header) or down, judged from one response.
@@ -164,14 +169,15 @@ main_sha() { gh api "repos/$repo/commits/main" | jq -r .sha; }
 active_runs() {
   local status
   for status in queued in_progress waiting requested pending; do
-    gh api "repos/$repo/actions/workflows/$workflow/runs?status=$status&per_page=100" --paginate
+    gh api "repos/$repo/actions/workflows/$workflow/runs?status=$status&per_page=100" --paginate || exit 1
   done | jq -sc --arg head "${1:-}" \
     '[.[].workflow_runs[] | select(.head_sha != $head) | {databaseId: .id, status, headSha: .head_sha}]'
 }
 
 canary_idle() {
   local runs
-  runs=$(active_runs "$(main_sha)")
+  # A failed query must not read as idle.
+  runs=$(active_runs "$(main_sha)") || fail "gh cannot list the canary's active runs, so the gate cannot tell; rerun it."
   [[ $runs == '[]' ]] || fail "Canary runs from an earlier commit are still queued or in progress: $runs"
   echo "No canary run from an earlier commit is queued or in progress."
 }
@@ -199,6 +205,9 @@ status() {
   # The scheduled canary runs main's workflow, whatever this checkout holds.
   canary_url=$(gh api "repos/$repo/contents/.github/workflows/$workflow?ref=main" -H 'Accept: application/vnd.github.raw' |
     sed -nE 's/^ *WEBV3_BASE_URL: *(\S+).*/\1/p' | head -n1)
+  # Webv3's namespace exists on production in every phase, so its absence means another kube context.
+  kubectl get namespace tdk-prod-frontend-webv3 -o name >/dev/null ||
+    fail "The kube context $(kubectl config current-context 2>/dev/null) is not production: no tdk-prod-frontend-webv3."
   webv2=$(kubectl -n tdk-prod-frontend-webv2 get deployment frontend-webv2 --ignore-not-found -o name)
   case $(kind "$apex") in
     webv3) echo "$apex: Webv3 (host switch done)" ;;

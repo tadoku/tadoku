@@ -76,6 +76,12 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
 
 - Call `audit.Service.Record` for an entry that belongs to a PostgreSQL write,
   inside that write's transaction.
+- Set `audit.Event.Subject` to the user the entry is about, or leave it nil
+  when there is none. The repository stores it in
+  `moderation_audit_log.target_user_id` and as the `target_user_id` metadata
+  key, replacing any such key in `Metadata`.
+- The actor, `moderation_audit_log.user_id`, is not always a user: a
+  token-based `read_email` entry names the access token.
 - An audit entry is never updated after it is written.
 
 ## Routes and actor authorization

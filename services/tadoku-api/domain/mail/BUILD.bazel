@@ -5,4 +5,5 @@ go_library(
     srcs = ["message.go"],
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/domain/mail",
     visibility = ["//services/tadoku-api:domain_consumers"],
+    deps = ["@com_github_google_uuid//:uuid"],
 )

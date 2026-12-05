@@ -1,16 +1,16 @@
 -- name: Insert :exec
-insert into emails (id, template, recipient, subject, body, params, created_at)
-values ($1, $2, $3, $4, $5, $6, $7);
+insert into emails (id, template, recipient, subject, body, params, created_at, recipient_user_id)
+values ($1, $2, $3, $4, $5, $6, $7, $8);
 
 -- name: Find :one
 select id, tenant, template, recipient, subject, body, params, created_at,
-  status, sent_at, provider_message_id, error
+  status, sent_at, provider_message_id, error, recipient_user_id
 from emails
 where id = $1;
 
 -- name: List :many
 select id, tenant, template, recipient, subject, body, params, created_at,
-  status, sent_at, provider_message_id, error
+  status, sent_at, provider_message_id, error, recipient_user_id
 from emails
 where (sqlc.arg('recipient')::text = '' or recipient = sqlc.arg('recipient')::text)
   and (sqlc.arg('template')::text = '' or template = sqlc.arg('template')::text)

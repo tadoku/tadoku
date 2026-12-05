@@ -3,6 +3,7 @@
     "audit": [
       {
         "actor_id": "33333333-3333-4333-8333-333333333333",
+        "subject_user_id": "33333333-3333-4333-8333-333333333333",
         "action": "complete_account_deletion",
         "metadata": {
           "kept_logs": 3,
@@ -17,6 +18,7 @@
       },
       {
         "actor_id": "22222222-2222-4222-8222-222222222222",
+        "subject_user_id": "33333333-3333-4333-8333-333333333333",
         "action": "request_account_deletion",
         "metadata": {
           "source": "admin",
@@ -30,6 +32,7 @@
       {
         "template": "account.recovery",
         "recipient": "banned@example.test",
+        "recipient_user_id": null,
         "subject": "Recover your Tadoku account",
         "body": "Earlier message",
         "params": {
@@ -41,6 +44,7 @@
       {
         "template": "account.deleted",
         "recipient": "banned@example.test",
+        "recipient_user_id": "33333333-3333-4333-8333-333333333333",
         "subject": "Your Tadoku account was deleted",
         "body": "Your Tadoku account was deleted at 2026-09-12T12:00:00Z.\n\nYour sign-in, your logs outside finished contests and your registrations in running contests were removed. Finished contests keep your scores as \"Deleted participant\", and contests you organized continue under \"Deleted organizer\".\n\nIf you did not ask for this, contact Tadoku support.\n",
         "params": {

@@ -402,14 +402,22 @@ func TestIdentityRecoveryRetryAfterQueueFailure(t *testing.T) {
 	}
 	requireRecoveryWrites(t, identityBranchA, recoveryRecipientBudget-1)
 
-	var link string
-	err = api.db.Pool.QueryRow(t.Context(), `select params->>'recovery_url'
-		from emails
-		where tenant = $1
-		order by created_at desc
-		limit 1`, identityBranchA).Scan(&link)
+	var link, otherParams string
+	var namesAccount bool
+	err = api.db.Pool.QueryRow(t.Context(), `select e.params->>'recovery_url',
+		  (e.params - 'recovery_url')::text,
+		  coalesce(e.recipient_user_id = a.user_id, false)
+		from emails e
+		join accounts a on a.tenant = e.tenant
+		  and a.email_normalized = 'reader@example.test'
+		where e.tenant = $1
+		order by e.created_at desc
+		limit 1`, identityBranchA).Scan(&link, &otherParams, &namesAccount)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !namesAccount || otherParams != "{}" {
+		t.Fatalf("recovery email names account=%t other params=%s", namesAccount, otherParams)
 	}
 	parsed, err := url.Parse(link)
 	if err != nil {

@@ -149,6 +149,7 @@ func (a *Application) DetachContestLog(ctx context.Context, contestID, logID uui
 		}
 		if err := a.audit.Record(ctx, audit.Event{
 			ActorID: actorID,
+			Subject: &log.UserID,
 			Action:  "detach_log",
 			Metadata: map[string]any{
 				"contest_id": contestID.String(),

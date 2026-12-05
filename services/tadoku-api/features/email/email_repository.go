@@ -33,13 +33,14 @@ func (r *Repository) insert(ctx postgres.TxContext, row Email) error {
 		return err
 	}
 	return queries.New(executor).Insert(ctx, queries.InsertParams{
-		ID:        postgres.UUID(row.ID),
-		Template:  string(row.Template),
-		Recipient: row.Recipient,
-		Subject:   row.Subject,
-		Body:      row.Body,
-		Params:    params,
-		CreatedAt: postgres.Timestamptz(row.CreatedAt),
+		ID:              postgres.UUID(row.ID),
+		Template:        string(row.Template),
+		Recipient:       row.Recipient,
+		Subject:         row.Subject,
+		Body:            row.Body,
+		Params:          params,
+		CreatedAt:       postgres.Timestamptz(row.CreatedAt),
+		RecipientUserID: postgres.NullableUUID(row.RecipientUserID),
 	})
 }
 
@@ -151,6 +152,7 @@ func emailFromRow(row queries.FindRow) (Email, error) {
 		Body:      row.Body,
 		CreatedAt: row.CreatedAt.Time,
 	}
+	result.RecipientUserID = postgres.UUIDPointer(row.RecipientUserID)
 	if err := json.Unmarshal(row.Params, &result.Params); err != nil {
 		return Email{}, err
 	}

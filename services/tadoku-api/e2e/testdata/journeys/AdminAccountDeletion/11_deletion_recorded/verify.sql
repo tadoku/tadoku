@@ -1,6 +1,7 @@
 select
   (select json_agg(json_build_object(
       'actor_id', audit.user_id,
+      'subject_user_id', audit.target_user_id,
       'action', audit.action,
       'metadata', audit.metadata,
       'description', audit.description,
@@ -11,6 +12,7 @@ select
   (select json_agg(json_build_object(
       'template', emails.template,
       'recipient', emails.recipient,
+      'recipient_user_id', emails.recipient_user_id,
       'subject', emails.subject,
       'body', emails.body,
       'params', emails.params,

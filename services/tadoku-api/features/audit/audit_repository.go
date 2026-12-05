@@ -3,6 +3,7 @@ package audit
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/audit"
@@ -18,7 +19,15 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 }
 
 func (r *Repository) Create(ctx postgres.TxContext, event Event) error {
-	metadata, err := json.Marshal(event.Metadata)
+	stored := maps.Clone(event.Metadata)
+	if stored == nil {
+		stored = map[string]any{}
+	}
+	delete(stored, "target_user_id")
+	if event.Subject != nil {
+		stored["target_user_id"] = event.Subject.String()
+	}
+	metadata, err := json.Marshal(stored)
 	if err != nil {
 		return fmt.Errorf("marshal audit metadata: %w", err)
 	}
@@ -28,11 +37,12 @@ func (r *Repository) Create(ctx postgres.TxContext, event Event) error {
 		return err
 	}
 	err = queries.New(executor).CreateAudit(ctx, queries.CreateAuditParams{
-		ActorID:     postgres.UUID(event.ActorID),
-		Action:      event.Action,
-		Metadata:    metadata,
-		Description: event.Description,
-		RecordedAt:  postgres.Timestamp(event.recordedAt),
+		ActorID:      postgres.UUID(event.ActorID),
+		TargetUserID: postgres.NullableUUID(event.Subject),
+		Action:       event.Action,
+		Metadata:     metadata,
+		Description:  event.Description,
+		RecordedAt:   postgres.Timestamp(event.recordedAt),
 	})
 	if err != nil {
 		return fmt.Errorf("insert audit: %w", err)

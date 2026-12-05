@@ -26,11 +26,13 @@ func TestRepositoryPersistsAudit(t *testing.T) {
 		}
 	})
 
+	subject := uuid.MustParse("11111111-1111-4111-8111-111111111111")
 	event := Event{
 		ActorID: uuid.MustParse("22222222-2222-4222-8222-222222222222"),
+		Subject: &subject,
 		Action:  "ban_user",
 		Metadata: map[string]any{
-			"target_user_id": "11111111-1111-4111-8111-111111111111",
+			"target_user_id": "33333333-3333-4333-8333-333333333333",
 			"new_role":       "banned",
 		},
 		Description: "repeated abuse",
@@ -46,15 +48,16 @@ func TestRepositoryPersistsAudit(t *testing.T) {
 
 	var (
 		actorID     uuid.UUID
+		targetID    uuid.UUID
 		action      string
 		metadataRaw []byte
 		description string
 		recordedAt  time.Time
 	)
 	err = db.Pool.QueryRow(tenantCtx, `
-		select user_id, action, metadata, description, created_at
+		select user_id, target_user_id, action, metadata, description, created_at
 		from moderation_audit_log
-	`).Scan(&actorID, &action, &metadataRaw, &description, &recordedAt)
+	`).Scan(&actorID, &targetID, &action, &metadataRaw, &description, &recordedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,11 +70,15 @@ func TestRepositoryPersistsAudit(t *testing.T) {
 	if actorID != event.ActorID {
 		t.Errorf("actor ID = %s, want %s", actorID, event.ActorID)
 	}
+	if targetID != subject {
+		t.Errorf("target user ID = %s, want %s", targetID, subject)
+	}
 	if action != event.Action {
 		t.Errorf("action = %q, want %q", action, event.Action)
 	}
-	if !reflect.DeepEqual(metadata, event.Metadata) {
-		t.Errorf("metadata = %v, want %v", metadata, event.Metadata)
+	wantMetadata := map[string]any{"target_user_id": subject.String(), "new_role": "banned"}
+	if !reflect.DeepEqual(metadata, wantMetadata) {
+		t.Errorf("metadata = %v, want %v", metadata, wantMetadata)
 	}
 	if description != event.Description {
 		t.Errorf("description = %q, want %q", description, event.Description)

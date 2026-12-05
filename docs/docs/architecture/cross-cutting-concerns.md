@@ -11,14 +11,6 @@ design a new one.
 A cross-cutting concern is behavior that many features need and none should
 build again. `.depolicy.yaml` lists its four parts and where each lives.
 
-## Rules
-
-- **Core logic provides the complete set of building blocks for its domain,**
-  so features compose them instead of extending it. Its options and
-  configuration still follow current needs.
-- **`app/` enforces inside the transaction of the write it follows.** Features
-  return values for it to act on, such as jobs to enqueue.
-
 ## Add a feature's entries
 
 1. Declare the entries in the feature, or in `domain/<concept>` when another
@@ -26,6 +18,9 @@ build again. `.depolicy.yaml` lists its four parts and where each lives.
 2. Enforce them in `app/`: checks in the operation, writes inside its
    transaction.
 3. Register them where the concern's page says.
+
+Feature-flag vocabulary is the exception: it is declared centrally, as
+[Feature flags](./feature-flags.md) describes.
 
 ## Design a new concern
 

@@ -78,9 +78,7 @@ finished contest is one whose end date is before the current UTC date, the rule
 that closes log editing and registration.
 `services/tadoku-api/domain/contestwindow` owns that rule, the rule that a
 contest has started from its start date and the rule that new registrations
-close after the `registration_end` date. Go code calls its predicates; SQL that
-filters by the window binds the date bounds it computes instead of the current
-time.
+close after the `registration_end` date.
 
 | Data | Effect |
 | --- | --- |
@@ -102,13 +100,10 @@ large account.
 
 ## Lock order
 
-Every transaction that locks both an account row and its `users` row takes the
-account row first: the settings writes, login and recovery (whose session and
-token inserts lock the `users` row through their foreign keys), filing and the
-worker. A self-service request locks the account row for its settings check
-before filing locks the `users` row, in one transaction. Filing therefore waits
-for a settings write that already holds the account row, and the worker waits
-for any of them instead of deadlocking.
+A self-service request locks the account row for its settings check before
+filing locks the `users` row, in one transaction. Filing waits for a settings
+write that already holds the account row, and the worker waits for any of them
+instead of deadlocking.
 
 - Filing's account lock skips a user whose deletion was already filed when the
   statement started, and filing reads the committed deletion state before it

@@ -26,11 +26,8 @@ A Paper application's only stylesheet, `src/styles.css`, reads:
 - Put static application classes directly in JSX, including repeated strings. Use `cn()` with complete class strings for conditional styling; do not store static app classes in JavaScript constants or construct fragments such as `` `p-${size}` ``. Paper recipes remain the owner of reusable variants.
 - Component recipes are `tv()` calls from `paper-ui`'s `tv`, configured with Paper's token names so `cn()` and a component's `className` replace conflicting utilities instead of competing with them. A later `text-*` size also drops an earlier `leading-*`.
 - A bespoke trigger whose content and responsive layout differ from Button can own its native button markup and use `buttonClassName()`; keep ordinary controls on Button.
-- Use a recipe or component exported from `frontend/packages/paper-ui/src/index.ts` before repeating its utilities. Promote a pattern to Paper when a second application needs it.
 - Arbitrary variants such as `[&_a]:underline` are fine; they select elements. Inside one, write `.class` names without underscores, because Tailwind reads `_` as a space.
 - Colours switch with `data-theme`, so `bg-paper` needs no `dark:` twin. Use `dark:` only for content that differs per theme, such as a reversed logo.
-- Add a token when a value is needed and none fits. Name it for its role, put it in the right tier and reuse it rather than adding a near duplicate.
-- `paper-*` part names, such as `paper-button--outline`, are neither styling nor test hooks; tests select by role, label or text, as [Webv3 testing](webv3-testing.md) describes.
 
 ## Motion
 

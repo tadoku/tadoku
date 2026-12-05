@@ -14,9 +14,6 @@ stored job contract. Paths on this page are relative to `services/tadoku-api/`.
 
 ## Ownership
 
-The application persists the feature write and every job it returns in one
-transaction.
-
 See [Job worker configuration](./worker-configuration.md) for scope selection.
 
 ## Define a message
@@ -28,12 +25,6 @@ The message contract includes its fields, validation, meaning and side effects.
 A different interpretation of an existing field can require a new version even
 when its JSON shape does not change.
 
-Choose the smallest sufficient facts:
-
-- Use an ID when the handler should read current state.
-- Define an explicit snapshot when it needs facts as they were at publication.
-  The producing feature copies its data into those fields.
-
 Keep secrets out of payloads.
 
 ### Email message contract
@@ -42,13 +33,6 @@ Keep secrets out of payloads.
 tenant comes from the queue row, and recipients, rendered content and
 credentials stay in the email feature.
 
-## Publish atomically
-
-Every caller of a job-producing operation, including worker handlers, enqueues
-all returned jobs inside the business write's transaction and propagates
-errors from the callback, so business rows and jobs roll back together. Never
-enqueue after commit, and report success only after commit succeeds. See
-[Transactions](./database.md#transactions).
 
 ## Execution and failure guarantees
 

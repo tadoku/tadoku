@@ -8,12 +8,8 @@ sidebar_position: 2
 
 ## Applications and features
 
-- Group feature operations by the business data they own, not by the page or
-  URL that exposes them. Aggregates belong with their source data; application
-  operations compose those results with independently owned identity or catalog
-  data.
 - Application operations compose features. Feature services own business
-  decisions; repositories only query and map rows.
+  decisions.
 - Compose independent features in the application layer. Features never import
   or call sibling features, except that a feature named exactly in the
   `features/identity` library's visibility may read accounts through the
@@ -51,8 +47,6 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
 
 ## Write workflows
 
-- Do not add feature service methods that only pass a repository call through
-  so an application operation can assemble that feature's write.
 - A write has one feature operation that validates, normalizes, allocates IDs
   and builds the stored state. When some checks must fail before the
   application opens its transaction, split it into a Prepare → Write pair:
@@ -67,15 +61,9 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
 - A feature write takes the application's single business-time reading as
   `at time.Time` instead of reading the clock itself; see
   [Business time](#business-time).
-- When several features take part in a write, the application passes shared
-  domain values between them without interpreting scoring or persistence
-  details. The service that owns a business decision creates its result; the
-  service that owns the data translates that result into its stored rows.
 
 ### Auditing a write
 
-- Call `audit.Service.Record` for an entry that belongs to a PostgreSQL write,
-  inside that write's transaction.
 - Set `audit.Event.Subject` to the user the entry is about, or leave it nil
   when there is none. The repository stores it in
   `moderation_audit_log.target_user_id` and as the `target_user_id` metadata
@@ -106,10 +94,6 @@ The following rules decide where each check belongs.
   `internal/identity` actor, without caching.
 - Code that invokes an application operation outside the application
   router must provide an equivalent baseline ban policy.
-- A feature service may inspect authorization facts only to expand behavior
-  inside an operation the application has already authorized.
-- Facts about other users come from the feature that owns their namespace.
-  They never authorize the actor and are read for each request, not cached.
 - A trusted callback route authenticates its own required bearer credential
   before request decoding and records a callback-authentication fact
   (`internal/callbackauth`) that its application operation must require. It
@@ -147,7 +131,6 @@ The following rules decide where each check belongs.
 
 ## Dependencies
 
-- Exercise concrete providers through their boundary tests and HTTP E2Es.
 - Provider-backed feature services may consume the API-local feature-flag
   evaluator and an application-owned provider client. The evaluator accepts a
   verified subject; provider types stay in the infrastructure package.
@@ -166,14 +149,9 @@ The following rules decide where each check belongs.
   transport-neutral `Kind`, a message and an optional cause.
 - `errx.KindOf` reads the outermost typed error with `errors.As`. The HTTP
   boundary maps its kind to a status; unknown or unclassified errors return 500.
-- Add call-site context only when it contributes useful diagnostics.
 
 ## Validation
 
-- Return specific validation errors: one validation condition per branch, a
-  direct call to `errx.NewInvalidInputError`, and a message that identifies the
-  invalid field or rule. Combine conditions only when they intentionally share
-  one message.
 - Reserve `Prepare` for the
   first half of a [Prepare → Write pair](#write-workflows).
 
@@ -200,31 +178,21 @@ exported.
 
 ## Readability
 
-- Write Go comments only for information a caller needs but cannot readily
-  infer from the declaration and code, such as lifecycle, concurrency or error
-  constraints. Put them directly on the declaration. Do not write package
-  summaries, symbol-name restatements, implementation narration, or comments
-  that track known defects; record defects as issues. Comments summarizing return
-  values, ownership or constructor defaults add no value when the code shows
-  them, even when attached to a declaration. Preserve `//go:` tool
-  directives. Configure lint rules instead of suppressing them in comments.
+- Put Go comments directly on the declaration. Do not write package summaries
+  or comments that track known defects; record defects as issues. Preserve
+  `//go:` tool directives. Configure lint rules instead of suppressing them in
+  comments.
 - A test fixture may keep a local comment for a concrete isolation or
   shared-resource risk. Start that comment group with `// Test safety:` and
   state the instruction. `bazel run //tools/ci/commentpolicy` checks placement
   and form in handwritten Go; review still judges whether a comment adds value.
 - Follow [Go style](./go-style.md) for line length, wrapping, blank-line
   grouping and composite literals.
-- Split application and transport operations into files by functionality, and
-  give operations descriptive names.
-- Keep constructors and resource lifecycle code visibly separate from endpoint
-  behavior.
 
 ## Changes and documentation
 
-- Keep each change small and reviewable. Implement the requested operation
-  without unrelated service identities, audience checks or authorization
-  features. Change authentication and shared ban enforcement in separately
-  reviewed changes.
+- Keep each change small and reviewable. Change authentication and shared ban
+  enforcement in separately reviewed changes.
 - Document durable conventions for the whole application: architecture,
   compatibility and testing rules that apply to all operations. Do not document
   individual endpoint implementations, enumerate their coverage, or add

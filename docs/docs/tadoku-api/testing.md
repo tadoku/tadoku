@@ -12,20 +12,9 @@ Read this when you add or change a Tadoku API test. HTTP golden cases are in
 
 ## Principles
 
-- Test meaningful behavior and risk, not every change: production
-  authentication and HTTP contracts, persistence and data integrity, and
-  nontrivial domain rules. No new test is a valid choice for trivial,
-  documentation-only, generated-output-only and test-removal changes.
-- Do not add tautological assertions, constant or schema equality checks,
-  pass-through or error-wrapper assertions, or coverage a shared boundary
-  already provides.
-- Do not export internals, broaden visibility, or add dependencies or
-  abstractions solely to enable an assertion. When a test is explicitly
-  removed, do not recreate equivalent coverage elsewhere unless asked.
 - Prefer real-database repository tests plus HTTP E2Es over isolated
   feature-service tests. Do not add database-backed feature-service tests.
-  Unit tests cover pure parameter validation and domain rules. Cover shared
-  dependency failures and route ownership once, at their own boundaries.
+  Unit tests cover pure parameter validation and domain rules.
 - Use `t.Fatalf` for failed prerequisites and `t.Errorf` for independent
   checks.
 
@@ -68,18 +57,6 @@ separately.
 
 ## Property tests
 
-- Write a
-  [property-based test](https://github.com/flyingmutant/rapid#what-is-property-based-testing)
-  with [rapid](https://pkg.go.dev/pgregory.net/rapid) when a rule must hold
-  over a combinatorial input space and an independent model states the
-  expected result. Keep example tests for the cases a reader should see, and
-  check each outcome a property must cover on a fixed case.
-- Draw from small pools so values collide, and build them through the public
-  constructors. Generate invalid input only when the property is about
-  rejecting it.
-- Test a stateful component with
-  [`T.Repeat`](https://pkg.go.dev/pgregory.net/rapid#T.Repeat) against an
-  in-memory model of the expected state; storage stays real.
 - A database property deletes its rows at the start of each case.
 - A target with property tests is tagged `no-cache` and passes
   `-rapid.nofailfile` in its `args`.

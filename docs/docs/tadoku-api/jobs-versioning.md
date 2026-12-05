@@ -17,11 +17,7 @@ failed row's payload unchanged.
 
 ## Define and register both versions
 
-Keep the v1 handler intact. Define whether v1 and v2 effects can overlap safely
-and how idempotency works across them.
-
-**Gate:** both versions can be processed, replay behavior is understood, and
-supported producer and worker rollback versions have been identified.
+Keep the v1 handler intact.
 
 ## Deploy consumers, then switch producers
 
@@ -42,17 +38,10 @@ Delete the v1 `handle` entry, its `registrations` parameter, its type constant
 and struct, and its payload golden; deleting the golden makes the pull request
 require the `## Retire check` output. Failed v1 rows
 remain as history; replaying one later requires releasing a worker that
-registers v1 again. An archive or conversion workflow requires its own review
-and preserves history and replay lineage.
+registers v1 again.
 
 ## Rollback
 
 After producers start writing v2, reverting every consumer to v1 strands v2
-rows even if producers have already reverted. Keep a compatible consumer for
-every version that remains queued or may still be published. A producer rollback
-to v1 is safe only while v1 support remains. These are compatibility conditions,
-not permission to perform a rollback.
-
-If draining both versions is insufficient, design a separate reviewed data
-conversion with deterministic mapping, running-claim handling, idempotency,
-audit lineage and reconciliation.
+rows even if producers have already reverted. Compatibility does not grant
+permission to perform a rollback.

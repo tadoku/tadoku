@@ -8,17 +8,14 @@ sidebar_position: 3
 
 Read this when you need to show that a change works before asking for review.
 
-Proof is the user action, the visible result, any persisted or downstream
-effect, and the empty, failure or permission state the change could break.
 The feature map in `.agents/skills/verify-tadoku/references/features/README.md`
 lists the journeys for each area; agents follow the verify-tadoku skill.
 
 ## Run it in the development environment
 
 Start a dev-cli branch overlay as described in
-[Development environment](./environment.md), then drive the journey in a
-real browser through the printed `dev url` links. Keep the real login,
-frontend, gateway and API path: no mocked API, injected identity or auth bypass.
+[Development environment](./environment.md) and use its printed `dev url`
+links.
 
 - Before a write, check `X-Dev-Selected` on the API response for your route.
   A frontend-only branch uses the base API with its branch tenant; require an

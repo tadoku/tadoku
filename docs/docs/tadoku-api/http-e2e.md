@@ -19,8 +19,6 @@ The general test principles are in [Testing](./testing.md).
   discover tables automatically or use `cascade` there.
 - Cases load their starting data from their own SQL and relationship files;
   fixtures are not generated in Go.
-- Lifecycle tests stay focused on startup and shutdown; keep endpoint
-  assertions out of them.
 - Do not insert test tenants in the shared development base or production
   database.
 
@@ -32,12 +30,8 @@ golden.
 
 ### Case table
 
-- Each operation's HTTP tests use one explicit Go golden-case table. Do not add
-  separate generated-ID, persistence-readback or hand-decoded response tests
-  beside it; persistence assertions belong in repository tests.
 - Add a case by adding a descriptive table row and its request and golden files.
-- Cover each operation's response mapping, input handling, business rules and
-  relevant boundaries.
+- Persistence assertions belong in repository tests.
 
 ### Relationship files
 
@@ -45,26 +39,12 @@ The harness replaces every stored relationship with the
 [production baseline](./scenario-fixtures.md#production-baseline) and the rows
 in `relationships.json`, so an absent file grants no roles.
 
-### Comparison
-
-- Never rewrite SQL inside a test connector or rewrite response fields. The one
-  exception is a scenario case's [tenant alias](./scenario-fixtures.md#golden-cases-and-journeys-as-scenarios).
-
 ### Regenerating goldens
 
 To regenerate existing goldens intentionally, run `scripts/update-e2e-goldens.sh`.
 
-Review every rewritten path and the complete Git diff before explaining the
-change.
-
 ## Authentication in E2Es
 
-- Endpoint E2Es run through the production JWT and ban middleware and the real
-  permission checker on the restricted `AppPool`. Never substitute passthrough
-  middleware, inject an identity or administrator claim, or install an
-  always-allow permission checker.
-- Keep the full invalid-credential, role, ban and permission-store matrix at
-  the shared middleware boundary instead of repeating it for every endpoint.
 
 ### Time in tests
 

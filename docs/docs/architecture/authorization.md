@@ -11,8 +11,7 @@ Read this when you add or change an operation's access rules, work with administ
 ## Authentication and authorization
 
 - **Permissions** record who is an administrator and who is banned in each
-  tenant. They are read on every request that needs them, never cached and
-  never put in the token.
+  tenant.
 
 
 Admin reads of one user under `/profile/users/{id}` call `Roles.RequireAdmin`
@@ -105,24 +104,15 @@ Every business route passes JWT authentication
 (`services/tadoku-api/transport/http/authentication.go`), then the tenant
 admission and ban gate (`services/tadoku-api/transport/http/banned_users.go`).
 
-Public `/api/internal/identity/*` gateway rules use only the anonymous
-authenticator, so a banned account can read its session and log out. Do not
-exempt identity paths from the backend ban middleware instead.
-
 ## Checks in application operations
 
-Application operations authorize the actor. Two limits apply:
-
-- `authz.Roles.UserRoles` reports other users' roles and never authorizes the
-  actor.
+Application operations authorize the actor.
 
 ## Shared data
 
 `languages` and the `tenants` registry have no tenant scope: every tenant reads
-the same rows. Only `tadoku-tenant` writes the registry. Operations that write
-shared data call `RequireProductionAdmin`, so an administrator acting through a
-test tenant receives `403`; row-level security also rejects `languages` writes
-from other tenants.
+the same rows. Only `tadoku-tenant` writes the registry, and row-level security
+rejects `languages` writes from other tenants.
 
 ## Error to HTTP status mapping
 

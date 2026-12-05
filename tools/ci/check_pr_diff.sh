@@ -15,7 +15,8 @@ status=0
 # Diff a throwaway index holding the whole working tree, so unstaged and untracked files count as added.
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-cp "$(git rev-parse --git-path index)" "$tmp/index" 2>/dev/null || true
+# -p keeps the index mtime, which git compares with file mtimes to catch same-size edits made in the same second.
+cp -p "$(git rev-parse --git-path index)" "$tmp/index" 2>/dev/null || true
 export GIT_INDEX_FILE=$tmp/index
 git add -A
 # Fixed output format, whatever the user's git config says.

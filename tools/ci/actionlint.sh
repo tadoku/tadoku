@@ -35,7 +35,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 # fetch <url> <sha256> <archive member>: downloads, verifies and extracts one file into $tmp.
 fetch() {
-  curl --fail --silent --show-error --location --output "$tmp/archive.tar.gz" "$1"
+  curl --fail --silent --show-error --location --retry 3 --output "$tmp/archive.tar.gz" "$1"
   echo "$2  $tmp/archive.tar.gz" | "${sha256_check[@]}" >/dev/null
   tar -xzf "$tmp/archive.tar.gz" -C "$tmp" "$3"
 }

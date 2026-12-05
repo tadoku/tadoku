@@ -40,13 +40,13 @@ const PACKAGE_WRITERS = new Set([
 const PROD_BRANCH_JOBS = new Set(['pr-branch-called-deploy.yaml deploy', 'pr-branch-called-teardown.yaml teardown', 'pr-branch-reconcile.yaml reconcile'])
 const MAIN = "github.ref == 'refs/heads/main'"
 // A dev command anywhere on a script line; echo, printf and comment lines are prose.
-const DEV = /\bdev\s+([a-z-]+)(.*)/
+const DEV = /\bdev\s+([a-z-]+)((?:(?!\bdev\s+[a-z-]).)*)/g
 const PROSE = /^(#|echo\b|printf\b)/
 // Actions allowed in workflows reachable from pull_request_target; none of them saves a cache when configured as
 // ops-88 requires.
 const PR_TARGET_ACTIONS = new Set(['actions/checkout', 'actions/setup-go', 'bazel-contrib/setup-bazel', 'docker/login-action'])
 const PUSH =
-  /\bdocker\s+(?:image\s+)?push\b|\bimagetools\s+create\b|publish-image\.sh|\bbazel\s+run\b.*\bpush|\bbuildx\s+(?:build|bake)\b.*(?:--push\b|type=registry|push=true)/
+  /\bdocker\s+(?:image\s+)?push\b|\bimagetools\s+create\b|publish-image\.sh|\bbazel\s+run\b.*\bpush|\b(?:docker|buildx)\s+(?:buildx\s+)?(?:build|bake)\b.*(?:--push\b|type=registry|push=true)/
 const RELEASE_TAG = /(?::|--tag[ =]+)["']?(?:latest|prod)\b/
 
 const dir = resolve(process.argv[2] ?? '.github/workflows')
@@ -82,7 +82,7 @@ function mainOnly(wf, name, seen = new Set()) {
 const permissions = (wf, job) => job.permissions ?? wf.permissions
 const writesPackages = (perms) => perms === 'write-all' || perms?.packages === 'write'
 const pushes = (step) =>
-  PUSH.test(script(step)) || (/^docker\/build-push-action@/.test(step.uses ?? '') && String(step.with?.push) === 'true')
+  PUSH.test(script(step)) || (/^docker\/(build-push|bake)-action@/.test(step.uses ?? '') && !['undefined', 'false'].includes(String(step.with?.push)))
 
 // Workflows that pull_request_target runs, directly or through local reusable workflow calls, from main's code.
 const prTarget = new Set(files.filter((file) => triggers(workflows[file]).includes('pull_request_target')))
@@ -105,7 +105,7 @@ for (const [file, wf] of Object.entries(workflows)) {
     const perms = permissions(wf, job)
     if (perms === undefined) fail(where, 'ops-150', 'declare the job token permissions at workflow or job level')
     if (writesPackages(perms) && !PACKAGE_WRITERS.has(where)) fail(where, 'ops-150', 'only the allowlisted publishing jobs may write packages')
-    for (const [key, value] of Object.entries(job.env ?? {})) {
+    for (const [key, value] of Object.entries({ ...job.env, ...job.container?.env })) {
       if (SECRET.test(text(value))) fail(where, 'ops-89', `job env ${key} holds a secret; set it on the steps that need it`)
     }
     if (job.secrets === 'inherit') fail(where, 'ops-89', 'pass each secret by name, not secrets: inherit')
@@ -147,7 +147,8 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const step = steps(job ?? {}).find((s) => /\.\/scripts\/generate-openapi\.sh/.test(text(s.run)))
   const run = text(step?.run)
   const line = /git diff --exit-code -- (.*)/.exec(run)?.[1] ?? ''
-  const after = run.indexOf('./scripts/generate-openapi.sh') < run.indexOf('git diff --exit-code')
+  const generate = run.split('\n').findIndex((l) => l.trim() === './scripts/generate-openapi.sh')
+  const after = generate >= 0 && generate < run.split('\n').findIndex((l) => l.includes('git diff --exit-code'))
   const diff = line.includes('||') || !after ? [] : line.split(/\s+/)
   const covered = ['services/tadoku-api/spec/openapi.yaml', 'services/tadoku-api/generated/openapi'].every((path) => diff.includes(path))
   if (!step || job.if || step.if || step['continue-on-error'] || !covered) {
@@ -169,6 +170,9 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const lenient = (x) => x['continue-on-error'] || /\b(always|failure|cancelled)\(/.test(condition(x.if))
   if (last < 0 || lenient(gate) || steps(gate).slice(0, last + 1).some(lenient)) {
     fail('build-frontend-webv3.yaml gate', 'ops-10', 'output tested_digest from a step, and let no step up to it continue after a failure')
+  }
+  if (!steps(promote).some((st) => pushes(st) && /:prod\b/.test(text(st.run) + text(st.with)))) {
+    fail('build-frontend-webv3.yaml promote', 'ops-10', 'tag prod in promote with a literal :prod, so this check can see it')
   }
   for (const [name, job] of jobs(wf)) {
     for (const [index, step] of steps(job).entries()) {
@@ -199,6 +203,7 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
 // ops-88: pull_request_target workflows and the workflows they call.
 for (const target of prTarget) {
   for (const [name, job] of jobs(workflows[target] ?? {})) {
+    if (job.uses && !job.uses.startsWith('./')) fail(`${target} ${name}`, 'ops-88', 'call only local reusable workflows, which this check follows')
     for (const [index, step] of steps(job).entries()) {
       const at = `${target} ${name} step ${step.name ?? index + 1}`
       const uses = step.uses ?? ''
@@ -256,10 +261,12 @@ for (const target of prTarget) {
       if (/\bgit\s+(switch|checkout)\b/.test(line) && !line.includes('"pr-$pr"')) {
         fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', 'switch only to the branch "pr-$pr" before running dev')
       }
-      const dev = PROSE.test(line.trim()) ? null : DEV.exec(line)
-      if (!dev || dev[1] === 'version') continue
-      if (dev[1] === 'cleanup') fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', 'never run dev cleanup; it removes every owner\'s expired routes')
-      else if (!/--owner gh\b/.test(dev[2])) fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', `pass --owner gh to dev ${dev[1]}`)
+      // Each dev call on the line, with its arguments up to the next command separator.
+      for (const [, command, rest] of PROSE.test(line.trim()) ? [] : line.matchAll(DEV)) {
+        const args = rest.split(/\|\||&&|[;|]/)[0]
+        if (command === 'cleanup') fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', "never run dev cleanup; it removes every owner's expired routes")
+        else if (command !== 'version' && !/(^|\s)--owner gh(\s|$)/.test(args)) fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', `pass --owner gh to dev ${command}`)
+      }
     }
   }
 }

@@ -66,11 +66,17 @@ test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
   })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml\n']] })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi || true\n']] })
+  fails('ops-2', { 'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n', '          if false; then ./scripts/generate-openapi.sh; fi\n']] })
 })
 
 test('ops-9: only main pushes prod or latest tags', () => {
   // The commit tag on dev/ branches is allowed; the checked-in webv2 workflow pushes it.
   fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"', '--tag "$GITHUB_SHA" --tag latest']] })
+  const webv2Publish = '          ./scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n'
+  fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, '          docker build --push -t "$IMAGE_NAME:latest" .\n']] })
+  fails('ops-9', {
+    'build-frontend-webv2.yaml': [['      - name: Publish images\n', "      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8\n        with:\n          push: ${{ github.event_name != 'pull_request' }}\n          tags: ghcr.io/tadoku/tadoku/frontend-webv2:prod\n      - name: Publish images\n"]],
+  })
   fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"\n', '--tag "$GITHUB_SHA" --tag "$EXTRA"\n'], ['          GHCR_TOKEN:', '          EXTRA: prod\n          GHCR_TOKEN:']] })
   fails('ops-9', { 'build-frontend-webv2.yaml': [['./scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n', './scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n          docker push "$DEST"\n'], ['          GHCR_TOKEN:', '          DEST: ghcr.io/tadoku/tadoku/frontend-webv2:prod\n          GHCR_TOKEN:']] })
   fails('ops-9', {
@@ -90,6 +96,8 @@ test('ops-10: Webv3 prod moves only to the digest the gate tested', () => {
   fails('ops-10', { 'build-frontend-webv3.yaml': [['    needs: [publish, gate]\n', '    needs: [publish]\n']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['needs.gate.outputs.tested_digest', 'needs.publish.outputs.digest']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['$TESTED != "$CANDIDATE" || ', '']] })
+  // A prod tag the checker cannot see is not a pass.
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['--tag "$IMAGE:prod"', '--tag "$IMAGE:$RELEASE"']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', '      - name: Decide\n        continue-on-error: true\n']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', "      - name: Decide\n        if: env.DRY_RUN == 'true'\n"]] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', '      - name: Run the suite against the candidate\n        continue-on-error: true\n']] })
@@ -116,6 +124,7 @@ test('ops-88: nothing reachable from pull_request_target saves a cache or upload
   fails('ops-88', { 'pr-branch-called-deploy.yaml': [['          cache-save: false\n', '          cache-save: true\n']] })
   fails('ops-88', { 'pr-branch-called-teardown.yaml': [['          cache-save: false\n', '']] })
   fails('ops-88', { 'pr-branch-called-deploy.yaml': [['          cache: false\n', '          cache: true\n']] })
+  fails('ops-88', { 'pr-branch-called-deploy.yaml': [['jobs:\n', 'jobs:\n  remote:\n    uses: example/repo/.github/workflows/x.yaml@0400d5f644dc74513175e3cd8d07132dd4860809\n']] })
   fails('ops-88', { 'pr-branch-called-deploy.yaml': [['      - name: Install dev-cli\n', '      - uses: astral-sh/setup-uv@e92bafb6253dcd438e0484186d7669ea7a8ca1cc\n      - name: Install dev-cli\n']] })
   // Two hops: pr-branch.yaml calls the deploy workflow, which calls another local workflow.
   fails('ops-88', {
@@ -134,6 +143,7 @@ test('ops-89: secrets reach steps only', () => {
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    env:\n      KUBE_TOKEN: ${{ secrets.KUBE_TOKEN }}\n      DEV_CONFIG:']] })
   fails('ops-89', { 'verify-file-sizes.yaml': [['permissions:\n', 'env:\n  TOKEN: ${{ secrets.X }}\npermissions:\n']] })
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    env:\n      GH_TOKEN: ${{ github.token }}\n      DEV_CONFIG:']] })
+  fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    container:\n      image: alpine\n      env:\n        GH_TOKEN: ${{ github.token }}\n    env:\n      DEV_CONFIG:']] })
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', "    env:\n      KUBE: ${{ secrets['KUBE_TOKEN'] }}\n      DEV_CONFIG:"]] })
   fails('ops-89', { 'verify-file-sizes.yaml': [['          TLA_UNAFFECTED:', '          ALL: ${{ toJSON(secrets) }}\n          TLA_UNAFFECTED:']] })
   fails('ops-89', { 'x.yaml': workflow('  x:\n    uses: ./.github/workflows/race-bazel.yaml\n    secrets: inherit\n') })
@@ -163,6 +173,7 @@ test('ops-95: the reconciler has no schedule, never runs dev cleanup and passes 
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['dev down --owner gh --config', 'dev down --config']] })
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['env -u GH_TOKEN dev down --owner gh --config', 'env -u GH_TOKEN XDG_STATE_HOME=x dev down --config']] })
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['          dev version\n', '          dev version\n          timeout 10m dev cleanup\n']] })
+  fails('ops-95', { 'pr-branch-reconcile.yaml': [['          dev version\n', '          dev version || dev cleanup\n']] })
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['git switch -q -C "pr-$pr"', 'git switch -q -C "$branch"']] })
 })
 
@@ -179,6 +190,7 @@ test('ops-150: only the allowlisted jobs publish images or write packages', () =
   fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: docker push example.com/x:abc\n') })
   fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: docker buildx build --push -t example.com/x:abc .\n') })
   fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: docker buildx build --output type=registry -t example.com/x:abc .\n') })
+  fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8\n        with:\n          push: ${{ github.ref == \'refs/heads/main\' }}\n          tags: example.com/x:abc\n') })
   fails('ops-150', { 'x.yaml': 'name: x\non:\n  pull_request:\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n' })
   fails('ops-150', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    permissions: write-all\n    steps:\n      - run: "true"\n') })
 })

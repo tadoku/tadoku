@@ -14,8 +14,8 @@ case "$1 $2" in
     queries=$(cat "$STUB/queries" 2>/dev/null || echo 0)
     echo $((queries + 1)) >"$STUB/queries"
     jq --arg status "${status%%&*}" --argjson k "$queries" '
-      ["requested", "waiting", "pending", "queued", "in_progress"] as $stages
-      | {workflow_runs: [.[] | if .moving then .status = $stages[[2 + $k, 4] | min] end | select(.status == $status)
+      ["requested", "pending", "queued", "waiting", "in_progress"] as $stages
+      | {workflow_runs: [.[] | if .moving then .status = $stages[[1 + $k, 4] | min] end | select(.status == $status)
         | {id: .databaseId, status, head_sha: .headSha}]}' "$STUB/runs.json"
     ;;
   "workflow run")

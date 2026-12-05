@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # E2E test for scripts/ops/webv3-cutover. HTTP checks run real curl against stand-in hosts from
-# testdata/webv3-cutover/server.py; kubectl and gh are stand-ins in testdata/webv3-cutover/bin.
+# testdata/webv3-cutover/server.py; kubectl and gh are stand-ins in testdata/webv3-cutover/bin, and its curl wraps the
+# real one to add a proxy's CONNECT answer.
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -57,6 +58,7 @@ cat >"$STUB/sites.json" <<EOF
     "/": {"status": 200, "headers": {$csp, "X-Robots-Tag": "noindex, nofollow"}},
     "/robots.txt": {"status": 200, "body": "User-agent: ExampleBot\r\nUser-agent: *\r\nDisallow: /\r\n"}
   },
+  "missing": {"/robots.txt": {"status": 404, "body": "User-agent: *\nDisallow: /\n"}},
   "subtree": {"/robots.txt": {"status": 200, "body": "User-agent: *\nDisallow: /\nAllow: /pages/\n"}},
   "reopened": {"/robots.txt": {"status": 200, "body": "User-agent: *\nDisallow: /\nAllow: /\n"}},
   "botonly": {"/robots.txt": {"status": 200, "body": "User-agent: ExampleBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n"}},
@@ -69,7 +71,7 @@ EOF
 coproc SERVER { exec python3 "$data/server.py" "$STUB/sites.json"; }
 server=$SERVER_PID
 declare -A site
-for _ in 1 2 3 4 5 6 7 8 9 10; do
+for _ in 1 2 3 4 5 6 7 8 9 10 11; do
   IFS='=' read -r name origin <&"${SERVER[0]}"
   site[$name]=$origin
 done
@@ -97,6 +99,7 @@ check "--help names the canary's gate between rollback PRs" prints 'canary-idle'
 check "an unknown command prints usage and fails" says 'Usage:' "$tool" switch
 
 check "serves-webv3 accepts Webv3" prints 'is served by Webv3' "$tool" serves-webv3 "${site[next]}/"
+check "serves-webv3 refuses a host that answers 404" says 'not served by Webv3' "$tool" serves-webv3 "${site[account]}"
 check "serves-webv3 refuses Webv2" says 'not served by Webv3' "$tool" serves-webv3 "${site[webv2]}"
 # An outage carries no header either; it must reach the journey so the alert gauges see it.
 check "serves-webv3 lets a 503 through to the journey" prints 'does not answer' "$tool" serves-webv3 "${site[outage]}"
@@ -107,6 +110,15 @@ check "serves-webv3 judges one answer, not a 503 then a 200" prints 'does not an
 check "serves-webv3 needs a URL" says 'takes a URL' "$tool" serves-webv3
 
 check "verify passes once the apex serves Webv3" prints 'ok    an /api/internal read answers 200' "$tool" verify
+check "verify ignores a robots.txt that answers 404" says "FAIL  ${site[missing]}/robots.txt disallows /" \
+  env WEBV3_CUTOVER_NEXT="${site[missing]}" "$tool" verify
+# Through an HTTPS proxy curl prints the proxy's CONNECT answer first; only the origin's response counts.
+touch "$STUB/proxy"
+check "verify reads the origin's response through a proxy" prints 'ok    an /api/internal read answers 200' "$tool" verify
+check "a 404 /healthz behind a proxy is not 200" says "FAIL  ${site[outage]}/healthz answers 200" \
+  with_apex "${site[outage]}" "$tool" verify
+check "serves-webv3 accepts Webv3 behind a proxy" prints 'is served by Webv3' "$tool" serves-webv3 "${site[next]}"
+rm "$STUB/proxy"
 check "verify fails while the apex serves Webv2" says "FAIL  ${site[webv2]}/ sends Webv3's Content-Security" \
   with_apex "${site[webv2]}" "$tool" verify
 check "verify fails on a noindex apex" says "FAIL  ${site[noindex]}/ sends no X-Robots-Tag" \

@@ -69,6 +69,7 @@ const cases = process.argv.includes('--effects')
   ['apps/webv3/src/routes', 'admin-index-in-member', 'import {Route} from "./admin/index"; export const route = Route', 'tadoku/admin-imports'],
   ['apps/webv3/src/components', 'admin-index-extension-in-member', 'import {Route} from "../routes/admin/index.tsx"; export const route = Route', 'tadoku/admin-imports'],
   ['apps/webv3/src/components', 'admin-directory-in-member', 'import {Route} from "../routes/admin"; export const route = Route', 'tadoku/admin-imports'],
+  ['apps/webv3/src/components', 'admin-template-prefix-loaded-in-member', 'export const load = page => import(`./admin/${page}`)', 'tadoku/admin-imports'],
   ['apps/webv3/src/components', 'admin-template-loaded-in-member', 'export const load = () => import(`./AdminShell`)', 'tadoku/admin-imports'],
   ['apps/webv3/src/components', 'admin-index-loaded-in-member', 'export const load = () => import("../routes/admin/index")', 'tadoku/admin-imports'],
   ['apps/webv3/src/routes', 'admin-route-in-member', 'import {Route} from "./admin/users"; export const route = Route', 'tadoku/admin-imports'],

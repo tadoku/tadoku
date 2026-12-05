@@ -160,6 +160,13 @@ test('a ban needs a reason and lifting it restores the site, then deleting the a
   const userTabs = page.getByRole('navigation', { name: 'User sections' })
   await userTabs.getByRole('link', { name: 'Logs', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Logs' }).getByRole('heading', { level: 3, name: 'No logs yet.' })).toBeVisible()
+  // Nor contests under either filter.
+  await userTabs.getByRole('link', { name: 'Contests', exact: true }).click()
+  const contests = page.getByRole('region', { name: 'Contests' })
+  await expect(contests.getByRole('heading', { level: 3, name: 'Hasn’t joined a contest.' })).toBeVisible()
+  await contests.getByRole('link', { name: 'Organizing · 0' }).click()
+  await expect(contests.getByRole('heading', { level: 3, name: 'Doesn’t organize any contests.' })).toBeVisible()
+  await expect(contests.getByText('Contests this user creates appear here, including private ones.')).toBeVisible()
   await userTabs.getByRole('link', { name: 'Profile', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Profile' })).toBeVisible()
 

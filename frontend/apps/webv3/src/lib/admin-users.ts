@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { adminKeys, adminOnly } from './admin-access'
 import { settleMutation, unanswered } from './mutation'
 import type { Content, Read } from './result'
+import { viewerQueryOptions } from './session'
 import { z } from './zod'
 
 export const usersPageSize = 20
@@ -69,6 +70,43 @@ export interface UserSignInPage {
 }
 
 export const userSignInsPageSize = 20
+
+export const userContestFilters = ['participating', 'organizing'] as const
+
+export type UserContestFilter = (typeof userContestFilters)[number]
+
+/** A contest as the Contests tab lists it. Official contests are listed whether or not they are private. */
+interface UserContestBase {
+  id: string
+  title: string
+  visibility: 'official' | 'private' | 'public'
+}
+
+export interface ParticipatingContest extends UserContestBase {
+  /** The languages the user registered with, by name. */
+  languages: string[]
+  /** The user's place on the contest leaderboard, or null when it has none. */
+  standing: { score: number; rank: number; tie: boolean } | null
+}
+
+export interface OrganizedContest extends UserContestBase {
+  /** UTC calendar days, `YYYY-MM-DD`. */
+  start: string
+  end: string
+  registered: number
+}
+
+/** One page of a user's contests under one filter, newest start first, with both filters' counts. */
+export type UserContestPage = {
+  /** The page these contests are, counted from 1. */
+  page: number
+  counts: Record<UserContestFilter, number>
+} & (
+  | { filter: 'participating'; contests: ParticipatingContest[] }
+  | { filter: 'organizing'; contests: OrganizedContest[] }
+)
+
+export const userContestsPageSize = 20
 
 /** A ban or the lifting of one, with the reason the audit log keeps. Administrators' roles never change here. */
 export interface RoleChange {
@@ -142,6 +180,14 @@ const getUserSignIns = createServerFn({ method: 'GET' })
     return readUserSignIns(data.id, data.page)
   })
 
+const getUserContests = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ id: z.guid(), filter: z.enum(userContestFilters), page: z.int().min(1) }))
+  .handler(async ({ data }) => {
+    const { readUserContests } = await import('./admin-users.server')
+    return readUserContests(data.id, data.filter, data.page)
+  })
+
 const changeRole = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .inputValidator(z.object({ userId: z.guid(), to: z.enum(['banned', 'user']), reason }))
@@ -203,6 +249,24 @@ export const userSignInsQuery = (id: string, page: number) => queryOptions({
   queryKey: [...adminKeys.all, 'user-sign-ins', id, page],
   queryFn: (): Promise<Read<UserSignInPage>> => getUserSignIns({ data: { id, page } }),
   placeholderData: (previous, query) => (query?.queryKey[2] === id ? previous : undefined),
+  staleTime: 30_000,
+  retry: false,
+})
+
+/**
+ * One page of a user's contests under a filter, counted from 1. Like the logs, the page before stays while the next
+ * loads. A refusal reads the viewer again, which closes the admin pages once the session isn't an administrator's.
+ */
+export const userContestsQuery = (id: string, filter: UserContestFilter, page: number) => queryOptions({
+  queryKey: [...adminKeys.all, 'user-contests', id, filter, page],
+  queryFn: async ({ client }): Promise<Read<UserContestPage>> => {
+    const answer: Read<UserContestPage> | Response = await getUserContests({ data: { id, filter, page } })
+    if (!(answer instanceof Response)) return answer
+
+    if (answer.status === 403) await client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
+    return { ok: false }
+  },
+  placeholderData: (previous, query) => (query?.queryKey[2] === id && query.queryKey[3] === filter ? previous : undefined),
   staleTime: 30_000,
   retry: false,
 })

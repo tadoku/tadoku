@@ -1,7 +1,31 @@
-import { authzRoleUpdate, immersionProfileListLogs, profileAccountDeletionCreate, profileUserFindById, profileUserSignInsList, profileUsersList, zProfileErrorResponse } from 'api-client'
+import {
+  authzRoleUpdate,
+  immersionLanguageList,
+  immersionProfileListLogs,
+  profileAccountDeletionCreate,
+  profileUserContestsOrganizing,
+  profileUserContestsParticipating,
+  profileUserFindById,
+  profileUserSignInsList,
+  profileUsersList,
+  zProfileErrorResponse,
+} from 'api-client'
 import type { ProfileSignIn, ProfileUserListEntry } from 'api-client'
-import type { AdminUser, DeletionOutcome, DeletionRefusal, DeletionRequest, RoleChange, RoleChangeResult, UserLogPage, UserPage, UserSignIn, UserSignInPage } from './admin-users'
-import { userLogsPageSize, userSignInsPageSize, usersPageSize } from './admin-users'
+import type {
+  AdminUser,
+  DeletionOutcome,
+  DeletionRefusal,
+  DeletionRequest,
+  RoleChange,
+  RoleChangeResult,
+  UserContestFilter,
+  UserContestPage,
+  UserLogPage,
+  UserPage,
+  UserSignIn,
+  UserSignInPage,
+} from './admin-users'
+import { userContestsPageSize, userLogsPageSize, userSignInsPageSize, usersPageSize } from './admin-users'
 import { formatTracking } from './format'
 import type { Content, Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
@@ -111,6 +135,70 @@ const signIn = (entry: ProfileSignIn): UserSignIn => ({
   ipAddress: entry.ip_address,
   userAgent: entry.user_agent,
 })
+
+const visibility = (contest: { official: boolean; private: boolean }) =>
+  contest.official ? 'official' as const : contest.private ? 'private' as const : 'public' as const
+
+/** The API's refusal of a read, passed on as `adminOnly` refuses a call, so the page treats both alike. */
+const refused = () => new Response('Forbidden', { status: 403, headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' } })
+
+/** Throws a 403 response when the API refuses the session, as for a user whose administrator role was taken away. */
+export async function readUserContests(id: string, filter: UserContestFilter, page: number): Promise<Read<UserContestPage>> {
+  const request = { path: { id }, query: { page_size: userContestsPageSize, page: page - 1 } }
+  if (filter === 'organizing') {
+    const { data, response } = await profileUserContestsOrganizing({
+      ...sessionRequest('profileUserContestsOrganizing', sessionCookie()),
+      ...request,
+    }).catch(() => failed)
+    if (response?.status === 403) throw refused()
+    if (!data) return { ok: false }
+
+    return {
+      ok: true,
+      data: {
+        filter,
+        page,
+        counts: data.counts,
+        contests: data.contests.map(contest => ({
+          id: contest.id,
+          title: contest.title,
+          visibility: visibility(contest),
+          start: contest.contest_start,
+          end: contest.contest_end,
+          registered: contest.registered_count,
+        })),
+      },
+    }
+  }
+
+  // A failed language read leaves the codes in place of the names rather than failing the tab.
+  const [{ data, response }, languages] = await Promise.all([
+    profileUserContestsParticipating({
+      ...sessionRequest('profileUserContestsParticipating', sessionCookie()),
+      ...request,
+    }).catch(() => failed),
+    immersionLanguageList(sessionRequest('immersionLanguageList', sessionCookie())).catch(() => failed),
+  ])
+  if (response?.status === 403) throw refused()
+  if (!data) return { ok: false }
+
+  const names = new Map(languages.data?.languages.map(language => [language.code, language.name]))
+  return {
+    ok: true,
+    data: {
+      filter,
+      page,
+      counts: data.counts,
+      contests: data.contests.map(contest => ({
+        id: contest.id,
+        title: contest.title,
+        visibility: visibility(contest),
+        languages: contest.language_codes.map(code => names.get(code) ?? code),
+        standing: contest.standing && { score: contest.standing.score, rank: contest.standing.rank, tie: contest.standing.is_tie },
+      })),
+    },
+  }
+}
 
 const adminUser = (user: ProfileUserListEntry): AdminUser => ({
   id: user.id,

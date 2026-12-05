@@ -151,6 +151,10 @@ test('saving another field keeps a window that another administrator changed whi
       await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
       return statusRow(page).textContent()
     }, { timeout: 60_000, intervals: [2_000] }).not.toBe(opened)
+    // Opening the window starts from the refreshed one.
+    await publishing(page).getByRole('button', { name: 'Edit window' }).click()
+    await expect(publishing(page).getByLabel('Ends at (UTC)')).toHaveValue(endsAt.toISOString().slice(0, 16))
+    await publishing(page).getByRole('button', { name: 'Cancel' }).click()
     await titleBox(page).fill(`${title} renamed`)
     await publishing(page).getByRole('button', { name: 'Save changes' }).click()
     await expect(toasted(page, 'Saved.')).toBeVisible()

@@ -89,7 +89,10 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
   saved?: { announcement: AdminAnnouncement; now: number }
   stale?: string | null
 }) {
-  const announcement = saved?.announcement
+  const read = saved?.announcement
+  // A write the API acknowledged is the saved copy until a newer read arrives, even when the read after it failed.
+  const [written, setWritten] = useState<{ after?: AdminAnnouncement; announcement: AdminAnnouncement }>()
+  const announcement = written && written.after === read ? written.announcement : read
   const navigate = useNavigate()
   const listHref = useListHref(namespace)
   const saveAnnouncement = useSaveAnnouncement()
@@ -108,10 +111,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
     onSubmit: async ({ value }) => {
       setFailure(null)
       const id = announcement?.id ?? crypto.randomUUID()
-      const result = await saveAnnouncement({
-        namespace,
-        mode: announcement ? 'update' : 'create',
-        id,
+      const fields = {
         title: value.title.trim(),
         content: value.content,
         style: value.style,
@@ -120,7 +120,8 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
         ...announcement && !editingWindow
           ? { startsAt: announcement.startsAt, endsAt: announcement.endsAt }
           : { startsAt: fromFieldTime(value.startsAt)!, endsAt: fromFieldTime(value.endsAt)! },
-      })
+      }
+      const result = await saveAnnouncement({ namespace, mode: announcement ? 'update' : 'create', id, ...fields })
       if (!result.ok) {
         return setFailure(
           result.reason === 'rejected' ? 'The API rejected this announcement. Check the link and the dates.'
@@ -130,6 +131,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
       }
       toast.add({ title: announcement ? 'Saved.' : 'Created.', variant: 'success' })
       if (!announcement) return navigate({ href: announcementHref.item(namespace, id), ignoreBlocker: true })
+      setWritten({ after: read, announcement: { ...announcement, ...fields } })
       setEditingWindow(false)
     },
     // The window's fields show only while it is being edited, and CodeMirror's content isn't an input Paper can focus.
@@ -148,12 +150,13 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
       .filter(name => editingWindow || (name !== 'startsAt' && name !== 'endsAt'))
       .some(name => (name === 'title' || name === 'href' ? values[name].trim() : values[name]) !== baseline[name])
   }
-  const cancelWindow = () => {
+  // Opening and cancelling the window both start from the saved one, which may have changed since the form opened.
+  const showWindow = (editing: boolean) => {
     for (const name of ['startsAt', 'endsAt'] as const) {
       form.setFieldValue(name, announcementFields(announcement)[name])
       form.setFieldMeta(name, meta => ({ ...meta, errorMap: {} }))
     }
-    setEditingWindow(false)
+    setEditingWindow(editing)
   }
   const state = announcement ? announcementWindow(announcement, readClock()) : null
   const past = (iso: string) => Date.parse(iso) <= readClock()
@@ -180,7 +183,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
               <InspectorRow
                 label="Status"
                 actions={announcement && !editingWindow ? (
-                  <InspectorAction aria-label="Edit window" disabled={pending} onClick={() => setEditingWindow(true)}>Edit</InspectorAction>
+                  <InspectorAction aria-label="Edit window" disabled={pending} onClick={() => showWindow(true)}>Edit</InspectorAction>
                 ) : null}
               >
                 {state ? (
@@ -217,7 +220,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
                     </form.AppField>
                     {announcement ? (
                       <div className="flex justify-end">
-                        <Button variant="ghost" disabled={pending} onClick={cancelWindow}>Cancel</Button>
+                        <Button variant="ghost" disabled={pending} onClick={() => showWindow(false)}>Cancel</Button>
                       </div>
                     ) : null}
                   </div>

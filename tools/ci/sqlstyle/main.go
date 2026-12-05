@@ -212,12 +212,11 @@ func checkGo(rel string, content []byte, add func(int, string, string)) error {
 			return true
 		}
 		for _, arg := range call.Args {
-			lit := literal(arg, constants)
+			lit, sql := literal(arg, constants)
 			if lit == nil {
 				continue
 			}
-			sql, err := strconv.Unquote(lit.Value)
-			if err != nil || !parses(sql) || checked[lit] {
+			if !parses(sql) || checked[lit] {
 				break
 			}
 			checked[lit] = true
@@ -251,18 +250,22 @@ func checkGo(rel string, content []byte, add func(int, string, string)) error {
 	return nil
 }
 
-func literal(arg ast.Expr, constants map[string]*ast.BasicLit) *ast.BasicLit {
+func literal(arg ast.Expr, constants map[string]*ast.BasicLit) (*ast.BasicLit, string) {
 	switch arg := arg.(type) {
 	case *ast.BasicLit:
-		if arg.Kind == gotoken.STRING {
-			return arg
+		if sql, err := strconv.Unquote(arg.Value); arg.Kind == gotoken.STRING && err == nil {
+			return arg, sql
 		}
 	case *ast.Ident:
-		return constants[arg.Name]
+		if lit := constants[arg.Name]; lit != nil {
+			return literal(lit, constants)
+		}
 	case *ast.BinaryExpr:
-		if right := literal(arg.Y, constants); arg.Op == gotoken.ADD && right != nil {
-			return literal(arg.X, constants)
+		left, x := literal(arg.X, constants)
+		right, y := literal(arg.Y, constants)
+		if arg.Op == gotoken.ADD && left != nil && right != nil {
+			return left, x + y
 		}
 	}
-	return nil
+	return nil, ""
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -181,14 +182,15 @@ func layout(tokens []token, add func(int, string, string)) {
 				add(t.line, "clause-line", "a multi-line statement puts each join on its own line")
 			}
 		}
-		if (sc.clause == "where" || sc.clause == "having") && sc.cases == 0 {
+		if (sc.clause == "where" || sc.clause == "having" || sc.clause == "on") && sc.cases == 0 {
 			switch {
 			case t.is("between"):
 				sc.between++
 			case t.is("and") && sc.between > 0:
 				sc.between--
 			case t.is("and", "or") && sc.multiLine && !first(i):
-				add(t.line, "condition-line", "a multi-line where puts one condition per line, with and or or leading")
+				add(t.line, "condition-line", fmt.Sprintf("a multi-line %s puts one condition per line, "+
+					"with and or or leading", sc.clause))
 			}
 		}
 	}

@@ -67,11 +67,16 @@ func parseOwners(content []byte) (map[string][]string, map[string]int, error) {
 }
 
 var (
-	queryName          = regexp.MustCompile(`--\s*name:\s*(\w+)`)
-	clockFunctions     = []string{"now", "clock_timestamp", "statement_timestamp", "transaction_timestamp", "timeofday"}
-	untenanted         = []string{"tenants", "tenant_overrides", "languages"}
-	ruleSetTables      = []string{"scoring_rule_sets", "scoring_rules"}
-	pageTables         = []string{"pages", "pages_content"}
+	queryName         = regexp.MustCompile(`--\s*name:\s*(\w+)`)
+	clockFunctions    = []string{"now", "clock_timestamp", "statement_timestamp", "transaction_timestamp", "timeofday"}
+	untenanted        = []string{"tenants", "tenant_overrides", "languages"}
+	ruleSetTables     = []string{"scoring_rule_sets", "scoring_rules"}
+	pageTables        = []string{"pages", "pages_content"}
+	seedIDColumns     = map[string]string{"users": "id", "accounts": "user_id"}
+	transactionStarts = []string{"TRANS_STMT_BEGIN", "TRANS_STMT_START", "TRANS_STMT_SAVEPOINT", "TRANS_STMT_RELEASE"}
+	ruleSetChange     = regexp.MustCompile(
+		`(?is)\b(?:update|delete\s+from)\s+(?:only\s+)?(?:\w+\.)?(scoring_rule(?:_set)?s)\b`,
+	)
 	seedAccountMessage = "seed accounts are extra participants with an @example.invalid address and the " +
 		"unusable password hash '!'; fixture accounts come from the fixture command"
 )
@@ -108,6 +113,12 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 		if m := queryName.FindStringSubmatch(text); m != nil {
 			name = m[1]
 		}
+		if sel, ok := raw.Stmt["SelectStmt"].(node); ok && setsTenant(sel) {
+			tenantSet = true
+		}
+		if tx, ok := raw.Stmt["TransactionStmt"].(node); ok && !slices.Contains(transactionStarts, str(tx["kind"])) {
+			tenantSet = false
+		}
 		ctes, locked := map[string]bool{}, map[string]bool{}
 		walk(raw.Stmt, func(key string, n node) {
 			if key == "CommonTableExpr" {
@@ -128,7 +139,7 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 					add(line, "table-owner", fmt.Sprintf("%s writes %s, owned by %s in %s; %s",
 						name, table, ownerList(owners[table]), ownersPath, ownershipRules))
 				}
-				changesRuleSet := table == "scoring_rules" || !draftOnly(n["whereClause"])
+				changesRuleSet := table == "scoring_rules" || !draftOnly(n["whereClause"], target(n["relation"]))
 				if slices.Contains(ruleSetTables, table) && key != "InsertStmt" && changesRuleSet {
 					add(line, "published-rule-set", fmt.Sprintf("%s changes %s; published rule-set versions are "+
 						"immutable: update or delete only scoring_rule_sets rows with status = 'draft'", name, table))
@@ -143,15 +154,21 @@ func checkStatements(kind, rel, sql string, owners map[string][]string, add func
 				if kind == "seed" && key == "InsertStmt" && table == "accounts" && !seedAccounts(n) {
 					add(line, "seed-account", seedAccountMessage)
 				}
+				if kind == "seed" && key == "InsertStmt" && !derivedIDs(n, seedIDColumns[table]) {
+					add(line, "seed-account", seedAccountMessage)
+				}
+			case "DoStmt", "CreateFunctionStmt":
+				walk(n, func(_ string, s node) {
+					if m := ruleSetChange.FindStringSubmatch(str(s["sval"])); m != nil {
+						add(line, "published-rule-set", fmt.Sprintf("%s changes %s in a function body; published "+
+							"rule-set versions are immutable and the check cannot see a draft guard there", name, m[1]))
+					}
+				})
 			case "RangeVar":
 				table := str(n["relname"])
-				if kind == "query" && n["schemaname"] == nil && !ctes[table] && !locked[table] && owners[table] == nil {
+				if kind == "query" && unqualified(n) && !ctes[table] && !locked[table] && owners[table] == nil {
 					message := fmt.Sprintf("%s uses %s, which has no owner in %s", name, table, ownersPath)
 					add(line, "table-owner", message)
-				}
-			case "FuncCall":
-				if funcName(n) == "set_config" && tenantConfig(n) {
-					tenantSet = true
 				}
 			case "whereClause", "havingClause", "quals":
 				if kind == "query" && !slices.Contains(jobLeaseFeatures, feature) && readsClock(n) {
@@ -183,8 +200,9 @@ func readsClock(expr node) bool {
 	return found
 }
 
-// mainTables returns the first table after from in every select of the statement
-// that is not a subquery: the statement itself, its CTEs, set operations and derived tables.
+// mainTables returns the first table after from in every select that produces the statement's rows: the
+// statement itself, its CTEs, set operations and derived tables. Subquery expressions filter or annotate the
+// querying feature's rows, so like joins they may read other features' tables.
 func mainTables(stmt node, ctes map[string]bool) []string {
 	var found []string
 	var visit func(n node)
@@ -214,7 +232,7 @@ func mainTables(stmt node, ctes map[string]bool) []string {
 					join, _ := item["JoinExpr"].(node)
 					item, _ = join["larg"].(node)
 				}
-				if rv, ok := item["RangeVar"].(node); ok && !ctes[str(rv["relname"])] && rv["schemaname"] == nil {
+				if rv, ok := item["RangeVar"].(node); ok && !ctes[str(rv["relname"])] && unqualified(rv) {
 					found = append(found, str(rv["relname"]))
 				}
 				if sub, ok := item["RangeSubselect"].(node); ok {
@@ -229,11 +247,11 @@ func mainTables(stmt node, ctes map[string]bool) []string {
 	return found
 }
 
-// draftOnly reports whether a where clause has a top-level status = 'draft' condition.
-func draftOnly(where any) bool {
+// draftOnly reports whether a where clause has a top-level status = 'draft' condition on the updated table.
+func draftOnly(where any, table string) bool {
 	n, _ := where.(node)
 	if b, ok := n["BoolExpr"].(node); ok && b["boolop"] == "AND_EXPR" {
-		return slices.ContainsFunc(list(b["args"]), func(arg node) bool { return draftOnly(arg) })
+		return slices.ContainsFunc(list(b["args"]), func(arg node) bool { return draftOnly(arg, table) })
 	}
 	e, ok := n["A_Expr"].(node)
 	if !ok || e["kind"] != "AEXPR_OP" {
@@ -246,8 +264,50 @@ func draftOnly(where any) bool {
 	if s, _ := op[0]["String"].(node); str(s["sval"]) != "=" {
 		return false
 	}
-	return (column(e["lexpr"]) == "status" && constant(e["rexpr"]) == "draft") ||
-		(column(e["rexpr"]) == "status" && constant(e["lexpr"]) == "draft")
+	return (status(e["lexpr"], table) && constant(e["rexpr"]) == "draft") ||
+		(status(e["rexpr"], table) && constant(e["lexpr"]) == "draft")
+}
+
+// status reports whether an expression is the status column, unqualified or qualified by the given table.
+func status(value any, table string) bool {
+	n, _ := value.(node)
+	ref, _ := n["ColumnRef"].(node)
+	var names []string
+	for _, field := range list(ref["fields"]) {
+		s, _ := field["String"].(node)
+		names = append(names, str(s["sval"]))
+	}
+	return slices.Equal(names, []string{"status"}) || slices.Equal(names, []string{table, "status"})
+}
+
+// target returns the name a statement uses for its target table: the alias, or the table name.
+func target(relation any) string {
+	n, _ := relation.(node)
+	alias, _ := n["alias"].(node)
+	if name := str(alias["aliasname"]); name != "" {
+		return name
+	}
+	return str(n["relname"])
+}
+
+// setsTenant reports whether a select is a bare set_config of tadoku.tenant or tadoku.all_tenants.
+func setsTenant(sel node) bool {
+	for key := range sel {
+		if !slices.Contains([]string{"targetList", "limitOption", "op"}, key) {
+			return false
+		}
+	}
+	return slices.ContainsFunc(list(sel["targetList"]), func(t node) bool {
+		res, _ := t["ResTarget"].(node)
+		val, _ := res["val"].(node)
+		call, ok := val["FuncCall"].(node)
+		return ok && funcName(call) == "set_config" && tenantConfig(call)
+	})
+}
+
+func unqualified(rv node) bool {
+	schema := str(rv["schemaname"])
+	return schema == "" || schema == "public"
 }
 
 // tenantConfig reports whether a set_config call sets tadoku.tenant or tadoku.all_tenants for the transaction.
@@ -265,27 +325,7 @@ func tenantConfig(call node) bool {
 // seedAccounts reports whether every account row an insert writes has an
 // @example.invalid address and the unusable password hash.
 func seedAccounts(insert node) bool {
-	columns := map[string]int{}
-	for i, target := range list(insert["cols"]) {
-		res, _ := target["ResTarget"].(node)
-		columns[str(res["name"])] = i
-	}
-	selectStmt, _ := insert["selectStmt"].(node)
-	body, _ := selectStmt["SelectStmt"].(node)
-	var rows [][]node
-	for _, values := range list(body["valuesLists"]) {
-		items, _ := values["List"].(node)
-		rows = append(rows, list(items["items"]))
-	}
-	if targets := list(body["targetList"]); len(targets) > 0 {
-		var row []node
-		for _, target := range targets {
-			res, _ := target["ResTarget"].(node)
-			val, _ := res["val"].(node)
-			row = append(row, val)
-		}
-		rows = append(rows, row)
-	}
+	columns, rows := insertRows(insert)
 	email, hasEmail := columns["email"]
 	hash, hasHash := columns["password_hash"]
 	for _, row := range rows {
@@ -312,6 +352,39 @@ func seedAccounts(insert node) bool {
 		}
 	}
 	return true
+}
+
+// insertRows returns the column positions of an insert and the values of each row it writes.
+func insertRows(insert node) (map[string]int, [][]node) {
+	columns := map[string]int{}
+	for i, target := range list(insert["cols"]) {
+		res, _ := target["ResTarget"].(node)
+		columns[str(res["name"])] = i
+	}
+	selectStmt, _ := insert["selectStmt"].(node)
+	body, _ := selectStmt["SelectStmt"].(node)
+	var rows [][]node
+	for _, values := range list(body["valuesLists"]) {
+		items, _ := values["List"].(node)
+		rows = append(rows, list(items["items"]))
+	}
+	if targets := list(body["targetList"]); len(targets) > 0 {
+		var row []node
+		for _, target := range targets {
+			res, _ := target["ResTarget"].(node)
+			val, _ := res["val"].(node)
+			row = append(row, val)
+		}
+		rows = append(rows, row)
+	}
+	return columns, rows
+}
+
+// derivedIDs reports whether no row of an insert writes a constant into the given id column.
+func derivedIDs(insert node, column string) bool {
+	columns, rows := insertRows(insert)
+	i, ok := columns[column]
+	return !ok || !slices.ContainsFunc(rows, func(row []node) bool { return i < len(row) && constant(row[i]) != "" })
 }
 
 // tables returns the tables a statement references, or nil when it does not parse.

@@ -109,6 +109,13 @@ func TestCheck(t *testing.T) {
 		{"leading and", query,
 			"select id\nfrom logs\nwhere (id = 1 or id = 3)\n  and user_id between 1 and 2;\n",
 			""},
+		{"join conditions sharing a line", query,
+			"select logs.id\nfrom logs\n" +
+				"join users on users.id = logs.user_id and users.tenant = logs.tenant\nwhere logs.id = 1;\n",
+			"3: condition-line"},
+		{"join conditions leading", query,
+			"select logs.id\nfrom logs\njoin users\n  on users.id = logs.user_id\n  and users.tenant = logs.tenant;\n",
+			""},
 		{"one-line case", query,
 			"select case when id = 1 then 'a' else 'b' end\nfrom logs;\n",
 			"1: case-line"},
@@ -147,6 +154,9 @@ func TestCheck(t *testing.T) {
 		{"go concatenated statement", goTest,
 			goFile("\tdb.Exec(ctx, \"select id \"+\n\t\t\"from logs\")"),
 			"4: go-raw-string"},
+		{"go concatenated keywords", goTest,
+			goFile("\tdb.Exec(ctx, \"update \"+\"logs SET id = 1\")"),
+			"4: go-raw-string, 4: keyword-case"},
 		{"go continuation not indented", goTest,
 			goFile("\tdb.QueryRow(ctx, `select id\nfrom logs`)"),
 			"5: go-indent"},
@@ -199,6 +209,16 @@ func TestCheck(t *testing.T) {
 			"select contests.id, users.display_name\nfrom contests\n" +
 				"join users on users.id = contests.owner_user_id;\n",
 			""},
+		{"another feature's table in public", contests,
+			"select code from public.languages;\n",
+			"1: table-owner"},
+		{"another feature's table in a subquery expression", contests,
+			"select id from contests where exists (select 1 from logs where logs.id = contests.id);\n",
+			""},
+		{"another feature's table joined in a subquery", contests,
+			"select id\nfrom contests\nwhere owner_user_id in (\n  select contests.owner_user_id\n  from contests\n" +
+				"  join users on users.id = contests.owner_user_id\n);\n",
+			""},
 		{"shared owner", "services/tadoku-api/sql/profile/q.sql",
 			"update users set display_name = 'a' where id = 1;\n",
 			""},
@@ -212,6 +232,20 @@ func TestCheck(t *testing.T) {
 		{"rule set publish", scoring,
 			"update scoring_rule_sets\nset status = 'published'\nwhere id = 1\n  and status = 'draft';\n",
 			""},
+		{"rule set publish through an alias", scoring,
+			"update scoring_rule_sets r\nset status = 'published'\nwhere r.id = 1\n  and r.status = 'draft';\n",
+			""},
+		{"rule set update guarded by another row", scoring,
+			"update scoring_rule_sets target\nset name = source.name\nfrom scoring_rule_sets source\n" +
+				"where target.id = source.id\n  and source.status = 'draft';\n",
+			"1: published-rule-set"},
+		{"rule update in a do block", migration,
+			"select set_config('tadoku.tenant', 'tadoku/prod', true);\n" +
+				"do $$ begin update scoring_rules set rate = 2; end $$;\n",
+			"2: published-rule-set"},
+		{"rule set delete in a function", migration,
+			"create function f() returns void language sql as $$ delete from public.scoring_rule_sets $$;\n",
+			"1: published-rule-set"},
 		{"rule delete", scoring,
 			"delete from scoring_rules where rule_set_id = 1;\n",
 			"1: published-rule-set"},
@@ -248,6 +282,13 @@ func TestCheck(t *testing.T) {
 		{"tenant registry migration", migration,
 			"insert into tenants (key) values ('a');\n",
 			""},
+		{"tenant set in a filtered select", migration,
+			"select set_config('tadoku.tenant', 'tadoku/prod', true) where false;\ninsert into logs (id) values (1);\n",
+			"2: migration-tenant"},
+		{"tenant set in a committed transaction", migration,
+			"begin;\nselect set_config('tadoku.tenant', 'tadoku/prod', true);\ncommit;\n" +
+				"insert into logs (id) values (1);\n",
+			"4: migration-tenant"},
 		{"page copy in a migration", migration,
 			"select set_config('tadoku.tenant', 'tadoku/prod', true);\nupdate pages set html = 'x';\n",
 			"2: page-copy"},
@@ -263,6 +304,10 @@ func TestCheck(t *testing.T) {
 			"insert into accounts (user_id, email, password_hash)\n" +
 				"select user_id, 'a-' || n || '@example.invalid', :'hash'\nfrom field;\n",
 			"1: seed-account"},
+		{"seed user with a fixed id", seed,
+			"select set_config('tadoku.tenant', :'tenant', true)\n\\gset\n" +
+				"insert into users (id, display_name)\nvalues ('11111111-1111-4111-8111-111111111111', 'a');\n",
+			"3: seed-account"},
 		{"seed participant", seed,
 			"select set_config('tadoku.tenant', :'tenant', true)\n\\gset\n" +
 				"insert into accounts (user_id, email, password_hash)\n" +
@@ -273,8 +318,10 @@ func TestCheck(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := run(t, map[string]string{tt.path: tt.source}, nil)
 			var want []string
-			if tt.want != "" {
-				want = []string{tt.path + ":" + tt.want}
+			for _, finding := range strings.Split(tt.want, ", ") {
+				if finding != "" {
+					want = append(want, tt.path+":"+finding)
+				}
 			}
 			if !slices.Equal(got, want) {
 				t.Fatalf("findings=%q, want %q", got, want)

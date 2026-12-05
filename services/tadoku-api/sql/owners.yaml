@@ -2,7 +2,8 @@
 #
 # Each table maps to the sql/<feature>/ directories that own it. Only an owner
 # writes the table (insert, update, delete) or reads it as a query's main table,
-# the first table after from. Other features join it or ask an owner.
+# the first table after from. Other features join it, read it in a subquery
+# expression (exists, in, a scalar subquery) or ask an owner.
 #
 # A table with several owners is a migration in progress towards one owner: a
 # change may remove an owner from an existing table but never add one.

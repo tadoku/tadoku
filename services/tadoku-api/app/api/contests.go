@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strings"
@@ -160,12 +161,12 @@ func (a *Application) nameContestLanguages(
 		return nil, err
 	}
 	named := make([]contests.Language, 0, len(names))
-	for _, code := range codes {
-		if name, ok := names[code]; ok {
-			named = append(named, contests.Language{Code: code, Name: name})
-		}
+	for code, name := range names {
+		named = append(named, contests.Language{Code: code, Name: name})
 	}
-	slices.SortFunc(named, func(x, y contests.Language) int { return strings.Compare(x.Name, y.Name) })
+	slices.SortFunc(named, func(x, y contests.Language) int {
+		return cmp.Or(strings.Compare(x.Name, y.Name), strings.Compare(x.Code, y.Code))
+	})
 	view.AllowedLanguages = named
 	return view, nil
 }

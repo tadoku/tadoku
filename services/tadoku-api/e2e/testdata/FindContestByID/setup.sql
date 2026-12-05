@@ -10,7 +10,7 @@ insert into contests (
 )
 values
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', '11111111-1111-4111-8111-111111111111', 'stale', true,
-   '2026-02-01', '2026-02-28', '2026-02-15', 'Private contest', 'visible detail', '{jpn,eng}', '{2,1}', false,
+   '2026-02-01', '2026-02-28', '2026-02-15', 'Private contest', 'visible detail', '{jpn,eng,jpn}', '{2,1}', false,
    '2026-09-12 10:00:00', '2026-09-12 10:01:00', null),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2', '22222222-2222-4222-8222-222222222222', 'stale', false,
    '2026-03-01', '2026-03-31', '2026-02-15', 'Deleted contest', null, null, '{5}', true,

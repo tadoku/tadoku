@@ -143,7 +143,7 @@ commit;
 
 -- Twenty-one sign-ins in the last 90 days for Field Reader 2, one more than the admin Sign-ins tab's page, so a browser
 -- test can open its second page. Logins allow ten per account in 15 minutes, so no run can create them. The oldest has
--- neither an address nor a user agent.
+-- neither an address nor a user agent. They are 1 to 21 days old at seeding, so a tenant older than 69 days lists fewer.
 begin;
 select set_config('tadoku.tenant', :'tenant', true);
 

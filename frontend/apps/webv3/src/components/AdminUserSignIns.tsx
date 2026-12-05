@@ -69,9 +69,6 @@ const utcMinute = (timestamp: string) => new Date(timestamp).toISOString().slice
 /** A placeholder bar in a loading row's cell. */
 const bar = <span aria-hidden="true" className="inline-block h-3 w-16 rounded-pill bg-rule align-middle" />
 
-const headerClassName = 'border-b border-rule px-field-x py-field-y text-start align-bottom text-metadata leading-label font-semibold text-muted'
-const cellClassName = 'px-field-x pt-field-y align-top'
-
 function When({ signIn }: { signIn: UserSignIn }) {
   return <time dateTime={signIn.signedInAt}>{utcMinute(signIn.signedInAt)}</time>
 }
@@ -101,11 +98,11 @@ function SignInTable({ rows }: { rows: Row[] }) {
       <caption className="sr-only">Sign-ins</caption>
       <thead>
         <tr>
-          <th scope="col" className={headerClassName}>When (UTC)</th>
-          <th scope="col" className={headerClassName}>Browser</th>
-          <th scope="col" className={headerClassName}>Device OS</th>
-          <th scope="col" className={headerClassName}>Method</th>
-          <th scope="col" className={headerClassName}>IP address</th>
+          <th scope="col" className="border-b border-rule px-field-x py-field-y text-start align-bottom text-metadata leading-label font-semibold text-muted">When (UTC)</th>
+          <th scope="col" className="border-b border-rule px-field-x py-field-y text-start align-bottom text-metadata leading-label font-semibold text-muted">Browser</th>
+          <th scope="col" className="border-b border-rule px-field-x py-field-y text-start align-bottom text-metadata leading-label font-semibold text-muted">Device OS</th>
+          <th scope="col" className="border-b border-rule px-field-x py-field-y text-start align-bottom text-metadata leading-label font-semibold text-muted">Method</th>
+          <th scope="col" className="border-b border-rule px-field-x py-field-y text-start align-bottom text-metadata leading-label font-semibold text-muted">IP address</th>
         </tr>
       </thead>
       <tbody>
@@ -116,11 +113,11 @@ function SignInTable({ rows }: { rows: Row[] }) {
         ) : (
           <Fragment key={`${row.signedInAt}-${index}`}>
             <tr>
-              <td className={cellClassName}><When signIn={row} /></td>
-              <td className={cellClassName}>{row.browser}</td>
-              <td className={cellClassName}>{row.os}</td>
-              <td className={cellClassName}>{row.method}</td>
-              <td className={`${cellClassName} wrap-anywhere`}><Address signIn={row} /></td>
+              <td className="px-field-x pt-field-y align-top"><When signIn={row} /></td>
+              <td className="px-field-x pt-field-y align-top">{row.browser}</td>
+              <td className="px-field-x pt-field-y align-top">{row.os}</td>
+              <td className="px-field-x pt-field-y align-top">{row.method}</td>
+              <td className="px-field-x pt-field-y align-top wrap-anywhere"><Address signIn={row} /></td>
             </tr>
             <tr className="border-b border-rule">
               <td colSpan={5} className="px-field-x pt-1 pb-field-y"><UserAgent signIn={row} /></td>

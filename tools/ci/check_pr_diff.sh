@@ -69,7 +69,7 @@ done < <(tree_diff --no-renames --name-only --diff-filter=MT "$base" -- \
 # when that job type has no golden on the base. tools/ci/payloadfields attributes fields with go/parser.
 jobs=services/tadoku-api/domain/jobs
 if ! tree_diff --quiet "$base" -- "$jobs/*.go" ':!*_test.go'; then
-  go -C "$tools_root" build -o "$tmp/payloadfields" ./tools/ci/payloadfields
+  go -C "$tools_root" build -buildvcs=false -o "$tmp/payloadfields" ./tools/ci/payloadfields
   mkdir -p "$tmp/base"
   if git cat-file -e "$base:$jobs" 2>/dev/null; then
     git archive "$base" -- "$jobs" | tar -x -C "$tmp/base"

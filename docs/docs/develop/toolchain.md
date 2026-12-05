@@ -97,8 +97,6 @@ Things that go wrong:
   listed in `onlyBuiltDependencies` in `pnpm-workspace.yaml`, which is empty.
   Prefer a package that ships its binary as an optional dependency.
 
-### Runtime image pins
-
 ### Gazelle
 
 Direct Go dependencies belong in the first `require` block of `go.mod` and in

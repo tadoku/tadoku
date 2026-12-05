@@ -61,25 +61,28 @@ while read -r path; do
   echo "::error file=$path::$path is the stored payload of a released job version; add a new versioned type with \
 its own golden instead of changing it."
   status=1
-done < <(tree_diff --no-renames --name-only --diff-filter=MT "$base" -- 'services/tadoku-api/domain/jobs/testdata/*.json')
-# A field omitted when empty is invisible to the payload golden; a new versioned type may still use one. A payload
-# is released when the base has a golden for the type its Type method returns, whatever the struct is called.
+done < <(tree_diff --no-renames --name-only --diff-filter=MT "$base" -- \
+  'services/tadoku-api/domain/jobs/testdata/*.json')
+# A field omitted when empty is invisible to the payload golden; a new versioned type may still use one. Only a
+# struct whose one-line Type method names a type with no golden on the base counts as new, whatever it is called.
 jobs_go=(services/tadoku-api/domain/jobs/*.go)
 while IFS=: read -r path line; do
   [[ -n $path ]] || continue
   type=$(head -n "$line" "$path" | sed -nE 's/^type ([A-Za-z0-9_]+) struct.*/\1/p' | tail -n1)
-  const=$(sed -nE "s/^func \($type\) Type\(\) Type \{ return ([A-Za-z0-9_]+) \}.*/\1/p" "${jobs_go[@]}" | head -n1)
   persisted=
-  [[ -n $const ]] && persisted=$(sed -nE "s/^(const)?[[:space:]]*$const[[:space:]]+Type[[:space:]]*=[[:space:]]*\"([^\"]+)\".*/\2/p" \
-    "${jobs_go[@]}" | head -n1)
+  if [[ -n $type ]]; then
+    const=$(sed -nE "s/^func \(([A-Za-z_][A-Za-z0-9_]* )?$type\) Type\(\) Type \{ return ([A-Za-z0-9_]+) \}.*/\2/p" \
+      "${jobs_go[@]}" | head -n1)
+    [[ -n $const ]] && persisted=$(sed -nE \
+      "s/^(const)?[[:space:]]*$const[[:space:]]+Type[[:space:]]*=[[:space:]]*\"([^\"]+)\".*/\2/p" \
+      "${jobs_go[@]}" | head -n1)
+  fi
   if [[ -n $persisted ]]; then
     git cat-file -e "$base:services/tadoku-api/domain/jobs/testdata/$persisted.json" 2>/dev/null || continue
-  elif [[ -n $type ]]; then
-    git grep -qE "^type $type struct" "$base" -- services/tadoku-api/domain/jobs/ || continue
   fi
-  echo "::error file=$path,line=$line::$path:$line adds an omitted-when-empty field to released job payload \
-${type:-<a struct declared in a type block, which this check cannot name>}, \
-which strict decoding in older workers rejects and its golden cannot see; add a new versioned type instead."
+  echo "::error file=$path,line=$line::$path:$line adds an omitted-when-empty field to \
+${type:-a struct in a type block}, which is released or whose job type this check cannot resolve from a one-line Type method; strict decoding in older \
+workers rejects such a field and the golden cannot see it, so add a new versioned type instead."
   status=1
 done < <(tree_diff -U0 "$base" -- 'services/tadoku-api/domain/jobs/*.go' ':!*_test.go' |
   awk '/^\+\+\+ / { file = substr($0, 7); next }

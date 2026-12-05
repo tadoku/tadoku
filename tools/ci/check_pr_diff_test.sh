@@ -105,8 +105,10 @@ jobs_contract fail "payload field added with omitzero" \
   'sed -i "s/^}$/\tAt int \`json:\"at,omitzero\"\`\n}/" jobs.go'
 jobs_contract fail "released payload struct renamed and given an omitempty field" \
   'sed -i "s/\bA\b/Renamed/g; s/^}$/\tNote string \`json:\"note,omitempty\"\`\n}/" jobs.go'
+jobs_contract fail "released payload renamed with a named Type receiver and given an omitempty field" \
+  'sed -i "s/^func (A)/func (j A)/; s/\bA\b/Renamed/g; s/^}$/\tNote string \`json:\"note,omitempty\"\`\n}/" jobs.go'
 jobs_contract pass "new versioned type with an omitempty field" \
-  'printf "\nconst BV1 Type = \"b.v1\"\n\ntype B struct {\n\tNote string \`json:\"note,omitempty\"\`\n}\n\nfunc (B) Type() Type { return BV1 }\n" >>jobs.go'
+  'printf "\nconst BV1 Type = \"b.v1\"\n\ntype B struct {\n\tNote string \`json:\"note,omitempty\"\`\n}\n\nfunc (b B) Type() Type { return BV1 }\n" >>jobs.go'
 jobs_contract fail "omitempty field added to a struct in a type block" \
   'printf "package jobs\n\ntype (\n\tC struct {\n\t\tNote string \`json:\"note,omitempty\"\`\n\t}\n)\n" >other.go'
 jobs_contract pass "payload field added without omission" 'sed -i "s/^}$/\tNote string \`json:\"note\"\`\n}/" jobs.go'

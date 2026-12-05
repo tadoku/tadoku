@@ -402,6 +402,12 @@ func TestRetireCheckPassesOnlyWhenDrainedAndEveryFailureDecided(t *testing.T) {
 	if _, err := operate(t, "retire-check", "--type", retired, "--decisions", empty); err == nil {
 		t.Error("retire-check accepted a decision without a reason")
 	}
+
+	twice := writeDecisions(t, id(undecided)+" year 2024 is closed\n"+id(undecided)+" replay it\n")
+	if _, err := operate(t, "retire-check", "--type", retired, "--decisions", twice); err == nil ||
+		!strings.Contains(err.Error(), "line 2") {
+		t.Errorf("retire-check of a job decided twice: error = %v, want one naming line 2", err)
+	}
 }
 
 func TestRetireCheckAsksOnlyAboutTheNewestFailureOfALineage(t *testing.T) {

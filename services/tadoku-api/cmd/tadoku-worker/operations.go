@@ -429,6 +429,9 @@ func readDecisions(path string) (map[int64]string, error) {
 		if err != nil || strings.TrimSpace(reason) == "" {
 			return nil, fmt.Errorf("--decisions line %d: want \"<job id> <reason>\", got %q", number, line)
 		}
+		if _, ok := decided[id]; ok {
+			return nil, fmt.Errorf("--decisions line %d: job %d is already decided; keep one reason", number, id)
+		}
 		decided[id] = strings.TrimSpace(reason)
 	}
 	if err := scanner.Err(); err != nil {

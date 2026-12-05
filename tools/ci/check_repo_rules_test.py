@@ -56,6 +56,12 @@ BASE = {
                           '    spec = "Jobs.tla",\n)\n\ntlc_test(\n    name = "jobs_large_test",\n'
                           '    config = "Jobs_large.cfg",\n    spec = "Jobs.tla",\n    tags = ["manual"],\n)\n',
 }
+SPEC = "services/tadoku-api/spec/openapi"
+BASE.update({
+    f"{SPEC}/root.yaml": "x-tadoku-sources:\n  Immersion:\n    domain: immersion\n  AuthzProxy:\n    domain: authz\n",
+    f"{SPEC}/paths/immersion-logs.yaml": "paths:\n  /logs:\n    get:\n      x-tadoku-source: Immersion\n",
+    f"{SPEC}/schemas/authz-proxy.yaml": "components:\n  schemas:\n    AuthzProxyCheck:\n      type: object\n",
+})
 CASES = [
     # (want, name, changes, expected message fragment)
     ("pass", "the base tree", {}, ""),
@@ -107,6 +113,12 @@ CASES = [
      {"scripts/dev/bootstrap-gitops-secrets.sh": 'openssl genrsa 2048 > "$dir/key.pem"\n'}, "bootstrap"),
     ("fail", "bootstrap tees a key", {"scripts/dev/bootstrap-gitops-secrets.sh": "openssl genrsa 2048 | tee key.pem\n"},
      "bootstrap"),
+    ("fail", "path fragment named after no source", {f"{SPEC}/paths/logs.yaml": "paths:\n  /x:\n    get:\n"
+                                                     "      x-tadoku-source: Immersion\n"}, "x-tadoku-source"),
+    ("fail", "path fragment with another source's operation", {f"{SPEC}/paths/immersion-logs.yaml":
+     "paths:\n  /logs:\n    get:\n      x-tadoku-source: AuthzProxy\n"}, "x-tadoku-source"),
+    ("fail", "schema without its fragment's source prefix", {f"{SPEC}/schemas/authz-proxy.yaml":
+     "components:\n  schemas:\n    ImmersionLog:\n      type: object\n"}, "x-tadoku-source"),
     ("fail", "literal password in a .dev task",
      {".dev/tenant.yaml": "env:\n  - name: FIXTURE_PASSWORD\n    value: hunter2\n"}, "secretKeyRef"),
 ]

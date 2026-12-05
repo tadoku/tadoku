@@ -19,6 +19,9 @@ Checks rules that hold for the whole tree, tracked and untracked files alike:
   own action so TLC tries it at every point.
 - race-bazel.yaml's service images equal build-bazel.yaml's, which the runner Pods pre-pull.
 - scripts/dev/bootstrap-gitops-secrets.sh writes no file: generated keys go only into development Secrets.
+- OpenAPI fragments are named paths/<source>[-<area>].yaml and schemas/<source>[-<area>].yaml after a key of root.yaml's
+  x-tadoku-sources in kebab case: every operation in a paths fragment has that x-tadoku-source, and every schema in a
+  schemas fragment carries that source's prefix. scripts/generate-openapi.sh lists them and their headers.
 - .dev/ tasks take password, secret and token environment variables from a secretKeyRef, never a literal value.
 """
 
@@ -164,6 +167,25 @@ def main():
                 if re.match(r"\s*- name:\s*\S*(PASSWORD|SECRET|TOKEN)", line) and number < len(lines) and \
                         re.match(r"\s*value:", lines[number]):
                     errors.append(f"{path}:{number}: take this credential from a secretKeyRef, not a literal value.")
+
+    spec = "services/tadoku-api/spec/openapi"
+    if f"{spec}/root.yaml" in files:
+        block = re.search(r"^x-tadoku-sources:\n((?:  .*\n|\n)*)", read(f"{spec}/root.yaml"), re.M)
+        sources = re.findall(r"^  (\w+):", block[1] if block else "", re.M)
+        kebab = {source: re.sub(r"(?<!^)(?=[A-Z])", "-", source).lower() for source in sources}
+        for path in files:
+            match = re.fullmatch(rf"{spec}/(paths|schemas)/([\w-]+)\.yaml", path)
+            if not match:
+                continue
+            owners = [s for s in sources if match[2] == kebab[s] or match[2].startswith(kebab[s] + "-")]
+            if match[1] == "paths":
+                used = re.findall(r"x-tadoku-source:\s*(\w+)", read(path))
+            else:
+                used = [max((s for s in sources if name.startswith(s)), key=len, default=name)
+                        for name in re.findall(r"^    (\w+):", read(path), re.M)]
+            for source in sorted(set(used) - set(owners)) if owners else ["none"]:
+                errors.append(f"{path}: name a fragment <source>[-<area>] after the x-tadoku-source of everything in "
+                              f"it ({', '.join(owners) or 'no source matches its name'}); it holds {source}.")
 
     for error in errors:
         print(f"::error::{error}")

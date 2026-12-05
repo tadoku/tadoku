@@ -79,6 +79,10 @@ if ! tree_diff --quiet "$base" -- "$jobs/*.go" ':!*_test.go'; then
     "$tmp/payloadfields" "$1" | awk -F'\t' -v OFS='\t' '{ print ($1 == "-" ? "struct " $2 : $1), $3, $4, $2 }'
   }
   omitted "$tmp/base/$jobs" >"$tmp/base-fields"
+  if ! omitted "$jobs" >"$tmp/head-fields"; then
+    echo "::error file=$jobs::tools/ci/payloadfields cannot read $jobs; fix the Go syntax error it reports."
+    status=1
+  fi
   while IFS=$'\t' read -r owner name position struct; do
     if [[ $owner != "struct "* ]]; then
       git cat-file -e "$base:$jobs/testdata/$owner.json" 2>/dev/null || continue
@@ -90,8 +94,8 @@ if ! tree_diff --quiet "$base" -- "$jobs/*.go" ':!*_test.go'; then
     echo "::error file=$path,line=$line::$path:$line adds omitted-when-empty field $name to $what which strict \
 decoding in older workers rejects and the golden cannot see; add a new versioned type instead."
     status=1
-  done < <(omitted "$jobs" | awk -F'\t' 'FILENAME == ARGV[1] { seen[$1 FS $2]; next } !(($1 FS $2) in seen)' \
-    "$tmp/base-fields" -)
+  done < <(awk -F'\t' 'FILENAME == ARGV[1] { seen[$1 FS $2]; next } !(($1 FS $2) in seen)' \
+    "$tmp/base-fields" "$tmp/head-fields")
 fi
 changed=$(tree_diff --no-renames --name-only "$base")
 # A model lists its sources in a "\* Sources:" header block; docs pages it cites are background, not sources.

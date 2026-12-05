@@ -34,7 +34,8 @@ func main() {
 
 // omittedFields lists the JSON fields that the struct types of the Go package in dir omit when empty (omitempty or
 // omitzero), each with the job type its struct's one-statement Type method returns, or "-" when it has none. Fields
-// of nested anonymous structs count as their named struct's. tools/ci/check_pr_diff.sh compares the base and head.
+// of nested anonymous structs count as their named struct's, named by their dotted JSON path.
+// tools/ci/check_pr_diff.sh compares the base and head.
 func omittedFields(dir string) ([]field, error) {
 	paths, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
@@ -122,6 +123,8 @@ func receiver(expr ast.Expr) string {
 		return receiver(expr.X)
 	case *ast.IndexListExpr:
 		return receiver(expr.X)
+	case *ast.SelectorExpr:
+		return expr.Sel.Name
 	case *ast.Ident:
 		return expr.Name
 	}
@@ -137,28 +140,51 @@ func stringLiteral(expr ast.Expr) (string, bool) {
 	return value, err == nil
 }
 
+// structFields lists spec's omitted fields by JSON path, so a field nested under another key is a different field.
 func structFields(fset *token.FileSet, spec *ast.TypeSpec) []field {
 	var fields []field
-	ast.Inspect(spec.Type, func(node ast.Node) bool {
-		f, ok := node.(*ast.Field)
-		if !ok || f.Tag == nil {
-			return true
+	var walk func(st *ast.StructType, prefix string)
+	walk = func(st *ast.StructType, prefix string) {
+		for _, f := range st.Fields.List {
+			var tag string
+			if f.Tag != nil {
+				if unquoted, err := strconv.Unquote(f.Tag.Value); err == nil {
+					tag = reflect.StructTag(unquoted).Get("json")
+				}
+			}
+			name, options, _ := strings.Cut(tag, ",")
+			if name == "-" && options == "" {
+				continue
+			}
+			names := []string{name}
+			if name == "" {
+				names = []string{receiver(f.Type)}
+				if len(f.Names) > 0 {
+					names = names[:0]
+					for _, ident := range f.Names {
+						names = append(names, ident.Name)
+					}
+				}
+			}
+			omitted := slices.ContainsFunc(strings.Split(options, ","), func(option string) bool {
+				return option == "omitempty" || option == "omitzero"
+			})
+			for _, name := range names {
+				path := prefix + name
+				if omitted {
+					position := fset.Position(f.Pos()).String()
+					fields = append(fields, field{owner: spec.Name.Name, name: path, position: position})
+				}
+				ast.Inspect(f.Type, func(node ast.Node) bool {
+					nested, ok := node.(*ast.StructType)
+					if ok {
+						walk(nested, path+".")
+					}
+					return !ok
+				})
+			}
 		}
-		tag, err := strconv.Unquote(f.Tag.Value)
-		if err != nil {
-			return true
-		}
-		name, options, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
-		if !slices.ContainsFunc(strings.Split(options, ","), func(option string) bool {
-			return option == "omitempty" || option == "omitzero"
-		}) {
-			return true
-		}
-		if name == "" && len(f.Names) > 0 {
-			name = f.Names[0].Name
-		}
-		fields = append(fields, field{owner: spec.Name.Name, name: name, position: fset.Position(f.Pos()).String()})
-		return true
-	})
+	}
+	walk(spec.Type.(*ast.StructType), "")
 	return fields
 }

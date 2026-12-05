@@ -127,6 +127,11 @@ jobs_contract fail "omitempty field added to a released payload below a block co
 jobs_contract fail "omitempty field added to a released payload in a type block below a new type" \
   'printf "%s" "$grouped_released" >jobs.go'
 jobs_contract pass "new versioned type in a type block with an omitempty field" 'printf "%s" "$grouped_new" >>jobs.go'
+jobs_contract fail "omitempty field added under a new JSON path whose leaf name a released field already has" \
+  'sed -i "s/^}$/\tFrom struct {\n\t\tNote string \`json:\"note,omitempty\"\`\n\t} \`json:\"from\"\`\n}/" jobs.go
+  git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm from
+  sed -i "s/^}$/\tTo struct {\n\t\tNote string \`json:\"note,omitempty\"\`\n\t} \`json:\"to\"\`\n}/" jobs.go'
+jobs_contract fail "payload package that does not parse" 'printf "package jobs\n\ntype B struct {\n" >other.go'
 jobs_contract pass "payload field added without omission" 'sed -i "s/^}$/\tNote string \`json:\"note\"\`\n}/" jobs.go'
 
 tla() {

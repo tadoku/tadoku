@@ -1,0 +1,7 @@
+PATCH /identity/settings/profile HTTP/1.1
+Host: api.test
+Content-Type: application/json
+Origin: https://account.tadoku.dev.lab
+Content-Length: 25
+
+{"display_name":"Reader"}

@@ -1,0 +1,7 @@
+>>> PUT /identity/settings/password
+HTTP/1.1 401 Unauthorized
+Content-Length: 42
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"message":"a valid session is required"}

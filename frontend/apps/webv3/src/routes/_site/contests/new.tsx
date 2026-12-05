@@ -5,6 +5,7 @@ import { ContestForm } from '../../../components/ContestForm'
 import { DraftOwnerGate } from '../../../components/DraftOwnerGate'
 import { contestEditorQuery, contestsHref } from '../../../lib/contests'
 import { useLoginUrl, viewerQueryOptions } from '../../../lib/session'
+import { utcToday } from '../../../lib/format'
 import { noindex } from '../../../lib/page-meta'
 
 export const Route = createFileRoute('/_site/contests/new')({
@@ -12,6 +13,7 @@ export const Route = createFileRoute('/_site/contests/new')({
   loader: async ({ context }) => {
     const viewer = await context.queryClient.ensureQueryData(viewerQueryOptions())
     if (viewer.status === 'signed-in') await context.queryClient.ensureQueryData(contestEditorQuery(viewer.userId))
+    return { today: utcToday() }
   },
   component: NewContest,
 })
@@ -32,6 +34,7 @@ function NewContest() {
 /** The form when the API lets the draft's account create a contest; otherwise why not. */
 function Editor({ viewerId }: { viewerId: string }) {
   const viewer = useQuery(viewerQueryOptions()).data
+  const { today } = Route.useLoaderData()
   const editorQuery = useQuery(contestEditorQuery(viewerId))
   const loginUrl = useLoginUrl()
   const editor = editorQuery.data
@@ -42,6 +45,7 @@ function Editor({ viewerId }: { viewerId: string }) {
         <ContestForm
           options={editor.options}
           viewerId={viewerId}
+          today={today}
           admin={viewer?.status === 'signed-in' && viewer.userId === viewerId && viewer.role === 'admin'}
         />
       )

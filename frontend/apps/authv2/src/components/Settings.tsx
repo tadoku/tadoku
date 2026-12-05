@@ -158,6 +158,7 @@ function AvatarRow({ account, saved, fetched, error, next, reauthenticate }: {
     onSuccess: async () => {
       // CSS images are no-cors requests with credentials; matching them replaces the same cache entry. This page shows
       // the new image through a fresh URL either way, so a failure only leaves other pages on the cached copy.
+      // oxlint-disable-next-line tadoku/no-raw-api-call -- Refreshes the browser's cached avatar image, which the page loads as a CSS image; it reads no API answer.
       await fetch(url, { cache: 'reload', mode: 'no-cors', credentials: 'include' }).catch(() => toast.add({
         variant: 'warning',
         description: 'We fetched your latest avatar, but other Tadoku pages may show your old one for a while.',

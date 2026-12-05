@@ -31,6 +31,7 @@ export function reportClientError(kind: ClientErrorKind, error: unknown) {
   // A `VITE_` variable is inlined at build time; see the Dockerfile.
   const build = String(import.meta.env.VITE_BUILD_ID || 'dev').slice(0, clientErrorLimits.build)
   const path = location.pathname.slice(0, clientErrorLimits.path)
+  // oxlint-disable-next-line tadoku/no-raw-api-call -- Reports go to webv3's own /client-error route, which validates and logs them; they never reach Tadoku API.
   navigator.sendBeacon('/client-error', JSON.stringify({ kind, message, stack, path, build }))
 }
 

@@ -734,6 +734,7 @@
     "reportUnusedDisableDirectives": "error"
   },
   "extends": [
-    "./.oxlintrc.paper.json"
+    "./.oxlintrc.paper.json",
+    "./.oxlintrc.tadoku.json"
   ]
 }

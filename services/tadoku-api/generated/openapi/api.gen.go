@@ -1542,11 +1542,18 @@ type ProfileAuditEvent struct {
 	Reason nullable.Nullable[string] `json:"reason"`
 
 	// Subject The user the action was taken on; null for an email read and for a log detachment recorded before detachments named the log's owner.
-	Subject nullable.Nullable[ProfileAuditEventUser] `json:"subject"`
+	Subject nullable.Nullable[ProfileAuditEventSubject] `json:"subject"`
 }
 
 // ProfileAuditEventAction defines model for ProfileAuditEvent.Action.
 type ProfileAuditEventAction string
+
+// ProfileAuditEventSubject The user the action was taken on; null for an email read and for a log detachment recorded before detachments named the log's owner.
+type ProfileAuditEventSubject struct {
+	// DisplayName null once the user's deletion has completed.
+	DisplayName nullable.Nullable[string] `json:"display_name"`
+	Id          openapi_types.UUID        `json:"id"`
+}
 
 // ProfileAuditEventCounts defines model for ProfileAuditEventCounts.
 type ProfileAuditEventCounts struct {

@@ -38,13 +38,13 @@ func (s *server) ProfileUserAuditEventsList(
 			Action:     openapi.ProfileAuditEventAction(event.Action),
 			Actor:      auditEventUser(event.Actor),
 			Reason:     nullable.NewNullNullable[string](),
-			Subject:    nullable.NewNullNullable[openapi.ProfileAuditEventUser](),
+			Subject:    nullable.NewNullNullable[openapi.ProfileAuditEventSubject](),
 		}
 		if event.Reason != nil {
 			entry.Reason.Set(*event.Reason)
 		}
 		if event.Subject != nil {
-			entry.Subject.Set(auditEventUser(*event.Subject))
+			entry.Subject.Set(openapi.ProfileAuditEventSubject(auditEventUser(*event.Subject)))
 		}
 		events = append(events, entry)
 	}

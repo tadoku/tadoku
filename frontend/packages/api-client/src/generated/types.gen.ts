@@ -638,7 +638,13 @@ export type ProfileAuditEvent = {
     /**
      * The user the action was taken on; null for an email read and for a log detachment recorded before detachments named the log's owner.
      */
-    subject: ProfileAuditEventUser | null;
+    subject: {
+        id: string;
+        /**
+         * null once the user's deletion has completed.
+         */
+        display_name: string | null;
+    } | null;
     /**
      * The reason recorded with the action; null when none was given.
      */

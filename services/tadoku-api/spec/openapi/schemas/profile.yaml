@@ -164,12 +164,22 @@ components:
           $ref: "#/components/schemas/ProfileAuditEventUser"
         subject:
           type: object
+          x-go-type-name: ProfileAuditEventSubject
           description: >-
             The user the action was taken on; null for an email read and for a log detachment recorded before
             detachments named the log's owner.
-          allOf:
-            - $ref: "#/components/schemas/ProfileAuditEventUser"
           nullable: true
+          required:
+            - id
+            - display_name
+          properties:
+            id:
+              type: string
+              format: uuid
+            display_name:
+              type: string
+              description: null once the user's deletion has completed.
+              nullable: true
         reason:
           type: string
           description: The reason recorded with the action; null when none was given.

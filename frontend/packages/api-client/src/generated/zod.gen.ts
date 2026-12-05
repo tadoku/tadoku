@@ -539,7 +539,10 @@ export const zProfileAuditEvent = z.object({
         'read_email'
     ]),
     actor: zProfileAuditEventUser,
-    subject: zProfileAuditEventUser.nullable(),
+    subject: z.object({
+        id: z.string().guid(),
+        display_name: z.string().nullable()
+    }).nullable(),
     reason: z.string().nullable()
 });
 

@@ -61,6 +61,7 @@ func TestCheckerAppliesBaselineBanPolicy(t *testing.T) {
 	}{
 		"no ban policy ran": {actor, errx.Unavailable},
 		"confirmed ban":     {WithBanState(actor, ConfirmedBan()), errx.Forbidden},
+		"unknown ban":       {WithBanState(actor, BanUnknown(nil)), errx.Unavailable},
 		"not banned":        {WithBanState(actor, NotBanned()), granted},
 	} {
 		checkKind(t, name+" RequireAuthenticated", checker.RequireAuthenticated(test.ctx), test.want)

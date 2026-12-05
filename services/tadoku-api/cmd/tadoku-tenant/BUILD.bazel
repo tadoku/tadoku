@@ -45,6 +45,7 @@ go_test(
         "development_accounts_test.go",
         "inspect_test.go",
         "main_test.go",
+        "terminal_linux_test.go",
     ],
     embed = [":tadoku-tenant_lib"],
     env_inherit = ["TADOKU_TEST_POSTGRES_URL"],

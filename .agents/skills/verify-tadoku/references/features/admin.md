@@ -86,8 +86,10 @@ deleting data you did not create.
 Administrators can inspect their selected tenant with `GET /api/internal/emails`
 and `GET /api/internal/emails/{id}` on its branch host once its email gateway
 rule is installed. An unconfigured gateway returns 404 before the API; retain
-that result as an unmet public-route prerequisite. Attached `tadoku-tenant
-access-token create` can mint a branch `email:read` token without a shared login.
+that result as an unmet public-route prerequisite. `tadoku-tenant access-token
+create` under `kubectl exec -it` can mint a branch `email:read` token without a
+shared login. It refuses unless stdout is a terminal, so from an agent shell run
+it inside `script -qec '<kubectl exec -it … command>' /dev/null`.
 Confirm token list/detail reads, rejection on another business route and another
 scoped API branch, and expiry/revocation. Retain only sanitized status/body
 assertions and metadata; never retain the token or pass it through Job logs.

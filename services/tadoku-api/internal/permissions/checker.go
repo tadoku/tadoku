@@ -1,6 +1,7 @@
 package permissions
 
 import (
+	"cmp"
 	"context"
 	"errors"
 
@@ -30,7 +31,10 @@ const (
 	banUnknown
 )
 
-var errBanUnchecked = errors.New("no baseline ban policy ran for this actor")
+var (
+	errBanUnchecked = errors.New("no baseline ban policy ran for this actor")
+	errBanUnknown   = errors.New("the ban policy could not decide")
+)
 
 // NotBanned records that the baseline ban policy admitted the actor. Code that runs an operation outside the router
 // must apply an equivalent policy and record its outcome, or every check of the actor is unavailable.
@@ -72,7 +76,7 @@ func banLookupError(ctx context.Context) error {
 	case banUnchecked:
 		return errBanUnchecked
 	case banUnknown:
-		return state.err
+		return cmp.Or(state.err, errBanUnknown)
 	}
 	return nil
 }

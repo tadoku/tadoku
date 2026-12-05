@@ -59,6 +59,11 @@ separately.
 
 ## Property tests
 
+Property tests use [rapid](https://pkg.go.dev/pgregory.net/rapid).
+
+- Check each outcome a property must cover on a fixed case, and keep example
+  tests for the cases a reader should see.
+- Generate invalid input only when the property is about rejecting it.
 - A database property deletes its rows at the start of each case.
 - A target with property tests is tagged `no-cache` and passes
   `-rapid.nofailfile` in its `args`.

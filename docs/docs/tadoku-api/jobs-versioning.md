@@ -47,3 +47,7 @@ rows even if producers have already reverted. Keep a compatible consumer for
 every version that remains queued or may still be published. A producer rollback
 to v1 is safe only while v1 support remains. These are compatibility conditions,
 not permission to perform a rollback.
+
+If draining both versions is insufficient, design a separate reviewed data
+conversion with deterministic mapping, running-claim handling, idempotency,
+audit lineage and reconciliation.

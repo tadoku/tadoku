@@ -8,11 +8,10 @@ sidebar_position: 3
 
 Read this when you need to show that a change works before asking for review.
 
-The feature map in `.agents/skills/verify-tadoku/references/features/README.md`
-lists the journeys for each area; agents follow the verify-tadoku skill.
-
 Proof is the user action, the visible result, any persisted or downstream
 effect, and the empty, failure or permission state the change could break.
+The feature map in `.agents/skills/verify-tadoku/references/features/README.md`
+lists the journeys for each area; agents follow the verify-tadoku skill.
 
 ## Run it in the development environment
 

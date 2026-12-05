@@ -104,9 +104,9 @@ Every transaction that locks both an account row and its `users` row takes the
 account row first: the settings writes, login and recovery (whose session and
 token inserts lock the `users` row through their foreign keys), filing and the
 worker. A self-service request locks the account row for its settings check
-before filing locks the `users` row, in one transaction. Filing therefore waits for a settings
-write that already holds the account row, and the worker waits for any of them
-instead of deadlocking.
+before filing locks the `users` row, in one transaction. Filing therefore waits
+for a settings write that already holds the account row, and the worker waits
+for any of them instead of deadlocking.
 
 - Filing's account lock skips a user whose deletion was already filed when the
   statement started, and filing reads the committed deletion state before it

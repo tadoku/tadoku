@@ -7,8 +7,9 @@ description: Transactional email writes, rendering on the first send attempt, SM
 
 Read this when a business operation sends email, when inspecting retained email,
 or when configuring delivery. The writer, templates, delivery, reads and
-retention live in `services/tadoku-api/features/email/`. The job payload
-contract is in [Jobs and worker](./jobs.md#email-message-contract).
+retention live in `services/tadoku-api/features/email/`. A business operation
+sends email by passing a `domain/mail.Message` to `email.Service.Write`. The job
+payload contract is in [Jobs and worker](./jobs.md#email-message-contract).
 
 Set `RecipientUserID` to the user the message is written to when it has one.
 The writer stores it as `emails.recipient_user_id`, never in the template

@@ -22,8 +22,6 @@ Name a job's exported constant after its full persisted name in PascalCase,
 including the version, and keep the version in the payload type name.
 
 The message contract includes its fields, validation, meaning and side effects.
-A different interpretation of an existing field can require a new version even
-when its JSON shape does not change.
 
 Keep secrets out of payloads.
 
@@ -36,14 +34,12 @@ credentials stay in the email feature.
 ## Execution and failure guarantees
 
 Delivery is at least once: a process can complete an external effect and crash
-before recording success. Make effects idempotent, use a stable effect key when
-needed, and tolerate reordering; there is no global FIFO guarantee.
+before recording success, and there is no global FIFO guarantee.
 
-Concurrency limits apply per process, so replicas multiply them. Handlers must
-bound provider calls and honor cancellation: one that ignores it keeps running
-after its lease expires and can run concurrently with its retry. Leases,
-retry backoff and the `last_error` codes are in `app/worker/runtime.go` and
-`app/worker/dispatch.go`.
+Concurrency limits apply per process, so replicas multiply them. A handler
+that ignores cancellation keeps running after its lease expires and can run
+concurrently with its retry. Leases, retry backoff and the `last_error` codes
+are in `app/worker/runtime.go` and `app/worker/dispatch.go`.
 
 ## Exercise job effects in end-to-end tests
 

@@ -170,11 +170,6 @@ exported.
 
 ## Business time
 
-- A request that judges contest windows reads business time once, after it
-  takes the users row lock, and passes that instant to its window checks,
-  registration selection and the stamps of the events they produce. A helper
-  it calls takes the instant as a parameter rather than reading the clock
-  again.
 - Tests control business time by attaching a `timex.Clock` with
   `timex.WithClock`, or for code without such a context with the process-wide
   `timex.TheWorld`.

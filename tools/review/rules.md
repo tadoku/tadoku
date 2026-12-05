@@ -36,6 +36,9 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - arch-18: Do not merge unrelated responsibilities into one package or file. Refactor: none.
 - api1-87, api1-94: A new function has a run of more than 40 consecutive non-blank lines that is not one statement or data table. Refactor: golayout threshold.
 - arch-49: Gateway rules for /api/internal/identity/* use only the anonymous authenticator and are not exempted from the ban middleware. Refactor: generate rules from the spec.
+- api1-8, api1-35: New code keeps data that cannot be rebuilt from PostgreSQL or a provider in Valkey or in a type named *Store, or names a type holding authoritative PostgreSQL data a Store. Refactor: an e2e mode that flushes Valkey between journey steps.
+- api1-51: A new request path that judges contest windows reads business time before taking the users row lock or more than once, or a helper it calls reads the clock instead of taking the instant. Refactor: an e2e clock that counts reads per request.
+- api2-173: A new public operation (no authentication) lets the caller choose an email's recipient or content, such as a send or contact endpoint. Refactor: mark email-writing operations in the access-level table.
 
 ## Transactions, jobs and data
 
@@ -51,6 +54,8 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api2-119: A job payload carries the smallest sufficient facts: an ID for current state, a snapshot only for publication-time facts. Refactor: none.
 - api2-151, api2-153: A second version of a job family states in the description whether versions overlap safely, how idempotency spans them and which rollback versions stay processable. Refactor: none.
 - api2-161, api2-164: Never redirect a failed v1 job row to v2 or relabel stored rows; archive or conversion code needs a deterministic, lineage-preserving design. Refactor: reviewed tadoku-worker convert command.
+- api2-125, api2-126: A new or changed job handler has an effect that is unsafe to repeat or reorder, or calls a provider without a timeout or ignores context cancellation. Refactor: a worker harness that delivers every job twice, shuffled and with a cancelled context.
+- api2-118, api2-150: A change alters a released job version's handler behaviour, or how a handler or producer interprets an existing payload field, instead of adding a new versioned type. Refactor: none.
 
 ## Backend tests
 
@@ -63,6 +68,8 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api2-43: A new operation (route) ships without any 4xx case for its input handling or business rules. Refactor: none.
 - api2-51, api2-57: Tests never rewrite SQL or response fields (only the tenant alias) and run through the production JWT/ban middleware and permission checker. Refactor: single middleware constructor.
 - api2-99, api2-104, api2-106, api2-107: Journeys cover important user flows; others replays only add information; verify steps check only unexposed effects and select application-supplied columns. Refactor: verify steps declare columns.
+- api2-63: A test that uses timex.TheWorld with a private router leaves the scope without releasing and awaiting that router's in-flight requests, failure paths included. Refactor: route s.serveWith through the shared in-flight counter.
+- api2-94, api2-96: A parallel test writes shared reference data (such as languages) or canonical-tenant rows, or a serial test that writes shared reference data does not restore it. Refactor: leftoverSharedState compares every reference table.
 
 ## Frontend
 
@@ -87,3 +94,4 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api2-56: The "## Golden changes" text contradicts a rewritten golden's diff, such as calling a changed status or field "formatting only". Refactor: generated per-operation golden summary.
 - api2-112: A Flipt provider or SDK change is verified only with the protocol fixture and the description claims nothing more is needed. Refactor: none.
 - arch-64: The change removes a release check, gateway permission or provider state while its callers or its replacement are not yet in place. Refactor: none.
+- api2-159: A pull request that removes a job type's registration or payload golden does not state that no supported producer rollback can emit that type and that every supported worker rollback handles every version that may still be queued. Refactor: a release manifest of supported rollback revisions.

@@ -64,6 +64,5 @@ Retention settings are in
 [Worker configuration](./worker-configuration.md#email-delivery).
 
 Live branch verification confirms the selected API backend. Creating a
-shared-provider session requires explicit maintainer authorization. Never add
-a permanent public send endpoint or change shared provider identities
-to manufacture verification.
+shared-provider session requires explicit maintainer authorization. Never
+change shared provider identities to manufacture verification.

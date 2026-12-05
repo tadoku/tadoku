@@ -17,7 +17,7 @@ const discards = ({body}) => {
 }
 
 const adminModule = /\/src\/(routes\/admin\/|lib\/admin-|components\/(Admin|AnnouncementEditor\.|admin-refused\.|code-editor\.))/
-const adminImport = source => typeof source === 'string' && /(^|\/)(admin-[^/]+|Admin[^/]+|AnnouncementEditor|code-editor)$/.test(source) &&
+const adminImport = source => typeof source === 'string' && /(^|\/)(admin-[^/]+|Admin[^/]+|AnnouncementEditor|code-editor)$|(^|\/)admin\//.test(source) &&
   {messageId: 'admin', data: {source}}
 const report = (context, node, problem) => problem && context.report({node, ...problem})
 // Visits value imports and re-exports; `problem(source)` returns a report or false.
@@ -66,8 +66,21 @@ export default {
         schema: [],
         messages: {lazy: '{{source}} loads only when an editor opens: import() it instead of importing it statically.'},
       },
-      create: context => context.filename.endsWith('/components/CodeEditor.tsx') ? {} : staticImports(context, source =>
-        /^(codemirror|@codemirror\/|prettier(\/|$))|\/CodeEditor$/.test(source) && {messageId: 'lazy', data: {source}}),
+      create: context => {
+        if (context.filename.endsWith('/components/CodeEditor.tsx')) return {}
+        const lazy = source => /^(codemirror|@codemirror\/|prettier(\/|$))|\/CodeEditor$/.test(source) && {messageId: 'lazy', data: {source}}
+        // An import() outside any function runs when the module loads, which is no later than a static import.
+        let functions = 0
+        const enter = () => { functions++ }
+        const exit = () => { functions-- }
+        return {
+          ...staticImports(context, lazy),
+          ImportExpression: node => functions || report(context, node.source, lazy(node.source.value)),
+          FunctionDeclaration: enter, 'FunctionDeclaration:exit': exit,
+          FunctionExpression: enter, 'FunctionExpression:exit': exit,
+          ArrowFunctionExpression: enter, 'ArrowFunctionExpression:exit': exit,
+        }
+      },
     },
     // Webv3: admin modules are imported only from admin routes and other admin modules, so member scripts never carry them.
     'admin-imports': {

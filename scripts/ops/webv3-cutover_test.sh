@@ -102,10 +102,22 @@ check "verify fails on a noindex apex" says "FAIL  ${site[noindex]}/ sends no X-
 check "verify fails when next is indexable" says 'robots.txt disallows /' \
   env WEBV3_CUTOVER_NEXT="${site[webv3]}" "$tool" verify
 
-printf 'Accepted=True\nResolvedRefs=True\n' >"$STUB/httproute-frontend-webv3"
-printf 'Accepted=True\nResolvedRefs=False\n' >"$STUB/httproute-frontend-webv2"
+# route <app> <generation> <gateway> <observed generation> <ResolvedRefs status>
+route() {
+  jq -n --argjson g "$2" --arg gw "$3" --argjson o "$4" --arg r "$5" '{metadata: {generation: $g}, status: {parents: [
+    {parentRef: {name: "other", sectionName: "https-apex"}, conditions: [{type: "Accepted", status: "True", observedGeneration: $g},
+      {type: "ResolvedRefs", status: "True", observedGeneration: $g}]},
+    {parentRef: {name: $gw, sectionName: "https-apex"}, conditions: [{type: "Accepted", status: "True", observedGeneration: $o},
+      {type: "ResolvedRefs", status: $r, observedGeneration: $o}]}]}}' >"$STUB/httproute-frontend-$1"
+}
+route webv3 2 tadoku 2 True
 check "check-admission passes an admitted route" prints 'ResolvedRefs=True' "$tool" check-admission webv3
+route webv2 2 tadoku 2 False
 check "check-admission refuses unresolved refs" says 'not admitted on https-apex' "$tool" check-admission webv2
+route webv2 3 tadoku 2 True
+check "check-admission refuses conditions from an earlier generation" says 'not admitted' "$tool" check-admission webv2
+route webv2 2 other-gateway 2 True
+check "check-admission reads only Gateway tadoku's listener" says 'not admitted' "$tool" check-admission webv2
 rm "$STUB/httproute-frontend-webv2"
 check "check-admission refuses a missing route" says 'NotFound' "$tool" check-admission webv2
 check "check-admission takes only webv3 or webv2" says 'takes webv3 or webv2' "$tool" check-admission webv1
@@ -119,13 +131,18 @@ echo '[{"databaseId": 1, "event": "schedule", "status": "completed", "headSha": 
 check "canary-idle passes when only main's head runs" prints 'No canary run' "$tool" canary-idle
 
 dispatched() { grep -c '^gh workflow run' "$STUB/calls" || true; }
+journey() { jq -n --arg c "$1" '{jobs: [{name: "Sign in and walk Webv3 production", conclusion: $c}]}' >"$STUB/jobs.json"; }
+journey success
 check "canary without --execute dispatches nothing" prints 'dry run' "$tool" canary
 check "the dry run made no gh call" test "$(dispatched)" = 0
 echo 0 >"$STUB/watch-status"
 check "canary --execute dispatches and waits for the new run" prints 'Canary run 3 passed' "$tool" canary --execute
 echo 1 >"$STUB/watch-status"
 check "canary --execute fails with a red run" says 'Canary run 4 failed' "$tool" canary --execute
-check "each --execute dispatched once" test "$(dispatched)" = 2
+echo 0 >"$STUB/watch-status"
+journey skipped
+check "canary --execute fails when the journey did not run" says 'journey did not pass' "$tool" canary --execute
+check "each --execute dispatched once" test "$(dispatched)" = 3
 
 touch "$STUB/deployment-frontend-webv2"
 before=$(tree before "${site[next]}")
@@ -136,6 +153,7 @@ wrong=$(tree wrong "${site[webv2]}")
 check "status fails when the canary points at Webv2" says 'NOT served by Webv3' "$wrong" status
 rm "$STUB/deployment-frontend-webv2"
 check "status after retirement" prints 'webv2: not deployed' "$before" status
+check "status does not guess while the apex is down" says 'unknown' with_apex http://127.0.0.1:1 "$before" status
 
 check "kubectl was only read" test "$(grep -c '^kubectl' "$STUB/calls")" = "$(grep -c '^kubectl -n [a-z0-9-]* get ' "$STUB/calls")"
 

@@ -218,7 +218,8 @@ change() {
     shift 2
   done
   [[ $vars == - ]] && vars=''
-  (cd "$repo" && env $vars "$script" HEAD >/dev/null 2>&1) || got=fail
+  # The workflow exports the PR's labels; a case sees only its own.
+  (cd "$repo" && env -u LEGACY_FIX -u TLA_UNAFFECTED $vars "$script" HEAD >/dev/null 2>&1) || got=fail
   if [[ $got != "$want" ]]; then
     echo "FAIL: $name: got $got, want $want"
     failures=$((failures + 1))
@@ -245,14 +246,8 @@ change pass "VITE_BUILD_ID build argument" - frontend/apps/authv2/Dockerfile 'FR
 change fail "CA certificate copied into an image" - frontend/apps/webv3/Dockerfile 'COPY lab-root-ca.crt /usr/local/share/\n'
 change fail "PEM file added to an image" - frontend/apps/authv2/Dockerfile 'FROM node:22\nADD certs/ca.pem /etc/\n'
 change fail "NODE_EXTRA_CA_CERTS baked into an image" - frontend/apps/webv3/Dockerfile 'ENV NODE_EXTRA_CA_CERTS=/ca.crt\n'
-change fail "workflow passes another build argument" - .github/workflows/build.yaml \
-  '      build-args: TOKEN=${{ secrets.TOKEN }}\n'
-change fail "workflow passes build arguments as a block" - .github/workflows/build.yaml \
-  '      build-args: |\n        VITE_BUILD_ID=x\n        TOKEN=y\n'
-change fail "workflow passes --build-arg" - .github/workflows/build.yml 'run: docker build --build-arg TOKEN=x .\n'
-change fail "workflow passes VITE_BUILD_ID and another --build-arg" - .github/workflows/build.yml \
-  'run: docker build --build-arg VITE_BUILD_ID=x --build-arg TOKEN=y .\n'
-change pass "workflow passes VITE_BUILD_ID" - .github/workflows/build.yaml '      build-args: VITE_BUILD_ID=${{ github.sha }}\n'
+change fail "build argument declared after another instruction" - frontend/apps/webv3/Dockerfile 'RUN true\n  ARG SESSION_SECRET=x\n'
+change pass "a workflow's build arguments are not this rule's" - .github/workflows/build.yaml '      build-args: |\n        TOKEN=y\n'
 
 [[ $failures -eq 0 ]] && echo "check_pr_diff: all cases pass"
 exit "$failures"

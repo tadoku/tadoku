@@ -14,16 +14,16 @@ Commands:
   status                    Infer the phase: who serves tadoku.app, where the canary points, whether Webv2 is
                             still deployed. Exits 1 when the canary points at a host Webv3 does not serve.
   check-admission webv3|webv2
-                            Exits 0 only when that HTTPRoute is Accepted=True and ResolvedRefs=True for the
-                            https-apex parent.
+                            Exits 0 only when that HTTPRoute is Accepted=True and ResolvedRefs=True for Gateway
+                            tadoku's https-apex listener, as observed at the route's current generation.
   serves-webv3 <url>        Exits 0 only when <url> answers with Webv3's Content-Security-Policy-Report-Only
                             header, which Webv2 never sends. The canary runs it before its journey.
   verify                    The checks after a sync, read-only: headers, robots, canonical, /healthz, the noindex
                             next host, an /api/internal read and the account host.
   canary-idle               Exits 1 while a webv3-production-canary run from a commit other than main's head is
                             queued or in progress (cancel it with gh run cancel if it must not finish).
-  canary [--execute]        Dispatches the canary on main and waits for its result. Without --execute it prints
-                            the command only.
+  canary [--execute]        Dispatches the canary on main and waits for it; passes only when its signed-in
+                            journey ran and passed. Without --execute it prints the command only.
 
 Phases:
   1. Flagged release. Webv3 serves next.tadoku.app; Webv2 sends accounts in the release-webv3-access segment
@@ -128,7 +128,9 @@ verify() {
 check_admission() {
   local app=$1 conditions
   [[ $app == webv3 || $app == webv2 ]] || fail "check-admission takes webv3 or webv2; see --help."
-  conditions=$(kubectl -n "tdk-prod-frontend-$app" get httproute "frontend-$app" -o jsonpath='{range .status.parents[?(@.parentRef.sectionName=="https-apex")].conditions[*]}{.type}={.status}{"\n"}{end}')
+  conditions=$(kubectl -n "tdk-prod-frontend-$app" get httproute "frontend-$app" -o json | jq -r '.metadata.generation as $g
+    | .status.parents[]? | select(.parentRef.name == "tadoku" and .parentRef.sectionName == "https-apex")
+    | .conditions[] | select(.observedGeneration == $g) | "\(.type)=\(.status)"')
   echo "${conditions:-no https-apex conditions}"
   grep -qx 'Accepted=True' <<<"$conditions" && grep -qx 'ResolvedRefs=True' <<<"$conditions" ||
     fail "frontend-$app is not admitted on https-apex; fix that before the next step."
@@ -153,7 +155,10 @@ canary() {
     return
   fi
   local before id=''
-  newest() { gh run list -R "$repo" --workflow "$workflow" --event workflow_dispatch --limit 1 --json databaseId | jq -r '.[0].databaseId // ""'; }
+  newest() {
+    gh run list -R "$repo" --workflow "$workflow" --event workflow_dispatch --branch main --limit 1 --json databaseId |
+      jq -r '.[0].databaseId // ""'
+  }
   before=$(newest)
   gh workflow run "$workflow" -R "$repo" --ref main
   for _ in $(seq 1 "${WEBV3_CUTOVER_DISPATCH_POLLS:-30}"); do
@@ -164,6 +169,10 @@ canary() {
   done
   [[ -n $id ]] || fail "The dispatched canary run did not appear; see gh run list --workflow $workflow."
   gh run watch "$id" -R "$repo" --exit-status || fail "Canary run $id failed."
+  # A run whose canary job is skipped, as while WEBV3_CANARY_ENABLED is not true, also ends green.
+  gh run view "$id" -R "$repo" --json jobs |
+    jq -e '.jobs[] | select(.name == "Sign in and walk Webv3 production") | .conclusion == "success"' >/dev/null ||
+    fail "Canary run $id ended green, but its signed-in journey did not pass; check WEBV3_CANARY_ENABLED."
   echo "Canary run $id passed."
 }
 
@@ -173,8 +182,11 @@ status() {
   webv2=$(kubectl -n tdk-prod-frontend-webv2 get deployment frontend-webv2 --ignore-not-found -o name)
   if serves_webv3 "$apex"; then
     echo "$apex: Webv3 (host switch done)"
-  else
+  elif [[ $(status_of "$apex/" 2>/dev/null) =~ ^[23] ]]; then
     echo "$apex: not Webv3, so Webv2 (flagged release or before the switch)"
+  else
+    echo "$apex: unknown, it does not answer; rerun status when it does"
+    code=1
   fi
   if [[ -n $canary_url ]] && serves_webv3 "$canary_url"; then
     echo "canary: $canary_url, served by Webv3"

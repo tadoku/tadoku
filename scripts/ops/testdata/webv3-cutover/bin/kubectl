@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Stand-in kubectl: `-n <ns> get httproute|deployment <name> ...` reads $STUB/<kind>-<name>. Logs every call.
+# Stand-in kubectl: `-n <ns> get httproute|deployment <name> ...` reads $STUB/<kind>-<name> (a route's JSON).
+# Logs every call.
 echo "kubectl $*" >>"$STUB/calls"
 [[ $1 == -n && $3 == get ]] || { echo "stub kubectl: unexpected $*" >&2; exit 2; }
 file=$STUB/$4-$5

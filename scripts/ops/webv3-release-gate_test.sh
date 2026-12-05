@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E2E test for scripts/webv3-release-gate.sh's test and preflight commands. pnpm is a stand-in that writes a
-# Playwright report; certutil, openssl and curl are real, against a throwaway NSS database and a loopback server.
+# Playwright report; certutil, openssl and curl are real, against a throwaway NSS database and a loopback TLS server.
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -77,20 +77,41 @@ check "an untagged skip fails the gate" says 'skipped tests the gate requires' g
 report skipped '["@no-branch-tenant"]'
 check "a @no-branch-tenant skip passes" gate "$tool" test "$evidence"
 
-# preflight: a runner whose NSS database trusts the Lab CA and whose curl reaches the development base.
-mkdir -p "$STUB/home/.pki/nssdb" "$STUB/www"
-certutil -N -d "sql:$STUB/home/.pki/nssdb" --empty-password
+# preflight: a runner whose NSS database trusts the CA and whose curl reaches the development base over TLS. A throwaway
+# CA signs a loopback server's certificate; CURL_CA_BUNDLE stands in for the system bundle.
+pki=$STUB/pki
+mkdir -p "$pki" "$STUB/home/.pki/nssdb" "$STUB/www"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=gate-test-ca -keyout "$pki/ca.key" -out "$pki/ca.crt" 2>/dev/null
+openssl req -newkey rsa:2048 -nodes -subj /CN=127.0.0.1 -keyout "$pki/host.key" -out "$pki/host.csr" 2>/dev/null
+openssl x509 -req -in "$pki/host.csr" -CA "$pki/ca.crt" -CAkey "$pki/ca.key" -CAcreateserial -days 1 \
+  -extfile <(echo subjectAltName=IP:127.0.0.1) -out "$pki/host.crt" 2>/dev/null
 touch "$STUB/www/healthz"
-coproc SERVER { exec python3 -u -m http.server --bind 127.0.0.1 --directory "$STUB/www" 0 2>&1; }
+coproc SERVER {
+  exec python3 -u -c 'import http.server, ssl, sys, functools
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=sys.argv[3])
+server = http.server.HTTPServer(("127.0.0.1", 0), handler)
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.load_cert_chain(sys.argv[1], sys.argv[2])
+server.socket = context.wrap_socket(server.socket, server_side=True)
+print(server.server_port, flush=True)
+server.serve_forever()' "$pki/host.crt" "$pki/host.key" "$STUB/www" 2>/dev/null
+}
 server=$SERVER_PID
-read -r line <&"${SERVER[0]}"
-port=$(sed -E 's/.* port ([0-9]+) .*/\1/' <<<"$line")
-preflight() { HOME=$STUB/home GATE_BASE_URL=http://127.0.0.1:$port NODE_EXTRA_CA_CERTS=$root/k8s/dev/base/lab-root-ca.crt "$@"; }
-check "preflight refuses an NSS database without the Lab CA" says 'NSS database' preflight "$tool" preflight
-certutil -A -d "sql:$STUB/home/.pki/nssdb" -n 'Lab CA Root' -t 'C,,' -i "$root/k8s/dev/base/lab-root-ca.crt"
+read -r port <&"${SERVER[0]}"
+nss=sql:$STUB/home/.pki/nssdb
+certutil -N -d "$nss" --empty-password
+preflight() {
+  HOME=$STUB/home GATE_BASE_URL=https://127.0.0.1:$port NODE_EXTRA_CA_CERTS=$pki/ca.crt CURL_CA_BUNDLE=$pki/ca.crt "$@"
+}
+check "preflight refuses an NSS database without the CA" says 'NSS database' preflight "$tool" preflight
+certutil -A -d "$nss" -n 'Gate CA' -t ',,' -i "$pki/ca.crt"
+check "preflight refuses the CA without SSL trust" says 'NSS database' preflight "$tool" preflight
+certutil -M -d "$nss" -n 'Gate CA' -t 'C,,'
 check "preflight passes a configured runner" prints 'trusts the Lab CA' preflight "$tool" preflight
+check "preflight refuses a system bundle without the CA" says 'system CA bundle' \
+  preflight env CURL_CA_BUNDLE="$root/k8s/dev/base/lab-root-ca.crt" "$tool" preflight
 check "preflight refuses an unreachable development base" says 'system CA bundle' \
-  preflight env GATE_BASE_URL=http://127.0.0.1:1 "$tool" preflight
+  preflight env GATE_BASE_URL=https://127.0.0.1:1 "$tool" preflight
 
 if ((failures)); then
   echo "$failures webv3-release-gate checks failed" >&2

@@ -7,8 +7,8 @@
 # type.
 # Frontend: new files in the legacy ui package, webv2 or styleguide need the legacy-fix label (LEGACY_FIX=true);
 # new work goes on paper-ui. An added paper/no-effect exception needs a change to an e2e spec of the journey it
-# affects, or to a package's tests/. Images take no build argument but VITE_BUILD_ID, and no private CA or NODE_EXTRA_CA_CERTS: supply those
-# at runtime.
+# affects, or to a package's tests/. Frontend images declare no build argument but VITE_BUILD_ID, and take no
+# private CA or NODE_EXTRA_CA_CERTS: supply those at runtime.
 set -euo pipefail
 tools_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$(git rev-parse --show-toplevel)"
@@ -130,19 +130,17 @@ while IFS=: read -r path reason; do
   [[ -n $path ]] || continue
   echo "::error file=$path::$path $reason"
   status=1
-done < <(tree_diff -U0 "$base" -- 'frontend/apps/*/Dockerfile' '.github/workflows/*.yaml' '.github/workflows/*.yml' |
+# A build argument reaches an image only through an ARG line, so the frontend Dockerfiles' ARG lines are the check.
+done < <(tree_diff -U0 "$base" -- 'frontend/apps/*/Dockerfile' |
   awk '
     /^\+\+\+ / { file = substr($0, 7); next }
     !/^\+/ { next }
-    file ~ /Dockerfile$/ && /^\+[ \t]*ARG[ \t]/ && $2 !~ /^VITE_BUILD_ID(=|$)/ {
+    /^\+[ \t]*ARG[ \t]/ && $2 !~ /^VITE_BUILD_ID(=|$)/ {
       print file ":adds build argument " $2 "; never pass credentials at build time, the only one is VITE_BUILD_ID." }
-    file ~ /Dockerfile$/ && /^\+[ \t]*(COPY|ADD)[ \t].*\.(crt|pem)([ \t]|$)/ {
+    /^\+[ \t]*(COPY|ADD)[ \t].*\.(crt|pem)([ \t]|$)/ {
       print file ":copies a certificate into the image; supply a private CA at runtime." }
-    file ~ /Dockerfile$/ && /^\+[ \t]*ENV[ \t].*NODE_EXTRA_CA_CERTS/ {
-      print file ":sets NODE_EXTRA_CA_CERTS in the image; set it at runtime." }
-    file ~ /^\.github\/workflows\// && /(--build-arg[ =]|build-args:)/ &&
-      (!/(--build-arg[ =]|build-args: *)VITE_BUILD_ID=/ || gsub(/--build-arg/, "&") > 1) {
-      print file ":passes a build argument other than VITE_BUILD_ID; never pass credentials at build time." }')
+    /^\+[ \t]*ENV[ \t].*NODE_EXTRA_CA_CERTS/ {
+      print file ":sets NODE_EXTRA_CA_CERTS in the image; set it at runtime." }')
 # A model lists its sources in a "\* Sources:" header block; docs pages it cites are background, not sources.
 for model in services/tadoku-api/spec/tla/*.tla; do
   [[ -f $model ]] || continue

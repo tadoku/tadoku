@@ -14,6 +14,12 @@ there is a reviewed pull request that Argo CD syncs. Never change production by
 hand. `scripts/ops/webv3-cutover --help` lists the phases, the host switch, the
 rollback and the read-only checks between their steps.
 
+## Flagged release
+
+Grow the `release-webv3-access` segment until its accounts use Webv3 without
+problems. Keep the `release-webv3` flag through and after the switch: it is the
+fastest way to send accounts back to Webv2 in a rollback.
+
 ## Before the switch
 
 - **Replicas and disruption budget.** Webv3 runs two replicas spread across
@@ -23,6 +29,9 @@ rollback and the read-only checks between their steps.
   and `TADOKU_API_URL` points at in-cluster Oathkeeper, so server-side API
   calls bypass the edge's rate limits and access logs. Nothing else changes;
   [Webv3 production container](webv3-container.md) lists the variables.
+- **Health checks.** Webv2 answers `/api/health`; Webv3 answers `/healthz`.
+  After the switch, `https://tadoku.app/api/health` reaches Webv3 and answers
+  404. Point every monitor or probe of that path at `/healthz` in the same change.
 - **Request IDs.** The tadoku HTTPS listeners and the internal Gateway must keep
   an incoming `X-Request-Id`, or Webv3's and Tadoku API's log lines will not
   join on `correlation_id`; see [Webv3 server logs](webv3-server-logs.md).

@@ -179,13 +179,16 @@ verify() {
 }
 
 preflight() {
-  local want nickname found=false
+  local want nickname ssl found=false
   want=$(openssl x509 -noout -fingerprint -sha256 -in "$NODE_EXTRA_CA_CERTS") || fail "No Lab CA at $NODE_EXTRA_CA_CERTS."
-  while IFS= read -r nickname; do
-    [[ $(certutil -L -d "sql:$HOME/.pki/nssdb" -n "$nickname" -a | openssl x509 -noout -fingerprint -sha256) == "$want" ]] &&
+  # certutil -L prints a nickname, then trust flags whose first field (SSL) must hold C, a trusted CA.
+  while IFS=$'\t' read -r nickname ssl; do
+    [[ $ssl == *C* ]] &&
+      [[ $(certutil -L -d "sql:$HOME/.pki/nssdb" -n "$nickname" -a | openssl x509 -noout -fingerprint -sha256) == "$want" ]] &&
       found=true
-  done < <(certutil -L -d "sql:$HOME/.pki/nssdb" | tail -n +5 | sed -E 's/[[:space:]]+[^[:space:]]*,[^[:space:]]*,[^[:space:]]*[[:space:]]*$//')
-  $found || fail "The NSS database $HOME/.pki/nssdb does not hold the Lab CA, so Chromium rejects branch hosts; add it" \
+  done < <(certutil -L -d "sql:$HOME/.pki/nssdb" | tail -n +5 |
+    sed -nE 's/^(.*[^[:space:]])[[:space:]]+([^[:space:],]*),[^[:space:]]*,[^[:space:]]*[[:space:]]*$/\1\t\2/p')
+  $found || fail "The NSS database $HOME/.pki/nssdb does not trust the Lab CA for SSL, so Chromium rejects branch hosts; add it" \
     "in the runner image with certutil -A -d sql:$HOME/.pki/nssdb -t C,, -i $NODE_EXTRA_CA_CERTS."
   curl --silent --show-error --fail --max-time 15 --output /dev/null "${GATE_BASE_URL:-https://next.tadoku.dev.lab}/healthz" ||
     fail "curl cannot reach ${GATE_BASE_URL:-https://next.tadoku.dev.lab} with the system CA bundle; add the Lab CA to it" \

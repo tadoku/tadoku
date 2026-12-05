@@ -22,5 +22,6 @@ case "$1 $2" in
       event: "workflow_dispatch", status: "queued", headSha: $sha}' "$STUB/runs.json" >"$STUB/pending"
     ;;
   "run watch") exit "$(cat "$STUB/watch-status")" ;;
+  "run view") cat "$STUB/jobs.json" ;;
   *) echo "stub gh: unexpected $*" >&2; exit 2 ;;
 esac

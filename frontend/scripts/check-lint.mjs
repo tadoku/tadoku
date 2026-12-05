@@ -65,6 +65,8 @@ const cases = process.argv.includes('--effects')
   ['apps/webv3/src/components', 'admin-component-in-member', 'import {AdminShell} from "./AdminShell"; export const Shell = AdminShell', 'tadoku/admin-imports'],
   ['apps/webv3/src/components', 'announcement-editor-in-member', 'import {AnnouncementEditor} from "./AnnouncementEditor"; export const Editor = AnnouncementEditor', 'tadoku/admin-imports'],
   ['apps/webv3/src', 'admin-lib-loaded-in-member', 'export const load = () => import("./lib/admin-users")', 'tadoku/admin-imports'],
+  ['apps/webv3/src/routes', 'admin-route-in-member', 'import {Route} from "./admin/users"; export const route = Route', 'tadoku/admin-imports'],
+  ['apps/webv3/src/lib', 'prettier-loaded-at-startup', 'export const loading = import("prettier/standalone")', 'tadoku/lazy-imports', 'admin-example.ts'],
   ['apps/webv3/src/routes/admin', 'admin-lib-in-admin-route', 'import {usersQuery} from "../../lib/admin-users"; export const query = usersQuery', null],
   ['apps/webv3/src/components', 'admin-lib-in-admin-component', 'import {usersQuery} from "../lib/admin-users"; export const query = usersQuery', null, 'AdminExample.tsx'],
   ['apps/webv3/src/components', 'zod-in-admin-component', 'import {z} from "zod"; export const schema = z.string()', 'no-restricted-imports', 'AdminExample.tsx'],

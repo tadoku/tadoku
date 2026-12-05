@@ -60,6 +60,7 @@ test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
   fails('ops-2', { 'build-bazel.yaml': [['          git diff --exit-code -- services/tadoku-api/spec', '          echo']] })
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        continue-on-error: true\n`]] })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml\n']] })
+  fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi || true\n']] })
 })
 
 test('ops-9: only main pushes prod or latest tags', () => {
@@ -70,6 +71,13 @@ test('ops-9: only main pushes prod or latest tags', () => {
     'build-frontend-webv2.yaml': [["        if: github.ref == 'refs/heads/main'\n", "        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/')\n"]],
   })
   fails('ops-9', { 'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main'\n", '      - name: Publish validated images\n']] })
+  fails('ops-9', {
+    'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main'\n", '      - name: Publish validated images\n'], ['bazel run --lockfile_mode=error --config=release //:push_images', 'bazel run --lockfile_mode=error \\\n            --config=release //:push_images']],
+  })
+  // pull_request_target runs main's workflow, so a main check proves nothing in a workflow it calls.
+  fails('ops-9', {
+    'pr-branch-called-deploy.yaml': [['      - name: Install dev-cli\n', "      - name: Release\n        if: github.ref == 'refs/heads/main'\n        run: docker push ghcr.io/tadoku/tadoku/x:latest\n      - name: Install dev-cli\n"]],
+  })
 })
 
 test('ops-10: Webv3 prod moves only to the digest the gate tested', () => {
@@ -91,12 +99,16 @@ test('ops-86: authorize has no action and only its two permissions', () => {
 test('ops-87: no expression inside a run script', () => {
   fails('ops-87', { 'pr-branch.yaml': [["          marker='<!-- tadoku-pr-branch -->'", '          echo "${{ github.event.pull_request.title }}"']] })
   fails('ops-87', { 'verify-file-sizes.yaml': [['run: ./tools/ci/check_file_sizes.sh', 'run: echo "${{ github.head_ref }}"']] })
+  fails('ops-87', {
+    'verify-file-sizes.yaml': [['      - name: Reject handwritten files over the size limit\n        run: ./tools/ci/check_file_sizes.sh', '      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea\n        with:\n          script: console.log("${{ github.head_ref }}")']],
+  })
 })
 
 test('ops-88: nothing reachable from pull_request_target saves a cache or uploads an artifact', () => {
   fails('ops-88', { 'pr-branch-called-deploy.yaml': [['          cache-save: false\n', '          cache-save: true\n']] })
   fails('ops-88', { 'pr-branch-called-teardown.yaml': [['          cache-save: false\n', '']] })
   fails('ops-88', { 'pr-branch-called-deploy.yaml': [['          cache: false\n', '          cache: true\n']] })
+  fails('ops-88', { 'pr-branch-called-deploy.yaml': [['      - name: Install dev-cli\n', '      - uses: astral-sh/setup-uv@e92bafb6253dcd438e0484186d7669ea7a8ca1cc\n      - name: Install dev-cli\n']] })
   // Two hops: pr-branch.yaml calls the deploy workflow, which calls another local workflow.
   fails('ops-88', {
     'pr-branch-called-deploy.yaml': [['jobs:\n', 'jobs:\n  nested:\n    uses: ./.github/workflows/nested.yaml\n']],
@@ -113,6 +125,9 @@ test('ops-88: nothing reachable from pull_request_target saves a cache or upload
 test('ops-89: secrets reach steps only', () => {
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    env:\n      KUBE_TOKEN: ${{ secrets.KUBE_TOKEN }}\n      DEV_CONFIG:']] })
   fails('ops-89', { 'verify-file-sizes.yaml': [['permissions:\n', 'env:\n  TOKEN: ${{ secrets.X }}\npermissions:\n']] })
+  fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    env:\n      GH_TOKEN: ${{ github.token }}\n      DEV_CONFIG:']] })
+  fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', "    env:\n      KUBE: ${{ secrets['KUBE_TOKEN'] }}\n      DEV_CONFIG:"]] })
+  fails('ops-89', { 'verify-file-sizes.yaml': [['          TLA_UNAFFECTED:', '          ALL: ${{ toJSON(secrets) }}\n          TLA_UNAFFECTED:']] })
   fails('ops-89', { 'x.yaml': workflow('  x:\n    uses: ./.github/workflows/race-bazel.yaml\n    secrets: inherit\n') })
 })
 
@@ -124,6 +139,9 @@ test('ops-92: production-branch jobs run in prod-branch on tadoku-prod-branch, o
   fails('ops-92', { 'pr-branch.yaml': [['    branches: [main]\n', '']] })
   fails('ops-92', { 'pr-branch.yaml': [['on:\n  pull_request_target:\n', 'on:\n  workflow_dispatch:\n  pull_request_target:\n']] })
   fails('ops-92', { 'x.yaml': workflow('  x:\n    uses: ./.github/workflows/pr-branch-called-teardown.yaml\n') })
+  fails('ops-92', { 'x.yaml': workflow('  x:\n    runs-on: ubuntu-latest\n    environment: prod-branch\n    steps:\n      - run: "true"\n') })
+  fails('ops-92', { 'x.yaml': workflow('  x:\n    strategy:\n      matrix:\n        runner: [tadoku-prod-branch]\n    runs-on: ${{ matrix.runner }}\n    steps:\n      - run: "true"\n') })
+  fails('ops-92', { 'pr-branch-reconcile.yaml': [['          ref: main\n', '          ref: ${{ github.sha }}\n']] })
 })
 
 test('ops-94: teardown runs main and cannot write packages', () => {
@@ -135,11 +153,14 @@ test('ops-95: the reconciler has no schedule, never runs dev cleanup and passes 
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['on:\n  workflow_dispatch:\n', 'on:\n  workflow_dispatch:\n  schedule:\n    - cron: "*/15 * * * *"\n']] })
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['          dev version\n', '          dev version\n          dev cleanup --config "$DEV_CONFIG"\n']] })
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['dev down --owner gh --config', 'dev down --config']] })
+  fails('ops-95', { 'pr-branch-reconcile.yaml': [['env -u GH_TOKEN dev down --owner gh --config', 'env -u GH_TOKEN XDG_STATE_HOME=x dev down --config']] })
+  fails('ops-95', { 'pr-branch-reconcile.yaml': [['          dev version\n', '          dev version\n          timeout 10m dev cleanup\n']] })
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['git switch -q -C "pr-$pr"', 'git switch -q -C "$branch"']] })
 })
 
 test('ops-145: only the main-only Webv3 gate job uses the release-gate runner', () => {
   fails('ops-145', { 'x.yaml': workflow('  x:\n    runs-on: tadoku-release-gate\n    steps:\n      - run: "true"\n') })
+  fails('ops-145', { 'build-frontend-webv3.yaml': [['          fetch-depth: 0\n', '          fetch-depth: 0\n          ref: ${{ github.head_ref }}\n']] })
   fails('ops-145', {
     'build-frontend-webv3.yaml': [["  publish:\n    name: webv3 / publish\n    if: github.ref == 'refs/heads/main' && ", '  publish:\n    name: webv3 / publish\n    if: ']],
   })

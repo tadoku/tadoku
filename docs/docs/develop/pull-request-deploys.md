@@ -31,8 +31,10 @@ with the current state.
 
 ## The deploy job
 
-`tadoku-prod-branch` is an ephemeral homelab runner set, because the cluster
-API server accepts only allowlisted addresses. That runner accepts only jobs
+The `prod-branch` environment is usable only from `main`, without reviewers;
+that is a GitHub setting, not checked here. `tadoku-prod-branch` is an ephemeral
+homelab runner set, because the cluster API server accepts only allowlisted
+addresses. That runner accepts only jobs
 from `pr-branch.yaml` or `pr-branch-reconcile.yaml` on `main`, one at a time,
 and its network allows only DNS, public HTTPS and public TCP/6379 for the
 isolation check's Valkey reads.

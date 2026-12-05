@@ -7,15 +7,17 @@
 // ops-9    A step that pushes a latest or prod tag, or Bazel's release images, runs only on main.
 // ops-10   Webv3's prod tag moves only to the digest the release gate tested.
 // ops-86   pr-branch.yaml's authorize job uses no action and has only pull-requests and issues write.
-// ops-87   No run script contains a ${{ }} expression; pass values through env.
-// ops-88   Nothing reachable from pull_request_target saves a cache or uploads an artifact.
-// ops-89   Secrets reach steps only: none in workflow or job env, never secrets: inherit.
-// ops-92   Only the deploy, teardown and reconcile jobs run on tadoku-prod-branch, in environment prod-branch; the
-//          called deploy and teardown run only from pr-branch.yaml, which runs only from main.
+// ops-87   No run or github-script script contains a ${{ }} expression; pass values through env.
+// ops-88   Workflows reachable from pull_request_target use only allowlisted actions, with caching off.
+// ops-89   Secrets and github.token reach steps only: none in workflow or job env, no secrets: inherit or
+//          toJSON(secrets).
+// ops-92   Only the deploy, teardown and reconcile jobs use tadoku-prod-branch and environment prod-branch; teardown and
+//          reconcile check out main; the called deploy and teardown run only from pr-branch.yaml, which runs only
+//          from main.
 // ops-94   Teardown checks out main and cannot write packages.
 // ops-95   The reconciler has no schedule, never runs dev cleanup, passes --owner gh to dev and switches only to
 //          pr-$pr branches.
-// ops-145  Only Webv3's gate job, on main, runs on tadoku-release-gate.
+// ops-145  Only Webv3's gate job, on main and checking out its own commit, runs on tadoku-release-gate.
 // ops-150  Every job declares its token permissions; only the jobs below write packages or publish images.
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -37,8 +39,12 @@ const PACKAGE_WRITERS = new Set([
 ])
 const PROD_BRANCH_JOBS = new Set(['pr-branch-called-deploy.yaml deploy', 'pr-branch-called-teardown.yaml teardown', 'pr-branch-reconcile.yaml reconcile'])
 const MAIN = "github.ref == 'refs/heads/main'"
-// A dev command at a command position: a line start, after $( or a separator, or after env -u NAME.
-const DEV = /(?:^|\$\(|[;&|]\s*|\benv(?:\s+-u\s+\S+)+\s+)dev\s+([a-z-]+)(.*)/
+// A dev command anywhere on a script line; echo, printf and comment lines are prose.
+const DEV = /\bdev\s+([a-z-]+)(.*)/
+const PROSE = /^(#|echo\b|printf\b)/
+// Actions allowed in workflows reachable from pull_request_target; none of them saves a cache when configured as
+// ops-88 requires.
+const PR_TARGET_ACTIONS = new Set(['actions/checkout', 'actions/setup-go', 'bazel-contrib/setup-bazel', 'docker/login-action'])
 const PUSH =
   /\bdocker\s+(?:image\s+)?push\b|\bimagetools\s+create\b|publish-image\.sh|\bbazel\s+run\b.*\bpush|\bbuildx\s+(?:build|bake)\b.*(?:--push\b|type=registry|push=true)/
 const RELEASE_TAG = /(?::|--tag[ =]+)["']?(?:latest|prod)\b/
@@ -47,14 +53,14 @@ const dir = resolve(process.argv[2] ?? '.github/workflows')
 const findings = []
 const fail = (where, rule, message) => findings.push(`${where}: ${rule}: ${message}`)
 
-const workflows = Object.fromEntries(
-  readdirSync(dir)
-    .filter((file) => /\.ya?ml$/.test(file))
-    .map((file) => [file, YAML.parse(readFileSync(join(dir, file), 'utf8'))]),
-)
+const files = readdirSync(dir).filter((file) => /\.ya?ml$/.test(file))
+const sources = Object.fromEntries(files.map((file) => [file, readFileSync(join(dir, file), 'utf8')]))
+const workflows = Object.fromEntries(files.map((file) => [file, YAML.parse(sources[file])]))
 const triggers = (wf) => (typeof wf.on === 'string' ? [wf.on] : Array.isArray(wf.on) ? wf.on : Object.keys(wf.on ?? {}))
 const jobs = (wf) => Object.entries(wf.jobs ?? {})
 const steps = (job) => job.steps ?? []
+// A run script with backslash line continuations joined.
+const script = (step) => text(step.run).replace(/\\\n\s*/g, ' ')
 const text = (value) => (value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value))
 const condition = (value) => text(value).replace(/^\s*\$\{\{|\}\}\s*$/g, '')
 // Whether a condition holds only on main: `github.ref == 'refs/heads/main'` is a top-level conjunct.
@@ -76,12 +82,23 @@ function mainOnly(wf, name, seen = new Set()) {
 const permissions = (wf, job) => job.permissions ?? wf.permissions
 const writesPackages = (perms) => perms === 'write-all' || perms?.packages === 'write'
 const pushes = (step) =>
-  PUSH.test(text(step.run)) || (/^docker\/build-push-action@/.test(step.uses ?? '') && String(step.with?.push) === 'true')
+  PUSH.test(script(step)) || (/^docker\/build-push-action@/.test(step.uses ?? '') && String(step.with?.push) === 'true')
+
+// Workflows that pull_request_target runs, directly or through local reusable workflow calls, from main's code.
+const prTarget = new Set(files.filter((file) => triggers(workflows[file]).includes('pull_request_target')))
+for (const file of prTarget) {
+  for (const [, job] of jobs(workflows[file] ?? {})) {
+    const local = /^\.\/\.github\/workflows\/(.+)$/.exec(job.uses ?? '')?.[1]
+    if (local) prTarget.add(local)
+  }
+}
+const SECRET = /\bsecrets\b|\bgithub\.token\b/
 
 for (const [file, wf] of Object.entries(workflows)) {
+  if (/toJSON\(\s*secrets\s*\)/.test(sources[file])) fail(file, 'ops-89', 'never pass all secrets with toJSON(secrets)')
   // Workflow-level env reaches every step.
   for (const [key, value] of Object.entries(wf.env ?? {})) {
-    if (/\bsecrets\./.test(text(value))) fail(file, 'ops-89', `workflow env ${key} holds a secret; set it on the steps that need it`)
+    if (SECRET.test(text(value))) fail(file, 'ops-89', `workflow env ${key} holds a secret; set it on the steps that need it`)
   }
   for (const [name, job] of jobs(wf)) {
     const where = `${file} ${name}`
@@ -89,20 +106,23 @@ for (const [file, wf] of Object.entries(workflows)) {
     if (perms === undefined) fail(where, 'ops-150', 'declare the job token permissions at workflow or job level')
     if (writesPackages(perms) && !PACKAGE_WRITERS.has(where)) fail(where, 'ops-150', 'only the allowlisted publishing jobs may write packages')
     for (const [key, value] of Object.entries(job.env ?? {})) {
-      if (/\bsecrets\./.test(text(value))) fail(where, 'ops-89', `job env ${key} holds a secret; set it on the steps that need it`)
+      if (SECRET.test(text(value))) fail(where, 'ops-89', `job env ${key} holds a secret; set it on the steps that need it`)
     }
     if (job.secrets === 'inherit') fail(where, 'ops-89', 'pass each secret by name, not secrets: inherit')
-    const runsOn = text(job['runs-on'])
+    // The whole job, so a label in a matrix or expression counts too.
+    const runsOn = text(job)
+    const environment = typeof job.environment === 'string' ? job.environment : job.environment?.name
+    if (environment === 'prod-branch' && !PROD_BRANCH_JOBS.has(where)) fail(where, 'ops-92', 'only the deploy, teardown and reconcile jobs may use environment prod-branch')
     if (runsOn.includes('tadoku-prod-branch') && !PROD_BRANCH_JOBS.has(where)) fail(where, 'ops-92', 'only the deploy, teardown and reconcile jobs may run on tadoku-prod-branch')
     if (runsOn.includes('tadoku-release-gate') && where !== 'build-frontend-webv3.yaml gate') fail(where, 'ops-145', "only build-frontend-webv3.yaml's gate job may run on tadoku-release-gate")
     const called = /^\.\/\.github\/workflows\/(pr-branch-called-[^/]+)$/.exec(job.uses ?? '')
     if (called && file !== 'pr-branch.yaml') fail(where, 'ops-92', `only pr-branch.yaml may call ${called[1]}`)
     for (const [index, step] of steps(job).entries()) {
       const at = `${where} step ${step.name ?? index + 1}`
-      if (/\$\{\{/.test(text(step.run))) fail(at, 'ops-87', 'pass the expression through env instead of writing it into the script')
-      const release = /\bbazel\s+run\b.*\bpush/.test(text(step.run)) || RELEASE_TAG.test(text(step.run) + text(step.with)) ||
+      if (/\$\{\{/.test(text(step.run) + text(step.with?.script))) fail(at, 'ops-87', 'pass the expression through env instead of writing it into the script')
+      const release = /\bbazel\s+run\b.*\bpush/.test(script(step)) || RELEASE_TAG.test(script(step) + text(step.with)) ||
         /^(latest|prod)$/m.test(Object.values({ ...wf.env, ...job.env, ...step.env }).map(text).join('\n'))
-      if (pushes(step) && release && (!(mainOnlyIf(step.if) || mainOnly(wf, name)) || triggers(wf).includes('pull_request_target'))) {
+      if (pushes(step) && release && (!(mainOnlyIf(step.if) || mainOnly(wf, name)) || prTarget.has(file))) {
         fail(at, 'ops-9', `push latest, prod or release images only under if: ${MAIN}`)
       }
       if (pushes(step) && !writesPackages(perms)) fail(at, 'ops-150', 'publishes an image outside the allowlisted publishing jobs')
@@ -124,7 +144,8 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
 {
   const job = workflows['build-bazel.yaml']?.jobs?.build
   const step = steps(job ?? {}).find((s) => /\.\/scripts\/generate-openapi\.sh/.test(text(s.run)))
-  const diff = /git diff --exit-code -- (.*)/.exec(text(step?.run))?.[1].split(/\s+/) ?? []
+  const line = /git diff --exit-code -- (.*)/.exec(text(step?.run))?.[1] ?? ''
+  const diff = line.includes('||') ? [] : line.split(/\s+/)
   const covered = ['services/tadoku-api/spec/openapi.yaml', 'services/tadoku-api/generated/openapi'].every((path) => diff.includes(path))
   if (!step || job.if || step.if || step['continue-on-error'] || !covered) {
     fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh, then git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi, in one step with no if or continue-on-error')
@@ -165,26 +186,15 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
 }
 
 // ops-88: pull_request_target workflows and the workflows they call.
-for (const [file, wf] of Object.entries(workflows)) {
-  if (!triggers(wf).includes('pull_request_target')) continue
-  const reached = new Set([file])
-  for (const target of reached) {
-    for (const [, job] of jobs(workflows[target] ?? {})) {
-      const local = /^\.\/\.github\/workflows\/(.+)$/.exec(job.uses ?? '')?.[1]
-      if (local) reached.add(local)
-    }
-  }
-  for (const target of reached) {
-    for (const [name, job] of jobs(workflows[target] ?? {})) {
-      for (const [index, step] of steps(job).entries()) {
-        const at = `${target} ${name} step ${step.name ?? index + 1}`
-        const uses = step.uses ?? ''
-        const off = (key) => String(step.with?.[key]) === 'false'
-        if (/^actions\/(upload-artifact|cache)\b/.test(uses)) fail(at, 'ops-88', `${uses.split('@')[0]} is not allowed`)
-        if (/^bazel-contrib\/setup-bazel@/.test(uses) && !off('cache-save')) fail(at, 'ops-88', 'set cache-save: false')
-        if (/^actions\/setup-go@/.test(uses) && !off('cache')) fail(at, 'ops-88', 'set cache: false')
-        if (/^actions\/setup-(node|python|java)@/.test(uses) && step.with?.cache) fail(at, 'ops-88', 'remove cache')
-      }
+for (const target of prTarget) {
+  for (const [name, job] of jobs(workflows[target] ?? {})) {
+    for (const [index, step] of steps(job).entries()) {
+      const at = `${target} ${name} step ${step.name ?? index + 1}`
+      const uses = step.uses ?? ''
+      const off = (key) => String(step.with?.[key]) === 'false'
+      if (uses && !PR_TARGET_ACTIONS.has(uses.split('@')[0])) fail(at, 'ops-88', `${uses.split('@')[0]} is not on the allowlist of actions that save no cache`)
+      if (/^bazel-contrib\/setup-bazel@/.test(uses) && !off('cache-save')) fail(at, 'ops-88', 'set cache-save: false')
+      if (/^actions\/setup-go@/.test(uses) && !off('cache')) fail(at, 'ops-88', 'set cache: false')
     }
   }
 }
@@ -203,6 +213,9 @@ for (const [file, wf] of Object.entries(workflows)) {
     const environment = typeof job?.environment === 'string' ? job.environment : job?.environment?.name
     if (!job || text(job['runs-on']) !== 'tadoku-prod-branch' || environment !== 'prod-branch') {
       fail(where, 'ops-92', 'run on tadoku-prod-branch in environment prod-branch')
+    }
+    if (where !== 'pr-branch-called-deploy.yaml deploy' && steps(job ?? {}).some((st) => /^actions\/checkout@/.test(st.uses ?? '') && st.with?.ref !== 'main')) {
+      fail(where, 'ops-92', 'check out ref: main; only the deploy job checks out the pull request')
     }
     if (file.startsWith('pr-branch-called-') && wf && triggers(wf).join() !== 'workflow_call') {
       fail(file, 'ops-92', 'trigger only on workflow_call, from pr-branch.yaml')
@@ -232,7 +245,7 @@ for (const [file, wf] of Object.entries(workflows)) {
       if (/\bgit\s+(switch|checkout)\b/.test(line) && !line.includes('"pr-$pr"')) {
         fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', 'switch only to the branch "pr-$pr" before running dev')
       }
-      const dev = DEV.exec(line.trim())
+      const dev = PROSE.test(line.trim()) ? null : DEV.exec(line)
       if (!dev || dev[1] === 'version') continue
       if (dev[1] === 'cleanup') fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', 'never run dev cleanup; it removes every owner\'s expired routes')
       else if (!/--owner gh\b/.test(dev[2])) fail(`pr-branch-reconcile.yaml ${name}`, 'ops-95', `pass --owner gh to dev ${dev[1]}`)
@@ -245,6 +258,9 @@ for (const [file, wf] of Object.entries(workflows)) {
   const wf = workflows['build-frontend-webv3.yaml']
   if (wf?.jobs?.gate && (!mainOnly(wf, 'gate') || triggers(wf).includes('pull_request_target'))) {
     fail('build-frontend-webv3.yaml gate', 'ops-145', `run only on main: needs a job whose if has ${MAIN}, with no status function`)
+  }
+  if (steps(wf?.jobs?.gate ?? {}).some((st) => /^actions\/checkout@/.test(st.uses ?? '') && (st.with?.ref ?? 'main') !== 'main')) {
+    fail('build-frontend-webv3.yaml gate', 'ops-145', "check out the workflow's own main commit; no other ref")
   }
 }
 

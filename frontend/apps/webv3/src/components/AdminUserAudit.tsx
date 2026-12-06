@@ -12,7 +12,7 @@ import { AppLink, renderLink } from './router-link'
 const route = getRouteApi('/admin/users')
 
 const categories: { id: AuditCategory; label: string; empty: string }[] = [
-  { id: 'all', label: 'All', empty: 'Nothing here yet.' },
+  { id: 'all', label: 'All', empty: 'No events.' },
   { id: 'bans', label: 'Bans', empty: 'No bans or unbans.' },
   { id: 'deletion', label: 'Deletion', empty: 'No deletion requests.' },
 ]

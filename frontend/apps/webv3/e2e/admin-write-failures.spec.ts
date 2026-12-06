@@ -151,8 +151,7 @@ test('a ban and an account deletion name an outage and a lost admin session apar
   const deletion = page.getByRole('dialog', { name: /account\?$/ })
   await deletion.getByRole('textbox', { name: 'Reason' }).fill('Webv3 write failures: delete a disposable account')
   await deletion.getByRole('textbox', { name: /to confirm$/ }).fill(learner.email)
-  const unconfirmed = 'The API did not confirm the filing, so the deletion may or may not be filed. Trying again is safe: '
-    + 'it files the deletion or says that it is already filed or the account no longer exists.'
+  const unconfirmed = 'Couldn’t confirm the deletion was filed. Trying again is safe.'
   await failTwiceThenRetry(page, 'deletion', deletion.getByRole('alert'), unconfirmed, async () => {
     await deletion.getByRole('button', { name: 'Delete account', exact: true }).click()
   })

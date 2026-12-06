@@ -111,8 +111,7 @@ const refusalMessages: Record<DeletionRefusal, string> = {
   rejected: 'The request was rejected. Check the email address and that the reason has 1–1,000 characters.',
   unauthorized: 'Your session has expired. Log in again and retry.',
   forbidden: adminRefused,
-  unavailable: 'The API did not confirm the filing, so the deletion may or may not be filed. Trying again is safe: '
-    + 'it files the deletion or says that it is already filed or the account no longer exists.',
+  unavailable: 'Couldn’t confirm the deletion was filed. Trying again is safe.',
 }
 
 const sameAddress = (typed: string, stored: string) => typed.trim().toLowerCase() === stored.trim().toLowerCase()

@@ -42,7 +42,7 @@ export function GlobalLeaderboard({ scope, page }: { scope: Exclude<StandingsSco
 
   return (
     <LeaderboardFrame period={yearly ? 'yearly' : 'all-time'} currentYear={currentYear}>
-      <p className="mb-0 mt-5 text-metadata leading-160 text-muted">Official contests only; community contests don’t count here.</p>
+      <p className="mb-0 mt-5 text-metadata leading-160 text-muted">Official contests only.</p>
       <div className="mt-3 max-w-article">
         <div>
           <section className="min-w-0 border border-rule bg-paper" aria-label={yearly ? `${scope.year} official standings` : 'All-time official standings'}>
@@ -60,7 +60,6 @@ export function GlobalLeaderboard({ scope, page }: { scope: Exclude<StandingsSco
               profileHref={links.profile}
               empty={{
                 title: 'No official scores for this period',
-                description: 'Scores will appear here when eligible activity is logged in an official contest.',
               }}
               retrying={standings.isFetching}
               onRetry={() => void standings.refetch()}

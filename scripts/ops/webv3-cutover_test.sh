@@ -223,9 +223,8 @@ check "canary --execute checks main's canary host, not the dispatch default" \
 # The real workflow: its WEBV3_BASE_URL must parse, and equal the host input's default.
 cp "$root/.github/workflows/webv3-production-canary.yaml" "$STUB/main-workflow"
 default=$(sed -nE 's|^ +default: (https://\S+)$|\1|p' "$STUB/main-workflow")
-check "canary --execute dispatches the workflow's WEBV3_BASE_URL, its host input's default" prints 'passed' \
-  "$tool" canary --execute
-check "the dispatched host is the default" grep -qx \
+check "canary --execute parses the real workflow's WEBV3_BASE_URL" prints 'passed' "$tool" canary --execute
+check "the dispatched host is the default" grep -Fqx \
   "gh workflow run webv3-production-canary.yaml -R tadoku/tadoku --ref main -f host=${default:-none}" "$STUB/calls"
 main_canary "${site[next]}"
 echo 1 >"$STUB/watch-status"

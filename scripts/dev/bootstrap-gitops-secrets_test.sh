@@ -44,9 +44,9 @@ isolated() {
   local dir before after
   dir=$(mktemp -d -p "$STUB") && mkdir "$dir/work" "$dir/home" "$dir/tmp"
   [[ $1 == rw ]] || chmod -R a-w "$dir"
-  before=$(find "$dir"; git -C "$root" status --porcelain --ignored)
+  before=$(find "$dir"; git -C "$root" status --porcelain --ignored --untracked-files=all)
   (cd "$dir/work" && HOME=$dir/home TMPDIR=$dir/tmp bootstrap "${@:2}") || return 1
-  after=$(find "$dir"; git -C "$root" status --porcelain --ignored)
+  after=$(find "$dir"; git -C "$root" status --porcelain --ignored --untracked-files=all)
   [[ $before == "$after" ]] || { echo "the bootstrap wrote files:"; diff <(echo "$before") <(echo "$after"); return 1; }
 }
 preview() { local out; out=$(isolated "$1" --approved-by alice) && [[ $out == *"Dry run"* ]] && test "$(writes)" = 0; }

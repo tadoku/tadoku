@@ -18,8 +18,8 @@ violations have been read.
 
 ## Indexing
 
-Only the web host is indexable; every other host, such as `next.` or a branch
-host, answers `noindex`. The `frontend-webv3` HTTPRoute must not set
+Only the web host is indexable; every other host, such as a branch host,
+answers `noindex`. The `frontend-webv3` HTTPRoute must not set
 `X-Robots-Tag`: HTTPRoute filters cannot match a hostname, so on a route that
 also serves `tadoku.app` every page would be noindex.
 

@@ -59,9 +59,11 @@ rolls Webv3 back to the previous image automatically; the homelab repository's
 Tadoku web alerts runbook has the rollback. The previous image is the only
 fallback, so a fault it shares needs a forward fix.
 
-- **Check Tadoku API's health first.** An API outage makes Webv3's pages answer
-  503 ([status codes](webv3-status-codes.md)), which fires
-  `TadokuWebv3ServerErrorBurst` for a healthy Webv3 release.
+- **Check Tadoku API's health first.** An API outage or slowdown makes
+  Webv3's pages answer 503 ([status codes](webv3-status-codes.md)). The burst
+  alert leaves those out during a full API outage, but a partial outage or
+  slowdown can still fire `TadokuWebv3ServerErrorBurst` for a healthy Webv3
+  release.
 - **A red canary.** Check that its `WEBV3_BASE_URL` is `https://tadoku.app`.
 - **A save that answers 403.** A `/_serverFn/` POST that answers 403
   `Forbidden` points at the same-origin check: it accepts only an `Origin`

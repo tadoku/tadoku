@@ -23,7 +23,7 @@ test('a member walks home, contest, standings, profile, logging and the saved lo
   await page.goto('/')
   await expect(page.getByRole('button', { name: member, exact: true })).toBeVisible()
   // A new member's home leads with the getting-going steps, with their contests and newest updates below.
-  await expect(page.getByRole('heading', { level: 1, name: 'Getting going', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Get started', exact: true })).toBeVisible()
   for (const heading of ['Your contests', 'Recent activity']) {
     await expect(page.getByRole('heading', { level: 2, name: heading, exact: true })).toBeVisible()
   }

@@ -52,7 +52,7 @@ const clearedCookie = (userId: string) => `home_cleared_${userId}`
 const clearedCookieMaxAge = 400 * 86_400
 
 /**
- * Whether the signed-in learner `userId` cleared Getting going in any year since their account was created, read from
+ * Whether the signed-in learner `userId` cleared Get started in any year since their account was created, read from
  * every year's activity. A yes is final, so it is remembered in a cookie for the account and later calls read nothing.
  * A read that fails counts as no activity, and any other account gets a no.
  */

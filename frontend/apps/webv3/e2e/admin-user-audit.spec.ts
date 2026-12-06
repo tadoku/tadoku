@@ -23,7 +23,7 @@ async function readerId(page: Page) {
   return new URL((await link.getAttribute('href'))!, webv3).pathname.split('/').pop()!
 }
 
-// The ban journey continues on its own account: the release gate's registration budget has no room for another.
+// The ban journey continues on its own account rather than spend another of the release gate's ten registrations.
 test('a ban needs a reason, lifting it restores the site and the Audit log tab lists both, then deleting the account refuses another address, needs a reason and files it, and the deleted account opens read-only', async ({ adminContext, learner }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(120_000)

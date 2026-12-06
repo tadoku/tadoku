@@ -159,10 +159,10 @@ test('an owner’s activity lists every tag of a log, NSFW and long tags include
   await page.screenshot({ path: testInfo.outputPath('activity-tags-390.png') })
 })
 
-test('a new account’s activity shows the empty state to its owner and to visitors', async ({ browser, learner }, testInfo) => {
+test('a new account’s activity shows the empty state to its owner and to visitors', async ({ browser, newcomer }, testInfo) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
-  const owner = learner.context
-  const userId = learner.id
+  const owner = newcomer.context
+  const userId = newcomer.id
   expect((await apiLogs(owner.request, userId, 1)).total_size).toBe(0)
 
   const page = await owner.newPage()

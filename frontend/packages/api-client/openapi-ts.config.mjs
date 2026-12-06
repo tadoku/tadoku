@@ -62,9 +62,14 @@ const string = ctx => {
   return chain.current
 }
 
-/** Objects the contract closes with `additionalProperties: false` reject unknown properties. */
+/**
+ * Objects the contract closes with `additionalProperties: false` reject unknown properties. One without properties is
+ * already a record of `never`, which rejects every key and has no `strict`.
+ */
 const closedObject = ctx =>
-  ctx.schema.additionalProperties?.type === 'never' ? ctx.nodes.base(ctx).attr('strict').call() : undefined
+  ctx.schema.additionalProperties?.type === 'never' && Object.keys(ctx.schema.properties ?? {}).length > 0
+    ? ctx.nodes.base(ctx).attr('strict').call()
+    : undefined
 
 /** @type {import('@hey-api/openapi-ts').UserConfig} */
 export default {

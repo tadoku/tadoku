@@ -7,8 +7,8 @@ Checks rules that hold for the whole tree, tracked and untracked files alike:
 - Development scripts (scripts/dev/, infra/dev/, tools/ shell scripts, the Makefile) call kubectl only through
   kube() { kubectl --context homelab-talos-dev "$@"; }, so a bare kubectl is the violation. Allowed: that definition,
   command -v / require_cmd kubectl, kubectl config, comment lines, *_test.sh and testdata/ stand-ins, and a line ending
-  in "# bare kubectl: <reason>", the reason plain text without quotes or ;&| (a backgrounded function's $! is a
-  subshell, not kubectl).
+  in "# bare kubectl: <reason>", the reason plain text without double quotes, backticks or ;&| (a backgrounded
+  function's $! is a subshell, not kubectl).
 - scripts/dev/ names no production namespace (tdk-prod-*), host (*.tadoku.app URLs), PlanetScale or prod image tag.
 - One pnpm version: every packageManager, Dockerfile pnpm@, pnpm/action-setup version, Renovate's required
   constraints.pnpm and the dev image's pnpm archive in MODULE.bazel equals frontend/package.json's packageManager.

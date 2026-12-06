@@ -62,6 +62,19 @@ describe("StackedBarChart", () => {
     expect(within(tooltip).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Reading300", "Listening100"]);
   });
 
+  it("marks the day its tooltip describes, in every drawing, until the tooltip closes", async () => {
+    const { container } = render(<StackedBarChart {...props} />);
+    const marked = () => Array.from(container.querySelectorAll("[data-active]"), (day) => day.getAttribute("aria-label"));
+    const day = within(desktop(container)).getByRole("img", { name: /^2 Sept 2026: / });
+
+    expect(marked()).toEqual([]);
+    fireEvent.pointerEnter(day);
+    await screen.findByRole("tooltip");
+    expect(marked()).toEqual([day.getAttribute("aria-label"), day.getAttribute("aria-label")]);
+    fireEvent.pointerLeave(day);
+    await waitFor(() => expect(marked()).toEqual([]));
+  });
+
   it("is one tab stop that starts at the latest day with points, moves by arrow key and hides its tooltip on Escape", async () => {
     const user = userEvent.setup();
     const { container } = render(<StackedBarChart {...props} />);

@@ -15,14 +15,14 @@ const chart = tv({
     axis: "paper-stacked-bar-chart__axis absolute whitespace-nowrap font-body text-2xs leading-none text-muted tabular-nums",
     day: "paper-stacked-bar-chart__day group/day outline-none",
     total: "paper-stacked-bar-chart__total pointer-events-none fill-none stroke-ink stroke-ring",
-    hover: "fill-transparent group-focus-visible/day:stroke-ink group-focus-visible/day:stroke-ring",
+    hover: "fill-transparent group-data-active/day:fill-rule-subtle group-focus-visible/day:stroke-ink group-focus-visible/day:stroke-ring",
     legend: "paper-stacked-bar-chart__legend m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-fine text-muted",
     legendItem: "inline-flex items-center gap-1.5",
     swatch: "inline-block size-3 flex-none",
     totalSwatch: "inline-block h-0.5 w-3 flex-none bg-ink",
     tipDate: "m-0 font-semibold",
-    tipSummary: "m-0",
-    tipList: "m-0 mt-1 grid list-none gap-0.5 border-t border-rule pt-1 ps-0",
+    tipSummary: "m-0 text-paper/75",
+    tipList: "m-0 mt-1 grid list-none gap-0.5 border-t border-paper/40 pt-1 ps-0",
     tipItem: "flex items-center gap-1.5",
     tipValue: "ms-auto ps-4",
   },
@@ -187,10 +187,11 @@ export function StackedBarChart({
           runningTotal={runningTotal}
           focusable={focusable}
           onFocusDay={setCurrent}
+          active={tooltip.active?.value.date}
           targetProps={tooltip.targetProps}
         />
       ))}
-      <ChartTooltip anchor={tooltip.active?.anchor ?? null} onClose={tooltip.close}>
+      <ChartTooltip tooltip={tooltip}>
         {tooltip.active ? <DayTooltip slot={tooltip.active.value} series={series} runningTotal={runningTotal} /> : null}
       </ChartTooltip>
       <ul className={slots.legend()}>
@@ -220,6 +221,7 @@ function Drawing({
   runningTotal,
   focusable,
   onFocusDay,
+  active,
   targetProps,
 }: {
   readonly geometry: Geometry;
@@ -230,6 +232,8 @@ function Drawing({
   /** The day that takes the chart's one tab stop. */
   readonly focusable: number;
   readonly onFocusDay: (index: number) => void;
+  /** The day the tooltip describes, marked with a band. */
+  readonly active: DateTime | undefined;
   readonly targetProps: ReturnType<typeof useChartTooltip<Slot>>["targetProps"];
 }) {
   const { width, height, dayStep, monthStep } = geometry;
@@ -285,6 +289,7 @@ function Drawing({
                 key={index}
                 className={slots.day()}
                 data-day=""
+                data-active={active?.equals(day.date) ? "" : undefined}
                 role="img"
                 aria-label={dayLabel(day, series, runningTotal)}
                 tabIndex={index === focusable ? 0 : -1}

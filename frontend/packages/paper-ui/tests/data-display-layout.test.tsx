@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   HeatmapChart,
+  RecentHeatmap,
   Table,
   type HeatmapChartProps,
   type TableColumn,
@@ -153,6 +154,30 @@ describe("Table", () => {
   });
 });
 
+const legendNames = [
+  "0 points a day",
+  "Under 30 points a day",
+  "30–99 points a day",
+  "100–299 points a day",
+  "300 or more points a day",
+];
+
+/** Both heatmaps share a GitHub-style legend: Less, five named swatches, More, with each range in a hover tooltip. */
+async function expectLessToMoreLegend() {
+  expect(screen.queryByText("Points per day")).toBeNull();
+  expect(screen.queryByText("Not yet")).toBeNull();
+  const less = screen.getByText("Less");
+  const legend = less.parentElement!;
+  expect(within(legend).getByText("More")).toBeInTheDocument();
+  const swatches = within(legend).getAllByRole("img");
+  expect(swatches.map((swatch) => swatch.getAttribute("aria-label"))).toEqual(legendNames);
+
+  fireEvent.pointerEnter(swatches[3]);
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("100–299 points a day");
+  fireEvent.pointerLeave(swatches[3]);
+  await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+}
+
 describe("HeatmapChart", () => {
   it("renders the requested year as the original month-by-weekday calendar", () => {
     const { container } = render(<HeatmapChart {...heatmapProps} />);
@@ -214,6 +239,34 @@ describe("HeatmapChart", () => {
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent("29.9 points on January 2, 2023");
     expect(screen.getByRole("region", { name: "Daily activity for 2023" })).not.toContainElement(tooltip);
+  });
+  it("sums up its colours as Less to More, with each range named and in a tooltip, and no Not yet swatch", async () => {
+    render(<HeatmapChart {...heatmapProps} today="2023-06-01" />);
+
+    await expectLessToMoreLegend();
+  });
+});
+
+describe("RecentHeatmap", () => {
+  const recent = { today: "2023-01-05", weeks: 2, data: heatmapProps.data } as const;
+
+  it("shows a hovered or focused day's activity in the charts' shared tooltip", async () => {
+    render(<RecentHeatmap {...recent} getHref={(date) => `/day/${date}`} />);
+    const day = screen.getByRole("link", { name: "300 points on January 5, 2023" });
+
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.pointerEnter(day);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("300 points on January 5, 2023");
+    fireEvent.pointerLeave(day);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    fireEvent.focus(day);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("300 points on January 5, 2023");
+  });
+
+  it("uses the calendar's Less to More legend", async () => {
+    render(<RecentHeatmap {...recent} />);
+
+    await expectLessToMoreLegend();
   });
 });
 

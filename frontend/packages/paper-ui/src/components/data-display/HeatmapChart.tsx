@@ -10,15 +10,11 @@ const heatmap = tv({
     weekdays: "paper-heatmap__weekdays sticky start-0 z-lift shrink-0 grow-0 self-stretch",
     chart: "paper-heatmap relative block h-auto min-w-0 max-w-none flex-1 overflow-visible",
     axis: "paper-heatmap__axis-label absolute whitespace-nowrap font-body text-2xs leading-none text-ink",
-    legend: [
-      "paper-heatmap__legend sticky start-0 m-0 mt-2 flex w-max max-w-heatmap-legend flex-wrap items-center gap-x-3 gap-y-2",
-      "text-metadata text-muted",
-    ],
-    legendTitle: "max-tablet:basis-full",
-    legendItem: "paper-heatmap__legend-item inline-flex items-center gap-1",
+    // Pinned to the visible width, so it stays under the calendar's right edge while the weeks scroll.
+    legend: "sticky start-0 mt-2 w-full",
     cell: [
-      "paper-heatmap__cell focus:stroke-ink focus:stroke-ring focus:outline-none",
-      "group-focus/day:stroke-ink group-focus/day:stroke-ring",
+      "paper-heatmap__cell focus:stroke-ink focus:stroke-ring focus:outline-none hover:stroke-ink hover:stroke-ring",
+      "group-focus/day:stroke-ink group-focus/day:stroke-ring group-hover/day:stroke-ink group-hover/day:stroke-ring",
       "forced-colors:fill-forced-canvas forced-colors:stroke-forced-ink forced-colors:stroke-hairline",
     ],
     link: "paper-heatmap__link group/day focus:outline-none",
@@ -30,6 +26,24 @@ const heatmap = tv({
 });
 
 const slots = heatmap();
+
+const heatLegend = tv({
+  slots: {
+    root: "paper-heatmap__legend m-0 flex items-center justify-end gap-1 text-fine leading-none text-muted",
+    swatch: "paper-heatmap__legend-swatch inline-block size-2.5 flex-none forced-colors:forced-color-adjust-none",
+  },
+});
+
+const legendSlots = heatLegend();
+
+/** Each heat level's background, for swatches and HTML cells. */
+export const levelBackgrounds = {
+  "0": "bg-heat-0",
+  "1": "bg-heat-1",
+  "2": "bg-heat-2",
+  "3": "bg-heat-3",
+  "4": "bg-heat-4",
+} as const;
 
 const levelFills = {
   "0": "fill-heat-0",
@@ -86,12 +100,36 @@ const WEEKDAYS = ["Mon", undefined, "Wed", undefined, "Fri", undefined, "Sun"] a
 
 // Fixed points-per-day bins keep a record day from recolouring earlier activity.
 export const LEVELS = [
-  { level: "0", lowerBound: 0, label: "0" },
-  { level: "1", lowerBound: 0, label: "Under 30" },
-  { level: "2", lowerBound: 30, label: "30–99" },
-  { level: "3", lowerBound: 100, label: "100–299" },
-  { level: "4", lowerBound: 300, label: "300+" },
+  { level: "0", lowerBound: 0, name: "0 points a day" },
+  { level: "1", lowerBound: 0, name: "Under 30 points a day" },
+  { level: "2", lowerBound: 30, name: "30–99 points a day" },
+  { level: "3", lowerBound: 100, name: "100–299 points a day" },
+  { level: "4", lowerBound: 300, name: "300 or more points a day" },
 ] as const;
+
+/**
+ * The heatmaps' legend: Less, a swatch per level, More. Each swatch is named with its exact range, which its tooltip
+ * also shows on hover; a day's own tooltip gives its exact points.
+ */
+export function HeatLegend({ className }: { readonly className?: string }) {
+  const tooltip = useChartTooltip<string>();
+  return (
+    <p className={legendSlots.root({ className })}>
+      <span className="me-0.5">Less</span>
+      {LEVELS.map(({ level, name }) => (
+        <span
+          key={level}
+          role="img"
+          aria-label={name}
+          className={legendSlots.swatch({ className: levelBackgrounds[level] })}
+          {...tooltip.targetProps(name)}
+        />
+      ))}
+      <span className="ms-0.5">More</span>
+      <ChartTooltip tooltip={tooltip}>{tooltip.active?.value}</ChartTooltip>
+    </p>
+  );
+}
 
 /**
  * Tadoku's compact annual activity calendar. The geometry and interaction
@@ -207,26 +245,8 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
         )}
       </svg>
       </div>
-      <ChartTooltip anchor={tooltip.active?.anchor ?? null} onClose={tooltip.close}>{tooltip.active?.value}</ChartTooltip>
-      <p className={variant.legend()}>
-        <span className={slots.legendTitle()}>Points per day</span>
-        {LEVELS.map(({ level, label }) => (
-          <span key={level} className={slots.legendItem()}>
-            <svg width={CELL_WIDTH} height={CELL_HEIGHT} aria-hidden="true">
-              <rect width={CELL_WIDTH} height={CELL_HEIGHT} className={cellClassName(level, false)} shapeRendering="crispEdges" data-level={level} />
-            </svg>
-            {label}
-          </span>
-        ))}
-        {today && today < end.toISODate()! ? (
-          <span className={slots.legendItem()}>
-            <svg width={CELL_WIDTH} height={CELL_HEIGHT} aria-hidden="true">
-              <rect width={CELL_WIDTH} height={CELL_HEIGHT} className={cellClassName(undefined, true)} shapeRendering="crispEdges" data-future="" />
-            </svg>
-            Not yet
-          </span>
-        ) : null}
-      </p>
+      <ChartTooltip tooltip={tooltip}>{tooltip.active?.value}</ChartTooltip>
+      <HeatLegend className={slots.legend()} />
     </>
   );
 

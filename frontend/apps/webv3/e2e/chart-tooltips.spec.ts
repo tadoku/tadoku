@@ -102,6 +102,23 @@ test('a learner reads each day’s points in a styled tooltip by pointer, keyboa
   await expect(tooltip(page)).toBeHidden()
   await cell.focus()
   await expect(tooltip(page)).toHaveText(/ points? on /)
+
+  // The legend runs from Less to More; each swatch is named with its exact range, which its tooltip shows.
+  const legend = page.getByText('Less', { exact: true }).locator('..')
+  await expect(legend.getByRole('img')).toHaveCount(5)
+  await legend.getByRole('img', { name: '100–299 points a day' }).hover()
+  await expect(tooltip(page)).toHaveText('100–299 points a day')
+  await page.screenshot({ path: testInfo.outputPath('calendar-legend.png') })
+  await expect(page.getByText('Points per day', { exact: true })).toHaveCount(0)
+
+  // The dashboard's recent map uses the same tooltip and legend.
+  await page.goto('/')
+  await hydrated(page)
+  await linkTo(page, `/profile/${learner.id}/updates/1?date=${today}`).hover()
+  await expect(tooltip(page)).toHaveText(/ points? on /)
+  expect(await shownShare(tooltip(page))).toBe(1)
+  await page.screenshot({ path: testInfo.outputPath('dashboard-hover.png') })
+  await expect(page.getByText('Less', { exact: true }).locator('..').getByRole('img')).toHaveCount(5)
   await page.close()
 
   // Touch on a phone: a tap shows the tooltip inside the screen and a tap elsewhere hides it.

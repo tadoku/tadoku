@@ -1,34 +1,18 @@
 import { DateTime } from "luxon";
 import { tv } from "../../foundations/variants";
-import { getCellDepth, LEVELS, type HeatmapChartDatum } from "./HeatmapChart";
+import { ChartTooltip, useChartTooltip } from "./ChartTooltip";
+import { getCellDepth, HeatLegend, levelBackgrounds, type HeatmapChartDatum } from "./HeatmapChart";
 
 const recentHeatmap = tv({
   slots: {
     root: "paper-recent-heatmap grid min-w-0 gap-1",
     month: "paper-recent-heatmap__month min-w-0 overflow-visible whitespace-nowrap text-fine leading-150 text-muted",
     weekday: "paper-recent-heatmap__weekday pe-2 text-end text-fine leading-none text-muted self-center",
-    cell: "paper-recent-heatmap__cell group/day relative block aspect-square min-w-0",
-    tooltip: [
-      "paper-recent-heatmap__tooltip pointer-events-none absolute bottom-full z-popover mb-1.5 hidden whitespace-nowrap",
-      "border border-rule-strong bg-overlay px-2 py-1 text-metadata leading-150 text-ink",
-      "group-hover/day:block group-focus-visible/day:block",
-    ],
-    legend: "paper-heatmap__legend m-0 mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-metadata text-muted",
-    legendItems: "flex flex-wrap items-center gap-x-3 gap-y-1",
-    legendItem: "paper-heatmap__legend-item inline-flex items-center gap-1",
-    swatch: "inline-block size-2.5",
+    cell: "paper-recent-heatmap__cell block aspect-square min-w-0 hover:outline-solid hover:outline-ring hover:outline-offset-ring hover:outline-ink",
   },
 });
 
 const slots = recentHeatmap();
-
-const levelBackgrounds = {
-  "0": "bg-heat-0",
-  "1": "bg-heat-1",
-  "2": "bg-heat-2",
-  "3": "bg-heat-3",
-  "4": "bg-heat-4",
-} as const;
 
 const WEEKDAYS = ["Mon", undefined, "Wed", undefined, "Fri", undefined, "Sun"] as const;
 
@@ -48,6 +32,7 @@ export interface RecentHeatmapProps {
  * container's width, for places too narrow or too short-lived for a whole year.
  */
 export function RecentHeatmap({ data, today, weeks, getHref, className }: RecentHeatmapProps) {
+  const tooltip = useChartTooltip<string>();
   const values = new Map(data.map((datum) => [datum.date, datum]));
   const start = DateTime.fromISO(today, { zone: "utc" }).startOf("week").minus({ weeks: weeks - 1 });
   const columns = Array.from({ length: weeks }, (_, week) =>
@@ -78,7 +63,7 @@ export function RecentHeatmap({ data, today, weeks, getHref, className }: Recent
         ))}
         {WEEKDAYS.map((weekday, row) => [
           <span key={`weekday-${row}`} className={slots.weekday()} aria-hidden="true">{weekday}</span>,
-          ...columns.map((column, index) => {
+          ...columns.map((column) => {
             const date = column[row];
             // Days after today keep their place in the week but draw nothing, so the map ends on today.
             if (date > today) return <span key={date} aria-hidden="true" />;
@@ -87,26 +72,13 @@ export function RecentHeatmap({ data, today, weeks, getHref, className }: Recent
             const className = slots.cell({ className: levelBackgrounds[level as keyof typeof levelBackgrounds] });
             const label = datum?.tooltip ?? `No activity on ${DateTime.fromISO(date).toFormat("LLL d, yyyy", { locale: "en-US" })}`;
             const href = datum ? getHref?.(date) : undefined;
-            // Tooltips near either edge open inward so they stay inside the map's column.
-            const align = index < 3 ? "start-0" : index >= weeks - 3 ? "end-0" : "start-1/2 -translate-x-1/2";
-            const tooltip = <span className={slots.tooltip({ className: align })} aria-hidden="true">{label}</span>;
-            return href
-              ? <a key={date} href={href} className={className} aria-label={label} data-date={date}>{tooltip}</a>
-              : <span key={date} className={className} role="img" aria-label={label} data-date={date}>{tooltip}</span>;
+            const props = { className, "aria-label": label, "data-date": date, ...tooltip.targetProps(label) };
+            return href ? <a key={date} href={href} {...props} /> : <span key={date} role="img" {...props} />;
           }),
         ])}
       </div>
-      <p className={slots.legend()}>
-        <span>Points per day</span>
-        <span className={slots.legendItems()}>
-          {LEVELS.map(({ level, label }) => (
-            <span key={level} className={slots.legendItem()}>
-              <span aria-hidden="true" className={slots.swatch({ className: levelBackgrounds[level] })} />
-              {label}
-            </span>
-          ))}
-        </span>
-      </p>
+      <HeatLegend className="mt-3" />
+      <ChartTooltip tooltip={tooltip}>{tooltip.active?.value}</ChartTooltip>
     </div>
   );
 }

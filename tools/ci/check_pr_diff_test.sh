@@ -201,14 +201,13 @@ tla fail "model names a source that no longer exists" false \
   rm:services/tadoku-api/app/run.go services/tadoku-api/spec/tla/Jobs.tla
 
 # change <want> <name> <env> <path> <content> [<path> <content>...]: appends each content to its path on top of a base
-# holding an existing legacy and Webv3 file, then runs the check with the env assignments (or -).
+# holding existing Webv3 files, then runs the check with the env assignments (or -).
 change() {
   local want=$1 name=$2 vars=$3 repo got=pass
   shift 3
   repo=$(mktemp -d)
   git -C "$repo" init -q
-  mkdir -p "$repo/frontend/apps/webv2/pages" "$repo/frontend/apps/webv3/src" "$repo/frontend/apps/webv3/e2e"
-  printf 'export const old = 1\n' >"$repo/frontend/apps/webv2/pages/old.tsx"
+  mkdir -p "$repo/frontend/apps/webv3/src" "$repo/frontend/apps/webv3/e2e"
   printf 'export const page = 1\n' >"$repo/frontend/apps/webv3/src/page.tsx"
   printf 'import "x"\n' >"$repo/frontend/apps/webv3/e2e/page.spec.ts"
   printf 'FROM node:22\nARG VITE_BUILD_ID=dev\n' >"$repo/frontend/apps/webv3/Dockerfile"
@@ -221,7 +220,7 @@ change() {
   done
   [[ $vars == - ]] && vars=''
   # The workflow exports the PR's labels; a case sees only its own.
-  (cd "$repo" && env -u LEGACY_FIX -u TLA_UNAFFECTED $vars "$script" HEAD >/dev/null 2>&1) || got=fail
+  (cd "$repo" && env -u TLA_UNAFFECTED $vars "$script" HEAD >/dev/null 2>&1) || got=fail
   if [[ $got != "$want" ]]; then
     echo "FAIL: $name: got $got, want $want"
     failures=$((failures + 1))
@@ -229,10 +228,6 @@ change() {
   rm -rf "$repo"
 }
 
-change fail "new file in the legacy ui package" - frontend/packages/ui/Button.tsx 'export const b = 1\n'
-change fail "new file in webv2" - frontend/apps/webv2/pages/new.tsx 'export const n = 1\n'
-change pass "new legacy file under the legacy-fix label" LEGACY_FIX=true frontend/apps/webv2/pages/new.tsx 'x\n'
-change pass "edit to an existing legacy file" - frontend/apps/webv2/pages/old.tsx 'export const fix = 2\n'
 change pass "new file in paper-ui" - frontend/packages/paper-ui/src/New.tsx 'export const n = 1\n'
 effect='// oxlint-disable-next-line paper/no-effect -- Synchronize the title with the DOM.\n'
 change fail "effect exception without a journey change" - frontend/apps/webv3/src/page.tsx "$effect"

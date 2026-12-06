@@ -17,9 +17,7 @@
                 "files": [
                   "apps/*/src/**",
                   "apps/*/server/**",
-                  "packages/*/src/**",
-                  "apps/webv2/{app,pages}/**",
-                  "packages/ui/**"
+                  "packages/*/src/**"
                 ],
                 "owners": [
                   "packages/paper-ui/src/foundations/theme.ts"
@@ -202,30 +200,6 @@
     },
     {
       "files": [
-        "packages/ui/**/*.{js,jsx,mjs,cjs,ts,tsx}"
-      ],
-      "rules": {
-        "tadoku/no-raw-api-call": "error",
-        "tadoku/import-owners": [
-          "error",
-          {
-            "modules": [
-              {
-                "source": "^api-client(/|$)",
-                "owners": [
-                  "packages/ui/api.ts",
-                  "packages/ui/identity.ts"
-                ],
-                "typesAnywhere": true,
-                "message": "Call Tadoku API from an adapter (webv3 src/lib/*.server.ts, authv2 src/lib/identity.ts or *.server.ts), which owns base URLs, forwarded headers, caching and timeouts; import only types elsewhere."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": [
         "apps/{webv3,authv2}/src/**/*.{ts,tsx}"
       ],
       "rules": {
@@ -280,7 +254,6 @@
     },
     {
       "files": [
-        "apps/webv2/**",
         "apps/styleguide/**"
       ],
       "rules": {

@@ -48,8 +48,9 @@ Danger zone files the account's deletion; administrators get neither.
   refuses every language change inline, keeping what was typed; only
   production accepts one, so the spec's successful rename with Undo and add run
   against stand-in API answers. Existing language codes aren't editable.
-- Users: search by name/email, clear and verify empty results, then open a user
-  from the list and check the profile, and below `lg` the way back. The Logs
+- Users: the list and its search results put the newest account first, also on
+  later pages. Search by name/email, clear and verify empty results, then open a
+  user from the list and check the profile, and below `lg` the way back. The Logs
   tab lists a learner's logs, deleted ones muted and tagged Deleted in place.
   The Sign-ins tab shows the browser, OS and raw user agent of a sign-in
   through authv2 with JavaScript off; its IP is authv2's address by design.

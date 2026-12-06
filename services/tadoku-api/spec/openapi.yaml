@@ -2871,6 +2871,7 @@ paths:
   /profile/users:
     get:
       summary: Lists all users (admin only)
+      description: Lists the newest accounts first; accounts created at the same time are ordered by ID, descending.
       operationId: ProfileUsersList
       tags:
         - admin

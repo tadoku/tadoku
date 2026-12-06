@@ -1,7 +1,10 @@
 package profile
 
 import (
+	"bytes"
+	"cmp"
 	"context"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -106,6 +109,10 @@ func (s *Service) ListUsers(
 	if err != nil {
 		return nil, err
 	}
+
+	slices.SortFunc(accounts, func(a, b identity.Account) int {
+		return cmp.Or(b.CreatedAt.Compare(a.CreatedAt), bytes.Compare(b.ID[:], a.ID[:]))
+	})
 
 	totalSize := len(accounts)
 	users := userPage(accounts, page)

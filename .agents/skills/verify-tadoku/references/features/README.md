@@ -1,11 +1,11 @@
 # Tadoku feature map
 
-Webv3 serves the main site, `authv2` hosts accounts and Webv3's `/admin`
-manages content and moderation. Read only the area your task affects, after
-[the verification skill](../../SKILL.md). These are
-development journeys, not deployment metadata or a record of passed checks.
-Generate branch links with `dev url`; bare links below target the base. Never
-use production `tadoku.app` for these checks.
+Webv3 serves the main site, `authv2` hosts accounts and Webv3's `/admin` manages
+content and moderation. Read only the area your task affects, after
+[the verification skill](../../SKILL.md). These are development journeys, not
+deployment metadata or a record of passed checks. Generate branch links with
+`dev url`; bare links below target the base. Never use production `tadoku.app`
+for these checks.
 
 | User goal | Entry point | Read |
 | --- | --- | --- |

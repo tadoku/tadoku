@@ -10,3 +10,5 @@ changed paths. Tests need the disposable services from
 
 Documentation starts at the [Tadoku API overview](../../docs/docs/tadoku-api/index.md).
 Deferred cleanup is tracked in the [migration log](MIGRATION_LOG.md).
+
+Throwaway line for the Gate 3 branch deploy check; this change is never merged.

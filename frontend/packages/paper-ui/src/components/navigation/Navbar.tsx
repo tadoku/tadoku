@@ -276,7 +276,7 @@ export function Navbar({
           {mobileFooter?.(closeMobile)}
         </div>
       ) : null}
-      {isLoading ? <div className={slots.loading()} role="status"><span className="sr-only">Loading navigation</span></div> : null}
+      {isLoading ? <div className={slots.loading({ className: classNames.loading })} role="status"><span className="sr-only">Loading navigation</span></div> : null}
     </nav>
   );
 }

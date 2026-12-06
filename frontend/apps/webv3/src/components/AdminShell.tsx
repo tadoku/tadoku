@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMatch, useRouterState } from '@tanstack/react-router'
-import { Navbar, Sidebar, SkipLink, ToastProvider, adminFrame, type SidebarRail, type SidebarSection } from 'paper-ui'
+import { Loading, Navbar, Sidebar, SkipLink, ToastProvider, adminFrame, type SidebarRail, type SidebarSection } from 'paper-ui'
 import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon, UsersIcon, iconClassName } from 'paper-ui/icons'
 import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { announcementHref } from '../lib/admin-announcements'
 import { contentHref, contentKinds, defaultNamespace } from '../lib/admin-content'
 import { initialSidebarCollapsed, storeSidebarCollapsed } from '../lib/admin-sidebar'
+import { useDebouncedValue } from '../lib/debounced-value'
 import { viewerQueryOptions } from '../lib/session'
 import type { FileRoutesByFullPath } from '../routeTree.gen'
 import { AccountMenu, LogoutForm } from './AccountMenu'
@@ -25,14 +26,18 @@ const listDetailSections = ['/admin/users', '/admin/posts', '/admin/pages', '/ad
 type AdminArea = Exclude<AreaOf<keyof FileRoutesByFullPath>, ''>
 type AreaOf<Path> = Path extends `/admin/${infer Area}/${string}` ? Area : Path extends `/admin/${infer Area}` ? Area : never
 
-function adminSections(currentPath: string): SidebarSection[] {
-  const link = (id: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href: string, section = href) => ({
-    id,
-    label,
-    href,
-    icon: <Icon className={iconClassName()} />,
-    current: section === '/admin' ? currentPath === section : inSection(currentPath, section),
-  })
+/** The admin sections; `loading` puts a spinner in place of the current section's icon while its page loads. */
+function adminSections(currentPath: string, loading: boolean): SidebarSection[] {
+  const link = (id: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href: string, section = href) => {
+    const current = section === '/admin' ? currentPath === section : inSection(currentPath, section)
+    return {
+      id,
+      label,
+      href,
+      icon: current && loading ? <Loading size="small" /> : <Icon className={iconClassName()} />,
+      current,
+    }
+  }
   const area = (section: 'content' | 'platform', id: AdminArea, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href = `/admin/${id}`) =>
     ({ section, link: link(id, label, Icon, href, `/admin/${id}`) })
   // Each admin area's section and sidebar link, in sidebar order: an area without one fails the type check.
@@ -75,6 +80,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
   const frame = adminFrame({ rail: true, collapsed: rail.collapsed })
   const navigating = useRouterState({ select: state => state.status === 'pending' })
+  // Moving to another page, not only its search; the admin page on screen stays there, dimmed and inert, until then.
+  const loading = navigating && currentPath !== shownPath
+  const leaving = loading && inSection(shownPath, '/admin')
+  // The page dims only once a move takes long enough to notice, so quick moves don't flash, and brightens at once.
+  const dimmed = useDebouncedValue(leaving ? currentPath : '', 300) === currentPath && leaving
   const { data: viewer } = useQuery(viewerQueryOptions())
 
   return (
@@ -91,11 +101,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
           currentPath={currentPath}
           renderLink={renderLink}
           // From lg the brand lines up with the sidebar's icons and section titles.
-          classNames={{ root: 'max-w-none lg:ps-rail-icon lg:pe-4', brand: 'shrink-0', actions: 'min-w-0' }}
+          // A thicker bar than the site's, as the busy page's only sign on a phone.
+          classNames={{ root: 'max-w-none lg:ps-rail-icon lg:pe-4', brand: 'shrink-0', actions: 'min-w-0', loading: 'h-1' }}
           actions={viewer?.status === 'signed-in' ? <AccountMenu viewer={viewer} className="max-lg:hidden" /> : null}
           // The menu closes itself when one of its links is followed.
           mobileFooter={closeMenu => <>
-            <AdminNavigation currentPath={currentPath} />
+            <AdminNavigation currentPath={currentPath} loading={loading} />
             {viewer?.status === 'signed-in' ? <MobileAccount viewer={viewer} closeMenu={closeMenu} /> : null}
           </>}
         />
@@ -104,9 +115,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <p id={routeAnnouncerId} role="status" className="sr-only" />
       <div className={frame.body()}>
         <div className={frame.sidebar()}>
-          <AdminNavigation currentPath={currentPath} rail={rail} />
+          <AdminNavigation currentPath={currentPath} loading={loading} rail={rail} />
         </div>
-        <main id="main-content" className={frame.content({ class: listDetail && 'p-0' })} tabIndex={-1} aria-busy={navigating}>
+        <main
+          id="main-content"
+          className={frame.content({ class: ['transition-opacity', listDetail && 'p-0', dimmed && 'opacity-faded'] })}
+          tabIndex={-1}
+          aria-busy={navigating}
+          {...(leaving ? { inert: '' } : {})}
+        >
           <ToastProvider>{children}</ToastProvider>
         </main>
       </div>
@@ -115,6 +132,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
 }
 
 /** The admin sections; the desktop sidebar passes a `rail`, and the phone menu shows them in full. */
-function AdminNavigation({ currentPath, rail }: { currentPath: string; rail?: SidebarRail }) {
-  return <Sidebar sections={adminSections(currentPath)} renderLink={renderExactLink} label="Admin sections" rail={rail} />
+function AdminNavigation({ currentPath, loading, rail }: { currentPath: string; loading: boolean; rail?: SidebarRail }) {
+  return <Sidebar sections={adminSections(currentPath, loading)} renderLink={renderExactLink} label="Admin sections" rail={rail} />
 }

@@ -17,6 +17,7 @@ import {
 } from '../lib/log-draft'
 import { logName, numberFormat } from '../lib/format'
 import { readLastLogged, rememberLastLogged } from '../lib/log-preferences'
+import { useDebouncedValue } from '../lib/debounced-value'
 import { useLinks } from '../lib/links'
 import {
   scorePreviewQuery,
@@ -142,18 +143,6 @@ function useRestoredChoices(form: { reset: (values: LogDraft, options: { keepDef
       form.reset(firstDraft(options, target.amount, last), { keepDefaultValues: true })
     }
   }, [form, options, target])
-}
-
-/** The value once it has stopped changing for `ms`; compares with `Object.is`, so pass primitives. */
-function useDebouncedValue<T>(value: T, ms: number) {
-  const [settled, setSettled] = useState(value)
-  // oxlint-disable-next-line paper/no-effect -- Own the debounce subscription; cleanup cancels stale timers.
-  useEffect(() => {
-    // oxlint-disable-next-line paper/no-effect -- Owned timer; the enclosing effect cancels it on cleanup.
-    const timer = setTimeout(() => setSettled(value), ms)
-    return () => clearTimeout(timer)
-  }, [value, ms])
-  return settled
 }
 
 /** Tag chips with the viewer's tags containing the typed text, fetched once typing settles for 300 ms. */

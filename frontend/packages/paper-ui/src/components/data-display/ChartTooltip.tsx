@@ -15,6 +15,7 @@ const chartTooltip = tv({
 const slots = chartTooltip();
 
 interface Active<T> {
+  readonly target: Element;
   readonly anchor: Element;
   readonly value: T;
 }
@@ -22,19 +23,21 @@ interface Active<T> {
 /**
  * One tooltip for all of a chart's marks. It follows the mark under the pointer and the focused mark, and stays on a
  * tapped mark until the next tap elsewhere. Spread `targetProps(value)` on each mark and render one `ChartTooltip`.
+ * `anchorFor` picks the part of a mark the tooltip points at, such as the top of a bar.
  */
-export function useChartTooltip<T>() {
+export function useChartTooltip<T>(anchorFor: (target: Element) => Element = (target) => target) {
   const [active, setActive] = useState<Active<T> | null>(null);
-  const hide = (anchor: Element) => setActive((current) => (current?.anchor === anchor ? null : current));
+  const show = (target: Element, value: T) => setActive({ target, anchor: anchorFor(target), value });
+  const hide = (target: Element) => setActive((current) => (current?.target === target ? null : current));
   return {
     active,
     close: () => setActive(null),
     targetProps: (value: T) => ({
-      onPointerEnter: (event: PointerEvent<Element>) => setActive({ anchor: event.currentTarget, value }),
+      onPointerEnter: (event: PointerEvent<Element>) => show(event.currentTarget, value),
       onPointerLeave: (event: PointerEvent<Element>) => {
         if (event.pointerType !== "touch") hide(event.currentTarget);
       },
-      onFocus: (event: FocusEvent<Element>) => setActive({ anchor: event.currentTarget, value }),
+      onFocus: (event: FocusEvent<Element>) => show(event.currentTarget, value),
       onBlur: (event: FocusEvent<Element>) => hide(event.currentTarget),
     }),
   };

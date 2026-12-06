@@ -164,7 +164,8 @@ export function StackedBarChart({
     running += total;
     return { date, values, total, running };
   });
-  const tooltip = useChartTooltip<Slot>();
+  // The tooltip points at the top of the day's bar; a day without points has only its full-height slot.
+  const tooltip = useChartTooltip<Slot>((day) => day.querySelector("rect:last-of-type") ?? day);
   const latest = slotsByDay.map((slot) => slot.total > 0).lastIndexOf(true);
   const [current, setCurrent] = useState<number | null>(null);
   const focusable = current ?? (latest === -1 ? count - 1 : latest);

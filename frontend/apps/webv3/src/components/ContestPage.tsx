@@ -44,7 +44,7 @@ export function ContestNotFound() {
 }
 
 /**
- * Webv2's actions: join while registration is open, change languages until the contest ends, log while it runs and
+ * The actions: join while registration is open, change languages until the contest ends, log while it runs and
  * the scoring rules for administrators. Joining is the primary action; `PageActions` moves the rest into the Contest
  * options menu when the header is too narrow for them. Anonymous visitors who join are sent to log in first.
  */

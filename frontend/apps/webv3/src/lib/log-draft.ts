@@ -18,7 +18,7 @@ export type LogDraft = {
 const languageRule = z.string().min(1, 'Choose a language.')
 const amountRule = z.number({ error: 'Enter an amount.' }).positive('Enter an amount greater than zero.')
 const unitRule = z.string().min(1, 'Choose a unit.')
-// As in Webv2, time spent has no upper limit beyond the API's int32 seconds.
+// Time spent has no upper limit beyond the API's int32 seconds.
 const secondsRule = z.int32().positive()
 const minutesRule = z.number({ error: 'Enter minutes.' })
   .positive('Enter minutes greater than zero.')
@@ -104,7 +104,7 @@ export type LastLogged = { languageCode: string | null; activityId: string | nul
 /**
  * A new draft: the last logged language and activity when they are still offered, otherwise the viewer's first own
  * language, or no language for the viewer to choose, and the first activity; the activity's first unit and `amount` if
- * given. As in Webv2, a remembered timed activity starts without an amount.
+ * given. A remembered timed activity starts without an amount.
  */
 export function firstDraft(options: LogOptions, amount = Number.NaN, last?: LastLogged): LogDraft {
   const { languages, activities, user_language_codes: ownLanguages = [] } = options.configuration
@@ -199,7 +199,7 @@ export type ContestChoice =
   | { kind: 'ineligible'; registration: Registration; reason: string }
 
 /**
- * Webv2's rules for submitting a saved log, in its order. `today` is the UTC date: a contest accepts submissions through
+ * The rules for submitting a saved log, in order. `today` is the UTC date: a contest accepts submissions through
  * the end of its last UTC day.
  */
 export function contestChoices(log: ImmersionLog, registrations: Registration[], today: string): ContestChoice[] {

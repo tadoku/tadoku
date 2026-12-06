@@ -207,7 +207,7 @@ function measure(log: ImmersionLog) {
   return log.activity.input_type === 'time_primary' ? [duration] : [amount, duration]
 }
 
-/** As Webv2 shows it, an amount log's amount times its modifier, for example `12 pages × 1.5 modifier`. */
+/** An amount log's amount times its modifier, for example `12 pages × 1.5 modifier`. */
 function breakdown(log: ImmersionLog) {
   return log.unit_name ? `${formatAmount(log.amount, log.unit_name)} × ${log.modifier} modifier` : undefined
 }

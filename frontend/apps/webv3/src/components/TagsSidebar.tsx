@@ -4,7 +4,7 @@ import { normalizeTag, parseTags, type LogDraft } from '../lib/log-draft'
 import { ChevronRightIcon } from 'paper-ui/icons'
 type SuggestedTag = { tag: string; modifier?: true }
 
-// Webv2's per-activity lists, by activity ID. Modifier tags change the score.
+// The per-activity lists, by activity ID. Modifier tags change the score.
 const activityTags: Partial<Record<string, SuggestedTag[]>> = {
   // Reading
   1: [

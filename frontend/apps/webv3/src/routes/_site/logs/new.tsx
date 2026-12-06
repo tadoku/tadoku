@@ -10,7 +10,7 @@ import { noindex } from '../../../lib/page-meta'
 
 export const Route = createFileRoute('/_site/logs/new')({
   head: () => ({ meta: [{ title: 'Log activity · Tadoku' }, noindex] }),
-  // Webv2 prefills a positive whole amount from `?amount=` and ignores anything else.
+  // Prefills a positive whole amount from `?amount=` and ignores anything else.
   validateSearch: z.object({ amount: z.coerce.number().int().positive().optional().catch(undefined) }),
   loader: async ({ context }) => {
     const viewer = await context.queryClient.ensureQueryData(viewerQueryOptions())

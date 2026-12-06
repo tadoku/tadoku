@@ -14,7 +14,7 @@ export type StandingsScope =
 
 export const standingsPageSize = 50
 
-/** The first year with official standings, where the year list starts as in Webv2. */
+/** The first year with official standings, where the year list starts. */
 export const firstYear = 2020
 
 export const leaderboardHref = {
@@ -107,7 +107,7 @@ export const contestBoardQuery = (contestId: string) => queryOptions({
   retry: false,
 })
 
-/** The leading integer of a path segment, as Webv2 reads its page and year segments, or `fallback`. A page path such as `2/extra` reads as 2. */
+/** The leading integer of a page or year path segment, as legacy URLs were read, or `fallback`. A page path such as `2/extra` reads as 2. */
 export function pathNumber(segment: string | undefined, fallback: number) {
   const value = Number.parseInt(segment ?? '', 10)
   return Number.isSafeInteger(value) ? value : fallback

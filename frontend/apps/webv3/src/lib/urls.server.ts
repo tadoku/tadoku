@@ -10,7 +10,7 @@ export function requestUrls() {
 }
 
 /**
- * The Webv2, API, Webv3 and account URLs for a request to `host`. A branch's Webv3 host selects that branch's sites.
+ * The web, API, app and account URLs for a request to `host`. A branch's Webv3 host selects that branch's sites.
  * Server routes outside TanStack Start pass their own Host header; everything else uses `requestUrls()`.
  */
 export function urlsForHost(host: string | null | undefined) {

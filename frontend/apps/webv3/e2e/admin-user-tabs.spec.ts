@@ -144,7 +144,10 @@ test('the Logs tab lists a user’s logs newest first with their details and lin
   await expect(deleted.getByText('Deleted', { exact: true })).toBeVisible()
   await expect(deleted.getByText(spam, { exact: true })).toBeVisible()
   await expect(deleted.getByRole('link', { name: spam })).toHaveCount(0)
+  const deletedHrefs = await deleted.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))
+  expect(deletedHrefs, 'no link to the deleted log').not.toContain(`/logs/${spamId}`)
   expect(await color(deleted), 'a deleted log is muted').not.toBe(await color(live))
+  expect(await color(deleted.getByText(spam, { exact: true })), 'its name is muted too').toBe(await color(deleted))
 
   await expect(live.getByRole('link', { name: keptName })).toHaveAttribute('href', `/logs/${kept.id}`)
   await expect(live.getByText('Deleted', { exact: true })).toHaveCount(0)

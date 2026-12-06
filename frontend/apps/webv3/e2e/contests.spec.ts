@@ -288,6 +288,23 @@ test('a participant’s Joined list pages through every registration, newest con
   await page.screenshot({ path: testInfo.outputPath('joined-page-2.png'), fullPage: true })
 })
 
+test('a new account’s empty Joined and Organizing tabs each offer one way forward', async ({ learner }, testInfo) => {
+  const page = await learner.context.newPage()
+  const main = page.getByRole('main')
+  await page.goto('/contests/joined/1')
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText(['You haven’t joined a contest yet'])
+  await expect(main.getByRole('link', { name: 'Browse official contests' })).toHaveAttribute('href', '/contests/official/1')
+  await page.screenshot({ path: testInfo.outputPath('joined-empty.png'), fullPage: true })
+
+  // A month-old account may create contests; this one is new, so it gets the reason and no create action.
+  await page.goto('/contests/my-contests/1')
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText(['You haven’t organized a contest yet'])
+  await expect(main.getByText('Accounts can create contests from one month after joining.', { exact: false })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Create contest' })).toHaveCount(0)
+  await expect(main.getByRole('link', { name: 'Browse community contests' })).toHaveAttribute('href', '/contests/user-contests/1')
+  await page.screenshot({ path: testInfo.outputPath('organizing-empty.png'), fullPage: true })
+})
+
 test('contest lists stay within mobile and desktop viewports', async ({ page }, testInfo) => {
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 })

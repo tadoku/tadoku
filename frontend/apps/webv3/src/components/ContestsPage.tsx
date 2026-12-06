@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { PlusIcon } from 'paper-ui/icons'
 import { Link } from '@tanstack/react-router'
+import type { ComponentProps } from 'react'
 import { Button, buttonClassName, EmptyState, listFooter, PageHeader, Pagination, StatusTag, Tabbar, typography } from 'paper-ui'
 import {
   canCreateContestQuery,
@@ -64,8 +65,7 @@ export function ContestsPage({ view, page }: { view: ContestView; page: number }
       ) : viewer?.status === 'anonymous' ? (
         <SignInPrompt joined={collection === 'joined'} />
       ) : (
-        <EmptyState
-          headingLevel={2}
+        <ListState
           title="Account service unavailable"
           description="We could not check your session. Try again."
           actions={<Button variant="outline" loading={viewerQuery.isFetching} onClick={() => void viewerQuery.refetch()}>Try again</Button>}
@@ -75,10 +75,14 @@ export function ContestsPage({ view, page }: { view: ContestView; page: number }
   )
 }
 
+/** A state in place of the list: it stands alone below the tabs, where the contest titles would be the page's h2s. */
+function ListState(props: Omit<ComponentProps<typeof EmptyState>, 'headingLevel' | 'variant'>) {
+  return <EmptyState {...props} variant="surface" headingLevel={2} className="mt-5" />
+}
+
 function SignInPrompt({ joined }: { joined: boolean }) {
   return (
-    <EmptyState
-      headingLevel={2}
+    <ListState
       title={joined ? 'Sign in to see the contests you joined' : 'Sign in to see the contests you organize'}
       description="You can still browse official rounds and community contests."
       actions={<a className={buttonClassName()} href={useLoginUrl()}>Log in</a>}
@@ -95,8 +99,7 @@ function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; v
 
   if (result && !result.ok) {
     return (
-      <EmptyState
-        headingLevel={2}
+      <ListState
         title="Contests could not be loaded"
         description="Try loading this list again in a moment."
         actions={<Button variant="outline" loading={list.isFetching} onClick={() => void list.refetch()}>Try again</Button>}
@@ -112,28 +115,24 @@ function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; v
   const pageHref = (next: number) => viewHref(view, next)
   if (contests.length === 0) {
     return total > 0 ? (
-      <EmptyState
-        headingLevel={2}
+      <ListState
         title="This page is past the end of the list"
         description={`The list has ${countLabel(total, 'contest')}.`}
         actions={<Link className="text-link hover:text-link-hover" to={pageHref(1)}>Go to the first page</Link>}
       />
     ) : view.collection === 'organizing' ? (
-      <EmptyState
-        headingLevel={2}
+      <ListState
         title="You haven’t organized a contest yet"
+        // The page header already offers Create contest to accounts that may create one.
         description={canCreate ? undefined : 'Accounts can create contests from one month after joining. Until then, join one that’s running.'}
-        actions={canCreate
-          ? <Link className={buttonClassName()} to="/contests/new">Create contest</Link>
-          : <Link className={buttonClassName({ variant: 'outline' })} to={contestsHref.community()}>Browse community contests</Link>}
+        actions={canCreate ? undefined : <Link className={buttonClassName({ variant: 'outline' })} to={contestsHref.community()}>Browse community contests</Link>}
       />
     ) : view.collection === 'joined' ? (
-      <EmptyState
-        headingLevel={2}
+      <ListState
         title="You haven’t joined a contest yet"
         actions={<Link className={buttonClassName({ variant: 'outline' })} to={contestsHref.official()}>Browse official contests</Link>}
       />
-    ) : <EmptyState headingLevel={2} title="No contests found" description="Contests appear here once they’re scheduled." />
+    ) : <ListState title="No contests found" description="Contests appear here once they’re scheduled." />
   }
 
   const first = (page - 1) * contestsPageSize + 1

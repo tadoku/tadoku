@@ -82,7 +82,7 @@ function EditDraft({ viewerId, admin }: { viewerId: string; admin: boolean }) {
     <EmptyState
       headingLevel={1}
       title="Activity unavailable"
-      description="We could not load this activity for editing. Try again."
+      description="We couldn’t load this activity for editing."
       actions={<Button onClick={() => void Promise.all([logResult.refetch(), optionsResult.refetch()])}>Try again</Button>}
     />
   )

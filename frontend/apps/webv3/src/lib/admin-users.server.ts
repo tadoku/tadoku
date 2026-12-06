@@ -6,6 +6,7 @@ import {
   profileUserAuditEventsList,
   profileUserContestsOrganizing,
   profileUserContestsParticipating,
+  profileUserDisplayNameUpdate,
   profileUserFindById,
   profileUserSignInsList,
   profileUsersList,
@@ -19,6 +20,8 @@ import type {
   DeletionAnswer,
   DeletionRefusal,
   DeletionRequest,
+  Rename,
+  RenameResult,
   RoleChange,
   RoleChangeResult,
   UserContestFilter,
@@ -239,6 +242,7 @@ export async function readUserAuditEvents(id: string, category: AuditCategory, p
         actor: user(event.actor),
         subject: event.subject ? user(event.subject) : null,
         reason: event.reason,
+        rename: event.rename,
       })),
     },
   }
@@ -262,6 +266,20 @@ export async function saveRoleChange({ userId, to, reason }: RoleChange): Promis
   if (response?.ok) return { ok: true }
   if (response?.status === 403) return { ok: false, reason: 'forbidden' }
   if (response?.status === 404) return { ok: false, reason: 'not-found' }
+  return { ok: false, reason: 'unavailable' }
+}
+
+export async function saveRename({ userId, displayName, reason }: Rename): Promise<RenameResult> {
+  const { response } = await profileUserDisplayNameUpdate({
+    ...sessionRequest('profileUserDisplayNameUpdate', sessionCookie()),
+    path: { id: userId },
+    body: { display_name: displayName, ...(reason ? { reason } : {}) },
+  }).catch(() => failed)
+  if (response?.ok) return { ok: true }
+  if (response?.status === 400) return { ok: false, reason: 'invalid-name' }
+  if (response?.status === 403) return { ok: false, reason: 'forbidden' }
+  if (response?.status === 404) return { ok: false, reason: 'not-found' }
+  if (response?.status === 409) return { ok: false, reason: 'deletion-filed' }
   return { ok: false, reason: 'unavailable' }
 }
 

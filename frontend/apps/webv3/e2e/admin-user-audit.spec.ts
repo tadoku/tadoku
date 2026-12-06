@@ -24,7 +24,7 @@ async function readerId(page: Page) {
 }
 
 // The ban journey continues on its own account rather than spend another of the release gate's ten registrations.
-test('a ban needs a reason, lifting it restores the site and the Audit log tab lists both, then deleting the account refuses another address, needs a reason and files it, and the deleted account opens read-only', async ({ adminContext, learner }) => {
+test('a ban needs a reason, lifting it restores the site and the Audit log tab lists both, a rename shows everywhere and is audited, then deleting the account refuses another address, needs a reason and files it, and the deleted account opens read-only without the old names', async ({ adminContext, learner }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(120_000)
   // Prove the administrator's requests reach this branch's tenant before changing a role.
@@ -50,8 +50,7 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   await expect(audit(page).getByRole('heading', { level: 3, name: 'Nothing here yet.' })).toBeVisible()
   await auditFilters(page).getByRole('link', { name: 'Bans · 0' }).click()
   await expect(audit(page).getByRole('heading', { level: 3, name: 'No bans or unbans.' })).toBeVisible()
-  await tab(page, 'Profile').click()
-  await expect(page.getByRole('region', { name: 'Profile' })).toBeVisible()
+  await tab(page, 'Contests').click()
 
   await access(page).getByRole('button', { name: 'Ban…' }).click()
   const ban = page.getByRole('dialog', { name: `Ban ${learner.name}?` })
@@ -64,7 +63,6 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   await expect(ban).toBeHidden()
   await expect(access(page).getByText('Banned', { exact: true })).toBeVisible()
   await expect(userRows(page).first().getByText('Banned', { exact: true })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Profile' }).getByText('Banned', { exact: true })).toBeVisible()
 
   const learnerPage = await learner.context.newPage()
   await learnerPage.goto('/')
@@ -108,8 +106,6 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   await expect(learnerPage.getByRole('heading', { name: 'Your account is suspended' })).toHaveCount(0)
   await auditFilters(page).getByRole('link', { name: 'Deletion · 0' }).click()
   await expect(audit(page).getByRole('heading', { level: 3, name: 'No deletion requests.' })).toBeVisible()
-  await tab(page, 'Profile').click()
-  await expect(page.getByRole('region', { name: 'Profile' }).getByText('User', { exact: true })).toBeVisible()
 
   // Dev Admin's own log names the account it acted on and links to it.
   await page.goto(`/admin/users/${adminId}/audit?filter=bans`)
@@ -151,10 +147,42 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   await expect(page).toHaveURL(url => url.pathname === auditPath && url.search === '?filter=deletion')
   await expect(audit(page).getByRole('heading', { level: 3, name: 'No deletion requests.' })).toBeVisible()
 
+  // An administrator replaces the name from the inspector, with the rules of a chosen name and an optional reason.
+  const renamed = `Renamed ${learner.name.slice(-8)}`
+  const nameRow = account(page).getByRole('region', { name: 'Display name' })
+  await expect(nameRow).toContainText(learner.name)
+  await nameRow.getByRole('button', { name: 'Rename…' }).click()
+  const rename = page.getByRole('dialog', { name: `Rename ${learner.name}?` })
+  const newName = rename.getByRole('textbox', { name: 'New display name' })
+  await expect(newName).toHaveValue(learner.name)
+  await newName.fill(' x ')
+  await rename.getByRole('button', { name: 'Rename', exact: true }).click()
+  await expect(rename.getByText('Use 2 to 32 characters, not counting spaces at either end.')).toBeVisible()
+  await newName.fill(renamed)
+  await rename.getByRole('textbox', { name: 'Reason' }).fill('Webv3 admin journey: replace an inappropriate name')
+  await rename.getByRole('button', { name: 'Rename', exact: true }).click()
+  await expect(rename).toBeHidden()
+  // The page and the open Audit log show it without a reload.
+  await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible()
+  await expect(nameRow).toContainText(renamed)
+  await auditFilters(page).getByRole('link', { name: 'All · 23' }).click()
+  const renameEntry = auditEntries(page).first()
+  await expect(renameEntry.getByText('Display name changed', { exact: true })).toBeVisible()
+  await expect(renameEntry.getByText(`From ${learner.name} to ${renamed}`)).toBeVisible()
+  await expect(renameEntry.getByText(/^by Dev Admin · \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/)).toBeVisible()
+  await expect(renameEntry.locator('blockquote')).toHaveText('Webv3 admin journey: replace an inappropriate name')
+  // The learner's public profile shows the new name to everyone; its read may be cached for a few seconds.
+  const profilePage = await learner.context.newPage()
+  await expect.poll(async () => {
+    await profilePage.goto(`/profile/${learner.id}/statistics`)
+    return profilePage.getByRole('heading', { level: 1 }).textContent()
+  }, { timeout: 30_000 }).toBe(renamed)
+  await profilePage.close()
+
   // One account for both: the release gate registers at most ten per 15 minutes, and the lifted ban leaves it as new.
   await adminHydrated(page)
   await account(page).getByRole('button', { name: 'Delete account…' }).click()
-  const deletion = page.getByRole('dialog', { name: `Delete ${learner.name}’s account?` })
+  const deletion = page.getByRole('dialog', { name: `Delete ${renamed}’s account?` })
   const confirm = deletion.getByRole('button', { name: 'Delete account', exact: true })
   const email = deletion.getByRole('textbox', { name: `Type ${learner.email} to confirm` })
   await deletion.getByRole('textbox', { name: 'Reason' }).fill('Webv3 admin journey: delete a disposable account')
@@ -175,6 +203,12 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
     return page.getByText('No users match this search.').isVisible()
   }, { timeout: 30_000 }).toBe(true)
   await expectDeletedUserReadOnly(page, adminContext, learner.id, 'Webv3 admin journey: delete a disposable account')
+  // The rename stays audited, but neither name outlives the account.
+  await page.goto(`${auditPath}`)
+  await adminHydrated(page)
+  await expect(auditEntries(page).filter({ hasText: 'Display name changed' })).toHaveCount(1)
+  await expect(audit(page).getByText(renamed)).toHaveCount(0)
+  await expect(audit(page).getByText(learner.name)).toHaveCount(0)
 })
 
 test('the Audit log tab falls back to All for an unknown filter, opens a picked filter at its first page, keeps it across a reload and fits a phone', async ({ adminContext }) => {
@@ -279,8 +313,9 @@ test('the Audit log tab shows its filters and three loading rows, then an inline
   await page.unroute(bansRead)
 
   // The rest of the page kept working.
-  await tab(page, 'Profile').click()
-  await expect(page.getByRole('region', { name: 'Profile' }).getByText(id, { exact: true })).toBeVisible()
+  await tab(page, 'Sign-ins').click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Sign-ins' })).toBeVisible()
+  await expect(account(page).getByRole('region', { name: 'ID' }).getByText(id, { exact: true })).toBeVisible()
 })
 
 test('a refused Audit log read closes the admin pages once the session is no longer an administrator’s', async ({ browser, adminCookies, readerCookies }) => {

@@ -2,12 +2,15 @@ import { Button, Flash, Modal, usePaperForm, useStore } from 'paper-ui'
 import { TrashIcon, iconClassName } from 'paper-ui/icons'
 import { useId, useState } from 'react'
 import {
+  displayNameProblem,
   reasonLimit,
   useChangeRole,
   useFileDeletion,
+  useRenameUser,
   type AdminUser,
   type DeletionOutcome,
   type DeletionRefusal,
+  type RenameResult,
   type RoleChangeResult,
 } from '../lib/admin-users'
 import { adminRefused } from './admin-refused'
@@ -18,6 +21,99 @@ const reasonProblem = (reason: string) => {
   if (length === 0) return 'Enter a reason.'
   if (length > reasonLimit) return 'The reason can be at most 1,000 characters.'
   return undefined
+}
+
+const optionalReasonProblem = (reason: string) =>
+  Array.from(reason.trim()).length > reasonLimit ? 'The reason can be at most 1,000 characters.' : undefined
+
+const renameFailures: Record<Extract<RenameResult, { ok: false }>['reason'], string> = {
+  'invalid-name': 'That name isn’t allowed. Use 2 to 32 characters, including one that isn’t a space.',
+  'deletion-filed': 'This account’s deletion is filed, so its name can’t change.',
+  forbidden: adminRefused,
+  'not-found': 'This account no longer exists.',
+  unavailable: 'The name couldn’t be saved. Try again.',
+}
+
+/** The account's display name, with the rename that replaces it, such as when it is inappropriate. */
+export function DisplayNameRow({ user }: { user: AdminUser }) {
+  return (
+    <InspectorRow label="Display name" actions={<RenameDialog user={user} />}>
+      <p className="m-0 font-semibold wrap-anywhere">{user.displayName || 'No name'}</p>
+    </InspectorRow>
+  )
+}
+
+/** Renames the account in a dialog that asks for the new name and an optional reason for the audit log. */
+function RenameDialog({ user }: { user: AdminUser }) {
+  const renameUser = useRenameUser()
+  const formId = useId()
+  const [open, setOpen] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  const form = usePaperForm({
+    defaultValues: { displayName: user.displayName, reason: '' },
+    onSubmit: async ({ value }) => {
+      setFailure(null)
+      const result = await renameUser({ userId: user.id, displayName: value.displayName.trim(), reason: value.reason.trim() })
+      if (result.ok) setOpen(false)
+      else setFailure(renameFailures[result.reason])
+    },
+  })
+  const pending = useStore(form.store, state => state.isSubmitting)
+  const changeOpen = (next: boolean) => {
+    if (pending) return
+    if (next) {
+      form.reset({ displayName: user.displayName, reason: '' })
+      setFailure(null)
+    }
+    setOpen(next)
+  }
+
+  return (
+    <Modal
+      trigger={<InspectorAction>Rename…</InspectorAction>}
+      open={open}
+      onOpenChange={changeOpen}
+      title={`Rename ${user.displayName || 'this user'}?`}
+      footer={{
+        kind: 'custom',
+        content: <>
+          <Button variant="outline" disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button type="submit" form={formId} disabled={pending}>{pending ? 'Renaming…' : 'Rename'}</Button>
+        </>,
+      }}
+    >
+      <form.AppForm>
+        <form.Form id={formId} className="grid gap-4">
+          <p className="m-0">The new name shows everywhere their name does, such as leaderboards and their profile.</p>
+          <form.AppField name="displayName" validators={{ onSubmit: ({ value }) => displayNameProblem(value) }}>
+            {field => <field.Input label="New display name" autoComplete="off" required disabled={pending} />}
+          </form.AppField>
+          <form.AppField name="reason" validators={{ onSubmit: ({ value }) => optionalReasonProblem(value) }}>
+            {field => <field.TextArea label="Reason" hint="Optional. The audit log keeps it with the old and new name." rows={3} disabled={pending} />}
+          </form.AppField>
+          {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
+        </form.Form>
+      </form.AppForm>
+    </Modal>
+  )
+}
+
+/** The account's ID, with an action that copies it; its "Copied" lasts until the action loses focus. */
+export function IdRow({ id }: { id: string }) {
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const copyId = () => navigator.clipboard.writeText(id).then(() => setCopy('copied'), () => setCopy('failed'))
+
+  return (
+    <InspectorRow
+      label="ID"
+      actions={<InspectorAction onClick={() => void copyId()} onBlur={() => setCopy('idle')}>{copy === 'copied' ? 'Copied' : 'Copy'}</InspectorAction>}
+    >
+      <code className="text-sm wrap-anywhere">{id}</code>
+      <p role="status" className={copy === 'failed' ? 'm-0 text-sm text-danger' : 'sr-only'}>
+        {copy === 'copied' ? 'ID copied' : copy === 'failed' ? 'Couldn’t copy. Select the ID to copy it.' : ''}
+      </p>
+    </InspectorRow>
+  )
 }
 
 const roleFailures: Record<Extract<RoleChangeResult, { ok: false }>['reason'], string> = {

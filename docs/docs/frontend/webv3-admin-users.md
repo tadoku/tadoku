@@ -1,13 +1,13 @@
 ---
 title: Webv3 admin users
-description: The Users admin pages Webv3 serves at /admin/users, a user's Profile, Contests, Logs, Sign-ins and Audit log tabs, the ban and deletion actions, a deleted user's read-only page, and their browser journeys.
+description: The Users admin pages Webv3 serves at /admin/users, a user's Contests, Logs, Sign-ins and Audit log tabs, the inspector with their details and the rename, ban and deletion actions, a deleted user's read-only page, and their browser journeys.
 sidebar_position: 3
 ---
 
 # Webv3 admin users
 
 Read this when you change the Users pages under `/admin/users`, a user's tabs or
-their ban and deletion actions.
+their rename, ban and deletion actions.
 
 The Users pages are a list and detail page in the admin frame that
 [Webv3 admin](webv3-admin.md) describes, with its access rules.
@@ -22,10 +22,11 @@ keeps the order across pages.
 
 ## A user's page
 
-A user's page keeps their name, email and role above a tab bar of Profile
-(`/admin/users/<id>`), Contests (`…/contests`), Logs (`…/logs`), Sign-ins
-(`…/sign-ins`) and Audit log (`…/audit`), each a child route that marks itself
-current from the path. Tab links keep the list's `?q=` and `?page=` and drop the
+A user's page keeps their name, email and role above a tab bar of Contests
+(`…/contests`), Logs (`…/logs`), Sign-ins (`…/sign-ins`) and Audit log
+(`…/audit`), each a child route that marks itself current from the path.
+`/admin/users/<id>`, which the list links to and which the retired Profile tab
+used, redirects to Contests with the list's search. Tab links keep the list's `?q=` and `?page=` and drop the
 open tab's own `?filter=` and `?tabPage=`. A tab with filters shows them as
 pills under the tab bar through `UserTabFilters` in
 `frontend/apps/webv3/src/components/AdminUserFilters.tsx`, each labelled with
@@ -38,7 +39,6 @@ three placeholder rows show and filters have no count yet; a failed read shows a
 again, and a page past the end links back to the first. Times are UTC and say
 so.
 
-- **Profile** shows display name, email, creation day, role and ID.
 - **Contests** lists, newest start first, the contests the user joined, with
   languages, score and rank (`=` marks a tie), or under Organizing those they
   own, with visibility, registrations and UTC dates; private ones are included
@@ -63,29 +63,34 @@ so.
   second.
 - **Audit log** is one timeline of the moderation actions on the user and by
   them, newest first, from `GET /profile/users/{id}/audit-events`: bans,
-  unbans, account deletion requests, log detachments and an administrator's
-  email reads. Each entry shows the action's icon, what happened, who did it
+  unbans, account deletion requests, log detachments, display name changes
+  with the old and new name, and an administrator's email reads. Each entry shows the action's icon, what happened, who did it
   and when, and the reason as a quote. An action on another user names them
   and links to their page; a user whose deletion has completed shows as a
   deleted user. Its filters are All, Bans for bans and unbans, and Deletion for
   deletion requests, each with its count of the user's events. A refused read
   reads the viewer again, as the Contests read does.
 
-The inspector stays beside every tab. Its Access row shows Active, Banned or
-Administrator, with Ban… or Unban…, which opens a dialog that asks for a reason
-the audit log keeps. Its foot's Delete account… opens a dialog that files the
+The inspector stays beside every tab and holds the user's details: the display
+name, email, creation day, ID with Copy, and Access, whose Active, Banned or
+Administrator is the role. The display name's Rename… opens a dialog for the
+new name, under the rules of a name users choose, and an optional reason; it
+calls `PUT /profile/users/{id}/display-name`, which changes the name everywhere
+it shows and records the old and new name in the audit log until the account
+is deleted. Access has Ban… or Unban…, which opens a dialog that asks for a
+reason the audit log keeps. Its foot's Delete account… opens a dialog that files the
 deletion once the administrator retypes the account's email address and gives a
 reason, as [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
-describes. Administrators get neither action.
+describes. Administrators can be renamed but get neither of the others.
 
 ## A deleted user's page
 
 Once a deletion completes, the user's page still opens, read-only. The header
 shows the deleted-user label that replaced the name, a Deleted tag and the
-deletion day instead of the email address. There is no inspector, so no ban or
-deletion action. The tabs are Profile, with the label, deletion day and ID,
-Sign-ins and Audit log, plus Logs and Contests only once their first page shows
-the deletion kept some there.
+deletion day instead of the email address. The inspector holds the label,
+deletion day and ID, with no rename, ban or deletion action. The tabs are
+Sign-ins and Audit log, plus Logs and Contests once their first page shows the
+deletion kept some there, or while one is open, as Contests is at first.
 
 ## Checks
 
@@ -95,8 +100,9 @@ opening a user with the list's search and page kept, an unknown user, the
 administrator's own account, and the list and a user as separate pages on a
 phone.
 
-`frontend/apps/webv3/e2e/admin-user-tabs.spec.ts` covers a user's tabs: each at
-its own address under the same header and inspector, the current tab after a
+`frontend/apps/webv3/e2e/admin-user-tabs.spec.ts` covers a user's tabs: the
+user's address opening Contests with the details and a working Copy in the
+inspector, each tab at its own address under the same header and inspector, the current tab after a
 reload and the browser's Back, tab links keeping the list's search and page
 without the open tab's filter and page, and the tab bar at phone width; the
 Logs tab's rows: a deleted log muted and tagged, without a link to its page,
@@ -119,14 +125,17 @@ address or user agent; an empty tab; and its loading rows and failed read.
 
 `frontend/apps/webv3/e2e/admin-user-audit.spec.ts` covers the ban journey and
 the Audit log tab. On a newly registered account it checks the Logs and
-Contests tabs' and every audit filter's empty state, a ban from Profile,
+Contests tabs' and every audit filter's empty state, a ban,
 whose pages then show the suspended screen, joining the Audit log tab read
 before it, and its lifting from the inspector joining the open tab, both
 without a reload, with Dev Admin, the UTC minute and the quoted reason,
 also on a phone; Dev Admin's own log linking to the account, two pages of
 further bans with the second across a reload, a page past the end of a full and
-of an empty filter, and then the deletion form refusing another address and
-filing that account's deletion. Once the worker completes it,
+of an empty filter, a rename refusing a one-letter name and then showing the
+new name in the header, inspector, Audit log entry with both names and reason,
+and the account's public profile, and then the deletion form refusing another
+address and filing that account's deletion, after which the rename entry keeps
+neither name. Once the worker completes it,
 `frontend/apps/webv3/e2e/admin-deleted-user.ts` checks that account's read-only
 page, and its Logs and Contests tabs while Field Reader 1's reads stand in for
 its own. On Dev Reader it checks an unknown filter, a

@@ -30,9 +30,9 @@ async function openUsers(page: Page) {
 async function openUser(page: Page, query: string, name: string) {
   await search(page, query)
   await userLink(page, name).click()
-  await expect(page).toHaveURL(url => /^\/admin\/users\/[0-9a-f-]{36}$/.test(url.pathname) && url.searchParams.get('q') === query)
+  await expect(page).toHaveURL(url => /^\/admin\/users\/[0-9a-f-]{36}\/contests$/.test(url.pathname) && url.searchParams.get('q') === query)
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-  return new URL(page.url()).pathname.split('/').pop()!
+  return new URL(page.url()).pathname.split('/').at(-2)!
 }
 
 test('an administrator lists, searches and pages through accounts', async ({ adminContext }) => {
@@ -112,21 +112,20 @@ test('opening a user keeps the list, its search and page, and shows their profil
 
   await expect(userLink(page, 'Dev Reader')).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', { level: 2, name: 'Users' })).toBeVisible()
-  const profile = page.getByRole('region', { name: 'Profile' })
-  await expect(profile.getByText(reader.email!, { exact: true })).toBeVisible()
-  await expect(profile.getByText(id, { exact: true })).toBeVisible()
-  await expect(profile.getByText('User', { exact: true })).toBeVisible()
-  // The inspector sits beside the profile on a wide screen.
-  const [main, inspector] = [await profile.boundingBox(), await access(page).boundingBox()]
+  const contests = page.getByRole('heading', { level: 2, name: 'Contests' })
+  await expect(account(page).getByRole('region', { name: 'Email' }).getByText(reader.email!, { exact: true })).toBeVisible()
+  await expect(account(page).getByRole('region', { name: 'ID' }).getByText(id, { exact: true })).toBeVisible()
+  // The inspector sits beside the open tab on a wide screen.
+  const [main, inspector] = [await contests.boundingBox(), await access(page).boundingBox()]
   expect(inspector!.x).toBeGreaterThan(main!.x + main!.width - 1)
   await expect(page.getByRole('main').locator('header', { has: page.getByRole('heading', { level: 1 }) }).getByText('User', { exact: true }))
     .toBeVisible()
   // Ban sits on the Access row's label line; the deletion is the inspector's foot, its label lined up with the rows.
   await expect(access(page).getByText('Active', { exact: true })).toBeVisible()
-  await expect(account(page).getByRole('button')).toHaveText(['Ban…', 'Delete account…'])
+  await expect(account(page).getByRole('button')).toHaveText(['Rename…', 'Copy', 'Ban…', 'Delete account…'])
   const [heading, remove] = [await access(page).getByRole('heading').boundingBox(), await account(page).getByRole('button', { name: 'Delete account…' }).boundingBox()]
   expect(remove!.y, 'the deletion sits below the rows').toBeGreaterThan(heading!.y + heading!.height)
-  await expect(page.getByRole('navigation', { name: 'User sections' }).getByRole('link', { name: 'Profile' }))
+  await expect(page.getByRole('navigation', { name: 'User sections' }).getByRole('link', { name: 'Contests' }))
     .toHaveAttribute('aria-current', 'page')
 
   // A page of the list stays selected while a user is open.
@@ -138,14 +137,14 @@ test('opening a user keeps the list, its search and page, and shows their profil
   await expect(page.getByRole('heading', { level: 1, name: 'User not found' })).toBeVisible()
 })
 
-test('an administrator’s own account offers no ban and no deletion', async ({ adminContext }) => {
+test('an administrator’s own account offers a rename but no ban and no deletion', async ({ adminContext }) => {
   test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
   const page = await adminContext.newPage()
   await openUsers(page)
   await openUser(page, admin.email!, 'Dev Admin')
   await expect(page.getByRole('main').getByText('Admin', { exact: true }).first()).toBeVisible()
   await expect(access(page).getByText('Administrator', { exact: true })).toBeVisible()
-  await expect(account(page).getByRole('button')).toHaveCount(0)
+  await expect(account(page).getByRole('button')).toHaveText(['Rename…', 'Copy'])
 })
 
 test('on a phone the list and a user are separate pages, with a way back', async ({ adminContext }) => {

@@ -142,11 +142,13 @@ export interface AuditEvent {
   id: string
   /** RFC 3339 timestamp. */
   occurredAt: string
-  action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email'
+  action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email' | 'rename_user'
   actor: AuditUser
   /** Who the action was taken on; null when the entry records none, such as an email read of an email with no recipient user. */
   subject: AuditUser | null
   reason: string | null
+  /** A rename's old and new display name; null for other actions and once the renamed user is deleted. */
+  rename: { from: string; to: string } | null
 }
 
 export interface AuditEventPage {
@@ -171,6 +173,25 @@ export interface RoleChange {
 }
 
 export type RoleChangeResult = { ok: true } | { ok: false; reason: 'forbidden' | 'not-found' | 'unavailable' }
+
+/** A new display name for an account, with an optional reason the audit log keeps. */
+export interface Rename {
+  userId: string
+  displayName: string
+  reason: string
+}
+
+export type RenameResult =
+  | { ok: true }
+  | { ok: false; reason: 'invalid-name' | 'deletion-filed' | 'forbidden' | 'not-found' | 'unavailable' }
+
+/** Why a display name is refused, under the API's rules for one: 2 to 32 characters once trimmed. */
+export const displayNameProblem = (name: string) => {
+  const length = Array.from(name.trim()).length
+  if (length === 0) return 'Enter a display name.'
+  if (length < 2 || length > 32) return 'Use 2 to 32 characters, not counting spaces at either end.'
+  return undefined
+}
 
 /** An account deletion, confirmed with the account's email address as the administrator typed it. */
 export interface DeletionRequest {
@@ -264,6 +285,18 @@ const changeRole = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const { saveRoleChange } = await import('./admin-users.server')
     return saveRoleChange(data)
+  })
+
+const renameUser = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({
+    userId: z.guid(),
+    displayName: z.string().refine(value => !displayNameProblem(value)),
+    reason: z.string().trim().refine(value => Array.from(value).length <= reasonLimit),
+  }))
+  .handler(async ({ data }) => {
+    const { saveRename } = await import('./admin-users.server')
+    return saveRename(data)
   })
 
 const fileDeletion = createServerFn({ method: 'POST' })
@@ -367,6 +400,13 @@ export function useChangeRole() {
   const queryClient = useQueryClient()
   return async (change: RoleChange): Promise<RoleChangeResult> =>
     settleMutation(queryClient, changeRole({ data: change }), { refetch: [usersKey, userKey, userAuditKey] })
+}
+
+/** Changes an account's display name, then rereads every user list, account and audit log. */
+export function useRenameUser() {
+  const queryClient = useQueryClient()
+  return async (rename: Rename): Promise<RenameResult> =>
+    settleMutation(queryClient, renameUser({ data: rename }), { refetch: [usersKey, userKey, userAuditKey] })
 }
 
 /**

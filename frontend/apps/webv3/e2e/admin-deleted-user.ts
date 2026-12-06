@@ -7,8 +7,9 @@ const adminHydrated = (page: Page) =>
 
 /**
  * Checks that the account `id`, whose deletion `reason` an administrator filed and the worker completed, opens
- * read-only: tagged Deleted, without the inspector's actions, with Profile, Sign-ins and Audit log, and with Logs and
- * Contests only when the deletion kept some.
+ * read-only: tagged Deleted, its inspector holding the label, deletion day and ID without actions, opening on
+ * Contests with Sign-ins and Audit log, and with Logs, and Contests once another tab is open, only when the deletion
+ * kept some.
  */
 export async function expectDeletedUserReadOnly(page: Page, adminContext: BrowserContext, id: string, reason: string) {
   const tabs = page.getByRole('navigation', { name: 'User sections' })
@@ -17,12 +18,16 @@ export async function expectDeletedUserReadOnly(page: Page, adminContext: Browse
   await adminHydrated(page)
   await expect(header).toBeVisible()
   await expect(page.locator('header').filter({ has: header }).getByText('Deleted', { exact: true })).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Account' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^(Ban|Unban|Delete account)/ })).toHaveCount(0)
-  // A new account's deletion keeps no logs or contests.
-  await expect(tabs.getByRole('link')).toHaveText(['Profile', 'Sign-ins', 'Audit log'])
-  await expect(page.getByRole('region', { name: 'Profile' }).getByText(id)).toBeVisible()
+  const inspector = page.getByRole('complementary', { name: 'Account' })
+  await expect(inspector.getByRole('region', { name: 'Display name' })).toContainText('Deleted participant')
+  await expect(inspector.getByRole('region', { name: 'Deleted' })).toBeVisible()
+  await expect(inspector.getByRole('region', { name: 'ID' }).getByText(id)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^(Rename|Ban|Unban|Delete account)/ })).toHaveCount(0)
+  // A new account's deletion keeps no logs or contests; Contests stays while it is the open tab.
+  await expect(page).toHaveURL(url => url.pathname === `/admin/users/${id}/contests`)
+  await expect(tabs.getByRole('link')).toHaveText(['Contests', 'Sign-ins', 'Audit log'])
   await tabs.getByRole('link', { name: 'Sign-ins', exact: true }).click()
+  await expect(tabs.getByRole('link')).toHaveText(['Sign-ins', 'Audit log'])
   await expect(page.getByRole('region', { name: 'Sign-ins' }).getByText('Registration').first()).toBeVisible()
   await tabs.getByRole('link', { name: 'Audit log', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Audit log' }).getByText(reason)).toBeVisible()
@@ -42,8 +47,8 @@ export async function expectDeletedUserReadOnly(page: Page, adminContext: Browse
   await page.goto(`/admin/users/${id}`)
   await adminHydrated(page)
   await expect(header).toBeVisible()
-  await expect(tabs.getByRole('link')).toHaveText(['Profile', 'Contests', 'Logs', 'Sign-ins', 'Audit log'])
-  await expect(page.getByRole('complementary', { name: 'Account' })).toHaveCount(0)
+  await expect(tabs.getByRole('link')).toHaveText(['Contests', 'Logs', 'Sign-ins', 'Audit log'])
+  await expect(page.getByRole('button', { name: /^(Rename|Ban|Unban|Delete account)/ })).toHaveCount(0)
   await tabs.getByRole('link', { name: 'Logs', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Logs' }).getByRole('heading', { level: 2, name: 'Logs' })).toBeVisible()
   await tabs.getByRole('link', { name: 'Contests', exact: true }).click()

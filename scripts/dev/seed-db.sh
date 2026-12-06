@@ -47,8 +47,10 @@ require_cmd() {
   fi
 }
 
+kube() { kubectl --context "$KUBE_CONTEXT" "$@"; }
+
 db_pod() {
-  kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" get pod \
+  kube -n "$DB_NAMESPACE" get pod \
     -l "application=spilo,cluster-name=${DB_NAME},spilo-role=master" \
     -o jsonpath='{.items[0].metadata.name}'
 }
@@ -57,7 +59,7 @@ wait_for_db() {
   echo "waiting for ${DB_NAME} pod..."
   local _i found=""
   for _i in $(seq 1 60); do
-    if [ -n "$(kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" get pod \
+    if [ -n "$(kube -n "$DB_NAMESPACE" get pod \
       -l "application=spilo,cluster-name=${DB_NAME}" \
       -o name 2>/dev/null)" ]; then
       found=1
@@ -69,7 +71,7 @@ wait_for_db() {
     echo "timed out waiting for ${DB_NAME} pod to appear in namespace ${DB_NAMESPACE}; is the dev Postgres cluster deployed?" >&2
     exit 1
   fi
-  kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" wait \
+  kube -n "$DB_NAMESPACE" wait \
     --for=condition=Ready \
     pod \
     -l "application=spilo,cluster-name=${DB_NAME}" \
@@ -78,7 +80,7 @@ wait_for_db() {
 
 database_password() {
   local user="$1"
-  kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" get secret \
+  kube -n "$DB_NAMESPACE" get secret \
     "${user}.${DB_NAME}.credentials.postgresql.acid.zalan.do" \
     -o jsonpath='{.data.password}' | base64 --decode
 }
@@ -93,7 +95,7 @@ wait_for_relation() {
   database_password_value="$(database_password "$user")"
 
   for _ in $(seq 1 120); do
-    if kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" exec "$pod" -- env PGPASSWORD="$database_password_value" PGSSLMODE=require \
+    if kube -n "$DB_NAMESPACE" exec "$pod" -- env PGPASSWORD="$database_password_value" PGSSLMODE=require \
       psql -X -qAt -h "${DB_NAME}.${DB_NAMESPACE}" -U "$user" -d "$database" \
       -c "select coalesce(to_regclass('public.${relation}') is not null, false)" 2>/dev/null | grep -q '^t$'; then
       return 0
@@ -110,7 +112,7 @@ native_fixture_ids() {
   local database_password_value
   pod="$(db_pod)"
   database_password_value="$(database_password tadoku)"
-  kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" exec -i "$pod" -- env PGPASSWORD="$database_password_value" PGSSLMODE=require \
+  kube -n "$DB_NAMESPACE" exec -i "$pod" -- env PGPASSWORD="$database_password_value" PGSSLMODE=require \
     psql -X -q -At \
       -v ON_ERROR_STOP=1 \
       -v "admin_contest_id=${ADMIN_CONTEST_ID}" \
@@ -157,7 +159,7 @@ acquire_seed_lock() {
 stop_stale_port_forward() {
   local pid forward
   pid="$(cat "$FORWARD_PID_FILE" 2>/dev/null)" || return 0
-  forward="^ *$(id -u) +(.*[ /])?kubectl --context ${KUBE_CONTEXT} -n ${DB_NAMESPACE} port-forward --address 127\.0\.0\.1 pod/[^ ]+ :5432$"
+  forward="^ *$(id -u) +(.*[ /])?kubectl --context ${KUBE_CONTEXT} -n ${DB_NAMESPACE} port-forward --address 127\.0\.0\.1 pod/[^ ]+ :5432$"  # bare kubectl: matches the port-forward's command line
   if [[ $pid =~ ^[0-9]+$ && "$(ps -o uid= -o args= -p "$pid" 2>/dev/null)" =~ $forward ]]; then
     echo "stopping the port-forward ${pid} that a killed seed left running"
     kill "$pid"
@@ -203,9 +205,8 @@ seed_native_accounts() {
   pod="$(db_pod)"
   NATIVE_FORWARD_LOG="$(mktemp)"
 
-  kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" port-forward --address 127.0.0.1 "pod/${pod}" :5432 \
-    > "$NATIVE_FORWARD_LOG" 2>&1 8>&- &
-  # 8>&- above: the port-forward must not inherit the seed lock, or a killed seed's forward would block the next.
+  # 8>&-: the port-forward must not inherit the seed lock, or a killed seed's forward would block the next.
+  kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" port-forward --address 127.0.0.1 "pod/${pod}" :5432 > "$NATIVE_FORWARD_LOG" 2>&1 8>&- &  # bare kubectl: $! must be its PID, not a kube() subshell's
   NATIVE_FORWARD_PID=$!
   mkdir -p "$(dirname "$FORWARD_PID_FILE")"
   echo "$NATIVE_FORWARD_PID" > "$FORWARD_PID_FILE"
@@ -250,7 +251,7 @@ seed_admin() {
   pod="$(db_pod)"
   database_password_value="$(database_password tadoku)"
 
-  kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" exec -i "$pod" -- env PGPASSWORD="$database_password_value" PGSSLMODE=require \
+  kube -n "$DB_NAMESPACE" exec -i "$pod" -- env PGPASSWORD="$database_password_value" PGSSLMODE=require \
     psql -X -q \
       -v ON_ERROR_STOP=1 \
       -v tenant=tadoku/prod \
@@ -303,7 +304,7 @@ run_seed_sql() {
   echo "seeding ${database} from ${file#"$ROOT"/}"
   local database_password_value
   database_password_value="$(database_password "$user")"
-  kubectl --context "$KUBE_CONTEXT" -n "$DB_NAMESPACE" exec -i "$pod" -- env PGPASSWORD="$database_password_value" PGSSLMODE=require \
+  kube -n "$DB_NAMESPACE" exec -i "$pod" -- env PGPASSWORD="$database_password_value" PGSSLMODE=require \
     psql -X \
       -v ON_ERROR_STOP=1 \
       -v tenant=tadoku/prod \
@@ -315,7 +316,7 @@ run_seed_sql() {
 require_cmd kubectl
 require_cmd bazel
 require_cmd flock
-cluster_server="$(kubectl --context "$KUBE_CONTEXT" config view --minify --output=jsonpath='{.clusters[0].cluster.server}')"
+cluster_server="$(kube config view --minify --output=jsonpath='{.clusters[0].cluster.server}')"
 if [ "$cluster_server" != "https://omni.lab:8100" ]; then
   echo "refusing to seed: homelab-talos-dev must point to https://omni.lab:8100" >&2
   exit 1

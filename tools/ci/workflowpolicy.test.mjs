@@ -45,31 +45,40 @@ test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
   fails('ops-2', { 'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n', '          if [[ $GITHUB_EVENT_NAME == push ]]; then\n          ./scripts/generate-openapi.sh\n          fi\n']] })
 })
 
+// Authv2's publish job reshaped into a publisher that also runs on dev/ branches: it pushes the commit tag on every
+// branch and moves latest and prod in a separate main-only step.
+const authv2If = "    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')\n"
+const authv2Publish = '      - name: Publish image tags\n        working-directory: frontend\n        run: |\n          ./scripts/publish-image.sh authv2 --repository ghcr.io/tadoku/tadoku/frontend-authv2 \\\n            --tag "$GITHUB_SHA" --tag latest --tag prod\n'
+const branchPublish = '          ./scripts/publish-image.sh authv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n'
+const offMain = (...edits) => ({
+  'build-frontend-authv2.yaml': [
+    [authv2If, "    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/')\n"],
+    [authv2Publish, '      - name: Publish images\n        working-directory: frontend\n        env:\n          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n          IMAGE_NAME: ghcr.io/tadoku/tadoku/frontend-authv2\n        run: |\n' + branchPublish +
+      "      - name: Tag latest and prod\n        if: github.ref == 'refs/heads/main'\n        env:\n          IMAGE_NAME: ghcr.io/tadoku/tadoku/frontend-authv2\n" +
+      '        run: docker buildx imagetools create --prefer-index=false --tag "$IMAGE_NAME:latest" --tag "$IMAGE_NAME:prod" "$IMAGE_NAME:$GITHUB_SHA"\n'],
+    ...edits,
+  ],
+})
+
 test('ops-9: only main pushes prod or latest tags', () => {
-  // The commit tag on dev/ branches is allowed; the checked-in webv2 workflow pushes it.
-  fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"', '--tag "$GITHUB_SHA" --tag latest']] })
-  const webv2Publish = '          ./scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n'
-  fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, '          docker build --push -t "$IMAGE_NAME:latest" .\n']] })
+  // dev/ branches may push the commit tag.
+  passes(offMain())
+  fails('ops-9', offMain(['--tag "$GITHUB_SHA"', '--tag "$GITHUB_SHA" --tag latest']))
+  fails('ops-9', offMain([branchPublish, '          docker build --push -t "$IMAGE_NAME:latest" .\n']))
   // dev/ branches publish only the commit tag, never a shared mutable one.
-  fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"\n', '--tag "$GITHUB_SHA" --tag dev\n']] })
-  fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker push "$IMAGE_NAME:preview"\n`]] })
-  fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker buildx build --output type=registry,name=$IMAGE_NAME:preview .\n`]] })
-  fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker buildx build -o type=image,name=$IMAGE_NAME:preview,push=true .\n`]] })
-  passes({ 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker buildx build --output type=registry,name=$IMAGE_NAME:$GITHUB_SHA .\n`]] })
-  fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker tag "$IMAGE_NAME:$GITHUB_SHA" "$IMAGE_NAME:dev"\n          docker push "$IMAGE_NAME:dev"\n`]] })
-  fails('ops-9', { 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          for tag in latest prod; do docker push "$IMAGE_NAME:$tag"; done\n`]] })
-  fails('ops-9', {
-    'build-frontend-webv2.yaml': [['      - name: Publish images\n', '      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8\n        with:\n          push: true\n          tags: ghcr.io/tadoku/tadoku/frontend-webv2:dev\n      - name: Publish images\n']],
-  })
-  passes({ 'build-frontend-webv2.yaml': [[webv2Publish, `${webv2Publish}          docker push "$IMAGE_NAME:$GITHUB_SHA"\n`]] })
-  fails('ops-9', {
-    'build-frontend-webv2.yaml': [['      - name: Publish images\n', "      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8\n        with:\n          push: ${{ github.event_name != 'pull_request' }}\n          tags: ghcr.io/tadoku/tadoku/frontend-webv2:prod\n      - name: Publish images\n"]],
-  })
-  fails('ops-9', { 'build-frontend-webv2.yaml': [['--tag "$GITHUB_SHA"\n', '--tag "$GITHUB_SHA" --tag "$EXTRA"\n'], ['          GHCR_TOKEN:', '          EXTRA: prod\n          GHCR_TOKEN:']] })
-  fails('ops-9', { 'build-frontend-webv2.yaml': [['./scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n', './scripts/publish-image.sh webv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n          docker push "$DEST"\n'], ['          GHCR_TOKEN:', '          DEST: ghcr.io/tadoku/tadoku/frontend-webv2:prod\n          GHCR_TOKEN:']] })
-  fails('ops-9', {
-    'build-frontend-webv2.yaml': [["        if: github.ref == 'refs/heads/main'\n", "        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/')\n"]],
-  })
+  fails('ops-9', offMain(['--tag "$GITHUB_SHA"\n', '--tag "$GITHUB_SHA" --tag dev\n']))
+  fails('ops-9', offMain([branchPublish, `${branchPublish}          docker push "$IMAGE_NAME:preview"\n`]))
+  fails('ops-9', offMain([branchPublish, `${branchPublish}          docker buildx build --output type=registry,name=$IMAGE_NAME:preview .\n`]))
+  fails('ops-9', offMain([branchPublish, `${branchPublish}          docker buildx build -o type=image,name=$IMAGE_NAME:preview,push=true .\n`]))
+  passes(offMain([branchPublish, `${branchPublish}          docker buildx build --output type=registry,name=$IMAGE_NAME:$GITHUB_SHA .\n`]))
+  fails('ops-9', offMain([branchPublish, `${branchPublish}          docker tag "$IMAGE_NAME:$GITHUB_SHA" "$IMAGE_NAME:dev"\n          docker push "$IMAGE_NAME:dev"\n`]))
+  fails('ops-9', offMain([branchPublish, `${branchPublish}          for tag in latest prod; do docker push "$IMAGE_NAME:$tag"; done\n`]))
+  fails('ops-9', offMain(['      - name: Publish images\n', '      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8\n        with:\n          push: true\n          tags: ghcr.io/tadoku/tadoku/frontend-authv2:dev\n      - name: Publish images\n']))
+  passes(offMain([branchPublish, `${branchPublish}          docker push "$IMAGE_NAME:$GITHUB_SHA"\n`]))
+  fails('ops-9', offMain(['      - name: Publish images\n', "      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8\n        with:\n          push: ${{ github.event_name != 'pull_request' }}\n          tags: ghcr.io/tadoku/tadoku/frontend-authv2:prod\n      - name: Publish images\n"]))
+  fails('ops-9', offMain(['--tag "$GITHUB_SHA"\n', '--tag "$GITHUB_SHA" --tag "$EXTRA"\n'], ['          GHCR_TOKEN:', '          EXTRA: prod\n          GHCR_TOKEN:']))
+  fails('ops-9', offMain([branchPublish, `${branchPublish}          docker push "$DEST"\n`], ['          GHCR_TOKEN:', '          DEST: ghcr.io/tadoku/tadoku/frontend-authv2:prod\n          GHCR_TOKEN:']))
+  fails('ops-9', offMain(["        if: github.ref == 'refs/heads/main'\n", "        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/')\n"]))
   fails('ops-9', { 'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main'\n", '      - name: Publish validated images\n']] })
   fails('ops-9', {
     'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main'\n", '      - name: Publish validated images\n'], ['bazel run --lockfile_mode=error --config=release //:push_images', 'bazel run --lockfile_mode=error \\\n            --config=release //:push_images']],

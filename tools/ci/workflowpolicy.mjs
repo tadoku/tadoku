@@ -31,7 +31,6 @@ const PACKAGE_WRITERS = new Set([
   'build-bazel.yaml build',
   'build-frontend-authv2.yaml publish',
   'build-frontend-paper-styleguide.yaml publish',
-  'build-frontend-webv2.yaml publish',
   'build-frontend-webv3.yaml publish',
   'build-frontend-webv3.yaml promote',
   'clean-branch-images.yaml clean',

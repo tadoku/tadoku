@@ -1,5 +1,7 @@
 package activities
 
+import "slices"
+
 type ActivityInputType string
 
 const (
@@ -25,11 +27,15 @@ type Activity struct {
 
 func All() []Activity { return append([]Activity(nil), catalog...) }
 
-func LegacyDurationScorePerMinute(id int32) (float32, bool) {
-	for _, activity := range catalog {
-		if activity.ID == id {
-			return activity.legacyDurationRate, true
-		}
+func Find(id int32) (Activity, bool) {
+	i := slices.IndexFunc(catalog, func(activity Activity) bool { return activity.ID == id })
+	if i < 0 {
+		return Activity{}, false
 	}
-	return 0, false
+	return catalog[i], true
+}
+
+func LegacyDurationScorePerMinute(id int32) (float32, bool) {
+	activity, ok := Find(id)
+	return activity.legacyDurationRate, ok
 }

@@ -329,10 +329,8 @@ func hydrateLogActivity(log *Log) error {
 }
 
 func findActivity(id int32) (activities.Activity, error) {
-	for _, activity := range activities.All() {
-		if activity.ID == id {
-			return activity, nil
-		}
+	if activity, ok := activities.Find(id); ok {
+		return activity, nil
 	}
 	message := fmt.Sprintf("stored log activity %d is not in the catalog", id)
 	return activities.Activity{}, errx.NewInternalError(message)

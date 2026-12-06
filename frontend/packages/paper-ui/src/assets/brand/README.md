@@ -5,10 +5,8 @@
 secondary variants: the violet bar never carries information the monochrome
 silhouette lacks.
 
-The accent and reversed wordmarks are the original artwork from
-`frontend/packages/ui/components/logo.svg` and `logo-light.svg`; keep them
-byte-identical apart from the trailing newline. These assets are covered by the
-repository's MIT license.
+The accent and reversed wordmarks are Tadoku's original wordmark artwork. These
+assets are covered by the repository's MIT license.
 
 `favicon.svg` is the scalable source. The sized favicons and
 `apple-touch-icon.svg` use the approved small-size adjustment (15/16/15-pixel

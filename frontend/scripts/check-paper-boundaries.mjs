@@ -113,9 +113,6 @@ async function inspectTree(path, system, role = 'app') {
           if (dependency in dependencies) report(manifestPath, `${dependency} dependency in paper-ui; applications own routing, data and services`)
         }
       }
-    } else {
-      if ('paper-ui' in dependencies) report(manifestPath, 'paper-ui dependency in an unmigrated application')
-      if ('@tanstack/react-form' in dependencies) report(manifestPath, '@tanstack/react-form dependency in a legacy application; legacy forms use react-hook-form')
     }
   } catch (error) {
     if (error?.code !== 'ENOENT') throw error
@@ -143,15 +140,13 @@ async function inspectTree(path, system, role = 'app') {
       }
       const legacyClasses = legacyClassesInMarkup(source)
       if (legacyClasses.length) report(file, `legacy-only classes in Paper markup: ${legacyClasses.join(', ')}`)
-    } else {
-      if (modules.some((name) => name === 'paper-ui' || name.startsWith('paper-ui/'))) report(file, 'paper-ui import in an unmigrated application')
-      if (modules.some((name) => packageOf(name) === '@tanstack/react-form')) report(file, '@tanstack/react-form import in a legacy application; legacy forms use react-hook-form')
     }
   }
   return rendersCatalog
 }
 
 for (const [application, system] of Object.entries(config.applications)) {
+  if (system !== 'paper') throw new Error(`paper-boundaries.json: ${application} must be "paper", not ${JSON.stringify(system)}`)
   const path = new URL(`../apps/${application}`, import.meta.url).pathname
   try {
     const rendersCatalog = await inspectTree(path, system)

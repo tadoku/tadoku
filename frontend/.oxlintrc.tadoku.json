@@ -254,14 +254,6 @@
     },
     {
       "files": [
-        "apps/styleguide/**"
-      ],
-      "rules": {
-        "tadoku/import-owners": "off"
-      }
-    },
-    {
-      "files": [
         "apps/*/e2e/**",
         "**/*.{test,spec}.{ts,tsx}",
         "apps/*/*.config.{js,mjs,cjs,ts}"

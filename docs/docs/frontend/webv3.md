@@ -85,11 +85,6 @@ headers cannot choose an upstream. The root loader resolves them once per
 request and hydration reuses them; links are never frozen into a build or
 shared across requests.
 
-## Flagged release
-
-[Flagged release](webv3-flagged-release.md) covers sending named accounts from
-Webv2 to Webv3 before the host switch, and how to turn it off.
-
 ## Account sessions
 
 `frontend/apps/webv3/src/lib/session.server.ts` reads the session and tenant

@@ -1,16 +1,15 @@
 ---
 title: Webv3 production canary
-description: The signed-in journey that checks Webv3 in production on a schedule, the dispatch-only write check, how they leave the account's activity empty, and where the green or red result is read.
+description: The signed-in journey that checks Webv3 in production on a schedule, the dispatch-only write check, how they leave the account's activity empty, where the green or red result is read, and what to check when a Webv3 alert fires.
 sidebar_position: 3
 ---
 
 # Webv3 production canary
 
-Read this when you change the production canary or read its result. The
-workflow's header names its account, secrets and switch.
+Read this when you change the production canary, read its result or respond
+to a Webv3 alert. The workflow's header names its account, secrets and switch.
 
-The canary checks `https://tadoku.app`, the workflow's `WEBV3_BASE_URL`. A
-dispatch can still check `https://next.tadoku.app` through its `host` input.
+The canary checks `https://tadoku.app`, the workflow's `WEBV3_BASE_URL`.
 
 ## No writes
 
@@ -29,10 +28,10 @@ flight when the last attempt times out can land after the cleanup has looked:
 that run is red without naming the log, and the next write run deletes it. A
 write run never reaches the alert gauges or Notify.
 
-Dispatch it from `main` with the host to check:
+Dispatch it from `main`:
 
 ```sh
-gh workflow run webv3-production-canary.yaml --ref main -f journey=write -f host=https://tadoku.app
+gh workflow run webv3-production-canary.yaml --ref main -f journey=write
 ```
 
 The workflow keeps one pending run, so a scheduled run that queues behind a
@@ -47,12 +46,53 @@ included, at
 
 Only the journey's own result reaches the workflow's homelab gauges: a run that fails before the
 journey, or is cancelled, reports nothing there. Scheduled runs and read
-dispatches of the workflow's `WEBV3_BASE_URL` report; the write check and a
-dispatch to the other `host` report nowhere. A red gauge fires
-`TadokuWebv3CanaryFailed`, which opens an SRE incident; while Webv2 is still
-deployed it reports to the owner and never rolls Webv3 back, and after that it
-rolls Webv3 back to the previous image. Setting `WEBV3_CANARY_ENABLED` to
-anything else stops the gauges, so silence `TadokuWebv3CanaryStale` first.
+dispatches report; the write check reports nowhere. Two red runs in a row fire
+`TadokuWebv3CanaryFailed`, which opens an SRE incident that rolls Webv3 back to
+the previous image. Setting `WEBV3_CANARY_ENABLED` to anything else stops the
+gauges, so silence `TadokuWebv3CanaryStale` first.
+
+## When a Webv3 alert fires
+
+The Webv3 alerts open an SRE incident that investigates and reports to the
+owner with its evidence. A Webv3 5xx burst, or two red canary runs in a row,
+rolls Webv3 back to the previous image automatically; the homelab runbook
+`docs/runbooks/tadoku-web-alerts.md` has the rollback. The previous image is
+the only fallback, so a fault it shares needs a forward fix.
+
+- **Check Tadoku API's health first.** An API outage makes Webv3's pages answer
+  503 ([status codes](webv3-status-codes.md)), which fires
+  `TadokuWebv3ServerErrorBurst` for a healthy Webv3 release.
+- **A red canary.** Check that its `WEBV3_BASE_URL` is `https://tadoku.app`.
+- **A save that answers 403.** A `/_serverFn/` POST that answers 403
+  `Forbidden` points at the same-origin check: it accepts only an `Origin`
+  equal to `TADOKU_WEB_URL`'s scheme plus the `Host` header Webv3 receives, and
+  a `Sec-Fetch-Site` of `same-origin` when the browser sends one. Check that the
+  route does not rewrite the `Host` header and that `TADOKU_WEB_URL` uses
+  `https`.
+- **A gateway 504 with no Webv3 log line.** Nothing on the production path times
+  out within Webv3's 8-second upstream deadline, so a 504 with no
+  `upstream_failure` or `ssr_error` line means Webv3 did not answer the edge, not
+  that the deadline was skipped. Read that request's edge access log: `UT` means
+  the edge gave up on Webv3, so read Webv3's stderr, where framework errors go,
+  around that time; `UC` means an established connection to the pod was
+  terminated, so check restarts, OOM kills and rollouts at that time; `UF` means
+  the edge could not establish a connection to the pod, so read the line's
+  `upstream_transport_failure_reason` and `response_code_details`, such as a
+  refused connection or a TLS error, and the pod's readiness and endpoints; a 504
+  on the API route means the API timed out,
+  which Webv3 logs as an `http_status` 504. A single one is noise; take a pattern
+  to the API owners with the request ID.
+
+The alerts and the investigation rely on these production settings; keep them:
+
+- `tadoku.app` stays on the `frontend-webv3` HTTPRoute, under that name:
+  `TadokuWebv3ServerErrorBurst` reads that route's edge access logs.
+- The tadoku HTTPS listeners and the internal Gateway keep an incoming
+  `X-Request-Id`, or Webv3's and Tadoku API's log lines will not join on
+  `correlation_id`; see [Webv3 server logs](webv3-server-logs.md).
+- Webv3 runs two replicas spread across nodes, with a PodDisruptionBudget of
+  `minAvailable: 1` and a 5-second `preStop` delay, so a node drain or rollout
+  does not answer 503s.
 
 ## Running it against a branch
 

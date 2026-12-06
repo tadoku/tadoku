@@ -55,7 +55,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api2-148: An index on session or recovery-token expiry ships with a measured plan in the description. Refactor: migrationsafety EXPLAIN artifact.
 - api1-126, api1-127, api1-128: A SQL rewrite that aggregates after pagination, adds a lateral limit 1 lookup or aggregates before a presentation lookup ships without a queryclimb measurement in the description showing it faster with unchanged results (empty pages; missing, deleted and cross-tenant rows). Refactor: the perf(...) pull request body gate requiring a passed queryclimb summary.
 - api1-191: In a .tla model, one locking statement is one action; multi-lock transactions use a program counter; read-then-write splits into two actions. Refactor: none.
-- api1-190: A .tla model adds an action for an SQL query or Go transition that is not named like the query (sqlc -- name:) or the Go function, or splits one query across several actions; existing action names are not findings. Refactor: Sources: blocks list action <- query pairs checked against sqlc names.
+- api1-190: A .tla model adds an action for an SQL query or Go transition not named like the query (sqlc -- name:) or Go function, or splits one query across actions. Exempt: the read/write and per-lock steps api1-191 requires (such as ReplayCheck, ReplayInsert) and existing names. Refactor: Sources: blocks pair actions with sqlc names.
 - ops-133: A new INVARIANT or PROPERTY in a TLA+ .cfg ships without a mutant or a described TLC run showing it fails against a deliberate bug. Refactor: tlc_test mutants with one entry required per INVARIANT or PROPERTY.
 - api2-119: A job payload carries the smallest sufficient facts: an ID for current state, a snapshot only for publication-time facts. Refactor: none.
 - api2-151, api2-153: A second version of a job family states in the description whether versions overlap safely, how idempotency spans them and which rollback versions stay processable. Refactor: none.
@@ -89,9 +89,9 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - fe-52: In apps/webv2 forms, wrap custom inputs such as the code editor with useController(). Refactor: retiring webv2.
 - fe-74, fe-76, fe-82: Keep a section in its screen until it repeats or has its own states; extracted pattern components take data and callbacks, own no effects and are named for the task. Refactor: none.
 - fe-83, fe-84: Publish from paper-ui only for at least two consumers with no app data, routing or business rules. Refactor: none.
-- fe-104, fe-105: A new or changed catalogue pattern document leaves out or fills with placeholder text its anatomy and content order, reachable states, responsive behaviour, which data and effects the consuming screen owns, whether it is guidance or an exported component, its composed controls or a consuming screen; or its fixtures use placeholder data (lorem ipsum, foo) instead of realistic content. Refactor: none (validatePatternDocument only checks the fields exist).
+- fe-104, fe-105: A new or changed catalogue pattern document omits or fills with placeholders its anatomy and content order (what each action does), reachable states, responsive behaviour, which data and effects the screen owns, guidance or export, composed controls or a consuming screen; or its fixtures use placeholder data (lorem ipsum, foo). Refactor: none (validatePatternDocument checks only that fields exist).
 - fe-103: Use filters to narrow one view and tabs to switch between views. Refactor: none.
-- fe-124, fe-127: New app markup restyles a paper-ui component's look with its token utilities instead of using the component, or a new token duplicates an existing value under a new name. Refactor: none.
+- fe-124, fe-127: New app markup restyles a paper-ui component's look with its token utilities instead of using the component, or a new token repeats an existing token's role under a new name; role tokens may share values (skeleton, disabled). Refactor: none.
 - fe-128: Code or tests under frontend/apps/ select or style paper-* part names; tests select by role, label or text. paper-ui's own code is exempt. Refactor: HeatmapChart exposes its measurement.
 - fe-196, ops-26: Webv3 holds no CMS page copy; public page text (About, Contact) is edited in the admin CMS, never in code, migrations or SQL. Refactor: none.
 - fe-207, fe-235: Webv3 never decides registration deadlines, language rules or scores; it shows the API's answer. Refactor: lint for arithmetic on score identifiers.
@@ -103,7 +103,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 
 ## Scripts
 
-- ops-108: A new or changed script under scripts/ or tools/ uses repository-relative paths without first changing to the git toplevel or resolving them from BASH_SOURCE. Refactor: one shared root-resolution helper that every script sources.
+- ops-108: A new or changed script under scripts/ or tools/ uses repository-relative paths without anchoring them to the root: git rev-parse --show-toplevel or its own location (BASH_SOURCE, __file__, import.meta.url). Refactor: one shared root-resolution helper.
 
 ## Pull request description
 

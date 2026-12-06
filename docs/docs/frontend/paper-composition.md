@@ -97,4 +97,4 @@ The Filter bar catalogue pattern, in `frontend/packages/paper-ui/src/catalog/exa
 
 ## Reviewing a Paper page
 
-When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.
+Verify application behavior through the real screen; a fixture alone cannot prove data flow or persistence. When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.

@@ -1,6 +1,6 @@
 ---
 title: Database and migrations
-description: How Tadoku API ships migrations, which database features it uses, sqlc code generation and application-owned transactions.
+description: How Tadoku API ships migrations, which database features it uses, query enrichment, tenancy and sqlc code generation.
 sidebar_position: 4
 ---
 

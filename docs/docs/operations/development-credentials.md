@@ -10,8 +10,6 @@ Read this when bootstrapping or rotating credentials for the development base.
 
 - `scripts/dev/bootstrap-gitops-secrets.sh --help` covers the Secret bootstrap
   and the approval it records.
-- Keep generated keys only in development Kubernetes Secrets or an approved
-  encrypted backup.
 
 When operator credentials rotate, rerun the bootstrap script, then perform an
 explicitly approved restart of the consumers. Kubernetes does not refresh

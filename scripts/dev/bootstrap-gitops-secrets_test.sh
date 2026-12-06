@@ -5,7 +5,7 @@ set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 bootstrap() { bash "$root/scripts/dev/bootstrap-gitops-secrets.sh" "$@"; }
 STUB=$(mktemp -d)
-trap 'rm -rf "$STUB"' EXIT
+trap 'chmod -R u+w "$STUB"; rm -rf "$STUB"' EXIT
 export STUB PATH="$root/scripts/dev/testdata/bootstrap-gitops-secrets/bin:$PATH"
 
 failures=0
@@ -37,9 +37,24 @@ check "--help names the approval" help_names_approval
 check "without --approved-by it refuses" says 'needs --approved-by' bootstrap
 check "an empty --approved-by refuses" says 'needs --approved-by' bootstrap --approved-by ''
 check "a refused bootstrap writes nothing" test "$(writes)" = 0
-preview() { local out; out=$(bootstrap --approved-by alice) && [[ $out == *"Dry run"* ]] && test "$(writes)" = 0; }
-check "with approval but without --execute it lists the writes and makes none" preview
-check "bootstrap with approval and --execute" bootstrap --approved-by alice --execute
+# The bootstrap writes no file: generated keys go only into Secrets (the stand-in's $STUB). isolated ro|rw <args> runs it
+# with its working directory, HOME and TMPDIR in a fresh directory, read-only (a write fails the run, even one deleted
+# later) or writable (a write the script tolerates stays behind), and fails if that directory or the checkout changed.
+isolated() {
+  local dir before after
+  dir=$(mktemp -d -p "$STUB") && mkdir "$dir/work" "$dir/home" "$dir/tmp"
+  [[ $1 == rw ]] || chmod -R a-w "$dir"
+  before=$(find "$dir"; git -C "$root" status --porcelain --ignored)
+  (cd "$dir/work" && HOME=$dir/home TMPDIR=$dir/tmp bootstrap "${@:2}") || return 1
+  after=$(find "$dir"; git -C "$root" status --porcelain --ignored)
+  [[ $before == "$after" ]] || { echo "the bootstrap wrote files:"; diff <(echo "$before") <(echo "$after"); return 1; }
+}
+preview() { local out; out=$(isolated "$1" --approved-by alice) && [[ $out == *"Dry run"* ]] && test "$(writes)" = 0; }
+check "with approval but without --execute it lists the writes and makes none, read-only" preview ro
+check "with approval but without --execute it writes no file" preview rw
+check "bootstrap with approval and --execute writes no file" isolated rw --approved-by alice --execute
+rm -rf "$STUB/secrets/tdk-dev-tadoku-api" "$STUB/secrets/tdk-dev-oathkeeper"
+check "bootstrap with approval and --execute, read-only" isolated ro --approved-by alice --execute
 annotated() {
   local n=0 file
   for file in "$STUB"/secrets/tdk-dev-tadoku-api/*.json "$STUB"/secrets/tdk-dev-oathkeeper/*.json; do

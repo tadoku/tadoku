@@ -8,7 +8,7 @@ sidebar_position: 5
 
 Read this when you document, review or preview `paper-ui` foundations, controls or product patterns.
 
-Source: `frontend/apps/paper-styleguide`. Published at https://paper.tadoku.app.
+Source: `frontend/apps/paper-styleguide`. Published at https://ui.tadoku.app; https://paper.tadoku.app serves the same catalogue as an alias.
 
 ## What it is
 

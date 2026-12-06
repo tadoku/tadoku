@@ -101,6 +101,12 @@ function Entry({ log, showParticipant, actions, firstOfDay }: {
         <p className={metaLine({ className: 'profile-entry-meta flex flex-wrap gap-x-3' })}>
           {meta.map((part, index) => <span key={index} className="whitespace-nowrap">{part}</span>)}
         </p>
+        {/* Every tag, in the API's order and one style, with the log form's chip. */}
+        {log.tags.length ? (
+          <ul className="m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0" aria-label="Tags">
+            {log.tags.map(tag => <li key={tag} className="rounded-chip bg-chip px-1.5 text-fine leading-150 wrap-anywhere">{tag}</li>)}
+          </ul>
+        ) : null}
         {log.description && isNsfw(log) ? (
           <p className="mb-0 mt-2.5 max-w-measure-note text-sm leading-170 wrap-anywhere">
             <LogDescription log={{ ...log, description: log.description }} />

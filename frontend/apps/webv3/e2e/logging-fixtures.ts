@@ -96,8 +96,8 @@ export async function chooseLogAction(page: Page, action: 'Edit log' | 'Delete l
 /** Each listed contest's row, in the list every contest collection labels. */
 export const contestRows = (page: Page) => page.getByRole('list', { name: /contests/i }).getByRole('listitem')
 
-/** Each log's row in a page of activity. */
-export const activityEntries = (page: Page) => page.getByRole('list', { name: 'Activity', exact: true }).getByRole('listitem')
+/** Each log's row in a page of activity, without the items of the lists inside a row, such as its tags. */
+export const activityEntries = (page: Page) => page.getByRole('list', { name: 'Activity', exact: true }).locator(':scope > li')
 
 /** Each listed log's link to its detail page, beside any link to its learner. */
 export const logLinks = (page: Page) => activityEntries(page).getByRole('link').and(page.locator('[href^="/logs/"]'))

@@ -151,6 +151,9 @@ test('the manual and its navigation are server-rendered and fit a phone', async 
   ]) {
     await expect(community.getByRole('link', { name, exact: true })).toHaveAttribute('href', href)
   }
+  // The credit links the design system it was designed in and its author.
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'designed', exact: true })).toHaveAttribute('href', 'https://ui.tadoku.app')
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'antonve', exact: true })).toHaveAttribute('href', 'https://antonve.be')
   await page.screenshot({ path: testInfo.outputPath('manual-1280.png'), fullPage: true })
 
   await page.setViewportSize({ width: 390, height: 900 })

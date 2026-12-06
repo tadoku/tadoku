@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         brandHref={links.home}
         brandLabel="Tadoku home"
         renderLink={renderLink}
-        credit={<>Built &amp; designed by <a href="https://antonve.be">antonve</a></>}
+        credit={<>Built &amp; <a href="https://ui.tadoku.app">designed</a> by <a href="https://antonve.be">antonve</a></>}
         social={[
           { label: 'Discord', href: discordUrl, icon: <DiscordIcon /> },
           { label: 'GitHub', href: 'https://github.com/tadoku', icon: <GitHubIcon /> },

@@ -75,6 +75,8 @@ async function checkRuntimeLinks(base, cases) {
     assert(html.includes(`href="/pages/manual"`), `Wrong guide link for ${host}`)
     for (const [, href] of html.matchAll(/href="(https:\/\/[^" ]+)"/g)) {
       const url = new URL(href)
+      // The footer credit links the Paper styleguide, one fixed site that no request's host decides.
+      if (url.origin === 'https://ui.tadoku.app') continue
       if (url.hostname.endsWith('.tadoku.app') || url.hostname === 'tadoku.app' || url.hostname.endsWith('.dev.lab')) {
         assert([origin, auth].includes(url.origin), `Cross-request product URL leaked on ${host}`)
       }

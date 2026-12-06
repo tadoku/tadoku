@@ -11,4 +11,6 @@ export const tadokuMoreCases = [
   ['apps/webv2/app', 'raw-node-https-require', 'const { request } = require("node:https"); module.exports = request', 'tadoku/no-raw-api-call', 'client.cjs'],
   ['apps/webv2/app', 'require-path', 'const { join } = require("node:path"); module.exports = join', null, 'paths.cjs'],
   ['apps/webv3/src/lib', 'type-import-node-http', 'import type {IncomingMessage} from "node:http"; export const status = (m: IncomingMessage) => m.statusCode', null, 'status.server.ts'],
+  ['apps/webv3/src/lib', 'inline-type-import-node-http', 'import {type IncomingMessage} from "node:http"; export const status = (m: IncomingMessage) => m.statusCode', null, 'status.server.ts'],
+  ['apps/webv3/src/lib', 'mixed-type-import-node-http', 'import {type IncomingMessage, request} from "node:http"; export const send = (m: IncomingMessage) => request(String(m.url))', 'tadoku/no-raw-api-call', 'send.server.ts'],
 ]

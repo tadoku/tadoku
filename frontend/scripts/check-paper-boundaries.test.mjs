@@ -107,20 +107,22 @@ test('still rejects real multiline, re-export, dynamic, and private imports', as
   assert.match(result.stderr, /private paper-ui source import/)
 })
 
-test('keeps each form library on its side of the migration', async () => {
+test('rejects an application that is not Paper', async () => {
+  const result = await check({ 'src/styles.css': entry }, { example: 'legacy' })
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /example must be "paper"/)
+})
+
+test('keeps react-hook-form and @tanstack/react-form out of Paper code', async () => {
   const paper = await check({
     'src/styles.css': entry,
     'src/form.tsx': 'import { useForm } from "react-hook-form";\nimport { useStore } from "@tanstack/react-form";',
     'apps/example/package.json': '{"dependencies":{"react-hook-form":"7"}}',
-    'apps/legacy/package.json': '{"dependencies":{"@tanstack/react-form":"1"}}',
-    'apps/legacy/form.tsx': 'import { useForm } from "@tanstack/react-form";',
-  }, { example: 'paper', legacy: 'legacy' })
+  }, { example: 'paper' })
   assert.equal(paper.status, 1)
   assert.match(paper.stderr, /example\/src\/form\.tsx: react-hook-form import in Paper code/)
   assert.match(paper.stderr, /example\/src\/form\.tsx: @tanstack\/react-form import in a Paper application; use usePaperForm and useStore from paper-ui/)
   assert.match(paper.stderr, /example\/package\.json: react-hook-form dependency in Paper code/)
-  assert.match(paper.stderr, /legacy\/package\.json: @tanstack\/react-form dependency in a legacy application/)
-  assert.match(paper.stderr, /legacy\/form\.tsx: @tanstack\/react-form import in a legacy application/)
 })
 
 test('lets paper-ui alone build on TanStack Form', async () => {

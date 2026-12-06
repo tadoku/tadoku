@@ -95,7 +95,7 @@ function Registration({ contest, viewerId, phase }: { contest: ImmersionContestV
   )
 }
 
-/** The form, or why it isn't offered: the registration can't be read, or the deadline Webv2 enforces has passed. */
+/** The form, or why it isn't offered: the registration can't be read, or the viewer's deadline has passed. */
 function RegistrationState({ contest, viewerId, phase }: { contest: ImmersionContestView & { id: string }; viewerId: string; phase: ContestPhase }) {
   const links = useLinks()
   const registration = useQuery(registrationQuery(contest.id))
@@ -112,7 +112,7 @@ function RegistrationState({ contest, viewerId, phase }: { contest: ImmersionCon
   if (!registration.data) return <p role="status">Loading your registration…</p>
   const previous = registration.data.kind === 'registered' ? registration.data.languages : null
 
-  // As in Webv2: registered participants can change languages until the contest ends; others can join until registration closes.
+  // Registered participants can change languages until the contest ends; others can join until registration closes.
   const closed = phase.ended
     ? previous
       ? 'This contest has ended, so your registration can no longer be changed.'

@@ -24,7 +24,7 @@ import { pageUnavailable } from '../../../lib/page-status'
 import { noindex } from '../../../lib/page-meta'
 export const Route = createFileRoute('/_site/logs/$logId_/contests')({
   head: () => ({ meta: [{ title: 'Submit to contests · Tadoku' }, noindex] }),
-  // Webv2's `?preselect=1` selects every eligible contest for a log not yet submitted to any.
+  // The legacy `?preselect=1` selects every eligible contest for a log not yet submitted to any.
   // The router reads `1` as a number; a string would be written back to the URL as `"1"`.
   validateSearch: z.object({ preselect: z.coerce.number().optional().catch(undefined) }),
   loader: async ({ context, params }) => {
@@ -161,7 +161,7 @@ function ContestsForm({ log, registrations, viewerId }: {
             <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0" disabled={disabled}>
               <fieldset className="m-0 grid gap-2 border-0 p-0">
                 <legend className="sr-only">Contests</legend>
-                {/* As in Webv2: open contests first, then unavailable ones, each naming why on its own row. */}
+                {/* Open contests first, then unavailable ones, each naming why on its own row. */}
                 <div className="grid gap-2">
                 {[...choices].sort((a, b) => Number(a.kind === 'ineligible') - Number(b.kind === 'ineligible')).map(choice => (
                   <form.AppField key={choice.registration.id} name="registrationIds">
@@ -226,7 +226,7 @@ const organizer = (contest: Registration['contest']) => {
   return name ? `Organized by ${name}` : undefined
 }
 
-/** The log being submitted, as Webv2 shows it above the contests: what, how much and its score. */
+/** The log being submitted, shown above the contests: what, how much and its score. */
 function LogSummary({ log, owner }: { log: ImmersionLog; owner: boolean }) {
   const what = [log.language.name, log.activity.name, formatTracking(log)].filter(Boolean).join(' · ')
 

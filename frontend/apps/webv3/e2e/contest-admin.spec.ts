@@ -61,7 +61,7 @@ test('anonymous visitors are asked to log in to create a contest and sent to log
   expect(login.searchParams.get('return_to')).toBe(page.url())
   await fitsWidth(page, '/contests/new anonymous', testInfo.outputPath('new-anonymous-390.png'))
 
-  // As Webv2's protected page does, scoring sends an anonymous visitor straight to login and back.
+  // Scoring sends an anonymous visitor straight to login and back.
   const path = '/contests/00000000-0000-4000-8000-000000000001/scoring?from=e2e'
   const response = await page.request.get(path, { maxRedirects: 0 })
   expect(response.status()).toBeGreaterThanOrEqual(300)
@@ -316,7 +316,7 @@ test('a started contest’s scoring is locked, and only administrators reach sco
     await expect(page.getByRole('heading', { level: 1, name: 'Contest not found' })).toBeVisible()
   }
 
-  // The API lets organizers manage their own contest's scoring; Webv2's page, and so Webv3's, is for administrators.
+  // The API lets organizers manage their own contest's scoring; this page is for administrators.
   const readerId = await accountId(readerContext)
   const own = await (await readerContext.request.get(
     `${api}/immersion/contests?page_size=1&page=0&official=false&include_deleted=false&user_id=${readerId}`,

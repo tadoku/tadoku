@@ -74,7 +74,7 @@ const getAnnouncements = createServerFn({ method: 'GET' }).handler(async () => {
   return readAnnouncements()
 })
 
-/** Read in the browser after hydration, like Webv2, so a slow content API never delays a page. */
+/** Read in the browser after hydration, so a slow content API never delays a page. */
 export const announcementsQuery = () => queryOptions({
   queryKey: ['content-announcements'],
   queryFn: (): Promise<Announcement[]> => getAnnouncements(),

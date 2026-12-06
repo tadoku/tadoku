@@ -58,7 +58,7 @@ test('login, exact return, SSR reload, foreign-origin refusal and logout invalid
   }
   await page.screenshot({ path: testInfo.outputPath('signed-in.png'), fullPage: true })
 
-  // Webv2's account menu: profile, account settings returning here, and no admin entry for a learner.
+  // The account menu: profile, account settings returning here, and no admin entry for a learner.
   await expect(page.getByRole('button', { name, exact: true })).toBeEnabled()
   await page.getByRole('button', { name, exact: true }).click()
   const menu = page.getByRole('menu')
@@ -128,7 +128,7 @@ test('thirty interleaved requests isolate two identities and anonymous HTML', as
     await expect(page.getByRole('button', { name: 'Dev Admin', exact: true })).toBeVisible()
     expect(await page.getByRole('navigation', { name: 'Main navigation' }).textContent()).not.toContain(loginLearner.name)
 
-    // An administrator's menu adds Webv2's Admin entry, which opens this site's admin.
+    // An administrator's menu adds an Admin entry, which opens this site's admin.
     await expect(page.getByRole('button', { name: 'Dev Admin', exact: true })).toBeEnabled()
     await page.getByRole('button', { name: 'Dev Admin', exact: true }).click()
     await expect(page.getByRole('menu').getByRole('menuitem')).toHaveText(['Profile', 'Admin', 'Account settings', 'Log out'])

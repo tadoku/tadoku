@@ -5,7 +5,7 @@ import { apiJson } from './standings'
 interface Route {
   path: string
   title: string
-  /** The page's own path without a page number, when its page links take Webv2's `<base>/<page>` shape. */
+  /** The page's own path without a page number, when its page links take the legacy `<base>/<page>` shape. */
   paged?: string
   /** The page number the path selects, when it is not the first. */
   page?: number
@@ -16,7 +16,7 @@ async function redirect(request: APIRequestContext, path: string) {
   return { status: response.status(), location: new URL(response.headers().location, webv3).href }
 }
 
-test('every Webv2 route shape, bookmarked with or without page numbers, opens the same page on Webv3', async ({ browser, request }, testInfo) => {
+test('every legacy route shape, bookmarked with or without page numbers, opens the same page', async ({ browser, request }, testInfo) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   test.setTimeout(180_000)
   const year = new Date().getUTCFullYear()
@@ -53,7 +53,7 @@ test('every Webv2 route shape, bookmarked with or without page numbers, opens th
     { path: '/leaderboard/latest/2', title: 'Latest leaderboard · Tadoku', paged: '/leaderboard/latest', page: 2 },
     { path: `/leaderboard/yearly/${year}`, title: `${year} leaderboard · Tadoku`, paged: `/leaderboard/yearly/${year}` },
     { path: `/leaderboard/yearly/${year}/2`, title: `${year} leaderboard · Tadoku`, paged: `/leaderboard/yearly/${year}`, page: 2 },
-    // Webv2 reads a segment's leading integer.
+    // Only a segment's leading integer counts, as in legacy URLs.
     { path: `/leaderboard/yearly/${year}x/2abc`, title: `${year} leaderboard · Tadoku`, paged: `/leaderboard/yearly/${year}`, page: 2 },
     { path: '/leaderboard/all-time', title: 'All time leaderboard · Tadoku', paged: '/leaderboard/all-time' },
     { path: '/leaderboard/all-time/2', title: 'All time leaderboard · Tadoku', paged: '/leaderboard/all-time', page: 2 },
@@ -85,7 +85,7 @@ test('every Webv2 route shape, bookmarked with or without page numbers, opens th
     await expect(page.getByRole('heading', { level: 1 }), route.path).toHaveCount(1)
     if (!route.paged) continue
 
-    // Page links keep Webv2's shape, and a later page links back to the first.
+    // Page links keep the legacy shape, and a later page links back to the first.
     const pageLinks = page.getByRole('navigation', { name: /pages/ }).getByRole('link')
     for (const href of await pageLinks.evaluateAll(links => links.map(link => link.getAttribute('href')))) {
       expect(href, `${route.path} links ${href}`).toMatch(new RegExp(`^${route.paged.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/\\d+$`))
@@ -97,7 +97,7 @@ test('every Webv2 route shape, bookmarked with or without page numbers, opens th
   }
   await page.screenshot({ path: testInfo.outputPath('last-route.png'), fullPage: true })
 
-  // Webv2's permanent redirect and the sign-in redirects of session-only pages.
+  // The legacy permanent redirect and the sign-in redirects of session-only pages.
   expect(await redirect(request, '/contests')).toEqual({ status: 308, location: `${webv3}/contests/official` })
   for (const path of [`${c}/registration`, `${c}/scoring`]) {
     const { status, location } = await redirect(request, path)
@@ -120,7 +120,7 @@ test('a bookmark with a trailing slash redirects to the page without it', async 
   }
 })
 
-test('a trailing-slash redirect is permanent, as in Webv2', async ({ request }) => {
+test('a trailing-slash redirect is permanent, as it was for legacy URLs', async ({ request }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const paths = await trailingSlashPaths(request)
   const statuses = await Promise.all(paths.map(async path => (await redirect(request, path)).status))

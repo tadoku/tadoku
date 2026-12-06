@@ -27,7 +27,7 @@ export type ProfileStatistics =
     /** The server's UTC date, so the year range and daily average don't depend on the browser's clock. */
     today: string
     profile: ImmersionUserProfile
-    /** Parts that load independently, as in Webv2, which reports each part's failure on its own. */
+    /** Parts that load independently, so each part reports its failure on its own. */
     activity: Read<ImmersionUserActivity>
     scores: Read<ImmersionProfileScores>
     split: Read<ImmersionActivitySplit>

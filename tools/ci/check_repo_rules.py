@@ -118,7 +118,8 @@ def main():
             errors.append(f"{path}: a new binary under services/ is a new backend; Tadoku API and its worker are the "
                           "only backend.")
         if (re.match(r"(scripts/dev|infra/dev|tools)/.*\.(sh|bash)$|Makefile$", path) or path.startswith(
-                ("scripts/dev/", "infra/dev/")) and "." not in path.rsplit("/", 1)[1]) and \
+                ("scripts/dev/", "infra/dev/")) and "." not in path.rsplit("/", 1)[1] or path.startswith("tools/") and
+                "." not in path.rsplit("/", 1)[1] and re.match(r"#!.*\b(ba)?sh\b", read(path))) and \
                 not re.search(r"_test\.sh$|/testdata/", path):
             for number, line in enumerate(read(path).splitlines(), 1):
                 if not KUBE_HELPER.fullmatch(line) and not line.lstrip().startswith("#") and \

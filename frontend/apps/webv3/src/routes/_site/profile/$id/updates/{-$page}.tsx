@@ -11,7 +11,7 @@ import { pageUnavailable } from '../../../../../lib/page-status'
 import { sharingMeta } from '../../../../../lib/page-meta'
 
 export const Route = createFileRoute('/_site/profile/$id/updates/{-$page}')({
-  // Webv2 ignores a malformed day and lists every update.
+  // A malformed day is ignored and every update is listed.
   validateSearch: z.object({ date: z.iso.date().optional().catch(undefined) }),
   loaderDeps: ({ search }) => ({ date: search.date }),
   loader: async ({ context, params, deps }) => {
@@ -40,7 +40,7 @@ export const Route = createFileRoute('/_site/profile/$id/updates/{-$page}')({
   component: ProfileActivityPage,
 })
 
-/** The requested profile, page and day; a malformed page reads as the first, as in Webv2. */
+/** The requested profile, page and day; the page is its segment's leading integer, at least 1, or the first page. */
 function activityInput(params: { id: string; page?: string }, date: string | undefined) {
   if (!z.guid().safeParse(params.id).success) throw notFound()
   return { userId: params.id, page: pageNumber(params.page), date }

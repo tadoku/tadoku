@@ -231,7 +231,6 @@ change() {
 
 change fail "new file in the legacy ui package" - frontend/packages/ui/Button.tsx 'export const b = 1\n'
 change fail "new file in webv2" - frontend/apps/webv2/pages/new.tsx 'export const n = 1\n'
-change fail "new file in the legacy styleguide" - frontend/apps/styleguide/pages/new.tsx 'export const n = 1\n'
 change pass "new legacy file under the legacy-fix label" LEGACY_FIX=true frontend/apps/webv2/pages/new.tsx 'x\n'
 change pass "edit to an existing legacy file" - frontend/apps/webv2/pages/old.tsx 'export const fix = 2\n'
 change pass "new file in paper-ui" - frontend/packages/paper-ui/src/New.tsx 'export const n = 1\n'

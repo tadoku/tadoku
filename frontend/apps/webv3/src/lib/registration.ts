@@ -112,7 +112,7 @@ export function useSaveRegistration() {
 
 /**
  * The viewer and whether they have joined the contest, when there is one. A registration that can't be read counts as
- * not joined, as in Webv2.
+ * not joined.
  */
 export function useParticipation(contestId: string | undefined) {
   const { data: viewer } = useQuery(viewerQueryOptions())

@@ -529,7 +529,6 @@
     {
       "files": [
         "apps/webv2/**/*.{js,jsx,ts,tsx}",
-        "apps/styleguide/**/*.{js,jsx,ts,tsx}",
         "packages/ui/**/*.{js,jsx,ts,tsx}"
       ],
       "rules": {
@@ -591,7 +590,7 @@
     },
     {
       "files": [
-        "apps/{admin,webv2,styleguide}/pages/_document.{js,jsx,ts,tsx}"
+        "apps/{admin,webv2}/pages/_document.{js,jsx,ts,tsx}"
       ],
       "rules": {
         "nextjs/no-duplicate-head": "error"

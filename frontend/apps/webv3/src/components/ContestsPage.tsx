@@ -106,8 +106,8 @@ function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; v
   if (!result) return <p className="text-metadata text-muted" role="status">Loading contests…</p>
 
   const { contests, total } = result.data
-  // A session cookie can belong to a guest, whom the configuration endpoint also answers; Webv2 names restrictions
-  // for signed-in viewers only.
+  // A session cookie can belong to a guest, whom the configuration endpoint also answers; restrictions are
+  // named for signed-in viewers only.
   const names = viewer?.status === 'signed-in' ? result.data.names : null
   const pageHref = (next: number) => viewHref(view, next)
   if (contests.length === 0) {

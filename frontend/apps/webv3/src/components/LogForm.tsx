@@ -63,7 +63,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
       } catch {
         toast.add({ variant: 'warning', description: choicesLost })
       }
-      // As in Webv2, contests are chosen in a separate step after saving.
+      // Contests are chosen in a separate step after saving.
       return options.registrations.length
         ? navigate({ to: '/logs/$logId/contests', params: { logId: id }, search: { preselect: 1 }, replace: true })
         : navigate({ to: '/logs/$logId', params: { logId: id }, replace: true })
@@ -302,7 +302,7 @@ const ScoreEstimate = withPaperForm({
   },
 })
 
-/** As in Webv2, the languages the viewer used before, then every language. */
+/** The languages the viewer used before, then every language. */
 function languageGroups({ configuration }: LogOptions): OptionGroup[] {
   const own = new Set(configuration.user_language_codes ?? [])
   const all = configuration.languages.map(language => ({ value: language.code, label: language.name }))

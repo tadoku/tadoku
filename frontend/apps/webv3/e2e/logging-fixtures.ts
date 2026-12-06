@@ -45,7 +45,7 @@ export async function signIn(page: Page, account = reader) {
   await expect(saveButton(page)).toBeEnabled({ timeout: 15_000 })
 }
 
-/** Logs out from the account menu, as Webv2's user dropdown does, and waits for the homepage it returns to. */
+/** Logs out from the account menu and waits for the homepage it returns to. */
 export async function logOut(page: Page, { name } = reader) {
   await expect(page.getByRole('button', { name, exact: true })).toBeEnabled()
   await page.getByRole('button', { name, exact: true }).click()
@@ -66,7 +66,7 @@ export const savedLogUrl = /\/logs\/[a-f0-9-]{36}$/
 /** The log's note: its page heading when short, or the Description row when long. */
 export const logDescription = (page: Page) => page.locator('main h1, dt:has-text("Description") + dd').last()
 
-/** Where a save of a new log leads an account with ongoing registrations: the contest step, as in Webv2. */
+/** Where a save of a new log leads an account with ongoing registrations: the contest step. */
 export const contestStepUrl = /\/logs\/[a-f0-9-]{36}\/contests\?preselect=1$/
 
 /** A save: the only POST the activity form sends, to its server function. */

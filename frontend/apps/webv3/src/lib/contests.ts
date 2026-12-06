@@ -21,7 +21,7 @@ export type ContestListScope =
 
 export const contestsPageSize = 25
 
-/** The collection tabs. Organizing keeps Webv2's My contests address. */
+/** The collection tabs. Organizing keeps the legacy My contests address. */
 export type ContestCollection = 'official' | 'community' | 'joined' | 'organizing'
 
 /** A collection as a page shows it. */
@@ -43,7 +43,7 @@ export interface ContestList {
   total: number
   /**
    * Language names by code and activity names by ID, read for community and organizer lists when the visitor sends a
-   * session cookie; null otherwise or when they can't be read. Screens show them to signed-in viewers only, as Webv2.
+   * session cookie; null otherwise or when they can't be read. Screens show them to signed-in viewers only.
    */
   names: { languages: Record<string, string>; activities: Record<string, string> } | null
 }

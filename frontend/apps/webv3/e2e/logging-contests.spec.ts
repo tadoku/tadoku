@@ -61,7 +61,7 @@ test('owner submits a saved log to a contest, sees it after reload, then removes
   expect(await eligible.count()).toBeGreaterThan(0)
   for (const contest of await page.getByRole('checkbox').all()) await expect(contest).not.toBeChecked()
 
-  // Webv2's `?preselect=1` starts a log not yet submitted anywhere with every eligible contest selected.
+  // The legacy `?preselect=1` starts a log not yet submitted anywhere with every eligible contest selected.
   await page.goto(`/logs/${id}/contests?preselect=1`)
   await expect(saveSubmissions(page)).toBeEnabled({ timeout: 15_000 })
   for (const contest of await eligible.all()) await expect(contest).toBeChecked()

@@ -1,11 +1,11 @@
 ---
 id: user-find-by-id
 title: "Finds one user by ID (admin only)"
-description: "Returns the user in the same shape as an entry of the user list. A user who does not exist in the tenant, or whose deletion has completed, is not found. A user locked for deletion is found until the deletion completes, as in the list."
+description: "Returns an active user, with the fields of an entry of the user list, or a user whose deletion has completed, with what the deletion keeps of them. `state` tells them apart. A user locked for deletion is active until the deletion completes, as in the list. A user who does not exist in the tenant is not found."
 sidebar_label: "Finds one user by ID (admin only)"
 hide_title: true
 hide_table_of_contents: true
-api: eJzlVM1y2zYQfhXMnuwZVHTanHhzayejadpDUp80Gg9ErMyNSADBLt2oHL57Z0lKViy5L9ALCWC//f92e/DIVaYkFAOU8Bmly4GN1Gg6xmwojGd2LRquXULj2LhgMEjem7h9QTbEsjC30+XvOhofkU2IYvA7sRwsCQYXxJo4ghiNxwbVu6kdmyq2qUFBbw1NytvYBX+028Rqh95sY37RI55ApgtCzejkKDvYY6txzyGMkYKFmDA7hS09lKD2P1Dwv+6Xd2BB3BNDuQLnWwqwtsBYdZlkD+WqhyrGHeFtJzWUq/WwtpBcdi0KZh4BwbUIJZAHC6SVTU5qsJDxW0cZPZSSO7TAVY2tg7IH2SfVYMkUnsDCNubWiQbWkYdBfWTkFAMjK/7nmxv9/dg/7qoKmbddY47ZgYUqBsEgincpNVSNguIrq1J/HkTcfMVKfgh3NeXiiVPj9o9jfhawddSog4xO0D860VKlrM6FpkDJn6c3vLJ0CTDZviQ58XZJnGNzyeJgQUhUBA+M+ROx3CuLYRhU9v5SPZUuy7sDF515eFjewQh+dw7uguukjpn+QT+BfjkHbWPekPcYzNVoUul1PaHfXzCppD+OwZhDi1JHJewTaodGXpVQKJKLnvwAytX8fGBilxsooRZJXBaFOB933cKlVLhEBQXBHFxTpBy31GABwwnVvygvpiaeEv5YWZfod9wfGD5BwB64P7l6ZGTWZDR2Cts46s99mL3+5BKBhYYqDDy2bjbxx/IvsK8yeCKpu82iiu2czOG3aeKmaB2F4tPyt/s/v9xrVbUMUynfLW4WN/qUIkvrwokbHXs2McybbLPXnl+NrTExNPtrJf5pX/qXifp/rcy58YLfpUiNo6AFHfvTz0xcjZxlsFCS12VQRxZ97vuNY3zIzTDo87cOs+7StYVnl8ltlBCrXteCnj2UW9cw/kfhrz7Py+navBXZgadBSfrsmk5vYGGH+2k5D+vBQo3OYx69T4LbqsIkJypnS1On5DiIH++Vpe5sNnbjbMwHtX4xnFdjcghOv4N9Q6fvp9EbhiN+Er2pMed4TF1TGIbhX2sJvCM=
+api: eJztVktv20YQ/iuLudQGGNFpc+LNjd1CaJsCSYweBMEZcUfmxsvdze7QjkrwvxezpGTJUhrU514kcuf1zetb9qAp1dEENt5BBe+Ju+iSQqewZvNAqksUC/VouFHckFobsjopvxYVchw38iwSUVTWJC6UjwrH98fGJ1KaLEkA1WBStW+DJSY9eX1skLODndY9UUiT23amPiVGpk+KydqUzxQGjDxTl1NQX9+TVmsfn3yYtEvAsbGHAbYQUqEwKeOyVKDvXD42XmlPSTnPir6axFs1JoeOxb+I1r5zegYF+EARxflcQwXi4xfj9M+b+RUUwHiXoFoA6tY4WBaQqO6i4Q1Uix5q7+8NXXbcQLVYDssCAkZsiSmmrOCwJajAaCjASJcCcgMFRPrSmUgaKo4dFZDqhlqEqgfeBLFIHI27gwLWPrbIAqwzGgaJESkF7xIl0f/x4kL+DmchdXVNKa07q3bZQQG1d0yORR9DsKbOgvJzEqN+D4R39Oc6JzDB8avPVPMB8AXk5kpikp02KVjc3OaMC6AWjZWQkZBJ3yJL8UIUOGxG6KP9iZzJdW0ueh4DWA45xpHi8CzqKYURxynJHrJT4ujtKY9DAWxYRHCZ0d0kijAUx5U67Mjl95dqpj7uT3qk1j9Q3hoTVc5DodaRkuy4VgJw9h86kh2/tBOT8ctb8bweu1RJvxqZAFcku46sIgWLNekdN/2QlHid5TBPaXw3yF8NudP0oQshhZuPb2cHLb0anY89Xeac6mha45B9lHhT2Tbvxr3e1rvFEASALNY4s1X/hFVe9qOM7vPRm1PbK4jnV1ueQnVzM7+CrPz6WLlz2HHjo/mb9Kj007HS2seV0ZqcOssuhczOR+03J1xKP3YUmQvUEjde6PGOZLYzi1VQimYqe6MHEGaMD1ve66KFChrmkKqyZNT+vpthCCUGUxrHFB3aMkS/NpbKXOstsX4QFhrHcp9ed73GYH6jzZZPRxUotkw7hrpNlJIkI9iNW/tsP5V/ivoKg4ECrKnJpTyxk4s/5h+heJbBneGmW81q307JbP9W1q/KFo0rf5+/vX734VqqKmUYS/l6djG7kKPgE7fo9sLIJZOUd9P1u9pIz89ya5R3dnP+fJz7J/7+/7J/6WU/DRHTVy6DReOkObnX/TTVizz/CQqojBaqbHxiOe77FSa6iXYY5PhLR1G+ApYFPGA0uJLhWvTCGfKsoVqjTfQvTTx7P1H3ufoWsu3MOxn4B7SdvEEB97QZPysGYeSGUFPM0UfBZV1T4D2To+teNm631L9ey8Tj0Z7d5z2bHva+Bg7hPFu5LTj53bsXD236flzjYdjpj6JvWkw57lKXFIZh+AehTcsM
 sidebar_class_name: "get api-method"
 info_path: api/profile/profile-api
 custom_edit_url: null
@@ -38,7 +38,7 @@ import Translate from "@docusaurus/Translate";
 
 
 
-Returns the user in the same shape as an entry of the user list. A user who does not exist in the tenant, or whose deletion has completed, is not found. A user locked for deletion is found until the deletion completes, as in the list.
+Returns an active user, with the fields of an entry of the user list, or a user whose deletion has completed, with what the deletion keeps of them. `state` tells them apart. A user locked for deletion is active until the deletion completes, as in the list. A user who does not exist in the tenant is not found.
 
 <Heading
   id={"request"}

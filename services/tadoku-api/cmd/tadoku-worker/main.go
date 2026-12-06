@@ -3,15 +3,12 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
-	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -129,7 +126,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 	startupCtx, cancelStartup := context.WithTimeout(ctx, cfg.DialTimeout)
 	pool, err := postgres.Open(
 		startupCtx,
-		cfg.Postgres.WithApplicationName("tadoku-worker").URL().Reveal(),
+		cfg.Postgres.WithApplicationName("tadoku-worker").URL(),
 		cfg.PostgresMaxConnections,
 	)
 	cancelStartup()
@@ -241,70 +238,12 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 	return errors.Join(runErr, privateServer.Shutdown(shutdownCtx), metricsServer.Shutdown(shutdownCtx))
 }
 
-func replay(ctx context.Context, args []string, logger *slog.Logger) error {
-	flags := flag.NewFlagSet("replay", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	rawTenant := flags.String("tenant", "", "tenant key of the failed job")
-	id := flags.Int64("id", 0, "failed job ID")
-	actor := flags.String("actor", "", "operator identity")
-	reason := flags.String("reason", "", "reason for replay")
-
-	if err := flags.Parse(args); err != nil {
-		return fmt.Errorf("parse replay flags: %w", err)
-	}
-	if flags.NArg() != 0 || *id < 1 || strings.TrimSpace(*actor) == "" || strings.TrimSpace(*reason) == "" {
-		return errors.New(
-			"usage: tadoku-worker replay --tenant <tenant> --id <failed-id> --actor <actor> --reason <reason>",
-		)
-	}
-
-	key, err := tenant.Parse(*rawTenant)
-	if err != nil {
-		return fmt.Errorf("replay --tenant: %w", err)
-	}
-	ctx = tenant.WithKey(ctx, key)
-
-	postgresConfig, err := postgresconfig.Load("WORKER_POSTGRES", "WORKER_POSTGRES_URL")
-	if err != nil {
-		return err
-	}
-
-	openCtx, stop := context.WithTimeout(ctx, 3*time.Second)
-	pool, err := postgres.Open(openCtx, postgresConfig.WithApplicationName("tadoku-worker-replay").URL().Reveal(), 1)
-	stop()
-	if err != nil {
-		return fmt.Errorf("open replay postgres: %s", postgresConfig.Redact(err))
-	}
-	defer pool.Close()
-
-	queue := jobqueue.NewService(jobqueue.NewRepository(pool))
-	newID, err := worker.Replay(ctx, pool, queue, *id, *actor, *reason)
-	if err != nil {
-		return fmt.Errorf("replay job %d in tenant %s: %w", *id, key, err)
-	}
-	logger.InfoContext(ctx, "job replayed", "source_job_id", *id, "job_id", newID)
-	return nil
-}
-
-const usage = "usage: tadoku-worker [replay --tenant <tenant> --id <failed-id> --actor <actor> --reason <reason>]"
-
 func main() {
 	logger := slog.New(observability.NewTenantHandler(slog.NewJSONHandler(os.Stdout, nil)))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	if len(os.Args) > 1 {
-		var err error
-		switch os.Args[1] {
-		case "replay":
-			err = replay(ctx, os.Args[2:], logger)
-		case "-h", "--help":
-			fmt.Println(usage + "\nIt reads these environment variables:")
-			_ = envconfig.Usage("WORKER", &config{})
-			fmt.Println(postgresconfig.Usage("WORKER_POSTGRES"))
-		default:
-			err = errors.New(usage)
-		}
-		if err != nil {
+		if err := command(ctx, os.Args[1:], os.Stdout, logger); err != nil {
 			logger.Error("tadoku-worker command failed", "error", err)
 			os.Exit(1)
 		}

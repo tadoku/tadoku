@@ -1,0 +1,6 @@
+>>> GET /profile/users/44444444-4444-4444-8444-444444444444/contests/participating
+HTTP/1.1 200 OK
+Content-Length: 1011
+Content-Type: application/json; charset=UTF-8
+
+{"contests":[{"contest_end":"2026-10-31","contest_start":"2026-10-01","id":"f0000000-0000-4000-8000-000000000011","language_codes":["jpn"],"official":false,"private":true,"standing":{"is_tie":true,"rank":1,"score":0},"title":"Reader club"},{"contest_end":"2026-09-30","contest_start":"2026-09-01","id":"f0000000-0000-4000-8000-000000000001","language_codes":["jpn"],"official":true,"private":false,"standing":{"is_tie":false,"rank":1,"score":20},"title":"Official round"},{"contest_end":"2026-06-30","contest_start":"2026-06-01","id":"f0000000-0000-4000-8000-000000000002","language_codes":["jpn"],"official":false,"private":true,"standing":{"is_tie":true,"rank":1,"score":5},"title":"Private club"},{"contest_end":"2026-03-31","contest_start":"2026-03-01","id":"f0000000-0000-4000-8000-000000000003","language_codes":["eng"],"official":false,"private":false,"standing":{"is_tie":false,"rank":1,"score":3},"title":"Quiet round"}],"counts":{"organizing":0,"participating":4},"next_page_token":"","total_size":4}

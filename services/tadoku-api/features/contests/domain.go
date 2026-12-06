@@ -255,6 +255,12 @@ func (p CreateContestParameters) validate(ownerUserID uuid.UUID, ownerUserDispla
 	if utf8.RuneCountInString(p.Title) > 255 {
 		return errx.NewInvalidInputError("invalid contest Title: must be at most 255 characters")
 	}
+	if !storableText(p.Title) {
+		return errx.NewInvalidInputError("invalid contest Title: must be valid UTF-8 without a NUL character")
+	}
+	if p.Description != nil && !storableText(*p.Description) {
+		return errx.NewInvalidInputError("invalid contest Description: must be valid UTF-8 without a NUL character")
+	}
 	if len(p.ActivityTypeIDAllowList) == 0 {
 		return errx.NewInvalidInputError("invalid contest ActivityTypeIDAllowList: must not be empty")
 	}
@@ -285,6 +291,11 @@ func (p CreateContestParameters) validate(ownerUserID uuid.UUID, ownerUserDispla
 }
 
 const contestCreationYearlyLimit = 12
+
+// storableText reports whether PostgreSQL text can hold s, which excludes NUL and invalid UTF-8.
+func storableText(s string) bool {
+	return utf8.ValidString(s) && strings.IndexByte(s, 0) < 0
+}
 
 func checkContestCreationYearlyLimit(createdThisYear int64) error {
 	if createdThisYear >= contestCreationYearlyLimit {

@@ -2,19 +2,12 @@ package e2e_test
 
 import (
 	"context"
-	"io"
-	"log/slog"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/testvalkey"
-	valkeygo "github.com/valkey-io/valkey-go"
 )
 
 type recoveryWriteDelay struct {
@@ -36,55 +29,6 @@ func (d *recoveryWriteDelay) TraceQueryStart(
 
 func (*recoveryWriteDelay) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
 
-// recoveryTimingHandler builds a private router whose JWKS server serves jwks; pass publishedJWKS.
-func recoveryTimingHandler(t *testing.T, delay *recoveryWriteDelay, jwks []byte) http.Handler {
-	t.Helper()
-	config := api.db.AppPool.Config()
-	config.ConnConfig.Tracer = delay
-	pool, err := pgxpool.NewWithConfig(t.Context(), config)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	ctx, cancel := context.WithCancel(t.Context())
-	t.Cleanup(cancel)
-	rawURL, err := testvalkey.URL()
-	if err != nil {
-		t.Fatal(err)
-	}
-	option, err := valkeygo.ParseURL(rawURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Test safety: use the suite's leased DB, but keep the client inside the synctest bubble.
-	option.SelectDB = leaderboardValkeyDatabase()
-	option.ForceSingleClient = true
-	option.DisableRetry = true
-	option.DisableAutoPipelining = true
-	client, err := valkeygo.NewClient(option)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(client.Close)
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Connection", "close")
-		_, _ = w.Write(jwks)
-	}))
-	t.Cleanup(server.Close)
-
-	handler, _, err := newTestRouterWithLogger(
-		ctx, pool, pool, slog.New(slog.NewTextHandler(io.Discard, nil)), withIdentityValkey(client),
-		func(endpoints *routerEndpoints) { endpoints.jwks = server.URL },
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	server.Close()
-	return handler
-}
-
 func TestIdentityRecoveryProcessingTime(t *testing.T) {
 	t.Parallel()
 	jwks := publishedJWKS(t)
@@ -100,7 +44,7 @@ func TestIdentityRecoveryProcessingTime(t *testing.T) {
 			s := newIdentityScenario(t)
 			synctest.Test(t, func(t *testing.T) {
 				delay := &recoveryWriteDelay{delay: tc.delay}
-				handler := recoveryTimingHandler(t, delay, jwks)
+				handler := newBubbleRouter(t, delay, jwks)
 				for _, email := range []string{"reader@example.test", "unknown@example.test"} {
 					request := newIdentityRequest(
 						t, "", "POST", "/identity/recovery",

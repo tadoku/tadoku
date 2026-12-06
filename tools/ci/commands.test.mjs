@@ -20,6 +20,7 @@ for (const [command, args, expected] of [
   ['scripts/update-e2e-goldens.sh', ['--help'], /-update-goldens|golden\.http/],
   ['node', ['tools/e2e/sign-fixture-token.mjs', '--help'], /--claims/],
   ['make', ['--no-print-directory', 'help'], /dev-seed/],
+  ['node', ['frontend/scripts/smoke-webv3-image.mjs', '--help'], /docker build .*apps\/webv3\/Dockerfile/],
 ]) {
   test(`${[command, ...args].join(' ')} prints its help`, () => {
     const result = run(command, args)

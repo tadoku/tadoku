@@ -9,11 +9,14 @@ Checks a pull request's title and body against its diff (base..merge) and its he
   Review-Stamp: rules=<sha256 of tools/review/rules.md> tree=<the head's tree>.
 - A rewritten HTTP golden (golden.http or verify.json under e2e/testdata) has its case directory, such as
   Logs/created, named under "## Golden changes" with the intended contract change.
+- A deleted job payload golden (domain/jobs/testdata/<type>.json) retires that type: "## Retire check" holds
+  the passing output of tadoku-worker retire-check --type <type>.
 - A change to .depolicy.yaml or a BUILD visibility line has an "## Import boundaries" section that explains
   the new dependency direction.
 - A runtime change (services/, frontend apps and UI packages; not tests, docs or BUILD files) has a
   "## Verification" section naming the tested commit in backticks, with one line or table row per check and its
-  result. Runtime files may not change after the tested commit. A frontend change (an app, paper-ui or ui) needs
+  result. Runtime files may not change after the tested commit. A frontend change (an app, paper-ui or ui) that
+  adds or modifies a file needs
   the full block of .agents/skills/verify-tadoku/references/pr-evidence.md instead: a Check | Result | Proof table,
   a "> [!WARNING]" coverage-limits alert, the branch URLs it used (*.tadoku.dev.lab or *.preview.tadoku.app, never
   localhost) and at least two GitHub attachments, its states before and after.
@@ -41,6 +44,7 @@ SCOPES = {
 ANYWHERE = re.compile(r"^(docs/|\.agents/|AGENTS\.md$|go\.mod$|MODULE\.bazel$|\.gitattributes$|frontend/package\.json$)"
                       r"|/generated/|(^|/)(pnpm-lock\.yaml|go\.sum|MODULE\.bazel\.lock)$")
 RULES = "tools/review/rules.md"
+PAYLOAD = re.compile(r"^services/tadoku-api/domain/jobs/testdata/(.+)\.json$")
 GOLDEN = re.compile(r"^services/tadoku-api/e2e/testdata/(.+)/(golden\.http|verify\.json)$")
 RUNTIME = re.compile(r"^(services/|frontend/apps/|frontend/packages/(api-client|paper-ui|ui)/)")
 NOT_RUNTIME = re.compile(r"(_test\.go|\.(test|spec|stories)\.[cm]?[jt]sx?|\.md|\.tla|\.cfg|(^|/)BUILD\.bazel)$"
@@ -143,6 +147,18 @@ def check_goldens(body, base, merge):
             "\"## Golden changes\" with the contract change it makes intentionally:\n  " + "\n  ".join(missing)]
 
 
+def check_retirements(body, base, merge):
+    retired = sorted({m.group(1) for path in names("diff", "--name-only", "--diff-filter=D", base, merge)
+                      if (m := PAYLOAD.match(path))})
+    output = section(body, "Retire check") or ""
+    missing = [typ for typ in retired if not re.search(
+        rf"^\s*{re.escape(typ)} is drained in every tenant and every replayable failure is decided\s*$", output, re.M)]
+    if not missing:
+        return []
+    return ["Deleting a job payload golden retires its type. Run tadoku-worker retire-check --type <type> in the "
+            "production worker and paste its passing output under \"## Retire check\":\n  " + "\n  ".join(missing)]
+
+
 def check_boundaries(body, base, merge, changed):
     def declarations(revision, path):
         """Each visibility or package_group declaration with the kind and name of the rule that owns it."""
@@ -201,11 +217,13 @@ def names_check(line):
     return bool(re.sub(r"(?i)\b(?:[0-9a-f]{7,40}|tested|commit|sha|head|ran|on|at|the|of)\b|[\W_]+", "", line))
 
 
-def check_verification(body, base, head, changed):
+def check_verification(body, base, merge, head, changed):
     runtime = [path for path in changed if RUNTIME.match(path) and not NOT_RUNTIME.search(path)]
     if not runtime:
         return []
-    frontend = any(UI.match(path) for path in runtime)
+    # Deleted code cannot be shown on a branch, so a frontend change that only deletes needs the plain lines.
+    deleted = set(names("diff", "--name-only", "--diff-filter=D", base, merge))
+    frontend = any(UI.match(path) and path not in deleted for path in runtime)
     proof = section(body, "Verification")
     if proof is None:
         if not frontend:
@@ -268,7 +286,8 @@ def main():
     body = re.sub(r"<!--.*?(?:-->|\Z)", "", body, flags=re.S)  # GitHub does not show HTML comments
     changed = names("diff", "--name-only", base, merge)
     errors = (check_title(title, changed, head) + check_stamp(body, head) + check_goldens(body, base, merge)
-              + check_boundaries(body, base, merge, changed) + check_verification(body, base, head, changed))
+              + check_retirements(body, base, merge)
+              + check_boundaries(body, base, merge, changed) + check_verification(body, base, merge, head, changed))
     for error in errors:
         print(f"::error::{error}")
     return 1 if errors else 0

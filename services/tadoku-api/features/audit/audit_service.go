@@ -3,6 +3,8 @@ package audit
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
@@ -28,4 +30,9 @@ func (s *Service) ListUserEvents(ctx context.Context, parameters UserEventsParam
 
 	parameters.PageSize = normalizedPageSize(parameters.PageSize)
 	return s.repository.ListUserEvents(ctx, parameters)
+}
+
+// DeletionEvents lists the deletion request and completion events of targetUserID, oldest first.
+func (s *Service) DeletionEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
+	return s.repository.ListDeletionEvents(ctx, targetUserID)
 }

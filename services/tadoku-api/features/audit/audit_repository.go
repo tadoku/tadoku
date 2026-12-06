@@ -99,3 +99,25 @@ func (r *Repository) ListUserEvents(ctx context.Context, parameters UserEventsPa
 	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, result.TotalSize)
 	return result, nil
 }
+
+func (r *Repository) ListDeletionEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := queries.New(executor).ListDeletionEvents(ctx, postgres.UUID(targetUserID))
+	if err != nil {
+		return nil, fmt.Errorf("list audit events: %w", err)
+	}
+	events := make([]TargetEvent, len(rows))
+	for i, row := range rows {
+		events[i] = TargetEvent{
+			ActorID:     row.UserID.Bytes,
+			Action:      row.Action,
+			Metadata:    row.Metadata,
+			Description: postgres.TextPointer(row.Description),
+			CreatedAt:   row.CreatedAt.Time,
+		}
+	}
+	return events, nil
+}

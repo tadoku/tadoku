@@ -64,6 +64,33 @@ func TestRunInTransactionCommitsBothParticipantsAndReadsWrites(t *testing.T) {
 	}
 }
 
+func TestRunReadOnlyReadsAndRejectsWrites(t *testing.T) {
+	t.Parallel()
+	ctx, f := newFixture(t)
+	if err := f.books.Add(ctx, 1, "committed before"); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	err := postgres.RunReadOnly(ctx, f.db, func(tx postgres.TxContext) error {
+		var err error
+		count, err = f.books.Count(tx)
+		if err != nil {
+			return err
+		}
+		return f.books.Add(tx, 2, "must not be written")
+	})
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "25006" {
+		t.Errorf("write in a read-only transaction error=%v, want read_only_sql_transaction (25006)", err)
+	}
+	if count != 1 {
+		t.Errorf("read-only book count=%d, want 1", count)
+	}
+	if got, err := f.books.Count(ctx); err != nil || got != 1 {
+		t.Errorf("book count after the read-only transaction=%d, error=%v, want 1", got, err)
+	}
+}
+
 func TestRunInTransactionCallbackErrorRollsBackAndPreservesIdentity(t *testing.T) {
 	t.Parallel()
 	ctx, f := newFixture(t)

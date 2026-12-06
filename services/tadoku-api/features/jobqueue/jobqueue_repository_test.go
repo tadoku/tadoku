@@ -419,14 +419,14 @@ func TestInsertRejectsInvalidTransactionScope(t *testing.T) {
 	repo := NewRepository(db.Pool)
 	job := jobs.InvalidateOfficialLeaderboardV1{Year: 2026}
 
-	var ended postgres.TxContext
+	ended := make(chan postgres.TxContext, 1)
 	if err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
-		ended = ctx
+		ended <- ctx
 		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := insertJobIn(repo, ended, job); err == nil {
+	if _, err := insertJobIn(repo, <-ended, job); err == nil {
 		t.Fatal("accepted ended transaction")
 	}
 

@@ -3,85 +3,12 @@
 
 import hashlib
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
-SCRIPT = Path(__file__).resolve().parent / "check_pr_body.py"
-SHOT = "https://github.com/user-attachments/assets/"
-BASE_FILES = {
-    "services/tadoku-api/features/logs/service.go": "package logs\n",
-    "services/tadoku-api/features/logs/BUILD.bazel": 'go_library(\n    visibility = ["//services/tadoku-api/app:__pkg__"],\n)\n',
-    "services/tadoku-api/e2e/testdata/Logs/created/golden.http": "HTTP/1.1 201\n",
-    "services/tadoku-api/e2e/testdata/Logs/listed/verify.json": "[]\n",
-    "services/tadoku-api/e2e/testdata/Logs/created_twice/golden.http": "HTTP/1.1 201\n",
-    "services/tadoku-api/app/worker/BUILD.bazel":
-        'go_library(\n    visibility = [\n        "//services/tadoku-api/cmd:__pkg__",\n    ],\n)\n',
-    "services/tadoku-api/features/posts/BUILD.bazel": 'go_library(\n    name = "posts",\n    visibility = ["//services/tadoku-api/app:__pkg__"],\n)\n\n'
-        'go_library(\n    name = "drafts",\n    visibility = ["//services/tadoku-api/cmd:__pkg__"],\n)\n',
-    "services/tadoku-api/BUILD.bazel": 'package_group(\n    name = "app",\n    packages = ["//services/tadoku-api/app/..."],\n)\n',
-    "frontend/apps/webv3/src/page.tsx": "export {}\n",
-    "frontend/packages/paper-ui/src/button.tsx": "export {}\n",
-    "frontend/packages/lint/plugin.mjs": "export {}\n",
-    ".depolicy.yaml": "policies: []\n",
-    "tools/ci/x.sh": "true\n",
-    "docs/docs/page.md": "# Page\n",
-}
-RULES = "tools/review/rules.md"
-failures = 0
-
-
-def git(repo, *args):
-    return subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True, text=True).stdout.strip()
-
-
-def commit(repo, files):
-    for path, content in files.items():
-        target = Path(repo, path)
-        if content is None:
-            target.unlink()
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content)
-    git(repo, "add", "-A")
-    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x")
-    return git(repo, "rev-parse", "HEAD")
-
-
-def verification(sha, shots=0, host="https://pr-1-abcd1234.preview.tadoku.app/logs"):
-    media = "".join(f"[Shot {i}]({SHOT}{i:04d})\n" for i in range(shots))
-    return (f"## Verification\n\n**Passed** on `{sha}` at {host}.\n\n| Check | Result | Proof |\n| --- | --- | --- |\n"
-            f"| Log | Pass | [Recording]({SHOT}9999) |\n\n> [!WARNING]\n> **Coverage limits:** none.\n\n{media}")
-
-
-def case(name, want, change, title="fix(tadoku-api): x", body="", message="", before=None, after=None, side=None,
-         commits=None):
-    """Commits change on top of the base files, then runs the check with title and the body body(sha)."""
-    global failures
-    with tempfile.TemporaryDirectory() as repo:
-        git(repo, "init", "-q")
-        base = commit(repo, BASE_FILES | (before or {}))
-        if side:
-            git(repo, "switch", "-qc", "side")
-            side_commit = commit(repo, side)
-            git(repo, "switch", "-q", "-")
-        evidence = head = commit(repo, change)
-        if after:
-            head = commit(repo, after)
-        text = body(side_commit if side else evidence) if callable(body) else body
-        text = text.replace("{tree}", git(repo, "rev-parse", f"{evidence}^{{tree}}"))
-        env = {"PR_TITLE": title, "PR_BODY": text}
-        if commits:
-            env["PR_COMMITS"] = git(repo, "rev-list", "--reverse", f"{base}..{head}")
-        result = subprocess.run([sys.executable, str(SCRIPT), base, head, head], cwd=repo, capture_output=True,
-                                text=True, env={k: v for k, v in os.environ.items() if k != "PR_COMMITS"} | env)
-        got = "pass" if result.returncode == 0 else "fail"
-        output = result.stdout + result.stderr
-        if got != want or message not in output:
-            print(f"FAIL: {name}: got {got}, want {want}{f' with {message!r}' if message else ''}\n{output}")
-            failures += 1
-
+import check_pr_body_harness as harness
+from check_pr_body_harness import BASE_FILES, RULES, SCRIPT, SHOT, case, commit, git, verification
 
 docs = {"docs/docs/page.md": "# Changed\n"}
 go = {"services/tadoku-api/features/logs/service.go": "package logs\n\nfunc F() {}\n"}
@@ -134,6 +61,18 @@ case("golden named only as a prefix of another", "fail", both, title="test(tadok
      body="## Golden changes\n\n- Logs/created_twice: now 200.\n", message="Logs/created\n")
 case("new golden needs no explanation", "pass", {"services/tadoku-api/e2e/testdata/Logs/new/golden.http": "HTTP/1.1 200\n"},
      title="test(tadoku-api): x")
+
+# Retire check: deleting a job payload golden retires its type, so "## Retire check" holds its passing output.
+retired = {"services/tadoku-api/domain/jobs/testdata/a.v1.json": None}
+passed = "a.v1 is drained in every tenant and every replayable failure is decided"
+case("retired job type without retire-check output", "fail", retired, title="test(tadoku-api): x", message="a.v1")
+case("retired job type with retire-check output", "pass", retired, title="test(tadoku-api): x",
+     body=f"## Retire check\n\n```\n$ tadoku-worker retire-check --type a.v1\n{passed}\n```\n")
+case("retire-check output outside the section", "fail", retired, title="test(tadoku-api): x",
+     body=f"{passed}\n\n## Retire check\n\nsee above\n", message="a.v1")
+case("retire-check output for another type", "fail", retired, title="test(tadoku-api): x",
+     body="## Retire check\n\nb.a.v1 is drained in every tenant and every replayable failure is decided\n",
+     message="a.v1")
 
 # Import boundaries: a .depolicy.yaml or visibility change needs an "## Import boundaries" section.
 visibility = {"services/tadoku-api/features/logs/BUILD.bazel":
@@ -203,6 +142,17 @@ case("bare hex that is not a pull request commit", "fail", go,
      body=lambda sha: checks(sha).replace(f"`{sha}`", "deadbeef1"), message="no tested commit")
 case("frontend change with only check lines", "fail", web, title="fix(webv3): x", body=checks, message="Check | Result")
 case("frontend change verified", "pass", web, title="fix(webv3): x", body=lambda sha: verification(sha, shots=2))
+# Deleted code cannot be shown on a branch: a frontend change that only deletes needs the plain Verification lines.
+gone = {"frontend/apps/webv3/src/page.tsx": None}
+case("frontend deletion with check lines", "pass", gone, title="fix(frontend): x", body=checks)
+case("frontend deletion without verification", "fail", gone, title="fix(webv3): x", message="## Verification")
+case("frontend deletion without check lines", "fail", gone, title="fix(webv3): x",
+     body=lambda sha: checks(sha, ""), message="one line per check")
+case("frontend deletion and addition need the frontend evidence", "fail",
+     gone | {"frontend/apps/webv3/src/other.tsx": "export {}\n"}, title="fix(webv3): x", body=checks,
+     message="Check | Result")
+case("paper-ui deletion with check lines", "pass", {"frontend/packages/paper-ui/src/button.tsx": None},
+     title="fix(paper): x", body=checks)
 case("test-only change needs no verification", "pass", {"services/tadoku-api/features/logs/a_test.go": "package logs\n"})
 case("lint plugin change needs no verification", "pass", {"frontend/packages/lint/plugin.mjs": "x\n"},
      title="fix(lint): x")
@@ -278,8 +228,8 @@ with tempfile.TemporaryDirectory() as repo:
         if result.returncode:
             print(f"FAIL: runtime change merged in from main after the evidence {commits}: got fail, want pass\n"
                   f"{result.stdout}")
-            failures += 1
+            harness.failures += 1
 
-if failures == 0:
+if harness.failures == 0:
     print("check_pr_body: all cases pass")
-sys.exit(failures)
+sys.exit(harness.failures)

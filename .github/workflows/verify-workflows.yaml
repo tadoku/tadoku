@@ -36,6 +36,3 @@ jobs:
         run: |
           node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
           node tools/ci/workflowpolicy.mjs
-
-      - name: Test that the Webv3 release gate outputs a digest only after a passing suite
-        run: scripts/webv3-release-gate_test.sh

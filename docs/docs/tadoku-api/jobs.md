@@ -25,8 +25,8 @@ Name a job's exported constant after its full persisted name in PascalCase,
 including the version, and keep the version in the payload type name.
 
 The message contract includes its fields, validation, meaning and side effects.
-Keep each published version stable. A different interpretation of an existing
-field can require a new version even when its JSON shape does not change.
+A different interpretation of an existing field can require a new version even
+when its JSON shape does not change.
 
 Choose the smallest sufficient facts:
 

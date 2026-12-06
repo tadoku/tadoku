@@ -18,7 +18,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tadoku/tadoku/services/common/postgresconfig"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/worker"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/email"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
@@ -55,7 +55,8 @@ func emailSMTPServer(t *testing.T, reject bool) *emailSMTP {
 		t.Fatal(err)
 	}
 	fixture := &emailSMTP{listener: listener, reject: reject, config: smtpinfra.Config{
-		Address: listener.Addr().String(), Username: "fixture", Password: "fixture", Sender: "no-reply@tadoku.app",
+		Address: listener.Addr().String(), Username: "fixture", Password: postgresconfig.NewSecret("fixture"),
+		Sender:    "no-reply@tadoku.app",
 		SourceARN: "arn:source", FromARN: "arn:from", ReturnPathARN: "arn:return", Timeout: time.Second,
 		TLSConfig: &tls.Config{RootCAs: roots, ServerName: "example.com", MinVersion: tls.VersionTLS12},
 	}}
@@ -146,17 +147,8 @@ func TestEmailWorkerDelivery(t *testing.T) {
 			fixture := emailSMTPServer(t, tc.reject)
 			synctest.Test(t, func(t *testing.T) {
 				serialtest.Require(t, "a worker outside a scenario")
-				ownerPool, err := pgxpool.NewWithConfig(t.Context(), api.db.Pool.Config())
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer ownerPool.Close()
-
-				pool, err := pgxpool.NewWithConfig(t.Context(), api.db.AppPool.Config())
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer pool.Close()
+				ownerPool := bubbleOwnerPool(t)
+				pool := bubbleAppPool(t, nil)
 
 				var sender email.Sender
 				if tc.enabled {
@@ -166,7 +158,7 @@ func TestEmailWorkerDelivery(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				service := email.NewService(email.NewRepository(pool), sender, nil)
+				service := email.NewService(email.NewRepository(pool), sender, emailRendering)
 				key := tenant.Production()
 				if !tc.production {
 					key, _ = tenant.Parse("e2e/email-worker")
@@ -317,7 +309,7 @@ func TestEmailGuessedJobTenant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := email.NewService(email.NewRepository(api.db.AppPool), sender, nil)
+	service := email.NewService(email.NewRepository(api.db.AppPool), sender, emailRendering)
 	productionCtx := tenant.WithKey(t.Context(), tenant.Production())
 	id := writeEmail(t, productionCtx, service, recoveryMail())
 	key, _ := tenant.Parse("e2e/email-guess")
@@ -355,7 +347,7 @@ func TestEmailDeliveryAfterSettlement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := email.NewService(email.NewRepository(api.db.AppPool), sender, nil)
+	service := email.NewService(email.NewRepository(api.db.AppPool), sender, emailRendering)
 	ctx := tenant.WithKey(t.Context(), tenant.Production())
 	id := writeEmail(t, ctx, service, recoveryMail())
 
@@ -411,7 +403,7 @@ func TestEmailReplayResendsFailedEmail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := email.NewService(email.NewRepository(api.db.AppPool), sender, nil)
+	service := email.NewService(email.NewRepository(api.db.AppPool), sender, emailRendering)
 	ctx := tenant.WithKey(t.Context(), tenant.Production())
 	id := writeEmail(t, ctx, service, recoveryMail())
 

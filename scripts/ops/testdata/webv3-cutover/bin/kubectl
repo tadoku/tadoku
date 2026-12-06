@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Stand-in kubectl: `-n <ns> get httproute|deployment <name> ...` reads $STUB/<kind>-<name> (a route's JSON);
+# `get namespace <name>` finds $STUB/namespace-<name>; the current context is staging.
+# Logs every call.
+echo "kubectl $*" >>"$STUB/calls"
+[[ $* != "config current-context" ]] || { echo staging; exit 0; }
+if [[ $1 == get && $2 == namespace ]]; then
+  [[ -f $STUB/namespace-$3 ]] && echo "namespace/$3" && exit 0
+  echo "Error from server (NotFound): namespaces \"$3\" not found" >&2
+  exit 1
+fi
+[[ $1 == -n && $3 == get ]] || { echo "stub kubectl: unexpected $*" >&2; exit 2; }
+file=$STUB/$4-$5
+case $4 in
+  httproute) [[ -f $file ]] && cat "$file" || { echo "Error from server (NotFound): httproutes \"$5\" not found" >&2; exit 1; } ;;
+  deployment) [[ -f $file ]] && echo "deployment.apps/$5" || true ;;
+  *) echo "stub kubectl: unexpected $*" >&2; exit 2 ;;
+esac

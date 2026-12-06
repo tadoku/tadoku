@@ -106,7 +106,7 @@ test('ops-10: Webv3 prod moves only to the digest the gate tested', () => {
   })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['run: scripts/webv3-release-gate.sh verify "$CANDIDATE" "$EVIDENCE"\n', 'run: echo "tested_digest=$CANDIDATE" >>"$GITHUB_OUTPUT"\n']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['$GATE != success || ', '']] })
-  fails('ops-10', { 'build-frontend-webv3.yaml': [['echo "::error::Webv3 release $decision."\n            exit 1\n', 'echo "::error::Webv3 release $decision."\n            # exit 1\n']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['echo "::error::Webv3 release $decision. $remedy"\n            exit 1\n', 'echo "::error::Webv3 release $decision. $remedy"\n            # exit 1\n']] })
   fails('ops-10', {
     'build-frontend-webv3.yaml': [['      - name: Record the candidate\n', '      - name: Tag early\n        env:\n          TAG: prod\n        run: docker push "ghcr.io/tadoku/tadoku/frontend-webv3:$TAG"\n      - name: Record the candidate\n']],
   })

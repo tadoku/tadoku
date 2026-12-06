@@ -261,3 +261,63 @@ where state <> 'completed'
     where o.tenant = jobs.tenant
       and o.component = sqlc.narg('component')::text
   ));
+
+-- name: RowSecurityActive :one
+select row_security_active('jobs')::boolean;
+
+-- name: CountJobs :many
+select tenant, task_type, state, count(*) as jobs
+from jobs
+where sqlc.narg('type_filter')::text is null
+  or task_type = sqlc.narg('type_filter')::text
+  or (right(sqlc.narg('type_filter')::text, 1) = '.'
+    and starts_with(task_type, sqlc.narg('type_filter')::text))
+group by tenant, task_type, state
+order by tenant, task_type, state;
+
+-- name: OutstandingJobs :many
+select id, tenant, task_type, state, attempts, next_attempt_at, lease_expires_at,
+  failed_at, last_error, replay_of_id, payload
+from jobs
+where state <> 'completed'
+  and (task_type = sqlc.arg('type_filter')::text
+    or (right(sqlc.arg('type_filter')::text, 1) = '.'
+      and starts_with(task_type, sqlc.arg('type_filter')::text)))
+order by id;
+
+-- name: FindJob :many
+select id, tenant, task_type, state, attempts, next_attempt_at, lease_expires_at,
+  failed_at, last_error, replay_of_id, payload
+from jobs
+where id = sqlc.arg('id')::bigint;
+
+-- name: RetirementBlockers :many
+with recursive lineage as (
+  select id, id as root
+  from jobs
+  where task_type = sqlc.arg('task_type')::text
+    and replay_of_id is null
+  union all
+  select child.id, lineage.root
+  from jobs as child
+  join lineage on child.replay_of_id = lineage.id
+)
+select task.id, task.tenant, task.state, task.last_error
+from jobs as task
+join lineage on lineage.id = task.id
+where task.state in ('pending', 'running')
+  or (task.state = 'failed'
+    and not exists (select 1 from jobs as replay where replay.replay_of_id = task.id)
+    and not exists (
+      select 1
+      from lineage as member
+      join jobs as other on other.id = member.id
+      where member.root = lineage.root
+        and other.state <> 'failed'
+    ))
+order by task.id;
+
+-- name: JobOutcome :one
+select state, coalesce(last_error, '')::text as last_error
+from jobs
+where id = sqlc.arg('id')::bigint;

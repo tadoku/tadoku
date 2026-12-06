@@ -29,10 +29,17 @@ jobs:
       - name: Smoke-test the commands whose help replaced documentation
         run: node --test tools/ci/commands.test.mjs
 
+      - name: Set up Go
+        if: github.event_name == 'pull_request'
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+
       - name: Reject long added Go lines, stray plan, notes or media files and stale TLA+ models
         if: github.event_name == 'pull_request'
         env:
           TLA_UNAFFECTED: ${{ contains(github.event.pull_request.labels.*.name, 'tla-unaffected') }}
+          LEGACY_FIX: ${{ contains(github.event.pull_request.labels.*.name, 'legacy-fix') }}
         run: |
           tools/ci/check_pr_diff_test.sh
           tools/check_test.sh

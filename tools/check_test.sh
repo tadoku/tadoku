@@ -78,7 +78,7 @@ case_ "dev-cli version check" tools/ci/check_dev_cli_version.sh "check_dev_cli_v
 case_ "workflow policy" .github/workflows/x.yaml "actionlint.sh,workflowpolicy_prbranch.test.mjs,node tools/ci/workflowpolicy.mjs" "bazel,pnpm lint"
 case_ "actionlint config" .github/actionlint.yaml "actionlint.sh,node tools/ci/workflowpolicy.mjs" "bazel"
 case_ "workflow policy rules" tools/ci/workflowpolicy.mjs "actionlint.sh,workflowpolicy.test.mjs" "pnpm lint"
-case_ "release gate script" scripts/webv3-release-gate.sh "webv3-release-gate_test.sh,workflowpolicy.mjs" "bazel test"
+case_ "release gate script" scripts/webv3-release-gate.sh "scripts/ops/*_test.sh,workflowpolicy.mjs" "bazel test"
 case_ "frontend file skips workflow policy" frontend/apps/webv3/src/x.tsx "pnpm lint" "actionlint.sh,workflowpolicy"
 
 repo=$(mktemp -d)

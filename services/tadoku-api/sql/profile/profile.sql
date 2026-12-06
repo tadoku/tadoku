@@ -19,6 +19,12 @@ select deletion_locked_at, deleted_at
 from users
 where id = sqlc.arg(id);
 
+-- name: FindDeletedUser :one
+select display_name, deleted_at
+from users
+where id = sqlc.arg(id)
+  and deleted_at is not null;
+
 -- name: LockUser :one
 select deletion_locked_at, deleted_at
 from users
@@ -38,3 +44,18 @@ where id = sqlc.arg(id);
 update users
 set display_name = sqlc.arg(display_name), deleted_at = sqlc.arg(now), updated_at = sqlc.arg(now)
 where id = sqlc.arg(id);
+
+-- name: ListDeletions :many
+select users.id, users.deletion_locked_at, users.deleted_at,
+  jobs.id as job_id, jobs.state as job_state, jobs.attempts as job_attempts,
+  jobs.last_error as job_last_error, jobs.replay_of_id as job_replay_of_id
+from users
+left join jobs
+  on jobs.tenant = users.tenant
+  and jobs.task_type = sqlc.arg('task_type')::text
+  and jobs.payload->>'user_id' = users.id::text
+where users.deletion_locked_at is not null
+  and (sqlc.narg('account_id')::uuid is null
+    or users.id = sqlc.narg('account_id')::uuid)
+  and (users.deleted_at is null or sqlc.narg('account_id')::uuid is not null)
+order by users.deletion_locked_at, users.id, jobs.id;

@@ -1,6 +1,10 @@
 name: webv3-production-canary
 
-# Signed-in journey against next.tadoku.app. See docs/docs/frontend/webv3-production-canary.md.
+# Signed-in journey against the host Webv3 serves for everyone. See docs/docs/frontend/webv3-production-canary.md.
+# It signs in as a dedicated production account, registered on account.tadoku.app, that joins no contest and holds no
+# real activity. Its email and password are the WEBV3_CANARY_EMAIL and WEBV3_CANARY_PASSWORD secrets of the
+# production-canary environment, whose deployment branches are limited to main; set the repository variable
+# WEBV3_CANARY_ENABLED to true once they exist. WEBV3_BASE_URL changes only where scripts/ops/webv3-cutover --help says.
 
 on:
   schedule:
@@ -11,6 +15,10 @@ on:
 
 permissions:
   contents: read
+
+env:
+  WEBV3_BASE_URL: https://next.tadoku.app
+  TADOKU_API_URL: https://tadoku.app/api/internal
 
 concurrency:
   group: webv3-production-canary
@@ -28,17 +36,29 @@ jobs:
     environment:
       name: production-canary
       deployment: false
-    env:
-      WEBV3_BASE_URL: https://next.tadoku.app
-      TADOKU_API_URL: https://tadoku.app/api/internal
     steps:
       # The spec skips, and Playwright exits green, when the credentials are unset.
       - name: Require the canary credentials
         env:
           E2E_READER_EMAIL: ${{ secrets.WEBV3_CANARY_EMAIL }}
           E2E_READER_PASSWORD: ${{ secrets.WEBV3_CANARY_PASSWORD }}
-        run: test -n "$E2E_READER_EMAIL" && test -n "$E2E_READER_PASSWORD"
+        run: |
+          for name in EMAIL PASSWORD; do
+            value=E2E_READER_$name
+            if test -z "${!value}"; then
+              echo "::error::Set the secret WEBV3_CANARY_$name in the production-canary environment."
+              exit 1
+            fi
+          done
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Before the journey, so a host Webv2 serves fails here instead of reporting a Webv3 fault to the alert gauges.
+      # A 5xx or no answer passes, so an outage still reaches the journey and the gauges.
+      - name: Require that Webv3 serves the canary's host
+        run: |
+          if ! scripts/ops/webv3-cutover serves-webv3 "$WEBV3_BASE_URL"; then
+            echo "::error::The canary points at a non-Webv3 host, $WEBV3_BASE_URL; see scripts/ops/webv3-cutover --help."
+            exit 1
+          fi
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.10.0
@@ -110,11 +130,12 @@ jobs:
         if: always()
         env:
           RESULT: ${{ needs.canary.result }}
+          JOURNEY: ${{ needs.canary.outputs.journey || 'not run' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
           EVENT: ${{ github.event_name }}
         run: |
           if test "$RESULT" = success; then state=green severity=info; else state=red severity=critical; fi
-          body="Result: $RESULT. Signed-in journey on next.tadoku.app ($EVENT), workflow revision $GITHUB_SHA."
+          body="Result: $RESULT, journey $JOURNEY. Signed-in journey on $WEBV3_BASE_URL ($EVENT), workflow revision $GITHUB_SHA."
           echo "### Webv3 production canary: $state ($RESULT)" >> "$GITHUB_STEP_SUMMARY"
           jq --null-input --compact-output \
             --arg title "Webv3 production canary $state" \

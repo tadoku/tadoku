@@ -132,15 +132,22 @@ func (s *Service) ListUsers(
 	return &UserList{Users: result, TotalSize: totalSize}, nil
 }
 
-func (s *Service) FindUser(ctx context.Context, userID uuid.UUID, roles RoleLookup) (User, error) {
+func (s *Service) FindUser(ctx context.Context, userID uuid.UUID, roles RoleLookup) (FoundUser, error) {
 	account, err := s.identities.FindAccount(ctx, userID)
+	if errx.KindOf(err) == errx.NotFound {
+		deleted, err := s.repository.FindDeletedUser(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
+		return deleted, nil
+	}
 	if err != nil {
-		return User{}, err
+		return nil, err
 	}
 
 	userRoles, err := roles(ctx, []uuid.UUID{userID})
 	if err != nil {
-		return User{}, errx.NewUnavailableError("find user role", err)
+		return nil, errx.NewUnavailableError("find user role", err)
 	}
 
 	return newUser(account, userRoles[userID]), nil
@@ -215,4 +222,10 @@ func formatAccountCreatedAt(value time.Time) string {
 		return ""
 	}
 	return value.UTC().Format("2006-01-02T15:04:05Z")
+}
+
+// Deletions lists filed account deletions that have not completed, one row per account.delete job, or with account
+// set, that account's deletion whether or not it completed.
+func (s *Service) Deletions(ctx context.Context, account *uuid.UUID) ([]Deletion, error) {
+	return s.repository.ListDeletions(ctx, account)
 }

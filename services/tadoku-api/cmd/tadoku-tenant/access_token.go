@@ -79,7 +79,7 @@ func runAccessToken(ctx context.Context, args []string) error {
 
 	pool, err := postgres.Open(
 		ctx,
-		postgresConfig.WithApplicationName("tadoku-tenant-access-token").URL().Reveal(),
+		postgresConfig.WithApplicationName("tadoku-tenant-access-token").URL(),
 		1,
 	)
 	if err != nil {

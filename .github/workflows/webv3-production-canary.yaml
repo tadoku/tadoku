@@ -5,7 +5,7 @@ name: webv3-production-canary
 # It signs in as a dedicated production account, registered on account.tadoku.app, that joins no contest and holds no
 # real activity. Its email and password are the WEBV3_CANARY_EMAIL and WEBV3_CANARY_PASSWORD secrets of the
 # production-canary environment, whose deployment branches are limited to main; set the repository variable
-# WEBV3_CANARY_ENABLED to true once they exist. WEBV3_BASE_URL changes only where scripts/ops/webv3-cutover --help says.
+# WEBV3_CANARY_ENABLED to true once they exist.
 
 on:
   schedule:
@@ -19,12 +19,6 @@ on:
         type: choice
         options: [read, write]
         default: read
-      host:
-        description: Webv3 host to check; only a read of WEBV3_BASE_URL reports to the alert gauges and Notify
-        type: choice
-        options: [https://next.tadoku.app, https://tadoku.app]
-        # Equal to WEBV3_BASE_URL below, which a default cannot read; change both together.
-        default: https://tadoku.app
 
 permissions:
   contents: read
@@ -64,16 +58,6 @@ jobs:
             fi
           done
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      # Before the journey, so a host Webv2 serves fails here instead of reporting a Webv3 fault to the alert gauges.
-      # A 5xx or no answer passes, so an outage still reaches the journey and the gauges.
-      - name: Require that Webv3 serves the canary's host
-        env:
-          WEBV3_BASE_URL: ${{ inputs.host || env.WEBV3_BASE_URL }}
-        run: |
-          if ! scripts/ops/webv3-cutover serves-webv3 "$WEBV3_BASE_URL"; then
-            echo "::error::The canary points at a non-Webv3 host, $WEBV3_BASE_URL; see scripts/ops/webv3-cutover --help."
-            exit 1
-          fi
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.10.0
@@ -93,7 +77,6 @@ jobs:
         run: pnpm --filter webv3 exec playwright test "$SPEC" --project=chromium --retries=1
         working-directory: frontend
         env:
-          WEBV3_BASE_URL: ${{ inputs.host || env.WEBV3_BASE_URL }}
           SPEC: ${{ inputs.journey == 'write' && 'e2e/production-write-check.spec.ts' || 'e2e/production-canary.spec.ts' }}
           E2E_READER_EMAIL: ${{ secrets.WEBV3_CANARY_EMAIL }}
           E2E_READER_PASSWORD: ${{ secrets.WEBV3_CANARY_PASSWORD }}
@@ -109,7 +92,7 @@ jobs:
   report:
     name: Report the canary result
     needs: canary
-    # Never for the write check. Each step also skips a dispatch to another host; job-level if cannot read env.
+    # Never for the write check.
     if: always() && needs.canary.result != 'skipped' && inputs.journey != 'write'
     # Notify accepts producers only from inside the homelab cluster.
     runs-on: tadoku-ci
@@ -119,9 +102,7 @@ jobs:
       # Before Notify, so a Notify outage cannot hide a red run from the canary alert. Contract:
       # antonve/homelab docs/runbooks/tadoku-web-alerts.md#canary-signal-contract
       - name: Publish green or red to the alert gauges
-        if: >-
-          (needs.canary.outputs.journey == 'success' || needs.canary.outputs.journey == 'failure')
-          && (inputs.host == '' || inputs.host == env.WEBV3_BASE_URL)
+        if: needs.canary.outputs.journey == 'success' || needs.canary.outputs.journey == 'failure'
         env:
           JOURNEY: ${{ needs.canary.outputs.journey }}
         run: |
@@ -147,7 +128,7 @@ jobs:
               --header 'Content-Type: application/json' --data @- \
               http://alloy.monitoring.svc.cluster.local:4318/v1/metrics
       - name: Publish green or red to Notify
-        if: always() && (inputs.host == '' || inputs.host == env.WEBV3_BASE_URL)
+        if: always()
         env:
           RESULT: ${{ needs.canary.result }}
           JOURNEY: ${{ needs.canary.outputs.journey || 'not run' }}

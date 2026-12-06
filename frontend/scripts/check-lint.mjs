@@ -1,6 +1,7 @@
 import { tadokuCases } from './lint-cases-tadoku.mjs'
 import { tadokuClockCases } from './lint-cases-tadoku-clock.mjs'
 import { tadokuDataCases } from './lint-cases-tadoku-data.mjs'
+import { tadokuMoreCases } from './lint-cases-tadoku-more.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -105,6 +106,7 @@ if (!process.argv.includes('--effects')) cases.push(
   ...tadokuCases,
   ...tadokuClockCases,
   ...tadokuDataCases,
+  ...tadokuMoreCases,
   ['apps/webv2/pages', 'next-branches', 'import Head from "next/head"; export default function Page({missing}: {missing:boolean}) { if(missing) return <Head><title>Missing</title></Head>; return <Head><title>Found</title></Head> }', null],
 )
 try {

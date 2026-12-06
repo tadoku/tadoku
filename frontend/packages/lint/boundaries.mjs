@@ -100,6 +100,12 @@ export const noRawApiCall = {
       ImportExpression(node) {
         if (typeof node.source.value === 'string' && httpLibraries.test(node.source.value)) report(node)
       },
+      // `require('node:https')` in a CommonJS file.
+      CallExpression(node) {
+        const [source] = node.arguments
+        if (node.callee.type === 'Identifier' && node.callee.name === 'require' && !isBound(context, node, 'require')
+          && typeof source?.value === 'string' && httpLibraries.test(source.value)) report(node)
+      },
     }
   },
 }
@@ -171,7 +177,9 @@ export const noModuleUrls = {
         visiting.add(current)
         try {
           return (functionReferences(context, current) ?? [])
-            .some(reference => reference.parent.type === 'CallExpression' && reference.parent.callee === reference && atLoad(reference.parent))
+            .some(reference => reference.parent.type === 'CallExpression' && (reference.parent.callee === reference
+              || (reference.parent.arguments.includes(reference) && synchronousCallees.has(calleeName(reference.parent))))
+              && atLoad(reference.parent))
         } finally {
           visiting.delete(current)
         }

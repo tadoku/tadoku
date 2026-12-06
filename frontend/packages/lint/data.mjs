@@ -210,7 +210,7 @@ export const queryKeys = {
       if (node?.type !== 'ObjectExpression' || seen.has(node)) return []
       seen.add(node)
       return node.properties.flatMap(each => each.type === 'SpreadElement' ? filterKeys(each.argument, seen)
-        : propertyName(each.key) === 'queryKey' ? [each.value] : [])
+        : ['queryKey', 'mutationKey'].includes(propertyName(each.key)) ? [each.value] : [])
     }
     const isChanged = type => type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && type.typeName.name === 'Changed'
     const typedFunction = node => {
@@ -246,9 +246,9 @@ export const queryKeys = {
 }
 
 /** The `createServerFn(...)` call a server function chain such as `createServerFn().middleware().handler()` starts with. */
-function serverFnRoot(node) {
+function serverFnRoot(context, node) {
   for (let current = node; current?.type === 'CallExpression'; current = current.callee.object) {
-    if (current.callee.type === 'Identifier') return current.callee.name === 'createServerFn' ? current : undefined
+    if (current.callee.type === 'Identifier') return importedName(context, current.callee) === 'createServerFn' ? current : undefined
     if (current.callee.type !== 'MemberExpression') return undefined
   }
 }
@@ -296,7 +296,7 @@ export const settleMutation = {
     }
     return {
       VariableDeclarator(node) {
-        const method = propertyName(property(serverFnRoot(node.init)?.arguments[0], 'method'))
+        const method = propertyName(property(serverFnRoot(context, node.init)?.arguments[0], 'method'))
         if (node.id.type !== 'Identifier' || !method || method === 'GET') return
         writes.add(node)
         if (node.parent.parent?.type === 'ExportNamedDeclaration') context.report({node, messageId: 'exported'})
@@ -343,7 +343,7 @@ export const serverFnMiddleware = {
     const {first} = context.options[0]
     return {
       CallExpression(node) {
-        if (node.callee.type !== 'Identifier' || node.callee.name !== 'createServerFn') return
+        if (node.callee.type !== 'Identifier' || importedName(context, node.callee) !== 'createServerFn') return
         const member = node.parent
         const chained = member.type === 'MemberExpression' && propertyName(member.property) === 'middleware'
           && member.parent.type === 'CallExpression' && member.parent.arguments[0]?.elements?.[0]

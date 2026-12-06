@@ -28,7 +28,6 @@ func (s *Service) ListUserEvents(ctx context.Context, parameters UserEventsParam
 		return nil, err
 	}
 
-	parameters.PageSize = normalizedPageSize(parameters.PageSize)
 	return s.repository.ListUserEvents(ctx, parameters)
 }
 

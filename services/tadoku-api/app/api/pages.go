@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/pages"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (a *Application) FindPageBySlug(ctx context.Context, namespace, slug string) (*pages.Page, error) {
@@ -32,12 +33,17 @@ func (a *Application) FindPageBySlug(ctx context.Context, namespace, slug string
 	return a.pages.FindPageByID(ctx, namespace, id)
 }
 
-func (a *Application) ListPages(ctx context.Context, namespace string, includeDrafts bool, pageSize, page int) (*pages.PageList, error) {
+func (a *Application) ListPages(
+	ctx context.Context,
+	namespace string,
+	includeDrafts bool,
+	page paging.Page,
+) (*pages.PageList, error) {
 	if err := a.roles.RequireAdmin(ctx); err != nil {
 		return nil, err
 	}
 
-	return a.pages.ListPages(ctx, namespace, includeDrafts, pageSize, page)
+	return a.pages.ListPages(ctx, namespace, includeDrafts, page)
 }
 
 func (a *Application) ListPageNamespaces(ctx context.Context) ([]pages.NamespaceCount, error) {

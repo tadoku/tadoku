@@ -62,6 +62,7 @@ go_library(
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/featureflags",
         "//services/tadoku-api/internal/identity",
+        "//services/tadoku-api/internal/paging",
         "//services/tadoku-api/internal/permissions",
         "//services/tadoku-api/internal/tenant",
         "//services/tadoku-api/internal/timex",

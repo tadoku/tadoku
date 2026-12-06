@@ -109,7 +109,7 @@ func (s *Service) fetch(
 		load,
 		func(scores []score) *page { return pageOf(scores, request) },
 		func(ctx context.Context, key string, version int64) (*page, bool, error) {
-			return s.cache.fetchPage(ctx, key, version, int64(request.offset()), request.PageSize)
+			return s.cache.fetchPage(ctx, key, version, int64(request.Page.Offset32()), request.Page.Size())
 		},
 	)
 	if err != nil {
@@ -173,12 +173,6 @@ func fetchFromPostgres(
 }
 
 func normalize(request Request) Request {
-	if request.PageSize == 0 {
-		request.PageSize = 25
-	}
-	if request.PageSize > 100 {
-		request.PageSize = 100
-	}
 	if request.LanguageCode != nil && *request.LanguageCode == "" {
 		request.LanguageCode = nil
 	}
@@ -200,7 +194,7 @@ func filtered(request Request) bool { return request.LanguageCode != nil || requ
 // pageOf sorts scores into the cache's order and cuts the request's page from them.
 func pageOf(scores []score, request Request) *page {
 	sortBoard(scores)
-	return cutPage(scores, int(request.offset()), request.PageSize)
+	return cutPage(scores, int(request.Page.Offset32()), request.Page.Size())
 }
 
 // memberOf sorts scores into the cache's order and cuts the page holding only userID, or an empty page when userID has

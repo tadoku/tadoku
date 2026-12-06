@@ -98,8 +98,8 @@ func (r *LogsRepository) ListUserLogs(ctx context.Context, parameters UserLogsPa
 
 	rows, err := queries.New(executor).ListLogsForUser(ctx, queries.ListLogsForUserParams{
 		UserID:         postgres.UUID(parameters.UserID),
-		StartFrom:      pageOffset(parameters.PageSize, parameters.Page),
-		PageSize:       int32(parameters.PageSize),
+		StartFrom:      parameters.Page.Offset32(),
+		PageSize:       int32(parameters.Page.Size()),
 		IncludeDeleted: parameters.IncludeDeleted,
 		CreatedOn:      postgres.NullableDate(parameters.CreatedOn),
 	})
@@ -131,7 +131,7 @@ func (r *LogsRepository) ListUserLogs(ctx context.Context, parameters UserLogsPa
 			},
 		})
 	}
-	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, result.TotalSize)
+	result.NextPageToken = parameters.Page.NextToken(result.TotalSize)
 	return result, nil
 }
 
@@ -147,8 +147,8 @@ func (r *LogsRepository) ListContestLogs(ctx context.Context, parameters Contest
 		LanguageCodes:  filters.languageCodes,
 		ActivityIds:    filters.activityIDs,
 		Tags:           filters.tags,
-		StartFrom:      pageOffset(parameters.PageSize, parameters.Page),
-		PageSize:       int32(parameters.PageSize),
+		StartFrom:      parameters.Page.Offset32(),
+		PageSize:       int32(parameters.Page.Size()),
 		IncludeDeleted: parameters.IncludeDeleted,
 		ContestID:      postgres.UUID(parameters.ContestID),
 	})
@@ -181,7 +181,7 @@ func (r *LogsRepository) ListContestLogs(ctx context.Context, parameters Contest
 			},
 		})
 	}
-	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, result.TotalSize)
+	result.NextPageToken = parameters.Page.NextToken(result.TotalSize)
 	return result, nil
 }
 

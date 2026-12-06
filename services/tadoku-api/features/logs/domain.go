@@ -12,6 +12,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 type ConfigurationOptions struct {
@@ -212,8 +213,7 @@ type UserLogsParameters struct {
 	UserID         uuid.UUID
 	CreatedOn      *time.Time
 	IncludeDeleted bool
-	PageSize       int
-	Page           int
+	Page           paging.Page
 }
 
 type ContestLogsParameters struct {
@@ -221,8 +221,7 @@ type ContestLogsParameters struct {
 	UserID         *uuid.UUID
 	Filters        Filters
 	IncludeDeleted bool
-	PageSize       int
-	Page           int
+	Page           paging.Page
 }
 
 // Filters selects logs matching any of the values of each non-empty field, and
@@ -309,48 +308,6 @@ type LogList struct {
 	Logs          []Log
 	TotalSize     int
 	NextPageToken string
-}
-
-func (p UserLogsParameters) Validate() error {
-	return validatePage(p.PageSize, p.Page)
-}
-
-func (p ContestLogsParameters) Validate() error {
-	if err := p.Filters.Validate(); err != nil {
-		return err
-	}
-	return validatePage(p.PageSize, p.Page)
-}
-
-func validatePage(pageSize, page int) error {
-	if pageSize < 0 {
-		return errx.NewInvalidInputError("page_size must not be negative")
-	}
-	if page < 0 {
-		return errx.NewInvalidInputError("page must not be negative")
-	}
-	return nil
-}
-
-func normalizedPageSize(pageSize int) int {
-	if pageSize == 0 {
-		return 50
-	}
-	return min(pageSize, 100)
-}
-
-func pageOffset(pageSize, page int) int32 {
-	if pageSize > 0 && page > math.MaxInt32/pageSize {
-		return math.MaxInt32
-	}
-	return int32(page * pageSize)
-}
-
-func nextPageToken(pageSize, page, total int) string {
-	if int64(pageOffset(pageSize, page))+int64(pageSize) < int64(total) {
-		return fmt.Sprint(page + 1)
-	}
-	return ""
 }
 
 func unitName(activityID int32, key, languageCode string) string {

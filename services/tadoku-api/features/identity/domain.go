@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/mail"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 var (
@@ -123,9 +124,8 @@ type AccountPage struct {
 }
 
 type ListSignIns struct {
-	UserID   uuid.UUID
-	PageSize int
-	Page     int
+	UserID uuid.UUID
+	Page   paging.Page
 }
 type SignInPage struct {
 	SignIns       []SignIn

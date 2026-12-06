@@ -8,14 +8,15 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
-func (a *Application) ListUsers(ctx context.Context, pageSize, page int, query string) (*profile.UserList, error) {
+func (a *Application) ListUsers(ctx context.Context, page paging.Page, query string) (*profile.UserList, error) {
 	if err := a.roles.RequireAdmin(ctx); err != nil {
 		return nil, err
 	}
 
-	return a.profile.ListUsers(ctx, pageSize, page, query, a.roleNames)
+	return a.profile.ListUsers(ctx, page, query, a.roleNames)
 }
 
 type FoundUser = profile.FoundUser

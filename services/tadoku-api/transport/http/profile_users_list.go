@@ -4,24 +4,24 @@ import (
 	"context"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (s *server) ProfileUsersList(
 	ctx context.Context,
 	request openapi.ProfileUsersListRequestObject,
 ) (openapi.ProfileUsersListResponseObject, error) {
-	pageSize, page, query := 0, 0, ""
-	if request.Params.PageSize != nil {
-		pageSize = *request.Params.PageSize
+	page, err := paging.Parse(request.Params.PageSize, request.Params.Page, 20, 100)
+	if err != nil {
+		return nil, err
 	}
-	if request.Params.Page != nil {
-		page = *request.Params.Page
-	}
+
+	query := ""
 	if request.Params.Query != nil {
 		query = *request.Params.Query
 	}
 
-	result, err := s.application.ListUsers(ctx, pageSize, page, query)
+	result, err := s.application.ListUsers(ctx, page, query)
 	if err != nil {
 		s.logOperationError(ctx, "list users", err)
 		return nil, err

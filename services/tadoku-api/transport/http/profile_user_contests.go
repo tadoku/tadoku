@@ -8,13 +8,18 @@ import (
 	openapiTypes "github.com/oapi-codegen/runtime/types"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (s *server) ProfileUserContestsParticipating(
 	ctx context.Context,
 	request openapi.ProfileUserContestsParticipatingRequestObject,
 ) (openapi.ProfileUserContestsParticipatingResponseObject, error) {
-	parameters := userContestsParameters(request.Id, request.Params.PageSize, request.Params.Page)
+	parameters, err := userContestsParameters(request.Id, request.Params.PageSize, request.Params.Page, 20)
+	if err != nil {
+		return nil, err
+	}
+
 	page, err := s.application.ListUserParticipatingContests(ctx, parameters)
 	if err != nil {
 		s.logOperationError(ctx, "list user participating contests", err)
@@ -55,7 +60,11 @@ func (s *server) ProfileUserContestsOrganizing(
 	ctx context.Context,
 	request openapi.ProfileUserContestsOrganizingRequestObject,
 ) (openapi.ProfileUserContestsOrganizingResponseObject, error) {
-	parameters := userContestsParameters(request.Id, request.Params.PageSize, request.Params.Page)
+	parameters, err := userContestsParameters(request.Id, request.Params.PageSize, request.Params.Page, 100)
+	if err != nil {
+		return nil, err
+	}
+
 	page, err := s.application.ListUserOrganizedContests(ctx, parameters)
 	if err != nil {
 		s.logOperationError(ctx, "list user organized contests", err)
@@ -83,15 +92,12 @@ func (s *server) ProfileUserContestsOrganizing(
 	}, nil
 }
 
-func userContestsParameters(userID uuid.UUID, pageSize, page *int) api.UserContestsParameters {
-	parameters := api.UserContestsParameters{UserID: userID}
-	if pageSize != nil {
-		parameters.PageSize = *pageSize
+func userContestsParameters(userID uuid.UUID, pageSize, page *int, maxSize int) (api.UserContestsParameters, error) {
+	parsed, err := paging.Parse(pageSize, page, 20, maxSize)
+	if err != nil {
+		return api.UserContestsParameters{}, err
 	}
-	if page != nil {
-		parameters.Page = *page
-	}
-	return parameters
+	return api.UserContestsParameters{UserID: userID, Page: parsed}, nil
 }
 
 func userContestCountsResponse(counts api.UserContestCounts) openapi.ProfileUserContestCounts {

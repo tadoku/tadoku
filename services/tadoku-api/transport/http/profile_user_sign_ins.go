@@ -6,19 +6,19 @@ import (
 	"github.com/oapi-codegen/nullable"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (s *server) ProfileUserSignInsList(
 	ctx context.Context,
 	request openapi.ProfileUserSignInsListRequestObject,
 ) (openapi.ProfileUserSignInsListResponseObject, error) {
-	query := api.IdentityListSignIns{UserID: request.Id}
-	if request.Params.PageSize != nil {
-		query.PageSize = *request.Params.PageSize
+	listPage, err := paging.Parse(request.Params.PageSize, request.Params.Page, 20, 100)
+	if err != nil {
+		return nil, err
 	}
-	if request.Params.Page != nil {
-		query.Page = *request.Params.Page
-	}
+
+	query := api.IdentityListSignIns{UserID: request.Id, Page: listPage}
 
 	page, err := s.application.ListUserSignIns(ctx, query)
 	if err != nil {

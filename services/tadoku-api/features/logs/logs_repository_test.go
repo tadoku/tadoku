@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 )
@@ -42,6 +43,16 @@ func newTestLogsRepository(t *testing.T) (*LogsRepository, *testpostgres.Databas
 	}
 
 	return NewLogsRepository(db.Pool), db
+}
+
+func testPage(t *testing.T, size, number int) paging.Page {
+	t.Helper()
+
+	page, err := paging.Parse(&size, &number, size, size)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return page
 }
 
 func createDurationLog(t *testing.T, repository *LogsRepository, id, userID uuid.UUID, createdAt time.Time) {
@@ -265,8 +276,7 @@ func TestLogsRepositoryListUserLogsPaging(t *testing.T) {
 			list, err := repository.ListUserLogs(tenantCtx, UserLogsParameters{
 				UserID:         testUserID,
 				IncludeDeleted: tt.includeDeleted,
-				PageSize:       2,
-				Page:           tt.page,
+				Page:           testPage(t, 2, tt.page),
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -393,8 +403,7 @@ func TestLogsRepositoryContestLogs(t *testing.T) {
 				ContestID:      contestID,
 				UserID:         tt.userID,
 				IncludeDeleted: tt.includeDeleted,
-				PageSize:       2,
-				Page:           tt.page,
+				Page:           testPage(t, 2, tt.page),
 			})
 			if err != nil {
 				t.Fatal(err)

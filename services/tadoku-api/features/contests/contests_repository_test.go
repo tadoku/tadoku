@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestwindow"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 )
@@ -60,7 +61,7 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 	repository := NewContestsRepository(db.Pool)
 	parameters := ListParameters{
 		Official: true,
-		PageSize: 10,
+		Page:     testPage(t, 10, 0),
 	}
 	items, total, err := repository.ListContests(tenantCtx, parameters, publicContests{})
 	if err != nil {
@@ -70,7 +71,7 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 		t.Errorf("public list=%+v total=%d, want one visible contest and the orphan excluded", items, total)
 	}
 
-	parameters.Page = 1
+	parameters.Page = testPage(t, 10, 1)
 	items, total, err = repository.ListContests(tenantCtx, parameters, publicContests{})
 	if err != nil {
 		t.Fatal(err)
@@ -83,7 +84,7 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 		tenantCtx,
 		ListParameters{
 			Official: false,
-			PageSize: 10,
+			Page:     testPage(t, 10, 0),
 		},
 		publicContests{},
 	)
@@ -98,7 +99,7 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 		tenantCtx,
 		ListParameters{
 			Official: false,
-			PageSize: 10,
+			Page:     testPage(t, 10, 0),
 		},
 		nil,
 	)
@@ -115,7 +116,7 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 		ListParameters{
 			UserID:   &orphanOwnerID,
 			Official: true,
-			PageSize: 10,
+			Page:     testPage(t, 10, 0),
 		},
 		publicContests{},
 	)
@@ -131,7 +132,7 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 	parameters = ListParameters{
 		UserID:   &ownerID,
 		Official: false,
-		PageSize: 10,
+		Page:     testPage(t, 10, 0),
 	}
 	items, total, err = repository.ListContests(tenantCtx, parameters, publicAndOwnContests{ownerID: ownerID})
 	if err != nil {
@@ -163,7 +164,7 @@ func TestContestsRepositoryDiscoveryQueries(t *testing.T) {
 		ListParameters{
 			UserID:   &missingOwnerID,
 			Official: false,
-			PageSize: 10,
+			Page:     testPage(t, 10, 0),
 		},
 		allContests{},
 	)
@@ -504,4 +505,14 @@ func TestContestsRepositoryRegistrationPersistenceAndTransaction(t *testing.T) {
 	if !reflect.DeepEqual(registration.LanguageCodes, []string{"jpn"}) {
 		t.Errorf("updated language codes=%+v", registration.LanguageCodes)
 	}
+}
+
+func testPage(t *testing.T, size, number int) paging.Page {
+	t.Helper()
+
+	page, err := paging.Parse(&size, &number, size, size)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return page
 }

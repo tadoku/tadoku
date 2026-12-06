@@ -33,6 +33,7 @@ go_library(
         "//services/tadoku-api/generated/sqlc/identity/reads",
         "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/internal/errx",
+        "//services/tadoku-api/internal/paging",
         "//services/tadoku-api/internal/tenant",
         "//services/tadoku-api/internal/timex",
         "//services/tadoku-api/internal/uuidx",

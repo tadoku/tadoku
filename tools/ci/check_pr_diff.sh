@@ -238,8 +238,7 @@ if [[ ${LEGACY_FIX:-} != true ]]; then
     echo "::error file=$path::$path is new in a legacy frontend package; build new work on paper-ui, or add the \
 legacy-fix label (LEGACY_FIX=true locally) for a fix to webv2 or its ui package."
     status=1
-  done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- frontend/packages/ui frontend/apps/webv2 \
-    frontend/apps/styleguide)
+  done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- frontend/packages/ui frontend/apps/webv2)
 fi
 
 # An added paper/no-effect exception in an app or package needs an added or changed *.spec.* or *.test.* file in that

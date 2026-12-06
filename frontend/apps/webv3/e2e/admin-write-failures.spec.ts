@@ -109,7 +109,7 @@ test('an announcement\'s save and delete name an outage and a lost admin session
   await content.click()
   await page.keyboard.insertText('Kept through failures')
 
-  await failTwiceThenRetry(page, 'announcement-save', page.getByRole('alert'), 'The announcement couldn’t be saved. Your changes are still here; try again.', async () => {
+  await failTwiceThenRetry(page, 'announcement-save', page.getByRole('alert'), 'Couldn’t reach the API. Your changes are still here.', async () => {
     await pageInspector(page).getByRole('button', { name: 'Create announcement' }).click()
   })
   await expect(page).toHaveURL(/\/admin\/announcements\/tadoku\/[0-9a-f-]{36}$/)

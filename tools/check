@@ -74,7 +74,7 @@ run tools/ci/check_dev_cli_version.sh
 run tools/ci/check_fixture_tokens.py
 run tools/ci/check_api_compat.sh "$base"
 run node --test tools/ci/commands.test.mjs
-if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$|/feature-flags/registry\.gen\.ts$'; then
+if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$'; then
   run scripts/generate-feature-flags_test.sh
   run python3 scripts/generate-feature-flags.py --check
 fi

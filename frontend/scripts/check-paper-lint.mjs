@@ -34,7 +34,6 @@ const cases = [
   ['conditional classes', 'import {Button,cn} from "paper-ui"; export const Example = ({wide}: {wide:boolean}) => <Button className={cn("mt-4", wide && "w-full")}>Save</Button>', null],
   ['theme tokens', 'export const Example = () => <div className="p-card-pad bg-paper border-edge border-b-edge stroke-hairline outline-ring outline-offset-ring decoration-hairline hover:decoration-hover" />', null],
   ['token scales', 'export const Example = () => <div className="z-lift z-header opacity-faded opacity-0 hover:opacity-100 rotate-flip stroke-ring scale-press" />', null],
-  ['legacy scope', 'export const Example = () => <div className="flex-cols hovr:flex bg-red-500" />', null, 'apps/webv2'],
   ['paper part name', 'export const Example = () => <div className="paper-button" />', 'no-unknown-classes'],
   ['test hook', 'export const Example = () => <div className="settings-row__value" />', null],
   ['header spacing', 'import {PageHeader} from "paper-ui"; export const Example = () => <PageHeader title="T" className="p-4" />', 'no-restyle'],
@@ -44,11 +43,9 @@ const cases = [
   ['pattern placement', 'import {EmptyState,PageHeader,Pagination,SectionHeading} from "paper-ui"; export const Example = () => <><PageHeader title="T" className="mb-5 lg:col-span-2" classNames={{ text: "grid grid-cols-icon-content gap-x-4 gap-y-0.5", title: "text-section leading-section" }} /><SectionHeading className="mt-8">T</SectionHeading><EmptyState title="T" className="mx-auto max-w-article" /><Pagination page={1} pageCount={2} className="justify-self-end" /></>', null],
 ]
 try {
-  for (const [name, source, rule, relativeApp = 'apps/authv2'] of cases) {
-    const caseApp = resolve(fixture, relativeApp)
-    mkdirSync(resolve(caseApp, 'src'), {recursive: true})
-    writeFileSync(resolve(caseApp, 'src/probe.tsx'), source)
-    const result = spawnSync(resolve(root, 'node_modules/.bin/tadoku-lint'), ['src/probe.tsx', '--format', 'json'], {cwd: caseApp, encoding: 'utf8'})
+  for (const [name, source, rule] of cases) {
+    writeFileSync(resolve(app, 'src/probe.tsx'), source)
+    const result = spawnSync(resolve(root, 'node_modules/.bin/tadoku-lint'), ['src/probe.tsx', '--format', 'json'], {cwd: app, encoding: 'utf8'})
     assert.equal(result.error, undefined)
     assert.doesNotMatch(result.stderr, /fallback|grammar bundled|could not be built|no stylesheet/i, result.stderr)
     const diagnostics = JSON.parse(result.stdout).diagnostics

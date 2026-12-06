@@ -13,7 +13,6 @@ import { classCases } from './lint-cases-classes.mjs'
 import { cleanupCases } from './lint-cases-cleanup.mjs'
 import { moreCleanupCases } from './lint-cases-cleanup-more.mjs'
 import { effectCases } from './lint-cases-effects.mjs'
-import { legacyCases } from './lint-cases-legacy.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
@@ -111,40 +110,34 @@ if (!process.argv.includes('--effects')) cases.push(
   ['packages/api-client/src/generated', 'generated', 'export const broken: any = missing()', null],
   ['packages/api-client/src', 'handwritten', 'export const broken: any = 1', 'no-explicit-any'],
   ['apps/authv2/src/nested', 'routeTree.gen', 'export const broken: any = missing()', null, 'routeTree.gen.ts'],
-  ['apps/webv2/pages', 'next-document', 'import {Html, Head} from "next/document"; export default function Document() { return <Html><Head/><Head/></Html> }', 'no-duplicate-head', '_document.tsx'],
   ['apps/webv3/src', 'catch-nothing', 'export const run = (p: Promise<void>) => p.catch(() => {})', 'tadoku/no-swallowed-errors'],
   ['apps/webv3/src', 'catch-undefined', 'export const run = (p: Promise<number>) => p.catch(() => undefined)', 'tadoku/no-swallowed-errors'],
   ['apps/webv3/src', 'catch-null', 'export const run = (p: Promise<number>) => p.catch(function () { return null })', 'tadoku/no-swallowed-errors'],
   ['apps/webv3/src', 'catch-object', 'export const run = (p: Promise<object>) => p.catch(async error => ({}))', 'tadoku/no-swallowed-errors'],
-  ['apps/webv2/app', 'catch-return', 'export const run = (p: Promise<void>) => p.catch(() => { return })', 'tadoku/no-swallowed-errors'],
+  ['apps/webv3/src', 'catch-return', 'export const run = (p: Promise<void>) => p.catch(() => { return })', 'tadoku/no-swallowed-errors'],
   ['apps/webv3/src', 'catch-handled', 'export const run = (p: Promise<number>, report: (error: unknown) => void) => p.catch(error => report(error))', null],
   ['apps/webv3/src', 'catch-explained', 'export const run = (p: Promise<number>) =>\n// oxlint-disable-next-line tadoku/no-swallowed-errors -- The caller renders an unavailable state for undefined.\n  p.catch(() => undefined)', 'lint-directives'],
   ['apps/webv3/src', 'catch-disabled-file', '/* oxlint-disable tadoku/no-swallowed-errors -- Nothing here matters enough to report. */\nexport const run = (p: Promise<number>) => p.catch(() => undefined)', 'lint-directives'],
   ['apps/webv3/src', 'catch-unexplained', 'export const run = (p: Promise<number>) =>\n// oxlint-disable-next-line tadoku/no-swallowed-errors\n  p.catch(() => undefined)', 'lint-directives'],
   ['apps/webv3/src', 'catch-test', 'export const run = (p: Promise<void>) => p.catch(() => {})', null, 'lint-acceptance.test.ts'],
-  ['apps/webv2/app', 'empty-catch', 'export const read = () => { try { return localStorage.getItem("x") } catch {} }', 'tadoku/no-swallowed-errors'],
-  ['packages/ui', 'empty-catch-ui', 'export const read = () => { try { return localStorage.getItem("x") } catch (error) {} }', 'tadoku/no-swallowed-errors'],
+  ['apps/webv3/src', 'empty-catch', 'export const read = () => { try { return localStorage.getItem("x") } catch {} }', 'tadoku/no-swallowed-errors'],
+  ['apps/authv2/src', 'empty-catch-binding', 'export const read = () => { try { return localStorage.getItem("x") } catch (error) {} }', 'tadoku/no-swallowed-errors'],
   ['apps/authv2/src', 'commented-catch', 'export const read = () => { try { return localStorage.getItem("x") } catch { /* storage may be blocked */ } }', 'tadoku/no-swallowed-errors'],
-  ['apps/webv2/app', 'logged-catch', 'export const read = () => { try { return localStorage.getItem("x") } catch (error) { console.warn(error) } }', 'tadoku/no-swallowed-errors'],
+  ['apps/webv3/src', 'logged-catch', 'export const read = () => { try { return localStorage.getItem("x") } catch (error) { console.warn(error) } }', 'tadoku/no-swallowed-errors'],
   ['apps/webv3/src', 'logged-promise', 'export const run = (p: Promise<void>) => p.catch(error => console.error(error))', 'tadoku/no-swallowed-errors'],
   ['apps/webv3/src', 'then-rejected', 'export const run = (p: Promise<number>) => p.then(value => value, () => undefined)', 'tadoku/no-swallowed-errors'],
   ['apps/webv3/src', 'then-handled', 'export const run = (p: Promise<number>) => p.then(value => ({ok: true, value}), (failure: unknown) => ({ok: false, failure}))', null],
-  ['apps/webv2/app', 'bare-return-catch', 'export const run = (save: () => void) => { try { save() } catch { return } }', 'tadoku/no-swallowed-errors'],
-  ['apps/webv2/app', 'handled-catch', 'export const read = (tell: (message: string) => void) => { try { return localStorage.getItem("x") } catch { tell("We could not read that."); return null } }', null],
+  ['apps/webv3/src', 'bare-return-catch', 'export const run = (save: () => void) => { try { save() } catch { return } }', 'tadoku/no-swallowed-errors'],
+  ['apps/webv3/src', 'handled-catch', 'export const read = (tell: (message: string) => void) => { try { return localStorage.getItem("x") } catch { tell("We could not read that."); return null } }', null],
   ['apps/webv3/src/lib', 'env-outside-reader', 'export const api = process.env.TADOKU_API_URL', 'no-process-env'],
   ['apps/webv3/src/lib', 'env-in-reader', 'export const api = process.env.TADOKU_API_URL', null, 'urls.server.ts'],
-  ['apps/webv2/app', 'webv2-env-outside-reader', 'export const home = process.env.NEXT_PUBLIC_HOME_URL', 'no-process-env'],
-  ['packages/ui/components', 'ui-env-outside-reader', 'export const webv3 = process.env.WEBV3_URL', 'no-process-env'],
-  ['packages/ui', 'ui-env-in-reader', 'export const webv3 = process.env.WEBV3_URL', null, 'app-urls.tsx'],
   ['apps/webv3/e2e', 'e2e-env-outside-reader', 'export const base = process.env.WEBV3_BASE_URL', 'no-process-env', 'spec-helper.ts'],
   ['apps/webv3/e2e', 'e2e-env-in-reader', 'export const base = process.env.WEBV3_BASE_URL', null, 'env.ts'],
-  ['apps/webv2/app', 'empty-block', 'export const run = (ready: boolean) => { if (ready) {} }', 'no-empty'],
+  ['apps/webv3/src', 'empty-block', 'export const run = (ready: boolean) => { if (ready) {} }', 'no-empty'],
   ...tadokuCases,
   ...tadokuClockCases,
   ...tadokuDataCases,
   ...tadokuMoreCases,
-  ...legacyCases,
-  ['apps/webv2/pages', 'next-branches', 'import Head from "next/head"; export default function Page({missing}: {missing:boolean}) { if(missing) return <Head><title>Missing</title></Head>; return <Head><title>Found</title></Head> }', null, 'index.tsx'],
 )
 try {
   for (const [directory, name, source, rule, filename] of cases) {

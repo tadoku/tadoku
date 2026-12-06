@@ -28,7 +28,7 @@ export async function expectDeletedUserReadOnly(page: Page, adminContext: Browse
   await expect(tabs.getByRole('link')).toHaveText(['Contests', 'Sign-ins', 'Audit log'])
   await tabs.getByRole('link', { name: 'Sign-ins', exact: true }).click()
   await expect(tabs.getByRole('link')).toHaveText(['Sign-ins', 'Audit log'])
-  await expect(page.getByRole('region', { name: 'Sign-ins' }).getByText('Registration').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Sign-ins' }).getByText('Registration').filter({ visible: true }).first()).toBeVisible()
   await tabs.getByRole('link', { name: 'Audit log', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Audit log' }).getByText(reason)).toBeVisible()
 

@@ -145,7 +145,8 @@ test('the Contests tab’s Organizing filter lists a user’s own contests and k
 test('the Contests tab shows three loading rows under unnumbered filters, then an inline error whose Try again reads the contests', async ({ adminContext, readerContext }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
   const id = await accountId(readerContext)
-  const page = await openTab(adminContext, `/admin/users/${id}`, 1280)
+  // Contests opens by default, so the page starts on another tab for the click to start the read.
+  const page = await openTab(adminContext, `/admin/users/${id}/sign-ins`, 1280)
 
   // The tab's read is the server function call that carries the user's ID and the filter.
   const contestsRead = (url: URL) => url.pathname.includes('/_serverFn/') && decodeURIComponent(url.search).includes(id)
@@ -179,7 +180,7 @@ test('a refused Contests read closes the admin pages once the session is no long
   const context = await browser.newContext({ baseURL: webv3 })
   await context.addCookies(adminCookies)
   const id = await accountId(context)
-  const page = await openTab(context, `/admin/users/${id}`, 1280)
+  const page = await openTab(context, `/admin/users/${id}/sign-ins`, 1280)
 
   // The first read fails, so the tab offers Try again; by then Dev Reader is signed in instead.
   const contestsRead = (url: URL) => url.pathname.includes('/_serverFn/') && decodeURIComponent(url.search).includes('participating')

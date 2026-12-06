@@ -62,6 +62,14 @@ cat >"$STUB/sites.json" <<EOF
   "subtree": {"/robots.txt": {"status": 200, "body": "User-agent: *\nDisallow: /\nAllow: /pages/\n"}},
   "reopened": {"/robots.txt": {"status": 200, "body": "User-agent: *\nDisallow: /\nAllow: /\n"}},
   "botonly": {"/robots.txt": {"status": 200, "body": "User-agent: ExampleBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n"}},
+  "enforced": {
+    "/": {"status": 200,
+      "headers": {"Content-Security-Policy": "default-src 'self'", "X-Content-Type-Options": "nosniff"},
+      "body": "<link rel=\"canonical\" href=\"{origin}/\" nonce=\"n\"/>"},
+    "/robots.txt": {"status": 200, "body": "User-agent: *\nAllow: /\n"},
+    "/healthz": {"status": 200},
+    "/api/internal/immersion/contests/configuration-options": {"status": 200}
+  },
   "webv2": {"/": {"status": 200, "body": "<html>Webv2</html>"}},
   "account": {"/login": {"status": 200}},
   "outage": {"/": {"status": 503}},
@@ -71,7 +79,7 @@ EOF
 coproc SERVER { exec python3 "$data/server.py" "$STUB/sites.json"; }
 server=$SERVER_PID
 declare -A site
-for _ in 1 2 3 4 5 6 7 8 9 10 11; do
+for _ in $(seq "$(jq length "$STUB/sites.json")"); do
   IFS='=' read -r name origin <&"${SERVER[0]}"
   site[$name]=$origin
 done
@@ -96,9 +104,14 @@ tool=$root/scripts/ops/webv3-cutover
 
 check "--help prints the host switch and the rollback" prints 'check-admission webv2' "$tool" --help
 check "--help names the canary's gate between rollback PRs" prints 'canary-idle' "$tool" --help
+# The D31 rollback recreated frontend-webv2, so the route created first is no longer Webv2's.
+check "--help says the older admitted route wins" \
+  prints 'the older admitted route on https-apex wins; check creationTimestamp' "$tool" --help
 check "an unknown command prints usage and fails" says 'Usage:' "$tool" switch
 
 check "serves-webv3 accepts Webv3" prints 'is served by Webv3' "$tool" serves-webv3 "${site[next]}/"
+check "serves-webv3 accepts Webv3's enforcing Content-Security-Policy" prints 'is served by Webv3' \
+  "$tool" serves-webv3 "${site[enforced]}"
 check "serves-webv3 refuses a host that answers 404" says 'not served by Webv3' "$tool" serves-webv3 "${site[account]}"
 check "serves-webv3 refuses Webv2" says 'not served by Webv3' "$tool" serves-webv3 "${site[webv2]}"
 # An outage carries no header either; it must reach the journey so the alert gauges see it.
@@ -110,6 +123,8 @@ check "serves-webv3 judges one answer, not a 503 then a 200" prints 'does not an
 check "serves-webv3 needs a URL" says 'takes a URL' "$tool" serves-webv3
 
 check "verify passes once the apex serves Webv3" prints 'ok    an /api/internal read answers 200' "$tool" verify
+check "verify passes an apex with Webv3's enforcing Content-Security-Policy" \
+  prints "ok    ${site[enforced]}/ sends Webv3's Content-Security-Policy" with_apex "${site[enforced]}" "$tool" verify
 check "verify ignores a robots.txt that answers 404" says "FAIL  ${site[missing]}/robots.txt disallows /" \
   env WEBV3_CUTOVER_NEXT="${site[missing]}" "$tool" verify
 # Through an HTTPS proxy curl prints the proxy's CONNECT answer first; only the origin's response counts.
@@ -134,32 +149,47 @@ check "verify reads Allow: / in the * group as crawlable" says "FAIL  ${site[reo
 check "verify fails when next is indexable" says 'robots.txt disallows /' \
   env WEBV3_CUTOVER_NEXT="${site[webv3]}" "$tool" verify
 
-# route <app> <generation> <gateway> <observed generation> <ResolvedRefs status>
+# route <route> <generation> <gateway> <observed generation> <ResolvedRefs status> [sectionName, https-apex]
 # A same-named Gateway in another namespace admits every route; only tdk-prod-gateway's counts.
 route() {
-  jq -n --argjson g "$2" --arg gw "$3" --argjson o "$4" --arg r "$5" '{metadata: {generation: $g}, status: {parents: [
+  jq -n --argjson g "$2" --arg gw "$3" --argjson o "$4" --arg r "$5" --arg s "${6:-https-apex}" \
+    '{metadata: {generation: $g}, status: {parents: [
     {parentRef: {name: "tadoku", namespace: "elsewhere", sectionName: "https-apex"},
       conditions: [{type: "Accepted", status: "True", observedGeneration: $g},
       {type: "ResolvedRefs", status: "True", observedGeneration: $g}]},
-    {parentRef: {name: $gw, namespace: "tdk-prod-gateway", sectionName: "https-apex"},
+    {parentRef: {name: $gw, namespace: "tdk-prod-gateway", sectionName: $s},
       conditions: [{type: "Accepted", status: "True", observedGeneration: $o}]},
-    {parentRef: {name: $gw, namespace: "tdk-prod-gateway", sectionName: "https-apex"},
-      conditions: [{type: "ResolvedRefs", status: $r, observedGeneration: $o}]}]}}' >"$STUB/httproute-frontend-$1"
+    {parentRef: {name: $gw, namespace: "tdk-prod-gateway", sectionName: $s},
+      conditions: [{type: "ResolvedRefs", status: $r, observedGeneration: $o}]}]}}' >"$STUB/httproute-$1"
 }
-route webv3 2 tadoku 2 True
+# one_parent <route>: both conditions on one status parent.
+one_parent() {
+  jq '.status.parents[1].conditions += .status.parents[2].conditions | del(.status.parents[2])' \
+    "$STUB/httproute-$1" >"$STUB/route" && mv "$STUB/route" "$STUB/httproute-$1"
+}
+route frontend-webv3 2 tadoku 2 True
 check "check-admission needs both conditions on one parent" says 'not admitted' "$tool" check-admission webv3
-jq '.status.parents[1].conditions += .status.parents[2].conditions | del(.status.parents[2])' \
-  "$STUB/httproute-frontend-webv3" >"$STUB/route" && mv "$STUB/route" "$STUB/httproute-frontend-webv3"
+one_parent frontend-webv3
 check "check-admission passes an admitted route" prints 'ResolvedRefs=True' "$tool" check-admission webv3
-route webv2 2 tadoku 2 False
+route www-redirect 1 tadoku 1 True https-www
+one_parent www-redirect
+check "check-admission takes <namespace>/<route> <sectionName>" prints 'ResolvedRefs=True' \
+  "$tool" check-admission tdk-prod-gateway/www-redirect https-www
+check "check-admission reads the route in the named namespace" \
+  grep -qx 'kubectl -n tdk-prod-gateway get httproute www-redirect -o json' "$STUB/calls"
+check "check-admission reads only the named listener" says 'www-redirect is not admitted on https-apex' \
+  "$tool" check-admission tdk-prod-gateway/www-redirect https-apex
+check "check-admission needs a sectionName with a route" says 'takes webv3, webv2 or' \
+  "$tool" check-admission tdk-prod-gateway/www-redirect
+route frontend-webv2 2 tadoku 2 False
 check "check-admission refuses unresolved refs" says 'not admitted on https-apex' "$tool" check-admission webv2
-route webv2 3 tadoku 2 True
+route frontend-webv2 3 tadoku 2 True
 check "check-admission refuses conditions from an earlier generation" says 'not admitted' "$tool" check-admission webv2
-route webv2 2 other-gateway 2 True
+route frontend-webv2 2 other-gateway 2 True
 check "check-admission reads only Gateway tadoku's listener" says 'not admitted' "$tool" check-admission webv2
 rm "$STUB/httproute-frontend-webv2"
 check "check-admission refuses a missing route" says 'NotFound' "$tool" check-admission webv2
-check "check-admission takes only webv3 or webv2" says 'takes webv3 or webv2' "$tool" check-admission webv1
+check "check-admission takes only webv3, webv2 or a route" says 'takes webv3, webv2 or' "$tool" check-admission webv1
 
 echo new >"$STUB/main-sha"
 echo '[{"databaseId": 1, "event": "schedule", "status": "completed", "headSha": "old"},

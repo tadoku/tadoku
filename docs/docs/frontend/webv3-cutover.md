@@ -38,6 +38,11 @@ fastest way to send accounts back to Webv2 in a rollback.
 
 ## Host switch
 
+- **Route order.** While both HTTPRoutes are attached to `tadoku.app`, Envoy
+  Gateway sends its traffic to the older admitted route on `https-apex`;
+  compare their `creationTimestamp`. D31 was a rollback to dogfood Webv3
+  longer, not a defect. It recreated `frontend-webv2`, so `frontend-webv3` is
+  now the older route, and attaching it to `https-apex` moves the traffic.
 - Add `tadoku.app` and the `https-apex` listener to the `frontend-webv3`
   HTTPRoute. Keep the route's name: the `TadokuWebv3ServerErrorBurst` alert
   reads the edge access logs of the `frontend-webv3` HTTPRoute, so
@@ -62,8 +67,9 @@ redirect to `next.tadoku.app/admin` as they are.
   a `Sec-Fetch-Site` of `same-origin` when the browser sends one. Check that the
   route does not rewrite the `Host` header and that `TADOKU_WEB_URL` uses
   `https`.
-- **A Webv2 tab opened before the switch.** Before host switch step 3
-  (`scripts/ops/webv3-cutover --help`), open a Webv2 tab on `tadoku.app`,
+- **A Webv2 tab opened before the switch.** Before the host switch step that
+  moves the traffic (step 1 while `frontend-webv3` is the older route; see
+  `scripts/ops/webv3-cutover --help`), open a Webv2 tab on `tadoku.app`,
   signed out or with an account outside the `release-webv3-access` segment,
   since Webv2 sends accounts in it to `next.tadoku.app`. After that step, reload
   it: it must show Webv3. Before a reload such a tab keeps rendering

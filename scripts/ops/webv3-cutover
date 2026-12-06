@@ -14,13 +14,13 @@ Commands:
   status                    Infer the phase: who serves tadoku.app, where the canary points, whether Webv2 is
                             still deployed. Exits 1 when the canary points at a host Webv3 does not serve. The
                             canary's host comes from the workflow on main, read through gh api, not this checkout.
-  check-admission webv3|webv2
+  check-admission webv3|webv2|<namespace>/<route> <sectionName>
                             Exits 0 only when that HTTPRoute is Accepted=True and ResolvedRefs=True for Gateway
-                            tdk-prod-gateway/tadoku's https-apex listener, as observed at the route's current
-                            generation.
-  serves-webv3 <url>        Exits 1 when another app serves <url>: it answers below 500 without Webv3's
-                            Content-Security-Policy-Report-Only header, which Webv2 never sends. A 5xx or no
-                            answer passes, so the canary's journey still runs and reports the outage.
+                            tdk-prod-gateway/tadoku's listener <sectionName>, as observed at the route's current
+                            generation. webv3 and webv2 name tdk-prod-frontend-<app>/frontend-<app> https-apex.
+  serves-webv3 <url>        Exits 1 when another app serves <url>: it answers below 500 without one of Webv3's
+                            Content-Security-Policy headers, enforcing or Report-Only, which Webv2 never sends. A 5xx
+                            or no answer passes, so the canary's journey still runs and reports the outage.
   verify                    The checks after a sync, read-only: headers, robots, canonical, /healthz, the noindex
                             next host, an /api/internal read and the account host.
   canary-idle               Exits 1 while a webv3-production-canary run from a commit other than main's head is
@@ -43,7 +43,8 @@ Phases:
      file), and redirect next.tadoku.app.
 
 Host switch, two GitOps pull requests with a check between them. While both HTTPRoutes are attached to tadoku.app,
-Envoy Gateway routes to the one created first, frontend-webv2, so traffic stays on Webv2 until its route goes.
+the older admitted route on https-apex wins; check creationTimestamp. If frontend-webv3 is the older one, as since the
+D31 rollback recreated frontend-webv2, step 1 moves the traffic.
   1. Admit and attach Webv3: add tdk-prod-frontend-webv3 to the https-apex listener's allowedRoutes namespaces
      on Gateway tadoku, and tadoku.app with the https-apex listener to the frontend-webv3 HTTPRoute. Keep the
      route's name (TadokuWebv3ServerErrorBurst reads its access logs) and set no X-Robots-Tag on it.
@@ -118,12 +119,14 @@ allows_all() { ! disallows_all "$1"; }
 # A crawler treats a robots.txt that does not answer 2xx as missing, which allows everything.
 robots_disallows_all() { answers_2xx "$1" && disallows_all "$1"; }
 
+# Webv3 sends Content-Security-Policy-Report-Only, or Content-Security-Policy once it enforces; Webv2 sends neither.
+has_csp() { has_header content-security-policy "$1" || has_header content-security-policy-report-only "$1"; }
 # kind <url>: webv3, other (an answer below 500 without Webv3's header) or down (a 5xx or no answer), judged from one
 # response.
 kind() {
   local answer
   answer=$(headers "$1/" 2>/dev/null) || true
-  if has_header content-security-policy-report-only "$answer"; then
+  if has_csp "$answer"; then
     echo webv3
   elif [[ $(head -n1 <<<"$answer") =~ ^HTTP/[0-9.]+\ [1-4] ]]; then
     echo other
@@ -149,7 +152,7 @@ verify() {
   local page robots
   page=$(fetch "$apex/")
   expect "$apex/ answers 200" grep -q '^HTTP/[0-9.]* 200' <<<"$page"
-  expect "$apex/ sends Webv3's Content-Security-Policy-Report-Only" has_header content-security-policy-report-only "$page"
+  expect "$apex/ sends Webv3's Content-Security-Policy" has_csp "$page"
   expect "$apex/ sends X-Content-Type-Options: nosniff" grep -qiE '^x-content-type-options: *nosniff' <<<"$page"
   expect "$apex/ sends no X-Robots-Tag" lacks_header x-robots-tag "$page"
   expect "$apex/ links its canonical URL on $apex" grep -qiE "<link rel=\"canonical\" href=\"$apex/" <<<"$page"
@@ -168,16 +171,20 @@ verify() {
 }
 
 check_admission() {
-  local app=$1 conditions
-  [[ $app == webv3 || $app == webv2 ]] || fail "check-admission takes webv3 or webv2; see --help."
-  # One line per status parent for tdk-prod-gateway/tadoku's https-apex: its conditions at the current generation.
-  conditions=$(kubectl -n "tdk-prod-frontend-$app" get httproute "frontend-$app" -o json | jq -r '.metadata.generation as $g
+  local route=$1 section=${2:-} conditions
+  case $route in
+    webv3 | webv2) [[ -z $section ]] && section=https-apex route=tdk-prod-frontend-$1/frontend-$1 ;;
+    *) [[ $route =~ ^[a-z0-9-]+/[a-z0-9.-]+$ && $section =~ ^[a-z0-9-]+$ ]] ;;
+  esac || fail "check-admission takes webv3, webv2 or <namespace>/<route> <sectionName>; see --help."
+  # One line per status parent for tdk-prod-gateway/tadoku's listener: its conditions at the current generation.
+  conditions=$(kubectl -n "${route%/*}" get httproute "${route#*/}" -o json |
+    jq -r --arg s "$section" '.metadata.generation as $g
     | .status.parents[]? | select(.parentRef | .name == "tadoku" and .namespace == "tdk-prod-gateway"
-      and .sectionName == "https-apex")
+      and .sectionName == $s)
     | [.conditions[] | select(.observedGeneration == $g) | "\(.type)=\(.status)"] | sort | join(" ")')
-  echo "${conditions:-no https-apex conditions}"
+  echo "${conditions:-no $section conditions}"
   grep -qE '(^| )Accepted=True( .*)? ResolvedRefs=True( |$)' <<<"$conditions" ||
-    fail "frontend-$app is not admitted on https-apex; fix that before the next step."
+    fail "${route#*/} is not admitted on $section; fix that before the next step."
 }
 
 main_sha() { gh api "repos/$repo/commits/main" | jq -r .sha; }
@@ -250,12 +257,12 @@ status() {
 case ${1:-} in
   -h | --help | help) usage ;;
   status) status ;;
-  check-admission) check_admission "${2:-}" ;;
+  check-admission) check_admission "${2:-}" "${3:-}" ;;
   serves-webv3)
     [[ -n ${2:-} ]] || fail "serves-webv3 takes a URL; see --help."
     case $(kind "${2%/}") in
       webv3) echo "${2%/} is served by Webv3." ;;
-      other) fail "${2%/} is not served by Webv3: no Content-Security-Policy-Report-Only header." ;;
+      other) fail "${2%/} is not served by Webv3: no Content-Security-Policy(-Report-Only) header." ;;
       *) echo "${2%/} does not answer, so no other app serves it; the journey reports the outage." ;;
     esac
     ;;

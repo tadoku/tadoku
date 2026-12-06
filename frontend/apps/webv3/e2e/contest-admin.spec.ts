@@ -179,7 +179,7 @@ test('an administrator drafts, publishes and activates a contest rule set', asyn
   await expect(page.getByRole('heading', { level: 1, name: 'Contest scoring' })).toBeVisible()
   await expect(page).toHaveTitle('Contest scoring · Tadoku')
   await expect(page.getByText(contest.title, { exact: true })).toBeVisible()
-  await expect(page.getByText('No contest-specific rule sets yet; this contest scores with the platform defaults.')).toBeVisible()
+  await expect(page.getByText('This contest uses the platform defaults.')).toBeVisible()
   await expect(page.getByRole('link', { name: contest.title, exact: true }))
     .toHaveAttribute('href', `/contests/${contest.id}/leaderboard/1`)
   await hydrated(page)

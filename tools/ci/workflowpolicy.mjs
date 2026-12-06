@@ -153,25 +153,28 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const strict = (x) => !x.if && !x['continue-on-error']
   const runs = jobs(wrapper ?? {}).some(
     ([, job]) =>
+      // A needed job can be skipped on pull requests, which skips the probes too.
       strict(job) &&
+      !job.needs &&
       /^(ubuntu|macos|windows)-/.test(text(job['runs-on'])) &&
       // The probe is the whole script, one command, so no shell condition, pipe or earlier exit can hide its status.
       steps(job).some((s) => strict(s) && new RegExp(`^python3 tools/ci/${check.replace('.', '\\.')}(?: [^|;&\n]*)?$`).test(text(s.run).trim())),
   )
-  if (!runs) fail('verify-bazel-wrapper.yaml', 'ops-1', `run tools/ci/${check} on a GitHub-hosted runner, as a step's whole one-command script, in a step and job with no if or continue-on-error`)
+  if (!runs) fail('verify-bazel-wrapper.yaml', 'ops-1', `run tools/ci/${check} on a GitHub-hosted runner, as a step's whole one-command script, in a step with no if or continue-on-error and a job with no if, continue-on-error or needs`)
 }
 
 // ops-2
 {
   const job = workflows['build-bazel.yaml']?.jobs?.build
   const step = steps(job ?? {}).find((s) => /\.\/scripts\/generate-openapi\.sh/.test(text(s.run)))
-  // The generator and the diff are the script's first two commands, so neither can sit inside a shell condition.
-  const [generate, line = ''] = text(step?.run).split('\n').map((l) => l.trim()).filter(Boolean)
+  // The generator and the diff are the script's first two commands, so neither can sit inside a shell condition, and
+  // the diff stands alone: without pipefail a pipe after it reports the pipe's status instead.
+  const [generate, line = ''] = script(step ?? {}).split('\n').map((l) => l.trim()).filter(Boolean)
   const args = /^git diff --exit-code -- (.*)$/.exec(line)?.[1] ?? ''
-  const diff = generate !== './scripts/generate-openapi.sh' || args.includes('||') ? [] : args.split(/\s+/)
+  const diff = generate !== './scripts/generate-openapi.sh' || /[|;&]/.test(args) ? [] : args.split(/\s+/)
   const covered = ['services/tadoku-api/spec/openapi.yaml', 'services/tadoku-api/generated/openapi'].every((path) => diff.includes(path))
   if (!step || job.if || job['continue-on-error'] || step.if || step['continue-on-error'] || !covered) {
-    fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh, then git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi, in one step with no if or continue-on-error')
+    fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh, then git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi, as its own command, in one step with no if or continue-on-error')
   }
 }
 

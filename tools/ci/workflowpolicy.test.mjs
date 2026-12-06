@@ -23,6 +23,8 @@ test('ops-1: the Bazel wrapper check runs on every pull request', () => {
   })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [[probe, 'run: python3 tools/ci/check_bazel_publish.py --evidence-dir "$RUNNER_TEMP/bazel-publish" | tee "$RUNNER_TEMP/publish.log"\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - name: Verify image publication authentication\n', "      - name: Verify image publication authentication\n        if: github.event_name != 'pull_request'\n"]] })
+  // A needed job that is skipped on pull requests skips the probes with it.
+  fails('ops-1', { 'verify-bazel-wrapper.yaml': [['jobs:\n  verify:\n', "jobs:\n  scheduled:\n    if: github.event_name != 'pull_request'\n    runs-on: ubuntu-latest\n    steps:\n      - run: \"true\"\n  verify:\n    needs: scheduled\n"]] })
 })
 
 const openapi = '      - name: Verify Tadoku API OpenAPI generation\n'
@@ -36,6 +38,9 @@ test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
   })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml\n']] })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi || true\n']] })
+  // Without pipefail, a pipe reports the last command's status, not the diff's.
+  fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi | tee "$RUNNER_TEMP/openapi.diff"\n']] })
+  fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi \\\n            | tee "$RUNNER_TEMP/openapi.diff"\n']] })
   fails('ops-2', { 'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n', '          if false; then ./scripts/generate-openapi.sh; fi\n']] })
   fails('ops-2', { 'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n', '          if [[ $GITHUB_EVENT_NAME == push ]]; then\n          ./scripts/generate-openapi.sh\n          fi\n']] })
 })

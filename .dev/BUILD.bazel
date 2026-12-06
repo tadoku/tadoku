@@ -8,7 +8,6 @@ exports_files([
     "tadoku-api.yaml",
     "tadoku-email.yaml",
     "tadoku-worker.yaml",
-    "webv2.yaml",
     "webv3.yaml",
 ])
 

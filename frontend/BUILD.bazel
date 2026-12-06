@@ -8,14 +8,8 @@ pkg_tar(
 )
 
 frontend_dev(
-    name = "webv2",
-    host = "tadoku.dev.lab",
-)
-
-frontend_dev(
     name = "webv3",
     host = "next.tadoku.dev.lab",
-    paper = True,
     readiness_path = "/healthz",
 )
 
@@ -23,6 +17,5 @@ frontend_dev(
     name = "authv2",
     host = "account.tadoku.dev.lab",
     namespace = "tdk-dev-frontend-auth",
-    paper = True,
     readiness_path = "/healthz",
 )

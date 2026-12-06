@@ -162,14 +162,7 @@ oci.pull(
     platforms = ["linux/amd64"],
     tag = "3",
 )
-oci.pull(
-    name = "tadoku_dev_node",
-    digest = "sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5",
-    image = "index.docker.io/library/node",
-    platforms = ["linux/amd64"],
-    tag = "20",
-)
-use_repo(oci, "tadoku_dev_alpine", "tadoku_dev_alpine_linux_amd64", "tadoku_dev_node", "tadoku_dev_node_linux_amd64")
+use_repo(oci, "tadoku_dev_alpine", "tadoku_dev_alpine_linux_amd64")
 
 oci.pull(
     name = "tadoku_dev_node22",

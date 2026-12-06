@@ -331,7 +331,7 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_REPOSITORY_OWNER" --password-stdin
           bazel run --lockfile_mode=error --config=release //:push_images
 
       # Compare complete runs by total_wall_seconds: it includes queueing, setup, tests and publication.

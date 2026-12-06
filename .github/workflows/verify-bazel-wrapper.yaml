@@ -6,14 +6,9 @@ on:
     - cron: "0 0 5 * *"
 
   workflow_dispatch:
+  # No path filter: a new hosted runner image can break the hook without any change here, so every pull request
+  # checks it on the current image.
   pull_request:
-    paths:
-      - "tools/bazel"
-      - ".bazelversion"
-      - "tools/ci/*.py"
-      - "tools/ci/run_bazel_images.sh"
-      - "BUILD.bazel"
-      - ".github/workflows/verify-bazel-wrapper.yaml"
 
 permissions:
   contents: read

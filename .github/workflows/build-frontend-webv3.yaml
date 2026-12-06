@@ -294,7 +294,7 @@ jobs:
     # Runs after every gate result so a dry run reports a blocked release too, but never in a cancelled run. Only a gate
     # that passed on the published digest moves prod, only while that digest is still latest, and it moves it to that
     # digest without rebuilding.
-    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

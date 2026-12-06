@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E2E test for scripts/webv3-release-gate.sh's test and preflight commands. pnpm is a stand-in that writes a
+# E2E test for scripts/webv3-release-gate.sh's test, preflight and verify commands. pnpm is a stand-in that writes a
 # Playwright report; certutil, openssl and curl are real, against a throwaway NSS database and a loopback TLS server.
 set -euo pipefail
 
@@ -115,6 +115,48 @@ check "preflight refuses a system bundle without the CA" says 'add the Lab CA to
 check "preflight refuses an unreachable development base" says 'cannot reach' \
   preflight env GATE_BASE_URL=https://127.0.0.1:1 "$tool" preflight
 check "and does not blame the CA bundle for it" not_ca preflight env GATE_BASE_URL=https://127.0.0.1:1 "$tool" preflight
+
+# verify writes tested_digest only when the suite passed and the development base stayed on the candidate. Its
+# kubectl is a stand-in that reports a base already on the candidate.
+candidate=sha256:$(printf '%064d' 1)
+image=ghcr.io/tadoku/tadoku/frontend-webv3@$candidate
+mkdir -p "$STUB/verify-bin"
+cat >"$STUB/verify-bin/kubectl" <<EOF
+#!/usr/bin/env bash
+case "\$*" in
+  *deployment*) echo '{"metadata": {"generation": 2}, "status": {"observedGeneration": 2, "updatedReplicas": 1,
+    "readyReplicas": 1, "availableReplicas": 1, "replicas": 1}, "spec": {"replicas": 1,
+    "template": {"spec": {"containers": [{"name": "frontend-webv3", "image": "$image"}]}}}}' ;;
+  *pods*) echo '{"items": [{"metadata": {"uid": "a"}, "status": {"phase": "Running",
+    "containerStatuses": [{"name": "frontend-webv3", "imageID": "$image"}]}}]}' ;;
+esac
+EOF
+chmod +x "$STUB/verify-bin/kubectl"
+# verify_case <name> <pass|fail> <suite.json contents, or empty for none>
+verify_case() {
+  local name=$1 want=$2 suite=$3 evidence status=0
+  evidence=$(mktemp -d "$STUB/evidence.XXXX")
+  # The base before the suite is the stand-in's state, which verify records as base-after.json.
+  PATH="$STUB/verify-bin:$PATH" KUBECONFIG='' GITHUB_OUTPUT='' "$tool" verify "$candidate" "$evidence" >/dev/null 2>&1 || true
+  [[ -s $evidence/base-after.json ]] || { echo "FAIL: $name: the stand-in produced no base state"; failures=$((failures + 1)); return; }
+  mv "$evidence/base-after.json" "$evidence/base-before.json"
+  [[ -z $suite ]] || echo "$suite" >"$evidence/suite.json"
+  PATH="$STUB/verify-bin:$PATH" KUBECONFIG='' GITHUB_OUTPUT="$evidence/output" "$tool" verify "$candidate" "$evidence" \
+    >"$evidence/log" 2>&1 || status=$?
+  # A pass exits 0 and writes the digest; a failure does neither.
+  local exited=fail wrote=fail
+  ((status == 0)) && exited=pass
+  grep -qx "tested_digest=$candidate" "$evidence/output" 2>/dev/null && wrote=pass
+  if [[ $exited != "$want" || $wrote != "$want" ]]; then
+    echo "FAIL: $name: want $want, exit status $status, digest written: $wrote"
+    cat "$evidence/log"
+    failures=$((failures + 1))
+  fi
+}
+verify_case "verify writes the digest after a passed suite" pass '{"passed": true}'
+verify_case "verify refuses a failed suite" fail '{"passed": false}'
+verify_case "verify refuses a missing suite result" fail ''
+verify_case "verify refuses an unreadable suite result" fail 'not json'
 
 if ((failures)); then
   echo "$failures webv3-release-gate checks failed" >&2

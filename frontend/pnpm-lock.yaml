@@ -45,6 +45,9 @@ importers:
       vite:
         specifier: 8.1.6
         version: 8.1.6(@types/node@22.20.4)(esbuild@0.27.7)(jiti@2.7.0)(yaml@2.7.1)
+      yaml:
+        specifier: 2.7.1
+        version: 2.7.1
 
   apps/authv2:
     dependencies:
@@ -10619,8 +10622,7 @@ snapshots:
 
   yallist@3.1.1: {}
 
-  yaml@2.7.1:
-    optional: true
+  yaml@2.7.1: {}
 
   yocto-queue@0.1.0: {}
 

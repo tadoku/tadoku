@@ -11,12 +11,6 @@ change `.github/workflows/pr-branch.yaml` or
 pull-request branch. [Production branches](./production-branches.md) describes
 the images and access every production branch shares.
 
-Keep the workflows' security properties: the `authorize` job has no checkout,
-cache or action and only `pull-requests: write` and `issues: write`; event
-values reach scripts only through `env:`; no job saves a cache or uploads an
-artifact, because caches saved from `pull_request_target` would be restored by
-`main`; each secret reaches only the steps that need it.
-
 ## Who is eligible
 
 The pull request's author, the event's sender and `github.triggering_actor`
@@ -37,27 +31,25 @@ with the current state.
 
 ## The deploy job
 
-The deploy and teardown jobs run in the `prod-branch` environment, usable only
-from `main` and without reviewers, on `tadoku-prod-branch`: an ephemeral
+The `prod-branch` environment is usable only from `main`, without reviewers;
+that is a GitHub setting, not checked here. `tadoku-prod-branch` is an ephemeral
 homelab runner set, because the cluster API server accepts only allowlisted
-addresses. That runner accepts only jobs from `pr-branch.yaml` or
-`pr-branch-reconcile.yaml` on `main`, one at a time, and its network allows only
-DNS, public HTTPS and public TCP/6379 for the isolation check's Valkey reads.
+addresses. That runner accepts only jobs
+from `pr-branch.yaml` or `pr-branch-reconcile.yaml` on `main`, one at a time,
+and its network allows only DNS, public HTTPS and public TCP/6379 for the
+isolation check's Valkey reads.
 The homelab repository defines the runner set and its image.
 
 ## The teardown job
 
-The teardown job runs only `main`'s code and finds the branch through its
-dev-cli lifecycle marker; without one there is nothing to remove. It cannot
-write packages, so when the deployed tenant image is gone the teardown fails
-rather than publishing `main`'s tenant code under the pull request's tag. A
-failed teardown keeps its marker, and the reconciler retries it.
+The teardown job finds the branch through its dev-cli lifecycle marker;
+without one there is nothing to remove. When the deployed tenant image is gone
+the teardown fails rather than rebuilding it. A failed teardown keeps its
+marker, and the reconciler retries it.
 
 ## The reconciler
 
-`pr-branch-reconcile.yaml` has no GitHub schedule, because GitHub runs this
-repository's scheduled workflows hours late; the homelab
-`tadoku-pr-branch-reconcile` CronJob dispatches it every 15 minutes, and a
-maintainer can dispatch it by hand. It touches only markers of owner `gh` on
-`pr-<number>` branches, and it never runs `dev cleanup`, which tears down
-expired routes of every owner.
+The homelab `tadoku-pr-branch-reconcile` CronJob dispatches
+`pr-branch-reconcile.yaml` every 15 minutes, because GitHub runs this
+repository's scheduled workflows hours late; a maintainer can dispatch it by
+hand.

@@ -1304,17 +1304,19 @@ type ImmersionLeaderboardEntry struct {
 
 // ImmersionLog defines model for ImmersionLog.
 type ImmersionLog struct {
-	Activity        ImmersionActivity                        `json:"activity"`
-	Amount          float32                                  `json:"amount"`
-	CreatedAt       time.Time                                `json:"created_at"`
-	Deleted         bool                                     `json:"deleted"`
-	Description     *string                                  `json:"description,omitempty"`
-	DurationSeconds *int32                                   `json:"duration_seconds,omitempty"`
-	Id              openapi_types.UUID                       `json:"id"`
-	Language        ImmersionLanguage                        `json:"language"`
-	Modifier        float32                                  `json:"modifier"`
-	Registrations   *[]ImmersionContestRegistrationReference `json:"registrations,omitempty"`
-	Score           float32                                  `json:"score"`
+	Activity        ImmersionActivity  `json:"activity"`
+	Amount          float32            `json:"amount"`
+	CreatedAt       time.Time          `json:"created_at"`
+	Deleted         bool               `json:"deleted"`
+	Description     *string            `json:"description,omitempty"`
+	DurationSeconds *int32             `json:"duration_seconds,omitempty"`
+	Id              openapi_types.UUID `json:"id"`
+	Language        ImmersionLanguage  `json:"language"`
+	Modifier        float32            `json:"modifier"`
+
+	// Registrations The contests this log was submitted to, including withdrawn registrations and deleted contests. ImmersionLogFindByID and the operations that create or change a log always set it, empty for viewers other than the log's owner and administrators. ImmersionProfileListLogs sets it only for the log's owner and administrators. Contest log reads leave it out.
+	Registrations *[]ImmersionContestRegistrationReference `json:"registrations,omitempty"`
+	Score         float32                                  `json:"score"`
 
 	// Tags Example: ["Book","Fiction"]
 	Tags []string `json:"tags"`

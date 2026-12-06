@@ -51,7 +51,9 @@ Danger zone files the account's deletion; administrators get neither.
 - Users: the list and its search results put the newest account first, also on
   later pages. Search by name/email, clear and verify empty results, then open a
   user from the list and check the profile, and below `lg` the way back. The Logs
-  tab lists a learner's logs, deleted ones muted and tagged Deleted in place.
+  tab lists a learner's logs with their logged time, tags, score and contests,
+  each linking to its public page; deleted ones are muted and tagged Deleted in
+  place, without that link.
   The Sign-ins tab shows the browser, OS and raw user agent of a sign-in
   through authv2 with JavaScript off; its IP is authv2's address by design.
   After a ban and its lifting, the Audit log tab lists both with their reasons

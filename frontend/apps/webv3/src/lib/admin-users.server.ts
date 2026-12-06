@@ -30,7 +30,7 @@ import type {
   UserSignInPage,
 } from './admin-users'
 import { auditEventsPageSize, userContestsPageSize, userLogsPageSize, userSignInsPageSize, usersPageSize } from './admin-users'
-import { formatTracking } from './format'
+import { formatTracking, isNsfw, logName } from './format'
 import type { Content, Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
@@ -87,11 +87,15 @@ export async function readUserLogs(id: string, page: number): Promise<Read<UserL
       total: data.total_size,
       logs: data.logs.map(log => ({
         id: log.id,
-        createdAt: log.created_at,
-        activity: log.activity.name,
-        description: log.description ?? '',
+        name: logName(log),
         language: log.language.name,
+        activity: { id: log.activity.id, name: log.activity.name },
         amount: formatTracking(log),
+        tags: log.tags,
+        nsfwDescription: log.description && isNsfw(log) ? log.description : null,
+        score: log.score,
+        contests: (log.registrations ?? []).map(registration => ({ id: registration.contest_id, title: registration.title })),
+        createdAt: log.created_at,
         deleted: log.deleted,
       })),
     },

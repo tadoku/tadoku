@@ -156,8 +156,9 @@ type Log struct {
 	Tags            []string
 	CreatedAt       time.Time
 	Deleted         bool
-	Registrations   []RegistrationReference
-	Tracking        logscore.Tracking
+	// Registrations is nil when the viewer may not see them and empty when the log has no attached registrations.
+	Registrations []RegistrationReference
+	Tracking      logscore.Tracking
 }
 
 type attachedContest struct {

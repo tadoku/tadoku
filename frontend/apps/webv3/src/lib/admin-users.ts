@@ -39,13 +39,20 @@ export interface UserPage {
 /** A user's log as the Logs tab lists it, deleted ones included. */
 export interface UserLog {
   id: string
-  /** RFC 3339 timestamp. */
-  createdAt: string
-  activity: string
-  description: string
+  /** What its link reads: the description, or its language and activity when it has none or is NSFW. */
+  name: string
   language: string
+  activity: { id: number; name: string }
   /** The amount in its unit and the duration, such as `12 pages · 30 min`. */
   amount: string
+  tags: string[]
+  /** The description of a log tagged NSFW, which its name leaves out; null for any other log. */
+  nsfwDescription: string | null
+  score: number
+  /** The contests it was submitted to, including withdrawn registrations and deleted contests. */
+  contests: { id: string; title: string }[]
+  /** RFC 3339 timestamp. */
+  createdAt: string
   deleted: boolean
 }
 

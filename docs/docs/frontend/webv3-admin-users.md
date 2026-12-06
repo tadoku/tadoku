@@ -45,11 +45,15 @@ so.
   and titles link to the contest. A refused read reads the viewer again, which
   closes the admin pages once the session isn't an administrator's. Narrower
   than the `panel` container each contest stacks as two lines.
-- **Logs** lists the user's logs, newest first, with each one's UTC date,
-  activity, description as plain text, language and amount; deleted logs stay
-  in place, muted and tagged Deleted. When the tab is narrower than the `panel`
-  container, as beside both the list and the inspector or on a phone, each log
-  stacks as two lines.
+- **Logs** lists the user's logs, newest first, as one list at every width.
+  Each row shows the UTC minute it was logged; the log's name, as the public
+  lists name it, linking to its page at `/logs/<id>`; its language, activity
+  and amount; its tags; an NSFW log's description behind its spoiler; the
+  contests it was submitted to, each linking to the contest, including
+  withdrawn registrations and deleted contests; and its score. Descriptions
+  are plain text, so a link in one never opens. Deleted logs stay in place,
+  muted and tagged Deleted, named in full without a link to their page, since
+  the website no longer shows them.
 - **Sign-ins** lists the user's sign-ins in the last 90 days, newest first,
   from `GET /profile/users/{id}/sign-ins`, with each one's UTC minute, browser
   and major version, OS, method and IP address, and a User agent disclosure
@@ -95,8 +99,11 @@ phone.
 its own address under the same header and inspector, the current tab after a
 reload and the browser's Back, tab links keeping the list's search and page
 without the open tab's filter and page, and the tab bar at phone width; the
-Logs tab's rows with a deleted log as a table and stacked, a page across a
-reload, a page past the end, and its loading rows and failed read.
+Logs tab's rows: a deleted log muted and tagged, without a link to its page,
+and a tagged log submitted to a contest with its score, logged time and contest
+link, still linked at 1280px and without sideways scrolling at phone width; a
+page across a reload; a page past the end; the row's link opening the log's
+public page; and its loading rows and failed read.
 
 `frontend/apps/webv3/e2e/admin-user-contests.spec.ts` covers the Contests tab:
 its rows under both filters, a filter and page across a reload, the phone

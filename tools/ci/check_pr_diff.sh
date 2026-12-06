@@ -23,7 +23,7 @@
 # - cascade or table discovery (information_schema, pg_tables) in the e2e test cleanup: list each table;
 # - a line in services/tadoku-api/MIGRATION_LOG.md that is not a heading or a - [ ] / - [x] checkbox;
 # - an ADR (docs/docs/adr/NNN-*.md) that skips or reuses a number or does not follow the template it prints.
-# Frontend: new files in the legacy ui package, webv2 or styleguide need the legacy-fix label (LEGACY_FIX=true);
+# Frontend: new files in the legacy ui package or webv2 need the legacy-fix label (LEGACY_FIX=true);
 # new work goes on paper-ui. An added paper/no-effect exception needs an added or changed e2e spec in the same app,
 # or tests/ in the same package. Frontend images declare no build argument but VITE_BUILD_ID, and take no
 # private CA or NODE_EXTRA_CA_CERTS: supply those at runtime.

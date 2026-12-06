@@ -95,7 +95,7 @@ export const noRawApiCall = {
           && !isBound(context, callee.object, callee.object.name) && requestConstructors.has(propertyName(callee.property))) report(node)
       },
       ImportDeclaration(node) {
-        if (httpLibraries.test(node.source.value)) report(node)
+        if (node.importKind !== 'type' && httpLibraries.test(node.source.value)) report(node)
       },
       ImportExpression(node) {
         if (typeof node.source.value === 'string' && httpLibraries.test(node.source.value)) report(node)

@@ -55,9 +55,9 @@ gauges, so silence `TadokuWebv3CanaryStale` first.
 
 The Webv3 alerts open an SRE incident that investigates and reports to the
 owner with its evidence. A Webv3 5xx burst, or two red canary runs in a row,
-rolls Webv3 back to the previous image automatically; the homelab runbook
-`docs/runbooks/tadoku-web-alerts.md` has the rollback. The previous image is
-the only fallback, so a fault it shares needs a forward fix.
+rolls Webv3 back to the previous image automatically; the homelab repository's
+Tadoku web alerts runbook has the rollback. The previous image is the only
+fallback, so a fault it shares needs a forward fix.
 
 - **Check Tadoku API's health first.** An API outage makes Webv3's pages answer
   503 ([status codes](webv3-status-codes.md)), which fires

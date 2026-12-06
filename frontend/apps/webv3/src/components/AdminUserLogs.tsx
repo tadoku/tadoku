@@ -1,18 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, useRouterState } from '@tanstack/react-router'
-import { Button, EmptyState, Flash, Pagination, SectionHeading, StatusTag, Surface, Table, cn, listFooter, type TableColumn } from 'paper-ui'
+import { Link, getRouteApi, useRouterState } from '@tanstack/react-router'
+import { Button, EmptyState, Flash, Pagination, SectionHeading, StatusTag, Surface, cn, entryLink, listFooter, metaLine } from 'paper-ui'
+import { Fragment } from 'react'
 import { userLogsPageSize, userLogsQuery, type UserLog } from '../lib/admin-users'
-import { countLabel, numberFormat } from '../lib/format'
+import { countLabel, numberFormat, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
+import { useLinks } from '../lib/links'
 import { stringifySearch } from '../lib/search'
-import type { ReactNode } from 'react'
+import { ActivityName } from './ActivityName'
+import { LogDescription } from './LogDescription'
+import { LogTags } from './LogEntries'
 import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/admin/users')
 
 /**
- * The Logs tab: a user's logs, newest first, with deleted ones in place but muted and tagged. Descriptions are plain
- * text, so a link in one never opens. Narrower than the `panel` container, as beside the users list and the inspector or
- * on a phone, each log stacks as two lines.
+ * The Logs tab: a user's logs, newest first, each linking to its public page, with deleted ones in place but muted,
+ * tagged and named in full without that link, as the website no longer shows them. Descriptions are plain text, so a
+ * link in one never opens.
  */
 export function AdminUserLogs({ id, page }: { id: string; page: number }) {
   const { q, page: listPage } = route.useSearch()
@@ -25,7 +29,7 @@ export function AdminUserLogs({ id, page }: { id: string; page: number }) {
   })}`
 
   return (
-    <Surface as="section" aria-labelledby="admin-user-logs" className="@container grid gap-4 p-record-inset">
+    <Surface as="section" aria-labelledby="admin-user-logs" className="grid gap-4 p-record-inset">
       <SectionHeading level={2} id="admin-user-logs" title="Logs" />
       {logs.isError || logs.data?.ok === false ? (
         <Flash
@@ -37,12 +41,10 @@ export function AdminUserLogs({ id, page }: { id: string; page: number }) {
       ) : !logs.data ? (
         <div aria-busy="true">
           <p role="status" className="sr-only">Loading logs</p>
-          <LogTable rows={skeletonRows} />
           <LogList rows={skeletonRows} />
         </div>
       ) : logs.data.data.logs.length > 0 ? (
         <>
-          <LogTable rows={logs.data.data.logs} />
           <LogList rows={logs.data.data.logs} />
           <LogPager page={logs.data.data.page} shown={logs.data.data.logs.length} total={logs.data.data.total} pageHref={pageHref} />
         </>
@@ -64,61 +66,60 @@ type Row = UserLog | { id: string; skeleton: true }
 
 const skeletonRows: Row[] = [1, 2, 3].map(index => ({ id: `skeleton-${index}`, skeleton: true }))
 
-const utcDay = (timestamp: string) => new Date(timestamp).toISOString().slice(0, 10)
-
-/** A placeholder bar in a loading row's cell. */
+/** A placeholder bar in a loading row. */
 const bar = <span aria-hidden="true" className="inline-block h-3 w-16 rounded-pill bg-rule align-middle" />
 
-const cell = (render: (log: UserLog) => ReactNode) => (row: Row) => 'skeleton' in row ? bar : render(row)
-
-const columns: TableColumn<Row>[] = [
-  { id: 'date', header: 'Date (UTC)', width: '8rem', cell: cell(log => <time dateTime={log.createdAt}>{utcDay(log.createdAt)}</time>) },
-  { id: 'activity', header: 'Activity', width: '8rem', cell: cell(log => log.activity) },
-  { id: 'description', header: 'Description', cellClassName: 'wrap-anywhere', cell: cell(log => <Description log={log} />) },
-  { id: 'language', header: 'Language', width: '8rem', cell: cell(log => log.language) },
-  { id: 'amount', header: 'Amount', align: 'end', width: '9rem', cell: cell(log => log.amount) },
-]
-
-/** From the `panel` width: the logs, or loading rows, as a table. */
-function LogTable({ rows }: { rows: Row[] }) {
-  return (
-    <Table
-      caption="Log entries"
-      captionVisibility="screen-reader"
-      columns={columns}
-      rows={rows}
-      getRowKey={row => row.id}
-      getRowProps={row => ('deleted' in row && row.deleted ? { className: 'text-muted' } : {})}
-      minWidth="36rem"
-      className="@max-panel:hidden"
-    />
-  )
-}
-
-function Description({ log }: { log: UserLog }) {
-  return (
-    <>
-      {log.description || <span className="text-muted">No description</span>}
-      {log.deleted ? <> <StatusTag>Deleted</StatusTag></> : null}
-    </>
-  )
-}
-
-/** Below the `panel` width: each log, or loading row, as its description over its date, activity, language and amount. */
+/** The logs, or loading rows, each as the public list's entry beside its score, under when it was logged. */
 function LogList({ rows }: { rows: Row[] }) {
   return (
-    <ol aria-label="Log entries" className="m-0 grid list-none divide-y divide-rule border-y border-rule p-0 @panel:hidden">
-      {rows.map(log => 'skeleton' in log ? (
-        <li key={log.id} className="grid gap-2 py-3">{bar}{bar}</li>
-      ) : (
-        <li key={log.id} className={cn('grid gap-0.5 py-3 wrap-anywhere', log.deleted && 'text-muted')}>
-          <span className="text-sm"><Description log={log} /></span>
-          <span className="text-metadata text-muted">
-            <time dateTime={log.createdAt}>{utcDay(log.createdAt)} UTC</time> · {log.activity} · {log.language} · {log.amount}
-          </span>
-        </li>
-      ))}
+    <ol aria-label="Log entries" className="m-0 grid list-none divide-y divide-rule border-y border-rule p-0">
+      {rows.map(log => 'skeleton' in log
+        ? <li key={log.id} className="grid gap-2 py-3">{bar}{bar}</li>
+        : <LogRow key={log.id} log={log} />)}
     </ol>
+  )
+}
+
+function LogRow({ log }: { log: UserLog }) {
+  const links = useLinks()
+
+  return (
+    <li className={cn('grid grid-cols-content-end items-start gap-x-4 py-3', log.deleted && 'text-muted')}>
+      <div className="min-w-0">
+        <p className="m-0 mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-metadata text-muted">
+          {log.deleted ? <StatusTag>Deleted</StatusTag> : null}
+          <span>Logged <time dateTime={log.createdAt}>{utcMinute(log.createdAt)}</time></span>
+        </p>
+        {log.deleted
+          ? <span className="font-semibold leading-150 wrap-anywhere">{log.name}</span>
+          : <Link className={entryLink({ clamp: true })} to="/logs/$logId" params={{ logId: log.id }}>{log.name}</Link>}
+        <p className={metaLine({ className: 'flex flex-wrap gap-x-3' })}>
+          <span className="whitespace-nowrap">{log.language}</span>
+          <ActivityName activity={log.activity} />
+          {log.amount ? <span className="whitespace-nowrap">{log.amount}</span> : null}
+        </p>
+        <LogTags tags={log.tags} />
+        {log.nsfwDescription ? (
+          <p className="mb-0 mt-2.5 max-w-measure-note text-sm leading-170 wrap-anywhere">
+            <LogDescription log={{ tags: log.tags, description: log.nsfwDescription }} />
+          </p>
+        ) : null}
+        {log.contests.length ? (
+          <p className={metaLine({ className: 'wrap-anywhere' })}>
+            Submitted to{' '}
+            {log.contests.map((contest, index) => (
+              <Fragment key={contest.id}>
+                {index ? ', ' : null}
+                <AppLink className="text-link hover:text-link-hover" href={links.contest(contest.id)}>{contest.title}</AppLink>
+              </Fragment>
+            ))}
+          </p>
+        ) : null}
+      </div>
+      <p className="m-0 whitespace-nowrap text-end font-bold tabular-nums">
+        {scoreFormat.format(log.score)} <small className="text-metadata font-regular text-muted">{pointsUnit(log.score)}</small>
+      </p>
+    </li>
   )
 }
 

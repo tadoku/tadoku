@@ -13,6 +13,9 @@ const amountPlural = new Intl.PluralRules(numberLocale, { maximumFractionDigits:
 /** Today's UTC date, `YYYY-MM-DD`. Read it in a loader, never while rendering, so server and browser agree. */
 export const utcToday = () => new Date().toISOString().slice(0, 10)
 
+/** A timestamp to the minute in UTC, such as `2025-04-09 18:22 UTC`. */
+export const utcMinute = (timestamp: string) => `${new Date(timestamp).toISOString().slice(0, 16).replace('T', ' ')} UTC`
+
 export const dayAndMonth = (date: string) => `${Number(date.slice(8, 10))} ${months[Number(date.slice(5, 7)) - 1]}`
 const dayFormat = new Intl.DateTimeFormat(numberLocale, { dateStyle: 'medium', timeZone: 'UTC' })
 

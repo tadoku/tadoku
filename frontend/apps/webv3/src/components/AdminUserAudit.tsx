@@ -4,7 +4,7 @@ import { Button, EmptyState, Flash, Pagination, SectionHeading, Surface, cn, lis
 import { CheckCircleIcon, DocumentTextIcon, TrashIcon, TrophyIcon, XCircleIcon, iconClassName } from 'paper-ui/icons'
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 import { auditEventsPageSize, userAuditEventsQuery, type AuditCategory, type AuditEvent, type AuditUser } from '../lib/admin-users'
-import { countLabel, numberFormat } from '../lib/format'
+import { countLabel, numberFormat, utcMinute } from '../lib/format'
 import { stringifySearch } from '../lib/search'
 import { UserTabFilters } from './AdminUserFilters'
 import { AppLink, renderLink } from './router-link'
@@ -105,9 +105,6 @@ const actions: Record<AuditEvent['action'], { icon: Icon; own: string; other: (n
   },
   read_email: { icon: DocumentTextIcon, own: 'Read a sent email', other: name => <>Read an email sent to {name}</> },
 }
-
-/** `2025-04-09 18:22 UTC`. */
-const utcMinute = (timestamp: string) => `${new Date(timestamp).toISOString().slice(0, 16).replace('T', ' ')} UTC`
 
 function Entry({ event, userId, userHref }: { event: AuditEvent; userId: string; userHref: (id: string) => string }) {
   const action = actions[event.action]

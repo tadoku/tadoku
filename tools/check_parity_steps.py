@@ -70,6 +70,12 @@ STEPS = {
     "build-frontend-webv3.yaml check: pnpm install --frozen-lockfile --filter frontend --filter webv3... @46f9bebb": [
         "pnpm install --frozen-lockfile"],
     "build-frontend-webv3.yaml check: pnpm check:paper-boundaries @b1763d09": ["pnpm check:paper-boundaries"],
+    "build-frontend-webv3.yaml check: Keep server configuration out of the browser bundle @56e6f8e0": [
+        "node --test scripts/check-client-bundle.test.mjs",
+        "check-client-bundle.mjs /app/public => node scripts/check-client-bundle.mjs apps/webv3/.output/public"],
+    "build-frontend-authv2.yaml check: Keep server configuration out of the browser bundle @fd1a4f77": [
+        "node --test scripts/check-client-bundle.test.mjs",
+        "check-client-bundle.mjs /app/public => apps/authv2/.output/public"],
     "build-frontend-webv3.yaml check: pnpm --filter paper-ui build @21db411c": ["pnpm --filter paper-ui build => pnpm build"],
     "build-frontend-webv3.yaml check: pnpm --filter webv3 typecheck && pnpm --filter webv3 lint @1d4326c7": [
         "pnpm --filter webv3 typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck", "pnpm --filter webv3 lint => pnpm lint"],
@@ -90,7 +96,7 @@ STEPS = {
     "build-frontend-webv3.yaml gate: Run the suite against the candidate @54ed27ad": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Check that the development base served the candidate throughout @9c6d8241": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Tear the gate's branch down @3fdf6f59": "ci-only: main only",
-    "build-frontend-webv3.yaml promote: Decide @f3cfe1fb": "ci-only: main only",
+    "build-frontend-webv3.yaml promote: Decide @fb6a6448": "ci-only: main only",
     "build-frontend-webv3.yaml promote: Tag the tested digest prod @f7dc04e9": "ci-only: main only",
     "build-frontend-webv3.yaml promote: Check that prod names the tested digest @91431e10": "ci-only: main only",
     "deploy-docs.yaml build: Install dependencies @f733afb2": ["pnpm install --frozen-lockfile"],
@@ -111,6 +117,7 @@ STEPS = {
     "verify-file-sizes.yaml verify: Keep the dev-cli version only in .dev/dev-cli-version @d306114d": [
         "tools/ci/check_dev_cli_version_test.sh", "tools/ci/check_dev_cli_version.sh"],
     "build-frontend-webv3.yaml gate: Install dev-cli @4955f5e1": "ci-only: main only",
+    "build-frontend-webv3.yaml gate: Require that the runner trusts the Lab CA @7325f11a": "ci-only: main only",
     "race-bazel.yaml race: Race-test Tadoku API and helpers @39d3b01e": ["--@rules_go//go/config:race"],
     "race-bazel.yaml race: Show PgBouncer regression evidence @2a796c2b": "ci-only: prints a test log",
     "race-bazel.yaml race: Summarize failed tests @78d64082": "ci-only: writes the job summary",
@@ -162,6 +169,7 @@ STEPS = {
         "tools/ci/check_migration_edits_test.sh", "tools/ci/check_migration_edits.sh"],
     "verify-standalone-migrations.yaml deployed: Reject query changes before the base's migrations deploy @4b965da3": [
         "tools/ci/check_migrations_deployed_test.sh", "tools/ci/check_migrations_deployed.sh"],
+    "verify-ops-scripts.yaml test: Install certutil @c7cf4f48": "ci-only: installs a runner package",
     "verify-ops-scripts.yaml test: Run each scripts/ops test against disposable services @5465bf26": [
         'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'],
 }

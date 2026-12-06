@@ -26,6 +26,8 @@ on:
       - "frontend/pnpm-workspace.yaml"
       - "frontend/pnpm-lock.yaml"
       - "frontend/.oxlintrc*.json"
+      - "frontend/scripts/check-client-bundle*.mjs"
+      - "frontend/packages/lint/**"
       - "frontend/.npmrc"
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
@@ -85,6 +87,11 @@ jobs:
       - run: pnpm --filter webv3 exec playwright install --with-deps chromium webkit
         working-directory: frontend
       - run: docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:ci .
+        working-directory: frontend
+      - name: Keep server configuration out of the browser bundle
+        run: |
+          node --test scripts/check-client-bundle.test.mjs
+          docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node webv3:ci /check/check-client-bundle.mjs /app/public
         working-directory: frontend
       - run: node scripts/smoke-webv3-image.mjs webv3:ci
         working-directory: frontend
@@ -163,7 +170,8 @@ jobs:
     name: webv3 / release gate
     needs: publish
     # A dedicated scale-to-zero runner set that admits only this workflow from main, reaches only the development
-    # ingress and API server and mounts the gate's credentials. See docs/docs/develop/webv3-release-gate.md.
+    # ingress and API server and mounts the gate's credentials; see scripts/webv3-release-gate.sh --help. A gate job
+    # that stays queued has no runner: GitHub fails it after 24 hours, and later runs wait behind it.
     runs-on: tadoku-release-gate
     timeout-minutes: 100
     permissions:
@@ -233,6 +241,8 @@ jobs:
       - run: pnpm --filter paper-ui build
         working-directory: frontend
       # The runner image provides Chromium's and WebKit's system libraries and the Lab CA in its NSS database and system bundle.
+      - name: Require that the runner trusts the Lab CA
+        run: scripts/webv3-release-gate.sh preflight
       - run: pnpm --filter webv3 exec playwright install chromium webkit
         working-directory: frontend
       # Only the steps that run kubectl or dev-cli receive KUBECONFIG, and only the suite reads the fixture accounts.
@@ -269,8 +279,8 @@ jobs:
         env:
           KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
         run: scripts/webv3-release-gate.sh down "$EVIDENCE"
-      # The evidence directory holds no kubeconfig. The HTML report records typed values, so fixtures.env holds only
-      # development fixture identities.
+      # The evidence directory holds no kubeconfig. The HTML report records typed values, so the test command refuses
+      # any identity but the development fixtures.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && steps.deploy.outcome != 'skipped'
         with:
@@ -322,7 +332,11 @@ jobs:
           } >>"$GITHUB_STEP_SUMMARY"
           echo "Decision: $decision"
           if [[ $decision == blocked* ]]; then
-            echo "::error::Webv3 release $decision."
+            remedy="To release this commit, fix the cause and use Re-run failed jobs on this run, which re-tests the same"
+            remedy+=" digest, or merge a fix. A re-run re-gates only an image its commit already published: when the push"
+            remedy+=" failed before publishing, push a fix to main that touches one of this workflow's paths."
+            echo "$remedy" >>"$GITHUB_STEP_SUMMARY"
+            echo "::error::Webv3 release $decision. $remedy"
             exit 1
           fi
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3

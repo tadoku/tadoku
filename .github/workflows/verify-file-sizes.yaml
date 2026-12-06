@@ -39,6 +39,7 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           TLA_UNAFFECTED: ${{ contains(github.event.pull_request.labels.*.name, 'tla-unaffected') }}
+          LEGACY_FIX: ${{ contains(github.event.pull_request.labels.*.name, 'legacy-fix') }}
         run: |
           tools/ci/check_pr_diff_test.sh
           tools/check_test.sh

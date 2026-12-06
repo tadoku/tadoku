@@ -106,7 +106,7 @@ export async function expectSummary(page: Page, summary: Summary) {
   await expect(activityChart(page)).toHaveAccessibleDescription(new RegExp(`^${escape(score.format(summary.score))} points`))
 }
 
-export const activityChart = (page: Page) => page.getByRole('img', { name: 'Points per day by activity, with the running total' })
+export const activityChart = (page: Page) => page.getByRole('group', { name: 'Points per day by activity, with the running total' })
 
 /** A breakdown list's rows, by label and points, in the order the page shows them. */
 export const breakdownRows = (list: Locator) => list.getByRole('listitem')

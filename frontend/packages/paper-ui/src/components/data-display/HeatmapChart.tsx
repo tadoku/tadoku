@@ -1,13 +1,7 @@
 import { DateTime, Interval } from "luxon";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { createPortal } from "react-dom";
 import { focusRing } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
+import { ChartTooltip, useChartTooltip } from "./ChartTooltip";
 
 const heatmap = tv({
   slots: {
@@ -16,7 +10,6 @@ const heatmap = tv({
     weekdays: "paper-heatmap__weekdays sticky start-0 z-lift shrink-0 grow-0 self-stretch",
     chart: "paper-heatmap relative block h-auto min-w-0 max-w-none flex-1 overflow-visible",
     axis: "paper-heatmap__axis-label absolute whitespace-nowrap font-body text-2xs leading-none text-ink",
-    layer: "paper-heatmap__tooltip-layer pointer-events-none",
     legend: [
       "paper-heatmap__legend sticky start-0 m-0 mt-2 flex w-max max-w-heatmap-legend flex-wrap items-center gap-x-3 gap-y-2",
       "text-metadata text-muted",
@@ -29,9 +22,6 @@ const heatmap = tv({
       "forced-colors:fill-forced-canvas forced-colors:stroke-forced-ink forced-colors:stroke-hairline",
     ],
     link: "paper-heatmap__link group/day focus:outline-none",
-    tooltip: "paper-heatmap__tooltip pointer-events-none",
-    tooltipBackground: "paper-heatmap__tooltip-background fill-overlay stroke-rule-strong stroke-hairline",
-    tooltipText: "paper-heatmap__tooltip-text fill-ink font-body text-metadata",
   },
   variants: {
     surface: { paper: { weekdays: "bg-paper" }, canvas: { weekdays: "bg-canvas" } },
@@ -72,8 +62,7 @@ export interface HeatmapChartProps {
   readonly surface?: "paper" | "canvas";
   /**
    * The year keeps a readable width and scrolls sideways when its container is narrower. Set this when the parent
-   * supplies that scrolling region, with `pt-6` above the chart so first-row tooltips are not clipped; otherwise the
-   * chart renders its own, named after the year.
+   * supplies that scrolling region; otherwise the chart renders its own, named after the year.
    */
   readonly scrolls?: boolean;
 }
@@ -84,14 +73,6 @@ interface CalendarCell {
   readonly tooltip?: string;
   /** The day has a datum, so it links even when its value is 0. */
   readonly logged: boolean;
-}
-
-interface TooltipRect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-  readonly arrowX: number;
 }
 
 const CELL_WIDTH = 10;
@@ -118,6 +99,7 @@ export const LEVELS = [
  * same dated activity records without reshaping them into a generic matrix.
  */
 export function HeatmapChart({ id, data, year, getHref, today, surface = "paper", scrolls = false }: HeatmapChartProps) {
+  const tooltip = useChartTooltip<string>();
   const variant = heatmap({ surface });
   const start = DateTime.fromObject({ year, month: 1, day: 1 });
   const end = DateTime.fromObject({ year, month: 12, day: 31 });
@@ -164,7 +146,6 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
     return DateTime.fromObject({ month: lastMonth }, { locale: "en-US" }).toFormat("LLL");
   });
 
-  const tooltipLayerId = `paper-heatmap-tooltip-${id}`;
   const titleId = `paper-heatmap-title-${id}`;
   const width =
     weekCount * CELL_WIDTH +
@@ -177,7 +158,7 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
     <>
       {/* Labels are HTML placed in proportion to the calendar, so they keep their size while the cells scale. The
           weekday gutter is pinned while a narrow container scrolls the weeks sideways; month labels pass under it.
-          The SVG is positioned so its tooltips paint over the month labels. */}
+          */}
       <div className={variant.frame()}>
         <div className={variant.weekdays()} style={{ flexBasis: percent(OFFSET.x, width) }} aria-hidden="true">
           {WEEKDAYS.map((label, row) => label ? (
@@ -216,18 +197,17 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
             <Cell
               key={`${columnPosition}-${rowPosition}`}
               cell={cell}
-              tooltipLayerId={tooltipLayerId}
+              targetProps={tooltip.targetProps}
               getHref={getHref}
               today={today}
               column={columnPosition}
               row={rowPosition}
-              parentWidth={width}
             />
           )),
         )}
-        <g id={tooltipLayerId} className={slots.layer()} />
       </svg>
       </div>
+      <ChartTooltip anchor={tooltip.active?.anchor ?? null} onClose={tooltip.close}>{tooltip.active?.value}</ChartTooltip>
       <p className={variant.legend()}>
         <span className={slots.legendTitle()}>Points per day</span>
         {LEVELS.map(({ level, label }) => (
@@ -260,52 +240,31 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
 
 function Cell({
   cell,
-  tooltipLayerId,
+  targetProps,
   getHref,
   today,
   row,
   column,
-  parentWidth,
 }: {
   readonly cell: CalendarCell | undefined;
-  readonly tooltipLayerId: string;
+  readonly targetProps: ReturnType<typeof useChartTooltip<string>>["targetProps"];
   readonly getHref: ((date: string) => string) | undefined;
   readonly today: string | undefined;
   readonly row: number;
   readonly column: number;
-  readonly parentWidth: number;
 }) {
-  const shapeRef = useRef<SVGRectElement>(null);
-  const [ownerDocument, setOwnerDocument] = useState<Document | null>(null);
-  const [tooltipVisible, setTooltipVisible] = useState(false);
   const x = OFFSET.x + CELL_WIDTH * column + CELL_GAP * column;
   const y = OFFSET.y + CELL_HEIGHT * row + CELL_GAP * row;
   const isoDate = cell?.date.toISODate() ?? undefined;
   const tooltip = cell?.logged ? cell.tooltip : undefined;
-  const tooltipId = `${tooltipLayerId}-${column}-${row}`;
   const level = getCellDepth(cell?.value);
   const href = cell?.logged && isoDate ? getHref?.(isoDate) : undefined;
   const future = Boolean(today && isoDate && isoDate > today);
   const label = cell ? (future ? `${isoDate}: not yet` : (cell.tooltip ?? `${isoDate}: ${cell.value}`)) : undefined;
-  const showTooltip = tooltip ? () => setTooltipVisible(true) : undefined;
-  const hideTooltip = tooltip ? () => setTooltipVisible(false) : undefined;
-  const focusProps = {
-    "aria-label": label,
-    "aria-describedby": tooltip && tooltipVisible ? tooltipId : undefined,
-    onFocus: showTooltip,
-    onBlur: hideTooltip,
-  };
-
-  // oxlint-disable-next-line paper/no-effect -- Mount the SVG tooltip portal only after the browser DOM exists.
-  useEffect(() => {
-    // oxlint-disable-next-line hooks-compat/set-state-in-effect -- The SVG portal must wait for the browser DOM after SSR hydration.
-    setOwnerDocument(shapeRef.current?.ownerDocument ?? document);
-    return () => setOwnerDocument(null);
-  }, []);
+  const focusProps = { "aria-label": label, ...(tooltip ? targetProps(tooltip) : {}) };
 
   const shape = (
     <rect
-      ref={shapeRef}
       width={CELL_WIDTH}
       height={CELL_HEIGHT}
       x={x}
@@ -321,132 +280,9 @@ function Cell({
       role={cell && !href ? "graphics-symbol" : undefined}
       tabIndex={tooltip && !href ? 0 : undefined}
       {...(href ? {} : focusProps)}
-      onMouseOver={showTooltip}
-      onMouseOut={hideTooltip}
-      onTouchStart={showTooltip}
-      onTouchMove={showTooltip}
-      onTouchEnd={hideTooltip}
-      onTouchCancel={hideTooltip}
     />
   );
-  const rect = href ? <a href={href} className={slots.link()} {...focusProps}>{shape}</a> : shape;
-
-  if (!ownerDocument || !tooltip) return rect;
-  const tooltipLayer = ownerDocument.getElementById(tooltipLayerId);
-
-  return (
-    <>
-        {rect}
-        {tooltipLayer ? createPortal(
-          <Tooltip
-            id={tooltipId}
-            row={row}
-            column={column}
-            visible={tooltipVisible}
-            parentWidth={parentWidth}
-          >
-            {tooltip}
-          </Tooltip>,
-          tooltipLayer,
-        ) : null}
-    </>
-  );
-}
-
-function Tooltip({
-  id,
-  row,
-  column,
-  children,
-  visible,
-  parentWidth,
-}: {
-  readonly id: string;
-  readonly row: number;
-  readonly column: number;
-  readonly children: ReactNode;
-  readonly visible: boolean;
-  readonly parentWidth: number;
-}) {
-  const textRef = useRef<SVGTextElement>(null);
-  const [rect, setRect] = useState<TooltipRect>({
-    x: 0,
-    y: 0,
-    width: 0,
-    height: 0,
-    arrowX: 0,
-  });
-
-  // oxlint-disable-next-line paper/no-effect -- Measure visible SVG text to place its tooltip within the chart viewport.
-  useEffect(() => {
-    if (!visible || textRef.current === null) return;
-    const textRect = textRef.current.getBBox();
-    const width = textRect.width + 12;
-    const height = textRect.height + 12;
-    const arrowX =
-      OFFSET.x + CELL_WIDTH * column + CELL_GAP * column - width / 2;
-    const y = OFFSET.y + CELL_HEIGHT * row + CELL_GAP * row - height - 2;
-    const [left, right] = visibleRange(textRef.current.ownerSVGElement, parentWidth);
-    const x = Math.max(left, Math.min(arrowX, right - width));
-
-    setRect({ x, y, width, height, arrowX });
-  }, [children, column, parentWidth, row, visible]);
-
-  return (
-    <g
-      id={id}
-      role="tooltip"
-      className={slots.tooltip({ className: visible ? undefined : "hidden" })}
-      aria-hidden={!visible}
-    >
-      <path d={outlineForRect(rect)} className={slots.tooltipBackground()} />
-      <text
-        ref={textRef}
-        x={rect.x + 6}
-        y={rect.y + 8}
-        dominantBaseline="hanging"
-        className={slots.tooltipText()}
-      >
-        {children}
-      </text>
-    </g>
-  );
-}
-
-/** The part of the calendar, in SVG units, that its scroll container shows right of the pinned weekday gutter. */
-function visibleRange(svg: SVGSVGElement | null, chartWidth: number): readonly [number, number] {
-  const box = svg?.getBoundingClientRect();
-  const view = svg?.ownerDocument.defaultView;
-  let scroller = svg?.parentElement ?? null;
-  while (scroller && view?.getComputedStyle(scroller).overflowX === "visible") scroller = scroller.parentElement;
-  if (!svg || !box || !scroller || box.width === 0) return [OFFSET.x, chartWidth];
-
-  const gutter = svg.parentElement?.querySelector(".paper-heatmap__weekdays")?.getBoundingClientRect().right ?? box.left;
-  const scrollerLeft = scroller.getBoundingClientRect().left + scroller.clientLeft;
-  const toUnits = (clientX: number) => OFFSET.x + ((clientX - box.left) * (chartWidth - OFFSET.x)) / box.width;
-
-  return [
-    Math.max(OFFSET.x, toUnits(Math.max(box.left, gutter))),
-    Math.min(chartWidth, toUnits(Math.min(box.right, scrollerLeft + scroller.clientWidth))),
-  ];
-}
-
-/** The tooltip box and its pointer as one outline, so the border runs around the pointer instead of across it. */
-function outlineForRect({ x, y, width, height, arrowX }: TooltipRect): string {
-  const size = 8;
-  const middle = arrowX + width / 2 + CELL_WIDTH / 2;
-  const bottom = y + height;
-
-  return [
-    `M${x},${y}`,
-    `H${x + width}`,
-    `V${bottom}`,
-    `H${middle + size / 2}`,
-    `L${middle},${bottom + 5}`,
-    `L${middle - size / 2},${bottom}`,
-    `H${x}`,
-    "Z",
-  ].join(" ");
+  return href ? <a href={href} className={slots.link()} {...focusProps}>{shape}</a> : shape;
 }
 
 export function getCellDepth(value: number | undefined): "empty" | (typeof LEVELS)[number]["level"] {

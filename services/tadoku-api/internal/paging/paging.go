@@ -8,13 +8,14 @@ import (
 )
 
 // Page is a validated page request: its size is between 1 and the endpoint's maximum, and its number is not negative.
+// Only Parse makes a valid Page; the zero value has size 0 and yields no next token.
 type Page struct {
 	size   int
 	number int
 }
 
 // Parse reads the optional page_size and page parameters. An omitted or zero size means defaultSize, and a size above
-// maxSize means maxSize.
+// maxSize means maxSize. defaultSize must be between 1 and maxSize.
 func Parse(size, number *int, defaultSize, maxSize int) (Page, error) {
 	page := Page{size: defaultSize}
 	if size != nil && *size < 0 {
@@ -47,7 +48,7 @@ func (p Page) Offset32() int32 { return int32(min(p.Offset(), math.MaxInt32)) }
 
 // NextToken returns the next page number, or "" when this page reaches total.
 func (p Page) NextToken(total int) string {
-	if int64(p.size) < int64(total)-p.Offset() {
+	if p.size > 0 && int64(p.size) < int64(total)-p.Offset() {
 		return strconv.Itoa(p.number + 1)
 	}
 	return ""

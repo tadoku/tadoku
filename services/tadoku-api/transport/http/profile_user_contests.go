@@ -94,7 +94,10 @@ func (s *server) ProfileUserContestsOrganizing(
 
 func userContestsParameters(userID uuid.UUID, pageSize, page *int, maxSize int) (api.UserContestsParameters, error) {
 	parsed, err := paging.Parse(pageSize, page, 20, maxSize)
-	return api.UserContestsParameters{UserID: userID, Page: parsed}, err
+	if err != nil {
+		return api.UserContestsParameters{}, err
+	}
+	return api.UserContestsParameters{UserID: userID, Page: parsed}, nil
 }
 
 func userContestCountsResponse(counts api.UserContestCounts) openapi.ProfileUserContestCounts {

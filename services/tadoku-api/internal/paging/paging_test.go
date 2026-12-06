@@ -70,6 +70,13 @@ func TestOffsetAndNextToken(t *testing.T) {
 		{name: "page past total", number: 5, total: 20, offset: 50, offset32: 50, next: ""},
 		{name: "beyond int32", number: math.MaxInt32, total: 20, offset: 10 * math.MaxInt32, offset32: math.MaxInt32},
 		{name: "beyond int64", number: math.MaxInt, total: 20, offset: math.MaxInt64, offset32: math.MaxInt32},
+		{
+			name:     "int32 offset saturated below total",
+			number:   214748365,
+			total:    2147483658,
+			offset:   2147483650,
+			offset32: math.MaxInt32,
+		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			page, err := paging.Parse(new(10), new(test.number), 10, 100)
@@ -84,5 +91,13 @@ func TestOffsetAndNextToken(t *testing.T) {
 				t.Errorf("NextToken(%d) = %q, want %q", test.total, got, test.next)
 			}
 		})
+	}
+}
+
+func TestZeroPageHasNoNextToken(t *testing.T) {
+	t.Parallel()
+
+	if got := (paging.Page{}).NextToken(1); got != "" {
+		t.Errorf("NextToken(1) = %q, want \"\"", got)
 	}
 }

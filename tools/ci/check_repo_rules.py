@@ -47,6 +47,35 @@ KUBECTL = re.compile(r"(?:^|[\s;&|(`])kubectl\s+(?!config\b)")
 CLOCK = re.compile(r"(?i)clock|^ticks?$|^(current_?)?time$")  # a per-process now reading is not a clock
 
 
+def shell_code(line):
+    """The line with quoted text blanked, keeping commands inside "$(…)" and backticks."""
+    out, stack, i = [], [], 0
+    while i < len(line):
+        c, top = line[i], stack[-1] if stack else None
+        if top == "'":
+            if c == "'":
+                stack.pop()
+                out.append(c)
+        elif c == "\\":
+            if top != '"':
+                out.append(line[i:i + 2])
+            i += 1
+        elif top == '"' and c == '"' or top == "`" and c == "`" or top == "(" and c == ")":
+            stack.pop()
+            out.append(c)
+        elif line.startswith("$(", i):
+            stack.append("(")
+            out.append("$(")
+            i += 1
+        elif c == "`" or top != '"' and c in "'\"":
+            stack.append(c)
+            out.append(c)
+        elif top != '"':
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def targets(text):
     """Each top-level rule call in a BUILD file as (rule, attributes), where an attribute is every string literal in
     its value, following the file's top-level assignments; that reads lists, concatenation and select() alike."""
@@ -130,7 +159,7 @@ def main():
             found = re.findall(r'"packageManager"\s*:\s*"pnpm@([\d.]+)', read(path)) or ["none"]
         elif Path(path).name.startswith("Dockerfile"):
             text = read(path)
-            found = re.findall(r"pnpm@([\w.-]+)", text)  # pnpm@latest is a moving tag, not a pin
+            found = re.findall(r"pnpm@([^\s'\"&;|]+)", text)  # latest, a range or $ARG is not the pin
             # `npm install -g pnpm` or `corepack prepare pnpm` without a version installs whatever is latest.
             if re.search(r"(?:npm\s+(?:install|i|add)|corepack\s+(?:prepare|install|use))\s+(?:-\S+\s+)*pnpm(?![@\w-])", text):
                 found.append("none")
@@ -139,7 +168,7 @@ def main():
         elif path == "MODULE.bazel":  # the dev image's pnpm
             found = re.findall(r"pnpm/-/pnpm-(\d+(?:\.\d+)*)\.tgz", read(path))
         elif path.startswith(".github/workflows/"):
-            found = re.findall(r"pnpm/action-setup@\S*[^\n]*\n(?:(?!\s*- )[^\n]*\n)*?\s+version:\s*['\"]?([\d.]+)",
+            found = re.findall(r"pnpm/action-setup@\S*[^\n]*\n(?:(?!\s*- )[^\n]*\n)*?\s+version:\s*['\"]?([^\s'\"]+)",
                                read(path))
         errors += [f"{path}: pins pnpm {version}; frontend/package.json's packageManager is pnpm@{pnpm}. Keep one "
                    "pnpm version everywhere." for version in found if version != pnpm]
@@ -192,7 +221,7 @@ def main():
     build = f"{TLA}/BUILD.bazel"
     if build in files:
         builds = [path for path in files if path.startswith(f"{TLA}/") and Path(path).name in ("BUILD.bazel", "BUILD")]
-        # Each tlc_test's config as a path below spec/tla, so a nested package's specs are counted too.
+        # tlc_test configs as paths below spec/tla, nested packages included
         configs = [str(Path(path).parent.relative_to(TLA) / (attributes.get("config") or [""])[0]) for path in builds
                    for rule, attributes in targets(read(path)) if rule == "tlc_test"]
         for path in files:
@@ -222,7 +251,7 @@ def main():
 
     bootstrap = "scripts/dev/bootstrap-gitops-secrets.sh"
     if bootstrap in files:
-        logical, pending = [], ""  # bash joins a line ending in a backslash with the next one
+        logical, pending = [], ""  # join backslash continuations
         for number, physical in enumerate(read(bootstrap).splitlines(), 1):
             if physical.endswith("\\"):
                 pending, start = pending + physical[:-1] + " ", start if pending else number
@@ -230,9 +259,7 @@ def main():
             logical.append((start if pending else number, pending + physical))
             pending = ""
         for number, line in logical:
-            # Quoted text is not a redirect ("" still is a target), but "$(…)" and "`…`" run commands, so they stay.
-            code = re.sub(r"\"[^\"]*\"|'[^']*'", lambda quoted: quoted[0] if quoted[0][0] == '"' and (
-                "$(" in quoted[0] or "`" in quoted[0]) else '""', line)
+            code = shell_code(line)
             code = re.sub(r"(^|\s)#.*", r"\1", code)  # a comment starts only at a word, after quotes are blanked
             code = re.sub(r"\(\(.*?\)\)", "", code)  # (( a > b )) compares
             if re.search(r"\btee\b|\s-(out|keyout)\b|\bssh-keygen\b.*\s-f\b|(?<![<>&=-])\d*>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]"

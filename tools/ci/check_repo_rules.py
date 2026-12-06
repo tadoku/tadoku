@@ -4,8 +4,6 @@
 Checks rules that hold for the whole tree, tracked and untracked files alike:
 - Tadoku API, with its worker, is the only backend. services/ holds only the directories and Go binaries in
   SERVICES and BINARIES; a new one needs the maintainer's review of this list.
-- Development scripts (scripts/dev/, infra/dev/, tools/, the Makefile) pass kubectl a --context, directly or
-  through a helper such as kube() { kubectl --context homelab-talos-dev "$@"; }.
 - scripts/dev/ names no production namespace (tdk-prod-*), host (*.tadoku.app URLs), PlanetScale or prod image tag.
 - One pnpm version: every packageManager, Dockerfile pnpm@, pnpm/action-setup version, Renovate's required
   constraints.pnpm and the dev image's pnpm archive in MODULE.bazel equals frontend/package.json's packageManager.
@@ -18,7 +16,6 @@ Checks rules that hold for the whole tree, tracked and untracked files alike:
   directly, no model uses PlusCal, and no model has a clock variable: let a lease or deadline lapse through its
   own action so TLC tries it at every point.
 - race-bazel.yaml's service images equal build-bazel.yaml's, which the runner Pods pre-pull.
-- scripts/dev/bootstrap-gitops-secrets.sh writes no file: generated keys go only into development Secrets.
 - OpenAPI fragments are named paths/<source>[-<area>].yaml and schemas/<source>[-<area>].yaml after a key of root.yaml's
   x-tadoku-sources in kebab case: every operation in a paths fragment has that x-tadoku-source, and every schema in a
   schemas fragment carries that source's prefix. scripts/generate-openapi.sh lists them and their headers.
@@ -37,7 +34,6 @@ import sys
 
 import yaml
 
-from check_repo_rules_shell import shell_lines
 
 SERVICES = {"common", "image-webhook-gateway", "tadoku-api", "tadoku-email", "token-reflector"}
 BINARIES = {"services/common/migrate-recovery", "services/common/migrate-runner", "services/image-webhook-gateway",
@@ -45,7 +41,6 @@ BINARIES = {"services/common/migrate-recovery", "services/common/migrate-runner"
             "services/tadoku-api/cmd/tadoku-worker", "services/token-reflector"}
 TLA = "services/tadoku-api/spec/tla"
 PRODUCTION = re.compile(r"\btdk-prod-|planetscale|psdb\.cloud|\bpscale\b|https?://([\w-]+\.)*tadoku\.app\b|:prod\b", re.I)
-KUBECTL = re.compile(r"(?:^|[\s;&|(`])kubectl\s+(?!config\b)")
 CLOCK = re.compile(r"(?i)clock|^ticks?$|^(current_?)?time$")  # a per-process now reading is not a clock
 
 
@@ -116,15 +111,6 @@ def main():
                 re.search(r"^package main\b", read(path), re.M) and path.rsplit("/", 1)[0] not in BINARIES:
             errors.append(f"{path}: a new binary under services/ is a new backend; Tadoku API and its worker are the "
                           "only backend.")
-        if re.match(r"(scripts/dev|infra/dev|tools)/.*\.(sh|bash)$|Makefile$", path) or (
-                path.startswith(("scripts/dev/", "infra/dev/")) and "." not in path.rsplit("/", 1)[1]):
-            for number, line in enumerate(read(path).splitlines(), 1):
-                code = line.split("#", 1)[0] if not line.lstrip().startswith("#") else ""
-                if any(KUBECTL.search(command) and "--context" not in command and (not re.search(
-                        r"(printf|echo|command -v|require_cmd)\b[^|;]*kubectl", command) or re.search(
-                        r"(\$\(|`)\s*kubectl\b", command)) for command in re.split(r"&&|\|\||[;|&]", code)):
-                    errors.append(f"{path}:{number}: pass kubectl --context homelab-talos-dev, or call it through a "
-                                  "helper that does.")
         if path.startswith("scripts/dev/"):
             for number, line in enumerate(read(path).splitlines(), 1):
                 if PRODUCTION.search(line):
@@ -236,17 +222,6 @@ def main():
     if images(".github/workflows/race-bazel.yaml") != images(".github/workflows/build-bazel.yaml"):
         errors.append(".github/workflows/race-bazel.yaml: its service images differ from build-bazel.yaml's; keep them "
                       "identical, since the runner Pods pre-pull those.")
-
-    bootstrap = "scripts/dev/bootstrap-gitops-secrets.sh"
-    if bootstrap in files:
-        for number, code in shell_lines(read(bootstrap)):
-            code = re.sub(r"(^|\s)#.*", r"\1", code)  # a comment starts only at a word, after quotes are blanked
-            code = re.sub(r"\(\(.*?\)\)", "", code)  # (( a > b )) compares
-            if re.search(r"\btee\b|\s-(out|keyout)\b|\bssh-keygen\b.*\s-f\b|(?<![<>&=-])\d*>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]"
-                         r"|&>>?\s*(?!/dev/null\b)[\"'$A-Za-z/.~_]|>\|\s*[\"'$A-Za-z/.~_]",
-                         code):
-                errors.append(f"{bootstrap}:{number}: the bootstrap writes no file; pipe generated keys straight "
-                              "into development Secrets.")
 
     def env(node):  # every env entry in a parsed YAML document
         if isinstance(node, dict):

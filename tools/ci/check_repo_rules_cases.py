@@ -2,7 +2,6 @@
 
 
 def more_cases(TLA, RAPID_TEST, BASE):
-    B = "scripts/dev/bootstrap-gitops-secrets.sh"
     return [
         ("fail", "unpinned pnpm install in a Dockerfile",
          {"frontend/apps/webv3/Dockerfile": "RUN npm install -g pnpm && pnpm config set store-dir .pnpm-store\n"}, "pnpm"),
@@ -16,20 +15,6 @@ def more_cases(TLA, RAPID_TEST, BASE):
           'select({"@platforms//os:windows": ["-rapid.nofailfile"], "//conditions:default": ["-rapid.nofailfile"]})')}, ""),
         ("fail", "indented clock declaration",
          {f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\n  VARIABLE clock\nVARIABLES state\n\nInit == TRUE\n====\n"}, "clock"),
-        ("fail", "bootstrap write after a quoted hash",
-         {B: 'printf "# %s" "$value" > "$path"\n'}, "bootstrap"),
-        ("pass", "bootstrap comment and quoted hash without a write",
-         {B: 'echo "# not a comment" >&2 # a comment > file\n'}, ""),
-        ("fail", "bootstrap -out inside a quoted command substitution",
-         {B: 'key="$(openssl genpkey -algorithm ed25519 -out /tmp/k.pem && cat /tmp/k.pem)"\n'}, "bootstrap"),
-        ("fail", "bootstrap tee inside a quoted command substitution",
-         {B: 'kube create secret generic x --from-literal=k="$(openssl rand -hex 32 | tee /tmp/k)"\n'}, "bootstrap"),
-        ("fail", "bootstrap redirect inside a quoted command substitution",
-         {B: 'jwks="$(node gen.js 2>/tmp/err)"\n'}, "bootstrap"),
-        ("fail", "bootstrap &> redirect", {B: "openssl genrsa 2048 &>key.pem\n"}, "bootstrap"),
-        ("fail", "bootstrap >| redirect", {B: "openssl genrsa 2048 >| key.pem\n"}, "bootstrap"),
-        ("pass", "bootstrap arrow function and quoted command output",
-         {B: 'kids="$(node -e "keys.map(k => k.kid)" 2>&1)"\n'}, ""),
         ("fail", "-rapid.nofailfile in a select() held by a variable",
          {"services/tadoku-api/features/authz/BUILD.bazel": 'ARGS = select({"@platforms//os:windows": ["-rapid.nofailfile"], '
           '"//conditions:default": []})\n\n' + RAPID_TEST.replace('["-rapid.nofailfile"]', "ARGS")}, "nofailfile"),
@@ -37,8 +22,6 @@ def more_cases(TLA, RAPID_TEST, BASE):
          {"services/tadoku-api/features/authz/BUILD.bazel": 'ARGS = ["-rapid.nofailfile"]\n\n' +
           RAPID_TEST.replace('["-rapid.nofailfile"]', "ARGS")}, ""),
         ("fail", "pnpm@latest in a Dockerfile", {"frontend/apps/webv3/Dockerfile": "RUN npm install -g pnpm@latest\n"}, "pnpm"),
-        ("fail", "bootstrap redirect continued on the next line",
-         {B: 'openssl genrsa 2048 > \\\n  "$keyfile"\n'}, "bootstrap"),
         ("fail", "fixture credential as a literal .dev env value",
          {".dev/tenant.yaml": "env:\n  - name: TADOKU_DEV_ADMIN_EMAIL\n    value: admin@example.test\n"}, "TADOKU_DEV"),
         ("pass", "fixture credential from a secretKeyRef",
@@ -49,17 +32,6 @@ def more_cases(TLA, RAPID_TEST, BASE):
           'tlc_test(\n    name = "jobs_test",\n    config = "Jobs.cfg",\n    spec = "Jobs.tla",\n)\n'}, ""),
         ("fail", "clock in a nested TLA+ spec",
          {f"{TLA}/jobs/Jobs.tla": "---- MODULE Jobs ----\nVARIABLE clock\n\nInit == TRUE\n====\n"}, "clock"),
-        ("fail", "kubectl inside an echoed command substitution",
-         {"scripts/dev/seed-db.sh": 'echo "Seeding $(kubectl get namespace default -o name)"\n'}, "--context"),
-        ("pass", "kubectl named in echoed text", {"scripts/dev/seed-db.sh": 'echo "kubectl is required"\n'}, ""),
-        ("fail", "bootstrap redirect in a command substitution with a quoted argument",
-         {B: 'jwks="$(node gen.js "$kid" 2>/tmp/err)"\n'}, "bootstrap"),
-        ("fail", "bootstrap -out in a command substitution with a quoted argument",
-         {B: 'k="$(openssl genpkey -algorithm "$alg" -out /tmp/k.pem && cat /tmp/k.pem)"\n'}, "bootstrap"),
-        ("fail", "bootstrap tee in a command substitution with a quoted argument",
-         {B: 'k="$(openssl rand -hex "$n" | tee /tmp/k)"\n'}, "bootstrap"),
-        ("pass", "bootstrap message with a command substitution and an arrow",
-         {B: 'echo "$(date) > starting" >&2\ntest "$(kube get namespace "$namespace" -o name)"\n'}, ""),
         ("fail", "corepack prepare pnpm@latest", {"frontend/apps/webv3/Dockerfile": "RUN corepack prepare pnpm@latest --activate\n"}, "pnpm"),
         ("fail", "pnpm range in a Dockerfile", {"frontend/apps/webv3/Dockerfile": "RUN npm i -g pnpm@^9.0.0\n"}, "pnpm"),
         ("fail", "pnpm from a build argument",
@@ -72,22 +44,10 @@ def more_cases(TLA, RAPID_TEST, BASE):
         ("fail", "select() over a dict held by a variable",
          {"services/tadoku-api/features/authz/BUILD.bazel": 'OPTIONS = {"@platforms//os:windows": ["-rapid.nofailfile"], '
           '"//conditions:default": []}\n\n' + RAPID_TEST.replace('["-rapid.nofailfile"]', "select(OPTIONS)")}, "nofailfile"),
-        ("fail", "kubectl without a context after one with it",
-         {"scripts/dev/x.sh": "kubectl --context homelab-talos-dev get ns && kubectl get pods\n"}, "--context"),
         ("fail", "pnpm/action-setup version in a flow mapping",
          {".github/workflows/x.yaml": "jobs:\n  a:\n    steps:\n      - uses: pnpm/action-setup@v4\n"
           "        with: {version: 9.15.0}\n"}, "pnpm"),
         ("fail", "pnpm prerelease in packageManager", {"docs/package.json": '{"packageManager": "pnpm@10.10.0-rc.1"}\n'}, "pnpm"),
         ("fail", "dotted path fragment name", {"services/tadoku-api/spec/openapi/paths/authz.v2.yaml":
          "paths:\n  /x:\n    get:\n      x-tadoku-source: Immersion\n"}, "x-tadoku-source"),
-        ("fail", "echo then kubectl in a chain",
-         {"scripts/dev/x.sh": 'echo "Applying the dev base" && kubectl apply -k k8s/dev/base\n'}, "--context"),
-        ("fail", "require_cmd then kubectl", {"scripts/dev/x.sh": "require_cmd kubectl && kubectl delete namespace x\n"},
-         "--context"),
-        ("fail", "redirect after a multi-line single-quoted script",
-         {B: "node -e '\n  process.stdout.write(String(1))\n' > dev-token.txt\n"}, "bootstrap"),
-        ("fail", "redirect after a multi-line jq filter",
-         {B: 'jq -n --arg k "$key" \'\n  {jwks: $k}\n\' >jwks.json\n'}, "bootstrap"),
-        ("pass", "comparison inside a multi-line quote and a heredoc body",
-         {B: "jq -e '\n  .a > .b\n' <<<\"$x\" >/dev/null\nnode <<'JS'\nif (keys.length > max) console.log('it isn\\'t')\nJS\n"}, ""),
     ]

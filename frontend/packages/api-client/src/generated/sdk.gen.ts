@@ -1092,6 +1092,8 @@ export const immersionLanguageUpdate = <ThrowOnError extends boolean = false>(op
 
 /**
  * Lists all users (admin only)
+ *
+ * Lists the newest accounts first; accounts created at the same time are ordered by ID, descending.
  */
 export const profileUsersList = <ThrowOnError extends boolean = false>(options?: Options<ProfileUsersListData, ThrowOnError>): RequestResult<ProfileUsersListResponses, ProfileUsersListErrors, ThrowOnError> => (options?.client ?? client).get<ProfileUsersListResponses, ProfileUsersListErrors, ThrowOnError>({
     responseValidator: async (data) => await zProfileUsersListResponse.parseAsync(data),

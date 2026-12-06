@@ -15,8 +15,10 @@ The Users pages are a list and detail page in the admin frame that
 
 ## List
 
-`/admin/users` holds every account, 20 to a page, searchable by name or email
-through `?q=`, with administrators' and banned accounts tagged.
+`/admin/users` holds every account, newest first, 20 to a page, searchable by
+name or email through `?q=`, with administrators' and banned accounts tagged.
+The API orders every matching account before it takes the page, so a search
+keeps the order across pages.
 
 ## A user's page
 

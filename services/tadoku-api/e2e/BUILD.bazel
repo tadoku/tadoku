@@ -132,6 +132,7 @@ go_test(
         "profile_lookup_test.go",
         "profile_scores_test.go",
         "profile_user_audit_events_test.go",
+        "profile_user_display_name_test.go",
         "profile_user_contests_test.go",
         "profile_user_find_test.go",
         "profile_user_sign_ins_test.go",

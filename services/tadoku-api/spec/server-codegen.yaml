@@ -12,6 +12,7 @@ output-options:
     - ProfileUserSignInsList
     - ProfileUserAuditEventsList
     - ProfileAccountDeletionCreate
+    - ProfileUserDisplayNameUpdate
     - ProfileUserContestsParticipating
     - ProfileUserContestsOrganizing
     - ContentPageFindBySlug

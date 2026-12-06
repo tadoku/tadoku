@@ -88,6 +88,9 @@ func (r *Repository) ListUserEvents(ctx context.Context, parameters UserEventsPa
 			Actor:      User{ID: uuid.UUID(row.ActorID.Bytes), DisplayName: postgres.TextPointer(row.ActorDisplayName)},
 			Reason:     postgres.TextPointer(row.Reason),
 		}
+		if row.OldDisplayName.Valid && row.NewDisplayName.Valid {
+			event.Rename = &Rename{From: row.OldDisplayName.String, To: row.NewDisplayName.String}
+		}
 		if row.SubjectID.Valid {
 			event.Subject = &User{
 				ID:          uuid.UUID(row.SubjectID.Bytes),
@@ -120,4 +123,16 @@ func (r *Repository) ListDeletionEvents(ctx context.Context, targetUserID uuid.U
 		}
 	}
 	return events, nil
+}
+
+// ForgetRenamedDisplayNames removes the old and new display names from the rename_user events of targetUserID.
+func (r *Repository) ForgetRenamedDisplayNames(ctx postgres.TxContext, targetUserID uuid.UUID) error {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	if err := queries.New(executor).ForgetRenamedDisplayNames(ctx, postgres.UUID(targetUserID)); err != nil {
+		return fmt.Errorf("forget renamed display names: %w", err)
+	}
+	return nil
 }

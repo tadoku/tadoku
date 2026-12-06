@@ -35,3 +35,9 @@ func (s *Service) ListUserEvents(ctx context.Context, parameters UserEventsParam
 func (s *Service) DeletionEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
 	return s.repository.ListDeletionEvents(ctx, targetUserID)
 }
+
+// ForgetRenamedDisplayNames requires the transaction that deletes targetUserID's account, so no display name the
+// user had outlives the account in the audit log.
+func (s *Service) ForgetRenamedDisplayNames(ctx postgres.TxContext, targetUserID uuid.UUID) error {
+	return s.repository.ForgetRenamedDisplayNames(ctx, targetUserID)
+}

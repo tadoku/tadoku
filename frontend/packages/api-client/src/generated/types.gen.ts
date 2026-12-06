@@ -667,7 +667,7 @@ export type ProfileAuditEventCounts = {
 export type ProfileAuditEvent = {
     id: string;
     occurred_at: string;
-    action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email';
+    action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email' | 'rename_user';
     actor: ProfileAuditEventUser;
     /**
      * The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
@@ -683,6 +683,13 @@ export type ProfileAuditEvent = {
      * The reason recorded with the action; null when none was given.
      */
     reason: string | null;
+    /**
+     * The old and new display names of a rename_user event; null for other actions, and once the renamed user's deletion has completed.
+     */
+    rename: {
+        from: string;
+        to: string;
+    } | null;
 };
 
 export type ProfileAuditEventUser = {
@@ -702,6 +709,17 @@ export type ProfileAccountDeletionRequest = {
      * Why the account is deleted, kept in the audit log for good. Surrounding whitespace is trimmed before the length is checked. Do not include the user's email address or display name.
      */
     reason: string;
+};
+
+export type ProfileDisplayNameUpdateRequest = {
+    /**
+     * The new name. Surrounding whitespace is trimmed, and the rest must have 2 to 32 characters with a visible one and no NUL character, as for a name the user sets.
+     */
+    display_name: string;
+    /**
+     * Why the name is changed, kept in the audit log. Surrounding whitespace is trimmed; a blank reason records none.
+     */
+    reason?: string;
 };
 
 export type ProfileErrorResponse = {
@@ -3474,6 +3492,53 @@ export type ProfileAccountDeletionCreateResponses = {
      */
     202: unknown;
 };
+
+export type ProfileUserDisplayNameUpdateData = {
+    body: ProfileDisplayNameUpdateRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/profile/users/{id}/display-name';
+};
+
+export type ProfileUserDisplayNameUpdateErrors = {
+    /**
+     * invalid request. A display name outside the rules returns {"error":"invalid_display_name"}; other invalid input, such as a reason that is too long, has an empty body.
+     */
+    400: unknown;
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * user not found
+     */
+    404: unknown;
+    /**
+     * the user's deletion is filed or complete (account_deletion_in_progress)
+     */
+    409: ProfileErrorResponse;
+    /**
+     * authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ProfileUserDisplayNameUpdateError = ProfileUserDisplayNameUpdateErrors[keyof ProfileUserDisplayNameUpdateErrors];
+
+export type ProfileUserDisplayNameUpdateResponses = {
+    /**
+     * the display name is changed, or already was the new name
+     */
+    204: void;
+};
+
+export type ProfileUserDisplayNameUpdateResponse = ProfileUserDisplayNameUpdateResponses[keyof ProfileUserDisplayNameUpdateResponses];
 
 export type ProfileUserContestsParticipatingData = {
     body?: never;

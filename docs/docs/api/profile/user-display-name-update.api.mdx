@@ -1,0 +1,70 @@
+---
+id: user-display-name-update
+title: "Change a user's display name (admin only)"
+description: "Replaces the display name the user chose, as when it is inappropriate, under the rules of a name the user sets in their settings. The new name shows wherever the user's name does, including leaderboards and their profile. A name equal to the current one changes nothing and records nothing. Otherwise a rename_user audit event records the signed-in administrator as the actor, the old and new names and the optional reason. Banned users and administrators can be renamed."
+sidebar_label: "Change a user's display name (admin only)"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVktvGzcQ/ivEXOoAjKQ8eujmlKQ+BE3TwonRgy0Io+VIy5hLMnxIUYX978Vwd2XZUoIW6KnoxV6R8+B8881H7kFRrIP2STsLFVyRN1hTFKkhoXT0BnfCYktlIUcKom5cJCkwim1DVugkdBTaovfB+aAxkRTZKgrFJWRDUbiVwEdhIiV24wVdfiVt13EiPjUkLG1769i4bckTaDMEZOcfYr+tHEUptK1NVtquhSFUFJYOg4oCrRqC++BW2tBEvO7d6EtGI5Ir8eocAtkknCVRN2jXFIV1qeF4HCJQ7TjcsDYRv6WGwlZHEigCccBFKQiz0knQhoONTpwg6rUl9VRbgarVVscUMLnAAPI21skFWT6dUSXlWP6hBuFKf9CIQBidnYg3aC2pAkZv9SB2FDVasaThfGoCEpyngBzlnYIK2PHnvr0fsKVrrzARSEi4jlDdQAkHcwmR6hx02kF1s4fauTtNr3NqoLqZd3MJHgO2lCjEYsDZoAKtQIJmPnlMDUgI9CXrQAqqFDJJiHVDLUK1h7Tz7BFT0HYNElYutJj4hFkr6DgHO1NMb5zascfjWLWziWziLfTe6LpUOf0cmdD701Ru+Znq9OBQNzBQfVEK4LoC45U0RfZ8sHvm0C1+fU92zbA8m81m8tFQHVN6Ij7mEFy2hbDbRieKHmviIUpBty0peWh7oJhEm2MSDW5IPGfOvnjONA1YM+hiq1MjUGx01EtDhcSFQU58uH5/b1jGdcWkOzOFE+gYDBwA+4fF/dHsSrgSV8dhhpQUd+TTMODDbBi3/hvlvxIolgbt3UD2owm0NIGuk5B0MnzGEwZf9VSBrutKTdE7G/sePp+9LK18cPgTlTsugOEygVDtxHYY1rGLjNjL2ew0oLYbNJpVoxyEJedBfJdT1IqOpDFQysFGsb8FCsGFW6huxzCLY+LdQvdKOBYfMWbR1uckRcx1ww3GEbHUYFHl5Jwwzq6laHjbCmp92omlU7tJX8Kz0xKyxZwaF/SfpHqjF6dGKxeWWimy4sK61KvPk976DMyFamy34s73Zj+d78Yg74oM8SpXwdqtuBu1a72hROIC69plmxaj2ULbhQ9uHSjGJ/AvaUJpx6kY9MtnBoVsbg/auRiOCBK+d1iYH/P5kkNfDawdSPzjOfjHDpWyRLa4QW1waaiMR0upcazyPnP+osEVTMtlMd1r1U0HXj0tXGaRD5tRwnMwUEGTko/VdJpQubs8Qe+n6PVU20TBopkOV+oUuqM74iPD2oN0fFMckEKvf6HdeDX0JiDHS6NPtYgUIxfJhXC/ru7V//IrMgFOFfm+B6OMjSsdJ1u5cogB5OHoT9FrkGB0TQx2dbi8fn33CeQjGNY6NXk5qV07IDL+Wxq3nLao7fT9u7eXHz5eckbGsu/Ts8lsMuMl72Jq0R6leVtkRuCB8ccycVE4JJw1O6bzg+bv79n9/3PtP/tcG0Ym0dc09Qa1ZRYVUu6Hgb4pshpBQlXeWw9mei6hcTGx1X6/xEjXwXQdL3/JFPg1N5ewwaCLaPDcKx35W0G1QhPpO6S7uBpE8on41kHHgbc87Rs0mX+BhDva9c/Dbt5JaEr/S/Z+422f4+kndr93PJHwTo4er+uafPqu7fxIEH+/5tleDi/J1il2Cbhl5cBtf8a+eUXFytoeDNp1xjXb9iFZm/BE2+6Ktg0fXNRZFB7J3IgJ/+Wyzvrs9710dt3Bvt/6pscA7QFxxqHrur8AaWLhzg==
+sidebar_class_name: "put api-method"
+info_path: api/profile/profile-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Change a user's display name (admin only)"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/users/{id}/display-name"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Replaces the display name the user chose, as when it is inappropriate, under the rules of a name the user sets in their settings. The new name shows wherever the user's name does, including leaderboards and their profile. A name equal to the current one changes nothing and records nothing. Otherwise a rename_user audit event records the signed-in administrator as the actor, the old and new names and the optional reason. Banned users and administrators can be renamed.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./user-display-name-update.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./user-display-name-update.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./user-display-name-update.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

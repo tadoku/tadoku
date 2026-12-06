@@ -59,6 +59,9 @@ func (a *Application) removeAccountData(ctx postgres.TxContext, userID uuid.UUID
 		followUp = written.Jobs
 	}
 
+	if err := a.audit.ForgetRenamedDisplayNames(ctx, userID); err != nil {
+		return err
+	}
 	err = a.audit.Record(ctx, audit.Event{
 		ActorID: userID,
 		Subject: &userID,

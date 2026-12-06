@@ -198,6 +198,7 @@ components:
         - actor
         - subject
         - reason
+        - rename
       properties:
         id:
           type: string
@@ -213,6 +214,7 @@ components:
             - request_account_deletion
             - detach_log
             - read_email
+            - rename_user
         actor:
           $ref: "#/components/schemas/ProfileAuditEventUser"
         subject:
@@ -237,6 +239,21 @@ components:
           type: string
           description: The reason recorded with the action; null when none was given.
           nullable: true
+        rename:
+          type: object
+          x-go-type-name: ProfileAuditEventRename
+          description: >-
+            The old and new display names of a rename_user event; null for other actions, and once the renamed
+            user's deletion has completed.
+          nullable: true
+          required:
+            - from
+            - to
+          properties:
+            from:
+              type: string
+            to:
+              type: string
     ProfileAuditEventUser:
       type: object
       required:
@@ -270,6 +287,23 @@ components:
           description: >-
             Why the account is deleted, kept in the audit log for good. Surrounding whitespace is trimmed before
             the length is checked. Do not include the user's email address or display name.
+    ProfileDisplayNameUpdateRequest:
+      type: object
+      required:
+        - display_name
+      properties:
+        display_name:
+          type: string
+          maxLength: 1000
+          description: >-
+            The new name. Surrounding whitespace is trimmed, and the rest must have 2 to 32 characters with a
+            visible one and no NUL character, as for a name the user sets.
+        reason:
+          type: string
+          maxLength: 1000
+          description: >-
+            Why the name is changed, kept in the audit log. Surrounding whitespace is trimmed; a blank reason
+            records none.
     ProfileErrorResponse:
       type: object
       required:

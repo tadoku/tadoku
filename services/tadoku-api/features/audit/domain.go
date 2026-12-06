@@ -63,6 +63,13 @@ type UserEvent struct {
 	Actor      User
 	Subject    *User
 	Reason     *string
+	Rename     *Rename
+}
+
+// Rename is the old and new display name of a rename_user event, kept until the renamed user's deletion completes.
+type Rename struct {
+	From string
+	To   string
 }
 
 // DisplayName is nil once the user's deletion has completed.

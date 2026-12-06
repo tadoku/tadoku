@@ -39,6 +39,10 @@ func (s *server) ProfileUserAuditEventsList(
 			Actor:      auditEventUser(event.Actor),
 			Reason:     nullable.NewNullNullable[string](),
 			Subject:    nullable.NewNullNullable[openapi.ProfileAuditEventSubject](),
+			Rename:     nullable.NewNullNullable[openapi.ProfileAuditEventRename](),
+		}
+		if event.Rename != nil {
+			entry.Rename.Set(openapi.ProfileAuditEventRename{From: event.Rename.From, To: event.Rename.To})
 		}
 		if event.Reason != nil {
 			entry.Reason.Set(*event.Reason)

@@ -42,6 +42,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api/profile/user-display-name-update",
+          label: "Change a user's display name (admin only)",
+          className: "api-method put",
+        },
+        {
+          type: "doc",
           id: "api/profile/user-contests-participating",
           label: "Lists the contests a user is registered for (admin only)",
           className: "api-method get",

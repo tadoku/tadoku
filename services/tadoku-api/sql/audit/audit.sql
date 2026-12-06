@@ -23,6 +23,8 @@ with visible as (
     moderation_audit_log.action,
     moderation_audit_log.target_user_id as subject_id,
     moderation_audit_log.description,
+    moderation_audit_log.metadata ->> 'old_display_name' as old_display_name,
+    moderation_audit_log.metadata ->> 'new_display_name' as new_display_name,
     moderation_audit_log.created_at
   from moderation_audit_log
   where moderation_audit_log.target_user_id = sqlc.arg(user_id)::uuid
@@ -31,7 +33,8 @@ with visible as (
       'unban_user',
       'request_account_deletion',
       'detach_log',
-      'read_email'
+      'read_email',
+      'rename_user'
     )
     and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
 
@@ -43,6 +46,8 @@ with visible as (
     moderation_audit_log.action,
     moderation_audit_log.target_user_id as subject_id,
     moderation_audit_log.description,
+    moderation_audit_log.metadata ->> 'old_display_name' as old_display_name,
+    moderation_audit_log.metadata ->> 'new_display_name' as new_display_name,
     moderation_audit_log.created_at
   from moderation_audit_log
   where moderation_audit_log.user_id = sqlc.arg(user_id)::uuid
@@ -52,7 +57,8 @@ with visible as (
       'unban_user',
       'request_account_deletion',
       'detach_log',
-      'read_email'
+      'read_email',
+      'rename_user'
     )
     and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
 ), selected as (
@@ -62,6 +68,8 @@ with visible as (
     visible.action,
     visible.subject_id,
     visible.description,
+    visible.old_display_name,
+    visible.new_display_name,
     visible.created_at
   from visible
   where
@@ -85,6 +93,8 @@ with visible as (
       end
     )::text as subject_display_name,
     nullif(selected.description, '')::text as reason,
+    selected.old_display_name::text as old_display_name,
+    selected.new_display_name::text as new_display_name,
     selected.created_at
   from selected
   left join users as actors on actors.id = selected.user_id
@@ -108,6 +118,8 @@ select
   page.subject_id,
   page.subject_display_name,
   page.reason,
+  page.old_display_name,
+  page.new_display_name,
   page.created_at,
   total.total_size,
   total.all_count,
@@ -123,3 +135,9 @@ from moderation_audit_log
 where action in ('request_account_deletion', 'complete_account_deletion')
   and target_user_id = sqlc.arg('target_user_id')::uuid
 order by created_at, id;
+
+-- name: ForgetRenamedDisplayNames :exec
+update moderation_audit_log
+set metadata = metadata - 'old_display_name' - 'new_display_name'
+where target_user_id = sqlc.arg('target_user_id')::uuid
+  and action = 'rename_user';

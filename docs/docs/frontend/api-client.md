@@ -32,8 +32,7 @@ instance.
 
 Some contract properties are optional only because request bodies or drafts share
 the schema. Where a screen needs one, its adapter fails like a malformed answer
-when it is missing: webv2 uses `requireFields()` in `frontend/packages/ui/api.ts`,
-and webv3's server modules check the field before returning data.
+when it is missing: webv3's server modules check the field before returning data.
 
 ## Exceptions
 

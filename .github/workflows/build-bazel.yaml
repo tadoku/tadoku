@@ -226,6 +226,10 @@ jobs:
           test -x "$go_root/bin/go"
           printf '%s/bin\n' "$go_root" >> "$GITHUB_PATH"
 
+      - name: Require a tidy go.mod, direct dependencies in its first require block
+        run: |
+          go mod tidy -diff
+
       - name: Verify Tadoku API OpenAPI generation
         run: |
           ./scripts/generate-openapi.sh

@@ -24,12 +24,6 @@ database, see [Migration branches](../develop/development-data.md#migration-bran
 
 ## Images and Image Updater
 
-- The development Image Updater writes immutable digests back to
-  `k8s/dev/base/kustomization.yaml`. The `image-list` annotation of the homelab
-  repository's `tadoku-dev` Argo CD Application
-  (clusters/talos/dev/root/tadoku-dev.yaml) owns the tag selections. Change
-  them there; Image Updater reverts a selection edited only in the
-  Kustomization.
 - Hook migration images need Image Updater's `force-update`, because successful
   Jobs are removed from the live resource list.
 
@@ -80,9 +74,6 @@ roles, Secret bootstrap, provider keys and rotation.
 
 ## Activation and bootstrap
 
-Provisioning creates fresh development credentials and auth identities; it
-imports no production data or credentials.
-
 1. Obtain approval for provisioning.
 2. Inventory the canonical hosts and confirm there are no competing Ingresses
    or HTTPRoutes. A conflicting route can keep serving another workload even
@@ -119,7 +110,6 @@ After activation, run the live acceptance gates listed under
 - Database or namespace deletion is never an implicit setup or cleanup step.
   Inspect the exact resources and obtain explicit approval for any destructive
   operation. Never run namespace-wide deletion.
-- Preserve the shared SQL fixtures in `scripts/dev/seed/`.
 - Any future rebuild of the environment needs its own data-disposition
   decision. A previous deletion approval is not permission to erase later data.
 

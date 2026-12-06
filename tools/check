@@ -18,8 +18,10 @@
 # A pull request labelled migration-move may only move applied migrations, unchanged and in whole pairs; set
 # MIGRATION_MOVE=true to check one locally. Likewise DB_OBJECT_APPROVED=true mirrors the db-object-approved label,
 # which allows a migration to create a database function, procedure or trigger, TLA_UNAFFECTED=true the
-# tla-unaffected label, which allows a TLA+ model source change without its model, and LEGACY_FIX=true the legacy-fix
-# label, which allows new files in webv2, the legacy ui package and styleguide.
+# tla-unaffected label, which allows a TLA+ model source change without its model, LEGACY_FIX=true the legacy-fix
+# label, which allows new files in webv2, the legacy ui package and styleguide, REFORMAT=true the reformat label
+# (whitespace-only changes) and AUTH_BUNDLED=true the auth-bundled label (an authentication or ban enforcement
+# change bundled with other code); see tools/ci/check_pr_diff.sh.
 set -euo pipefail
 
 dry_run=false all=false base=''
@@ -66,6 +68,7 @@ export -f unchanged
 
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
+run tools/ci/check_repo_rules.py
 run tools/ci/check_dev_cli_version.sh
 run node --test tools/ci/commands.test.mjs
 if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$|/feature-flags/registry\.gen\.ts$'; then
@@ -86,6 +89,8 @@ run python3 tools/ci/configcontract/check.py
 run python3 tools/ci/configcontract/self_check.py
 if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_pr_diff_test.sh
+  run tools/ci/check_pr_diff_edit_test.sh
+  run tools/ci/check_repo_rules_test.py
   run tools/check_test.sh
   run tools/check_parity_test.py
   run tools/ci/check_file_sizes_test.sh
@@ -139,6 +144,7 @@ services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.s
 [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
 if has "$bazel"; then
   run bazel mod deps --lockfile_mode=error
+  run bazel run @rules_go//go -- mod tidy -diff
   run unchanged "'bazel run //:gazelle'" "'*BUILD.bazel'"
   run ./scripts/check-tadoku-api-visibility.sh
   run ./tools/ci/check_tadoku_api_provider_deps.sh

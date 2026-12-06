@@ -18,7 +18,7 @@ sidebar_position: 2
   or call sibling features, except that a feature named exactly in the
   `features/identity` library's visibility may read accounts through the
   provider-free `identity.ReadService`; see
-  [Import boundaries](./import-boundaries.md#adding-a-package).
+  [Import boundaries](./import-boundaries.md).
 
 ## Shared domain packages
 
@@ -220,11 +220,8 @@ language codes, stay exported.
 
 - Keep each change small and reviewable. Implement the requested operation
   without unrelated service identities, audience checks or authorization
-  features. Change authentication and shared ban enforcement in separately
-  reviewed changes.
+  features.
 - Document durable conventions for the whole application: architecture,
   compatibility and testing rules that apply to all operations. Do not document
   individual endpoint implementations, enumerate their coverage, or add
   endpoint-status sections to general documentation. Use generic examples.
-- Keep deferred cleanup notes as checkboxes in
-  `services/tadoku-api/MIGRATION_LOG.md`.

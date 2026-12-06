@@ -11,8 +11,7 @@ Comment rules are in [Conventions](./conventions.md#readability).
 
 `tools/ci/gopolicy` enforces `gofmt`, and `tools/ci/check_pr_diff.sh`
 rejects added lines over 120 columns. These rules cover the layout neither
-check can judge. Apply them to new and changed code; do not reformat untouched
-code in an unrelated change.
+check can judge.
 
 ## Line length and wrapping
 

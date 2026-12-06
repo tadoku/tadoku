@@ -14,8 +14,7 @@ The general test principles are in [Testing](./testing.md).
 
 - Cases load their starting data from their own SQL and relationship files,
   never from Go helpers or constants.
-- `reset` runs `services/tadoku-api/internal/testpostgres/cleanup.sql`. Do not
-  discover tables automatically or use `cascade` there.
+- `reset` runs `services/tadoku-api/internal/testpostgres/cleanup.sql`.
 - Lifecycle tests stay focused on startup and shutdown; keep endpoint
   assertions out of them.
 - Do not insert test tenants in the shared development base or production

@@ -1,5 +1,5 @@
 ---
-description: What architectural decision records are and the template for writing a new one.
+description: What architectural decision records are and where the template for a new one lives.
 sidebar_position: 2
 title: Architectural Decision Records
 ---
@@ -13,20 +13,4 @@ Read this when you want the reasoning behind a past design choice or need to rec
 ADRs record why a design was chosen. Keep them short; the sidebar lists them.
 See https://github.com/joelparkerhenderson/architecture-decision-record.
 
-## Template
-
-```markdown
-# [id] Title
-
-- Status: [proposed | rejected | accepted | deprecated | ... | superseded by ADR-002]
-- Author: @githubhandle
-- Date: YYYY-MM-DD
-
-## Context
-
-## Considered options
-
-## Decision
-
-## Outcome
-```
+`tools/ci/check_pr_diff.sh` checks a new ADR's number and prints the template it must follow.

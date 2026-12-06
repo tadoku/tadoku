@@ -102,7 +102,6 @@ function LanguageList({ selected, adding }: { selected: string | undefined; addi
           headingLevel={2}
           variant="plain"
           title="Languages couldn’t be loaded"
-          description="Try loading them again."
           actions={<Button loading={languages.isFetching} onClick={() => void languages.refetch()}>Try again</Button>}
         />
       ) : languages.data ? (<>

@@ -28,5 +28,6 @@ jobs:
       - name: Delete old versions under ghcr.io/tadoku/tadoku/branches/
         env:
           GH_TOKEN: ${{ github.token }}
-        # Scheduled runs delete; manual runs delete only when dry_run is unchecked.
-        run: ./scripts/clean-branch-images.sh ${{ inputs.dry_run != true && '--execute' || '' }}
+          # Scheduled runs delete; manual runs delete only when dry_run is unchecked.
+          EXECUTE: ${{ inputs.dry_run != true && 'true' || '' }}
+        run: ./scripts/clean-branch-images.sh ${EXECUTE:+--execute}

@@ -32,7 +32,7 @@ check "the dry run deleted nothing" test "$(deletes)" = 0
 check "an exported DRY_RUN=false without --execute still deletes nothing" env DRY_RUN=false "$tool"
 check "the environment did not turn the dry run into deletions" test "$(deletes)" = 0
 check "a real run deletes the old untagged version" "$tool" --execute
-check "the real run deleted one version per package" test "$(deletes)" = 7
+check "the real run deleted one version per package" test "$(deletes)" = 6
 reset
 echo tenant >"$STUB/private"
 check "a private branch package fails, naming it" says 'tadoku/branches/tenant is private' "$tool"
@@ -49,7 +49,7 @@ unread_manifest() {
   reset
   echo tadoku-api >"$STUB/manifest-$1"
   says "tadoku-api: cannot read the manifest" "$tool" --execute &&
-    ! grep -q 'tadoku-api/versions/' "$STUB/calls" && test "$(deletes)" = 6
+    ! grep -q 'tadoku-api/versions/' "$STUB/calls" && test "$(deletes)" = 5
 }
 check "a failed manifest fetch deletes nothing of that package, cleans the others and fails" unread_manifest fail
 check "an unparsable manifest deletes nothing of that package, cleans the others and fails" unread_manifest garbage

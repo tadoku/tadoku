@@ -1,5 +1,4 @@
-import { createRootRouteWithContext, HeadContent, Outlet, ScriptOnce, Scripts } from '@tanstack/react-router'
-import type { QueryClient } from '@tanstack/react-query'
+import { createRootRoute, HeadContent, Outlet, ScriptOnce, Scripts } from '@tanstack/react-router'
 import favicon from 'paper-ui/assets/brand/favicon.svg?url'
 import type { ReactNode } from 'react'
 import { Shell } from '../components/Shell'
@@ -8,7 +7,7 @@ import { getSession } from '../lib/session'
 import { cn, bodyClassName, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
 import '../styles.css'
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRoute({
   // /deleted confirms a deletion the API has already accepted, so it neither reads nor waits for the session.
   beforeLoad: async ({ location }) => ({ identity: await getSession({ data: location.pathname !== '/deleted' }) }),
   head: () => ({

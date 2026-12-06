@@ -235,15 +235,15 @@ jobs:
         if: steps.pr.outputs.current == 'true'
         working-directory: tadoku
         run: |
-          app="$(dev url --owner gh --config "$DEV_CONFIG" | tail -n 1)"
-          if [[ ! $app =~ ^https://([a-z0-9][a-z0-9-]*-[0-9a-f]{8})\.preview\.tadoku\.app/$ ]]; then
-            echo "::error::dev url printed '$app', not a branch URL."
+          ingress="$(dev url --owner gh --config "$DEV_CONFIG" | tail -n 1)"
+          if [[ ! $ingress =~ ^https://([a-z0-9][a-z0-9-]*-[0-9a-f]{8})\.preview\.tadoku\.app/$ ]]; then
+            echo "::error::dev url printed '$ingress', not a branch URL."
             exit 1
           fi
           route=${BASH_REMATCH[1]}
+          app="$(dev url --owner gh --config "$DEV_CONFIG" --host next.preview.tadoku.app | tail -n 1)"
           account="$(dev url --owner gh --config "$DEV_CONFIG" --host account.preview.tadoku.app | tail -n 1)"
-          webv3="$(dev url --owner gh --config "$DEV_CONFIG" --host next.preview.tadoku.app | tail -n 1)"
-          printf 'route=%s\napp=%s\naccount=%s\nwebv3=%s\n' "$route" "$app" "$account" "$webv3" >>"$GITHUB_OUTPUT"
+          printf 'route=%s\napp=%s\naccount=%s\n' "$route" "$app" "$account" >>"$GITHUB_OUTPUT"
           echo "Route $route"
 
       - name: Record the isolation baseline
@@ -322,7 +322,6 @@ jobs:
           ROUTE: ${{ steps.route.outputs.route }}
           APP_URL: ${{ steps.route.outputs.app }}
           ACCOUNT_URL: ${{ steps.route.outputs.account }}
-          WEBV3_URL: ${{ steps.route.outputs.webv3 }}
           BASELINE: ${{ steps.baseline.outputs.code }}
           UP: ${{ steps.up.outputs.code }}
           COMPARE: ${{ steps.compare.outputs.code }}
@@ -408,7 +407,6 @@ jobs:
             fi
             if [[ -n $APP_URL ]]; then
               echo "- App: $APP_URL"
-              echo "- Webv3: $WEBV3_URL"
               echo "- Account: $ACCOUNT_URL"
               echo
               echo "Each push by an admin or maintainer redeploys the branch and renews its 4-hour expiry. To renew" \

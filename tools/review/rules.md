@@ -99,7 +99,6 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - fe-273: Browser tests check what a page shows for an API answer; API golden cases own the rules behind it. Refactor: none.
 - fe-270: A browser spec needs data that only the development seed provides, such as a seeded account's logs or a seeded round, instead of creating it in its setup. Refactor: run the release-gate suite on an unseeded tenant.
 - fe-66: A diff that adds an oxlint-disable-next-line paper/no-effect exception adds or changes no spec, and has no Verification line, that exercises what the allowed effect does. Refactor: none (check_pr_diff.sh requires a spec in the same app; whether it covers the journey is judgment).
-- ops-154: k8s/dev/base/frontend-start.cjs maps env to config only: no file watching, child processes or extra servers. Refactor: grep check on that file.
 
 ## Scripts
 

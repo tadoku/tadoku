@@ -7,11 +7,9 @@ with the PR evidence, never in Git and never with credentials or cookies.
 
 ## Failure modes and gates
 
-1. Bazel discovery must not select unrelated apps: query reverse dependencies
-   for a webv2-only file and shared `packages/ui` code. Expect webv2 only for
-   both.
-   A Webv3 file selects only Webv3; an authv2 file selects only authv2. Shared
-   `packages/paper-ui` files select both.
+1. Bazel discovery must not select unrelated apps: query the reverse
+   dependencies of changed files. A Webv3 file selects only Webv3; an authv2
+   file selects only authv2. Shared `packages/paper-ui` files select both.
 2. Render `kubectl --context homelab-talos-dev kustomize k8s/dev/base`. Validate with
    kubeconform. Verify the canonical account route on Envoy with Lab CA TLS
    and the configured hostname.
@@ -67,16 +65,16 @@ up any authorized canonical job fixture before the baseline, or trace an
 existing canonical job, so worker proof does not add canonical rows during
 this run. Keep unrelated canonical writes outside the count boundary.
 
-1. **Frontend-only writes.** On a branch with only a webv2 source change, run
+1. **Frontend-only writes.** On a branch with only a Webv3 source change, run
    `dev up --owner <owner-a>` without task flags. Record route A and tenant
    `tadoku/<route-a>`. Prove no new database, no database dependency Job and no
-   API/worker overlay. Select the main-host link and sign in through the real
+   API/worker overlay. Select the `next.` host link and sign in through the real
    fixture login. Create a uniquely named log through the browser, reload it
    and verify its stored `logs.tenant` equals A's full key. Its API backend may
    be the base; `X-Dev-Selected` must name A. Verify the branch leaderboard and
    that canonical and another tenant's results remain unchanged.
 2. **Separate owners.** Start the same Git branch for owner B, using a separate
-   browser profile. Record its distinct route and tenant, select B's main-host
+   browser profile. Record its distinct route and tenant, select B's `next.` host
    link, and use the same fixture identity. A's log ID must return 404 for B;
    B's seeded data remains readable. Do not substitute another tab in A's
    profile for an independent profile.

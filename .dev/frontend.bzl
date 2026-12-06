@@ -16,14 +16,13 @@ _DEV_INSTALL = [
     "--child-concurrency=1",
 ]
 
-def frontend_dev(name, host, readiness_path = "/", paper = False, namespace = None):
+def frontend_dev(name, host, readiness_path = "/", namespace = None):
     """One app source graph, OCI runtime and dev-cli contract."""
     namespace = namespace or "tdk-dev-frontend-%s" % name
-    shared_packages = ["paper-ui" if paper else "ui", "api-client"]
-    command = " ".join(_DEV_INSTALL) + " && exec pnpm --filter " + name + " dev"
-    if paper:
-        # ponytail: watcher retains initial declarations; rebuild paper-ui after public type changes.
-        command = " ".join(_DEV_INSTALL) + " && pnpm --filter paper-ui build && { pnpm --filter paper-ui exec tsup --no-dts --no-clean --watch src --watch scripts --onSuccess 'node scripts/build-assets.mjs' & exec pnpm --filter %s exec vite; }" % name
+    shared_packages = ["paper-ui", "api-client"]
+
+    # ponytail: watcher retains initial declarations; rebuild paper-ui after public type changes.
+    command = " ".join(_DEV_INSTALL) + " && pnpm --filter paper-ui build && { pnpm --filter paper-ui exec tsup --no-dts --no-clean --watch src --watch scripts --onSuccess 'node scripts/build-assets.mjs' & exec pnpm --filter %s exec vite; }" % name
 
     native.filegroup(
         name = "%s_sources" % name,
@@ -39,7 +38,6 @@ def frontend_dev(name, host, readiness_path = "/", paper = False, namespace = No
             ],
             exclude = [
                 "**/node_modules/**",
-                "**/.next/**",
                 "**/.output/**",
                 "**/.tanstack/**",
                 "**/.env*",
@@ -48,7 +46,6 @@ def frontend_dev(name, host, readiness_path = "/", paper = False, namespace = No
                 "**/test-results/**",
                 "**/playwright-report/**",
                 "**/*.tsbuildinfo",
-                "**/next-env.d.ts",
             ],
         ),
     )
@@ -72,7 +69,7 @@ def frontend_dev(name, host, readiness_path = "/", paper = False, namespace = No
 
     oci_image(
         name = "%s_dev_image" % name,
-        base = "@tadoku_dev_node22_linux_amd64" if paper else "@tadoku_dev_node_linux_amd64",
+        base = "@tadoku_dev_node22_linux_amd64",
         cmd = [command],
         entrypoint = [
             "/bin/sh",
@@ -148,7 +145,6 @@ def frontend_dev(name, host, readiness_path = "/", paper = False, namespace = No
             "syncStripPrefix": "frontend",
             "syncExcludes": [
                 "*.tsbuildinfo",
-                "next-env.d.ts",
                 "frontend/apps/%s/.output/*" % name,
                 "frontend/apps/%s/.tanstack/*" % name,
             ],

@@ -8,7 +8,7 @@ sidebar_position: 2
 
 Read this when you change the main Tadoku site at https://tadoku.app.
 
-Source: `frontend/apps/webv2`. Development host: `tadoku.dev.lab`.
+Source: `frontend/apps/webv2`. It has no development host; `tadoku.dev.lab` serves Webv3.
 
 ## Configuration
 

@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
 var syntheticFlag = BooleanFlag{key: "synthetic-flag", safeDefault: true}
@@ -17,10 +18,12 @@ type fakeProvider struct {
 	err      error
 	evaluate func(EvaluationRequest) (ProviderResult, error)
 	requests []EvaluationRequest
+	contexts []context.Context
 }
 
-func (p *fakeProvider) EvaluateBoolean(_ context.Context, request EvaluationRequest) (ProviderResult, error) {
+func (p *fakeProvider) EvaluateBoolean(ctx context.Context, request EvaluationRequest) (ProviderResult, error) {
 	p.requests = append(p.requests, request)
+	p.contexts = append(p.contexts, ctx)
 	if p.evaluate != nil {
 		return p.evaluate(request)
 	}
@@ -80,6 +83,24 @@ func TestEvaluatorUsesOnlyStableSubjectAndAllowlistedContext(t *testing.T) {
 			observer.observations[0].Source,
 			EvaluationSourceProvider,
 		)
+	}
+}
+
+func TestEvaluatorAsksProviderInCallersTenant(t *testing.T) {
+	key, err := tenant.Parse("e2e/flipt-0123abcd")
+	if err != nil {
+		t.Fatal(err)
+	}
+	provider := &fakeProvider{result: ProviderResult{Enabled: true, Reason: "match"}}
+	evaluator := NewEvaluator(provider, nil)
+
+	evaluator.Boolean(tenant.WithKey(context.Background(), key), syntheticFlag, identity.Account(uuid.New()))
+
+	if len(provider.contexts) != 1 {
+		t.Fatalf("len(provider.contexts) = %d, want 1", len(provider.contexts))
+	}
+	if got, ok := tenant.FromContext(provider.contexts[0]); !ok || got != key {
+		t.Errorf("tenant.FromContext(provider.contexts[0]) = %v, %v, want %v, true", got, ok, key)
 	}
 }
 

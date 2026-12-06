@@ -27,10 +27,13 @@ namespace:
   key: default
 flags:
   - key: ` + FlagKey + `
+    name: Synthetic flag
     type: BOOLEAN_FLAG_TYPE
+    description: Enabled for the account IDs in the synthetic segment.
     enabled: false
     rollouts:
-      - segment:
+      - description: Enabled for granted accounts.
+        segment:
           keys:
             - ` + SegmentKey + `
           operator: OR_SEGMENT_OPERATOR

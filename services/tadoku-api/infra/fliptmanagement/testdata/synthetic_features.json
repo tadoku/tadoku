@@ -1,0 +1,43 @@
+[
+  {
+    "key": "synthetic-flag-access",
+    "payload": {
+      "@type": "flipt.core.Segment",
+      "key": "synthetic-flag-access",
+      "name": "Synthetic flag access",
+      "description": "Synthetic fixture account IDs.",
+      "matchType": "ALL_MATCH_TYPE",
+      "constraints": [
+        {
+          "type": "ENTITY_ID_COMPARISON_TYPE",
+          "property": "entityId",
+          "operator": "isoneof",
+          "value": "[]",
+          "description": ""
+        }
+      ]
+    }
+  },
+  {
+    "key": "synthetic-flag",
+    "payload": {
+      "@type": "flipt.core.Flag",
+      "key": "synthetic-flag",
+      "name": "Synthetic flag",
+      "type": "BOOLEAN_FLAG_TYPE",
+      "description": "Enabled for the account IDs in the synthetic segment.",
+      "enabled": false,
+      "rollouts": [
+        {
+          "type": "SEGMENT_ROLLOUT_TYPE",
+          "description": "Enabled for granted accounts.",
+          "segment": {
+            "segments": ["synthetic-flag-access"],
+            "segmentOperator": "OR_SEGMENT_OPERATOR",
+            "value": true
+          }
+        }
+      ]
+    }
+  }
+]

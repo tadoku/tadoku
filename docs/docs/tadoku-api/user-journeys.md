@@ -44,7 +44,7 @@ registered account's ID. Put it in a `<domain>_<name>_journey_test.go` file;
 
 ### Tenant isolation
 
-Flipt evaluation and management in journeys use the suite's tenant-aware
-protocol fixture, so they verify application routing and independent flag
-state, not the Flipt server's storage or SDK snapshot behavior. Those boundaries
-require separate real-provider verification.
+Flipt evaluation and management in the E2E suite use its tenant-aware protocol
+fixture and the fixture's synthetic flag, so they verify tenant routing and
+independent flag state, not the Flipt server's storage or SDK snapshot
+behavior. Those boundaries require separate real-provider verification.

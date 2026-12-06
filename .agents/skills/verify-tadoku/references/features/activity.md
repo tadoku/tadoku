@@ -42,7 +42,7 @@ Logging and contest submission are separate steps, so creating a log does not
 prove it reached a contest leaderboard. Years, dates and eligible contests
 affect where a log appears. Check both amount-based and duration-based logs when
 editing changes. Language-specific units must override the generic unit with the
-same name. Logging must keep working when the feature-flags request fails.
+same name.
 
 Contest end dates include the whole UTC day; editing a log on that day keeps its
 contest scoring, and scores in finished contests stay unchanged. Heatmap days and

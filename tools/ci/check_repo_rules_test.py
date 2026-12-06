@@ -206,6 +206,16 @@ CASES = [
      {"scripts/dev/bootstrap-gitops-secrets.sh": 'printf "# %s" "$value" > "$path"\n'}, "bootstrap"),
     ("pass", "bootstrap comment and quoted hash without a write",
      {"scripts/dev/bootstrap-gitops-secrets.sh": 'echo "# not a comment" >&2 # a comment > file\n'}, ""),
+    ("fail", "bootstrap -out inside a quoted command substitution",
+     {"scripts/dev/bootstrap-gitops-secrets.sh": 'key="$(openssl genpkey -algorithm ed25519 -out /tmp/k.pem && cat /tmp/k.pem)"\n'}, "bootstrap"),
+    ("fail", "bootstrap tee inside a quoted command substitution",
+     {"scripts/dev/bootstrap-gitops-secrets.sh": 'kube create secret generic x --from-literal=k="$(openssl rand -hex 32 | tee /tmp/k)"\n'}, "bootstrap"),
+    ("fail", "bootstrap redirect inside a quoted command substitution",
+     {"scripts/dev/bootstrap-gitops-secrets.sh": 'jwks="$(node gen.js 2>/tmp/err)"\n'}, "bootstrap"),
+    ("fail", "bootstrap &> redirect", {"scripts/dev/bootstrap-gitops-secrets.sh": "openssl genrsa 2048 &>key.pem\n"}, "bootstrap"),
+    ("fail", "bootstrap >| redirect", {"scripts/dev/bootstrap-gitops-secrets.sh": "openssl genrsa 2048 >| key.pem\n"}, "bootstrap"),
+    ("pass", "bootstrap arrow function and quoted command output",
+     {"scripts/dev/bootstrap-gitops-secrets.sh": 'kids="$(node -e "keys.map(k => k.kid)" 2>&1)"\n'}, ""),
 ]
 
 

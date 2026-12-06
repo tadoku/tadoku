@@ -213,10 +213,13 @@ def main():
     bootstrap = "scripts/dev/bootstrap-gitops-secrets.sh"
     if bootstrap in files:
         for number, line in enumerate(read(bootstrap).splitlines(), 1):
-            code = re.sub(r"\"[^\"]*\"|'[^']*'", '""', line)  # text in quotes is not a redirect; "" still is a target
+            # Quoted text is not a redirect ("" still is a target), but "$(…)" and "`…`" run commands, so they stay.
+            code = re.sub(r"\"[^\"]*\"|'[^']*'", lambda quoted: quoted[0] if quoted[0][0] == '"' and (
+                "$(" in quoted[0] or "`" in quoted[0]) else '""', line)
             code = re.sub(r"(^|\s)#.*", r"\1", code)  # a comment starts only at a word, after quotes are blanked
             code = re.sub(r"\(\(.*?\)\)", "", code)  # (( a > b )) compares
-            if re.search(r"\btee\b|\s-(out|keyout)\b|\bssh-keygen\b.*\s-f\b|(?<![<>&-])\d*>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]",
+            if re.search(r"\btee\b|\s-(out|keyout)\b|\bssh-keygen\b.*\s-f\b|(?<![<>&=-])\d*>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]"
+                         r"|&>>?\s*(?!/dev/null\b)[\"'$A-Za-z/.~_]|>\|\s*[\"'$A-Za-z/.~_]",
                          code):
                 errors.append(f"{bootstrap}:{number}: the bootstrap writes no file; pipe generated keys straight "
                               "into development Secrets.")

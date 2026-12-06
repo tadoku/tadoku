@@ -151,8 +151,8 @@ func (r *ContestsRepository) ListYearlyRegistrations(
 		UserID:         postgres.UUID(parameters.UserID),
 		Year:           int32(parameters.Year),
 		IncludePrivate: parameters.includePrivate,
-		StartFrom:      parameters.offset(),
-		PageSize:       int32(parameters.PageSize),
+		StartFrom:      parameters.Page.Offset32(),
+		PageSize:       int32(parameters.Page.Size()),
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list yearly contest registrations: %w", err)
@@ -198,8 +198,8 @@ func (r *ContestsRepository) ListMyRegistrations(
 	rows, err := queries.New(executor).ListMyContestRegistrations(ctx, queries.ListMyContestRegistrationsParams{
 		DeletedOrganizerName: deleteduser.OrganizerName,
 		UserID:               postgres.UUID(userID),
-		StartFrom:            parameters.offset(),
-		PageSize:             int32(parameters.PageSize),
+		StartFrom:            parameters.Page.Offset32(),
+		PageSize:             int32(parameters.Page.Size()),
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list my contest registrations: %w", err)
@@ -332,8 +332,8 @@ func (r *ContestsRepository) ListContests(
 		DeletedOrganizerName: deleteduser.OrganizerName,
 		IncludePrivate:       includePrivate,
 		PrivateOwnerID:       privateOwnerID,
-		StartFrom:            parameters.offset(),
-		PageSize:             int32(parameters.PageSize),
+		StartFrom:            parameters.Page.Offset32(),
+		PageSize:             int32(parameters.Page.Size()),
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list contests: %w", err)

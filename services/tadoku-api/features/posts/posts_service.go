@@ -2,11 +2,10 @@ package posts
 
 import (
 	"context"
-	"math"
-	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
@@ -94,47 +93,35 @@ func (s *Service) FindPostByID(ctx context.Context, namespace string, id uuid.UU
 	return s.posts.FindPostByID(ctx, namespace, id)
 }
 
-func (s *Service) ListPosts(ctx context.Context, namespace string, includeDrafts bool, pageSize, page int) (*PostList, error) {
+func (s *Service) ListPosts(
+	ctx context.Context,
+	namespace string,
+	includeDrafts bool,
+	page paging.Page,
+) (*PostList, error) {
 	if namespace == "" {
 		return nil, errx.NewInvalidInputError("namespace is required")
-	}
-	if pageSize < 0 {
-		return nil, errx.NewInvalidInputError("page_size must not be negative")
-	}
-	if page < 0 {
-		return nil, errx.NewInvalidInputError("page must not be negative")
 	}
 	if !storableText(namespace) {
 		return &PostList{}, nil
 	}
-	if pageSize == 0 {
-		pageSize = 10
-	}
-	if pageSize > 100 {
-		pageSize = 100
-	}
 
-	offset := int64(page)
-	if page > math.MaxInt64/pageSize {
-		offset = math.MaxInt64
-	} else {
-		offset *= int64(pageSize)
-	}
-
-	posts, totalSize, err := s.posts.ListPosts(ctx, namespace, includeDrafts, timex.Now(ctx), int32(pageSize), offset)
+	posts, totalSize, err := s.posts.ListPosts(
+		ctx,
+		namespace,
+		includeDrafts,
+		timex.Now(ctx),
+		int32(page.Size()),
+		page.Offset(),
+	)
 	if err != nil {
 		return nil, err
-	}
-
-	nextPageToken := ""
-	if int64(pageSize) < int64(totalSize)-offset {
-		nextPageToken = strconv.Itoa(page + 1)
 	}
 
 	return &PostList{
 		Posts:         posts,
 		TotalSize:     totalSize,
-		NextPageToken: nextPageToken,
+		NextPageToken: page.NextToken(totalSize),
 	}, nil
 }
 

@@ -100,9 +100,6 @@ func (s *Service) ListYearlyRegistrations(
 		return nil, err
 	}
 
-	if parameters.PageSize == 0 || parameters.PageSize > yearlyRegistrationsMaxPageSize {
-		parameters.PageSize = yearlyRegistrationsMaxPageSize
-	}
 	parameters.includePrivate = actorIsAdmin || (actorID != nil && *actorID == parameters.UserID)
 
 	registrations, total, err := s.contests.ListYearlyRegistrations(ctx, parameters)
@@ -115,7 +112,7 @@ func (s *Service) ListYearlyRegistrations(
 		return nil, err
 	}
 	result.TotalSize = total
-	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, total)
+	result.NextPageToken = parameters.Page.NextToken(total)
 
 	return result, nil
 }
@@ -127,14 +124,6 @@ func (s *Service) ListMyRegistrations(
 	userID uuid.UUID,
 	parameters MyRegistrationsParameters,
 ) (*RegistrationList, error) {
-	if err := parameters.Validate(); err != nil {
-		return nil, err
-	}
-
-	if parameters.PageSize == 0 || parameters.PageSize > myRegistrationsMaxPageSize {
-		parameters.PageSize = myRegistrationsMaxPageSize
-	}
-
 	registrations, total, err := s.contests.ListMyRegistrations(ctx, userID, parameters)
 	if err != nil {
 		return nil, err
@@ -145,7 +134,7 @@ func (s *Service) ListMyRegistrations(
 		return nil, err
 	}
 	result.TotalSize = total
-	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, total)
+	result.NextPageToken = parameters.Page.NextToken(total)
 
 	return result, nil
 }
@@ -358,16 +347,6 @@ func (s *Service) ListContests(
 	actorID *uuid.UUID,
 	actorIsAdmin bool,
 ) (*ContestList, error) {
-	if err := parameters.Validate(); err != nil {
-		return nil, err
-	}
-
-	if parameters.PageSize == 0 {
-		parameters.PageSize = 10
-	}
-	if parameters.PageSize > 100 {
-		parameters.PageSize = 100
-	}
 	parameters.IncludeDeleted = parameters.IncludeDeleted && actorIsAdmin
 	if parameters.Upcoming {
 		latestStarted := contestwindow.LatestStartedContestStart(timex.Now(ctx))
@@ -382,7 +361,7 @@ func (s *Service) ListContests(
 	return &ContestList{
 		Contests:      items,
 		TotalSize:     total,
-		NextPageToken: nextPageToken(parameters.PageSize, parameters.Page, total),
+		NextPageToken: parameters.Page.NextToken(total),
 	}, nil
 }
 
@@ -444,16 +423,11 @@ func (s *Service) ListUserParticipating(
 	ctx context.Context,
 	parameters UserContestsParameters,
 ) (*UserContestPage[ParticipatingContest], error) {
-	parameters, err := parameters.normalize(userParticipatingContestsPageSize)
-	if err != nil {
-		return nil, err
-	}
-
 	page, err := s.contests.ListUserParticipating(ctx, parameters)
 	if err != nil {
 		return nil, err
 	}
-	page.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, page.TotalSize)
+	page.NextPageToken = parameters.Page.NextToken(page.TotalSize)
 	return page, nil
 }
 
@@ -462,15 +436,10 @@ func (s *Service) ListUserOrganizing(
 	ctx context.Context,
 	parameters UserContestsParameters,
 ) (*UserContestPage[OrganizedContest], error) {
-	parameters, err := parameters.normalize(userContestsMaxPageSize)
-	if err != nil {
-		return nil, err
-	}
-
 	page, err := s.contests.ListUserOrganizing(ctx, parameters)
 	if err != nil {
 		return nil, err
 	}
-	page.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, page.TotalSize)
+	page.NextPageToken = parameters.Page.NextToken(page.TotalSize)
 	return page, nil
 }

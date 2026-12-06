@@ -5,19 +5,19 @@ import (
 
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (s *server) ImmersionContestList(
 	ctx context.Context,
 	request openapi.ImmersionContestListRequestObject,
 ) (openapi.ImmersionContestListResponseObject, error) {
-	parameters := api.ListContestsParameters{Official: true}
-	if request.Params.PageSize != nil {
-		parameters.PageSize = *request.Params.PageSize
+	page, err := paging.Parse(request.Params.PageSize, request.Params.Page, 10, 100)
+	if err != nil {
+		return nil, err
 	}
-	if request.Params.Page != nil {
-		parameters.Page = *request.Params.Page
-	}
+
+	parameters := api.ListContestsParameters{Official: true, Page: page}
 	if request.Params.IncludeDeleted != nil {
 		parameters.IncludeDeleted = *request.Params.IncludeDeleted
 	}

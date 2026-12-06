@@ -8,6 +8,7 @@ import (
 	openapiTypes "github.com/oapi-codegen/runtime/types"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (s *server) ImmersionContestFindRegistration(
@@ -43,14 +44,12 @@ func (s *server) ImmersionContestListRegistrations(
 	ctx context.Context,
 	request openapi.ImmersionContestListRegistrationsRequestObject,
 ) (openapi.ImmersionContestListRegistrationsResponseObject, error) {
-	var parameters api.ListMyContestRegistrationsParameters
-	if request.Params.PageSize != nil {
-		parameters.PageSize = *request.Params.PageSize
-	}
-	if request.Params.Page != nil {
-		parameters.Page = *request.Params.Page
+	page, err := paging.Parse(request.Params.PageSize, request.Params.Page, 50, 50)
+	if err != nil {
+		return nil, err
 	}
 
+	parameters := api.ListMyContestRegistrationsParameters{Page: page}
 	registrations, err := s.application.ListMyContestRegistrations(ctx, parameters)
 	if err != nil {
 		s.logOperationError(ctx, "list my contest registrations", err)
@@ -64,15 +63,15 @@ func (s *server) ImmersionProfileYearlyContestRegistrationsByUserID(
 	ctx context.Context,
 	request openapi.ImmersionProfileYearlyContestRegistrationsByUserIDRequestObject,
 ) (openapi.ImmersionProfileYearlyContestRegistrationsByUserIDResponseObject, error) {
+	page, err := paging.Parse(request.Params.PageSize, request.Params.Page, 50, 50)
+	if err != nil {
+		return nil, err
+	}
+
 	parameters := api.ListYearlyContestRegistrationsParameters{
 		UserID: request.UserId,
 		Year:   request.Year,
-	}
-	if request.Params.PageSize != nil {
-		parameters.PageSize = *request.Params.PageSize
-	}
-	if request.Params.Page != nil {
-		parameters.Page = *request.Params.Page
+		Page:   page,
 	}
 
 	registrations, err := s.application.ListYearlyContestRegistrations(ctx, parameters)

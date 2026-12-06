@@ -33,7 +33,7 @@ func TestNormalizeClearsEmptyLanguageCode(t *testing.T) {
 	t.Run("empty", func(t *testing.T) {
 		t.Parallel()
 		empty := ""
-		got := normalize(Request{LanguageCode: &empty, PageSize: 10})
+		got := normalize(Request{LanguageCode: &empty})
 		if got.LanguageCode != nil {
 			t.Errorf("LanguageCode = %v, want nil", got.LanguageCode)
 		}
@@ -45,7 +45,7 @@ func TestNormalizeClearsEmptyLanguageCode(t *testing.T) {
 	t.Run("jpn", func(t *testing.T) {
 		t.Parallel()
 		code := "jpn"
-		got := normalize(Request{LanguageCode: &code, PageSize: 10})
+		got := normalize(Request{LanguageCode: &code})
 		if got.LanguageCode == nil || *got.LanguageCode != "jpn" {
 			t.Errorf("LanguageCode = %v, want jpn", got.LanguageCode)
 		}
@@ -56,7 +56,7 @@ func TestNormalizeClearsEmptyLanguageCode(t *testing.T) {
 
 	t.Run("absent", func(t *testing.T) {
 		t.Parallel()
-		got := normalize(Request{PageSize: 10})
+		got := normalize(Request{})
 		if got.LanguageCode != nil {
 			t.Errorf("LanguageCode = %v, want nil", got.LanguageCode)
 		}

@@ -8,6 +8,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/posts"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (a *Application) FindPostBySlug(ctx context.Context, namespace, slug string) (*posts.Post, error) {
@@ -32,7 +33,12 @@ func (a *Application) FindPostBySlug(ctx context.Context, namespace, slug string
 	return a.posts.FindPostByID(ctx, namespace, id)
 }
 
-func (a *Application) ListPosts(ctx context.Context, namespace string, includeDrafts bool, pageSize, page int) (*posts.PostList, error) {
+func (a *Application) ListPosts(
+	ctx context.Context,
+	namespace string,
+	includeDrafts bool,
+	page paging.Page,
+) (*posts.PostList, error) {
 	if includeDrafts {
 		allowed, err := a.roles.IsAdmin(ctx)
 		if err != nil {
@@ -43,7 +49,7 @@ func (a *Application) ListPosts(ctx context.Context, namespace string, includeDr
 		}
 	}
 
-	return a.posts.ListPosts(ctx, namespace, includeDrafts, pageSize, page)
+	return a.posts.ListPosts(ctx, namespace, includeDrafts, page)
 }
 
 func (a *Application) ListPostNamespaces(ctx context.Context) ([]posts.NamespaceCount, error) {

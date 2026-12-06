@@ -2,7 +2,6 @@ package profile
 
 import (
 	"context"
-	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -10,6 +9,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 type Service struct {
@@ -98,22 +98,17 @@ func (s *Service) DisplayNames(ctx context.Context, ids []uuid.UUID) (map[uuid.U
 
 func (s *Service) ListUsers(
 	ctx context.Context,
-	pageSize, page int,
+	page paging.Page,
 	query string,
 	roles RoleLookup,
 ) (*UserList, error) {
-	pageSize, page, err := normalizeUserPage(pageSize, page)
-	if err != nil {
-		return nil, err
-	}
-
 	accounts, err := s.identities.ListAllAccounts(ctx, query)
 	if err != nil {
 		return nil, err
 	}
 
 	totalSize := len(accounts)
-	users := userPage(accounts, pageSize, page)
+	users := userPage(accounts, page)
 
 	userIDs := make([]uuid.UUID, 0, len(users))
 	for _, user := range users {
@@ -163,34 +158,13 @@ func newUser(account identity.Account, role string) User {
 	}
 }
 
-func normalizeUserPage(pageSize, page int) (int, int, error) {
-	if pageSize < 0 {
-		return 0, 0, errx.NewInvalidInputError("page_size must not be negative")
-	}
-	if page < 0 {
-		return 0, 0, errx.NewInvalidInputError("page must not be negative")
-	}
-	if pageSize == 0 {
-		pageSize = 20
-	}
-	if pageSize > 100 {
-		pageSize = 100
-	}
-	return pageSize, page, nil
-}
-
-func userPage(users []identity.Account, pageSize, page int) []identity.Account {
-	offset := int64(page)
-	if offset > math.MaxInt64/int64(pageSize) {
-		return []identity.Account{}
-	}
-	offset *= int64(pageSize)
-	if offset >= int64(len(users)) {
+func userPage(users []identity.Account, page paging.Page) []identity.Account {
+	if page.Offset() >= int64(len(users)) {
 		return []identity.Account{}
 	}
 
-	start := int(offset)
-	end := start + min(pageSize, len(users)-start)
+	start := int(page.Offset())
+	end := start + min(page.Size(), len(users)-start)
 	return users[start:end]
 }
 

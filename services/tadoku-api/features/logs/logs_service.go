@@ -205,11 +205,6 @@ func (s *Service) FindLogForViewer(ctx context.Context, id uuid.UUID, viewer Vie
 }
 
 func (s *Service) ListUserLogs(ctx context.Context, parameters UserLogsParameters) (*LogList, error) {
-	if err := parameters.Validate(); err != nil {
-		return nil, err
-	}
-
-	parameters.PageSize = normalizedPageSize(parameters.PageSize)
 	result, err := s.logs.ListUserLogs(ctx, parameters)
 	if err != nil {
 		return nil, err
@@ -223,11 +218,10 @@ func (s *Service) ListUserLogs(ctx context.Context, parameters UserLogsParameter
 }
 
 func (s *Service) ListContestLogs(ctx context.Context, parameters ContestLogsParameters) (*LogList, error) {
-	if err := parameters.Validate(); err != nil {
+	if err := parameters.Filters.Validate(); err != nil {
 		return nil, err
 	}
 
-	parameters.PageSize = normalizedPageSize(parameters.PageSize)
 	result, err := s.logs.ListContestLogs(ctx, parameters)
 	if err != nil {
 		return nil, err

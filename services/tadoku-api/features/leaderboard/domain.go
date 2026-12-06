@@ -1,14 +1,13 @@
 package leaderboard
 
 import (
-	"fmt"
-	"math"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 var ErrEntryNotFound = errx.NewNotFoundError("leaderboard entry not found")
@@ -25,28 +24,14 @@ func contestBoard(id uuid.UUID) board { return board("contest:" + id.String()) }
 type Request struct {
 	LanguageCode *string
 	ActivityID   *int32
-	PageSize     int
-	Page         int
+	Page         paging.Page
 }
 
 func (r Request) Validate() error {
-	if r.PageSize < 0 {
-		return errx.NewInvalidInputError("page_size must not be negative")
-	}
-	if r.Page < 0 {
-		return errx.NewInvalidInputError("page must not be negative")
-	}
 	if r.LanguageCode != nil && (!utf8.ValidString(*r.LanguageCode) || strings.ContainsRune(*r.LanguageCode, 0)) {
 		return errx.NewInvalidInputError("language_code must be valid UTF-8 without a NUL character")
 	}
 	return validateActivity(r.ActivityID)
-}
-
-func (r Request) offset() int32 {
-	if r.PageSize > 0 && r.Page > math.MaxInt32/r.PageSize {
-		return math.MaxInt32
-	}
-	return int32(r.Page * r.PageSize)
 }
 
 type ContestRequest struct {
@@ -105,13 +90,9 @@ type page struct {
 }
 
 func result(board *page, request Request) *Leaderboard {
-	next := ""
-	if int64(request.offset())+int64(request.PageSize) < int64(board.totalCount) {
-		next = fmt.Sprint(request.Page + 1)
-	}
 	return &Leaderboard{
 		Entries:       buildEntries(board),
 		TotalSize:     board.totalCount,
-		NextPageToken: next,
+		NextPageToken: request.Page.NextToken(board.totalCount),
 	}
 }

@@ -150,7 +150,7 @@ test('a ban, a rename and an account deletion name an outage and a lost admin se
   const rename = page.getByRole('dialog', { name: /^Rename / })
   const renamed = `Retried ${learner.name.slice(-8)}`
   await rename.getByRole('textbox', { name: 'New display name' }).fill(renamed)
-  await failTwiceThenRetry(page, 'rename', rename.getByRole('alert'), 'The API didn’t confirm the rename, so it may or may not be saved. Trying again is safe.', async () => {
+  await failTwiceThenRetry(page, 'rename', rename.getByRole('alert'), 'The API didn’t confirm the rename, so it may or may not be saved. Reload to check the name before trying again.', async () => {
     await rename.getByRole('button', { name: 'Rename', exact: true }).click()
   })
   await expect(rename).toBeHidden()

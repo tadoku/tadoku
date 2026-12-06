@@ -280,7 +280,7 @@ export async function saveRename({ userId, displayName, reason }: Rename): Promi
     const invalidName = typeof error === 'object' && error !== null && 'error' in error && error.error === 'invalid_display_name'
     return { ok: false, reason: invalidName ? 'invalid-name' : 'rejected' }
   }
-  if (response?.status === 403) return { ok: false, reason: 'forbidden' }
+  if (response?.status === 401 || response?.status === 403) return { ok: false, reason: 'forbidden' }
   if (response?.status === 404) return { ok: false, reason: 'not-found' }
   if (response?.status === 409) return { ok: false, reason: 'deletion-filed' }
   return { ok: false, reason: 'unavailable' }

@@ -32,7 +32,7 @@ const renameFailures: Record<Extract<RenameResult, { ok: false }>['reason'], str
   'deletion-filed': 'This account’s deletion is filed, so its name can’t change. Nothing changed.',
   forbidden: adminRefused,
   'not-found': 'This account no longer exists. Nothing changed.',
-  unavailable: 'The API didn’t confirm the rename, so it may or may not be saved. Trying again is safe.',
+  unavailable: 'The API didn’t confirm the rename, so it may or may not be saved. Reload to check the name before trying again.',
 }
 
 /** The account's display name, with the rename that replaces it, such as when it is inappropriate. */
@@ -63,7 +63,7 @@ function RenameDialog({ user }: { user: AdminUser }) {
   const changeOpen = (next: boolean) => {
     if (pending) return
     if (next) {
-      form.reset({ displayName: user.displayName, reason: '' })
+      form.reset({ displayName: user.displayName, reason: '' }, { keepDefaultValues: true })
       setFailure(null)
     }
     setOpen(next)

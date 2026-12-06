@@ -226,7 +226,7 @@ type DisplayNameChange struct {
 // RenameUser sets userID's display name for an administrator under the rules of a name the user sets. A name equal
 // to the current one changes nothing and returns false. It requires the caller's transaction, which has authorized
 // the administrator and locked the user's row.
-func (s *Service) RenameUser(ctx context.Context, userID uuid.UUID, raw string) (DisplayNameChange, bool, error) {
+func (s *Service) RenameUser(ctx context.Context, userID uuid.UUID, raw string, at time.Time) (DisplayNameChange, bool, error) {
 	name, err := ParseDisplayName(raw)
 	if err != nil {
 		return DisplayNameChange{}, false, err
@@ -238,7 +238,7 @@ func (s *Service) RenameUser(ctx context.Context, userID uuid.UUID, raw string) 
 	if previous == name.value {
 		return DisplayNameChange{}, false, nil
 	}
-	if err := s.repository.updateDisplayName(ctx, userID, name, timex.Now(ctx)); err != nil {
+	if err := s.repository.updateDisplayName(ctx, userID, name, at); err != nil {
 		return DisplayNameChange{}, false, err
 	}
 	return DisplayNameChange{From: previous, To: name.value}, true, nil

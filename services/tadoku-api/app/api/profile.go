@@ -13,6 +13,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 func (a *Application) ListUsers(ctx context.Context, page paging.Page, query string) (*profile.UserList, error) {
@@ -98,7 +99,7 @@ func (a *Application) RenameUser(ctx context.Context, rename UserRename) error {
 		if err := a.profile.LockUser(ctx, rename.UserID); err != nil {
 			return err
 		}
-		change, changed, err := a.identity.RenameUser(ctx, rename.UserID, rename.DisplayName)
+		change, changed, err := a.identity.RenameUser(ctx, rename.UserID, rename.DisplayName, timex.Now(ctx))
 		if err != nil || !changed {
 			return err
 		}

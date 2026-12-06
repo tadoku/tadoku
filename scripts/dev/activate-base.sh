@@ -70,8 +70,8 @@ if [[ $(jq -r '.status.operationState.phase // ""' <<<"$application") == Running
 else
   change argocd app sync tadoku-dev --async --info "approved-by=$approved_by"
 fi
-change kubectl --context homelab-talos-dev wait --for=create --timeout=30m namespace/tdk-dev-data namespace/tdk-dev-oathkeeper namespace/tdk-dev-tadoku-api
-change kubectl --context homelab-talos-dev -n tdk-dev-data wait --for=create --timeout=30m "secret/tadoku.$db" "secret/tadoku-owner.$db"
+change kube wait --for=create --timeout=30m namespace/tdk-dev-data namespace/tdk-dev-oathkeeper namespace/tdk-dev-tadoku-api
+change kube -n tdk-dev-data wait --for=create --timeout=30m "secret/tadoku.$db" "secret/tadoku-owner.$db"
 change bash "$root/scripts/dev/bootstrap-gitops-secrets.sh" --approved-by "$approved_by" --execute
 change argocd app wait tadoku-dev --operation --sync --health --timeout 3600
 change make dev-seed EXECUTE=1

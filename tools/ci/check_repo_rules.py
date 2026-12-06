@@ -4,6 +4,10 @@
 Checks rules that hold for the whole tree, tracked and untracked files alike:
 - Tadoku API, with its worker, is the only backend. services/ holds only the directories and Go binaries in
   SERVICES and BINARIES; a new one needs the maintainer's review of this list.
+- Development scripts (scripts/dev/, infra/dev/, tools/ shell scripts, the Makefile) call kubectl only through
+  kube() { kubectl --context homelab-talos-dev "$@"; }, so a bare kubectl is the violation. Allowed: that definition,
+  command -v / require_cmd kubectl, kubectl config, comment lines, *_test.sh and testdata/ stand-ins, and a line ending
+  in "# bare kubectl: <reason>" (a backgrounded function's $! is a subshell, not kubectl).
 - scripts/dev/ names no production namespace (tdk-prod-*), host (*.tadoku.app URLs), PlanetScale or prod image tag.
 - One pnpm version: every packageManager, Dockerfile pnpm@, pnpm/action-setup version, Renovate's required
   constraints.pnpm and the dev image's pnpm archive in MODULE.bazel equals frontend/package.json's packageManager.
@@ -41,6 +45,8 @@ BINARIES = {"services/common/migrate-recovery", "services/common/migrate-runner"
             "services/tadoku-api/cmd/tadoku-worker", "services/token-reflector"}
 TLA = "services/tadoku-api/spec/tla"
 PRODUCTION = re.compile(r"\btdk-prod-|planetscale|psdb\.cloud|\bpscale\b|https?://([\w-]+\.)*tadoku\.app\b|:prod\b", re.I)
+KUBE_HELPER = re.compile(r'\s*kube\(\) \{ kubectl --context \S+ "\$@"; \}')
+KUBECTL_OK = re.compile(r"(command -v|require_cmd) kubectl\b|\bkubectl config\b")
 CLOCK = re.compile(r"(?i)clock|^ticks?$|^(current_?)?time$")  # a per-process now reading is not a clock
 
 
@@ -111,6 +117,15 @@ def main():
                 re.search(r"^package main\b", read(path), re.M) and path.rsplit("/", 1)[0] not in BINARIES:
             errors.append(f"{path}: a new binary under services/ is a new backend; Tadoku API and its worker are the "
                           "only backend.")
+        if (re.match(r"(scripts/dev|infra/dev|tools)/.*\.(sh|bash)$|Makefile$", path) or path.startswith(
+                ("scripts/dev/", "infra/dev/")) and "." not in path.rsplit("/", 1)[1]) and \
+                not re.search(r"_test\.sh$|/testdata/", path):
+            for number, line in enumerate(read(path).splitlines(), 1):
+                if not KUBE_HELPER.fullmatch(line) and not line.lstrip().startswith("#") and \
+                        not re.search(r"# bare kubectl: \S", line) and \
+                        re.search(r"\bkubectl\b", KUBECTL_OK.sub("", line)):
+                    errors.append(f"{path}:{number}: call kubectl through kube() {{ kubectl --context homelab-talos-dev "
+                                  '"$@"; }, or end the line with "# bare kubectl: <reason>" if it must not run in a function.')
         if path.startswith("scripts/dev/"):
             for number, line in enumerate(read(path).splitlines(), 1):
                 if PRODUCTION.search(line):

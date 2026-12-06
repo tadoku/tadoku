@@ -15,10 +15,6 @@ type BooleanFlag struct {
 	safeDefault bool
 }
 
-var (
-	ReleaseWebv3 = BooleanFlag{key: "release-webv3", safeDefault: false}
-)
-
 func (f BooleanFlag) Key() string {
 	return f.key
 }
@@ -28,12 +24,8 @@ func (f BooleanFlag) SafeDefault() bool {
 }
 
 // PublicDecisions holds every flag's decision for clients; transport converts it to the OpenAPI schema's type.
-type PublicDecisions struct {
-	ReleaseWebv3 bool
-}
+type PublicDecisions map[string]any
 
 func (e *Evaluator) EvaluatePublic(ctx context.Context, actor identity.Actor) PublicDecisions {
-	return PublicDecisions{
-		ReleaseWebv3: e.Boolean(ctx, ReleaseWebv3, actor),
-	}
+	return PublicDecisions{}
 }

@@ -13,8 +13,6 @@ export const env = {
   admin: { email: process.env.E2E_SECOND_EMAIL, password: process.env.E2E_SECOND_PASSWORD },
   /** `WEBV3_WEB_URL`: the web host pages belong on, when it is not the Webv3 host without `next.`. */
   webUrl: process.env.WEBV3_WEB_URL,
-  /** `E2E_FLIPT_URL`: a port-forward to the development Flipt, whose test environment holds the branch tenant. */
-  flipt: process.env.E2E_FLIPT_URL,
   /** `PLAYWRIGHT_OUTPUT_DIR`: where reports and screenshots go; a temporary directory outside the tree if unset. */
   outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR,
   /** `CI`: set on CI runners, which refuse a committed `test.only`. */

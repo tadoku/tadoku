@@ -132,26 +132,14 @@ func TestTestNamespaceProvisioningLeavesCanonicalPolicyAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resources, err := fliptmanagement.ParseFeatures(strings.NewReader(`version: "1.6"
-namespace: {key: default}
-segments:
-- key: release-webv3-access
-  name: Webv3 access
-  description: Synthetic fixture account IDs.
-  match_type: ALL_MATCH_TYPE
-  constraints:
-  - type: ENTITY_ID_COMPARISON_TYPE
-    property: entityId
-    operator: isoneof
-    value: []
-`))
+	resources, err := fliptmanagement.ParseFeatures(strings.NewReader(testflipt.Features))
 	if err != nil {
 		t.Fatal(err)
 	}
 	spec := fliptmanagement.Segment{
-		Key:         "release-webv3-access",
-		Name:        "Webv3 access",
-		Description: "Synthetic fixture account IDs.",
+		Key:         testflipt.SegmentKey,
+		Name:        testflipt.SegmentName,
+		Description: testflipt.SegmentDescription,
 	}
 	member := uuid.MustParse("11111111-1111-4111-8111-111111111111")
 	production := tenant.WithKey(t.Context(), tenant.Production())

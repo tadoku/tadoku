@@ -15,6 +15,41 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
+const (
+	FlagKey            = "synthetic-flag"
+	SegmentKey         = "synthetic-flag-access"
+	SegmentName        = "Synthetic flag access"
+	SegmentDescription = "Synthetic fixture account IDs."
+)
+
+const Features = `version: "1.6"
+namespace:
+  key: default
+flags:
+  - key: ` + FlagKey + `
+    name: Synthetic flag
+    type: BOOLEAN_FLAG_TYPE
+    description: Enabled for the account IDs in the synthetic segment.
+    enabled: false
+    rollouts:
+      - description: Enabled for granted accounts.
+        segment:
+          keys:
+            - ` + SegmentKey + `
+          operator: OR_SEGMENT_OPERATOR
+          value: true
+segments:
+  - key: ` + SegmentKey + `
+    name: ` + SegmentName + `
+    description: ` + SegmentDescription + `
+    match_type: ALL_MATCH_TYPE
+    constraints:
+      - type: ENTITY_ID_COMPARISON_TYPE
+        property: entityId
+        operator: isoneof
+        value: []
+`
+
 type namespaceState struct {
 	revision  uint64
 	resources map[string]json.RawMessage
@@ -103,7 +138,7 @@ func (f *Fixture) EvaluateBoolean(
 		return featureflags.ProviderResult{}, fmt.Errorf("test Flipt unavailable")
 	}
 	state := f.namespaces[target]
-	if state == nil || request.FlagKey != "release-webv3" {
+	if state == nil || request.FlagKey != FlagKey {
 		return featureflags.ProviderResult{}, featureflags.ErrFlagNotFound
 	}
 	if request.Context["authenticated"] != "true" {
@@ -114,7 +149,7 @@ func (f *Fixture) EvaluateBoolean(
 			Value string `json:"value"`
 		} `json:"constraints"`
 	}
-	err = json.Unmarshal(state.resources["flipt.core.Segment/release-webv3-access"], &segment)
+	err = json.Unmarshal(state.resources["flipt.core.Segment/"+SegmentKey], &segment)
 	if err != nil || len(segment.Constraints) != 1 {
 		return featureflags.ProviderResult{}, featureflags.ErrInvalidResponse
 	}

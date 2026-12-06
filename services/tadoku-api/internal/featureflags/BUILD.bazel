@@ -20,12 +20,12 @@ go_test(
     srcs = [
         "evaluator_test.go",
         "metrics_test.go",
-        "public_test.go",
     ],
     embed = [":featureflags"],
     tags = ["race"],
     deps = [
         "//services/tadoku-api/internal/identity",
+        "//services/tadoku-api/internal/tenant",
         "@com_github_google_uuid//:uuid",
         "@com_github_prometheus_client_golang//prometheus",
         "@com_github_prometheus_client_golang//prometheus/promhttp",

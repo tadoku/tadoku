@@ -20,7 +20,7 @@ func TestMetricsExposeOnlyBoundedLabelsAndConfigAge(t *testing.T) {
 	metrics.ObserveConfigRefresh()
 	now = now.Add(25 * time.Second)
 	metrics.ObserveEvaluation(Observation{
-		Flag:     ReleaseWebv3,
+		Flag:     syntheticFlag,
 		Enabled:  false,
 		Reason:   EvaluationReasonProviderError,
 		Source:   EvaluationSourceDefault,
@@ -28,7 +28,7 @@ func TestMetricsExposeOnlyBoundedLabelsAndConfigAge(t *testing.T) {
 		Err:      true,
 	})
 	metrics.ObserveEvaluation(Observation{
-		Flag:    ReleaseWebv3,
+		Flag:    syntheticFlag,
 		Reason:  EvaluationReason("sensitive@example.com"),
 		Source:  EvaluationSource("user-4c47b265"),
 		Enabled: true,
@@ -41,10 +41,10 @@ func TestMetricsExposeOnlyBoundedLabelsAndConfigAge(t *testing.T) {
 	for _, want := range []string{
 		`tadoku_feature_flag_provider_initializations_total{status="fallback"} 1`,
 		`tadoku_feature_flag_config_age_seconds 25`,
-		`tadoku_feature_flag_evaluations_total{enabled="false",flag_key="release-webv3",` +
+		`tadoku_feature_flag_evaluations_total{enabled="false",flag_key="synthetic-flag",` +
 			`reason="provider_error",source="safe_default"} 1`,
 		`tadoku_feature_flag_errors_total{kind="provider_error",operation="evaluation"} 1`,
-		`tadoku_feature_flag_evaluations_total{enabled="true",flag_key="release-webv3",` +
+		`tadoku_feature_flag_evaluations_total{enabled="true",flag_key="synthetic-flag",` +
 			`reason="other",source="safe_default"} 1`,
 	} {
 		if !strings.Contains(body, want) {

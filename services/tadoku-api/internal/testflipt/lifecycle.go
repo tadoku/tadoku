@@ -48,9 +48,9 @@ func seededResources(members []string) map[string]json.RawMessage {
 	encodedMembers, _ := json.Marshal(members)
 	segment, _ := json.Marshal(map[string]any{
 		"@type":       "flipt.core.Segment",
-		"key":         "release-webv3-access",
-		"name":        "Webv3 access",
-		"description": "Synthetic fixture account IDs.",
+		"key":         SegmentKey,
+		"name":        SegmentName,
+		"description": SegmentDescription,
 		"matchType":   "ALL_MATCH_TYPE",
 		"constraints": []map[string]string{{
 			"type":        "ENTITY_ID_COMPARISON_TYPE",
@@ -61,8 +61,8 @@ func seededResources(members []string) map[string]json.RawMessage {
 		}},
 	})
 	return map[string]json.RawMessage{
-		"flipt.core.Segment/release-webv3-access": segment,
-		"flipt.core.Flag/release-webv3":           json.RawMessage(`{}`),
+		"flipt.core.Segment/" + SegmentKey: segment,
+		"flipt.core.Flag/" + FlagKey:       json.RawMessage(`{}`),
 	}
 }
 

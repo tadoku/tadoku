@@ -9,40 +9,51 @@ import (
 
 	"github.com/bazelbuild/rules_go/go/runfiles"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/fliptmanagement"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/testflipt"
 )
 
-func TestParseCurrentFeatures(t *testing.T) {
+func TestParseFeaturesMatchesGoldens(t *testing.T) {
 	path, err := runfiles.Rlocation("tadoku/k8s/dev/base/flipt/features.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, err := os.Open(path)
+	devSeed, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { file.Close() })
+	tests := []struct {
+		name, features, golden string
+	}{
+		{name: "development seed", features: string(devSeed), golden: "testdata/features.json"},
+		{name: "synthetic fixture seed", features: testflipt.Features, golden: "testdata/synthetic_features.json"},
+	}
 
-	resources, err := fliptmanagement.ParseFeatures(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	encoded, err := json.Marshal(resources)
-	if err != nil {
-		t.Fatal(err)
-	}
-	golden, err := os.ReadFile("testdata/features.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got, want any
-	if err := json.Unmarshal(encoded, &got); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(golden, &want); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("converted resources differ:\n%s\nwant:\n%s", encoded, golden)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resources, err := fliptmanagement.ParseFeatures(strings.NewReader(tt.features))
+			if err != nil {
+				t.Fatal(err)
+			}
+			encoded, err := json.Marshal(resources)
+			if err != nil {
+				t.Fatal(err)
+			}
+			golden, err := os.ReadFile(tt.golden)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			var got, want any
+			if err := json.Unmarshal(encoded, &got); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(golden, &want); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("converted resources differ:\n%s\nwant:\n%s", encoded, golden)
+			}
+		})
 	}
 }
 
@@ -91,12 +102,12 @@ func TestParseFeaturesRejectsInvalidInput(t *testing.T) {
 `,
 		"unsupported flag type": valid + "flags:\n- key: flag\n  type: NOT_A_FLAG\n",
 		"missing rollout segment": valid + `segments:
-- key: release-webv3
+- key: synthetic-flag
 flags:
-- key: release-webv3
+- key: synthetic-flag
   type: BOOLEAN_FLAG_TYPE
   rollouts:
-  - segment: {keys: [release-webv3-access], operator: OR_SEGMENT_OPERATOR, value: true}
+  - segment: {keys: [synthetic-flag-access], operator: OR_SEGMENT_OPERATOR, value: true}
 `,
 	}
 	for name, input := range cases {

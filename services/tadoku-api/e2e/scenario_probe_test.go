@@ -43,11 +43,7 @@ func populateScenario(t testing.TB, s *scenario, role string) {
 	}
 	_, err = management.SetNamedUserAccess(
 		tenant.WithKey(t.Context(), key.Key()),
-		fliptmanagement.Segment{
-			Key:         "release-webv3-access",
-			Name:        "Webv3 preview access",
-			Description: "Native account IDs explicitly granted Webv3 preview access.",
-		},
+		fixtureSegment,
 		uuid.MustParse(scenarioCast[user].subject),
 		true,
 	)
@@ -101,7 +97,6 @@ func requireScenarioReadable(t testing.TB, s *scenario, role string) {
 	}{
 		{as: admin, path: "/authz/current-user/role", want: `{"role":"admin"}`},
 		{as: banned, path: "/authz/current-user/role", want: `{"role":"banned"}`},
-		{as: user, path: "/immersion/feature-flags", want: `{"decisions":{"release-webv3":true}}`},
 		{as: guest, path: "/immersion/leaderboard/global", want: `"total_size":0`},
 	}
 	for _, check := range checks {
@@ -112,6 +107,9 @@ func requireScenarioReadable(t testing.TB, s *scenario, role string) {
 		}
 	}
 	login(t, s, role, "reader@example.test", scenarioPassword, http.StatusOK)
+	if !fixtureFlagEnabled(t, tenant.WithKey(t.Context(), s.tenant(t, role).Key()), scenarioCast[user].subject) {
+		t.Errorf("Flipt grant in %s is gone, want it kept", role)
+	}
 }
 
 func requireScenarioStatus(t testing.TB, response *httptest.ResponseRecorder, want int) {

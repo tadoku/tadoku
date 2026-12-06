@@ -8,7 +8,7 @@ runs self_check.py and this check on every pull request.
 Each entry in contract.json names an item, a repository file and the text that must appear in it.
 It must not be followed by a name character (a letter, digit, `_`, `$` or `-`). Text that starts with a name
 character must not be preceded by one or a `.`, and text that ends with one must not be followed by a `.`
-that starts another name: `release-webv3` does not match `release-webv3-access`, `HOST=` does not match
+that starts another name: `NODE_ENV=production` does not match `NODE_ENV=production-preview`, `HOST=` does not match
 `APP_HOST=` and `tadoku.app` does not match `tadoku.app.example`. Write entries whose text ends in
 punctuation, such as a template literal, with their closing delimiter.
 

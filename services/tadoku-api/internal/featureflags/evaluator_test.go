@@ -8,17 +8,22 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
+
+var syntheticFlag = BooleanFlag{key: "synthetic-flag", safeDefault: true}
 
 type fakeProvider struct {
 	result   ProviderResult
 	err      error
 	evaluate func(EvaluationRequest) (ProviderResult, error)
 	requests []EvaluationRequest
+	contexts []context.Context
 }
 
-func (p *fakeProvider) EvaluateBoolean(_ context.Context, request EvaluationRequest) (ProviderResult, error) {
+func (p *fakeProvider) EvaluateBoolean(ctx context.Context, request EvaluationRequest) (ProviderResult, error) {
 	p.requests = append(p.requests, request)
+	p.contexts = append(p.contexts, ctx)
 	if p.evaluate != nil {
 		return p.evaluate(request)
 	}
@@ -33,22 +38,13 @@ func (o *recordingObserver) ObserveEvaluation(observation Observation) {
 	o.observations = append(o.observations, observation)
 }
 
-func TestRegistryOwnsPilotKeyAndSafeDefault(t *testing.T) {
-	if got := ReleaseWebv3.Key(); got != "release-webv3" {
-		t.Errorf("ReleaseWebv3.Key() = %q, want %q", got, "release-webv3")
-	}
-	if ReleaseWebv3.SafeDefault() {
-		t.Error("ReleaseWebv3.SafeDefault() = true, want false")
-	}
-}
-
 func TestEvaluatorUsesOnlyStableSubjectAndAllowlistedContext(t *testing.T) {
 	provider := &fakeProvider{result: ProviderResult{Enabled: true, Reason: "MATCH_EVALUATION_REASON"}}
 	observer := &recordingObserver{}
 	evaluator := NewEvaluator(provider, observer)
 	subject := uuid.New()
 
-	enabled := evaluator.Boolean(context.Background(), ReleaseWebv3, identity.Account(subject))
+	enabled := evaluator.Boolean(context.Background(), syntheticFlag, identity.Account(subject))
 
 	if !enabled {
 		t.Error("enabled = false, want true")
@@ -56,8 +52,8 @@ func TestEvaluatorUsesOnlyStableSubjectAndAllowlistedContext(t *testing.T) {
 	if len(provider.requests) != 1 {
 		t.Fatalf("len(provider.requests) = %d, want 1", len(provider.requests))
 	}
-	if provider.requests[0].FlagKey != "release-webv3" {
-		t.Errorf("provider.requests[0].FlagKey = %q, want %q", provider.requests[0].FlagKey, "release-webv3")
+	if provider.requests[0].FlagKey != "synthetic-flag" {
+		t.Errorf("provider.requests[0].FlagKey = %q, want %q", provider.requests[0].FlagKey, "synthetic-flag")
 	}
 	if want := subject.String(); provider.requests[0].EntityID != want {
 		t.Errorf("provider.requests[0].EntityID = %v, want %v", provider.requests[0].EntityID, want)
@@ -90,6 +86,24 @@ func TestEvaluatorUsesOnlyStableSubjectAndAllowlistedContext(t *testing.T) {
 	}
 }
 
+func TestEvaluatorAsksProviderInCallersTenant(t *testing.T) {
+	key, err := tenant.Parse("e2e/flipt-0123abcd")
+	if err != nil {
+		t.Fatal(err)
+	}
+	provider := &fakeProvider{result: ProviderResult{Enabled: true, Reason: "match"}}
+	evaluator := NewEvaluator(provider, nil)
+
+	evaluator.Boolean(tenant.WithKey(context.Background(), key), syntheticFlag, identity.Account(uuid.New()))
+
+	if len(provider.contexts) != 1 {
+		t.Fatalf("len(provider.contexts) = %d, want 1", len(provider.contexts))
+	}
+	if got, ok := tenant.FromContext(provider.contexts[0]); !ok || got != key {
+		t.Errorf("tenant.FromContext(provider.contexts[0]) = %v, %v, want %v, true", got, ok, key)
+	}
+}
+
 func TestEvaluatorPreservesNamedTargetingAndStickyEntity(t *testing.T) {
 	targetedSubject := uuid.New()
 	otherSubject := uuid.New()
@@ -103,12 +117,12 @@ func TestEvaluatorPreservesNamedTargetingAndStickyEntity(t *testing.T) {
 	targetedUser, otherUser := identity.Account(targetedSubject), identity.Account(otherSubject)
 
 	for range 3 {
-		if !evaluator.Boolean(context.Background(), ReleaseWebv3, targetedUser) {
-			t.Error("evaluator.Boolean(context.Background(), ReleaseWebv3, targetedUser) = false, want true")
+		if !evaluator.Boolean(context.Background(), syntheticFlag, targetedUser) {
+			t.Error("evaluator.Boolean(context.Background(), syntheticFlag, targetedUser) = false, want true")
 		}
 	}
-	if evaluator.Boolean(context.Background(), ReleaseWebv3, otherUser) {
-		t.Error("evaluator.Boolean(context.Background(), ReleaseWebv3, otherUser) = true, want false")
+	if evaluator.Boolean(context.Background(), syntheticFlag, otherUser) {
+		t.Error("evaluator.Boolean(context.Background(), syntheticFlag, otherUser) = true, want false")
 	}
 
 	if len(provider.requests) != 4 {
@@ -126,63 +140,68 @@ func TestEvaluatorPreservesNamedTargetingAndStickyEntity(t *testing.T) {
 
 func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
 	tests := []struct {
-		name       string
-		provider   BooleanProvider
-		ctx        func() context.Context
-		actor      identity.Actor
-		flag       BooleanFlag
-		wantReason EvaluationReason
-		wantError  bool
+		name         string
+		provider     BooleanProvider
+		ctx          func() context.Context
+		actor        identity.Actor
+		flag         BooleanFlag
+		wantReason   EvaluationReason
+		wantError    bool
+		asksProvider bool
 	}{
 		{
 			name:       "anonymous cold start",
 			provider:   &fakeProvider{},
 			ctx:        context.Background,
-			flag:       ReleaseWebv3,
+			flag:       syntheticFlag,
 			wantReason: EvaluationReasonAnonymous,
 		},
 		{
 			name:       "provider not initialized",
 			ctx:        context.Background,
 			actor:      identity.Account(uuid.New()),
-			flag:       ReleaseWebv3,
+			flag:       syntheticFlag,
 			wantReason: EvaluationReasonProviderError,
 			wantError:  true,
 		},
 		{
-			name:       "empty provider missing flag",
-			provider:   &fakeProvider{err: ErrFlagNotFound},
-			ctx:        context.Background,
-			actor:      identity.Account(uuid.New()),
-			flag:       ReleaseWebv3,
-			wantReason: EvaluationReasonNotFound,
+			name:         "empty provider missing flag",
+			provider:     &fakeProvider{err: ErrFlagNotFound},
+			ctx:          context.Background,
+			actor:        identity.Account(uuid.New()),
+			flag:         syntheticFlag,
+			wantReason:   EvaluationReasonNotFound,
+			asksProvider: true,
 		},
 		{
-			name:       "malformed provider response",
-			provider:   &fakeProvider{err: ErrInvalidResponse},
-			ctx:        context.Background,
-			actor:      identity.Account(uuid.New()),
-			flag:       ReleaseWebv3,
-			wantReason: EvaluationReasonInvalidResponse,
-			wantError:  true,
+			name:         "malformed provider response",
+			provider:     &fakeProvider{err: ErrInvalidResponse},
+			ctx:          context.Background,
+			actor:        identity.Account(uuid.New()),
+			flag:         syntheticFlag,
+			wantReason:   EvaluationReasonInvalidResponse,
+			wantError:    true,
+			asksProvider: true,
 		},
 		{
-			name:       "provider outage",
-			provider:   &fakeProvider{err: errors.New("connection refused")},
-			ctx:        context.Background,
-			actor:      identity.Account(uuid.New()),
-			flag:       ReleaseWebv3,
-			wantReason: EvaluationReasonProviderError,
-			wantError:  true,
+			name:         "provider outage",
+			provider:     &fakeProvider{err: errors.New("connection refused")},
+			ctx:          context.Background,
+			actor:        identity.Account(uuid.New()),
+			flag:         syntheticFlag,
+			wantReason:   EvaluationReasonProviderError,
+			wantError:    true,
+			asksProvider: true,
 		},
 		{
-			name:       "provider deadline",
-			provider:   &fakeProvider{err: context.DeadlineExceeded},
-			ctx:        context.Background,
-			actor:      identity.Account(uuid.New()),
-			flag:       ReleaseWebv3,
-			wantReason: EvaluationReasonCanceled,
-			wantError:  true,
+			name:         "provider deadline",
+			provider:     &fakeProvider{err: context.DeadlineExceeded},
+			ctx:          context.Background,
+			actor:        identity.Account(uuid.New()),
+			flag:         syntheticFlag,
+			wantReason:   EvaluationReasonCanceled,
+			wantError:    true,
+			asksProvider: true,
 		},
 		{
 			name:       "unknown flag",
@@ -198,7 +217,7 @@ func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
 			provider:   &fakeProvider{result: ProviderResult{Enabled: true}},
 			ctx:        canceledContext,
 			actor:      identity.Account(uuid.New()),
-			flag:       ReleaseWebv3,
+			flag:       syntheticFlag,
 			wantReason: EvaluationReasonCanceled,
 			wantError:  true,
 		},
@@ -233,6 +252,9 @@ func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
 			if observer.observations[0].Err != tt.wantError {
 				t.Errorf("observer.observations[0].Err = %v, want %v", observer.observations[0].Err, tt.wantError)
 			}
+			if fake, ok := tt.provider.(*fakeProvider); ok && (len(fake.requests) > 0) != tt.asksProvider {
+				t.Errorf("len(fake.requests) = %d, want requests %v", len(fake.requests), tt.asksProvider)
+			}
 		})
 	}
 }
@@ -242,9 +264,9 @@ func TestEvaluatorMarksLastKnownGoodDecisionAsStale(t *testing.T) {
 	observer := &recordingObserver{}
 	evaluator := NewEvaluator(provider, observer)
 
-	if !evaluator.Boolean(context.Background(), ReleaseWebv3, identity.Account(uuid.New())) {
+	if !evaluator.Boolean(context.Background(), syntheticFlag, identity.Account(uuid.New())) {
 		t.Error(
-			"evaluator.Boolean(context.Background(), ReleaseWebv3, identity.Account(uuid.New())) = false, want true",
+			"evaluator.Boolean(context.Background(), syntheticFlag, identity.Account(uuid.New())) = false, want true",
 		)
 	}
 	if len(observer.observations) != 1 {

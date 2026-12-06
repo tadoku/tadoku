@@ -1255,9 +1255,7 @@ type ImmersionErrorResponse struct {
 type ImmersionErrorResponseError string
 
 // ImmersionFeatureFlagDecisions defines model for ImmersionFeatureFlagDecisions.
-type ImmersionFeatureFlagDecisions struct {
-	ReleaseWebv3 bool `json:"release-webv3"`
-}
+type ImmersionFeatureFlagDecisions = map[string]interface{}
 
 // ImmersionFeatureFlagDecisionsResponse defines model for ImmersionFeatureFlagDecisionsResponse.
 type ImmersionFeatureFlagDecisionsResponse struct {

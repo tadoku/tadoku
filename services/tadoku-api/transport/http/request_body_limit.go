@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	maxRequestBodyBytes         = 64 << 10
+	maxRequestBodyBytes         = 64 * 1024
 	maxDocumentRequestBodyBytes = 1 << 20
 )
 

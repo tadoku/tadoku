@@ -1,6 +1,7 @@
 name: webv3-production-canary
 
-# Signed-in journey against the host Webv3 serves for everyone. See docs/docs/frontend/webv3-production-canary.md.
+# Signed-in journey against the host Webv3 serves for everyone, and a dispatch-only write check. See
+# docs/docs/frontend/webv3-production-canary.md.
 # It signs in as a dedicated production account, registered on account.tadoku.app, that joins no contest and holds no
 # real activity. Its email and password are the WEBV3_CANARY_EMAIL and WEBV3_CANARY_PASSWORD secrets of the
 # production-canary environment, whose deployment branches are limited to main; set the repository variable
@@ -12,6 +13,18 @@ on:
     # GitHub starts this repository's schedules late and can skip them.
     - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      journey:
+        description: read walks pages without writing; write saves and deletes one personal log and reports nowhere
+        type: choice
+        options: [read, write]
+        default: read
+      host:
+        description: Webv3 host to check; only a read of WEBV3_BASE_URL reports to the alert gauges and Notify
+        type: choice
+        options: [https://next.tadoku.app, https://tadoku.app]
+        # WEBV3_BASE_URL below, which a default cannot read.
+        default: https://next.tadoku.app
 
 permissions:
   contents: read
@@ -33,6 +46,8 @@ jobs:
     timeout-minutes: 15
     outputs:
       journey: ${{ steps.journey.outcome }}
+      # Empty, so the run reports, when the job ends before evaluating it.
+      quiet: ${{ inputs.journey == 'write' || (inputs.host != '' && inputs.host != env.WEBV3_BASE_URL) }}
     environment:
       name: production-canary
       deployment: false
@@ -54,6 +69,8 @@ jobs:
       # Before the journey, so a host Webv2 serves fails here instead of reporting a Webv3 fault to the alert gauges.
       # A 5xx or no answer passes, so an outage still reaches the journey and the gauges.
       - name: Require that Webv3 serves the canary's host
+        env:
+          WEBV3_BASE_URL: ${{ inputs.host || env.WEBV3_BASE_URL }}
         run: |
           if ! scripts/ops/webv3-cutover serves-webv3 "$WEBV3_BASE_URL"; then
             echo "::error::The canary points at a non-Webv3 host, $WEBV3_BASE_URL; see scripts/ops/webv3-cutover --help."
@@ -75,9 +92,11 @@ jobs:
       # One retry so a pod replaced mid-run does not page anyone; a broken release fails both attempts. Chromium only:
       # WebKit needs apt on this runner every hour, so the release gate runs the journey in WebKit instead.
       - id: journey
-        run: pnpm --filter webv3 exec playwright test e2e/production-canary.spec.ts --project=chromium --retries=1
+        run: pnpm --filter webv3 exec playwright test "$SPEC" --project=chromium --retries=1
         working-directory: frontend
         env:
+          WEBV3_BASE_URL: ${{ inputs.host || env.WEBV3_BASE_URL }}
+          SPEC: ${{ inputs.journey == 'write' && 'e2e/production-write-check.spec.ts' || 'e2e/production-canary.spec.ts' }}
           E2E_READER_EMAIL: ${{ secrets.WEBV3_CANARY_EMAIL }}
           E2E_READER_PASSWORD: ${{ secrets.WEBV3_CANARY_PASSWORD }}
           PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-canary
@@ -92,7 +111,8 @@ jobs:
   report:
     name: Report the canary result
     needs: canary
-    if: always() && needs.canary.result != 'skipped'
+    # Not for the write check or a dispatch to another host, so neither reaches the alerts.
+    if: always() && needs.canary.result != 'skipped' && needs.canary.outputs.quiet != 'true'
     # Notify accepts producers only from inside the homelab cluster.
     runs-on: tadoku-ci
     timeout-minutes: 5

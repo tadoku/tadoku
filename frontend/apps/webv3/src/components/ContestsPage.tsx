@@ -170,9 +170,8 @@ function ContestRow({ contest, names, today }: {
   const activities = contest.activity_type_id_allow_list.length
     ? contest.activity_type_id_allow_list.map(id => names?.activities[id] ?? String(id)).join(', ')
     : null
-  // Official rounds are open to every language and activity in practice, and the Official list never names them.
-  const restrictions = names && !contest.official
-  const meta = [registration, restrictions ? languages : null, restrictions ? activities : null].filter(Boolean)
+  // Official rounds are open to every language, so only their activities are named. The Official list reads no names.
+  const meta = [registration, names && !contest.official ? languages : null, names ? activities : null].filter(Boolean)
 
   return (
     <li className="border-t border-rule py-4 first:border-t-0">

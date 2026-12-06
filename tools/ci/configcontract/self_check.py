@@ -57,15 +57,6 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         copy_tree(root)
-        flags = root / 'k8s/dev/base/flipt/features.yaml'
-        flags.write_text(flags.read_text().replace('- key: release-webv3\n', '- key: release-webv3-preview\n'))
-        result = run(root)
-        assert result.returncode == 1 and 'release-webv3' in result.stderr, result.stderr
-        checks.append('flag key renamed to a longer key fails')
-
-    with tempfile.TemporaryDirectory() as directory:
-        root = Path(directory)
-        copy_tree(root)
         (root / 'frontend/apps/webv3/server/routes/healthz.ts').unlink()
         result = run(root)
         assert result.returncode == 1 and 'server/routes/healthz.ts' in result.stderr, result.stderr
@@ -79,6 +70,7 @@ def main():
         ('extended host', dockerfile, 'TADOKU_WEB_URL=https://tadoku.app ', 'TADOKU_WEB_URL=https://tadoku.app.example '),
         ('prefixed host', urls, '`next.${web.host}`', '`preview-next.${web.host}`'),
         ('extended host template', urls, '`next.${web.host}`', '`next.${web.host}.example`'),
+        ('env value extended with -', dockerfile, 'NODE_ENV=production', 'NODE_ENV=production-preview'),
         ('env name extended with $', urls, 'process.env.TADOKU_API_URL ', 'process.env.TADOKU_API_URL$ '),
         ('consumer left only in a line comment', urls, 'process.env.TADOKU_API_URL ', 'undefined // process.env.TADOKU_API_URL '),
         ('env line commented out', dockerfile, 'ENV NODE_ENV=', '# ENV NODE_ENV='),

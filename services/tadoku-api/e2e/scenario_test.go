@@ -15,11 +15,11 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/bazelbuild/rules_go/go/tools/bazel"
 	"github.com/jackc/pgx/v5"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/tenantlifecycle"
@@ -29,6 +29,7 @@ import (
 	fliptclient "github.com/tadoku/tadoku/services/tadoku-api/infra/flipt"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/fliptmanagement"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/testflipt"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
@@ -98,16 +99,7 @@ var sqlComments = regexp.MustCompile(`(?s)--[^\n]*|/\*.*?\*/`)
 var allocatedScenarioTenants sync.Map
 
 var scenarioFeatures = sync.OnceValues(func() ([]fliptmanagement.Resource, error) {
-	path, err := bazel.Runfile("k8s/dev/base/flipt/features.yaml")
-	if err != nil {
-		return nil, err
-	}
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-	return fliptmanagement.ParseFeatures(file)
+	return fliptmanagement.ParseFeatures(strings.NewReader(testflipt.Features))
 })
 
 // newScenario provisions one fresh test tenant for each distinct role, such as "primary" and "other".

@@ -13,12 +13,6 @@
     {"item": "Ingress host tadoku.app (webv3)", "file": "services/tadoku-api/features/identity/identity_values.go", "text": "[]string{\"tadoku.app\", \"tadoku.dev.lab\"}"},
     {"item": "Probe path /healthz (webv3)", "file": "frontend/apps/webv3/server/routes/healthz.ts", "text": "export default defineHandler"},
     {"item": "Auth cookie domain tadoku.app", "file": "services/tadoku-api/cmd/tadoku-api/config.go", "text": "envconfig:\"identity_cookie_domain\" default:\"tadoku.app\""},
-    {"item": "Auth cookie domain tadoku.app", "file": "services/tadoku-api/cmd/tadoku-api/config.go", "text": "cfg.IdentityCookieDomain != \"tadoku.app\""},
-    {"item": "Flipt flag release-webv3", "file": "feature-flags.contract.json", "text": "\"release-webv3\""},
-    {"item": "Flipt flag release-webv3", "file": "services/tadoku-api/internal/featureflags/registry.go", "text": "\"release-webv3\""},
-    {"item": "Flipt flag release-webv3", "file": "services/tadoku-api/spec/openapi/schemas/immersion.yaml", "text": "release-webv3:"},
-    {"item": "Flipt flag release-webv3", "file": "k8s/dev/base/flipt/features.yaml", "text": "- key: release-webv3"},
-    {"item": "Flipt segment release-webv3-access", "file": "k8s/dev/base/flipt/features.yaml", "text": "- key: release-webv3-access"},
-    {"item": "Flipt segment release-webv3-access", "file": "k8s/dev/base/flipt/features.yaml", "text": "- release-webv3-access"}
+    {"item": "Auth cookie domain tadoku.app", "file": "services/tadoku-api/cmd/tadoku-api/config.go", "text": "cfg.IdentityCookieDomain != \"tadoku.app\""}
   ]
 }

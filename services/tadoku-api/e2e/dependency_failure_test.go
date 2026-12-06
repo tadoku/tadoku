@@ -182,13 +182,6 @@ func TestDependencyFailures(t *testing.T) {
 			handler:     cacheUnavailable,
 		},
 		{
-			operation:   "ImmersionFeatureFlagDecisions",
-			description: []string{"provider", "unavailable", "safe", "default"},
-			want:        http.StatusOK,
-			suite:       api,
-			handler:     withFliptUnavailable(t, api.handler),
-		},
-		{
 			operation:   "BannedUsers",
 			description: []string{"production", "provider", "unavailable"},
 			want:        http.StatusOK,

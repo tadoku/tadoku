@@ -4353,11 +4353,7 @@ components:
     ImmersionFeatureFlagDecisions:
       type: object
       additionalProperties: false
-      required:
-        - release-webv3
-      properties:
-        release-webv3:
-          type: boolean
+      properties: {}
     ImmersionFeatureFlagDecisionsResponse:
       type: object
       additionalProperties: false

@@ -128,7 +128,7 @@ export type ImmersionErrorResponse = {
 };
 
 export type ImmersionFeatureFlagDecisions = {
-    'release-webv3': boolean;
+    [key: string]: never;
 };
 
 export type ImmersionFeatureFlagDecisionsResponse = {

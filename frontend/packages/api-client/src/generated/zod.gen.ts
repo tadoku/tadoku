@@ -117,9 +117,7 @@ export const zImmersionErrorResponse = z.object({
     error: z.enum(['account_deletion_in_progress'])
 });
 
-export const zImmersionFeatureFlagDecisions = z.object({
-    'release-webv3': z.boolean()
-}).strict();
+export const zImmersionFeatureFlagDecisions = z.record(z.string(), z.never());
 
 export const zImmersionFeatureFlagDecisionsResponse = z.object({
     decisions: zImmersionFeatureFlagDecisions

@@ -66,23 +66,23 @@ func TestFliptFeaturesDeclareExactlyTheContractFlags(t *testing.T) {
 }
 
 func TestFlagMismatchReadsEveryEntryShape(t *testing.T) {
-	contract := []byte(`{"booleanFlags": {"release-webv3": {"safeDefault": false}}}`)
+	contract := []byte(`{"booleanFlags": {"synthetic-flag": {"safeDefault": false}}}`)
 	tests := []struct {
 		name, features string
 		onlyFlipt      []string
 		onlyContract   []string
 	}{
-		{name: "matching", features: "flags:\n  - key: release-webv3\n"},
-		{name: "key after another field", features: "flags:\n  - name: Webv3\n    key: release-webv3\n"},
+		{name: "matching", features: "flags:\n  - key: synthetic-flag\n"},
+		{name: "key after another field", features: "flags:\n  - name: Synthetic\n    key: synthetic-flag\n"},
 		{
 			name:      "flow-style stray flag",
-			features:  "flags:\n  - key: release-webv3\n  - {key: stray, type: BOOLEAN_FLAG_TYPE}\n",
+			features:  "flags:\n  - key: synthetic-flag\n  - {key: stray, type: BOOLEAN_FLAG_TYPE}\n",
 			onlyFlipt: []string{"stray"},
 		},
 		{
 			name:         "contract flag missing",
-			features:     "flags: []\nsegments:\n  - key: release-webv3\n",
-			onlyContract: []string{"release-webv3"},
+			features:     "flags: []\nsegments:\n  - key: synthetic-flag\n",
+			onlyContract: []string{"synthetic-flag"},
 		},
 	}
 	for _, tt := range tests {

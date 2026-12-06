@@ -1,7 +1,3 @@
 {
-  "booleanFlags": {
-    "release-webv3": {
-      "safeDefault": false
-    }
-  }
+  "booleanFlags": {}
 }

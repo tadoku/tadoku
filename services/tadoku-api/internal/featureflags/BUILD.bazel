@@ -20,7 +20,6 @@ go_test(
     srcs = [
         "evaluator_test.go",
         "metrics_test.go",
-        "public_test.go",
     ],
     embed = [":featureflags"],
     tags = ["race"],

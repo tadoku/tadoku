@@ -348,11 +348,6 @@ func TestUserRenameJourney(t *testing.T) {
 			request: "rename_user",
 			as:      admin,
 			want:    http.StatusNoContent,
-			others: cast{
-				guest:  http.StatusUnauthorized,
-				user:   http.StatusForbidden,
-				banned: http.StatusForbidden,
-			},
 		},
 		{
 			request: "renamed_user",

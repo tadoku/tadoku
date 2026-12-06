@@ -123,22 +123,23 @@ past the end across a reload; the second page of Field Reader 2's seeded
 sign-ins with the list's search kept across a reload, including one without an
 address or user agent; an empty tab; and its loading rows and failed read.
 
-`frontend/apps/webv3/e2e/admin-user-audit.spec.ts` covers the ban journey and
-the Audit log tab. On a newly registered account it checks the Logs and
+`frontend/apps/webv3/e2e/admin-user-audit.spec.ts` covers the ban, rename and
+deletion journey. On a newly registered account it checks the Logs and
 Contests tabs' and every audit filter's empty state, a ban,
 whose pages then show the suspended screen, joining the Audit log tab read
 before it, and its lifting from the inspector joining the open tab, both
 without a reload, with Dev Admin, the UTC minute and the quoted reason,
 also on a phone; Dev Admin's own log linking to the account, two pages of
 further bans with the second across a reload, a page past the end of a full and
-of an empty filter, a rename refusing a one-letter name and then showing the
+of an empty filter, a rename showing the
 new name in the header, inspector, Audit log entry with both names and reason,
 and the account's public profile, and then the deletion form refusing another
 address and filing that account's deletion, after which the rename entry keeps
 neither name. Once the worker completes it,
 `frontend/apps/webv3/e2e/admin-deleted-user.ts` checks that account's read-only
 page, and its Logs and Contests tabs while Field Reader 1's reads stand in for
-its own. On Dev Reader it checks an unknown filter, a
+its own. `frontend/apps/webv3/e2e/admin-user-audit-tab.spec.ts` covers the Audit
+log tab itself: on Dev Reader it checks an unknown filter, a
 picked filter opening at its first page across a reload, the pills on a phone,
 the loading rows and failed read, loading rows while another filter loads, also
 after a read the API failed, and a refused read closing the admin pages.

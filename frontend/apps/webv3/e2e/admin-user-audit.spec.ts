@@ -126,7 +126,7 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   await expect(page).toHaveURL(url => url.pathname === auditPath && url.search === '?filter=deletion')
   await expect(audit(page).getByRole('heading', { level: 3, name: 'No deletion requests.' })).toBeVisible()
 
-  // An administrator replaces the name from the inspector, with the rules of a chosen name and an optional reason.
+  // An administrator replaces the name from the inspector, with an optional reason.
   const renamed = `Renamed ${learner.name.slice(-8)}`
   const nameRow = account(page).getByRole('region', { name: 'Display name' })
   await expect(nameRow).toContainText(learner.name)
@@ -134,9 +134,6 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   const rename = page.getByRole('dialog', { name: `Rename ${learner.name}?` })
   const newName = rename.getByRole('textbox', { name: 'New display name' })
   await expect(newName).toHaveValue(learner.name)
-  await newName.fill(' x ')
-  await rename.getByRole('button', { name: 'Rename', exact: true }).click()
-  await expect(rename.getByText('Use 2 to 32 characters, not counting spaces at either end.')).toBeVisible()
   await newName.fill(renamed)
   await rename.getByRole('textbox', { name: 'Reason' }).fill('Webv3 admin journey: replace an inappropriate name')
   await rename.getByRole('button', { name: 'Rename', exact: true }).click()

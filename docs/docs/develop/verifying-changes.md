@@ -30,9 +30,6 @@ Changes to dev-cli routing or synchronization must also pass the gates in
 
 ## Checks before a pull request
 
-For a TLA+ model, confirm each new property fails against a deliberate bug
-as described in [TLA+ models](../tadoku-api/formal-specs.md#write-a-model).
-
 When a TypeScript service's `package.json` changes, run `pnpm install` at the
 repository root and commit `pnpm-lock.yaml`.
 

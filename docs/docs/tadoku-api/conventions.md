@@ -158,13 +158,6 @@ The following rules decide where each check belongs.
 - Reserve `Prepare` for the
   first half of a [Prepare → Write pair](#write-workflows).
 
-## Request types
-
-When a feature request type has fields that only the feature sets, make those
-fields unexported and add getters, so transport and application code cannot
-set them. Fields that clients legitimately set, such as a contest ID or
-language codes, stay exported.
-
 ## Business time
 
 - Tests control business time by attaching a `timex.Clock` with

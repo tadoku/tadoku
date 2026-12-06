@@ -95,14 +95,6 @@ The Filter bar catalogue pattern, in `frontend/packages/paper-ui/src/catalog/exa
 - Filters are URL search parameters, so a filtered view can be shared and reloaded. Pagination resets when a filter changes.
 - Phones get a full-screen sheet below the tablet breakpoint: `FilterMenu` opens `Drawer` with `size="full"`, with larger rows and a footer that names the result.
 
-## Documenting a pattern
+## Reviewing a Paper page
 
-For each catalogue pattern, record:
-
-- Its anatomy and content order, including what each action does.
-- Relevant loading, empty, error, unavailable, permission-limited, and success states. Show only states that the task can actually reach.
-- Responsive behavior.
-- Which data and effects belong to the consuming screen, and whether the example is guidance or an exported component.
-- The controls it composes and at least one consuming screen or journey.
-
-Use realistic catalogue fixtures to illustrate the contract. Verify application behavior through the real screen; a fixture alone cannot prove data flow or persistence. When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.
+When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.

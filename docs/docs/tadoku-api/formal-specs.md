@@ -12,7 +12,6 @@ A model's header must name every source file it describes.
 
 ## Write a model
 
-- Give each SQL query or Go transition one action with the same name.
 - Keep CI bounds small, such as two workers and two jobs, so each model checks
   in seconds. Put larger bounds in a `manual` configuration
   (`<Name>_<purpose>.cfg`).

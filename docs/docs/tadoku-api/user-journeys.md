@@ -31,10 +31,6 @@ registered account's ID. Put it in a `<domain>_<name>_journey_test.go` file;
   members and checks only their status.
 - API-observable persistence belongs in the next request or a repository test.
 
-### Reset and time
-
-- A serial journey removes in its cleanup any fault it installs after reset.
-
 ### Tenant isolation
 
 Flipt evaluation and management in journeys use the suite's tenant-aware

@@ -23,8 +23,8 @@ The browser suite lives in `frontend/apps/webv3/e2e/`, one spec per feature
 area; each feature page's checks section says what its spec covers. A spec
 reads `WEBV3_BASE_URL` for the server under test and `TADOKU_API_URL` to compare
 pages with the API, and skips what its environment cannot run rather than
-failing. A skip names a missing environment variable, never missing tenant data:
-a test that needs data creates it in setup. Specs that write create their own
+failing. A skip names a missing environment variable, never missing tenant data.
+Specs that write create their own
 data in the selected tenant, never assume it is empty and never depend on an
 earlier run, another spec's data or a seeded round's dates. Specs select elements
 by role, label or text; a CSS class is styling, not a contract.

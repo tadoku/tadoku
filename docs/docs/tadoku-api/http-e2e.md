@@ -12,8 +12,6 @@ The general test principles are in [Testing](./testing.md).
 
 ## HTTP E2E suite
 
-- Cases load their starting data from their own SQL and relationship files,
-  never from Go helpers or constants.
 - `reset` runs `services/tadoku-api/internal/testpostgres/cleanup.sql`.
 - Do not insert test tenants in the shared development base or production
   database.
@@ -45,14 +43,10 @@ To regenerate existing goldens intentionally, run `scripts/update-e2e-goldens.sh
 
 ### Time in tests
 
-- Only a test whose tokens are signed at another time than the fixtures calls
-  `withJWTTime`.
 - A test outside the golden and journey runners that needs fixed business time
   attaches a `timex.Clock` to its requests' contexts with `timex.WithClock`, or
   wraps them in `timex.TheWorld` (`atFixtureInstant` for the fixture instant).
   `theWorld` checks in-flight requests only on the shared routers.
-- Keep a real-clock minimum-delay check and cost-12 password checks beside each
-  `testing/synctest` latency check.
 
 ### Signing a new fixture token
 

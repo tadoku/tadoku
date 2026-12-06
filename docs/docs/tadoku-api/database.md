@@ -14,7 +14,6 @@ sidebar_position: 4
   - It cannot fail a valid write, including a cascade from deleting a test
     tenant.
   - A test fails when a table the derived data depends on has no trigger.
-  - Integration tests pin what each kind of write changes.
 
   Write trigger functions in PL/pgSQL. A `security definer` function pins
   `search_path`.
@@ -74,8 +73,3 @@ commit;
   table model for `select *`, `table.*`, `returning *` and an equivalent
   complete list in table order, so adding a column would change generated code
   that a standalone migration PR cannot contain.
-
-## Transactions
-
-- Do not run parallel SQL on one transaction or hold it across network or
-  cache operations.

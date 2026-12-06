@@ -39,18 +39,24 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api1-8, api1-35: New code keeps data that cannot be rebuilt from PostgreSQL or a provider in Valkey or in a type named *Store, or names a type holding authoritative PostgreSQL data a Store. Refactor: an e2e mode that flushes Valkey between journey steps.
 - api1-51: A new request path that judges contest windows reads business time before taking the users row lock or more than once, or a helper it calls reads the clock instead of taking the instant. Refactor: an e2e clock that counts reads per request.
 - api2-173: A new public operation (no authentication) lets the caller choose an email's recipient or content, such as a send or contact endpoint. Refactor: mark email-writing operations in the access-level table.
+- api1-49: A feature *Request type gets an exported field that only the feature sets, such as an actor ID, business-time year or recorded-at; it is unexported with a getter, while fields clients set (a contest ID, language codes) stay exported. Refactor: gopolicy rule against a feature assigning an exported field of its own *Request type.
 
 ## Transactions, jobs and data
 
 - api1-24, api2-115, api2-123, api2-165, arch-34, arch-78: Enqueue every returned Jobs, audit.Record, email Write and relationship writes (incl. RevokeObject) in the business write's transaction; return their errors; no second transaction. Refactor: gopolicy consumption rule.
 - api1-144: Open a transaction only when the operation makes more than one dependent write or needs a lock. Refactor: flag RunInTransaction callbacks with one repository call.
 - api1-145: Finish every query and row iteration before the transaction callback returns; no rows or cursors escape it. Refactor: repository-signature rule on pgx.Rows.
+- api1-146: Inside a RunInTransaction callback, run no SQL in parallel (goroutines, errgroup) and make no Valkey, Flipt, HTTP or SMTP call, including through a feature or app helper. Refactor: RunInTransaction marks the context and the Valkey, HTTP and SMTP clients refuse a marked context.
 - api1-151: Never retry or replay a failed transaction, and never treat a 503 as a safe retry signal. Refactor: package-wide transactional index in gopolicy.
 - api2-176: A transaction that locks both rows locks the accounts row before the users row. Refactor: one lockAccountThenUser helper.
 - api1-113: A new trigger only maintains derived data every writer must keep consistent, and the description names that derived table. Refactor: none (migrationsafety requires the label).
+- api1-116: A new or changed trigger ships without integration tests that pin what an insert, an update and a delete on its table each change in the derived rows. Refactor: a catalog test running insert, update and delete for each approved trigger.
 - api1-118: New tables and columns use not null, check, unique and foreign-key constraints and indexes for integrity and lookups. Refactor: catalog test for FK indexes and PKs.
 - api2-148: An index on session or recovery-token expiry ships with a measured plan in the description. Refactor: migrationsafety EXPLAIN artifact.
+- api1-126, api1-127, api1-128: A SQL rewrite that aggregates after pagination, adds a lateral limit 1 lookup or aggregates before a presentation lookup ships without a queryclimb measurement in the description showing it faster with unchanged results (empty pages; missing, deleted and cross-tenant rows). Refactor: the perf(...) pull request body gate requiring a passed queryclimb summary.
 - api1-191: In a .tla model, one locking statement is one action; multi-lock transactions use a program counter; read-then-write splits into two actions. Refactor: none.
+- api1-190: In a .tla model, an SQL query or Go transition it models is not exactly one action named like the query (sqlc -- name:) or the Go function. Refactor: Sources: blocks list action <- query pairs checked against sqlc names.
+- ops-133: A new INVARIANT or PROPERTY in a TLA+ .cfg ships without a mutant or a described TLC run showing it fails against a deliberate bug. Refactor: tlc_test mutants with one entry required per INVARIANT or PROPERTY.
 - api2-119: A job payload carries the smallest sufficient facts: an ID for current state, a snapshot only for publication-time facts. Refactor: none.
 - api2-151, api2-153: A second version of a job family states in the description whether versions overlap safely, how idempotency spans them and which rollback versions stay processable. Refactor: none.
 - api2-161, api2-164: Never redirect a failed v1 job row to v2 or relabel stored rows; archive or conversion code needs a deterministic, lineage-preserving design. Refactor: reviewed tadoku-worker convert command.
@@ -65,17 +71,25 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api2-5: When the diff deletes tests, it adds no equivalent coverage elsewhere unless the description asks for it. Refactor: none.
 - api2-26, api2-27, api2-28: rapid property tests only for combinatorial rules with an independent model, drawing from small pools through public constructors; stateful tests use T.Repeat with real storage. Refactor: none.
 - api2-38, api2-40: A lifecycle test (process startup or shutdown) asserts endpoint responses, or a new E2E test decodes an operation's ordinary response by hand instead of adding a golden case. Refactor: goldens keyed by operation ID.
+- api2-37: A golden case's starting data comes from a Go helper, constant or Exec in test code instead of the case's own SQL and relationship files. Refactor: case functions get no database handle.
 - api2-43: A new operation (route) ships without any 4xx case for its input handling or business rules. Refactor: none.
 - api2-51, api2-57: Tests never rewrite SQL or response fields (only the tenant alias) and run through the production JWT/ban middleware and permission checker. Refactor: single middleware constructor.
 - api2-99, api2-104, api2-106, api2-107: Journeys cover important user flows; others replays only add information; verify steps check only unexposed effects and select application-supplied columns. Refactor: verify steps declare columns.
 - api2-63: A test that uses timex.TheWorld with a private router leaves the scope without releasing and awaiting that router's in-flight requests, failure paths included. Refactor: route s.serveWith through the shared in-flight counter.
+- api2-61: A test calls withJWTTime although its tokens are signed at the fixture instant. Refactor: withJWTTime derives the instant from the signing fixture.
+- api2-25, api2-66: Code that a testing/synctest bubble calls, also through a helper, uses a pool or Valkey client opened outside the bubble. Refactor: the bubble receives a fixture value holding its own pools and clients.
+- api2-65: A new testing/synctest latency check has no real-clock minimum-delay test and cost-12 password check of the same route beside it. Refactor: a test-inventory rule pairing each newBubbleRouter test with a real-clock test.
 - api2-94, api2-96: A parallel test writes shared reference data (such as languages) or canonical-tenant rows, or a serial test that writes shared reference data does not restore it. Refactor: leftoverSharedState compares every reference table.
+- api2-87: Scenario setup (afterSeed of a scenario case or journey) makes a process-wide change, such as grants, DDL, truncation, shared reference data or package globals; such cases stay on the serial runners. Refactor: afterSeed receives a tenant-scoped handle.
+- api2-110: A serial journey installs a fault after reset (a revoked grant, dropped trigger or changed setting outside the schema fingerprint and Flipt) and does not remove it in cleanup. Refactor: afterReset installs faults only through runner methods that register their inverse.
+- api1-70: A change alters an existing operation's behaviour that the contract does not describe (status, empty results, filtering, ordering, limits), or ships a change that may alter it without HTTP golden cases proving it unchanged. Refactor: golden HTTP cases per operation.
 
 ## Frontend
 
 - fe-52: In apps/webv2 forms, wrap custom inputs such as the code editor with useController(). Refactor: retiring webv2.
 - fe-74, fe-76, fe-82: Keep a section in its screen until it repeats or has its own states; extracted pattern components take data and callbacks, own no effects and are named for the task. Refactor: none.
 - fe-83, fe-84: Publish from paper-ui only for at least two consumers with no app data, routing or business rules. Refactor: none.
+- fe-104, fe-105: A new or changed catalogue pattern document leaves out or fills with placeholder text its anatomy and content order, reachable states, responsive behaviour, which data and effects the consuming screen owns, whether it is guidance or an exported component, its composed controls or a consuming screen; or its fixtures use placeholder data (lorem ipsum, foo) instead of realistic content. Refactor: none (validatePatternDocument only checks the fields exist).
 - fe-103: Use filters to narrow one view and tabs to switch between views. Refactor: none.
 - fe-124, fe-127: New app markup restyles a paper-ui component's look with its token utilities instead of using the component, or a new token duplicates an existing value under a new name. Refactor: none.
 - fe-128: Code or tests under frontend/apps/ select or style paper-* part names; tests select by role, label or text. paper-ui's own code is exempt. Refactor: HeatmapChart exposes its measurement.
@@ -83,7 +97,13 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - fe-207, fe-235: Webv3 never decides registration deadlines, language rules or scores; it shows the API's answer. Refactor: lint for arithmetic on score identifiers.
 - fe-220: A new message for a refused write (the API said no) does not say that nothing changed, or a message for an unavailable write (no answer) claims the change saved or failed. Refactor: typed message table.
 - fe-273: Browser tests check what a page shows for an API answer; API golden cases own the rules behind it. Refactor: none.
+- fe-270: A browser spec relies on data it did not create in its setup, such as a seeded account's logs or a seeded round. Refactor: run the release-gate suite on an unseeded tenant.
+- fe-66: A new paper/no-effect exception ships without an added or changed spec, or a Verification line, that exercises the journey the effect serves. Refactor: none (check_pr_diff.sh requires a spec in the same app; whether it covers the journey is judgment).
 - ops-154: k8s/dev/base/frontend-start.cjs maps env to config only: no file watching, child processes or extra servers. Refactor: grep check on that file.
+
+## Scripts
+
+- ops-108: A new or changed script under scripts/ or tools/ uses repository-relative paths without first changing to the git toplevel or resolving them from BASH_SOURCE. Refactor: one shared root-resolution helper that every script sources.
 
 ## Pull request description
 

@@ -29,7 +29,7 @@ STEPS = {
     "build-bazel.yaml build: Print release image digests @853484d4": "ci-only: release image builds pull base images",
     "build-bazel.yaml build: Load backend images for scanning @fe6e7a65": "ci-only: not on pull requests",
     "build-bazel.yaml build: Scan backend images @93f2cc67": "ci-only: not on pull requests",
-    "build-bazel.yaml build: Publish validated images @61de76b9": "ci-only: main only",
+    "build-bazel.yaml build: Publish validated images @06f62159": "ci-only: main only",
     "build-bazel.yaml dev-images: Configure private Bazel cache @32a3dadd": "ci-only: runner cache configuration",
     "build-bazel.yaml dev-images: Build development images @b481cc52": "ci-only: image builds pull base images",
     "build-bazel.yaml migration-safety-override: Record the approval @21293b4e": "ci-only: approval gate",
@@ -68,7 +68,7 @@ STEPS = {
         "pnpm --filter paper-styleguide build => pnpm build"],
     "build-frontend-paper-styleguide.yaml static-image: Build production image @dbcb91e7": "ci-only: image build",
     "build-frontend-paper-styleguide.yaml static-image: Smoke production image @bff45deb": "ci-only: image build",
-    "build-frontend-paper-styleguide.yaml publish: Record release identity @95339ea0": "ci-only: main only",
+    "build-frontend-paper-styleguide.yaml publish: Record release identity @982e999f": "ci-only: main only",
     "build-frontend-webv3.yaml check: pnpm install --frozen-lockfile --filter frontend --filter webv3... @46f9bebb": [
         "pnpm install --frozen-lockfile"],
     "build-frontend-webv3.yaml check: pnpm check:paper-boundaries @b1763d09": ["pnpm check:paper-boundaries"],
@@ -174,6 +174,11 @@ STEPS = {
         "tools/ci/check_migration_edits_test.sh", "tools/ci/check_migration_edits.sh"],
     "verify-standalone-migrations.yaml deployed: Reject query changes before the base's migrations deploy @4b965da3": [
         "tools/ci/check_migrations_deployed_test.sh", "tools/ci/check_migrations_deployed.sh"],
+    "verify-workflows.yaml verify: Install locked YAML parser dependencies @ec5cf318": [
+        "pnpm install --frozen-lockfile --ignore-scripts"],
+    "verify-workflows.yaml verify: Lint workflows with pinned actionlint and shellcheck @519493cb": ["tools/ci/actionlint.sh"],
+    "verify-workflows.yaml verify: Check the workflow security and release policy @ff354033": [
+        "node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs", "node tools/ci/workflowpolicy.mjs"],
     "verify-ops-scripts.yaml test: Install certutil @c7cf4f48": "ci-only: installs a runner package",
     "verify-ops-scripts.yaml test: Run each scripts/ops test against disposable services @5465bf26": [
         'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'],

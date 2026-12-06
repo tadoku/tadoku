@@ -143,9 +143,11 @@ jobs:
             ghcr.io/tadoku/tadoku/frontend-paper-styleguide:latest
             ghcr.io/tadoku/tadoku/frontend-paper-styleguide:prod
       - name: Record release identity
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
         run: |
           {
             echo "### Tadoku Paper image"
             echo "- Source: \`${GITHUB_SHA}\`"
-            echo "- Digest: \`${{ steps.image.outputs.digest }}\`"
+            echo "- Digest: \`${DIGEST}\`"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -24,8 +24,6 @@ database, see [Migration branches](../develop/development-data.md#migration-bran
 
 ## Images and Image Updater
 
-- The repository's existing CI publishes the GHCR runtime and migration images.
-  Do not add another build or push pipeline.
 - Hook migration images need Image Updater's `force-update`, because successful
   Jobs are removed from the live resource list.
 

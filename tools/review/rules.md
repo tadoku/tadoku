@@ -55,7 +55,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api2-148: An index on session or recovery-token expiry ships with a measured plan in the description. Refactor: migrationsafety EXPLAIN artifact.
 - api1-126, api1-127, api1-128: A SQL rewrite that aggregates after pagination, adds a lateral limit 1 lookup or aggregates before a presentation lookup ships without a queryclimb measurement in the description showing it faster with unchanged results (empty pages; missing, deleted and cross-tenant rows). Refactor: the perf(...) pull request body gate requiring a passed queryclimb summary.
 - api1-191: In a .tla model, one locking statement is one action; multi-lock transactions use a program counter; read-then-write splits into two actions. Refactor: none.
-- api1-190: In a .tla model, an SQL query or Go transition it models is not exactly one action named like the query (sqlc -- name:) or the Go function. Refactor: Sources: blocks list action <- query pairs checked against sqlc names.
+- api1-190: A .tla model adds an action for an SQL query or Go transition that is not named like the query (sqlc -- name:) or the Go function, or splits one query across several actions; existing action names are not findings. Refactor: Sources: blocks list action <- query pairs checked against sqlc names.
 - ops-133: A new INVARIANT or PROPERTY in a TLA+ .cfg ships without a mutant or a described TLC run showing it fails against a deliberate bug. Refactor: tlc_test mutants with one entry required per INVARIANT or PROPERTY.
 - api2-119: A job payload carries the smallest sufficient facts: an ID for current state, a snapshot only for publication-time facts. Refactor: none.
 - api2-151, api2-153: A second version of a job family states in the description whether versions overlap safely, how idempotency spans them and which rollback versions stay processable. Refactor: none.
@@ -82,7 +82,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api2-94, api2-96: A parallel test writes shared reference data (such as languages) or canonical-tenant rows, or a serial test that writes shared reference data does not restore it. Refactor: leftoverSharedState compares every reference table.
 - api2-87: Scenario setup (afterSeed of a scenario case or journey) makes a process-wide change, such as grants, DDL, truncation, shared reference data or package globals; such cases stay on the serial runners. Refactor: afterSeed receives a tenant-scoped handle.
 - api2-110: A serial journey installs a fault after reset (a revoked grant, dropped trigger or changed setting outside the schema fingerprint and Flipt) and does not remove it in cleanup. Refactor: afterReset installs faults only through runner methods that register their inverse.
-- api1-70: A change alters what an existing operation returns for a valid request, such as which rows, their order, limits, an empty result or the success status, and the description does not call it a breaking change. Refactor: golden HTTP cases per operation.
+- api1-70: A change alters what an existing operation returns for a valid request, such as which rows, their order, limits, an empty result or the success status, and the description neither states that change nor calls it breaking. Refactor: golden HTTP cases per operation.
 
 ## Frontend
 
@@ -97,7 +97,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - fe-207, fe-235: Webv3 never decides registration deadlines, language rules or scores; it shows the API's answer. Refactor: lint for arithmetic on score identifiers.
 - fe-220: A new message for a refused write (the API said no) does not say that nothing changed, or a message for an unavailable write (no answer) claims the change saved or failed. Refactor: typed message table.
 - fe-273: Browser tests check what a page shows for an API answer; API golden cases own the rules behind it. Refactor: none.
-- fe-270: A browser spec relies on data it did not create in its setup, such as a seeded account's logs or a seeded round. Refactor: run the release-gate suite on an unseeded tenant.
+- fe-270: A browser spec needs data that only the development seed provides, such as a seeded account's logs or a seeded round, instead of creating it in its setup. Refactor: run the release-gate suite on an unseeded tenant.
 - fe-66: A diff that adds an oxlint-disable-next-line paper/no-effect exception adds or changes no spec, and has no Verification line, that exercises what the allowed effect does. Refactor: none (check_pr_diff.sh requires a spec in the same app; whether it covers the journey is judgment).
 - ops-154: k8s/dev/base/frontend-start.cjs maps env to config only: no file watching, child processes or extra servers. Refactor: grep check on that file.
 

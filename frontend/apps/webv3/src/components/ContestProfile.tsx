@@ -181,7 +181,7 @@ function ActivityChart({ summary, start, end }: { summary: Summary; start: strin
 /** Score by language (with more than one), activity and tag, each counted under every other filter. */
 function ScoreLists({ summary: section, languages, idPrefix }: { summary: Read<Summary>; languages: boolean; idPrefix: string }) {
   return (
-    <div className="pt-1 [&>section+section]:mt-7">
+    <div className="pt-1 [&>section+section]:mt-10">
       {languages ? (
         <Breakdown
           id={`${idPrefix}-languages`}

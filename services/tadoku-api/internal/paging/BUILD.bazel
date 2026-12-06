@@ -1,0 +1,18 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "paging",
+    srcs = ["paging.go"],
+    importpath = "github.com/tadoku/tadoku/services/tadoku-api/internal/paging",
+    visibility = ["//services/tadoku-api:internal_consumers"],
+    deps = ["//services/tadoku-api/internal/errx"],
+)
+
+go_test(
+    name = "paging_test",
+    srcs = ["paging_test.go"],
+    deps = [
+        ":paging",
+        "//services/tadoku-api/internal/errx",
+    ],
+)

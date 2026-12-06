@@ -86,7 +86,6 @@ check can make, and confirm the review reports a violation of it seeded into a m
 
 ## Frontend
 
-- fe-52: In apps/webv2 forms, wrap custom inputs such as the code editor with useController(). Refactor: retiring webv2.
 - fe-74, fe-76, fe-82: Keep a section in its screen until it repeats or has its own states; extracted pattern components take data and callbacks, own no effects and are named for the task. Refactor: none.
 - fe-83, fe-84: Publish from paper-ui only for at least two consumers with no app data, routing or business rules. Refactor: none.
 - fe-104, fe-105: A new or changed catalogue pattern document omits or fills with placeholders its anatomy and content order (what each action does), reachable states, responsive behaviour, which data and effects the screen owns, guidance or export, composed controls or a consuming screen; or its fixtures use placeholder data (lorem ipsum, foo). Refactor: none (validatePatternDocument checks only that fields exist).

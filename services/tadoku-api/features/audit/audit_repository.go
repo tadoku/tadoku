@@ -62,8 +62,8 @@ func (r *Repository) ListUserEvents(ctx context.Context, parameters UserEventsPa
 	rows, err := queries.New(executor).ListUserAuditEvents(ctx, queries.ListUserAuditEventsParams{
 		UserID:    postgres.UUID(parameters.UserID),
 		Category:  string(parameters.Category),
-		StartFrom: pageOffset(parameters.PageSize, parameters.Page),
-		PageSize:  int32(parameters.PageSize),
+		StartFrom: parameters.Page.Offset32(),
+		PageSize:  int32(parameters.Page.Size()),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list user audit events: %w", err)
@@ -96,7 +96,7 @@ func (r *Repository) ListUserEvents(ctx context.Context, parameters UserEventsPa
 		}
 		result.Events = append(result.Events, event)
 	}
-	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, result.TotalSize)
+	result.NextPageToken = parameters.Page.NextToken(result.TotalSize)
 	return result, nil
 }
 

@@ -4,7 +4,6 @@ set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/generate-feature-flags.py"
 go_registry=services/tadoku-api/internal/featureflags/registry.go
-ts_registry=frontend/apps/webv2/app/feature-flags/registry.gen.ts
 failures=0
 
 contract() {
@@ -28,7 +27,7 @@ expect() {
     echo "FAIL: $name: got $got, want $want"
     cat "$log"
     failures=$((failures + 1))
-  elif [[ -n $output ]] && ! grep -qF -- "$output" "$log" "$root/$go_registry" "$root/$ts_registry" 2>/dev/null; then
+  elif [[ -n $output ]] && ! grep -qF -- "$output" "$log" "$root/$go_registry" 2>/dev/null; then
     echo "FAIL: $name: missing $output"
     cat "$log"
     failures=$((failures + 1))
@@ -42,7 +41,6 @@ expect fail "flag added without regenerating" \
   "$go_registry is stale"
 expect fail "hand-edited Go registry" "sed -i 's/safeDefault: false/safeDefault: true/' $go_registry" \
   "$go_registry is stale"
-expect fail "hand-edited TypeScript registry" "echo '// local edit' >>$ts_registry" "$ts_registry is stale"
 expect pass "flag added and regenerated" \
   "contract '\"release-webv3\": {\"safeDefault\": false}, \"new-thing\": {\"safeDefault\": true}' && python3 '$script' --root ." \
   "NewThing"

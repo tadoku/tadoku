@@ -6,6 +6,7 @@ import (
 	"github.com/oapi-codegen/nullable"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func announcementResponse(item *api.Announcement) openapi.ContentAnnouncement {
@@ -70,15 +71,12 @@ func (s *server) ContentAnnouncementList(
 	ctx context.Context,
 	request openapi.ContentAnnouncementListRequestObject,
 ) (openapi.ContentAnnouncementListResponseObject, error) {
-	pageSize, page := 0, 0
-	if request.Params.PageSize != nil {
-		pageSize = *request.Params.PageSize
-	}
-	if request.Params.Page != nil {
-		page = *request.Params.Page
+	page, err := paging.Parse(request.Params.PageSize, request.Params.Page, 10, 100)
+	if err != nil {
+		return nil, err
 	}
 
-	result, err := s.application.ListAnnouncements(ctx, request.Namespace, pageSize, page)
+	result, err := s.application.ListAnnouncements(ctx, request.Namespace, page)
 	if err != nil {
 		s.logOperationError(ctx, "list announcements", err)
 		return nil, err

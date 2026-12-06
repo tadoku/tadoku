@@ -2,21 +2,18 @@ package contests
 
 import (
 	"fmt"
-	"math"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	activitiescatalog "github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
 	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
-
-var activities = activitiescatalog.All()
 
 var (
 	ErrContestNotFound          = errx.NewNotFoundError("contest not found")
@@ -29,7 +26,7 @@ var (
 
 type Language = domainlanguages.Language
 
-type Activity = activitiescatalog.Activity
+type Activity = activities.Activity
 
 type RegistrationResult struct {
 	Events          []contestevent.Change
@@ -274,7 +271,7 @@ func (p CreateContestParameters) validate(ownerUserID uuid.UUID, ownerUserDispla
 		return errx.NewInvalidInputError("invalid contest ContestStart: must not be after ContestEnd")
 	}
 	for _, id := range p.ActivityTypeIDAllowList {
-		if id < 1 || int(id) > len(activities) || activities[id-1].ID != id {
+		if _, ok := activities.Find(id); !ok {
 			return errx.NewInvalidInputError("invalid contest ActivityTypeIDAllowList: contains an unknown activity")
 		}
 	}
@@ -316,14 +313,9 @@ type ListParameters struct {
 	Official       bool
 	IncludeDeleted bool
 	Upcoming       bool
-	PageSize       int
-	Page           int
+	Page           paging.Page
 
 	startsAfter *time.Time
-}
-
-func (p ListParameters) Validate() error {
-	return validatePage(p.PageSize, p.Page)
 }
 
 type listVisibility interface {
@@ -355,72 +347,23 @@ func newListVisibility(actorID *uuid.UUID, actorIsAdmin bool) listVisibility {
 	}
 }
 
-func (p ListParameters) offset() int32 {
-	return pageOffset(p.PageSize, p.Page)
-}
-
-const yearlyRegistrationsMaxPageSize = 50
-
 type YearlyRegistrationsParameters struct {
-	UserID   uuid.UUID
-	Year     int
-	PageSize int
-	Page     int
+	UserID uuid.UUID
+	Year   int
+	Page   paging.Page
 
 	includePrivate bool
 }
 
 func (p YearlyRegistrationsParameters) Validate() error {
-	if err := validatePage(p.PageSize, p.Page); err != nil {
-		return err
-	}
 	if p.Year < 1 || p.Year > 9999 {
 		return errx.NewInvalidInputError("year must be between 1 and 9999")
 	}
 	return nil
 }
 
-func (p YearlyRegistrationsParameters) offset() int32 {
-	return pageOffset(p.PageSize, p.Page)
-}
-
-const myRegistrationsMaxPageSize = 50
-
 type MyRegistrationsParameters struct {
-	PageSize int
-	Page     int
-}
-
-func (p MyRegistrationsParameters) Validate() error {
-	return validatePage(p.PageSize, p.Page)
-}
-
-func (p MyRegistrationsParameters) offset() int32 {
-	return pageOffset(p.PageSize, p.Page)
-}
-
-func validatePage(pageSize, page int) error {
-	if pageSize < 0 {
-		return errx.NewInvalidInputError("page_size must not be negative")
-	}
-	if page < 0 {
-		return errx.NewInvalidInputError("page must not be negative")
-	}
-	return nil
-}
-
-func pageOffset(pageSize, page int) int32 {
-	if pageSize > 0 && page > math.MaxInt32/pageSize {
-		return math.MaxInt32
-	}
-	return int32(page * pageSize)
-}
-
-func nextPageToken(pageSize, page, total int) string {
-	if int64(pageOffset(pageSize, page))+int64(pageSize) < int64(total) {
-		return strconv.Itoa(page + 1)
-	}
-	return ""
+	Page paging.Page
 }
 
 type findParameters struct {
@@ -441,41 +384,19 @@ func hydrateActivities(ids []int32) ([]Activity, error) {
 func hydrateActivitiesInOrder(ids []int32) ([]Activity, error) {
 	result := make([]Activity, 0, len(ids))
 	for _, id := range ids {
-		if id < 1 || int(id) > len(activities) || activities[id-1].ID != id {
+		activity, ok := activities.Find(id)
+		if !ok {
 			message := fmt.Sprintf("stored contest activity %d is not in the catalog", id)
 			return nil, errx.NewInternalError(message)
 		}
-		result = append(result, activities[id-1])
+		result = append(result, activity)
 	}
 	return result, nil
 }
 
-const (
-	userContestsDefaultPageSize       = 20
-	userContestsMaxPageSize           = 100
-	userParticipatingContestsPageSize = 20
-)
-
-// UserContestsParameters pages one user's contests. A PageSize of 0 means 20, and the service caps larger sizes.
 type UserContestsParameters struct {
-	UserID   uuid.UUID
-	PageSize int
-	Page     int
-}
-
-func (p UserContestsParameters) offset() int32 {
-	return pageOffset(p.PageSize, p.Page)
-}
-
-func (p UserContestsParameters) normalize(maximum int) (UserContestsParameters, error) {
-	if err := validatePage(p.PageSize, p.Page); err != nil {
-		return UserContestsParameters{}, err
-	}
-	if p.PageSize == 0 {
-		p.PageSize = userContestsDefaultPageSize
-	}
-	p.PageSize = min(p.PageSize, maximum)
-	return p, nil
+	UserID uuid.UUID
+	Page   paging.Page
 }
 
 type UserContestCounts struct {

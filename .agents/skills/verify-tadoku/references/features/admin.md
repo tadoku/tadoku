@@ -24,8 +24,7 @@ opens at `/admin/users/<id>`, keeping the list's `?q=` and `?page=`, with
 Profile, Contests, Logs, Sign-ins and Audit log tabs at `/admin/users/<id>`,
 `…/contests`, `…/logs`, `…/sign-ins` and `…/audit`. Its
 inspector's Access section bans or lifts the ban of a non-admin user, and its
-Danger zone files the account's deletion; administrators get neither. Webv2's Admin link opens the same `/admin` on the
-Webv3 host.
+Danger zone files the account's deletion; administrators get neither.
 
 ## Verify
 

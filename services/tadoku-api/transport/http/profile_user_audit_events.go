@@ -6,6 +6,7 @@ import (
 	"github.com/oapi-codegen/nullable"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (s *server) ProfileUserAuditEventsList(
@@ -16,13 +17,12 @@ func (s *server) ProfileUserAuditEventsList(
 	if request.Params.Category != nil {
 		category = *request.Params.Category
 	}
-	parameters := api.AuditEventsParameters{UserID: request.Id, Category: api.AuditCategory(category)}
-	if request.Params.PageSize != nil {
-		parameters.PageSize = *request.Params.PageSize
+	page, err := paging.Parse(request.Params.PageSize, request.Params.Page, 20, 100)
+	if err != nil {
+		return nil, err
 	}
-	if request.Params.Page != nil {
-		parameters.Page = *request.Params.Page
-	}
+
+	parameters := api.AuditEventsParameters{UserID: request.Id, Category: api.AuditCategory(category), Page: page}
 
 	result, err := s.application.ListUserAuditEvents(ctx, parameters)
 	if err != nil {

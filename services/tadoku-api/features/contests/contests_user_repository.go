@@ -20,8 +20,8 @@ func (r *ContestsRepository) ListUserParticipating(
 
 	rows, err := queries.New(executor).ListUserContestsParticipating(ctx, queries.ListUserContestsParticipatingParams{
 		UserID:    postgres.UUID(parameters.UserID),
-		StartFrom: parameters.offset(),
-		PageSize:  int32(parameters.PageSize),
+		StartFrom: parameters.Page.Offset32(),
+		PageSize:  int32(parameters.Page.Size()),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list user participating contests: %w", err)
@@ -59,8 +59,8 @@ func (r *ContestsRepository) ListUserOrganizing(
 
 	rows, err := queries.New(executor).ListUserContestsOrganizing(ctx, queries.ListUserContestsOrganizingParams{
 		UserID:    postgres.UUID(parameters.UserID),
-		StartFrom: parameters.offset(),
-		PageSize:  int32(parameters.PageSize),
+		StartFrom: parameters.Page.Offset32(),
+		PageSize:  int32(parameters.Page.Size()),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list user organized contests: %w", err)

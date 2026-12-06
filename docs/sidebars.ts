@@ -83,7 +83,6 @@ const sidebars: SidebarsConfig = {
         'frontend/conventions',
         'frontend/linting',
         'frontend/api-client',
-        'frontend/webv2',
         'frontend/webv3',
         'frontend/authv2',
         'frontend/paper-styleguide',

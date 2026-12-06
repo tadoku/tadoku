@@ -2,11 +2,10 @@ package announcements
 
 import (
 	"context"
-	"math"
-	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
@@ -36,45 +35,29 @@ func (s *Service) ListActiveAnnouncements(ctx context.Context, namespace string)
 	return s.announcements.ListActiveAnnouncements(ctx, namespace, timex.Now(ctx), 10)
 }
 
-func (s *Service) ListAnnouncements(ctx context.Context, namespace string, pageSize, page int) (*AnnouncementList, error) {
+func (s *Service) ListAnnouncements(
+	ctx context.Context,
+	namespace string,
+	page paging.Page,
+) (*AnnouncementList, error) {
 	if namespace == "" {
 		return nil, errx.NewInvalidInputError("namespace is required")
 	}
 
-	if pageSize < 0 {
-		return nil, errx.NewInvalidInputError("page_size must not be negative")
-	}
-	if page < 0 {
-		return nil, errx.NewInvalidInputError("page must not be negative")
-	}
-	if pageSize == 0 {
-		pageSize = 10
-	}
-	if pageSize > 100 {
-		pageSize = 100
-	}
-
-	offset := int64(page)
-	if page > math.MaxInt64/pageSize {
-		offset = math.MaxInt64
-	} else {
-		offset *= int64(pageSize)
-	}
-
-	announcements, totalSize, err := s.announcements.ListAnnouncements(ctx, namespace, int32(pageSize), offset)
+	announcements, totalSize, err := s.announcements.ListAnnouncements(
+		ctx,
+		namespace,
+		int32(page.Size()),
+		page.Offset(),
+	)
 	if err != nil {
 		return nil, err
-	}
-
-	nextPageToken := ""
-	if int64(pageSize) < int64(totalSize)-offset {
-		nextPageToken = strconv.Itoa(page + 1)
 	}
 
 	return &AnnouncementList{
 		Announcements: announcements,
 		TotalSize:     totalSize,
-		NextPageToken: nextPageToken,
+		NextPageToken: page.NextToken(totalSize),
 	}, nil
 }
 

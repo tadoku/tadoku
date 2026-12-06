@@ -86,7 +86,9 @@ dev down --owner alice
 ## Troubleshooting
 
 - For TLS issuance failures, inspect `kubectl --context homelab-talos-dev -n tdk-dev-routing describe certificate <name>`. Certificate readiness is required; fix issuance before retrying `dev up`.
-- A branch hostname returning 404 means its environment is not running; check owner, route and status.
+- A branch's bare host serves only `/api/internal`, so its `/` returns 404.
+  Open Webv3 with `dev url --owner <owner> --host next.tadoku.dev.lab '/'`; if
+  that also returns 404, check the owner, `dev status` and route admission.
 - Inspect `dev status`, task logs, route admission and real responses; use
   service-filtered `dev logs` for sync and build errors.
 - Backend restarts can briefly return 503 while fallback catches up.

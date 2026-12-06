@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/announcements"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 type Announcement = announcements.Announcement
@@ -22,12 +23,16 @@ func (a *Application) ListActiveAnnouncements(ctx context.Context, namespace str
 	return a.announcements.ListActiveAnnouncements(ctx, namespace)
 }
 
-func (a *Application) ListAnnouncements(ctx context.Context, namespace string, pageSize, page int) (*announcements.AnnouncementList, error) {
+func (a *Application) ListAnnouncements(
+	ctx context.Context,
+	namespace string,
+	page paging.Page,
+) (*announcements.AnnouncementList, error) {
 	if err := a.roles.RequireAdmin(ctx); err != nil {
 		return nil, err
 	}
 
-	return a.announcements.ListAnnouncements(ctx, namespace, pageSize, page)
+	return a.announcements.ListAnnouncements(ctx, namespace, page)
 }
 
 type CreateAnnouncementParameters = announcements.CreateAnnouncementParameters

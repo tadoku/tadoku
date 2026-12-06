@@ -6,6 +6,7 @@ import (
 	openapiTypes "github.com/oapi-codegen/runtime/types"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (s *server) ImmersionLogFindByID(ctx context.Context, request openapi.ImmersionLogFindByIDRequestObject) (openapi.ImmersionLogFindByIDResponseObject, error) {
@@ -41,13 +42,12 @@ func logDetailResponse(log api.Log) openapi.ImmersionLog {
 }
 
 func (s *server) ImmersionProfileListLogs(ctx context.Context, request openapi.ImmersionProfileListLogsRequestObject) (openapi.ImmersionProfileListLogsResponseObject, error) {
-	parameters := api.UserLogsParameters{UserID: request.UserId}
-	if request.Params.PageSize != nil {
-		parameters.PageSize = *request.Params.PageSize
+	page, err := paging.Parse(request.Params.PageSize, request.Params.Page, 50, 100)
+	if err != nil {
+		return nil, err
 	}
-	if request.Params.Page != nil {
-		parameters.Page = *request.Params.Page
-	}
+
+	parameters := api.UserLogsParameters{UserID: request.UserId, Page: page}
 	if request.Params.IncludeDeleted != nil {
 		parameters.IncludeDeleted = *request.Params.IncludeDeleted
 	}
@@ -65,16 +65,16 @@ func (s *server) ImmersionProfileListLogs(ctx context.Context, request openapi.I
 }
 
 func (s *server) ImmersionContestListLogs(ctx context.Context, request openapi.ImmersionContestListLogsRequestObject) (openapi.ImmersionContestListLogsResponseObject, error) {
+	page, err := paging.Parse(request.Params.PageSize, request.Params.Page, 50, 100)
+	if err != nil {
+		return nil, err
+	}
+
 	parameters := api.ContestLogsParameters{
 		ContestID: request.Id,
 		UserID:    request.Params.UserId,
 		Filters:   logFilters(request.Params.Language, request.Params.Activity, request.Params.Tag),
-	}
-	if request.Params.PageSize != nil {
-		parameters.PageSize = *request.Params.PageSize
-	}
-	if request.Params.Page != nil {
-		parameters.Page = *request.Params.Page
+		Page:      page,
 	}
 	if request.Params.IncludeDeleted != nil {
 		parameters.IncludeDeleted = *request.Params.IncludeDeleted

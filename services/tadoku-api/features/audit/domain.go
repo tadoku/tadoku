@@ -2,12 +2,11 @@ package audit
 
 import (
 	"encoding/json"
-	"fmt"
-	"math"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 // Event's Subject is the user the event is about, or nil when it has none. It is stored as target_user_id, and
@@ -32,8 +31,7 @@ const (
 type UserEventsParameters struct {
 	UserID   uuid.UUID
 	Category Category
-	PageSize int
-	Page     int
+	Page     paging.Page
 }
 
 func (p UserEventsParameters) Validate() error {
@@ -41,12 +39,6 @@ func (p UserEventsParameters) Validate() error {
 	case CategoryAll, CategoryBans, CategoryDeletion:
 	default:
 		return errx.NewInvalidInputError("category must be all, bans or deletion")
-	}
-	if p.PageSize < 0 {
-		return errx.NewInvalidInputError("page_size must not be negative")
-	}
-	if p.Page < 0 {
-		return errx.NewInvalidInputError("page must not be negative")
 	}
 	return nil
 }
@@ -77,27 +69,6 @@ type UserEvent struct {
 type User struct {
 	ID          uuid.UUID
 	DisplayName *string
-}
-
-func normalizedPageSize(pageSize int) int {
-	if pageSize == 0 {
-		return 20
-	}
-	return min(pageSize, 100)
-}
-
-func pageOffset(pageSize, page int) int32 {
-	if pageSize > 0 && page > math.MaxInt32/pageSize {
-		return math.MaxInt32
-	}
-	return int32(page * pageSize)
-}
-
-func nextPageToken(pageSize, page, total int) string {
-	if int64(pageOffset(pageSize, page))+int64(pageSize) < int64(total) {
-		return fmt.Sprint(page + 1)
-	}
-	return ""
 }
 
 type TargetEvent struct {

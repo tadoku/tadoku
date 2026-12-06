@@ -6,12 +6,23 @@ import (
 
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (s *server) ImmersionContestFetchLeaderboard(ctx context.Context, request openapi.ImmersionContestFetchLeaderboardRequestObject) (openapi.ImmersionContestFetchLeaderboardResponseObject, error) {
+	board, err := requestFromParams(
+		request.Params.PageSize,
+		request.Params.Page,
+		request.Params.LanguageCode,
+		request.Params.ActivityId,
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	result, err := s.application.FetchContestLeaderboard(ctx, api.ContestLeaderboardRequest{
 		ContestID: request.Id,
-		Request:   requestFromParams(request.Params.PageSize, request.Params.Page, request.Params.LanguageCode, request.Params.ActivityId),
+		Request:   board,
 	})
 	if err != nil {
 		s.logOperationError(ctx, "fetch contest leaderboard", err)
@@ -40,9 +51,19 @@ func (s *server) ImmersionContestFetchLeaderboardEntry(
 }
 
 func (s *server) ImmersionFetchLeaderboardForYear(ctx context.Context, request openapi.ImmersionFetchLeaderboardForYearRequestObject) (openapi.ImmersionFetchLeaderboardForYearResponseObject, error) {
+	board, err := requestFromParams(
+		request.Params.PageSize,
+		request.Params.Page,
+		request.Params.LanguageCode,
+		request.Params.ActivityId,
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	result, err := s.application.FetchYearlyLeaderboard(ctx, api.YearlyLeaderboardRequest{
 		Year:    request.Year,
-		Request: requestFromParams(request.Params.PageSize, request.Params.Page, request.Params.LanguageCode, request.Params.ActivityId),
+		Request: board,
 	})
 	if err != nil {
 		s.logOperationError(ctx, "fetch yearly leaderboard", err)
@@ -52,7 +73,17 @@ func (s *server) ImmersionFetchLeaderboardForYear(ctx context.Context, request o
 }
 
 func (s *server) ImmersionFetchLeaderboardGlobal(ctx context.Context, request openapi.ImmersionFetchLeaderboardGlobalRequestObject) (openapi.ImmersionFetchLeaderboardGlobalResponseObject, error) {
-	result, err := s.application.FetchGlobalLeaderboard(ctx, requestFromParams(request.Params.PageSize, request.Params.Page, request.Params.LanguageCode, request.Params.ActivityId))
+	board, err := requestFromParams(
+		request.Params.PageSize,
+		request.Params.Page,
+		request.Params.LanguageCode,
+		request.Params.ActivityId,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	result, err := s.application.FetchGlobalLeaderboard(ctx, board)
 	if err != nil {
 		s.logOperationError(ctx, "fetch global leaderboard", err)
 		return nil, err
@@ -60,15 +91,12 @@ func (s *server) ImmersionFetchLeaderboardGlobal(ctx context.Context, request op
 	return openapi.ImmersionFetchLeaderboardGlobal200JSONResponse(responseLeaderboard(result)), nil
 }
 
-func requestFromParams(pageSize, page *int, languageCode *string, activityID *int32) api.LeaderboardRequest {
-	request := api.LeaderboardRequest{LanguageCode: languageCode, ActivityID: activityID}
-	if pageSize != nil {
-		request.PageSize = *pageSize
+func requestFromParams(pageSize, page *int, languageCode *string, activityID *int32) (api.LeaderboardRequest, error) {
+	parsed, err := paging.Parse(pageSize, page, 25, 100)
+	if err != nil {
+		return api.LeaderboardRequest{}, err
 	}
-	if page != nil {
-		request.Page = *page
-	}
-	return request
+	return api.LeaderboardRequest{LanguageCode: languageCode, ActivityID: activityID, Page: parsed}, nil
 }
 
 func responseLeaderboard(result *api.Leaderboard) openapi.ImmersionLeaderboard {

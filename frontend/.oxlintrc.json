@@ -3,7 +3,6 @@
   "plugins": [
     "typescript",
     "react",
-    "nextjs",
     "import",
     "jsx-a11y",
     "vitest"
@@ -14,13 +13,8 @@
       "name": "hooks-compat",
       "specifier": "eslint-plugin-react-hooks"
     },
-    {
-      "name": "react-compat",
-      "specifier": "eslint-plugin-react"
-    },
     "./scripts/lint-compat.mjs",
     "./packages/lint/plugin.mjs",
-    "./packages/lint/legacy-plugin.mjs",
     "@shadcn/lint"
   ],
   "categories": {
@@ -530,76 +524,6 @@
     },
     {
       "files": [
-        "apps/webv2/**/*.{js,jsx,ts,tsx}",
-        "packages/ui/**/*.{js,jsx,ts,tsx}"
-      ],
-      "rules": {
-        "nextjs/no-html-link-for-pages": "error",
-        "nextjs/no-sync-scripts": "error",
-        "nextjs/google-font-display": "warn",
-        "nextjs/google-font-preconnect": "warn",
-        "nextjs/next-script-for-ga": "warn",
-        "nextjs/no-async-client-component": "warn",
-        "nextjs/no-before-interactive-script-outside-document": "warn",
-        "nextjs/no-css-tags": "warn",
-        "nextjs/no-head-element": "warn",
-        "nextjs/no-img-element": "warn",
-        "nextjs/no-page-custom-font": "warn",
-        "nextjs/no-styled-jsx-in-document": "warn",
-        "nextjs/no-title-in-document-head": "warn",
-        "nextjs/no-typos": "warn",
-        "nextjs/no-unwanted-polyfillio": "warn",
-        "nextjs/inline-script-id": "error",
-        "nextjs/no-assign-module-variable": "error",
-        "nextjs/no-document-import-in-page": "error",
-        "nextjs/no-head-import-in-document": "error",
-        "nextjs/no-script-component-in-head": "error",
-        "import/no-anonymous-default-export": "warn",
-        "jsx_a11y/alt-text": [
-          "warn",
-          {
-            "elements": [
-              "img"
-            ],
-            "img": [
-              "Image"
-            ]
-          }
-        ],
-        "jsx_a11y/aria-props": "warn",
-        "jsx_a11y/aria-proptypes": "warn",
-        "jsx_a11y/aria-unsupported-elements": "warn",
-        "jsx_a11y/role-has-required-aria-props": "warn",
-        "jsx_a11y/role-supports-aria-props": "warn",
-        "react/rules-of-hooks": "error",
-        "react/exhaustive-deps": "warn",
-        "react/display-name": 2,
-        "react/jsx-key": 2,
-        "react/jsx-no-comment-textnodes": 2,
-        "react/jsx-no-duplicate-props": 2,
-        "react/jsx-no-undef": 2,
-        "react/no-children-prop": 2,
-        "react/no-danger-with-children": 2,
-        "react-compat/no-deprecated": 2,
-        "react/no-direct-mutation-state": 2,
-        "react/no-find-dom-node": 2,
-        "react/no-is-mounted": 2,
-        "react/no-render-return-value": 2,
-        "react/no-string-refs": 2,
-        "react/no-unescaped-entities": 2,
-        "react/require-render-return": 2
-      }
-    },
-    {
-      "files": [
-        "apps/{admin,webv2}/pages/_document.{js,jsx,ts,tsx}"
-      ],
-      "rules": {
-        "nextjs/no-duplicate-head": "error"
-      }
-    },
-    {
-      "files": [
         "apps/{authv2,webv3}/src/**/*.{ts,tsx}",
         "packages/paper-ui/src/**/*.{ts,tsx}"
       ],
@@ -681,10 +605,7 @@
     {
       "files": [
         "apps/webv3/src/**/*.{ts,tsx}",
-        "apps/webv3/server/**/*.ts",
-        "apps/webv2/app/**/*.{ts,tsx}",
-        "apps/webv2/pages/**/*.{ts,tsx}",
-        "packages/ui/**/*.{ts,tsx}"
+        "apps/webv3/server/**/*.ts"
       ],
       "plugins": [
         "node"
@@ -697,10 +618,7 @@
       "files": [
         "apps/webv3/src/lib/urls.server.ts",
         "apps/webv3/src/server.ts",
-        "apps/webv3/server/plugins/runtime-env.ts",
-        "apps/webv2/**/*.test.{ts,tsx}",
-        "packages/ui/app-urls.tsx",
-        "packages/ui/**/*.test.{ts,tsx}"
+        "apps/webv3/server/plugins/runtime-env.ts"
       ],
       "plugins": [
         "node"
@@ -739,7 +657,6 @@
   },
   "extends": [
     "./.oxlintrc.paper.json",
-    "./.oxlintrc.tadoku.json",
-    "./.oxlintrc.legacy.json"
+    "./.oxlintrc.tadoku.json"
   ]
 }

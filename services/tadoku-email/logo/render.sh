@@ -2,8 +2,8 @@
 # Renders the email header logo: Webv3's header lockup (paper-ui's cut-meter.svg and wordmark-accent.svg, sized and
 # spaced as HeaderBrand at its base breakpoint) on a white tile, at 2x. Dark-mode clients invert the email's colours
 # but not its images, so the tile is in the image: on the white card it is invisible, on a dark one it keeps the mark
-# readable. Writes the same PNG to Webv2's and Webv3's public/email/, so https://tadoku.app/email/logo.png serves it
-# before and after Webv3 replaces Webv2. Run from anywhere: services/tadoku-email/logo/render.sh
+# readable. Writes the PNG to Webv3's public/email/, which https://tadoku.app/email/logo.png serves. Run from anywhere:
+# services/tadoku-email/logo/render.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -39,7 +39,5 @@ OUT="$TOOLS/logo.png"
 </svg>
 SVG
 
-for app in webv2 webv3; do
-  mkdir -p "$ROOT/frontend/apps/$app/public/email"
-  install -m 644 "$OUT" "$ROOT/frontend/apps/$app/public/email/logo.png"
-done
+mkdir -p "$ROOT/frontend/apps/webv3/public/email"
+install -m 644 "$OUT" "$ROOT/frontend/apps/webv3/public/email/logo.png"

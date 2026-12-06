@@ -53,7 +53,7 @@ test('every legacy route shape, bookmarked with or without page numbers, opens t
     { path: '/leaderboard/latest/2', title: 'Latest leaderboard · Tadoku', paged: '/leaderboard/latest', page: 2 },
     { path: `/leaderboard/yearly/${year}`, title: `${year} leaderboard · Tadoku`, paged: `/leaderboard/yearly/${year}` },
     { path: `/leaderboard/yearly/${year}/2`, title: `${year} leaderboard · Tadoku`, paged: `/leaderboard/yearly/${year}`, page: 2 },
-    // A segment's leading integer is read, as legacy URLs were.
+    // Only a segment's leading integer counts, as in legacy URLs.
     { path: `/leaderboard/yearly/${year}x/2abc`, title: `${year} leaderboard · Tadoku`, paged: `/leaderboard/yearly/${year}`, page: 2 },
     { path: '/leaderboard/all-time', title: 'All time leaderboard · Tadoku', paged: '/leaderboard/all-time' },
     { path: '/leaderboard/all-time/2', title: 'All time leaderboard · Tadoku', paged: '/leaderboard/all-time', page: 2 },
@@ -120,7 +120,7 @@ test('a bookmark with a trailing slash redirects to the page without it', async 
   }
 })
 
-test('a trailing-slash redirect is permanent, as legacy URLs were', async ({ request }) => {
+test('a trailing-slash redirect is permanent, as it was for legacy URLs', async ({ request }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const paths = await trailingSlashPaths(request)
   const statuses = await Promise.all(paths.map(async path => (await redirect(request, path)).status))

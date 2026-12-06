@@ -191,7 +191,7 @@ function useClock(readAt: number, until: number) {
   return now
 }
 
-/** Whole days, hours and minutes as the countdown shows them, for example `3 days, 4 hr, 12 min`. */
+/** Whole days, hours and minutes left, for example `3 days, 4 hr, 12 min`. */
 function countdown(milliseconds: number) {
   const minutes = Math.round(milliseconds / 60_000)
   const days = Math.floor(minutes / 1440)

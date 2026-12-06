@@ -72,7 +72,10 @@ export const noEffect = {
 }
 
 const subscriptions = new Set(['setTimeout', 'setInterval', 'requestAnimationFrame', 'addEventListener', 'observe', 'subscribe'])
-const calleeName = callee => callee.type === 'Identifier' ? callee.name : callee.type === 'MemberExpression' ? propertyName(callee.property) : undefined
+// `store.subscribe.call(store, on)` and `.apply(...)` name the method they invoke.
+const calleeName = callee => callee.type === 'Identifier' ? callee.name : callee.type !== 'MemberExpression' ? undefined
+  : ['call', 'apply'].includes(propertyName(callee.property)) && callee.object.type === 'MemberExpression' ? calleeName(callee.object)
+  : propertyName(callee.property)
 
 const functionTypes = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
 

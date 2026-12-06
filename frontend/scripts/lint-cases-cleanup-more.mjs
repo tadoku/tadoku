@@ -5,4 +5,6 @@ const effect = body => `import {useEffect} from "react"; export function Example
 export const moreCleanupCases = [
   ['apps/webv3/src', 'effect-bound-subscribe-leak', effect('const watch = store.subscribe.bind(store); watch(on)'), 'paper/effect-cleanup'],
   ['apps/webv3/src', 'effect-bound-subscribe-returned', effect('const watch = store.subscribe.bind(store); return watch(on)'), null],
+  ['apps/webv3/src', 'effect-subscribe-call-leak', effect('store.subscribe.call(store, on)'), 'paper/effect-cleanup'],
+  ['apps/webv3/src', 'effect-subscribe-apply-returned', effect('return store.subscribe.apply(store, [on])'), null],
 ]

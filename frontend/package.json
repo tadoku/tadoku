@@ -18,7 +18,6 @@
   },
   "scripts": {
     "webv2": "pnpm --filter 'webv2' dev",
-    "styleguide": "pnpm --filter 'styleguide' dev",
     "paper-styleguide": "pnpm --filter 'paper-styleguide' dev",
     "build": "pnpm run -r build",
     "check:paper-boundaries": "node scripts/check-paper-boundaries.mjs",

@@ -13,8 +13,9 @@ in data hooks; screens own product state and effects.
 
 ## Legacy applications
 
-webv2 and styleguide use the `ui` package; never write custom button or form
-styles there.
+webv2 uses the `ui` package; never write custom button or form styles there.
+Buttons are classes, not components: `className="btn primary"`, `secondary`,
+`danger` or `ghost`. A plain `btn` gives the default style.
 
 Wrap every table in `.table-container`. Keep the table and its rows transparent
 (translucent tints are fine) so its scroll shadows show. When the table has no

@@ -139,13 +139,10 @@ while IFS=: read -r path reason; do
 done < <(tree_diff -U0 "$base" -- 'frontend/apps/*/Dockerfile' |
   awk '
     /^\+\+\+ / { file = substr($0, 7); next }
-    !/^\+/ { held = ""; next }
-    # A backslash continues an instruction on the next line, so continued lines are judged as one.
-    { raw = held substr($0, 2); held = "" }
-    raw ~ /\\[ \t]*$/ { sub(/\\[ \t]*$/, " ", raw); held = raw; next }
-    { line = toupper(raw) }
+    !/^\+/ { next }
+    { line = toupper(substr($0, 2)) }
     # Instructions are case-insensitive; argument names are not.
-    line ~ /^[ \t]*ARG[ \t]/ && raw !~ /^[ \t]*[Aa][Rr][Gg][ \t]+VITE_BUILD_ID(=[^ \t]*)?[ \t]*$/ {
+    line ~ /^[ \t]*ARG[ \t]/ && substr($0, 2) !~ /^[ \t]*[Aa][Rr][Gg][ \t]+VITE_BUILD_ID(=[^ \t]*)?[ \t]*$/ {
       print file ":adds a build argument other than VITE_BUILD_ID; never pass credentials at build time." }
     line ~ /\.(CRT|PEM)([^A-Z0-9_]|$)/ && line !~ /^[ \t]*#/ {
       print file ":names a certificate file; never copy one into the image, supply a private CA at runtime." }

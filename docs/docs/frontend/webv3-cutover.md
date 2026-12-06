@@ -40,8 +40,9 @@ fastest way to send accounts back to Webv2 in a rollback.
 
 - **Route order.** While both HTTPRoutes are attached to `tadoku.app`, Envoy
   Gateway sends its traffic to the older admitted route on `https-apex`;
-  compare their `creationTimestamp`. D31 was a rollback to dogfood Webv3
-  longer, not a defect. It recreated `frontend-webv2`, so `frontend-webv3` is
+  compare their `creationTimestamp`. D31, the Webv2 retirement plan's
+  rollback of the host to Webv2, was made to dogfood Webv3 longer, not for a
+  defect. It recreated `frontend-webv2`, so `frontend-webv3` is
   now the older route, and attaching it to `https-apex` moves the traffic.
 - Add `tadoku.app` and the `https-apex` listener to the `frontend-webv3`
   HTTPRoute. Keep the route's name: the `TadokuWebv3ServerErrorBurst` alert

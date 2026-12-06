@@ -14,7 +14,8 @@ Commands:
   status                    Infer the phase: who serves tadoku.app, where the canary points, whether Webv2 is
                             still deployed. Exits 1 when the canary points at a host Webv3 does not serve. The
                             canary's host comes from the workflow on main, read through gh api, not this checkout.
-  check-admission webv3|webv2|<namespace>/<route> <sectionName>
+  check-admission webv3|webv2
+  check-admission <namespace>/<route> <sectionName>
                             Exits 0 only when that HTTPRoute is Accepted=True and ResolvedRefs=True for Gateway
                             tdk-prod-gateway/tadoku's listener <sectionName>, as observed at the route's current
                             generation. webv3 and webv2 name tdk-prod-frontend-<app>/frontend-<app> https-apex.
@@ -44,7 +45,7 @@ Phases:
 
 Host switch, two GitOps pull requests with a check between them. While both HTTPRoutes are attached to tadoku.app,
 the older admitted route on https-apex wins; check creationTimestamp. If frontend-webv3 is the older one, as since the
-D31 rollback recreated frontend-webv2, step 1 moves the traffic.
+D31 rollback (back to Webv2 to dogfood Webv3 longer) recreated frontend-webv2, step 1 moves the traffic.
   1. Admit and attach Webv3: add tdk-prod-frontend-webv3 to the https-apex listener's allowedRoutes namespaces
      on Gateway tadoku, and tadoku.app with the https-apex listener to the frontend-webv3 HTTPRoute. Keep the
      route's name (TadokuWebv3ServerErrorBurst reads its access logs) and set no X-Robots-Tag on it.

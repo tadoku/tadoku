@@ -37,6 +37,8 @@ import sys
 
 import yaml
 
+from check_repo_rules_shell import shell_code
+
 SERVICES = {"common", "image-webhook-gateway", "tadoku-api", "tadoku-email", "token-reflector"}
 BINARIES = {"services/common/migrate-recovery", "services/common/migrate-runner", "services/image-webhook-gateway",
             "services/tadoku-api/cmd/tadoku-api", "services/tadoku-api/cmd/tadoku-tenant",
@@ -47,39 +49,10 @@ KUBECTL = re.compile(r"(?:^|[\s;&|(`])kubectl\s+(?!config\b)")
 CLOCK = re.compile(r"(?i)clock|^ticks?$|^(current_?)?time$")  # a per-process now reading is not a clock
 
 
-def shell_code(line):
-    """The line with quoted text blanked, keeping commands inside "$(…)" and backticks."""
-    out, stack, i = [], [], 0
-    while i < len(line):
-        c, top = line[i], stack[-1] if stack else None
-        if top == "'":
-            if c == "'":
-                stack.pop()
-                out.append(c)
-        elif c == "\\":
-            if top != '"':
-                out.append(line[i:i + 2])
-            i += 1
-        elif top == '"' and c == '"' or top == "`" and c == "`" or top == "(" and c == ")":
-            stack.pop()
-            out.append(c)
-        elif line.startswith("$(", i):
-            stack.append("(")
-            out.append("$(")
-            i += 1
-        elif c == "`" or top != '"' and c in "'\"":
-            stack.append(c)
-            out.append(c)
-        elif top != '"':
-            out.append(c)
-        i += 1
-    return "".join(out)
-
-
 def targets(text):
     """Each top-level rule call in a BUILD file as (rule, attributes), where an attribute is every string literal in
     its value, following the file's top-level assignments; that reads lists, concatenation and select() alike."""
-    tree, names, always_names = ast.parse(text), {}, {}
+    tree, names, always_names, dicts = ast.parse(text), {}, {}, {}
 
     def strings(node):
         found = []
@@ -92,9 +65,12 @@ def targets(text):
 
     def always(node):
         """The strings every configuration gets: a select() contributes only what all of its branches share."""
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "select" and node.args \
-                and isinstance(node.args[0], ast.Dict):
-            branches = [set(always(value)) for value in node.args[0].values]
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "select":
+            choices = node.args[0] if node.args else None
+            choices = dicts.get(choices.id) if isinstance(choices, ast.Name) else choices
+            if not isinstance(choices, ast.Dict):
+                return []  # unreadable: guarantees nothing
+            branches = [set(always(value)) for value in choices.values]
             return sorted(set.intersection(*branches)) if branches else []
         if isinstance(node, ast.BinOp):
             return always(node.left) + always(node.right)
@@ -109,6 +85,8 @@ def targets(text):
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
             names[node.targets[0].id] = strings(node.value)
             always_names[node.targets[0].id] = always(node.value)
+            if isinstance(node.value, ast.Dict):
+                dicts[node.targets[0].id] = node.value
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name):
             attributes = {kw.arg: strings(kw.value) for kw in node.value.keywords}
             # "always:args" holds the args every configuration passes, for rules that require one.
@@ -142,8 +120,9 @@ def main():
                 path.startswith(("scripts/dev/", "infra/dev/")) and "." not in path.rsplit("/", 1)[1]):
             for number, line in enumerate(read(path).splitlines(), 1):
                 code = line.split("#", 1)[0] if not line.lstrip().startswith("#") else ""
-                if KUBECTL.search(code) and "--context" not in code and (not re.search(
-                        r"(printf|echo|command -v|require_cmd)\b[^|;]*kubectl", code) or re.search(r"(\$\(|`)\s*kubectl\b", code)):
+                if any(KUBECTL.search(command) and "--context" not in command and (not re.search(
+                        r"(printf|echo|command -v|require_cmd)\b[^|;]*kubectl", command) or re.search(
+                        r"(\$\(|`)\s*kubectl\b", command)) for command in re.split(r"&&|\|\||[;|]", code)):
                     errors.append(f"{path}:{number}: pass kubectl --context homelab-talos-dev, or call it through a "
                                   "helper that does.")
         if path.startswith("scripts/dev/"):
@@ -152,11 +131,21 @@ def main():
                     errors.append(f"{path}:{number}: names a production namespace, host, PlanetScale or prod image; "
                                   "development provisioning uses no production data or credentials.")
 
-    pnpm = re.search(r"pnpm@([\d.]+)", json.loads(read("frontend/package.json")).get("packageManager", ""))[1]
+    def steps(node):  # workflow step mappings
+        if isinstance(node, dict):
+            yield from (step for step in node.get("steps") or [] if isinstance(step, dict))
+            for value in node.values():
+                if isinstance(value, (dict, list)):
+                    yield from steps(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from steps(value)
+
+    pnpm = re.search(r"pnpm@([^+\s]+)", json.loads(read("frontend/package.json")).get("packageManager", ""))[1]
     for path in files:
         found = []
         if path in ("package.json", "docs/package.json", "frontend/package.json"):
-            found = re.findall(r'"packageManager"\s*:\s*"pnpm@([\d.]+)', read(path)) or ["none"]
+            found = re.findall(r'"packageManager"\s*:\s*"pnpm@([^+"]+)', read(path)) or ["none"]
         elif Path(path).name.startswith("Dockerfile"):
             text = read(path)
             found = re.findall(r"pnpm@([^\s'\"&;|]+)", text)  # latest, a range or $ARG is not the pin
@@ -168,8 +157,8 @@ def main():
         elif path == "MODULE.bazel":  # the dev image's pnpm
             found = re.findall(r"pnpm/-/pnpm-(\d+(?:\.\d+)*)\.tgz", read(path))
         elif path.startswith(".github/workflows/"):
-            found = re.findall(r"pnpm/action-setup@\S*[^\n]*\n(?:(?!\s*- )[^\n]*\n)*?\s+version:\s*['\"]?([^\s'\"]+)",
-                               read(path))
+            found = [str((step.get("with") or {})["version"]) for step in steps(yaml.safe_load(read(path)))
+                     if str(step.get("uses", "")).startswith("pnpm/action-setup") and "version" in (step.get("with") or {})]
         errors += [f"{path}: pins pnpm {version}; frontend/package.json's packageManager is pnpm@{pnpm}. Keep one "
                    "pnpm version everywhere." for version in found if version != pnpm]
 
@@ -218,10 +207,9 @@ def main():
         if not uses_rapid(label) and "no-cache" in tags:
             errors.append(f"{path}: {name} is tagged no-cache without property tests; cache its results.")
 
-    build = f"{TLA}/BUILD.bazel"
-    if build in files:
+    if any(path.startswith(f"{TLA}/") for path in files):
         builds = [path for path in files if path.startswith(f"{TLA}/") and Path(path).name in ("BUILD.bazel", "BUILD")]
-        # tlc_test configs as paths below spec/tla, nested packages included
+        # tlc_test configs below spec/tla
         configs = [str(Path(path).parent.relative_to(TLA) / (attributes.get("config") or [""])[0]) for path in builds
                    for rule, attributes in targets(read(path)) if rule == "tlc_test"]
         for path in files:
@@ -301,7 +289,7 @@ def main():
         sources = re.findall(r"^  (\w+):", block[1] if block else "", re.M)
         kebab = {source: re.sub(r"(?<!^)(?=[A-Z])", "-", source).lower() for source in sources}
         for path in files:
-            match = re.fullmatch(rf"{spec}/(paths|schemas)/([\w-]+)\.yaml", path)
+            match = re.fullmatch(rf"{spec}/(paths|schemas)/([^/]+)\.yaml", path)
             if not match:
                 continue
             owners = [s for s in sources if match[2] == kebab[s] or match[2].startswith(kebab[s] + "-")]

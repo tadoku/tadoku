@@ -192,7 +192,7 @@ CASES = [
                                                   "      configMapKeyRef:\n        name: x\n"}, "secretKeyRef"),
     ("fail", "literal password in a .dev task",
      {".dev/tenant.yaml": "env:\n  - name: FIXTURE_PASSWORD\n    value: hunter2\n"}, "secretKeyRef"),
-] + more_cases(TLA, RAPID_TEST)
+] + more_cases(TLA, RAPID_TEST, BASE)
 
 
 def run(tree):

@@ -1,7 +1,7 @@
 """More check_repo_rules.py cases (check_repo_rules_test.py is at the file size limit), as (want, name, changes, fragment)."""
 
 
-def more_cases(TLA, RAPID_TEST):
+def more_cases(TLA, RAPID_TEST, BASE):
     B = "scripts/dev/bootstrap-gitops-secrets.sh"
     return [
         ("fail", "unpinned pnpm install in a Dockerfile",
@@ -67,4 +67,17 @@ def more_cases(TLA, RAPID_TEST):
         ("fail", "pnpm/action-setup version latest",
          {".github/workflows/x.yaml": "jobs:\n  a:\n    steps:\n      - uses: pnpm/action-setup@v4\n        with:\n"
           "          version: latest\n"}, "pnpm"),
+        ("fail", "orphan configuration beside a BUILD file", {f"{TLA}/BUILD.bazel": None, f"{TLA}/BUILD":
+         BASE[f"{TLA}/BUILD.bazel"], f"{TLA}/Orphan.cfg": "INIT Init\n"}, "tlc_test"),
+        ("fail", "select() over a dict held by a variable",
+         {"services/tadoku-api/features/authz/BUILD.bazel": 'OPTIONS = {"@platforms//os:windows": ["-rapid.nofailfile"], '
+          '"//conditions:default": []}\n\n' + RAPID_TEST.replace('["-rapid.nofailfile"]', "select(OPTIONS)")}, "nofailfile"),
+        ("fail", "kubectl without a context after one with it",
+         {"scripts/dev/x.sh": "kubectl --context homelab-talos-dev get ns && kubectl get pods\n"}, "--context"),
+        ("fail", "pnpm/action-setup version in a flow mapping",
+         {".github/workflows/x.yaml": "jobs:\n  a:\n    steps:\n      - uses: pnpm/action-setup@v4\n"
+          "        with: {version: 9.15.0}\n"}, "pnpm"),
+        ("fail", "pnpm prerelease in packageManager", {"docs/package.json": '{"packageManager": "pnpm@10.10.0-rc.1"}\n'}, "pnpm"),
+        ("fail", "dotted path fragment name", {"services/tadoku-api/spec/openapi/paths/authz.v2.yaml":
+         "paths:\n  /x:\n    get:\n      x-tadoku-source: Immersion\n"}, "x-tadoku-source"),
     ]

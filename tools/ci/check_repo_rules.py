@@ -37,7 +37,7 @@ import sys
 
 import yaml
 
-from check_repo_rules_shell import shell_code
+from check_repo_rules_shell import shell_lines
 
 SERVICES = {"common", "image-webhook-gateway", "tadoku-api", "tadoku-email", "token-reflector"}
 BINARIES = {"services/common/migrate-recovery", "services/common/migrate-runner", "services/image-webhook-gateway",
@@ -122,7 +122,7 @@ def main():
                 code = line.split("#", 1)[0] if not line.lstrip().startswith("#") else ""
                 if any(KUBECTL.search(command) and "--context" not in command and (not re.search(
                         r"(printf|echo|command -v|require_cmd)\b[^|;]*kubectl", command) or re.search(
-                        r"(\$\(|`)\s*kubectl\b", command)) for command in re.split(r"&&|\|\||[;|]", code)):
+                        r"(\$\(|`)\s*kubectl\b", command)) for command in re.split(r"&&|\|\||[;|&]", code)):
                     errors.append(f"{path}:{number}: pass kubectl --context homelab-talos-dev, or call it through a "
                                   "helper that does.")
         if path.startswith("scripts/dev/"):
@@ -239,15 +239,7 @@ def main():
 
     bootstrap = "scripts/dev/bootstrap-gitops-secrets.sh"
     if bootstrap in files:
-        logical, pending = [], ""  # join backslash continuations
-        for number, physical in enumerate(read(bootstrap).splitlines(), 1):
-            if physical.endswith("\\"):
-                pending, start = pending + physical[:-1] + " ", start if pending else number
-                continue
-            logical.append((start if pending else number, pending + physical))
-            pending = ""
-        for number, line in logical:
-            code = shell_code(line)
+        for number, code in shell_lines(read(bootstrap)):
             code = re.sub(r"(^|\s)#.*", r"\1", code)  # a comment starts only at a word, after quotes are blanked
             code = re.sub(r"\(\(.*?\)\)", "", code)  # (( a > b )) compares
             if re.search(r"\btee\b|\s-(out|keyout)\b|\bssh-keygen\b.*\s-f\b|(?<![<>&=-])\d*>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]"

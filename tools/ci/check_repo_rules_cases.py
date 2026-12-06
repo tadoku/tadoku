@@ -80,4 +80,14 @@ def more_cases(TLA, RAPID_TEST, BASE):
         ("fail", "pnpm prerelease in packageManager", {"docs/package.json": '{"packageManager": "pnpm@10.10.0-rc.1"}\n'}, "pnpm"),
         ("fail", "dotted path fragment name", {"services/tadoku-api/spec/openapi/paths/authz.v2.yaml":
          "paths:\n  /x:\n    get:\n      x-tadoku-source: Immersion\n"}, "x-tadoku-source"),
+        ("fail", "echo then kubectl in a chain",
+         {"scripts/dev/x.sh": 'echo "Applying the dev base" && kubectl apply -k k8s/dev/base\n'}, "--context"),
+        ("fail", "require_cmd then kubectl", {"scripts/dev/x.sh": "require_cmd kubectl && kubectl delete namespace x\n"},
+         "--context"),
+        ("fail", "redirect after a multi-line single-quoted script",
+         {B: "node -e '\n  process.stdout.write(String(1))\n' > dev-token.txt\n"}, "bootstrap"),
+        ("fail", "redirect after a multi-line jq filter",
+         {B: 'jq -n --arg k "$key" \'\n  {jwks: $k}\n\' >jwks.json\n'}, "bootstrap"),
+        ("pass", "comparison inside a multi-line quote and a heredoc body",
+         {B: "jq -e '\n  .a > .b\n' <<<\"$x\" >/dev/null\nnode <<'JS'\nif (keys.length > max) console.log('it isn\\'t')\nJS\n"}, ""),
     ]

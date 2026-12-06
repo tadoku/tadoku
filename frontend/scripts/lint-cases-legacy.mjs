@@ -38,4 +38,8 @@ export const legacyCases = [
   ['apps/webv2/app', 'legacy-row-hex-alpha', 'export const Rows = () => <div className="table-container"><table className="default"><tbody><tr className="bg-[#0000000d]" /></tbody></table></div>', null],
   ['apps/webv2/app', 'legacy-btn-class-constant', 'const saveClasses = "btn primary"; export const Save = () => <button type="button" className={saveClasses}>Save</button>', null],
   ['apps/webv2/app', 'legacy-btn-class-constant-custom', 'const saveClasses = "btn bg-red-500 px-10"; export const Save = () => <button type="button" className={saveClasses}>Save</button>', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-table-container-constant', 'const wrapper = "table-container"; export const T = () => <div className={wrapper}><table /></div>', null],
+  ['apps/webv2/app', 'legacy-table-row-constant-fill', 'const row = "bg-white"; export const T = () => <div className="table-container"><table><tbody><tr className={row} /></tbody></table></div>', 'legacy/table-container'],
+  ['apps/webv2/app', 'legacy-btn-clsx-constant-custom', 'import clsx from "clsx"; const danger = "bg-red-500 px-10"; export const Save = ({active}: {active: boolean}) => <button type="button" className={clsx("btn", active && danger)}>Save</button>', 'legacy/btn-classes'],
+  ['apps/webv2/app', 'legacy-btn-clsx-key-not-constant', 'import clsx from "clsx"; const primary = "bg-red-500"; export const Save = ({on}: {on: boolean}) => <button type="button" className={clsx("btn", {primary: on})}>{primary}</button>', null],
 ]

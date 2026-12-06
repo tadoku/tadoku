@@ -4,13 +4,24 @@
 const attribute = (opening, name) => opening.attributes.find(item => item.type === 'JSXAttribute' && item.name.name === name)
 
 // Every string a className attribute can produce, split into utilities without their variants.
-function classTokens(value) {
+// `resolve` maps an identifier to its const string, so className={clsx("btn", active && danger)} reads danger's classes.
+function classTokens(value, resolve) {
   const strings = []
+  const seen = new Set()
   const visit = node => {
     if (!node || typeof node.type !== 'string') return
     // A comparison or a condition yields a boolean, never a class.
     if (node.type === 'BinaryExpression' && node.operator !== '+') return
     if (node.type === 'ConditionalExpression') return [node.consequent, node.alternate].forEach(visit)
+    // A member read is not a class string, and a plain object key such as {primary: on} names a class, not a binding.
+    if (node.type === 'MemberExpression') return
+    if (node.type === 'Property') return [node.computed || node.key.type === 'Literal' ? node.key : null, node.value].forEach(visit)
+    if (node.type === 'Identifier') {
+      const init = !seen.has(node.name) && resolve?.(node)
+      seen.add(node.name)
+      if (['Literal', 'TemplateLiteral', 'Identifier', 'BinaryExpression'].includes(init?.type)) visit(init)
+      return
+    }
     if (node.type === 'Literal' && typeof node.value === 'string') strings.push(node.value)
     else if (node.type === 'TemplateElement') strings.push(node.value.cooked ?? '')
     else for (const [key, child] of Object.entries(node)) {
@@ -82,8 +93,7 @@ const btnClasses = {
         if (!button && !['input', 'select', 'textarea'].includes(element)) return
         const value = attribute(node, 'className')?.value
         const resolve = constString(context)
-        const named = value?.type === 'JSXExpressionContainer' && value.expression.type === 'Identifier' ? resolve(value.expression) : undefined
-        const tokens = classTokens(named ?? value)
+        const tokens = classTokens(value, resolve)
         if (button && !requiredTokens(value, resolve).includes('btn')) {
           context.report({node, message: 'Style a legacy button with the ui classes: btn plus primary, secondary, danger or ghost'})
           return
@@ -107,12 +117,13 @@ const tableContainer = {
       JSXElement(node) {
         const opening = node.openingElement
         if (opening.name.type !== 'JSXIdentifier' || !tableParts.has(opening.name.name)) return
-        const fill = classTokens(attribute(opening, 'className')?.value).map(base).filter(opaque)
+        const resolve = constString(context)
+        const fill = classTokens(attribute(opening, 'className')?.value, resolve).map(base).filter(opaque)
         if (fill.length) context.report({node: opening, message: `${fill.join(', ')} hides the table's scroll shadows; keep tables and rows transparent or use a translucent tint such as bg-secondary/10`})
         if (opening.name.name !== 'table') return
         let parent = node.parent
         while (parent && parent.type !== 'JSXElement') parent = parent.parent
-        if (!parent || !requiredTokens(attribute(parent.openingElement, 'className')?.value).includes('table-container')) {
+        if (!parent || !requiredTokens(attribute(parent.openingElement, 'className')?.value, resolve).includes('table-container')) {
           context.report({node: opening, message: 'Wrap a legacy table directly in an element with the table-container class'})
         }
       },

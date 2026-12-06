@@ -10,7 +10,7 @@ const components: Components = {
 }
 
 /**
- * CMS Markdown, as Webv2 renders it: GitHub-flavoured, without raw HTML, through rehype-sanitize's default schema.
+ * CMS Markdown: GitHub-flavoured, without raw HTML, through rehype-sanitize's default schema.
  * Images load as they near the viewport. The default export lets the shell load it with `lazy()`.
  */
 export default function Markdown({ children }: { children: string }) {

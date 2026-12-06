@@ -104,7 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   )
 }
 
-/** Webv2 replaces every page with this for a suspended account. */
+/** Replaces every page for a suspended account. */
 function Suspended() {
   return (
     <EmptyState

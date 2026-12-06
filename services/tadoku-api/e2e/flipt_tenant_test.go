@@ -16,16 +16,10 @@ import (
 func TestFliptTenantIsolation(t *testing.T) {
 	serialtest.Require(t, "the shared database reset")
 	api.reset(t, "")
-	if err := api.db.Reset(t.Context(), "testdata/FliptTenantIsolation/setup.sql"); err != nil {
-		t.Fatal(err)
-	}
-	if err := resetRelationships(
-		t.Context(),
-		api.db.Pool,
+	api.resetDatabase(t, t.Context(),
+		[]string{"testdata/FliptTenantIsolation/setup.sql"},
 		"testdata/FliptTenantIsolation/relationships.json",
-	); err != nil {
-		t.Fatal(err)
-	}
+	)
 
 	targets, err := fliptclient.NewTargets("local", "default", "test")
 	if err != nil {

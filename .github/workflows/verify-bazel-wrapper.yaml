@@ -6,14 +6,9 @@ on:
     - cron: "0 0 5 * *"
 
   workflow_dispatch:
+  # No path filter: a new hosted runner image can break the hook without any change here, so every pull request
+  # checks it on the current image.
   pull_request:
-    paths:
-      - "tools/bazel"
-      - ".bazelversion"
-      - "tools/ci/*.py"
-      - "tools/ci/run_bazel_images.sh"
-      - "BUILD.bazel"
-      - ".github/workflows/verify-bazel-wrapper.yaml"
 
 permissions:
   contents: read
@@ -41,6 +36,9 @@ jobs:
             sudo apt-get install --yes --no-install-recommends psmisc
           fi
           fuser --version
+
+      - name: Verify the wrapper refuses remote test services and secret flags
+        run: tools/bazel_test.sh
 
       - name: Verify safe Bazel execution
         run: python3 tools/ci/check_bazel_wrapper.py --evidence-dir "$RUNNER_TEMP/bazel-wrapper"

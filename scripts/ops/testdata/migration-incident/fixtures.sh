@@ -17,3 +17,5 @@ echo '{"metadata": {"name": "tadoku-api"}, "spec": {"project": "tadoku", "destin
   "status": {"sync": {"revision": "abc123"}, "operationState": {"phase": "Running", "syncResult": {"resources": [{"kind": "Job", "name": "tadoku-api-migrate", "hookPhase": "Failed"}]}}}}' >"$STUB/application.json"
 cp "$STUB/application.json" "$STUB/application-fixture.json"
 echo '{"metadata": {"name": "tadoku"}, "spec": {"syncWindows": [{"kind": "deny", "schedule": "0 2 * * *", "duration": "1h", "applications": ["tadoku-api"], "description": "nightly maintenance"}]}}' >"$STUB/project.json"
+printf 'kind: Job\nmetadata:\n  name: tadoku-api-migrate\nspec:\n  template:\n    spec:\n      containers:\n        - name: migrate\n          image: %s\n' \
+  "$failed_image" >"$STUB/manifests.yaml"

@@ -9,11 +9,8 @@ sidebar_position: 3
 Read this when you change Webv3's Dockerfile, runtime variables, startup or
 shutdown, or its image smoke check and publication.
 
-Use `/healthz`, which never calls the API,
-for readiness and liveness rather than the homepage.
-
-Production points `TADOKU_API_URL` at in-cluster Oathkeeper; Webv3 never sends
-it to browsers, so it may be an `http:` URL. Those Oathkeeper rules cover
+Production points `TADOKU_API_URL` at in-cluster Oathkeeper; it may be an
+`http:` URL. Those Oathkeeper rules cover
 `identity/session`, `identity/logout`, `authz`, `content` and `immersion`; a
 call to another top-level API path gets a 404 there that Webv3 does not log, so
 the rules in `antonve/tadoku-argocd` must gain the path first.
@@ -21,23 +18,8 @@ the rules in `antonve/tadoku-argocd` must gain the path first.
 The server stops accepting connections at once on `SIGTERM`, so the Deployment
 needs a `preStop` delay that lets the edge remove the pod first.
 
-Never pass credentials as build arguments; the only one is `VITE_BUILD_ID`.
-Supply a private CA certificate and `NODE_EXTRA_CA_CERTS` at runtime; see
-[Local development](webv3.md#local-development).
-
-From `frontend/`:
-
-```sh
-docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:check .
-pnpm --filter webv3 exec playwright install --with-deps chromium webkit
-PLAYWRIGHT_OUTPUT_DIR=/tmp/webv3-evidence node scripts/smoke-webv3-image.mjs webv3:check
-```
-
-`frontend/scripts/smoke-webv3-image.mjs` runs the image against a synthetic
-GET-only API and retains a browser report, container log and result. It proves
-container behavior only, not the real API, authentication, DNS, ingress or
-deployment. It needs Docker on Linux and Node22, and removes only its own
-containers.
+`node frontend/scripts/smoke-webv3-image.mjs --help` describes the image smoke
+check.
 
 Merging source that matches the Webv3 workflow's paths, including the shared
 lockfile, rolls production once the

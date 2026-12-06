@@ -80,6 +80,11 @@ Admin code stays out of member pages' scripts. Admin modules are imported only
 from admin routes and other admin modules. The CMS editor's CodeMirror and
 Prettier load only when an editor opens.
 
+Every admin route with a loader sets
+`codeSplitGroupings: [['loader', 'component']]`: TanStack Router keeps loaders
+in the entry script by default, which would carry the admin queries to every
+page.
+
 ## Pages
 
 - **Dashboard** (`/admin`): the account count, the latest official round's

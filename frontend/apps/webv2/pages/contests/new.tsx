@@ -5,10 +5,12 @@ import { ContestForm } from '@app/immersion/ContestForm'
 import { useContestConfigurationOptions } from '@app/immersion/contest-api'
 import { routes } from '@app/common/routes'
 import Head from 'next/head'
+import { useSessionOrRedirect } from '@app/common/session'
 
 interface Props {}
 
 const Contests: NextPage<Props> = () => {
+  useSessionOrRedirect()
   const options = useContestConfigurationOptions()
 
   return (

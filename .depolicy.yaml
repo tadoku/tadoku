@@ -163,6 +163,7 @@ policies:
             - local:services/tadoku-api/internal/...
             - local:services/tadoku-api/features/identity
             - local:services/tadoku-api/generated/openapi/emailrender
+            - local:services/common/postgresconfig
 
   - id: generated
     packages: [local:services/tadoku-api/generated/...]

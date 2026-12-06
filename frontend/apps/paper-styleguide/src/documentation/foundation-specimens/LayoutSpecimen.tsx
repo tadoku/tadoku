@@ -85,7 +85,7 @@ export function LayoutSpecimen() {
         maximum width.
       </p>
       <p>
-        See the <a href="/components/forms/input">Input example</a> for a
+        See the <DocumentLink id="component.input">Input example</DocumentLink> for a
         working form with a full-width title and aligned date and amount fields.
       </p>
       <GuideCode

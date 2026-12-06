@@ -10,7 +10,7 @@ import (
 func selfcheck(ctx context.Context, root string, args []string) error {
 	flags := flag.NewFlagSet("selfcheck", flag.ContinueOnError)
 	database := flags.String("name", "qc_schema", "migrated fixture database")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	conn, err := connect(ctx, localDSN, *database, "tadoku")

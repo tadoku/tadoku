@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Stand-in curl for clean-branch-images_test.sh: a registry token, and image manifests without children. The
+# package named in $STUB/manifest-fail answers its first kept manifest, sha256:new, with HTTP 500, the one in
+# $STUB/manifest-garbage with HTML; its other kept manifest, sha256:recent, still reads.
+[[ $* == *ghcr.io/token* ]] && { echo '{"token": "t"}'; exit; }
+for mode in fail garbage; do
+  [[ -s $STUB/manifest-$mode && $* == *"branches/$(cat "$STUB/manifest-$mode")/manifests/sha256:new"* ]] || continue
+  [[ $mode == garbage ]] && { echo '<html>rate limited</html>'; exit; }
+  echo "curl: (22) The requested URL returned error: 500" >&2
+  exit 22
+done
+echo '{"schemaVersion": 2}'

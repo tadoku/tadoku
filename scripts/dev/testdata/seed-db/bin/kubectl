@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Stand-in kubectl for seed-db_test.sh: answers the seed's reads, swallows its SQL and runs a port-forward that
+# stays up until it is stopped.
+set -euo pipefail
+
+echo "kubectl $*" >>"$STUB/calls"
+[[ $1 == --context ]] && shift 2
+[[ $1 == -n ]] && shift 2
+case "$1 ${2:-}" in
+  "config view") echo https://omni.lab:8100 ;;
+  "get pod") [[ $* == *"-o name"* ]] && echo pod/tadoku-dev-db-0 || echo tadoku-dev-db-0 ;;
+  "wait "*) ;;
+  "get secret") printf secret | base64 ;;
+  "exec "*)
+    sql=''
+    [[ $2 == -i ]] && sql=$(cat)
+    if [[ $* == *to_regclass* ]]; then echo t
+    elif [[ $sql == *admin_user_id*reader_user_id* && $* == *-At* ]]; then echo "admin-id reader-id"
+    fi
+    ;;
+  "port-forward "*)
+    echo "Forwarding from 127.0.0.1:5555 -> 5432"
+    trap 'exit 0' TERM
+    while :; do sleep 0.1; done
+    ;;
+  *) echo "kubectl stub: unexpected: $*" >&2; exit 1 ;;
+esac

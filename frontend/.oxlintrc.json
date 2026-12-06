@@ -20,6 +20,7 @@
     },
     "./scripts/lint-compat.mjs",
     "./packages/lint/plugin.mjs",
+    "./packages/lint/legacy-plugin.mjs",
     "@shadcn/lint"
   ],
   "categories": {
@@ -462,7 +463,8 @@
       "rules": {
         "paper/no-arbitrary-values": "error",
         "paper/no-literal-styles": "error",
-        "paper/motion-tokens": "error"
+        "paper/motion-tokens": "error",
+        "paper/no-dark-colours": "error"
       }
     },
     {
@@ -505,7 +507,9 @@
               }
             ]
           }
-        ]
+        ],
+        "tadoku/admin-imports": "error",
+        "tadoku/lazy-imports": "error"
       }
     },
     {
@@ -527,7 +531,6 @@
     {
       "files": [
         "apps/webv2/**/*.{js,jsx,ts,tsx}",
-        "apps/styleguide/**/*.{js,jsx,ts,tsx}",
         "packages/ui/**/*.{js,jsx,ts,tsx}"
       ],
       "rules": {
@@ -589,7 +592,7 @@
     },
     {
       "files": [
-        "apps/{admin,webv2,styleguide}/pages/_document.{js,jsx,ts,tsx}"
+        "apps/{admin,webv2}/pages/_document.{js,jsx,ts,tsx}"
       ],
       "rules": {
         "nextjs/no-duplicate-head": "error"
@@ -601,7 +604,8 @@
         "packages/paper-ui/src/**/*.{ts,tsx}"
       ],
       "rules": {
-        "paper/no-effect": "error"
+        "paper/no-effect": "error",
+        "paper/effect-cleanup": "error"
       }
     },
     {
@@ -735,6 +739,7 @@
   },
   "extends": [
     "./.oxlintrc.paper.json",
-    "./.oxlintrc.tadoku.json"
+    "./.oxlintrc.tadoku.json",
+    "./.oxlintrc.legacy.json"
   ]
 }

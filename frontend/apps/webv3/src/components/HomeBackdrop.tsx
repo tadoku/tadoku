@@ -36,10 +36,10 @@ export function HomeBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 -z-1 overflow-hidden select-none [mask-image:var(--effect-hero-backdrop-mask)] mask-intersect"
+      className="pointer-events-none absolute inset-x-0 top-0 z-behind overflow-hidden select-none [mask-image:var(--effect-hero-backdrop-mask)] mask-intersect"
     >
       <svg
-        className="mt-20 block h-home-backdrop-grid w-full opacity-35"
+        className="mt-20 block h-home-backdrop-grid w-full opacity-backdrop"
         viewBox={`0 0 ${weeks * (size + gap)} ${7 * (size + gap)}`}
         preserveAspectRatio="xMaxYMin slice"
       >

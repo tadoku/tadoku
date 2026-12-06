@@ -6,7 +6,6 @@ import (
 
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
 
 func (s *server) ContentPageCreate(
@@ -16,10 +15,6 @@ func (s *server) ContentPageCreate(
 	var body openapi.ContentPageCreateJSONRequestBody
 	if request.Body != nil {
 		body = *request.Body
-	}
-	id := uuidx.New(ctx)
-	if body.Id != nil {
-		id = *body.Id
 	}
 	var publishedAt *time.Time
 	if body.PublishedAt != nil {
@@ -32,7 +27,7 @@ func (s *server) ContentPageCreate(
 	}
 
 	item, err := s.application.CreatePage(ctx, api.CreatePageParameters{
-		ID:          id,
+		ID:          body.Id,
 		Namespace:   request.Namespace,
 		Slug:        body.Slug,
 		Title:       body.Title,

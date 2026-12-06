@@ -79,7 +79,7 @@ async function readJoinedContests(page: number): Promise<Read<ContestList>> {
   return { ok: true, data: { contests, total: result.data.total_size, names } }
 }
 
-/** The API answers 200 when the visitor may create a contest; anything else hides the action, as in Webv2. */
+/** The API answers 200 when the visitor may create a contest; anything else hides the action. */
 export async function readCanCreateContest(): Promise<boolean> {
   const cookie = sessionCookie()
   if (!cookie) return false

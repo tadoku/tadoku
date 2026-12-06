@@ -15,7 +15,8 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
-// Serialize lifecycle commands for one tenant externally, including calls from different processes.
+// Provision and Teardown hold a per-tenant command lock for their whole run, so they serialize across processes
+// whatever their caller. Each of their transactions also takes the registry lock.
 type Application struct {
 	pool  *pgxpool.Pool
 	cache *leaderboard.Cache
@@ -27,6 +28,10 @@ func NewApplication(pool *pgxpool.Pool, cache *leaderboard.Cache, flipt *fliptma
 }
 
 func (app *Application) Provision(ctx context.Context, key tenant.TestKey, features []fliptmanagement.Resource) error {
+	return app.exclusive(ctx, key, func() error { return app.provision(ctx, key, features) })
+}
+
+func (app *Application) provision(ctx context.Context, key tenant.TestKey, features []fliptmanagement.Resource) error {
 	if err := app.registry(ctx, key, true, func(ctx postgres.TxContext, q *queries.Queries) error {
 		if err := q.InsertTestTenant(ctx, key.String()); err != nil {
 			return err
@@ -49,6 +54,10 @@ func (app *Application) Provision(ctx context.Context, key tenant.TestKey, featu
 }
 
 func (app *Application) Teardown(ctx context.Context, key tenant.TestKey) error {
+	return app.exclusive(ctx, key, func() error { return app.teardown(ctx, key) })
+}
+
+func (app *Application) teardown(ctx context.Context, key tenant.TestKey) error {
 	if err := app.registry(ctx, key, true, nil); err != nil {
 		return err
 	}
@@ -95,6 +104,15 @@ func (app *Application) ClearOverride(ctx context.Context, key tenant.TestKey, c
 	return app.registry(ctx, key, true, func(ctx postgres.TxContext, q *queries.Queries) error {
 		return q.ClearOverride(ctx, queries.ClearOverrideParams{Tenant: key.String(), Component: component})
 	})
+}
+
+// exclusive runs command under the tenant's command lock. The registry lock, which command's own transactions take,
+// is a different key, so they never wait on their own command.
+func (app *Application) exclusive(ctx context.Context, key tenant.TestKey, command func() error) error {
+	if key.Key() == (tenant.Key{}) {
+		return errors.New("tenant lifecycle requires a parsed test tenant")
+	}
+	return postgres.HoldLock(ctx, app.pool, "tadoku-tenant-command:"+key.String(), command)
 }
 
 func (app *Application) registry(

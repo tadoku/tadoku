@@ -40,9 +40,9 @@ export function ContestsPage({ view, page }: { view: ContestView; page: number }
   const scope = contestScope(view, viewer)
 
   return (
-    <div className="contests-page">
+    <div>
       <PageHeader
-        className="standings-header mb-5"
+        className="mb-5"
         classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }}
         title="Contests"
         actions={canCreate
@@ -106,8 +106,8 @@ function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; v
   if (!result) return <p className="text-metadata text-muted" role="status">Loading contests…</p>
 
   const { contests, total } = result.data
-  // A session cookie can belong to a guest, whom the configuration endpoint also answers; Webv2 names restrictions
-  // for signed-in viewers only.
+  // A session cookie can belong to a guest, whom the configuration endpoint also answers; restrictions are
+  // named for signed-in viewers only.
   const names = viewer?.status === 'signed-in' ? result.data.names : null
   const pageHref = (next: number) => viewHref(view, next)
   if (contests.length === 0) {
@@ -176,17 +176,17 @@ function ContestRow({ contest, names, today }: {
   const meta = [registration, restrictions ? languages : null, restrictions ? activities : null].filter(Boolean)
 
   return (
-    <li className="contest-row border-t border-rule py-4 first:border-t-0">
-      <div className="contest-row__body min-w-0 wrap-anywhere lg:grid lg:grid-cols-content-end lg:items-baseline lg:gap-x-8">
+    <li className="border-t border-rule py-4 first:border-t-0">
+      <div className="min-w-0 wrap-anywhere lg:grid lg:grid-cols-content-end lg:items-baseline lg:gap-x-8">
         <div
-          className="contest-row__title grid grid-cols-title-tags items-start justify-start gap-x-2 gap-y-1 max-sm:grid-cols-single"
+          className="grid grid-cols-title-tags items-start justify-start gap-x-2 gap-y-1 max-sm:grid-cols-single"
         >
           <h2 className={typography({ role: 'component', className: 'm-0 font-body text-base leading-150 font-semibold' })}>
             <AppLink className="text-inherit no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" href={links.contest(contest.id)}>
               {contest.title}
             </AppLink>
           </h2>
-          <span className="contest-row__tags mt-0.5 flex flex-wrap gap-x-1.5 gap-y-1 max-sm:mt-0">
+          <span className="mt-0.5 flex flex-wrap gap-x-1.5 gap-y-1 max-sm:mt-0">
             {round}{contest.private ? <StatusTag>Unlisted</StatusTag> : null}
           </span>
         </div>
@@ -194,7 +194,7 @@ function ContestRow({ contest, names, today }: {
           <p className="mb-0 mt-1.5 text-sm leading-160 text-muted lg:mt-0">{formatPeriod(contest)}</p>
           {meta.length ? (
             <p className="mb-0 mt-1.5 text-sm leading-160 text-muted mt-0 flex flex-wrap gap-x-3 lg:justify-end">
-              {meta.map((part, index) => <span key={index} className="contest-row__allows whitespace-nowrap">{part}</span>)}
+              {meta.map((part, index) => <span key={index} className="whitespace-nowrap">{part}</span>)}
             </p>
           ) : null}
         </div>

@@ -142,6 +142,17 @@ case("bare hex that is not a pull request commit", "fail", go,
      body=lambda sha: checks(sha).replace(f"`{sha}`", "deadbeef1"), message="no tested commit")
 case("frontend change with only check lines", "fail", web, title="fix(webv3): x", body=checks, message="Check | Result")
 case("frontend change verified", "pass", web, title="fix(webv3): x", body=lambda sha: verification(sha, shots=2))
+# Deleted code cannot be shown on a branch: a frontend change that only deletes needs the plain Verification lines.
+gone = {"frontend/apps/webv3/src/page.tsx": None}
+case("frontend deletion with check lines", "pass", gone, title="fix(frontend): x", body=checks)
+case("frontend deletion without verification", "fail", gone, title="fix(webv3): x", message="## Verification")
+case("frontend deletion without check lines", "fail", gone, title="fix(webv3): x",
+     body=lambda sha: checks(sha, ""), message="one line per check")
+case("frontend deletion and addition need the frontend evidence", "fail",
+     gone | {"frontend/apps/webv3/src/other.tsx": "export {}\n"}, title="fix(webv3): x", body=checks,
+     message="Check | Result")
+case("paper-ui deletion with check lines", "pass", {"frontend/packages/paper-ui/src/button.tsx": None},
+     title="fix(paper): x", body=checks)
 case("test-only change needs no verification", "pass", {"services/tadoku-api/features/logs/a_test.go": "package logs\n"})
 case("lint plugin change needs no verification", "pass", {"frontend/packages/lint/plugin.mjs": "x\n"},
      title="fix(lint): x")

@@ -13,7 +13,7 @@ export const pageCompositionFixtures = [
   ...statusTagAndEmptyStateFixtures,
   ...statGridAndDescriptionListFixtures,
   ...filtersAndChartsFixtures,
-  fixture({ id: "pattern.filter-bar", name: "Filtered logs", description: "A Filters menu beside the Logs heading, removable chips with the result count, and the filtered list.", tags: ["filters", "pattern", "logs"], code: FilterBarExampleSource, render: () => <FilterBarExample /> }),
+  fixture({ id: "pattern.filter-bar", name: "Filtered logs", description: "A Filters menu beside the Logs heading, removable chips with the result count, and the filtered list.", tags: ["filters", "pattern", "logs"], minHeight: 640, code: FilterBarExampleSource, render: () => <FilterBarExample /> }),
 ] as const;
 
 const appliedFiltersSections: RequiredComponentSections = {

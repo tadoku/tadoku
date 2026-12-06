@@ -32,10 +32,6 @@ const isolationTenant = "e2e/isolation-0123abcd"
 func TestTenantIsolation(t *testing.T) {
 	serialtest.Require(t, "the shared database reset")
 	api.reset(t, "")
-	if err := api.db.Reset(t.Context(), "testdata/TenantIsolation/setup.sql"); err != nil {
-		t.Fatal(err)
-	}
-
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -48,14 +44,11 @@ func TestTenantIsolation(t *testing.T) {
 		}
 	})
 
-	if err := resetRelationships(
-		t.Context(),
-		api.db.Pool,
+	api.resetDatabase(t, t.Context(),
+		[]string{"testdata/TenantIsolation/setup.sql"},
 		"testdata/CreatePage/relationships.json",
 		"testdata/TenantIsolation/relationships.json",
-	); err != nil {
-		t.Fatal(err)
-	}
+	)
 	contents, err := os.ReadFile("testdata/TenantIsolation/tokens.json")
 	if err != nil {
 		t.Fatal(err)

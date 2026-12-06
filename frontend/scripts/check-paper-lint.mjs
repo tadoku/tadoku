@@ -33,8 +33,15 @@ const cases = [
   ['zero inset', 'import {Surface} from "paper-ui"; export const Example = () => <Surface className="p-0" />', null],
   ['conditional classes', 'import {Button,cn} from "paper-ui"; export const Example = ({wide}: {wide:boolean}) => <Button className={cn("mt-4", wide && "w-full")}>Save</Button>', null],
   ['theme tokens', 'export const Example = () => <div className="p-card-pad bg-paper border-edge border-b-edge stroke-hairline outline-ring outline-offset-ring decoration-hairline hover:decoration-hover" />', null],
+  ['token scales', 'export const Example = () => <div className="z-lift z-header opacity-faded opacity-0 hover:opacity-100 rotate-flip stroke-ring scale-press" />', null],
   ['legacy scope', 'export const Example = () => <div className="flex-cols hovr:flex bg-red-500" />', null, 'apps/webv2'],
-  ['semantic marker', 'export const Example = () => <div className="paper-button" />', null],
+  ['paper part name', 'export const Example = () => <div className="paper-button" />', 'no-unknown-classes'],
+  ['test hook', 'export const Example = () => <div className="settings-row__value" />', null],
+  ['header spacing', 'import {PageHeader} from "paper-ui"; export const Example = () => <PageHeader title="T" className="p-4" />', 'no-restyle'],
+  ['heading rule', 'import {SectionHeading} from "paper-ui"; export const Example = () => <SectionHeading className="border-b border-rule">T</SectionHeading>', 'no-restyle'],
+  ['empty state colour', 'import {EmptyState} from "paper-ui"; export const Example = () => <EmptyState title="T" className="bg-paper" />', 'no-restyle'],
+  ['pagination spacing', 'import {Pagination} from "paper-ui"; export const Example = () => <Pagination page={1} pageCount={2} className="px-4" />', 'no-restyle'],
+  ['pattern placement', 'import {EmptyState,PageHeader,Pagination,SectionHeading} from "paper-ui"; export const Example = () => <><PageHeader title="T" className="mb-5 lg:col-span-2" classNames={{ text: "grid grid-cols-icon-content gap-x-4 gap-y-0.5", title: "text-section leading-section" }} /><SectionHeading className="mt-8">T</SectionHeading><EmptyState title="T" className="mx-auto max-w-article" /><Pagination page={1} pageCount={2} className="justify-self-end" /></>', null],
 ]
 try {
   for (const [name, source, rule, relativeApp = 'apps/authv2'] of cases) {

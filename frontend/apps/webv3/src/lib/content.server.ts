@@ -14,7 +14,7 @@ import { publicReadRequest } from './session.server'
 
 const namespace = 'tadoku'
 
-// Webv2 sanitizes page HTML with DOMPurify's defaults in the browser; Webv3 applies the same call before rendering.
+// Page HTML is sanitized with DOMPurify's defaults before rendering, as legacy pages were, so existing CMS HTML renders unchanged.
 const purify = createDOMPurify(new JSDOM('').window)
 
 /**
@@ -59,7 +59,7 @@ export async function readPosts(page: number): Promise<Read<BlogPage>> {
     : { ok: false }
 }
 
-/** The announcements running now; an unavailable list shows none, as in Webv2. */
+/** The announcements running now; an unavailable list shows none. */
 export async function readAnnouncements(): Promise<Announcement[]> {
   const { data } = await contentAnnouncementListActive({ ...publicReadRequest('contentAnnouncementListActive'), path: { namespace } })
     .catch(() => ({ data: undefined }))

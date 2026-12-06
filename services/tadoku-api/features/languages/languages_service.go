@@ -30,6 +30,13 @@ func (s *Service) RequireExistingLanguages(ctx context.Context, codes []string) 
 	if len(codes) == 0 {
 		return nil
 	}
+	for _, code := range codes {
+		if !storableText(code) {
+			return errx.NewInvalidInputError(
+				"language_code must be valid UTF-8 without a NUL character",
+			)
+		}
+	}
 
 	exist, err := s.languages.LanguagesExist(ctx, codes)
 	if err != nil {

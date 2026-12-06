@@ -53,7 +53,7 @@ export function BlogPostArticle({ post }: { post: BlogPost }) {
   )
 }
 
-/** One page of the blog: page 1 leads with the newest post's excerpt, as in Webv2. */
+/** One page of the blog: page 1 leads with the newest post's excerpt. */
 export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
   const totalPages = Math.ceil(blog.total / blogPageSize)
   const lead = page === 1 ? blog.posts[0] : undefined
@@ -74,7 +74,7 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
       ) : null}
 
       {lead ? (
-        <section className="blog-lead mb-8 border-b border-rule pb-8" aria-labelledby="blog-lead-title">
+        <section className="mb-8 border-b border-rule pb-8" aria-labelledby="blog-lead-title">
           <h2 id="blog-lead-title" className="m-0 font-display text-2xl leading-135 wrap-break-word">
             <Link className="text-inherit no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" to={blogHref.post(lead.slug)}>{lead.title}</Link>
           </h2>
@@ -85,7 +85,7 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
 
       {older.length > 0 ? (
         <section aria-label="Older posts">
-          <ul className="blog-posts m-0 mb-6 list-none p-0">
+          <ul className="m-0 mb-6 list-none p-0">
             {older.map(post => (
               <li key={post.slug} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3.5 [&+&]:border-t [&+&]:border-rule">
                 <Link className="text-inherit no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link min-w-0 font-semibold wrap-anywhere" to={blogHref.post(post.slug)}>{post.title}</Link>
@@ -103,7 +103,7 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
   )
 }
 
-/** Webv2's plain-text excerpt of a post's Markdown, cut at a word boundary. */
+/** A plain-text excerpt of a post's Markdown, cut at a word boundary. */
 function excerpt(markdown: string, maxLength: number): string {
   const text = markdown
     .replace(/#+\s/g, '')

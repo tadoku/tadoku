@@ -124,8 +124,14 @@ func (s *Service) Replay(ctx context.Context, failedID int64, actor, reason stri
 	if actor == "" || utf8.RuneCountInString(actor) > 200 {
 		return 0, errx.NewInvalidInputError("replay actor must be 1 to 200 characters after trimming whitespace")
 	}
+	if !utf8.ValidString(actor) || strings.ContainsRune(actor, 0) {
+		return 0, errx.NewInvalidInputError("replay actor must be valid UTF-8 without a NUL character")
+	}
 	if reason == "" || utf8.RuneCountInString(reason) > 500 {
 		return 0, errx.NewInvalidInputError("replay reason must be 1 to 500 characters after trimming whitespace")
+	}
+	if !utf8.ValidString(reason) || strings.ContainsRune(reason, 0) {
+		return 0, errx.NewInvalidInputError("replay reason must be valid UTF-8 without a NUL character")
 	}
 
 	if err := s.repository.LockReplayLineage(ctx, failedID, supported); err != nil {

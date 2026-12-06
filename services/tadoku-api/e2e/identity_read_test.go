@@ -20,9 +20,7 @@ func seedIdentityReads(t *testing.T) {
 	t.Helper()
 	serialtest.Require(t, "the shared database reset")
 	api.reset(t, "")
-	if err := api.db.Reset(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	api.resetDatabase(t, t.Context(), nil)
 	t.Cleanup(func() {
 		_, err := api.db.Pool.Exec(context.Background(), `
 			delete from tenants where key = 'e2e/read-0123abcd';

@@ -26,10 +26,6 @@ bazel --host_jvm_args=-Xmx2048m --max_idle_secs=120 build \
   --local_resources=memory=2048 //services/...
 ```
 
-Do not put secrets in Bazel flags or RC files: explicit values there can be
-recorded in logs. The test-service URL variables reach Bazel tests and must
-contain disposable credentials.
-
 Tadoku API integration tests need disposable PostgreSQL, PgBouncer and Valkey;
 start them with `eval "$(tools/test-services.sh up)"`. See
 [Tadoku API testing](../tadoku-api/testing.md).
@@ -98,44 +94,11 @@ Things that go wrong:
   listed in `onlyBuiltDependencies` in `pnpm-workspace.yaml`, which is empty.
   Prefer a package that ships its binary as an optional dependency.
 
-### Gazelle
-
-Direct Go dependencies belong in the first `require` block of `go.mod` and in
-the `go_deps` `use_repo` list in `MODULE.bazel`. Promoting an existing indirect
-dependency preserves its pinned version and checksum. Run Gazelle after changing
-Go files or imports, then narrow new libraries' `visibility` as described in
-[Import boundaries](../tadoku-api/import-boundaries.md):
-
-```sh
-bazel run //:gazelle
-```
-
-## Code generation
-
-Generated code is checked in; CI fails when it is stale.
-
-| Generator | Run after | Command | Output |
-| --- | --- | --- | --- |
-| sqlc | Changing a query in `services/tadoku-api/sql/` | `./scripts/generate-sqlc.sh` | `services/tadoku-api/generated/sqlc/` |
-| OpenAPI bundle and oapi-codegen | Changing a fragment in `services/tadoku-api/spec/openapi/`, or another service's spec that Tadoku API generates a client from | `./scripts/generate-openapi.sh` | `services/tadoku-api/spec/openapi.yaml` and `services/tadoku-api/generated/openapi/` |
-| API reference | Changing the OpenAPI contract, after `./scripts/generate-openapi.sh` | `pnpm api:generate` in `docs/` | `docs/docs/api/` |
-| Frontend API client | Changing the OpenAPI contract, after `./scripts/generate-openapi.sh` | `pnpm --filter api-client generate` in `frontend/` | `frontend/packages/api-client/src/generated/` |
-| tadoku-email spec types | Changing `services/tadoku-email/spec/openapi.yaml` | `bazel run //services/tadoku-email:openapi_types` | `services/tadoku-email/src/gen/openapi.ts` |
-
-See [Tadoku API contract](../tadoku-api/contract.md).
-
 ## pnpm workspaces
 
 `frontend/` and `docs/` are separate pnpm projects, and the repository root is the
 workspace for the [TypeScript services](#typescript-services); each has its own
-`pnpm-workspace.yaml` and lockfile. Keep the pnpm version pinned as
-`packageManager` in the root, `frontend/package.json` and `docs/package.json`
-equal to the version CI, the Dockerfiles, the dev image and Renovate's
-`constraints.pnpm` install.
+`pnpm-workspace.yaml` and lockfile.
 
-pnpm 10 cannot apply Dependabot's update of an indirect dependency. Bump one by
-hand: add the fixed version to `pnpm.overrides` in `frontend/package.json`, run
-`pnpm install --lockfile-only`, then remove the override and run it again.
-
-Delete a patch in `frontend/patches/` and its `patchedDependencies` entry when
-the dependency no longer needs it.
+Bump an indirect frontend dependency with
+`frontend/scripts/bump-transitive.sh <package>@<version>`.

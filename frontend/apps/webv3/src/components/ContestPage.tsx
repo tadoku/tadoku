@@ -44,8 +44,8 @@ export function ContestNotFound() {
 }
 
 /**
- * Webv2's actions: join while registration is open, change languages until the contest ends, log while it runs and
- * the scoring rules for administrators. Joining is the primary action; `PageActions` moves the rest into the Contest
+ * The actions: join while registration is open, change languages until the contest ends and the scoring rules for
+ * administrators. Joining is the primary action; `PageActions` moves the rest into the Contest
  * options menu when the header is too narrow for them. Anonymous visitors who join are sent to log in first.
  */
 function ContestBoardPage({ board, readAt, view, page }: { board: ContestBoard; readAt: number; view: ContestView; page: number }) {
@@ -72,7 +72,7 @@ function ContestBoardPage({ board, readAt, view, page }: { board: ContestBoard; 
     : null
 
   return (
-    <div className="standings-page">
+    <div>
       <PageHeader
         backLink={contest.official
           ? { href: contestsHref.official(), label: 'Official contests' }
@@ -81,7 +81,7 @@ function ContestBoardPage({ board, readAt, view, page }: { board: ContestBoard; 
         title={contest.title}
         lead={`${formatPeriod(contest)}${phase.registrationOpen ? ` · Registration closes ${formatDate(contest.registration_end)}` : ''}`}
         status={<><RoundStatus phase={phase} />{contest.private ? <StatusTag>Unlisted</StatusTag> : null}</>}
-        className="standings-header mb-5"
+        className="mb-5"
         classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim', lead: 'tablet:hidden' }}
         actions={actions}
       />

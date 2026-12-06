@@ -21,6 +21,7 @@ func TestCreateContest(t *testing.T) {
 		{description: []string{"missing", "required", "dates", "and", "activities"}, want: http.StatusBadRequest},
 		{description: []string{"empty", "signed", "display", "name"}, want: http.StatusBadRequest},
 		{description: []string{"three", "rune", "title"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "title"}, want: http.StatusBadRequest},
 		{description: []string{"official", "private"}, want: http.StatusBadRequest},
 		{description: []string{"official", "language", "limit"}, want: http.StatusBadRequest},
 		{description: []string{"start", "after", "end"}, want: http.StatusBadRequest},

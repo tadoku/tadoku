@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# Usage: scripts/ops/identity-db-recovery <command> [options]
+#
+# Recovers identity data (accounts, sessions, recovery tokens, retained email, access tokens) from PlanetScale
+# Postgres backups. Fix forward by default: a restore is a stateful change that needs an explicit, authorized
+# disposition. The maintainer, as incident owner, authorizes each reversal scope by name; a prepared restore, an
+# earlier approval for a different scope or a failed check is not permission. Without that authorization apply
+# only minimum containment needed to stop active harm, such as data loss or a security exposure, and report it.
+# Health gates for the decision: scripts/ops/identity-health.
+#
+# Commands, in order. Read-only commands run directly; restore changes PlanetScale only with --execute.
+#   scope        Prints the tables in scope: those services/tadoku-api/migrations/0052_identity_v2.up.sql creates,
+#                plus users, tenants and tenant_overrides.
+#   coverage --org <org> --database <db>
+#                Reads the production branch from PlanetScale's branch metadata (secret names do not identify
+#                it), then its backup schedule, retention, oldest backup and latest recoverable point, and prints
+#                them with the scope. Save the output with the incident. Point-in-time recovery needs a base
+#                backup plus write-ahead log covering the commits to recover; pscale shows no recovery window, so
+#                read that in the PlanetScale console. It exits 1 when no successful backup exists.
+#   restore --incident <dir> --org <org> --database <db> --backup <id> --to-branch <new> --approved-by <name>
+#                Prints the cost notice first: a restore creates a new, separately billed branch with its own
+#                cluster and resets role passwords; manual backups cost money too. Get the incident owner's
+#                explicit approval for that cost and pass their name. It restores only to a new branch, never
+#                over production, and creates a new read-only role there; it never reuses the production runtime
+#                credential. The approval goes to <dir>/approval, the role credential to <dir>/role.json (mode
+#                600, never printed).
+#   integrity --incident <dir>
+#                With the restore's role, runs fixed aggregate queries in a read-only transaction: rows per tenant
+#                and the latest created_at and updated_at per table. It never selects email addresses, hashes or
+#                tokens. Compare the result (<dir>/integrity.tsv) with the expected recovery point.
+#   (disposition) A restored branch is evidence for reconciliation. Pointing production at it, keeping it or
+#                removing it are separate decisions for the incident owner, which this script never makes.
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+die() {
+  echo "identity-db-recovery: $*" >&2
+  exit 1
+}
+
+execute=false incident='' org='' database='' backup='' to_branch='' approved_by='' command=''
+while (($#)); do
+  case $1 in
+    -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+    --execute) execute=true ;;
+    --incident | --org | --database | --backup | --to-branch | --approved-by)
+      (($# > 1)) || die "$1 needs a value"
+      name=${1#--}
+      printf -v "${name//-/_}" %s "$2"
+      shift
+      ;;
+    -*) die "unknown option $1; see --help" ;;
+    *) [[ -z $command ]] || die "unexpected argument $1"; command=$1 ;;
+  esac
+  shift
+done
+need() { local flag; for flag; do [[ -n ${!flag} ]] || die "$command needs --${flag//_/-}"; done; }
+
+change() {
+  if ! $execute; then
+    echo "dry run, would run: $(printf '%q ' "$@")" >&2
+    return 0
+  fi
+  printf '%s %s\n' "$(date -u +%FT%TZ)" "$(printf '%q ' "$@")" >>"$incident/commands.log"
+  "$@"
+}
+
+# Each pscale call is one function. ponytail: branch list, backup list, branch create --restore and role create
+# flags and JSON fields are unverified against the real pscale CLI; branch show and backup show match
+# scripts/ops/migration-incident-backup.sh. backup policy list prints pscale's BackupPolicy JSON
+# (internal/planetscale/backup_policies.go); policies belong to the database and target production or development.
+pscale_branches() { pscale branch list "$database" --org "$org" --format json; }
+pscale_branch() { pscale branch show "$database" "$1" --org "$org" --format json; }
+pscale_backups() { pscale backup list "$database" "$1" --org "$org" --format json; }
+pscale_policies() { pscale backup policy list "$database" --org "$org" --format json; }
+pscale_backup() { pscale backup show "$database" "$1" "$2" --org "$org" --format json; }
+pscale_restore() { change pscale branch create "$database" "$1" --restore "$2" --org "$org" --format json; }
+pscale_role() { change pscale role create "$database" "$1" "$2" --inherited-roles pg_read_all_data --org "$org" --format json; }
+
+scope() {
+  sed -nE 's/^create table ([a-z_]+).*/\1/Ip' "$root/services/tadoku-api/migrations/0052_identity_v2.up.sql"
+  printf '%s\n' users tenants tenant_overrides
+}
+
+production_branch() {
+  pscale_branches | jq -er '[.[] | select(.production == true) | .name] | if length == 1 then .[0] else empty end' ||
+    die "$database in $org has no single production branch"
+}
+
+coverage() {
+  need org database
+  local branch backups policies
+  branch=$(production_branch)
+  backups=$(pscale_backups "$branch") || die "cannot list the backups of $database/$branch"
+  policies=$(pscale_policies) || die "cannot list the backup policies of $database"
+  echo "organization: $org"
+  echo "database: $database"
+  echo "production branch: $branch"
+  jq -r --argjson all "$policies" '[.[] | select(.state == "success")] | sort_by(.created_at) as $ok
+    | [$all[] | select(.target == "production")] as $policies
+    | "backup schedule: \([$policies[] | "\(.display_name // .name) every \(.frequency_value) \(.frequency_unit)"] | unique | join(", ") | if . == "" then "unknown" else . end)",
+      "retention: \([$policies[] | "\(.retention_value) \(.retention_unit)"] | unique | join(", ") | if . == "" then "unknown" else . end)",
+      "oldest backup: \($ok[0] | if . then "\(.id) \(.created_at)" else "none" end)",
+      "latest recoverable point from a backup: \($ok[-1] | if . then "\(.completed_at // .created_at) (backup \(.id))" else "none" end)"' <<<"$backups"
+  echo "point-in-time recovery window: not shown by pscale; read it in the PlanetScale console"
+  echo "in-scope tables: $(scope | paste -sd ' ')"
+  jq -e 'any(.[]; .state == "success")' <<<"$backups" >/dev/null || die "no successful backup of $database/$branch"
+}
+
+restore() {
+  echo "Cost: a restore creates a new, separately billed PlanetScale branch with its own cluster and resets role passwords."
+  echo "The incident owner must approve this cost and this restore's scope by name (--approved-by)."
+  need approved_by incident org database backup to_branch
+  [[ $to_branch =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "invalid branch name $to_branch"
+  local branch role
+  branch=$(production_branch)
+  [[ $to_branch != "$branch" ]] || die "$to_branch is the production branch; restore only to a new branch"
+  ! pscale_branch "$to_branch" >/dev/null 2>&1 || die "branch $to_branch exists; restore only to a new branch"
+  pscale_backup "$branch" "$backup" | jq -e '.state == "success"' >/dev/null ||
+    die "$backup is not a successful backup of $database/$branch"
+  mkdir -p "$incident"
+  [[ ! -e $incident/role.json ]] || die "$incident already holds a restore; use a new --incident directory"
+  role=identity-recovery-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')
+  if ! $execute; then
+    pscale_restore "$to_branch" "$backup"
+    pscale_role "$to_branch" "$role"
+    echo "dry run: nothing changed; rerun with --execute" >&2
+    return 0
+  fi
+  printf 'approved-by=%s backup=%s source=%s/%s to-branch=%s org=%s at=%s\n' "$approved_by" "$backup" "$database" "$branch" \
+    "$to_branch" "$org" "$(date -u +%FT%TZ)" >>"$incident/approval"
+  pscale_restore "$to_branch" "$backup" >/dev/null || die "pscale could not restore $backup to $to_branch"
+  for _ in $(seq 180); do
+    ! pscale_branch "$to_branch" 2>/dev/null | jq -e '.ready == true' >/dev/null || break
+    sleep 10
+  done
+  pscale_branch "$to_branch" | jq -e '.ready == true' >/dev/null || die "$to_branch is not ready yet; create its role once it is"
+  (umask 077 && pscale_role "$to_branch" "$role" >"$incident/role.json") || die "pscale could not create role $role on $to_branch"
+  echo "restored $backup to new branch $to_branch with role $role; its credential is in $incident/role.json"
+  echo "The branch is evidence. Pointing production at it, keeping it or removing it are the incident owner's decisions."
+}
+
+integrity() {
+  need incident
+  [[ -s $incident/role.json ]] || die "no restore role in $incident; run restore --execute first"
+  local tables tenants columns sql=$incident/integrity.sql connection
+  connection="host=$(jq -r '.access_host_url // .host' "$incident/role.json") user=$(jq -r .username "$incident/role.json")"
+  connection+=" dbname=$(jq -r '.database_name // "postgres"' "$incident/role.json") sslmode=require"
+  query() {
+    echo "$1" >"$incident/query.sql"
+    PGPASSWORD=$(jq -r .password "$incident/role.json") psql -X -q -A -t -F $'\t' -v ON_ERROR_STOP=1 "$connection" -f "$incident/query.sql"
+  }
+  tables=$(scope)
+  columns=$(query "select table_name, column_name from information_schema.columns where table_schema = 'public'
+    and table_name in ($(sed "s/.*/'&'/" <<<"$tables" | paste -sd ,)) and column_name in ('created_at', 'updated_at');")
+  tenants=$(query 'select key from tenants order by key;')
+  {
+    echo 'begin read only;'
+    local tenant table key at
+    for tenant in $tenants; do
+      [[ $tenant =~ ^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$ ]] || die "unexpected tenant key $tenant"
+      echo "set local tadoku.tenant = '$tenant';"
+      for table in $tables; do
+        key=tenant
+        [[ $table != tenants ]] || key=key
+        at=()
+        for column in created_at updated_at; do
+          if grep -qx "$table"$'\t'"$column" <<<"$columns"; then at+=("max($column)"); else at+=(null); fi
+        done
+        echo "select '$tenant', '$table', count(*), ${at[0]}, ${at[1]} from $table where $key = '$tenant';"
+      done
+    done
+    echo 'commit;'
+  } >"$sql"
+  {
+    printf 'tenant\ttable\trows\tmax_created_at\tmax_updated_at\n'
+    query "$(cat "$sql")"
+  } | tee "$incident/integrity.tsv"
+}
+
+case $command in
+  scope) scope ;;
+  coverage | restore | integrity) "$command" ;;
+  '') die "missing command; see --help" ;;
+  *) die "unknown command $command; see --help" ;;
+esac

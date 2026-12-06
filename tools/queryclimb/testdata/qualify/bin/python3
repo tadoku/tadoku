@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stand-in python3 for qualify_test.sh: records each journey call and fails the journey named in $STUB/fail.
+printf '%s\n' "$(basename "$1") ${*:2}" >>"$STUB/calls"
+[[ ! -f $STUB/fail || $(basename "$1") != "$(cat "$STUB/fail")" ]]

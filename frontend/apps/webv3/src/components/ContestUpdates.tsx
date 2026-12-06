@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { useStore } from '@tanstack/react-form'
 import { useHydrated } from '@tanstack/react-router'
 import type { ImmersionContestView, ImmersionLog } from 'api-client'
-import { Button, EmptyState, Flash, Modal, usePaperForm } from 'paper-ui'
+import { Button, EmptyState, Flash, Modal, usePaperForm, useStore } from 'paper-ui'
 import { useId, useState } from 'react'
 import { contestLogsQuery, detachSchema, useDetachLog } from '../lib/contest-activity'
 import type { LogFilters } from '../lib/contest-filters'
@@ -23,7 +22,7 @@ export function ContestUpdates({ contest, page }: { contest: Contest; page: numb
 }
 
 /**
- * A page of a contest's logs, optionally one participant's. As in Webv2, the contest's owner and administrators can
+ * A page of a contest's logs, optionally one participant's. The contest's owner and administrators can
  * remove a log from the contest; the API refuses anyone else.
  */
 export function ContestLogs({ contest, userId, page, filters, pageHref, showParticipant = false }: {
@@ -75,7 +74,7 @@ export function ContestLogs({ contest, userId, page, filters, pageHref, showPart
   )
 }
 
-/** Webv2's confirmation: a moderator gives a reason before a log leaves the contest. */
+/** The confirmation: a moderator gives a reason before a log leaves the contest. */
 function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
   log: ImmersionLog
   contestId: string
@@ -106,6 +105,7 @@ function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
     <Modal
       trigger={(
         // Muted until pointed at or focused: the row stays calm, and the confirmation names the consequence.
+        // oxlint-disable-next-line paper/button-recipe -- A muted inline text action beside the row's metadata.
         <button
           type="button"
           aria-label="Remove from contest"

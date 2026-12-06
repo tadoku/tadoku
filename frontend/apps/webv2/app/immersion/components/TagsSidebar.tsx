@@ -94,6 +94,7 @@ export function TagsSidebar({ activityId }: TagsSidebarProps) {
       {items.map(({ tag }) => {
         const isSelected = tags.includes(tag)
         return (
+          // oxlint-disable-next-line legacy/btn-classes -- A tag chip that toggles selection; the ui package has no chip button.
           <button
             key={tag}
             type="button"

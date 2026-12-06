@@ -1,4 +1,3 @@
-import { useStore } from '@tanstack/react-form'
 import {
   accentRail,
   Button,
@@ -6,6 +5,7 @@ import {
   Modal,
   typography,
   usePaperForm,
+  useStore,
 } from 'paper-ui'
 import type { CatalogDocument } from 'paper-ui/catalog'
 import { MagnifyingGlassIcon, iconClassName } from 'paper-ui/icons'
@@ -187,7 +187,7 @@ function CatalogueSearchDialog({ documents }: CatalogueSearchProps) {
                 }}
                 data-selected={index === selected ? '' : undefined}
                 className={cn(
-                  'search-result flex justify-between gap-4 border-t border-rule-subtle px-5 py-3.5 text-ink no-underline outline-none hover:bg-raised [&_strong]:block [&_small]:mt-1 [&_small]:block [&_small]:text-muted',
+                  'flex justify-between gap-4 border-t border-rule-subtle px-5 py-3.5 text-ink no-underline outline-none hover:bg-raised [&_strong]:block [&_small]:mt-1 [&_small]:block [&_small]:text-muted',
                   index === selected && [
                     accentRail(),
                     'bg-action-soft hover:bg-current-row-hover',

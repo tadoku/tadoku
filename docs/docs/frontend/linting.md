@@ -11,12 +11,12 @@ Read this when changing frontend lint policy or investigating a lint failure.
 
 ## Effects and timers
 
-Product code in webv3, authv2 and `paper-ui` rejects React effects and raw
-timers through `paper/no-effect`. A necessary synchronization with the DOM,
-browser storage or a clock needs review: keep it with its owning hook or
-component, give the `oxlint-disable-next-line paper/no-effect -- <reason>`
-exception a specific reason, document timer, observer and subscription cleanup
-with the implementation and verify the affected journey.
+A necessary synchronization with the DOM, browser storage or a clock needs
+review: keep it with its owning hook or component, give the
+`oxlint-disable-next-line paper/no-effect -- <reason>` exception a specific
+reason and verify the affected journey. A timer, observer or subscription started
+outside an effect, such as in an event handler, says in a comment where it is
+stopped; `paper/effect-cleanup` checks only effects.
 
 ## Swallowed errors
 
@@ -46,5 +46,4 @@ the error reach a caller that handles it.
 Before changing a rule, add a failing source and a valid control to the CLI
 acceptance checks, and run the actual pinned CLI; testing only a config object
 does not establish enforcement. After changing config paths or dependencies,
-check package and root commands, generated exclusions, filtered fresh installs
-and the editor.
+check the editor integration.

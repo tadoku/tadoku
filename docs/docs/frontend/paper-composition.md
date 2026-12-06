@@ -31,9 +31,7 @@ an empty array or one selected value.
 
 ## When to extract and share
 
-Keep a section in its screen while it has one consumer and a clear local shape. Extract a named component when the section repeats, has meaningful independent states, or becomes hard to understand inside the screen. Name it for the user task or domain concept rather than its layout.
-
-A catalogue pattern describes a product convention; it does not require a React export. Publish a component from `paper-ui` only after the same stable appearance and interaction contract is needed by more than one consumer and its API does not encode application data, routing, permissions, or business rules. Keep product-specific shared code outside `paper-ui` until there is an actual cross-application consumer and an agreed owner.
+A catalogue pattern describes a product convention; it does not require a React export.
 
 Put a component in its own file when its API, examples, tests, or consumers warrant it. Small related helpers can share a file. Folder structure should follow responsibility and stay easy to navigate as the application grows.
 
@@ -95,17 +93,8 @@ The Filter bar catalogue pattern, in `frontend/packages/paper-ui/src/catalog/exa
 - Removing a value can still leave nothing to show, as can an address with stale filters. Show a plain `EmptyState` that explains the filters, with a Clear filters action.
 - There is one Clear all action, which resets every filter and returns focus to the Filters trigger. After clearing from the chips, focus it through the `FilterMenu` ref.
 - Filters are URL search parameters, so a filtered view can be shared and reloaded. Pagination resets when a filter changes.
-- Filters narrow one view, while tabs switch between views.
 - Phones get a full-screen sheet below the tablet breakpoint: `FilterMenu` opens `Drawer` with `size="full"`, with larger rows and a footer that names the result.
 
-## Documenting a pattern
+## Reviewing a Paper page
 
-For each catalogue pattern, record:
-
-- Its anatomy and content order, including what each action does.
-- Relevant loading, empty, error, unavailable, permission-limited, and success states. Show only states that the task can actually reach.
-- Responsive behavior.
-- Which data and effects belong to the consuming screen, and whether the example is guidance or an exported component.
-- The controls it composes and at least one consuming screen or journey.
-
-Use realistic catalogue fixtures to illustrate the contract. Verify application behavior through the real screen; a fixture alone cannot prove data flow or persistence. When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.
+Verify application behavior through the real screen; a fixture alone cannot prove data flow or persistence. When reviewing a new Paper page, ask whether each section is a control, a documented pattern, or screen-owned composition, and whether its current owner matches its data and reuse needs.

@@ -14,8 +14,7 @@ are in [HTTP end-to-end tests](./http-e2e.md).
 A user journey chains requests against one reset, so every state after its
 first step comes from the API itself: write and read paths must agree without a
 handwritten seed between them, business time can move between steps, and one
-user can observe another's writes. Journeys keep the functionality users expect
-working, so cover every important user journey in the application.
+user can observe another's writes.
 
 A journey that must use a value only the API generates, such as a session
 cookie or a recovery link, cannot keep its responses in golden files. Write it
@@ -29,18 +28,8 @@ registered account's ID. Put it in a `<domain>_<name>_journey_test.go` file;
 ### Steps
 
 - A request step's optional `others` map replays the same request as other
-  members and checks only their status. Add replays only where they add
-  information: identities that must be rejected on mutating steps, `banned`
-  included, and a second user only to observe limited visibility of a resource.
-- Reserve verify steps for effects no endpoint exposes, such as soft deletes,
-  job rows and audit entries; API-observable persistence belongs in the next
-  request or a repository test.
-- Verify queries select only application-supplied columns; database-defaulted
-  IDs and `now()` timestamps are not deterministic.
-
-### Reset and time
-
-- A serial journey removes in its cleanup any fault it installs after reset.
+  members and checks only their status.
+- API-observable persistence belongs in the next request or a repository test.
 
 ### Tenant isolation
 

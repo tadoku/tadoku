@@ -1,7 +1,7 @@
 # PostgreSQL helpers
 
-`RunInTransaction` and `Executor` implement Tadoku API transactions. Their rules
-are documented in [Database and migrations](../../../../docs/docs/tadoku-api/database.md#transactions).
+`RunInTransaction` and `Executor` implement Tadoku API transactions. The review
+rules in [`tools/review/rules.md`](../../../../tools/review/rules.md) cover their use.
 
 ## Tests
 

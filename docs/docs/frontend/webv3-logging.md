@@ -8,8 +8,7 @@ sidebar_position: 3
 
 Read this when you change a Webv3 log page, the log form or its data.
 
-The API owns scoring, contest eligibility, authorization and persistence;
-Webv3 never calculates a score itself.
+The API owns contest eligibility, authorization and persistence.
 
 `frontend/apps/webv3/src/components/DraftOwnerGate.tsx` fixes the account that
 owns a draft; every write checks the current session against it before calling

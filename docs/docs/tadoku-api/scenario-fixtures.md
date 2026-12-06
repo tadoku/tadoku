@@ -13,9 +13,6 @@ instead of resetting the whole database, or make an E2E test parallel. Golden-ca
 
 ## Golden cases and journeys as scenarios
 
-Cases with process-wide fixtures and journeys with an `afterReset` fault stay
-on the serial runners.
-
 ### Production baseline
 
 A scenario cannot write `tadoku/prod`, yet some authorization rules evaluate
@@ -29,9 +26,8 @@ A parallel test sends every request through its scenario, also through a
 private router (`s.serveWith`). The shared routers refuse other requests while
 a parallel scenario is live; private routers cannot tell.
 
-A parallel test makes no write to shared reference data or the canonical
-tenant. A serial test that writes shared reference data, such as `languages`,
-restores it before it returns with `resetAfter` or cleanup.
+`resetAfter` restores shared reference data, such as `languages`, after a serial
+test.
 
 Raise the E2E target's `-test.parallel` only with measured
 memory, CPU and connection headroom.

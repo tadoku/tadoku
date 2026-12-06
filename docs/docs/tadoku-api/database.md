@@ -1,6 +1,6 @@
 ---
 title: Database and migrations
-description: How Tadoku API ships migrations, which database features it uses, sqlc code generation, application-owned transactions and how PostgreSQL errors map to responses.
+description: How Tadoku API ships migrations, which database features it uses, query enrichment, tenancy and sqlc code generation.
 sidebar_position: 4
 ---
 
@@ -11,23 +11,12 @@ sidebar_position: 4
 - Do not create application-defined database functions, stored procedures or
   triggers. Keep business behavior in the application and domain layers.
 - A trigger must meet all of these conditions:
-  - It maintains derived data that every writer of its source tables must keep
-    consistent, including writers outside the application, such as operator
-    SQL and cascades.
   - It cannot fail a valid write, including a cascade from deleting a test
     tenant.
   - A test fails when a table the derived data depends on has no trigger.
-  - Integration tests pin what each kind of write changes.
 
   Write trigger functions in PL/pgSQL. A `security definer` function pins
   `search_path`.
-- Use declarative database features for data integrity and performance:
-  `not null`, `check`, unique and foreign-key constraints, and indexes.
-
-## Contest windows
-
-Contest-window rules belong to `services/tadoku-api/domain/contestwindow`. Go
-calls its predicates.
 
 ## Paginated query enrichment
 
@@ -84,17 +73,3 @@ commit;
   table model for `select *`, `table.*`, `returning *` and an equivalent
   complete list in table order, so adding a column would change generated code
   that a standalone migration PR cannot contain.
-
-## Transactions
-
-- Open a transaction only when the operation needs one.
-- Finish all work and row iteration before the `postgres.RunInTransaction`
-  callback returns. Do not run parallel SQL on one transaction or hold it
-  across network or cache operations.
-
-## PostgreSQL errors
-
-- Check a SQLSTATE in a repository only where the operation gives that
-  constraint a meaning. Other constraint violations are not client conflicts.
-- A `503` is not a safe-retry signal; failed transactions are never retried or
-  replayed.

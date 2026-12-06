@@ -8,10 +8,6 @@ sidebar_position: 3
 
 Read this when you change Webv3's manual, a CMS page or the blog.
 
-- CMS page bodies are edited in the admin CMS only; see
-  [Contributing workflow](../develop/contributing.md#cms-managed-content).
-  Webv3 holds no page copy.
-
 ## Rendering rules
 
 Webv3 renders CMS HTML only after `content.server.ts` has passed it through

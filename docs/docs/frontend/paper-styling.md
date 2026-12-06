@@ -11,9 +11,7 @@ Paper's build turns the typed tokens in `frontend/packages/paper-ui/src/tokens` 
 
 ## Write styles
 
-- Use a recipe or component exported from `frontend/packages/paper-ui/src/index.ts` before repeating its utilities. Promote a pattern to Paper when a second application needs it.
-- Add a token when a value is needed and none fits. Name it for its role, put it in the right tier and reuse it rather than adding a near duplicate.
-- Tests select by role, label or text, never by `paper-*` part names such as `paper-button--outline`, as [Webv3 testing](webv3-testing.md) describes.
+- Add a token when a value is needed and none fits. Name it for its role and put it in the right tier.
 
 ## Motion
 

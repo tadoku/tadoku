@@ -14,7 +14,7 @@ Read this when changing frontend lint policy or investigating a lint failure.
 A necessary synchronization with the DOM, browser storage or a clock needs
 review: keep it with its owning hook or component, give the
 `oxlint-disable-next-line paper/no-effect -- <reason>` exception a specific
-reason and verify the affected journey. A timer, observer or subscription started
+reason. A timer, observer or subscription started
 outside an effect, such as in an event handler, says in a comment where it is
 stopped; `paper/effect-cleanup` checks only effects.
 

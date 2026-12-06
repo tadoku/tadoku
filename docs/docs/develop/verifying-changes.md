@@ -16,9 +16,8 @@ lists the journeys for each area; agents follow the verify-tadoku skill.
 ## Run it in the development environment
 
 Start a dev-cli branch overlay as described in
-[Development environment](./environment.md), then drive the journey in a
-real browser through the printed `dev url` links. Keep the real login,
-frontend, gateway and API path: no mocked API, injected identity or auth bypass.
+[Development environment](./environment.md) and use its printed `dev url`
+links.
 
 - Before a write, run `scripts/dev/probe-route` against your branch API host;
   its `--help` says when to add `--api-overlay`.
@@ -30,9 +29,6 @@ Changes to dev-cli routing or synchronization must also pass the gates in
 `.dev/acceptance.md`.
 
 ## Checks before a pull request
-
-For a TLA+ model, confirm each new property fails against a deliberate bug
-as described in [TLA+ models](../tadoku-api/formal-specs.md#write-a-model).
 
 When a TypeScript service's `package.json` changes, run `pnpm install` at the
 repository root and commit `pnpm-lock.yaml`.

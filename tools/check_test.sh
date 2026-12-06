@@ -30,7 +30,7 @@ case_() {
   rm -rf "$repo"
 }
 
-case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,check_race_tags.sh,test-services.sh,bazel test" "pnpm lint,pnpm build,generate-sqlc"
+case_ "go change" services/x/main.go "check_file_sizes,check_pr_diff,gazelle,check_race_tags.sh,test-services.sh,bazel test,tools/review/review.py" "pnpm lint,pnpm build,generate-sqlc,review_test"
 case_ "untracked go change" services/new/new.go "bazel test,node k8s/dev/base/e2e/static.cjs" "pnpm lint"
 case_ "migration" services/tadoku-api/migrations/0001_x.up.sql "generate-sqlc,migrationsafety/cmd -- -skip db-object,migrationsafety/cmd -- -only db-object,check_migration_edits" "pnpm lint"
 DB_OBJECT_APPROVED=true case_ "approved db object" services/tadoku-api/migrations/0001_x.up.sql "-skip db-object" "-only db-object"
@@ -62,7 +62,7 @@ case_ "development base" k8s/dev/base/e2e/static.cjs "pnpm install --frozen-lock
 case_ "any file feeds dev base static" infra/dev/.env.example "node k8s/dev/base/e2e/static.cjs" ""
 case_ "race workflow" .github/workflows/race-bazel.yaml "--@rules_go//go/config:race,test-services.sh" "pnpm lint"
 case_ "config contract input" frontend/apps/webv3/src/lib/urls.server.ts "configcontract/self_check" "bazel test"
-case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check,check_dev_cli_version.sh,commands.test.mjs" "bazel,pnpm lint"
+case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check,check_dev_cli_version.sh,commands.test.mjs,review_test" "bazel,pnpm lint"
 case_ "query change" services/tadoku-api/sql/logs/x.sql "check_migrations_deployed.sh" "scripts/ops,check_migrations_deployed_test"
 case_ "api change outside queries" services/tadoku-api/app/x.go "bazel test" "check_migrations_deployed.sh"
 case_ "migration check script" tools/ci/image_migrations.sh "check_migration_edits_test.sh,check_migrations_deployed_test.sh,scripts/ops/*_test.sh" "check_migrations_deployed.sh"
@@ -174,8 +174,13 @@ if ! sed -n '/^test$/,/^END$/p' "$repo/bazel.log" | grep -qx -- --nobuild_tests_
 fi
 git -C "$repo" checkout -q -- services/BUILD.bazel
 rm "$repo/bazel.log"
-if ! grep -q 'FAILED:.*gazelle' <<<"$(fake_run "$repo" 1)"; then
+out=$(fake_run "$repo" 1)
+if ! grep -q 'FAILED:.*gazelle' <<<"$out"; then
   echo "FAIL: gazelle changing a BUILD file did not fail tools/check"
+  failures=$((failures + 1))
+fi
+if grep -q '^+ tools/review/review.py' <<<"$out"; then
+  echo "FAIL: the model review ran although an earlier check failed"
   failures=$((failures + 1))
 fi
 rm -rf "$repo"

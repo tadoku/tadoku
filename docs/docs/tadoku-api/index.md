@@ -60,8 +60,7 @@ same infrastructure contract.
 ## CMS-managed content
 
 Public pages such as Contact and About store their HTML in the CMS (`pages` and
-`pages_content`, namespace `tadoku`). That copy is edited in the admin CMS only;
-see [Contributing workflow](../develop/contributing.md#cms-managed-content).
+`pages_content`, namespace `tadoku`).
 
 ## Pages in this section
 

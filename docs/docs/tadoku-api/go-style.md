@@ -42,11 +42,9 @@ check can judge.
 
 ## Grouping with blank lines
 
-- A function body is a sequence of cohesive groups of roughly 3 to 12 lines,
-  each doing one thing, separated by single blank lines: validation, setup, the
-  main work, cleanup, result mapping; in handlers, authorization, input,
-  persistence, response. A run of more than about 15 lines without a break
-  needs a reason, such as one statement or one data table.
+- A function body is a sequence of cohesive groups, each doing one thing,
+  separated by single blank lines: validation, setup, the main work, cleanup,
+  result mapping; in handlers, authorization, input, persistence, response.
 - Keep an `if err != nil` check attached to the statement that produced the
   error, and a `defer` attached to the acquisition it releases.
 - Do not add a blank line after every statement or at the start or end of a

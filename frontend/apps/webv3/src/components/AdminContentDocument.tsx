@@ -29,7 +29,7 @@ export function AdminContentDocument({ kind, namespace, id, now }: { kind: Conte
       <EmptyState
         headingLevel={1}
         title={missing ? `${label} not found` : `This ${label.toLowerCase()} couldn’t be loaded`}
-        description={missing ? `This ${label.toLowerCase()} doesn’t exist in the ${namespace} namespace.` : 'Try loading it again.'}
+        description={missing ? `This ${label.toLowerCase()} doesn’t exist in the ${namespace} namespace.` : undefined}
         actions={<>
           {missing ? null : <Button loading={item.isFetching} onClick={() => void item.refetch()}>Try again</Button>}
           <AppLink className={buttonClassName({ variant: 'outline' })} href={contentHref.list(kind, namespace)}>Back to {plural.toLowerCase()}</AppLink>

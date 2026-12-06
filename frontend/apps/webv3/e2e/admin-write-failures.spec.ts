@@ -71,13 +71,13 @@ test('a page\'s save, publish and delete name an outage and a lost admin session
   await content.click()
   await page.keyboard.insertText('<p>Kept through failures</p>')
 
-  await failTwiceThenRetry(page, 'page-save', page.getByRole('alert'), 'The page couldn’t be saved. Your changes are still here; try again.', async () => {
+  await failTwiceThenRetry(page, 'page-save', page.getByRole('alert'), 'Couldn’t reach the API. Your changes are still here.', async () => {
     await pageInspector(page).getByRole('button', { name: 'Save draft' }).click()
   })
   await expect(page).toHaveURL(/\/admin\/pages\/tadoku\/[0-9a-f-]{36}$/)
   await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue(title)
 
-  await failTwiceThenRetry(page, 'page-publish', page.getByRole('alert'), 'The page couldn’t be published. Your changes are still here; try again.', async () => {
+  await failTwiceThenRetry(page, 'page-publish', page.getByRole('alert'), 'Couldn’t reach the API. Your changes are still here.', async () => {
     await pageInspector(page).getByRole('button', { name: 'Publish', exact: true }).click()
   })
   await expect(pageInspector(page).getByText('Published', { exact: true })).toBeVisible()

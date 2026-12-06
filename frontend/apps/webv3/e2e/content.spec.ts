@@ -117,7 +117,7 @@ test('the manual and its navigation are server-rendered and fit a phone', async 
 
   const header = page.getByRole('banner')
   const main = header.getByRole('navigation', { name: 'Main navigation' })
-  // The main navigation plus the guide.
+  // The main navigation's links, the guide included.
   for (const [name, href] of [
     ['Home', '/'],
     ['Leaderboard', '/leaderboard/latest/1'],

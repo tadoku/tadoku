@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { classCases } from './lint-cases-classes.mjs'
 import { cleanupCases } from './lint-cases-cleanup.mjs'
 import { moreCleanupCases } from './lint-cases-cleanup-more.mjs'
+import { effectCases } from './lint-cases-effects.mjs'
 import { legacyCases } from './lint-cases-legacy.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -21,37 +22,6 @@ config.jsPlugins = config.jsPlugins.map(plugin => typeof plugin === 'string'
   ? (plugin.startsWith('.') ? resolve(root, plugin) : require.resolve(plugin))
   : {...plugin, specifier: require.resolve(plugin.specifier)})
 writeFileSync(resolve(fixture, '.oxlintrc.json'), JSON.stringify(config))
-const effectCases = [
-  ['named-effect', 'import {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }'],
-  ['aliased-effect', 'import {useEffect as sync} from "react"; export const Example = () => { sync(() => {}, []); return null }'],
-  ['member-effect', 'import * as React from "react"; export function Example() { React.useEffect(() => {}, []); return null }'],
-  ['computed-effect', 'import React from "react"; export function Example() { React["useEffect"](() => {}, []); return null }'],
-  ['escaped-effect', 'import {useEffect} from "react"; export const sync = useEffect'],
-  ['namespace-escape', 'import * as React from "react"; export const hooks = React'],
-  ['reexport-effect', 'export {useEffect as sync} from "react"'],
-  ['star-reexport', 'export * from "react"'],
-  ['layout-effect', 'import {useLayoutEffect} from "react"; export function Example() { useLayoutEffect(() => {}, []); return null }'],
-  ['timer', 'export const later = () => setTimeout(() => {}, 10)'],
-  ['aliased-timer', 'const later = setTimeout; export const run = () => later(() => {}, 10)'],
-  ['member-timer', 'export const later = () => window.setTimeout(() => {}, 10)'],
-  ['destructured-timer', 'const {setTimeout: later} = window; export const run = () => later(() => {}, 10)'],
-  ['frame', 'export const later = () => requestAnimationFrame(() => {})'],
-  ['browser-alias', 'const browser = window; export const later = () => browser.setTimeout(() => {}, 10)'],
-  ['global-alias', 'const browser = globalThis; export const later = () => browser.requestAnimationFrame(() => {})'],
-  ['self-alias', 'const browser = self; export const later = () => browser.setInterval(() => {}, 10)'],
-]
-effectCases.push(
-  ['sanctioned-effect', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect -- Synchronize the committed page title with the browser DOM.\nuseEffect(() => {document.title = "Example"}, []); return null }', null],
-  ['shadowed-timer', 'export function later(setTimeout: () => number) { return setTimeout() }', null],
-  ['destructured-scheduler', 'const {customScheduler} = window; export const later = () => customScheduler.setTimeout()', null],
-  ['shadowed-window', 'export function later(window: {setTimeout: () => number}) { const browser = window; return browser.setTimeout() }', null],
-  ['blanket-disable', '/* oxlint-disable -- This cannot exempt the whole file from policy. */\nimport {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }', 'lint-directives'],
-  ['self-disable', '/* oxlint-disable paper/no-effect, paper/explained-disables -- This cannot disable its own validation. */\nimport {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }', 'lint-directives'],
-  ['type-only-timer', 'export type Timer = ReturnType<typeof setTimeout>', null],
-  ['unexplained-disable', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect\nuseEffect(() => {}, []); return null }', 'lint-directives'],
-  ['file-effect-disable', '/* oxlint-disable paper/no-effect -- A whole file is too broad an exception. */\nimport {useEffect} from "react"; export function Example() { useEffect(() => {}, []); return null }', 'lint-directives'],
-  ['additional-effect', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect -- Synchronize the committed page title with the browser DOM.\nuseEffect(() => {document.title = "Example"}, []);\nuseEffect(() => {}, []); return null }'],
-)
 const cases = process.argv.includes('--effects')
   ? effectCases.map(([name, source, rule = 'paper/no-effect']) => ['apps/authv2/src', name, source, rule])
   : [

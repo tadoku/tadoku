@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { GlobalLeaderboard } from '../../../../../components/LeaderboardPage'
 import { pageNumber, pathNumber, standingsQuery } from '../../../../../lib/leaderboard'
 
-/** A year that isn't a number shows the current year. */
+/** The year segment's leading integer, or the current UTC year when it has none. */
 const yearOf = (segment: string) => pathNumber(segment, new Date().getUTCFullYear())
 
 export const Route = createFileRoute('/_site/leaderboard/yearly/$year/$')({

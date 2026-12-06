@@ -95,7 +95,7 @@ function Registration({ contest, viewerId, phase }: { contest: ImmersionContestV
   )
 }
 
-/** The form, or why it isn't offered: the registration can't be read, or the registration deadline has passed. */
+/** The form, or why it isn't offered: the registration can't be read, or the viewer's deadline has passed. */
 function RegistrationState({ contest, viewerId, phase }: { contest: ImmersionContestView & { id: string }; viewerId: string; phase: ContestPhase }) {
   const links = useLinks()
   const registration = useQuery(registrationQuery(contest.id))

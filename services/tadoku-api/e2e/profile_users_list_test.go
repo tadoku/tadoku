@@ -14,6 +14,7 @@ func TestProfileUsersList(t *testing.T) {
 	}{
 		{description: []string{"admin"}, want: http.StatusOK},
 		{description: []string{"pagination"}, want: http.StatusOK},
+		{description: []string{"page", "past", "end"}, want: http.StatusOK},
 		{description: []string{"search"}, want: http.StatusOK},
 		{description: []string{"search", "pagination"}, want: http.StatusOK},
 		{description: []string{"empty", "search"}, want: http.StatusOK},

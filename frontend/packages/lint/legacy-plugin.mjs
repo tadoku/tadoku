@@ -1,4 +1,4 @@
-// Rules for the legacy applications (webv2, styleguide), which style through the `ui` package's classes.
+// Rules for webv2, the legacy application that styles through the `ui` package's classes.
 // Retiring an application deletes its override in .oxlintrc.legacy.json.
 
 const attribute = (opening, name) => opening.attributes.find(item => item.type === 'JSXAttribute' && item.name.name === name)

@@ -22,7 +22,7 @@ export function ContestUpdates({ contest, page }: { contest: Contest; page: numb
 }
 
 /**
- * A page of a contest's logs, optionally one participant's. As in Webv2, the contest's owner and administrators can
+ * A page of a contest's logs, optionally one participant's. The contest's owner and administrators can
  * remove a log from the contest; the API refuses anyone else.
  */
 export function ContestLogs({ contest, userId, page, filters, pageHref, showParticipant = false }: {
@@ -74,7 +74,7 @@ export function ContestLogs({ contest, userId, page, filters, pageHref, showPart
   )
 }
 
-/** Webv2's confirmation: a moderator gives a reason before a log leaves the contest. */
+/** The confirmation: a moderator gives a reason before a log leaves the contest. */
 function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
   log: ImmersionLog
   contestId: string

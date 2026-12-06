@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Stand-in psql for branch-db_test.sh. Prints $STUB/database.txt (oid|owner|marker|sessions, empty if the database
+# is missing) for the inventory query and records the script of a drop in $STUB/dropped.
+set -euo pipefail
+
+sql=$(cat)
+echo "psql $* PGPASSWORD=${PGPASSWORD:-}" >>"$STUB/calls"
+if [[ $sql == *'drop database'* ]]; then
+  printf '%s\n' "$sql" >"$STUB/dropped"
+else
+  cat "$STUB/database.txt"
+fi

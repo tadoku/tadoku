@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stand-in curl for probe-route_test.sh: prints $STUB/headers as the response headers, or fails if it is missing.
+echo "curl $*" >>"$STUB/calls"
+[[ -e $STUB/headers ]] || { echo "curl: (7) Failed to connect" >&2; exit 7; }
+cat "$STUB/headers"

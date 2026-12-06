@@ -53,7 +53,7 @@ export function BlogPostArticle({ post }: { post: BlogPost }) {
   )
 }
 
-/** One page of the blog: page 1 leads with the newest post's excerpt, as in Webv2. */
+/** One page of the blog: page 1 leads with the newest post's excerpt. */
 export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
   const totalPages = Math.ceil(blog.total / blogPageSize)
   const lead = page === 1 ? blog.posts[0] : undefined
@@ -103,7 +103,7 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
   )
 }
 
-/** Webv2's plain-text excerpt of a post's Markdown, cut at a word boundary. */
+/** A plain-text excerpt of a post's Markdown, cut at a word boundary. */
 function excerpt(markdown: string, maxLength: number): string {
   const text = markdown
     .replace(/#+\s/g, '')

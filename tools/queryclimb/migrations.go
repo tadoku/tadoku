@@ -216,6 +216,10 @@ func requireTemplateManifest(ctx context.Context, template string, expected map[
 	for _, entry := range recorded {
 		actual[entry[0]] = entry[1]
 	}
+	return compareTemplateManifest(template, expected, actual)
+}
+
+func compareTemplateManifest(template string, expected, actual map[string]string) error {
 	names := []string{}
 	for name := range expected {
 		names = append(names, name)
@@ -228,7 +232,8 @@ func requireTemplateManifest(ctx context.Context, template string, expected map[
 		want, inBaseline := expected[name]
 		got, inTemplate := actual[name]
 		if inBaseline != inTemplate || want != got {
-			return fmt.Errorf("template migrations differ from baseline at %s in %s", name, template)
+			return fmt.Errorf("template migrations differ from baseline at %s in %s; "+
+				"origin/main gained or changed a migration: rebuild it with init", name, template)
 		}
 	}
 	return nil

@@ -3,8 +3,7 @@
   "overrides": [
     {
       "files": [
-        "apps/webv2/**/*.{js,jsx,ts,tsx}",
-        "apps/styleguide/**/*.{js,jsx,ts,tsx}"
+        "apps/webv2/**/*.{js,jsx,ts,tsx}"
       ],
       "rules": {
         "legacy/btn-classes": "error",
@@ -52,8 +51,7 @@
     },
     {
       "files": [
-        "apps/webv2/**/*.test.{ts,tsx}",
-        "apps/styleguide/**/*.test.{ts,tsx}"
+        "apps/webv2/**/*.test.{ts,tsx}"
       ],
       "rules": {
         "legacy/btn-classes": "off"

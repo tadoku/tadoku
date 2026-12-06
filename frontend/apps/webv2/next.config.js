@@ -17,6 +17,10 @@ const nextConfig = {
       process.env.NEXT_PUBLIC_API_ENDPOINT ?? 'https://tadoku.app/api/internal',
   },
   transpilePackages: ['ui', 'api-client'],
+  async rewrites() {
+    // Webv3 serves its probe at /healthz; answer it here too.
+    return [{ source: '/healthz', destination: '/api/health' }]
+  },
   async redirects() {
     return [
       {

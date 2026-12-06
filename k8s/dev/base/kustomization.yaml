@@ -94,11 +94,11 @@ images:
   - name: tadoku-api-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api
     newTag: latest
-    digest: sha256:ed58e99ca847e535241d106a53b5e344a7f9f002d4ed3f33332634a256eb0f17
+    digest: sha256:575dad6d34e1ccc0a11426c0726f0c59e14e7aaa1c05769e2663dbe6bf0268ec
   - name: tadoku-worker-image
     newName: ghcr.io/tadoku/tadoku/tadoku-worker
     newTag: latest
-    digest: sha256:74e5e1fe17099876e746b4f7eb1d1e9a33891311ed015ae1ecaeed19991efb64
+    digest: sha256:b2b8fe0adaefc3a9c9ff606bf88ba932c00952ec1fa6652156f307f504f9e9fd
   - name: token-reflector-image
     newName: ghcr.io/tadoku/tadoku/token-reflector
     newTag: latest
@@ -106,12 +106,12 @@ images:
   - name: ghcr.io/tadoku/tadoku/frontend-webv2
     newTag: latest
     newName: ghcr.io/tadoku/tadoku/frontend-webv2
-    digest: sha256:5ac47142d56681e3c28d5ba81ed662737b95458e66cc30d4bd28bc038f2a281d
+    digest: sha256:d5c1ed6fad1c2eb928e457040c497cc8a5001d9d7212ed35ecbdbd49e37db04a
   - name: ghcr.io/tadoku/tadoku/frontend-webv3
     newName: ghcr.io/tadoku/tadoku/frontend-webv3
     newTag: latest
-    digest: sha256:48a5da4bd0f368b336bc2f2233c909c8b11a873e2e2c19059cdcf07397749d7a
+    digest: sha256:c16452b6f402673f743ba78641493a50c42d95646e260c3fc88698079a7904b4
   - name: ghcr.io/tadoku/tadoku/frontend-authv2
     newName: ghcr.io/tadoku/tadoku/frontend-authv2
     newTag: latest
-    digest: sha256:751898bae42a710ee37a0a1d26149bc3d1a1e850aabcff27ffba7a803fccab94
+    digest: sha256:3d8652febf71c400730a29675974313d8443021421cf2b57a2c62211d95e243a

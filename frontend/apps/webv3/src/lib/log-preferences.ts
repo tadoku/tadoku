@@ -1,6 +1,6 @@
 import type { LastLogged } from './log-draft'
 
-// Webv2's keys, so remembered choices survive the host switch.
+// The legacy keys, so choices already remembered on the same host carry over.
 const languageKey = 'log-form-v2:last-logged-language'
 const activityKey = 'log-form-v2:last-logged-activity'
 

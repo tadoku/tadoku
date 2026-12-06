@@ -67,6 +67,8 @@ case_ "query change" services/tadoku-api/sql/logs/x.sql "check_migrations_deploy
 case_ "api change outside queries" services/tadoku-api/app/x.go "bazel test" "check_migrations_deployed.sh"
 case_ "migration check script" tools/ci/image_migrations.sh "check_migration_edits_test.sh,check_migrations_deployed_test.sh,scripts/ops/*_test.sh" "check_migrations_deployed.sh"
 case_ "ops script" scripts/ops/migration-incident "scripts/ops/*_test.sh" "bazel test,check_migrations_deployed"
+case_ "dev script" scripts/dev/branch-db "scripts/dev/*_test.sh" "scripts/ops/*_test.sh,bazel test"
+case_ "pr-branch workflow" .github/workflows/pr-branch.yaml "pr_branch_authorize_test.sh" "scripts/ops/*_test.sh"
 case_ "generated API docs page" docs/docs/api/immersion/x.api.mdx "pnpm install --frozen-lockfile && pnpm api:check" "migrationsafety"
 case_ "generated api-client" frontend/packages/api-client/src/generated/sdk.gen.ts "pnpm --filter api-client check:generated" "migrationsafety"
 case_ "flag contract" feature-flags.contract.json "generate-feature-flags.py --check,generate-feature-flags_test,bazel test" "pnpm lint"

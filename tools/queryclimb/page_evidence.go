@@ -69,7 +69,7 @@ func pageEvidence(ctx context.Context, root string, args []string) error {
 	offsetArg := flags.Int("offset-arg", -1, "zero-based OFFSET argument position")
 	limitArg := flags.Int("limit-arg", -1, "zero-based LIMIT argument position")
 	out := flags.String("output", "", "baseline full-row oracle JSON")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	if !ownedDatabase(*database) || *offsetArg < 0 || *limitArg < 0 || *offsetArg == *limitArg || *out == "" {

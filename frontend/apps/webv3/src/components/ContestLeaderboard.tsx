@@ -43,7 +43,7 @@ export function LatestLeaderboard({ page }: { page: number }) {
   )
 }
 
-/** The latest contest's board with Webv2's two actions: join while registration is open, then log while it runs. */
+/** The latest contest's board, offering to join while registration is open. */
 function LatestBoard({ board, readAt, page }: { board: ContestBoard; readAt: number; page: number }) {
   const links = useLinks()
   const { contest } = board
@@ -146,7 +146,7 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
 }
 
 /**
- * The contest's facts with Webv2's countdown to its start or end, the UTC clock and the standings' participant count.
+ * The contest's facts with a countdown to its start or end, the UTC clock and the standings' participant count.
  * The clock starts at `readAt` and ticks each second after hydration until the contest's last UTC second has passed.
  */
 function LiveContestFacts({ contest, phase, readAt, participants }: {
@@ -193,7 +193,7 @@ function useClock(readAt: number, until: number) {
   return now
 }
 
-/** Whole days, hours and minutes as Webv2 counts down, for example `3 days, 4 hr, 12 min`. */
+/** Whole days, hours and minutes left, for example `3 days, 4 hr, 12 min`. */
 function countdown(milliseconds: number) {
   const minutes = Math.round(milliseconds / 60_000)
   const days = Math.floor(minutes / 1440)

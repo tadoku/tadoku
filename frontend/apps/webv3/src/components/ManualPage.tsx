@@ -55,7 +55,7 @@ const sections = [
   ['ebooks', 'Ebooks'],
 ] as const
 
-/** Webv2's code-owned manual, ported as written. CMS pages render through `CmsPage` instead. */
+/** The code-owned manual. CMS pages render through `CmsPage` instead. */
 export function ManualPage() {
   return (
     <div className="grid items-start lg:grid-cols-workspace lg:gap-12">

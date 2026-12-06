@@ -9,8 +9,7 @@ Read this when you operate the Argo CD development base in `k8s/dev/base/`:
 first activation, credentials, migrations, image updates, worker ownership or
 recovery.
 
-`k8s/dev/base/` is exclusively for the `homelab-talos-dev` cluster.
-**Never apply it to another Kubernetes context.** Production is deployed from a
+`k8s/dev/base/` is exclusively for the `homelab-talos-dev` cluster. Production is deployed from a
 private repository and is not affected by these manifests. To run and verify
 your own branch, use [Development environment](../develop/environment.md)
 instead.
@@ -74,25 +73,9 @@ roles, Secret bootstrap, provider keys and rotation.
 
 ## Activation and bootstrap
 
-1. Obtain approval for provisioning.
-2. Inventory the canonical hosts and confirm there are no competing Ingresses
-   or HTTPRoutes. A conflicting route can keep serving another workload even
-   when these resources are healthy.
-3. Make sure `k8s/dev/base/` is on `main`, configure development repository
-   access for the Argo CD Application, then start a **full** sync.
-4. Once the namespaces and operator-generated Secrets exist, run the bootstrap.
-   The initial sync can wait at the Oathkeeper wave until it supplies the
-   runtime Secrets.
-5. Once the migration Jobs and base workloads are Healthy, seed.
-
-```sh
-bash scripts/dev/bootstrap-gitops-secrets.sh
-# Wait for migration Jobs and base workloads to become Healthy, then:
-make dev-seed
-```
-
-After activation, run the live acceptance gates listed under
-[Verification](#verification).
+`scripts/dev/activate-base.sh --help` covers first activation and rebuilds:
+approval, the competing-route inventory, the full sync, bootstrap, seed and the
+live acceptance gates.
 
 ## Data safety
 
@@ -101,26 +84,18 @@ After activation, run the live acceptance gates listed under
   separate authorization.
 - Do not delete a test tenant's lifecycle marker or task Lease to bypass a
   teardown failure; the marker keeps it retryable.
-- Migration branch databases are retained on `dev down` and TTL cleanup.
-  Deleting one requires an exact-name inventory and explicit approval: the
-  `tadoku-<route>` name, a matching `dev-cli branch database route=<route>`
-  marker, owner `tadoku` or `tadoku_owner`, no active connections, and no live
-  API/worker route or lifecycle marker using it. Report every mismatch and leave
-  it alone. Never use a forced database drop.
+- Migration branch databases are retained on `dev down` and TTL cleanup;
+  `scripts/dev/branch-db --help` covers inventory and deletion.
 - Database or namespace deletion is never an implicit setup or cleanup step.
   Inspect the exact resources and obtain explicit approval for any destructive
   operation. Never run namespace-wide deletion.
-- Any future rebuild of the environment needs its own data-disposition
-  decision. A previous deletion approval is not permission to erase later data.
 
 ## Verification
 
-Offline checks; CI's `verify-dev-base.yaml` runs the harness but not
-kubeconform:
+CI's `verify-dev-base.yaml` runs the offline harness, and
+`verify-dev-base-static.yaml` validates the rendered base with kubeconform:
 
 ```sh
-kubectl --context homelab-talos-dev kustomize k8s/dev/base |
-  kubeconform -strict -summary -ignore-missing-schemas
 node k8s/dev/base/e2e.cjs /tmp/tadoku-base-evidence
 ```
 
@@ -133,12 +108,5 @@ in `.dev/acceptance.md`.
 
 ## Recovery
 
-| Symptom | Action |
-| --- | --- |
-| The initial sync waits at the Oathkeeper wave | Run the bootstrap script once the namespaces and operator Secrets exist. |
-| Consumers fail after operator credentials rotated | See [Development credentials](development-credentials.md). |
-| Resources are healthy but a host serves another workload | Look for competing Ingresses or HTTPRoutes on the canonical hosts. Branch ListenerSets and HTTPRoutes labelled `dev-cli.io/managed-by=dev-cli` in `tdk-dev-routing` are expected. |
-| Leaderboards are stale | Reads do not depend on the worker; see [Leaderboard freshness](../tadoku-api/jobs-operations.md#leaderboard-freshness-and-worker-health). |
-
-Do not restart shared services or delete databases as a troubleshooting
-shortcut, and do not delete old resources or data without explicit approval.
+`scripts/dev/base-doctor.sh --help` lists each symptom, the read-only check
+for it and the recovery action.

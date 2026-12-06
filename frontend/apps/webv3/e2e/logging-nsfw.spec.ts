@@ -10,7 +10,7 @@ async function createNsfwLog(page: Page) {
   return { id: await createLog(page), description }
 }
 
-/** The description is blurred and hidden from assistive technology until the reader reveals it, as in Webv2. */
+/** The description is blurred and hidden from assistive technology until the reader reveals it. */
 async function expectMasked(scope: Locator, description: string) {
   await expect(scope.getByRole('button', { name: 'Reveal NSFW description', exact: true })).toBeVisible()
   const text = scope.getByText(description, { exact: true })

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 )
 
@@ -18,6 +19,8 @@ func main() {
 	}
 }
 
+// run dispatches a command. Commands that measure nothing, such as run.sh's exec lock wrapper, may run the
+// checkout's own build.
 func run(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet("queryclimb", flag.ContinueOnError)
 	root := flags.String("root", ".", "repository to read; never modified except by explicit sqlc command")
@@ -32,8 +35,13 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-
 	command := flags.Arg(0)
+	if !map[string]bool{"exec": true, "inventory": true, "selfcheck": true, "sqlc": true, "dashboard": true}[command] {
+		if err := frozenBinary(rootPath); err != nil {
+			return err
+		}
+	}
+
 	lock, err := os.OpenFile("/tmp/tadoku-query-climb.lock", os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
 		return err
@@ -101,4 +109,67 @@ func output(value any) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	return enc.Encode(value)
+}
+
+var evidenceFlags = map[string]bool{
+	"cases": true, "output": true, "page-oracles": true, "aa-calibration": true, "baseline": true,
+	"candidate": true, "latency": true, "buffer-proof": true, "calibration": true, "state": true,
+	"input": true, "map": true, "metrics": true,
+}
+
+// parseFlags keeps evidence outside Git and the binary outside every measured checkout. evidenceFlags name the
+// cases, results and reports a command reads or writes; templates are databases.
+func parseFlags(flags *flag.FlagSet, args []string) error {
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	var errs []error
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "candidate-root" {
+			errs = append(errs, frozenBinary(f.Value.String()))
+		}
+		if evidenceFlags[f.Name] {
+			for _, path := range strings.Split(f.Value.String(), ",") {
+				errs = append(errs, outsideGit(path))
+			}
+		}
+	})
+	return errors.Join(errs...)
+}
+
+func outsideGit(path string) error {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	for dir := abs; ; dir = filepath.Dir(dir) {
+		if _, err := os.Lstat(filepath.Join(dir, ".git")); err == nil {
+			return fmt.Errorf(
+				"%s is inside the Git checkout %s; keep queryclimb cases, results and reports outside Git", path, dir)
+		}
+		if dir == filepath.Dir(dir) {
+			return nil
+		}
+	}
+}
+
+// frozenBinary refuses a binary inside the measured checkout or in the Bazel output it built.
+func frozenBinary(root string) error {
+	executable, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if executable, err = filepath.EvalSymlinks(executable); err != nil {
+		return err
+	}
+	for _, dir := range []string{root, filepath.Join(root, "bazel-out")} {
+		if dir, err = filepath.EvalSymlinks(dir); err != nil {
+			continue
+		}
+		if rel, err := filepath.Rel(dir, executable); err == nil && filepath.IsLocal(rel) {
+			return fmt.Errorf("%s was built from %s; run a queryclimb binary frozen outside the measured checkout",
+				executable, root)
+		}
+	}
+	return nil
 }

@@ -23,7 +23,7 @@ export function LogoutForm({ viewer }: { viewer: Viewer | undefined }) {
 export type SignedIn = Extract<Viewer, { status: 'signed-in' }>
 
 /**
- * The account's destinations, in Webv2's order: profile, admin for administrators, then account settings. Inside the
+ * The account's destinations, in order: profile, admin for administrators, then account settings. Inside the
  * admin, Home takes Admin's place.
  */
 export function useAccountLinks(viewer: SignedIn) {

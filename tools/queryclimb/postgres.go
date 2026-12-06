@@ -46,7 +46,7 @@ func connect(ctx context.Context, raw, database, role string) (*pgx.Conn, error)
 func initialize(ctx context.Context, root string, args []string) error {
 	flags := flag.NewFlagSet("init", flag.ContinueOnError)
 	database := flags.String("name", "qc_schema", "new database; existing databases are never replaced")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	admin, err := connect(ctx, localDSN, "postgres", "postgres")

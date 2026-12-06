@@ -245,7 +245,7 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await expect(page.getByRole('heading', { level: 1, name: 'Contest not found' })).toBeVisible()
 })
 
-test('registration after the deadline is refused as in Webv2', async ({ page, readerContext, adminContext }, testInfo) => {
+test('registration after the deadline is refused', async ({ page, readerContext, adminContext }, testInfo) => {
   test.skip(!reader.email || !admin.email, 'Set both development fixture identities')
   const closed = await createContest(adminContext, { contest_start: day(-7), contest_end: day(30), registration_end: day(-1) })
 

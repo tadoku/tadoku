@@ -130,7 +130,7 @@ test.beforeEach(() => {
   test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
 })
 
-test('`/contests` redirects permanently to the official contests, as in Webv2', async ({ page }) => {
+test('`/contests` redirects permanently to the official contests', async ({ page }) => {
   const response = await page.request.get('/contests', { maxRedirects: 0 })
   expect(response.status()).toBe(308)
   expect(new URL(response.headers().location, 'http://relative.invalid').pathname).toBe('/contests/official')
@@ -153,7 +153,7 @@ test('server-rendered official and community lists show the API contests and lin
     await expect(page.getByRole('navigation', { name: 'Contest collections' }).locator('[aria-current="page"]'))
       .toHaveText(name === 'official' ? 'Official' : 'Community')
     await expect(page.getByRole('link', { name: 'Contests', exact: true }).first()).toHaveAttribute('href', '/contests/official/1')
-    // Guests see no create action and no restrictions, as in Webv2; a row may still name its deadline.
+    // Guests see no create action and no restrictions; a row may still name its deadline.
     await expect(page.getByRole('link', { name: 'Create contest' })).toHaveCount(0)
     for (const meta of await contestRows(page).locator('p > span').allTextContents()) {
       expect(meta).toMatch(/^Registration closes \d+ \w+ \d{4}$/)
@@ -203,7 +203,7 @@ test('collection tabs, pages and the signed-out Joined and Organizing prompts wo
   await page.goto('/contests/joined/1')
   await expect(page.getByRole('heading', { level: 2, name: 'Sign in to see the contests you joined' })).toBeVisible()
 
-  // Organizing keeps Webv2's My contests address.
+  // Organizing keeps the legacy My contests address.
   await page.goto('/contests/my-contests/1')
   await expect(page.getByRole('heading', { level: 2, name: 'Sign in to see the contests you organize' })).toBeVisible()
   // The browser's address, which the link returns to, replaces the server's once the page hydrates.
@@ -227,7 +227,7 @@ test('an organizer pages through their own contests, unlisted ones included, and
   await expect(page.getByRole('heading', { level: 1, name: 'Contests' })).toBeVisible()
   await expectRows(page, mine)
   await expect(page.getByRole('link', { name: 'Create contest' })).toHaveAttribute('href', '/contests/new')
-  // Signed-in community and organizer lists name the restrictions, as Webv2 does.
+  // Signed-in community and organizer lists name the restrictions.
   const restricted = contestRows(page).filter({ has: page.getByRole('heading', { name: newest, exact: true }) })
   await expect(restricted.getByText('Japanese', { exact: true })).toBeVisible()
   await expect(restricted.getByText('Reading, Listening', { exact: true })).toBeVisible()

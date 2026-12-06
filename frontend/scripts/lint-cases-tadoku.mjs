@@ -39,6 +39,7 @@ export const tadokuCases = [
   ['apps/webv3/src/lib', 'fetch-satisfies', 'const request = fetch satisfies typeof fetch; export const read = () => request("/immersion/logs")', 'tadoku/no-raw-api-call'],
   ['apps/authv2/src/components', 'fetch-destructured', 'const { fetch: request } = window; export const read = () => request("/identity/session")', 'tadoku/no-raw-api-call'],
   ['apps/webv3/src/lib', 'js-fetch', 'export const read = () => fetch("/immersion/logs")', 'tadoku/no-raw-api-call', 'lint-acceptance.js'],
+  ['apps/styleguide', 'styleguide-fetch', 'export const read = () => fetch("/immersion/logs")', 'tadoku/no-raw-api-call', 'lint-acceptance.tsx'],
   ['apps/webv3/src/lib', 'own-fetch', 'export const read = (fetch: (path: string) => Promise<unknown>) => fetch("/x")', null],
   ['apps/webv3/src/lib', 'fetch-method', 'export const server = { fetch(request: Request) { return new Response(request.url) } }', null],
   ['apps/webv3/e2e', 'e2e-fetch', 'export const read = () => fetch("http://127.0.0.1/immersion/logs")', null, 'lint-acceptance.spec.ts'],

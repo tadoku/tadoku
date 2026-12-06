@@ -40,7 +40,7 @@ export const Route = createFileRoute('/_site/profile/$id/updates/{-$page}')({
   component: ProfileActivityPage,
 })
 
-/** The requested profile, page and day; a malformed page reads as the first. */
+/** The requested profile, page and day; the page is its segment's leading integer, or the first page. */
 function activityInput(params: { id: string; page?: string }, date: string | undefined) {
   if (!z.guid().safeParse(params.id).success) throw notFound()
   return { userId: params.id, page: pageNumber(params.page), date }

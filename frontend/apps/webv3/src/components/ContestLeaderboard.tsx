@@ -43,7 +43,7 @@ export function LatestLeaderboard({ page }: { page: number }) {
   )
 }
 
-/** The latest contest's board with two actions: join while registration is open, then log while it runs. */
+/** The latest contest's board, offering to join while registration is open. */
 function LatestBoard({ board, readAt, page }: { board: ContestBoard; readAt: number; page: number }) {
   const links = useLinks()
   const { contest } = board

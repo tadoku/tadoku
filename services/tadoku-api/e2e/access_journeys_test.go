@@ -295,29 +295,31 @@ func TestAccountDeletionEndsAccessJourney(t *testing.T) {
 	})
 }
 
+var moderationAuditFailureSteps = []step{
+	{
+		request: "ban_user_audit_unavailable",
+		as:      admin,
+		want:    http.StatusServiceUnavailable,
+	},
+	{
+		request: "role_unchanged",
+		as:      user,
+		want:    http.StatusOK,
+	},
+	{
+		request: "user_admitted",
+		as:      user,
+		want:    http.StatusOK,
+	},
+	{
+		verify: "audit_empty",
+	},
+}
+
 func TestModerationAuditFailureJourney(t *testing.T) {
 	afterReset := func(t *testing.T) { failInserts(t, "moderation_audit_log") }
 
-	runJourneyWithSetup(t, api, api.handler, "ModerationAuditFailure", afterReset, nil, []step{
-		{
-			request: "ban_user_audit_unavailable",
-			as:      admin,
-			want:    http.StatusServiceUnavailable,
-		},
-		{
-			request: "role_unchanged",
-			as:      user,
-			want:    http.StatusOK,
-		},
-		{
-			request: "user_admitted",
-			as:      user,
-			want:    http.StatusOK,
-		},
-		{
-			verify: "audit_empty",
-		},
-	})
+	runJourneyWithSetup(t, api, api.handler, "ModerationAuditFailure", afterReset, nil, moderationAuditFailureSteps)
 }
 
 func TestModerationBanWriteFailureJourney(t *testing.T) {

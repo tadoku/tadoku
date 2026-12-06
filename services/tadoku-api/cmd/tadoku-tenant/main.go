@@ -119,7 +119,7 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	pool, err := postgres.Open(ctx, postgresConfig.WithApplicationName("tadoku-tenant").URL().Reveal(), 1)
+	pool, err := postgres.Open(ctx, postgresConfig.WithApplicationName("tadoku-tenant").URL(), 1)
 	if err != nil {
 		return fmt.Errorf("open tenant postgres: %s", postgresConfig.Redact(err))
 	}

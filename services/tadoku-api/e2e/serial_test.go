@@ -6,18 +6,21 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v4"
 	"github.com/jackc/pgx/v5"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 var (
+	databaseResets    atomic.Int64
 	liveScenarios     atomic.Int64
 	parallelScenarios atomic.Int64
 	inFlight          atomic.Int64
@@ -49,6 +52,17 @@ func theWorld(t testing.TB, instant time.Time, fn func()) {
 		}()
 		fn()
 	})
+}
+
+func fixtureTime() time.Time { return fixtureInstant }
+
+// withJWTTime makes the JWT middleware verify tokens at now until t ends, for a test whose tokens are signed at
+// another time than the fixtures, and then restores the fixture instant runTests sets.
+func withJWTTime(t testing.TB, now func() time.Time) {
+	t.Helper()
+	serialtest.Require(t, "jwt.TimeFunc")
+	jwt.TimeFunc = now
+	t.Cleanup(func() { jwt.TimeFunc = fixtureTime })
 }
 
 // sharedRouter counts the requests the shared test router serves and, while a parallel scenario is live, refuses a
@@ -103,9 +117,103 @@ var parallelBaseline = sync.OnceValue(func() error {
 	return leftoverSharedState(ctx)
 })
 
+var migrationSchema []string
+
+// schemaObjects lists the public schema's functions with a hash of their bodies, triggers with their enabled state,
+// constraints and row security policies with a hash of their definitions, table columns with their type, nullability
+// and default, and each table's row security settings, in order, so a fault that adds, replaces, disables or drops
+// one of them shows up.
+func schemaObjects(ctx context.Context) ([]string, error) {
+	var objects []string
+	err := api.db.Pool.QueryRow(ctx, `select coalesce(array_agg(object order by object), '{}')
+		from (
+			select 'function ' || p.oid::regprocedure::text || ' ' || md5(p.prosrc) as object
+			from pg_proc p
+			where p.pronamespace = 'public'::regnamespace
+			union all
+			select 'trigger ' || t.tgname || ' on ' || t.tgrelid::regclass::text || ' enabled ' || t.tgenabled::text
+			from pg_trigger t
+			join pg_class c on c.oid = t.tgrelid
+			where not t.tgisinternal
+				and c.relnamespace = 'public'::regnamespace
+			union all
+			select 'constraint ' || c.conname || ' on ' || c.conrelid::regclass::text || ' '
+				|| md5(pg_get_constraintdef(c.oid))
+			from pg_constraint c
+			where c.connamespace = 'public'::regnamespace
+			union all
+			select 'policy ' || p.polname || ' on ' || p.polrelid::regclass::text || ' '
+				|| md5(coalesce(pg_get_expr(p.polqual, p.polrelid), '') || ' '
+					|| coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''))
+			from pg_policy p
+			join pg_class c on c.oid = p.polrelid
+			where c.relnamespace = 'public'::regnamespace
+			union all
+			select 'column ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod)
+				|| case
+					when a.attnotnull then ' not null'
+					else ''
+				end
+				|| coalesce(' default ' || pg_get_expr(d.adbin, d.adrelid), '')
+			from pg_attribute a
+			join pg_class c on c.oid = a.attrelid
+			left join pg_attrdef d on d.adrelid = a.attrelid
+				and d.adnum = a.attnum
+			where c.relnamespace = 'public'::regnamespace
+				and c.relkind in ('r', 'p')
+				and a.attnum > 0
+				and not a.attisdropped
+			union all
+			select 'table ' || c.relname || ' row security ' || c.relrowsecurity || ' forced ' || c.relforcerowsecurity
+			from pg_class c
+			where c.relnamespace = 'public'::regnamespace
+				and c.relkind in ('r', 'p')
+		) objects`).Scan(&objects)
+	if err != nil {
+		return nil, fmt.Errorf("read schema objects: %w", err)
+	}
+	return objects, nil
+}
+
+// leftoverFaults reports faults a test installed without removing them: schema objects that differ from the
+// migration baseline runTests records, and an unavailable Flipt fixture.
+func leftoverFaults(ctx context.Context) []error {
+	var faults []error
+	objects, err := schemaObjects(ctx)
+	if err != nil {
+		return []error{err}
+	}
+	var changes []string
+	if added := without(objects, migrationSchema); len(added) != 0 {
+		changes = append(changes, fmt.Sprintf("added %v", added))
+	}
+	if removed := without(migrationSchema, objects); len(removed) != 0 {
+		changes = append(changes, fmt.Sprintf("removed %v", removed))
+	}
+	if len(changes) != 0 {
+		faults = append(faults, fmt.Errorf(
+			"schema objects differ from the migration baseline: %s", strings.Join(changes, "; "),
+		))
+	}
+	if !flipt.Available() {
+		faults = append(faults, errors.New("the Flipt fixture is unavailable"))
+	}
+	return faults
+}
+
+func without(objects, baseline []string) []string {
+	var rest []string
+	for _, object := range objects {
+		if !slices.Contains(baseline, object) {
+			rest = append(rest, object)
+		}
+	}
+	return rest
+}
+
 // leftoverSharedState reports process-wide state a serial test changed without restoring it: shared reference
-// tables differing from their migration baseline, a missing production relationship baseline or an unavailable Flipt
-// fixture.
+// tables differing from their migration baseline, a missing production relationship baseline, or a fault
+// leftoverFaults reports.
 func leftoverSharedState(ctx context.Context) error {
 	var languages int
 	var baseline bool
@@ -152,12 +260,10 @@ func leftoverSharedState(ctx context.Context) error {
 	if !baseline {
 		leftovers = append(
 			leftovers,
-			errors.New("the production relationship baseline is missing; call resetRelationships after a reset"),
+			errors.New("the production relationship baseline is missing; reset PostgreSQL with resetDatabase"),
 		)
 	}
-	if !flipt.Available() {
-		leftovers = append(leftovers, errors.New("the Flipt fixture is unavailable"))
-	}
+	leftovers = append(leftovers, leftoverFaults(ctx)...)
 	if len(leftovers) != 0 {
 		return fmt.Errorf(
 			"a serial test left process-wide state behind for the parallel tests; "+
@@ -195,6 +301,64 @@ func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 			leave: func(t *testing.T) {
 				remove := "delete from permission_relationships where tenant = 'tadoku/prod'"
 				if _, err := api.db.Pool.Exec(t.Context(), remove); err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
+		{
+			name: "schema fault",
+			want: "schema objects differ from the migration baseline: added [function leftover_fault() ",
+			leave: func(t *testing.T) {
+				serialtest.Require(t, "a schema fault")
+				t.Cleanup(func() {
+					_, err := api.db.Pool.Exec(context.Background(), `drop trigger leftover_fault on languages;
+						drop function leftover_fault()`)
+					if err != nil {
+						t.Error(err)
+					}
+				})
+				_, err := api.db.Pool.Exec(t.Context(), `create function leftover_fault() returns trigger
+						language plpgsql as $$ begin return new; end; $$;
+					create trigger leftover_fault before insert on languages
+						for each row execute function leftover_fault()`)
+				if err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
+		{
+			name: "disabled trigger",
+			want: "added [trigger leaderboard_versions_logs on logs enabled D]; " +
+				"removed [trigger leaderboard_versions_logs on logs enabled O]",
+			leave: func(t *testing.T) {
+				serialtest.Require(t, "a schema fault")
+				t.Cleanup(func() {
+					enable := `alter table logs enable trigger leaderboard_versions_logs`
+					_, err := api.db.Pool.Exec(context.Background(), enable)
+					if err != nil {
+						t.Error(err)
+					}
+				})
+				_, err := api.db.Pool.Exec(t.Context(), `alter table logs disable trigger leaderboard_versions_logs`)
+				if err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
+		{
+			name: "column default",
+			want: "added [column languages.name character varying(100) not null " +
+				"default 'leftover'::character varying]",
+			leave: func(t *testing.T) {
+				serialtest.Require(t, "a schema fault")
+				t.Cleanup(func() {
+					restore := `alter table languages alter column name drop default`
+					if _, err := api.db.Pool.Exec(context.Background(), restore); err != nil {
+						t.Error(err)
+					}
+				})
+				fault := `alter table languages alter column name set default 'leftover'`
+				if _, err := api.db.Pool.Exec(t.Context(), fault); err != nil {
 					t.Fatal(err)
 				}
 			},
@@ -258,6 +422,11 @@ func (r *recordingT) Fatalf(format string, args ...any) {
 
 // observeWorld runs theWorld with a recorder and returns the failures it reported.
 func observeWorld(t *testing.T, fn func()) []string {
+	return observe(t, func(recorder testing.TB) { theWorld(recorder, fixtureInstant, fn) })
+}
+
+// observe runs fn with a recorder in place of t and returns the failures fn reported.
+func observe(t *testing.T, fn func(testing.TB)) []string {
 	recorder := &recordingT{TB: t}
 	func() {
 		defer func() {
@@ -265,9 +434,32 @@ func observeWorld(t *testing.T, fn func()) []string {
 				panic(recovered)
 			}
 		}()
-		theWorld(recorder, fixtureInstant, fn)
+		fn(recorder)
 	}()
 	return recorder.failures
+}
+
+func TestResetRefusesALiveScenario(t *testing.T) {
+	serialtest.Require(t, "the shared database reset")
+	liveScenarios.Add(1)
+	failures := observe(t, func(t testing.TB) { api.resetDatabase(t, t.Context(), nil) })
+	liveScenarios.Add(-1)
+	if len(failures) != 1 || !strings.Contains(failures[0], "a scenario never resets") {
+		t.Errorf("reset with a live scenario: failures %q, want the scenario refusal", failures)
+	}
+}
+
+func TestWithJWTTimeRestoresTheFixtureInstant(t *testing.T) {
+	serialtest.Require(t, "jwt.TimeFunc")
+	t.Run("signed now", func(t *testing.T) {
+		withJWTTime(t, time.Now)
+		if jwt.TimeFunc().Before(fixtureInstant.Add(time.Hour)) {
+			t.Errorf("jwt.TimeFunc() = %s, want the current time", jwt.TimeFunc())
+		}
+	})
+	if got := jwt.TimeFunc(); !got.Equal(fixtureInstant) {
+		t.Errorf("jwt.TimeFunc() after the test = %s, want the fixture instant %s", got, fixtureInstant)
+	}
 }
 
 func TestTheWorldRefusesUnsettledScopes(t *testing.T) {

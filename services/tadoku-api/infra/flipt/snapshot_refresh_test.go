@@ -13,10 +13,12 @@ import (
 	"time"
 
 	featureflags "github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	fliptsdk "go.flipt.io/flipt-client"
 )
 
 func TestClientClearsStaleAfterUnchangedSnapshotRecovers(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK client")
 	var mode atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
 		switch mode.Load() {
@@ -67,6 +69,7 @@ func TestClientClearsStaleAfterUnchangedSnapshotRecovers(t *testing.T) {
 }
 
 func TestClientConfirmsChangedSnapshotAfterRecovery(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK client")
 	var mode atomic.Int32
 	changedServed := make(chan struct{})
 	var changedOnce sync.Once
@@ -135,6 +138,7 @@ func TestClientConfirmsChangedSnapshotAfterRecovery(t *testing.T) {
 }
 
 func TestClientNeverReportsMissingFlagsFromTheStartupFallbackEngine(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK client")
 	rejected := strings.Replace(booleanSnapshot(nil), `"rollouts": []`, `"rollouts": {}`, 1)
 	var served atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
@@ -172,6 +176,7 @@ func TestClientNeverReportsMissingFlagsFromTheStartupFallbackEngine(t *testing.T
 }
 
 func TestClientNeverInstallsAFailedStartAfterARejectedUpdate(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK client")
 	rejected := strings.Replace(booleanSnapshot(nil), `"rollouts": []`, `"rollouts": {}`, 1)
 	enabled := strings.Replace(booleanSnapshot(nil), `"enabled": false`, `"enabled": true`, 1)
 	const (
@@ -291,6 +296,7 @@ func TestClientKeepsItsDecisionWhenAnUpdateFailsValidation(t *testing.T) {
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			serialtest.Require(t, "a real Flipt SDK client")
 			var replaced atomic.Bool
 			var replacements atomic.Int32
 			server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
@@ -351,6 +357,7 @@ func TestClientKeepsItsDecisionWhenAnUpdateFailsValidation(t *testing.T) {
 }
 
 func TestClientMarksItsDecisionStaleWhenTheEngineRejectsAnUpdate(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK client")
 	enabled := strings.Replace(booleanSnapshot(nil), `"enabled": false`, `"enabled": true`, 1)
 	rejected := strings.Replace(booleanSnapshot(nil), `"rollouts": []`, `"rollouts": {}`, 1)
 	var replaced atomic.Bool

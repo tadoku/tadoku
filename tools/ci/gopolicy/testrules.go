@@ -44,6 +44,7 @@ func testRules(s *source) {
 			)
 		}
 	}
+	fliptAliases(s)
 	for _, decl := range s.file.Decls {
 		function, ok := decl.(*ast.FuncDecl)
 		if !ok || function.Body == nil {
@@ -64,6 +65,10 @@ func testRules(s *source) {
 		}
 		scenarioParallel(s, function)
 		serialMutations(s, function)
+		reported := bubbles(s, function, e2e)
+		if e2e {
+			harnessRules(s, function, reported)
+		}
 		for _, statement := range function.Body.List {
 			if deferred, ok := statement.(*ast.DeferStmt); ok && isSelectorNamed(deferred.Call.Fun, "Close") &&
 				!iterationScoped[lastName(deferred.Call.Fun.(*ast.SelectorExpr).X)] && takesTesting(s, function) {

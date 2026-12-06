@@ -126,7 +126,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 	startupCtx, cancelStartup := context.WithTimeout(ctx, cfg.DialTimeout)
 	pool, err := postgres.Open(
 		startupCtx,
-		cfg.Postgres.WithApplicationName("tadoku-worker").URL().Reveal(),
+		cfg.Postgres.WithApplicationName("tadoku-worker").URL(),
 		cfg.PostgresMaxConnections,
 	)
 	cancelStartup()

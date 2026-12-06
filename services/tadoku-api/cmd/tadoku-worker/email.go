@@ -29,7 +29,7 @@ func (cfg emailConfig) sender() (email.Sender, error) {
 		return nil, nil
 	}
 	return smtpinfra.New(smtpinfra.Config{
-		Address: cfg.Address, Username: cfg.Username, Password: cfg.Password.Reveal(), Sender: cfg.Sender,
+		Address: cfg.Address, Username: cfg.Username, Password: cfg.Password, Sender: cfg.Sender,
 		SourceARN: cfg.SourceARN, FromARN: cfg.FromARN, ReturnPathARN: cfg.ReturnPathARN, Timeout: cfg.Timeout,
 	})
 }

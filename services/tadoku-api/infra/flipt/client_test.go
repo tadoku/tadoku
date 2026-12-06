@@ -13,6 +13,7 @@ import (
 	"time"
 
 	featureflags "github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	fliptsdk "go.flipt.io/flipt-client"
 )
 
@@ -118,6 +119,7 @@ func TestClientHonorsCancellationWithoutCallingSDK(t *testing.T) {
 }
 
 func TestNewUsesFallbackWhenFliptIsEmptyOrUnavailable(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK client")
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		if request.URL.Path != "/internal/v1/evaluation/snapshot/namespace/default" {
 			t.Errorf(
@@ -170,6 +172,7 @@ func TestNewUsesFallbackWhenFliptIsEmptyOrUnavailable(t *testing.T) {
 }
 
 func TestNewDoesNotMarkMalformedSnapshotAsFresh(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK client")
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
 		response.WriteHeader(http.StatusOK)
 		_, _ = response.Write([]byte(`{"version":`))
@@ -202,6 +205,7 @@ func TestNewDoesNotMarkMalformedSnapshotAsFresh(t *testing.T) {
 }
 
 func TestNewDoesNotMarkSemanticallyInvalidSnapshotAsFresh(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK client")
 	invalidSnapshot := strings.Replace(booleanSnapshot(nil), `"rollouts": []`, `"rollouts": {}`, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
 		response.WriteHeader(http.StatusOK)
@@ -336,6 +340,7 @@ func waitFor(t *testing.T, timeout, tick time.Duration, condition func() bool) {
 
 func newSnapshotClient(t *testing.T, snapshot string) *Client {
 	t.Helper()
+	serialtest.Require(t, "a real Flipt SDK client")
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
 		response.Header().Set("ETag", `"fixture"`)
 		_, _ = response.Write([]byte(snapshot))
@@ -455,6 +460,7 @@ func TestCloseReleasesSDK(t *testing.T) {
 }
 
 func TestSDKUsesMappedTenantNamespaceAndTestEnvironment(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK client")
 	const namespace = "e2e_flipt-0123abcd"
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		if request.URL.Path != "/internal/v1/evaluation/snapshot/namespace/"+namespace ||

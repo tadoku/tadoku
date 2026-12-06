@@ -28,17 +28,8 @@ func TestEmailWorkerReconciliation(t *testing.T) {
 			api.reset(t, "")
 			fixture := emailSMTPServer(t, false)
 			synctest.Test(t, func(t *testing.T) {
-				ownerPool, err := pgxpool.NewWithConfig(t.Context(), api.db.Pool.Config())
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer ownerPool.Close()
-
-				pool, err := pgxpool.NewWithConfig(t.Context(), api.db.AppPool.Config())
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer pool.Close()
+				ownerPool := bubbleOwnerPool(t)
+				pool := bubbleAppPool(t, nil)
 
 				var sender email.Sender
 				if enabled {
@@ -380,20 +371,9 @@ func (*emailClaimPause) TraceBatchEnd(context.Context, *pgx.Conn, pgx.TraceBatch
 func TestEmailWorkerStartupAndDailyRetention(t *testing.T) {
 	api.reset(t, "")
 	synctest.Test(t, func(t *testing.T) {
-		ownerPool, err := pgxpool.NewWithConfig(t.Context(), api.db.Pool.Config())
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer ownerPool.Close()
-
+		ownerPool := bubbleOwnerPool(t)
 		pause := &emailClaimPause{started: make(chan struct{}), resume: make(chan struct{})}
-		config := api.db.AppPool.Config()
-		config.ConnConfig.Tracer = pause
-		pool, err := pgxpool.NewWithConfig(t.Context(), config)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer pool.Close()
+		pool := bubbleAppPool(t, pause)
 
 		ctx := tenant.WithKey(t.Context(), tenant.Production())
 		service := email.NewService(email.NewRepository(pool), nil, emailRendering)

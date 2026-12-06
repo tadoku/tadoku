@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Usage: scripts/update-e2e-goldens.sh [bazel test flags, such as --test_filter=TestCreateContest]
 #
-# Rewrites existing Tadoku API E2E goldens (services/tadoku-api/e2e/testdata/**/golden.http) from actual
-# responses, uncached. Only goldens whose case expects the returned status are rewritten. Start the test
-# services first, as for any Tadoku API test: eval "$(tools/test-services.sh up)".
+# Rewrites Tadoku API E2E goldens (services/tadoku-api/e2e/testdata/**/golden.http and journey verify.json)
+# from actual results, uncached, and records a missing one for a case or journey step its table declares. Only
+# goldens whose case expects the returned status are written. Start the test services first, as for any Tadoku
+# API test: eval "$(tools/test-services.sh up)".
 set -euo pipefail
 
 if [[ ${1:-} == -h || ${1:-} == --help ]]; then

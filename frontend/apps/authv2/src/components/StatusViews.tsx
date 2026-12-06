@@ -6,7 +6,7 @@ export function Unavailable() {
   return (
     <CardPage
       title="We can’t reach your account right now"
-      lead="Tadoku’s account service didn’t answer. Your account is safe; try again in a moment."
+      lead="The account service didn’t respond."
     >
       <a className={buttonClassName({ fullWidth: true })} href={location}>Try again</a>
     </CardPage>
@@ -27,7 +27,7 @@ export function Deleted() {
   return (
     <CardPage title="Your account is deleted" lead="You’ve been logged out, and you can’t log in to this account again.">
       <div className="grid gap-4 *:m-0 *:leading-170 mb-7">
-        <p>We’re removing its data now; this finishes shortly.</p>
+        <p>Its data will be removed shortly.</p>
         <p>We’ve sent a notice to your old email address.</p>
       </div>
       <a className={buttonClassName({ variant: 'outline', fullWidth: true })} href={webUrl}>Go to Tadoku</a>

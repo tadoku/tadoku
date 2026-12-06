@@ -9,6 +9,9 @@ sidebar_position: 3
 Read this when you change the production canary or read its result. The
 workflow's header names its account, secrets and switch.
 
+The canary checks `https://tadoku.app`, the workflow's `WEBV3_BASE_URL`. A
+dispatch can still check `https://next.tadoku.app` through its `host` input.
+
 ## No writes
 
 The journey refuses every request that is not a read, except the login POST,
@@ -29,7 +32,7 @@ write run never reaches the alert gauges or Notify.
 Dispatch it from `main` with the host to check:
 
 ```sh
-gh workflow run webv3-production-canary.yaml --ref main -f journey=write -f host=https://next.tadoku.app
+gh workflow run webv3-production-canary.yaml --ref main -f journey=write -f host=https://tadoku.app
 ```
 
 The workflow keeps one pending run, so a scheduled run that queues behind a

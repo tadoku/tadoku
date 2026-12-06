@@ -42,7 +42,7 @@ case "$method $path" in
       status=200 body=$(jq -nc --arg id "${id:-guest}" '{identity: {id: $id}}')
     else status=401 body=''; fi ;;
   "GET "*/identity/session)
-    status=200 body=$(jq -nc --arg id "$id" '{account: (if $id == "" then null else {id: $id, email: "secret@example.test"} end), recentLogin: false}')
+    status=200 body=$(jq -nc --arg id "$id" '{account: (if $id == "" then null else {id: $id, email: "secret@example.test"} end), recent_login: false}')
     ! broken session-5xx || status=500
     [[ -z $id ]] || ! broken unreadable-session || body='<html>not JSON</html>'
     [[ -z $id ]] || ! broken empty-session || body=''

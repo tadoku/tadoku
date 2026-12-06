@@ -220,14 +220,21 @@ echo 0 >"$STUB/watch-status"
 check "canary --execute watches the run its dispatch created" prints 'Canary run 3 passed' "$tool" canary --execute
 check "canary --execute checks main's canary host, not the dispatch default" \
   grep -qx "gh workflow run webv3-production-canary.yaml -R tadoku/tadoku --ref main -f host=${site[next]}" "$STUB/calls"
+# The real workflow: its WEBV3_BASE_URL must parse, and equal the host input's default.
+cp "$root/.github/workflows/webv3-production-canary.yaml" "$STUB/main-workflow"
+default=$(sed -nE 's|^ +default: (https://\S+)$|\1|p' "$STUB/main-workflow")
+check "canary --execute parses the real workflow's WEBV3_BASE_URL" prints 'passed' "$tool" canary --execute
+check "the dispatched host is the default" grep -Fqx \
+  "gh workflow run webv3-production-canary.yaml -R tadoku/tadoku --ref main -f host=${default:-none}" "$STUB/calls"
+main_canary "${site[next]}"
 echo 1 >"$STUB/watch-status"
-check "canary --execute fails with a red run" says 'Canary run 4 failed' "$tool" canary --execute
+check "canary --execute fails with a red run" says 'Canary run 5 failed' "$tool" canary --execute
 echo 0 >"$STUB/watch-status"
 journey skipped
 check "canary --execute fails when the journey did not run" says 'journey did not pass' "$tool" canary --execute
 touch "$STUB/no-run-url"
 check "canary --execute refuses to guess the run when gh returns no URL" says 'no run URL' "$tool" canary --execute
-check "each --execute dispatched once" test "$(dispatched)" = 4
+check "each --execute dispatched once" test "$(dispatched)" = 5
 
 check "status refuses a kube context that is not production" says 'kube context staging is not production' "$(tree context "${site[webv2]}")" status
 touch "$STUB/namespace-tdk-prod-frontend-webv3"

@@ -370,7 +370,8 @@ func TestUserRenameJourney(t *testing.T) {
 			want:    http.StatusNoContent,
 		},
 		{
-			// Reader One's token, issued before the rename, still carries the old name.
+			// Test safety: Reader One's token, issued before the rename, still carries the old name, which must not
+			// overwrite the new one.
 			request: "stale_session_log",
 			as:      user,
 			want:    http.StatusOK,

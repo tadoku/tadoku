@@ -43,5 +43,10 @@ func (s *Service) RecordCompletedDeletion(ctx postgres.TxContext, userID uuid.UU
 	if err := s.repository.ForgetRenamedDisplayNames(ctx, userID); err != nil {
 		return err
 	}
-	return s.Record(ctx, Event{ActorID: userID, Subject: &userID, Action: "complete_account_deletion", Metadata: metadata})
+	return s.Record(ctx, Event{
+		ActorID:  userID,
+		Subject:  &userID,
+		Action:   "complete_account_deletion",
+		Metadata: metadata,
+	})
 }

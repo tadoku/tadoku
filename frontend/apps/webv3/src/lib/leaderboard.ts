@@ -107,7 +107,7 @@ export const contestBoardQuery = (contestId: string) => queryOptions({
   retry: false,
 })
 
-/** The leading integer of a page or year path segment, as legacy URLs read it, or `fallback`. A page path such as `2/extra` reads as 2. */
+/** The leading integer of a page or year path segment, or `fallback`, so legacy page and year URLs keep working. A page path such as `2/extra` reads as 2. */
 export function pathNumber(segment: string | undefined, fallback: number) {
   const value = Number.parseInt(segment ?? '', 10)
   return Number.isSafeInteger(value) ? value : fallback

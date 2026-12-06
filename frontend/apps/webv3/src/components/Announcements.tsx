@@ -5,7 +5,7 @@ import { XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { lazy, Suspense, useState } from 'react'
 import { announcementsQuery, learnMoreHref } from '../lib/content'
 
-// The legacy key, so dismissals made before the host switch carry over.
+// The legacy key, so dismissals already saved on the same host carry over.
 const storageKey = 'dismissed_announcements'
 
 // Blocked or unreadable storage reads as nothing dismissed; the next dismissal tells the visitor if it can't be kept.

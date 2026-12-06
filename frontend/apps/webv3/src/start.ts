@@ -56,7 +56,7 @@ const privateResponses = createMiddleware().server(async ({ next }) => {
   return result
 })
 
-/** Answers a path with a trailing slash with 308 to it without, as legacy URLs did, before the router's 307 does the same. */
+/** Answers a path with a trailing slash with 308 to it without, keeping the legacy permanent redirect, before the router's 307 does the same. */
 const trailingSlash = createMiddleware().server(({ next }) => {
   const url = new URL(getRequest().url)
   if (url.pathname === '/' || !url.pathname.endsWith('/')) return next()

@@ -14,7 +14,7 @@ import { publicReadRequest } from './session.server'
 
 const namespace = 'tadoku'
 
-// Page HTML is sanitized with DOMPurify's defaults before rendering.
+// Page HTML is sanitized with DOMPurify's defaults before rendering, as legacy pages were, so existing CMS HTML renders unchanged.
 const purify = createDOMPurify(new JSDOM('').window)
 
 /**

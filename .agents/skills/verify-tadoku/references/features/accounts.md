@@ -91,6 +91,6 @@ menu, logout and SSR viewer isolation. Live, start from
 sign in through the sibling account host and confirm the exact return, then log
 out and confirm `GET /identity/session` on the branch API returns no account for
 the old cookie. Keep traces, videos and storage dumps off for authenticated
-runs. Production login returns and logout also need `next.tadoku.app` and
+runs. Production login returns and logout also need `tadoku.app` and
 `<route>.next.preview.tadoku.app` on the identity API's app host allowlist and in
 authv2's continuation check.

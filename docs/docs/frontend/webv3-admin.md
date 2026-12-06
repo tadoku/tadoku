@@ -10,9 +10,8 @@ Read this when you change a Webv3 page under `/admin`, the admin frame or the
 admin access check.
 
 Webv3 serves Tadoku's administration pages at `/admin` on its own host. Its
-account menu opens them, and Webv2's Admin link points at `/admin` on Webv3's
-host. `admin.tadoku.app` is a permanent redirect to `next.tadoku.app/admin`
-that keeps the path. `/admin/posts`, `/admin/pages` and `/admin/announcements`
+account menu opens them. `admin.tadoku.app` is a permanent redirect to
+`tadoku.app/admin` that keeps the path. `/admin/posts`, `/admin/pages` and `/admin/announcements`
 redirect to the default namespace, `tadoku`.
 
 ## Access

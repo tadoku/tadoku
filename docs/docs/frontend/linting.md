@@ -34,8 +34,7 @@ collects it. When something the user did fails or doesn't stick, tell them in
 plain words what happened and what it means for them, without error codes or
 jargon. A failure the page shows as unavailable belongs in the state the page
 renders. A failure that only loses part of an action, such as blocked browser
-storage, gets a warning toast: Paper's `useToast` in Paper applications, or
-`react-toastify` in webv2. A read of a stored preference may fall back to its
+storage, gets a warning toast: Paper's `useToast`. A read of a stored preference may fall back to its
 default when the write that stores it tells the user. Otherwise rethrow, or let
 the error reach a caller that handles it.
 `tadoku-lint` rejects any directive that disables this rule.

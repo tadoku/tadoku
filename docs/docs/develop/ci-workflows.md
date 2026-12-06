@@ -63,7 +63,6 @@ comparison. `bazel-performance` artifacts retain build profiles, build-event JSO
 | `verify-config-contract.yaml` | Every PR | Runs the [production config contract](#production-config-contract) self-check and checker |
 | `verify-file-sizes.yaml` | Every PR | Runs `./tools/ci/check_file_sizes.sh`, which fails when a handwritten text file is over 20,000 bytes |
 | `verify-http-error-mapping.yaml` | Every PR | Rejects literal 5xx responses in `services/tadoku-api/transport/http/`; `services/tadoku-api/transport/http/errors.go` maps errors to statuses |
-| `build-frontend-webv2.yaml` | Pushes touching webv2, `ui`, the API client or the lockfile, monthly, and manual dispatch | Tests and builds webv2; its publish job fails, because `publish-image.sh` no longer builds webv2 |
 | `build-frontend-paper-styleguide.yaml` | PRs and `main` pushes touching Paper | Paper boundaries, `paper-ui` and `paper-styleguide` lint, typecheck, test and build, package checks, image smoke test; publishes from `main` |
 | `build-frontend-authv2.yaml` | PRs and main pushes touching authv2, Paper or the API client | Node 22 typecheck, lint, boundaries and container build; main publishes commit, `latest` and `prod`; CI does not run its Playwright suite |
 | `build-frontend-webv3.yaml` | PRs and `main` pushes touching an input of the Webv3 image or its release gate | Node 22 lint, typecheck, boundaries, standalone container and synthetic read-only browser journeys; from `main`, publishes the commit tag and `latest`, then tags `prod` only after the [release gate](./webv3-release-gate.md) passes on that digest |
@@ -88,7 +87,7 @@ than at a copy of the value. Renaming an item breaks the deployed manifests
 until they are updated to match.
 
 The production manifests live outside this repository and are not checked here:
-the Webv3 and Webv2 Deployments' environment values and probes, the HTTPRoute
+the Webv3 Deployment's environment values and probes, the HTTPRoute
 hostnames, the Tadoku API's `API_IDENTITY_COOKIE_DOMAIN` (production relies on
 its default) and the production Flipt flag and segment state. Webv3's optional
 runtime `NODE_EXTRA_CA_CERTS` is read by Node itself and is not in the contract.

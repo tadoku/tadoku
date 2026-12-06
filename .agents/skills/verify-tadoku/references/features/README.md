@@ -1,6 +1,6 @@
 # Tadoku feature map
 
-Webv3 (the `next.` host) replaces the legacy `webv2` main site, `authv2` hosts
+Webv3 serves the main site, `authv2` hosts
 accounts and Webv3's `/admin` manages content and moderation. Read only the
 area your task affects, after [the verification skill](../../SKILL.md). These are
 development journeys, not deployment metadata or a record of passed checks.
@@ -19,7 +19,9 @@ use production `tadoku.app` for these checks.
 ## Fixtures and test boundaries
 
 “Main”, “Webv3” and “account” host mean `tadoku.dev.lab`, `next.tadoku.dev.lab`
-and `account.tadoku.dev.lab`. Use the Dev Reader and Dev Admin
+and `account.tadoku.dev.lab`. The main and Webv3 hosts serve the same base
+Webv3; branch links use the Webv3 host, because a branch's bare host serves
+only `/api/internal`. Use the Dev Reader and Dev Admin
 [fixture accounts](../../../../../docs/docs/develop/development-data.md#seed-data);
 their `@tadoku.app` email strings are **not** test destination hosts. Don't
 change their credentials, profile or roles for an unrelated test. Read actual

@@ -37,16 +37,27 @@ check "--help names the approval" help_names_approval
 check "without --approved-by it refuses" says 'needs --approved-by' bootstrap
 check "an empty --approved-by refuses" says 'needs --approved-by' bootstrap --approved-by ''
 check "a refused bootstrap writes nothing" test "$(writes)" = 0
-# The bootstrap writes no file: generated keys go only into Secrets (the stand-in's $STUB). isolated ro|rw <args> runs it
-# with its working directory, HOME and TMPDIR in a fresh directory, read-only (a write fails the run, even one deleted
-# later) or writable (a write the script tolerates stays behind), and fails if that directory or the checkout changed.
+# The bootstrap writes no file and prints no key: generated keys go only into Secrets (the stand-in's $STUB).
+# isolated ro|rw <args> runs a copy of the script from a fixture laid out like a checkout, with an existing
+# .dev/local/x.key, and its working directory, HOME and TMPDIR inside the fixture. ro makes the whole fixture
+# read-only, so any write there fails the run, even one deleted later; rw keeps it writable, so a write the script
+# tolerates stays behind. Either way the fixture's paths and file hashes must not change. Output goes to $STUB/output.
+snapshot() { find "$1" | sort; find "$1" -type f -exec sha256sum {} + | sort; }
 isolated() {
   local dir before after
-  dir=$(mktemp -d -p "$STUB") && mkdir "$dir/work" "$dir/home" "$dir/tmp"
+  dir=$(mktemp -d -p "$STUB")
+  mkdir -p "$dir/work" "$dir/home" "$dir/tmp" "$dir/repo/scripts/dev" "$dir/repo/.dev/local"
+  cp "$root/scripts/dev/bootstrap-gitops-secrets.sh" "$dir/repo/scripts/dev/"
+  echo existing >"$dir/repo/.dev/local/x.key"
   [[ $1 == rw ]] || chmod -R a-w "$dir"
-  before=$(find "$dir"; git -C "$root" status --porcelain --ignored --untracked-files=all)
-  (cd "$dir/work" && HOME=$dir/home TMPDIR=$dir/tmp bootstrap "${@:2}") || return 1
-  after=$(find "$dir"; git -C "$root" status --porcelain --ignored --untracked-files=all)
+  before=$(snapshot "$dir")
+  if ! (cd "$dir/work" && HOME=$dir/home TMPDIR=$dir/tmp bash "$dir/repo/scripts/dev/bootstrap-gitops-secrets.sh" \
+    "${@:2}") >"$STUB/output" 2>&1; then
+    cat "$STUB/output"
+    return 1
+  fi
+  cat "$STUB/output"
+  after=$(snapshot "$dir")
   [[ $before == "$after" ]] || { echo "the bootstrap wrote files:"; diff <(echo "$before") <(echo "$after"); return 1; }
 }
 preview() { local out; out=$(isolated "$1" --approved-by alice) && [[ $out == *"Dry run"* ]] && test "$(writes)" = 0; }
@@ -55,6 +66,14 @@ check "with approval but without --execute it writes no file" preview rw
 check "bootstrap with approval and --execute writes no file" isolated rw --approved-by alice --execute
 rm -rf "$STUB/secrets/tdk-dev-tadoku-api" "$STUB/secrets/tdk-dev-oathkeeper"
 check "bootstrap with approval and --execute, read-only" isolated ro --approved-by alice --execute
+prints_no_key() {
+  local key
+  for key in "$(jq -r '.data.token | @base64d' "$STUB/secrets/tdk-dev-oathkeeper/dev-oathkeeper-authz.json")" \
+    "$(jq -r '.data["jwks.json"] | @base64d | fromjson | .keys[0].d' "$STUB/secrets/tdk-dev-oathkeeper/dev-oathkeeper-jwks.json")"; do
+    [[ ${#key} -ge 32 ]] && ! grep -qF -- "$key" "$STUB/output" || return 1
+  done
+}
+check "its output holds none of the keys it generated" prints_no_key
 annotated() {
   local n=0 file
   for file in "$STUB"/secrets/tdk-dev-tadoku-api/*.json "$STUB"/secrets/tdk-dev-oathkeeper/*.json; do

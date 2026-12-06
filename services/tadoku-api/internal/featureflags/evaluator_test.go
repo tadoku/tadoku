@@ -140,13 +140,14 @@ func TestEvaluatorPreservesNamedTargetingAndStickyEntity(t *testing.T) {
 
 func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
 	tests := []struct {
-		name       string
-		provider   BooleanProvider
-		ctx        func() context.Context
-		actor      identity.Actor
-		flag       BooleanFlag
-		wantReason EvaluationReason
-		wantError  bool
+		name         string
+		provider     BooleanProvider
+		ctx          func() context.Context
+		actor        identity.Actor
+		flag         BooleanFlag
+		wantReason   EvaluationReason
+		wantError    bool
+		asksProvider bool
 	}{
 		{
 			name:       "anonymous cold start",
@@ -164,39 +165,43 @@ func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
 			wantError:  true,
 		},
 		{
-			name:       "empty provider missing flag",
-			provider:   &fakeProvider{err: ErrFlagNotFound},
-			ctx:        context.Background,
-			actor:      identity.Account(uuid.New()),
-			flag:       syntheticFlag,
-			wantReason: EvaluationReasonNotFound,
+			name:         "empty provider missing flag",
+			provider:     &fakeProvider{err: ErrFlagNotFound},
+			ctx:          context.Background,
+			actor:        identity.Account(uuid.New()),
+			flag:         syntheticFlag,
+			wantReason:   EvaluationReasonNotFound,
+			asksProvider: true,
 		},
 		{
-			name:       "malformed provider response",
-			provider:   &fakeProvider{err: ErrInvalidResponse},
-			ctx:        context.Background,
-			actor:      identity.Account(uuid.New()),
-			flag:       syntheticFlag,
-			wantReason: EvaluationReasonInvalidResponse,
-			wantError:  true,
+			name:         "malformed provider response",
+			provider:     &fakeProvider{err: ErrInvalidResponse},
+			ctx:          context.Background,
+			actor:        identity.Account(uuid.New()),
+			flag:         syntheticFlag,
+			wantReason:   EvaluationReasonInvalidResponse,
+			wantError:    true,
+			asksProvider: true,
 		},
 		{
-			name:       "provider outage",
-			provider:   &fakeProvider{err: errors.New("connection refused")},
-			ctx:        context.Background,
-			actor:      identity.Account(uuid.New()),
-			flag:       syntheticFlag,
-			wantReason: EvaluationReasonProviderError,
-			wantError:  true,
+			name:         "provider outage",
+			provider:     &fakeProvider{err: errors.New("connection refused")},
+			ctx:          context.Background,
+			actor:        identity.Account(uuid.New()),
+			flag:         syntheticFlag,
+			wantReason:   EvaluationReasonProviderError,
+			wantError:    true,
+			asksProvider: true,
 		},
 		{
-			name:       "provider deadline",
-			provider:   &fakeProvider{err: context.DeadlineExceeded},
-			ctx:        context.Background,
-			actor:      identity.Account(uuid.New()),
-			flag:       syntheticFlag,
-			wantReason: EvaluationReasonCanceled,
-			wantError:  true,
+			name:         "provider deadline",
+			provider:     &fakeProvider{err: context.DeadlineExceeded},
+			ctx:          context.Background,
+			actor:        identity.Account(uuid.New()),
+			flag:         syntheticFlag,
+			wantReason:   EvaluationReasonCanceled,
+			wantError:    true,
+			asksProvider: true,
 		},
 		{
 			name:       "unknown flag",
@@ -246,6 +251,9 @@ func TestEvaluatorUsesRegistryDefaultForUnsafeStates(t *testing.T) {
 			}
 			if observer.observations[0].Err != tt.wantError {
 				t.Errorf("observer.observations[0].Err = %v, want %v", observer.observations[0].Err, tt.wantError)
+			}
+			if fake, ok := tt.provider.(*fakeProvider); ok && (len(fake.requests) > 0) != tt.asksProvider {
+				t.Errorf("len(fake.requests) = %d, want requests %v", len(fake.requests), tt.asksProvider)
 			}
 		})
 	}

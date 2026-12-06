@@ -717,7 +717,7 @@ export type ProfileDisplayNameUpdateRequest = {
      */
     display_name: string;
     /**
-     * Why the name is changed, kept in the audit log. Surrounding whitespace is trimmed; a blank reason records none.
+     * Why the name is changed, kept in the audit log after the user's account is deleted. Surrounding whitespace is trimmed; a blank reason records none. Do not include the old or new display name.
      */
     reason?: string;
 };

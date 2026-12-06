@@ -1657,7 +1657,7 @@ type ProfileDisplayNameUpdateRequest struct {
 	// DisplayName The new name. Surrounding whitespace is trimmed, and the rest must have 2 to 32 characters with a visible one and no NUL character, as for a name the user sets.
 	DisplayName string `json:"display_name"`
 
-	// Reason Why the name is changed, kept in the audit log. Surrounding whitespace is trimmed; a blank reason records none.
+	// Reason Why the name is changed, kept in the audit log after the user's account is deleted. Surrounding whitespace is trimmed; a blank reason records none. Do not include the old or new display name.
 	Reason *string `json:"reason,omitempty"`
 }
 

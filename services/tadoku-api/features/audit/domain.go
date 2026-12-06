@@ -72,7 +72,7 @@ type Rename struct {
 	To   string
 }
 
-// RenameEvent records that actorID changed subject's display name. ForgetRenamedDisplayNames removes the names it
+// RenameEvent records that actorID changed subject's display name. RecordCompletedDeletion erases the names it
 // stores once subject's account is deleted.
 func RenameEvent(actorID, subject uuid.UUID, rename Rename, reason string) Event {
 	return Event{

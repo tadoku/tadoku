@@ -90,7 +90,7 @@ function RenameDialog({ user }: { user: AdminUser }) {
             {field => <field.Input label="New display name" autoComplete="off" required disabled={pending} />}
           </form.AppField>
           <form.AppField name="reason" validators={{ onSubmit: ({ value }) => optionalReasonProblem(value) }}>
-            {field => <field.TextArea label="Reason" hint="Optional. The audit log keeps it with the old and new name." rows={3} disabled={pending} />}
+            {field => <field.TextArea label="Reason" hint="Optional. The audit log keeps it even after the account is deleted, so don’t repeat the name here." rows={3} disabled={pending} />}
           </form.AppField>
           {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
         </form.Form>
@@ -102,7 +102,8 @@ function RenameDialog({ user }: { user: AdminUser }) {
 /** The account's ID, with an action that copies it; its "Copied" lasts until the action loses focus. */
 export function IdRow({ id }: { id: string }) {
   const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
-  const copyId = () => navigator.clipboard.writeText(id).then(() => setCopy('copied'), () => setCopy('failed'))
+  // Without a clipboard (an insecure page) writeText isn't there to call, so the call itself sits in the promise.
+  const copyId = () => Promise.resolve().then(() => navigator.clipboard.writeText(id)).then(() => setCopy('copied'), () => setCopy('failed'))
 
   return (
     <InspectorRow

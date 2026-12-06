@@ -136,7 +136,7 @@ func (s *Service) scoreContest(ctx context.Context, input scoringInput, contestI
 }
 
 func resolveUnit(parameters PreviewParameters) (*activities.Unit, error) {
-	if !validActivity(parameters.ActivityID) {
+	if _, ok := activities.Find(parameters.ActivityID); !ok {
 		return nil, errx.NewInvalidInputError("activity_id is not valid")
 	}
 	if (parameters.Amount != nil) != (parameters.UnitKey != nil) {

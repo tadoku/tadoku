@@ -53,8 +53,8 @@ D31 rollback (back to Webv2 to dogfood Webv3 longer) recreated frontend-webv2, s
   3. Delete the frontend-webv2 HTTPRoute, keeping www-redirect. After the sync:
                        scripts/ops/webv3-cutover serves-webv3 https://tadoku.app && scripts/ops/webv3-cutover verify
   4. Set WEBV3_BASE_URL, and the host input's default, in .github/workflows/webv3-production-canary.yaml to
-     https://tadoku.app in a pull request here. The canary fails before its journey while its host is not Webv3, so it never reports a Webv3 fault for
-     Webv2. After it merges:   scripts/ops/webv3-cutover canary --execute
+     https://tadoku.app in a pull request here. The canary fails before its journey while its host is not Webv3,
+     so it never reports a Webv3 fault for Webv2. After it merges:   scripts/ops/webv3-cutover canary --execute
      Then watch the frontend-webv3 HTTPRoute's edge 5xx ratio and Webv3's ssr_error and upstream_failure lines in
      Loki through the next rollout.
 

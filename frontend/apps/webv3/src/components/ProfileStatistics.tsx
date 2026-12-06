@@ -39,7 +39,7 @@ export function ProfileStatistics({ statistics, year, page, owner }: {
         ) : (
           <>
             <YearTotals statistics={statistics} year={year} />
-            <div className="border-t border-rule pt-6">
+            <div>
               <SectionHeading level={3} id="profile-rhythm-heading" title={`Daily activity in ${year}`} classNames={{ title: 'font-display text-heading leading-section' }} />
               {activity.ok ? (<>
                 <ActivityCalendar
@@ -55,7 +55,7 @@ export function ProfileStatistics({ statistics, year, page, owner }: {
         )}
         </div>
       </section>
-      <div className="mt-8 grid grid-cols-halves gap-x-12 gap-y-0 max-lg:grid-cols-single *:min-w-0 *:border-t *:border-rule *:py-7 [&>:nth-child(3)]:col-span-full [&>:only-child]:col-span-full [&_h2]:text-heading [&_h2]:leading-section">
+      <div className="mt-10 grid grid-cols-halves gap-x-12 gap-y-0 max-lg:grid-cols-single *:min-w-0 *:pb-10 [&>:nth-child(3)]:col-span-full [&>:only-child]:col-span-full [&_h2]:text-heading [&_h2]:leading-section">
         {!empty ? (
           <>
             <Breakdown id="profile-languages" title="Score by language" section={statistics.scores} items={scores => scores.scores.map(score => ({ label: score.language_name ?? score.language_code, score: score.score }))} empty="No scores recorded this year." />

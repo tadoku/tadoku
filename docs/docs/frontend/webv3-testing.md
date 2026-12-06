@@ -78,10 +78,13 @@ registering themselves:
   safe to repeat. Never log them out, and restore any role change before the
   test ends.
 - `learner` is a newly registered, signed-in account for one test, with its ID
-  and credentials. Use it only when the test needs an untouched account, such as
-  one with no logs or no registrations: each use spends a registration. The API
-  refuses contest creation to accounts younger than a month, so a learner cannot
-  create contests.
+  and credentials. Use it only when the test writes as an untouched account,
+  such as one with no logs or no registrations: each use spends a registration.
+  The API refuses contest creation to accounts younger than a month, so a
+  learner cannot create contests.
+- `newcomer` has the same shape but is one untouched account shared by every
+  test in a worker. Use it when the test only reads a new account's pages, and
+  never write as it: a write would change what the other tests see.
 - `returningLearner` has the same shape but is one stored account reused across
   tests and runs. Use it when the test needs a young, signed-in account and its
   writes are safe to repeat.
@@ -96,12 +99,16 @@ in 15 minutes the fixtures register a replacement. Switch to Dev Admin with
 `adminCookies` rather than typing its password, because every login with a shared
 fixture account spends from a budget no replacement can restore. A complete run
 must stay repeatable straight away on the same tenant: a test that adds a
-registration or a login with a fixture account on every run must keep two
-consecutive runs within both budgets. The release gate runs the whole suite in
-one tenant from one runner within minutes, so across both browser projects it
-may register at most ten accounts, counting every `learner` and the stored
-learner. Where a journey leaves its `learner` reusable, continue it on that
-account rather than add a test that takes another.
+login with a fixture account on every run must keep two consecutive runs within
+the login budgets. A registration the API refuses waits in its fixture, apart
+from the test's timeout, until the window ends, so an eleventh registration in
+15 minutes delays the run by up to 15 minutes instead of failing it. The
+release gate runs the whole suite in one tenant from
+one runner within minutes, so to release without that wait the suite registers
+at most ten accounts across both browser projects, counting every `learner`,
+the `newcomer` and the stored learner. Where a journey leaves its `learner`
+reusable, continue it on that account rather than add a test that takes
+another.
 
 A spec may change Dev Finished Round's seeded Dev Reader log, since the round
 keeps its saved score.

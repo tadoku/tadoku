@@ -288,8 +288,8 @@ test('a participant’s Joined list pages through every registration, newest con
   await page.screenshot({ path: testInfo.outputPath('joined-page-2.png'), fullPage: true })
 })
 
-test('a new account’s empty Joined and Organizing tabs each offer one way forward', async ({ learner }, testInfo) => {
-  const page = await learner.context.newPage()
+test('a new account’s empty Joined and Organizing tabs each offer one way forward', async ({ newcomer }, testInfo) => {
+  const page = await newcomer.context.newPage()
   const main = page.getByRole('main')
   await page.goto('/contests/joined/1')
   await expect(main.getByRole('heading', { level: 2 })).toHaveText(['You haven’t joined a contest yet'])

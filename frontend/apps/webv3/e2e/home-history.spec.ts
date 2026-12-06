@@ -18,8 +18,8 @@ test.describe('getting going across years', () => {
   })
   test.afterAll(async () => server?.close())
 
-  test('a learner who cleared Getting going in an earlier year sees their map, and the browser remembers it', async ({ learner }, testInfo) => {
-    const { context, id, name } = learner
+  test('a learner who cleared Getting going in an earlier year sees their map, and the browser remembers it', async ({ newcomer }, testInfo) => {
+    const { context, id, name } = newcomer
     const earlier = year - 3
     // Browsers keep a Secure cookie from plain-HTTP `localhost` as they would over HTTPS, but not from an IP address.
     const origin = server.url.replace('127.0.0.1', 'localhost')

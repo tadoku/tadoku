@@ -253,26 +253,41 @@ async function storedSession(browser: Browser, account: Account) {
   return cookies
 }
 
-/** Registers an account in the selected tenant; registration starts its session without spending a login. */
+const budgetWindow = 15 * 60_000
+
+/**
+ * Registers an account in the selected tenant; registration starts its session without spending a login. When the
+ * tenant has no registration left for this machine, waits for the API's window to end instead of failing the run.
+ */
 async function register(browser: Browser): Promise<Learner> {
   const context = await browser.newContext({ baseURL: webv3 })
   const account = { email: `webv3-${randomUUID()}@example.com`, password: `Pw-${randomUUID()}`, name: `Learner ${randomUUID().slice(0, 8)}` }
   const origin = new URL(webv3!)
   origin.hostname = origin.hostname.replace(/(^|\.)next\./, '$1account.')
-  const response = await context.request.post(`${api}/identity/registration`, {
+  const attempt = () => context.request.post(`${api}/identity/registration`, {
     headers: { Origin: origin.origin },
     data: { email: account.email, display_name: account.name, password: account.password },
   })
+  const deadline = Date.now() + budgetWindow + 30_000
+  let response = await attempt()
+  if (response.status() === 429) console.warn('No registration left in this tenant; waiting up to 15 minutes for the API’s window to end.')
+  // A refused registration counts in the API's window without extending it, so asking again cannot keep it shut.
+  while (response.status() === 429 && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 15_000))
+    response = await attempt()
+  }
   expect(response.status(), 'registration in the selected tenant').toBe(201)
   return { ...account, id: await accountId(context), context }
 }
 
 const credentialed = Boolean(webv3 && api && reader.email)
-const loginWindow = 15 * 60_000
+/** For each fixture that may register: its own time, apart from its test's, to wait out the registration window. */
+const mayRegister = { timeout: budgetWindow + 2 * 60_000 }
 /** Below the API's ten, so a test that signs in twice or a run cut short cannot reach the refusal. */
 const loginsPerAccount = 8
 
-interface StoredLearner extends Omit<Learner, 'context'> { cookies: Cookie[]; logins: number[] }
+interface StoredAccount extends Omit<Learner, 'context'> { cookies: Cookie[] }
+interface StoredLearner extends StoredAccount { logins: number[] }
 
 /**
  * The host's reusable learner, kept on disk so a worker restarted by a failed test registers nothing. Each login
@@ -282,7 +297,7 @@ async function storedLearner(browser: Browser, spendLogin: boolean) {
   const file = stateFile('learner')
   const now = Date.now()
   const stored = await readState<StoredLearner>(file)
-  const logins = stored?.logins.filter(at => now - at < loginWindow) ?? []
+  const logins = stored?.logins.filter(at => now - at < budgetWindow) ?? []
   let learner = stored && { ...stored, logins }
   if (!learner || (spendLogin && logins.length >= loginsPerAccount) || !await signedIn(browser, learner.cookies)) {
     const { context, ...account } = await register(browser)
@@ -296,9 +311,11 @@ async function storedLearner(browser: Browser, spendLogin: boolean) {
 
 /**
  * Accounts for journeys, within the identity API's budgets: ten logins per account and ten registrations per tenant
- * and client IP, each in 15 minutes.
+ * and client IP, each in 15 minutes. A registration past the tenth waits for the window to end.
  * - `readerContext` and `adminContext` hold Dev Reader's and Dev Admin's stored sessions. Never log them out.
- * - `learner` is a new account per test, signed in, for journeys that need an untouched account.
+ * - `learner` is a new account per test, signed in, for journeys that write as an untouched account.
+ * - `newcomer` is one untouched account per worker, signed in, for journeys that only read a new account's pages.
+ *   Never write as it.
  * - `returningLearner` is a stored, signed-in account reused across tests and runs, for journeys that only need a young
  *   account and whose writes are safe to repeat.
  * - `loginLearner` is that stored account's credentials, for journeys that sign in, out or switch accounts through
@@ -308,9 +325,10 @@ export const test = base.extend<{
   readerContext: BrowserContext
   adminContext: BrowserContext
   learner: Learner
+  newcomer: Learner
   returningLearner: Learner
   loginLearner: Required<Account>
-}, { readerCookies: Cookie[]; adminCookies: Cookie[] }>({
+}, { readerCookies: Cookie[]; adminCookies: Cookie[]; newcomerAccount: StoredAccount | undefined }>({
   // Set here rather than with a module-level test.use(), which Playwright attributes to whichever spec loads this file
   // first and which then breaks the fixture digest of the other specs sharing its worker.
   trace: ['off', { scope: 'worker' }],
@@ -318,19 +336,19 @@ export const test = base.extend<{
   ignoreHTTPSErrors: false,
   readerCookies: [async ({ browser }, provide) => provide(await storedSession(browser, reader)), { scope: 'worker' }],
   adminCookies: [async ({ browser }, provide) => provide(await storedSession(browser, admin)), { scope: 'worker' }],
-  loginLearner: async ({ browser }, provide) => {
+  loginLearner: [async ({ browser }, provide) => {
     base.skip(!credentialed, 'Set the credentialed development environment')
     const { email, password, name } = await storedLearner(browser, true)
     await provide({ email, password, name })
-  },
-  returningLearner: async ({ browser }, provide) => {
+  }, mayRegister],
+  returningLearner: [async ({ browser }, provide) => {
     base.skip(!credentialed, 'Set the credentialed development environment')
     const { cookies, id, email, password, name } = await storedLearner(browser, false)
     const context = await browser.newContext({ baseURL: webv3 })
     await context.addCookies(cookies)
     await provide({ id, email, password, name, context })
     await context.close()
-  },
+  }, mayRegister],
   readerContext: async ({ context, readerCookies }, provide) => {
     await context.addCookies(readerCookies)
     await provide(context)
@@ -341,11 +359,26 @@ export const test = base.extend<{
     await provide(context)
     await context.close()
   },
-  learner: async ({ browser }, provide) => {
+  learner: [async ({ browser }, provide) => {
     base.skip(!credentialed, 'Set the credentialed development environment')
     const learner = await register(browser)
     await provide(learner)
     await learner.context.close()
+  }, mayRegister],
+  newcomerAccount: [async ({ browser }, provide) => {
+    if (!credentialed) return provide(undefined)
+    const { context, ...account } = await register(browser)
+    const cookies = await context.cookies()
+    await context.close()
+    await provide({ ...account, cookies })
+  }, { scope: 'worker', ...mayRegister }],
+  newcomer: async ({ browser, newcomerAccount }, provide) => {
+    base.skip(!newcomerAccount, 'Set the credentialed development environment')
+    const { cookies, ...account } = newcomerAccount!
+    const context = await browser.newContext({ baseURL: webv3 })
+    await context.addCookies(cookies)
+    await provide({ ...account, context })
+    await context.close()
   },
 })
 

@@ -54,7 +54,7 @@ test.beforeEach(() => {
   test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
 })
 
-test('a learner reads each day’s points in a styled tooltip by pointer, keyboard and touch', async ({ browser, learner, adminContext }, testInfo) => {
+test('a learner reads each day’s points in a styled tooltip by pointer, keyboard and touch', async ({ browser, returningLearner: learner, adminContext }, testInfo) => {
   const contest = await startedContest(adminContext)
   const registration = await register(learner.context, contest.id)
   await createLog(learner.context, registration, { language: 'jpn', activity: 1, pages: 20, tags: [] }, 'webv3-tooltip-reading')

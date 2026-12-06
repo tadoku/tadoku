@@ -132,8 +132,18 @@ func TestCreateContestParametersRejectsNonStorableTitleAndDescription(t *testing
 	}{
 		{name: "NUL title", title: "NUL\x00 title", want: wantTitle},
 		{name: "invalid UTF-8 title", title: "bad\xff title", want: wantTitle},
-		{name: "NUL description", title: "Valid title", description: &nulDescription, want: wantDescription},
-		{name: "invalid UTF-8 description", title: "Valid title", description: &invalidDescription, want: wantDescription},
+		{
+			name:        "NUL description",
+			title:       "Valid title",
+			description: &nulDescription,
+			want:        wantDescription,
+		},
+		{
+			name:        "invalid UTF-8 description",
+			title:       "Valid title",
+			description: &invalidDescription,
+			want:        wantDescription,
+		},
 		{name: "nil description", title: "Valid title"},
 		{name: "valid description", title: "Valid title", description: &validDescription},
 	} {

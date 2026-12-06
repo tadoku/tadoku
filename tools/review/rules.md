@@ -82,7 +82,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - api2-94, api2-96: A parallel test writes shared reference data (such as languages) or canonical-tenant rows, or a serial test that writes shared reference data does not restore it. Refactor: leftoverSharedState compares every reference table.
 - api2-87: Scenario setup (afterSeed of a scenario case or journey) makes a process-wide change, such as grants, DDL, truncation, shared reference data or package globals; such cases stay on the serial runners. Refactor: afterSeed receives a tenant-scoped handle.
 - api2-110: A serial journey installs a fault after reset (a revoked grant, dropped trigger or changed setting outside the schema fingerprint and Flipt) and does not remove it in cleanup. Refactor: afterReset installs faults only through runner methods that register their inverse.
-- api1-70: A change alters an existing operation's behaviour that the contract does not describe (status, empty results, filtering, ordering, limits), or ships a change that may alter it without HTTP golden cases proving it unchanged. Refactor: golden HTTP cases per operation.
+- api1-70: A change alters what an existing operation returns for a valid request, such as which rows, their order, limits, an empty result or the success status, and the description does not call it a breaking change. Refactor: golden HTTP cases per operation.
 
 ## Frontend
 
@@ -98,7 +98,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - fe-220: A new message for a refused write (the API said no) does not say that nothing changed, or a message for an unavailable write (no answer) claims the change saved or failed. Refactor: typed message table.
 - fe-273: Browser tests check what a page shows for an API answer; API golden cases own the rules behind it. Refactor: none.
 - fe-270: A browser spec relies on data it did not create in its setup, such as a seeded account's logs or a seeded round. Refactor: run the release-gate suite on an unseeded tenant.
-- fe-66: A new paper/no-effect exception ships without an added or changed spec, or a Verification line, that exercises the journey the effect serves. Refactor: none (check_pr_diff.sh requires a spec in the same app; whether it covers the journey is judgment).
+- fe-66: A diff that adds an oxlint-disable-next-line paper/no-effect exception adds or changes no spec, and has no Verification line, that exercises what the allowed effect does. Refactor: none (check_pr_diff.sh requires a spec in the same app; whether it covers the journey is judgment).
 - ops-154: k8s/dev/base/frontend-start.cjs maps env to config only: no file watching, child processes or extra servers. Refactor: grep check on that file.
 
 ## Scripts

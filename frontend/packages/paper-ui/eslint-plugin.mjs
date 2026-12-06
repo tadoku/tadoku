@@ -230,8 +230,8 @@ const noClassFragments = {
         const before = edgeText(node.left, 'end')
         const after = edgeText(node.right, 'start')
         if (before === undefined && after === undefined) return
-        const glued = (before !== undefined && after === undefined && /\S$/.test(before)) ||
-          (after !== undefined && before === undefined && /^\S/.test(after))
+        // Glued when neither side breaks the token: "p-" + size, or "gap-" + (wide ? "8" : "4").
+        const glued = (before === undefined || /\S$/.test(before)) && (after === undefined || /^\S/.test(after))
         if (glued) context.report({ node, message: 'Build class names from complete strings; a fragment such as "p-" + size hides the utility from Tailwind and the class checks' })
       },
       TemplateLiteral(node) {

@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { classCases } from './lint-cases-classes.mjs'
 import { cleanupCases } from './lint-cases-cleanup.mjs'
+import { moreCleanupCases } from './lint-cases-cleanup-more.mjs'
 import { legacyCases } from './lint-cases-legacy.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -82,6 +83,7 @@ const cases = process.argv.includes('--effects')
   ['apps/webv3/src', 'recipe-button', 'import {buttonClassName, cn} from "paper-ui"; export const Example = () => <><button type="button" className={buttonClassName({variant: "ghost"})}>Save</button><button type="button" className={cn(buttonClassName({variant: "outline"}), "w-full")}>Save</button></>', null],
   ...classCases,
   ...cleanupCases,
+  ...moreCleanupCases,
   ['apps/webv3/src', 'slot-part-selector', 'import {Table} from "paper-ui"; export const Example = () => <Table tableClassName="[&_.paper-button]:hidden" rows={[]} columns={[]} />', 'paper/no-part-selectors'],
   ['apps/webv3/src', 'dark-stroke-width', 'export const Example = () => <svg className="dark:stroke-0" />', null],
   ['packages/paper-ui/src/catalog/examples', 'fixture-clock', 'export const today = () => [new Date(), Date.now(), Math.random()]', 'paper/deterministic-fixtures'],

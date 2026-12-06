@@ -80,8 +80,11 @@ const btnClasses = {
         const element = node.name.name
         const button = element === 'button' || (element === 'input' && buttonTypes.has(staticValue(attribute(node, 'type'))))
         if (!button && !['input', 'select', 'textarea'].includes(element)) return
-        const tokens = classTokens(attribute(node, 'className')?.value)
-        if (button && !requiredTokens(attribute(node, 'className')?.value, constString(context)).includes('btn')) {
+        const value = attribute(node, 'className')?.value
+        const resolve = constString(context)
+        const named = value?.type === 'JSXExpressionContainer' && value.expression.type === 'Identifier' ? resolve(value.expression) : undefined
+        const tokens = classTokens(named ?? value)
+        if (button && !requiredTokens(value, resolve).includes('btn')) {
           context.report({node, message: 'Style a legacy button with the ui classes: btn plus primary, secondary, danger or ghost'})
           return
         }

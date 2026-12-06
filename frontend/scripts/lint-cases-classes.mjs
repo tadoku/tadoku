@@ -28,4 +28,7 @@ export const classCases = [
   ['apps/webv3/src', 'class-template-in-comparison', 'export const Example = ({path, slug}: {path: string, slug: string}) => <a className={path === `/blog/${slug}` ? "font-bold" : "hidden"} />', null],
   ['apps/webv3/src', 'class-conditional-prefix', 'export const Example = ({foreground, tone}: {foreground: boolean, tone: string}) => <div className={(foreground ? "text-" : "bg-") + tone} />', 'paper/no-class-fragments'],
   ['apps/webv3/src', 'class-conditional-prefix-second', 'export const Example = ({fg, tone}: {fg: boolean, tone: string}) => <div className={(fg ? "" : "bg-") + tone} />', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-conditional-suffix', 'export const Example = ({wide}: {wide: boolean}) => <div className={"gap-" + (wide ? "8" : "4")} />', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-literal-pair-glued', 'export const Example = () => <div className={"gap-" + "8"} />', 'paper/no-class-fragments'],
+  ['apps/webv3/src', 'class-conditional-whole-suffix', 'export const Example = ({wide}: {wide: boolean}) => <div className={"grid " + (wide ? "gap-8" : "gap-4")} />', null],
 ]

@@ -97,7 +97,7 @@ const isSubscribe = (node, renamed) => node?.type === 'CallExpression' && (calle
   (node.callee.type === 'Identifier' && renamed?.get(node.callee.name) === 'subscribe'))
 
 /**
- * `const {subscribe: watch} = store` or `const watch = store.subscribe` anywhere in the file makes `watch(...)` a subscription.
+ * `const {subscribe: watch} = store`, `const watch = store.subscribe` or its `.bind(store)` anywhere in the file makes `watch(...)` a subscription.
  * ponytail: matched by name across the file, not by scope; resolve bindings if a same-named local ever collides.
  */
 function renamedSubscriptions(program) {
@@ -111,9 +111,11 @@ function renamedSubscriptions(program) {
         if (name && subscriptions.has(name) && property.value?.type === 'Identifier') renamed.set(property.value.name, name)
       }
     }
-    // `const watch = store.subscribe`
-    if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' && node.init?.type === 'MemberExpression' &&
-      subscriptions.has(propertyName(node.init.property))) renamed.set(node.id.name, propertyName(node.init.property))
+    // `const watch = store.subscribe`, or `store.subscribe.bind(store)`
+    const init = node.type === 'VariableDeclarator' && node.init?.type === 'CallExpression' && node.init.callee.type === 'MemberExpression' &&
+      propertyName(node.init.callee.property) === 'bind' ? node.init.callee.object : node.init
+    if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' && init?.type === 'MemberExpression' &&
+      subscriptions.has(propertyName(init.property))) renamed.set(node.id.name, propertyName(init.property))
     for (const [key, value] of Object.entries(node)) if (key !== 'parent' && value && typeof value === 'object') visit(value)
   }
   visit(program)

@@ -190,6 +190,22 @@ CASES = [
                                                   "      configMapKeyRef:\n        name: x\n"}, "secretKeyRef"),
     ("fail", "literal password in a .dev task",
      {".dev/tenant.yaml": "env:\n  - name: FIXTURE_PASSWORD\n    value: hunter2\n"}, "secretKeyRef"),
+    ("fail", "unpinned pnpm install in a Dockerfile",
+     {"frontend/apps/webv3/Dockerfile": "RUN npm install -g pnpm && pnpm config set store-dir .pnpm-store\n"}, "pnpm"),
+    ("pass", "pinned pnpm install followed by pnpm commands",
+     {"frontend/apps/webv3/Dockerfile": "RUN npm install -g pnpm@10.10.0 && pnpm install --frozen-lockfile\n"}, ""),
+    ("fail", "-rapid.nofailfile only in one select() branch",
+     {"services/tadoku-api/features/authz/BUILD.bazel": RAPID_TEST.replace('["-rapid.nofailfile"]',
+      '[] + select({"@platforms//os:windows": ["-rapid.nofailfile"], "//conditions:default": []})')}, "nofailfile"),
+    ("pass", "-rapid.nofailfile in every select() branch",
+     {"services/tadoku-api/features/authz/BUILD.bazel": RAPID_TEST.replace('["-rapid.nofailfile"]',
+      'select({"@platforms//os:windows": ["-rapid.nofailfile"], "//conditions:default": ["-rapid.nofailfile"]})')}, ""),
+    ("fail", "indented clock declaration",
+     {f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\n  VARIABLE clock\nVARIABLES state\n\nInit == TRUE\n====\n"}, "clock"),
+    ("fail", "bootstrap write after a quoted hash",
+     {"scripts/dev/bootstrap-gitops-secrets.sh": 'printf "# %s" "$value" > "$path"\n'}, "bootstrap"),
+    ("pass", "bootstrap comment and quoted hash without a write",
+     {"scripts/dev/bootstrap-gitops-secrets.sh": 'echo "# not a comment" >&2 # a comment > file\n'}, ""),
 ]
 
 

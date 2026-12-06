@@ -61,12 +61,25 @@ def targets(text):
                 found += names.get(child.id, [])
         return found
 
+    def always(node):
+        """The strings every configuration gets: a select() contributes only what all of its branches share."""
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "select" and node.args \
+                and isinstance(node.args[0], ast.Dict):
+            branches = [set(always(value)) for value in node.args[0].values]
+            return sorted(set.intersection(*branches)) if branches else []
+        if isinstance(node, ast.BinOp):
+            return always(node.left) + always(node.right)
+        return strings(node)
+
     rules = []
     for node in tree.body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
             names[node.targets[0].id] = strings(node.value)
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name):
-            rules.append((node.value.func.id, {kw.arg: strings(kw.value) for kw in node.value.keywords}))
+            attributes = {kw.arg: strings(kw.value) for kw in node.value.keywords}
+            # "always:args" holds the args every configuration passes, for rules that require one.
+            attributes.update({f"always:{kw.arg}": always(kw.value) for kw in node.value.keywords})
+            rules.append((node.value.func.id, attributes))
     return rules
 
 
@@ -111,7 +124,11 @@ def main():
         if path in ("package.json", "docs/package.json", "frontend/package.json"):
             found = re.findall(r'"packageManager"\s*:\s*"pnpm@([\d.]+)', read(path)) or ["none"]
         elif Path(path).name.startswith("Dockerfile"):
-            found = re.findall(r"pnpm@([\d.]+)", read(path))
+            text = read(path)
+            found = re.findall(r"pnpm@([\d.]+)", text)
+            # `npm install -g pnpm` or `corepack prepare pnpm` without a version installs whatever is latest.
+            if re.search(r"(?:npm\s+(?:install|i|add)|corepack\s+(?:prepare|install|use))\s+(?:-\S+\s+)*pnpm(?![@\w-])", text):
+                found.append("none")
         elif path == "renovate.json":  # JSON5: read the pin as text; without it Renovate falls back to pnpm@latest
             found = re.findall(r'"pnpm"\s*:\s*"([\d.]+)"', read(path)) or ["none"]
         elif path == "MODULE.bazel":  # the dev image's pnpm
@@ -159,8 +176,8 @@ def main():
     for label, (rule, attributes, path) in sorted(rules.items()):
         if rule != "go_test":
             continue
-        name, tags, args = label.split(":")[1], attributes.get("tags", []), attributes.get("args", [])
-        if uses_rapid(label) and "no-cache" not in tags:
+        name, tags, args = label.split(":")[1], attributes.get("tags", []), attributes.get("always:args", [])
+        if uses_rapid(label) and "no-cache" not in attributes.get("always:tags", []):
             errors.append(f"{path}: {name} runs property tests; tag it no-cache so every run draws new seeds.")
         if uses_rapid(label) and "-rapid.nofailfile" not in args:
             errors.append(f"{path}: {name} runs property tests; pass -rapid.nofailfile in its args.")
@@ -183,7 +200,7 @@ def main():
         if re.search(r"--(fair\s+)?algorithm\b", text):
             errors.append(f"{path}: write plain TLA+, not PlusCal.")
         code = re.sub(r"\\\*.*", "", re.sub(r"\(\*.*?\*\)", " ", text, flags=re.S))
-        for name in re.findall(r"\w+", " ".join(re.findall(r"^VARIABLES?\s+(\w+(?:\s*,\s*\w+)*)", code, re.M))):
+        for name in re.findall(r"\w+", " ".join(re.findall(r"^\s*VARIABLES?\s+(\w+(?:\s*,\s*\w+)*)", code, re.M))):
             if CLOCK.search(name):
                 errors.append(f"{path}: {name} models a clock; let a lease or deadline lapse through its own action.")
 
@@ -196,8 +213,9 @@ def main():
     bootstrap = "scripts/dev/bootstrap-gitops-secrets.sh"
     if bootstrap in files:
         for number, line in enumerate(read(bootstrap).splitlines(), 1):
-            code = re.sub(r"\(\(.*?\)\)", "", line.split("#", 1)[0])  # (( a > b )) compares
-            code = re.sub(r"\"[^\"]*\"|'[^']*'", '""', code)  # text in quotes is not a redirect; "" still is a target
+            code = re.sub(r"\"[^\"]*\"|'[^']*'", '""', line)  # text in quotes is not a redirect; "" still is a target
+            code = re.sub(r"(^|\s)#.*", r"\1", code)  # a comment starts only at a word, after quotes are blanked
+            code = re.sub(r"\(\(.*?\)\)", "", code)  # (( a > b )) compares
             if re.search(r"\btee\b|\s-(out|keyout)\b|\bssh-keygen\b.*\s-f\b|(?<![<>&-])\d*>>?\s*(?!/dev/null\b|&)[\"'$A-Za-z/.~_]",
                          code):
                 errors.append(f"{bootstrap}:{number}: the bootstrap writes no file; pipe generated keys straight "

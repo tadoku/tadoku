@@ -108,11 +108,13 @@ export const LEVELS = [
 ] as const;
 
 /**
- * The heatmaps' legend: Less, a swatch per level, More. Each swatch is named with its exact range, which its tooltip
- * also shows on hover; a day's own tooltip gives its exact points.
+ * The heatmaps' legend: Less, a swatch per level, More. Each swatch is named with its exact range, which the chart's
+ * tooltip also shows on hover; a day's own tooltip gives its exact points.
  */
-export function HeatLegend({ className }: { readonly className?: string }) {
-  const tooltip = useChartTooltip<string>();
+export function HeatLegend({ tooltip, className }: {
+  readonly tooltip: ReturnType<typeof useChartTooltip<string>>;
+  readonly className?: string;
+}) {
   return (
     <p className={legendSlots.root({ className })}>
       <span className="me-0.5">Less</span>
@@ -126,7 +128,6 @@ export function HeatLegend({ className }: { readonly className?: string }) {
         />
       ))}
       <span className="ms-0.5">More</span>
-      <ChartTooltip tooltip={tooltip}>{tooltip.active?.value}</ChartTooltip>
     </p>
   );
 }
@@ -246,7 +247,7 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
       </svg>
       </div>
       <ChartTooltip tooltip={tooltip}>{tooltip.active?.value}</ChartTooltip>
-      <HeatLegend className={slots.legend()} />
+      <HeatLegend tooltip={tooltip} className={slots.legend()} />
     </>
   );
 

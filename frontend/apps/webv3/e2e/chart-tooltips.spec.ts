@@ -54,7 +54,7 @@ test.beforeEach(() => {
   test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
 })
 
-test('a learner reads each day’s points in a styled tooltip by pointer, keyboard and touch', async ({ browser, learner, adminContext }, testInfo) => {
+test('a learner reads each day’s points in a styled tooltip by pointer, keyboard and touch', async ({ browser, learner, adminContext, readerContext }, testInfo) => {
   const contest = await startedContest(adminContext)
   const registration = await register(learner.context, contest.id)
   await createLog(learner.context, registration, { language: 'jpn', activity: 1, pages: 20, tags: [] }, 'webv3-tooltip-reading')
@@ -111,15 +111,19 @@ test('a learner reads each day’s points in a styled tooltip by pointer, keyboa
   await page.screenshot({ path: testInfo.outputPath('calendar-legend.png') })
   await expect(page.getByText('Points per day', { exact: true })).toHaveCount(0)
 
-  // The dashboard's recent map uses the same tooltip and legend.
-  await page.goto('/')
-  await hydrated(page)
-  await linkTo(page, `/profile/${learner.id}/updates/1?date=${today}`).hover()
-  await expect(tooltip(page)).toHaveText(/ points? on /)
-  expect(await shownShare(tooltip(page))).toBe(1)
-  await page.screenshot({ path: testInfo.outputPath('dashboard-hover.png') })
-  await expect(page.getByText('Less', { exact: true }).locator('..').getByRole('img')).toHaveCount(5)
   await page.close()
+
+  // The dashboard's recent map uses the same tooltip and legend. A new learner's dashboard shows Getting going
+  // instead, so this reads the Dev Reader's.
+  const dashboard = await readerContext.newPage()
+  await dashboard.goto('/')
+  await hydrated(dashboard)
+  await dashboard.getByRole('group', { name: /^Daily activity for the past/ }).getByRole('link').last().hover()
+  await expect(tooltip(dashboard)).toHaveText(/ points? on /)
+  expect(await shownShare(tooltip(dashboard))).toBe(1)
+  await dashboard.screenshot({ path: testInfo.outputPath('dashboard-hover.png') })
+  await expect(dashboard.getByText('Less', { exact: true }).locator('..').getByRole('img')).toHaveCount(5)
+  await dashboard.close()
 
   // Touch on a phone: a tap shows the tooltip inside the screen and a tap elsewhere hides it.
   const phone = await browser.newContext({ baseURL: webv3, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })

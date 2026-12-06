@@ -77,7 +77,7 @@ export function RecentHeatmap({ data, today, weeks, getHref, className }: Recent
           }),
         ])}
       </div>
-      <HeatLegend className="mt-3" />
+      <HeatLegend tooltip={tooltip} className="mt-3" />
       <ChartTooltip tooltip={tooltip}>{tooltip.active?.value}</ChartTooltip>
     </div>
   );

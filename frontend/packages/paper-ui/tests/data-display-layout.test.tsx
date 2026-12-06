@@ -245,6 +245,15 @@ describe("HeatmapChart", () => {
 
     await expectLessToMoreLegend();
   });
+
+  it("shows one tooltip at a time: hovering a legend swatch replaces a focused day's", async () => {
+    const { container } = render(<HeatmapChart {...heatmapProps} />);
+    fireEvent.focus(container.querySelector('[data-date="2023-01-05"]')!);
+    await screen.findByRole("tooltip");
+
+    fireEvent.pointerEnter(screen.getByRole("img", { name: "30–99 points a day" }));
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("30–99 points a day"));
+  });
 });
 
 describe("RecentHeatmap", () => {

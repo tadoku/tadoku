@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - scripts/ops/**
+      - scripts/webv3-release-gate.sh
       - tools/ci/image_migrations.sh
       - tools/test-services.sh
       - .github/workflows/verify-ops-scripts.yaml
@@ -18,6 +19,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The release gate's preflight test builds a throwaway NSS database.
+      - name: Install certutil
+        run: command -v certutil || { sudo apt-get update && sudo apt-get install -y --no-install-recommends libnss3-tools; }
 
       - name: Run each scripts/ops test against disposable services
         run: for test in scripts/ops/*_test.sh; do "$test" || exit 1; done

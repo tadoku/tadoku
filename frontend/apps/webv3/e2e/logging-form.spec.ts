@@ -4,10 +4,13 @@ import {
   amountInput,
   api,
   branch,
+  contestStepUrl,
   createLog,
   expect,
   openForm,
   reader,
+  saveButton,
+  savedLogId,
   savedLogUrl,
   test,
   webv3,
@@ -149,9 +152,11 @@ test('without browser storage the form starts from its defaults, saves, and says
   page.on('pageerror', error => errors.push(error.message))
   await openForm(page)
   await amountInput(page).fill('5')
-  const id = await createLog(page)
-  expect((await record(readerContext, id)).amount).toBe(5)
+  // Not createLog: its reload of the contest step would drop the toast, which lives only in this page's memory.
+  await saveButton(page).click()
+  await page.waitForURL(url => savedLogUrl.test(url.href) || contestStepUrl.test(url.href))
   await expect(page.getByText("Your log is saved, but we couldn't remember its language and activity for next time.", { exact: false })).toBeVisible()
+  expect((await record(readerContext, savedLogId(page))).amount).toBe(5)
   expect(errors).toEqual([])
 })
 

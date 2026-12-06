@@ -35,6 +35,8 @@ var alphaAsOther = fixtureTenant{fixture: "e2e/alpha-0000000a", role: "other"}
 type fixtureScenario struct {
 	*scenario
 	roles map[string]string
+	// baseline is the production baseline relationship a case proves stays in production, if any.
+	baseline *fixtureRelationship
 }
 
 func newFixtureScenario(t *testing.T, others ...fixtureTenant) *fixtureScenario {
@@ -71,11 +73,41 @@ func runScenarioCaseAt(
 	others ...fixtureTenant,
 ) {
 	t.Helper()
+	runFixtureCase(t, name, want, businessTime, impl, nil, others...)
+}
+
+// runBaselineCase is runScenarioCase for a case that proves the production grant or ban baseline names does not reach
+// a test tenant: its request's token carries baseline's subject, and the case first checks read-only that tadoku/prod
+// still holds baseline.
+func runBaselineCase(
+	t *testing.T,
+	name string,
+	want int,
+	impl implementation,
+	baseline fixtureRelationship,
+	others ...fixtureTenant,
+) {
+	t.Helper()
+	runFixtureCase(t, name, want, fixtureInstant, impl, &baseline, others...)
+}
+
+func runFixtureCase(
+	t *testing.T,
+	name string,
+	want int,
+	businessTime time.Time,
+	impl implementation,
+	baseline *fixtureRelationship,
+	others ...fixtureTenant,
+) {
+	t.Helper()
 	t.Parallel()
 
 	dir := filepath.Join("testdata", name)
 	t.Run(impl.name, func(t *testing.T) {
-		newFixtureScenario(t, others...).runCase(t, dir, want, businessTime, impl)
+		s := newFixtureScenario(t, others...)
+		s.baseline = baseline
+		s.runCase(t, dir, want, businessTime, impl)
 	})
 }
 
@@ -247,6 +279,7 @@ func (s *fixtureScenario) serveFixture(
 	if token != "" {
 		request.Header.Set("Authorization", "Bearer "+token)
 	}
+	checkTokenBaseline(t, s.baseline, request)
 	s.resignFixtureTokens(t, request)
 	return s.serveRequest(handler, request)
 }

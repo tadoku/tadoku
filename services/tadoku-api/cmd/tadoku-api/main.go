@@ -166,7 +166,7 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 
 	pool, err := postgres.Open(
 		startupContext,
-		cfg.Postgres.WithApplicationName(cfg.ServiceName).URL().Reveal(),
+		cfg.Postgres.WithApplicationName(cfg.ServiceName).URL(),
 		cfg.PostgresMaxConnections,
 	)
 	if err != nil {

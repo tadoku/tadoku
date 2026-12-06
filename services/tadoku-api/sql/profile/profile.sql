@@ -19,6 +19,12 @@ select deletion_locked_at, deleted_at
 from users
 where id = sqlc.arg(id);
 
+-- name: FindDeletedUser :one
+select display_name, deleted_at
+from users
+where id = sqlc.arg(id)
+  and deleted_at is not null;
+
 -- name: LockUser :one
 select deletion_locked_at, deleted_at
 from users

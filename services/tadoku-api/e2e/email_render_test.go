@@ -3,8 +3,10 @@ package e2e_test
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -19,17 +21,21 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
+// emailRenderer serves tadoku-email's POST /render. It renders the subject "Rendered <template>" and, as text and
+// inside <pre> as HTML, each data value as a "name: value" line in name order. It closes every connection after its
+// response, so no idle client connection outlives a synctest bubble.
 type emailRenderer struct {
 	url      string
+	close    func()
 	mu       sync.Mutex
 	requests int
 	status   int
 }
 
-func emailRendererServer(t *testing.T) *emailRenderer {
-	t.Helper()
+func newEmailRenderer() *emailRenderer {
 	fixture := &emailRenderer{status: http.StatusOK}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /render", func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
 			Template string            `json:"template"`
 			Data     map[string]string `json:"data"`
@@ -46,15 +52,33 @@ func emailRendererServer(t *testing.T) *emailRenderer {
 			_, _ = w.Write([]byte(`{"error":"render failed"}`))
 			return
 		}
+		text := renderedText(request.Data)
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			"subject": "Rendered " + request.Template,
-			"html":    `<a href="` + request.Data["recovery_url"] + `">Recover</a>`,
-			"text":    "Recover: " + request.Data["recovery_url"],
+			"html":    "<pre>" + text + "</pre>",
+			"text":    text,
 		})
-	}))
-	t.Cleanup(server.Close)
-	fixture.url = server.URL
+	})
+	server := httptest.NewUnstartedServer(mux)
+	server.Config.SetKeepAlivesEnabled(false)
+	server.Start()
+	fixture.url, fixture.close = server.URL, server.Close
 	return fixture
+}
+
+func emailRendererServer(t *testing.T) *emailRenderer {
+	t.Helper()
+	fixture := newEmailRenderer()
+	t.Cleanup(fixture.close)
+	return fixture
+}
+
+func renderedText(data map[string]string) string {
+	lines := make([]string, 0, len(data))
+	for _, name := range slices.Sorted(maps.Keys(data)) {
+		lines = append(lines, name+": "+data[name])
+	}
+	return strings.Join(lines, "\n")
 }
 
 func (r *emailRenderer) renderer(t *testing.T) *emailrender.Renderer {
@@ -110,7 +134,7 @@ func TestEmailRendersOnFirstAttemptAndReusesContent(t *testing.T) {
 	row := findEmail(t, ctx, service, id)
 	want := email.Content{
 		Subject: "Rendered account.recovery",
-		Text:    "Recover: " + message.Params["recovery_url"],
+		Text:    "recovery_url: " + message.Params["recovery_url"],
 	}
 	if _, ok := row.Delivery.(email.Pending); !ok || row.Content == nil ||
 		row.Content.Subject != want.Subject ||
@@ -149,7 +173,8 @@ func TestEmailRendersOnFirstAttemptAndReusesContent(t *testing.T) {
 	}
 }
 
-func TestEmailWriteKeepsTextForWorkersThatPredateRendering(t *testing.T) {
+// The emails columns are read through to_jsonb, so the check still passes once they are dropped.
+func TestEmailWriteStoresNoPlainText(t *testing.T) {
 	api.reset(t, "")
 	err := resetRelationships(t.Context(),
 		api.db.Pool,
@@ -161,56 +186,50 @@ func TestEmailWriteKeepsTextForWorkersThatPredateRendering(t *testing.T) {
 	}
 	tokens := emailTokens(t)
 	renderer := emailRendererServer(t)
-	fixture := emailSMTPServer(t, false)
-	sender, err := smtpinfra.New(fixture.config)
-	if err != nil {
-		t.Fatal(err)
-	}
-	service := email.NewService(email.NewRepository(api.db.AppPool), sender, renderer.renderer(t))
+	service := email.NewService(email.NewRepository(api.db.AppPool), nil, renderer.renderer(t))
 	ctx := tenant.WithKey(t.Context(), tenant.Production())
 	message := recoveryMail()
-	link := message.Params["recovery_url"]
 	id := writeEmail(t, ctx, service, message)
 
-	var subject, body string
-	err = api.db.Pool.QueryRow(t.Context(), "select subject, body from emails where id = $1", id).Scan(&subject, &body)
+	var legacy string
+	err = api.db.Pool.QueryRow(t.Context(), `select coalesce(to_jsonb(e)->>'subject', '') ||
+			coalesce(to_jsonb(e)->>'body', '')
+		from emails as e
+		where id = $1`,
+		id,
+	).Scan(&legacy)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if subject != "Recover your Tadoku account" || !strings.Contains(body, link) {
-		t.Fatalf("emails subject=%q body=%q, want the plain-text message a worker without rendering sends",
-			subject,
-			body,
-		)
+	if legacy != "" {
+		t.Errorf("emails subject and body = %q, want both empty", legacy)
 	}
 
-	var read struct {
+	type read struct {
 		Subject *string `json:"subject"`
 		Body    *string `json:"body"`
 		HTML    *string `json:"html"`
 	}
+	var unrendered read
 	raw := emailRequest(t, tokens["admin"], http.MethodGet, "/emails/"+id.String(), "", 200)
-	if err := json.Unmarshal(raw, &read); err != nil {
+	if err := json.Unmarshal(raw, &unrendered); err != nil {
 		t.Fatal(err)
 	}
-	if read.Subject == nil || *read.Subject != subject || read.Body == nil || *read.Body != body || read.HTML != nil {
-		t.Fatalf("unrendered email read=%s, want the plain-text subject and body without html", raw)
+	if unrendered != (read{}) {
+		t.Fatalf("unrendered email read=%s, want no subject, body or html", raw)
 	}
 
-	if err := service.SendAttempt(ctx, id, false); err != nil {
+	if err := service.Send(ctx, id); err != nil {
 		t.Fatal(err)
 	}
-	row := findEmail(t, ctx, service, id)
-	if renderer.count() != 1 || row.Content == nil || row.Content.Subject != "Rendered account.recovery" {
-		t.Fatalf("renderer requests=%d content=%+v, want the worker to render despite the plain-text columns",
-			renderer.count(),
-			row.Content,
-		)
+	var rendered read
+	raw = emailRequest(t, tokens["admin"], http.MethodGet, "/emails/"+id.String(), "", 200)
+	if err := json.Unmarshal(raw, &rendered); err != nil {
+		t.Fatal(err)
 	}
-	fixture.mu.Lock()
-	defer fixture.mu.Unlock()
-	if len(fixture.messages) != 1 || !strings.Contains(fixture.messages[0], "\nSubject: Rendered account.recovery\n") {
-		t.Errorf("SMTP messages=%q, want one message with the rendered subject", fixture.messages)
+	if rendered.Subject == nil || *rendered.Subject != "Rendered account.recovery" || rendered.HTML == nil ||
+		rendered.Body == nil || *rendered.Body != "recovery_url: "+message.Params["recovery_url"] {
+		t.Errorf("rendered email read=%s, want the renderer's subject, text and html", raw)
 	}
 }
 
@@ -281,23 +300,31 @@ func TestEmailRenderFailureThenReplayInHeldTenant(t *testing.T) {
 	}
 }
 
-func TestEmailFallbackRendersTextWithoutRenderer(t *testing.T) {
+func TestEmailSendWithoutRendererStoresNoContent(t *testing.T) {
 	api.reset(t, "")
-	service := emailService()
+	service := email.NewService(email.NewRepository(api.db.AppPool), nil, nil)
 	ctx := tenant.WithKey(t.Context(), tenant.Production())
-	message := recoveryMail()
-	id := writeEmail(t, ctx, service, message)
+	id := writeEmail(t, ctx, service, recoveryMail())
 
-	if err := service.Send(ctx, id); err != nil {
-		t.Fatal(err)
+	if err := service.SendAttempt(ctx, id, false); err == nil {
+		t.Fatal("attempt without a renderer returned nil")
+	}
+	if row := findEmail(t, ctx, service, id); row.Delivery != (email.Pending{}) || row.Content != nil {
+		t.Fatalf("after an attempt without a renderer delivery=%+v content=%+v, want pending without content",
+			row.Delivery,
+			row.Content,
+		)
 	}
 
+	if err := service.SendAttempt(ctx, id, true); err == nil {
+		t.Fatal("final attempt without a renderer returned nil")
+	}
 	row := findEmail(t, ctx, service, id)
-	if row.Delivery != (email.Held{}) || row.Content == nil ||
-		row.Content.Subject != "Recover your Tadoku account" ||
-		!strings.Contains(row.Content.Text, message.Params["recovery_url"]) ||
-		row.Content.HTML != nil {
-		t.Errorf("fallback delivery=%+v content=%+v, want held with the Go text template", row.Delivery, row.Content)
+	if failed, ok := row.Delivery.(email.Failed); !ok || failed.Error == "" || row.Content != nil {
+		t.Errorf("after the final attempt delivery=%+v content=%+v, want failed without content",
+			row.Delivery,
+			row.Content,
+		)
 	}
 }
 

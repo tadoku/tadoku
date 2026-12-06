@@ -1,9 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { EmptyState } from 'paper-ui'
+import { AdminUserContests } from '../../../../components/AdminUserContests'
+import { userTabSearch } from '../../../../lib/admin-user-tabs'
+import { userContestFilters } from '../../../../lib/admin-users'
 
-// A placeholder until the tab's own read lands.
 export const Route = createFileRoute('/admin/users/$id/contests')({
   // Split with the page so admin reads stay out of every page's entry scripts.
   codeSplitGroupings: [['loader', 'component']],
-  component: () => <EmptyState headingLevel={2} title="Contests" description="This tab isn’t available yet." />,
+  ...userTabSearch(userContestFilters),
+  component: function UserContests() {
+    const { filter, tabPage } = Route.useSearch()
+    return <AdminUserContests id={Route.useParams().id} filter={filter} page={tabPage} />
+  },
 })

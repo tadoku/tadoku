@@ -59,11 +59,11 @@ separately.
   value alone does not scope raw pool SQL.
 - Rules for parallel tests and process-wide state are in
   [Time in tests](./http-e2e.md#time-in-tests). Split a slow serial target with
-  `shard_count`. Tests that create real Flipt SDK clients stay serial within a
-  process, because concurrent clients race in the SDK's WebAssembly runtime.
-- Tests using `testing/synctest` create and close every database pool used in
-  the bubble inside it, copying the fixture pool configuration; shared pools can
-  abort the process. Keep SMTP listeners outside the bubble.
+  `shard_count`.
+- A `testing/synctest` bubble never uses any pool or client opened outside it,
+  also not through a helper, and starts listeners outside the bubble. The
+  checks see only the bubble's own body, and outside `e2e/` only its pools and
+  listeners.
 
 ## Property tests
 

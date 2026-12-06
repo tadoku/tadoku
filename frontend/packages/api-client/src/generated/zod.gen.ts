@@ -481,6 +481,30 @@ export const zProfileUserList = z.object({
     total_size: z.int()
 });
 
+export const zProfileActiveUser = z.object({
+    state: z.enum(['active']),
+    id: z.string(),
+    display_name: z.string(),
+    email: z.string(),
+    created_at: z.string(),
+    role: z.string().optional()
+});
+
+/**
+ * A user whose deletion has completed. The deletion removes their email address and role.
+ */
+export const zProfileDeletedUser = z.object({
+    state: z.enum(['deleted']),
+    id: z.string(),
+    display_name: z.string(),
+    deleted_at: z.string()
+});
+
+export const zProfileUser = z.discriminatedUnion('state', [
+    zProfileActiveUser.extend({ state: z.literal('active') }),
+    zProfileDeletedUser.extend({ state: z.literal('deleted') })
+]);
+
 export const zProfileSignIn = z.object({
     signed_in_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
     method: z.enum([
@@ -1458,7 +1482,7 @@ export const zProfileUserFindByIdPath = z.object({
 /**
  * successful operation
  */
-export const zProfileUserFindByIdResponse = zProfileUserListEntry;
+export const zProfileUserFindByIdResponse = zProfileUser;
 
 export const zProfileUserSignInsListPath = z.object({
     id: z.string().guid()

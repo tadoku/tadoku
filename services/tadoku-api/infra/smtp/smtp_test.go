@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/common/postgresconfig"
 	smtpinfra "github.com/tadoku/tadoku/services/tadoku-api/infra/smtp"
 )
 
@@ -25,7 +26,7 @@ func TestSendAuthRejectionPreservesCause(t *testing.T) {
 	const password = "smtp-pass-secret"
 	config, _ := startSMTPFixture(t, false)
 	config.Username = username
-	config.Password = password
+	config.Password = postgresconfig.NewSecret(password)
 	sender, err := smtpinfra.New(config)
 	if err != nil {
 		t.Fatal(err)
@@ -82,7 +83,7 @@ func startSMTPFixture(t *testing.T, acceptAuth bool) (smtpinfra.Config, <-chan [
 	return smtpinfra.Config{
 		Address:       listener.Addr().String(),
 		Username:      "smtp-user",
-		Password:      "smtp-pass",
+		Password:      postgresconfig.NewSecret("smtp-pass"),
 		Sender:        "no-reply@tadoku.app",
 		SourceARN:     "arn:source",
 		FromARN:       "arn:from",
@@ -166,7 +167,7 @@ func TestNewRejectsOutOfRangePort(t *testing.T) {
 		_, err := smtpinfra.New(smtpinfra.Config{
 			Address:       "smtp.example.test:" + port,
 			Username:      "smtp-user",
-			Password:      "smtp-pass",
+			Password:      postgresconfig.NewSecret("smtp-pass"),
 			Sender:        "no-reply@tadoku.app",
 			SourceARN:     "arn:source",
 			FromARN:       "arn:from",
@@ -185,7 +186,7 @@ func TestNewRejectsBlankCredentialsAndHeaders(t *testing.T) {
 	valid := smtpinfra.Config{
 		Address:       "127.0.0.1:587",
 		Username:      "smtp-user",
-		Password:      "smtp-pass",
+		Password:      postgresconfig.NewSecret("smtp-pass"),
 		Sender:        "no-reply@tadoku.app",
 		SourceARN:     "arn:source",
 		FromARN:       "arn:from",
@@ -197,7 +198,7 @@ func TestNewRejectsBlankCredentialsAndHeaders(t *testing.T) {
 		blank func(*smtpinfra.Config)
 	}{
 		{"username", func(c *smtpinfra.Config) { c.Username = "   " }},
-		{"password", func(c *smtpinfra.Config) { c.Password = "   " }},
+		{"password", func(c *smtpinfra.Config) { c.Password = postgresconfig.NewSecret("   ") }},
 		{"source_arn", func(c *smtpinfra.Config) { c.SourceARN = " " }},
 		{"from_arn", func(c *smtpinfra.Config) { c.FromARN = "\t" }},
 		{"return_path_arn", func(c *smtpinfra.Config) { c.ReturnPathARN = " " }},

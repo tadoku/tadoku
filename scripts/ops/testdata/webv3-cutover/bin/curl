@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Real curl, except that with $STUB/proxy a dumped header stream starts with an HTTPS proxy's CONNECT answer, as
+# curl prints it through a proxy. -w '%{http_code}' still reports the final response, as it does through a proxy.
+for real in $(type -ap curl); do [[ $real -ef $0 ]] || break; done
+if [[ -f ${STUB:-}/proxy && " $* " == *" --dump-header - "* ]]; then
+  printf 'HTTP/1.1 200 Connection established\r\n\r\n'
+fi
+exec "$real" "$@"

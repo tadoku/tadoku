@@ -179,13 +179,10 @@ The following rules decide where each check belongs.
 
 ## Request types
 
-When a feature request type has fields that only the feature sets, such as the
-actor ID from the verified identity or a year from business time, make those
-fields unexported and add getters. The feature package writes them directly
-(`req.userID = ...`); other packages read them through getters
-(`req.UserID()`), so transport and application code cannot set them. Fields
-that clients legitimately set, such as a contest ID or language codes, stay
-exported.
+When a feature request type has fields that only the feature sets, make those
+fields unexported and add getters, so transport and application code cannot
+set them. Fields that clients legitimately set, such as a contest ID or
+language codes, stay exported.
 
 ## Business time
 

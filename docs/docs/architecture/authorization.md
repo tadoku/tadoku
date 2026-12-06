@@ -16,10 +16,10 @@ Read this when you add or change an operation's access rules, work with administ
 
 
 Admin reads of one user under `/profile/users/{id}` call `Roles.RequireAdmin`
-first and then return `404` unless the target has an account in the request
-tenant whose deletion has not completed. The sign-ins read
-(`GET /profile/users/{id}/sign-ins`) returns `404` only when the tenant has no
-such user, so a deleted user's retained sign-ins stay readable.
+first and then return `404` only when the request tenant has no such user. A
+user whose deletion has completed is still found, so administrators can read
+what the deletion kept; `GET /profile/users/{id}` answers for them with `state`
+`deleted` instead of an account.
 
 ## Permission model
 

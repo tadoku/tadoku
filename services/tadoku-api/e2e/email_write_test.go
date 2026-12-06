@@ -25,7 +25,7 @@ func recoveryMail() mail.Message {
 }
 
 func emailService() *email.Service {
-	return email.NewService(email.NewRepository(api.db.AppPool), nil, nil)
+	return email.NewService(email.NewRepository(api.db.AppPool), nil, emailRendering)
 }
 
 func writeEmail(t *testing.T, ctx context.Context, service *email.Service, message mail.Message) uuid.UUID {

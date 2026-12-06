@@ -64,8 +64,6 @@ func emailResponse(row api.Email) openapi.EmailMessage {
 	var subject, body, html *string
 	if row.Content != nil {
 		subject, body, html = &row.Content.Subject, &row.Content.Text, row.Content.HTML
-	} else if row.Text != nil {
-		subject, body = &row.Text.Subject, &row.Text.Text
 	}
 
 	result := openapi.EmailMessage{

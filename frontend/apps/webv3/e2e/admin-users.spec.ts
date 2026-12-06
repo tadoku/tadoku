@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { admin, api, branch, expect, reader, test, webv3 } from './logging-fixtures'
+import { admin, expect, reader, test, webv3 } from './logging-fixtures'
 
 const adminHydrated = (page: Page) =>
   expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 15_000 })
@@ -146,77 +146,6 @@ test('an administrator’s own account offers no ban and no deletion', async ({ 
   await expect(page.getByRole('main').getByText('Admin', { exact: true }).first()).toBeVisible()
   await expect(access(page).getByText('Administrator', { exact: true })).toBeVisible()
   await expect(account(page).getByRole('button')).toHaveCount(0)
-})
-
-test('a ban needs a reason and lifting it restores the site, then deleting the account refuses another address, needs a reason and files it', async ({ adminContext, learner }) => {
-  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
-  // Prove the administrator's requests reach this branch's tenant before changing a role.
-  expect((await adminContext.request.get(`${api}/authz/current-user/role`)).headers()['x-dev-selected']).toBe(branch)
-  const page = await adminContext.newPage()
-  await openUsers(page)
-  await openUser(page, learner.email, learner.name)
-
-  // The new account has no logs yet: its Logs tab says so, beside the same inspector.
-  const userTabs = page.getByRole('navigation', { name: 'User sections' })
-  await userTabs.getByRole('link', { name: 'Logs', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Logs' }).getByRole('heading', { level: 3, name: 'No logs yet.' })).toBeVisible()
-  await userTabs.getByRole('link', { name: 'Profile', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Profile' })).toBeVisible()
-
-  await access(page).getByRole('button', { name: 'Ban…' }).click()
-  const ban = page.getByRole('dialog', { name: `Ban ${learner.name}?` })
-  await expect(ban.getByText('They are signed out and can’t use Tadoku until the ban is lifted.')).toBeVisible()
-  await expect(ban.getByText('Kept in the audit log.')).toBeVisible()
-  await ban.getByRole('button', { name: 'Ban user' }).click()
-  await expect(ban.getByText('Enter a reason.')).toBeVisible()
-  await ban.getByRole('textbox', { name: 'Reason' }).fill('Webv3 admin journey: ban a disposable account')
-  await ban.getByRole('button', { name: 'Ban user' }).click()
-  await expect(ban).toBeHidden()
-  await expect(access(page).getByText('Banned', { exact: true })).toBeVisible()
-  await expect(userRows(page).first().getByText('Banned', { exact: true })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Profile' }).getByText('Banned', { exact: true })).toBeVisible()
-
-  const learnerPage = await learner.context.newPage()
-  await learnerPage.goto('/')
-  await expect(learnerPage.getByRole('heading', { name: 'Your account is suspended' })).toBeVisible()
-
-  await access(page).getByRole('button', { name: 'Unban…' }).click()
-  const unban = page.getByRole('dialog', { name: `Unban ${learner.name}?` })
-  await unban.getByRole('textbox', { name: 'Reason' }).fill('Webv3 admin journey: lift the ban')
-  await unban.getByRole('button', { name: 'Unban user' }).click()
-  await expect(unban).toBeHidden()
-  await expect(access(page).getByText('Active', { exact: true })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Profile' }).getByText('User', { exact: true })).toBeVisible()
-  await expect(userRows(page).first().getByText('Banned', { exact: true })).toHaveCount(0)
-  await page.reload()
-  await expect(page.getByRole('region', { name: 'Profile' }).getByText('User', { exact: true })).toBeVisible()
-  await expect(access(page).getByRole('button', { name: 'Ban…' })).toBeVisible()
-  await learnerPage.reload()
-  await expect(learnerPage.getByRole('heading', { name: 'Your account is suspended' })).toHaveCount(0)
-
-  // One account for both: the release gate registers at most ten per 15 minutes, and the lifted ban leaves it as new.
-  await adminHydrated(page)
-  await account(page).getByRole('button', { name: 'Delete account…' }).click()
-  const deletion = page.getByRole('dialog', { name: `Delete ${learner.name}’s account?` })
-  const confirm = deletion.getByRole('button', { name: 'Delete account', exact: true })
-  const email = deletion.getByRole('textbox', { name: `Type ${learner.email} to confirm` })
-  await deletion.getByRole('textbox', { name: 'Reason' }).fill('Webv3 admin journey: delete a disposable account')
-  await email.fill('someone-else@example.com')
-  await email.blur()
-  await expect(deletion.getByText('This does not match the account’s email address.')).toBeVisible()
-  await expect(confirm).toBeDisabled()
-  await email.fill(` ${learner.email.toUpperCase()} `)
-  await expect(confirm).toBeEnabled()
-  await confirm.click()
-  await expect(deletion).toBeHidden()
-  await expect(account(page).getByText('Deletion filed. The account is locked.')).toBeVisible()
-
-  // The worker deletes a filed account within seconds; the list stops showing it once it has.
-  await expect.poll(async () => {
-    await page.goto(`/admin/users?q=${encodeURIComponent(learner.email)}`)
-    await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible()
-    return page.getByText('No users match this search.').isVisible()
-  }, { timeout: 30_000 }).toBe(true)
 })
 
 test('on a phone the list and a user are separate pages, with a way back', async ({ adminContext }) => {

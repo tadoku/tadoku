@@ -48,7 +48,7 @@ func TestIdentityRecoveryEnumerationAndTransactionalEmail(t *testing.T) {
 	jwks := publishedJWKS(t)
 
 	synctest.Test(t, func(t *testing.T) {
-		handler := recoveryTimingHandler(t, &recoveryWriteDelay{}, jwks)
+		handler := newBubbleRouter(t, nil, jwks)
 		var durations [2][]time.Duration
 		for n := 0; n < 4; n++ {
 			for i, email := range []string{"READER@EXAMPLE.TEST", "unknown@example.test"} {

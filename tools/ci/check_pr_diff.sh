@@ -23,6 +23,10 @@
 # - cascade or table discovery (information_schema, pg_tables) in the e2e test cleanup: list each table;
 # - a line in services/tadoku-api/MIGRATION_LOG.md that is not a heading or a - [ ] / - [x] checkbox;
 # - an ADR (docs/docs/adr/NNN-*.md) that skips or reuses a number or does not follow the template it prints.
+# Frontend: new files in the legacy ui package, webv2 or styleguide need the legacy-fix label (LEGACY_FIX=true);
+# new work goes on paper-ui. An added paper/no-effect exception needs an added or changed e2e spec in the same app,
+# or tests/ in the same package. Frontend images declare no build argument but VITE_BUILD_ID, and take no
+# private CA or NODE_EXTRA_CA_CERTS: supply those at runtime.
 set -euo pipefail
 tools_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$(git rev-parse --show-toplevel)"
@@ -227,6 +231,53 @@ while read -r path; do
   done
 done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- 'docs/docs/adr/*.md' | sort)
 
+
+if [[ ${LEGACY_FIX:-} != true ]]; then
+  while read -r path; do
+    [[ -n $path ]] || continue
+    echo "::error file=$path::$path is new in a legacy frontend package; build new work on paper-ui, or add the \
+legacy-fix label (LEGACY_FIX=true locally) for a fix to webv2 or its ui package."
+    status=1
+  done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- frontend/packages/ui frontend/apps/webv2 \
+    frontend/apps/styleguide)
+fi
+
+# An added paper/no-effect exception in an app or package needs an added or changed *.spec.* or *.test.* file in that
+# app's e2e/ (that package's tests/) in the same pull request; a deletion or a helper edit does not verify a journey.
+specs=$(tree_diff --no-renames --name-only --diff-filter=AM "$base" -- frontend)
+while IFS=: read -r path line; do
+  [[ -n $path ]] || continue
+  owner=$(cut -d/ -f1-3 <<<"$path")
+  tests=$owner/e2e
+  [[ $owner == frontend/packages/* ]] && tests=$owner/tests
+  grep -qE "^$tests/(.*/)?[^/]+\.(spec|test)\.[^/]+$" <<<"$specs" && continue
+  echo "::error file=$path,line=$line::$path:$line adds a paper/no-effect exception; add or change a *.spec.* or *.test.* file in $tests/ \
+for the journey it affects in the same pull request, so the journey is verified."
+  status=1
+done < <(tree_diff -U0 "$base" -- 'frontend/apps/*' 'frontend/packages/*' | awk '
+  /^\+\+\+ / { file = substr($0, 7); next }
+  /^@@/ { split($3, hunk, ","); line = substr(hunk[1], 2); next }
+  /^\+/ { if ($0 ~ /disable.*paper\/no-effect/) print file ":" line; line++ }')
+
+while IFS=: read -r path reason; do
+  [[ -n $path ]] || continue
+  echo "::error file=$path::$path $reason"
+  status=1
+# A build argument reaches an image only through an ARG line, so the frontend Dockerfiles' ARG lines are the check.
+done < <(tree_diff -U0 "$base" -- 'frontend/apps/*/Dockerfile' |
+  awk '
+    /^\+\+\+ / { file = substr($0, 7); next }
+    !/^\+/ { next }
+    { line = toupper(substr($0, 2)) }
+    # Instructions are case-insensitive; argument names are not.
+    line ~ /^[ \t]*ARG[ \t]/ && substr($0, 2) !~ /^[ \t]*[Aa][Rr][Gg][ \t]+VITE_BUILD_ID(=[^ \t]*)?[ \t]*$/ {
+      print file ":adds a build argument other than VITE_BUILD_ID; never pass credentials at build time." }
+    line ~ /\.(CRT|PEM)([^A-Z0-9_]|$)/ && line !~ /^[ \t]*#/ {
+      print file ":names a certificate file; never copy one into the image, supply a private CA at runtime." }
+    line ~ /^[ \t]*(COPY|ADD)[ \t].*(CA-CERTIFICATES|\/ETC\/SSL)/ || line ~ /UPDATE-CA-CERTIFICATES/ {
+      print file ":adds a certificate to the image CA store; supply a private CA at runtime." }
+    line ~ /NODE_EXTRA_CA_CERTS/ && line !~ /^[ \t]*#/ {
+      print file ":sets NODE_EXTRA_CA_CERTS in the image; set it at runtime." }')
 # A model lists its sources in a "\* Sources:" header block; docs pages it cites are background, not sources.
 for model in services/tadoku-api/spec/tla/*.tla; do
   [[ -f $model ]] || continue

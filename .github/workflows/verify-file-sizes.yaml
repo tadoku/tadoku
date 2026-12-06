@@ -46,6 +46,7 @@ jobs:
           TLA_UNAFFECTED: ${{ contains(github.event.pull_request.labels.*.name, 'tla-unaffected') }}
           REFORMAT: ${{ contains(github.event.pull_request.labels.*.name, 'reformat') }}
           AUTH_BUNDLED: ${{ contains(github.event.pull_request.labels.*.name, 'auth-bundled') }}
+          LEGACY_FIX: ${{ contains(github.event.pull_request.labels.*.name, 'legacy-fix') }}
         run: |
           tools/ci/check_pr_diff_test.sh
           tools/ci/check_pr_diff_edit_test.sh

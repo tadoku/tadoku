@@ -34,22 +34,22 @@ func (r *Renderer) Render(
 	ctx context.Context,
 	template string,
 	params map[string]string,
-) (string, string, *string, error) {
+) (string, string, string, error) {
 	name := client.TemplateName(template)
 	if !name.Valid() {
-		return "", "", nil, fmt.Errorf("email renderer has no template %q", template)
+		return "", "", "", fmt.Errorf("email renderer has no template %q", template)
 	}
 
 	response, err := r.client.RenderWithResponse(ctx, client.RenderRequest{Template: name, Data: params})
 	if err != nil {
-		return "", "", nil, err
+		return "", "", "", err
 	}
 	content := response.JSON200
 	if content == nil {
-		return "", "", nil, fmt.Errorf("email renderer returned %s", response.Status())
+		return "", "", "", fmt.Errorf("email renderer returned %s", response.Status())
 	}
 	if content.Subject == "" || content.Html == "" || content.Text == "" {
-		return "", "", nil, errors.New("email renderer returned empty content")
+		return "", "", "", errors.New("email renderer returned empty content")
 	}
-	return content.Subject, content.Text, &content.Html, nil
+	return content.Subject, content.Text, content.Html, nil
 }

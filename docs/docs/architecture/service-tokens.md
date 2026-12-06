@@ -10,8 +10,7 @@ Read this when you add an authenticated call from Tadoku API to an internal serv
 
 ## Overview
 
-Tadoku API never sends its Kubernetes credential to an internal service such as
-Flipt. It exchanges a projected service account token at Oathkeeper for a
+Tadoku API exchanges a projected service account token at Oathkeeper for a
 short-lived service JWT scoped to one target, and Oathkeeper guards the target
 routes with that JWT. The projected token's audience identifies the caller, not
 the target.

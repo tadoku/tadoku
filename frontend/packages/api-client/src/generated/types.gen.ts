@@ -574,6 +574,37 @@ export type ProfileUserListEntry = {
     role?: string;
 };
 
+export type ProfileUser = ({
+    state: 'active';
+} & ProfileActiveUser) | ({
+    state: 'deleted';
+} & ProfileDeletedUser);
+
+export type ProfileActiveUser = {
+    state: 'active';
+    id: string;
+    display_name: string;
+    email: string;
+    created_at: string;
+    role?: string;
+};
+
+/**
+ * A user whose deletion has completed. The deletion removes their email address and role.
+ */
+export type ProfileDeletedUser = {
+    state: 'deleted';
+    id: string;
+    /**
+     * The deleted-user label that replaced the user's name.
+     */
+    display_name: string;
+    /**
+     * When the deletion completed, in UTC.
+     */
+    deleted_at: string;
+};
+
 export type ProfileSignInList = {
     sign_ins: Array<ProfileSignIn>;
     /**
@@ -804,15 +835,15 @@ export type EmailMessage = {
     template: string;
     recipient: string;
     /**
-     * The rendered subject, or before rendering the plain-text subject written with the email.
+     * The rendered subject. Absent until the email is rendered.
      */
     subject?: string;
     /**
-     * The plain-text part, or before rendering the plain-text message written with the email.
+     * The rendered plain-text part. Absent until the email is rendered.
      */
     body?: string;
     /**
-     * The HTML part. Absent until the email is rendered, and for a plain-text render.
+     * The rendered HTML part. Absent until the email is rendered, and for content stored by the retired plain-text fallback.
      */
     html?: string;
     params: {
@@ -3287,7 +3318,7 @@ export type ProfileUserFindByIdResponses = {
     /**
      * successful operation
      */
-    200: ProfileUserListEntry;
+    200: ProfileUser;
 };
 
 export type ProfileUserFindByIdResponse = ProfileUserFindByIdResponses[keyof ProfileUserFindByIdResponses];
@@ -3378,7 +3409,7 @@ export type ProfileUserAuditEventsListErrors = {
      */
     403: unknown;
     /**
-     * user not found or already deleted
+     * user not found
      */
     404: unknown;
     /**

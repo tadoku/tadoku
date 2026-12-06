@@ -274,7 +274,7 @@ select format(
   'do $$ begin raise exception %L; end $$',
   'Dev Admin ' || lower(:'admin_user_id') || ' is banned in ' || :'tenant'
     || '; ask another administrator to unban them, or remove the ban with the unban SQL in'
-    || ' docs/docs/architecture/authorization.md, then rerun make dev-seed'
+    || ' docs/docs/architecture/authorization.md, then rerun make dev-seed EXECUTE=1'
 )
 where exists (
   select from permission_relationships

@@ -43,6 +43,7 @@ covers() { grep -q "$1" <<<"$(coverage)"; }
 check "coverage finds the production branch from provider metadata" covers 'production branch: main'
 check "coverage prints the backup schedule" covers 'schedule: .*12 hour'
 check "coverage prints the retention" covers 'retention: 2 day'
+check "coverage ignores a policy for development branches" bash -c '! "$0" coverage --org tadoku-org --database tadoku | grep -qE "1 week|1 day"' "$tool"
 check "coverage prints the oldest backup" covers 'oldest backup: b0 2026-12-03T02:00:00Z'
 check "coverage prints the latest recoverable point" covers 'latest recoverable point.*2026-12-04T02:10:00Z'
 check "coverage prints the scope" covers 'tenant_overrides'

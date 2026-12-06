@@ -39,6 +39,9 @@ check "a healthy host prints three PASS lines" three_passes
 check "the site answering 503 fails" broken site-down
 check "identity routes answering 5xx fail" broken session-5xx
 check "a sign-in that does not work fails" bad_signin
+check "a sign-out that does not answer 204 fails" broken logout-ignored
+still_live() { echo logout-ignored >"$STUB/broken"; local o; o=$(health) || true; rm -f "$STUB/broken"; grep -q '^FAIL  sign-in: .*may still be live' <<<"$o"; }
+check "a failed sign-out says the session may still be live" still_live
 check "missing credentials refuse" bash -c '! "$0" --host https://tadoku.test' "$tool"
 check "the password never reaches curl's arguments" no_password_in_calls
 check "no password, cookie or account data in the output" no_secret_in_output

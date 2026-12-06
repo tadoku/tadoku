@@ -2,8 +2,9 @@
 # Stand-in curl for identity-health_test.sh and verify-identity-gateway_test.sh. It plays a Tadoku host: the
 # canonical cookie tadoku_session=good-session and banned-session are accounts, Bearer stub-bearer-secret opens
 # the session callback, password right-password signs in. Words in $STUB/broken break one behaviour each:
-# site-down, session-5xx, unreadable-session, empty-session, callback-open, trust-branch. Arguments are logged to $STUB/calls; header and body files
-# are read, so secrets passed that way never reach the log.
+# site-down, session-5xx, unreadable-session, empty-session, guest-error, guest-empty, callback-open,
+# trust-branch, logout-ignored. Arguments are logged to $STUB/calls; header and body files are read, so secrets
+# passed that way never reach the log.
 set -euo pipefail
 
 echo "curl $*" >>"$STUB/calls"
@@ -44,9 +45,12 @@ case "$method $path" in
     status=200 body=$(jq -nc --arg id "$id" '{account: (if $id == "" then null else {id: $id, email: "secret@example.test"} end), recentLogin: false}')
     ! broken session-5xx || status=500
     [[ -z $id ]] || ! broken unreadable-session || body='<html>not JSON</html>'
-    [[ -z $id ]] || ! broken empty-session || body='' ;;
+    [[ -z $id ]] || ! broken empty-session || body=''
+    [[ -n $id ]] || ! broken guest-error || body='{"error":"unavailable"}'
+    [[ -n $id ]] || ! broken guest-empty || body='{}' ;;
   "POST "*/identity/logout)
     if [[ -z $(header Origin) || $(header Content-Type) != application/json ]]; then status=403
+    elif broken logout-ignored; then status=200
     else status=204 body=''; [[ -z $session ]] || echo "$session" >>"$STUB/revoked"; fi ;;
   "POST "*/identity/login)
     if [[ -n $(header Origin) && $(jq -r .password <<<"$data") == right-password ]]; then

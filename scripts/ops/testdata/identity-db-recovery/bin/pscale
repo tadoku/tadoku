@@ -10,11 +10,20 @@ case "$1 $2" in
   "branch list") jq -n --arg p "$([[ -e $STUB/no-production ]] || echo main)" '[{name: "main", production: ("main" == $p)}, {name: "dev", production: false}]' ;;
   "branch show") known "$4" || { echo "branch $4 not found" >&2; exit 1; }; jq -n --arg b "$4" '{name: $b, production: ($b == "main"), ready: true}' ;;
   "backup list")
-    jq -n '[{id: "b1", state: "success", created_at: "2026-12-04T02:00:00Z", completed_at: "2026-12-04T02:10:00Z",
-        backup_policy: {name: "Default", frequency_value: 12, frequency_unit: "hour", retention_value: 2, retention_unit: "day"}},
-      {id: "b0", state: "success", created_at: "2026-12-03T02:00:00Z", completed_at: "2026-12-03T02:10:00Z",
-        backup_policy: {name: "Default", frequency_value: 12, frequency_unit: "hour", retention_value: 2, retention_unit: "day"}},
-      {id: "b2", state: "running", created_at: "2026-12-05T02:00:00Z"}]' ;;
+    # pscale's Backup JSON (internal/planetscale/backups.go) has no policy; policies are per database.
+    jq -n '[{id: "b1", name: "b1", state: "success", size: 1, protected: false, created_at: "2026-12-04T02:00:00Z",
+        updated_at: "2026-12-04T02:10:00Z", started_at: "2026-12-04T02:00:00Z", expires_at: "2026-12-06T02:00:00Z", completed_at: "2026-12-04T02:10:00Z"},
+      {id: "b0", name: "b0", state: "success", created_at: "2026-12-03T02:00:00Z", completed_at: "2026-12-03T02:10:00Z"},
+      {id: "b2", name: "b2", state: "running", created_at: "2026-12-05T02:00:00Z"}]' ;;
+  "backup policy")
+    # pscale backup policy list <db> --format json prints internal/planetscale/backup_policies.go's BackupPolicy.
+    [[ $3 == list && $4 == tadoku ]] || { echo "pscale stub: unexpected: $*" >&2; exit 1; }
+    jq -n '[{id: "p1", display_name: "Default", name: "default", target: "production", retention_value: 2, retention_unit: "day",
+        frequency_value: 12, frequency_unit: "hour", schedule_time: "02:00", schedule_day: null, schedule_week: null, required: true,
+        created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", last_ran_at: null, next_run_at: null},
+      {id: "p2", display_name: "Development", name: "development", target: "development", retention_value: 1, retention_unit: "week",
+        frequency_value: 1, frequency_unit: "day", schedule_time: "03:00", schedule_day: null, schedule_week: null, required: false,
+        created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", last_ran_at: null, next_run_at: null}]' ;;
   "backup show") [[ $5 == b0 || $5 == b1 ]] || { echo "backup $5 not found" >&2; exit 1; }; jq -n --arg id "$5" '{id: $id, state: "success"}' ;;
   "branch create") [[ $5 == --restore ]] || { echo "pscale stub: expected --restore" >&2; exit 1; }; echo "$4" >>"$STUB/branches"; jq -n --arg b "$4" '{name: $b}' ;;
   "role create")

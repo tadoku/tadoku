@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Stand-in gh for clean-branch-images_test.sh. Every package is public, last pushed long ago, with an old tagged and
-# an old untagged version; $STUB/private lists private packages and $STUB/forbid makes deletes return HTTP 403.
+# Stand-in gh for clean-branch-images_test.sh. Every package is public, last pushed long ago, with an old tagged, an
+# old untagged and a recent untagged version; $STUB/private lists private packages and $STUB/forbid makes deletes
+# return HTTP 403.
 set -euo pipefail
 
 echo "gh $*" >>"$STUB/calls"
@@ -23,7 +24,8 @@ image=${path#*%2Fbranches%2F}
 image=${image%%/*}
 image=${image%%\?*}
 if [[ $path == */versions* ]]; then
-  echo '[[{"id": 2, "name": "sha256:new", "updated_at": "2020-01-02T00:00:00Z", "metadata": {"container": {"tags": ["r-1"]}}},
+  echo '[[{"id": 3, "name": "sha256:recent", "updated_at": "2999-01-01T00:00:00Z", "metadata": {"container": {"tags": []}}},
+    {"id": 2, "name": "sha256:new", "updated_at": "2020-01-02T00:00:00Z", "metadata": {"container": {"tags": ["r-1"]}}},
     {"id": 1, "name": "sha256:old", "updated_at": "2020-01-01T00:00:00Z", "metadata": {"container": {"tags": []}}}]]'
 else
   visibility=public

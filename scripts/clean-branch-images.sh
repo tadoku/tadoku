@@ -32,7 +32,7 @@ action="would delete"
 if [[ "$DRY_RUN" == false ]]; then
   action="deleting"
 fi
-private=()
+errors=()
 echo "retention cutoff $cutoff, skipping packages pushed since $quiet_since, dry run: $DRY_RUN"
 
 for image in "${IMAGES[@]}"; do
@@ -45,7 +45,7 @@ for image in "${IMAGES[@]}"; do
   info="$(gh api "$package" --jq '.visibility + " " + .updated_at')"
   read -r visibility updated <<<"$info"
   if [[ "$visibility" != public ]]; then
-    private+=("tadoku/branches/${image} is ${visibility}: make it public under Danger Zone in ${settings}")
+    errors+=("tadoku/branches/${image} is ${visibility}: make it public under Danger Zone in ${settings}")
   fi
   if [[ ! "$updated" < "$quiet_since" ]]; then
     echo "$image: skipped, last push $updated"
@@ -57,12 +57,25 @@ for image in "${IMAGES[@]}"; do
     '(map(select(.metadata.container.tags != [])) | .[0].name // empty), (.[] | select(.updated_at >= $cutoff) | .name)' \
     <<<"$versions" | sort -u)"
 
-  # Kept image indexes still need their platform and attestation manifests.
-  token="$(curl -fsS -u "token:${GH_TOKEN}" "https://ghcr.io/token?scope=repository:${repository}:pull" | jq -r .token)"
-  children="$(for digest in $keep; do
-    curl -fsS -H "Authorization: Bearer $token" -H "Accept: $MANIFEST_TYPES" \
-      "https://ghcr.io/v2/${repository}/manifests/${digest}" | jq -r '.manifests[]?.digest'
-  done)"
+  # Kept image indexes still need their platform and attestation manifests; one unread manifest could hide a
+  # referenced child, so it skips the package.
+  unread='' children=''
+  token="$(curl -fsS -u "token:${GH_TOKEN}" "https://ghcr.io/token?scope=repository:${repository}:pull" | jq -er .token)" ||
+    unread='a registry token'
+  for digest in $keep; do
+    [[ -z "$unread" ]] || break
+    if manifest="$(curl -fsS -H "Authorization: Bearer $token" -H "Accept: $MANIFEST_TYPES" \
+      "https://ghcr.io/v2/${repository}/manifests/${digest}")" &&
+      digests="$(jq -er '[.manifests[]?.digest] | join("\n")' <<<"$manifest")"; then
+      children+="$digests"$'\n'
+    else
+      unread="the manifest of $digest"
+    fi
+  done
+  if [[ -n "$unread" ]]; then
+    errors+=("$image: cannot read ${unread}, so it deleted nothing in this package")
+    continue
+  fi
   keep_json="$(printf '%s\n' "$keep" "$children" | jq -R . | jq -sc .)"
 
   # Tagged versions go first so no index outlives the manifests it references.
@@ -89,7 +102,7 @@ for image in "${IMAGES[@]}"; do
     fi
   done <<<"$deletions"
 done
-if ((${#private[@]})); then
-  printf '%s\n' "${private[@]}" >&2
+if ((${#errors[@]})); then
+  printf '%s\n' "${errors[@]}" >&2
   exit 1
 fi

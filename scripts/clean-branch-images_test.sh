@@ -45,6 +45,14 @@ forbidden() {
   [[ $out == *'Admin role'* && $out == *'Manage Actions access'* && $out == *'packages/container/tadoku%2Fbranches%2Ftadoku-api/settings'* ]]
 }
 check "a 403 on delete names the settings fix" forbidden
+unread_manifest() {
+  reset
+  echo tadoku-api >"$STUB/manifest-$1"
+  says "tadoku-api: cannot read the manifest" "$tool" --execute &&
+    ! grep -q 'tadoku-api/versions/' "$STUB/calls" && test "$(deletes)" = 6
+}
+check "a failed manifest fetch deletes nothing of that package, cleans the others and fails" unread_manifest fail
+check "an unparsable manifest deletes nothing of that package, cleans the others and fails" unread_manifest garbage
 
 [[ $failures -eq 0 ]] && echo "clean-branch-images: all cases pass"
 exit "$failures"

@@ -1,7 +1,12 @@
 # Schema assessment, review and lock checks for scripts/ops/migration-incident, which sources this file.
 
 # normalized <dump>: a pg_dump --schema-only file without comments, settings, blank and session-specific lines.
-normalized() { grep -vE '^(--|SET |SELECT pg_catalog\.set_config|\\(un)?restrict |[[:space:]]*$)' "$1" || true; }
+# Migrations manage privileges only for PUBLIC (such as 0050's revoke execute); grants to roles and default
+# privileges belong to each environment's infrastructure, so only PUBLIC's are compared.
+normalized() {
+  awk '!/^(--|SET |SELECT pg_catalog\.set_config|\\(un)?restrict |[[:space:]]*$)/ &&
+    !(/^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) / && !/ (TO|FROM) PUBLIC;$/)' "$1"
+}
 
 # schema_hash <dump>: the hash of a normalized dump, which the assessment records and force compares.
 schema_hash() { normalized "$1" | sha256sum | cut -d' ' -f1; }
@@ -26,7 +31,7 @@ build_schema() {
   read_ docker run --rm --network host -v "$src:/work:ro" -e URL="$(scratch_url "$db")" -e PGOPTIONS='-c client_min_messages=warning' "$psql_image" \
     sh -ec 'for f; do psql -X -q -v ON_ERROR_STOP=1 -d "$URL" -f "$f" >/dev/null; done' sh "${files[@]}" ||
     die "migrations up to $2 do not apply to an empty database; see $dir/commands.log"
-  read_ docker run --rm --network host "$psql_image" pg_dump --schema-only --no-owner --no-privileges \
+  read_ docker run --rm --network host "$psql_image" pg_dump --schema-only --no-owner \
     --exclude-table=schema_migrations -d "$(scratch_url "$db")" >"$src/$1.sql"
   read_ docker run --rm --network host "$psql_image" psql -X -q "$scratch" -c "drop database \"$db\"" >/dev/null
 }

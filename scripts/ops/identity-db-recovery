@@ -67,10 +67,12 @@ change() {
 
 # Each pscale call is one function. ponytail: branch list, backup list, branch create --restore and role create
 # flags and JSON fields are unverified against the real pscale CLI; branch show and backup show match
-# scripts/ops/migration-incident-backup.sh.
+# scripts/ops/migration-incident-backup.sh. backup policy list prints pscale's BackupPolicy JSON
+# (internal/planetscale/backup_policies.go); policies belong to the database and target production or development.
 pscale_branches() { pscale branch list "$database" --org "$org" --format json; }
 pscale_branch() { pscale branch show "$database" "$1" --org "$org" --format json; }
 pscale_backups() { pscale backup list "$database" "$1" --org "$org" --format json; }
+pscale_policies() { pscale backup policy list "$database" --org "$org" --format json; }
 pscale_backup() { pscale backup show "$database" "$1" "$2" --org "$org" --format json; }
 pscale_restore() { change pscale branch create "$database" "$1" --restore "$2" --org "$org" --format json; }
 pscale_role() { change pscale role create "$database" "$1" "$2" --inherited-roles pg_read_all_data --org "$org" --format json; }
@@ -87,15 +89,16 @@ production_branch() {
 
 coverage() {
   need org database
-  local branch backups
+  local branch backups policies
   branch=$(production_branch)
   backups=$(pscale_backups "$branch") || die "cannot list the backups of $database/$branch"
+  policies=$(pscale_policies) || die "cannot list the backup policies of $database"
   echo "organization: $org"
   echo "database: $database"
   echo "production branch: $branch"
-  jq -r '[.[] | select(.state == "success")] | sort_by(.created_at) as $ok
-    | [$ok[].backup_policy | select(.)] as $policies
-    | "backup schedule: \([$policies[] | "\(.name) every \(.frequency_value) \(.frequency_unit)"] | unique | join(", ") | if . == "" then "unknown" else . end)",
+  jq -r --argjson all "$policies" '[.[] | select(.state == "success")] | sort_by(.created_at) as $ok
+    | [$all[] | select(.target == "production")] as $policies
+    | "backup schedule: \([$policies[] | "\(.display_name // .name) every \(.frequency_value) \(.frequency_unit)"] | unique | join(", ") | if . == "" then "unknown" else . end)",
       "retention: \([$policies[] | "\(.retention_value) \(.retention_unit)"] | unique | join(", ") | if . == "" then "unknown" else . end)",
       "oldest backup: \($ok[0] | if . then "\(.id) \(.created_at)" else "none" end)",
       "latest recoverable point from a backup: \($ok[-1] | if . then "\(.completed_at // .created_at) (backup \(.id))" else "none" end)"' <<<"$backups"

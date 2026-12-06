@@ -8,7 +8,8 @@
 #                    without 5xx.
 #   sign-in          A real sign-in works: POST <host>/api/internal/identity/login with <file>, a JSON object
 #                    {"email": ..., "password": ...} of an account kept for this check, returns a session that
-#                    GET /identity/session reads as signed in. The script then signs that session out.
+#                    GET /identity/session reads as signed in. The script then signs that session out and fails
+#                    unless the sign-out answers 204, since otherwise the session may still be live.
 # The sign-in creates and ends a real session, so it runs only with --execute; without it the sign-in gate is
 # UNVERIFIED and the script exits 1, since a decision needs every gate.
 # It prints PASS, FAIL or UNVERIFIED per gate and never prints the password, the session cookie or account data.
@@ -68,7 +69,10 @@ if [[ $status == 200 ]]; then
   route session "$status"
   signin="the session after sign-in answered $status without an account"
   [[ $status != 200 ]] || ! jq -e '.account != null' "$tmp/body" >/dev/null || signin=ok
-  route logout "$(http POST /api/internal/identity/logout -H "@$tmp/post" -H "@$tmp/cookie")"
+  status=$(http POST /api/internal/identity/logout -H "@$tmp/post" -H "@$tmp/cookie")
+  route logout "$status"
+  [[ $status == 204 ]] ||
+    signin="$([[ $signin == ok ]] || echo "$signin; ")sign-out answered $status, so the session may still be live: end it"
 fi
 gate "identity routes" "$identity"
 gate sign-in "$signin"

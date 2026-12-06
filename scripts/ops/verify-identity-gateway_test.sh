@@ -58,6 +58,8 @@ unreadable_not_same() {
 check "unreadable authenticated sessions never pass as the same account" unreadable_not_same unreadable-session
 check "empty authenticated responses never pass as the same account" unreadable_not_same empty-session
 check "an empty authenticated response fails" broken empty-session 'authenticated session, public route'
+check "a guest session answering an error object fails" broken guest-error 'guest session, public route'
+check "a sign-out leaving a session that reads as {} fails" broken guest-empty 'mutation: a cookie-bearing sign-out ends the session'
 check "a missing --host refuses" bash -c '! "$0"' "$tool"
 check "the bearer and cookies never reach the output" no_secrets_out
 check "the bearer and cookies never reach curl's arguments" no_secrets_in_args

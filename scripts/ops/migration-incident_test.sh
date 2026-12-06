@@ -55,6 +55,9 @@ cp "$STUB/cluster/pods.json" "$STUB/pods-ok.json" && echo '{"items": []}' >"$STU
 check "collect after the Pods are gone keeps the image" prod collect --accept-missing-evidence --execute
 check "collect kept the Pods it saw before" jq -e '.items | length == 1' "$incident/pods.json"
 cp "$STUB/pods-ok.json" "$STUB/cluster/pods.json"
+other_image=${failed_image%@*}@sha256:2ac8f60b5891281a9fd9e62d7bbdf8a4e848e34b9cfe0744b0ea24963be47c33
+check "collect refuses an --image other than the failed Pod's" says 'conflicts with' prod collect --image "$other_image" --execute
+check "the refused --image did not replace the observed digest" grep -qx "$failed_image" "$incident/image.txt"
 check "collect again" prod collect --execute
 check "a complete collect clears missing evidence" test ! -e "$incident/missing-evidence.txt"
 jq '.spec.backoffLimit = 2' "$incident/job.json" >"$STUB/retrying.json" && cp "$incident/job.json" "$STUB/job-ok.json" && mv "$STUB/retrying.json" "$incident/job.json"

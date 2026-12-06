@@ -277,9 +277,13 @@ collect() {
   local missing=()
   save job.log read_ kubectl -n "$namespace" logs "job/$name" --all-containers || missing+=("Pod logs of job/$name")
   [[ -n $branch ]] || save application.json read_ argocd app get "$app" -o json
-  image=${opt[image]:-$(jq -r '[.items[].status | .initContainerStatuses[]?, .containerStatuses[]? | select(.name == "migrate") | .imageID
-    | sub("^docker-pullable://"; "") | select(test("@sha256:"))][0] // empty' "$dir/pods.json")}
+  # The digest the failed Pods ran wins; --image stands in only when no Pod or earlier collect recorded one.
+  image=$(jq -r '[.items[].status | .initContainerStatuses[]?, .containerStatuses[]? | select(.name == "migrate") | .imageID
+    | sub("^docker-pullable://"; "") | select(test("@sha256:"))][0] // empty' "$dir/pods.json")
   image=${image:-$(cat "$dir/image.txt" 2>/dev/null || true)}
+  [[ -z $image || -z ${opt[image]:-} || ${opt[image]##*@} == "${image##*@}" ]] ||
+    die "--image ${opt[image]} conflicts with $image, which the failed Job ran; drop --image"
+  image=${image:-${opt[image]:-}}
   [[ -n $image ]] || die "the failed Job's Pods are gone; rerun collect with --image <ref@sha256:...> of the failed release"
   echo "$image" >"$dir/image.txt"
   save migrations.txt read_ "$root/tools/ci/image_migrations.sh" --sha256 "$image" || missing+=("migration list of $image")

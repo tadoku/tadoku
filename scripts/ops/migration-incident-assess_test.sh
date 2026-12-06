@@ -32,6 +32,16 @@ sql 'create table drift (id int)' >/dev/null
 check "force refuses when the schema changed after the assessment" says 'schema changed since' force 77 --reviewed-by ops --execute
 check "the refused force changed nothing" test "$(version)" = '78|t'
 sql 'drop table drift' >/dev/null
+# Migration 0050 revokes execute on copy_production_platform_scoring from PUBLIC; losing that is schema drift.
+sql 'grant execute on function copy_production_platform_scoring(text) to public' >/dev/null
+check "force refuses when a migration's revoke was lost after the assessment" says 'schema changed since' force 77 --reviewed-by ops --execute
+assessed() { prod assess --execute && state "$@"; }
+check "assess finds a schema missing a migration's revoke uncertain" assessed uncertain ''
+sql 'revoke execute on function copy_production_platform_scoring(text) from public' >/dev/null
+# Infrastructure grants roles of its own, such as tadoku_tenant_lifecycle; those are not migration drift.
+sql "do \$\$ begin create role tadoku_tenant_lifecycle; exception when duplicate_object then null; end \$\$" >/dev/null
+sql 'grant execute on function copy_production_platform_scoring(text) to tadoku_tenant_lifecycle' >/dev/null
+check "assess ignores an environment's grants to its own roles" assessed rolled-back 77
 
 key=$(python3 -c 'import sys, zlib; print(zlib.crc32(b"public\0schema_migrations\0" + sys.argv[1].encode()) * 1486364155 % 2**32)' "$database")
 check "the lock key matches golang-migrate's" test "$(python3 -c 'import zlib; print(zlib.crc32(b"public\0schema_migrations\0tadoku") * 1486364155 % 2**32)')" = 894755172

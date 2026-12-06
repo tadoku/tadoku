@@ -18,7 +18,8 @@ export type ContestScoring = {
 /** Publishing makes a draft immutable; activating applies a published version to new contest submissions. */
 export type RuleSetChange = { viewerId: string; contestId: string; ruleSetId: string; action: 'publish' | 'activate' }
 
-const getContestScoring = createServerFn({ method: 'GET' })
+// Named for the account it takes, so a tab from a build before accountId gets the outdated-build reload, not a validation error.
+const getAccountContestScoring = createServerFn({ method: 'GET' })
   .inputValidator(z.object({ contestId: z.guid(), accountId: z.guid() }))
   .handler(async ({ data }) => {
     const { readContestScoring } = await import('./scoring.server')
@@ -47,7 +48,7 @@ const changeRuleSet = createServerFn({ method: 'POST' })
 /** A contest's scoring as one administrator reads it. */
 export const contestScoringQuery = (contestId: string, accountId: string) => queryOptions({
   queryKey: ['contest-scoring', contestId, accountId],
-  queryFn: (): Promise<Result<ContestScoring, LogFailure>> => getContestScoring({ data: { contestId, accountId } }),
+  queryFn: (): Promise<Result<ContestScoring, LogFailure>> => getAccountContestScoring({ data: { contestId, accountId } }),
   retry: false,
   staleTime: 30_000,
 })

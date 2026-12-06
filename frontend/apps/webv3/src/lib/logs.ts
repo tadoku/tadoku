@@ -44,7 +44,8 @@ export type LogFailure =
   | 'deleting'
   | 'unavailable'
 
-const getLogOptions = createServerFn({ method: 'GET' })
+// Named for the account it takes, so a tab from a build before accountId gets the outdated-build reload, not a validation error.
+const getAccountLogOptions = createServerFn({ method: 'GET' })
   .inputValidator(z.guid())
   .handler(async ({ data }) => {
     const { readLogOptions } = await import('./logs.server')
@@ -107,7 +108,8 @@ const getScorePreview = createServerFn({ method: 'GET' })
 const tagSuggestionsSchema = z.object({ accountId: z.guid(), query: z.string().max(255) })
 export type TagSuggestionsRequest = z.infer<typeof tagSuggestionsSchema>
 
-const getTagSuggestions = createServerFn({ method: 'GET' })
+// Named for the account it takes, so a tab from a build before accountId gets the outdated-build reload, not a validation error.
+const getAccountTagSuggestions = createServerFn({ method: 'GET' })
   .inputValidator(tagSuggestionsSchema)
   .handler(async ({ data }) => {
     const { readTagSuggestions } = await import('./logs.server')
@@ -131,7 +133,7 @@ export const logKeys = {
 export const tagSuggestionsQuery = (accountId: string, query: string) => queryOptions({
   queryKey: [...logKeys.tagSuggestions(accountId), query],
   queryFn: async (): Promise<ImmersionTagSuggestion[]> => {
-    const result = await getTagSuggestions({ data: { accountId, query } })
+    const result = await getAccountTagSuggestions({ data: { accountId, query } })
     return result.ok ? result.data.suggestions : []
   },
   placeholderData: keepPreviousData,
@@ -142,7 +144,7 @@ export const tagSuggestionsQuery = (accountId: string, query: string) => queryOp
 /** The form's options for the account that started a draft; they don't change while that draft is open. */
 export const logOptionsQuery = (accountId: string) => queryOptions({
   queryKey: logKeys.options(accountId),
-  queryFn: () => getLogOptions({ data: accountId }),
+  queryFn: () => getAccountLogOptions({ data: accountId }),
   retry: false,
   staleTime: Infinity,
 })

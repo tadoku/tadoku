@@ -7,30 +7,13 @@ description: How Paper and its applications are styled with Tailwind CSS from on
 
 Read this when you style or animate anything in `paper-ui`, webv3, authv2 or paper-styleguide, or add a design token.
 
-Paper applications have no handwritten CSS. Every value comes from the typed tokens in `frontend/packages/paper-ui/src/tokens`, which Paper's build turns into the Tailwind CSS v4 theme, and components and screens use the utilities that theme defines: `color.paper` becomes `bg-paper`.
-
-## Set up an application
-
-A Paper application's only stylesheet, `src/styles.css`, reads:
-
-```css
-@import "paper-ui/theme.css";
-@tailwind utilities;
-@source "./";
-```
-
-`@tailwind utilities` keeps the utilities in the same file as the theme; a separate `@import` of Tailwind's utilities stylesheet is compiled on its own by the TanStack Start development server and loses the theme. Tailwind's Preflight reset is left out on purpose: Paper and the CMS content keep the browser's element defaults. An application that renders the catalogue adds `@source` for `paper-ui/dist/catalog.js`.
+Paper's build turns the typed tokens in `frontend/packages/paper-ui/src/tokens` into the Tailwind CSS v4 theme, and components and screens use the utilities that theme defines: `color.paper` becomes `bg-paper`.
 
 ## Write styles
 
-- Put static application classes directly in JSX, including repeated strings. Use `cn()` with complete class strings for conditional styling; do not store static app classes in JavaScript constants or construct fragments such as `` `p-${size}` ``. Paper recipes remain the owner of reusable variants.
-- Component recipes are `tv()` calls from `paper-ui`'s `tv`, configured with Paper's token names so `cn()` and a component's `className` replace conflicting utilities instead of competing with them. A later `text-*` size also drops an earlier `leading-*`.
-- A bespoke trigger whose content and responsive layout differ from Button can own its native button markup and use `buttonClassName()`; keep ordinary controls on Button.
 - Use a recipe or component exported from `frontend/packages/paper-ui/src/index.ts` before repeating its utilities. Promote a pattern to Paper when a second application needs it.
-- Arbitrary variants such as `[&_a]:underline` are fine; they select elements. Inside one, write `.class` names without underscores, because Tailwind reads `_` as a space.
-- Colours switch with `data-theme`, so `bg-paper` needs no `dark:` twin. Use `dark:` only for content that differs per theme, such as a reversed logo.
 - Add a token when a value is needed and none fits. Name it for its role, put it in the right tier and reuse it rather than adding a near duplicate.
-- `paper-*` part names, such as `paper-button--outline`, are neither styling nor test hooks; tests select by role, label or text, as [Webv3 testing](webv3-testing.md) describes.
+- Tests select by role, label or text, never by `paper-*` part names such as `paper-button--outline`, as [Webv3 testing](webv3-testing.md) describes.
 
 ## Motion
 
@@ -41,7 +24,3 @@ Motion explains a change; it never decorates or delays one. The rules follow Emi
 - A new movement token uses the `{ full, reduced }` shape, so it collapses to a fade under reduced motion without per-component overrides.
 - A drag gesture writes `transform` on the dragged element, never a custom property on a parent; captures the pointer and ignores extra touches; and dismisses on distance or a flick.
 - Check new motion at 2–5× slow motion in the browser's animation tools, and with reduced motion turned on.
-
-## Guard rails
-
-Add a `shadcn/no-unknown-classes` marker only when it names a test or tooling hook. Bare numeric utilities such as `z-10` still compile without a token; review catches those.

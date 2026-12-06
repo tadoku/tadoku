@@ -108,7 +108,7 @@ function Step({ done, title, detail, action }: { done: boolean; title: string; d
     <li className={rows.item({ className: 'flex items-start gap-3' })}>
       {done
         ? <CheckCircleIcon className={iconClassName('default', 'mt-0.5 text-success')} aria-hidden="true" />
-        : <span className={iconClassName('default', 'mt-0.5 rounded-pill border-2 border-rule-strong')} aria-hidden="true" />}
+        : <span className={iconClassName('default', 'mt-0.5 rounded-pill border-edge border-rule-strong')} aria-hidden="true" />}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <span className={done ? 'text-muted line-through' : 'font-semibold text-ink'}>

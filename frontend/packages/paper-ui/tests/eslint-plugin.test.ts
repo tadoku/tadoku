@@ -9,6 +9,12 @@ describe("paper/no-arbitrary-values", () => {
     }
   });
 
+  it("rejects bare numeric scales that have Paper tokens", () => {
+    for (const candidate of ["z-10", "border-2", "decoration-2", "underline-offset-4"]) {
+      expect(arbitraryValueProblem(candidate), candidate).toBeTruthy();
+    }
+  });
+
   it("allows token utilities, token and runtime properties, and arbitrary selectors", () => {
     for (const candidate of [
       "p-4",

@@ -51,6 +51,7 @@ export {
   TextArea,
   ToggleSelect,
   usePaperForm,
+  useStore,
   withPaperForm,
   type AmountWithUnitProps,
   type AutocompleteInputProps,

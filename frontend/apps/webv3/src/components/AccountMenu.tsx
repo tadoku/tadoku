@@ -66,6 +66,7 @@ function AccountMenuFallback({ viewer }: { viewer: SignedIn }) {
       </summary>
       <div className={cn(surface({ tone: 'overlay', elevation: 'floating' }), 'absolute end-0 top-full z-menu grid min-w-menu py-1.5')}>
         {useAccountLinks(viewer).map(link => <a key={link.id} className="flex min-h-control w-full cursor-pointer items-center gap-inline border-0 bg-transparent px-field-x py-field-y text-start text-ink no-underline hover:bg-neutral-hover" href={link.href}>{link.label}</a>)}
+        {/* oxlint-disable-next-line paper/button-recipe -- A row of the no-JS account menu, styled like the links above it. */}
         <button type="submit" form={logoutFormId} className="flex min-h-control w-full cursor-pointer items-center gap-inline border-0 bg-transparent px-field-x py-field-y text-start text-ink no-underline hover:bg-neutral-hover">Log out</button>
       </div>
     </details>

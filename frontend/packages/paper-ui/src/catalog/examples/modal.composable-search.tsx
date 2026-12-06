@@ -1,5 +1,4 @@
-import { useStore } from '@tanstack/react-form'
-import { Button, Modal, usePaperForm } from 'paper-ui'
+import { Button, Modal, usePaperForm, useStore } from 'paper-ui'
 import { useRef, useState } from 'react'
 
 export default function ComposableModalFixture() {

@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { useStore } from '@tanstack/react-form'
 import { useHydrated } from '@tanstack/react-router'
 import type { ImmersionContestView, ImmersionLog } from 'api-client'
-import { Button, EmptyState, Flash, Modal, usePaperForm } from 'paper-ui'
+import { Button, EmptyState, Flash, Modal, usePaperForm, useStore } from 'paper-ui'
 import { useId, useState } from 'react'
 import { contestLogsQuery, detachSchema, useDetachLog } from '../lib/contest-activity'
 import type { LogFilters } from '../lib/contest-filters'
@@ -106,6 +105,7 @@ function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
     <Modal
       trigger={(
         // Muted until pointed at or focused: the row stays calm, and the confirmation names the consequence.
+        // oxlint-disable-next-line paper/button-recipe -- A muted inline text action beside the row's metadata.
         <button
           type="button"
           aria-label="Remove from contest"

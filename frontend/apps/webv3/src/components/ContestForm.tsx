@@ -1,7 +1,6 @@
-import { useStore } from '@tanstack/react-form'
 import { Link, useHydrated, useNavigate } from '@tanstack/react-router'
 import type { ImmersionContestConfigurationOptions } from 'api-client'
-import { Button, buttonClassName, formFooter, PageHeader, Surface, usePaperForm } from 'paper-ui'
+import { Button, buttonClassName, formFooter, PageHeader, Surface, usePaperForm, useStore } from 'paper-ui'
 import { useMemo, useState } from 'react'
 import { contestDraftSchema, firstContestDraft, isOfficial, toNewContest } from '../lib/contest-form'
 import { contestsHref, useCreateContest } from '../lib/contests'

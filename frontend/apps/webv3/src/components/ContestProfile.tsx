@@ -91,7 +91,6 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
             variant="plain"
             headingLevel={3}
             title="No logs match these filters"
-            description="Remove a filter to see more of this participant’s logs."
             actions={<Link className={buttonClassName({ variant: 'outline' })} to={href(noFilters)} resetScroll={false}>Clear filters</Link>}
           />
         ) : (

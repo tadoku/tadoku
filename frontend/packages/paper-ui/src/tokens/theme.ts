@@ -42,6 +42,11 @@ const color = {
   /** Text fields and pickers: a step lighter than the card, on a soft edge. */
   field: themed(p.white, p.graphite[700]),
   scrim: themed(p.shade.scrimLight, p.shade.scrimDark),
+  /** The scrim over the canvas as one opaque colour, for the page's scrollbar gutter, which a backdrop can't cover. */
+  'scrim-solid': themed(
+    'color-mix(in srgb, rgb(28 28 28) 28%, var(--color-canvas))',
+    'color-mix(in srgb, rgb(0 0 0) 38%, var(--color-canvas))',
+  ),
 
   ink: themed(p.graphite[850], p.graphite[100]),
   muted: themed(p.graphite[550], p.graphite[300]),
@@ -54,6 +59,9 @@ const color = {
   /** Loading placeholders: text-shaped blocks and the lines between their rows. */
   skeleton: themed(p.graphite[200], p.graphite[600]),
   'rule-strong': themed(p.graphite[650], p.graphite[500]),
+  /** The scrollbar thumb on a transparent track: quiet like a rule at rest, a step stronger under the pointer. */
+  'scrollbar-thumb': themed(p.graphite[350], p.graphite[500]),
+  'scrollbar-thumb-hover': themed(p.graphite[450], p.graphite[400]),
   /** The edge of a surface lifted by a hard offset shadow: the shadow carries the weight, so the line can be soft. */
   'surface-edge': themed(p.graphite[400], p.graphite[500]),
   /** Field edges identify the control, so they hold 3:1 against the field, paper and canvas. */

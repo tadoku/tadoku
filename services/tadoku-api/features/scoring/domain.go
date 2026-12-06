@@ -136,6 +136,16 @@ func normalizeDraftRules(rules []Rule, languages []domainlanguages.Language) ([]
 	priorities := make(map[int32]struct{}, len(rules))
 	for i := range rules {
 		rule := &rules[i]
+		if !storableText(rule.Tag) {
+			return nil, errx.NewInvalidInputError(
+				"tag must be valid UTF-8 without a NUL character",
+			)
+		}
+		if !storableText(rule.LanguageCode) {
+			return nil, errx.NewInvalidInputError(
+				"language_code must be valid UTF-8 without a NUL character",
+			)
+		}
 		rule.Tag = strings.ToLower(strings.TrimSpace(rule.Tag))
 		rule.LanguageCode = strings.ToLower(strings.TrimSpace(rule.LanguageCode))
 		if rule.Priority < 0 {
@@ -163,7 +173,10 @@ func normalizeDraftRules(rules []Rule, languages []domainlanguages.Language) ([]
 		}
 		if rule.Tag != "" {
 			tags, err := normalizeTags([]string{rule.Tag})
-			if err != nil || len(tags) != 1 {
+			if err != nil {
+				return nil, err
+			}
+			if len(tags) != 1 {
 				return nil, errx.NewInvalidInputError("rule tag is invalid")
 			}
 			rule.Tag = tags[0]
@@ -353,6 +366,11 @@ func normalizeTags(tags []string) ([]string, error) {
 	seen := make(map[string]struct{}, len(tags))
 	result := make([]string, 0, len(tags))
 	for _, tag := range tags {
+		if !storableText(tag) {
+			return nil, errx.NewInvalidInputError(
+				"tag must be valid UTF-8 without a NUL character",
+			)
+		}
 		tag = strings.ToLower(strings.TrimSpace(tag))
 		if tag == "" {
 			continue
@@ -370,4 +388,9 @@ func normalizeTags(tags []string) ([]string, error) {
 		return nil, errx.NewInvalidInputError("more than 10 tags remain after normalization")
 	}
 	return result, nil
+}
+
+// storableText reports whether PostgreSQL text can hold s, which excludes NUL and invalid UTF-8.
+func storableText(s string) bool {
+	return utf8.ValidString(s) && strings.IndexByte(s, 0) < 0
 }

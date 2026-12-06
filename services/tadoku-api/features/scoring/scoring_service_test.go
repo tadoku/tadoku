@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
@@ -519,6 +520,134 @@ func TestNormalizeLogInputRejectsInvalidUTF8AndNUL(t *testing.T) {
 			if errx.KindOf(err) != errx.InvalidInput || err.Error() != test.want {
 				t.Errorf(
 					"NormalizeLogInput error = %v (%v), want invalid input %q",
+					err,
+					errx.KindOf(err),
+					test.want,
+				)
+			}
+		})
+	}
+}
+
+func TestNormalizeTagsRejectsInvalidUTF8AndNUL(t *testing.T) {
+	t.Parallel()
+
+	const want = "tag must be valid UTF-8 without a NUL character"
+	for _, test := range []struct {
+		name string
+		tags []string
+	}{
+		{name: "NUL", tags: []string{"book\x00"}},
+		{name: "invalid UTF-8", tags: []string{"book\xff"}},
+		{name: "NUL among valid", tags: []string{"manga", "book\x00"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := normalizeTags(test.tags)
+			if errx.KindOf(err) != errx.InvalidInput || err.Error() != want {
+				t.Errorf(
+					"normalizeTags error = %v (%v), want invalid input %q",
+					err,
+					errx.KindOf(err),
+					want,
+				)
+			}
+		})
+	}
+}
+
+func TestValidatePreviewRejectsInvalidUTF8AndNULTags(t *testing.T) {
+	t.Parallel()
+
+	const want = "tag must be valid UTF-8 without a NUL character"
+	for _, test := range []struct {
+		name string
+		tags []string
+	}{
+		{name: "NUL", tags: []string{"book\x00"}},
+		{name: "invalid UTF-8", tags: []string{"book\xff"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			err := ValidatePreview(PreviewParameters{
+				ActivityID:   1,
+				LanguageCode: "eng",
+				Amount:       floatPointerForTest(10),
+				UnitKey:      stringPointerForTest("pages"),
+				Tags:         test.tags,
+			})
+			if errx.KindOf(err) != errx.InvalidInput || err.Error() != want {
+				t.Errorf(
+					"ValidatePreview error = %v (%v), want invalid input %q",
+					err,
+					errx.KindOf(err),
+					want,
+				)
+			}
+		})
+	}
+}
+
+func TestNormalizeDraftRulesRejectsInvalidUTF8AndNUL(t *testing.T) {
+	t.Parallel()
+
+	languages := []domainlanguages.Language{{Code: "eng", Name: "English"}}
+	const wantTag = "tag must be valid UTF-8 without a NUL character"
+	const wantLanguage = "language_code must be valid UTF-8 without a NUL character"
+
+	for _, test := range []struct {
+		name string
+		rule Rule
+		want string
+	}{
+		{
+			name: "NUL tag",
+			rule: Rule{
+				Priority:   1,
+				ActivityID: 1,
+				Tag:        "book\x00",
+				Source:     SourceAmount,
+				Rate:       1,
+			},
+			want: wantTag,
+		},
+		{
+			name: "invalid UTF-8 tag",
+			rule: Rule{
+				Priority:   1,
+				ActivityID: 1,
+				Tag:        "book\xff",
+				Source:     SourceAmount,
+				Rate:       1,
+			},
+			want: wantTag,
+		},
+		{
+			name: "NUL language_code",
+			rule: Rule{
+				Priority:     1,
+				ActivityID:   1,
+				LanguageCode: "en\x00",
+				Source:       SourceAmount,
+				Rate:         1,
+			},
+			want: wantLanguage,
+		},
+		{
+			name: "invalid UTF-8 language_code",
+			rule: Rule{
+				Priority:     1,
+				ActivityID:   1,
+				LanguageCode: "en\xff",
+				Source:       SourceAmount,
+				Rate:         1,
+			},
+			want: wantLanguage,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := normalizeDraftRules([]Rule{test.rule}, languages)
+			if errx.KindOf(err) != errx.InvalidInput || err.Error() != test.want {
+				t.Errorf(
+					"normalizeDraftRules error = %v (%v), want invalid input %q",
 					err,
 					errx.KindOf(err),
 					test.want,

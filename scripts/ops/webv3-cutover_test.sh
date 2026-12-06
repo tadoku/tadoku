@@ -209,6 +209,8 @@ echo '[{"databaseId": 9, "event": "schedule", "moving": true, "headSha": "old"}]
 rm -f "$STUB/queries"
 check "canary-idle sees a run that moves forward between queries" says '"databaseId":9' "$tool" canary-idle
 
+main_canary() { printf 'env:\n  WEBV3_BASE_URL: %s\n' "$1" >"$STUB/main-workflow"; }
+main_canary "${site[next]}"
 dispatched() { grep -c '^gh workflow run' "$STUB/calls" || true; }
 journey() { jq -n --arg c "$1" '{jobs: [{name: "Sign in and walk Webv3 production", conclusion: $c}]}' >"$STUB/jobs.json"; }
 journey success
@@ -216,6 +218,8 @@ check "canary without --execute dispatches nothing" prints 'dry run' "$tool" can
 check "the dry run made no gh call" test "$(dispatched)" = 0
 echo 0 >"$STUB/watch-status"
 check "canary --execute watches the run its dispatch created" prints 'Canary run 3 passed' "$tool" canary --execute
+check "canary --execute checks main's canary host, not the dispatch default" \
+  grep -qx "gh workflow run webv3-production-canary.yaml -R tadoku/tadoku --ref main -f host=${site[next]}" "$STUB/calls"
 echo 1 >"$STUB/watch-status"
 check "canary --execute fails with a red run" says 'Canary run 4 failed' "$tool" canary --execute
 echo 0 >"$STUB/watch-status"
@@ -225,8 +229,6 @@ touch "$STUB/no-run-url"
 check "canary --execute refuses to guess the run when gh returns no URL" says 'no run URL' "$tool" canary --execute
 check "each --execute dispatched once" test "$(dispatched)" = 4
 
-main_canary() { printf 'env:\n  WEBV3_BASE_URL: %s\n' "$1" >"$STUB/main-workflow"; }
-main_canary "${site[next]}"
 check "status refuses a kube context that is not production" says 'kube context staging is not production' "$(tree context "${site[webv2]}")" status
 touch "$STUB/namespace-tdk-prod-frontend-webv3"
 touch "$STUB/deployment-frontend-webv2"
@@ -239,6 +241,10 @@ check "status after the switch asks to move the canary" prints 'point the canary
 wrong=$(tree wrong "${site[next]}")
 main_canary "${site[webv2]}"
 check "status fails when main's canary points at Webv2, whatever this checkout says" says 'NOT served by Webv3' \
+  "$wrong" status
+printf '    env:\n      WEBV3_BASE_URL: ${{ inputs.host || env.WEBV3_BASE_URL }}\n' >"$STUB/main-workflow"
+printf 'env:\n  WEBV3_BASE_URL: %s\n' "${site[next]}" >>"$STUB/main-workflow"
+check "status reads the canary's URL, not a dispatch override before it" prints "canary: ${site[next]}, served by Webv3" \
   "$wrong" status
 main_canary "${site[next]}"
 rm "$STUB/deployment-frontend-webv2"

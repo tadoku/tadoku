@@ -1,0 +1,55 @@
+"""More check_repo_rules.py cases (check_repo_rules_test.py is at the file size limit), as (want, name, changes, fragment)."""
+
+
+def more_cases(TLA, RAPID_TEST):
+    B = "scripts/dev/bootstrap-gitops-secrets.sh"
+    return [
+        ("fail", "unpinned pnpm install in a Dockerfile",
+         {"frontend/apps/webv3/Dockerfile": "RUN npm install -g pnpm && pnpm config set store-dir .pnpm-store\n"}, "pnpm"),
+        ("pass", "pinned pnpm install followed by pnpm commands",
+         {"frontend/apps/webv3/Dockerfile": "RUN npm install -g pnpm@10.10.0 && pnpm install --frozen-lockfile\n"}, ""),
+        ("fail", "-rapid.nofailfile only in one select() branch",
+         {"services/tadoku-api/features/authz/BUILD.bazel": RAPID_TEST.replace('["-rapid.nofailfile"]',
+          '[] + select({"@platforms//os:windows": ["-rapid.nofailfile"], "//conditions:default": []})')}, "nofailfile"),
+        ("pass", "-rapid.nofailfile in every select() branch",
+         {"services/tadoku-api/features/authz/BUILD.bazel": RAPID_TEST.replace('["-rapid.nofailfile"]',
+          'select({"@platforms//os:windows": ["-rapid.nofailfile"], "//conditions:default": ["-rapid.nofailfile"]})')}, ""),
+        ("fail", "indented clock declaration",
+         {f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\n  VARIABLE clock\nVARIABLES state\n\nInit == TRUE\n====\n"}, "clock"),
+        ("fail", "bootstrap write after a quoted hash",
+         {B: 'printf "# %s" "$value" > "$path"\n'}, "bootstrap"),
+        ("pass", "bootstrap comment and quoted hash without a write",
+         {B: 'echo "# not a comment" >&2 # a comment > file\n'}, ""),
+        ("fail", "bootstrap -out inside a quoted command substitution",
+         {B: 'key="$(openssl genpkey -algorithm ed25519 -out /tmp/k.pem && cat /tmp/k.pem)"\n'}, "bootstrap"),
+        ("fail", "bootstrap tee inside a quoted command substitution",
+         {B: 'kube create secret generic x --from-literal=k="$(openssl rand -hex 32 | tee /tmp/k)"\n'}, "bootstrap"),
+        ("fail", "bootstrap redirect inside a quoted command substitution",
+         {B: 'jwks="$(node gen.js 2>/tmp/err)"\n'}, "bootstrap"),
+        ("fail", "bootstrap &> redirect", {B: "openssl genrsa 2048 &>key.pem\n"}, "bootstrap"),
+        ("fail", "bootstrap >| redirect", {B: "openssl genrsa 2048 >| key.pem\n"}, "bootstrap"),
+        ("pass", "bootstrap arrow function and quoted command output",
+         {B: 'kids="$(node -e "keys.map(k => k.kid)" 2>&1)"\n'}, ""),
+        ("fail", "-rapid.nofailfile in a select() held by a variable",
+         {"services/tadoku-api/features/authz/BUILD.bazel": 'ARGS = select({"@platforms//os:windows": ["-rapid.nofailfile"], '
+          '"//conditions:default": []})\n\n' + RAPID_TEST.replace('["-rapid.nofailfile"]', "ARGS")}, "nofailfile"),
+        ("pass", "-rapid.nofailfile in a variable",
+         {"services/tadoku-api/features/authz/BUILD.bazel": 'ARGS = ["-rapid.nofailfile"]\n\n' +
+          RAPID_TEST.replace('["-rapid.nofailfile"]', "ARGS")}, ""),
+        ("fail", "pnpm@latest in a Dockerfile", {"frontend/apps/webv3/Dockerfile": "RUN npm install -g pnpm@latest\n"}, "pnpm"),
+        ("fail", "bootstrap redirect continued on the next line",
+         {B: 'openssl genrsa 2048 > \\\n  "$keyfile"\n'}, "bootstrap"),
+        ("fail", "fixture credential as a literal .dev env value",
+         {".dev/tenant.yaml": "env:\n  - name: TADOKU_DEV_ADMIN_EMAIL\n    value: admin@example.test\n"}, "TADOKU_DEV"),
+        ("pass", "fixture credential from a secretKeyRef",
+         {".dev/tenant.yaml": "env:\n  - name: TADOKU_DEV_ADMIN_EMAIL\n    valueFrom:\n      secretKeyRef:\n        name: x\n"}, ""),
+        ("fail", "nested TLC configuration without a target", {f"{TLA}/jobs/Jobs.cfg": "INIT Init\n"}, "tlc_test"),
+        ("pass", "nested TLC configuration with a target in its own package",
+         {f"{TLA}/jobs/Jobs.cfg": "INIT Init\n", f"{TLA}/jobs/BUILD.bazel":
+          'tlc_test(\n    name = "jobs_test",\n    config = "Jobs.cfg",\n    spec = "Jobs.tla",\n)\n'}, ""),
+        ("fail", "clock in a nested TLA+ spec",
+         {f"{TLA}/jobs/Jobs.tla": "---- MODULE Jobs ----\nVARIABLE clock\n\nInit == TRUE\n====\n"}, "clock"),
+        ("fail", "kubectl inside an echoed command substitution",
+         {"scripts/dev/seed-db.sh": 'echo "Seeding $(kubectl get namespace default -o name)"\n'}, "--context"),
+        ("pass", "kubectl named in echoed text", {"scripts/dev/seed-db.sh": 'echo "kubectl is required"\n'}, ""),
+    ]

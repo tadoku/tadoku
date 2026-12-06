@@ -50,7 +50,7 @@ CLOCK = re.compile(r"(?i)clock|^ticks?$|^(current_?)?time$")  # a per-process no
 def targets(text):
     """Each top-level rule call in a BUILD file as (rule, attributes), where an attribute is every string literal in
     its value, following the file's top-level assignments; that reads lists, concatenation and select() alike."""
-    tree, names = ast.parse(text), {}
+    tree, names, always_names = ast.parse(text), {}, {}
 
     def strings(node):
         found = []
@@ -69,12 +69,17 @@ def targets(text):
             return sorted(set.intersection(*branches)) if branches else []
         if isinstance(node, ast.BinOp):
             return always(node.left) + always(node.right)
+        if isinstance(node, (ast.List, ast.Tuple)):
+            return [value for element in node.elts for value in always(element)]
+        if isinstance(node, ast.Name):
+            return always_names.get(node.id, [])
         return strings(node)
 
     rules = []
     for node in tree.body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
             names[node.targets[0].id] = strings(node.value)
+            always_names[node.targets[0].id] = always(node.value)
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name):
             attributes = {kw.arg: strings(kw.value) for kw in node.value.keywords}
             # "always:args" holds the args every configuration passes, for rules that require one.
@@ -108,8 +113,8 @@ def main():
                 path.startswith(("scripts/dev/", "infra/dev/")) and "." not in path.rsplit("/", 1)[1]):
             for number, line in enumerate(read(path).splitlines(), 1):
                 code = line.split("#", 1)[0] if not line.lstrip().startswith("#") else ""
-                if KUBECTL.search(code) and "--context" not in code and not re.search(
-                        r"(printf|echo|command -v|require_cmd)\b[^|;]*kubectl", code):
+                if KUBECTL.search(code) and "--context" not in code and (not re.search(
+                        r"(printf|echo|command -v|require_cmd)\b[^|;]*kubectl", code) or re.search(r"(\$\(|`)\s*kubectl\b", code)):
                     errors.append(f"{path}:{number}: pass kubectl --context homelab-talos-dev, or call it through a "
                                   "helper that does.")
         if path.startswith("scripts/dev/"):
@@ -125,7 +130,7 @@ def main():
             found = re.findall(r'"packageManager"\s*:\s*"pnpm@([\d.]+)', read(path)) or ["none"]
         elif Path(path).name.startswith("Dockerfile"):
             text = read(path)
-            found = re.findall(r"pnpm@([\d.]+)", text)
+            found = re.findall(r"pnpm@([\w.-]+)", text)  # pnpm@latest is a moving tag, not a pin
             # `npm install -g pnpm` or `corepack prepare pnpm` without a version installs whatever is latest.
             if re.search(r"(?:npm\s+(?:install|i|add)|corepack\s+(?:prepare|install|use))\s+(?:-\S+\s+)*pnpm(?![@\w-])", text):
                 found.append("none")
@@ -186,15 +191,20 @@ def main():
 
     build = f"{TLA}/BUILD.bazel"
     if build in files:
-        configs = [(attributes.get("config") or [None])[0] for rule, attributes in targets(read(build)) if rule == "tlc_test"]
+        builds = [path for path in files if path.startswith(f"{TLA}/") and Path(path).name in ("BUILD.bazel", "BUILD")]
+        # Each tlc_test's config as a path below spec/tla, so a nested package's specs are counted too.
+        configs = [str(Path(path).parent.relative_to(TLA) / (attributes.get("config") or [""])[0]) for path in builds
+                   for rule, attributes in targets(read(path)) if rule == "tlc_test"]
         for path in files:
-            if re.fullmatch(rf"{TLA}/[^/]+\.cfg", path) and configs.count(Path(path).name) != 1:
-                errors.append(f"{path}: needs exactly one tlc_test in {build}, not {configs.count(Path(path).name)}.")
-        if any("tlc_test.sh" in str(attributes.get("srcs")) or "tla2tools" in str(attributes)
-               for rule, attributes in targets(read(build)) if rule == "sh_test"):
-            errors.append(f"{build}: run TLC only through the tlc_test macro in tlc.bzl, not a raw sh_test.")
+            relative = path[len(TLA) + 1:]
+            if re.fullmatch(rf"{TLA}/.+\.cfg", path) and configs.count(relative) != 1:
+                errors.append(f"{path}: needs exactly one tlc_test in its spec/tla package, not {configs.count(relative)}.")
+        for path in builds:
+            if any("tlc_test.sh" in str(attributes.get("srcs")) or "tla2tools" in str(attributes)
+                   for rule, attributes in targets(read(path)) if rule == "sh_test"):
+                errors.append(f"{path}: run TLC only through the tlc_test macro in tlc.bzl, not a raw sh_test.")
     for path in files:
-        if not re.fullmatch(rf"{TLA}/[^/]+\.tla", path):
+        if not re.fullmatch(rf"{TLA}/.+\.tla", path):
             continue
         text = read(path)
         if re.search(r"--(fair\s+)?algorithm\b", text):
@@ -212,7 +222,14 @@ def main():
 
     bootstrap = "scripts/dev/bootstrap-gitops-secrets.sh"
     if bootstrap in files:
-        for number, line in enumerate(read(bootstrap).splitlines(), 1):
+        logical, pending = [], ""  # bash joins a line ending in a backslash with the next one
+        for number, physical in enumerate(read(bootstrap).splitlines(), 1):
+            if physical.endswith("\\"):
+                pending, start = pending + physical[:-1] + " ", start if pending else number
+                continue
+            logical.append((start if pending else number, pending + physical))
+            pending = ""
+        for number, line in logical:
             # Quoted text is not a redirect ("" still is a target), but "$(…)" and "`…`" run commands, so they stay.
             code = re.sub(r"\"[^\"]*\"|'[^']*'", lambda quoted: quoted[0] if quoted[0][0] == '"' and (
                 "$(" in quoted[0] or "`" in quoted[0]) else '""', line)
@@ -240,6 +257,8 @@ def main():
                 if re.search(r"(PASSWORD|SECRET|TOKEN|API_KEY|SECRET_KEY)$", name) and "secretKeyRef" not in (
                         item.get("valueFrom") or {}):
                     errors.append(f"{path}: take {name} from a secretKeyRef, not a literal value.")
+                if re.fullmatch(r"TADOKU_DEV_(ADMIN|READER)_(EMAIL|PASSWORD)", name) and "value" in item:
+                    errors.append(f"{path}: {name} is a fixture credential; take it from a secretKeyRef or set it outside Git.")
 
     blocks = re.findall(r"^require\s*\((.*?)^\)|^require\s+(\S+ \S+.*)$", read("go.mod"), re.M | re.S) \
         if "go.mod" in files else []

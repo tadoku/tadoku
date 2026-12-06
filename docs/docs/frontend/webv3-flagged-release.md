@@ -11,8 +11,7 @@ the release off.
 
 Before the [host switch](webv3-cutover.md), Webv2 answers page requests from
 accounts with the `release-webv3` flag with an uncached `302` to the same path on
-Webv3; `frontend/apps/webv2/pages/_app.tsx` decides. `webv3OriginForHost` in
-`frontend/packages/ui/app-urls.tsx` selects the target.
+Webv3.
 
 Access is the account IDs in the `release-webv3-access` segment, changed through
 the Flipt operator interface as [Feature flags](../architecture/feature-flags.md)

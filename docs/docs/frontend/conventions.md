@@ -29,9 +29,8 @@ In legacy forms, wrap custom inputs such as the code editor with
 
 ## Cross-app URLs
 
-Use `useAppUrls()`, `browserAppUrls()` or `appUrlsForHost()` from
-`frontend/packages/ui/app-urls.tsx` for home, account, admin and browser API
-URLs.
+Use `requestUrls()` or `urlsForHost()` from
+`frontend/apps/webv3/src/lib/urls.server.ts` for web, API and account URLs.
 
 ## Authentication flows
 

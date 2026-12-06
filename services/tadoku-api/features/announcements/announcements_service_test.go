@@ -21,7 +21,7 @@ func TestEmptyNamespaceIsRejectedBeforeStorage(t *testing.T) {
 
 func TestUpdateAnnouncementRejectsInvalidInputBeforeStorage(t *testing.T) {
 	service := announcements.NewService(nil)
-	err := service.UpdateAnnouncement(context.Background(), announcements.UpdateAnnouncementParameters{})
+	_, err := service.UpdateAnnouncement(context.Background(), announcements.UpdateAnnouncementParameters{})
 	if errx.KindOf(err) != errx.InvalidInput || err.Error() != "id is required" {
 		t.Errorf("error=%v, want invalid input %q", err, "id is required")
 	}
@@ -30,7 +30,6 @@ func TestUpdateAnnouncementRejectsInvalidInputBeforeStorage(t *testing.T) {
 func TestCreateAnnouncementParametersValidation(t *testing.T) {
 	t.Parallel()
 	valid := announcements.CreateAnnouncementParameters{
-		ID:        uuid.MustParse("11111111-1111-4111-8111-111111111111"),
 		Namespace: "main",
 		Title:     "Title",
 		Content:   "Content",
@@ -52,7 +51,14 @@ func TestCreateAnnouncementParametersValidation(t *testing.T) {
 		change  func(*announcements.CreateAnnouncementParameters)
 		message string
 	}{
-		{name: "ID", change: func(p *announcements.CreateAnnouncementParameters) { p.ID = uuid.Nil }, message: "id is required"},
+		{
+			name: "nil ID",
+			change: func(p *announcements.CreateAnnouncementParameters) {
+				id := uuid.Nil
+				p.ID = &id
+			},
+			message: "id is required",
+		},
 		{name: "namespace", change: func(p *announcements.CreateAnnouncementParameters) { p.Namespace = "" }, message: "namespace is required"},
 		{name: "long namespace", change: func(p *announcements.CreateAnnouncementParameters) { p.Namespace = strings.Repeat("a", 51) }, message: "namespace must be at most 50 characters"},
 		{name: "title", change: func(p *announcements.CreateAnnouncementParameters) { p.Title = "" }, message: "title is required"},
@@ -84,7 +90,6 @@ func TestCreateAnnouncementParametersValidation(t *testing.T) {
 func TestCreateAnnouncementParametersHrefValidation(t *testing.T) {
 	t.Parallel()
 	parameters := announcements.CreateAnnouncementParameters{
-		ID:        uuid.MustParse("11111111-1111-4111-8111-111111111111"),
 		Namespace: "main",
 		Title:     "Title",
 		Content:   "Content",

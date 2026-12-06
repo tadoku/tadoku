@@ -13,7 +13,6 @@ import (
 func TestCreatePostParametersValidation(t *testing.T) {
 	t.Parallel()
 	valid := posts.CreatePostParameters{
-		ID:        uuid.MustParse("11111111-1111-4111-8111-111111111111"),
 		Namespace: "main",
 		Slug:      "first-post",
 		Title:     "Title",
@@ -24,7 +23,14 @@ func TestCreatePostParametersValidation(t *testing.T) {
 		change  func(*posts.CreatePostParameters)
 		message string
 	}{
-		{name: "ID", change: func(p *posts.CreatePostParameters) { p.ID = uuid.Nil }, message: "id is required"},
+		{
+			name: "nil ID",
+			change: func(p *posts.CreatePostParameters) {
+				id := uuid.Nil
+				p.ID = &id
+			},
+			message: "id is required",
+		},
 		{name: "namespace", change: func(p *posts.CreatePostParameters) { p.Namespace = "" }, message: "namespace is required"},
 		{name: "long namespace", change: func(p *posts.CreatePostParameters) { p.Namespace = strings.Repeat("a", 51) }, message: "namespace must be at most 50 characters"},
 		{name: "slug", change: func(p *posts.CreatePostParameters) { p.Slug = "" }, message: "slug must be at least 2 characters"},

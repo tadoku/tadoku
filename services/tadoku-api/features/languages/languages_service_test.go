@@ -60,3 +60,59 @@ func TestLanguageParametersValidateByteLengths(t *testing.T) {
 		})
 	}
 }
+
+func TestLanguageParametersValidateRejectsNonStorableText(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name string
+		code string
+		lang string
+		want string
+	}{
+		{
+			name: "NUL code",
+			code: "en\x00",
+			lang: "English",
+			want: "code must be valid UTF-8 without a NUL character",
+		},
+		{
+			name: "invalid UTF-8 code",
+			code: "en\xff",
+			lang: "English",
+			want: "code must be valid UTF-8 without a NUL character",
+		},
+		{
+			name: "NUL name",
+			code: "eng",
+			lang: "Eng\x00lish",
+			want: "name must be valid UTF-8 without a NUL character",
+		},
+		{
+			name: "invalid UTF-8 name",
+			code: "eng",
+			lang: "Eng\xfflish",
+			want: "name must be valid UTF-8 without a NUL character",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			createErr := languages.CreateLanguageParameters{Code: test.code, Name: test.lang}.Validate()
+			if errx.KindOf(createErr) != errx.InvalidInput || createErr == nil || createErr.Error() != test.want {
+				t.Errorf(
+					"CreateLanguageParameters: error = %v (%v), want invalid input %q",
+					createErr,
+					errx.KindOf(createErr),
+					test.want,
+				)
+			}
+			updateErr := languages.UpdateLanguageParameters{Code: test.code, Name: test.lang}.Validate()
+			if errx.KindOf(updateErr) != errx.InvalidInput || updateErr == nil || updateErr.Error() != test.want {
+				t.Errorf(
+					"UpdateLanguageParameters: error = %v (%v), want invalid input %q",
+					updateErr,
+					errx.KindOf(updateErr),
+					test.want,
+				)
+			}
+		})
+	}
+}

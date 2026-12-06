@@ -36,6 +36,12 @@ func (p languageParameters) Validate() error {
 	if len(p.Name) > 100 {
 		return errx.NewInvalidInputError("name must be at most 100 bytes")
 	}
+	if !storableText(p.Code) {
+		return errx.NewInvalidInputError("code must be valid UTF-8 without a NUL character")
+	}
+	if !storableText(p.Name) {
+		return errx.NewInvalidInputError("name must be valid UTF-8 without a NUL character")
+	}
 	return nil
 }
 

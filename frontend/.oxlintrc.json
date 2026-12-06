@@ -739,6 +739,7 @@
   },
   "extends": [
     "./.oxlintrc.paper.json",
+    "./.oxlintrc.tadoku.json",
     "./.oxlintrc.legacy.json"
   ]
 }

@@ -101,9 +101,9 @@ export const lastYearStatisticsQuery = (viewer: Extract<Viewer, { status: 'signe
  * their account on this browser answers it without reading their history again, and the answer stays fresh; a no is
  * read again when the page next mounts after 30 seconds, so progress or a recovered read reaches it.
  */
-export const gettingGoingClearedQuery = (viewer: Extract<Viewer, { status: 'signed-in' }>) => queryOptions({
-  queryKey: ['getting-going-cleared', viewer.userId],
-  queryFn: () => getGettingGoingCleared({ data: viewer.userId }),
+export const gettingGoingClearedQuery = (accountId: string) => queryOptions({
+  queryKey: ['getting-going-cleared', accountId],
+  queryFn: () => getGettingGoingCleared({ data: accountId }),
   staleTime: ({ state }) => (state.data === true ? Infinity : 30_000),
   refetchOnWindowFocus: false,
   retry: false,

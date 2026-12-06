@@ -87,9 +87,11 @@ export async function readCanCreateContest(): Promise<boolean> {
   return response?.status === 200
 }
 
-export async function readContestEditor(): Promise<ContestEditor> {
-  const cookie = sessionCookie()
-  if (!cookie) return { kind: 'signed-out' }
+/** The contest form for `accountId`. Another account in the session reads as `unavailable`, so its answer is never cached for this one. */
+export async function readContestEditor(accountId: string): Promise<ContestEditor> {
+  const session = await draftOwnerCookie(accountId)
+  if (!session.ok) return { kind: session.reason === 'signed-out' || session.reason === 'forbidden' ? session.reason : 'unavailable' }
+  const cookie = session.data
 
   const [permission, options] = await Promise.all([
     immersionContestCreatePermissionCheck(sessionRequest('immersionContestCreatePermissionCheck', cookie)).catch(() => failed),

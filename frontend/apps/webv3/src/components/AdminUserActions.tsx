@@ -131,7 +131,7 @@ export function DeleteAccountAction({ user }: { user: AdminUser }) {
     defaultValues: { email: '', reason: '' },
     onSubmit: async ({ value }) => {
       const result = await fileDeletion({ userId: user.id, email: value.email, reason: value.reason.trim() })
-      if (result.kind !== 'filed') return setOutcome(result)
+      if (!result.ok) return setOutcome(result)
       setFiled(true)
       setOpen(false)
     },
@@ -212,7 +212,7 @@ export function DeleteAccountAction({ user }: { user: AdminUser }) {
               />
             )}
           </form.AppField>
-          {outcome?.kind === 'refused' ? <Flash variant="danger" role="alert">{refusalMessages[outcome.reason]}</Flash> : null}
+          {outcome?.ok === false ? <Flash variant="danger" role="alert">{refusalMessages[outcome.reason]}</Flash> : null}
         </form.Form>
       </form.AppForm>
     </Modal>

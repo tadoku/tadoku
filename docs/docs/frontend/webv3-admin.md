@@ -76,6 +76,10 @@ the record; only the dialog's committing button is filled red. Below `lg` the li
 its own page and its header links back to the list. Keep the list's search and
 page in the address of every record link.
 
+Admin code stays out of member pages' scripts. Admin modules are imported only
+from admin routes and other admin modules. The CMS editor's CodeMirror and
+Prettier load only when an editor opens.
+
 Every admin route with a loader sets
 `codeSplitGroupings: [['loader', 'component']]`: TanStack Router keeps loaders
 in the entry script by default, which would carry the admin queries to every

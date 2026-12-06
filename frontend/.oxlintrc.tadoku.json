@@ -1,0 +1,302 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      "files": [
+        "**/*.{js,jsx,mjs,cjs,ts,tsx}"
+      ],
+      "rules": {
+        "tadoku/no-module-urls": "error",
+        "tadoku/owned-names": [
+          "error",
+          {
+            "names": [
+              {
+                "kind": "text",
+                "pattern": "tadoku-theme",
+                "files": [
+                  "apps/*/src/**",
+                  "apps/*/server/**",
+                  "packages/*/src/**",
+                  "apps/webv2/{app,pages}/**",
+                  "packages/ui/**"
+                ],
+                "owners": [
+                  "packages/paper-ui/src/foundations/theme.ts"
+                ],
+                "message": "The theme cookie belongs to paper-ui's foundations/theme.ts; read and write it through that module."
+              },
+              {
+                "kind": "text",
+                "pattern": "^x-forwarded-",
+                "flags": "i",
+                "files": [
+                  "apps/*/src/**",
+                  "apps/*/server/**",
+                  "packages/*/src/**"
+                ],
+                "message": "Forwarded headers come from the browser's side of the proxy; resolve hosts from configured origins and the request Host."
+              },
+              {
+                "kind": "name",
+                "pattern": "^(ignoreHTTPSErrors|NODE_TLS_REJECT_UNAUTHORIZED)$",
+                "safe": false,
+                "message": "Keep TLS verification on; supply a private CA through NODE_EXTRA_CA_CERTS."
+              },
+              {
+                "kind": "name",
+                "pattern": "^rejectUnauthorized$",
+                "safe": true,
+                "message": "Keep TLS verification on; supply a private CA through NODE_EXTRA_CA_CERTS."
+              },
+              {
+                "kind": "text",
+                "pattern": "gravatar\\.com",
+                "files": [
+                  "apps/webv3/**"
+                ],
+                "message": "Show avatars through the API's avatar endpoint so the email and its hash never reach the browser."
+              },
+              {
+                "kind": "name",
+                "pattern": "^(NumberFormat|DateTimeFormat|RelativeTimeFormat|toLocaleString|toLocaleDateString|toLocaleTimeString)$",
+                "files": [
+                  "apps/webv3/src/**"
+                ],
+                "owners": [
+                  "apps/webv3/src/lib/format.ts"
+                ],
+                "message": "Format numbers and dates in lib/format.ts, pinned to en-US and UTC, so the server and the browser agree."
+              },
+              {
+                "kind": "element",
+                "pattern": "^script$",
+                "files": [
+                  "apps/{webv3,authv2}/src/**"
+                ],
+                "message": "Render inline scripts with the router's ScriptOnce so they carry the CSP nonce."
+              },
+              {
+                "kind": "name",
+                "pattern": "^interceptors$",
+                "files": [
+                  "apps/webv3/**"
+                ],
+                "owners": [
+                  "apps/webv3/src/lib/log.server.ts"
+                ],
+                "message": "Only log.server.ts registers API client interceptors; adapters record nothing themselves."
+              },
+              {
+                "kind": "name",
+                "pattern": "^(queryKey|queryFn)$",
+                "files": [
+                  "apps/{webv3,authv2}/src/**"
+                ],
+                "owners": [
+                  "apps/*/src/lib/**"
+                ],
+                "message": "Define query options in the read module under src/lib and pass them to useQuery or ensureQueryData; screens and routes do not build their own."
+              },
+              {
+                "kind": "name",
+                "pattern": "^(setQueryData|setQueriesData|getQueryData|getQueriesData|getQueryState|invalidateQueries|removeQueries|refetchQueries|resetQueries|cancelQueries|getQueryCache|getMutationCache|resumePausedMutations|getDefaultOptions|setDefaultOptions|getQueryDefaults|setQueryDefaults|getMutationDefaults|setMutationDefaults)$",
+                "files": [
+                  "apps/{webv3,authv2}/src/**"
+                ],
+                "owners": [
+                  "apps/*/src/lib/**"
+                ],
+                "message": "Keep cache reads and writes in the data hooks under src/lib; a route or screen loads a read module's query options and calls its hooks."
+              },
+              {
+                "kind": "name",
+                "files": [
+                  "apps/{webv3,authv2}/src/**"
+                ],
+                "owners": [
+                  "apps/*/src/lib/**"
+                ],
+                "message": "Keep cache reads and writes in the data hooks under src/lib; a route or screen loads a read module's query options and calls its hooks.",
+                "pattern": "^(clear|mount|unmount|isFetching|isMutating)$",
+                "receiver": "^queryClient$"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/**/*.{js,jsx,mjs,cjs,ts,tsx}",
+        "packages/paper-ui/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "tadoku/no-raw-api-call": "error",
+        "tadoku/import-owners": [
+          "error",
+          {
+            "modules": [
+              {
+                "source": "^api-client(/|$)",
+                "owners": [
+                  "apps/webv3/src/lib/*.server.ts",
+                  "apps/authv2/src/lib/identity.ts",
+                  "apps/authv2/src/lib/*.server.ts"
+                ],
+                "typesAnywhere": true,
+                "message": "Call Tadoku API from an adapter (webv3 src/lib/*.server.ts, authv2 src/lib/identity.ts or *.server.ts), which owns base URLs, forwarded headers, caching and timeouts; import only types elsewhere."
+              },
+              {
+                "source": "^@tanstack/react-start$",
+                "names": [
+                  "createServerFn",
+                  "createMiddleware"
+                ],
+                "owners": [
+                  "apps/*/src/lib/**",
+                  "apps/*/src/start.ts"
+                ],
+                "message": "Define server functions in a src/lib data module; screens use its hooks and query options."
+              },
+              {
+                "source": "^@tanstack/react-query$",
+                "names": [
+                  "useQueryClient",
+                  "QueryClient",
+                  "queryOptions",
+                  "infiniteQueryOptions",
+                  "useMutation"
+                ],
+                "owners": [
+                  "apps/*/src/lib/**",
+                  "apps/*/src/router.tsx"
+                ],
+                "typesAnywhere": true,
+                "message": "Keep query options, cache access and invalidation in a src/lib data module; screens read through its hooks and query options."
+              },
+              {
+                "source": "^(react-markdown|rehype-sanitize)$",
+                "owners": [
+                  "apps/webv3/src/components/Markdown.tsx"
+                ],
+                "message": "Render Markdown through components/Markdown.tsx, which sanitizes it."
+              },
+              {
+                "source": "^(rehype-raw|md5|js-md5|crypto-js|blueimp-md5)$",
+                "message": "Raw HTML in Markdown and client-side email hashes are not allowed."
+              },
+              {
+                "source": "(^|/)log\\.server$",
+                "owners": [
+                  "apps/webv3/src/start.ts",
+                  "apps/webv3/src/lib/session.server.ts",
+                  "apps/webv3/server/**"
+                ],
+                "message": "Only the request middleware, the API session adapter and the server routes record events; other adapters record nothing themselves."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/ui/**/*.{js,jsx,mjs,cjs,ts,tsx}"
+      ],
+      "rules": {
+        "tadoku/no-raw-api-call": "error",
+        "tadoku/import-owners": [
+          "error",
+          {
+            "modules": [
+              {
+                "source": "^api-client(/|$)",
+                "owners": [
+                  "packages/ui/api.ts",
+                  "packages/ui/identity.ts"
+                ],
+                "typesAnywhere": true,
+                "message": "Call Tadoku API from an adapter (webv3 src/lib/*.server.ts, authv2 src/lib/identity.ts or *.server.ts), which owns base URLs, forwarded headers, caching and timeouts; import only types elsewhere."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/{webv3,authv2}/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "tadoku/no-clock-in-render": [
+          "error",
+          {
+            "clocks": [
+              "utcToday"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "**/*.server.ts"
+      ],
+      "rules": {
+        "tadoku/no-clock-in-render": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/webv3/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "tadoku/markdown-plugins": "error",
+        "tadoku/query-keys": "error",
+        "tadoku/settle-mutation": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/webv3/src/lib/admin-*.ts"
+      ],
+      "rules": {
+        "tadoku/server-fn-middleware": [
+          "error",
+          {
+            "first": "adminOnly"
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/webv3/src/routes/admin/**/*.tsx"
+      ],
+      "rules": {
+        "tadoku/admin-code-split": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/webv2/**",
+        "apps/styleguide/**"
+      ],
+      "rules": {
+        "tadoku/import-owners": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/*/e2e/**",
+        "**/*.{test,spec}.{ts,tsx}",
+        "apps/*/*.config.{js,mjs,cjs,ts}"
+      ],
+      "rules": {
+        "tadoku/no-raw-api-call": "off",
+        "tadoku/import-owners": "off"
+      }
+    }
+  ]
+}

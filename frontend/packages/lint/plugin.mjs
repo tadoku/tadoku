@@ -1,3 +1,6 @@
+import { adminCodeSplit, importOwners, markdownPlugins, noModuleUrls, noRawApiCall, ownedNames } from './boundaries.mjs'
+import { noClockInRender, queryKeys, serverFnMiddleware, settleMutation } from './data.mjs'
+
 // A value that carries nothing about the failure: `undefined`, `void 0`, `null` or `{}`.
 const empty = node => (node.type === 'Identifier' && node.name === 'undefined')
   || (node.type === 'UnaryExpression' && node.operator === 'void' && node.argument.type === 'Literal')
@@ -35,6 +38,16 @@ const advice = 'Tell the user in plain words what did not work, recover, or let 
 export default {
   meta: {name: 'tadoku'},
   rules: {
+    'admin-code-split': adminCodeSplit,
+    'import-owners': importOwners,
+    'markdown-plugins': markdownPlugins,
+    'no-clock-in-render': noClockInRender,
+    'no-module-urls': noModuleUrls,
+    'no-raw-api-call': noRawApiCall,
+    'owned-names': ownedNames,
+    'query-keys': queryKeys,
+    'server-fn-middleware': serverFnMiddleware,
+    'settle-mutation': settleMutation,
     'no-swallowed-errors': {
       meta: {
         type: 'problem',

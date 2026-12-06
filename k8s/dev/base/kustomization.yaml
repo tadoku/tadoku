@@ -12,14 +12,10 @@ resources:
   - retained-keto-namespace.yaml
   - oathkeeper
   - flipt
-  - frontend-webv2
   - frontend-webv3
   - frontend-authv2
   - routing
 configMapGenerator:
-  - name: frontend-runtime
-    namespace: tdk-dev-frontend-webv2
-    files: [frontend-start.cjs, ca.crt=lab-root-ca.crt]
   - name: tadoku-cli-ca
     namespace: tdk-dev-frontend-webv3
     options:
@@ -41,24 +37,6 @@ configMapGenerator:
     literals:
       - TADOKU_WEB_URL=https://tadoku.dev.lab
       - TADOKU_API_URL=https://tadoku.dev.lab/api/internal
-      - NODE_EXTRA_CA_CERTS=/etc/dev-ca/ca.crt
-      - NODE_OPTIONS=--max-old-space-size=384
-  - name: tadoku-cli-ca
-    namespace: tdk-dev-frontend-webv2
-    options:
-      disableNameSuffixHash: true
-    files: [ca.crt=lab-root-ca.crt]
-  - name: tadoku-cli-web
-    namespace: tdk-dev-frontend-webv2
-    options:
-      disableNameSuffixHash: true
-    literals:
-      - NEXT_PUBLIC_HOME_URL=https://tadoku.dev.lab
-      - NEXT_PUBLIC_API_ENDPOINT=/api/internal
-      - NEXT_SERVER_API_ENDPOINT=http://oathkeeper-proxy.tdk-dev-oathkeeper:4455/api/internal
-      - NEXT_PUBLIC_COOKIE_DOMAIN=.tadoku.dev.lab
-      - NEXT_PUBLIC_COOKIE_SECURE=true
-      - NEXT_PUBLIC_ADMIN_URL=https://next.tadoku.dev.lab/admin
       - NODE_EXTRA_CA_CERTS=/etc/dev-ca/ca.crt
       - NODE_OPTIONS=--max-old-space-size=384
   - name: tadoku-cli-ca
@@ -94,7 +72,7 @@ images:
   - name: tadoku-api-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api
     newTag: latest
-    digest: sha256:9bddad4fa945acc2aff93cbce63a8900f29cb1d6408051ee4158a5905fe929b1
+    digest: sha256:4ac0aeab143e552d254de44824af46a4ce4707208752c585fec0b798bfdcdee2
   - name: tadoku-worker-image
     newName: ghcr.io/tadoku/tadoku/tadoku-worker
     newTag: latest
@@ -103,15 +81,15 @@ images:
     newName: ghcr.io/tadoku/tadoku/token-reflector
     newTag: latest
     digest: sha256:b43f245d7ae2698e0e9c64db069db1005c9545a9b632f33f3f9af6bef558cad0
-  - name: ghcr.io/tadoku/tadoku/frontend-webv2
-    newTag: latest
-    newName: ghcr.io/tadoku/tadoku/frontend-webv2
-    digest: sha256:d5c1ed6fad1c2eb928e457040c497cc8a5001d9d7212ed35ecbdbd49e37db04a
   - name: ghcr.io/tadoku/tadoku/frontend-webv3
     newName: ghcr.io/tadoku/tadoku/frontend-webv3
     newTag: latest
-    digest: sha256:c16452b6f402673f743ba78641493a50c42d95646e260c3fc88698079a7904b4
+    digest: sha256:069c1236e0a2b17169bb27031d8ae964c989c595dd9a55bd952282dc06d4eb1b
   - name: ghcr.io/tadoku/tadoku/frontend-authv2
     newName: ghcr.io/tadoku/tadoku/frontend-authv2
     newTag: latest
-    digest: sha256:3d8652febf71c400730a29675974313d8443021421cf2b57a2c62211d95e243a
+    digest: sha256:ec00224664ffc68c3c7f9a34d6bb0b0400407fcf7055cb8ddc2177b070b931d6
+  - name: ghcr.io/tadoku/tadoku/frontend-webv2
+    newName: ghcr.io/tadoku/tadoku/frontend-webv2
+    newTag: latest
+    digest: sha256:127d613be8e6674c381a72461672967d77fce64d05a0715c3dc967c56ec1bcab

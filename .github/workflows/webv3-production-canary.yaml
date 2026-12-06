@@ -24,13 +24,13 @@ on:
         type: choice
         options: [https://next.tadoku.app, https://tadoku.app]
         # Equal to WEBV3_BASE_URL below, which a default cannot read; change both together.
-        default: https://next.tadoku.app
+        default: https://tadoku.app
 
 permissions:
   contents: read
 
 env:
-  WEBV3_BASE_URL: https://next.tadoku.app
+  WEBV3_BASE_URL: https://tadoku.app
   TADOKU_API_URL: https://tadoku.app/api/internal
 
 concurrency:

@@ -62,8 +62,9 @@ redirect to `next.tadoku.app/admin` as they are.
 
 - **A write on `tadoku.app`.** Signed in on `https://tadoku.app` with your own
   account, not the canary's, save a log without adding it to a contest and then
-  delete it; the scheduled canary never writes, and its dispatch-only write
-  check is in [Webv3 production canary](webv3-production-canary.md). A save whose `/_serverFn/`
+  delete it; the scheduled canary checks `tadoku.app` but never writes, and its
+  dispatch-only write check is in
+  [Webv3 production canary](webv3-production-canary.md). A save whose `/_serverFn/`
   POST answers 403 `Forbidden` points at the same-origin check: it accepts only an `Origin`
   equal to `TADOKU_WEB_URL`'s scheme plus the `Host` header Webv3 receives, and
   a `Sec-Fetch-Site` of `same-origin` when the browser sends one. Check that the

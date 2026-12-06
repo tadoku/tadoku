@@ -32,7 +32,7 @@ metadata:
 spec:
   endpoints:
     - fqdn:
-        hostname: frontend-webv2.tdk-dev-frontend-webv2.svc.cluster.local
+        hostname: frontend-webv3.tdk-dev-frontend-webv3.svc.cluster.local
         port: 3000
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1

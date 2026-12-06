@@ -23,8 +23,7 @@ sends the request's ID as `X-Request-Id`, which the API logs as its
 
 Every API call takes its options from `sessionRequest` or `publicReadRequest` in
 `frontend/apps/webv3/src/lib/session.server.ts`, which name the operation.
-`log.server.ts` registers the only error interceptor on the generated client,
-so adapters record nothing themselves. Statuses that adapters turn into an
+Statuses that adapters turn into an
 answer the page explains are not recorded; an outdated build's 409 records
 nothing ([status codes](webv3-status-codes.md)). The framework also writes its
 own unstructured errors to stderr; that stream is outside this contract.

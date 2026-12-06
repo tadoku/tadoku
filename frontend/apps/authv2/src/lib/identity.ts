@@ -147,7 +147,7 @@ function describe(code: Code, operation: Operation, values?: Record<string, stri
       return {
         reauthenticate: true,
         message: operation === 'delete-account'
-          ? 'For your security, log in again before deleting your account.'
+          ? 'Your account wasn’t deleted. Log in again to delete it.'
           : 'For your security, log in again before changing your email or password.',
       }
     case 'unauthorized':

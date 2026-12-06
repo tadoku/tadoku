@@ -61,7 +61,6 @@ export function DeleteAccount({ search }: { readonly search: AccountSearch }) {
                 spellCheck={false}
                 required
                 maxLength={320}
-                hint="Delete my account unlocks once this matches your email."
               />
             )}
           </form.AppField>

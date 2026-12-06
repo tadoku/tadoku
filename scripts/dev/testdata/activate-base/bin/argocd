@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stand-in argocd for activate-base_test.sh. Serves the Application from $STUB/app.json and records every call.
+set -euo pipefail
+
+echo "argocd $*" >>"$STUB/calls"
+case "$1 $2" in
+  "app get") cat "$STUB/app.json" ;;
+  "app sync" | "app wait") ;;
+  *) echo "argocd stub: unexpected: $*" >&2; exit 1 ;;
+esac

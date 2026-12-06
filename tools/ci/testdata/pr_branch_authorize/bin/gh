@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Stand-in gh for pr_branch_authorize_test.sh. Roles come from $STUB/roles/<login> (none: HTTP 404), the changed
+# files from $STUB/files.json and the pull request from $STUB/pull.json (missing: the call fails). Label removals
+# and comment writes are recorded in $STUB/calls.
+set -euo pipefail
+
+echo "gh $*" >>"$STUB/calls"
+[[ $1 == api ]] && shift
+method=GET jq_expr=. path=''
+while (($#)); do
+  case $1 in
+    -X) method=$2; shift ;;
+    --jq) jq_expr=$2; shift ;;
+    -f) shift ;;
+    --paginate) ;;
+    *) path=$1 ;;
+  esac
+  shift
+done
+case "$method $path" in
+  "DELETE "*/labels/deploy) ;;
+  "POST "*/comments | "PATCH "*) ;;
+  "GET "*/comments*) ;;
+  "GET "*/collaborators/*/permission)
+    login=${path#*/collaborators/}
+    login=${login%/permission}
+    [[ -e $STUB/roles/$login ]] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
+    jq -n -r --arg role "$(cat "$STUB/roles/$login")" '{role_name: $role}' | jq -r "$jq_expr"
+    ;;
+  "GET "*/files*) [[ -e $STUB/files.json ]] || exit 1; jq -r "$jq_expr" "$STUB/files.json" ;;
+  "GET "*/pulls/*) [[ -e $STUB/pull.json ]] || exit 1; jq -r "$jq_expr" "$STUB/pull.json" ;;
+  *) echo "gh stub: unexpected: $method $path" >&2; exit 1 ;;
+esac

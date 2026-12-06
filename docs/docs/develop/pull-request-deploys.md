@@ -11,23 +11,16 @@ change `.github/workflows/pr-branch.yaml` or
 pull-request branch. [Production branches](./production-branches.md) describes
 the images and access every production branch shares.
 
-## Who is eligible
-
-The pull request's author, the event's sender and `github.triggering_actor`
-must each have the `admin` or `maintain` role. The deploy job holds production
-credentials and runs the pull request's own Bazel files and build scripts, and
-its token can push to any package the repository can write, release packages
-included; the isolation `images` check reports a changed `:prod` digest.
-
 ## Decisions
 
-The `authorize` job refuses forks, closed pull requests, ineligible actors,
-changes under `services/tadoku-api/migrations/` (ship the migration through the
-normal release first) and change sets it cannot list completely. Every refusal
-removes the `deploy` label; a refused push or reopen also tears down. Removing
-the label, or closing or merging the pull request, always tears down. The
-workflow keeps one pull-request comment, marked `<!-- tadoku-pr-branch -->`,
-with the current state.
+The `authorize` job runs `tools/ci/pr_branch_authorize.sh`, inlined in the
+workflow; `tools/ci/pr_branch_authorize_test.sh` lists every deploy, teardown
+and refusal. Only admins and maintainers can deploy, because the deploy job
+holds production credentials and runs the pull request's own Bazel files and
+build scripts, and its token can push to any package the repository can write,
+release packages included; the isolation `images` check reports a changed
+`:prod` digest. The workflow keeps one pull-request comment, marked
+`<!-- tadoku-pr-branch -->`, with the current state.
 
 ## The deploy job
 

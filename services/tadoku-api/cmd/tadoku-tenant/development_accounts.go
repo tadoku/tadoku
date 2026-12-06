@@ -20,6 +20,10 @@ import (
 // Pass canonical only for canonical-development-accounts, the development base seed's explicit entry point.
 // The branch task's development-accounts never reaches tadoku/prod.
 func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) error {
+	verify := canonical && len(args) > 0 && args[0] == "verify"
+	if verify {
+		args = args[1:]
+	}
 	flags := flag.NewFlagSet("development-accounts", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	rawTenant := ""
@@ -91,6 +95,13 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 		Email:       defaults("TADOKU_DEV_READER_EMAIL", "reader@tadoku.app"),
 		DisplayName: "Dev Reader",
 		Password:    defaults("TADOKU_DEV_READER_PASSWORD", "tadoku"),
+	}
+	if verify {
+		err := tenantlifecycle.VerifyCanonicalDevelopmentAccounts(ctx, pool, adminAccount, readerAccount)
+		if err != nil {
+			return fmt.Errorf("canonical development accounts drifted or could not be read:\n%w", err)
+		}
+		return nil
 	}
 	if canonical {
 		fixtures := []identity.DevelopmentAccount{adminAccount, readerAccount}

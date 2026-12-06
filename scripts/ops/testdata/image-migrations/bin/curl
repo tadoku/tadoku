@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Stand-in registry for tools/ci/image_migrations.sh: serves $STUB/manifest.json and $STUB/blobs/<digest>.
+url=${*: -1}
+case $url in
+  */token\?*) echo '{"token": "t"}' ;;
+  */manifests/*) cat "$STUB/manifest.json" ;;
+  */blobs/*) cat "$STUB/blobs/${url##*/}" ;;
+  *) echo "curl stub: unexpected $url" >&2; exit 22 ;;
+esac

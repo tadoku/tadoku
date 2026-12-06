@@ -37,6 +37,9 @@ jobs:
           fi
           fuser --version
 
+      - name: Verify the wrapper refuses remote test services and secret flags
+        run: tools/bazel_test.sh
+
       - name: Verify safe Bazel execution
         run: python3 tools/ci/check_bazel_wrapper.py --evidence-dir "$RUNNER_TEMP/bazel-wrapper"
 

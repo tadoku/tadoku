@@ -13,7 +13,7 @@ func seed(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet("seed", flag.ContinueOnError)
 	database := flags.String("name", "qc_schema", "empty migrated database")
 	scale := flags.Int("scale", 1, "1 or 10")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	if *scale != 1 && *scale != 10 {

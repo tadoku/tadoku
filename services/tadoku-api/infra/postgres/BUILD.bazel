@@ -6,6 +6,7 @@ go_library(
     name = "postgres",
     srcs = [
         "errors.go",
+        "lock.go",
         "metrics.go",
         "nullable.go",
         "pool.go",

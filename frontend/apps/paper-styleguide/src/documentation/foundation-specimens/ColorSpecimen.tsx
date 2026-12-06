@@ -14,6 +14,8 @@ const usage: Partial<Record<ColorToken, string>> = {
   overlay: 'Transient panels.',
   field: 'Text fields and pickers, a step lighter than the card.',
   scrim: 'Translucent backdrop behind a modal; the dialog owns dismissal.',
+  'scrim-solid':
+    'The scrim over the canvas as one opaque colour, for the page’s scrollbar gutter while a dialog is open.',
   ink: 'Primary text on neutral surfaces.',
   muted: 'Supporting copy, not disabled state.',
   inverse:
@@ -24,6 +26,9 @@ const usage: Partial<Record<ColorToken, string>> = {
   rule: 'Ordinary one-pixel separator.',
   skeleton: 'Loading placeholders: text-shaped blocks and the lines between their rows.',
   'rule-strong': 'Floating surface boundary.',
+  'scrollbar-thumb':
+    'Scrollbar thumb on a transparent track; `documentClassName` applies it.',
+  'scrollbar-thumb-hover': 'Hovered scrollbar thumb, where the browser allows it.',
   'surface-edge':
     'The edge of a surface lifted by a hard offset shadow; the shadow carries the weight.',
   'field-edge': 'The border of text fields and pickers.',
@@ -76,6 +81,7 @@ const listed: readonly {
       'overlay',
       'field',
       'scrim',
+      'scrim-solid',
       'ink',
       'muted',
       'inverse',
@@ -90,6 +96,8 @@ const listed: readonly {
       'rule',
       'skeleton',
       'rule-strong',
+      'scrollbar-thumb',
+      'scrollbar-thumb-hover',
       'surface-edge',
       'field-edge',
       'field-edge-hover',
@@ -181,6 +189,7 @@ const colorClasses: Partial<Record<ColorToken, string>> = {
   overlay: 'bg-overlay',
   field: 'bg-field',
   scrim: 'bg-scrim',
+  'scrim-solid': 'bg-scrim-solid',
   'link-hover': 'hover:text-link-hover',
   'rule-subtle': 'border-rule-subtle',
   rule: 'border-rule',
@@ -217,7 +226,7 @@ const colorClasses: Partial<Record<ColorToken, string>> = {
 
 function utility(token: ColorToken) {
   if (token in colorClasses) return colorClasses[token]
-  if (/shade$/u.test(token)) return null
+  if (/shade$|^scrollbar-/u.test(token)) return null
   if (/^(heat|podium|chart)-/u.test(token)) return `bg-${token}`
   if (token.startsWith('forced-')) return `forced-colors:text-${token}`
   return `text-${token}`

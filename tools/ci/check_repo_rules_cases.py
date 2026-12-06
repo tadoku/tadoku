@@ -24,6 +24,8 @@ def more_cases(TLA, RAPID_TEST, BASE):
         ("fail", "a helper that pins no context", {"scripts/dev/x.sh": 'kube() { kubectl "$@"; }\n'}, "kube()"),
         ("fail", "a bare kubectl marker without a reason", {"scripts/dev/x.sh": "kubectl get pods  # bare kubectl:\n"},
          "kube()"),
+        ("fail", "a bare kubectl marker followed by more code",
+         {"scripts/dev/x.sh": 'echo "# bare kubectl: quoted"; kubectl get pods\n'}, "kube()"),
         ("pass", "kubectl through the helper, checked for, in kubeconfig edits, comments and marked lines",
          {"scripts/dev/x.sh": 'kube() { kubectl --context homelab-talos-dev "$@"; }\nkube get pods\n'
           'command -v kubectl >/dev/null\nKUBECONFIG="$tmp" kubectl config use-context dev\n  # kubectl get pods\n'

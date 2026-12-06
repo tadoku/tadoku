@@ -5,7 +5,7 @@ description: How to install dev-cli and run, verify and clean up your branch of 
 
 # Development environment
 
-Read this when you want to run your branch of webv2, webv3, authv2, Tadoku API or its worker
+Read this when you want to run your branch of webv3, authv2, Tadoku API or its worker
 on the shared development cluster, or check that a change works there.
 
 Running a branch beside production is covered in

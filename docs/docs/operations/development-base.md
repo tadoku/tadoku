@@ -26,13 +26,6 @@ database, see [Migration branches](../develop/development-data.md#migration-bran
 - Hook migration images need Image Updater's `force-update`, because successful
   Jobs are removed from the live resource list.
 
-## Frontend start adapter
-
-`k8s/dev/base/frontend-start.cjs` supplies development runtime endpoints to the
-CI-published Webv2 standalone image, whose build-time URLs are frozen. It is a
-deployment adapter, not a source-sync server or reusable CLI runtime. See
-[Authv2](../frontend/authv2.md) for the account frontend.
-
 ## Identity session callback
 
 [Identity gateway configuration](identity-gateway.md) covers private SSR and

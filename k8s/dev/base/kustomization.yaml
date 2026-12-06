@@ -12,14 +12,10 @@ resources:
   - retained-keto-namespace.yaml
   - oathkeeper
   - flipt
-  - frontend-webv2
   - frontend-webv3
   - frontend-authv2
   - routing
 configMapGenerator:
-  - name: frontend-runtime
-    namespace: tdk-dev-frontend-webv2
-    files: [frontend-start.cjs, ca.crt=lab-root-ca.crt]
   - name: tadoku-cli-ca
     namespace: tdk-dev-frontend-webv3
     options:
@@ -41,24 +37,6 @@ configMapGenerator:
     literals:
       - TADOKU_WEB_URL=https://tadoku.dev.lab
       - TADOKU_API_URL=https://tadoku.dev.lab/api/internal
-      - NODE_EXTRA_CA_CERTS=/etc/dev-ca/ca.crt
-      - NODE_OPTIONS=--max-old-space-size=384
-  - name: tadoku-cli-ca
-    namespace: tdk-dev-frontend-webv2
-    options:
-      disableNameSuffixHash: true
-    files: [ca.crt=lab-root-ca.crt]
-  - name: tadoku-cli-web
-    namespace: tdk-dev-frontend-webv2
-    options:
-      disableNameSuffixHash: true
-    literals:
-      - NEXT_PUBLIC_HOME_URL=https://tadoku.dev.lab
-      - NEXT_PUBLIC_API_ENDPOINT=/api/internal
-      - NEXT_SERVER_API_ENDPOINT=http://oathkeeper-proxy.tdk-dev-oathkeeper:4455/api/internal
-      - NEXT_PUBLIC_COOKIE_DOMAIN=.tadoku.dev.lab
-      - NEXT_PUBLIC_COOKIE_SECURE=true
-      - NEXT_PUBLIC_ADMIN_URL=https://next.tadoku.dev.lab/admin
       - NODE_EXTRA_CA_CERTS=/etc/dev-ca/ca.crt
       - NODE_OPTIONS=--max-old-space-size=384
   - name: tadoku-cli-ca
@@ -103,10 +81,6 @@ images:
     newName: ghcr.io/tadoku/tadoku/token-reflector
     newTag: latest
     digest: sha256:b43f245d7ae2698e0e9c64db069db1005c9545a9b632f33f3f9af6bef558cad0
-  - name: ghcr.io/tadoku/tadoku/frontend-webv2
-    newTag: latest
-    newName: ghcr.io/tadoku/tadoku/frontend-webv2
-    digest: sha256:127d613be8e6674c381a72461672967d77fce64d05a0715c3dc967c56ec1bcab
   - name: ghcr.io/tadoku/tadoku/frontend-webv3
     newName: ghcr.io/tadoku/tadoku/frontend-webv3
     newTag: latest

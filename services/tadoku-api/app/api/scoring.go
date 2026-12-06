@@ -113,20 +113,15 @@ func (a *Application) CreatePlatformScoringRuleSetDraft(ctx context.Context, par
 		return nil, err
 	}
 
-	draft := scoring.PlatformDraftParameters{
-		DraftRules: scoring.DraftRules{
-			Rules: parameters.Rules,
-		},
-	}
-	if err := a.normalizeScoringDraftRules(ctx, &draft.DraftRules); err != nil {
+	languages, err := a.languages.ListLanguages(ctx)
+	if err != nil {
 		return nil, err
 	}
-	draft.CreatedAt = timex.Now(ctx)
 
 	var created *ScoringRuleSet
-	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var createErr error
-		created, createErr = a.scoring.CreatePlatformDraft(ctx, draft)
+		created, createErr = a.scoring.CreatePlatformDraft(ctx, parameters.Rules, languages, timex.Now(ctx))
 		return createErr
 	})
 
@@ -145,44 +140,32 @@ func (a *Application) CreateContestScoringRuleSetDraft(ctx context.Context, cont
 	if err := a.requireOwnerOrAdmin(ctx, contest.OwnerUserID); err != nil {
 		return nil, err
 	}
-	if err := a.scoring.RequireContestScoringChangeable(contest.ContestStart, timex.Now(ctx)); err != nil {
-		return nil, err
-	}
 
 	configuration, err := scoring.NewContestDraftConfiguration(parameters.Mode, parameters.FallbackRuleSetID)
 	if err != nil {
 		return nil, err
 	}
 
-	draft := scoring.ContestDraftParameters{
-		ContestID:     contestID,
-		Configuration: configuration,
-		DraftRules: scoring.DraftRules{
-			Rules: parameters.Rules,
-		},
-	}
-	if err := a.normalizeScoringDraftRules(ctx, &draft.DraftRules); err != nil {
+	languages, err := a.languages.ListLanguages(ctx)
+	if err != nil {
 		return nil, err
 	}
-	draft.CreatedAt = timex.Now(ctx)
+
+	draft := scoring.ContestDraftParameters{
+		ContestID:     contestID,
+		ContestStart:  contest.ContestStart,
+		Configuration: configuration,
+		Rules:         parameters.Rules,
+	}
 
 	var created *ScoringRuleSet
 	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var createErr error
-		created, createErr = a.scoring.CreateContestDraft(ctx, draft)
+		created, createErr = a.scoring.CreateContestDraft(ctx, draft, languages, timex.Now(ctx))
 		return createErr
 	})
 
 	return created, err
-}
-
-func (a *Application) normalizeScoringDraftRules(ctx context.Context, rules *scoring.DraftRules) error {
-	languages, err := a.languages.ListLanguages(ctx)
-	if err != nil {
-		return err
-	}
-
-	return a.scoring.NormalizeDraftRules(rules, languages)
 }
 
 func (a *Application) PublishScoringRuleSet(ctx context.Context, id uuid.UUID) (*ScoringRuleSet, error) {

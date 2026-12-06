@@ -86,20 +86,11 @@ type Published struct {
 
 func (Published) isStatus() {}
 
-type DraftRules struct {
-	Rules []Rule
-}
-
-type PlatformDraftParameters struct {
-	DraftRules
-	CreatedAt time.Time
-}
-
 type ContestDraftParameters struct {
-	DraftRules
 	ContestID     uuid.UUID
+	ContestStart  time.Time
 	Configuration ContestDraftConfiguration
-	CreatedAt     time.Time
+	Rules         []Rule
 }
 
 type ContestDraftConfiguration interface {
@@ -135,56 +126,56 @@ func NewContestDraftConfiguration(rawMode string, fallbackRuleSetID *uuid.UUID) 
 	}
 }
 
-func (p *DraftRules) normalize(languages []domainlanguages.Language) error {
-	p.Rules = append([]Rule(nil), p.Rules...)
+func normalizeDraftRules(rules []Rule, languages []domainlanguages.Language) ([]Rule, error) {
+	rules = append([]Rule(nil), rules...)
 	languageCodes := make(map[string]struct{}, len(languages))
 	for _, language := range languages {
 		languageCodes[language.Code] = struct{}{}
 	}
 
-	priorities := make(map[int32]struct{}, len(p.Rules))
-	for i := range p.Rules {
-		rule := &p.Rules[i]
+	priorities := make(map[int32]struct{}, len(rules))
+	for i := range rules {
+		rule := &rules[i]
 		rule.Tag = strings.ToLower(strings.TrimSpace(rule.Tag))
 		rule.LanguageCode = strings.ToLower(strings.TrimSpace(rule.LanguageCode))
 		if rule.Priority < 0 {
-			return errx.NewInvalidInputError("rule priority must be non-negative")
+			return nil, errx.NewInvalidInputError("rule priority must be non-negative")
 		}
 		if _, duplicate := priorities[rule.Priority]; duplicate {
-			return errx.NewInvalidInputError("rule priorities must be unique")
+			return nil, errx.NewInvalidInputError("rule priorities must be unique")
 		}
 		priorities[rule.Priority] = struct{}{}
 		if !validActivity(rule.ActivityID) {
-			return errx.NewInvalidInputError("rule activity_id is not valid")
+			return nil, errx.NewInvalidInputError("rule activity_id is not valid")
 		}
 		if rule.UnitKey != "" {
 			if _, err := activities.ResolveUnit(rule.ActivityID, rule.UnitKey, ""); err != nil {
-				return errx.NewInvalidInputError("rule " + err.Error())
+				return nil, errx.NewInvalidInputError("rule " + err.Error())
 			}
 		}
 		if len(rule.LanguageCode) > 10 {
-			return errx.NewInvalidInputError("rule language_code is too long")
+			return nil, errx.NewInvalidInputError("rule language_code is too long")
 		}
 		if rule.LanguageCode != "" {
 			if _, exists := languageCodes[rule.LanguageCode]; !exists {
-				return errx.NewInvalidInputError("rule language_code is not valid")
+				return nil, errx.NewInvalidInputError("rule language_code is not valid")
 			}
 		}
 		if rule.Tag != "" {
 			tags, err := normalizeTags([]string{rule.Tag})
 			if err != nil || len(tags) != 1 {
-				return errx.NewInvalidInputError("rule tag is invalid")
+				return nil, errx.NewInvalidInputError("rule tag is invalid")
 			}
 			rule.Tag = tags[0]
 		}
 		if rule.Source != SourceAmount && rule.Source != SourceDurationMinutes {
-			return errx.NewInvalidInputError("rule score_source is not valid")
+			return nil, errx.NewInvalidInputError("rule score_source is not valid")
 		}
 		if !finite(rule.Rate) || rule.Rate < 0 {
-			return errx.NewInvalidInputError("rule rate must be non-negative and finite")
+			return nil, errx.NewInvalidInputError("rule rate must be non-negative and finite")
 		}
 	}
-	return nil
+	return rules, nil
 }
 
 type PreviewParameters struct {

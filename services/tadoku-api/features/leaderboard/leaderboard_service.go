@@ -189,14 +189,7 @@ func validateActivity(activityID *int32) error {
 	if activityID == nil {
 		return nil
 	}
-	valid := false
-	for _, activity := range activities.All() {
-		if activity.ID == *activityID {
-			valid = true
-			break
-		}
-	}
-	if !valid {
+	if _, ok := activities.Find(*activityID); !ok {
 		return errx.NewInvalidInputError(fmt.Sprintf("activity %d is not valid", *activityID))
 	}
 	return nil

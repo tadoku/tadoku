@@ -145,7 +145,7 @@ func normalizeDraftRules(rules []Rule, languages []domainlanguages.Language) ([]
 			return nil, errx.NewInvalidInputError("rule priorities must be unique")
 		}
 		priorities[rule.Priority] = struct{}{}
-		if !validActivity(rule.ActivityID) {
+		if _, ok := activities.Find(rule.ActivityID); !ok {
 			return nil, errx.NewInvalidInputError("rule activity_id is not valid")
 		}
 		if rule.UnitKey != "" {
@@ -299,7 +299,7 @@ func validateStoredRule(rule Rule, priorities map[int32]struct{}) error {
 	if _, duplicate := priorities[rule.Priority]; duplicate {
 		return errx.NewInternalError("duplicate rule priority")
 	}
-	if !validActivity(rule.ActivityID) {
+	if _, ok := activities.Find(rule.ActivityID); !ok {
 		return errx.NewInternalError("invalid rule activity")
 	}
 	if rule.Source != SourceAmount && rule.Source != SourceDurationMinutes {
@@ -329,7 +329,7 @@ func ruleMatches(rule Rule, input scoringInput, source Source, tags map[string]s
 }
 
 func scoreableValue(input scoringInput) (float32, Source, error) {
-	if !validActivity(input.activityID) {
+	if _, ok := activities.Find(input.activityID); !ok {
 		return 0, "", errx.NewInvalidInputError("activity_id is not valid")
 	}
 	if input.languageCode == "" {
@@ -345,11 +345,6 @@ func scoreableValue(input scoringInput) (float32, Source, error) {
 		return float32(*input.durationSeconds) / 60, SourceDurationMinutes, nil
 	}
 	return 0, "", errx.NewInvalidInputError("amount or duration_seconds is required")
-}
-
-func validActivity(id int32) bool {
-	all := activities.All()
-	return id > 0 && int(id) <= len(all) && all[id-1].ID == id
 }
 
 func finite(value float32) bool { return !math.IsNaN(float64(value)) && !math.IsInf(float64(value), 0) }

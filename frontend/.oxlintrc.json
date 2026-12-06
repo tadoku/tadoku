@@ -13,10 +13,6 @@
       "name": "hooks-compat",
       "specifier": "eslint-plugin-react-hooks"
     },
-    {
-      "name": "react-compat",
-      "specifier": "eslint-plugin-react"
-    },
     "./scripts/lint-compat.mjs",
     "./packages/lint/plugin.mjs",
     "@shadcn/lint"

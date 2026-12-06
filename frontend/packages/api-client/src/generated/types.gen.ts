@@ -686,7 +686,7 @@ export type ProfileAuditEvent = {
     /**
      * The old and new display names of a rename_user event; null for other actions, and once the renamed user's deletion has completed.
      */
-    rename: {
+    rename?: {
         from: string;
         to: string;
     } | null;

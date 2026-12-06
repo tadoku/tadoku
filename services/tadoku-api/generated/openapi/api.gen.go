@@ -1588,7 +1588,7 @@ type ProfileAuditEvent struct {
 	Reason nullable.Nullable[string] `json:"reason"`
 
 	// Rename The old and new display names of a rename_user event; null for other actions, and once the renamed user's deletion has completed.
-	Rename nullable.Nullable[ProfileAuditEventRename] `json:"rename"`
+	Rename nullable.Nullable[ProfileAuditEventRename] `json:"rename,omitempty"`
 
 	// Subject The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
 	Subject nullable.Nullable[ProfileAuditEventSubject] `json:"subject"`

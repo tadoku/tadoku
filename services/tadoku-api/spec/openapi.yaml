@@ -5607,7 +5607,6 @@ components:
         - actor
         - subject
         - reason
-        - rename
       properties:
         id:
           type: string

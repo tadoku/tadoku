@@ -147,7 +147,7 @@ export interface AuditEvent {
   /** Who the action was taken on; null when the entry records none, such as an email read of an email with no recipient user. */
   subject: AuditUser | null
   reason: string | null
-  /** A rename's old and new display name; null for other actions and once the renamed user is deleted. */
+  /** A rename's old and new display name; null for other actions, once the renamed user is deleted, and from an API without renames. */
   rename: { from: string; to: string } | null
 }
 
@@ -183,7 +183,7 @@ export interface Rename {
 
 export type RenameResult =
   | { ok: true }
-  | { ok: false; reason: 'invalid-name' | 'deletion-filed' | 'forbidden' | 'not-found' | 'unavailable' }
+  | { ok: false; reason: 'invalid-name' | 'rejected' | 'deletion-filed' | 'forbidden' | 'not-found' | 'unavailable' }
 
 /** Why a display name is refused, under the API's rules for one: 2 to 32 characters once trimmed. */
 export const displayNameProblem = (name: string) => {

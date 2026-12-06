@@ -242,7 +242,7 @@ export async function readUserAuditEvents(id: string, category: AuditCategory, p
         actor: user(event.actor),
         subject: event.subject ? user(event.subject) : null,
         reason: event.reason,
-        rename: event.rename,
+        rename: event.rename ?? null,
       })),
     },
   }
@@ -270,13 +270,16 @@ export async function saveRoleChange({ userId, to, reason }: RoleChange): Promis
 }
 
 export async function saveRename({ userId, displayName, reason }: Rename): Promise<RenameResult> {
-  const { response } = await profileUserDisplayNameUpdate({
+  const { error, response } = await profileUserDisplayNameUpdate({
     ...sessionRequest('profileUserDisplayNameUpdate', sessionCookie()),
     path: { id: userId },
     body: { display_name: displayName, ...(reason ? { reason } : {}) },
   }).catch(() => failed)
   if (response?.ok) return { ok: true }
-  if (response?.status === 400) return { ok: false, reason: 'invalid-name' }
+  if (response?.status === 400) {
+    const invalidName = typeof error === 'object' && error !== null && 'error' in error && error.error === 'invalid_display_name'
+    return { ok: false, reason: invalidName ? 'invalid-name' : 'rejected' }
+  }
   if (response?.status === 403) return { ok: false, reason: 'forbidden' }
   if (response?.status === 404) return { ok: false, reason: 'not-found' }
   if (response?.status === 409) return { ok: false, reason: 'deletion-filed' }

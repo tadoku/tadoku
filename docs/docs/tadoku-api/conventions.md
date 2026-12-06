@@ -76,7 +76,11 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
   administrators should see it on a user's page. It finds an entry by its
   actor and by `target_user_id` only, so an entry without a `Subject` appears
   on its actor's page alone.
-- An audit entry is never updated after it is written.
+- An audit entry is never updated after it is written, with one exception:
+  account deletion erases the old and new display names from the deleted
+  user's `rename_user` entries (`ForgetRenamedDisplayNames`) and keeps the
+  rest of each entry. Store personal data in an entry only when deletion
+  erases it the same way.
 
 ## Routes and actor authorization
 

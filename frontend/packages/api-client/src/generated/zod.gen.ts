@@ -570,7 +570,7 @@ export const zProfileAuditEvent = z.object({
     rename: z.object({
         from: z.string(),
         to: z.string()
-    }).nullable()
+    }).nullish()
 });
 
 export const zProfileAuditEventList = z.object({

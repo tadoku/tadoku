@@ -99,7 +99,7 @@ function RenameDialog({ user }: { user: AdminUser }) {
   )
 }
 
-/** The account's ID, with an action that copies it; its "Copied" lasts until the action loses focus. */
+/** The account's ID, with an action that copies it; its "Copied" lasts until the action loses focus, a failure until the next try. */
 export function IdRow({ id }: { id: string }) {
   const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
   // Without a clipboard (an insecure page) writeText isn't there to call, so the call itself sits in the promise.
@@ -108,7 +108,7 @@ export function IdRow({ id }: { id: string }) {
   return (
     <InspectorRow
       label="ID"
-      actions={<InspectorAction onClick={() => void copyId()} onBlur={() => setCopy('idle')}>{copy === 'copied' ? 'Copied' : 'Copy'}</InspectorAction>}
+      actions={<InspectorAction onClick={() => void copyId()} onBlur={() => setCopy(state => state === 'copied' ? 'idle' : state)}>{copy === 'copied' ? 'Copied' : 'Copy'}</InspectorAction>}
     >
       <code className="text-sm wrap-anywhere">{id}</code>
       <p role="status" className={copy === 'failed' ? 'm-0 text-sm text-danger' : 'sr-only'}>

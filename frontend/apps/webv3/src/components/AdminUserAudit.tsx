@@ -108,8 +108,7 @@ const actions: Record<AuditEvent['action'], { icon: Icon; own: string; other: (n
 }
 
 function Entry({ event, userId, userHref }: { event: AuditEvent; userId: string; userHref: (id: string) => string }) {
-  // An action this build doesn't know yet, from a newer API, still lists by its name.
-  const action = actions[event.action] ?? { icon: DocumentTextIcon, own: event.action, other: () => event.action }
+  const action = actions[event.action]
   const name = (user: AuditUser) => <UserName user={user} userId={userId} userHref={userHref} />
   return (
     <li className="grid grid-cols-icon-content gap-x-3 gap-y-1 py-3 wrap-anywhere">

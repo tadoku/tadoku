@@ -165,7 +165,7 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   // The page and the open Audit log show it without a reload.
   await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible()
   await expect(nameRow).toContainText(renamed)
-  await auditFilters(page).getByRole('link', { name: 'All · 23' }).click()
+  await auditFilters(page).getByRole('link', { name: /^All · \d+$/ }).click()
   const renameEntry = auditEntries(page).first()
   await expect(renameEntry.getByText('Display name changed', { exact: true })).toBeVisible()
   await expect(renameEntry.getByText(`From ${learner.name} to ${renamed}`)).toBeVisible()

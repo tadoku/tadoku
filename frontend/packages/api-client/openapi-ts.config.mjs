@@ -1,5 +1,9 @@
 // Generates the frontend Tadoku API client from the canonical contract. Run `pnpm --filter api-client generate`.
 
+// @hey-api/openapi-ts declares Node 22.18 or later; refuse an older Node before it generates anything.
+const [major, minor] = process.versions.node.split('.').map(Number)
+if (major < 22 || (major === 22 && minor < 18)) throw new Error(`Generate the API client with Node 22.18 or later, not ${process.version}.`)
+
 // `net/mail` atext: RFC 5322 atext plus every non-ASCII character (RFC 6532).
 const atext = "[!#-'*+\\-/-9=?A-Z^-~\\u{80}-\\u{d7ff}\\u{e000}-\\u{10ffff}]"
 const dotAtom = `${atext}+(?:\\.${atext}+)*`

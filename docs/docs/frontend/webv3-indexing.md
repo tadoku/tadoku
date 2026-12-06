@@ -16,10 +16,6 @@ what search engines and link previews see.
 sent it. The full CSP is report-only, with no report endpoint, until its
 violations have been read.
 
-An inline script must carry the request's nonce: render it with the router's
-`ScriptOnce`, as the theme bootstrap in `frontend/apps/webv3/src/routes/__root.tsx`
-does, never as a plain `<script>`.
-
 ## Indexing
 
 Only the web host is indexable; every other host, such as `next.` or a branch

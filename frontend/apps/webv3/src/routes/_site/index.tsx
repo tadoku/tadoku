@@ -32,7 +32,7 @@ export const Route = createFileRoute('/_site/')({
         return Promise.all([
           queryClient.prefetchQuery(statistics),
           queryClient.prefetchQuery(logs),
-          queryClient.prefetchQuery(gettingGoingClearedQuery(viewer)),
+          queryClient.prefetchQuery(gettingGoingClearedQuery(viewer.userId)),
           readsLastYear(utcToday()) ? queryClient.prefetchQuery(lastYearStatisticsQuery(viewer, year)) : null,
         ])
       }),

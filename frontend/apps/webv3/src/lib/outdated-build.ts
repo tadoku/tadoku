@@ -11,20 +11,21 @@ let reloading: Promise<never> | undefined
  * cannot store when it did, gets the 409 as the call's error instead, so a lasting mismatch cannot reload forever.
  */
 export async function serverFunctionFetch(input: RequestInfo | URL, init?: RequestInit) {
+  // oxlint-disable-next-line tadoku/no-raw-api-call -- TanStack Start's server function transport; it calls webv3's own server, not Tadoku API.
   const response = await fetch(input, init)
   if (response.status !== 409 || response.headers.get(outdatedBuildHeader) !== 'true') return response
-  if (reloading || claimReload()) {
+  if (reloading || claimReload(Date.now())) {
     reloading ??= new Promise<never>(() => location.reload())
     return reloading
   }
   return response
 }
 
-function claimReload() {
+function claimReload(now: number) {
   try {
     const last = Number(sessionStorage.getItem(reloadedAtKey))
-    if (Date.now() - last < reloadPauseMs) return false
-    sessionStorage.setItem(reloadedAtKey, String(Date.now()))
+    if (now - last < reloadPauseMs) return false
+    sessionStorage.setItem(reloadedAtKey, String(now))
     return true
   } catch {
     return false

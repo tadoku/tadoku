@@ -14,6 +14,9 @@ if (selection.status !== 0) {
   process.stderr.write(selection.stderr + selection.stdout)
   process.exit(selection.status ?? 1)
 }
+// Words that say an exception was wanted without saying what it synchronizes or why.
+const filler = new Set(['this', 'the', 'it', 'is', 'a', 'an', 'here', 'effect', 'timer', 'hook', 'call', 'needed', 'required', 'necessary', 'intentional', 'intended', 'expected', 'ok', 'fine', 'safe', 'reviewed', 'deliberate', 'on', 'purpose'])
+const generic = reason => (reason.toLowerCase().match(/[a-z]+/g) ?? []).every(word => filler.has(word))
 let invalid = false
 for (const file of selection.stdout.split('\n').filter(Boolean)) {
   const source = readFileSync(file, 'utf8')
@@ -29,6 +32,8 @@ for (const file of selection.stdout.split('\n').filter(Boolean)) {
       message = 'Swallowed errors cannot be suppressed; handle the error, report it or let it reach a caller that does.'
     } else if (rules.includes('paper/no-effect') && directive[1] !== 'disable-next-line') {
       message = 'Effect and timer exceptions must use disable-next-line for the reviewed call only.'
+    } else if (rules.includes('paper/no-effect') && generic(description.join('--'))) {
+      message = 'Name what this effect or timer synchronizes and why; a generic reason is not a review.'
     }
     if (message) {
       const line = source.slice(0, comment.start).split('\n').length

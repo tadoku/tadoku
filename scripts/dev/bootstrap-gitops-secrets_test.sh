@@ -49,6 +49,7 @@ isolated() {
   mkdir -p "$dir/work" "$dir/home" "$dir/tmp" "$dir/repo/scripts/dev" "$dir/repo/.dev/local"
   cp "$root/scripts/dev/bootstrap-gitops-secrets.sh" "$dir/repo/scripts/dev/"
   echo existing >"$dir/repo/.dev/local/x.key"
+  git init -q "$dir/repo"
   [[ $1 == rw ]] || chmod -R a-w "$dir"
   before=$(snapshot "$dir")
   if ! (cd "$dir/work" && HOME=$dir/home TMPDIR=$dir/tmp bash "$dir/repo/scripts/dev/bootstrap-gitops-secrets.sh" \
@@ -66,12 +67,15 @@ check "with approval but without --execute it writes no file" preview rw
 check "bootstrap with approval and --execute writes no file" isolated rw --approved-by alice --execute
 rm -rf "$STUB/secrets/tdk-dev-tadoku-api" "$STUB/secrets/tdk-dev-oathkeeper"
 check "bootstrap with approval and --execute, read-only" isolated ro --approved-by alice --execute
+# Every generated value as stored (base64) and decoded, and each private part of the JWK: 2 + 2 + 6 strings.
 prints_no_key() {
-  local key
-  for key in "$(jq -r '.data.token | @base64d' "$STUB/secrets/tdk-dev-oathkeeper/dev-oathkeeper-authz.json")" \
-    "$(jq -r '.data["jwks.json"] | @base64d | fromjson | .keys[0].d' "$STUB/secrets/tdk-dev-oathkeeper/dev-oathkeeper-jwks.json")"; do
+  local key n=0
+  while IFS= read -r key; do
     [[ ${#key} -ge 32 ]] && ! grep -qF -- "$key" "$STUB/output" || return 1
-  done
+    n=$((n + 1))
+  done < <(jq -r '.data[] | ., @base64d, (@base64d | fromjson? | .keys[]? | .d, .p, .q, .dp, .dq, .qi)' \
+    "$STUB"/secrets/tdk-dev-oathkeeper/*.json)
+  ((n == 10))
 }
 check "its output holds none of the keys it generated" prints_no_key
 annotated() {

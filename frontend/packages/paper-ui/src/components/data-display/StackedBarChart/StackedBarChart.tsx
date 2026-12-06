@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
-import { useId } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 import { tv } from "../../../foundations/variants";
+import { ChartTooltip, useChartTooltip } from "../ChartTooltip";
 
 const chart = tv({
   slots: {
@@ -12,13 +13,18 @@ const chart = tv({
     dates: "relative h-5 ms-10",
     grid: "stroke-rule-subtle stroke-hairline",
     axis: "paper-stacked-bar-chart__axis absolute whitespace-nowrap font-body text-2xs leading-none text-muted tabular-nums",
-    day: "paper-stacked-bar-chart__day",
-    total: "paper-stacked-bar-chart__total fill-none stroke-ink stroke-ring",
-    hover: "fill-transparent",
+    day: "paper-stacked-bar-chart__day group/day outline-none",
+    total: "paper-stacked-bar-chart__total pointer-events-none fill-none stroke-ink stroke-ring",
+    hover: "fill-transparent group-data-active/day:fill-rule-subtle group-focus-visible/day:stroke-ink group-focus-visible/day:stroke-ring",
     legend: "paper-stacked-bar-chart__legend m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-fine text-muted",
     legendItem: "inline-flex items-center gap-1.5",
     swatch: "inline-block size-3 flex-none",
     totalSwatch: "inline-block h-0.5 w-3 flex-none bg-ink",
+    tipDate: "m-0 font-semibold",
+    tipSummary: "m-0 text-paper/75",
+    tipList: "m-0 mt-1 grid list-none gap-0.5 border-t border-paper/40 pt-1 ps-0",
+    tipItem: "flex items-center gap-1.5",
+    tipValue: "ms-auto ps-4",
   },
 });
 
@@ -88,20 +94,52 @@ function roundMaximum(value: number) {
   return STEPS.map((step) => step * magnitude).find((candidate) => candidate >= value) ?? 10 * magnitude;
 }
 
-function dayTitle(slot: Slot, series: readonly StackedBarChartSeries[], runningTotal: boolean) {
+const dayDate = (slot: Slot) => slot.date.toFormat("d LLL yyyy", { locale: "en-GB" });
+
+/** The day's accessible name, which its tooltip shows laid out. */
+function dayLabel(slot: Slot, series: readonly StackedBarChartSeries[], runningTotal: boolean) {
   const parts = series
     .filter((item) => (slot.values[item.id] ?? 0) > 0)
     .map((item) => `${item.label} ${number.format(slot.values[item.id])}`);
   return [
-    `${slot.date.toFormat("d LLL yyyy", { locale: "en-GB" })}: ${number.format(slot.total)} points`,
+    `${dayDate(slot)}: ${number.format(slot.total)} points`,
     runningTotal ? `, ${number.format(slot.running)} in total` : "",
     parts.length ? ` (${parts.join(", ")})` : "",
   ].join("");
 }
 
+function DayTooltip({ slot, series, runningTotal }: {
+  readonly slot: Slot;
+  readonly series: readonly StackedBarChartSeries[];
+  readonly runningTotal: boolean;
+}) {
+  const parts = series.filter((item) => (slot.values[item.id] ?? 0) > 0);
+  return (
+    <>
+      <p className={slots.tipDate()}>{dayDate(slot)}</p>
+      <p className={slots.tipSummary()}>
+        {number.format(slot.total)} points{runningTotal ? ` · ${number.format(slot.running)} in total` : null}
+      </p>
+      {parts.length ? (
+        <ul className={slots.tipList()}>
+          {parts.map((item) => (
+            <li key={item.id} className={slots.tipItem()}>
+              <span className={slots.swatch()} style={{ background: item.color }} />
+              {item.label}
+              <span className={slots.tipValue()}>{number.format(slot.values[item.id])}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * Points per day across a date range, stacked by series, with an optional running-total line. It renders on the
- * server: a desktop and a phone drawing are both in the markup and the tablet breakpoint shows one.
+ * server: a desktop and a phone drawing are both in the markup and the tablet breakpoint shows one. Each day is
+ * named for assistive technology and shows a tooltip on hover, tap and focus. The days are one tab stop, which
+ * starts at the latest day with points; the arrow keys, Home and End move between days.
  */
 export function StackedBarChart({
   start,
@@ -126,6 +164,11 @@ export function StackedBarChart({
     running += total;
     return { date, values, total, running };
   });
+  // The tooltip points at the top of the day's bar; a day without points has only its full-height slot.
+  const tooltip = useChartTooltip<Slot>((day) => day.querySelector("rect:last-of-type") ?? day);
+  const latest = slotsByDay.map((slot) => slot.total > 0).lastIndexOf(true);
+  const [current, setCurrent] = useState<number | null>(null);
+  const focusable = current ?? (latest === -1 ? count - 1 : latest);
   const present = series.filter((item) => slotsByDay.some((slot) => (slot.values[item.id] ?? 0) > 0));
   const scale = {
     points: roundMaximum(Math.max(0, ...slotsByDay.map((slot) => slot.total))),
@@ -133,7 +176,7 @@ export function StackedBarChart({
   };
 
   return (
-    <div className={slots.root()} role="img" aria-label={label} aria-describedby={description ? descriptionId : undefined}>
+    <div className={slots.root()} role="group" aria-label={label} aria-describedby={description ? descriptionId : undefined}>
       {GEOMETRIES.map((geometry) => (
         <Drawing
           key={geometry.name}
@@ -142,8 +185,15 @@ export function StackedBarChart({
           series={series}
           scale={scale}
           runningTotal={runningTotal}
+          focusable={focusable}
+          onFocusDay={setCurrent}
+          active={tooltip.active?.value.date}
+          targetProps={tooltip.targetProps}
         />
       ))}
+      <ChartTooltip tooltip={tooltip}>
+        {tooltip.active ? <DayTooltip slot={tooltip.active.value} series={series} runningTotal={runningTotal} /> : null}
+      </ChartTooltip>
       <ul className={slots.legend()}>
         {present.map((item) => (
           <li key={item.id} className={slots.legendItem()}>
@@ -169,12 +219,22 @@ function Drawing({
   series,
   scale,
   runningTotal,
+  focusable,
+  onFocusDay,
+  active,
+  targetProps,
 }: {
   readonly geometry: Geometry;
   readonly days: readonly Slot[];
   readonly series: readonly StackedBarChartSeries[];
   readonly scale: { readonly points: number; readonly total: number };
   readonly runningTotal: boolean;
+  /** The day that takes the chart's one tab stop. */
+  readonly focusable: number;
+  readonly onFocusDay: (index: number) => void;
+  /** The day the tooltip describes, marked with a band. */
+  readonly active: DateTime | undefined;
+  readonly targetProps: ReturnType<typeof useChartTooltip<Slot>>["targetProps"];
 }) {
   const { width, height, dayStep, monthStep } = geometry;
   const slotWidth = width / Math.max(days.length, 1);
@@ -186,6 +246,12 @@ function Drawing({
     .map((day, index) => `${index ? "L" : "M"}${((index + 0.5) * slotWidth).toFixed(2)},${y(day.running, scale.total).toFixed(2)}`)
     .join("");
   const fractions = [0, 0.5, 1];
+  const moveFocus = (event: KeyboardEvent<SVGSVGElement>) => {
+    const target = { ArrowLeft: focusable - 1, ArrowRight: focusable + 1, Home: 0, End: days.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    event.currentTarget.querySelectorAll<SVGGElement>("[data-day]")[Math.max(0, Math.min(days.length - 1, target))]?.focus();
+  };
 
   return (
     <div
@@ -205,7 +271,11 @@ function Drawing({
             </span>
           ))}
         </div>
-        <svg className={slots.plot({ className: `paper-stacked-bar-chart__plot--${geometry.name}` })} viewBox={`0 0 ${width} ${height}`}>
+        <svg
+          className={slots.plot({ className: `paper-stacked-bar-chart__plot--${geometry.name}` })}
+          viewBox={`0 0 ${width} ${height}`}
+          onKeyDown={moveFocus}
+        >
           {fractions.map((fraction) => {
             const lineY = height - height * fraction;
             return <line key={fraction} className={slots.grid()} x1={0} x2={width} y1={lineY} y2={lineY} vectorEffect="non-scaling-stroke" />;
@@ -213,10 +283,23 @@ function Drawing({
           {days.map((day, index) => {
             const x = index * slotWidth;
             let stackTop = height;
+            const tipProps = targetProps(day);
             return (
-              <g key={index} className={slots.day()}>
-                <title>{dayTitle(day, series, runningTotal)}</title>
-                <rect className={slots.hover()} x={x} y={0} width={slotWidth} height={height} />
+              <g
+                key={index}
+                className={slots.day()}
+                data-day=""
+                data-active={active?.equals(day.date) ? "" : undefined}
+                role="img"
+                aria-label={dayLabel(day, series, runningTotal)}
+                tabIndex={index === focusable ? 0 : -1}
+                {...tipProps}
+                onFocus={(event) => {
+                  onFocusDay(index);
+                  tipProps.onFocus(event);
+                }}
+              >
+                <rect className={slots.hover()} x={x} y={0} width={slotWidth} height={height} vectorEffect="non-scaling-stroke" />
                 {series.map((item) => {
                   const value = day.values[item.id] ?? 0;
                   if (value <= 0) return null;

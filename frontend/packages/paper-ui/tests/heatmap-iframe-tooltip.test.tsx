@@ -8,11 +8,6 @@ describe("HeatmapChart rendered into another document", () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
     const frameDocument = frame.contentDocument!;
-    const frameWindow = frame.contentWindow as unknown as typeof globalThis;
-    Object.defineProperty(frameWindow.SVGElement.prototype, "getBBox", {
-      configurable: true,
-      value: () => new DOMRect(0, 0, 180, 16),
-    });
     const host = frameDocument.createElement("div");
     frameDocument.body.append(host);
     const root = createRoot(host);
@@ -31,8 +26,8 @@ describe("HeatmapChart rendered into another document", () => {
       fireEvent.focus(cell);
     });
 
-    expect(frameDocument.getElementById("paper-heatmap-tooltip-framed")?.textContent)
-      .toContain("300 points on January 5, 2023");
+    expect(frameDocument.querySelector('[role="tooltip"]')?.textContent).toBe("300 points on January 5, 2023");
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
 
     act(() => root.unmount());
     frame.remove();

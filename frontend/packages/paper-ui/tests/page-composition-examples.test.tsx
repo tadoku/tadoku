@@ -151,7 +151,7 @@ describe("page composition examples teach observable outcomes", () => {
   it("names the contest activity chart and lists its series", () => {
     example("stacked-bar-chart.contest-activity");
 
-    expect(screen.getByRole("img", { name: "Points per day by activity, with the running total" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Points per day by activity, with the running total" })).toBeInTheDocument();
     expect(screen.getByText("Running total")).toBeInTheDocument();
   });
 });

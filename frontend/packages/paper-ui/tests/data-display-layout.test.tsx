@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   HeatmapChart,
+  RecentHeatmap,
   Table,
   type HeatmapChartProps,
   type TableColumn,
@@ -77,11 +78,6 @@ function intensityLevel(cell: SVGRectElement): string | undefined {
   return legacyLevel === -1 ? undefined : String(legacyLevel);
 }
 
-function tooltipIsHidden(tooltip: SVGGElement): boolean {
-  return tooltip.classList.contains("hidden") ||
-    tooltip.hasAttribute("hidden") ||
-    tooltip.getAttribute("aria-hidden") === "true";
-}
 
 describe("Table", () => {
   it("forwards native row attributes so a current record can be identified and focused across reordering", () => {
@@ -158,6 +154,30 @@ describe("Table", () => {
   });
 });
 
+const legendNames = [
+  "0 points a day",
+  "Under 30 points a day",
+  "30–99 points a day",
+  "100–299 points a day",
+  "300 or more points a day",
+];
+
+/** Both heatmaps share a GitHub-style legend: Less, five named swatches, More, with each range in a hover tooltip. */
+async function expectLessToMoreLegend() {
+  expect(screen.queryByText("Points per day")).toBeNull();
+  expect(screen.queryByText("Not yet")).toBeNull();
+  const less = screen.getByText("Less");
+  const legend = less.parentElement!;
+  expect(within(legend).getByText("More")).toBeInTheDocument();
+  const swatches = within(legend).getAllByRole("img");
+  expect(swatches.map((swatch) => swatch.getAttribute("aria-label"))).toEqual(legendNames);
+
+  fireEvent.pointerEnter(swatches[3]);
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("100–299 points a day");
+  fireEvent.pointerLeave(swatches[3]);
+  await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+}
+
 describe("HeatmapChart", () => {
   it("renders the requested year as the original month-by-weekday calendar", () => {
     const { container } = render(<HeatmapChart {...heatmapProps} />);
@@ -196,43 +216,66 @@ describe("HeatmapChart", () => {
     expect(intensityLevel(cells[10])).toBe("4");
   });
 
-  it("reveals the supplied activity copy while its dated cell is hovered", () => {
+  it("shows the supplied activity copy in a tooltip while its dated cell is hovered or focused", async () => {
     const { container } = render(<HeatmapChart {...heatmapProps} />);
-    const svg = container.querySelector<SVGSVGElement>("svg.paper-heatmap")!;
-    const januaryFifth = calendarCells(svg)[10];
-    const tooltipText = screen.getByText("300 points on January 5, 2023");
-    Object.defineProperty(tooltipText, "getBBox", { value: () => new DOMRect(0, 0, 180, 16) });
-    const tooltip = tooltipText.closest("g");
+    const januaryFifth = container.querySelector('[data-date="2023-01-05"]')!;
 
-    expect(tooltip).toBeInstanceOf(SVGGElement);
-    expect(tooltipIsHidden(tooltip!)).toBe(true);
-    fireEvent.mouseOver(januaryFifth);
-    expect(tooltipIsHidden(tooltip!)).toBe(false);
-    fireEvent.mouseOut(januaryFifth);
-    expect(tooltipIsHidden(tooltip!)).toBe(true);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.pointerEnter(januaryFifth);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("300 points on January 5, 2023");
+    fireEvent.pointerLeave(januaryFifth);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    fireEvent.focus(januaryFifth);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("300 points on January 5, 2023");
+    fireEvent.blur(januaryFifth);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
   });
 
-  it.each(["2023-01-02", "2023-12-31"])("keeps a scaled calendar tooltip sized and contained in SVG units at %s", (date) => {
-    const { container } = render(<HeatmapChart {...heatmapProps} data={[{ date, value: 10, tooltip: "A recorded reading session" }]} />);
-    const cell = container.querySelector(`[data-date="${date}"]`)!;
-    const text = screen.getByText("A recorded reading session");
-    // A responsive SVG doubles the rendered pixels, while its viewBox units stay fixed.
-    Object.defineProperty(text, "getBBox", { value: () => new DOMRect(0, 0, 180, 16) });
-    vi.spyOn(text, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 360, 32));
-    fireEvent.focus(cell);
+  it("draws a first-row day's tooltip outside the scrolling region, which would clip its top", async () => {
+    const { container } = render(<HeatmapChart {...heatmapProps} />);
+    // 2 January 2023 is a Monday, in the calendar's top row.
+    fireEvent.focus(container.querySelector('[data-date="2023-01-02"]')!);
 
-    const tooltip = text.closest("g")!;
-    // The outline starts at the box's top-left corner, runs to its right edge, then down to its bottom edge.
-    const [x, y, right, bottom] = tooltip.querySelector("path")!.getAttribute("d")!.match(/^M(-?[\d.]+),(-?[\d.]+) H(-?[\d.]+) V(-?[\d.]+)/)!.slice(1).map(Number);
-    expect(tooltipIsHidden(tooltip)).toBe(false);
-    expect(right - x).toBe(192);
-    expect(bottom - y).toBe(28);
-    expect(x).toBeGreaterThanOrEqual(0);
-    const [minX, , viewWidth] = container.querySelector<SVGSVGElement>("svg.paper-heatmap")!.getAttribute("viewBox")!.split(" ").map(Number);
-    expect(x).toBeGreaterThanOrEqual(minX);
-    expect(right).toBeLessThanOrEqual(minX + viewWidth);
-    fireEvent.blur(cell);
-    expect(tooltipIsHidden(tooltip)).toBe(true);
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent("29.9 points on January 2, 2023");
+    expect(screen.getByRole("region", { name: "Daily activity for 2023" })).not.toContainElement(tooltip);
+  });
+  it("sums up its colours as Less to More, with each range named and in a tooltip, and no Not yet swatch", async () => {
+    render(<HeatmapChart {...heatmapProps} today="2023-06-01" />);
+
+    await expectLessToMoreLegend();
+  });
+
+  it("shows one tooltip at a time: hovering a legend swatch replaces a focused day's", async () => {
+    const { container } = render(<HeatmapChart {...heatmapProps} />);
+    fireEvent.focus(container.querySelector('[data-date="2023-01-05"]')!);
+    await screen.findByRole("tooltip");
+
+    fireEvent.pointerEnter(screen.getByRole("img", { name: "30–99 points a day" }));
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("30–99 points a day"));
+  });
+});
+
+describe("RecentHeatmap", () => {
+  const recent = { today: "2023-01-05", weeks: 2, data: heatmapProps.data } as const;
+
+  it("shows a hovered or focused day's activity in the charts' shared tooltip", async () => {
+    render(<RecentHeatmap {...recent} getHref={(date) => `/day/${date}`} />);
+    const day = screen.getByRole("link", { name: "300 points on January 5, 2023" });
+
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.pointerEnter(day);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("300 points on January 5, 2023");
+    fireEvent.pointerLeave(day);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    fireEvent.focus(day);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("300 points on January 5, 2023");
+  });
+
+  it("uses the calendar's Less to More legend", async () => {
+    render(<RecentHeatmap {...recent} />);
+
+    await expectLessToMoreLegend();
   });
 });
 

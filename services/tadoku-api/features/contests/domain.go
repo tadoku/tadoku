@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	activitiescatalog "github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
 	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -27,7 +27,7 @@ var (
 
 type Language = domainlanguages.Language
 
-type Activity = activitiescatalog.Activity
+type Activity = activities.Activity
 
 type RegistrationResult struct {
 	Events          []contestevent.Change
@@ -272,7 +272,7 @@ func (p CreateContestParameters) validate(ownerUserID uuid.UUID, ownerUserDispla
 		return errx.NewInvalidInputError("invalid contest ContestStart: must not be after ContestEnd")
 	}
 	for _, id := range p.ActivityTypeIDAllowList {
-		if _, ok := activitiescatalog.Find(id); !ok {
+		if _, ok := activities.Find(id); !ok {
 			return errx.NewInvalidInputError("invalid contest ActivityTypeIDAllowList: contains an unknown activity")
 		}
 	}
@@ -439,7 +439,7 @@ func hydrateActivities(ids []int32) ([]Activity, error) {
 func hydrateActivitiesInOrder(ids []int32) ([]Activity, error) {
 	result := make([]Activity, 0, len(ids))
 	for _, id := range ids {
-		activity, ok := activitiescatalog.Find(id)
+		activity, ok := activities.Find(id)
 		if !ok {
 			message := fmt.Sprintf("stored contest activity %d is not in the catalog", id)
 			return nil, errx.NewInternalError(message)

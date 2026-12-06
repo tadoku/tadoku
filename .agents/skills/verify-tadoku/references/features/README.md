@@ -1,8 +1,8 @@
 # Tadoku feature map
 
-Webv3 serves the main site, `authv2` hosts
-accounts and Webv3's `/admin` manages content and moderation. Read only the
-area your task affects, after [the verification skill](../../SKILL.md). These are
+Webv3 serves the main site, `authv2` hosts accounts and Webv3's `/admin`
+manages content and moderation. Read only the area your task affects, after
+[the verification skill](../../SKILL.md). These are
 development journeys, not deployment metadata or a record of passed checks.
 Generate branch links with `dev url`; bare links below target the base. Never
 use production `tadoku.app` for these checks.
@@ -13,7 +13,7 @@ use production `tadoku.app` for these checks.
 | Record learning, edit logs, inspect a learner's progress | Log activity; Profile → Statistics/Updates | [Activity and profiles](activity.md) |
 | Join/create contests, compare scores and rankings | Contests; Leaderboard | [Contests and leaderboards](contests.md) |
 | Read the homepage, blog, manual and announcements | Home; Blog; footer links | [Public content](content.md) |
-| Walk a member's main path on Webv3 without leaving its host | Webv3 home → contest → participant → Log activity | [Public content](content.md#webv3-preview) |
+| Walk a member's main path on Webv3 without leaving its host | Webv3 home → contest → participant → Log activity | [Public content](content.md#webv3-member-path) |
 | Publish content, manage languages, moderate users | User menu → Admin | [Administration](admin.md) |
 
 ## Fixtures and test boundaries

@@ -14,7 +14,7 @@
   [admin journey](admin.md) and check the public result against the same API.
 - Don't use CMS copy edits as a source-sync demonstration.
 
-## Webv3 preview
+## Webv3 member path
 
 Generate its link with `dev url --owner <owner> --host next.tadoku.dev.lab '/'`.
 `frontend/apps/webv3/e2e/navigation.spec.ts` covers navigation staying on the

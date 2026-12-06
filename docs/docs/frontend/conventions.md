@@ -1,6 +1,6 @@
 ---
 title: Frontend conventions
-description: The binding rules for frontend code in Tadoku, covering the legacy ui design system, TanStack Form and React Hook Form, cross-app URLs and Paper boundaries.
+description: The binding rules for frontend code in Tadoku, covering forms, cross-app URLs, authentication flows and Paper boundaries.
 ---
 
 # Frontend conventions
@@ -10,22 +10,13 @@ Read this before you change code in `frontend/`.
 Apply [Module design](../architecture/module-design.md) to components and hooks.
 Hide interaction mechanics in controls; screens own product state and effects.
 
-## Legacy applications
-
-When a legacy table has no
-focusable content, give the wrapper `role="region"`, `tabIndex={0}` and
-`aria-labelledby` (or `aria-label`) so keyboard users can scroll it.
-
 ## Forms
 
 Paper forms are described in [Paper composition](paper-composition.md#form-composition).
 Never keep form fields in plain `useState`.
 
-In Paper forms, use `form.reset(values, { keepDefaultValues: true })` to load
-another draft without replacing the hook's default values on the next render.
-
-In legacy forms, wrap custom inputs such as the code editor with
-`useController()`.
+Use `form.reset(values, { keepDefaultValues: true })` to load another draft
+without replacing the hook's default values on the next render.
 
 ## Cross-app URLs
 

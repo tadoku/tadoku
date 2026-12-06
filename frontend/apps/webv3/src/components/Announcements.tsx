@@ -18,7 +18,7 @@ function readDismissed(): string[] {
   }
 }
 
-const dismissalLost = "We couldn't remember that you closed this announcement, so you may see it again later. Your browser might be blocking this site from saving data."
+const dismissalLost = 'Couldn’t save that you closed this. It may show up again.'
 
 // Announcements render only after hydration, so the Markdown renderer loads then instead of in every page's entry.
 const Markdown = lazy(() => import('./Markdown'))

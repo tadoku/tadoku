@@ -29,7 +29,13 @@ async function expectEntries(page: Page, expected: { logs: Log[] }) {
   }))
   const created = expected.logs.map(log => Date.parse(log.created_at))
   expect(created).toEqual([...created].sort((left, right) => right - left))
+  // Each entry lists every tag of its log in the API's order, and an untagged log lists none.
+  for (const log of expected.logs) await expect(entryTags(page, log.id)).toHaveText(log.tags)
 }
+
+/** The tags an activity entry lists for this log. */
+const entryTags = (page: Page, logId: string) =>
+  activityEntries(page).filter({ has: linkTo(page, `/logs/${logId}`) }).getByRole('list', { name: 'Tags', exact: true }).getByRole('listitem')
 
 const homeParticipant = (page: Page) => page.getByRole('table').getByRole('rowheader').getByRole('link').first()
 const fitsWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
@@ -126,6 +132,31 @@ test('an owner pages through their newest-first activity, opens a day from the c
   await linkTo(page, `/logs/${entry.id}`).click()
   await expect(page).toHaveURL(new RegExp(`/logs/${entry.id}$`))
   if (entry.description) await expect(logDescription(page)).toHaveText(entry.description)
+})
+
+test('an owner’s activity lists every tag of a log, NSFW and long tags included, and fits at 390px', async ({ readerContext }, testInfo) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  const userId = await accountId(readerContext)
+  const description = `webv3-tags-${Date.now()}`
+  // 49 characters, near the API's 50-character limit for a tag.
+  const long = 'background listening on the commute to work daily'
+  const response = await readerContext.request.post(`${api}/immersion/logs`, {
+    data: { language_code: 'jpn', activity_id: 2, duration_seconds: 60, tags: ['podcast', 'nsfw', 'ゆる言語学ラジオ', long], description },
+  })
+  expect(response.status()).toBe(200)
+  const log = (await apiLogs(readerContext.request, userId, 1)).logs.find(entry => entry.description === description)!
+  // A precondition, so the chips can't match an empty list.
+  expect(log.tags.length).toBeGreaterThan(0)
+
+  const page = await readerContext.newPage()
+  await page.goto(`/profile/${userId}/updates/1`)
+  await expect(entryTags(page, log.id)).toHaveText(log.tags)
+  await page.screenshot({ path: testInfo.outputPath('activity-tags.png') })
+
+  await page.setViewportSize({ width: 390, height: 900 })
+  await expect(entryTags(page, log.id)).toHaveText(log.tags)
+  expect(await fitsWidth(page)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('activity-tags-390.png') })
 })
 
 test('a new account’s activity shows the empty state to its owner and to visitors', async ({ browser, learner }, testInfo) => {

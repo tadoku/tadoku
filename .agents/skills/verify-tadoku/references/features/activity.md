@@ -16,8 +16,9 @@ leaderboard values; don't edit seed logs or another run's records.
    the applicable amount/unit or time fields, tags and contest selection. Check
    invalid or missing input before a successful submission.
 2. Follow the result to the log details, confirm every field and reload. Check
-   the same log in Profile → Updates and the applicable Statistics year, and
-   compare a fresh API read. Inspect real API errors, not only toasts.
+   the same log in Profile → Updates, including its tag chips, and the
+   applicable Statistics year, and compare a fresh API read. Inspect real API
+   errors, not only toasts.
 3. If editing is affected, edit that log and verify the detail and profile again.
    For contest submission, check the chosen contest's updates and ranking after
    a reload; no fixed sleep or worker wait is needed.

@@ -52,15 +52,16 @@ D31 rollback (back to Webv2 to dogfood Webv3 longer) recreated frontend-webv2, s
   2. After the sync:   scripts/ops/webv3-cutover check-admission webv3
   3. Delete the frontend-webv2 HTTPRoute, keeping www-redirect. After the sync:
                        scripts/ops/webv3-cutover serves-webv3 https://tadoku.app && scripts/ops/webv3-cutover verify
-  4. Set WEBV3_BASE_URL in .github/workflows/webv3-production-canary.yaml to https://tadoku.app in a pull request
-     here. The canary fails before its journey while its host is not Webv3, so it never reports a Webv3 fault for
+  4. Set WEBV3_BASE_URL, and the host input's default, in .github/workflows/webv3-production-canary.yaml to
+     https://tadoku.app in a pull request here. The canary fails before its journey while its host is not Webv3, so it never reports a Webv3 fault for
      Webv2. After it merges:   scripts/ops/webv3-cutover canary --execute
      Then watch the frontend-webv3 HTTPRoute's edge 5xx ratio and Webv3's ssr_error and upstream_failure lines in
      Loki through the next rollout.
 
 Rollback, the switch mirrored, again two GitOps pull requests. A restored frontend-webv2 HTTPRoute is created after
 frontend-webv3, so Webv3 keeps the traffic until it leaves https-apex.
-  1. Set the canary's WEBV3_BASE_URL back to https://next.tadoku.app in a pull request here and merge it first.
+  1. Set the canary's WEBV3_BASE_URL, and its host input's default, back to https://next.tadoku.app in a pull
+     request here and merge it first.
      Then wait:        scripts/ops/webv3-cutover canary-idle
   2. Restore the frontend-webv2 HTTPRoute; its namespace is still on the listener's list. After the sync:
                        scripts/ops/webv3-cutover check-admission webv2
@@ -207,14 +208,26 @@ canary_idle() {
   echo "No canary run from an earlier commit is queued or in progress."
 }
 
+# The canary's host: the scheduled canary runs main's workflow, whatever this checkout holds. Step-level overrides,
+# such as a dispatch's host, are expressions, not URLs, so they never match.
+main_canary_url() {
+  gh api "repos/$repo/contents/.github/workflows/$workflow?ref=main" -H 'Accept: application/vnd.github.raw' |
+    sed -nE 's|^ *WEBV3_BASE_URL: *(https?://\S+).*|\1|p' | head -n1
+}
+
 canary() {
   if [[ ${1:-} != --execute ]]; then
-    echo "dry run: would run gh workflow run $workflow -R $repo --ref main, then wait for it; nothing changed"
+    echo "dry run: would run gh workflow run $workflow -R $repo --ref main -f host=<main's WEBV3_BASE_URL>," \
+      "then wait for it; nothing changed"
     return
   fi
-  local id
+  local id url
+  # Explicitly, because a dispatch otherwise checks the host input's default, which can lag WEBV3_BASE_URL.
+  url=$(main_canary_url)
+  [[ -n $url ]] || fail "main's $workflow names no WEBV3_BASE_URL."
   # gh workflow run prints the created run's URL; without it the run cannot be told from someone else's.
-  id=$(gh workflow run "$workflow" -R "$repo" --ref main | sed -nE 's|.*/actions/runs/([0-9]+).*|\1|p' | tail -n1)
+  id=$(gh workflow run "$workflow" -R "$repo" --ref main -f host="$url" | sed -nE 's|.*/actions/runs/([0-9]+).*|\1|p' |
+    tail -n1)
   [[ -n $id ]] || fail "gh returned no run URL for the dispatch (a current gh prints it); find the run in" \
     "gh run list --workflow $workflow and watch it by hand."
   gh run watch "$id" -R "$repo" --exit-status || fail "Canary run $id failed."
@@ -227,9 +240,7 @@ canary() {
 
 status() {
   local canary_url webv2 code=0
-  # The scheduled canary runs main's workflow, whatever this checkout holds.
-  canary_url=$(gh api "repos/$repo/contents/.github/workflows/$workflow?ref=main" -H 'Accept: application/vnd.github.raw' |
-    sed -nE 's/^ *WEBV3_BASE_URL: *(\S+).*/\1/p' | head -n1)
+  canary_url=$(main_canary_url)
   # Webv3's namespace exists on production in every phase, so its absence means another kube context.
   kubectl get namespace tdk-prod-frontend-webv3 -o name >/dev/null ||
     fail "The kube context $(kubectl config current-context 2>/dev/null) is not production: no tdk-prod-frontend-webv3."

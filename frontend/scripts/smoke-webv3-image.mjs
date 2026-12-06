@@ -7,8 +7,21 @@ import { promisify } from 'node:util'
 import { serverFunctionId } from '../apps/webv3/server-function-id.mjs'
 import { apiPort, contest, fixture, fixtureOptions, learner, requestIds, writes } from './smoke-webv3-fixture.mjs'
 
+const usage = `Usage: node scripts/smoke-webv3-image.mjs <image>
+
+Runs a Webv3 image against a synthetic GET-only API and retains a browser report, container log and result under
+PLAYWRIGHT_OUTPUT_DIR (default /tmp/tadoku-webv3-image). It proves container behavior only, not the real API,
+authentication, DNS, ingress or deployment. It needs Docker on Linux and Node 22, and removes only its own containers.
+build-frontend-webv3.yaml runs it on every Webv3 pull request. From frontend/:
+
+  docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:check .
+  pnpm --filter webv3 exec playwright install --with-deps chromium webkit
+  PLAYWRIGHT_OUTPUT_DIR=/tmp/webv3-evidence node scripts/smoke-webv3-image.mjs webv3:check`
 const image = process.argv[2]
-assert(image, 'Usage: node scripts/smoke-webv3-image.mjs <image>')
+if (!image || image === '--help') {
+  console[image ? 'log' : 'error'](usage)
+  process.exit(image ? 0 : 2)
+}
 const artifacts = resolve(process.env.PLAYWRIGHT_OUTPUT_DIR || '/tmp/tadoku-webv3-image')
 await mkdir(artifacts, { recursive: true })
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim()
@@ -54,6 +67,7 @@ async function checkRuntimeLinks(base, cases) {
         : origin.replace('.tadoku.dev.lab', '.account.tadoku.dev.lab')
     const login = `${auth}/login?return_to=${encodeURIComponent(`https://${host}/pages/manual`)}`
     const html = response.html
+    assert(!html.includes('host.docker.internal'), `A page on ${host} sent TADOKU_API_URL to the browser`)
     assert(html.includes(`href="${login}"`), `Wrong login return for ${host}`)
     await writeFile(`${artifacts}/links-${host}.html`, html)
     const register = `${auth}/register?return_to=${encodeURIComponent(`https://${host}/pages/manual`)}`

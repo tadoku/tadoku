@@ -1,6 +1,6 @@
 ---
 title: Webv3 admin users
-description: The Users admin pages Webv3 serves at /admin/users, a user's Profile, Contests, Logs, Sign-ins and Audit log tabs, the ban and deletion actions, and their browser journeys.
+description: The Users admin pages Webv3 serves at /admin/users, a user's Profile, Contests, Logs, Sign-ins and Audit log tabs, the ban and deletion actions, a deleted user's read-only page, and their browser journeys.
 sidebar_position: 3
 ---
 
@@ -27,17 +27,22 @@ current from the path. Tab links keep the list's `?q=` and `?page=` and drop the
 open tab's own `?filter=` and `?tabPage=`. A tab with filters shows them as
 pills under the tab bar through `UserTabFilters` in
 `frontend/apps/webv3/src/components/AdminUserFilters.tsx`, each labelled with
-its count. A tab's route
+its count once it is read, and touch-sized below `sm`. A tab's route
 spreads `userTabSearch` from `frontend/apps/webv3/src/lib/admin-user-tabs.ts`,
 which parses `?filter=`, whose first filter is the default, and `?tabPage=`,
 falls back to the defaults on unknown values and leaves defaults out of the
 address. Each tab that lists rows pages them 20 at a time through `?tabPage=`. While it loads,
-three placeholder rows show; a failed read shows an inline error with Try
+three placeholder rows show and filters have no count yet; a failed read shows an inline error with Try
 again, and a page past the end links back to the first. Times are UTC and say
 so.
 
 - **Profile** shows display name, email, creation day, role and ID.
-- **Contests** shows a placeholder.
+- **Contests** lists, newest start first, the contests the user joined, with
+  languages, score and rank (`=` marks a tie), or under Organizing those they
+  own, with visibility, registrations and UTC dates; private ones are included
+  and titles link to the contest. A refused read reads the viewer again, which
+  closes the admin pages once the session isn't an administrator's. Narrower
+  than the `panel` container each contest stacks as two lines.
 - **Logs** lists the user's logs, newest first, with each one's UTC date,
   activity, description as plain text, language and amount; deleted logs stay
   in place, muted and tagged Deleted. When the tab is narrower than the `panel`
@@ -50,7 +55,15 @@ so.
   JavaScript records authv2's address as its IP. Narrower than
   the `panel` container each sign-in stacks as two lines, its address on the
   second.
-- **Audit log** shows a placeholder.
+- **Audit log** is one timeline of the moderation actions on the user and by
+  them, newest first, from `GET /profile/users/{id}/audit-events`: bans,
+  unbans, account deletion requests, log detachments and an administrator's
+  email reads. Each entry shows the action's icon, what happened, who did it
+  and when, and the reason as a quote. An action on another user names them
+  and links to their page; a user whose deletion has completed shows as a
+  deleted user. Its filters are All, Bans for bans and unbans, and Deletion for
+  deletion requests, each with its count of the user's events. A refused read
+  reads the viewer again, as the Contests read does.
 
 The inspector stays beside every tab. Its Access row shows Active, Banned or
 Administrator, with Ban… or Unban…, which opens a dialog that asks for a reason
@@ -59,16 +72,22 @@ deletion once the administrator retypes the account's email address and gives a
 reason, as [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
 describes. Administrators get neither action.
 
+## A deleted user's page
+
+Once a deletion completes, the user's page still opens, read-only. The header
+shows the deleted-user label that replaced the name, a Deleted tag and the
+deletion day instead of the email address. There is no inspector, so no ban or
+deletion action. The tabs are Profile, with the label, deletion day and ID,
+Sign-ins and Audit log, plus Logs and Contests only once their first page shows
+the deletion kept some there.
+
 ## Checks
 
 `frontend/apps/webv3/e2e/admin-users.spec.ts` covers listing, search and
 paging, the rail the users pages keep without changing the stored choice,
 opening a user with the list's search and page kept, an unknown user, the
-administrator's own account, a ban and its lifting on a newly registered
-account, whose pages show the suspended screen in between, the deletion form
-refusing another address and then filing that account's deletion, and the list
-and a user as separate pages on a phone. The ban journey also checks that
-account's Logs tab's empty state.
+administrator's own account, and the list and a user as separate pages on a
+phone.
 
 `frontend/apps/webv3/e2e/admin-user-tabs.spec.ts` covers a user's tabs: each at
 its own address under the same header and inspector, the current tab after a
@@ -77,9 +96,31 @@ without the open tab's filter and page, and the tab bar at phone width; the
 Logs tab's rows with a deleted log as a table and stacked, a page across a
 reload, a page past the end, and its loading rows and failed read.
 
+`frontend/apps/webv3/e2e/admin-user-contests.spec.ts` covers the Contests tab:
+its rows under both filters, a filter and page across a reload, the phone
+layout, a page past the end, its loading rows and failed read, and a refused
+read closing the admin pages.
+
 `frontend/apps/webv3/e2e/admin-user-sign-ins.spec.ts` covers the Sign-ins tab:
 a sign-in through authv2's form without JavaScript and with a set user agent,
 listed with that browser, OS and raw user agent as a table and stacked; a page
 past the end across a reload; the second page of Field Reader 2's seeded
 sign-ins with the list's search kept across a reload, including one without an
 address or user agent; an empty tab; and its loading rows and failed read.
+
+`frontend/apps/webv3/e2e/admin-user-audit.spec.ts` covers the ban journey and
+the Audit log tab. On a newly registered account it checks the Logs and
+Contests tabs' and every audit filter's empty state, a ban from Profile,
+whose pages then show the suspended screen, joining the Audit log tab read
+before it, and its lifting from the inspector joining the open tab, both
+without a reload, with Dev Admin, the UTC minute and the quoted reason,
+also on a phone; Dev Admin's own log linking to the account, two pages of
+further bans with the second across a reload, a page past the end of a full and
+of an empty filter, and then the deletion form refusing another address and
+filing that account's deletion. Once the worker completes it,
+`frontend/apps/webv3/e2e/admin-deleted-user.ts` checks that account's read-only
+page, and its Logs and Contests tabs while Field Reader 1's reads stand in for
+its own. On Dev Reader it checks an unknown filter, a
+picked filter opening at its first page across a reload, the pills on a phone,
+the loading rows and failed read, loading rows while another filter loads, also
+after a read the API failed, and a refused read closing the admin pages.

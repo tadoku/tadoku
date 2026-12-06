@@ -1,4 +1,4 @@
-import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
+import { createRootRouteWithContext, HeadContent, Outlet, ScriptOnce, Scripts } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import favicon from 'paper-ui/assets/brand/favicon.svg?url'
 import type { ReactNode } from 'react'
@@ -25,14 +25,14 @@ function AccountLayout() {
   return <Shell identity={identity}>{identity.status === 'unavailable' ? <Unavailable /> : <Outlet />}</Shell>
 }
 
-// Account pages colour every plain link; Paper's buttons keep their own colours.
+// Account pages colour every plain link; :where() has no specificity, so Paper's buttons keep their own colours.
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={cn(documentClassName, '[:where(&_a:not(.paper-button))]:text-link')} suppressHydrationWarning>
+    <html lang="en" className={cn(documentClassName, '[:where(&_a)]:text-link')} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <ScriptOnce>{themeBootScript}</ScriptOnce>
         <HeadContent />
       </head>
       <body className={bodyClassName}>

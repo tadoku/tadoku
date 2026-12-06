@@ -12,7 +12,6 @@ import (
 func TestCreatePageParametersValidation(t *testing.T) {
 	t.Parallel()
 	valid := pages.CreatePageParameters{
-		ID:        uuid.MustParse("11111111-1111-4111-8111-111111111111"),
 		Namespace: "main",
 		Slug:      "new-page",
 		Title:     "Title",
@@ -23,7 +22,14 @@ func TestCreatePageParametersValidation(t *testing.T) {
 		change  func(*pages.CreatePageParameters)
 		message string
 	}{
-		{name: "ID", change: func(p *pages.CreatePageParameters) { p.ID = uuid.Nil }, message: "id is required"},
+		{
+			name: "nil ID",
+			change: func(p *pages.CreatePageParameters) {
+				id := uuid.Nil
+				p.ID = &id
+			},
+			message: "id is required",
+		},
 		{name: "namespace", change: func(p *pages.CreatePageParameters) { p.Namespace = "" }, message: "namespace is required"},
 		{name: "long namespace", change: func(p *pages.CreatePageParameters) { p.Namespace = strings.Repeat("a", 51) }, message: "namespace must be at most 50 characters"},
 		{name: "short slug", change: func(p *pages.CreatePageParameters) { p.Slug = "x" }, message: "slug must be at least 2 characters"},

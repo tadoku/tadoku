@@ -87,6 +87,21 @@ func (r *Repository) DeletionState(ctx context.Context, userID uuid.UUID) (userD
 	}, nil
 }
 
+func (r *Repository) FindDeletedUser(ctx context.Context, userID uuid.UUID) (DeletedUser, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return DeletedUser{}, err
+	}
+	user, err := queries.New(executor).FindDeletedUser(ctx, postgres.UUID(userID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return DeletedUser{}, ErrLocalUserNotFound
+	}
+	if err != nil {
+		return DeletedUser{}, fmt.Errorf("find deleted user: %w", err)
+	}
+	return DeletedUser{ID: userID, DisplayName: user.DisplayName, DeletedAt: user.DeletedAt.Time}, nil
+}
+
 func (r *Repository) MarkDeletionLocked(ctx context.Context, userID uuid.UUID, now time.Time) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {

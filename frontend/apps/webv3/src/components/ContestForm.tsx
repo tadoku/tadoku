@@ -1,7 +1,6 @@
-import { useStore } from '@tanstack/react-form'
 import { Link, useHydrated, useNavigate } from '@tanstack/react-router'
 import type { ImmersionContestConfigurationOptions } from 'api-client'
-import { Button, buttonClassName, formFooter, PageHeader, Surface, usePaperForm } from 'paper-ui'
+import { Button, buttonClassName, formFooter, PageHeader, Surface, usePaperForm, useStore } from 'paper-ui'
 import { useMemo, useState } from 'react'
 import { contestDraftSchema, firstContestDraft, isOfficial, toNewContest } from '../lib/contest-form'
 import { contestsHref, useCreateContest } from '../lib/contests'
@@ -16,9 +15,11 @@ const searchable = (name: string, query: string) =>
  * The contest form for the account that started the draft, which the server refuses to create for any other account.
  * A created contest replaces this page with its contest page.
  */
-export function ContestForm({ options, viewerId, admin }: {
+export function ContestForm({ options, viewerId, today, admin }: {
   options: ImmersionContestConfigurationOptions
   viewerId: string
+  /** The route loader's UTC date, which the earliest start date counts from. */
+  today: string
   admin: boolean
 }) {
   const hydrated = useHydrated()
@@ -27,8 +28,8 @@ export function ContestForm({ options, viewerId, admin }: {
   const createContest = useCreateContest()
   const [failure, setFailure] = useState<LogFailure | null>(null)
   const schema = useMemo(
-    () => contestDraftSchema(options, admin, new Date().toISOString().slice(0, 10)),
-    [options, admin],
+    () => contestDraftSchema(options, admin, today),
+    [options, admin, today],
   )
   const [defaultValues] = useState(() => firstContestDraft(options))
   const form = usePaperForm({

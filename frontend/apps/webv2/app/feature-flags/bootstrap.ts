@@ -17,6 +17,7 @@ export const bootstrapFeatureFlagDecisions = async (
   session: Account | undefined,
   cookie: string | undefined,
   isServer = typeof window === 'undefined',
+  // oxlint-disable-next-line tadoku/no-raw-api-call -- Webv2's feature-flag bootstrap predates the generated client; webv2 is legacy and not migrated.
   request: typeof fetch = fetch,
   timeoutMilliseconds = 3_000,
   apiEndpoint?: string,

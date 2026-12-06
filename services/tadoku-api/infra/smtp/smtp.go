@@ -19,13 +19,15 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/common/postgresconfig"
 )
 
 type Config struct {
-	Address, Username, Password, Sender string
-	SourceARN, FromARN, ReturnPathARN   string
-	Timeout                             time.Duration
-	TLSConfig                           *tls.Config
+	Address, Username, Sender         string
+	Password                          postgresconfig.Secret
+	SourceARN, FromARN, ReturnPathARN string
+	Timeout                           time.Duration
+	TLSConfig                         *tls.Config
 }
 
 type Sender struct {
@@ -50,7 +52,7 @@ func New(config Config) (*Sender, error) {
 	if err != nil || address.Address != config.Sender || strings.ContainsAny(config.Sender, "\r\n") {
 		return nil, errors.New("SMTP sender must be an email address")
 	}
-	if strings.TrimSpace(config.Username) == "" || strings.TrimSpace(config.Password) == "" {
+	if strings.TrimSpace(config.Username) == "" || strings.TrimSpace(config.Password.Reveal()) == "" {
 		return nil, errors.New("SMTP username and password are required")
 	}
 	for _, value := range []string{config.SourceARN, config.FromARN, config.ReturnPathARN} {
@@ -110,7 +112,7 @@ func (s *Sender) Send(
 	if err := client.StartTLS(s.config.TLSConfig); err != nil {
 		return "", err
 	}
-	if err := client.Auth(stdsmtp.PlainAuth("", s.config.Username, s.config.Password, s.host)); err != nil {
+	if err := client.Auth(stdsmtp.PlainAuth("", s.config.Username, s.config.Password.Reveal(), s.host)); err != nil {
 		return "", fmt.Errorf("SMTP authentication failed: %w", err)
 	}
 	if err := client.Mail(s.config.Sender); err != nil {

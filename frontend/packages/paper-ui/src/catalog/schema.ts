@@ -49,6 +49,20 @@ export const REQUIRED_COMPONENT_SECTION_KEYS = [
 ] as const;
 
 /**
+ * What every pattern page records, as document fields: the task and when to avoid it, the anatomy and order (the
+ * guide), accessibility and keyboard behaviour, the controls it composes, and whether it is guidance or an export.
+ */
+export const REQUIRED_PATTERN_SECTION_KEYS = [
+  "guidance.whenToUse",
+  "guidance.whenNotToUse",
+  "guide",
+  "accessibility.requirements",
+  "accessibility.keyboard",
+  "api.react",
+  "api.invalidCombinations",
+] as const;
+
+/**
  * The small set of topics that may appear in a consumer-facing component
  * guide. The larger required-section contract records catalogue evidence;
  * authors opt into only the topics whose copy is useful on the page.
@@ -249,6 +263,7 @@ export type CatalogValidationCode =
   | "invalid-date"
   | "missing-metadata"
   | "missing-stable-section"
+  | "missing-pattern-section"
   | "missing-stable-fixture"
   | "missing-stable-accessibility"
   | "invalid-section"

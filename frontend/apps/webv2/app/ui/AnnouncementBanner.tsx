@@ -77,6 +77,7 @@ export default function AnnouncementBanner() {
               {announcement.href && getPathname(announcement.href) !== asPath ? <span className="inline-flex items-center gap-1 mt-1 underline">Learn more <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" /></span> : null}
             </div>
           </Flash>
+          {/* oxlint-disable-next-line legacy/btn-classes -- An icon-only dismiss control in the banner's corner. */}
           <button
             onClick={(e) => {
               e.preventDefault()

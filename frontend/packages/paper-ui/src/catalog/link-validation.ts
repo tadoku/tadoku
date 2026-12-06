@@ -2,10 +2,11 @@ import { catalogSectionId, parseCatalogText } from "./catalog-text";
 import type { CatalogDocument, CatalogRegistryInput, CatalogValidationIssue } from "./schema";
 import { addIssue, ID_PATTERN } from "./validation-primitives";
 
-type Prose = readonly (readonly [path: string, text: string])[];
+/** Each text with the rendered section it belongs to; a page is linked at its first mention in a section. */
+type Prose = readonly (readonly [path: string, text: string, section: string])[];
 
-function list(path: string, texts: readonly string[] | undefined): Prose {
-  return (texts ?? []).map((text, index) => [`${path}[${index}]`, text] as const);
+function list(path: string, texts: readonly string[] | undefined, section = path): Prose {
+  return (texts ?? []).map((text, index) => [`${path}[${index}]`, text, section] as const);
 }
 
 function documentProse(document: CatalogDocument, path: string): Prose {
@@ -20,28 +21,35 @@ function documentProse(document: CatalogDocument, path: string): Prose {
     ...list(`${path}.api.defaults`, api?.defaults),
     ...list(`${path}.api.invalidCombinations`, api?.invalidCombinations),
     ...(api?.props ?? []).map(
-      (prop, index) => [`${path}.api.props[${index}].description`, prop.description] as const,
+      (prop, index) => [`${path}.api.props[${index}].description`, prop.description, `${path}.api.props`] as const,
     ),
     ...Object.entries(sections?.required ?? {}).flatMap(([key, section]) =>
       list(`${path}.sections.required.${key}.content`, section?.content),
     ),
-    ...(guide?.blocks ?? []).flatMap((block, index): Prose => {
-      const blockPath = `${path}.guide.blocks[${index}]`;
-      switch (block.kind) {
-        case "paragraph":
-          return [[`${blockPath}.text`, block.text]];
-        case "steps":
-          return block.steps.map((step, stepIndex) => [
-            `${blockPath}.steps[${stepIndex}].text`,
-            step.text,
-          ]);
-        case "table":
-          return block.rows.flatMap((row, rowIndex) => list(`${blockPath}.rows[${rowIndex}]`, row));
-        default:
-          return [];
-      }
-    }),
+    ...guideProse(guide?.blocks ?? [], `${path}.guide`),
   ];
+}
+
+/** Guide blocks, where each heading starts a new section and each table row is one. */
+function guideProse(blocks: NonNullable<CatalogDocument["guide"]>["blocks"], path: string): Prose {
+  let section = `${path}#0`;
+  return blocks.flatMap((block, index): Prose => {
+    const blockPath = `${path}.blocks[${index}]`;
+    switch (block.kind) {
+      case "heading":
+        section = `${path}#${index}`;
+        return [];
+      case "paragraph":
+        return [[`${blockPath}.text`, block.text, section]];
+      case "steps":
+        return block.steps.map((step, stepIndex) => [`${blockPath}.steps[${stepIndex}].text`, step.text, section]);
+      case "table":
+        // A table row is read on its own, as a changelog entry is, so each row is its own section.
+        return block.rows.flatMap((row, rowIndex) => list(`${blockPath}.rows[${rowIndex}]`, row));
+      default:
+        return [];
+    }
+  });
 }
 
 /** The section anchors a page renders that prose may link to. */
@@ -66,9 +74,8 @@ function validateText(
   ownerIds: readonly string[],
   documents: ReadonlyMap<string, CatalogDocument>,
   issues: CatalogValidationIssue[],
+  linked: Set<string>,
 ): void {
-  const linked = new Set<string>();
-
   for (const part of parseCatalogText(text)) {
     if (part.kind === "external-link") {
       if (!part.href.startsWith("https://")) {
@@ -98,7 +105,7 @@ function validateText(
         issues,
         "invalid-link",
         path,
-        `links "${part.documentId}" more than once; link the first mention`,
+        `links "${part.documentId}" more than once in this section; link the first mention`,
       );
     } else if (part.section !== undefined && !linkableSections(target).has(part.section)) {
       addIssue(
@@ -125,8 +132,12 @@ export function validateCatalogLinks(
 
   registry.documents.forEach((document, index) => {
     if (!document || typeof document !== "object") return;
-    for (const [path, text] of documentProse(document, `documents[${index}]`)) {
-      if (typeof text === "string") validateText(text, path, [document.id], documents, issues);
+    const sections = new Map<string, Set<string>>();
+    for (const [path, text, section] of documentProse(document, `documents[${index}]`)) {
+      if (!sections.has(section)) sections.set(section, new Set());
+      if (typeof text === "string") {
+        validateText(text, path, [document.id], documents, issues, sections.get(section)!);
+      }
     }
   });
 
@@ -141,6 +152,7 @@ export function validateCatalogLinks(
       ownerIds,
       documents,
       issues,
+      new Set(),
     );
   });
 }

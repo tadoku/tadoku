@@ -2,6 +2,7 @@ import {
   COMPONENT_PAGE_SECTION_KEYS,
   COMPONENT_CATEGORIES,
   REQUIRED_COMPONENT_SECTION_KEYS,
+  REQUIRED_PATTERN_SECTION_KEYS,
   type CatalogCategory,
   type CatalogDocument,
   type CatalogKind,
@@ -253,6 +254,23 @@ export function validateStableDocument(
         `${path}.sections.required.${key}`,
         "The component page does not render this section",
       );
+    }
+  });
+}
+
+export function validatePatternDocument(
+  document: CatalogDocument,
+  path: string,
+  issues: CatalogValidationIssue[],
+): void {
+  if (document.kind !== "pattern") return;
+  REQUIRED_PATTERN_SECTION_KEYS.forEach((key) => {
+    const value =
+      key === "guide"
+        ? document.guide?.blocks
+        : key.split(".").reduce<unknown>((field, name) => (field as Record<string, unknown> | undefined)?.[name], document);
+    if (!Array.isArray(value) || value.length === 0) {
+      addIssue(issues, "missing-pattern-section", `${path}.${key}`, `Pattern pages must record "${key}"`);
     }
   });
 }

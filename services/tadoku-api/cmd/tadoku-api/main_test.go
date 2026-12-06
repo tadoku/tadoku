@@ -19,10 +19,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	valkeygo "github.com/valkey-io/valkey-go"
 )
 
 func TestApplicationStartsAndShutsDown(t *testing.T) {
+	serialtest.Require(t, "a real Flipt SDK client")
 	cfg := validApplicationConfig(t)
 	cfg.FliptEnabled = true
 	tokenPath := filepath.Join(t.TempDir(), "token")

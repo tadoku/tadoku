@@ -7,6 +7,7 @@ go_library(
     srcs = [
         "access_token.go",
         "development_accounts.go",
+        "grant_admin.go",
         "inspect.go",
         "main.go",
         "terminal_linux.go",
@@ -42,7 +43,10 @@ go_test(
     srcs = [
         "access_token_test.go",
         "canonical_development_accounts_test.go",
+        "canonical_verify_test.go",
         "development_accounts_test.go",
+        "grant_admin_test.go",
+        "help_test.go",
         "inspect_test.go",
         "main_test.go",
         "terminal_linux_test.go",
@@ -55,6 +59,7 @@ go_test(
         "requires-network",
     ],
     deps = [
+        "//services/common/postgresconfig",
         "//services/tadoku-api/features/authz",
         "//services/tadoku-api/internal/testpostgres",
         "@com_github_google_uuid//:uuid",

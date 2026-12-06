@@ -26,6 +26,13 @@ test('pages offer the logomark favicon, its fallbacks and a manifest', async ({ 
   expect(manifest.icons.map(icon => icon.src)).toEqual(expect.arrayContaining(['/favicon.svg', '/apple-touch-icon.png']))
 })
 
+// Sent account emails load https://tadoku.app/email/logo.png for as long as they are kept, so it must keep answering at that address.
+test('serves the email header logo', async ({ request }) => {
+  const response = await request.get('/email/logo.png')
+  expect(response.status()).toBe(200)
+  expect(response.headers()['content-type']).toMatch(/^image\/png/)
+})
+
 test('the favicon draws the logomark dark on a light appearance and light on a dark one', async ({ page, request }, testInfo) => {
   // Fetched as an image, as a browser fetches an icon; the development server answers an HTML navigation itself.
   const svg = await (await request.get('/favicon.svg', { headers: { Accept: 'image/svg+xml' } })).text()

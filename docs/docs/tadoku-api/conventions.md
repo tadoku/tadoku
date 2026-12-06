@@ -14,7 +14,7 @@ sidebar_position: 2
   or call sibling features, except that a feature named exactly in the
   `features/identity` library's visibility may read accounts through the
   provider-free `identity.ReadService`; see
-  [Import boundaries](./import-boundaries.md#adding-a-package).
+  [Import boundaries](./import-boundaries.md).
 
 ## Shared domain packages
 
@@ -160,13 +160,10 @@ The following rules decide where each check belongs.
 
 ## Request types
 
-When a feature request type has fields that only the feature sets, such as the
-actor ID from the verified identity or a year from business time, make those
-fields unexported and add getters. The feature package writes them directly
-(`req.userID = ...`); other packages read them through getters
-(`req.UserID()`), so transport and application code cannot set them. Fields
-that clients legitimately set, such as a contest ID or language codes, stay
-exported.
+When a feature request type has fields that only the feature sets, make those
+fields unexported and add getters, so transport and application code cannot
+set them. Fields that clients legitimately set, such as a contest ID or
+language codes, stay exported.
 
 ## Business time
 
@@ -193,11 +190,8 @@ exported.
 
 ## Changes and documentation
 
-- Keep each change small and reviewable. Change authentication and shared ban
-  enforcement in separately reviewed changes.
+- Keep each change small and reviewable.
 - Document durable conventions for the whole application: architecture,
   compatibility and testing rules that apply to all operations. Do not document
   individual endpoint implementations, enumerate their coverage, or add
   endpoint-status sections to general documentation. Use generic examples.
-- Keep deferred cleanup notes as checkboxes in
-  `services/tadoku-api/MIGRATION_LOG.md`.

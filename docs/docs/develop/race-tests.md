@@ -10,6 +10,3 @@ coverage, or when you change `.github/workflows/race-bazel.yaml`.
 
 `race-bazel.yaml` race-tests every Tadoku API `go_test` tagged `race` daily. Pull
 requests do not run it unless they change the workflow.
-
-Keep its service images identical to `build-bazel.yaml`'s, which the runner Pods
-pre-pull.

@@ -5,7 +5,7 @@ import { navigate, useAccountForm } from '../lib/account-form'
 import type { AccountSearch } from '../lib/search'
 import { useIdentity } from '../lib/session'
 import { FormProblem, ReturnTo } from './AccountForm'
-import { CardPage } from './CardPage'
+import { CardPage } from '../patterns/CardPage'
 export const passwordHint = '8 or more characters. Avoid words from your email.'
 
 function SignedInNotice() {

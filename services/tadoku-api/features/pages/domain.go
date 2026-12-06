@@ -43,7 +43,23 @@ var (
 	ErrPageAlreadyExists = errx.NewConflictError("page already exists")
 )
 
-type pageParameters struct {
+type CreatePageParameters struct {
+	ID          *uuid.UUID
+	Namespace   string
+	Slug        string
+	Title       string
+	HTML        string
+	PublishedAt *time.Time
+}
+
+func (p CreatePageParameters) Validate() error {
+	if p.ID != nil && *p.ID == uuid.Nil {
+		return errx.NewInvalidInputError("id is required")
+	}
+	return validatePageFields(p.Namespace, p.Slug, p.Title, p.HTML)
+}
+
+type UpdatePageParameters struct {
 	ID          uuid.UUID
 	Namespace   string
 	Slug        string
@@ -52,10 +68,7 @@ type pageParameters struct {
 	PublishedAt *time.Time
 }
 
-type CreatePageParameters = pageParameters
-type UpdatePageParameters = pageParameters
-
-func (p pageParameters) Validate() error {
+func (p UpdatePageParameters) Validate() error {
 	if p.ID == uuid.Nil {
 		return errx.NewInvalidInputError("id is required")
 	}

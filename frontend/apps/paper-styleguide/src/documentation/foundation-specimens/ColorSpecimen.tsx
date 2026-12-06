@@ -22,6 +22,7 @@ const usage: Partial<Record<ColorToken, string>> = {
   'link-hover': 'Hovered links.',
   'rule-subtle': 'Low-emphasis division within related content.',
   rule: 'Ordinary one-pixel separator.',
+  skeleton: 'Loading placeholders: text-shaped blocks and the lines between their rows.',
   'rule-strong': 'Floating surface boundary.',
   'surface-edge':
     'The edge of a surface lifted by a hard offset shadow; the shadow carries the weight.',
@@ -87,6 +88,7 @@ const listed: readonly {
     tokens: [
       'rule-subtle',
       'rule',
+      'skeleton',
       'rule-strong',
       'surface-edge',
       'field-edge',
@@ -182,6 +184,7 @@ const colorClasses: Partial<Record<ColorToken, string>> = {
   'link-hover': 'hover:text-link-hover',
   'rule-subtle': 'border-rule-subtle',
   rule: 'border-rule',
+  skeleton: 'bg-skeleton',
   'rule-strong': 'border-rule-strong',
   'surface-edge': 'border-surface-edge',
   'field-edge': 'border-field-edge',

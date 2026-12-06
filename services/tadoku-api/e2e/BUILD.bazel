@@ -28,6 +28,7 @@ go_test(
         "authz_role_get_test.go",
         "authz_role_update_test.go",
         "banned_users_test.go",
+        "bubble_test.go",
         "content_journeys_test.go",
         "content_update_locks_test.go",
         "contest_configuration_test.go",
@@ -92,6 +93,7 @@ go_test(
         "identity_stored_delivery_test.go",
         "identity_stored_email_test.go",
         "immersion_scenario_test.go",
+        "journey_checks_test.go",
         "journey_coverage_test.go",
         "journey_test.go",
         "language_create_test.go",
@@ -188,6 +190,7 @@ go_test(
         "@platforms//os:linux",
     ],
     deps = [
+        "//services/common/postgresconfig",
         "//services/tadoku-api/app/api",
         "//services/tadoku-api/app/permissionmodel",
         "//services/tadoku-api/app/tenantlifecycle",

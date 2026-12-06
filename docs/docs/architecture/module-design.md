@@ -22,7 +22,6 @@ A pass-through is a review signal, not an automatic reason to remove a layer.
 | Area | Hide inside the owner | Keep explicit at the caller |
 | --- | --- | --- |
 | Backend feature | Feature validation, IDs and stored-state construction, and related row updates | Application actor authorization, composition of independent features and cross-feature locks and transactions |
-| Frontend data hook | Requests, response parsing, query keys and invalidation inherent to its mutation | Screen navigation, messages and other product effects |
 | UI control | Interaction mechanics, accessible structure and visual defaults | Application data, permissions and callbacks |
 
 Keep [actor authorization](./authorization.md) in the application. Screens

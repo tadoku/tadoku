@@ -87,7 +87,6 @@ const sidebars: SidebarsConfig = {
         'frontend/webv3',
         'frontend/authv2',
         'frontend/paper-styleguide',
-        'frontend/styleguide',
         'frontend/paper-composition',
       ],
     },

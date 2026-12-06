@@ -25,6 +25,10 @@ func newLeaderboardValkeyFixture(ctx context.Context) (_ *leaderboardValkeyFixtu
 	if err != nil {
 		return nil, err
 	}
+	if os.Getenv(journeyProbeEnv) != "" {
+		// Test safety: a journey probe process runs while its parent holds the shard's database; no suite uses 9.
+		database = 9
+	}
 	rawURL, err := testvalkey.URL()
 	if err != nil {
 		return nil, err

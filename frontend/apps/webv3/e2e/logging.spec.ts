@@ -22,7 +22,7 @@ import {
 
 test('the activity form asks an anonymous visitor to sign in, and guests get no header Log activity', async ({ page }) => {
   test.skip(!webv3, 'Set WEBV3_BASE_URL')
-  // As in Webv2, guests get Log in and Sign up in the header instead.
+  // Guests get Log in and Sign up in the header instead.
   await page.goto('/pages/manual')
   await expect(page.getByRole('banner').getByRole('link', { name: 'Sign up', exact: true })).toBeVisible()
   await expect(page.getByRole('banner').getByRole('link', { name: 'Log activity', exact: true })).toHaveCount(0)
@@ -98,7 +98,7 @@ for (const activity of ['Reading', 'Listening']) {
     else expect(record.amount).toBe(17)
     expect(record.registrations.length).toBeGreaterThan(0)
     await expect(logDescription(page)).toHaveText(text)
-    // As in Webv2, an amount's score reads as the amount times its modifier; a timed log has no amount to multiply.
+    // An amount's score reads as the amount times its modifier; a timed log has no amount to multiply.
     if (timed) await expect(statValue(page, 'Score')).not.toContainText('modifier')
     else await expect(statValue(page, 'Score')).toContainText(`17 ${record.unit_name.toLowerCase()}s × ${record.modifier} modifier`)
     for (const registration of record.registrations) {
@@ -141,7 +141,7 @@ test('text limits follow the API: description characters, tag bytes and normaliz
   expect([...record.tags].sort()).toEqual(['book', 'fiction', 'i'.repeat(17), 'οσ'].sort())
 })
 
-test('`?amount=` prefills a positive whole amount and ignores anything else, as in Webv2', async ({ readerContext }) => {
+test('`?amount=` prefills a positive whole amount and ignores anything else', async ({ readerContext }) => {
   test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
   const page = await readerContext.newPage()
   for (const [query, expected] of [['12', '12'], ['0', ''], ['-3', ''], ['1.5', ''], ['many', '']]) {

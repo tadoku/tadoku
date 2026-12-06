@@ -86,19 +86,19 @@ images:
   - name: tadoku-email-image
     newName: ghcr.io/tadoku/tadoku/tadoku-email
     newTag: latest
-    digest: sha256:b45eaa024944561f17eee92ca84bb4d41a779335a8dd523d860f5956e2e17386
+    digest: sha256:e80f18b842c7d74de84c9b2bb28c9d73adda444dbd881be5e0715560d76ce721
   - name: tadoku-api-migrations-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api-migrations
     newTag: latest
-    digest: sha256:2a17fb31a909d579a190329b847edac75033600510424915add1621a242dcaa7
+    digest: sha256:0d49d25d1448b472a9b4ce9e8921f1f1ca33218f94b259647be41d6378051cbc
   - name: tadoku-api-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api
     newTag: latest
-    digest: sha256:f947783312153148e8bae72e822471521ea54a876c2ffe5c373edacebe102bff
+    digest: sha256:4ac0aeab143e552d254de44824af46a4ce4707208752c585fec0b798bfdcdee2
   - name: tadoku-worker-image
     newName: ghcr.io/tadoku/tadoku/tadoku-worker
     newTag: latest
-    digest: sha256:d64adde30186854afe4db7c8a3a7c003a8eb04b5f3085982a6218aedd082b527
+    digest: sha256:b2b8fe0adaefc3a9c9ff606bf88ba932c00952ec1fa6652156f307f504f9e9fd
   - name: token-reflector-image
     newName: ghcr.io/tadoku/tadoku/token-reflector
     newTag: latest
@@ -106,12 +106,12 @@ images:
   - name: ghcr.io/tadoku/tadoku/frontend-webv2
     newTag: latest
     newName: ghcr.io/tadoku/tadoku/frontend-webv2
-    digest: sha256:e8ab08b5a681ea139d7cccc1cedbdb471527b45161b15ad3b45e57b9e7a2423a
+    digest: sha256:a06749fd1e786c106ad13379b0006eb40d1dca6303f9a5cafde4a70f121f3895
   - name: ghcr.io/tadoku/tadoku/frontend-webv3
     newName: ghcr.io/tadoku/tadoku/frontend-webv3
     newTag: latest
-    digest: sha256:91ff6908442cb174d5ddbaf6ec6ba823c69766ff06175ba54e490c2fbd68240a
+    digest: sha256:6fa4da869467148a8cb73cdfb91267adec0e608e8e4992f95480bcc4b3b2f705
   - name: ghcr.io/tadoku/tadoku/frontend-authv2
     newName: ghcr.io/tadoku/tadoku/frontend-authv2
     newTag: latest
-    digest: sha256:ac51fc9bf3f014ebeea98d6119616468347ef6837a10a73d7d31ed9fe17aea30
+    digest: sha256:bb4ac646bdad67b385f290caf56f059f0b71fd606a21b9a554edbd20897a56bb

@@ -57,15 +57,13 @@ func (a *Application) CreatePage(ctx context.Context, parameters CreatePageParam
 
 	var result *pages.Page
 	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) (err error) {
-		if err := a.pages.CreatePage(ctx, parameters); err != nil {
-			return err
-		}
-		result, err = a.pages.FindPageByID(ctx, parameters.Namespace, parameters.ID)
+		result, err = a.pages.CreatePage(ctx, parameters)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+
 	return result, nil
 }
 
@@ -78,15 +76,13 @@ func (a *Application) UpdatePage(ctx context.Context, parameters UpdatePageParam
 
 	var result *pages.Page
 	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) (err error) {
-		if err := a.pages.UpdatePage(ctx, parameters); err != nil {
-			return err
-		}
-		result, err = a.pages.FindPageByID(ctx, parameters.Namespace, parameters.ID)
+		result, err = a.pages.UpdatePage(ctx, parameters)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+
 	return result, nil
 }
 

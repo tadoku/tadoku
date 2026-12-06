@@ -2,7 +2,6 @@
   "schemaVersion": 1,
   "applications": {
     "paper-styleguide": "paper",
-    "styleguide": "legacy",
     "webv2": "legacy",
     "webv3": "paper",
     "authv2": "paper"

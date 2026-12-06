@@ -15,10 +15,10 @@ Read this when you add or change an operation's access rules, work with administ
 
 
 Admin reads of one user under `/profile/users/{id}` call `Roles.RequireAdmin`
-first and then return `404` unless the target has an account in the request
-tenant whose deletion has not completed. The sign-ins read
-(`GET /profile/users/{id}/sign-ins`) returns `404` only when the tenant has no
-such user, so a deleted user's retained sign-ins stay readable.
+first and then return `404` only when the request tenant has no such user. A
+user whose deletion has completed is still found, so administrators can read
+what the deletion kept; `GET /profile/users/{id}` answers for them with `state`
+`deleted` instead of an account.
 
 ## Permission model
 
@@ -94,7 +94,8 @@ commit;
 Unlike the API, the unban writes no `moderation_audit_log` entry.
 
 These blocks name the tenant only in `set_config`; for a production branch
-tenant, use its key instead of `tadoku/prod`. Development branch tenants get
+tenant, use its key instead of `tadoku/prod`, or grant with
+`tadoku-tenant grant-admin`. Development branch tenants get
 Dev Admin from `tadoku-tenant development-accounts`; see
 [Development data](../develop/development-data.md#branch-tenants).
 
@@ -115,14 +116,6 @@ the same rows. Only `tadoku-tenant` writes the registry. Operations that write
 shared data call `RequireProductionAdmin`, so an administrator acting through a
 test tenant receives `403`; row-level security also rejects `languages` writes
 from other tenants.
-
-## Error to HTTP status mapping
-
-`errorStatus` in `services/tadoku-api/transport/http/errors.go` maps
-`services/tadoku-api/internal/errx/` kinds and context errors (`504` for an
-exceeded deadline, `499` for a client cancel) to statuses;
-`services/tadoku-api/transport/http/authentication.go` writes the
-authentication failures (`400`, `401`, `421`, `503`).
 
 ## Seeding an administrator in development
 

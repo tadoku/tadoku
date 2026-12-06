@@ -62,7 +62,25 @@ var (
 	ErrAnnouncementAlreadyExists = errx.NewConflictError("announcement already exists")
 )
 
-type announcementParameters struct {
+type CreateAnnouncementParameters struct {
+	ID        *uuid.UUID
+	Namespace string
+	Title     string
+	Content   string
+	Style     string
+	Href      *string
+	StartsAt  time.Time
+	EndsAt    time.Time
+}
+
+func (p CreateAnnouncementParameters) Validate() error {
+	if p.ID != nil && *p.ID == uuid.Nil {
+		return errx.NewInvalidInputError("id is required")
+	}
+	return validateAnnouncementFields(p.Namespace, p.Title, p.Content, p.Style, p.Href, p.StartsAt, p.EndsAt)
+}
+
+type UpdateAnnouncementParameters struct {
 	ID        uuid.UUID
 	Namespace string
 	Title     string
@@ -73,50 +91,55 @@ type announcementParameters struct {
 	EndsAt    time.Time
 }
 
-type CreateAnnouncementParameters = announcementParameters
-type UpdateAnnouncementParameters = announcementParameters
-
-func (p announcementParameters) Validate() error {
+func (p UpdateAnnouncementParameters) Validate() error {
 	if p.ID == uuid.Nil {
 		return errx.NewInvalidInputError("id is required")
 	}
-	if p.Namespace == "" {
+	return validateAnnouncementFields(p.Namespace, p.Title, p.Content, p.Style, p.Href, p.StartsAt, p.EndsAt)
+}
+
+func validateAnnouncementFields(
+	namespace, title, content, style string,
+	href *string,
+	startsAt, endsAt time.Time,
+) error {
+	if namespace == "" {
 		return errx.NewInvalidInputError("namespace is required")
 	}
-	if utf8.RuneCountInString(p.Namespace) > contentlimits.NamespaceMaxLength {
+	if utf8.RuneCountInString(namespace) > contentlimits.NamespaceMaxLength {
 		return errx.NewInvalidInputError("namespace must be at most 50 characters")
 	}
-	if !storableText(p.Namespace) {
+	if !storableText(namespace) {
 		return errx.NewInvalidInputError("namespace must be valid UTF-8 without a NUL character")
 	}
-	if p.Title == "" {
+	if title == "" {
 		return errx.NewInvalidInputError("title is required")
 	}
-	if !storableText(p.Title) {
+	if !storableText(title) {
 		return errx.NewInvalidInputError("title must be valid UTF-8 without a NUL character")
 	}
-	if p.Content == "" {
+	if content == "" {
 		return errx.NewInvalidInputError("content is required")
 	}
-	if !storableText(p.Content) {
+	if !storableText(content) {
 		return errx.NewInvalidInputError("content must be valid UTF-8 without a NUL character")
 	}
-	if !isValidAnnouncementStyle(p.Style) {
+	if !isValidAnnouncementStyle(style) {
 		return errx.NewInvalidInputError("style must be one of success, warning, error or info")
 	}
-	if p.Href != nil && utf8.RuneCountInString(*p.Href) > announcementHrefMaxLength {
+	if href != nil && utf8.RuneCountInString(*href) > announcementHrefMaxLength {
 		return errx.NewInvalidInputError("href must be at most 2048 characters")
 	}
-	if p.Href != nil && *p.Href != "" && !isValidAnnouncementHref(*p.Href) {
+	if href != nil && *href != "" && !isValidAnnouncementHref(*href) {
 		return errx.NewInvalidInputError("href must be an http(s) URL or a root-relative path")
 	}
-	if p.StartsAt.IsZero() {
+	if startsAt.IsZero() {
 		return errx.NewInvalidInputError("starts_at is required")
 	}
-	if p.EndsAt.IsZero() {
+	if endsAt.IsZero() {
 		return errx.NewInvalidInputError("ends_at is required")
 	}
-	if !p.StartsAt.Before(p.EndsAt) {
+	if !startsAt.Before(endsAt) {
 		return errx.NewInvalidInputError("ends_at must be after starts_at")
 	}
 	return nil

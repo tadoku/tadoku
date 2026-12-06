@@ -29,7 +29,7 @@ export const formatAmount = (amount: number, unitName: string) =>
 /** A duration in minutes to at most one decimal, for example `1.7 min`. */
 export const formatMinutes = (seconds: number) => `${numberFormat.format(seconds / 60)} min`
 
-/** A log's amount in its unit and its duration, as Webv2 lists them, for example `12 pages · 30 min`. */
+/** A log's amount in its unit and its duration, for example `12 pages · 30 min`. */
 export function formatTracking(log: Pick<ImmersionLog, 'amount' | 'unit_name' | 'duration_seconds'>) {
   const values = []
   if (log.unit_name) values.push(formatAmount(log.amount, log.unit_name))
@@ -37,7 +37,7 @@ export function formatTracking(log: Pick<ImmersionLog, 'amount' | 'unit_name' | 
   return values.join(' · ')
 }
 
-/** Webv2 hides a description tagged NSFW until the reader chooses to see it. */
+/** Whether the log is tagged NSFW, ignoring case; such a description stays hidden until the reader chooses to see it. */
 export const isNsfw = (log: Pick<ImmersionLog, 'tags'>) => log.tags.some(tag => tag.toLowerCase() === 'nsfw')
 
 /** What links and titles call a log: its description, or its language and activity when it has none or is NSFW. */
@@ -47,6 +47,9 @@ export const logName = (log: Pick<ImmersionLog, 'description' | 'tags' | 'langua
 /** Every score and point total, always to one decimal, for example `12.5` or `12.0`. */
 export const scoreFormat = new Intl.NumberFormat(numberLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const scorePlural = new Intl.PluralRules(numberLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** Scoring multipliers, to three significant digits. */
+export const rateFormat = new Intl.NumberFormat(numberLocale, { maximumSignificantDigits: 3 })
 
 /** The unit word for a score as `scoreFormat` shows it: `1.0 points` takes the plural, as English does. */
 export const pointsUnit = (score: number) => (scorePlural.select(score) === 'one' ? 'point' : 'points')

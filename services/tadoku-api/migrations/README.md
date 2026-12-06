@@ -1,7 +1,7 @@
 ## Standalone migrations
 
-Every migration ships in its own pull request; see
-[Database and migrations](../../../docs/docs/tadoku-api/database.md#migrations).
+Every migration ships in its own pull request; `tools/ci/check_standalone_migrations.sh`
+enforces it.
 
 ## Scheduled official contests
 

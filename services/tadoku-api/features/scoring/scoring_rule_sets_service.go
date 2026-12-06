@@ -70,9 +70,12 @@ func (s *Service) hydrateRuleSets(ctx context.Context, sets []RuleSet) error {
 	return nil
 }
 
-func (s *Service) validateContestDraftConfiguration(ctx context.Context, parameters *ContestDraftParameters) error {
+func (s *Service) validateContestDraftConfiguration(
+	ctx context.Context,
+	configuration ContestDraftConfiguration,
+) error {
 	var fallbackID uuid.UUID
-	switch configuration := parameters.Configuration.(type) {
+	switch configuration := configuration.(type) {
 	case Replace:
 		return nil
 	case Override:
@@ -94,15 +97,21 @@ func (s *Service) validateContestDraftConfiguration(ctx context.Context, paramet
 	return nil
 }
 
-func (s *Service) NormalizeDraftRules(parameters *DraftRules, languages []domainlanguages.Language) error {
-	return parameters.normalize(languages)
-}
+func (s *Service) CreatePlatformDraft(
+	ctx context.Context,
+	rules []Rule,
+	languages []domainlanguages.Language,
+	at time.Time,
+) (*RuleSet, error) {
+	rules, err := normalizeDraftRules(rules, languages)
+	if err != nil {
+		return nil, err
+	}
 
-func (s *Service) CreatePlatformDraft(ctx context.Context, parameters PlatformDraftParameters) (*RuleSet, error) {
 	return s.createDraft(ctx, RuleSet{
 		Scope:     PlatformScope{},
-		Rules:     parameters.Rules,
-		CreatedAt: parameters.CreatedAt,
+		Rules:     rules,
+		CreatedAt: at,
 	})
 }
 
@@ -113,8 +122,22 @@ func (s *Service) RequireContestScoringChangeable(contestStart, now time.Time) e
 	return nil
 }
 
-func (s *Service) CreateContestDraft(ctx context.Context, parameters ContestDraftParameters) (*RuleSet, error) {
-	if err := s.validateContestDraftConfiguration(ctx, &parameters); err != nil {
+func (s *Service) CreateContestDraft(
+	ctx context.Context,
+	parameters ContestDraftParameters,
+	languages []domainlanguages.Language,
+	at time.Time,
+) (*RuleSet, error) {
+	if err := s.RequireContestScoringChangeable(parameters.ContestStart, at); err != nil {
+		return nil, err
+	}
+
+	rules, err := normalizeDraftRules(parameters.Rules, languages)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.validateContestDraftConfiguration(ctx, parameters.Configuration); err != nil {
 		return nil, err
 	}
 
@@ -123,8 +146,8 @@ func (s *Service) CreateContestDraft(ctx context.Context, parameters ContestDraf
 			ContestID:     parameters.ContestID,
 			Configuration: parameters.Configuration,
 		},
-		Rules:     parameters.Rules,
-		CreatedAt: parameters.CreatedAt,
+		Rules:     rules,
+		CreatedAt: at,
 	})
 }
 

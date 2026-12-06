@@ -15,7 +15,7 @@ export const Route = createFileRoute('/_site/contests/$id/registration')({
       queryClient.ensureQueryData(viewerQueryOptions()),
       queryClient.ensureQueryData(contestBoardQuery(params.id)),
     ])
-    // As in Webv2, registration needs an account: anonymous visitors log in and return here.
+    // Registration needs an account: anonymous visitors log in and return here.
     if (viewer.status === 'anonymous') {
       throw await loginRedirect(location)
     }

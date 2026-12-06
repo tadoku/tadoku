@@ -1,22 +1,22 @@
 ---
 title: Frontend linting
-description: Rule ownership, swallowed errors, type-aware coverage, effect exceptions and the CLI acceptance checks.
+description: Rule ownership, swallowed errors, effect exceptions and the CLI acceptance checks.
 ---
 
 # Frontend linting
 
 Read this when changing frontend lint policy or investigating a lint failure.
 
-`frontend/.oxlintrc.json` owns fast linting and lists explicit rules rather than an evolving all-rules preset. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
+`frontend/.oxlintrc.json` and the configs it extends own fast linting. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
 
 ## Effects and timers
 
-Product code in webv3, authv2 and `paper-ui` rejects React effects and raw
-timers through `paper/no-effect`. A necessary synchronization with the DOM,
-browser storage or a clock needs review: keep it with its owning hook or
-component, give the `oxlint-disable-next-line paper/no-effect -- <reason>`
-exception a specific reason, document timer, observer and subscription cleanup
-with the implementation and verify the affected journey.
+A necessary synchronization with the DOM, browser storage or a clock needs
+review: keep it with its owning hook or component, give the
+`oxlint-disable-next-line paper/no-effect -- <reason>` exception a specific
+reason and verify the affected journey. A timer, observer or subscription started
+outside an effect, such as in an event handler, says in a comment where it is
+stopped; `paper/effect-cleanup` checks only effects.
 
 ## Swallowed errors
 
@@ -41,15 +41,9 @@ the error reach a caller that handles it.
 `tadoku-lint` rejects any directive that disables this rule.
 `eslint/no-empty` covers other empty blocks.
 
-## Type-aware checks
-
-`oxlint-tsgolint` is the pinned type-aware backend; do not also install `tsrs`.
-Never disable unsafe-value checks for a whole application.
-
 ## Changing policy
 
 Before changing a rule, add a failing source and a valid control to the CLI
 acceptance checks, and run the actual pinned CLI; testing only a config object
 does not establish enforcement. After changing config paths or dependencies,
-check package and root commands, generated exclusions, filtered fresh installs
-and the editor.
+check the editor integration.

@@ -11,6 +11,4 @@ Read this when you change Webv3's manual, a CMS page or the blog.
 ## Rendering rules
 
 Webv3 renders CMS HTML only after `content.server.ts` has passed it through
-DOMPurify's default sanitization on the server. Post Markdown renders with
-`react-markdown` and GitHub-flavored Markdown, without raw HTML, through
-`rehype-sanitize`'s default schema.
+DOMPurify's default sanitization on the server.

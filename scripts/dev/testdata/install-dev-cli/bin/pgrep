@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stand-in pgrep for install-dev-cli_test.sh: prints $STUB/loops (the caller's dev up loops) if it exists.
+echo "pgrep $*" >>"$STUB/calls"
+[[ -s $STUB/loops ]] && cat "$STUB/loops"

@@ -1,5 +1,4 @@
-import { useStore } from '@tanstack/react-form'
-import { usePaperForm } from 'paper-ui'
+import { usePaperForm, useStore } from 'paper-ui'
 import type { CatalogDocument } from 'paper-ui/catalog'
 import { PrinciplesSpecimen } from './foundation-specimens/PrinciplesSpecimen'
 import { ColorSpecimen } from './foundation-specimens/ColorSpecimen'
@@ -46,7 +45,7 @@ export function FoundationSpecimen({
   const density = useStore(methods.store, state => state.values['density'])
   return (
     <section
-      className="min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.paper-stack>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
+      className="min-w-0 [&&_h3]:mb-3 [&&_h3]:mt-6 [&&&&_.flex-col>h3]:my-0 [&&&>h3]:mt-8 [&_a]:text-link [&_a]:underline-offset-link [&_p]:max-w-measure [&_code]:wrap-anywhere"
       aria-label={`${document.name} specimen`}
       data-foundation-specimen={document.id}
     >

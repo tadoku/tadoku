@@ -1108,7 +1108,7 @@ export const profileUsersList = <ThrowOnError extends boolean = false>(options?:
 /**
  * Finds one user by ID (admin only)
  *
- * Returns the user in the same shape as an entry of the user list. A user who does not exist in the tenant, or whose deletion has completed, is not found. A user locked for deletion is found until the deletion completes, as in the list.
+ * Returns an active user, with the fields of an entry of the user list, or a user whose deletion has completed, with what the deletion keeps of them. `state` tells them apart. A user locked for deletion is active until the deletion completes, as in the list. A user who does not exist in the tenant is not found.
  */
 export const profileUserFindById = <ThrowOnError extends boolean = false>(options: Options<ProfileUserFindByIdData, ThrowOnError>): RequestResult<ProfileUserFindByIdResponses, ProfileUserFindByIdErrors, ThrowOnError> => (options.client ?? client).get<ProfileUserFindByIdResponses, ProfileUserFindByIdErrors, ThrowOnError>({
     responseValidator: async (data) => await zProfileUserFindByIdResponse.parseAsync(data),
@@ -1142,7 +1142,7 @@ export const profileUserSignInsList = <ThrowOnError extends boolean = false>(opt
 /**
  * Lists the audit events by and on one user (admin only)
  *
- * Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans, account deletion requests, log detachments and the email reads of a signed-in administrator. Email reads through an access token and completed account deletions are not listed. The counts cover every event of the user in each category, whichever category is selected, and stay set on a page past the end. Times are UTC.
+ * Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans, account deletion requests, log detachments and the email reads of a signed-in administrator. Email reads through an access token and completed account deletions are not listed. The counts cover every event of the user in each category, whichever category is selected, and stay set on a page past the end. A deleted user's events stay listed. Times are UTC.
  */
 export const profileUserAuditEventsList = <ThrowOnError extends boolean = false>(options: Options<ProfileUserAuditEventsListData, ThrowOnError>): RequestResult<ProfileUserAuditEventsListResponses, ProfileUserAuditEventsListErrors, ThrowOnError> => (options.client ?? client).get<ProfileUserAuditEventsListResponses, ProfileUserAuditEventsListErrors, ThrowOnError>({
     responseValidator: async (data) => await zProfileUserAuditEventsListResponse.parseAsync(data),
@@ -1179,7 +1179,7 @@ export const profileAccountDeletionCreate = <ThrowOnError extends boolean = fals
 /**
  * Lists the contests a user is registered for (admin only)
  *
- * Pages the user's registrations in every year, including private and official contests, newest contest start first. Each row carries the user's standing on the contest leaderboard, or null when the leaderboard has none. A page holds at most 20 contests. The counts cover all of the user's contests, whatever the page.
+ * Pages the user's registrations in every year, including private and official contests, newest contest start first. Each row carries the user's standing on the contest leaderboard, or null when the leaderboard has none. A page holds at most 20 contests. The counts cover all of the user's contests, whatever the page. A deleted user's kept registrations stay listed.
  */
 export const profileUserContestsParticipating = <ThrowOnError extends boolean = false>(options: Options<ProfileUserContestsParticipatingData, ThrowOnError>): RequestResult<ProfileUserContestsParticipatingResponses, ProfileUserContestsParticipatingErrors, ThrowOnError> => (options.client ?? client).get<ProfileUserContestsParticipatingResponses, ProfileUserContestsParticipatingErrors, ThrowOnError>({
     responseValidator: async (data) => await zProfileUserContestsParticipatingResponse.parseAsync(data),
@@ -1196,7 +1196,7 @@ export const profileUserContestsParticipating = <ThrowOnError extends boolean = 
 /**
  * Lists the contests a user organizes (admin only)
  *
- * Pages the contests the user owns, including private ones, newest contest start first. The counts cover all of the user's contests, whatever the page.
+ * Pages the contests the user owns, including private ones, newest contest start first. The counts cover all of the user's contests, whatever the page. A deleted user's kept contests stay listed.
  */
 export const profileUserContestsOrganizing = <ThrowOnError extends boolean = false>(options: Options<ProfileUserContestsOrganizingData, ThrowOnError>): RequestResult<ProfileUserContestsOrganizingResponses, ProfileUserContestsOrganizingErrors, ThrowOnError> => (options.client ?? client).get<ProfileUserContestsOrganizingResponses, ProfileUserContestsOrganizingErrors, ThrowOnError>({
     responseValidator: async (data) => await zProfileUserContestsOrganizingResponse.parseAsync(data),

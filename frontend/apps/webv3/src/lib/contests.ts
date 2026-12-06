@@ -21,7 +21,7 @@ export type ContestListScope =
 
 export const contestsPageSize = 25
 
-/** The collection tabs. Organizing keeps Webv2's My contests address. */
+/** The collection tabs. Organizing keeps the legacy My contests address. */
 export type ContestCollection = 'official' | 'community' | 'joined' | 'organizing'
 
 /** A collection as a page shows it. */
@@ -43,7 +43,7 @@ export interface ContestList {
   total: number
   /**
    * Language names by code and activity names by ID, read for community and organizer lists when the visitor sends a
-   * session cookie; null otherwise or when they can't be read. Screens show them to signed-in viewers only, as Webv2.
+   * session cookie; null otherwise or when they can't be read. Screens show them to signed-in viewers only.
    */
   names: { languages: Record<string, string>; activities: Record<string, string> } | null
 }
@@ -132,10 +132,13 @@ export type ContestEditor =
   | { kind: 'signed-out' }
   | { kind: 'unavailable' }
 
-const getContestEditor = createServerFn({ method: 'GET' }).handler(async () => {
-  const { readContestEditor } = await import('./contests.server')
-  return readContestEditor()
-})
+// Named for the account it takes, so a tab from a build before accountId gets the outdated-build reload, not a validation error.
+const getAccountContestEditor = createServerFn({ method: 'GET' })
+  .inputValidator(z.guid())
+  .handler(async ({ data }) => {
+    const { readContestEditor } = await import('./contests.server')
+    return readContestEditor(data)
+  })
 
 const createContest = createServerFn({ method: 'POST' })
   .inputValidator(newContestSchema)
@@ -145,9 +148,9 @@ const createContest = createServerFn({ method: 'POST' })
   })
 
 /** The contest form for the account that started the draft; its options don't change while that draft is open. */
-export const contestEditorQuery = (viewerId: string) => queryOptions({
-  queryKey: [...contestKeys.editor, viewerId],
-  queryFn: (): Promise<ContestEditor> => getContestEditor(),
+export const contestEditorQuery = (accountId: string) => queryOptions({
+  queryKey: [...contestKeys.editor, accountId],
+  queryFn: (): Promise<ContestEditor> => getAccountContestEditor({ data: accountId }),
   retry: false,
   staleTime: Infinity,
 })

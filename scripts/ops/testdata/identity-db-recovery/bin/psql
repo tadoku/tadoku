@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Stand-in psql for identity-db-recovery_test.sh: needs the restore role's password, keeps each SQL file it runs
+# as $STUB/sql.N and answers the tenant list, column list and aggregate queries.
+set -euo pipefail
+
+echo "psql $*" >>"$STUB/calls"
+[[ ${PGPASSWORD:-} == stub-role-password ]] || { echo "psql stub: wrong password" >&2; exit 2; }
+file=${*: -1}
+n=$(find "$STUB" -maxdepth 1 -name 'sql.*' | wc -l)
+cp "$file" "$STUB/sql.$n"
+if grep -q information_schema "$file"; then
+  printf '%s\tcreated_at\n%s\tupdated_at\n' accounts accounts sessions sessions users users
+elif grep -q 'from tenants order by' "$file"; then
+  printf 'tadoku/prod\ntadoku/test-a\n'
+else
+  printf 'tadoku/prod\taccounts\t3\t2026-12-04 01:00:00+00\t2026-12-04 01:30:00+00\n'
+fi

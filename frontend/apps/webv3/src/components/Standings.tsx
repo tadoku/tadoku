@@ -7,7 +7,7 @@ import { standingsPageSize } from '../lib/leaderboard'
 import type { Read } from '../lib/result'
 import { viewerQueryOptions } from '../lib/session'
 import { AppLink, renderLink } from './router-link'
-import { Person, Rank } from './StandingsParts'
+import { Person, Rank } from '../patterns/StandingsParts'
 
 interface StandingsProps {
   /** One page of standings; undefined while it loads after a client navigation. */
@@ -29,14 +29,15 @@ export function Standings({ result, page, caption, pageHref, profileHref, empty,
 
   if (result && !result.ok) {
     return (
-      <EmptyState
-        variant="plain"
-        className="m-0 border-t border-rule px-5 py-6 max-md:px-4"
-        headingLevel={3}
-        title="Standings could not be loaded"
-        description="Try loading the standings again in a moment."
-        actions={<Button variant="outline" loading={retrying} onClick={onRetry}>Try again</Button>}
-      />
+      <div className="border-t border-rule px-5 max-md:px-4">
+        <EmptyState
+          variant="plain"
+          headingLevel={3}
+          title="Standings could not be loaded"
+          description="Try loading the standings again in a moment."
+          actions={<Button variant="outline" loading={retrying} onClick={onRetry}>Try again</Button>}
+        />
+      </div>
     )
   }
   if (!result) return <p className="m-0 border-t border-rule px-5 py-6 max-md:px-4" role="status">Loading standings…</p>
@@ -44,15 +45,16 @@ export function Standings({ result, page, caption, pageHref, profileHref, empty,
   const { entries, total_size: total } = result.data
   if (entries.length === 0) {
     return total > 0 ? (
-      <EmptyState
-        variant="plain"
-        className="m-0 border-t border-rule px-5 py-6 max-md:px-4"
-        headingLevel={3}
-        title="This page is past the end of the standings"
-        description={`The standings have ${countLabel(total, 'participant')}.`}
-        actions={<Link className="text-link hover:text-link-hover" to={pageHref(1)}>Go to the first page</Link>}
-      />
-    ) : <EmptyState variant="plain" className="m-0 border-t border-rule px-5 py-6 max-md:px-4" headingLevel={3} {...empty} />
+      <div className="border-t border-rule px-5 max-md:px-4">
+        <EmptyState
+          variant="plain"
+          headingLevel={3}
+          title="This page is past the end of the standings"
+          description={`The standings have ${countLabel(total, 'participant')}.`}
+          actions={<Link className="text-link hover:text-link-hover" to={pageHref(1)}>Go to the first page</Link>}
+        />
+      </div>
+    ) : <div className="border-t border-rule px-5 max-md:px-4"><EmptyState variant="plain" headingLevel={3} {...empty} /></div>
   }
 
   const columns: TableColumn<ImmersionLeaderboardEntry>[] = [
@@ -90,10 +92,10 @@ export function Standings({ result, page, caption, pageHref, profileHref, empty,
         getRowProps={row => (row.user_id === viewerId ? { 'aria-current': 'true', className: 'bg-action-soft hover:bg-current-row-hover' } : {})}
         minWidth="17rem"
         linkedRows
-        tableClassName="standings-table tabular-nums border-y-0 [&_tbody_tr:last-child>*]:border-b-0 [&_td]:px-5 [&_th]:px-5 max-md:[&_td]:px-4 max-md:[&_th]:px-4"
+        tableClassName="tabular-nums border-y-0 [&_tbody_tr:last-child>*]:border-b-0 [&_td]:px-5 [&_th]:px-5 max-md:[&_td]:px-4 max-md:[&_th]:px-4"
       />
       {totalPages > 1 ? (
-        <div className={listFooter().root({className: 'standings-pagination border-t border-rule px-5 py-3 max-md:px-4'})}>
+        <div className={listFooter().root({className: 'border-t border-rule px-5 py-3 max-md:px-4'})}>
           <p className={listFooter().summary()}>
             {numberFormat.format(first)}–{numberFormat.format(first + entries.length - 1)} of {countLabel(total, 'participant')}
           </p>

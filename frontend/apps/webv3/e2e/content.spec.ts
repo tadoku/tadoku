@@ -117,7 +117,7 @@ test('the manual and its navigation are server-rendered and fit a phone', async 
 
   const header = page.getByRole('banner')
   const main = header.getByRole('navigation', { name: 'Main navigation' })
-  // Webv2's main navigation plus the guide.
+  // The main navigation's links, the guide included.
   for (const [name, href] of [
     ['Home', '/'],
     ['Leaderboard', '/leaderboard/latest/1'],
@@ -129,7 +129,7 @@ test('the manual and its navigation are server-rendered and fit a phone', async 
   }
   const footer = page.getByRole('navigation', { name: 'Footer' })
   const community = page.getByRole('contentinfo').getByRole('list', { name: 'Community' })
-  // Webv2's footer destinations, in its order, with its community links beside them.
+  // The footer destinations, in order, with the community links beside them.
   await expect(footer.getByRole('link')).toHaveText([
     'About Tadoku', 'Guide', 'Rules', 'Questions & help', 'Privacy', 'Contact',
   ])

@@ -17,8 +17,12 @@
 #
 # A pull request labelled migration-move may only move applied migrations, unchanged and in whole pairs; set
 # MIGRATION_MOVE=true to check one locally. Likewise DB_OBJECT_APPROVED=true mirrors the db-object-approved label,
-# which allows a migration to create a database function, procedure or trigger, and TLA_UNAFFECTED=true the
-# tla-unaffected label, which allows a TLA+ model source change without its model.
+# which allows a migration to create a database function, procedure or trigger, TLA_UNAFFECTED=true the
+# tla-unaffected label, which allows a TLA+ model source change without its model, LEGACY_FIX=true the legacy-fix
+# label, which allows new files in webv2 and the legacy ui package, REFORMAT=true the reformat label
+# (whitespace-only changes), AUTH_BUNDLED=true the auth-bundled label (an authentication or ban enforcement
+# change bundled with other code; see tools/ci/check_pr_diff.sh) and API_BREAKING=true the api-breaking label,
+# which allows an incompatible OpenAPI contract change.
 #
 # When every check passes, tools/review/review.py reviews the change against tools/review/rules.md with a local
 # model (codex or claude) and prints the Review-Stamp line the pull request body needs. The stamp names the
@@ -71,7 +75,10 @@ export -f unchanged
 
 run tools/ci/check_file_sizes.sh
 run tools/ci/check_pr_diff.sh "$base"
+run tools/ci/check_repo_rules.py
 run tools/ci/check_dev_cli_version.sh
+run tools/ci/check_fixture_tokens.py
+run tools/ci/check_api_compat.sh "$base"
 run node --test tools/ci/commands.test.mjs
 if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$|/feature-flags/registry\.gen\.ts$'; then
   run scripts/generate-feature-flags_test.sh
@@ -87,23 +94,34 @@ fi
 # Like verify-dev-base-static.yaml, which has no path filter: its checks grep the whole repository.
 run "cd frontend && pnpm install --frozen-lockfile --ignore-scripts"
 run node k8s/dev/base/e2e/static.cjs
+run 'set -o pipefail; kubectl --context homelab-talos-dev kustomize k8s/dev/base | kubeconform -strict -summary -ignore-missing-schemas'  # bare kubectl: kustomize renders locally and calls no cluster
 run python3 tools/ci/configcontract/check.py
 run python3 tools/ci/configcontract/self_check.py
 if has '^tools/|^\.github/workflows/'; then
   run tools/ci/check_pr_diff_test.sh
+  run tools/ci/check_pr_diff_edit_test.sh
+  run tools/ci/check_repo_rules_test.py
   run tools/check_test.sh
   run tools/check_parity_test.py
   run tools/ci/check_file_sizes_test.sh
   run tools/ci/check_migration_edits_test.sh
   run tools/ci/check_pr_body_test.py
+  run tools/ci/check_fixture_tokens_test.py
+  run tools/ci/check_api_compat_test.sh
   run tools/review/review_test.py
   run tools/ci/summarize_test_failures_test.py
   run tools/ci/check_race_tags_test.sh
   run tools/ci/check_dev_cli_version_test.sh
 fi
-if has '^tools/bazel$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
+if has '^tools/bazel(_test\.sh)?$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
+  run tools/bazel_test.sh
   run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)"'
   run python3 tools/ci/check_bazel_publish.py --evidence-dir '"$(mktemp -d)"'
+fi
+if has '^\.github/|^tools/ci/(actionlint\.sh|workflowpolicy)|^scripts/webv3-release-gate'; then
+  run tools/ci/actionlint.sh
+  run node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
+  run node tools/ci/workflowpolicy.mjs
 fi
 run node --test docs/scripts/docs-check.test.mjs
 # Selects the Bazel build, as build-bazel.yaml's paths filter does; the OpenAPI drift check runs there too.
@@ -133,13 +151,17 @@ fi
 if has '^services/tadoku-api/(sql/|generated/sqlc/|sqlc\.yaml$)'; then
   run tools/ci/check_migrations_deployed.sh "$base"
 fi
-if has '^scripts/ops/|^tools/ci/image_migrations\.sh$|^tools/test-services\.sh$|^\.github/workflows/verify-ops-scripts\.yaml$'; then
+if has '^scripts/dev/|^Makefile$|^k8s/dev/base/routing/resources\.yaml$|^\.dev/acceptance\.md$|^\.claude/hooks/|^tools/queryclimb/(qualify|testdata/qualify/)|^scripts/(clean-branch-images|testdata/)|^tools/ci/(pr_branch_authorize|testdata/pr_branch_authorize/)|^frontend/scripts/(bump-transitive|testdata/bump-transitive/)|^\.github/workflows/(pr-branch|verify-dev-scripts)\.yaml$'; then
+  run 'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh frontend/scripts/bump-transitive_test.sh tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done'
+fi
+if has '^scripts/ops/|^scripts/webv3-release-gate\.sh$|^tools/ci/image_migrations\.sh$|^tools/test-services\.sh$|^\.github/workflows/verify-ops-scripts\.yaml$'; then
   run 'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'
 fi
 services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
 [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
 if has "$bazel"; then
   run bazel mod deps --lockfile_mode=error
+  run bazel run @rules_go//go -- mod tidy -diff
   run unchanged "'bazel run //:gazelle'" "'*BUILD.bazel'"
   run ./scripts/check-tadoku-api-visibility.sh
   run ./tools/ci/check_tadoku_api_provider_deps.sh
@@ -160,7 +182,9 @@ fi
 if has '^frontend/|^scripts/webv3-release-gate\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
   run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries" \
     "&& node --test scripts/check-paper-boundaries.test.mjs && pnpm lint && pnpm lint:types && pnpm check:lint" \
-    "&& pnpm build && pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide" \
+    "&& pnpm build && node --test scripts/check-client-bundle.test.mjs" \
+    "&& node scripts/check-client-bundle.mjs apps/webv3/.output/public apps/authv2/.output/public" \
+    "&& pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide" \
     "typecheck && pnpm --filter paper-ui --filter paper-styleguide test" \
     "&& pnpm --filter paper-ui examples:check && pnpm --filter paper-ui consumer:typecheck" \
     "&& pnpm --filter paper-ui pack:check"

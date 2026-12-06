@@ -36,8 +36,6 @@ func (r *Repository) insert(ctx postgres.TxContext, row Email) error {
 		ID:              postgres.UUID(row.ID),
 		Template:        string(row.Template),
 		Recipient:       row.Recipient,
-		Subject:         row.Text.Subject,
-		Body:            row.Text.Text,
 		Params:          params,
 		CreatedAt:       postgres.Timestamptz(row.CreatedAt),
 		RecipientUserID: postgres.NullableUUID(row.RecipientUserID),
@@ -171,9 +169,6 @@ func emailFromRow(row queries.FindRow) (Email, error) {
 			Text:    row.Text.String,
 			HTML:    postgres.TextPointer(row.Html),
 		}
-	}
-	if row.LegacySubject != "" {
-		result.Text = &Content{Subject: row.LegacySubject, Text: row.LegacyBody}
 	}
 	if err := json.Unmarshal(row.Params, &result.Params); err != nil {
 		return Email{}, err

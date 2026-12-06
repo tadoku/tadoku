@@ -12,7 +12,7 @@ import { noindex } from '../../../../lib/page-meta'
 
 const isContestId = (id: string) => z.guid().safeParse(id).success
 
-/** Contest scoring is an administrator tool, as in Webv2. Anonymous visitors are sent to log in. */
+/** Contest scoring is an administrator tool. Anonymous visitors are sent to log in. */
 export const Route = createFileRoute('/_site/contests/$id/scoring')({
   head: () => ({ meta: [{ title: 'Contest scoring · Tadoku' }, noindex] }),
   loader: async ({ context, params, location }) => {

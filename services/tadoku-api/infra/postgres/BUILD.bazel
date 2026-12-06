@@ -6,6 +6,7 @@ go_library(
     name = "postgres",
     srcs = [
         "errors.go",
+        "lock.go",
         "metrics.go",
         "nullable.go",
         "pool.go",
@@ -15,6 +16,7 @@ go_library(
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/infra/postgres",
     visibility = ["//services/tadoku-api:infrastructure_consumers"],
     deps = [
+        "//services/common/postgresconfig",
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/tenant",
         "//services/tadoku-api/internal/tenant/alltenants",
@@ -74,6 +76,7 @@ go_test(
     ],
     deps = [
         ":postgres",
+        "//services/common/postgresconfig",
         "//services/tadoku-api/infra/postgres/internal/pgxcompat",
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/tenant",

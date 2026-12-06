@@ -193,6 +193,5 @@ account that is already deleted completes without changes.
 - **Legacy identity data.** Production accounts were imported from Ory Kratos.
   Production Kratos is offline, and its database and Secrets are retained, so
   they still hold the identity's pre-import email address and password hash.
-  Never start Kratos or use its self-service or admin APIs for a deletion.
   Record the account ID with the request's evidence so that the separately
   authorized disposition of retained legacy data can include it.

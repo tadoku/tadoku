@@ -149,6 +149,7 @@ MyApp.getInitialProps = async (ctx: AppContextWithSession) => {
     ctx.ctx.session,
     cookie,
     typeof window === 'undefined',
+    // oxlint-disable-next-line tadoku/no-raw-api-call -- Webv2's feature-flag bootstrap predates the generated client; webv2 is legacy and not migrated.
     fetch,
     3_000,
     serverApiEndpointForHost(host),

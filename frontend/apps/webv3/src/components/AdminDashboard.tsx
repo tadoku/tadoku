@@ -9,7 +9,6 @@ import { latestBoardQuery, standingsQuery } from '../lib/leaderboard'
 
 const route = getRouteApi('/admin/')
 const rows = listRows()
-const card = 'grid content-start gap-4 p-record-inset'
 
 /** The admin home: the latest official round, this year's leaders and how many accounts Tadoku has. */
 export function AdminDashboard() {
@@ -34,7 +33,7 @@ export function AdminDashboard() {
         ]}
       />
       <div className="grid grid-cols-halves items-start gap-6 max-lg:grid-cols-single">
-        <Surface as="section" className={card} aria-labelledby="admin-round">
+        <Surface as="section" className="grid content-start gap-4 p-record-inset" aria-labelledby="admin-round">
           <SectionHeading
             level={2}
             id="admin-round"
@@ -45,7 +44,7 @@ export function AdminDashboard() {
             : latest?.kind === 'unavailable' || board.isError ? <p className="m-0 text-muted">The round couldn’t be loaded.</p>
             : <TopFive standings={board.data?.standings ?? null} />}
         </Surface>
-        <Surface as="section" className={card} aria-labelledby="admin-yearly">
+        <Surface as="section" className="grid content-start gap-4 p-record-inset" aria-labelledby="admin-yearly">
           <SectionHeading level={2} id="admin-yearly" title={`${year} leaderboard`} />
           {yearly && !yearly.ok ? <p className="m-0 text-muted">The leaderboard couldn’t be loaded.</p>
             : <TopFive standings={yearly?.ok ? yearly.data : null} />}

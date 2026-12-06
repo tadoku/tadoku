@@ -5,14 +5,15 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tadoku/tadoku/services/common/postgresconfig"
 )
 
-func Open(ctx context.Context, dsn string, maxConnections int32) (*pgxpool.Pool, error) {
+func Open(ctx context.Context, url postgresconfig.Secret, maxConnections int32) (*pgxpool.Pool, error) {
 	if maxConnections < 1 {
 		return nil, fmt.Errorf("postgres max connections must be positive")
 	}
 
-	cfg, err := pgxpool.ParseConfig(dsn)
+	cfg, err := pgxpool.ParseConfig(url.Reveal())
 	if err != nil {
 		return nil, err
 	}

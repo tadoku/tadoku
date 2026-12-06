@@ -10,10 +10,6 @@ sidebar_position: 9
 
 `tadoku-api --help` lists every variable and its default.
 
-- `services/common/postgresconfig` holds passwords and connection URLs as
-  `Secret` values that print `[REDACTED]`. Call `Reveal` only where the
-  plaintext goes straight to a provider that requires it: the PostgreSQL pool,
-  the migration tool or the SMTP client.
 - List in `API_IDENTITY_TRUSTED_PROXY_CIDRS` only proxies whose edge overwrites
   `X-Real-IP`; clients behind an unlisted proxy share its peer-IP login budget.
 

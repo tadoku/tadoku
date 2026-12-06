@@ -43,7 +43,7 @@ export function LatestLeaderboard({ page }: { page: number }) {
   )
 }
 
-/** The latest contest's board with Webv2's two actions: join while registration is open, then log while it runs. */
+/** The latest contest's board, offering to join while registration is open. */
 function LatestBoard({ board, readAt, page }: { board: ContestBoard; readAt: number; page: number }) {
   const links = useLinks()
   const { contest } = board
@@ -65,7 +65,7 @@ function LatestBoard({ board, readAt, page }: { board: ContestBoard; readAt: num
         pageHref={leaderboardHref.latest}
         title={contest.title}
         status={<RoundStatus phase={phase} />}
-        asideLink={<AppLink className="text-link hover:text-link-hover" href={links.contest(contest.id)}>Contest details</AppLink>}
+        asideLink={<AppLink className="mt-4 inline-block text-link hover:text-link-hover" href={links.contest(contest.id)}>Contest details</AppLink>}
       />
     </LeaderboardFrame>
   )
@@ -100,14 +100,16 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
         <div>
           <section className="min-w-0 border border-rule bg-paper" aria-labelledby={title ? 'standings-title' : undefined} aria-label={title ? undefined : 'Standings'}>
             {title ? (
-              <SectionHeading
-                level={2}
-                id="standings-title"
-                className="m-0 gap-y-0 p-5 max-md:px-4 max-md:pb-4 max-md:pt-5"
-                classNames={{ title: 'text-heading max-md:text-lg' }}
-                title={title}
-                status={status}
-              />
+              <div className="p-5 max-md:px-4 max-md:pb-4 max-md:pt-5">
+                <SectionHeading
+                  level={2}
+                  id="standings-title"
+                  className="m-0 gap-y-0"
+                  classNames={{ title: 'text-heading max-md:text-lg' }}
+                  title={title}
+                  status={status}
+                />
+              </div>
             ) : null}
             <Standings
               result={standings.data}
@@ -124,7 +126,7 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
             />
           </section>
         </div>
-        <aside className="min-w-0 pt-1 text-sm leading-170 wrap-anywhere [&_p]:mb-4 [&_p]:mt-0 [&>p]:text-muted [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-rule [&>section+section]:pt-6 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-component [&_h2]:leading-component [&_h2]:font-bold [&_.paper-description-list+.text-link]:mt-4 [&_.paper-description-list+.text-link]:inline-block">
+        <aside className="min-w-0 pt-1 text-sm leading-170 wrap-anywhere [&_p]:mb-4 [&_p]:mt-0 [&>p]:text-muted [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-rule [&>section+section]:pt-6 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-component [&_h2]:leading-component [&_h2]:font-bold">
           <section aria-labelledby="standings-conditions">
             <h2 id="standings-conditions" className={typography({ role: 'component' })}>About this contest</h2>
             {contest.description ? <p className="whitespace-pre-line">{contest.description}</p> : null}
@@ -144,7 +146,7 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
 }
 
 /**
- * The contest's facts with Webv2's countdown to its start or end, the UTC clock and the standings' participant count.
+ * The contest's facts with a countdown to its start or end, the UTC clock and the standings' participant count.
  * The clock starts at `readAt` and ticks each second after hydration until the contest's last UTC second has passed.
  */
 function LiveContestFacts({ contest, phase, readAt, participants }: {
@@ -191,7 +193,7 @@ function useClock(readAt: number, until: number) {
   return now
 }
 
-/** Whole days, hours and minutes as Webv2 counts down, for example `3 days, 4 hr, 12 min`. */
+/** Whole days, hours and minutes left, for example `3 days, 4 hr, 12 min`. */
 function countdown(milliseconds: number) {
   const minutes = Math.round(milliseconds / 60_000)
   const days = Math.floor(minutes / 1440)
@@ -222,7 +224,6 @@ export function ContestFacts({ contest, phase, live = [] }: { contest: Immersion
       : contest.owner_user_display_name ?? 'Unknown user'
   return (
     <DescriptionList
-      className="max-tablet:[&>.paper-description-list__item:nth-child(-n+2)]:hidden"
       items={[
         { label: 'Dates', value: formatPeriod(contest) },
         { label: 'Registration', value: phase.registrationOpen ? `Open until ${formatDate(contest.registration_end)}` : 'Closed to new participants' },

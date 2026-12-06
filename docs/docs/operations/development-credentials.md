@@ -8,10 +8,9 @@ description: How the development base generates database and provider credential
 Read this when bootstrapping or rotating credentials for the development base.
 [Development base](development-base.md) covers activation and data safety.
 
-- `scripts/dev/bootstrap-gitops-secrets.sh` copies the required credentials
-  into consumer namespaces and generates the development-only Oathkeeper keys.
-  Run it only with explicit credential or bootstrap approval.
-- Keep generated keys only in development Kubernetes Secrets or an approved
+- `scripts/dev/bootstrap-gitops-secrets.sh --help` covers the Secret bootstrap
+  and the approval it records.
+- Keep copies of generated keys outside their Secrets only in an approved
   encrypted backup.
 
 When operator credentials rotate, rerun the bootstrap script, then perform an

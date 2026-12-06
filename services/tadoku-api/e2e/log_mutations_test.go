@@ -88,6 +88,7 @@ func TestImmersionLogUpdate(t *testing.T) {
 		{description: []string{"retired", "unit", "key"}, want: http.StatusBadRequest},
 		{description: []string{"language", "attached"}, want: http.StatusBadRequest},
 		{description: []string{"unknown", "language", "detached"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "language", "code"}, want: http.StatusBadRequest},
 		{description: []string{"frozen"}, want: http.StatusConflict},
 		{description: []string{"account", "deletion", "locked"}, want: http.StatusConflict},
 		{description: []string{"missing"}, want: http.StatusNotFound},

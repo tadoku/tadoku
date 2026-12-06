@@ -3,7 +3,7 @@ import { useHydrated } from '@tanstack/react-router'
 import type { ImmersionLogConfigurationOptions, ImmersionScoringRule, ImmersionScoringRuleSet } from 'api-client'
 import { Button, EmptyState, Flash, Modal, PageHeader, SectionHeading, StatusTag, Surface, buttonClassName, prose } from 'paper-ui'
 import { contestsHref } from '../lib/contests'
-import { numberLocale } from '../lib/format'
+import { rateFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { contestScoringQuery, useChangeScoring, type RuleSetChange } from '../lib/scoring'
 import { useLoginUrl } from '../lib/session'
@@ -111,7 +111,7 @@ function RuleSetVersion({ ruleSet, options, change }: {
   const action = change && (ruleSet.status === 'draft' ? 'publish' : ruleSet.active ? null : 'activate')
 
   return (
-    <Surface as="article" className="scoring-version grid min-w-0 gap-3 p-version wrap-anywhere" aria-labelledby={`version-${ruleSet.id}`}>
+    <Surface as="article" className="grid min-w-0 gap-3 p-version wrap-anywhere" aria-labelledby={`version-${ruleSet.id}`}>
       <SectionHeading
         level={3}
         id={`version-${ruleSet.id}`}
@@ -174,8 +174,6 @@ function RuleTables({ ruleSetId, rules, options }: {
     </div>
   )
 }
-
-const rateFormat = new Intl.NumberFormat(numberLocale, { maximumSignificantDigits: 3 })
 
 const unitName = (unitKey: string, options: ImmersionLogConfigurationOptions) =>
   options.units.find(unit => unit.unit_key === unitKey)?.name ?? unitKey.replaceAll('_', ' ')

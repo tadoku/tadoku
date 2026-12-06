@@ -4,7 +4,7 @@ import { cn, EmptyState, entryLink, listRows, metaLine, RecentHeatmap, StatGrid 
 import { CheckCircleIcon, iconClassName } from 'paper-ui/icons'
 import type { ReactNode } from 'react'
 import { contestsHref } from '../lib/contests'
-import { dayAndMonth, formatDay, pointsUnit, scoreFormat, utcToday } from '../lib/format'
+import { dayAndMonth, formatDay, pointsUnit, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { gettingGoingClearedQuery, lastYearStatisticsQuery, memberDashboardQueries } from '../lib/home'
 import { activeDaysGoal, activityWeeks, homeActivity, readsLastYear } from '../lib/recent-activity'
@@ -23,16 +23,16 @@ const rows = listRows()
 export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: number }) {
   const links = useLinks()
   const statistics = useQuery(memberDashboardQueries(viewer, year)[0]).data
-  const today = statistics?.status === 'found' ? statistics.today : utcToday()
-  const lastYear = useQuery({ ...lastYearStatisticsQuery(viewer, year), enabled: readsLastYear(today) }).data
-  const clearedBefore = useQuery(gettingGoingClearedQuery(viewer)).data === true
+  const today = statistics?.status === 'found' ? statistics.today : undefined
+  const lastYear = useQuery({ ...lastYearStatisticsQuery(viewer, year), enabled: today !== undefined && readsLastYear(today) }).data
+  const clearedBefore = useQuery(gettingGoingClearedQuery(viewer.userId)).data === true
   if (statistics?.status !== 'found' || !statistics.activity.ok) return null
 
   // Last year's activity is a bonus: when it can't be read, the window and history simply start on 1 January.
-  const previous = lastYear?.status === 'found' && readsLastYear(today) ? lastYear : undefined
+  const previous = lastYear?.status === 'found' && readsLastYear(statistics.today) ? lastYear : undefined
   const days = [...(previous?.activity.ok ? previous.activity.data.scores : []), ...statistics.activity.data.scores]
   const contests = [statistics, previous].flatMap(read => (read?.contests.ok ? read.contests.data.contests : []))
-  const activity = homeActivity(new Map(days.map(day => [day.date, day.score])), today, contests, clearedBefore)
+  const activity = homeActivity(new Map(days.map(day => [day.date, day.score])), statistics.today, contests, clearedBefore)
   const title = activity.kind === 'active' ? 'Past 30 days' : 'Getting going'
 
   return (
@@ -57,7 +57,7 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
           <RecentHeatmap
             className="mt-7"
             weeks={activityWeeks}
-            today={today}
+            today={statistics.today}
             getHref={date => links.profileUpdates(viewer.userId, date)}
             data={days.map(day => ({
               date: day.date,
@@ -108,7 +108,7 @@ function Step({ done, title, detail, action }: { done: boolean; title: string; d
     <li className={rows.item({ className: 'flex items-start gap-3' })}>
       {done
         ? <CheckCircleIcon className={iconClassName('default', 'mt-0.5 text-success')} aria-hidden="true" />
-        : <span className={iconClassName('default', 'mt-0.5 rounded-pill border-2 border-rule-strong')} aria-hidden="true" />}
+        : <span className={iconClassName('default', 'mt-0.5 rounded-pill border-edge border-rule-strong')} aria-hidden="true" />}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <span className={done ? 'text-muted line-through' : 'font-semibold text-ink'}>

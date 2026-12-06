@@ -39,6 +39,7 @@ func workerTestDatabase(t *testing.T) *testpostgres.Database {
 	t.Setenv("WORKER_POSTGRES_USER", app.User)
 	t.Setenv("WORKER_POSTGRES_PASSWORD", app.Password)
 	t.Setenv("WORKER_POSTGRES_SSLMODE", "disable")
+	t.Setenv("WORKER_EMAIL_RENDERER_URL", "http://127.0.0.1:8080")
 	return db
 }
 
@@ -189,6 +190,7 @@ func TestLoadConfigRejectsInvalidWorkerSettings(t *testing.T) {
 	t.Setenv("WORKER_POSTGRES_USER", "postgres")
 	t.Setenv("WORKER_POSTGRES_PASSWORD", "postgres")
 	t.Setenv("WORKER_POSTGRES_SSLMODE", "disable")
+	t.Setenv("WORKER_EMAIL_RENDERER_URL", "http://127.0.0.1:8080")
 
 	for _, tc := range []struct {
 		name  string
@@ -228,6 +230,19 @@ func TestLoadConfigRejectsInvalidWorkerSettings(t *testing.T) {
 		})
 	}
 
+	t.Run("no renderer URL", func(t *testing.T) {
+		t.Setenv("WORKER_EMAIL_RENDERER_URL", "")
+		if err := os.Unsetenv("WORKER_EMAIL_RENDERER_URL"); err != nil {
+			t.Fatal(err)
+		}
+
+		_, err := loadConfig()
+
+		if err == nil || !strings.Contains(err.Error(), "RENDERER_URL") {
+			t.Errorf("loadConfig() error = %v, want WORKER_EMAIL_RENDERER_URL required", err)
+		}
+	})
+
 	t.Run("equal ports", func(t *testing.T) {
 		t.Setenv("WORKER_PORT", "8000")
 		t.Setenv("WORKER_METRICS_PORT", "8000")
@@ -240,6 +255,16 @@ func TestLoadConfigRejectsInvalidWorkerSettings(t *testing.T) {
 	})
 }
 
+func TestEmailRendererRejectsAnEmptyURLBeforeStartup(t *testing.T) {
+	renderer, err := (emailConfig{RendererTimeout: time.Second}).renderer()
+	if err == nil || !strings.Contains(err.Error(), "WORKER_EMAIL_RENDERER_URL") || renderer != nil {
+		t.Errorf("renderer() with an empty URL = %v, %v; want an error, so run() stops before the worker starts",
+			renderer,
+			err,
+		)
+	}
+}
+
 func TestEmailPasswordIsSecret(t *testing.T) {
 	const sentinel = "smtp-sentinel-password"
 
@@ -250,6 +275,7 @@ func TestEmailPasswordIsSecret(t *testing.T) {
 	t.Setenv("WORKER_POSTGRES_USER", "postgres")
 	t.Setenv("WORKER_POSTGRES_PASSWORD", "postgres")
 	t.Setenv("WORKER_POSTGRES_SSLMODE", "disable")
+	t.Setenv("WORKER_EMAIL_RENDERER_URL", "http://127.0.0.1:8080")
 	t.Setenv("WORKER_EMAIL_PASSWORD", sentinel)
 
 	cfg, err := loadConfig()
@@ -284,7 +310,7 @@ func TestEmailPasswordIsSecret(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := reflect.ValueOf(sender).Elem().FieldByName("config").FieldByName("Password").String()
+	got := reflect.ValueOf(sender).Elem().FieldByName("config").FieldByName("Password").FieldByName("value").String()
 	if got != sentinel {
 		t.Errorf("smtp config password = %q, want %q", got, sentinel)
 	}
@@ -298,6 +324,7 @@ func TestLoadConfigWorkerSettings(t *testing.T) {
 	t.Setenv("WORKER_POSTGRES_USER", "postgres")
 	t.Setenv("WORKER_POSTGRES_PASSWORD", "postgres")
 	t.Setenv("WORKER_POSTGRES_SSLMODE", "disable")
+	t.Setenv("WORKER_EMAIL_RENDERER_URL", "http://127.0.0.1:8080")
 
 	t.Run("defaults", func(t *testing.T) {
 		t.Setenv("WORKER_COMPONENT", "")

@@ -173,7 +173,7 @@ test('editing only the description keeps a saved tag that holds a comma', async 
   expect((await (await readRecord(readerContext, id)).json()).tags).toEqual(['reading, fiction'])
 })
 
-// As in Webv2 and the API, time spent has no daily cap.
+// As in the API, time spent has no daily cap.
 test('a timed log longer than a day saves from the form, and its tags change on edit', async ({ page, readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   await openForm(page)
@@ -194,10 +194,10 @@ test('a timed log longer than a day saves from the form, and its tags change on 
   expect(await (await readRecord(readerContext, id)).json()).toMatchObject({ duration_seconds: 90_000, tags: ['marathon'] })
 })
 
-test('a timed log longer than a day saved through the API, as Webv2 saves it, opens valid and keeps its time', async ({ page, readerContext }) => {
+test('a timed log longer than a day saved through the API opens valid and keeps its time', async ({ page, readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const created = await readerContext.request.post(`${api}/immersion/logs`, {
-    data: { language_code: 'jpn', activity_id: 2, duration_seconds: 100_000, tags: [], description: `long-webv2-${Date.now()}` },
+    data: { language_code: 'jpn', activity_id: 2, duration_seconds: 100_000, tags: [], description: `long-api-${Date.now()}` },
   })
   expect(created.status()).toBe(200)
   const { id } = await created.json() as { id: string }

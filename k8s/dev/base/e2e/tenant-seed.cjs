@@ -9,7 +9,7 @@ function proveTenantSeed({ root, evidence, report, run }, db) {
   run('docker', ['cp', path.join(root, '.dev/tenant.sh'), `${db}:/tenant.sh`])
   run('docker', ['exec', db, 'sh', '-c', 'echo 127.0.0.1 tadoku-dev-db.tdk-dev-data >> /etc/hosts'])
   run('docker', ['exec', '-e', 'PGHOST=tadoku-dev-db.tdk-dev-data', '-e', 'PGUSER=postgres', '-e', 'PGPASSWORD=disposable-test-only', '-e', 'DEV_ROUTE=fixture-seed-0123abcd', '-e', `DEV_TENANT=${tenant}`, db, 'sh', '/tenant.sh'], undefined, true)
-  if (!fs.readFileSync(path.join(evidence, report.steps.at(-1).log), 'utf8').includes('ask the operator to run make dev-seed')) throw new Error('A branch tenant task must refuse missing canonical fixtures and ask the operator to run make dev-seed, never seed the base')
+  if (!fs.readFileSync(path.join(evidence, report.steps.at(-1).log), 'utf8').includes('ask the operator to run make dev-seed EXECUTE=1')) throw new Error('A branch tenant task must refuse missing canonical fixtures and ask the operator to run make dev-seed EXECUTE=1, never seed the base')
   run('docker', ['cp', path.join(root, 'scripts/dev/seed'), `${db}:/`])
   run('docker', ['cp', path.join(root, '.dev/seed.sql'), `${db}:/seed.sql`])
   const psql = ['exec', '-i', db, 'psql', '-X', '-qAt', '-U', 'postgres', '-d', 'tadoku', '-v', 'ON_ERROR_STOP=1']

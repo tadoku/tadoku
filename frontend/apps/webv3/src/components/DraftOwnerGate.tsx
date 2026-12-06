@@ -43,7 +43,7 @@ export function DraftOwnerGate({ signIn, suspended = 'Activity cannot be saved f
         <EmptyState
           headingLevel={1}
           title="Account service unavailable"
-          description="We could not check your session. Try again."
+          description="We couldn’t check your session."
           actions={<Button onClick={() => void viewerQuery.refetch()}>Try again</Button>}
         />
       )

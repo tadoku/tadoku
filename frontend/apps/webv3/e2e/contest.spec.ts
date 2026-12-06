@@ -256,7 +256,7 @@ test('registration after the deadline is refused', async ({ page, readerContext,
   await expect(page.getByText('Closed to new participants')).toBeVisible()
 
   await page.goto(`/contests/${closed.id}/registration`)
-  await expect(page.getByText('Unfortunately, registrations for this contest have ended.')).toBeVisible()
+  await expect(page.getByText('Registration for this contest has closed.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Register' })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('registration-closed.png'), fullPage: true })
 

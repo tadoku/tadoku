@@ -43,7 +43,7 @@ export function ContestRegistrationPage({ contestId }: { contestId: string }) {
         <EmptyState
           headingLevel={1}
           title="Account service unavailable"
-          description="We could not check your session. Try again."
+          description="We couldn’t check your session."
           actions={<Button onClick={() => void viewerQuery.refetch()}>Try again</Button>}
         />
       )
@@ -56,7 +56,6 @@ export function ContestRegistrationPage({ contestId }: { contestId: string }) {
       <EmptyState
         headingLevel={1}
         title="This contest could not be loaded"
-        description="Try loading the page again in a moment."
         actions={<Button variant="outline" loading={board.isFetching} onClick={() => void board.refetch()}>Try again</Button>}
       />
     )
@@ -104,7 +103,7 @@ function RegistrationState({ contest, viewerId, phase }: { contest: ImmersionCon
   if (registration.data?.kind === 'unavailable' || registration.isError) {
     return (
       <Flash variant="danger" action={<Button variant="outline" loading={registration.isFetching} onClick={() => void registration.refetch()}>Try again</Button>}>
-        Could not load your registration, please try again.
+        Couldn’t load your registration.
       </Flash>
     )
   }
@@ -117,7 +116,7 @@ function RegistrationState({ contest, viewerId, phase }: { contest: ImmersionCon
       ? 'This contest has ended, so your registration can no longer be changed.'
       : 'This contest has ended, so it no longer accepts registrations.'
     : !previous && !phase.registrationOpen
-      ? 'Unfortunately, registrations for this contest have ended.'
+      ? 'Registration for this contest has closed.'
       : null
   if (closed) {
     return (
@@ -134,7 +133,7 @@ function RegistrationState({ contest, viewerId, phase }: { contest: ImmersionCon
   if (!allLanguages.data && allLanguages.isFetching) return <p role="status">Loading languages…</p>
   return (
     <Flash variant="danger" action={<Button variant="outline" loading={allLanguages.isFetching} onClick={() => void allLanguages.refetch()}>Try again</Button>}>
-      Could not load contest configuration, please try again later.
+      Couldn’t load the language list.
     </Flash>
   )
 }

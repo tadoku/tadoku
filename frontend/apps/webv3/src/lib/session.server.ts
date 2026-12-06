@@ -77,6 +77,7 @@ export function publicReadRequest(operation: ApiOperation) {
       const cached = publicReads.get(url)
       if (cached && cached.expiresAt > Date.now()) return new Response(cached.body, { status: 200 })
 
+      // oxlint-disable-next-line tadoku/no-raw-api-call -- The generated client's own transport: this adapter wraps it to cache signed-out public reads.
       const response = await fetch(input, init)
       if (response.status === 200) {
         const body = await response.clone().text()

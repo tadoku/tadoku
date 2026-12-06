@@ -12,11 +12,13 @@ import type { Result } from './result'
 import { answer, draftOwnerCookie } from './logs.server'
 import type { ContestScoring, RuleSetChange } from './scoring'
 import type { NewRuleSet } from './scoring-draft'
-import { sessionCookie, sessionRequest } from './session.server'
+import { sessionRequest } from './session.server'
 
-export async function readContestScoring(contestId: string): Promise<Result<ContestScoring, LogFailure>> {
-  const cookie = sessionCookie()
-  if (!cookie) return { ok: false, reason: 'signed-out' }
+/** A contest's scoring as `accountId` reads it; refused while another account holds the session. */
+export async function readContestScoring({ contestId, accountId }: { contestId: string; accountId: string }): Promise<Result<ContestScoring, LogFailure>> {
+  const session = await draftOwnerCookie(accountId)
+  if (!session.ok) return session
+  const cookie = session.data
 
   const [contest, options, platform, ruleSets] = await Promise.all([
     answer(immersionContestFindById({ ...sessionRequest('immersionContestFindById', cookie), path: { id: contestId } })),

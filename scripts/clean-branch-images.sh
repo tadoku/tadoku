@@ -22,7 +22,7 @@ esac
 
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 QUIET_HOURS="${QUIET_HOURS:-24}"
-IMAGES=(tadoku-api tadoku-worker frontend-webv2 frontend-webv3 frontend-auth frontend-authv2 tenant)
+IMAGES=(tadoku-api tadoku-worker frontend-webv3 frontend-auth frontend-authv2 tenant)
 MANIFEST_TYPES="application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,\
 application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json"
 

@@ -54,7 +54,7 @@ tmp="$(mktemp)"
 trap 'rm -f "${tmp}"' EXIT
 
 if ! command -v kubectl >/dev/null 2>&1; then
-  printf 'kubectl is required to prepare the shared-cluster kubeconfig\n' >&2
+  printf 'kubectl is required to prepare the shared-cluster kubeconfig\n' >&2  # bare kubectl: names the missing binary
   exit 1
 fi
 

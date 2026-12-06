@@ -4,6 +4,7 @@ import { Button, EmptyState, Pagination, StatusTag, cn, usePaperForm } from 'pap
 import { MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useRef } from 'react'
 import { usersPageSize, usersQuery, type AdminUser } from '../lib/admin-users'
+import { numberFormat } from '../lib/format'
 import { stringifySearch } from '../lib/search'
 import { AdminListDetail } from './AdminListDetail'
 import { roleTags } from './AdminUser'
@@ -40,7 +41,7 @@ function UserList({ selected }: { selected: string | undefined }) {
     <section aria-labelledby="admin-users-title" className="grid min-w-0 content-start gap-5 px-gutter py-frame-top lg:px-4 lg:py-5">
       <div className="flex items-baseline justify-between gap-inline">
         <Heading id="admin-users-title" className="m-0 font-display text-section font-bold leading-section">Users</Heading>
-        {users.data?.ok ? <span className="text-metadata text-muted">{users.data.data.total.toLocaleString('en')} total</span> : null}
+        {users.data?.ok ? <span className="text-metadata text-muted">{numberFormat.format(users.data.data.total)} total</span> : null}
       </div>
       <SearchForm key={q} query={q} path={path} refocus={refocusSearch} />
       {users.data?.ok === false ? (

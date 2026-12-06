@@ -16,7 +16,7 @@ import type {
   AdminUser,
   AuditCategory,
   AuditEventPage,
-  DeletionOutcome,
+  DeletionAnswer,
   DeletionRefusal,
   DeletionRequest,
   RoleChange,
@@ -268,7 +268,7 @@ const refusalByStatus: Partial<Record<number, DeletionRefusal>> = {
   404: 'not_found',
 }
 
-export async function fileAccountDeletion({ userId, email, reason }: DeletionRequest): Promise<DeletionOutcome> {
+export async function fileAccountDeletion({ userId, email, reason }: DeletionRequest): Promise<DeletionAnswer> {
   const { error, response } = await profileAccountDeletionCreate({
     ...sessionRequest('profileAccountDeletionCreate', sessionCookie()),
     path: { id: userId },

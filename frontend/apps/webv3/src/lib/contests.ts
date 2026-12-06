@@ -132,10 +132,13 @@ export type ContestEditor =
   | { kind: 'signed-out' }
   | { kind: 'unavailable' }
 
-const getContestEditor = createServerFn({ method: 'GET' }).handler(async () => {
-  const { readContestEditor } = await import('./contests.server')
-  return readContestEditor()
-})
+// Named for the account it takes, so a tab from a build before accountId gets the outdated-build reload, not a validation error.
+const getAccountContestEditor = createServerFn({ method: 'GET' })
+  .inputValidator(z.guid())
+  .handler(async ({ data }) => {
+    const { readContestEditor } = await import('./contests.server')
+    return readContestEditor(data)
+  })
 
 const createContest = createServerFn({ method: 'POST' })
   .inputValidator(newContestSchema)
@@ -145,9 +148,9 @@ const createContest = createServerFn({ method: 'POST' })
   })
 
 /** The contest form for the account that started the draft; its options don't change while that draft is open. */
-export const contestEditorQuery = (viewerId: string) => queryOptions({
-  queryKey: [...contestKeys.editor, viewerId],
-  queryFn: (): Promise<ContestEditor> => getContestEditor(),
+export const contestEditorQuery = (accountId: string) => queryOptions({
+  queryKey: [...contestKeys.editor, accountId],
+  queryFn: (): Promise<ContestEditor> => getAccountContestEditor({ data: accountId }),
   retry: false,
   staleTime: Infinity,
 })

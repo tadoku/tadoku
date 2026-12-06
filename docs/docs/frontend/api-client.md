@@ -1,6 +1,6 @@
 ---
 title: Tadoku API client
-description: The frontend client generated from the Tadoku API contract, what its response validators check, how applications call it, its exceptions, and how to regenerate and verify it.
+description: The frontend client generated from the Tadoku API contract, what its response validators check, how applications call it and its exceptions.
 ---
 
 # Tadoku API client
@@ -8,13 +8,8 @@ description: The frontend client generated from the Tadoku API contract, what it
 Read this when frontend code calls Tadoku API, or after you change the API contract.
 
 `frontend/packages/api-client` is generated from
-`services/tadoku-api/spec/openapi.yaml`. Every frontend calls Tadoku API through
-it. Do not write a request URL, request or response type, or response schema for
-a Tadoku API operation by hand.
-
-## Regenerate and verify
-
-Generation needs Node 22.18 or later.
+`services/tadoku-api/spec/openapi.yaml`. Do not write a request URL, request or
+response type, or response schema for a Tadoku API operation by hand.
 
 ## What a response must satisfy
 
@@ -33,14 +28,7 @@ Generation needs Node 22.18 or later.
 
 Pass `baseUrl` on every call: the client has no default server. Pass `headers` as
 a plain object: operations with a JSON body spread it, which drops a `Headers`
-instance. Thin adapters own base URLs, cookie and branch forwarding, `Origin`,
-credentials, caching and timeouts: `frontend/apps/authv2/src/lib/identity.ts`,
-the `*.server.ts` modules in `frontend/apps/webv3/src/lib/` and
-`frontend/packages/ui/api.ts`.
-
-An application declares `zod` only when its own code uses it. Webv3's Vite server
-build keeps `zod` in `ssr.noExternal`, so generated validators resolve their
-package's runtime dependency instead of the application's.
+instance.
 
 Some contract properties are optional only because request bodies or drafts share
 the schema. Where a screen needs one, its adapter fails like a malformed answer

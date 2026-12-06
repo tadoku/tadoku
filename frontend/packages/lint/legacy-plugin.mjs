@@ -13,9 +13,13 @@ function classTokens(value, resolve) {
     // A comparison or a condition yields a boolean, never a class.
     if (node.type === 'BinaryExpression' && node.operator !== '+') return
     if (node.type === 'ConditionalExpression') return [node.consequent, node.alternate].forEach(visit)
-    // A member read is not a class string, and a plain object key such as {primary: on} names a class, not a binding.
+    // A member read is not a class string. In clsx({border: active}) the key is the class and the value only a condition.
     if (node.type === 'MemberExpression') return
-    if (node.type === 'Property') return [node.computed || node.key.type === 'Literal' ? node.key : null, node.value].forEach(visit)
+    if (node.type === 'Property') {
+      if (!node.computed && node.key.type === 'Identifier') strings.push(node.key.name)
+      else visit(node.key)
+      return
+    }
     if (node.type === 'Identifier') {
       const init = !seen.has(node.name) && resolve?.(node)
       seen.add(node.name)
@@ -36,9 +40,9 @@ function classTokens(value, resolve) {
 
 // The utilities a className attribute produces on every branch: a conditional or `&&` adds only what all its outcomes share.
 // `resolve` maps an identifier to the string a const binds it to, so className={saveClasses} reads its classes.
-function requiredTokens(node, resolve) {
+function requiredTokens(node, resolve, seen = new Set()) {
   if (!node) return []
-  const inner = child => requiredTokens(child, resolve)
+  const inner = child => requiredTokens(child, resolve, seen)
   const split = text => text.split(/\s+/).filter(Boolean)
   switch (node.type) {
     case 'Literal': return typeof node.value === 'string' ? split(node.value) : []
@@ -59,8 +63,9 @@ function requiredTokens(node, resolve) {
       return inner(node.left).filter(token => other.includes(token))
     }
     case 'Identifier': {
-      const init = resolve?.(node)
-      return init ? requiredTokens(init) : []
+      if (seen.has(node.name)) return []
+      seen.add(node.name)
+      return inner(resolve?.(node))
     }
     default: return []
   }

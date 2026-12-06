@@ -72,10 +72,13 @@ export const noEffect = {
 }
 
 const subscriptions = new Set(['setTimeout', 'setInterval', 'requestAnimationFrame', 'addEventListener', 'observe', 'subscribe'])
-// `store.subscribe.call(store, on)` and `.apply(...)` name the method they invoke.
-const calleeName = callee => callee.type === 'Identifier' ? callee.name : callee.type !== 'MemberExpression' ? undefined
-  : ['call', 'apply'].includes(propertyName(callee.property)) && callee.object.type === 'MemberExpression' ? calleeName(callee.object)
-  : propertyName(callee.property)
+// `f.call(...)` and `f.apply(...)` invoke f: `store.subscribe.call(store, on)`, or `watch.call(store, on)` for a renamed subscribe.
+const invoked = callee => callee.type === 'MemberExpression' && ['call', 'apply'].includes(propertyName(callee.property)) ? callee.object : callee
+
+const calleeName = callee => {
+  const target = invoked(callee)
+  return target.type === 'Identifier' ? target.name : target.type === 'MemberExpression' ? propertyName(target.property) : undefined
+}
 
 const functionTypes = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
 
@@ -87,7 +90,7 @@ function scan(node, found, nested = false) {
     return found
   }
   if (node.type === 'CallExpression' && (subscriptions.has(calleeName(node.callee)) ||
-    (node.callee.type === 'Identifier' && found.renamed?.has(node.callee.name)))) found.calls.push(node)
+    (invoked(node.callee).type === 'Identifier' && found.renamed?.has(invoked(node.callee).name)))) found.calls.push(node)
   if (node.type === 'ReturnStatement' && !nested) found.returns.push(node)
   const inner = nested || functionTypes.has(node.type)
   for (const [key, value] of Object.entries(node)) if (key !== 'parent' && value && typeof value === 'object') scan(value, found, inner)
@@ -97,7 +100,7 @@ function scan(node, found, nested = false) {
 
 // `x as T`, `x!` and `x satisfies T` return x.
 const isSubscribe = (node, renamed) => node?.type === 'CallExpression' && (calleeName(node.callee) === 'subscribe' ||
-  (node.callee.type === 'Identifier' && renamed?.get(node.callee.name) === 'subscribe'))
+  (invoked(node.callee).type === 'Identifier' && renamed?.get(invoked(node.callee).name) === 'subscribe'))
 
 /**
  * `const {subscribe: watch} = store`, `const watch = store.subscribe` or its `.bind(store)` anywhere in the file makes `watch(...)` a subscription.

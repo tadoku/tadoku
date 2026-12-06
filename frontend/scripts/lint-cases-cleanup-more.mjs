@@ -7,4 +7,6 @@ export const moreCleanupCases = [
   ['apps/webv3/src', 'effect-bound-subscribe-returned', effect('const watch = store.subscribe.bind(store); return watch(on)'), null],
   ['apps/webv3/src', 'effect-subscribe-call-leak', effect('store.subscribe.call(store, on)'), 'paper/effect-cleanup'],
   ['apps/webv3/src', 'effect-subscribe-apply-returned', effect('return store.subscribe.apply(store, [on])'), null],
+  ['apps/webv3/src', 'effect-alias-call-leak', effect('const watch = store.subscribe; watch.call(store, on)'), 'paper/effect-cleanup'],
+  ['apps/webv3/src', 'effect-alias-call-returned', effect('const watch = store.subscribe; return watch.call(store, on)'), null],
 ]

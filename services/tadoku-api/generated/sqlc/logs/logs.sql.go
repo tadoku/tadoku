@@ -289,8 +289,9 @@ func (q *Queries) FetchScoresForProfile(ctx context.Context, arg FetchScoresForP
 	return items, nil
 }
 
-const findAttachedContestRegistrationsForLog = `-- name: FindAttachedContestRegistrationsForLog :many
+const findAttachedContestRegistrationsForLogs = `-- name: FindAttachedContestRegistrationsForLogs :many
 select
+  contest_logs.log_id,
   contest_logs.contest_id,
   contests.title,
   contest_registrations.id,
@@ -309,16 +310,17 @@ inner join contest_registrations on (
   and contest_registrations.user_id = logs.user_id
 )
 inner join users as owner_users on (owner_users.id = contests.owner_user_id)
-where log_id = $2
-order by contest_logs.contest_id
+where log_id = any($2::uuid[])
+order by contest_logs.log_id, contest_logs.contest_id
 `
 
-type FindAttachedContestRegistrationsForLogParams struct {
+type FindAttachedContestRegistrationsForLogsParams struct {
 	DeletedOrganizerName string
-	ID                   pgtype.UUID
+	LogIds               []pgtype.UUID
 }
 
-type FindAttachedContestRegistrationsForLogRow struct {
+type FindAttachedContestRegistrationsForLogsRow struct {
+	LogID                pgtype.UUID
 	ContestID            pgtype.UUID
 	Title                string
 	ID                   pgtype.UUID
@@ -328,16 +330,17 @@ type FindAttachedContestRegistrationsForLogRow struct {
 	Score                pgtype.Float4
 }
 
-func (q *Queries) FindAttachedContestRegistrationsForLog(ctx context.Context, arg FindAttachedContestRegistrationsForLogParams) ([]FindAttachedContestRegistrationsForLogRow, error) {
-	rows, err := q.db.Query(ctx, findAttachedContestRegistrationsForLog, arg.DeletedOrganizerName, arg.ID)
+func (q *Queries) FindAttachedContestRegistrationsForLogs(ctx context.Context, arg FindAttachedContestRegistrationsForLogsParams) ([]FindAttachedContestRegistrationsForLogsRow, error) {
+	rows, err := q.db.Query(ctx, findAttachedContestRegistrationsForLogs, arg.DeletedOrganizerName, arg.LogIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []FindAttachedContestRegistrationsForLogRow{}
+	items := []FindAttachedContestRegistrationsForLogsRow{}
 	for rows.Next() {
-		var i FindAttachedContestRegistrationsForLogRow
+		var i FindAttachedContestRegistrationsForLogsRow
 		if err := rows.Scan(
+			&i.LogID,
 			&i.ContestID,
 			&i.Title,
 			&i.ID,

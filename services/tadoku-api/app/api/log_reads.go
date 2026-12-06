@@ -17,23 +17,28 @@ type LogFilters = logs.Filters
 type ExportedLog = logs.ExportedLog
 
 func (a *Application) FindLog(ctx context.Context, id uuid.UUID) (*Log, error) {
-	actorID, hasActor := identity.ActorID(ctx)
-	var viewer logs.Viewer = logs.GuestViewer{}
-	switch {
-	case hasActor && a.roles.IsAdminOrFalse(ctx):
-		viewer = logs.AdminViewer{}
-	case hasActor:
-		viewer = logs.UserViewer{UserID: actorID}
-	}
-
-	return a.logs.FindLogForViewer(ctx, id, viewer)
+	return a.logs.FindLogForViewer(ctx, id, a.logViewer(ctx))
 }
 
 func (a *Application) ListUserLogs(ctx context.Context, parameters UserLogsParameters) (*LogList, error) {
-	if parameters.IncludeDeleted && !a.roles.IsAdminOrFalse(ctx) {
+	viewer := a.logViewer(ctx)
+	if _, isAdmin := viewer.(logs.AdminViewer); parameters.IncludeDeleted && !isAdmin {
 		return nil, errx.NewForbiddenError("include_deleted requires administrator access")
 	}
-	return a.logs.ListUserLogs(ctx, parameters)
+
+	return a.logs.ListUserLogs(ctx, parameters, viewer)
+}
+
+func (a *Application) logViewer(ctx context.Context) logs.Viewer {
+	actorID, hasActor := identity.ActorID(ctx)
+	switch {
+	case hasActor && a.roles.IsAdminOrFalse(ctx):
+		return logs.AdminViewer{}
+	case hasActor:
+		return logs.UserViewer{UserID: actorID}
+	default:
+		return logs.GuestViewer{}
+	}
 }
 
 func (a *Application) ListContestLogs(ctx context.Context, parameters ContestLogsParameters) (*LogList, error) {

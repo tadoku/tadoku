@@ -483,6 +483,9 @@ export type ImmersionLog = {
     modifier: number;
     score: number;
     duration_seconds?: number;
+    /**
+     * The contests this log was submitted to, including withdrawn registrations and deleted contests. ImmersionLogFindByID and the operations that create or change a log always set it, empty for viewers other than the log's owner and administrators. ImmersionProfileListLogs sets it only for the log's owner and administrators. Contest log reads leave it out.
+     */
     registrations?: Array<ImmersionContestRegistrationReference>;
     created_at: string;
     deleted: boolean;

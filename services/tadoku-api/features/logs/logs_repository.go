@@ -275,24 +275,34 @@ func (r *LogsRepository) SoftDelete(ctx context.Context, logID uuid.UUID, now ti
 	})
 }
 
-func (r *LogsRepository) AttachedRegistrations(ctx context.Context, id uuid.UUID) ([]RegistrationReference, error) {
+func (r *LogsRepository) AttachedRegistrations(
+	ctx context.Context,
+	logIDs []uuid.UUID,
+) (map[uuid.UUID][]RegistrationReference, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return nil, err
 	}
 
-	parameters := queries.FindAttachedContestRegistrationsForLogParams{
-		DeletedOrganizerName: deleteduser.OrganizerName,
-		ID:                   postgres.UUID(id),
+	ids := make([]pgtype.UUID, 0, len(logIDs))
+	result := make(map[uuid.UUID][]RegistrationReference, len(logIDs))
+	for _, id := range logIDs {
+		ids = append(ids, postgres.UUID(id))
+		result[id] = []RegistrationReference{}
 	}
-	rows, err := queries.New(executor).FindAttachedContestRegistrationsForLog(ctx, parameters)
+
+	parameters := queries.FindAttachedContestRegistrationsForLogsParams{
+		DeletedOrganizerName: deleteduser.OrganizerName,
+		LogIds:               ids,
+	}
+	rows, err := queries.New(executor).FindAttachedContestRegistrationsForLogs(ctx, parameters)
 	if err != nil {
 		return nil, fmt.Errorf("find attached registrations: %w", err)
 	}
 
-	result := make([]RegistrationReference, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, RegistrationReference{
+		logID := uuid.UUID(row.LogID.Bytes)
+		result[logID] = append(result[logID], RegistrationReference{
 			RegistrationID:       uuid.UUID(row.ID.Bytes),
 			ContestID:            uuid.UUID(row.ContestID.Bytes),
 			ContestEnd:           row.ContestEnd.Time,

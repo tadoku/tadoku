@@ -337,8 +337,9 @@ where
   (sqlc.arg('include_deleted')::boolean or logs.deleted_at is null)
   and logs.id = sqlc.arg('id');
 
--- name: FindAttachedContestRegistrationsForLog :many
+-- name: FindAttachedContestRegistrationsForLogs :many
 select
+  contest_logs.log_id,
   contest_logs.contest_id,
   contests.title,
   contest_registrations.id,
@@ -357,8 +358,8 @@ inner join contest_registrations on (
   and contest_registrations.user_id = logs.user_id
 )
 inner join users as owner_users on (owner_users.id = contests.owner_user_id)
-where log_id = sqlc.arg('id')
-order by contest_logs.contest_id;
+where log_id = any(sqlc.arg('log_ids')::uuid[])
+order by contest_logs.log_id, contest_logs.contest_id;
 
 -- name: LockLogForMutation :one
 select user_id, frozen_at

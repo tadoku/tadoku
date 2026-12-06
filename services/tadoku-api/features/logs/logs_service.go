@@ -176,10 +176,12 @@ func (s *Service) FindLog(ctx context.Context, id uuid.UUID) (*Log, error) {
 		return nil, err
 	}
 
-	log.Registrations, err = s.logs.AttachedRegistrations(ctx, id)
+	registrations, err := s.logs.AttachedRegistrations(ctx, []uuid.UUID{id})
 	if err != nil {
 		return nil, err
 	}
+	log.Registrations = registrations[id]
+
 	if err := hydrateLogActivity(log); err != nil {
 		return nil, err
 	}
@@ -193,10 +195,11 @@ func (s *Service) FindLogForViewer(ctx context.Context, id uuid.UUID, viewer Vie
 	}
 
 	if mayViewRegistrations(viewer, log.UserID) {
-		log.Registrations, err = s.logs.AttachedRegistrations(ctx, id)
+		registrations, err := s.logs.AttachedRegistrations(ctx, []uuid.UUID{id})
 		if err != nil {
 			return nil, err
 		}
+		log.Registrations = registrations[id]
 	}
 	if err := hydrateLogActivity(log); err != nil {
 		return nil, err
@@ -204,11 +207,27 @@ func (s *Service) FindLogForViewer(ctx context.Context, id uuid.UUID, viewer Vie
 	return log, nil
 }
 
-func (s *Service) ListUserLogs(ctx context.Context, parameters UserLogsParameters) (*LogList, error) {
+func (s *Service) ListUserLogs(ctx context.Context, parameters UserLogsParameters, viewer Viewer) (*LogList, error) {
 	result, err := s.logs.ListUserLogs(ctx, parameters)
 	if err != nil {
 		return nil, err
 	}
+
+	if mayViewRegistrations(viewer, parameters.UserID) && len(result.Logs) > 0 {
+		ids := make([]uuid.UUID, 0, len(result.Logs))
+		for _, log := range result.Logs {
+			ids = append(ids, log.ID)
+		}
+
+		registrations, err := s.logs.AttachedRegistrations(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		for i := range result.Logs {
+			result.Logs[i].Registrations = registrations[result.Logs[i].ID]
+		}
+	}
+
 	for i := range result.Logs {
 		if err := hydrateLogActivity(&result.Logs[i]); err != nil {
 			return nil, err

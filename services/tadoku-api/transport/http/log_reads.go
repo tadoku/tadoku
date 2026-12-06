@@ -25,6 +25,17 @@ func logDetailResponse(log api.Log) openapi.ImmersionLog {
 	if amount := log.Tracking.Amount; amount != nil && amount.UnitKey != "" {
 		response.UnitKey = &amount.UnitKey
 	}
+	if response.Registrations == nil {
+		response.Registrations = &[]openapi.ImmersionContestRegistrationReference{}
+	}
+	return response
+}
+
+func registrationsResponse(log api.Log) *[]openapi.ImmersionContestRegistrationReference {
+	if log.Registrations == nil {
+		return nil
+	}
+
 	refs := make([]openapi.ImmersionContestRegistrationReference, 0, len(log.Registrations))
 	for _, ref := range log.Registrations {
 		refs = append(refs, openapi.ImmersionContestRegistrationReference{
@@ -37,8 +48,7 @@ func logDetailResponse(log api.Log) openapi.ImmersionLog {
 			Score:                &ref.Score,
 		})
 	}
-	response.Registrations = &refs
-	return response
+	return &refs
 }
 
 func (s *server) ImmersionProfileListLogs(ctx context.Context, request openapi.ImmersionProfileListLogsRequestObject) (openapi.ImmersionProfileListLogsResponseObject, error) {
@@ -144,5 +154,6 @@ func logResponse(log api.Log) openapi.ImmersionLog {
 		CreatedAt:       log.CreatedAt,
 		Deleted:         log.Deleted,
 		Description:     log.Description,
+		Registrations:   registrationsResponse(log),
 	}
 }

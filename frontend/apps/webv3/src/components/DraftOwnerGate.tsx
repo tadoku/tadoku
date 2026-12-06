@@ -9,7 +9,7 @@ import { useLoginUrl, viewerQueryOptions, type Viewer } from '../lib/session'
  * changes, so the draft stays visible and is never saved for another account. Without an owner it explains why.
  */
 export function DraftOwnerGate({ signIn, suspended = 'Activity cannot be saved for this account.', children }: {
-  signIn: { title: string; description: string }
+  signIn: { title: string; description?: string }
   /** Why a suspended account cannot continue. */
   suspended?: string
   children: (viewerId: string, admin: boolean) => ReactNode

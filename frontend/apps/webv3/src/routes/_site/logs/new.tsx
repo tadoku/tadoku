@@ -21,7 +21,6 @@ export const Route = createFileRoute('/_site/logs/new')({
 
 const signIn = {
   title: 'Sign in to log activity',
-  description: 'Log in to keep your learning record and submit activity to your contests.',
 }
 
 function NewLog() {
@@ -40,7 +39,7 @@ function DraftForm({ viewerId }: { viewerId: string }) {
       <EmptyState
         headingLevel={1}
         title="Your session ended"
-        description="Your activity has not been submitted."
+        description="Log in again to log activity."
         actions={<a className={buttonClassName()} href={loginUrl}>Log in</a>}
       />
     )
@@ -49,7 +48,6 @@ function DraftForm({ viewerId }: { viewerId: string }) {
     <EmptyState
       headingLevel={1}
       title="Activity options unavailable"
-      description="Your activity has not been submitted."
       actions={<Button onClick={() => void optionsQuery.refetch()}>Try again</Button>}
     />
   )

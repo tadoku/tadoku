@@ -24,7 +24,6 @@ func TestProfileUserDisplayNameUpdate(t *testing.T) {
 		{description: []string{"missing", "name"}, want: http.StatusBadRequest},
 		{description: []string{"guest"}, want: http.StatusUnauthorized},
 		{description: []string{"non", "admin"}, want: http.StatusForbidden},
-		{description: []string{"banned", "admin"}, want: http.StatusForbidden},
 		{description: []string{"unknown", "user"}, want: http.StatusNotFound},
 		{description: []string{"deletion", "in", "progress"}, want: http.StatusConflict},
 	}

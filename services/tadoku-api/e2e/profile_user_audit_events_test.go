@@ -17,6 +17,7 @@ func TestProfileUserAuditEventsList(t *testing.T) {
 		{description: []string{"subject", "deletion"}, want: http.StatusOK},
 		{description: []string{"actor", "all"}, want: http.StatusOK},
 		{description: []string{"detach", "actor"}, want: http.StatusOK},
+		{description: []string{"actor", "renames"}, want: http.StatusOK},
 		{description: []string{"subject", "by", "target"}, want: http.StatusOK},
 		{description: []string{"actor", "is", "subject"}, want: http.StatusOK},
 		{description: []string{"empty", "all"}, want: http.StatusOK},

@@ -159,6 +159,14 @@ func (r *Repository) updateDisplayName(ctx context.Context, id uuid.UUID, name D
 	})
 }
 
+func (r *Repository) readDisplayName(ctx context.Context, id uuid.UUID) (string, error) {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
+		return "", err
+	}
+	return queries.New(db).ReadDisplayName(ctx, postgres.UUID(id))
+}
+
 func (r *Repository) updatePassword(ctx context.Context, id uuid.UUID, hash string, now time.Time) error {
 	db, err := postgres.Executor(ctx, r.pool)
 	if err != nil {

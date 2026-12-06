@@ -86,10 +86,6 @@ func (a *Application) RenameUser(ctx context.Context, rename UserRename) error {
 	if err != nil {
 		return err
 	}
-	name, err := identity.ParseDisplayName(rename.DisplayName)
-	if err != nil {
-		return err
-	}
 	reason := strings.TrimSpace(rename.Reason)
 	if utf8.RuneCountInString(reason) > 1000 {
 		return errx.NewInvalidInputError("reason must be at most 1000 characters")
@@ -102,24 +98,11 @@ func (a *Application) RenameUser(ctx context.Context, rename UserRename) error {
 		if err := a.profile.LockUser(ctx, rename.UserID); err != nil {
 			return err
 		}
-		names, err := a.profile.DisplayNames(ctx, []uuid.UUID{rename.UserID})
-		if err != nil {
+		change, changed, err := a.identity.RenameUser(ctx, rename.UserID, rename.DisplayName)
+		if err != nil || !changed {
 			return err
 		}
-		previous := names[rename.UserID]
-		if previous == name.String() {
-			return nil
-		}
-		if err := a.identity.RenameUser(ctx, rename.UserID, name); err != nil {
-			return err
-		}
-		return a.audit.Record(ctx, audit.Event{
-			ActorID:     adminID,
-			Subject:     &rename.UserID,
-			Action:      "rename_user",
-			Metadata:    map[string]any{"old_display_name": previous, "new_display_name": name.String()},
-			Description: reason,
-		})
+		return a.audit.Record(ctx, audit.RenameEvent(adminID, rename.UserID, audit.Rename(change), reason))
 	})
 }
 

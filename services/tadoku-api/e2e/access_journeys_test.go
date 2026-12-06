@@ -365,23 +365,28 @@ func TestUserRenameJourney(t *testing.T) {
 			want:    http.StatusOK,
 		},
 		{
-			request: "rename_audited",
-			as:      admin,
-			want:    http.StatusOK,
-		},
-		{
 			request: "same_name_unchanged",
 			as:      admin,
 			want:    http.StatusNoContent,
 		},
 		{
-			// Reader One's token still carries the old name; it must not overwrite the new one.
+			// Reader One's token, issued before the rename, still carries the old name.
 			request: "stale_session_log",
 			as:      user,
 			want:    http.StatusOK,
 		},
 		{
-			verify: "rename_recorded_once",
+			request: "name_kept",
+			as:      admin,
+			want:    http.StatusOK,
+		},
+		{
+			request: "renamed_on_leaderboard",
+			as:      guest,
+			want:    http.StatusOK,
+		},
+		{
+			verify: "rename_audited",
 		},
 		{
 			request: "file_deletion",
@@ -392,9 +397,7 @@ func TestUserRenameJourney(t *testing.T) {
 			job: "run_worker",
 		},
 		{
-			request: "rename_forgotten",
-			as:      admin,
-			want:    http.StatusOK,
+			verify: "names_forgotten",
 		},
 	})
 }

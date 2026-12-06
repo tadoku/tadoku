@@ -72,6 +72,18 @@ type Rename struct {
 	To   string
 }
 
+// RenameEvent records that actorID changed subject's display name. ForgetRenamedDisplayNames removes the names it
+// stores once subject's account is deleted.
+func RenameEvent(actorID, subject uuid.UUID, rename Rename, reason string) Event {
+	return Event{
+		ActorID:     actorID,
+		Subject:     &subject,
+		Action:      "rename_user",
+		Metadata:    map[string]any{"old_display_name": rename.From, "new_display_name": rename.To},
+		Description: reason,
+	}
+}
+
 // DisplayName is nil once the user's deletion has completed.
 type User struct {
 	ID          uuid.UUID

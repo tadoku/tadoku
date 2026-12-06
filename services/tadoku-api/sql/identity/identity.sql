@@ -279,3 +279,8 @@ where tenant = current_setting('tadoku.tenant')
   and deleted_at is null
   and deletion_locked_at is null
 on conflict (tenant, user_id) do nothing;
+
+-- name: ReadDisplayName :one
+select display_name
+from users
+where id = sqlc.arg(user_id);

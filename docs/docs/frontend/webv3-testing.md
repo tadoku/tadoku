@@ -103,12 +103,11 @@ login with a fixture account on every run must keep two consecutive runs within
 the login budgets. A registration the API refuses waits in its fixture, apart
 from the test's timeout, until the window ends, so an eleventh registration in
 15 minutes delays the run by up to 15 minutes instead of failing it. The
-release gate runs the whole suite in one tenant from
-one runner within minutes, so to release without that wait the suite registers
-at most ten accounts across both browser projects, counting every `learner`,
-the `newcomer` and the stored learner. Where a journey leaves its `learner`
-reusable, continue it on that account rather than add a test that takes
-another.
+release gate runs the whole suite in one tenant from one runner within minutes,
+so to release without that wait the suite registers at most ten accounts across
+both browser projects, counting every `learner`, the `newcomer` and the stored
+learner. Where a journey leaves its `learner` reusable, continue it on that
+account rather than add a test that takes another.
 
 A spec may change Dev Finished Round's seeded Dev Reader log, since the round
 keeps its saved score.

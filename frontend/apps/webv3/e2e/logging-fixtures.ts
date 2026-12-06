@@ -304,7 +304,8 @@ async function storedLearner(browser: Browser, spendLogin: boolean) {
     learner = { ...account, cookies: await context.cookies(), logins: [] }
     await context.close()
   }
-  if (spendLogin) learner.logins.push(now)
+  // Not `now`: a registration above may have waited out its window since.
+  if (spendLogin) learner.logins.push(Date.now())
   await writeState(file, learner)
   return learner
 }

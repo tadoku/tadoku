@@ -23,7 +23,7 @@
 # - cascade or table discovery (information_schema, pg_tables) in the e2e test cleanup: list each table;
 # - a line in services/tadoku-api/MIGRATION_LOG.md that is not a heading or a - [ ] / - [x] checkbox;
 # - an ADR (docs/docs/adr/NNN-*.md) that skips or reuses a number or does not follow the template it prints.
-# Frontend: new files in the legacy ui package, webv2 or styleguide need the legacy-fix label (LEGACY_FIX=true);
+# Frontend: new files in the legacy ui package or webv2 need the legacy-fix label (LEGACY_FIX=true);
 # new work goes on paper-ui. An added paper/no-effect exception needs an added or changed e2e spec in the same app,
 # or tests/ in the same package. Frontend images declare no build argument but VITE_BUILD_ID, and take no
 # private CA or NODE_EXTRA_CA_CERTS: supply those at runtime.
@@ -238,8 +238,7 @@ if [[ ${LEGACY_FIX:-} != true ]]; then
     echo "::error file=$path::$path is new in a legacy frontend package; build new work on paper-ui, or add the \
 legacy-fix label (LEGACY_FIX=true locally) for a fix to webv2 or its ui package."
     status=1
-  done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- frontend/packages/ui frontend/apps/webv2 \
-    frontend/apps/styleguide)
+  done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- frontend/packages/ui frontend/apps/webv2)
 fi
 
 # An added paper/no-effect exception in an app or package needs an added or changed *.spec.* or *.test.* file in that

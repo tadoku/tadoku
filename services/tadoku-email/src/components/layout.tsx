@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import * as Email from 'react-email'
-import { border, color, font, fontWeight, space, text, width } from '../brand.ts'
+import { border, color, font, space, width } from '../brand.ts'
 import { Divider, Link, Text } from './content.tsx'
 
 export function EmailLayout({ preview, children }: { preview: string; children: ReactNode }) {
@@ -19,12 +19,16 @@ export function EmailLayout({ preview, children }: { preview: string; children: 
             color: color.ink,
           }}
         >
-          <Email.Text
+          {/* README.md#logo: the file, its tile and why it is a hosted PNG. */}
+          <Email.Img
             data-skip-in-text
-            style={{ fontFamily: font.display, fontWeight: fontWeight.bold, ...text.component, margin: `0 0 ${space[6]}` }}
-          >
-            Tadoku
-          </Email.Text>
+            src="https://tadoku.app/email/logo.png"
+            width="202"
+            height="46"
+            alt="Tadoku"
+            border="0"
+            style={{ display: 'block', margin: `0 0 ${space[6]}` }}
+          />
           {children}
           <Footer />
         </Email.Container>

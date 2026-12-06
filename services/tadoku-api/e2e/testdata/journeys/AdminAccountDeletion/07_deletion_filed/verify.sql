@@ -11,6 +11,7 @@ select
     where jobs.tenant = users.tenant) as jobs,
   (select json_agg(json_build_object(
       'actor_id', audit.user_id,
+      'subject_user_id', audit.target_user_id,
       'action', audit.action,
       'metadata', audit.metadata,
       'description', audit.description,

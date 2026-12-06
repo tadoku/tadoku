@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math/rand"
@@ -81,8 +82,9 @@ func runJourneyWithHandler(t *testing.T, s *suite, handler http.Handler, name st
 	runJourneyWithSetup(t, s, handler, name, nil, nil, steps)
 }
 
-// runJourneyWithSetup runs afterReset after the journey's reset. ids supplies the bytes of the journey's generated
-// UUIDs in creation order; nil uses a fixed seed.
+// runJourneyWithSetup runs afterReset after the journey's reset, and fails the journey when a fault afterReset
+// installs, such as a trigger or an unavailable Flipt fixture, outlives its cleanup. ids supplies the bytes of the
+// journey's generated UUIDs in creation order; nil uses a fixed seed.
 func runJourneyWithSetup(
 	t *testing.T,
 	s *suite,
@@ -96,7 +98,20 @@ func runJourneyWithSetup(
 	directory, names, tokens := prepareJourney(t, name, steps)
 
 	resetJourney(t, s, directory)
+	resets := databaseResets.Load()
+	t.Cleanup(func() {
+		if databaseResets.Load() != resets {
+			t.Errorf("a serial journey is reset once, before its first step; something reset the database again")
+		}
+	})
 	if afterReset != nil {
+		t.Cleanup(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := errors.Join(leftoverFaults(ctx)...); err != nil {
+				t.Errorf("remove a fault afterReset installs in its cleanup: %v", err)
+			}
+		})
 		afterReset(t)
 	}
 
@@ -187,7 +202,7 @@ func prepareJourney(t *testing.T, name string, steps []step) (string, []string, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := checkJourneyFiles(directory, steps, names); err != nil {
+	if err := checkJourneyFiles(directory, steps, names, *updateGoldens); err != nil {
 		t.Fatal(err)
 	}
 	tokens, err := loadCast(steps)
@@ -293,7 +308,9 @@ func (current step) dirName(position int) (string, error) {
 	return fmt.Sprintf("%02d_%s", position, name), nil
 }
 
-func checkJourneyFiles(directory string, steps []step, names []string) error {
+// checkJourneyFiles requires exactly the files a journey's steps name; with update, -update-goldens, a step may lack
+// the golden.http or verify.json the run records.
+func checkJourneyFiles(directory string, steps []step, names []string, update bool) error {
 	entries, err := os.ReadDir(directory)
 	if err != nil {
 		return err
@@ -324,7 +341,7 @@ func checkJourneyFiles(directory string, steps []step, names []string) error {
 		} else if steps[index].valkey != "" {
 			want = []string{"verify.json"}
 		}
-		if err := checkStepFiles(filepath.Join(directory, name), want); err != nil {
+		if err := checkStepFiles(filepath.Join(directory, name), want, update); err != nil {
 			return err
 		}
 	}
@@ -341,9 +358,11 @@ func runJobStep(t *testing.T, fixture journeyFixture, current step) {
 	}
 }
 
-func checkStepFiles(directory string, want []string) error {
+// checkStepFiles requires exactly want in a step directory; with update, a missing golden.http or verify.json, or the
+// missing directory of a step that has only those, is allowed, since the run records it.
+func checkStepFiles(directory string, want []string, update bool) error {
 	entries, err := os.ReadDir(directory)
-	if err != nil {
+	if err != nil && !(update && errors.Is(err, os.ErrNotExist)) {
 		return err
 	}
 
@@ -351,7 +370,10 @@ func checkStepFiles(directory string, want []string) error {
 	for _, entry := range entries {
 		got = append(got, entry.Name())
 	}
-	if !slices.Equal(got, want) {
+	recorded := func(name string) bool {
+		return update && (name == "golden.http" || name == "verify.json") && !slices.Contains(got, name)
+	}
+	if !slices.Equal(got, slices.DeleteFunc(slices.Clone(want), recorded)) {
 		return fmt.Errorf("step directory %s holds %v, want exactly %v", directory, got, want)
 	}
 	return nil
@@ -392,23 +414,15 @@ func resetJourney(t *testing.T, s *suite, directory string) {
 	serialtest.Require(t, "the shared database, Valkey and Flipt reset")
 
 	ctx := t.Context()
-	if err := s.db.Reset(
-		ctx,
-		filepath.Join(journeysDir, "setup.sql"),
-		filepath.Join(directory, "setup.sql"),
-		"testdata/accounts.sql",
-	); err != nil {
-		t.Fatal(err)
-	}
-	err := resetRelationships(
-		ctx,
-		s.db.Pool,
+	s.resetDatabase(t, ctx,
+		[]string{
+			filepath.Join(journeysDir, "setup.sql"),
+			filepath.Join(directory, "setup.sql"),
+			"testdata/accounts.sql",
+		},
 		filepath.Join(journeysDir, "relationships.json"),
 		filepath.Join(directory, "relationships.json"),
 	)
-	if err != nil {
-		t.Fatal(err)
-	}
 	if s.flipt != nil {
 		s.flipt.Reset()
 	}
@@ -526,141 +540,4 @@ func checkJSONGolden(t *testing.T, directory string, value []byte) {
 func wrapVerifyQuery(query string) string {
 	query = strings.TrimSuffix(strings.TrimSpace(query), ";")
 	return "select coalesce(json_agg(q), '[]'::json)::text from (" + query + ") as q"
-}
-
-func TestStepDirNames(t *testing.T) {
-	tests := []struct {
-		name  string
-		steps []step
-		want  []string
-	}{
-		{
-			name: "request then verify",
-			steps: []step{
-				{request: "create", as: admin, want: http.StatusCreated},
-				{verify: "stored"},
-			},
-			want: []string{"01_create", "02_stored"},
-		},
-		{name: "no steps"},
-		{name: "both kinds", steps: []step{{request: "a", verify: "b", as: admin, want: http.StatusOK}}},
-		{name: "neither kind", steps: []step{{as: admin, want: http.StatusOK}}},
-		{name: "request without cast member", steps: []step{{request: "a", want: http.StatusOK}}},
-		{name: "request without status", steps: []step{{request: "a", as: guest}}},
-		{name: "verify with others", steps: []step{{verify: "a", others: cast{guest: http.StatusOK}}}},
-		{name: "uppercase name", steps: []step{{request: "Create", as: admin, want: http.StatusCreated}}},
-		{
-			name:  "cache snapshot",
-			steps: []step{{valkey: "separate_keys"}},
-			want:  []string{"01_separate_keys"},
-		},
-		{
-			name:  "scoped worker",
-			steps: []step{{job: "run_branch_worker", forTenant: "e2e/alpha-0000000a"}},
-			want:  []string{"01_run_branch_worker"},
-		},
-		{name: "branch worker missing tenant", steps: []step{{job: "run_branch_worker"}}},
-		{
-			name:  "branch worker invalid tenant",
-			steps: []step{{job: "run_branch_worker", forTenant: "invalid"}},
-		},
-		{
-			name:  "branch worker canonical tenant",
-			steps: []step{{job: "run_branch_worker", forTenant: "tadoku/prod"}},
-		},
-		{
-			name:  "base worker tenant",
-			steps: []step{{job: "run_worker", forTenant: "e2e/alpha-0000000a"}},
-		},
-		{
-			name:  "request with worker tenant",
-			steps: []step{{request: "read", as: admin, want: http.StatusOK, forTenant: "e2e/alpha-0000000a"}},
-		},
-		{name: "cache snapshot with request", steps: []step{{valkey: "keys", request: "read"}}},
-		{name: "cache snapshot with actor", steps: []step{{valkey: "keys", as: admin}}},
-	}
-
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			got, err := stepDirNames(test.steps)
-			if test.want == nil {
-				if err == nil {
-					t.Fatalf("names=%v, want error", got)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !slices.Equal(got, test.want) {
-				t.Errorf("names=%v, want %v", got, test.want)
-			}
-		})
-	}
-}
-
-func TestCheckJourneyFiles(t *testing.T) {
-	steps := []step{
-		{request: "create", as: admin, want: http.StatusCreated},
-		{verify: "stored"},
-	}
-	names := []string{"01_create", "02_stored"}
-	write := func(t *testing.T, path string) {
-		t.Helper()
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	remove := func(t *testing.T, path string) {
-		t.Helper()
-		if err := os.RemoveAll(path); err != nil {
-			t.Fatal(err)
-		}
-	}
-	journey := func(t *testing.T) string {
-		directory := t.TempDir()
-		write(t, filepath.Join(directory, "setup.sql"))
-		write(t, filepath.Join(directory, "01_create", "request.http"))
-		write(t, filepath.Join(directory, "01_create", "golden.http"))
-		write(t, filepath.Join(directory, "02_stored", "verify.sql"))
-		write(t, filepath.Join(directory, "02_stored", "verify.json"))
-		return directory
-	}
-
-	t.Run("complete journey", func(t *testing.T) {
-		if err := checkJourneyFiles(journey(t), steps, names); err != nil {
-			t.Fatal(err)
-		}
-	})
-
-	corruptions := []struct {
-		name    string
-		corrupt func(t *testing.T, directory string)
-	}{
-		{name: "unknown file", corrupt: func(t *testing.T, directory string) { write(t, filepath.Join(directory, "notes.md")) }},
-		{name: "unknown directory", corrupt: func(t *testing.T, directory string) { write(t, filepath.Join(directory, "03_extra", "request.http")) }},
-		{name: "extra step file", corrupt: func(t *testing.T, directory string) { write(t, filepath.Join(directory, "01_create", "setup.sql")) }},
-		{name: "missing step file", corrupt: func(t *testing.T, directory string) { remove(t, filepath.Join(directory, "02_stored", "verify.json")) }},
-		{name: "missing step", corrupt: func(t *testing.T, directory string) { remove(t, filepath.Join(directory, "01_create")) }},
-	}
-	for _, test := range corruptions {
-		t.Run(test.name, func(t *testing.T) {
-			directory := journey(t)
-			test.corrupt(t, directory)
-			if err := checkJourneyFiles(directory, steps, names); err == nil {
-				t.Fatal("corrupt journey directory accepted")
-			}
-		})
-	}
-}
-
-func TestWrapVerifyQuery(t *testing.T) {
-	got := wrapVerifyQuery("select 1 as one;\n")
-	want := "select coalesce(json_agg(q), '[]'::json)::text from (select 1 as one) as q"
-	if got != want {
-		t.Errorf("query=%q, want %q", got, want)
-	}
 }

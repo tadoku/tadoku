@@ -61,9 +61,9 @@ func (a *Application) removeAccountData(ctx postgres.TxContext, userID uuid.UUID
 
 	err = a.audit.Record(ctx, audit.Event{
 		ActorID: userID,
+		Subject: &userID,
 		Action:  "complete_account_deletion",
 		Metadata: map[string]any{
-			"target_user_id":        userID.String(),
 			"deleted_logs":          removedLogs.DeletedLogs,
 			"kept_logs":             removedLogs.KeptLogs,
 			"deleted_registrations": removedRegistrations.DeletedRegistrations,

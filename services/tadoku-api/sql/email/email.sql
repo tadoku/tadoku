@@ -1,34 +1,44 @@
 -- name: Insert :exec
-insert into emails (id, template, recipient, subject, body, params, created_at)
-values ($1, $2, $3, $4, $5, $6, $7);
+insert into emails (id, template, recipient, params, created_at, recipient_user_id)
+values ($1, $2, $3, $4, $5, $6);
 
 -- name: Find :one
-select id, tenant, template, recipient, subject, body, params, created_at,
-  status, sent_at, provider_message_id, error
-from emails
-where id = $1;
+select e.id, e.tenant, e.template, e.recipient, e.params, e.created_at,
+  e.status, e.sent_at, e.provider_message_id, e.error, e.recipient_user_id,
+  c.subject, c.text, c.html
+from emails as e
+left join email_contents as c
+  on c.tenant = e.tenant
+  and c.email_id = e.id
+where e.id = $1;
 
 -- name: List :many
-select id, tenant, template, recipient, subject, body, params, created_at,
-  status, sent_at, provider_message_id, error
-from emails
-where (sqlc.arg('recipient')::text = '' or recipient = sqlc.arg('recipient')::text)
-  and (sqlc.arg('template')::text = '' or template = sqlc.arg('template')::text)
-  and (sqlc.arg('status')::text = '' or status = sqlc.arg('status')::text)
-  and (sqlc.narg('since')::timestamptz is null or created_at >= sqlc.narg('since')::timestamptz)
+select e.id, e.tenant, e.template, e.recipient, e.params, e.created_at,
+  e.status, e.sent_at, e.provider_message_id, e.error, e.recipient_user_id,
+  c.subject, c.text, c.html
+from emails as e
+left join email_contents as c
+  on c.tenant = e.tenant
+  and c.email_id = e.id
+where (sqlc.arg('recipient')::text = '' or e.recipient = sqlc.arg('recipient')::text)
+  and (sqlc.arg('template')::text = '' or e.template = sqlc.arg('template')::text)
+  and (sqlc.arg('status')::text = '' or e.status = sqlc.arg('status')::text)
+  and (sqlc.narg('since')::timestamptz is null or e.created_at >= sqlc.narg('since')::timestamptz)
   and (sqlc.narg('before_time')::timestamptz is null
-    or (created_at, id) < (sqlc.narg('before_time')::timestamptz, sqlc.arg('before_id')::uuid))
-order by created_at desc, id desc
+    or (e.created_at, e.id) < (sqlc.narg('before_time')::timestamptz, sqlc.arg('before_id')::uuid))
+order by e.created_at desc, e.id desc
 limit sqlc.arg('page_size')::integer;
+
+-- name: InsertContent :exec
+insert into email_contents (email_id, subject, text, html)
+values ($1, $2, $3, $4)
+on conflict (tenant, email_id) do nothing;
 
 -- name: Finish :exec
 update emails
 set status = $2, sent_at = $3, provider_message_id = $4, error = $5
 where id = $1
-  and (
-    status = 'pending'
-    or (status = 'failed' and $2 in ('sent', 'failed'))
-  );
+  and status in ('pending', 'failed');
 
 -- name: Retain :execrows
 delete from emails

@@ -1,9 +1,11 @@
 package identity
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
@@ -44,7 +46,7 @@ func parseAccountStatus(state string, deletedAt, deletionLockedAt pgtype.Timesta
 	return status, nil
 }
 
-func (r *Repository) register(ctx context.Context, result LoginResult, passwordHash string) error {
+func (r *Repository) register(ctx context.Context, result LoginResult, passwordHash string, device Device) error {
 	db, err := postgres.Executor(ctx, r.pool)
 	if err != nil {
 		return err
@@ -61,11 +63,37 @@ func (r *Repository) register(ctx context.Context, result LoginResult, passwordH
 		TokenHash:       hashToken(result.Cookie.Value),
 		AuthenticatedAt: postgres.Timestamptz(result.Session.AuthenticatedAt),
 		ExpiresAt:       postgres.Timestamptz(result.Session.ExpiresAt),
+
+		Method:              string(signInRegistration),
+		Browser:             device.browserColumn(),
+		BrowserMajorVersion: majorVersionColumn(device),
+		Os:                  device.osColumn(),
+		IpAddress:           device.ipColumn(),
+		UserAgent:           userAgentColumn(device),
 	})
 	if postgres.IsUniqueViolation(err) {
 		return ErrEmailTaken
 	}
 	return err
+}
+
+func (d Device) browserColumn() string { return cmp.Or(d.browser, "other") }
+
+func (d Device) osColumn() string { return cmp.Or(d.os, "other") }
+
+func majorVersionColumn(d Device) pgtype.Int4 {
+	return pgtype.Int4{Int32: d.browserMajor, Valid: d.browserMajor != 0}
+}
+
+func (d Device) ipColumn() *netip.Addr {
+	if !d.ip.IsValid() {
+		return nil
+	}
+	return &d.ip
+}
+
+func userAgentColumn(d Device) pgtype.Text {
+	return pgtype.Text{String: d.userAgent, Valid: d.userAgent != ""}
 }
 
 func (r *Repository) credentials(ctx context.Context, email Email) (credentials, error) {
@@ -100,6 +128,8 @@ func (r *Repository) createSession(
 	ctx context.Context,
 	session AuthenticatedSession,
 	tokenHash, passwordHash string,
+	method signInMethod,
+	device Device,
 ) error {
 	db, err := postgres.Executor(ctx, r.pool)
 	if err != nil {
@@ -111,6 +141,13 @@ func (r *Repository) createSession(
 		TokenHash:       tokenHash,
 		AuthenticatedAt: postgres.Timestamptz(session.AuthenticatedAt),
 		ExpiresAt:       postgres.Timestamptz(session.ExpiresAt),
+
+		Method:              string(method),
+		Browser:             device.browserColumn(),
+		BrowserMajorVersion: majorVersionColumn(device),
+		Os:                  device.osColumn(),
+		IpAddress:           device.ipColumn(),
+		UserAgent:           userAgentColumn(device),
 	})
 	if err != nil {
 		return err
@@ -210,4 +247,15 @@ func (r *Repository) deleteExpiredCredentials(ctx context.Context, now time.Time
 		BatchSize: limit,
 	})
 	return row.Sessions, row.RecoveryTokens, err
+}
+
+func (r *Repository) purgeSignIns(ctx context.Context, cutoff time.Time, limit int32) error {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
+		return err
+	}
+	return queries.New(db).PurgeSignIns(ctx, queries.PurgeSignInsParams{
+		Cutoff:    postgres.Timestamptz(cutoff),
+		BatchSize: limit,
+	})
 }

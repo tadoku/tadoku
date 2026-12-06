@@ -15,6 +15,12 @@ Read this when you add or change an operation's access rules, work with administ
   never put in the token.
 
 
+Admin reads of one user under `/profile/users/{id}` call `Roles.RequireAdmin`
+first and then return `404` only when the request tenant has no such user. A
+user whose deletion has completed is still found, so administrators can read
+what the deletion kept; `GET /profile/users/{id}` answers for them with `state`
+`deleted` instead of an account.
+
 ## Permission model
 
 Features define permissions as [Permission model](./permission-model.md)
@@ -117,14 +123,6 @@ the same rows. Only `tadoku-tenant` writes the registry. Operations that write
 shared data call `RequireProductionAdmin`, so an administrator acting through a
 test tenant receives `403`; row-level security also rejects `languages` writes
 from other tenants.
-
-## Error to HTTP status mapping
-
-`errorStatus` in `services/tadoku-api/transport/http/errors.go` maps
-`services/tadoku-api/internal/errx/` kinds and context errors (`504` for an
-exceeded deadline, `499` for a client cancel) to statuses;
-`services/tadoku-api/transport/http/authentication.go` writes the
-authentication failures (`400`, `401`, `421`, `503`).
 
 ## Seeding an administrator in development
 

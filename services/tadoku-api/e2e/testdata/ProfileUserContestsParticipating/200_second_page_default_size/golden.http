@@ -1,0 +1,6 @@
+>>> GET /profile/users/11111111-1111-4111-8111-111111111111/contests/participating?page=1
+HTTP/1.1 200 OK
+Content-Length: 322
+Content-Type: application/json; charset=UTF-8
+
+{"contests":[{"contest_end":"2026-01-09","contest_start":"2026-01-02","id":"f0000000-0000-4000-8000-000000000001","language_codes":["jpn"],"official":false,"private":false,"standing":{"is_tie":false,"rank":1,"score":0},"title":"Round 1"}],"counts":{"organizing":0,"participating":21},"next_page_token":"","total_size":21}

@@ -4,6 +4,8 @@ go_library(
     name = "jobqueue",
     srcs = [
         "domain.go",
+        "jobqueue_operator_repository.go",
+        "jobqueue_operator_service.go",
         "jobqueue_repository.go",
         "jobqueue_service.go",
     ],
@@ -27,6 +29,8 @@ go_test(
     name = "jobqueue_test",
     srcs = [
         "jobqueue_fixtures_repository_test.go",
+        "jobqueue_operator_repository_test.go",
+        "jobqueue_operator_service_test.go",
         "jobqueue_overrides_repository_test.go",
         "jobqueue_repository_test.go",
         "jobqueue_retention_repository_test.go",

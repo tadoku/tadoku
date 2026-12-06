@@ -359,6 +359,63 @@ func (e ImmersionScoringRuleSetDraftMode) Valid() bool {
 	}
 }
 
+// Defines values for ProfileActiveUserState.
+const (
+	Active ProfileActiveUserState = "active"
+)
+
+// Valid indicates whether the value is a known member of the ProfileActiveUserState enum.
+func (e ProfileActiveUserState) Valid() bool {
+	switch e {
+	case Active:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileAuditEventAction.
+const (
+	BanUser                ProfileAuditEventAction = "ban_user"
+	DetachLog              ProfileAuditEventAction = "detach_log"
+	ReadEmail              ProfileAuditEventAction = "read_email"
+	RequestAccountDeletion ProfileAuditEventAction = "request_account_deletion"
+	UnbanUser              ProfileAuditEventAction = "unban_user"
+)
+
+// Valid indicates whether the value is a known member of the ProfileAuditEventAction enum.
+func (e ProfileAuditEventAction) Valid() bool {
+	switch e {
+	case BanUser:
+		return true
+	case DetachLog:
+		return true
+	case ReadEmail:
+		return true
+	case RequestAccountDeletion:
+		return true
+	case UnbanUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileDeletedUserState.
+const (
+	Deleted ProfileDeletedUserState = "deleted"
+)
+
+// Valid indicates whether the value is a known member of the ProfileDeletedUserState enum.
+func (e ProfileDeletedUserState) Valid() bool {
+	switch e {
+	case Deleted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProfileErrorResponseError.
 const (
 	ProfileErrorResponseErrorAccountDeletionInProgress ProfileErrorResponseError = "account_deletion_in_progress"
@@ -377,6 +434,93 @@ func (e ProfileErrorResponseError) Valid() bool {
 	}
 }
 
+// Defines values for ProfileSignInBrowser.
+const (
+	ProfileSignInBrowserChrome          ProfileSignInBrowser = "chrome"
+	ProfileSignInBrowserEdge            ProfileSignInBrowser = "edge"
+	ProfileSignInBrowserFirefox         ProfileSignInBrowser = "firefox"
+	ProfileSignInBrowserOpera           ProfileSignInBrowser = "opera"
+	ProfileSignInBrowserOther           ProfileSignInBrowser = "other"
+	ProfileSignInBrowserSafari          ProfileSignInBrowser = "safari"
+	ProfileSignInBrowserSamsungInternet ProfileSignInBrowser = "samsung_internet"
+)
+
+// Valid indicates whether the value is a known member of the ProfileSignInBrowser enum.
+func (e ProfileSignInBrowser) Valid() bool {
+	switch e {
+	case ProfileSignInBrowserChrome:
+		return true
+	case ProfileSignInBrowserEdge:
+		return true
+	case ProfileSignInBrowserFirefox:
+		return true
+	case ProfileSignInBrowserOpera:
+		return true
+	case ProfileSignInBrowserOther:
+		return true
+	case ProfileSignInBrowserSafari:
+		return true
+	case ProfileSignInBrowserSamsungInternet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileSignInMethod.
+const (
+	Password     ProfileSignInMethod = "password"
+	RecoveryLink ProfileSignInMethod = "recovery_link"
+	Registration ProfileSignInMethod = "registration"
+)
+
+// Valid indicates whether the value is a known member of the ProfileSignInMethod enum.
+func (e ProfileSignInMethod) Valid() bool {
+	switch e {
+	case Password:
+		return true
+	case RecoveryLink:
+		return true
+	case Registration:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileSignInOs.
+const (
+	ProfileSignInOsAndroid  ProfileSignInOs = "android"
+	ProfileSignInOsChromeos ProfileSignInOs = "chromeos"
+	ProfileSignInOsIos      ProfileSignInOs = "ios"
+	ProfileSignInOsLinux    ProfileSignInOs = "linux"
+	ProfileSignInOsMacos    ProfileSignInOs = "macos"
+	ProfileSignInOsOther    ProfileSignInOs = "other"
+	ProfileSignInOsWindows  ProfileSignInOs = "windows"
+)
+
+// Valid indicates whether the value is a known member of the ProfileSignInOs enum.
+func (e ProfileSignInOs) Valid() bool {
+	switch e {
+	case ProfileSignInOsAndroid:
+		return true
+	case ProfileSignInOsChromeos:
+		return true
+	case ProfileSignInOsIos:
+		return true
+	case ProfileSignInOsLinux:
+		return true
+	case ProfileSignInOsMacos:
+		return true
+	case ProfileSignInOsOther:
+		return true
+	case ProfileSignInOsWindows:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImmersionLogExportParamsFormat.
 const (
 	Csv  ImmersionLogExportParamsFormat = "csv"
@@ -389,6 +533,27 @@ func (e ImmersionLogExportParamsFormat) Valid() bool {
 	case Csv:
 		return true
 	case Json:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileUserAuditEventsListParamsCategory.
+const (
+	All      ProfileUserAuditEventsListParamsCategory = "all"
+	Bans     ProfileUserAuditEventsListParamsCategory = "bans"
+	Deletion ProfileUserAuditEventsListParamsCategory = "deletion"
+)
+
+// Valid indicates whether the value is a known member of the ProfileUserAuditEventsListParamsCategory enum.
+func (e ProfileUserAuditEventsListParamsCategory) Valid() bool {
+	switch e {
+	case All:
+		return true
+	case Bans:
+		return true
+	case Deletion:
 		return true
 	default:
 		return false
@@ -634,18 +799,24 @@ type EmailList struct {
 
 // EmailMessage defines model for EmailMessage.
 type EmailMessage struct {
-	Body              string                       `json:"body"`
-	CreatedAt         time.Time                    `json:"created_at"`
-	Error             nullable.Nullable[string]    `json:"error"`
+	// Body The rendered plain-text part. Absent until the email is rendered.
+	Body      *string                   `json:"body,omitempty"`
+	CreatedAt time.Time                 `json:"created_at"`
+	Error     nullable.Nullable[string] `json:"error"`
+
+	// Html The rendered HTML part. Absent until the email is rendered, and for content stored by the retired plain-text fallback.
+	Html              *string                      `json:"html,omitempty"`
 	Id                openapi_types.UUID           `json:"id"`
 	Params            map[string]string            `json:"params"`
 	ProviderMessageId nullable.Nullable[string]    `json:"provider_message_id"`
 	Recipient         openapi_types.Email          `json:"recipient"`
 	SentAt            nullable.Nullable[time.Time] `json:"sent_at"`
 	Status            EmailStatus                  `json:"status"`
-	Subject           string                       `json:"subject"`
-	Template          string                       `json:"template"`
-	Tenant            string                       `json:"tenant"`
+
+	// Subject The rendered subject. Absent until the email is rendered.
+	Subject  *string `json:"subject,omitempty"`
+	Template string  `json:"template"`
+	Tenant   string  `json:"tenant"`
 }
 
 // EmailStatus defines model for EmailStatus.
@@ -1390,6 +1561,85 @@ type ProfileAccountDeletionRequest struct {
 	Reason string `json:"reason"`
 }
 
+// ProfileActiveUser defines model for ProfileActiveUser.
+type ProfileActiveUser struct {
+	CreatedAt   string                 `json:"created_at"`
+	DisplayName string                 `json:"display_name"`
+	Email       string                 `json:"email"`
+	Id          string                 `json:"id"`
+	Role        *string                `json:"role,omitempty"`
+	State       ProfileActiveUserState `json:"state"`
+}
+
+// ProfileActiveUserState defines model for ProfileActiveUser.State.
+type ProfileActiveUserState string
+
+// ProfileAuditEvent defines model for ProfileAuditEvent.
+type ProfileAuditEvent struct {
+	Action     ProfileAuditEventAction `json:"action"`
+	Actor      ProfileAuditEventUser   `json:"actor"`
+	Id         openapi_types.UUID      `json:"id"`
+	OccurredAt time.Time               `json:"occurred_at"`
+
+	// Reason The reason recorded with the action; null when none was given.
+	Reason nullable.Nullable[string] `json:"reason"`
+
+	// Subject The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
+	Subject nullable.Nullable[ProfileAuditEventSubject] `json:"subject"`
+}
+
+// ProfileAuditEventAction defines model for ProfileAuditEvent.Action.
+type ProfileAuditEventAction string
+
+// ProfileAuditEventSubject The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
+type ProfileAuditEventSubject struct {
+	// DisplayName null once the user's deletion has completed.
+	DisplayName nullable.Nullable[string] `json:"display_name"`
+	Id          openapi_types.UUID        `json:"id"`
+}
+
+// ProfileAuditEventCounts defines model for ProfileAuditEventCounts.
+type ProfileAuditEventCounts struct {
+	All      int `json:"all"`
+	Bans     int `json:"bans"`
+	Deletion int `json:"deletion"`
+}
+
+// ProfileAuditEventList defines model for ProfileAuditEventList.
+type ProfileAuditEventList struct {
+	Counts ProfileAuditEventCounts `json:"counts"`
+	Events []ProfileAuditEvent     `json:"events"`
+
+	// NextPageToken is empty if there's no next page
+	//
+	// Example: 1
+	NextPageToken string `json:"next_page_token"`
+
+	// TotalSize Number of events in the selected category.
+	TotalSize int `json:"total_size"`
+}
+
+// ProfileAuditEventUser defines model for ProfileAuditEventUser.
+type ProfileAuditEventUser struct {
+	// DisplayName null once the user's deletion has completed.
+	DisplayName nullable.Nullable[string] `json:"display_name"`
+	Id          openapi_types.UUID        `json:"id"`
+}
+
+// ProfileDeletedUser A user whose deletion has completed. The deletion removes their email address and role.
+type ProfileDeletedUser struct {
+	// DeletedAt When the deletion completed, in UTC.
+	DeletedAt string `json:"deleted_at"`
+
+	// DisplayName The deleted-user label that replaced the user's name.
+	DisplayName string                  `json:"display_name"`
+	Id          string                  `json:"id"`
+	State       ProfileDeletedUserState `json:"state"`
+}
+
+// ProfileDeletedUserState defines model for ProfileDeletedUser.State.
+type ProfileDeletedUserState string
+
 // ProfileErrorResponse defines model for ProfileErrorResponse.
 type ProfileErrorResponse struct {
 	Error ProfileErrorResponseError `json:"error"`
@@ -1397,6 +1647,58 @@ type ProfileErrorResponse struct {
 
 // ProfileErrorResponseError defines model for ProfileErrorResponse.Error.
 type ProfileErrorResponseError string
+
+// ProfileSignIn defines model for ProfileSignIn.
+type ProfileSignIn struct {
+	// Browser The browser family read from the User-Agent; other when none matched.
+	Browser ProfileSignInBrowser `json:"browser"`
+
+	// BrowserMajorVersion null when the User-Agent gave no major version.
+	BrowserMajorVersion nullable.Nullable[int] `json:"browser_major_version"`
+
+	// IpAddress The client IP address, IPv4 or IPv6; null when none could be parsed.
+	IpAddress nullable.Nullable[string] `json:"ip_address"`
+	Method    ProfileSignInMethod       `json:"method"`
+
+	// Os The operating system family read from the User-Agent; other when none matched.
+	Os         ProfileSignInOs `json:"os"`
+	SignedInAt time.Time       `json:"signed_in_at"`
+
+	// UserAgent The User-Agent header, cut to 512 bytes; null when the request had none.
+	UserAgent nullable.Nullable[string] `json:"user_agent"`
+}
+
+// ProfileSignInBrowser The browser family read from the User-Agent; other when none matched.
+type ProfileSignInBrowser string
+
+// ProfileSignInMethod defines model for ProfileSignIn.Method.
+type ProfileSignInMethod string
+
+// ProfileSignInOs The operating system family read from the User-Agent; other when none matched.
+type ProfileSignInOs string
+
+// ProfileSignInList defines model for ProfileSignInList.
+type ProfileSignInList struct {
+	// NextPageToken is empty if there's no next page
+	//
+	// Example: 1
+	NextPageToken string          `json:"next_page_token"`
+	SignIns       []ProfileSignIn `json:"sign_ins"`
+
+	// TotalSize Number of the user's sign-ins in the last 90 days.
+	TotalSize int `json:"total_size"`
+}
+
+// ProfileUser defines model for ProfileUser.
+type ProfileUser struct {
+	union json.RawMessage
+}
+
+// ProfileUserContestCounts defines model for ProfileUserContestCounts.
+type ProfileUserContestCounts struct {
+	Organizing    int `json:"organizing"`
+	Participating int `json:"participating"`
+}
 
 // ProfileUserList defines model for ProfileUserList.
 type ProfileUserList struct {
@@ -1411,6 +1713,56 @@ type ProfileUserListEntry struct {
 	Email       string  `json:"email"`
 	Id          string  `json:"id"`
 	Role        *string `json:"role,omitempty"`
+}
+
+// ProfileUserOrganizedContest defines model for ProfileUserOrganizedContest.
+type ProfileUserOrganizedContest struct {
+	ContestEnd      openapi_types.Date `json:"contest_end"`
+	ContestStart    openapi_types.Date `json:"contest_start"`
+	Id              openapi_types.UUID `json:"id"`
+	Official        bool               `json:"official"`
+	Private         bool               `json:"private"`
+	RegisteredCount int                `json:"registered_count"`
+	Title           string             `json:"title"`
+}
+
+// ProfileUserOrganizedContests defines model for ProfileUserOrganizedContests.
+type ProfileUserOrganizedContests struct {
+	Contests      []ProfileUserOrganizedContest `json:"contests"`
+	Counts        ProfileUserContestCounts      `json:"counts"`
+	NextPageToken string                        `json:"next_page_token"`
+	TotalSize     int                           `json:"total_size"`
+}
+
+// ProfileUserParticipatingContest defines model for ProfileUserParticipatingContest.
+type ProfileUserParticipatingContest struct {
+	ContestEnd   openapi_types.Date `json:"contest_end"`
+	ContestStart openapi_types.Date `json:"contest_start"`
+	Id           openapi_types.UUID `json:"id"`
+
+	// LanguageCodes The languages the user registered with.
+	LanguageCodes []string `json:"language_codes"`
+	Official      bool     `json:"official"`
+	Private       bool     `json:"private"`
+
+	// Standing The user's place on the contest leaderboard, or null when it has none.
+	Standing nullable.Nullable[ProfileUserContestStanding] `json:"standing"`
+	Title    string                                        `json:"title"`
+}
+
+// ProfileUserContestStanding The user's place on the contest leaderboard, or null when it has none.
+type ProfileUserContestStanding struct {
+	IsTie bool    `json:"is_tie"`
+	Rank  int     `json:"rank"`
+	Score float32 `json:"score"`
+}
+
+// ProfileUserParticipatingContests defines model for ProfileUserParticipatingContests.
+type ProfileUserParticipatingContests struct {
+	Contests      []ProfileUserParticipatingContest `json:"contests"`
+	Counts        ProfileUserContestCounts          `json:"counts"`
+	NextPageToken string                            `json:"next_page_token"`
+	TotalSize     int                               `json:"total_size"`
 }
 
 // ImmersionLogActivityFilter defines model for ImmersionLogActivityFilter.
@@ -1643,6 +1995,48 @@ type ProfileUsersListParams struct {
 	Query *string `form:"query,omitempty" json:"query,omitempty"`
 }
 
+// ProfileUserAuditEventsListParams defines parameters for ProfileUserAuditEventsList.
+type ProfileUserAuditEventsListParams struct {
+	// Category all (the default), bans for ban_user and unban_user, or deletion for request_account_deletion
+	Category *ProfileUserAuditEventsListParamsCategory `form:"category,omitempty" json:"category,omitempty"`
+
+	// Page Zero-based page number.
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize 20 when 0 or absent, at most 100.
+	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
+}
+
+// ProfileUserAuditEventsListParamsCategory defines parameters for ProfileUserAuditEventsList.
+type ProfileUserAuditEventsListParamsCategory string
+
+// ProfileUserContestsOrganizingParams defines parameters for ProfileUserContestsOrganizing.
+type ProfileUserContestsOrganizingParams struct {
+	// PageSize Contests per page. 0 or absent means 20, and larger values are capped at 100.
+	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// Page Zero-based page number.
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+}
+
+// ProfileUserContestsParticipatingParams defines parameters for ProfileUserContestsParticipating.
+type ProfileUserContestsParticipatingParams struct {
+	// PageSize Contests per page. 0 or absent means 20, and larger values are capped at 20.
+	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// Page Zero-based page number.
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+}
+
+// ProfileUserSignInsListParams defines parameters for ProfileUserSignInsList.
+type ProfileUserSignInsListParams struct {
+	// Page Zero-based page number.
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize 20 when 0 or absent, at most 100.
+	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
+}
+
 // AuthzRoleUpdateJSONRequestBody defines body for AuthzRoleUpdate for application/json ContentType.
 type AuthzRoleUpdateJSONRequestBody = AuthzRoleUpdateRequest
 
@@ -1776,6 +2170,107 @@ func (t IdentityProxySession) MarshalJSON() ([]byte, error) {
 }
 
 func (t *IdentityProxySession) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsProfileActiveUser returns the union data inside the ProfileUser as a ProfileActiveUser
+func (t ProfileUser) AsProfileActiveUser() (ProfileActiveUser, error) {
+	var body ProfileActiveUser
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProfileActiveUser overwrites any union data inside the ProfileUser as the provided ProfileActiveUser
+func (t *ProfileUser) FromProfileActiveUser(v ProfileActiveUser) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"state":"active"}`))
+	t.union = b
+	return err
+}
+
+// MergeProfileActiveUser performs a merge with any union data inside the ProfileUser, using the provided ProfileActiveUser
+func (t *ProfileUser) MergeProfileActiveUser(v ProfileActiveUser) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"state":"active"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsProfileDeletedUser returns the union data inside the ProfileUser as a ProfileDeletedUser
+func (t ProfileUser) AsProfileDeletedUser() (ProfileDeletedUser, error) {
+	var body ProfileDeletedUser
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProfileDeletedUser overwrites any union data inside the ProfileUser as the provided ProfileDeletedUser
+func (t *ProfileUser) FromProfileDeletedUser(v ProfileDeletedUser) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"state":"deleted"}`))
+	t.union = b
+	return err
+}
+
+// MergeProfileDeletedUser performs a merge with any union data inside the ProfileUser, using the provided ProfileDeletedUser
+func (t *ProfileUser) MergeProfileDeletedUser(v ProfileDeletedUser) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"state":"deleted"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ProfileUser) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"state"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ProfileUser) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "active":
+		return t.AsProfileActiveUser()
+	case "deleted":
+		return t.AsProfileDeletedUser()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ProfileUser) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ProfileUser) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -2043,6 +2538,18 @@ type ServerInterface interface {
 	// ProfileAccountDeletionCreate Request the deletion of a user's account (admin only)
 	// (POST /profile/users/{id}/account-deletion)
 	ProfileAccountDeletionCreate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ProfileUserAuditEventsList Lists the audit events by and on one user (admin only)
+	// (GET /profile/users/{id}/audit-events)
+	ProfileUserAuditEventsList(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserAuditEventsListParams)
+	// ProfileUserContestsOrganizing Lists the contests a user organizes (admin only)
+	// (GET /profile/users/{id}/contests/organizing)
+	ProfileUserContestsOrganizing(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserContestsOrganizingParams)
+	// ProfileUserContestsParticipating Lists the contests a user is registered for (admin only)
+	// (GET /profile/users/{id}/contests/participating)
+	ProfileUserContestsParticipating(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserContestsParticipatingParams)
+	// ProfileUserSignInsList Lists a user's sign-ins of the last 90 days (admin only)
+	// (GET /profile/users/{id}/sign-ins)
+	ProfileUserSignInsList(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserSignInsListParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -4986,6 +5493,239 @@ func (siw *ServerInterfaceWrapper) ProfileAccountDeletionCreate(w http.ResponseW
 	handler.ServeHTTP(w, r)
 }
 
+// ProfileUserAuditEventsList operation middleware
+func (siw *ServerInterfaceWrapper) ProfileUserAuditEventsList(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProfileUserAuditEventsListParams
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileUserAuditEventsList(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProfileUserContestsOrganizing operation middleware
+func (siw *ServerInterfaceWrapper) ProfileUserContestsOrganizing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProfileUserContestsOrganizingParams
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileUserContestsOrganizing(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProfileUserContestsParticipating operation middleware
+func (siw *ServerInterfaceWrapper) ProfileUserContestsParticipating(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProfileUserContestsParticipatingParams
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileUserContestsParticipating(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProfileUserSignInsList operation middleware
+func (siw *ServerInterfaceWrapper) ProfileUserSignInsList(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProfileUserSignInsListParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileUserSignInsList(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -5181,7 +5921,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/immersion/languages/{code}", wrapper.ImmersionLanguageUpdate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users", wrapper.ProfileUsersList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}", wrapper.ProfileUserFindByID)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/sign-ins", wrapper.ProfileUserSignInsList)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/audit-events", wrapper.ProfileUserAuditEventsList)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/profile/users/{id}/account-deletion", wrapper.ProfileAccountDeletionCreate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/contests/participating", wrapper.ProfileUserContestsParticipating)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/contests/organizing", wrapper.ProfileUserContestsOrganizing)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/registration", wrapper.IdentityRegistrationCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/login", wrapper.IdentityLoginCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/logout", wrapper.IdentityLogout)
@@ -9477,7 +10221,15 @@ type ProfileUserFindByIDResponseObject interface {
 	VisitProfileUserFindByIDResponse(w http.ResponseWriter) error
 }
 
-type ProfileUserFindByID200JSONResponse ProfileUserListEntry
+type ProfileUserFindByID200JSONResponse ProfileUser
+
+func (t ProfileUserFindByID200JSONResponse) MarshalJSON() ([]byte, error) {
+	return ProfileUser(t).MarshalJSON()
+}
+
+func (t *ProfileUserFindByID200JSONResponse) UnmarshalJSON(b []byte) error {
+	return (*ProfileUser)(t).UnmarshalJSON(b)
+}
 
 func (response ProfileUserFindByID200JSONResponse) VisitProfileUserFindByIDResponse(w http.ResponseWriter) error {
 
@@ -9590,6 +10342,258 @@ type ProfileAccountDeletionCreate503Response struct {
 }
 
 func (response ProfileAccountDeletionCreate503Response) VisitProfileAccountDeletionCreateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
+type ProfileUserAuditEventsListRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params ProfileUserAuditEventsListParams
+}
+
+type ProfileUserAuditEventsListResponseObject interface {
+	VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error
+}
+
+type ProfileUserAuditEventsList200JSONResponse ProfileAuditEventList
+
+func (response ProfileUserAuditEventsList200JSONResponse) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileUserAuditEventsList400Response struct {
+}
+
+func (response ProfileUserAuditEventsList400Response) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ProfileUserAuditEventsList401Response struct {
+}
+
+func (response ProfileUserAuditEventsList401Response) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileUserAuditEventsList403Response struct {
+}
+
+func (response ProfileUserAuditEventsList403Response) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileUserAuditEventsList404Response struct {
+}
+
+func (response ProfileUserAuditEventsList404Response) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ProfileUserAuditEventsList503Response struct {
+}
+
+func (response ProfileUserAuditEventsList503Response) VisitProfileUserAuditEventsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
+type ProfileUserContestsOrganizingRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params ProfileUserContestsOrganizingParams
+}
+
+type ProfileUserContestsOrganizingResponseObject interface {
+	VisitProfileUserContestsOrganizingResponse(w http.ResponseWriter) error
+}
+
+type ProfileUserContestsOrganizing200JSONResponse ProfileUserOrganizedContests
+
+func (response ProfileUserContestsOrganizing200JSONResponse) VisitProfileUserContestsOrganizingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileUserContestsOrganizing400Response struct {
+}
+
+func (response ProfileUserContestsOrganizing400Response) VisitProfileUserContestsOrganizingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ProfileUserContestsOrganizing401Response struct {
+}
+
+func (response ProfileUserContestsOrganizing401Response) VisitProfileUserContestsOrganizingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileUserContestsOrganizing403Response struct {
+}
+
+func (response ProfileUserContestsOrganizing403Response) VisitProfileUserContestsOrganizingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileUserContestsOrganizing404Response struct {
+}
+
+func (response ProfileUserContestsOrganizing404Response) VisitProfileUserContestsOrganizingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ProfileUserContestsOrganizing503Response struct {
+}
+
+func (response ProfileUserContestsOrganizing503Response) VisitProfileUserContestsOrganizingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
+type ProfileUserContestsParticipatingRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params ProfileUserContestsParticipatingParams
+}
+
+type ProfileUserContestsParticipatingResponseObject interface {
+	VisitProfileUserContestsParticipatingResponse(w http.ResponseWriter) error
+}
+
+type ProfileUserContestsParticipating200JSONResponse ProfileUserParticipatingContests
+
+func (response ProfileUserContestsParticipating200JSONResponse) VisitProfileUserContestsParticipatingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileUserContestsParticipating400Response struct {
+}
+
+func (response ProfileUserContestsParticipating400Response) VisitProfileUserContestsParticipatingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ProfileUserContestsParticipating401Response struct {
+}
+
+func (response ProfileUserContestsParticipating401Response) VisitProfileUserContestsParticipatingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileUserContestsParticipating403Response struct {
+}
+
+func (response ProfileUserContestsParticipating403Response) VisitProfileUserContestsParticipatingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileUserContestsParticipating404Response struct {
+}
+
+func (response ProfileUserContestsParticipating404Response) VisitProfileUserContestsParticipatingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ProfileUserContestsParticipating503Response struct {
+}
+
+func (response ProfileUserContestsParticipating503Response) VisitProfileUserContestsParticipatingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
+type ProfileUserSignInsListRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params ProfileUserSignInsListParams
+}
+
+type ProfileUserSignInsListResponseObject interface {
+	VisitProfileUserSignInsListResponse(w http.ResponseWriter) error
+}
+
+type ProfileUserSignInsList200JSONResponse ProfileSignInList
+
+func (response ProfileUserSignInsList200JSONResponse) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileUserSignInsList400Response struct {
+}
+
+func (response ProfileUserSignInsList400Response) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ProfileUserSignInsList401Response struct {
+}
+
+func (response ProfileUserSignInsList401Response) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileUserSignInsList403Response struct {
+}
+
+func (response ProfileUserSignInsList403Response) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileUserSignInsList404Response struct {
+}
+
+func (response ProfileUserSignInsList404Response) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ProfileUserSignInsList503Response struct {
+}
+
+func (response ProfileUserSignInsList503Response) VisitProfileUserSignInsListResponse(w http.ResponseWriter) error {
 	w.WriteHeader(503)
 	return nil
 }
@@ -9857,6 +10861,18 @@ type StrictServerInterface interface {
 	// ProfileAccountDeletionCreate Request the deletion of a user's account (admin only)
 	// (POST /profile/users/{id}/account-deletion)
 	ProfileAccountDeletionCreate(ctx context.Context, request ProfileAccountDeletionCreateRequestObject) (ProfileAccountDeletionCreateResponseObject, error)
+	// ProfileUserAuditEventsList Lists the audit events by and on one user (admin only)
+	// (GET /profile/users/{id}/audit-events)
+	ProfileUserAuditEventsList(ctx context.Context, request ProfileUserAuditEventsListRequestObject) (ProfileUserAuditEventsListResponseObject, error)
+	// ProfileUserContestsOrganizing Lists the contests a user organizes (admin only)
+	// (GET /profile/users/{id}/contests/organizing)
+	ProfileUserContestsOrganizing(ctx context.Context, request ProfileUserContestsOrganizingRequestObject) (ProfileUserContestsOrganizingResponseObject, error)
+	// ProfileUserContestsParticipating Lists the contests a user is registered for (admin only)
+	// (GET /profile/users/{id}/contests/participating)
+	ProfileUserContestsParticipating(ctx context.Context, request ProfileUserContestsParticipatingRequestObject) (ProfileUserContestsParticipatingResponseObject, error)
+	// ProfileUserSignInsList Lists a user's sign-ins of the last 90 days (admin only)
+	// (GET /profile/users/{id}/sign-ins)
+	ProfileUserSignInsList(ctx context.Context, request ProfileUserSignInsListRequestObject) (ProfileUserSignInsListResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -12338,6 +13354,114 @@ func (sh *strictHandler) ProfileAccountDeletionCreate(w http.ResponseWriter, r *
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ProfileAccountDeletionCreateResponseObject); ok {
 		if err := validResponse.VisitProfileAccountDeletionCreateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileUserAuditEventsList operation middleware
+func (sh *strictHandler) ProfileUserAuditEventsList(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserAuditEventsListParams) {
+	var request ProfileUserAuditEventsListRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileUserAuditEventsList(ctx, request.(ProfileUserAuditEventsListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileUserAuditEventsList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileUserAuditEventsListResponseObject); ok {
+		if err := validResponse.VisitProfileUserAuditEventsListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileUserContestsOrganizing operation middleware
+func (sh *strictHandler) ProfileUserContestsOrganizing(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserContestsOrganizingParams) {
+	var request ProfileUserContestsOrganizingRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileUserContestsOrganizing(ctx, request.(ProfileUserContestsOrganizingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileUserContestsOrganizing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileUserContestsOrganizingResponseObject); ok {
+		if err := validResponse.VisitProfileUserContestsOrganizingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileUserContestsParticipating operation middleware
+func (sh *strictHandler) ProfileUserContestsParticipating(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserContestsParticipatingParams) {
+	var request ProfileUserContestsParticipatingRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileUserContestsParticipating(ctx, request.(ProfileUserContestsParticipatingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileUserContestsParticipating")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileUserContestsParticipatingResponseObject); ok {
+		if err := validResponse.VisitProfileUserContestsParticipatingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileUserSignInsList operation middleware
+func (sh *strictHandler) ProfileUserSignInsList(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserSignInsListParams) {
+	var request ProfileUserSignInsListRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileUserSignInsList(ctx, request.(ProfileUserSignInsListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileUserSignInsList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileUserSignInsListResponseObject); ok {
+		if err := validResponse.VisitProfileUserSignInsListResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

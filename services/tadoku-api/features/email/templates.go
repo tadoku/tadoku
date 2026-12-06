@@ -1,94 +1,57 @@
 package email
 
 import (
-	"bytes"
 	"net/url"
 	"strings"
-	"text/template"
 	"time"
 
-	"github.com/tadoku/tadoku/services/tadoku-api/domain/deleteduser"
 	domainmail "github.com/tadoku/tadoku/services/tadoku-api/domain/mail"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
-type emailTemplate struct {
-	params  []string
-	subject string
-	body    *template.Template
+var templateParams = map[domainmail.Template][]string{
+	domainmail.AccountRecovery:     {"recovery_url"},
+	domainmail.AccountEmailChanged: {"new_email", "changed_at"},
+	domainmail.AccountDeleted:      {"deleted_at"},
 }
 
-var templates = map[domainmail.Template]emailTemplate{
-	domainmail.AccountRecovery: {
-		params:  []string{"recovery_url"},
-		subject: "Recover your Tadoku account",
-		body: template.Must(template.New("recovery").Parse(
-			"Recover your Tadoku account using this link:\n\n{{.recovery_url}}\n\n" +
-				"This link expires in one hour. If you did not request it, you can ignore this email.\n",
-		)),
-	},
-	domainmail.AccountEmailChanged: {
-		params:  []string{"new_email", "changed_at"},
-		subject: "Your Tadoku email address changed",
-		body: template.Must(template.New("changed").Parse(
-			"Your Tadoku email address changed to {{.new_email}} at {{.changed_at}}.\n\n" +
-				"If you did not make this change, recover your account or contact Tadoku support.\n",
-		)),
-	},
-	domainmail.AccountDeleted: {
-		params:  []string{"deleted_at"},
-		subject: "Your Tadoku account was deleted",
-		body: template.Must(template.New("deleted").Parse(
-			"Your Tadoku account was deleted at {{.deleted_at}}.\n\n" +
-				"Your sign-in, your logs outside finished contests and your registrations in running contests " +
-				"were removed. Finished contests keep your scores as \"" + deleteduser.ParticipantName +
-				"\", and contests you organized continue under \"" + deleteduser.OrganizerName + "\".\n\n" +
-				"If you did not ask for this, contact Tadoku support.\n",
-		)),
-	},
-}
-
-func render(message domainmail.Message) (string, string, error) {
-	entry, ok := templates[message.Template]
+func validate(message domainmail.Message) error {
+	params, ok := templateParams[message.Template]
 	if !ok {
-		return "", "", errx.NewInvalidInputError("unknown email template")
+		return errx.NewInvalidInputError("unknown email template")
 	}
 	if !domainmail.ValidAddress(message.Recipient) {
-		return "", "", errx.NewInvalidInputError("invalid email recipient")
+		return errx.NewInvalidInputError("invalid email recipient")
 	}
-	for _, name := range entry.params {
+	for _, name := range params {
 		if strings.TrimSpace(message.Params[name]) == "" {
-			return "", "", errx.NewInvalidInputError("missing email parameter: " + name)
+			return errx.NewInvalidInputError("missing email parameter: " + name)
 		}
 		if len(message.Params[name]) > 4096 {
-			return "", "", errx.NewInvalidInputError("email parameter exceeds 4096 bytes: " + name)
+			return errx.NewInvalidInputError("email parameter exceeds 4096 bytes: " + name)
 		}
 	}
-	if len(message.Params) != len(entry.params) {
-		return "", "", errx.NewInvalidInputError("unexpected email parameters")
+	if len(message.Params) != len(params) {
+		return errx.NewInvalidInputError("unexpected email parameters")
 	}
 	switch message.Template {
 	case domainmail.AccountRecovery:
 		if !allowedRecoveryURL(message.Params["recovery_url"]) {
-			return "", "", errx.NewInvalidInputError("recovery_url must use an allowed Tadoku host")
+			return errx.NewInvalidInputError("recovery_url must use an allowed Tadoku host")
 		}
 	case domainmail.AccountEmailChanged:
 		if !domainmail.ValidAddress(message.Params["new_email"]) {
-			return "", "", errx.NewInvalidInputError("invalid new_email parameter")
+			return errx.NewInvalidInputError("invalid new_email parameter")
 		}
 		if _, err := time.Parse(time.RFC3339, message.Params["changed_at"]); err != nil {
-			return "", "", errx.NewInvalidInputError("changed_at must be an RFC3339 timestamp")
+			return errx.NewInvalidInputError("changed_at must be an RFC3339 timestamp")
 		}
 	case domainmail.AccountDeleted:
 		if _, err := time.Parse(time.RFC3339, message.Params["deleted_at"]); err != nil {
-			return "", "", errx.NewInvalidInputError("deleted_at must be an RFC3339 timestamp")
+			return errx.NewInvalidInputError("deleted_at must be an RFC3339 timestamp")
 		}
 	}
-	var body bytes.Buffer
-	if err := entry.body.Execute(&body, message.Params); err != nil {
-		return "", "", err
-	}
-	return entry.subject, body.String(), nil
+	return nil
 }
 
 func allowedRecoveryURL(value string) bool {

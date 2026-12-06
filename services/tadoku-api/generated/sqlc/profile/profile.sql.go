@@ -11,6 +11,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const findDeletedUser = `-- name: FindDeletedUser :one
+select display_name, deleted_at
+from users
+where id = $1
+  and deleted_at is not null
+`
+
+type FindDeletedUserRow struct {
+	DisplayName string
+	DeletedAt   pgtype.Timestamp
+}
+
+func (q *Queries) FindDeletedUser(ctx context.Context, id pgtype.UUID) (FindDeletedUserRow, error) {
+	row := q.db.QueryRow(ctx, findDeletedUser, id)
+	var i FindDeletedUserRow
+	err := row.Scan(&i.DisplayName, &i.DeletedAt)
+	return i, err
+}
+
 const findUserDisplayNames = `-- name: FindUserDisplayNames :many
 select id, display_name from users where id = any($1::uuid[])
 `
@@ -30,6 +49,67 @@ func (q *Queries) FindUserDisplayNames(ctx context.Context, ids []pgtype.UUID) (
 	for rows.Next() {
 		var i FindUserDisplayNamesRow
 		if err := rows.Scan(&i.ID, &i.DisplayName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDeletions = `-- name: ListDeletions :many
+select users.id, users.deletion_locked_at, users.deleted_at,
+  jobs.id as job_id, jobs.state as job_state, jobs.attempts as job_attempts,
+  jobs.last_error as job_last_error, jobs.replay_of_id as job_replay_of_id
+from users
+left join jobs
+  on jobs.tenant = users.tenant
+  and jobs.task_type = $1::text
+  and jobs.payload->>'user_id' = users.id::text
+where users.deletion_locked_at is not null
+  and ($2::uuid is null
+    or users.id = $2::uuid)
+  and (users.deleted_at is null or $2::uuid is not null)
+order by users.deletion_locked_at, users.id, jobs.id
+`
+
+type ListDeletionsParams struct {
+	TaskType  string
+	AccountID pgtype.UUID
+}
+
+type ListDeletionsRow struct {
+	ID               pgtype.UUID
+	DeletionLockedAt pgtype.Timestamp
+	DeletedAt        pgtype.Timestamp
+	JobID            pgtype.Int8
+	JobState         pgtype.Text
+	JobAttempts      pgtype.Int4
+	JobLastError     pgtype.Text
+	JobReplayOfID    pgtype.Int8
+}
+
+func (q *Queries) ListDeletions(ctx context.Context, arg ListDeletionsParams) ([]ListDeletionsRow, error) {
+	rows, err := q.db.Query(ctx, listDeletions, arg.TaskType, arg.AccountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDeletionsRow{}
+	for rows.Next() {
+		var i ListDeletionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeletionLockedAt,
+			&i.DeletedAt,
+			&i.JobID,
+			&i.JobState,
+			&i.JobAttempts,
+			&i.JobLastError,
+			&i.JobReplayOfID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
@@ -92,8 +93,14 @@ type LoginResult struct {
 	Session AuthenticatedSession
 	Cookie  Cookie
 }
-type Registration struct{ Email, DisplayName, Password, IP string }
-type Login struct{ Email, Password, IP string }
+type Registration struct {
+	Email, DisplayName, Password, IP string
+	Device                           Device
+}
+type Login struct {
+	Email, Password, IP string
+	Device              Device
+}
 type Recovery struct{ Email, ReturnTo, IP string }
 type RecoveryResult struct{ Emails []mail.Message }
 type RecoveryLogin struct {
@@ -113,6 +120,26 @@ type ListAccounts struct {
 type AccountPage struct {
 	Accounts   []Account
 	NextCursor string
+}
+
+type ListSignIns struct {
+	UserID   uuid.UUID
+	PageSize int
+	Page     int
+}
+type SignInPage struct {
+	SignIns       []SignIn
+	TotalSize     int
+	NextPageToken string
+}
+type SignIn struct {
+	SignedInAt          time.Time
+	Method              string
+	Browser             string
+	BrowserMajorVersion *int32
+	OS                  string
+	IPAddress           *netip.Addr
+	UserAgent           *string
 }
 
 type CookieHeader string

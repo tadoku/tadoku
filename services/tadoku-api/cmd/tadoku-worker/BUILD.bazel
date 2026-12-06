@@ -7,6 +7,8 @@ go_library(
     srcs = [
         "email.go",
         "main.go",
+        "operations.go",
+        "usage.go",
     ],
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/cmd/tadoku-worker",
     visibility = ["//visibility:private"],
@@ -14,6 +16,7 @@ go_library(
         "//services/common/postgresconfig",
         "//services/tadoku-api/app/permissionmodel",
         "//services/tadoku-api/app/worker",
+        "//services/tadoku-api/domain/jobs",
         "//services/tadoku-api/features/audit",
         "//services/tadoku-api/features/authz",
         "//services/tadoku-api/features/contestevents",
@@ -23,11 +26,15 @@ go_library(
         "//services/tadoku-api/features/jobqueue",
         "//services/tadoku-api/features/logs",
         "//services/tadoku-api/features/profile",
+        "//services/tadoku-api/infra/emailrender",
         "//services/tadoku-api/infra/observability",
         "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/infra/smtp",
         "//services/tadoku-api/internal/permissions",
         "//services/tadoku-api/internal/tenant",
+        "//services/tadoku-api/internal/tenant/alltenants",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_kelseyhightower_envconfig//:envconfig",
         "@com_github_prometheus_client_golang//prometheus",
         "@com_github_prometheus_client_golang//prometheus/collectors",
@@ -45,6 +52,7 @@ go_test(
     name = "tadoku-worker_test",
     srcs = [
         "main_test.go",
+        "operations_test.go",
         "replay_test.go",
     ],
     embed = [":tadoku-worker_lib"],
@@ -60,6 +68,7 @@ go_test(
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/tenant",
         "//services/tadoku-api/internal/testpostgres",
+        "@com_github_google_uuid//:uuid",
     ],
 )
 

@@ -58,8 +58,9 @@ func (s *Service) UpdateProfile(
 			return ProfileResult{}, err
 		}
 		messages = []mail.Message{{
-			Template:  mail.AccountEmailChanged,
-			Recipient: account.Email.recipient(),
+			Template:        mail.AccountEmailChanged,
+			Recipient:       account.Email.recipient(),
+			RecipientUserID: &account.ID,
 			Params: map[string]string{
 				"new_email":  email.value,
 				"changed_at": timex.Now(ctx).Format(time.RFC3339),

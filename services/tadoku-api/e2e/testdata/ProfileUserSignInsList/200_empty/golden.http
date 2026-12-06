@@ -1,0 +1,6 @@
+>>> GET /profile/users/55555555-5555-4555-8555-555555555555/sign-ins
+HTTP/1.1 200 OK
+Content-Length: 52
+Content-Type: application/json; charset=UTF-8
+
+{"next_page_token":"","sign_ins":[],"total_size":0}

@@ -28,6 +28,7 @@ go_library(
         "pages.go",
         "posts.go",
         "profile.go",
+        "profile_contests.go",
         "scoring.go",
     ],
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/app/api",

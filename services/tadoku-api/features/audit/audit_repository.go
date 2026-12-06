@@ -1,9 +1,12 @@
 package audit
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
@@ -18,7 +21,15 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 }
 
 func (r *Repository) Create(ctx postgres.TxContext, event Event) error {
-	metadata, err := json.Marshal(event.Metadata)
+	stored := maps.Clone(event.Metadata)
+	if stored == nil {
+		stored = map[string]any{}
+	}
+	delete(stored, "target_user_id")
+	if event.Subject != nil {
+		stored["target_user_id"] = event.Subject.String()
+	}
+	metadata, err := json.Marshal(stored)
 	if err != nil {
 		return fmt.Errorf("marshal audit metadata: %w", err)
 	}
@@ -28,15 +39,85 @@ func (r *Repository) Create(ctx postgres.TxContext, event Event) error {
 		return err
 	}
 	err = queries.New(executor).CreateAudit(ctx, queries.CreateAuditParams{
-		ActorID:     postgres.UUID(event.ActorID),
-		Action:      event.Action,
-		Metadata:    metadata,
-		Description: event.Description,
-		RecordedAt:  postgres.Timestamp(event.recordedAt),
+		ActorID:      postgres.UUID(event.ActorID),
+		TargetUserID: postgres.NullableUUID(event.Subject),
+		Action:       event.Action,
+		Metadata:     metadata,
+		Description:  event.Description,
+		RecordedAt:   postgres.Timestamp(event.recordedAt),
 	})
 	if err != nil {
 		return fmt.Errorf("insert audit: %w", err)
 	}
 
 	return nil
+}
+
+func (r *Repository) ListUserEvents(ctx context.Context, parameters UserEventsParameters) (*UserEventList, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := queries.New(executor).ListUserAuditEvents(ctx, queries.ListUserAuditEventsParams{
+		UserID:    postgres.UUID(parameters.UserID),
+		Category:  string(parameters.Category),
+		StartFrom: pageOffset(parameters.PageSize, parameters.Page),
+		PageSize:  int32(parameters.PageSize),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list user audit events: %w", err)
+	}
+
+	result := &UserEventList{Events: make([]UserEvent, 0, len(rows))}
+	for _, row := range rows {
+		result.TotalSize = int(row.TotalSize)
+		result.Counts = CategoryCounts{
+			All:      int(row.AllCount),
+			Bans:     int(row.BansCount),
+			Deletion: int(row.DeletionCount),
+		}
+		if !row.ID.Valid {
+			continue
+		}
+
+		event := UserEvent{
+			ID:         uuid.UUID(row.ID.Bytes),
+			OccurredAt: row.CreatedAt.Time,
+			Action:     row.Action.String,
+			Actor:      User{ID: uuid.UUID(row.ActorID.Bytes), DisplayName: postgres.TextPointer(row.ActorDisplayName)},
+			Reason:     postgres.TextPointer(row.Reason),
+		}
+		if row.SubjectID.Valid {
+			event.Subject = &User{
+				ID:          uuid.UUID(row.SubjectID.Bytes),
+				DisplayName: postgres.TextPointer(row.SubjectDisplayName),
+			}
+		}
+		result.Events = append(result.Events, event)
+	}
+	result.NextPageToken = nextPageToken(parameters.PageSize, parameters.Page, result.TotalSize)
+	return result, nil
+}
+
+func (r *Repository) ListDeletionEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := queries.New(executor).ListDeletionEvents(ctx, postgres.UUID(targetUserID))
+	if err != nil {
+		return nil, fmt.Errorf("list audit events: %w", err)
+	}
+	events := make([]TargetEvent, len(rows))
+	for i, row := range rows {
+		events[i] = TargetEvent{
+			ActorID:     row.UserID.Bytes,
+			Action:      row.Action,
+			Metadata:    row.Metadata,
+			Description: postgres.TextPointer(row.Description),
+			CreatedAt:   row.CreatedAt.Time,
+		}
+	}
+	return events, nil
 }

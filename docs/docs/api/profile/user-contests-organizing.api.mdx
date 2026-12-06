@@ -1,0 +1,70 @@
+---
+id: user-contests-organizing
+title: "Lists the contests a user organizes (admin only)"
+description: "Pages the contests the user owns, including private ones, newest contest start first. The counts cover all of the user's contests, whatever the page. A deleted user's kept contests stay listed."
+sidebar_label: "Lists the contests a user organizes (admin only)"
+hide_title: true
+hide_table_of_contents: true
+api: eJzdVktv2zgQ/isEL5sAquV0uxfdgjRYBNt9YNtcNjCCsTiW2FAkS46cuob+ezGU5HfWKbCnvViWOI9vnh/XUmEsg/aknZWF/AsqjIJqFKWzhJH6lzZiEO7ZxkxoW5pWaVsJH/QSCIWzGDNh8RkjjWoiEgQSCx0iTcSnZK+1FEXplhgEGCPcYmP6p7hxl4nnGghZiE89VDgR10KhQUI1Sj+hpy3CSLASRkdCNZGZdB4DcDx3ShaSNW4GyT9DBVZ/07aSmSSooiweJKhGWznLZMSyDZpWsnhYy9K5J43XLdWyeJh1s0x6CNAgYYhJwEKDspBayUxqTp0HqmUmA35pdUAlCwotZjKWNTYgi7WklWeNSKEHsHChAWKIrVay67KNUY76MepvONr+0mJY7RlfgImYHVRvjFN4DEPqpsIFAfOIlkSDYKN4O80EWCUMhAqDWIJpMQoIKErwHpUAElfTKWfyCLu2hBWGI7A/iPMfDO7NHCKqhFLYtpljOONxxmajdzZiZIG30yk/9i3HtiwxxkVrxKYNZCZTq1hiefDe6DId5J8jK62Pvbr5ZyxpL5AH2XfwaC2mv+QIzFgqi1/pMdWO3BOmnvKBYZDuIQ8WzvjxEEiX2gP1feK2XXtkcV/2RNr21E8WUpImw9/ut5Ny0wPtdmLd6kIIwEXWhM3ZYNJ89B4y6RYLXWowksNIy2Obzce0MXbe0apkq+LBDqgeU/aOU6DVK4ZrE+WhZLeDans4d84gWD4dgZ483Mf+bzAU2+j2o3uN/FH852s4bDlUQzF7gW2jnuySw949TtQZL1F2Hcu8OzWW2i7BaCW4MzBSJmJb1gKiACvu3guqgYSOwjoSIO7v796nrSUsVkB62dMAf0rPFETydHXsqbXQUu0CI+uFfj4WWrgw10qhFRfJJTPAZS/97oRJJj+WW7jWJqO/nDI6+k2rRbQWlqANzA2m1DVItWM+qpCbPJFFIXO2HfO1Vl0+TlrudlkqYliOlNMGIwtZE/lY5DmBck/tBLzPweucaxksmNwHt9AGc9ntcNpH3nDjEtoy23amvf4NV+Ma70V4o/Urvnf1GDFGjpXj0Xbhkv7QEoPXN+C1zKTRJdqYWm0w8fvdJ5kdRFBpqtv5pHTNEMz4mBs3zxvQNv9wd3P7x8dbTjqnoc/01WQ6mabZdJEasDtuPujxyrK5HcBwexn6NYqLVG/hrFldygNqWm+p4n9xFxrKS/iVcm9Ap62VqrAeevAh9TdzWZF29Q657RNP7SKx+HrNzH0fTNfx557yuT2VjtzuL5D+bmb/63vKySifcHVwlUomZCEl315ej/bl28oZv3suZ/wSdFoIP5ati78HPr0UL/kcp9iudn2OWJgAZ10mawSFIXnvD67LEj3tqBxdjhj2ZnX9esszDEeb4yltjuEPWz8J52CJjOD4l+txUme97hdT123k+6MXNYYYN6FzCF3XfQfU6XbR
+sidebar_class_name: "get api-method"
+info_path: api/profile/profile-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Lists the contests a user organizes (admin only)"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/users/{id}/contests/organizing"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Pages the contests the user owns, including private ones, newest contest start first. The counts cover all of the user's contests, whatever the page. A deleted user's kept contests stay listed.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./user-contests-organizing.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./user-contests-organizing.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./user-contests-organizing.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

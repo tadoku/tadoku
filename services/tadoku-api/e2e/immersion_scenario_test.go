@@ -17,11 +17,6 @@ func resetAfter(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
-		if err := api.db.Reset(ctx); err != nil {
-			t.Error(err)
-		}
-		if err := resetRelationships(ctx, api.db.Pool); err != nil {
-			t.Error(err)
-		}
+		api.resetDatabase(t, ctx, nil)
 	})
 }

@@ -9,7 +9,11 @@ output-options:
     - AuthzRoleUpdate
     - ProfileUsersList
     - ProfileUserFindByID
+    - ProfileUserSignInsList
+    - ProfileUserAuditEventsList
     - ProfileAccountDeletionCreate
+    - ProfileUserContestsParticipating
+    - ProfileUserContestsOrganizing
     - ContentPageFindBySlug
     - ContentPageList
     - ContentPageNamespaceList

@@ -507,7 +507,9 @@
               }
             ]
           }
-        ]
+        ],
+        "tadoku/admin-imports": "error",
+        "tadoku/lazy-imports": "error"
       }
     },
     {

@@ -24,9 +24,33 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api/profile/user-sign-ins-list",
+          label: "Lists a user's sign-ins of the last 90 days (admin only)",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api/profile/user-audit-events-list",
+          label: "Lists the audit events by and on one user (admin only)",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api/profile/account-deletion-create",
           label: "Request the deletion of a user's account (admin only)",
           className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api/profile/user-contests-participating",
+          label: "Lists the contests a user is registered for (admin only)",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api/profile/user-contests-organizing",
+          label: "Lists the contests a user organizes (admin only)",
+          className: "api-method get",
         },
       ],
     },

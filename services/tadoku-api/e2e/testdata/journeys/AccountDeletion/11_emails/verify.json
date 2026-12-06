@@ -2,8 +2,10 @@
   {
     "template": "account.recovery",
     "recipient": "reader@example.test",
+    "recipient_user_id": null,
     "subject": "Recover your Tadoku account",
-    "body": "Earlier message",
+    "text": "Earlier message",
+    "html": null,
     "params": {
       "recovery_url": "https://account.tadoku.app/x"
     },
@@ -13,8 +15,10 @@
   {
     "template": "account.deleted",
     "recipient": "reader@example.test",
-    "subject": "Your Tadoku account was deleted",
-    "body": "Your Tadoku account was deleted at 2026-09-12T12:00:00Z.\n\nYour sign-in, your logs outside finished contests and your registrations in running contests were removed. Finished contests keep your scores as \"Deleted participant\", and contests you organized continue under \"Deleted organizer\".\n\nIf you did not ask for this, contact Tadoku support.\n",
+    "recipient_user_id": "11111111-1111-4111-8111-111111111111",
+    "subject": "Rendered account.deleted",
+    "text": "deleted_at: 2026-09-12T12:00:00Z",
+    "html": "<pre>deleted_at: 2026-09-12T12:00:00Z</pre>",
     "params": {
       "deleted_at": "2026-09-12T12:00:00Z"
     },

@@ -41,8 +41,7 @@ func TestAuthzRoleUpdate(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			impl := implementation{name: "tadoku-api", handler: api.handler}
 			if test.production != nil {
-				requireProductionBaseline(t, *test.production)
-				runScenarioCase(t, name, test.want, impl, alphaAsOther)
+				runBaselineCase(t, name, test.want, impl, *test.production, alphaAsOther)
 				return
 			}
 

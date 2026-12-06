@@ -3,6 +3,7 @@ package profile
 import (
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
@@ -36,6 +37,21 @@ type User struct {
 	Role        string
 }
 
+func (User) isFoundUser() {}
+
+type DeletedUser struct {
+	ID          uuid.UUID
+	DisplayName string
+	DeletedAt   time.Time
+}
+
+func (DeletedUser) isFoundUser() {}
+
+// FoundUser is a User, whose account exists, or a DeletedUser, whose deletion has completed.
+type FoundUser interface {
+	isFoundUser()
+}
+
 type UserList struct {
 	Users     []User
 	TotalSize int
@@ -49,4 +65,21 @@ type PublicProfile struct {
 type Avatar struct {
 	ContentType string
 	Image       []byte
+}
+
+// Deletion is an account whose deletion was filed, with one of its account.delete jobs; Job is nil when none
+// matches.
+type Deletion struct {
+	UserID   uuid.UUID
+	LockedAt time.Time
+	Deleted  *time.Time
+	Job      *DeletionJob
+}
+
+type DeletionJob struct {
+	ID        int64
+	State     string
+	Attempts  int32
+	LastError *string
+	ReplayOf  *int64
 }

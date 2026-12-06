@@ -226,6 +226,10 @@ jobs:
           test -x "$go_root/bin/go"
           printf '%s/bin\n' "$go_root" >> "$GITHUB_PATH"
 
+      - name: Require a tidy go.mod, direct dependencies in its first require block
+        run: |
+          go mod tidy -diff
+
       - name: Verify Tadoku API OpenAPI generation
         run: |
           ./scripts/generate-openapi.sh
@@ -331,7 +335,7 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_REPOSITORY_OWNER" --password-stdin
           bazel run --lockfile_mode=error --config=release //:push_images
 
       # Compare complete runs by total_wall_seconds: it includes queueing, setup, tests and publication.

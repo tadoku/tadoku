@@ -47,9 +47,9 @@ paths:
     get:
       summary: Finds one user by ID (admin only)
       description: >-
-        Returns the user in the same shape as an entry of the user list. A user who does not exist in the tenant,
-        or whose deletion has completed, is not found. A user locked for deletion is found until the deletion
-        completes, as in the list.
+        Returns an active user, with the fields of an entry of the user list, or a user whose deletion has
+        completed, with what the deletion keeps of them. `state` tells them apart. A user locked for deletion is
+        active until the deletion completes, as in the list. A user who does not exist in the tenant is not found.
       operationId: ProfileUserFindByID
       tags:
         - admin
@@ -68,7 +68,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProfileUserListEntry"
+                $ref: "#/components/schemas/ProfileUser"
         "400":
           description: the ID is not a UUID
         "401":
@@ -81,6 +81,125 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /users/{id}
       x-legacy-operation-id: userFindByID
+  "/profile/users/{id}/sign-ins":
+    get:
+      summary: Lists a user's sign-ins of the last 90 days (admin only)
+      description: >-
+        Returns the user's session-creating sign-ins, newest first: registrations, password logins and recovery
+        links. Sign-ins are kept for 90 days, and older ones are never listed or counted. A deleted user's sign-ins
+        stay listed until then. The total stays set on a page past the end. Times are UTC.
+      operationId: ProfileUserSignInsList
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page number.
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          required: false
+          description: 20 when 0 or absent, at most 100.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileSignInList"
+        "400":
+          description: invalid request, such as a negative page or page size or an ID that is not a UUID
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: user not found
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{id}/sign-ins
+      x-legacy-operation-id: userSignInsList
+  "/profile/users/{id}/audit-events":
+    get:
+      summary: Lists the audit events by and on one user (admin only)
+      description: >-
+        Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans,
+        account deletion requests, log detachments and the email reads of a signed-in administrator. Email reads
+        through an access token and completed account deletions are not listed. The counts cover every event of
+        the user in each category, whichever category is selected, and stay set on a page past the end. A deleted
+        user's events stay listed. Times are UTC.
+      operationId: ProfileUserAuditEventsList
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: category
+          in: query
+          required: false
+          description: >-
+            all (the default), bans for ban_user and unban_user, or deletion for request_account_deletion
+          schema:
+            type: string
+            enum:
+              - all
+              - bans
+              - deletion
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page number.
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          required: false
+          description: 20 when 0 or absent, at most 100.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileAuditEventList"
+        "400":
+          description: >-
+            invalid request, such as a negative page or page size, an unknown category or an ID that is not a
+            UUID
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: user not found
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{id}/audit-events
+      x-legacy-operation-id: userAuditEventsList
   "/profile/users/{id}/account-deletion":
     post:
       summary: Request the deletion of a user's account (admin only)
@@ -135,3 +254,107 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /users/{id}/account-deletion
       x-legacy-operation-id: accountDeletionCreate
+  "/profile/users/{id}/contests/participating":
+    get:
+      summary: Lists the contests a user is registered for (admin only)
+      description: >-
+        Pages the user's registrations in every year, including private and official contests, newest contest
+        start first. Each row carries the user's standing on the contest leaderboard, or null when the leaderboard
+        has none. A page holds at most 20 contests. The counts cover all of the user's contests, whatever the page.
+        A deleted user's kept registrations stay listed.
+      operationId: ProfileUserContestsParticipating
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: page_size
+          in: query
+          required: false
+          description: Contests per page. 0 or absent means 20, and larger values are capped at 20.
+          schema:
+            type: integer
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page number.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileUserParticipatingContests"
+        "400":
+          description: invalid request, such as an ID that is not a UUID or a negative page or page size
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: user not found
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{id}/contests/participating
+      x-legacy-operation-id: userContestsParticipating
+  "/profile/users/{id}/contests/organizing":
+    get:
+      summary: Lists the contests a user organizes (admin only)
+      description: >-
+        Pages the contests the user owns, including private ones, newest contest start first. The counts cover all
+        of the user's contests, whatever the page. A deleted user's kept contests stay listed.
+      operationId: ProfileUserContestsOrganizing
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: page_size
+          in: query
+          required: false
+          description: Contests per page. 0 or absent means 20, and larger values are capped at 100.
+          schema:
+            type: integer
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page number.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileUserOrganizedContests"
+        "400":
+          description: invalid request, such as an ID that is not a UUID or a negative page or page size
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: user not found
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{id}/contests/organizing
+      x-legacy-operation-id: userContestsOrganizing

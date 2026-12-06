@@ -26,15 +26,30 @@ jobs:
           tools/ci/check_dev_cli_version_test.sh
           tools/ci/check_dev_cli_version.sh
 
+      - name: Check repository-wide rules
+        run: |
+          tools/ci/check_repo_rules_test.py
+          tools/ci/check_repo_rules.py
+
       - name: Smoke-test the commands whose help replaced documentation
         run: node --test tools/ci/commands.test.mjs
+
+      - name: Set up Go
+        if: github.event_name == 'pull_request'
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
 
       - name: Reject long added Go lines, stray plan, notes or media files and stale TLA+ models
         if: github.event_name == 'pull_request'
         env:
           TLA_UNAFFECTED: ${{ contains(github.event.pull_request.labels.*.name, 'tla-unaffected') }}
+          REFORMAT: ${{ contains(github.event.pull_request.labels.*.name, 'reformat') }}
+          AUTH_BUNDLED: ${{ contains(github.event.pull_request.labels.*.name, 'auth-bundled') }}
+          LEGACY_FIX: ${{ contains(github.event.pull_request.labels.*.name, 'legacy-fix') }}
         run: |
           tools/ci/check_pr_diff_test.sh
+          tools/ci/check_pr_diff_edit_test.sh
           tools/check_test.sh
           tools/check_parity_test.py
           tools/ci/check_file_sizes_test.sh

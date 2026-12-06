@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/mail"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/emailrender"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
@@ -27,11 +28,14 @@ type Sender interface {
 type Service struct {
 	repository *Repository
 	sender     Sender
+	renderer   *emailrender.Renderer
 }
 
-// A nil sender holds every email. Supply a sender only in deployments that enable delivery.
-func NewService(repository *Repository, sender Sender) *Service {
-	return &Service{repository: repository, sender: sender}
+// A nil sender holds every email. Supply a sender only in deployments that enable delivery. A nil renderer fails
+// every send attempt of an email that has no content, so supply one wherever emails are sent. A render error is
+// retried like a send error.
+func NewService(repository *Repository, sender Sender, renderer *emailrender.Renderer) *Service {
+	return &Service{repository: repository, sender: sender, renderer: renderer}
 }
 
 // Write's caller persists every returned job in the same transaction.
@@ -40,8 +44,7 @@ func (s *Service) Write(ctx postgres.TxContext, message mail.Message) (WriteResu
 		return WriteResult{}, errx.NewUnavailableError("email tenant missing", nil)
 	}
 
-	subject, body, err := render(message)
-	if err != nil {
+	if err := validate(message); err != nil {
 		return WriteResult{}, err
 	}
 
@@ -49,12 +52,11 @@ func (s *Service) Write(ctx postgres.TxContext, message mail.Message) (WriteResu
 		ID:        uuidx.New(ctx),
 		Template:  message.Template,
 		Recipient: message.Recipient,
-		Subject:   subject,
-		Body:      body,
 		Params:    maps.Clone(message.Params),
 		Delivery:  Pending{},
 		CreatedAt: timex.Now(ctx),
 	}
+	row.RecipientUserID = message.RecipientUserID
 	if err := s.repository.insert(ctx, row); err != nil {
 		return WriteResult{}, err
 	}
@@ -144,24 +146,53 @@ func (s *Service) SendAttempt(ctx context.Context, id uuid.UUID, final bool) err
 	default:
 		return nil
 	}
+
+	if row.Content == nil {
+		if s.renderer == nil {
+			return s.fail(ctx, id, final, errx.NewUnavailableError("email renderer missing", nil))
+		}
+		subject, text, html, err := s.renderer.Render(ctx, string(row.Template), row.Params)
+		if err != nil {
+			return s.fail(ctx, id, final, err)
+		}
+		if err := s.repository.insertContent(ctx, id, Content{Subject: subject, Text: text, HTML: &html}); err != nil {
+			return err
+		}
+
+		row, err = s.Find(ctx, id)
+		if err != nil {
+			return err
+		}
+		if _, ok := row.Delivery.(Sent); ok {
+			return nil
+		}
+		if row.Content == nil {
+			return errx.NewInternalError("email content missing after it was stored")
+		}
+	}
+	content := row.Content
 	if s.holds(row.Tenant) {
 		return s.repository.finish(ctx, id, Held{})
 	}
 
-	messageID, err := s.sender.Send(ctx, id, row.Recipient, row.Subject, row.Body, nil)
+	messageID, err := s.sender.Send(ctx, id, row.Recipient, content.Subject, content.Text, content.HTML)
 	if err != nil {
-		if final {
-
-			finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
-			defer cancel()
-			return errors.Join(err, s.repository.finish(finishCtx, id, Failed{Error: err.Error()}))
-		}
-		return err
+		return s.fail(ctx, id, final, err)
 	}
 
 	finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
 	return s.repository.finish(finishCtx, id, Sent{At: timex.Now(ctx), ProviderMessageID: messageID})
+}
+
+func (s *Service) fail(ctx context.Context, id uuid.UUID, final bool, err error) error {
+	if !final {
+		return err
+	}
+
+	finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	defer cancel()
+	return errors.Join(err, s.repository.finish(finishCtx, id, Failed{Error: err.Error()}))
 }
 
 func (s *Service) Retain(ctx context.Context) error {

@@ -1,6 +1,10 @@
 package audit
 
 import (
+	"context"
+
+	"github.com/google/uuid"
+
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
@@ -16,4 +20,19 @@ func NewService(repository *Repository) *Service {
 func (s *Service) Record(ctx postgres.TxContext, event Event) error {
 	event.recordedAt = timex.Now(ctx)
 	return s.repository.Create(ctx, event)
+}
+
+// The caller authorizes the reader and checks that the user exists.
+func (s *Service) ListUserEvents(ctx context.Context, parameters UserEventsParameters) (*UserEventList, error) {
+	if err := parameters.Validate(); err != nil {
+		return nil, err
+	}
+
+	parameters.PageSize = normalizedPageSize(parameters.PageSize)
+	return s.repository.ListUserEvents(ctx, parameters)
+}
+
+// DeletionEvents lists the deletion request and completion events of targetUserID, oldest first.
+func (s *Service) DeletionEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
+	return s.repository.ListDeletionEvents(ctx, targetUserID)
 }

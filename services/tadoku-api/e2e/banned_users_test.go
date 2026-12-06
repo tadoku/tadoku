@@ -34,10 +34,12 @@ func TestBannedUsers(t *testing.T) {
 	for _, test := range tests {
 		name := APITestName("BannedUsers", test.want, test.description...)
 		t.Run(name, func(t *testing.T) {
+			impl := implementation{name: "tadoku-api", handler: api.handler}
 			if test.production != nil {
-				requireProductionBaseline(t, *test.production)
+				runBaselineCase(t, name, test.want, impl, *test.production, alphaAsOther)
+				return
 			}
-			runScenarioCase(t, name, test.want, implementation{name: "tadoku-api", handler: api.handler}, alphaAsOther)
+			runScenarioCase(t, name, test.want, impl, alphaAsOther)
 		})
 	}
 }

@@ -86,31 +86,32 @@ images:
   - name: tadoku-email-image
     newName: ghcr.io/tadoku/tadoku/tadoku-email
     newTag: latest
+    digest: sha256:e80f18b842c7d74de84c9b2bb28c9d73adda444dbd881be5e0715560d76ce721
   - name: tadoku-api-migrations-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api-migrations
     newTag: latest
-    digest: sha256:476c599760cd1aea8feb09833aa5de9da7cacc388a0b8746d67cf28ffaf4c3d7
+    digest: sha256:0d49d25d1448b472a9b4ce9e8921f1f1ca33218f94b259647be41d6378051cbc
   - name: tadoku-api-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api
     newTag: latest
-    digest: sha256:0d4dad42f854456c6ed93322bcf7c648fa74033d3e966634b76f2de0e968326b
+    digest: sha256:ed58e99ca847e535241d106a53b5e344a7f9f002d4ed3f33332634a256eb0f17
   - name: tadoku-worker-image
     newName: ghcr.io/tadoku/tadoku/tadoku-worker
     newTag: latest
-    digest: sha256:e019daf0b442d99d682b8e118d81a010d366670733a5e2e23f50634991a29fd6
+    digest: sha256:74e5e1fe17099876e746b4f7eb1d1e9a33891311ed015ae1ecaeed19991efb64
   - name: token-reflector-image
     newName: ghcr.io/tadoku/tadoku/token-reflector
     newTag: latest
-    digest: sha256:f8a5dac3c743d4f23c33dd573fa26966e9ea5096e3443dc96ae46543a7c15d9e
+    digest: sha256:b43f245d7ae2698e0e9c64db069db1005c9545a9b632f33f3f9af6bef558cad0
   - name: ghcr.io/tadoku/tadoku/frontend-webv2
     newTag: latest
     newName: ghcr.io/tadoku/tadoku/frontend-webv2
-    digest: sha256:91618cd2da0e011e401a7860573df123683c85367a4032cc32bcc781aef14eef
+    digest: sha256:5ac47142d56681e3c28d5ba81ed662737b95458e66cc30d4bd28bc038f2a281d
   - name: ghcr.io/tadoku/tadoku/frontend-webv3
     newName: ghcr.io/tadoku/tadoku/frontend-webv3
     newTag: latest
-    digest: sha256:2536dfa7ed8bdeb5ce523e286d1f551560d6b7ec67c75e751ebdc56ea536fdce
+    digest: sha256:48a5da4bd0f368b336bc2f2233c909c8b11a873e2e2c19059cdcf07397749d7a
   - name: ghcr.io/tadoku/tadoku/frontend-authv2
     newName: ghcr.io/tadoku/tadoku/frontend-authv2
     newTag: latest
-    digest: sha256:10274aa561060b380a3ee80762322ea5082dc268bcd602b1c16dc788be14ffee
+    digest: sha256:751898bae42a710ee37a0a1d26149bc3d1a1e850aabcff27ffba7a803fccab94

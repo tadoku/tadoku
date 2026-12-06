@@ -107,11 +107,6 @@ dev down --owner alice
   [Development base](../operations/development-base.md). Do not restart or
   delete shared databases as a troubleshooting shortcut.
 
-## Overrides
-
-Put local overrides in an ignored file and pass it with
-`dev <command> --config <path>`.
-
 ## Verify a change
 
 `tools/check` runs the checks for your changed paths. For browser verification

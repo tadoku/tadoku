@@ -6,7 +6,7 @@ sidebar_position: 1
 
 # Tadoku API
 
-Tadoku API (`services/tadoku-api/`) is the only backend. It serves every public
+Tadoku API (`services/tadoku-api/`) serves every public
 HTTP operation, which the gateway exposes under `/api/internal`.
 
 ## Public API domains
@@ -76,6 +76,8 @@ see [Contributing workflow](../develop/contributing.md#cms-managed-content).
   changing a SQL query or opening a transaction.
 - [Identity accounts and sessions](./identity.md): read before changing account
   or session behavior, recovery or settings.
+- [Sign-in recording](./sign-ins.md): read before changing how sessions are
+  created, what a sign-in records or how long sign-ins are kept.
 - [Retained email](./email.md): read before sending email from a business
   operation, inspecting retained email or configuring delivery.
 - [Account deletion](./account-deletion.md): read before filing, following or

@@ -73,6 +73,7 @@ go_test(
     ],
     deps = [
         "//services/common/postgresconfig",
+        "//services/tadoku-api/internal/serialtest",
         "//services/tadoku-api/internal/testpostgres",
         "//services/tadoku-api/internal/testvalkey",
         "@com_github_kelseyhightower_envconfig//:envconfig",

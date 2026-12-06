@@ -1,14 +1,125 @@
 -- name: CreateAudit :exec
 insert into moderation_audit_log (
   user_id,
+  target_user_id,
   action,
   metadata,
   description,
   created_at
 ) values (
   sqlc.arg(actor_id)::uuid,
+  sqlc.narg(target_user_id)::uuid,
   sqlc.arg(action),
   sqlc.arg(metadata)::jsonb,
   sqlc.arg(description)::text,
   sqlc.arg(recorded_at)::timestamp
 );
+
+-- name: ListUserAuditEvents :many
+with visible as (
+  select
+    moderation_audit_log.id,
+    moderation_audit_log.user_id,
+    moderation_audit_log.action,
+    moderation_audit_log.target_user_id as subject_id,
+    moderation_audit_log.description,
+    moderation_audit_log.created_at
+  from moderation_audit_log
+  where moderation_audit_log.target_user_id = sqlc.arg(user_id)::uuid
+    and moderation_audit_log.action in (
+      'ban_user',
+      'unban_user',
+      'request_account_deletion',
+      'detach_log',
+      'read_email'
+    )
+    and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
+
+  union all
+
+  select
+    moderation_audit_log.id,
+    moderation_audit_log.user_id,
+    moderation_audit_log.action,
+    moderation_audit_log.target_user_id as subject_id,
+    moderation_audit_log.description,
+    moderation_audit_log.created_at
+  from moderation_audit_log
+  where moderation_audit_log.user_id = sqlc.arg(user_id)::uuid
+    and moderation_audit_log.target_user_id is distinct from sqlc.arg(user_id)::uuid
+    and moderation_audit_log.action in (
+      'ban_user',
+      'unban_user',
+      'request_account_deletion',
+      'detach_log',
+      'read_email'
+    )
+    and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
+), selected as (
+  select
+    visible.id,
+    visible.user_id,
+    visible.action,
+    visible.subject_id,
+    visible.description,
+    visible.created_at
+  from visible
+  where
+    sqlc.arg(category)::text = 'all'
+    or (sqlc.arg(category)::text = 'bans' and visible.action in ('ban_user', 'unban_user'))
+    or (sqlc.arg(category)::text = 'deletion' and visible.action = 'request_account_deletion')
+), page as (
+  select
+    selected.id,
+    selected.user_id as actor_id,
+    (
+      case
+        when actors.deleted_at is null then actors.display_name
+      end
+    )::text as actor_display_name,
+    selected.action,
+    selected.subject_id,
+    (
+      case
+        when subjects.deleted_at is null then subjects.display_name
+      end
+    )::text as subject_display_name,
+    nullif(selected.description, '')::text as reason,
+    selected.created_at
+  from selected
+  left join users as actors on actors.id = selected.user_id
+  left join users as subjects on subjects.id = selected.subject_id
+  order by selected.created_at desc, selected.id desc
+  limit sqlc.arg('page_size')
+  offset sqlc.arg('start_from')
+), total as (
+  select
+    (select count(*) from selected) as total_size,
+    count(*) as all_count,
+    count(*) filter (where visible.action in ('ban_user', 'unban_user')) as bans_count,
+    count(*) filter (where visible.action = 'request_account_deletion') as deletion_count
+  from visible
+)
+select
+  page.id,
+  page.actor_id,
+  page.actor_display_name,
+  page.action,
+  page.subject_id,
+  page.subject_display_name,
+  page.reason,
+  page.created_at,
+  total.total_size,
+  total.all_count,
+  total.bans_count,
+  total.deletion_count
+from total
+left join page on true
+order by page.created_at desc, page.id desc;
+
+-- name: ListDeletionEvents :many
+select user_id, action, metadata, description, created_at
+from moderation_audit_log
+where action in ('request_account_deletion', 'complete_account_deletion')
+  and target_user_id = sqlc.arg('target_user_id')::uuid
+order by created_at, id;

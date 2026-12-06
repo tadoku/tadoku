@@ -24,14 +24,6 @@ database, see [Migration branches](../develop/development-data.md#migration-bran
 
 ## Images and Image Updater
 
-- The repository's existing CI publishes the GHCR runtime and migration images.
-  Do not add another build or push pipeline.
-- The development Image Updater writes immutable digests back to
-  `k8s/dev/base/kustomization.yaml`. The `image-list` annotation of the homelab
-  repository's `tadoku-dev` Argo CD Application
-  (clusters/talos/dev/root/tadoku-dev.yaml) owns the tag selections. Change
-  them there; Image Updater reverts a selection edited only in the
-  Kustomization.
 - Hook migration images need Image Updater's `force-update`, because successful
   Jobs are removed from the live resource list.
 
@@ -58,7 +50,8 @@ restarted with `WORKER_EMAIL_ENABLED=false`.
 route. Its NetworkPolicy admits only base and dev-cli branch worker Pods from
 `tdk-dev-tadoku-api`, on port 8080, to every Pod in the namespace. Image Updater
 does not track its `latest` image yet, so a new publication reaches the base
-only when its Pod restarts.
+only when its Pod restarts. Base and branch workers render through this Service
+with `WORKER_EMAIL_RENDERER_URL`.
 
 ## Automatic migrations
 
@@ -80,9 +73,6 @@ Full Argo CD syncs apply the resources in the order of their
 roles, Secret bootstrap, provider keys and rotation.
 
 ## Activation and bootstrap
-
-Provisioning creates fresh development credentials and auth identities; it
-imports no production data or credentials.
 
 1. Obtain approval for provisioning.
 2. Inventory the canonical hosts and confirm there are no competing Ingresses
@@ -120,7 +110,6 @@ After activation, run the live acceptance gates listed under
 - Database or namespace deletion is never an implicit setup or cleanup step.
   Inspect the exact resources and obtain explicit approval for any destructive
   operation. Never run namespace-wide deletion.
-- Preserve the shared SQL fixtures in `scripts/dev/seed/`.
 - Any future rebuild of the environment needs its own data-disposition
   decision. A previous deletion approval is not permission to erase later data.
 

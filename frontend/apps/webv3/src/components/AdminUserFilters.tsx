@@ -12,8 +12,8 @@ const route = getRouteApi('/admin/users')
 export function UserTabFilters<F extends string>({ label, filters, current }: {
   /** Names the filters, such as "Contest filters". */
   label: string
-  /** In order; the first is the default, which its link leaves out of the address. */
-  filters: readonly { id: F; label: string; count: number }[]
+  /** In order; the first is the default, which its link leaves out of the address. A count is left out until it's read. */
+  filters: readonly { id: F; label: string; count?: number }[]
   current: F
 }) {
   const { q, page } = route.useSearch()
@@ -27,13 +27,13 @@ export function UserTabFilters<F extends string>({ label, filters, current }: {
       classNames={{
         list: 'gap-2 shadow-none',
         link: cn(
-          'min-h-chip-target rounded-pill border border-rule px-3 text-sm font-regular max-sm:px-3',
+          'min-h-chip-target max-sm:min-h-target rounded-pill border border-rule px-3 text-sm font-regular max-sm:px-3',
           'aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-paper aria-[current=page]:shadow-none',
         ),
       }}
       links={filters.map(filter => ({
         id: filter.id,
-        label: `${filter.label} · ${filter.count}`,
+        label: filter.count === undefined ? filter.label : `${filter.label} · ${filter.count}`,
         href: `${pathname}${stringifySearch({
           ...(q ? { q } : {}),
           ...(page ? { page } : {}),

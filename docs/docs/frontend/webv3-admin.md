@@ -76,48 +76,20 @@ the record; only the dialog's committing button is filled red. Below `lg` the li
 its own page and its header links back to the list. Keep the list's search and
 page in the address of every record link.
 
-Admin code stays out of member pages' scripts. Admin modules are imported only
-from admin routes and other admin modules, and every admin route with a loader
-sets `codeSplitGroupings: [['loader', 'component']]`: TanStack Router keeps loaders
+Every admin route with a loader sets
+`codeSplitGroupings: [['loader', 'component']]`: TanStack Router keeps loaders
 in the entry script by default, which would carry the admin queries to every
-page. The CMS editor's CodeMirror and Prettier load only when an editor opens.
+page.
 
 ## Pages
 
 - **Dashboard** (`/admin`): the account count, the latest official round's
   participants, languages and score, and the top five of that round and of the
   current year. Each card shows its own failure state.
-- **Users** (`/admin/users`): a list and detail page. The list holds every
-  account, 20 to a page, searchable by name or email through `?q=`, with
-  administrators' and banned accounts tagged. A user's page keeps their name,
-  email and role above a tab bar of Profile (`/admin/users/<id>`), Contests
-  (`…/contests`), Logs (`…/logs`), Sign-ins (`…/sign-ins`) and Audit log
-  (`…/audit`), each a child route that marks itself current from the path. Tab
-  links keep the list's `?q=` and `?page=` and drop the open tab's own
-  `?filter=` and `?tabPage=`. A tab with filters shows them as pills under the
-  tab bar through `UserTabFilters` in
-  `frontend/apps/webv3/src/components/AdminUserFilters.tsx`, each labelled with
-  its count. A tab's route spreads `userTabSearch` from
-  `frontend/apps/webv3/src/lib/admin-user-tabs.ts`, which parses
-  `?filter=`, whose first filter is the default, and `?tabPage=`, falls back to
-  the defaults on unknown values and leaves defaults out of the address.
-  Contests, Sign-ins and Audit log show a placeholder. Profile shows
-  display name, email, creation day, role and ID. Logs lists the user's logs,
-  newest first, 20 to a page through `?tabPage=`, with each one's UTC date,
-  activity, description as plain text, language and amount; deleted logs stay
-  in place, muted and tagged Deleted. When the tab is narrower than the `panel`
-  container, as beside both the list and the inspector or on a phone, each log
-  stacks as two lines. While it loads, three placeholder rows show; a failed
-  read shows an inline error with Try again, and a page past the end links back
-  to the first. The inspector stays beside
-  every tab. Its Access row shows Active, Banned or
-  Administrator, with Ban… or Unban…, which opens a dialog that asks for a
-  reason the audit log keeps. Its foot's Delete account… opens a dialog that
-  files the deletion once the administrator retypes the account's email address
-  and gives a reason, as
-  [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
-  describes. Administrators get neither action. `frontend/apps/webv3/src/lib/admin-users.ts`
-  owns the reads and writes.
+- **Users** (`/admin/users`): a list and detail page of every account, with
+  each user's Profile, Contests, Logs, Sign-ins and Audit log tabs and the ban
+  and deletion actions. [Webv3 admin users](webv3-admin-users.md) describes
+  them and their checks.
 - **Languages** (`/admin/languages`): a list and detail page of the languages
   learners can log. The list holds every language with its code, searched by
   name or code in the browser as the search changes, which the address keeps
@@ -223,20 +195,8 @@ function without a session and as Dev Reader, admin pages closing after the
 session switches to Dev Reader, the bare section addresses opening the default
 namespace, and the frame for Dev Admin: the
 dashboard, the absence of the site navigation and footer, the full-width
-content column and the header menu at phone width. `frontend/apps/webv3/e2e/admin-users.spec.ts`
-covers listing, search and paging, the rail the users pages keep without
-changing the stored choice, opening a user with the list's search and page kept,
-an unknown user, the administrator's own account, a ban and its lifting on a
-newly registered account, whose pages show the suspended screen in between, the
-deletion form refusing another address and then filing that account's deletion,
-and the list and a user as separate pages on a phone. `frontend/apps/webv3/e2e/admin-user-tabs.spec.ts`
-covers a user's tabs: each at its own address under the same header and
-inspector, the current tab after a reload and the browser's Back, tab links
-keeping the list's search and page without the open tab's filter and page,
-and the tab bar at phone width; and the Logs tab's rows with a deleted log as a
-table and stacked, a page across a reload, a page past the end, and its
-loading rows and failed read. The ban journey in `admin-users.spec.ts` checks
-the Logs tab's empty state on its new account. `frontend/apps/webv3/e2e/admin-languages.spec.ts`
+content column and the header menu at phone width. [Webv3 admin users](webv3-admin-users.md#checks) lists the Users pages' checks.
+`frontend/apps/webv3/e2e/admin-languages.spec.ts`
 covers searching, a language at its own address and the browser's Back, the
 ISO 639-3 picker, field validation, the refusal of adding and renaming in a
 branch tenant with what was typed kept, and the list and a language as separate

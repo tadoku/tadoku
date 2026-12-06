@@ -255,6 +255,12 @@ func (p CreateContestParameters) validate(ownerUserID uuid.UUID, ownerUserDispla
 	if utf8.RuneCountInString(p.Title) > 255 {
 		return errx.NewInvalidInputError("invalid contest Title: must be at most 255 characters")
 	}
+	if !storableText(p.Title) {
+		return errx.NewInvalidInputError("invalid contest Title: must be valid UTF-8 without a NUL character")
+	}
+	if p.Description != nil && !storableText(*p.Description) {
+		return errx.NewInvalidInputError("invalid contest Description: must be valid UTF-8 without a NUL character")
+	}
 	if len(p.ActivityTypeIDAllowList) == 0 {
 		return errx.NewInvalidInputError("invalid contest ActivityTypeIDAllowList: must not be empty")
 	}
@@ -285,6 +291,11 @@ func (p CreateContestParameters) validate(ownerUserID uuid.UUID, ownerUserDispla
 }
 
 const contestCreationYearlyLimit = 12
+
+// storableText reports whether PostgreSQL text can hold s, which excludes NUL and invalid UTF-8.
+func storableText(s string) bool {
+	return utf8.ValidString(s) && strings.IndexByte(s, 0) < 0
+}
 
 func checkContestCreationYearlyLimit(createdThisYear int64) error {
 	if createdThisYear >= contestCreationYearlyLimit {
@@ -437,4 +448,64 @@ func hydrateActivitiesInOrder(ids []int32) ([]Activity, error) {
 		result = append(result, activities[id-1])
 	}
 	return result, nil
+}
+
+const (
+	userContestsDefaultPageSize       = 20
+	userContestsMaxPageSize           = 100
+	userParticipatingContestsPageSize = 20
+)
+
+// UserContestsParameters pages one user's contests. A PageSize of 0 means 20, and the service caps larger sizes.
+type UserContestsParameters struct {
+	UserID   uuid.UUID
+	PageSize int
+	Page     int
+}
+
+func (p UserContestsParameters) offset() int32 {
+	return pageOffset(p.PageSize, p.Page)
+}
+
+func (p UserContestsParameters) normalize(maximum int) (UserContestsParameters, error) {
+	if err := validatePage(p.PageSize, p.Page); err != nil {
+		return UserContestsParameters{}, err
+	}
+	if p.PageSize == 0 {
+		p.PageSize = userContestsDefaultPageSize
+	}
+	p.PageSize = min(p.PageSize, maximum)
+	return p, nil
+}
+
+type UserContestCounts struct {
+	Participating int
+	Organizing    int
+}
+
+type UserContestPage[T any] struct {
+	Contests      []T
+	Counts        UserContestCounts
+	TotalSize     int
+	NextPageToken string
+}
+
+type ParticipatingContest struct {
+	ID            uuid.UUID
+	Title         string
+	Official      bool
+	Private       bool
+	ContestStart  time.Time
+	ContestEnd    time.Time
+	LanguageCodes []string
+}
+
+type OrganizedContest struct {
+	ID              uuid.UUID
+	Title           string
+	Official        bool
+	Private         bool
+	ContestStart    time.Time
+	ContestEnd      time.Time
+	RegisteredCount int
 }

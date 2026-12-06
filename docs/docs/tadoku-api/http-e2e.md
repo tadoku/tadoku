@@ -12,13 +12,9 @@ The general test principles are in [Testing](./testing.md).
 
 ## HTTP E2E suite
 
-- Application routers and worker journeys use the restricted `AppPool`.
-  Fixture reset and verification SQL use the owner `Pool`; an owner-pool
-  application router would bypass the policies the suite must exercise.
-- `reset` runs `services/tadoku-api/internal/testpostgres/cleanup.sql`. Do not
-  discover tables automatically or use `cascade` there.
-- Cases load their starting data from their own SQL and relationship files;
-  fixtures are not generated in Go.
+- Cases load their starting data from their own SQL and relationship files,
+  never from Go helpers or constants.
+- `reset` runs `services/tadoku-api/internal/testpostgres/cleanup.sql`.
 - Lifecycle tests stay focused on startup and shutdown; keep endpoint
   assertions out of them.
 - Do not insert test tenants in the shared development base or production
@@ -68,22 +64,16 @@ change.
 
 ### Time in tests
 
-- `TestMain` fixes `jwt.TimeFunc` at the signed fixtures' verification
-  instant. Only a test whose tokens are signed at another time writes it, and
-  it restores the fixture instant in cleanup.
+- Only a test whose tokens are signed at another time than the fixtures calls
+  `withJWTTime`.
 - A test outside the golden and journey runners that needs fixed business time
   attaches a `timex.Clock` to its requests' contexts with `timex.WithClock`, or
   wraps them in `timex.TheWorld` (`atFixtureInstant` for the fixture instant).
   Before a `TheWorld` scope returns, release and await every in-flight request
   to a private router, on failure paths too; `theWorld` checks only the shared
   routers.
-
-Latency-padding checks with `testing/synctest` test timer policy only: keep the
-real router, restricted role, admission store and transactional writes, and
-keep the real-clock minimum-delay and cost-12 password checks. Create and close
-bubble clients and pools inside the bubble, use synchronous Valkey
-(`DisableAutoPipelining`), close the local JWKS server before measuring timers,
-and never reuse HTTP keep-alive connections across bubbles.
+- Keep a real-clock minimum-delay check and cost-12 password checks beside each
+  `testing/synctest` latency check.
 
 ### Signing a new fixture token
 

@@ -32,6 +32,8 @@ spec:
           value: redis://valkey.tdk-dev-data:6379
         - name: WORKER_EMAIL_ENABLED
           value: "false"
+        - name: WORKER_EMAIL_RENDERER_URL
+          value: http://tadoku-email.tdk-dev-tadoku-email
       ports:
         - name: http
           containerPort: 8000

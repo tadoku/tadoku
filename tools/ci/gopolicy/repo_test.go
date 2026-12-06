@@ -24,6 +24,13 @@ func TestAnalyzeRepo(t *testing.T) {
 			want: []string{"transaction-owner"},
 		},
 		{
+			name: "feature opens a read-only transaction",
+			path: "services/tadoku-api/features/jobqueue/jobqueue_service.go",
+			source: "package jobqueue\n\n" + postgresImport +
+				"func Read() error { return postgres.RunReadOnly(nil, nil, nil) }\n",
+			want: []string{"transaction-owner"},
+		},
+		{
 			name: "aliased postgres import",
 			path: "services/tadoku-api/transport/http/x.go",
 			source: "package http\n\nimport pg \"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres\"\n\n" +

@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { adminKeys, adminOnly } from './admin-access'
 import { settleMutation, unanswered } from './mutation'
 import type { Content, Read } from './result'
+import { viewerQueryOptions } from './session'
 import { z } from './zod'
 
 export const usersPageSize = 20
@@ -17,6 +18,18 @@ export interface AdminUser {
   createdOn: string
   role: UserRole
 }
+
+/** An account as its page shows it: active, or deleted and shown read-only. */
+export type UserAccount =
+  | ({ state: 'active' } & AdminUser)
+  | {
+    state: 'deleted'
+    id: string
+    /** The label that replaced the name, such as `Deleted participant`. */
+    displayName: string
+    /** UTC calendar day, `YYYY-MM-DD`. */
+    deletedOn: string
+  }
 
 export interface UserPage {
   users: AdminUser[]
@@ -44,6 +57,104 @@ export interface UserLogPage {
 }
 
 export const userLogsPageSize = 20
+
+/** One sign-in as the Sign-ins tab lists it, with the browser, OS and method already in words. */
+export interface UserSignIn {
+  /** RFC 3339 timestamp. */
+  signedInAt: string
+  /** The family and major version, such as `Firefox 146`, or `Other browser`. */
+  browser: string
+  /** Such as `macOS`, or `Other OS`. */
+  os: string
+  method: 'Password' | 'Registration' | 'Password reset link'
+  /** The client address, or null when none could be read. */
+  ipAddress: string | null
+  /** The raw User-Agent header, or null when the request had none. */
+  userAgent: string | null
+}
+
+export interface UserSignInPage {
+  /** The page these sign-ins are, counted from 1. */
+  page: number
+  signIns: UserSignIn[]
+  /** The user's sign-ins in the last 90 days. */
+  total: number
+}
+
+export const userSignInsPageSize = 20
+
+export const userContestFilters = ['participating', 'organizing'] as const
+
+export type UserContestFilter = (typeof userContestFilters)[number]
+
+/** A contest as the Contests tab lists it. Official contests are listed whether or not they are private. */
+interface UserContestBase {
+  id: string
+  title: string
+  visibility: 'official' | 'private' | 'public'
+}
+
+export interface ParticipatingContest extends UserContestBase {
+  /** The languages the user registered with, by name. */
+  languages: string[]
+  /** The user's place on the contest leaderboard, or null when it has none. */
+  standing: { score: number; rank: number; tie: boolean } | null
+}
+
+export interface OrganizedContest extends UserContestBase {
+  /** UTC calendar days, `YYYY-MM-DD`. */
+  start: string
+  end: string
+  registered: number
+}
+
+/** One page of a user's contests under one filter, newest start first, with both filters' counts. */
+export type UserContestPage = {
+  /** The page these contests are, counted from 1. */
+  page: number
+  counts: Record<UserContestFilter, number>
+} & (
+  | { filter: 'participating'; contests: ParticipatingContest[] }
+  | { filter: 'organizing'; contests: OrganizedContest[] }
+)
+
+export const userContestsPageSize = 20
+
+/** A user in an audit event; `name` is null once their deletion has completed. */
+export interface AuditUser {
+  id: string
+  name: string | null
+}
+
+export const auditCategories = ['all', 'bans', 'deletion'] as const
+
+export type AuditCategory = (typeof auditCategories)[number]
+
+/** A moderation action by or on a user, as the Audit log tab lists it. */
+export interface AuditEvent {
+  id: string
+  /** RFC 3339 timestamp. */
+  occurredAt: string
+  action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email'
+  actor: AuditUser
+  /** Who the action was taken on; null when the entry records none, such as an email read of an email with no recipient user. */
+  subject: AuditUser | null
+  reason: string | null
+}
+
+export interface AuditEventPage {
+  /** The category these events are from. */
+  category: AuditCategory
+  /** The page these events are, counted from 1. */
+  page: number
+  /** Every category's count, whichever is open. */
+  counts: Record<AuditCategory, number>
+  events: AuditEvent[]
+  /** The open category's count. */
+  total: number
+}
+
+export const auditEventsPageSize = 20
 
 /** A ban or the lifting of one, with the reason the audit log keeps. Administrators' roles never change here. */
 export interface RoleChange {
@@ -109,6 +220,30 @@ const getUserLogs = createServerFn({ method: 'GET' })
     return readUserLogs(data.id, data.page)
   })
 
+const getUserSignIns = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ id: z.guid(), page: z.int().min(1) }))
+  .handler(async ({ data }) => {
+    const { readUserSignIns } = await import('./admin-users.server')
+    return readUserSignIns(data.id, data.page)
+  })
+
+const getUserContests = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ id: z.guid(), filter: z.enum(userContestFilters), page: z.int().min(1) }))
+  .handler(async ({ data }) => {
+    const { readUserContests } = await import('./admin-users.server')
+    return readUserContests(data.id, data.filter, data.page)
+  })
+
+const getUserAuditEvents = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ id: z.guid(), category: z.enum(auditCategories), page: z.int().min(1) }))
+  .handler(async ({ data }) => {
+    const { readUserAuditEvents } = await import('./admin-users.server')
+    return readUserAuditEvents(data.id, data.category, data.page)
+  })
+
 const changeRole = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .inputValidator(z.object({ userId: z.guid(), to: z.enum(['banned', 'user']), reason }))
@@ -128,6 +263,7 @@ const fileDeletion = createServerFn({ method: 'POST' })
 const usersKey = [...adminKeys.all, 'users']
 const userKey = [...adminKeys.all, 'user']
 const userCountKey = [...adminKeys.all, 'user-count']
+const userAuditKey = [...adminKeys.all, 'user-audit-events']
 
 /** How many accounts Tadoku has. */
 export const userCountQuery = () => queryOptions({
@@ -145,10 +281,10 @@ export const usersQuery = (query: string, page: number) => queryOptions({
   retry: false,
 })
 
-/** One account, or `not-found` once it is deleted or never existed. */
+/** One account, active or deleted, or `not-found` when it never existed. */
 export const userQuery = (id: string) => queryOptions({
   queryKey: [...userKey, id],
-  queryFn: (): Promise<Content<AdminUser>> => getUser({ data: { id } }),
+  queryFn: (): Promise<Content<UserAccount>> => getUser({ data: { id } }),
   staleTime: 30_000,
   retry: false,
 })
@@ -165,16 +301,63 @@ export const userLogsQuery = (id: string, page: number) => queryOptions({
   retry: false,
 })
 
-/** Bans an account or lifts its ban, then rereads every user list and account. */
+/** One page of a user's sign-ins in the last 90 days, counted from 1, newest first, keeping the page before as logs do. */
+export const userSignInsQuery = (id: string, page: number) => queryOptions({
+  queryKey: [...adminKeys.all, 'user-sign-ins', id, page],
+  queryFn: (): Promise<Read<UserSignInPage>> => getUserSignIns({ data: { id, page } }),
+  placeholderData: (previous, query) => (query?.queryKey[2] === id ? previous : undefined),
+  staleTime: 30_000,
+  retry: false,
+})
+
+/**
+ * One page of a user's contests under a filter, counted from 1. Like the logs, the page before stays while the next
+ * loads. A refusal reads the viewer again, which closes the admin pages once the session isn't an administrator's.
+ */
+export const userContestsQuery = (id: string, filter: UserContestFilter, page: number) => queryOptions({
+  queryKey: [...adminKeys.all, 'user-contests', id, filter, page],
+  queryFn: async ({ client }): Promise<Read<UserContestPage>> => {
+    const answer: Read<UserContestPage> | Response = await getUserContests({ data: { id, filter, page } })
+    if (!(answer instanceof Response)) return answer
+
+    if (answer.status === 403) await client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
+    return { ok: false }
+  },
+  placeholderData: (previous, query) => (query?.queryKey[2] === id && query.queryKey[3] === filter ? previous : undefined),
+  staleTime: 30_000,
+  retry: false,
+})
+
+/**
+ * One page of the moderation actions by and on a user, counted from 1, newest first, in one category. While another
+ * page or category of the same user loads, the last page that loaded stays, so the counts and pager keep their place;
+ * the tab shows another category's rows as loading. A refusal reads the viewer again, as the Contests tab's does.
+ */
+export const userAuditEventsQuery = (id: string, category: AuditCategory, page: number) => queryOptions({
+  queryKey: [...userAuditKey, id, category, page],
+  queryFn: async ({ client }): Promise<Read<AuditEventPage>> => {
+    const answer: Read<AuditEventPage> | Response = await getUserAuditEvents({ data: { id, category, page } })
+    if (!(answer instanceof Response)) return answer
+
+    if (answer.status === 403) await client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
+    return { ok: false }
+  },
+  // A failed read stands in for nothing: the next one shows loading rows, not the old error.
+  placeholderData: (previous, query) => (previous?.ok && query?.queryKey[2] === id ? previous : undefined),
+  staleTime: 30_000,
+  retry: false,
+})
+
+/** Bans an account or lifts its ban, then rereads every user list, account and audit log. */
 export function useChangeRole() {
   const queryClient = useQueryClient()
   return async (change: RoleChange): Promise<RoleChangeResult> =>
-    settleMutation(queryClient, changeRole({ data: change }), { refetch: [usersKey, userKey] })
+    settleMutation(queryClient, changeRole({ data: change }), { refetch: [usersKey, userKey, userAuditKey] })
 }
 
 /**
  * Files an account deletion. Every answer, a failed call included, resolves to an outcome. A filing rereads the lists
- * but not the open account, so its confirmation stays on screen while the worker deletes it.
+ * and audit logs but not the open account, so its confirmation stays on screen while the worker deletes it.
  */
 export function useFileDeletion() {
   const queryClient = useQueryClient()
@@ -185,7 +368,7 @@ export function useFileDeletion() {
       (failure: unknown): DeletionOutcome => ({ kind: 'refused', reason: unanswered(failure) }),
     )
     if (outcome.kind === 'filed') {
-      await Promise.all([usersKey, userCountKey].map(queryKey => queryClient.invalidateQueries({ queryKey })))
+      await Promise.all([usersKey, userCountKey, userAuditKey].map(queryKey => queryClient.invalidateQueries({ queryKey })))
     }
     return outcome
   }

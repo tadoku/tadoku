@@ -30,6 +30,226 @@ components:
           type: string
         role:
           type: string
+    ProfileUser:
+      oneOf:
+        - $ref: "#/components/schemas/ProfileActiveUser"
+        - $ref: "#/components/schemas/ProfileDeletedUser"
+      discriminator:
+        propertyName: state
+        mapping:
+          active: "#/components/schemas/ProfileActiveUser"
+          deleted: "#/components/schemas/ProfileDeletedUser"
+    ProfileActiveUser:
+      type: object
+      required:
+        - state
+        - id
+        - display_name
+        - email
+        - created_at
+      properties:
+        state:
+          type: string
+          enum:
+            - active
+        id:
+          type: string
+        display_name:
+          type: string
+        email:
+          type: string
+        created_at:
+          type: string
+        role:
+          type: string
+    ProfileDeletedUser:
+      type: object
+      description: A user whose deletion has completed. The deletion removes their email address and role.
+      required:
+        - state
+        - id
+        - display_name
+        - deleted_at
+      properties:
+        state:
+          type: string
+          enum:
+            - deleted
+        id:
+          type: string
+        display_name:
+          type: string
+          description: The deleted-user label that replaced the user's name.
+        deleted_at:
+          type: string
+          description: When the deletion completed, in UTC.
+    ProfileSignInList:
+      type: object
+      required:
+        - sign_ins
+        - total_size
+        - next_page_token
+      properties:
+        sign_ins:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileSignIn"
+        total_size:
+          type: integer
+          description: Number of the user's sign-ins in the last 90 days.
+        next_page_token:
+          type: string
+          description: is empty if there's no next page
+          example: "1"
+    ProfileSignIn:
+      type: object
+      required:
+        - signed_in_at
+        - method
+        - browser
+        - browser_major_version
+        - os
+        - ip_address
+        - user_agent
+      properties:
+        signed_in_at:
+          type: string
+          format: date-time
+        method:
+          type: string
+          enum:
+            - password
+            - registration
+            - recovery_link
+        browser:
+          type: string
+          description: The browser family read from the User-Agent; other when none matched.
+          enum:
+            - chrome
+            - edge
+            - firefox
+            - safari
+            - opera
+            - samsung_internet
+            - other
+        browser_major_version:
+          type: integer
+          description: null when the User-Agent gave no major version.
+          nullable: true
+        os:
+          type: string
+          description: The operating system family read from the User-Agent; other when none matched.
+          enum:
+            - windows
+            - macos
+            - ios
+            - android
+            - chromeos
+            - linux
+            - other
+        ip_address:
+          type: string
+          description: The client IP address, IPv4 or IPv6; null when none could be parsed.
+          nullable: true
+        user_agent:
+          type: string
+          description: The User-Agent header, cut to 512 bytes; null when the request had none.
+          nullable: true
+    ProfileAuditEventList:
+      type: object
+      required:
+        - counts
+        - events
+        - total_size
+        - next_page_token
+      properties:
+        counts:
+          $ref: "#/components/schemas/ProfileAuditEventCounts"
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileAuditEvent"
+        total_size:
+          type: integer
+          description: Number of events in the selected category.
+        next_page_token:
+          type: string
+          description: is empty if there's no next page
+          example: "1"
+    ProfileAuditEventCounts:
+      type: object
+      required:
+        - all
+        - bans
+        - deletion
+      properties:
+        all:
+          type: integer
+        bans:
+          type: integer
+        deletion:
+          type: integer
+    ProfileAuditEvent:
+      type: object
+      required:
+        - id
+        - occurred_at
+        - action
+        - actor
+        - subject
+        - reason
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum:
+            - ban_user
+            - unban_user
+            - request_account_deletion
+            - detach_log
+            - read_email
+        actor:
+          $ref: "#/components/schemas/ProfileAuditEventUser"
+        subject:
+          type: object
+          x-go-type-name: ProfileAuditEventSubject
+          description: >-
+            The user the action was taken on; null when the entry records none, such as an email read of an
+            email with no recipient user.
+          nullable: true
+          required:
+            - id
+            - display_name
+          properties:
+            id:
+              type: string
+              format: uuid
+            display_name:
+              type: string
+              description: null once the user's deletion has completed.
+              nullable: true
+        reason:
+          type: string
+          description: The reason recorded with the action; null when none was given.
+          nullable: true
+    ProfileAuditEventUser:
+      type: object
+      required:
+        - id
+        - display_name
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          description: null once the user's deletion has completed.
+          nullable: true
     ProfileAccountDeletionRequest:
       type: object
       required:
@@ -60,3 +280,126 @@ components:
           enum:
             - admin_account
             - account_deletion_in_progress
+    ProfileUserContestCounts:
+      type: object
+      required:
+        - participating
+        - organizing
+      properties:
+        participating:
+          type: integer
+        organizing:
+          type: integer
+    ProfileUserParticipatingContest:
+      type: object
+      required:
+        - id
+        - title
+        - official
+        - private
+        - contest_start
+        - contest_end
+        - language_codes
+        - standing
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        official:
+          type: boolean
+        private:
+          type: boolean
+        contest_start:
+          type: string
+          format: date
+        contest_end:
+          type: string
+          format: date
+        language_codes:
+          type: array
+          items:
+            type: string
+          description: The languages the user registered with.
+        standing:
+          type: object
+          x-go-type-name: ProfileUserContestStanding
+          description: The user's place on the contest leaderboard, or null when it has none.
+          nullable: true
+          required:
+            - score
+            - rank
+            - is_tie
+          properties:
+            score:
+              type: number
+              format: float
+            rank:
+              type: integer
+            is_tie:
+              type: boolean
+    ProfileUserParticipatingContests:
+      type: object
+      required:
+        - counts
+        - contests
+        - total_size
+        - next_page_token
+      properties:
+        counts:
+          $ref: "#/components/schemas/ProfileUserContestCounts"
+        contests:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileUserParticipatingContest"
+        total_size:
+          type: integer
+        next_page_token:
+          type: string
+    ProfileUserOrganizedContest:
+      type: object
+      required:
+        - id
+        - title
+        - official
+        - private
+        - contest_start
+        - contest_end
+        - registered_count
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        official:
+          type: boolean
+        private:
+          type: boolean
+        contest_start:
+          type: string
+          format: date
+        contest_end:
+          type: string
+          format: date
+        registered_count:
+          type: integer
+    ProfileUserOrganizedContests:
+      type: object
+      required:
+        - counts
+        - contests
+        - total_size
+        - next_page_token
+      properties:
+        counts:
+          $ref: "#/components/schemas/ProfileUserContestCounts"
+        contests:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileUserOrganizedContest"
+        total_size:
+          type: integer
+        next_page_token:
+          type: string

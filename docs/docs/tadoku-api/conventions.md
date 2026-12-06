@@ -18,7 +18,7 @@ sidebar_position: 2
   or call sibling features, except that a feature named exactly in the
   `features/identity` library's visibility may read accounts through the
   provider-free `identity.ReadService`; see
-  [Import boundaries](./import-boundaries.md#adding-a-package).
+  [Import boundaries](./import-boundaries.md).
 
 ## Shared domain packages
 
@@ -76,6 +76,18 @@ Service orchestration is exercised through HTTP E2Es; see [Testing](./testing.md
 
 - Call `audit.Service.Record` for an entry that belongs to a PostgreSQL write,
   inside that write's transaction.
+- Set `audit.Event.Subject` to the user the entry is about, or leave it nil
+  when there is none. The repository stores it in
+  `moderation_audit_log.target_user_id` and as the `target_user_id` metadata
+  key, replacing any such key in `Metadata`.
+- The actor, `moderation_audit_log.user_id`, is not always a user: a
+  token-based `read_email` entry names the access token.
+- The admin user audit read (`GET /profile/users/{id}/audit-events`) lists only
+  the actions named in its query in `services/tadoku-api/sql/audit/audit.sql`
+  and its contract's `action` enum. Add a new action to both when
+  administrators should see it on a user's page. It finds an entry by its
+  actor and by `target_user_id` only, so an entry without a `Subject` appears
+  on its actor's page alone.
 - An audit entry is never updated after it is written.
 
 ## Routes and actor authorization
@@ -167,13 +179,10 @@ The following rules decide where each check belongs.
 
 ## Request types
 
-When a feature request type has fields that only the feature sets, such as the
-actor ID from the verified identity or a year from business time, make those
-fields unexported and add getters. The feature package writes them directly
-(`req.userID = ...`); other packages read them through getters
-(`req.UserID()`), so transport and application code cannot set them. Fields
-that clients legitimately set, such as a contest ID or language codes, stay
-exported.
+When a feature request type has fields that only the feature sets, make those
+fields unexported and add getters, so transport and application code cannot
+set them. Fields that clients legitimately set, such as a contest ID or
+language codes, stay exported.
 
 ## Business time
 
@@ -211,11 +220,8 @@ exported.
 
 - Keep each change small and reviewable. Implement the requested operation
   without unrelated service identities, audience checks or authorization
-  features. Change authentication and shared ban enforcement in separately
-  reviewed changes.
+  features.
 - Document durable conventions for the whole application: architecture,
   compatibility and testing rules that apply to all operations. Do not document
   individual endpoint implementations, enumerate their coverage, or add
   endpoint-status sections to general documentation. Use generic examples.
-- Keep deferred cleanup notes as checkboxes in
-  `services/tadoku-api/MIGRATION_LOG.md`.

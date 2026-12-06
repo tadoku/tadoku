@@ -287,14 +287,14 @@ func TestIdentityStoredAccountEmailChange(t *testing.T) {
 }
 
 type storedMessage struct {
-	id, recipient, body string
-	params              map[string]string
+	id, recipient string
+	params        map[string]string
 }
 
 func storedMessages(t *testing.T, tenantKey, template string) []storedMessage {
 	t.Helper()
 
-	rows, err := api.db.Pool.Query(t.Context(), `select e.id, e.recipient, e.body, e.params
+	rows, err := api.db.Pool.Query(t.Context(), `select e.id, e.recipient, e.params
 		from emails e
 		where e.tenant = $1
 		  and e.template = $2
@@ -307,7 +307,7 @@ func storedMessages(t *testing.T, tenantKey, template string) []storedMessage {
 	var messages []storedMessage
 	for rows.Next() {
 		var message storedMessage
-		if err := rows.Scan(&message.id, &message.recipient, &message.body, &message.params); err != nil {
+		if err := rows.Scan(&message.id, &message.recipient, &message.params); err != nil {
 			t.Fatal(err)
 		}
 		messages = append(messages, message)
@@ -355,8 +355,7 @@ func checkEmailChangedNotice(t *testing.T, tenantKey, recipient, newEmail string
 	t.Helper()
 
 	messages := storedMessages(t, tenantKey, "account.email_changed")
-	if len(messages) != 1 || messages[0].recipient != recipient || messages[0].params["new_email"] != newEmail ||
-		!strings.Contains(messages[0].body, newEmail) {
+	if len(messages) != 1 || messages[0].recipient != recipient || messages[0].params["new_email"] != newEmail {
 		t.Fatalf("email change notices=%+v, want one to %q announcing %q", messages, recipient, newEmail)
 	}
 }
@@ -424,7 +423,7 @@ func followStoredRecoveryLink(t *testing.T, message storedMessage) {
 	t.Helper()
 
 	link, err := url.Parse(message.params["recovery_url"])
-	if err != nil || !strings.Contains(message.body, message.params["recovery_url"]) || link.Host != "tadoku.dev.lab" {
+	if err != nil || link.Host != "tadoku.dev.lab" {
 		t.Fatalf("recovery mail does not carry a usable link (parse error %v)", err)
 	}
 	response := identityRequest(t, api.handler, "tadoku/prod", "GET",

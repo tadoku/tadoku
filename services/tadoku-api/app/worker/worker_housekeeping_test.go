@@ -16,6 +16,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/email"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
@@ -370,7 +371,7 @@ func TestMaintainEmailsStopsAfterBoundedCancellation(t *testing.T) {
 	runtime := &runner{
 		scope:  baseWorkerScope(t),
 		queue:  jobqueue.NewService(jobqueue.NewRepository(pool)),
-		email:  email.NewService(email.NewRepository(pool), nil),
+		email:  email.NewService(email.NewRepository(pool), nil, nil),
 		logger: slog.New(slog.NewJSONHandler(&logs, nil)),
 	}
 
@@ -405,7 +406,7 @@ func TestMaintainEmailsOmitsCanceledTenantListError(t *testing.T) {
 	runtime := &runner{
 		scope:  baseWorkerScope(t),
 		queue:  jobqueue.NewService(jobqueue.NewRepository(database.AppPool)),
-		email:  email.NewService(email.NewRepository(database.AppPool), nil),
+		email:  email.NewService(email.NewRepository(database.AppPool), nil, nil),
 		logger: slog.New(slog.NewJSONHandler(&logs, nil)),
 	}
 
@@ -420,5 +421,118 @@ func TestMaintainEmailsOmitsCanceledTenantListError(t *testing.T) {
 		if event["level"] == "ERROR" {
 			t.Errorf("unexpected error log for canceled tenant list: %v", event)
 		}
+	}
+}
+
+func TestExpireCredentialsPurgesSignInsAfterTheCredentialPass(t *testing.T) {
+	f, err := newWorkerFixture(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := f.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	if _, err := f.db.Exec(t.Context(), `
+		insert into tenants (key, kind) values ('e2e/purge-0123abcd', 'test');
+
+		insert into users (tenant, id, display_name, created_at, updated_at)
+		select key, '11111111-1111-4111-8111-111111111111', 'Reader', now(), now()
+		from tenants
+		where key in ('e2e/purge-0123abcd', 'tadoku/prod');
+
+		insert into accounts (tenant, user_id, email, email_normalized, password_hash, created_at)
+		select key, '11111111-1111-4111-8111-111111111111', 'reader@example.test', 'reader@example.test', 'hash', now()
+		from tenants
+		where key in ('e2e/purge-0123abcd', 'tadoku/prod');
+
+		insert into sign_ins (tenant, user_id, signed_in_at, method, browser, os)
+		select
+			'e2e/purge-0123abcd', '11111111-1111-4111-8111-111111111111',
+			now() - interval '100 days' - n * interval '1 second', 'password', 'other', 'other'
+		from generate_series(1, 5001) as n;
+
+		insert into sign_ins (tenant, user_id, signed_in_at, method, browser, os)
+		values (
+			'tadoku/prod', '11111111-1111-4111-8111-111111111111',
+			now() - interval '100 days', 'password', 'other', 'other'
+		);
+
+		insert into sessions (tenant, token_hash, user_id, authenticated_at, expires_at, created_at)
+		values (
+			'tadoku/prod', 'expired', '11111111-1111-4111-8111-111111111111',
+			now() - interval '2 days', now() - interval '1 day', now() - interval '2 days'
+		);`); err != nil {
+		t.Fatal(err)
+	}
+
+	lock, err := f.db.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lock.Rollback(context.Background()) }()
+	if _, err := lock.Exec(t.Context(), `lock table sign_ins in share mode`); err != nil {
+		t.Fatal(err)
+	}
+
+	runtime := &runner{
+		scope:    baseWorkerScope(t),
+		queue:    jobqueue.NewService(jobqueue.NewRepository(f.database.AppPool)),
+		identity: identity.NewExpiry(identity.NewRepository(f.database.AppPool)),
+		logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}
+	done := make(chan struct{})
+	t.Cleanup(func() { <-done })
+	go func() {
+		defer close(done)
+		runtime.expireCredentials(t.Context())
+	}()
+
+	err = waitFor(t.Context(), func() (bool, error) {
+		var blocked bool
+		err := f.db.QueryRow(t.Context(), `select exists (
+			select 1
+			from pg_locks as l
+			join pg_stat_activity as a on a.pid = l.pid
+			where l.database = (select oid from pg_database where datname = current_database())
+				and l.relation = 'sign_ins'::regclass
+				and not l.granted
+				and a.wait_event_type = 'Lock'
+			)`).Scan(&blocked)
+		return blocked, err
+	})
+	if err != nil {
+		t.Fatalf("tenant e2e/purge-0123abcd's sign-in purge never waited on the sign_ins lock: %v", err)
+	}
+
+	var sessions int
+	if err := f.db.QueryRow(t.Context(), `select count(*) from sessions`).Scan(&sessions); err != nil {
+		t.Fatal(err)
+	}
+	if sessions != 0 {
+		t.Errorf("expired sessions remaining while the first sign-in purge waits = %d; want 0", sessions)
+	}
+
+	if err := lock.Rollback(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	<-done
+
+	var backlog, prod int
+	err = f.db.QueryRow(t.Context(), `select
+			count(*) filter (where tenant = 'e2e/purge-0123abcd'),
+			count(*) filter (where tenant = 'tadoku/prod')
+		from sign_ins`).Scan(&backlog, &prod)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if backlog != 1 || prod != 0 {
+		t.Errorf(
+			"old sign-ins left after one run: e2e/purge-0123abcd %d, tadoku/prod %d; want 1 (5,001 less a batch) and 0",
+			backlog,
+			prod,
+		)
 	}
 }

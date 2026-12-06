@@ -7,6 +7,7 @@
 \*   services/tadoku-api/features/email/email_repository.go
 \*   services/tadoku-api/sql/email/email.sql
 \*   services/tadoku-api/migrations/0052_identity_v2.up.sql
+\*   services/tadoku-api/migrations/0080_email_contents.up.sql
 \*   services/tadoku-api/app/worker/application.go
 \*   services/tadoku-api/app/worker/emails.go
 \*   services/tadoku-api/app/worker/runtime.go
@@ -17,6 +18,7 @@
 \*   services/tadoku-api/cmd/tadoku-worker/email.go
 \*   services/tadoku-api/domain/jobs/email.go (the email_id payload)
 \*   services/tadoku-api/features/email/domain.go
+\*   services/tadoku-api/infra/emailrender/emailrender.go
 \*   services/tadoku-api/infra/postgres/transaction.go
 \*   services/tadoku-api/infra/smtp/smtp.go
 \*   services/tadoku-api/sql/jobqueue/jobqueue.sql
@@ -35,10 +37,19 @@
 \* replay is always the lineage's last one. Lineages replayed before the guard,
 \* JobQueue.tla's ForkedHistory, are out of scope.
 \*
-\* SendAttempt runs its statements outside any transaction: Find, then one
-\* Finish update. It sends a pending or failed email, so a replay resends a
-\* failed one. Finish(held) replaces only a pending row; Finish(sent) and
-\* Finish(failed) also replace a failed one. Finish(sent) and Finish(failed) run
+\* SendAttempt runs its statements outside any transaction: Find, then, for an
+\* email without content, the render call, InsertContent and a second Find,
+\* then one Finish update. Write stores no content, so the first attempt
+\* renders, before the hold check, and later attempts reuse what is stored. The
+\* worker does not start without a renderer URL, so every render calls
+\* tadoku-email.
+\* InsertContent does nothing on conflict and the second Find reads the stored
+\* content back, so a racing attempt keeps the first content; the model folds
+\* that Find into InsertContent because content never changes once stored. A
+\* render error is retried and recorded only on the final attempt, like a send
+\* error. It sends a pending or failed email, so a
+\* replay renders and resends a failed one. Finish replaces a pending or a
+\* failed row, so a replay in a held tenant turns a failed email held. Finish(sent) and Finish(failed) run
 \* on a detached context and Finish(held) on the handler's; none is fenced by
 \* the claim, so a handler whose lease lapsed still records its outcome; two
 \* workers let such a stale run overlap a fresh claim. A run can crash at any
@@ -67,6 +78,7 @@ Idle == [job |-> None, tok |-> None, pc |-> "idle", final |-> FALSE]
 
 VARIABLES
     email,     \* emails.status
+    content,   \* an email_contents row exists
     delivered, \* messages the provider accepted
     hold,      \* the hold rule: a non-production tenant or no sender
     lostSent,  \* a Finish(sent) after delivery left the email failed
@@ -77,12 +89,13 @@ VARIABLES
     run,       \* each worker's claim and where its SendAttempt is
     recon      \* ReconcileFailures: "idle", or "write" once its snapshot found only failed jobs
 
-vars == <<email, delivered, hold, lostSent, state, attempts, token, lease, run, recon>>
+vars == <<email, content, delivered, hold, lostSent, state, attempts, token, lease, run, recon>>
 
 MaxDeliveries == Cardinality(Ids) * MaxAttempts
 
 TypeOK ==
     /\ email \in {"pending", "sent", "held", "failed"}
+    /\ content \in BOOLEAN
     /\ delivered \in 0..MaxDeliveries
     /\ hold \in BOOLEAN
     /\ lostSent \in BOOLEAN
@@ -91,13 +104,14 @@ TypeOK ==
     /\ token \in [Ids -> 0..MaxAttempts]
     /\ lease \in [Ids -> BOOLEAN]
     /\ run \in [Workers -> [job : {None} \cup Ids, tok : 0..MaxAttempts,
-                            pc : {"idle", "find", "send", "finishSent", "finishFailed", "finishHeld", "ok", "err"},
+                            pc : {"idle", "find", "render", "insert", "send", "finishSent", "finishFailed", "finishHeld", "ok", "err"},
                             final : BOOLEAN]]
     /\ recon \in {"idle", "write"}
 
 \* Write inserts the pending email and its job in one business transaction.
 Init ==
     /\ email = "pending"
+    /\ content = FALSE
     /\ delivered = 0
     /\ hold \in BOOLEAN
     /\ lostSent = FALSE
@@ -133,13 +147,13 @@ Claim(w, j) ==
     /\ lease' = [lease EXCEPT ![j] = TRUE]
     /\ run' = [run EXCEPT ![w] = [job |-> j, tok |-> attempts[j] + 1, pc |-> "find",
                                   final |-> attempts[j] + 1 >= MaxAttempts]]
-    /\ UNCHANGED <<email, delivered, hold, lostSent, recon>>
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, recon>>
 
 Expire(j) ==
     /\ state[j] = "running"
     /\ lease[j]
     /\ lease' = [lease EXCEPT ![j] = FALSE]
-    /\ UNCHANGED <<email, delivered, hold, lostSent, state, attempts, token, run, recon>>
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, state, attempts, token, run, recon>>
 
 End(w, next) ==
     LET j == run[w].job IN
@@ -148,7 +162,7 @@ End(w, next) ==
     /\ token' = [token EXCEPT ![j] = None]
     /\ lease' = [lease EXCEPT ![j] = FALSE]
     /\ run' = [run EXCEPT ![w] = Idle]
-    /\ UNCHANGED <<email, delivered, hold, lostSent, attempts, recon>>
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, attempts, recon>>
 
 \* The handler returned nil within its deadline.
 Complete(w) == run[w].pc = "ok" /\ End(w, "completed")
@@ -163,13 +177,13 @@ Drop(w) ==
     /\ run[w].pc \in {"ok", "err"}
     /\ ~Holds(w)
     /\ run' = [run EXCEPT ![w] = Idle]
-    /\ UNCHANGED <<email, delivered, hold, lostSent, state, attempts, token, lease, recon>>
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, state, attempts, token, lease, recon>>
 
 \* The worker stops at any step without recording an outcome.
 Crash(w) ==
     /\ run[w].pc # "idle"
     /\ run' = [run EXCEPT ![w] = Idle]
-    /\ UNCHANGED <<email, delivered, hold, lostSent, state, attempts, token, lease, recon>>
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, state, attempts, token, lease, recon>>
 
 FailExhausted(j) ==
     /\ attempts[j] >= MaxAttempts
@@ -178,13 +192,13 @@ FailExhausted(j) ==
     /\ state' = [state EXCEPT ![j] = "failed"]
     /\ token' = [token EXCEPT ![j] = None]
     /\ lease' = [lease EXCEPT ![j] = FALSE]
-    /\ UNCHANGED <<email, delivered, hold, lostSent, attempts, run, recon>>
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, attempts, run, recon>>
 
 CleanupCompleted ==
     /\ state[1] = "completed"
     /\ MaxReplays > 0 => state[2] = "absent"
     /\ state' = [state EXCEPT ![1] = "removed"]
-    /\ UNCHANGED <<email, delivered, hold, lostSent, attempts, token, lease, run, recon>>
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, attempts, token, lease, run, recon>>
 
 \* tadoku-worker replay of the lineage's failed job without a replay.
 Replay(op) ==
@@ -193,18 +207,49 @@ Replay(op) ==
     /\ state[slot - 1] = "failed"
     /\ \A k \in Ids : state[k] \notin Live \cup {"completed", "removed"}
     /\ state' = [state EXCEPT ![slot] = "pending"]
-    /\ UNCHANGED <<email, delivered, hold, lostSent, attempts, token, lease, run, recon>>
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, attempts, token, lease, run, recon>>
 
 ----
 \* SendAttempt, one step per statement or provider exchange.
 
-\* Find: a missing, sent or held email returns nil; a held tenant finishes held;
-\* a pending or failed email is sent.
+\* With content, a held tenant finishes held and any other email is sent.
+Deliver == IF hold THEN "finishHeld" ELSE "send"
+
+\* Find: a missing, sent or held email returns nil; an email without content is
+\* rendered first.
 Find(w) ==
     /\ run[w].pc = "find"
     /\ Goto(w, CASE email \in {"sent", "held"} -> "ok"
-                 [] hold -> "finishHeld"
-                 [] OTHER -> "send")
+                 [] ~content -> "render"
+                 [] OTHER -> Deliver)
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, state, attempts, token, lease, recon>>
+
+\* Renderer.Render: the renderer answers with content, or fails with a non-200
+\* response, a timeout or no connection. Only the final attempt records it.
+Render(w) ==
+    /\ run[w].pc = "render"
+    /\ Goto(w, "insert")
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, state, attempts, token, lease, recon>>
+
+RenderFails(w) ==
+    /\ run[w].pc = "render"
+    /\ Goto(w, IF run[w].final THEN "finishFailed" ELSE "err")
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, state, attempts, token, lease, recon>>
+
+\* InsertContent: insert ... on conflict do nothing, then Find reads it back
+\* and returns nil when a racing attempt already sent the email.
+InsertContent(w) ==
+    /\ run[w].pc = "insert"
+    /\ content' = TRUE
+    /\ Goto(w, IF email = "sent" THEN "ok" ELSE Deliver)
+    /\ UNCHANGED <<email, delivered, hold, lostSent, state, attempts, token, lease, recon>>
+
+\* The InsertContent or Find statement fails and the handler returns its error.
+\* When Find fails, the insert has already stored the content.
+InsertErrors(w) ==
+    /\ run[w].pc = "insert"
+    /\ content' \in {content, TRUE}
+    /\ Goto(w, "err")
     /\ UNCHANGED <<email, delivered, hold, lostSent, state, attempts, token, lease, recon>>
 
 \* Sender.Send: the provider accepts and the reply arrives, the exchange fails
@@ -214,20 +259,20 @@ SendAccepted(w) ==
     /\ run[w].pc = "send"
     /\ delivered' = delivered + 1
     /\ Goto(w, "finishSent")
-    /\ UNCHANGED <<email, hold, lostSent, state, attempts, token, lease, recon>>
+    /\ UNCHANGED <<email, content, hold, lostSent, state, attempts, token, lease, recon>>
 
 SendFails(w) ==
     /\ run[w].pc = "send"
     /\ \E accepted \in BOOLEAN : delivered' = IF accepted THEN delivered + 1 ELSE delivered
     /\ Goto(w, IF run[w].final THEN "finishFailed" ELSE "err")
-    /\ UNCHANGED <<email, hold, lostSent, state, attempts, token, lease, recon>>
+    /\ UNCHANGED <<email, content, hold, lostSent, state, attempts, token, lease, recon>>
 
-\* Finish: update emails ... where status = 'pending', or 'failed' for sent and failed.
+\* Finish: update emails ... where status in ('pending', 'failed').
 FinishTo(w, from, status, replaces, next) ==
     /\ run[w].pc = from
     /\ email' = IF email \in replaces THEN status ELSE email
     /\ Goto(w, next)
-    /\ UNCHANGED <<delivered, hold, state, attempts, token, lease, recon>>
+    /\ UNCHANGED <<content, delivered, hold, state, attempts, token, lease, recon>>
 
 FinishSent(w) ==
     /\ FinishTo(w, "finishSent", "sent", {"pending", "failed"}, "ok")
@@ -235,13 +280,13 @@ FinishSent(w) ==
 
 FinishFailed(w) == FinishTo(w, "finishFailed", "failed", {"pending", "failed"}, "err") /\ UNCHANGED lostSent
 
-FinishHeld(w) == FinishTo(w, "finishHeld", "held", {"pending"}, "ok") /\ UNCHANGED lostSent
+FinishHeld(w) == FinishTo(w, "finishHeld", "held", {"pending", "failed"}, "ok") /\ UNCHANGED lostSent
 
 \* The Finish statement fails and the handler returns its error.
 FinishErrors(w) ==
     /\ run[w].pc \in {"finishSent", "finishFailed", "finishHeld"}
     /\ Goto(w, "err")
-    /\ UNCHANGED <<email, delivered, hold, lostSent, state, attempts, token, lease, recon>>
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, state, attempts, token, lease, recon>>
 
 ----
 \* ReconcileFailures, from the worker's maintenance pass.
@@ -254,20 +299,21 @@ ReconcileRead ==
     /\ \E j \in Ids : state[j] = "failed"
     /\ \A j \in Ids : state[j] \in Gone \cup {"failed"}
     /\ recon' = "write"
-    /\ UNCHANGED <<email, delivered, hold, lostSent, state, attempts, token, lease, run>>
+    /\ UNCHANGED <<email, content, delivered, hold, lostSent, state, attempts, token, lease, run>>
 
 \* The update locks the row and rechecks only its status.
 ReconcileWrite ==
     /\ recon = "write"
     /\ email' = IF email = "pending" THEN IF hold THEN "held" ELSE "failed" ELSE email
     /\ recon' = "idle"
-    /\ UNCHANGED <<delivered, hold, lostSent, state, attempts, token, lease, run>>
+    /\ UNCHANGED <<content, delivered, hold, lostSent, state, attempts, token, lease, run>>
 
 ----
 
 WorkerStep(w) ==
     \/ \E j \in Ids : Claim(w, j)
-    \/ Find(w) \/ SendAccepted(w) \/ SendFails(w)
+    \/ Find(w) \/ Render(w) \/ RenderFails(w) \/ InsertContent(w) \/ InsertErrors(w)
+    \/ SendAccepted(w) \/ SendFails(w)
     \/ FinishSent(w) \/ FinishFailed(w) \/ FinishHeld(w) \/ FinishErrors(w)
     \/ Complete(w) \/ Retry(w) \/ Drop(w)
 
@@ -301,10 +347,18 @@ Spec == Init /\ [][Next]_vars /\ Fairness
 
 SentHadDelivery == email = "sent" => delivered >= 1
 
-\* A held tenant never reaches the provider, and only a held tenant holds.
+\* A held tenant never reaches the provider, and only a held tenant holds. A
+\* held tenant's email fails only when its final render fails.
 HoldRule ==
-    /\ hold => delivered = 0 /\ email \in {"pending", "held"}
+    /\ hold => delivered = 0 /\ email # "sent"
     /\ ~hold => email # "held"
+
+\* Every delivery carries stored content. Reconciliation can still hold or fail
+\* an email that was never rendered.
+DeliveredHadContent == delivered >= 1 => content
+
+\* Stored content is never removed or replaced.
+ContentKept == [][content => content']_vars
 
 \* A send job completes only once its email has left pending.
 CompletedJobNotPending == \A j \in Ids : state[j] \in {"completed", "removed"} => email # "pending"
@@ -312,13 +366,14 @@ CompletedJobNotPending == \A j \in Ids : state[j] \in {"completed", "removed"} =
 \* A pending email always has a job that can still settle it.
 PendingHasJob == email = "pending" => \E j \in Ids : state[j] \notin Gone
 
-\* A settled email never changes, except that a Finish(sent) turns failed into sent.
-\* A newer failure leaves it failed; error texts are not modelled.
+\* A settled email never changes, except that a Finish(sent) or, in a held tenant,
+\* a Finish(held) turns failed into sent or held. A newer failure leaves it
+\* failed; error texts are not modelled.
 TerminalEmailFinal ==
     [][email # "pending" =>
         \/ email' = email
-        \/ /\ email = "failed" /\ email' = "sent"
-           /\ \E w \in Workers : run[w].pc = "finishSent" /\ run'[w].pc = "ok"]_vars
+        \/ /\ email = "failed" /\ email' \in {"sent", "held"}
+           /\ \E w \in Workers : run[w].pc \in {"finishSent", "finishHeld"} /\ run'[w].pc = "ok"]_vars
 
 \* A delivery whose Finish(sent) runs is recorded as sent: it fails when Finish(sent)
 \* does not replace a failed row.

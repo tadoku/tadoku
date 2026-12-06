@@ -481,6 +481,102 @@ export const zProfileUserList = z.object({
     total_size: z.int()
 });
 
+export const zProfileActiveUser = z.object({
+    state: z.enum(['active']),
+    id: z.string(),
+    display_name: z.string(),
+    email: z.string(),
+    created_at: z.string(),
+    role: z.string().optional()
+});
+
+/**
+ * A user whose deletion has completed. The deletion removes their email address and role.
+ */
+export const zProfileDeletedUser = z.object({
+    state: z.enum(['deleted']),
+    id: z.string(),
+    display_name: z.string(),
+    deleted_at: z.string()
+});
+
+export const zProfileUser = z.discriminatedUnion('state', [
+    zProfileActiveUser.extend({ state: z.literal('active') }),
+    zProfileDeletedUser.extend({ state: z.literal('deleted') })
+]);
+
+export const zProfileSignIn = z.object({
+    signed_in_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
+    method: z.enum([
+        'password',
+        'registration',
+        'recovery_link'
+    ]),
+    browser: z.enum([
+        'chrome',
+        'edge',
+        'firefox',
+        'safari',
+        'opera',
+        'samsung_internet',
+        'other'
+    ]),
+    browser_major_version: z.int().nullable(),
+    os: z.enum([
+        'windows',
+        'macos',
+        'ios',
+        'android',
+        'chromeos',
+        'linux',
+        'other'
+    ]),
+    ip_address: z.string().nullable(),
+    user_agent: z.string().nullable()
+});
+
+export const zProfileSignInList = z.object({
+    sign_ins: z.array(zProfileSignIn),
+    total_size: z.int(),
+    next_page_token: z.string()
+});
+
+export const zProfileAuditEventCounts = z.object({
+    all: z.int(),
+    bans: z.int(),
+    deletion: z.int()
+});
+
+export const zProfileAuditEventUser = z.object({
+    id: z.string().guid(),
+    display_name: z.string().nullable()
+});
+
+export const zProfileAuditEvent = z.object({
+    id: z.string().guid(),
+    occurred_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
+    action: z.enum([
+        'ban_user',
+        'unban_user',
+        'request_account_deletion',
+        'detach_log',
+        'read_email'
+    ]),
+    actor: zProfileAuditEventUser,
+    subject: z.object({
+        id: z.string().guid(),
+        display_name: z.string().nullable()
+    }).nullable(),
+    reason: z.string().nullable()
+});
+
+export const zProfileAuditEventList = z.object({
+    counts: zProfileAuditEventCounts,
+    events: z.array(zProfileAuditEvent),
+    total_size: z.int(),
+    next_page_token: z.string()
+});
+
 export const zProfileAccountDeletionRequest = z.object({
     email: z.string().regex(/^[\s\S]{0,320}$/u),
     reason: z.string().regex(/^[\s\S]{1,1000}$/u)
@@ -488,6 +584,50 @@ export const zProfileAccountDeletionRequest = z.object({
 
 export const zProfileErrorResponse = z.object({
     error: z.enum(['admin_account', 'account_deletion_in_progress'])
+});
+
+export const zProfileUserContestCounts = z.object({
+    participating: z.int(),
+    organizing: z.int()
+});
+
+export const zProfileUserParticipatingContest = z.object({
+    id: z.string().guid(),
+    title: z.string(),
+    official: z.boolean(),
+    private: z.boolean(),
+    contest_start: z.iso.date(),
+    contest_end: z.iso.date(),
+    language_codes: z.array(z.string()),
+    standing: z.object({
+        score: z.number(),
+        rank: z.int(),
+        is_tie: z.boolean()
+    }).nullable()
+});
+
+export const zProfileUserParticipatingContests = z.object({
+    counts: zProfileUserContestCounts,
+    contests: z.array(zProfileUserParticipatingContest),
+    total_size: z.int(),
+    next_page_token: z.string()
+});
+
+export const zProfileUserOrganizedContest = z.object({
+    id: z.string().guid(),
+    title: z.string(),
+    official: z.boolean(),
+    private: z.boolean(),
+    contest_start: z.iso.date(),
+    contest_end: z.iso.date(),
+    registered_count: z.int()
+});
+
+export const zProfileUserOrganizedContests = z.object({
+    counts: zProfileUserContestCounts,
+    contests: z.array(zProfileUserOrganizedContest),
+    total_size: z.int(),
+    next_page_token: z.string()
 });
 
 export const zIdentityErrorResponse = z.object({
@@ -569,8 +709,9 @@ export const zEmailMessage = z.object({
     tenant: z.string().regex(/^[\s\S]{0,113}$/u),
     template: z.string().regex(/^[\s\S]{0,100}$/u),
     recipient: z.string().regex(/^[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+(?:\.[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+)*@(?:[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+(?:\.[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+)*|\[(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}|(?:[\dA-Fa-f]{1,4}:){6}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|::(?:[\dA-Fa-f]{1,4}:){5}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){4}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,1}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){3}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,2}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){2}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,3}[\dA-Fa-f]{1,4})?::[\dA-Fa-f]{1,4}:(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,4}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,5}[\dA-Fa-f]{1,4})?::[\dA-Fa-f]{1,4}|(?:(?:[\dA-Fa-f]{1,4}:){0,6}[\dA-Fa-f]{1,4})?::)\])$/u).regex(/^[\s\S]{0,320}$/u).refine(value => new TextEncoder().encode(value).length <= 320),
-    subject: z.string().regex(/^[\s\S]{0,1000}$/u),
-    body: z.string().regex(/^[\s\S]{0,262144}$/u),
+    subject: z.string().regex(/^[\s\S]{0,1000}$/u).optional(),
+    body: z.string().regex(/^[\s\S]{0,262144}$/u).optional(),
+    html: z.string().regex(/^[\s\S]{0,1048576}$/u).optional(),
     params: z.record(z.string(), z.string().regex(/^[\s\S]{0,4096}$/u)),
     status: zEmailStatus,
     sent_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/).nullable(),
@@ -1341,13 +1482,74 @@ export const zProfileUserFindByIdPath = z.object({
 /**
  * successful operation
  */
-export const zProfileUserFindByIdResponse = zProfileUserListEntry;
+export const zProfileUserFindByIdResponse = zProfileUser;
+
+export const zProfileUserSignInsListPath = z.object({
+    id: z.string().guid()
+});
+
+export const zProfileUserSignInsListQuery = z.object({
+    page: z.int().optional(),
+    page_size: z.int().optional()
+});
+
+/**
+ * successful operation
+ */
+export const zProfileUserSignInsListResponse = zProfileSignInList;
+
+export const zProfileUserAuditEventsListPath = z.object({
+    id: z.string().guid()
+});
+
+export const zProfileUserAuditEventsListQuery = z.object({
+    category: z.enum([
+        'all',
+        'bans',
+        'deletion'
+    ]).optional(),
+    page: z.int().optional(),
+    page_size: z.int().optional()
+});
+
+/**
+ * successful operation
+ */
+export const zProfileUserAuditEventsListResponse = zProfileAuditEventList;
 
 export const zProfileAccountDeletionCreateBody = zProfileAccountDeletionRequest;
 
 export const zProfileAccountDeletionCreatePath = z.object({
     id: z.string().guid()
 });
+
+export const zProfileUserContestsParticipatingPath = z.object({
+    id: z.string().guid()
+});
+
+export const zProfileUserContestsParticipatingQuery = z.object({
+    page_size: z.int().optional(),
+    page: z.int().optional()
+});
+
+/**
+ * successful operation
+ */
+export const zProfileUserContestsParticipatingResponse = zProfileUserParticipatingContests;
+
+export const zProfileUserContestsOrganizingPath = z.object({
+    id: z.string().guid()
+});
+
+export const zProfileUserContestsOrganizingQuery = z.object({
+    page_size: z.int().optional(),
+    page: z.int().optional()
+});
+
+/**
+ * successful operation
+ */
+export const zProfileUserContestsOrganizingResponse = zProfileUserOrganizedContests;
 
 export const zIdentityRegistrationCreateBody = zIdentityRegistration;
 

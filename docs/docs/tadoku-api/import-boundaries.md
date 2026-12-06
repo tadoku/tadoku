@@ -6,12 +6,6 @@ sidebar_position: 8
 
 # Import boundaries
 
-## Adding a package
-
-
-Direct provider dependencies such as `valkey-go` are limited to the packages
-listed in `tools/ci/check_tadoku_api_provider_deps.sh`.
-
 ## Repository and store files
 
 A feature's service, repository and cache or store share one Go package, so

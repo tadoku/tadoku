@@ -13,10 +13,16 @@ type routerEndpoints struct {
 	production     *bool
 	permissions    *pgxpool.Pool
 	identityValkey valkeygo.Client
+	avatarValkey   valkeygo.Client
 }
 
 func withIdentityValkey(client valkeygo.Client) routerOption {
 	return func(endpoints *routerEndpoints) { endpoints.identityValkey = client }
+}
+
+// withCacheValkey serves the identity admission store and the avatar cache from client.
+func withCacheValkey(client valkeygo.Client) routerOption {
+	return func(endpoints *routerEndpoints) { endpoints.identityValkey, endpoints.avatarValkey = client, client }
 }
 
 // withPermissionsPool serves permission checks from pool instead of the router's database pool.

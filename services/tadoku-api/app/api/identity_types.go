@@ -13,6 +13,10 @@ type IdentityCookieHeader = identity.CookieHeader
 type IdentitySession = identity.Session
 type IdentityAuthenticatedSession = identity.AuthenticatedSession
 type IdentityError = identity.Error
+type IdentityDevice = identity.Device
+type IdentityListSignIns = identity.ListSignIns
+
+func NewIdentityDevice(userAgent, ip string) IdentityDevice { return identity.NewDevice(userAgent, ip) }
 
 func ValidateIdentityOrigin(raw string) error   { return identity.ValidateOrigin(raw) }
 func ValidateIdentityReturnTo(raw string) error { return identity.ValidateReturnTo(raw) }

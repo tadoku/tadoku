@@ -212,7 +212,16 @@ func (tx TxContext) Value(key any) any           { return tx.ctx.Value(key) }
 // concurrently; SQL within a transaction must not run in parallel.
 //
 // A commit error can leave persistence uncertain; do not retry the callback.
-func RunInTransaction(ctx context.Context, db *pgxpool.Pool, work func(TxContext) error) (err error) {
+func RunInTransaction(ctx context.Context, db *pgxpool.Pool, work func(TxContext) error) error {
+	return run(ctx, db, pgx.TxOptions{}, work)
+}
+
+// RunReadOnly is RunInTransaction in a read-only transaction, in which PostgreSQL rejects every write.
+func RunReadOnly(ctx context.Context, db *pgxpool.Pool, work func(TxContext) error) error {
+	return run(ctx, db, pgx.TxOptions{AccessMode: pgx.ReadOnly}, work)
+}
+
+func run(ctx context.Context, db *pgxpool.Pool, options pgx.TxOptions, work func(TxContext) error) (err error) {
 	defer func() { err = classify(err) }()
 
 	if s, ok := ctx.Value(scopeKey{}).(*scope); ok {
@@ -230,7 +239,7 @@ func RunInTransaction(ctx context.Context, db *pgxpool.Pool, work func(TxContext
 		return err
 	}
 
-	tx, err := db.Begin(ctx)
+	tx, err := db.BeginTx(ctx, options)
 	if err != nil {
 		return fmt.Errorf("postgres: begin: %w", err)
 	}

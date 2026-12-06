@@ -1,6 +1,6 @@
 >>> GET /profile/users/33333333-3333-4333-8333-333333333333
 HTTP/1.1 200 OK
-Content-Length: 156
+Content-Length: 173
 Content-Type: application/json; charset=UTF-8
 
-{"created_at":"2026-09-12T12:00:00Z","display_name":"Banned One","email":"banned@example.test","id":"33333333-3333-4333-8333-333333333333","role":"banned"}
+{"created_at":"2026-09-12T12:00:00Z","display_name":"Banned One","email":"banned@example.test","id":"33333333-3333-4333-8333-333333333333","role":"banned","state":"active"}

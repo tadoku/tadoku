@@ -28,17 +28,8 @@ func TestEmailWorkerReconciliation(t *testing.T) {
 			api.reset(t, "")
 			fixture := emailSMTPServer(t, false)
 			synctest.Test(t, func(t *testing.T) {
-				ownerPool, err := pgxpool.NewWithConfig(t.Context(), api.db.Pool.Config())
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer ownerPool.Close()
-
-				pool, err := pgxpool.NewWithConfig(t.Context(), api.db.AppPool.Config())
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer pool.Close()
+				ownerPool := bubbleOwnerPool(t)
+				pool := bubbleAppPool(t, nil)
 
 				var sender email.Sender
 				if enabled {
@@ -48,7 +39,7 @@ func TestEmailWorkerReconciliation(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				service := email.NewService(email.NewRepository(pool), sender)
+				service := email.NewService(email.NewRepository(pool), sender, emailRendering)
 				ctx := tenant.WithKey(t.Context(), tenant.Production())
 				ids := make(map[string]uuid.UUID)
 				for _, name := range []string{"failed", "abandoned", "pending replay", "running replay"} {
@@ -151,7 +142,7 @@ func TestEmailWorkerReconciliationRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := email.NewService(email.NewRepository(api.db.AppPool), sender)
+	service := email.NewService(email.NewRepository(api.db.AppPool), sender, emailRendering)
 
 	branch, _ := tenant.Parse("e2e/email-reconcile")
 	_, err = api.db.Pool.Exec(t.Context(), "insert into tenants (key, kind) values ($1, 'test')", branch.String())
@@ -380,23 +371,12 @@ func (*emailClaimPause) TraceBatchEnd(context.Context, *pgx.Conn, pgx.TraceBatch
 func TestEmailWorkerStartupAndDailyRetention(t *testing.T) {
 	api.reset(t, "")
 	synctest.Test(t, func(t *testing.T) {
-		ownerPool, err := pgxpool.NewWithConfig(t.Context(), api.db.Pool.Config())
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer ownerPool.Close()
-
+		ownerPool := bubbleOwnerPool(t)
 		pause := &emailClaimPause{started: make(chan struct{}), resume: make(chan struct{})}
-		config := api.db.AppPool.Config()
-		config.ConnConfig.Tracer = pause
-		pool, err := pgxpool.NewWithConfig(t.Context(), config)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer pool.Close()
+		pool := bubbleAppPool(t, pause)
 
 		ctx := tenant.WithKey(t.Context(), tenant.Production())
-		service := email.NewService(email.NewRepository(pool), nil)
+		service := email.NewService(email.NewRepository(pool), nil, emailRendering)
 		startupID := writeEmailWithPool(t, ctx, pool, service, recoveryMail())
 		dailyID := writeEmailWithPool(t, ctx, pool, service, recoveryMail())
 		for id, age := range map[uuid.UUID]time.Duration{

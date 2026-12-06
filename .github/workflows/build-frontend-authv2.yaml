@@ -14,6 +14,8 @@ on:
       - "frontend/pnpm-workspace.yaml"
       - "frontend/pnpm-lock.yaml"
       - "frontend/.oxlintrc*.json"
+      - "frontend/scripts/check-client-bundle*.mjs"
+      - "frontend/packages/lint/**"
       - "frontend/.npmrc"
       - "frontend/scripts/publish-image.sh"
       - "frontend/.dockerignore"
@@ -68,6 +70,11 @@ jobs:
       - run: pnpm --filter authv2 typecheck && pnpm --filter authv2 lint
         working-directory: frontend
       - run: docker build --platform linux/amd64 -f apps/authv2/Dockerfile -t authv2:ci .
+        working-directory: frontend
+      - name: Keep server configuration out of the browser bundle
+        run: |
+          node --test scripts/check-client-bundle.test.mjs
+          docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node authv2:ci /check/check-client-bundle.mjs /app/public
         working-directory: frontend
   publish:
     name: authv2 / publish

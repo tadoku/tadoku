@@ -39,6 +39,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/posts"
 	featureprofile "github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/emailrender"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/observability"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
@@ -56,6 +57,7 @@ var authenticationJWKS *httptest.Server
 var flipt *testflipt.Fixture
 var leaderboardValkey *leaderboardValkeyFixture
 var gravatar *gravatarFixture
+var emailRendering *emailrender.Renderer
 
 const callbackToken = "test-oathkeeper-callback-token"
 
@@ -96,6 +98,13 @@ func runTests(m *testing.M) (code int) {
 	defer flipt.Close()
 	gravatar = newGravatarFixture()
 	defer gravatar.close()
+	renderer := newEmailRenderer()
+	defer renderer.close()
+	emailRendering, err = emailrender.New(renderer.url, 5*time.Second)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	leaderboardValkey, err = newLeaderboardValkeyFixture(ctx)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -110,6 +119,10 @@ func runTests(m *testing.M) (code int) {
 	}
 	defer func() { cleanupErr = errors.Join(cleanupErr, api.db.Close()) }()
 	if err := resetRelationships(ctx, api.db.Pool); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	if migrationSchema, err = schemaObjects(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
@@ -129,7 +142,7 @@ func runTests(m *testing.M) (code int) {
 	}
 	scoringEnabledHandler = sharedRouter{next: scoringRouter}
 
-	jwt.TimeFunc = func() time.Time { return fixtureInstant }
+	jwt.TimeFunc = fixtureTime
 	if code = m.Run(); code != 0 {
 		return code
 	}
@@ -263,6 +276,7 @@ func newTestRouterWithLeaderboardService(
 		permissions:    pool,
 		jwks:           authenticationJWKS.URL,
 		identityValkey: leaderboardValkey.client,
+		avatarValkey:   leaderboardValkey.client,
 	}
 	for _, option := range options {
 		option(&endpoints)
@@ -299,7 +313,7 @@ func newTestRouterWithLeaderboardService(
 	profileService := featureprofile.NewService(profileRepository, identities)
 	avatars := featureprofile.NewAvatars(
 		identities,
-		featureprofile.NewAvatarCache(leaderboardValkey.client, time.Second),
+		featureprofile.NewAvatarCache(endpoints.avatarValkey, time.Second),
 		featureprofile.NewGravatar(gravatar.server.URL, &http.Client{Timeout: gravatarTimeout}),
 	)
 	featureFlagsService := featureflags.NewEvaluator(flipt, nil)
@@ -322,7 +336,7 @@ func newTestRouterWithLeaderboardService(
 	application := apiapp.New(apiapp.Dependencies{
 		Tokens:           tokens.NewService(tokens.NewRepository(pool), production),
 		Deployment:       deployment,
-		Email:            email.NewService(email.NewRepository(pool), nil),
+		Email:            email.NewService(email.NewRepository(pool), nil, nil),
 		JobQueue:         jobQueue,
 		Announcements:    announcementsService,
 		Audit:            auditService,
@@ -403,12 +417,7 @@ func (s *suite) reset(t *testing.T, caseDir string) {
 		postgresSeeds = append(postgresSeeds, fixtureSeeds(caseDir, "finalize.sql")...)
 	}
 	if s.db != nil {
-		if err := s.db.Reset(t.Context(), postgresSeeds...); err != nil {
-			t.Fatal(err)
-		}
-		if err := resetRelationships(t.Context(), s.db.Pool, relationshipSeeds...); err != nil {
-			t.Fatal(err)
-		}
+		s.resetDatabase(t, t.Context(), postgresSeeds, relationshipSeeds...)
 	}
 	if leaderboardValkey != nil {
 		if err := leaderboardValkey.reset(t.Context()); err != nil {
@@ -418,6 +427,23 @@ func (s *suite) reset(t *testing.T, caseDir string) {
 	s.resetProfileService()
 	if s.flipt != nil {
 		s.flipt.Reset()
+	}
+}
+
+// resetDatabase is the suite's only PostgreSQL reset: it loads postgresSeeds, then replaces every relationship with
+// the production baseline and relationshipSeeds, so the last serial reset leaves the baseline for the parallel phase.
+func (s *suite) resetDatabase(t testing.TB, ctx context.Context, postgresSeeds []string, relationshipSeeds ...string) {
+	t.Helper()
+	if liveScenarios.Load() != 0 {
+		t.Fatalf("a scenario never resets the shared database; seed its own tenants with s.seed")
+	}
+	databaseResets.Add(1)
+	serialtest.Require(t, "the shared database reset")
+	if err := s.db.Reset(ctx, postgresSeeds...); err != nil {
+		t.Fatal(err)
+	}
+	if err := resetRelationships(ctx, s.db.Pool, relationshipSeeds...); err != nil {
+		t.Fatal(err)
 	}
 }
 

@@ -19,7 +19,7 @@ func TestProfileUserFindByID(t *testing.T) {
 		{description: []string{"guest"}, want: http.StatusUnauthorized},
 		{description: []string{"non", "admin"}, want: http.StatusForbidden},
 		{description: []string{"unknown", "user"}, want: http.StatusNotFound},
-		{description: []string{"deleted", "user"}, want: http.StatusNotFound},
+		{description: []string{"deleted", "user"}, want: http.StatusOK},
 	}
 
 	for _, test := range tests {

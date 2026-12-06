@@ -138,12 +138,10 @@ func (a *Application) fileAccountDeletion(ctx postgres.TxContext, request Accoun
 	}
 
 	err = a.audit.Record(ctx, audit.Event{
-		ActorID: request.actorID,
-		Action:  "request_account_deletion",
-		Metadata: map[string]any{
-			"target_user_id": request.userID.String(),
-			"source":         string(request.source),
-		},
+		ActorID:     request.actorID,
+		Subject:     &request.userID,
+		Action:      "request_account_deletion",
+		Metadata:    map[string]any{"source": string(request.source)},
 		Description: request.reason,
 	})
 	if err != nil {

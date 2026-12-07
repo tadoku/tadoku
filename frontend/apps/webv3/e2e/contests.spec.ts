@@ -208,9 +208,13 @@ test('collection tabs, pages and the signed-out Joined and Organizing prompts wo
   await expect(page.getByRole('heading', { level: 2, name: 'Sign in to see the contests you organize' })).toBeVisible()
   // The browser's address, which the link returns to, replaces the server's once the page hydrates.
   await hydrated(page)
-  const login = new URL((await page.locator('main').getByRole('link', { name: 'Log in', exact: true }).getAttribute('href'))!)
-  expect(login.pathname).toBe('/login')
-  expect(login.searchParams.get('return_to')).toBe(page.url())
+  const loginLink = page.locator('main').getByRole('link', { name: 'Log in', exact: true })
+  await expect.poll(async () => {
+    const href = await loginLink.getAttribute('href')
+    if (!href) return null
+    const url = new URL(href)
+    return { pathname: url.pathname, returnTo: url.searchParams.get('return_to') }
+  }).toEqual({ pathname: '/login', returnTo: page.url() })
   await expect(contestRows(page)).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('my-contests-anonymous.png'), fullPage: true })
   expect(failures).toEqual([])

@@ -59,7 +59,7 @@ CONSTANTS
     Readings  \* the times a pod's clock can show when a process reads it
 
 None == "none"
-Procs == {"create", "update", "delete", "attach", "moderate", "register", "file", "deleter"}
+Procs == {"create", "repeat", "update", "delete", "attach", "moderate", "register", "file", "deleter"}
 Event == {"log.submitted", "log.updated", "log.withdrawn"}
 
 VARIABLES
@@ -159,24 +159,31 @@ Abort(p) == Finish(p) /\ UNCHANGED Data
 TimeUnchanged == UNCHANGED <<open, now, seen, picked>>
 
 ----
-\* CreateLog reads the time after LockUser. SelectRegistrationsForScoring
-\* picks registrations in contests unfinished at that time; Create inserts the
+\* FindCreated: "create" and "repeat" send one idempotency key; whichever finds
+\* the log writes nothing. A deleted log's key makes a log outside this model.
+CreateFind(p) ==
+    /\ pc[p] = "find"
+    /\ IF row = "absent" THEN Goto(p, "now") /\ UNCHANGED lockU ELSE Finish(p)
+    /\ UNCHANGED Data /\ TimeUnchanged
+
+\* CreateLog reads the time. SelectRegistrationsForScoring picks
+\* registrations in contests unfinished at that time; Create inserts the
 \* log, its contest_logs rows and its tags, and publishes a submitted event per
 \* contest.
-CreateCommit ==
-    /\ pc["create"] = "commit"
-    /\ \E targets \in SUBSET (registered \cap seen["create"]) :
+CreateCommit(p) ==
+    /\ pc[p] = "commit"
+    /\ \E targets \in SUBSET (registered \cap seen[p]) :
         /\ row' = "present"
         /\ attached' = targets
         /\ eligible' = (targets \cap Official # {})
-        /\ feed' = feed \cup Events(targets, "log.submitted", now["create"])
+        /\ feed' = feed \cup Events(targets, "log.submitted", now[p])
     /\ described' \in BOOLEAN
     /\ Write
-    /\ Finish("create")
+    /\ Finish(p)
     /\ UNCHANGED <<deleted, frozen, user, registered>>
     /\ TimeUnchanged
 
-Create == LockUser("create", "start", "now") \/ Now("create", "now", "commit") \/ CreateCommit
+Create(p) == LockUser(p, "start", "find") \/ CreateFind(p) \/ Now(p, "now", "commit") \/ CreateCommit(p)
 
 \* UpdateLog reads the time after LockUser. Update: lockMutableLog, then
 \* UpdateLog, UpdateOngoingContestLogs for contests unfinished at that time, the
@@ -359,7 +366,7 @@ Done ==
     /\ UNCHANGED vars
 
 Next ==
-    \/ Create \/ Update \/ Delete \/ Attach \/ Moderate \/ Register \/ FileCommit \/ Deleter
+    \/ Create("create") \/ Create("repeat") \/ Update \/ Delete \/ Attach \/ Moderate \/ Register \/ FileCommit \/ Deleter
     \/ \E c \in Contests : Close(c)
     \/ Done
 

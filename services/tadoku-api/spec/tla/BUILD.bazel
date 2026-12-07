@@ -149,6 +149,15 @@ tlc_test(
     spec = "LogEvents.tla",
 )
 
+# A create and a repeat of it with the same idempotency key, against updates, deletions and attachment changes.
+tlc_test(
+    name = "logevents_repeat_test",
+    config = "LogEvents_repeat.cfg",
+    mutant = "LogEvents_no_find.sed",
+    mutant_violates = "FeedAgreesWhenQuiet",
+    spec = "LogEvents.tla",
+)
+
 # Attaching, moderation and registration detaches keep eligible_official_leaderboard in step with official attachments.
 tlc_test(
     name = "logevents_eligibility_test",

@@ -69,8 +69,6 @@ func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Lo
 		if err := a.profile.LockUser(ctx, userID); err != nil {
 			return err
 		}
-		// A repeat answers before anything is validated or written again: what was valid for the first request,
-		// such as an ongoing contest, may no longer be.
 		if idempotency != nil {
 			created, found, err := a.logs.FindCreated(ctx, userID, *idempotency)
 			if err != nil {

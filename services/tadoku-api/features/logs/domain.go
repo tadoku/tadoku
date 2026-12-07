@@ -91,10 +91,8 @@ type TagScore struct {
 }
 
 var (
-	ErrLogNotFound = errx.NewNotFoundError("log not found")
-	ErrLogFrozen   = errx.NewConflictError("log is frozen")
-	// ErrIdempotencyKeyReused refuses a create whose key already made a live log of the same owner from a
-	// different request.
+	ErrLogNotFound          = errx.NewNotFoundError("log not found")
+	ErrLogFrozen            = errx.NewConflictError("log is frozen")
 	ErrIdempotencyKeyReused = errx.NewConflictError("idempotency key reused for a different request")
 )
 

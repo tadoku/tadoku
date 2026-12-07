@@ -68,15 +68,22 @@ func (r *LogsRepository) CreateLog(ctx context.Context, mutation logMutation) er
 }
 
 // FindCreatedLog reports whether userID has a live log created with idempotencyKey.
-func (r *LogsRepository) FindCreatedLog(ctx context.Context, userID, idempotencyKey uuid.UUID) (createdLog, bool, error) {
+func (r *LogsRepository) FindCreatedLog(
+	ctx context.Context,
+	userID uuid.UUID,
+	idempotencyKey uuid.UUID,
+) (createdLog, bool, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return createdLog{}, false, err
 	}
-	row, err := queries.New(executor).FindLogCreatedWithIdempotencyKey(ctx, queries.FindLogCreatedWithIdempotencyKeyParams{
-		UserID:         postgres.UUID(userID),
-		IdempotencyKey: postgres.UUID(idempotencyKey),
-	})
+	row, err := queries.New(executor).FindLogCreatedWithIdempotencyKey(
+		ctx,
+		queries.FindLogCreatedWithIdempotencyKeyParams{
+			UserID:         postgres.UUID(userID),
+			IdempotencyKey: postgres.UUID(idempotencyKey),
+		},
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return createdLog{}, false, nil
 	}

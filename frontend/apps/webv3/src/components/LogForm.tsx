@@ -314,7 +314,7 @@ const failureMessages: Record<LogFailure, string> = {
   'account-unavailable':
     'Couldn’t reach the account service. Nothing was saved. Try again in a bit.',
   switched:
-    'You’re signed in as a different account now. Nothing was saved.',
+    'You’re now signed in as a different account. Nothing was saved.',
   invalid: 'The activity was not saved. Check the language, amount, unit and tags, then try again.',
   'signed-out': 'Your session ended. Log in in a new tab, return here and save again. Your entries are kept here.',
   forbidden: 'Your account cannot save activity. Your entries are kept here.',

@@ -270,10 +270,11 @@ RoleCommit ==
 
 Role == RoleLockUser \/ RoleCommit
 
-\* The operator SQL and SeedDevelopmentAccounts lock the users row, grant nothing
-\* to a user being deleted and insert nothing for a banned user. The development
-\* seed (seed_admin in scripts/dev/seed-db.sh) takes the same lock and refuses a
-\* banned or deleted user too.
+\* The operator SQL, SeedDevelopmentAccounts and tadoku-tenant grant-admin
+\* (GrantAdmin) lock the users row, grant nothing to a user being deleted and
+\* insert nothing for a banned user. The development seed (seed_admin in
+\* scripts/dev/seed-db.sh) takes the same lock and refuses a banned or deleted
+\* user too.
 GrantLockUser ==
     /\ pc["grant"] = "start"
     /\ lockU = None
@@ -294,7 +295,7 @@ GrantCommit ==
 Grant == GrantLockUser \/ GrantCommit
 
 ----
-\* The worker's DeleteAccount: LockAccountForDeletion, Tombstone, removeAccountData
+\* The worker's deleteAccount: LockAccountForDeletion, Tombstone, removeAccountData
 \* and commit, then the job runtime's separate Complete.
 
 WorkerClaim ==

@@ -368,18 +368,26 @@ where id = sqlc.arg('log_id')
   and deleted_at is null
 for update;
 
+-- name: FindLogCreatedWithIdempotencyKey :one
+select id, idempotency_fingerprint
+from logs
+where user_id = sqlc.arg('user_id')
+  and idempotency_key = sqlc.arg('idempotency_key')
+  and deleted_at is null;
+
 -- name: CreateLog :exec
 insert into logs (
   id, user_id, language_code, log_activity_id, unit_key, amount, modifier,
   duration_seconds, computed_score, score_rule_set_id, score_rule_ids, score_rates,
-  score_source, eligible_official_leaderboard, description, created_at, updated_at
+  score_source, eligible_official_leaderboard, description, created_at, updated_at,
+  idempotency_key, idempotency_fingerprint
 ) values (
   sqlc.arg('id'), sqlc.arg('user_id'), sqlc.arg('language_code'), sqlc.arg('activity_id'),
   sqlc.arg('unit_key'), sqlc.arg('amount'), sqlc.arg('modifier'),
   sqlc.arg('duration_seconds'), sqlc.arg('computed_score'), sqlc.arg('score_rule_set_id'),
   sqlc.arg('score_rule_ids'), sqlc.arg('score_rates'), sqlc.arg('score_source'),
   sqlc.arg('eligible_official_leaderboard'), sqlc.arg('description'), sqlc.arg('created_at'),
-  sqlc.arg('updated_at')
+  sqlc.arg('updated_at'), sqlc.narg('idempotency_key'), sqlc.narg('idempotency_fingerprint')
 );
 
 -- name: CreateContestLog :exec

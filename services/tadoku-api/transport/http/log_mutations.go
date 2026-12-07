@@ -12,6 +12,7 @@ func (s *server) ImmersionLogCreate(ctx context.Context, request openapi.Immersi
 	parameters := api.LogCreateParameters{}
 	if body != nil {
 		parameters = api.LogCreateParameters{
+			IdempotencyKey:  body.IdempotencyKey,
 			UnitKey:         body.UnitKey,
 			ActivityID:      body.ActivityId,
 			LanguageCode:    body.LanguageCode,

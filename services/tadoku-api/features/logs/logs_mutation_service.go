@@ -1,6 +1,7 @@
 package logs
 
 import (
+	"bytes"
 	"context"
 	"time"
 
@@ -173,12 +174,28 @@ func (s *Service) ModerateDetach(
 	return MutationResult{Events: contestLogChanges(logID, beforeViews, afterViews)}, nil
 }
 
+// FindCreated returns the live log userID created with the same idempotency key, or ErrIdempotencyKeyReused when
+// that create asked for something else.
+func (s *Service) FindCreated(ctx context.Context, userID uuid.UUID, idempotency Idempotency) (uuid.UUID, bool, error) {
+	created, found, err := s.logs.FindCreatedLog(ctx, userID, idempotency.key)
+	if err != nil || !found {
+		return uuid.Nil, false, err
+	}
+	if !bytes.Equal(created.Fingerprint, idempotency.fingerprint) {
+		return uuid.Nil, false, ErrIdempotencyKeyReused
+	}
+	return created.ID, true, nil
+}
+
+// Create stores idempotency, when the request has one, with the log. A second live log of userID with the same
+// key is refused by the logs_tenant_user_id_idempotency_key index.
 func (s *Service) Create(
 	ctx context.Context,
 	userID uuid.UUID,
 	now time.Time,
 	description *string,
 	scored logscore.Result,
+	idempotency *Idempotency,
 ) (CreateResult, error) {
 	if err := validateDescription(description); err != nil {
 		return CreateResult{}, err
@@ -201,6 +218,7 @@ func (s *Service) Create(
 		Tracking:                    scored.Tracking,
 		ContestTrackings:            scored.ContestTrackings,
 		EligibleOfficialLeaderboard: scored.EligibleOfficial,
+		Idempotency:                 idempotency,
 		Now:                         now,
 	}
 	created, err := s.create(ctx, mutation)

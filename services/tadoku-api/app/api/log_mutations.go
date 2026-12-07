@@ -5,21 +5,28 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
+var ErrIdempotencyKeyReused = logs.ErrIdempotencyKeyReused
+
+// LogCreateParameters is a create request. Its JSON form is what the stored idempotency fingerprint is made from:
+// keep the names, and add a field with omitempty, so that requests stored before a change still match.
 type LogCreateParameters struct {
-	RegistrationIDs []uuid.UUID
-	UnitKey         *string
-	ActivityID      int32
-	LanguageCode    string
-	Amount          *float32
-	DurationSeconds *int32
-	Tags            []string
-	Description     *string
+	// IdempotencyKey makes a repeat of the same parameters return the log the first create made.
+	IdempotencyKey  *uuid.UUID  `json:"-"`
+	RegistrationIDs []uuid.UUID `json:"registration_ids,omitempty"`
+	UnitKey         *string     `json:"unit_key,omitempty"`
+	ActivityID      int32       `json:"activity_id"`
+	LanguageCode    string      `json:"language_code"`
+	Amount          *float32    `json:"amount,omitempty"`
+	DurationSeconds *int32      `json:"duration_seconds,omitempty"`
+	Tags            []string    `json:"tags,omitempty"`
+	Description     *string     `json:"description,omitempty"`
 }
 
 type LogUpdateParameters struct {
@@ -32,11 +39,29 @@ type LogUpdateParameters struct {
 	Description     *string
 }
 
+func (p LogCreateParameters) idempotency() (*logs.Idempotency, error) {
+	if p.IdempotencyKey == nil {
+		return nil, nil
+	}
+	idempotency, err := logs.NewIdempotency(*p.IdempotencyKey, p)
+	if err != nil {
+		return nil, err
+	}
+	return &idempotency, nil
+}
+
+// CreateLog creates the actor's log. A request that repeats an idempotency key returns the log its first run made,
+// before anything is validated or written: what was valid then, such as an ongoing contest, may no longer be. The
+// actor's users row lock keeps another create of theirs from running between that lookup and the insert.
 func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Log, error) {
 	if err := a.permissions.RequireAuthenticated(ctx); err != nil {
 		return nil, err
 	}
 	actor := identity.FromContext(ctx)
+	idempotency, err := p.idempotency()
+	if err != nil {
+		return nil, err
+	}
 
 	userID, err := a.profile.SynchronizeUser(ctx, actor, timex.Now(ctx))
 	if err != nil {
@@ -47,6 +72,16 @@ func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Lo
 	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, userID); err != nil {
 			return err
+		}
+		if idempotency != nil {
+			created, found, err := a.logs.FindCreated(ctx, userID, *idempotency)
+			if err != nil {
+				return err
+			}
+			if found {
+				id = created
+				return nil
+			}
 		}
 		now := timex.Now(ctx)
 
@@ -84,7 +119,7 @@ func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Lo
 		if err != nil {
 			return err
 		}
-		result, err := a.logs.Create(ctx, userID, now, p.Description, scored)
+		result, err := a.logs.Create(ctx, userID, now, p.Description, scored, idempotency)
 		if err != nil {
 			return err
 		}

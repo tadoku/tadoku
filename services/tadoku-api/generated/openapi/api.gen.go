@@ -251,6 +251,24 @@ func (e ImmersionErrorResponseError) Valid() bool {
 	}
 }
 
+// Defines values for ImmersionLogCreateConflictResponseError.
+const (
+	ImmersionLogCreateConflictResponseErrorAccountDeletionInProgress ImmersionLogCreateConflictResponseError = "account_deletion_in_progress"
+	ImmersionLogCreateConflictResponseErrorIdempotencyKeyReused      ImmersionLogCreateConflictResponseError = "idempotency_key_reused"
+)
+
+// Valid indicates whether the value is a known member of the ImmersionLogCreateConflictResponseError enum.
+func (e ImmersionLogCreateConflictResponseError) Valid() bool {
+	switch e {
+	case ImmersionLogCreateConflictResponseErrorAccountDeletionInProgress:
+		return true
+	case ImmersionLogCreateConflictResponseErrorIdempotencyKeyReused:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImmersionScoreEstimateSource.
 const (
 	ImmersionScoreEstimateSourceAmount          ImmersionScoreEstimateSource = "amount"
@@ -1339,6 +1357,14 @@ type ImmersionLogConfigurationOptions struct {
 	UserLanguageCodes    *[]string           `json:"user_language_codes,omitempty"`
 }
 
+// ImmersionLogCreateConflictResponse defines model for ImmersionLogCreateConflictResponse.
+type ImmersionLogCreateConflictResponse struct {
+	Error ImmersionLogCreateConflictResponseError `json:"error"`
+}
+
+// ImmersionLogCreateConflictResponseError defines model for ImmersionLogCreateConflictResponse.Error.
+type ImmersionLogCreateConflictResponseError string
+
 // ImmersionLogExport defines model for ImmersionLogExport.
 type ImmersionLogExport struct {
 	// Logs Active logs ordered by created_at and id, oldest first.
@@ -1777,6 +1803,9 @@ type ImmersionLogTagFilter = []string
 // ImmersionAccountDeletionInProgress defines model for ImmersionAccountDeletionInProgress.
 type ImmersionAccountDeletionInProgress = ImmersionErrorResponse
 
+// ImmersionLogCreateConflict defines model for ImmersionLogCreateConflict.
+type ImmersionLogCreateConflict = ImmersionLogCreateConflictResponse
+
 // ContentAnnouncementListParams defines parameters for ContentAnnouncementList.
 type ContentAnnouncementListParams struct {
 	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
@@ -1912,6 +1941,9 @@ type ImmersionLogCreateJSONBody struct {
 	Amount          *float32 `json:"amount,omitempty"`
 	Description     *string  `json:"description,omitempty"`
 	DurationSeconds *int32   `json:"duration_seconds,omitempty"`
+
+	// IdempotencyKey A UUID the client generates for this log and sends unchanged on every retry.
+	IdempotencyKey *openapi_types.UUID `json:"idempotency_key,omitempty"`
 
 	// LanguageCode Example: zho
 	LanguageCode    string                `json:"language_code"`
@@ -5943,6 +5975,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 type ImmersionAccountDeletionInProgressJSONResponse ImmersionErrorResponse
 
+type ImmersionLogCreateConflictJSONResponse ImmersionLogCreateConflictResponse
+
 type AuthzRoleGetRequestObject struct {
 }
 
@@ -9267,7 +9301,7 @@ func (response ImmersionLogCreate400Response) VisitImmersionLogCreateResponse(w 
 }
 
 type ImmersionLogCreate409JSONResponse struct {
-	ImmersionAccountDeletionInProgressJSONResponse
+	ImmersionLogCreateConflictJSONResponse
 }
 
 func (response ImmersionLogCreate409JSONResponse) VisitImmersionLogCreateResponse(w http.ResponseWriter) error {

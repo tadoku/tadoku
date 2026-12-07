@@ -1,6 +1,8 @@
 package logs
 
 import (
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
@@ -89,9 +91,42 @@ type TagScore struct {
 }
 
 var (
-	ErrLogNotFound = errx.NewNotFoundError("log not found")
-	ErrLogFrozen   = errx.NewConflictError("log is frozen")
+	ErrLogNotFound          = errx.NewNotFoundError("log not found")
+	ErrLogFrozen            = errx.NewConflictError("log is frozen")
+	ErrIdempotencyKeyReused = errx.NewConflictError("idempotency key reused for a different request")
 )
+
+// Idempotency identifies one create request, so a repeat of it returns the log it already made: the key its client
+// chose, and a fingerprint of everything else it asked for.
+type Idempotency struct {
+	key         uuid.UUID
+	fingerprint []byte
+}
+
+// NewIdempotency fingerprints request, the create request that key came with. Two requests share a fingerprint
+// when their JSON objects hold the same members, in any order.
+func NewIdempotency(key uuid.UUID, request any) (Idempotency, error) {
+	encoded, err := json.Marshal(request)
+	if err != nil {
+		return Idempotency{}, fmt.Errorf("fingerprint log create request: %w", err)
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(encoded, &members); err != nil {
+		return Idempotency{}, fmt.Errorf("fingerprint log create request: %w", err)
+	}
+	if encoded, err = json.Marshal(members); err != nil {
+		return Idempotency{}, fmt.Errorf("fingerprint log create request: %w", err)
+	}
+
+	fingerprint := sha256.Sum256(encoded)
+	return Idempotency{key: key, fingerprint: fingerprint[:]}, nil
+}
+
+// createdLog is a live log and the fingerprint of the create request that made it.
+type createdLog struct {
+	ID          uuid.UUID
+	Fingerprint []byte
+}
 
 const descriptionMaxLength = 255
 
@@ -141,6 +176,7 @@ type logMutation struct {
 	Tracking                    logscore.Tracking
 	ContestTrackings            []logscore.ContestTracking
 	EligibleOfficialLeaderboard bool
+	Idempotency                 *Idempotency
 	Now                         time.Time
 }
 

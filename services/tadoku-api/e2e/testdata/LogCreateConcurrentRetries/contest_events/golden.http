@@ -1,0 +1,7 @@
+>>> GET /immersion/contests/f0000000-0000-4000-8000-000000000001/events
+HTTP/1.1 200 OK
+Content-Length: 238
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"events":[{"event":"log.submitted","id":"9566c74d-1003-4c4d-bbbb-0407d1e2c649","log_id":"52fdfc07-2182-454f-963f-5f0f9a621d72","occurred_at":"2026-09-12T12:00:00Z"}],"has_more":false,"next_cursor":"9566c74d-1003-4c4d-bbbb-0407d1e2c649"}

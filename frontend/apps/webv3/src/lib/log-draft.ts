@@ -40,11 +40,11 @@ const tagsRule = z.array(tagRule).max(10, 'Use at most 10 different tags.')
 
 /**
  * The activity a viewer saves, as the API receives it. An amount may also record the time spent. `idempotencyKey` names
- * the draft: saving it again returns the log its first save made. A tab from a build before the key sends none.
+ * the draft: saving it again returns the log its first save made.
  */
 export const newLogSchema = z.object({
   viewerId: z.guid(),
-  idempotencyKey: z.guid().optional(),
+  idempotencyKey: z.guid(),
   languageCode: z.string().length(3),
   activityId: z.int().positive(),
   measure: z.discriminatedUnion('kind', [

@@ -72,7 +72,9 @@ const getLog = createServerFn({ method: 'GET' })
     return readLog(data)
   })
 
-const createLog = createServerFn({ method: 'POST' })
+// Named for the key it takes, so a save between a tab and a server of builds on either side of the key gets the
+// outdated-build reload: a build without the key would save the log unkeyed, and saving it again would duplicate it.
+const createKeyedLog = createServerFn({ method: 'POST' })
   .inputValidator(newLogSchema)
   .handler(async ({ data }) => {
     const { saveLog } = await import('./logs.server')
@@ -210,7 +212,7 @@ const contestReads = (): QueryKey[] => [
 export function useSaveLog() {
   const queryClient = useQueryClient()
   return async (log: NewLog) => cacheDraft(queryClient, log.viewerId,
-    await settleMutation(queryClient, createLog({ data: log }), logChanged(saved => ownerReads(saved.user_id))))
+    await settleMutation(queryClient, createKeyedLog({ data: log }), logChanged(saved => ownerReads(saved.user_id))))
 }
 
 /** Updates a log like `useSaveLog` saves one. The API rescores its submissions to unfinished contests. */

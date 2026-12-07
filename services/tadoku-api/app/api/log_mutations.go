@@ -14,17 +14,19 @@ import (
 
 var ErrIdempotencyKeyReused = logs.ErrIdempotencyKeyReused
 
+// LogCreateParameters is a create request. Its JSON form is what the stored idempotency fingerprint is made from:
+// keep the names, and add a field with omitempty, so that requests stored before a change still match.
 type LogCreateParameters struct {
 	// IdempotencyKey makes a repeat of the same parameters return the log the first create made.
-	IdempotencyKey  *uuid.UUID
-	RegistrationIDs []uuid.UUID
-	UnitKey         *string
-	ActivityID      int32
-	LanguageCode    string
-	Amount          *float32
-	DurationSeconds *int32
-	Tags            []string
-	Description     *string
+	IdempotencyKey  *uuid.UUID  `json:"-"`
+	RegistrationIDs []uuid.UUID `json:"registration_ids,omitempty"`
+	UnitKey         *string     `json:"unit_key,omitempty"`
+	ActivityID      int32       `json:"activity_id"`
+	LanguageCode    string      `json:"language_code"`
+	Amount          *float32    `json:"amount,omitempty"`
+	DurationSeconds *int32      `json:"duration_seconds,omitempty"`
+	Tags            []string    `json:"tags,omitempty"`
+	Description     *string     `json:"description,omitempty"`
 }
 
 type LogUpdateParameters struct {

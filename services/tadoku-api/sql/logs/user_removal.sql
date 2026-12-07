@@ -36,7 +36,10 @@ where logs.id = contest_logs.log_id
 
 -- name: FreezeUserContestHistory :execrows
 update logs
-set description = null, frozen_at = coalesce(frozen_at, sqlc.arg(frozen_at)::timestamp)
+set description = null,
+    idempotency_key = null,
+    idempotency_fingerprint = null,
+    frozen_at = coalesce(frozen_at, sqlc.arg(frozen_at)::timestamp)
 where user_id = sqlc.arg(user_id)
   and exists (select 1 from contest_logs where contest_logs.log_id = logs.id);
 

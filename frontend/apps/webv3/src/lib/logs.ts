@@ -44,6 +44,9 @@ export type LogFailure =
   | 'deleting'
   | 'unavailable'
 
+/** Why saving a new log failed. `already-saved`: the draft's first save made a log, and the draft changed since. */
+export type SaveLogFailure = LogFailure | 'already-saved'
+
 // Named for the account it takes, so a tab from a build before accountId gets the outdated-build reload, not a validation error.
 const getAccountLogOptions = createServerFn({ method: 'GET' })
   .inputValidator(z.guid())
@@ -69,7 +72,9 @@ const getLog = createServerFn({ method: 'GET' })
     return readLog(data)
   })
 
-const createLog = createServerFn({ method: 'POST' })
+// Named for the key it takes, so a save between a tab and a server of builds on either side of the key gets the
+// outdated-build reload: a build without the key would save the log unkeyed, and saving it again would duplicate it.
+const createKeyedLog = createServerFn({ method: 'POST' })
   .inputValidator(newLogSchema)
   .handler(async ({ data }) => {
     const { saveLog } = await import('./logs.server')
@@ -202,12 +207,12 @@ const contestReads = (): QueryKey[] => [
  * Saves a log, which is personal until the contest step submits it. A saved log is cached for its contest step, its
  * detail page reads it again and the reads it changes are refreshed when next shown; a refusal because the session
  * ended or another account signed in refreshes the viewer. A failed request is reported as `unavailable`, because the
- * log may or may not have been saved.
+ * log may or may not have been saved; saving the same draft again returns the log its first save made.
  */
 export function useSaveLog() {
   const queryClient = useQueryClient()
   return async (log: NewLog) => cacheDraft(queryClient, log.viewerId,
-    await settleMutation(queryClient, createLog({ data: log }), logChanged(saved => ownerReads(saved.user_id))))
+    await settleMutation(queryClient, createKeyedLog({ data: log }), logChanged(saved => ownerReads(saved.user_id))))
 }
 
 /** Updates a log like `useSaveLog` saves one. The API rescores its submissions to unfinished contests. */
@@ -245,7 +250,7 @@ const logChanged = (changedReads: (log: ImmersionLog) => QueryKey[]) => ({ data 
 })
 
 /** Caches a saved log for its contest step, as the account that saved it reads it there. */
-function cacheDraft<T extends Result<ImmersionLog, LogFailure>>(queryClient: QueryClient, viewerId: string, result: T) {
+function cacheDraft<T extends Result<ImmersionLog, SaveLogFailure>>(queryClient: QueryClient, viewerId: string, result: T) {
   if (result.ok) queryClient.setQueryData(draftLogQuery(result.data.id, viewerId).queryKey, result)
   return result
 }

@@ -102,6 +102,7 @@ go_test(
         "leaderboard_test.go",
         "log_configuration_test.go",
         "log_contest_reads_test.go",
+        "log_create_idempotency_test.go",
         "log_export_test.go",
         "log_final_mutations_test.go",
         "log_journeys_test.go",

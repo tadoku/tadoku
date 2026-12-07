@@ -112,3 +112,25 @@ func TestContestLogUnitAfterCloseJourney(t *testing.T) {
 		{request: "feed_has_only_submission", as: guest, want: http.StatusOK, at: closed},
 	})
 }
+
+// A repeated create returns the first one's log, also once the contest it was submitted to has ended, and makes
+// nothing a second time. The key belongs to its owner, and deleting the log frees it.
+func TestLogCreateIdempotencyJourney(t *testing.T) {
+	afterContestEnd := time.Date(2027, 1, 2, 0, 0, 0, 0, time.UTC)
+	runScenarioJourney(t, scoringEnabledHandler, "LogCreateIdempotency", nil, []step{
+		{request: "create", as: user, want: http.StatusOK},
+		{request: "repeat_returns_the_log", as: user, want: http.StatusOK},
+		{request: "repeat_after_contest_end_returns_the_log", as: user, want: http.StatusOK, at: afterContestEnd},
+		{request: "different_payload_refused", as: user, want: http.StatusConflict},
+		{request: "other_user_same_key_creates_own_log", as: user2, want: http.StatusOK},
+		{request: "create_without_key", as: user, want: http.StatusOK},
+		{request: "create_without_key_again", as: user, want: http.StatusOK},
+		{request: "owner_logs", as: user, want: http.StatusOK},
+		{request: "contest_leaderboard", as: guest, want: http.StatusOK},
+		{request: "contest_events", as: user, want: http.StatusOK},
+		{verify: "effects_applied_once"},
+		{request: "delete", as: user, want: http.StatusOK},
+		{request: "repeat_after_delete_creates_a_new_log", as: user, want: http.StatusOK},
+		{request: "owner_logs_after_delete", as: user, want: http.StatusOK},
+	})
+}

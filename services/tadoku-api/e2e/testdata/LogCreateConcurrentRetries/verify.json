@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "contest_events",
+    "count": 1
+  },
+  {
+    "kind": "contest_logs",
+    "count": 1
+  },
+  {
+    "kind": "logs",
+    "count": 1
+  },
+  {
+    "kind": "log_tags",
+    "count": 1
+  }
+]

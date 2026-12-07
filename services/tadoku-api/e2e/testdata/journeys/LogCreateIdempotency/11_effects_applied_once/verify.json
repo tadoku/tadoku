@@ -1,0 +1,50 @@
+[
+  {
+    "kind": "contest_events",
+    "count": "1"
+  },
+  {
+    "kind": "contest_logs",
+    "count": "1"
+  },
+  {
+    "kind": "jobs",
+    "count": "0"
+  },
+  {
+    "kind": "leaderboard version contest:f0000000-0000-4000-8000-000000000001",
+    "count": "5"
+  },
+  {
+    "kind": "leaderboard version contest:f0000000-0000-4000-8000-000000000002",
+    "count": "3"
+  },
+  {
+    "kind": "leaderboard version contest:f0000000-0000-4000-8000-000000000003",
+    "count": "3"
+  },
+  {
+    "kind": "leaderboard version contest:f0000000-0000-4000-8000-000000000004",
+    "count": "3"
+  },
+  {
+    "kind": "leaderboard version contest:f0000000-0000-4000-8000-000000000005",
+    "count": "3"
+  },
+  {
+    "kind": "leaderboard version global",
+    "count": "1"
+  },
+  {
+    "kind": "leaderboard version yearly:2026",
+    "count": "1"
+  },
+  {
+    "kind": "logs",
+    "count": "4"
+  },
+  {
+    "kind": "log_tags",
+    "count": "2"
+  }
+]

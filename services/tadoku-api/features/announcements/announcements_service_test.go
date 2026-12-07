@@ -2,6 +2,7 @@ package announcements_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/announcements"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func TestEmptyNamespaceIsRejectedBeforeStorage(t *testing.T) {
@@ -16,6 +18,42 @@ func TestEmptyNamespaceIsRejectedBeforeStorage(t *testing.T) {
 	_, err := service.ListActiveAnnouncements(context.Background(), "")
 	if errx.KindOf(err) != errx.InvalidInput || err.Error() != "namespace is required" {
 		t.Errorf("error=%v, want invalid input %q", err, "namespace is required")
+	}
+}
+
+func TestAnnouncementReadsTreatNonStorableNamespaceAsNotFound(t *testing.T) {
+	t.Parallel()
+
+	service := announcements.NewService(nil)
+	id := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+
+	for _, test := range []struct {
+		name      string
+		namespace string
+	}{
+		{name: "NUL", namespace: "x\x00"},
+		{name: "invalid UTF-8", namespace: "x\xff"},
+	} {
+		t.Run("find/"+test.name, func(t *testing.T) {
+			_, err := service.FindAnnouncementByID(context.Background(), test.namespace, id)
+			if !errors.Is(err, announcements.ErrAnnouncementNotFound) {
+				t.Errorf("error=%v, want %v", err, announcements.ErrAnnouncementNotFound)
+			}
+		})
+		t.Run("list/"+test.name, func(t *testing.T) {
+			got, err := service.ListAnnouncements(context.Background(), test.namespace, paging.Page{})
+			if err != nil {
+				t.Fatalf("error=%v, want nil", err)
+			}
+			if got == nil || len(got.Announcements) != 0 || got.TotalSize != 0 || got.NextPageToken != "" {
+				t.Errorf("list=%#v, want empty page", got)
+			}
+		})
+		t.Run("delete/"+test.name, func(t *testing.T) {
+			if err := service.DeleteAnnouncement(context.Background(), test.namespace, id); err != nil {
+				t.Errorf("error=%v, want nil", err)
+			}
+		})
 	}
 }
 

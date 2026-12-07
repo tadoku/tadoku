@@ -36,6 +36,7 @@ go_test(
     args = ["-test.parallel=4"],
     embed = [":scoring"],
     env_inherit = ["TADOKU_TEST_POSTGRES_URL"],
+    shard_count = 3,
     tags = [
         "no-remote-exec",
         "requires-network",

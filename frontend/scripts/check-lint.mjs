@@ -2,13 +2,12 @@ import { tadokuCases } from './lint-cases-tadoku.mjs'
 import { tadokuClockCases } from './lint-cases-tadoku-clock.mjs'
 import { tadokuDataCases } from './lint-cases-tadoku-data.mjs'
 import { tadokuMoreCases } from './lint-cases-tadoku-more.mjs'
-import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runLintCases } from './lint-batch-runner.mjs'
 import { classCases } from './lint-cases-classes.mjs'
 import { cleanupCases } from './lint-cases-cleanup.mjs'
 import { moreCleanupCases } from './lint-cases-cleanup-more.mjs'
@@ -140,25 +139,7 @@ if (!process.argv.includes('--effects')) cases.push(
   ...tadokuMoreCases,
 )
 try {
-  for (const [directory, name, source, rule, filename] of cases) {
-    const file = resolve(fixture, directory, filename ?? `lint-acceptance-${name}.tsx`)
-    mkdirSync(dirname(file), {recursive: true})
-    writeFileSync(file, source)
-    const cwd = resolve(fixture, directory.split('/').slice(0, 2).join('/'))
-    const run = spawnSync(resolve(root, 'node_modules/.bin/tadoku-lint'), [ '--format', 'json', '--no-error-on-unmatched-pattern', file], {cwd, encoding: 'utf8'})
-    const output = run.stdout + run.stderr
-    assert.equal(run.error, undefined)
-    const diagnostics = rule === 'lint-directives' ? [] : JSON.parse(run.stdout).diagnostics
-    if (rule) {
-      assert.match(output, new RegExp(rule.replace('/', '[/(]')), `${name}: expected ${rule}\n${output}`)
-      if (!['exhaustive-deps', 'only-export-components'].includes(rule)) assert.notEqual(run.status, 0, output)
-    } else {
-      assert.equal(run.status, 0, `${name}: ${output}`)
-      assert.equal(diagnostics.length, 0, `${name}: ${output}`)
-    }
-    console.log(`PASS ${name}`)
-    rmSync(file)
-  }
+  runLintCases({ cases, fixture, root })
 } finally {
   rmSync(fixture, {recursive: true})
 }

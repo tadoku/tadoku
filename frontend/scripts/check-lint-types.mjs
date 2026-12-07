@@ -27,15 +27,27 @@ const cases = [
   ['exhaustive union', 'export function read(kind: "a" | "b") { switch(kind) { case "a": return 1; case "b": return 0 } }', null],
 ]
 try {
-  for (const [name, source, rule] of cases) {
-    writeFileSync(file, source)
-    const run = spawnSync(resolve(root, 'node_modules/.bin/oxlint'), [ '-c', '.oxlintrc.types.json', '--type-aware', '--format', 'json', file], {cwd: fixture, encoding: 'utf8'})
-    assert.equal(run.error, undefined)
-    const output = run.stdout + run.stderr
+  const files = cases.map(([name, source, rule], index) => {
+    const path = resolve(fixture, `packages/api-client/src/lint-acceptance-${index}.ts`)
+    writeFileSync(path, source)
+    return { path, name, rule }
+  })
+  const run = spawnSync(resolve(root, 'node_modules/.bin/oxlint'), ['-c', '.oxlintrc.types.json', '--type-aware', '--format', 'json', ...files.map(f => f.path)], {cwd: fixture, encoding: 'utf8'})
+  assert.equal(run.error, undefined)
+  const byFile = new Map()
+  for (const diagnostic of JSON.parse(run.stdout).diagnostics) {
+    const key = resolve(fixture, diagnostic.filename)
+    const list = byFile.get(key) ?? []
+    list.push(diagnostic)
+    byFile.set(key, list)
+  }
+  for (const { path, name, rule } of files) {
+    const diagnostics = byFile.get(path) ?? []
     if (rule) {
-      assert.notEqual(run.status, 0, `${name}: expected a failure`)
-      assert.match(output, new RegExp(rule), `${name}: ${output}`)
-    } else assert.equal(run.status, 0, `${name}: ${output}`)
+      assert.ok(diagnostics.some(d => new RegExp(rule).test(`${d.code ?? ''} ${d.message ?? ''}`) && d.severity === 'error'), `${name}: ${JSON.stringify(diagnostics)}`)
+    } else {
+      assert.equal(diagnostics.length, 0, `${name}: ${JSON.stringify(diagnostics)}`)
+    }
     console.log(`PASS ${name}`)
   }
 } finally {

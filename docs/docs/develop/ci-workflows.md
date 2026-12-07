@@ -12,15 +12,15 @@ workflow ran, how backend CI caches its work or how a Webv3 image reaches
 
 All workflows live in `.github/workflows/`.
 
-Backend CI runs two jobs on the repository-scoped `tadoku-ci` Kubernetes runner
+Backend CI runs on the repository-scoped `tadoku-ci` Kubernetes runner
 pool. The build job uses `bazel test --nobuild_tests_only` to build the full
-target set and run its tests together against disposable services; Bazel runs
+target set and run its tests together against disposable services (with PostgreSQL
+mounted on `tmpfs` and durability disabled); Bazel runs
 up to eight actions, tests included, at once. Development-only images listed in
-`tools/ci/dev_image_targets` are excluded there and built by the parallel
-`dev-images` job, so tests do not wait on their base image pulls. The build job
-turns off PostgreSQL `fsync`, full-page writes and synchronous commit on its
-disposable service before the tests. Test results are cached until their inputs or the job's service
-definitions change; see [Running tests](../tadoku-api/testing.md#running-tests). Release image commands follow the tests so their
+`tools/ci/dev_image_targets` are excluded from the main test target set and built
+at the end of the job only on non-PR runs or when dev-image inputs change, avoiding
+a second runner slot per pull request. Test results are cached until their inputs or the job's service
+definitions change; see [Running tests](../tadoku-api/testing.md#running-tests). Release image commands follow the tests on non-PR runs so their
 distinct configuration does not invalidate normal analysis between the build and
 tests. Main publication runs only after the tests and image scanning succeed.
 Image scanning uses the Trivy that the runner image puts on `PATH`;
@@ -49,24 +49,22 @@ comparison. `bazel-performance` artifacts retain build profiles, build-event JSO
 
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
-| `build-bazel.yaml` | PRs and `main` pushes touching Bazel, Go or root pnpm workspace inputs, monthly, and manual dispatch | Frozen lockfile, changed forward migration risk check on PRs (the **Migration safety** check, which an approval of the `migration-safety-override` environment can override for one run), Gazelle diff, visibility, provider-dependency, repository, Go comment and `.depolicy.yaml` import checks, OpenAPI bundle and generation diff, build, image target coverage, tests and, in a parallel job, development images; scans and publishes backend images from `main` |
-| `verify-bazel-wrapper.yaml` | Every PR, monthly and manual dispatch | Bazel wrapper safety and image publication authentication on a GitHub-hosted runner |
+| `build-bazel.yaml` | PRs and `main` pushes touching Bazel, Go or root pnpm workspace inputs, monthly, and manual dispatch | Frozen lockfile, changed forward migration risk check on PRs (the **Migration safety** check, which an approval of the `migration-safety-override` environment can override for one run), Gazelle diff, visibility, provider-dependency, repository, Go comment and `.depolicy.yaml` import checks, OpenAPI bundle and generation diff, build, image target coverage, tests (including `//services/tadoku-api:dev_metadata_test` and `//services/tadoku-email:dev_metadata_test`) and conditional development images; scans and publishes backend images from `main` |
+| `verify-bazel-wrapper.yaml` | Daily, manual dispatch, and PRs touching Bazel wrapper or publish inputs | Bazel wrapper safety and image publication authentication on a GitHub-hosted runner |
 | `race-bazel.yaml` | Daily, manual dispatch and PRs changing it | Race-instrumented Tadoku API tests; alerts through Notify when a scheduled or manual run does not succeed. See [Race tests](./race-tests.md) |
-| `verify-sqlc.yaml` | Every PR | Reruns `./scripts/generate-sqlc.sh` and fails on any change |
+| `verify-sqlc.yaml` | PRs touching SQL, migrations, sqlc config or generated sqlc outputs, and manual dispatch | Reruns `./scripts/generate-sqlc.sh` (with cached `sqlc` binary) and fails on any change |
 | `verify-frontend-api-client.yaml` | PRs and `main` pushes touching the contract, recorded HTTP golden responses, the client package or the frontend lockfile | Regenerates the [frontend API client](../frontend/api-client.md), fails on any change, then typechecks it and replays the recorded responses through it |
-| `verify-standalone-migrations.yaml` | Every PR | Fails when migration SQL files change together with other files, unless the PR has the `migration-move` label, which allows only unchanged moves of migrations; runs `check_migration_edits.sh` and, for query or sqlc changes, `check_migrations_deployed.sh` |
+| `verify-repo-hygiene.yaml` | Every PR and manual dispatch | Consolidated fast static repo checks in one runner: file sizes (under 20 KB), dev-cli version pin, repository rules, fixture tokens, HTTP 5xx mapping, production config contract, feature-flag registry, docs links/references (`docs/scripts/docs-check.test.mjs`), standalone migration & deployment order checks, PR diff & OpenAPI breaking-change checks (conditional Go setup), `actionlint`/`shellcheck`, workflow policy (`tools/ci/workflowpolicy.mjs`), and development base static & Kubernetes schema checks |
+| `verify-ci-tools.yaml` | PRs touching `tools/`, `.github/`, feature-flag scripts or frontend lockfile, and manual dispatch | Self-test suites for CI scripts, `tools/check` parity, workflow policy, config contract, migration checks and PR body checks |
+| `verify-pr-body.yaml` | PR open, edit, sync and reopen events | Validates pull request title and body conventions |
 | `verify-dev-scripts.yaml` | PRs touching `scripts/dev/`, the scripts below or `pr-branch.yaml` | Tests `scripts/dev/`, `clean-branch-images.sh`, the `pr-branch` authorize script and `bump-transitive.sh` against stand-in tools |
 | `verify-ops-scripts.yaml` | PRs touching `scripts/ops/`, `tools/ci/image_migrations.sh` or `tools/test-services.sh` | Runs each `scripts/ops/*_test.sh` against disposable services |
-| `verify-frontend-lint.yaml` | PRs and `main` pushes touching any frontend input or the workflow | Shared Oxlint fast lint, separate API-client type-aware lint and real CLI acceptance checks |
-| `verify-docs.yaml` | Every PR | Runs `docs/scripts/docs-check.test.mjs`, so removing code that the docs still name fails |
-| `verify-dev-base.yaml` | PRs and `main` pushes touching development manifests, migration inputs, the API and tadoku-email deployable `BUILD.bazel` files, `tools/js/node_image.bzl`, the frontend lockfile or its workflow | Builds authv2 from the tested revision and runs `k8s/dev/base/e2e.cjs` against it and the other real published images with disposable Docker fixtures, checking profiles and owner/runtime separation; runs `k8s/dev/base/e2e/identity-session.cjs` against the pinned Oathkeeper configuration with a disposable callback stand-in; uploads the report and logs |
-| `verify-config-contract.yaml` | Every PR | Runs the [production config contract](#production-config-contract) self-check and checker |
-| `verify-file-sizes.yaml` | Every PR | Runs `./tools/ci/check_file_sizes.sh`, which fails when a handwritten text file is over 20,000 bytes |
-| `verify-http-error-mapping.yaml` | Every PR | Rejects literal 5xx responses in `services/tadoku-api/transport/http/`; `services/tadoku-api/transport/http/errors.go` maps errors to statuses |
-| `build-frontend-paper-styleguide.yaml` | PRs and `main` pushes touching Paper | Paper boundaries, `paper-ui` and `paper-styleguide` lint, typecheck, test and build, package checks, image smoke test; publishes from `main` |
-| `build-frontend-authv2.yaml` | PRs and main pushes touching authv2, Paper or the API client | Node 22 typecheck, lint, boundaries and container build; main publishes commit, `latest` and `prod`; CI does not run its Playwright suite |
-| `build-frontend-webv3.yaml` | PRs and `main` pushes touching an input of the Webv3 image or its release gate | Node 22 lint, typecheck, boundaries, standalone container with its heap check and synthetic read-only browser journeys; from `main`, publishes the commit tag and `latest`, then tags `prod` only after the [release gate](./webv3-release-gate.md) passes on that digest |
-| `webv3-production-canary.yaml` | Hourly and manual dispatch from `main`, once `WEBV3_CANARY_ENABLED` is `true` | Signs in on `tadoku.app`, walks a read-only journey and publishes green or red; see [Webv3 production canary](../frontend/webv3-production-canary.md) |
+| `verify-frontend-lint.yaml` | PRs and `main` pushes touching any frontend input or the workflow | Builds `paper-ui` once, runs shared Oxlint fast lint, API-client type-aware lint, Paper boundaries, admin server-function checks, and (when linter inputs change or on `main`) batched CLI acceptance self-tests |
+| `verify-dev-base.yaml` | Ready PRs and non-digest-only `main` pushes touching development manifests, migration inputs or frontend lockfile | Conditionally builds authv2 when authv2 inputs changed (otherwise uses published `latest`) and runs `k8s/dev/base/e2e.cjs` and `k8s/dev/base/e2e/identity-session.cjs` in parallel with disposable Docker fixtures; uploads report and logs |
+| `build-frontend-paper-styleguide.yaml` | PRs and `main` pushes touching Paper | `paper-ui` and `paper-styleguide` typecheck, test and build, package checks, cached Docker image smoke test (skipped on draft PRs); publishes from `main` |
+| `build-frontend-authv2.yaml` | PRs and main pushes touching authv2, Paper or the API client | Node 22 typecheck and cached BuildKit container build + bundle check (skipped on draft PRs); main publishes commit, `latest` and `prod` |
+| `build-frontend-webv3.yaml` | PRs and `main` pushes touching an input of the Webv3 image or its release gate | Node 22 typecheck, cached Playwright + BuildKit standalone container with parallel read-only browser journeys (`null` + `array` shapes) and parallel-route heap check (skipped on draft PRs); from `main`, publishes the commit tag and `latest`, then tags `prod` only after the [release gate](./webv3-release-gate.md) passes on that digest |
+| `webv3-production-canary.yaml` | Hourly and manual dispatch from `main`, once `WEBV3_CANARY_ENABLED` is `true` | Signs in on `tadoku.app` (cached Chromium), walks a read-only journey and publishes green or red; see [Webv3 production canary](../frontend/webv3-production-canary.md) |
 | `pr-branch.yaml` | `pull_request_target` label, push, reopen and close events | Authorizes the `deploy` label, deploys the pinned commit beside production with dev-cli and tears the branch down when the label is removed or the pull request closes. Its deploy and teardown jobs are the called workflows `pr-branch-called-deploy.yaml` and `pr-branch-called-teardown.yaml`. See [Pull-request deploys](./pull-request-deploys.md) |
 | `pr-branch-reconcile.yaml` | Manual dispatch, started every 15 minutes by a homelab CronJob | Tears down pull-request branches whose pull request is closed or unlabelled, or whose branch expired; never runs `dev cleanup`. See [Pull-request deploys](./pull-request-deploys.md#the-reconciler) |
 | `clean-branch-images.yaml` | Daily, and manual dispatch as a dry run by default | Deletes old production-branch image versions; see `scripts/clean-branch-images.sh --help` |

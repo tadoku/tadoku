@@ -4,6 +4,7 @@ load("@bazel_lib//lib:write_source_files.bzl", "write_source_files")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//services/tadoku-email:openapi-typescript/package_json.bzl", openapi_typescript_bin = "bin")
 load("@npm//services/tadoku-email:vitest/package_json.bzl", vitest_bin = "bin")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//.dev:deployable.bzl", "dev_deployable")
 load("//tools/js:node_image.bzl", "node_image")
 
@@ -93,6 +94,20 @@ dev_deployable(
     deps = [
         ":cli_image",
         ":image",
+    ],
+)
+
+sh_test(
+    name = "dev_metadata_test",
+    size = "small",
+    srcs = ["//k8s/dev/base/e2e:worker_metadata_test.sh"],
+    args = [
+        "email",
+        "$(rlocationpath :dev)",
+    ],
+    data = [
+        ":dev",
+        "@bazel_tools//tools/bash/runfiles",
     ],
 )
 

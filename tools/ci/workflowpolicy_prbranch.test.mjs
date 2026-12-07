@@ -10,9 +10,9 @@ test('ops-86: authorize has no action and only its two permissions', () => {
 
 test('ops-87: no expression inside a run script', () => {
   fails('ops-87', { 'pr-branch.yaml': [["          marker='<!-- tadoku-pr-branch -->'", '          echo "${{ github.event.pull_request.title }}"']] })
-  fails('ops-87', { 'verify-file-sizes.yaml': [['run: ./tools/ci/check_file_sizes.sh', 'run: echo "${{ github.head_ref }}"']] })
+  fails('ops-87', { 'verify-repo-hygiene.yaml': [['          ./tools/ci/check_file_sizes.sh', '          echo "${{ github.head_ref }}"']] })
   fails('ops-87', {
-    'verify-file-sizes.yaml': [['      - name: Reject handwritten files over the size limit\n        run: ./tools/ci/check_file_sizes.sh', '      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea\n        with:\n          script: console.log("${{ github.head_ref }}")']],
+    'verify-repo-hygiene.yaml': [['      - name: Run fast static repository checks\n        run: |', '      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea\n        with:\n          script: console.log("${{ github.head_ref }}")\n      - name: Run fast static repository checks\n        run: |']],
   })
 })
 
@@ -37,12 +37,12 @@ test('ops-88: nothing reachable from pull_request_target saves a cache or upload
 
 test('ops-89: secrets reach steps only', () => {
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    env:\n      KUBE_TOKEN: ${{ secrets.KUBE_TOKEN }}\n      DEV_CONFIG:']] })
-  fails('ops-89', { 'verify-file-sizes.yaml': [['permissions:\n', 'env:\n  TOKEN: ${{ secrets.X }}\npermissions:\n']] })
+  fails('ops-89', { 'verify-repo-hygiene.yaml': [['permissions:\n', 'env:\n  TOKEN: ${{ secrets.X }}\npermissions:\n']] })
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    env:\n      GH_TOKEN: ${{ github.token }}\n      DEV_CONFIG:']] })
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    container:\n      image: alpine\n      env:\n        GH_TOKEN: ${{ github.token }}\n    env:\n      DEV_CONFIG:']] })
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', "    env:\n      KUBE: ${{ secrets['KUBE_TOKEN'] }}\n      DEV_CONFIG:"]] })
-  fails('ops-89', { 'verify-file-sizes.yaml': [['          TLA_UNAFFECTED:', '          ALL: ${{ toJSON(secrets) }}\n          TLA_UNAFFECTED:']] })
-  fails('ops-89', { 'verify-file-sizes.yaml': [['          TLA_UNAFFECTED:', '          ALL: ${{ toJson(secrets) }}\n          TLA_UNAFFECTED:']] })
+  fails('ops-89', { 'verify-repo-hygiene.yaml': [['          TLA_UNAFFECTED:', '          ALL: ${{ toJSON(secrets) }}\n          TLA_UNAFFECTED:']] })
+  fails('ops-89', { 'verify-repo-hygiene.yaml': [['          TLA_UNAFFECTED:', '          ALL: ${{ toJson(secrets) }}\n          TLA_UNAFFECTED:']] })
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    env:\n      CONTEXT: ${{ toJSON(github) }}\n      DEV_CONFIG:']] })
   fails('ops-89', { 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', "    env:\n      TOKEN: ${{ github['token'] }}\n      DEV_CONFIG:"]] })
   passes({ 'pr-branch-reconcile.yaml': [['    env:\n      DEV_CONFIG:', '    env:\n      KEY_FILE: /run/secrets/key\n      DEV_CONFIG:']] })

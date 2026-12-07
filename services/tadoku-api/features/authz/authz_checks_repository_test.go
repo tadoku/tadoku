@@ -11,8 +11,6 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
 )
 
-const maxDepthError = "permission check exceeded the maximum depth"
-
 func TestChecksStayInTheirTenant(t *testing.T) {
 	t.Parallel()
 	prodCtx := productionContext(t)

@@ -3,6 +3,7 @@ name: build-frontend-paper-styleguide
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "frontend/apps/paper-styleguide/**"
       - "frontend/packages/paper-ui/**"
@@ -42,24 +43,6 @@ permissions:
   contents: read
 
 jobs:
-  boundaries:
-    name: paper / boundaries
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 20
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-        with:
-          version: 10.10.0
-          run_install: false
-      - run: pnpm check:paper-boundaries
-        working-directory: frontend
-      - run: node --test scripts/check-paper-boundaries.test.mjs
-        working-directory: frontend
-
   quality:
     name: paper / quality
     runs-on: ubuntu-latest
@@ -72,12 +55,10 @@ jobs:
           run_install: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-        working-directory: frontend
-      - run: pnpm --filter paper-ui lint
+      - run: pnpm install --frozen-lockfile --filter frontend --filter paper-styleguide...
         working-directory: frontend
       - run: pnpm --filter paper-ui typecheck
         working-directory: frontend
@@ -85,13 +66,15 @@ jobs:
         working-directory: frontend
       - run: pnpm --filter paper-ui build
         working-directory: frontend
+      - name: Verify lint and Paper boundaries before publication
+        if: github.event_name != 'pull_request'
+        working-directory: frontend
+        run: pnpm check:paper-boundaries && node --test scripts/check-paper-boundaries.test.mjs && pnpm --filter paper-ui lint && pnpm --filter paper-styleguide lint
       - run: pnpm --filter paper-ui examples:check
         working-directory: frontend
       - run: pnpm --filter paper-ui consumer:typecheck
         working-directory: frontend
       - run: pnpm --filter paper-ui pack:check
-        working-directory: frontend
-      - run: pnpm --filter paper-styleguide lint
         working-directory: frontend
       - run: pnpm --filter paper-styleguide typecheck
         working-directory: frontend
@@ -102,13 +85,23 @@ jobs:
 
   static-image:
     name: paper / static image
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Build production image
-        run: docker build -f apps/paper-styleguide/Dockerfile -t paper-styleguide:ci .
-        working-directory: frontend
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: frontend
+          file: frontend/apps/paper-styleguide/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: paper-styleguide:ci
+          cache-from: type=gha,scope=paper-styleguide
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=paper-styleguide' || '' }}
       - name: Smoke production image
         run: ./scripts/smoke-paper-image.sh paper-styleguide:ci
         working-directory: frontend
@@ -116,7 +109,7 @@ jobs:
   publish:
     name: paper / publish
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [boundaries, quality, static-image]
+    needs: [quality, static-image]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -138,6 +131,7 @@ jobs:
           file: frontend/apps/paper-styleguide/Dockerfile
           platforms: linux/amd64
           push: true
+          cache-from: type=gha,scope=paper-styleguide
           tags: |
             ghcr.io/tadoku/tadoku/frontend-paper-styleguide:${{ github.sha }}
             ghcr.io/tadoku/tadoku/frontend-paper-styleguide:latest

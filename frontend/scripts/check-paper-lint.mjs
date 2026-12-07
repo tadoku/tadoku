@@ -43,18 +43,28 @@ const cases = [
   ['pattern placement', 'import {EmptyState,PageHeader,Pagination,SectionHeading} from "paper-ui"; export const Example = () => <><PageHeader title="T" className="mb-5 lg:col-span-2" classNames={{ text: "grid grid-cols-icon-content gap-x-4 gap-y-0.5", title: "text-section leading-section" }} /><SectionHeading className="mt-8">T</SectionHeading><EmptyState title="T" className="mx-auto max-w-article" /><Pagination page={1} pageCount={2} className="justify-self-end" /></>', null],
 ]
 try {
-  for (const [name, source, rule] of cases) {
-    writeFileSync(resolve(app, 'src/probe.tsx'), source)
-    const result = spawnSync(resolve(root, 'node_modules/.bin/tadoku-lint'), ['src/probe.tsx', '--format', 'json'], {cwd: app, encoding: 'utf8'})
-    assert.equal(result.error, undefined)
-    assert.doesNotMatch(result.stderr, /fallback|grammar bundled|could not be built|no stylesheet/i, result.stderr)
-    const diagnostics = JSON.parse(result.stdout).diagnostics
+  const files = cases.map(([name, source, rule], index) => {
+    const rel = `src/probe-${index}.tsx`
+    const abs = resolve(app, rel)
+    writeFileSync(abs, source)
+    return { abs, rel, name, rule }
+  })
+  const result = spawnSync(resolve(root, 'node_modules/.bin/tadoku-lint'), [...files.map(f => f.rel), '--format', 'json'], {cwd: app, encoding: 'utf8'})
+  assert.equal(result.error, undefined)
+  assert.doesNotMatch(result.stderr, /fallback|grammar bundled|could not be built|no stylesheet/i, result.stderr)
+  const byFile = new Map()
+  for (const diagnostic of JSON.parse(result.stdout).diagnostics) {
+    const key = resolve(app, diagnostic.filename)
+    const list = byFile.get(key) ?? []
+    list.push(diagnostic)
+    byFile.set(key, list)
+  }
+  for (const { abs, name, rule } of files) {
+    const diagnostics = byFile.get(abs) ?? []
     if (rule) {
-      assert.notEqual(result.status, 0, `${name}: expected failure`)
-      assert.ok(diagnostics.some(d => d.code.includes(rule)), `${name}: ${result.stdout}`)
+      assert.ok(diagnostics.some(d => d.code.includes(rule) && d.severity === 'error'), `${name}: ${JSON.stringify(diagnostics)}`)
     } else {
-      assert.equal(result.status, 0, `${name}: ${result.stdout}\n${result.stderr}`)
-      assert.equal(diagnostics.length, 0, `${name}: ${result.stdout}`)
+      assert.equal(diagnostics.length, 0, `${name}: ${JSON.stringify(diagnostics)}\n${result.stderr}`)
     }
     console.log(`PASS ${name}`)
   }

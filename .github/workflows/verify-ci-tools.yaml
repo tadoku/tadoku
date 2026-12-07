@@ -1,0 +1,74 @@
+name: verify-ci-tools
+
+on:
+  pull_request:
+    paths:
+      - "tools/**"
+      - ".github/**"
+      - "scripts/generate-feature-flags*"
+      - "frontend/package.json"
+      - "frontend/pnpm-lock.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: verify-ci-tools-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify CI scripts and policy self-tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.10.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install locked YAML parser dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+
+      - name: Run CI tool and policy self-tests
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          tools/ci/check_dev_cli_version_test.sh
+          tools/ci/check_repo_rules_test.py
+          tools/ci/check_fixture_tokens_test.py
+          node --test tools/ci/commands.test.mjs
+          python3 tools/ci/configcontract/self_check.py
+          scripts/generate-feature-flags_test.sh
+          tools/ci/check_migration_edits_test.sh
+          tools/ci/check_pr_body_test.py
+          tools/review/review_test.py
+          node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
+          tools/ci/check_pr_diff_test.sh
+          tools/ci/check_pr_diff_edit_test.sh
+          tools/check_test.sh
+          tools/check_parity_test.py
+          tools/ci/check_file_sizes_test.sh
+          tools/ci/summarize_test_failures_test.py
+          tools/ci/check_race_tags_test.sh
+          tools/ci/check_api_compat_test.sh
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          if [[ "$EVENT_NAME" == pull_request ]] && grep -qE '^tools/ci/(check_migrations_deployed|image_migrations)' <<<"$changed"; then
+            tools/ci/check_migrations_deployed_test.sh
+          fi

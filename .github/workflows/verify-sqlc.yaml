@@ -2,7 +2,20 @@ name: verify-sqlc
 
 on:
   pull_request:
+    paths:
+      - "services/tadoku-api/sql/**"
+      - "services/tadoku-api/migrations/**"
+      - "services/tadoku-api/generated/sqlc/**"
+      - "services/tadoku-api/infra/postgres/testdata/sqlc/**"
+      - "services/tadoku-api/infra/postgres/internal/pgxcompat/**"
+      - "**/sqlc.yaml"
+      - "scripts/generate-sqlc.sh"
+      - ".github/workflows/verify-sqlc.yaml"
   workflow_dispatch:
+
+concurrency:
+  group: verify-sqlc-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -15,8 +28,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Cache sqlc binary
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/tadoku-ci-tools
+          key: sqlc-${{ runner.os }}-${{ hashFiles('scripts/generate-sqlc.sh') }}
+
       - name: Regenerate sqlc code
-        run: ./scripts/generate-sqlc.sh
+        run: TADOKU_CI_TOOLS_CACHE="$HOME/.cache/tadoku-ci-tools" ./scripts/generate-sqlc.sh
 
       - name: Verify generated code is current
         run: |

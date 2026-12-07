@@ -127,6 +127,10 @@ export type ImmersionErrorResponse = {
     error: 'account_deletion_in_progress';
 };
 
+export type ImmersionLogCreateConflictResponse = {
+    error: 'account_deletion_in_progress' | 'idempotency_key_reused';
+};
+
 export type ImmersionFeatureFlagDecisions = {
     [key: string]: never;
 };
@@ -2262,6 +2266,10 @@ export type ImmersionContestFindLogResponse = ImmersionContestFindLogResponses[k
 
 export type ImmersionLogCreateData = {
     body?: {
+        /**
+         * A UUID the client generates for this log and sends unchanged on every retry.
+         */
+        idempotency_key?: string;
         registration_ids?: Array<string>;
         language_code: string;
         activity_id: number;
@@ -2282,9 +2290,9 @@ export type ImmersionLogCreateErrors = {
      */
     400: unknown;
     /**
-     * account deletion is in progress
+     * account deletion is in progress, or the idempotency key already created a log from a different request
      */
-    409: ImmersionErrorResponse;
+    409: ImmersionLogCreateConflictResponse;
     /**
      * internal server error
      */

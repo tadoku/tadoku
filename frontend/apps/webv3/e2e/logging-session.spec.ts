@@ -85,6 +85,63 @@ test('server function rejects foreign and absent Origin without creating activit
   expect(await logsDescribed(readerContext, await accountId(readerContext), description)).toHaveLength(0)
 })
 
+/** Lets the next save reach the server, then drops its answer, as a connection lost in between does. */
+async function loseNextSaveAnswer(page: Page) {
+  let lost = false
+  await page.route('**/*', async route => {
+    if (lost || !isSaveRequest(route.request())) return route.continue()
+    lost = true
+    expect((await route.fetch()).ok()).toBe(true)
+    await route.abort()
+  })
+}
+
+test('saving again after a lost answer keeps one log', async ({ page, readerContext }, testInfo) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development fixture credentials')
+  const description = `lost-answer-${Date.now()}`
+  const owner = await accountId(readerContext)
+  await openForm(page)
+  await fillDraft(page, '6', description)
+  await loseNextSaveAnswer(page)
+
+  await saveButton(page).click()
+  await expect.soft(page.getByRole('alert')).toContainText('Saving again is safe')
+  await page.getByRole('alert').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: testInfo.outputPath('lost-answer.png') })
+  await expectDraftKept(page, '6', description)
+  expect(await logsDescribed(readerContext, owner, description)).toHaveLength(1)
+
+  await createLog(page)
+  await expect(logDescription(page)).toHaveText(description)
+  expect(await logsDescribed(readerContext, owner, description)).toHaveLength(1)
+
+  // The next draft is its own activity, even with the same values.
+  await openForm(page)
+  await fillDraft(page, '6', description)
+  await createLog(page)
+  expect(await logsDescribed(readerContext, owner, description)).toHaveLength(2)
+})
+
+test('a draft changed after a lost answer is not saved over the first save', async ({ page, readerContext }, testInfo) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development fixture credentials')
+  const description = `lost-answer-changed-${Date.now()}`
+  const owner = await accountId(readerContext)
+  await openForm(page)
+  await fillDraft(page, '6', description)
+  await loseNextSaveAnswer(page)
+  await saveButton(page).click()
+  await expect.soft(page.getByRole('alert')).toContainText('Saving again is safe')
+
+  await fillDraft(page, '7', description)
+  await saveButton(page).click()
+  await expect(page.getByRole('alert')).toContainText('was already saved')
+  await expect(page.getByRole('alert')).toContainText('were not saved')
+  await page.getByRole('alert').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: testInfo.outputPath('already-saved.png') })
+  await expectDraftKept(page, '7', description)
+  expect((await logsDescribed(readerContext, owner, description)).map(log => log.amount)).toEqual([6])
+})
+
 test('branch-only suspension rejects an open draft and renders the suspended account state', async ({ page, readerContext, adminContext }, testInfo) => {
   test.skip(!webv3 || !api || !reader.email || !admin.email, 'Set both development fixture identities')
   await openForm(page)

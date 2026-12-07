@@ -182,7 +182,7 @@ export function savedLogId(page: Page) {
 /** The account's logs with this description, read from the API. */
 export async function logsDescribed(context: BrowserContext, userId: string, description: string) {
   const response = await context.request.get(`${api}/immersion/users/${userId}/logs?page_size=100&page=0`)
-  const { logs } = await response.json() as { logs: { description?: string }[] }
+  const { logs } = await response.json() as { logs: { description?: string; amount?: number }[] }
   return logs.filter(log => log.description === description)
 }
 

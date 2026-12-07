@@ -161,7 +161,7 @@ TimeUnchanged == UNCHANGED <<open, now, seen, picked>>
 ----
 \* FindCreated: "create" and "repeat" send one idempotency key; whichever finds
 \* the log writes nothing. A deleted log's key makes a log outside this model.
-CreateFind(p) ==
+FindCreated(p) ==
     /\ pc[p] = "find"
     /\ IF row = "absent" THEN Goto(p, "now") /\ UNCHANGED lockU ELSE Finish(p)
     /\ UNCHANGED Data /\ TimeUnchanged
@@ -183,7 +183,7 @@ CreateCommit(p) ==
     /\ UNCHANGED <<deleted, frozen, user, registered>>
     /\ TimeUnchanged
 
-Create(p) == LockUser(p, "start", "find") \/ CreateFind(p) \/ Now(p, "now", "commit") \/ CreateCommit(p)
+Create(p) == LockUser(p, "start", "find") \/ FindCreated(p) \/ Now(p, "now", "commit") \/ CreateCommit(p)
 
 \* UpdateLog reads the time after LockUser. Update: lockMutableLog, then
 \* UpdateLog, UpdateOngoingContestLogs for contests unfinished at that time, the

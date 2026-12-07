@@ -103,8 +103,8 @@ type Idempotency struct {
 	fingerprint []byte
 }
 
-// NewIdempotency fingerprints request, the create request without its key. Two requests share a fingerprint when
-// they encode to the same JSON.
+// NewIdempotency fingerprints request, the create request that key came with. Two requests share a fingerprint
+// when they encode to the same JSON.
 func NewIdempotency(key uuid.UUID, request any) (Idempotency, error) {
 	encoded, err := json.Marshal(request)
 	if err != nil {

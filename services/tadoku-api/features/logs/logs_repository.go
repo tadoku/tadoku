@@ -88,7 +88,7 @@ func (r *LogsRepository) FindCreatedLog(
 		return createdLog{}, false, nil
 	}
 	if err != nil {
-		return createdLog{}, false, fmt.Errorf("find log created with idempotency key: %w", err)
+		return createdLog{}, false, fmt.Errorf("find created log: %w", err)
 	}
 	return createdLog{ID: row.ID.Bytes, Fingerprint: row.IdempotencyFingerprint}, true, nil
 }

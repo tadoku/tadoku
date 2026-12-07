@@ -2,6 +2,7 @@ import type { Cookie, Page } from '@playwright/test'
 import {
   createLog,
   accountId,
+  activityEntries,
   admin,
   api,
   authenticate,
@@ -96,10 +97,17 @@ async function loseNextSaveAnswer(page: Page) {
   })
 }
 
+/** The owner's activity entries with this description, on their activity page in a tab beside the draft. */
+async function activityDescribed(activity: Page, owner: string, description: string) {
+  await activity.goto(`/profile/${owner}/updates`)
+  return activityEntries(activity).filter({ hasText: description })
+}
+
 test('saving again after a lost answer keeps one log', async ({ page, readerContext }, testInfo) => {
-  test.skip(!webv3 || !api || !reader.email, 'Set development fixture credentials')
+  test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
   const description = `lost-answer-${Date.now()}`
   const owner = await accountId(readerContext)
+  const activity = await readerContext.newPage()
   await openForm(page)
   await fillDraft(page, '6', description)
   await loseNextSaveAnswer(page)
@@ -109,22 +117,22 @@ test('saving again after a lost answer keeps one log', async ({ page, readerCont
   await page.getByRole('alert').scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath('lost-answer.png') })
   await expectDraftKept(page, '6', description)
-  expect(await logsDescribed(readerContext, owner, description)).toHaveLength(1)
+  await expect(await activityDescribed(activity, owner, description)).toHaveCount(1)
 
   await createLog(page)
   await expect(logDescription(page)).toHaveText(description)
-  await page.screenshot({ path: testInfo.outputPath('saved-again.png') })
-  expect(await logsDescribed(readerContext, owner, description)).toHaveLength(1)
+  await expect(await activityDescribed(activity, owner, description)).toHaveCount(1)
+  await activity.screenshot({ path: testInfo.outputPath('saved-again.png') })
 
   // The next draft is its own activity, even with the same values.
   await openForm(page)
   await fillDraft(page, '6', description)
   await createLog(page)
-  expect(await logsDescribed(readerContext, owner, description)).toHaveLength(2)
+  await expect(await activityDescribed(activity, owner, description)).toHaveCount(2)
 })
 
 test('a draft changed after a lost answer is not saved over the first save', async ({ page, readerContext }, testInfo) => {
-  test.skip(!webv3 || !api || !reader.email, 'Set development fixture credentials')
+  test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
   const description = `lost-answer-changed-${Date.now()}`
   const owner = await accountId(readerContext)
   await openForm(page)
@@ -140,7 +148,9 @@ test('a draft changed after a lost answer is not saved over the first save', asy
   await page.getByRole('alert').scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath('already-saved.png') })
   await expectDraftKept(page, '7', description)
-  expect((await logsDescribed(readerContext, owner, description)).map(log => log.amount)).toEqual([6])
+  const saved = await activityDescribed(await readerContext.newPage(), owner, description)
+  await expect(saved).toHaveCount(1)
+  await expect(saved).toContainText('6 pages')
 })
 
 test('branch-only suspension rejects an open draft and renders the suspended account state', async ({ page, readerContext, adminContext }, testInfo) => {

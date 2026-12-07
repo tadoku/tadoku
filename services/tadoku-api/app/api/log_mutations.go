@@ -15,9 +15,8 @@ import (
 var ErrIdempotencyKeyReused = logs.ErrIdempotencyKeyReused
 
 type LogCreateParameters struct {
-	// IdempotencyKey makes a repeat of the same parameters return the log the first create made. The other fields
-	// are the request a repeat must match, so the key stays out of their JSON.
-	IdempotencyKey  *uuid.UUID `json:"-"`
+	// IdempotencyKey makes a repeat of the same parameters return the log the first create made.
+	IdempotencyKey  *uuid.UUID
 	RegistrationIDs []uuid.UUID
 	UnitKey         *string
 	ActivityID      int32

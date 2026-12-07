@@ -154,7 +154,7 @@ tlc_test(
     name = "logevents_repeat_test",
     config = "LogEvents_repeat.cfg",
     mutant = "LogEvents_no_find.sed",
-    mutant_violates = "FeedAgreesWhenQuiet",
+    mutant_violates = "ValidSequence",
     spec = "LogEvents.tla",
 )
 

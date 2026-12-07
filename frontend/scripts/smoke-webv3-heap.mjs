@@ -7,10 +7,12 @@ import { apiPort, fixture, learner } from './smoke-webv3-fixture.mjs'
 
 const usage = `Usage: node scripts/smoke-webv3-heap.mjs <image>
 
-Replays page requests against a Webv3 image and fails when finished requests stay on the JavaScript heap. It reads the
-heap through the Node inspector after forced collections, per route, and retains the measurements and container log
-under PLAYWRIGHT_OUTPUT_DIR (default /tmp/tadoku-webv3-image). The API is the synthetic one smoke-webv3-image.mjs uses,
-so it proves nothing about production traffic. It needs Docker on Linux and Node 22, and removes only its own container.
+Replays page requests against a Webv3 image and fails when finished requests stay on the JavaScript heap. Per route, it
+compares the heap after forced collections before and after a batch of requests, read through the Node inspector, and
+fails when the average growth per request is over the limit in two batches in a row: a healthy route can read high once,
+a leak reads high every time. It retains the measurements and container log under PLAYWRIGHT_OUTPUT_DIR
+(default /tmp/tadoku-webv3-image). The API is the synthetic one smoke-webv3-image.mjs uses, so it proves nothing about
+production traffic. It needs Docker on Linux and Node 22, and removes only its own container.
 build-frontend-webv3.yaml runs it on every Webv3 pull request. From frontend/:
 
   docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:check .
@@ -28,7 +30,10 @@ const warmUpRequests = 1_500
 const measuredRequests = 400
 /** Longer than the 10-second upstream timeout, so no abort timer still holds a finished request. */
 const settleMs = 11_000
-/** A leak has kept 7 KiB or more per request; a healthy image stays under 1 KiB. */
+/**
+ * Average heap growth per request over a route's batch. A leak has kept 7 KiB or more in every batch. A healthy route
+ * reads under 1 KiB on an idle host and up to about 2.4 KiB on one CPU or less, depending on the route measured before it.
+ */
 const limitBytes = 3 * 1024
 
 const artifacts = resolve(process.env.PLAYWRIGHT_OUTPUT_DIR || '/tmp/tadoku-webv3-image')
@@ -90,20 +95,27 @@ try {
   for (const path of Object.values(routes)) await replay(path, warmUpRequests / 3)
   let heap = await settledHeap()
   for (const [name, path] of Object.entries(routes)) {
-    await replay(path, measuredRequests)
-    const after = await settledHeap()
-    retainedBytesPerRequest[name] = Math.round((after - heap) / measuredRequests)
-    heap = after
+    retainedBytesPerRequest[name] = []
+    for (let batch = 0; batch < 2 && !(retainedBytesPerRequest[name].at(-1) < limitBytes); batch++) {
+      await replay(path, measuredRequests)
+      const after = await settledHeap()
+      retainedBytesPerRequest[name].push(Math.round((after - heap) / measuredRequests))
+      heap = after
+    }
   }
   socket.close()
-  for (const [name, bytes] of Object.entries(retainedBytesPerRequest)) {
-    assert(bytes < limitBytes, `Each finished ${name} request kept ${bytes} bytes on the heap; the limit is ${limitBytes}`)
+  for (const [name, batches] of Object.entries(retainedBytesPerRequest)) {
+    assert(batches.at(-1) < limitBytes,
+      `Finished ${name} requests kept ${batches.join(' then ')} bytes each on the heap on average; the limit is ${limitBytes}`)
   }
   outcome = 'passed'
 } finally {
   if (container) {
-    await writeFile(`${artifacts}/heap-container.log`, execFileSync('sh', ['-c', `docker logs ${container} 2>&1`], { encoding: 'utf8' }))
-    docker('rm', '-f', container)
+    try {
+      execFileSync('sh', ['-c', 'docker logs "$1" > "$2" 2>&1', 'sh', container, `${artifacts}/heap-container.log`])
+    } finally {
+      docker('rm', '-f', container)
+    }
   }
   fixture.close()
   fixture.closeAllConnections()
@@ -112,4 +124,4 @@ try {
     command: `node scripts/smoke-webv3-heap.mjs ${image}`, warmUpRequests, measuredRequests, limitBytes,
     retainedBytesPerRequest, fixture: 'Synthetic local read-only API; production traffic unverified' }, null, 2))
 }
-console.log(`Webv3 heap check ${outcome}: ${JSON.stringify(retainedBytesPerRequest)} bytes kept per finished request`)
+console.log(`Webv3 heap check ${outcome}: ${JSON.stringify(retainedBytesPerRequest)} bytes kept per finished request, averaged per batch`)

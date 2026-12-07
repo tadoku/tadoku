@@ -70,11 +70,6 @@ insert into logs (
   ('d0000000-0000-4000-8000-000000000011', '44444444-4444-4444-8444-444444444444', 'eng', 1,
    300, 5, false, 'Bystander reading', '2026-09-06', '2026-09-06', null);
 
-update logs
-set idempotency_key = 'a1a1a1a1-a1a1-4a1a-8a1a-000000000001',
-    idempotency_fingerprint = sha256('Finished reading')
-where id = 'd0000000-0000-4000-8000-000000000001';
-
 insert into contest_logs (contest_id, log_id, duration_seconds, computed_score) values
   ('f0000000-0000-4000-8000-0000000000a1', 'd0000000-0000-4000-8000-000000000001', 600, 10),
   ('f0000000-0000-4000-8000-0000000000a2', 'd0000000-0000-4000-8000-000000000002', 300, 5),

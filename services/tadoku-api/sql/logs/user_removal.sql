@@ -47,9 +47,3 @@ delete from log_tags where user_id = sqlc.arg(user_id);
 delete from logs
 where user_id = sqlc.arg(user_id)
   and not exists (select 1 from contest_logs where contest_logs.log_id = logs.id);
-
--- name: ClearUserIdempotencyKeys :exec
-update logs
-set idempotency_key = null, idempotency_fingerprint = null
-where user_id = sqlc.arg(user_id)
-  and idempotency_key is not null;

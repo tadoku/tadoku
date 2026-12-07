@@ -57,14 +57,6 @@ func (r *LogsRepository) FreezeUserContestHistory(ctx context.Context, userID uu
 	return int(frozen), err
 }
 
-func (r *LogsRepository) ClearUserIdempotencyKeys(ctx context.Context, userID uuid.UUID) error {
-	executor, err := postgres.Executor(ctx, r.db)
-	if err != nil {
-		return err
-	}
-	return queries.New(executor).ClearUserIdempotencyKeys(ctx, postgres.UUID(userID))
-}
-
 func (r *LogsRepository) DeleteUserTags(ctx context.Context, userID uuid.UUID) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {

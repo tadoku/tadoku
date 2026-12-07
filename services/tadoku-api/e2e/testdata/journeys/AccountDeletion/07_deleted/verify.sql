@@ -32,7 +32,6 @@ select
         logs.deleted_at is not null
         or logs.frozen_at is null
         or logs.description is not null
-        or logs.idempotency_key is not null
         or not exists (
           select 1 from contest_logs
           where contest_logs.tenant = logs.tenant and contest_logs.log_id = logs.id

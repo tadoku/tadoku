@@ -207,15 +207,15 @@ try {
   assert.equal(outage.status, 200)
   assert(outageHtml.includes('Account service unavailable'), 'Identity outage did not render the unavailable account state')
   assert(!outageHtml.includes('>Log in<'), 'Identity outage rendered a guest')
-  // vite.config.ts derives every server function's ID from its file and variable, so the built createLog is found
+  // vite.config.ts derives every server function's ID from its file and variable, so the built createKeyedLog is found
   // without reading the bundle. A wrong ID answers something other than 403 and fails below.
-  const createPath = `/_serverFn/${serverFunctionId('src/lib/logs.ts', 'createLog')}`
+  const createPath = `/_serverFn/${serverFunctionId('src/lib/logs.ts', 'createKeyedLog')}`
   for (const headers of [{ Origin: 'https://evil.tadoku.app', 'Sec-Fetch-Site': 'same-site' }, {}]) {
     const response = await fetch(base + createPath, {
       method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...headers },
       body: new URLSearchParams({}), redirect: 'manual',
     })
-    assert.equal(response.status, 403, `Built createLog at ${createPath} did not reject an unsafe request`)
+    assert.equal(response.status, 403, `Built createKeyedLog at ${createPath} did not reject an unsafe request`)
     mutationProtection.push({ path: createPath, origin: headers.Origin || 'absent', status: response.status })
   }
   // A tab from an earlier release calls a server function this build doesn't have: 409, never a 5xx or an SSR error.

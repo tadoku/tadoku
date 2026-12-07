@@ -24,8 +24,8 @@ import {
   useSaveLog,
   useUpdateLog,
   type ImmersionLog,
+  type LogFailure,
   type LogOptions,
-  type SaveLogFailure,
 } from '../lib/logs'
 import { useLoginUrl } from '../lib/session'
 import { TagsSidebar, maxTags } from './TagsSidebar'
@@ -40,10 +40,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
   const toast = useToast()
   const saveLog = useSaveLog()
   const updateLog = useUpdateLog()
-  const [failure, setFailure] = useState<SaveLogFailure | null>(null)
-  // One key for as long as this draft is on screen, made by its first save, so saving it again returns the log that
-  // save made. A saved draft leaves the form, and the next form makes its own key.
-  const draftKey = useRef<string>(undefined)
+  const [failure, setFailure] = useState<LogFailure | null>(null)
   const schema = useMemo(() => logDraftSchema(options), [options])
   const [defaultValues] = useState(() => target.kind === 'edit' ? draftFromLog(options, target.log) : firstDraft(options, target.amount))
   const form = usePaperForm({
@@ -57,7 +54,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
         return navigate({ to: '/logs/$logId', params: { logId: result.data.id }, replace: true })
       }
 
-      const result = await saveLog(toNewLog(value, options, viewerId, draftKey.current ??= crypto.randomUUID()))
+      const result = await saveLog(toNewLog(value, options, viewerId))
       if (!result.ok) return setFailure(result.reason)
       const { id, language, activity } = result.data
       try {
@@ -313,7 +310,7 @@ function languageGroups({ configuration }: LogOptions): OptionGroup[] {
   return [...(used.length ? [{ label: 'Previously used', options: used }] : []), { label: 'All languages', options: all }]
 }
 
-const failureMessages: Record<SaveLogFailure, string> = {
+const failureMessages: Record<LogFailure, string> = {
   'account-unavailable':
     'Account service unavailable. Nothing was saved. Your entries are kept here; try again when the service recovers.',
   switched:
@@ -323,14 +320,12 @@ const failureMessages: Record<SaveLogFailure, string> = {
   forbidden: 'Your account cannot save activity. Your entries are kept here.',
   deleting: 'Your account is being deleted. Activity cannot be saved.',
   unavailable:
-    'We could not confirm whether your activity was saved. Saving again is safe: it will not make a duplicate.',
-  'already-saved':
-    'This activity was already saved before you changed it. Your changes were not saved. Check your activity to edit it.',
+    'We could not confirm whether your activity was saved. Check your activity before saving again to avoid a duplicate.',
   'not-found': 'The activity could not be saved. Review the language and activity, then try again.',
 }
 
 /** Where an edit's outcome differs: retrying an update cannot duplicate it, and its log can disappear. */
-const editFailureMessages: Partial<Record<SaveLogFailure, string>> = {
+const editFailureMessages: Partial<Record<LogFailure, string>> = {
   invalid: 'Your changes were not saved. Check the amount and unit, then try again.',
   forbidden: 'Your account cannot change this activity. Your entries are kept here.',
   unavailable: 'We could not confirm whether your changes were saved. Saving again is safe.',
@@ -338,7 +333,7 @@ const editFailureMessages: Partial<Record<SaveLogFailure, string>> = {
 }
 
 /** Explains why nothing was saved. The draft stays in the form. */
-function SaveFailure({ failure, viewerId, editing }: { failure: SaveLogFailure; viewerId: string; editing: ImmersionLog | null }) {
+function SaveFailure({ failure, viewerId, editing }: { failure: LogFailure; viewerId: string; editing: ImmersionLog | null }) {
   return (
     <div role="alert" className="mx-record-inset mt-4">
       <p>{(editing && editFailureMessages[failure]) ?? failureMessages[failure]}</p>
@@ -347,7 +342,7 @@ function SaveFailure({ failure, viewerId, editing }: { failure: SaveLogFailure; 
   )
 }
 
-function EditFailureAction({ failure }: { failure: SaveLogFailure }) {
+function EditFailureAction({ failure }: { failure: LogFailure }) {
   const loginUrl = useLoginUrl()
   return failure === 'signed-out'
     ? <a className="text-link hover:text-link-hover" href={loginUrl} target="_blank" rel="noopener noreferrer">Log in in a new tab</a>
@@ -355,7 +350,7 @@ function EditFailureAction({ failure }: { failure: SaveLogFailure }) {
 }
 
 /** The way forward after a failure, where there is one. */
-function FailureAction({ failure, viewerId }: { failure: SaveLogFailure; viewerId: string }) {
+function FailureAction({ failure, viewerId }: { failure: LogFailure; viewerId: string }) {
   const loginUrl = useLoginUrl()
   const links = useLinks()
 
@@ -365,7 +360,6 @@ function FailureAction({ failure, viewerId }: { failure: SaveLogFailure; viewerI
     case 'signed-out':
       return <a className="text-link hover:text-link-hover" href={loginUrl} target="_blank" rel="noopener noreferrer">Log in in a new tab</a>
     case 'unavailable':
-    case 'already-saved':
       return (
         <a
           className="text-link hover:text-link-hover"

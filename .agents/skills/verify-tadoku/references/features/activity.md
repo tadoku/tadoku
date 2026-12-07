@@ -51,5 +51,4 @@ the `?date=` filter use UTC days, so a filtered Updates list can show rows with
 the neighbouring local date.
 
 Don't reload a draft when testing session recovery: drafts are intentionally
-in-memory. So is a draft's idempotency key: saving the same open draft again
-returns the log its first save made, and a reloaded form is a new draft.
+in-memory.

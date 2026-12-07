@@ -11,7 +11,7 @@
 \*   services/tadoku-api/app/worker/runtime.go
 \*   services/tadoku-api/app/worker/dispatch.go (permanent and transient failures)
 \*   services/tadoku-api/infra/postgres/transaction.go (RunInTransaction)
-\*   services/tadoku-api/cmd/tadoku-worker/main.go (the replay command)
+\*   services/tadoku-api/cmd/tadoku-worker/operations.go (the replay command)
 \*
 \* Each action is named after the query or worker step it models. Time is
 \* abstract: a lease lapses through Expire. A successful Renew changes nothing

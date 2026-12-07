@@ -7,6 +7,7 @@
 \*   services/tadoku-api/app/api/identity_account_deletion.go
 \*   services/tadoku-api/app/api/authz.go
 \*   services/tadoku-api/app/tenantlifecycle/development_accounts.go
+\*   services/tadoku-api/cmd/tadoku-tenant/grant_admin.go (tadoku-tenant grant-admin)
 \*   services/tadoku-api/app/worker/account_deletion.go
 \*   services/tadoku-api/app/worker/runtime.go
 \*   services/tadoku-api/features/profile/profile_service.go

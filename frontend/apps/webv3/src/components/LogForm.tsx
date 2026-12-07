@@ -41,9 +41,9 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
   const saveLog = useSaveLog()
   const updateLog = useUpdateLog()
   const [failure, setFailure] = useState<SaveLogFailure | null>(null)
-  // One key for as long as this draft is on screen, so saving it again returns the log its first save made. A saved
-  // draft leaves the form, and the next form makes its own key.
-  const [draftKey] = useState(() => crypto.randomUUID())
+  // One key for as long as this draft is on screen, made by its first save, so saving it again returns the log that
+  // save made. A saved draft leaves the form, and the next form makes its own key.
+  const draftKey = useRef<string>(undefined)
   const schema = useMemo(() => logDraftSchema(options), [options])
   const [defaultValues] = useState(() => target.kind === 'edit' ? draftFromLog(options, target.log) : firstDraft(options, target.amount))
   const form = usePaperForm({
@@ -57,7 +57,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
         return navigate({ to: '/logs/$logId', params: { logId: result.data.id }, replace: true })
       }
 
-      const result = await saveLog(toNewLog(value, options, viewerId, draftKey))
+      const result = await saveLog(toNewLog(value, options, viewerId, draftKey.current ??= crypto.randomUUID()))
       if (!result.ok) return setFailure(result.reason)
       const { id, language, activity } = result.data
       try {

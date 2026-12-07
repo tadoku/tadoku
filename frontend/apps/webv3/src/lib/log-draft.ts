@@ -38,9 +38,13 @@ export const tagRule = z.string()
   )
 const tagsRule = z.array(tagRule).max(10, 'Use at most 10 different tags.')
 
-/** The activity a viewer saves, as the API receives it. An amount may also record the time spent. */
+/**
+ * The activity a viewer saves, as the API receives it. An amount may also record the time spent. `idempotencyKey` names
+ * the draft: saving it again returns the log its first save made.
+ */
 export const newLogSchema = z.object({
   viewerId: z.guid(),
+  idempotencyKey: z.guid(),
   languageCode: z.string().length(3),
   activityId: z.int().positive(),
   measure: z.discriminatedUnion('kind', [
@@ -151,8 +155,8 @@ export function draftFromLog(options: LogOptions, log: ImmersionLog): LogDraft {
   }
 }
 
-export function toNewLog(draft: LogDraft, options: LogOptions, viewerId: string): NewLog {
-  return { ...toScorePreview(draft, options), viewerId, description: draft.description.trim() }
+export function toNewLog(draft: LogDraft, options: LogOptions, viewerId: string, idempotencyKey: string): NewLog {
+  return { ...toScorePreview(draft, options), viewerId, idempotencyKey, description: draft.description.trim() }
 }
 
 export function toLogUpdate(draft: LogDraft, options: LogOptions, viewerId: string, log: ImmersionLog): LogUpdate {

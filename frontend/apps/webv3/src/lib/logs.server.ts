@@ -12,9 +12,10 @@ import {
   type ImmersionContestRegistration,
   type ImmersionScorePreview,
   type ImmersionTagSuggestions,
+  zImmersionLogCreateConflictResponse,
 } from 'api-client'
 import type { LogContestsUpdate, LogUpdate, NewLog, ScorePreviewInput } from './log-draft'
-import type { ImmersionLog, LogFailure, LogOptions, OwnerRegistrations, Registration, TagSuggestionsRequest } from './logs'
+import type { ImmersionLog, LogFailure, LogOptions, OwnerRegistrations, Registration, SaveLogFailure, TagSuggestionsRequest } from './logs'
 import type { Result } from './result'
 import { readAccount, readAsVisitor, readViewer, sessionCookie, sessionRequest } from './session.server'
 
@@ -130,20 +131,27 @@ function measureBody(measure: NewLog['measure']) {
     : { duration_seconds: measure.seconds }
 }
 
-export async function saveLog(log: NewLog): Promise<Result<ImmersionLog, LogFailure>> {
+export async function saveLog(log: NewLog): Promise<Result<ImmersionLog, SaveLogFailure>> {
   const session = await draftOwnerCookie(log.viewerId)
   if (!session.ok) return session
 
-  return answer(immersionLogCreate({
+  const request = immersionLogCreate({
     ...sessionRequest('immersionLogCreate', session.data),
     body: {
+      idempotency_key: log.idempotencyKey,
       language_code: log.languageCode,
       activity_id: log.activityId,
       ...measureBody(log.measure),
       description: log.description,
       tags: log.tags,
     },
-  }))
+  })
+  const result = await answer(request)
+  if (result.ok || result.reason !== 'deleting') return result
+
+  // A 409 means the account is being deleted, unless it names the key: the draft's first save made a log from other values.
+  const conflict = zImmersionLogCreateConflictResponse.safeParse((await request).error)
+  return conflict.data?.error === 'idempotency_key_reused' ? { ok: false, reason: 'already-saved' } : result
 }
 
 /**

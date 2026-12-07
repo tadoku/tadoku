@@ -19,5 +19,9 @@ and every place that shows the description masks it with
 `frontend/apps/webv3/src/components/LogDescription.tsx`;
 `frontend/apps/webv3/src/lib/format.ts` owns the tag rule.
 
-The API has no idempotency key for log creation, so an ambiguous transport
-failure must ask the user to check their activity before retrying.
+`frontend/apps/webv3/src/components/LogForm.tsx` makes one idempotency key for
+each new draft and sends it with every save of that draft. When a save's answer
+is lost, saving again is safe: the API returns the log the first save made. If
+the draft changed in between, the API refuses the save, and the form says the
+first save stands and the changes were not saved. The next draft makes its own
+key.

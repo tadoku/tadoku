@@ -136,10 +136,7 @@ function OwnerActions({ log, viewerId }: { log: ImmersionLog; viewerId: string }
           },
         }}
       >
-        <p>
-          Deletion cannot be undone. The log will be permanently removed from all contests and your personal tracking
-          history.
-        </p>
+        <p>This removes it from your history and its contests. You can’t undo this.</p>
       </Modal>
     </>
   )

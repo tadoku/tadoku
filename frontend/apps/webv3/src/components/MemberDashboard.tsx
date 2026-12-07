@@ -33,7 +33,7 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
   const days = [...(previous?.activity.ok ? previous.activity.data.scores : []), ...statistics.activity.data.scores]
   const contests = [statistics, previous].flatMap(read => (read?.contests.ok ? read.contests.data.contests : []))
   const activity = homeActivity(new Map(days.map(day => [day.date, day.score])), statistics.today, contests, clearedBefore)
-  const title = activity.kind === 'active' ? 'Past 30 days' : 'Getting going'
+  const title = activity.kind === 'active' ? 'Past 30 days' : 'Get started'
 
   return (
     <>
@@ -75,25 +75,22 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
             <Step
               done={activity.steps.logged}
               title="Log your first activity"
-              detail="A few pages or minutes of anything you read or listen to."
               action={<AppLink className="text-link hover:text-link-hover" href={links.logs}>Log activity</AppLink>}
             />
             <Step
               done={activity.steps.loggedToday}
               title="Log something today"
-              detail="Short daily sessions add up faster than long weekly ones."
               action={<AppLink className="text-link hover:text-link-hover" href={links.logs}>Log activity</AppLink>}
             />
             <Step
               done={activity.steps.joinedContest}
               title="Join a contest"
-              detail="A round gives you a finish line and people to read with."
               action={<Link className="text-link hover:text-link-hover" to={contestsHref.official()}>Browse contests</Link>}
             />
             <Step
               done={activity.steps.twoDaysInARow}
               title="Log two days in a row"
-              detail={activity.steps.loggedToday ? 'Today counts. Log again tomorrow.' : 'Two days back to back start a streak.'}
+              detail={activity.steps.loggedToday ? 'Log again tomorrow.' : undefined}
               action={null}
             />
           </ul>
@@ -103,7 +100,7 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
   )
 }
 
-function Step({ done, title, detail, action }: { done: boolean; title: string; detail: string; action: ReactNode }) {
+function Step({ done, title, detail, action }: { done: boolean; title: string; detail?: string; action: ReactNode }) {
   return (
     <li className={rows.item({ className: 'flex items-start gap-3' })}>
       {done
@@ -117,7 +114,7 @@ function Step({ done, title, detail, action }: { done: boolean; title: string; d
           </span>
           {done ? null : action}
         </div>
-        {done ? null : <span className={metaLine()}>{detail}</span>}
+        {done || !detail ? null : <span className={metaLine()}>{detail}</span>}
       </div>
     </li>
   )
@@ -162,7 +159,6 @@ export function MemberDashboard({ viewer, year, boardContestId, className }: {
                   variant="plain"
                   headingLevel={3}
                   title="No activity yet"
-                  description="A few pages or minutes are enough to start."
                 />
               )}
             />

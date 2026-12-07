@@ -35,7 +35,6 @@ export function LatestLeaderboard({ page }: { page: number }) {
         <EmptyState
           headingLevel={2}
           title="The latest contest could not be loaded"
-          description="Try loading the leaderboard again in a moment."
           actions={<Button variant="outline" loading={latest.isFetching} onClick={() => void latest.refetch()}>Try again</Button>}
         />
       )}
@@ -119,7 +118,7 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
               profileHref={userId => links.contestProfile(contest.id, userId)}
               empty={{
                 title: 'No participants yet',
-                description: phase.started ? 'Join the round and log your first activity.' : 'Scores begin when the round starts.',
+                description: phase.started ? undefined : 'Scores begin when the round starts.',
               }}
               retrying={standings.isFetching}
               onRetry={() => void standings.refetch()}

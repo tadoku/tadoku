@@ -80,7 +80,7 @@ test('a new learner keeps the getting-going checklist until every step is done',
   const page = await context.newPage()
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting going')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Get started')
   for (const name of ['Log your first activity', 'Log something today', 'Join a contest', 'Log two days in a row']) {
     await expect(step(page, name)).toContainText('Not done')
   }
@@ -92,7 +92,7 @@ test('a new learner keeps the getting-going checklist until every step is done',
   })
   expect(logged.ok(), `log answered ${logged.status()}`).toBeTruthy()
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting going')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Get started')
   await expect(step(page, 'Log your first activity')).toContainText('Done')
   await expect(step(page, 'Log something today')).toContainText('Done')
   await expect(step(page, 'Join a contest')).toContainText('Not done')
@@ -103,7 +103,7 @@ test('a new learner keeps the getting-going checklist until every step is done',
   await joinedContest(adminContext, context)
   await page.reload()
   await expect(step(page, 'Join a contest')).toContainText('Done')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting going')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Get started')
   await expect(step(page, 'Log two days in a row')).toContainText('Not done')
   await expect(page.getByRole('group', { name: 'Daily activity for the past 13 weeks', exact: true })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('getting-going-three-steps.png'), fullPage: true })

@@ -50,7 +50,6 @@ export function ContestLogs({ contest, userId, page, filters, pageHref, showPart
         variant="plain"
         headingLevel={3}
         title="Could not load activity"
-        description="Try again in a moment."
         actions={<Button variant="outline" loading={logs.isFetching} onClick={() => void logs.refetch()}>Try again</Button>}
       />
     )
@@ -68,7 +67,7 @@ export function ContestLogs({ contest, userId, page, filters, pageHref, showPart
         actions={moderatorId
           ? log => <RemoveFromContest key={moderatorId} log={log} contestId={contest.id} viewerId={moderatorId} onRemoved={() => setRemoved(true)} />
           : undefined}
-        empty={<EmptyState variant="plain" headingLevel={3} title="No activity yet" description="Logs submitted to this contest appear here." />}
+        empty={<EmptyState variant="plain" headingLevel={3} title="No activity yet" />}
       />
     </>
   )
@@ -135,7 +134,6 @@ function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
     >
       <form.AppForm>
         <form.Form id={formId} className="min-w-0" aria-busy={pending}>
-          <p>Why are you removing this log from the contest? Please provide a reason.</p>
           <form.AppField name="reason" validators={{ onSubmit: ({ value }) => reasonError(value) }}>
             {field => <field.TextArea label="Reason" placeholder="e.g. Duplicate entry, incorrect data…" rows={4} required disabled={pending} />}
           </form.AppField>

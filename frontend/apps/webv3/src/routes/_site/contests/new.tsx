@@ -20,7 +20,7 @@ export const Route = createFileRoute('/_site/contests/new')({
 
 const signIn = {
   title: 'Sign in to create a contest',
-  description: 'Log in to organize a community contest. You can still browse official rounds and community contests.',
+  description: 'Log in to create a community contest.',
 }
 
 function NewContest() {
@@ -72,7 +72,7 @@ function Editor({ viewerId }: { viewerId: string }) {
         <EmptyState
           headingLevel={1}
           title="Contest creation unavailable"
-          description="We could not check whether you can create a contest. Try again."
+          description="We couldn’t check whether you can create a contest."
           actions={<Button loading={editorQuery.isFetching} onClick={() => void editorQuery.refetch()}>Try again</Button>}
         />
       )

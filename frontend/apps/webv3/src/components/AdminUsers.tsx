@@ -49,7 +49,6 @@ function UserList({ selected }: { selected: string | undefined }) {
           headingLevel={2}
           variant="plain"
           title="Users couldn’t be loaded"
-          description="Try loading them again."
           actions={<Button loading={users.isFetching} onClick={() => void users.refetch()}>Try again</Button>}
         />
       ) : users.data ? (

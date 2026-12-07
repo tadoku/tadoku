@@ -32,7 +32,7 @@ export function Recovery({ search }: { readonly search: AccountSearch }) {
   return (
     <CardPage
       title="Reset your password"
-      lead="Enter the email you use for Tadoku. We’ll send you a link to choose a new password."
+      lead="We’ll email you a link to set a new password."
       footer={<>Remembered it? <a href={login}>Log in</a></>}
     >
       <form.AppForm>

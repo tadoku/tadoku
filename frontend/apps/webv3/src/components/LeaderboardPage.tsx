@@ -15,12 +15,12 @@ export function LeaderboardFrame({ period, currentYear, actions, children }: {
 }) {
   return (
     <div>
-      <PageHeader className="mb-5" classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }} title="Leaderboard" actions={actions} />
+      <PageHeader className="mb-5" classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }} title="Official leaderboard" actions={actions} />
       <Tabbar
         label="Leaderboard period"
         renderLink={renderLink}
         links={[
-          { id: 'latest', label: 'Latest official', href: leaderboardHref.latest(), current: period === 'latest' },
+          { id: 'latest', label: 'Latest', href: leaderboardHref.latest(), current: period === 'latest' },
           { id: 'yearly', label: 'Yearly', href: leaderboardHref.yearly(currentYear), current: period === 'yearly' },
           { id: 'all-time', label: 'All time', href: leaderboardHref.allTime(), current: period === 'all-time' },
         ]}
@@ -42,8 +42,7 @@ export function GlobalLeaderboard({ scope, page }: { scope: Exclude<StandingsSco
 
   return (
     <LeaderboardFrame period={yearly ? 'yearly' : 'all-time'} currentYear={currentYear}>
-      <p className="mb-0 mt-5 text-metadata leading-160 text-muted">Official contests only; community contests don’t count here.</p>
-      <div className="mt-3 max-w-article">
+      <div className="mt-5 max-w-article">
         <div>
           <section className="min-w-0 border border-rule bg-paper" aria-label={yearly ? `${scope.year} official standings` : 'All-time official standings'}>
             {yearly ? (
@@ -60,7 +59,6 @@ export function GlobalLeaderboard({ scope, page }: { scope: Exclude<StandingsSco
               profileHref={links.profile}
               empty={{
                 title: 'No official scores for this period',
-                description: 'Scores will appear here when eligible activity is logged in an official contest.',
               }}
               retrying={standings.isFetching}
               onRetry={() => void standings.refetch()}

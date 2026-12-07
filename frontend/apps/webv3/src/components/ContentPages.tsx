@@ -13,7 +13,6 @@ export function ContentUnavailable({ query }: { query: { isFetching: boolean; re
     <EmptyState
       headingLevel={1}
       title="This page couldn’t load"
-      description="Try loading this page again."
       actions={<Button variant="outline" loading={query.isFetching} onClick={() => void query.refetch()}>Try again</Button>}
     />
   )
@@ -63,7 +62,7 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
     <div className="min-w-0 max-w-article">
       <PageHeader title="Blog" className="mb-8" />
       {blog.total === 0 ? (
-        <EmptyState headingLevel={2} title="No blog posts yet" description="Check back soon for updates." />
+        <EmptyState headingLevel={2} title="No blog posts yet" />
       ) : blog.posts.length === 0 ? (
         <EmptyState
           headingLevel={2}

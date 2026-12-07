@@ -48,7 +48,6 @@ export function ContestScoring({ contestId, viewerId, today }: { contestId: stri
           <EmptyState
             headingLevel={1}
             title="Scoring rules unavailable"
-            description="Could not load scoring rules, please try again later."
             actions={(
               <Button loading={scoringQuery.isFetching} onClick={() => void scoringQuery.refetch()}>Try again</Button>
             )}
@@ -82,7 +81,7 @@ export function ContestScoring({ contestId, viewerId, today }: { contestId: stri
           platformRuleSets={platformRuleSets}
         />
       )}
-      {contestRuleSets.length === 0 && !locked ? <p className="m-0">No contest-specific rule sets yet; this contest scores with the platform defaults.</p> : null}
+      {contestRuleSets.length === 0 && !locked ? <p className="m-0">This contest uses the platform defaults.</p> : null}
       {locked && contestRuleSets.length === 0 ? <section className="grid min-w-0 gap-4 [&>p]:m-0" aria-labelledby="scoring-platform">
         <SectionHeading level={2} id="scoring-platform" title="Rules in effect" />
         {platformRuleSets.filter(ruleSet => ruleSet.active).map(ruleSet => <RuleSetVersion key={ruleSet.id} ruleSet={ruleSet} options={options} change={null} />)}
@@ -125,7 +124,7 @@ function RuleSetVersion({ ruleSet, options, change }: {
           </>
         )}
         description={ruleSet.scope === 'platform' ? 'Platform defaults' : ruleSet.mode === 'replace'
-          ? 'Replaces platform rules; uncovered inputs score zero'
+          ? 'Replaces platform rules. Anything not covered scores zero.'
           : 'Overrides platform rules with a pinned fallback'}
         actions={change && action ? <ConfirmChange change={{ ...change, action }} /> : null}
       />
@@ -219,7 +218,7 @@ function condition(rule: ImmersionScoringRule, options: ImmersionLogConfiguratio
 }
 
 const confirmations = {
-  publish: { label: 'Publish', pending: 'Publishing…', title: 'Publish this version?', body: 'Published rules are immutable.' },
+  publish: { label: 'Publish', pending: 'Publishing…', title: 'Publish this version?', body: 'Published rules can’t be changed.' },
   activate: {
     label: 'Activate',
     pending: 'Activating…',

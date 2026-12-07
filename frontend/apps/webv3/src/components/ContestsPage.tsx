@@ -67,7 +67,7 @@ export function ContestsPage({ view, page }: { view: ContestView; page: number }
       ) : (
         <ListState
           title="Account service unavailable"
-          description="We could not check your session. Try again."
+          description="We couldn’t check your session."
           actions={<Button variant="outline" loading={viewerQuery.isFetching} onClick={() => void viewerQuery.refetch()}>Try again</Button>}
         />
       )}
@@ -84,7 +84,6 @@ function SignInPrompt({ joined }: { joined: boolean }) {
   return (
     <ListState
       title={joined ? 'Sign in to see the contests you joined' : 'Sign in to see the contests you organize'}
-      description="You can still browse official rounds and community contests."
       actions={<a className={buttonClassName()} href={useLoginUrl()}>Log in</a>}
     />
   )
@@ -101,7 +100,6 @@ function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; v
     return (
       <ListState
         title="Contests could not be loaded"
-        description="Try loading this list again in a moment."
         actions={<Button variant="outline" loading={list.isFetching} onClick={() => void list.refetch()}>Try again</Button>}
       />
     )
@@ -124,7 +122,7 @@ function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; v
       <ListState
         title="You haven’t organized a contest yet"
         // The page header already offers Create contest to accounts that may create one.
-        description={canCreate ? undefined : 'Accounts can create contests from one month after joining. Until then, join one that’s running.'}
+        description={canCreate ? undefined : 'You can create contests once your account is a month old.'}
         actions={canCreate ? undefined : <Link className={buttonClassName({ variant: 'outline' })} to={contestsHref.community()}>Browse community contests</Link>}
       />
     ) : view.collection === 'joined' ? (
@@ -132,7 +130,7 @@ function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; v
         title="You haven’t joined a contest yet"
         actions={<Link className={buttonClassName({ variant: 'outline' })} to={contestsHref.official()}>Browse official contests</Link>}
       />
-    ) : <ListState title="No contests found" description="Contests appear here once they’re scheduled." />
+    ) : <ListState title="No contests found" />
   }
 
   const first = (page - 1) * contestsPageSize + 1

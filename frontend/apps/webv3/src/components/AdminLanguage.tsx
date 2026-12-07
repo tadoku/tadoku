@@ -47,7 +47,7 @@ export function AdminLanguage({ code }: { code: string }) {
         <EmptyState
           headingLevel={1}
           title={missing ? 'Language not found' : 'This language couldn’t be loaded'}
-          description={missing ? `No language has the code ${code}.` : 'Try loading it again.'}
+          description={missing ? `No language has the code ${code}.` : undefined}
           actions={<>
             {missing ? null : <Button loading={languages.isFetching} onClick={() => void languages.refetch()}>Try again</Button>}
             <AppLink href={backLink.href} className={buttonClassName({ variant: 'outline' })}>Back to languages</AppLink>

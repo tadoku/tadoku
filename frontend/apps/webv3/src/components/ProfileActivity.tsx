@@ -39,9 +39,6 @@ export function ProfileActivity({ activity, page, date, owner }: {
                 variant="plain"
                 headingLevel={3}
                 title={date ? `No activity on ${formatDate(date)}` : 'No activity yet'}
-                description={owner
-                  ? 'Start with what you read or listened to today. A few pages or minutes are enough.'
-                  : 'Logs appear here once they have been recorded.'}
                 actions={owner ? <AppLink className={buttonClassName()} href={links.logs}>Log activity</AppLink> : null}
               />
             )}

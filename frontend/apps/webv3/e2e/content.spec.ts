@@ -322,7 +322,7 @@ test('active announcements show above pages until this browser dismisses them', 
     const blockedBanner = blockedPage.getByRole('main').getByRole('status').filter({ hasText: content })
     await blockedBanner.getByRole('button', { name: 'Dismiss announcement' }).click()
     await expect(blockedBanner).toHaveCount(0)
-    await expect(blockedPage.getByText("We couldn't remember that you closed this announcement", { exact: false })).toBeVisible()
+    await expect(blockedPage.getByText('Couldn’t save that you closed this. It may show up again.')).toBeVisible()
     await blockedPage.screenshot({ path: testInfo.outputPath('announcement-not-remembered.png') })
     await blocked.close()
   } finally {

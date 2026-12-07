@@ -18,7 +18,7 @@ export const Route = createFileRoute('/_site/profile/$id/statistics/{-$year}')({
     if (result.status === 'not-found') throw notFound()
     if (result.status === 'unavailable') pageUnavailable(context.queryClient, profileStatisticsQuery(input))
     const name = result.profile.display_name
-    return { year: input.year, name, description: `${name}’s reading, listening and other immersion statistics for ${input.year} on Tadoku.` }
+    return { year: input.year, name, description: `${name}’s Tadoku stats for ${input.year}.` }
   },
   head: ({ loaderData }) => ({
     meta: loaderData

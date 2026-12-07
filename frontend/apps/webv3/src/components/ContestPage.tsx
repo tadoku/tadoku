@@ -26,7 +26,6 @@ export function ContestPage({ contestId, view, page }: { contestId: string; view
     <EmptyState
       headingLevel={1}
       title="This contest could not be loaded"
-      description="Try loading the contest again in a moment."
       actions={<Button variant="outline" loading={board.isFetching} onClick={() => void board.refetch()}>Try again</Button>}
     />
   )

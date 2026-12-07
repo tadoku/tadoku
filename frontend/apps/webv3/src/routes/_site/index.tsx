@@ -13,7 +13,7 @@ export const Route = createFileRoute('/_site/')({
       { title: 'Tadoku' },
       {
         name: 'description',
-        content: 'Join friendly immersion contests, log what you read and listen to, and follow the community’s progress in the languages you’re learning.',
+        content: 'Log what you read and listen to in the languages you’re learning, and compete in reading contests.',
       },
     ],
   }),

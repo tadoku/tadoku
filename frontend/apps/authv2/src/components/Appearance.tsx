@@ -54,7 +54,7 @@ export function Appearance({ next }: { readonly next?: string }) {
                 label="Theme"
                 variant="segmented"
                 options={themes}
-                hint="Saved in this browser for every Tadoku page. System follows your device’s setting."
+                hint="Saved in this browser."
               />
             )}
           </form.AppField>

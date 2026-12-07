@@ -99,7 +99,7 @@ function ContestsDraft({ viewerId, admin }: { viewerId: string; admin: boolean }
     <EmptyState
       headingLevel={1}
       title="Contests unavailable"
-      description="We could not load your contests for this activity. Try again."
+      description="We couldn’t load your contests for this activity."
       actions={<Button onClick={() => void Promise.all([logResult.refetch(), registrationsResult.refetch()])}>Try again</Button>}
     />
   )
@@ -193,11 +193,7 @@ function ContestsForm({ log, registrations, viewerId }: {
                   variant="plain"
                   headingLevel={2}
                   title="No eligible contests"
-                  description={!owner
-                    ? 'This activity already counts in the learner\'s personal history.'
-                    : choices.length
-                      ? 'This activity already counts in your personal history.'
-                      : 'No contest registrations found. You can submit to contests after joining one. This activity already counts in your personal history.'}
+                  description={owner && !choices.length ? 'You haven’t joined any running contests.' : undefined}
                   actions={owner ? <AppLink className="text-link hover:text-link-hover" href={links.contests}>Find a contest to join</AppLink> : null}
                 />
               )}
@@ -245,7 +241,7 @@ function LogSummary({ log, owner }: { log: ImmersionLog; owner: boolean }) {
 }
 
 const failureMessages: Record<LogFailure, string> = {
-  invalid: 'Your submissions were not saved. A contest may have ended or your registration changed; reload and try again.',
+  invalid: 'Not saved. A contest may have ended or your registration changed. Reload and try again.',
   forbidden: 'Your account cannot change this activity\'s contests.',
   'not-found': 'This activity no longer exists. Nothing was saved.',
   deleting: 'Your account is being deleted. Contest submissions cannot change.',

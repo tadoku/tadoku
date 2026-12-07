@@ -18,7 +18,7 @@ test.describe('getting going across years', () => {
   })
   test.afterAll(async () => server?.close())
 
-  test('a learner who cleared Getting going in an earlier year sees their map, and the browser remembers it', async ({ learner }, testInfo) => {
+  test('a learner who cleared Get started in an earlier year sees their map, and the browser remembers it', async ({ learner }, testInfo) => {
     const { context, id, name } = learner
     const earlier = year - 3
     // Browsers keep a Secure cookie from plain-HTTP `localhost` as they would over HTTPS, but not from an IP address.
@@ -32,7 +32,7 @@ test.describe('getting going across years', () => {
 
     // Nothing logged in any year: the server renders the checklist and remembers nothing.
     server.faults.splice(0)
-    expect(await home()).toContain('>Getting going<')
+    expect(await home()).toContain('>Get started<')
     expect(await remembered()).toBeUndefined()
 
     // Three years ago, with nothing logged since. Each stand-in answer counts its own reads.
@@ -76,7 +76,7 @@ test.describe('getting going across years', () => {
     // A failed read of the earlier year clears nothing and remembers nothing.
     const failed: Fault = { path: activityPath, kind: 'status', status: 500 }
     stand(profile, failed)
-    expect(await home()).toContain('>Getting going<')
+    expect(await home()).toContain('>Get started<')
     expect(failed.hits).toBeGreaterThan(0)
     expect(await remembered()).toBeUndefined()
 
@@ -87,7 +87,7 @@ test.describe('getting going across years', () => {
       [[`${earlier}-03-01`, `${earlier}-03-03`], [`${earlier}-03-04`, `${earlier}-03-31`]],
     ] as [string, string][][]) {
       stand(profile, activity([3, 4]), joined(...contests))
-      expect(await home()).toContain('>Getting going<')
+      expect(await home()).toContain('>Get started<')
       expect(await remembered()).toBeUndefined()
     }
 

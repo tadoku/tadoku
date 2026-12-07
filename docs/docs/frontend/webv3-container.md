@@ -1,13 +1,13 @@
 ---
 title: Webv3 production container
-description: The Webv3 container image, its runtime variables and startup checks, how it shuts down, the image smoke check and how main publishes and rolls it out.
+description: The Webv3 container image, its runtime variables and startup checks, how it shuts down, the image smoke and heap checks and how main publishes and rolls it out.
 sidebar_position: 3
 ---
 
 # Webv3 production container
 
 Read this when you change Webv3's Dockerfile, runtime variables, startup or
-shutdown, or its image smoke check and publication.
+shutdown, or its image smoke and heap checks and publication.
 
 Production points `TADOKU_API_URL` at in-cluster Oathkeeper; it may be an
 `http:` URL. Those Oathkeeper rules cover
@@ -19,7 +19,8 @@ The server stops accepting connections at once on `SIGTERM`, so the Deployment
 needs a `preStop` delay that lets the edge remove the pod first.
 
 `node frontend/scripts/smoke-webv3-image.mjs --help` describes the image smoke
-check.
+check. `node frontend/scripts/smoke-webv3-heap.mjs --help` describes the heap
+check, which fails an image that keeps finished requests in memory.
 
 Merging source that matches the Webv3 workflow's paths, including the shared
 lockfile, rolls production once the

@@ -20,6 +20,7 @@ on:
       - "frontend/scripts/check-paper-boundaries.mjs"
       - "frontend/scripts/check-paper-boundaries.test.mjs"
       - "frontend/scripts/smoke-webv3-image.mjs"
+      - "frontend/scripts/smoke-webv3-heap.mjs"
       - "frontend/scripts/smoke-webv3-fixture.mjs"
       - "frontend/paper-boundaries.json"
       - "frontend/package.json"
@@ -42,6 +43,7 @@ on:
       - "frontend/scripts/check-paper-boundaries.mjs"
       - "frontend/scripts/check-paper-boundaries.test.mjs"
       - "frontend/scripts/smoke-webv3-image.mjs"
+      - "frontend/scripts/smoke-webv3-heap.mjs"
       - "frontend/scripts/smoke-webv3-fixture.mjs"
       - "frontend/paper-boundaries.json"
       - "frontend/package.json"
@@ -102,6 +104,10 @@ jobs:
         env:
           WEBV3_LANGUAGE_FIXTURE: array
           PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-evidence/array
+      - run: node scripts/smoke-webv3-heap.mjs webv3:ci
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-evidence/heap
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

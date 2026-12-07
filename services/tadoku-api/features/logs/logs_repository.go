@@ -41,7 +41,7 @@ func (r *LogsRepository) CreateLog(ctx context.Context, mutation logMutation) er
 		return err
 	}
 	p := trackingParams(mutation.Tracking)
-	return queries.New(executor).CreateLog(ctx, queries.CreateLogParams{
+	params := queries.CreateLogParams{
 		ID:                          postgres.UUID(mutation.ID),
 		UserID:                      postgres.UUID(mutation.UserID),
 		LanguageCode:                mutation.LanguageCode,
@@ -59,7 +59,31 @@ func (r *LogsRepository) CreateLog(ctx context.Context, mutation logMutation) er
 		Description:                 postgres.NullableText(mutation.Description),
 		CreatedAt:                   postgres.Timestamp(mutation.Now),
 		UpdatedAt:                   postgres.Timestamp(mutation.Now),
+	}
+	if mutation.Idempotency != nil {
+		params.IdempotencyKey = postgres.UUID(mutation.Idempotency.key)
+		params.IdempotencyFingerprint = mutation.Idempotency.fingerprint
+	}
+	return queries.New(executor).CreateLog(ctx, params)
+}
+
+// FindCreatedLog reports whether userID has a live log created with idempotencyKey.
+func (r *LogsRepository) FindCreatedLog(ctx context.Context, userID, idempotencyKey uuid.UUID) (createdLog, bool, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return createdLog{}, false, err
+	}
+	row, err := queries.New(executor).FindLogCreatedWithIdempotencyKey(ctx, queries.FindLogCreatedWithIdempotencyKeyParams{
+		UserID:         postgres.UUID(userID),
+		IdempotencyKey: postgres.UUID(idempotencyKey),
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return createdLog{}, false, nil
+	}
+	if err != nil {
+		return createdLog{}, false, fmt.Errorf("find log created with idempotency key: %w", err)
+	}
+	return createdLog{ID: row.ID.Bytes, Fingerprint: row.IdempotencyFingerprint}, true, nil
 }
 
 func (r *LogsRepository) CreateContestLog(ctx context.Context, logID uuid.UUID, tracking logscore.ContestTracking) error {

@@ -1740,6 +1740,13 @@ paths:
   /immersion/logs:
     post:
       summary: Submits a new log
+      description: >-
+        With an idempotency_key, repeating the request returns the log the first
+        one created, as it is now, and creates nothing more. A client that never
+        saw the answer can therefore send the same request again. The key belongs
+        to the authenticated user and lasts as long as the log: after the log is
+        deleted, the same key creates a new log. The same key with a different
+        request body is refused with idempotency_key_reused.
       operationId: ImmersionLogCreate
       tags:
         - logs
@@ -1755,6 +1762,12 @@ paths:
                 - activity_id
                 - tags
               properties:
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: >-
+                    A UUID the client generates for this log and sends unchanged
+                    on every retry.
                 registration_ids:
                   type: array
                   items:
@@ -1793,7 +1806,7 @@ paths:
         "400":
           description: invalid submission
         "409":
-          $ref: "#/components/responses/ImmersionAccountDeletionInProgress"
+          $ref: "#/components/responses/ImmersionLogCreateConflict"
         "500":
           description: internal server error
       x-tadoku-source: Immersion
@@ -4351,6 +4364,16 @@ components:
           type: string
           enum:
             - account_deletion_in_progress
+    ImmersionLogCreateConflictResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          enum:
+            - account_deletion_in_progress
+            - idempotency_key_reused
     ImmersionFeatureFlagDecisions:
       type: object
       additionalProperties: false
@@ -6155,6 +6178,14 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ImmersionErrorResponse"
+    ImmersionLogCreateConflict:
+      description: >-
+        account deletion is in progress, or the idempotency key already created
+        a log from a different request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ImmersionLogCreateConflictResponse"
   parameters:
     ImmersionLogLanguageFilter:
       name: language

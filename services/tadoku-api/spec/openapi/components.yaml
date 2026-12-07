@@ -44,6 +44,14 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ImmersionErrorResponse"
+    ImmersionLogCreateConflict:
+      description: >-
+        account deletion is in progress, or the idempotency key already created
+        a log from a different request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ImmersionLogCreateConflictResponse"
   parameters:
     ImmersionLogLanguageFilter:
       name: language

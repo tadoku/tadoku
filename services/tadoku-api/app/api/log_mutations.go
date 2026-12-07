@@ -5,13 +5,19 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
+var ErrIdempotencyKeyReused = logs.ErrIdempotencyKeyReused
+
 type LogCreateParameters struct {
+	// IdempotencyKey makes a repeat of the same parameters return the log the first create made. The other fields
+	// are the request a repeat must match, so the key stays out of their JSON.
+	IdempotencyKey  *uuid.UUID `json:"-"`
 	RegistrationIDs []uuid.UUID
 	UnitKey         *string
 	ActivityID      int32
@@ -32,11 +38,26 @@ type LogUpdateParameters struct {
 	Description     *string
 }
 
+func (p LogCreateParameters) idempotency() (*logs.Idempotency, error) {
+	if p.IdempotencyKey == nil {
+		return nil, nil
+	}
+	idempotency, err := logs.NewIdempotency(*p.IdempotencyKey, p)
+	if err != nil {
+		return nil, err
+	}
+	return &idempotency, nil
+}
+
 func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Log, error) {
 	if err := a.permissions.RequireAuthenticated(ctx); err != nil {
 		return nil, err
 	}
 	actor := identity.FromContext(ctx)
+	idempotency, err := p.idempotency()
+	if err != nil {
+		return nil, err
+	}
 
 	userID, err := a.profile.SynchronizeUser(ctx, actor, timex.Now(ctx))
 	if err != nil {
@@ -47,6 +68,18 @@ func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Lo
 	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, userID); err != nil {
 			return err
+		}
+		// A repeat answers before anything is validated or written again: what was valid for the first request,
+		// such as an ongoing contest, may no longer be.
+		if idempotency != nil {
+			created, found, err := a.logs.FindCreated(ctx, userID, *idempotency)
+			if err != nil {
+				return err
+			}
+			if found {
+				id = created
+				return nil
+			}
 		}
 		now := timex.Now(ctx)
 
@@ -84,7 +117,7 @@ func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Lo
 		if err != nil {
 			return err
 		}
-		result, err := a.logs.Create(ctx, userID, now, p.Description, scored)
+		result, err := a.logs.Create(ctx, userID, now, p.Description, scored, idempotency)
 		if err != nil {
 			return err
 		}

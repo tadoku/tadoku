@@ -9,6 +9,16 @@ components:
           type: string
           enum:
             - account_deletion_in_progress
+    ImmersionLogCreateConflictResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          enum:
+            - account_deletion_in_progress
+            - idempotency_key_reused
     ImmersionFeatureFlagDecisions:
       type: object
       additionalProperties: false

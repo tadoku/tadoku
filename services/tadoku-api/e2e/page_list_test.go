@@ -20,6 +20,7 @@ func TestListPages(t *testing.T) {
 		{description: []string{"non", "admin"}, want: http.StatusForbidden},
 		{description: []string{"non", "admin", "without", "drafts"}, want: http.StatusForbidden},
 		{description: []string{"empty", "namespace"}, want: http.StatusOK},
+		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusOK},
 		{description: []string{"negative", "page"}, want: http.StatusBadRequest},
 		{description: []string{"offset", "overflow"}, want: http.StatusOK},
 		{description: []string{"page", "beyond", "total", "size"}, want: http.StatusOK},

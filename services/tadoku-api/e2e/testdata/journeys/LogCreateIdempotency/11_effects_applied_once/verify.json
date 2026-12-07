@@ -1,9 +1,5 @@
 [
   {
-    "kind": "contest_logs",
-    "count": "1"
-  },
-  {
     "kind": "jobs",
     "count": "0"
   },
@@ -34,13 +30,5 @@
   {
     "kind": "leaderboard version yearly:2026",
     "count": "1"
-  },
-  {
-    "kind": "logs",
-    "count": "4"
-  },
-  {
-    "kind": "log_tags",
-    "count": "2"
   }
 ]

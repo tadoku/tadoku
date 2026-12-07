@@ -48,11 +48,14 @@ func TestLogCreateConcurrentRetriesMakeOneLog(t *testing.T) {
 			t.Fatal(err)
 		}
 		responses = []*httptest.ResponseRecorder{<-first, <-second}
+		for _, read := range []string{"owner_logs", "contest_events"} {
+			directory := "testdata/LogCreateConcurrentRetries/" + read
+			checkHTTPGolden(t, scoringEnabledHandler, directory, http.StatusOK, *updateGoldens)
+		}
 	})
 
 	for _, response := range responses {
 		checkRecordedHTTPGolden(t, create(), response, journey+"/01_create", http.StatusOK, false,
 			func(body string) string { return body })
 	}
-	checkVerifyGolden(t, api, "testdata/LogCreateConcurrentRetries")
 }

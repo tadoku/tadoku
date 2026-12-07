@@ -148,7 +148,8 @@ FileLockUser(p) ==
 \* UserRoles: an admin can't be deleted, and a banned user can't delete themselves.
 \* A user without an account row can't be filed: ConfirmAccount refuses it on the
 \* admin path, and the self-service path needs a session.
-\* MarkDeletionLocked, the audit event and the enqueue commit together.
+\* MarkDeletionLocked, ClearUserIdempotencyKeys, the audit event and the enqueue
+\* commit together. The logs' keys are not part of this model.
 FileCommit(p) ==
     /\ pc[p] = "roles"
     /\ IF admin \/ (banned /\ p = "self") \/ ~account

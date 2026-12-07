@@ -11,6 +11,18 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearUserIdempotencyKeys = `-- name: ClearUserIdempotencyKeys :exec
+update logs
+set idempotency_key = null, idempotency_fingerprint = null
+where user_id = $1
+  and idempotency_key is not null
+`
+
+func (q *Queries) ClearUserIdempotencyKeys(ctx context.Context, userID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, clearUserIdempotencyKeys, userID)
+	return err
+}
+
 const deleteUserContestLogsOutsideFinishedContests = `-- name: DeleteUserContestLogsOutsideFinishedContests :exec
 delete from contest_logs
 using logs, contests
@@ -55,10 +67,7 @@ func (q *Queries) DeleteUserLogsOutsideContests(ctx context.Context, userID pgty
 
 const freezeUserContestHistory = `-- name: FreezeUserContestHistory :execrows
 update logs
-set description = null,
-    idempotency_key = null,
-    idempotency_fingerprint = null,
-    frozen_at = coalesce(frozen_at, $1::timestamp)
+set description = null, frozen_at = coalesce(frozen_at, $1::timestamp)
 where user_id = $2
   and exists (select 1 from contest_logs where contest_logs.log_id = logs.id)
 `

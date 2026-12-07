@@ -7,7 +7,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestwindow"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 )
+
+// ForgetCreates requires the caller's transaction. It takes the job profile.LockForDeletion returned, so its user is
+// locked for deletion and can create no log again. It clears the idempotency keys and request fingerprints of that
+// user's logs: a fingerprint is made from a description and tags, which RemoveUser deletes.
+func (s *Service) ForgetCreates(ctx context.Context, deletion jobs.DeleteAccountV1) error {
+	return s.logs.ClearUserIdempotencyKeys(ctx, deletion.UserID)
+}
 
 // RemoveUser requires the caller's transaction and a user locked for deletion. It deletes the user's logs except
 // their history in finished contests, which it keeps frozen without descriptions or tags. Like an ordinary mutation,

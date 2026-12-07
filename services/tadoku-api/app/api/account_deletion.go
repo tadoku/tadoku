@@ -101,7 +101,7 @@ func (a *Application) RequestAccountDeletion(ctx context.Context, parameters Acc
 // is not found. An administrator's request must name the account's address. It refuses an administrator, and a banned
 // user only when the user asks, and a refusal writes nothing. It reads roles once it holds the users row, which role
 // changes lock too, so a ban or grant that commits first counts. From its commit the user can no longer sign in or
-// change data.
+// change data, and their logs hold no idempotency key or request fingerprint.
 func (a *Application) FileAccountDeletion(ctx context.Context, request AccountDeletionRequest) error {
 	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		return a.fileAccountDeletion(ctx, request)
@@ -135,6 +135,10 @@ func (a *Application) fileAccountDeletion(ctx postgres.TxContext, request Accoun
 		if request.source == selfServiceDeletion {
 			return identity.ErrBannedAccount
 		}
+	}
+
+	if err := a.logs.ForgetCreates(ctx, job); err != nil {
+		return err
 	}
 
 	err = a.audit.Record(ctx, audit.Event{

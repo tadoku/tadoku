@@ -128,7 +128,7 @@ func TestLogCreateIdempotencyJourney(t *testing.T) {
 		{request: "owner_logs", as: user, want: http.StatusOK},
 		{request: "contest_leaderboard", as: guest, want: http.StatusOK},
 		{request: "contest_events", as: user, want: http.StatusOK},
-		{verify: "effects_applied_once"},
+		{verify: "no_jobs_enqueued"},
 		{request: "delete", as: user, want: http.StatusOK},
 		{request: "repeat_after_delete_creates_a_new_log", as: user, want: http.StatusOK},
 		{request: "owner_logs_after_delete", as: user, want: http.StatusOK},

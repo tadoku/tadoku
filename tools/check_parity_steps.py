@@ -86,6 +86,7 @@ STEPS = {
     "build-frontend-webv3.yaml check: docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:ci . @7604babe":
         "ci-only: image build",
     "build-frontend-webv3.yaml check: node scripts/smoke-webv3-image.mjs webv3:ci @a9da6489": "ci-only: image build",
+    "build-frontend-webv3.yaml check: node scripts/smoke-webv3-heap.mjs webv3:ci @210ec60d": "ci-only: image build",
     "build-frontend-webv3.yaml publish: Resolve the published image @2d646e34": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Record the candidate @e8789e4e": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require the gate's configuration @b6805467": "ci-only: main only",

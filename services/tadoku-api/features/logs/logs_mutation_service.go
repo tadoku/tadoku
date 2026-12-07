@@ -175,10 +175,7 @@ func (s *Service) ModerateDetach(
 }
 
 // FindCreated returns the live log userID created with the same idempotency key, or ErrIdempotencyKeyReused when
-// that create asked for something else. It runs in the create's transaction under userID's users row lock, which
-// keeps another create of theirs from running between this read and Create. A caller that finds the log returns it
-// before it validates or writes anything: what was valid for the first request, such as an ongoing contest, may no
-// longer be.
+// that create asked for something else.
 func (s *Service) FindCreated(ctx context.Context, userID uuid.UUID, idempotency Idempotency) (uuid.UUID, bool, error) {
 	created, found, err := s.logs.FindCreatedLog(ctx, userID, idempotency.key)
 	if err != nil || !found {
@@ -190,7 +187,8 @@ func (s *Service) FindCreated(ctx context.Context, userID uuid.UUID, idempotency
 	return created.ID, true, nil
 }
 
-// Create stores idempotency, when the request has one, with the log, so FindCreated finds the log again.
+// Create stores idempotency, when the request has one, with the log. A second live log of userID with the same
+// key is refused by the logs_tenant_user_id_idempotency_key index.
 func (s *Service) Create(
 	ctx context.Context,
 	userID uuid.UUID,

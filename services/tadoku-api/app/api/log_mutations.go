@@ -50,6 +50,9 @@ func (p LogCreateParameters) idempotency() (*logs.Idempotency, error) {
 	return &idempotency, nil
 }
 
+// CreateLog creates the actor's log. A request that repeats an idempotency key returns the log its first run made,
+// before anything is validated or written: what was valid then, such as an ongoing contest, may no longer be. The
+// actor's users row lock keeps another create of theirs from running between that lookup and the insert.
 func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Log, error) {
 	if err := a.permissions.RequireAuthenticated(ctx); err != nil {
 		return nil, err

@@ -113,6 +113,7 @@ test('saving again after a lost answer keeps one log', async ({ page, readerCont
 
   await createLog(page)
   await expect(logDescription(page)).toHaveText(description)
+  await page.screenshot({ path: testInfo.outputPath('saved-again.png') })
   expect(await logsDescribed(readerContext, owner, description)).toHaveLength(1)
 
   // The next draft is its own activity, even with the same values.

@@ -60,6 +60,10 @@ func (s *Service) CreatePost(ctx context.Context, parameters CreatePostParameter
 }
 
 func (s *Service) DeletePost(ctx context.Context, namespace string, id uuid.UUID) error {
+	if !storableText(namespace) {
+		return nil
+	}
+
 	return s.posts.DeletePost(ctx, namespace, id, timex.Now(ctx))
 }
 

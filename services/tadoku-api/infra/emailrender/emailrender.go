@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	client "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/emailrender"
@@ -15,7 +16,8 @@ type Renderer struct{ client *client.ClientWithResponses }
 
 func New(baseURL string, timeout time.Duration) (*Renderer, error) {
 	parsed, err := url.Parse(baseURL)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" ||
+		parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery || strings.Contains(baseURL, "#") {
 		return nil, errors.New("email renderer URL must be an absolute http or https URL")
 	}
 	if timeout <= 0 {

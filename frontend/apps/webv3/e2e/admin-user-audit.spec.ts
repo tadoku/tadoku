@@ -170,6 +170,9 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   await confirm.click()
   await expect(deletion).toBeHidden()
   await expect(account(page).getByText('Deletion filed. The account is locked.')).toBeVisible()
+  // A locked account's name can't change, so the rename is gone with the deletion.
+  await expect(nameRow).toContainText(renamed)
+  await expect(account(page).getByRole('button', { name: /^(Rename|Delete account)/ })).toHaveCount(0)
 
   // The worker deletes a filed account within seconds; the list stops showing it once it has.
   await expect.poll(async () => {

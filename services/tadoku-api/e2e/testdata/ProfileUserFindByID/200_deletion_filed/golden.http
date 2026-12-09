@@ -1,0 +1,6 @@
+>>> GET /profile/users/55555555-5555-4555-8555-555555555555
+HTTP/1.1 200 OK
+Content-Length: 178
+Content-Type: application/json; charset=UTF-8
+
+{"created_at":"2026-09-01T00:00:00Z","deletion_filed":true,"display_name":"Young User","email":"young@example.test","id":"55555555-5555-4555-8555-555555555555","state":"active"}

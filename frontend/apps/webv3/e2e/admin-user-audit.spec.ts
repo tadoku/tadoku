@@ -167,10 +167,34 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   await expect(confirm).toBeDisabled()
   await email.fill(` ${learner.email.toUpperCase()} `)
   await expect(confirm).toBeEnabled()
+  // A reread of the account that began before the filing answers with the account as it was then.
+  const accountRead = (url: URL) => url.pathname.includes('/_serverFn/') && decodeURIComponent(url.search).includes(learner.id)
+    && !decodeURIComponent(url.search).includes('page')
+  let readStarted!: () => void
+  const started = new Promise<void>(resolve => { readStarted = resolve })
+  let releaseRead!: () => void
+  const held = new Promise<void>(resolve => { releaseRead = resolve })
+  await page.route(accountRead, async route => {
+    const before = await route.fetch()
+    readStarted()
+    await held
+    await route.fulfill({ response: before })
+  })
+  // The open account goes stale, and the tab's return to focus rereads it.
+  await page.clock.setSystemTime(Date.now() + 60_000)
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await started
   await confirm.click()
   await expect(deletion).toBeHidden()
-  await expect(account(page).getByText('Deletion filed. The account is locked.')).toBeVisible()
-  // A locked account's name can't change, so the rename is gone with the deletion.
+  const locked = account(page).getByText('Deletion filed. The account is locked.')
+  await expect(locked).toBeVisible()
+  const lateRead = page.waitForResponse(response => accountRead(new URL(response.url())))
+  releaseRead()
+  await lateRead
+  await page.waitForTimeout(500)
+  await page.unroute(accountRead)
+  // A locked account's name can't change, so the rename is gone with the deletion, and the late read doesn't bring it back.
+  await expect(locked).toBeVisible()
   await expect(nameRow).toContainText(renamed)
   await expect(account(page).getByRole('button', { name: /^(Rename|Delete account)/ })).toHaveCount(0)
 

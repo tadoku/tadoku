@@ -21,7 +21,7 @@ export interface AdminUser {
 
 /** An account as its page shows it: active, or deleted and shown read-only. */
 export type UserAccount =
-  | ({ state: 'active' } & AdminUser)
+  | ActiveAccount
   | {
     state: 'deleted'
     id: string
@@ -30,6 +30,9 @@ export type UserAccount =
     /** UTC calendar day, `YYYY-MM-DD`. */
     deletedOn: string
   }
+
+/** An account that isn't deleted. Once its deletion is filed it is locked: its name can't change until it is gone. */
+export type ActiveAccount = { state: 'active'; deletionFiled: boolean } & AdminUser
 
 export interface UserPage {
   users: AdminUser[]
@@ -411,10 +414,17 @@ export function useRenameUser() {
 
 /**
  * Files an account deletion. Every answer, a failed call included, resolves to an outcome. A filing rereads the lists
- * and audit logs but not the open account, so its confirmation stays on screen while the worker deletes it.
+ * and audit logs, and marks the open account filed instead of rereading it, so its confirmation stays on screen while
+ * the worker deletes it.
  */
 export function useFileDeletion() {
   const queryClient = useQueryClient()
-  return async (request: DeletionRequest): Promise<DeletionOutcome> =>
-    settleMutation(queryClient, fileDeletion({ data: request }).then(deletionOutcome), { refetch: [usersKey, userCountKey, userAuditKey] })
+  return async (request: DeletionRequest): Promise<DeletionOutcome> => {
+    const outcome = await settleMutation(queryClient, fileDeletion({ data: request }).then(deletionOutcome), { refetch: [usersKey, userCountKey, userAuditKey] })
+    if (outcome.ok) {
+      queryClient.setQueryData(userQuery(request.userId).queryKey, read =>
+        read?.kind === 'found' && read.data.state === 'active' ? { ...read, data: { ...read.data, deletionFiled: true } } : read)
+    }
+    return outcome
+  }
 }

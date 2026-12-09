@@ -35,6 +35,8 @@ type User struct {
 	Email       string
 	CreatedAt   string
 	Role        string
+	// DeletionFiled is true once the account's deletion is filed and locks it, until the deletion completes.
+	DeletionFiled bool
 }
 
 func (User) isFoundUser() {}

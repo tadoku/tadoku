@@ -70,7 +70,7 @@ export async function readUser(id: string): Promise<Content<UserAccount>> {
       data: { state: 'deleted', id: data.id, displayName: data.display_name, deletedOn: data.deleted_at.slice(0, 10) },
     }
   }
-  if (data) return { kind: 'found', data: { state: 'active', ...adminUser(data) } }
+  if (data) return { kind: 'found', data: { state: 'active', ...adminUser(data), deletionFiled: data.deletion_filed === true } }
   return response?.status === 404 ? { kind: 'not-found' } : { kind: 'unavailable' }
 }
 

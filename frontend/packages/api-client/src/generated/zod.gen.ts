@@ -485,7 +485,8 @@ export const zProfileActiveUser = z.object({
     display_name: z.string(),
     email: z.string(),
     created_at: z.string(),
-    role: z.string().optional()
+    role: z.string().optional(),
+    deletion_filed: z.boolean().optional()
 });
 
 /**

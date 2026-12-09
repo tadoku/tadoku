@@ -32,6 +32,9 @@ func (s *server) ProfileUserFindByID(
 			role := user.Role
 			entry.Role = &role
 		}
+		if user.DeletionFiled {
+			entry.DeletionFiled = &user.DeletionFiled
+		}
 		err = response.FromProfileActiveUser(entry)
 	case api.DeletedUser:
 		err = response.FromProfileDeletedUser(openapi.ProfileDeletedUser{

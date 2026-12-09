@@ -1566,12 +1566,15 @@ type ProfileAccountDeletionRequest struct {
 
 // ProfileActiveUser defines model for ProfileActiveUser.
 type ProfileActiveUser struct {
-	CreatedAt   string                 `json:"created_at"`
-	DisplayName string                 `json:"display_name"`
-	Email       string                 `json:"email"`
-	Id          string                 `json:"id"`
-	Role        *string                `json:"role,omitempty"`
-	State       ProfileActiveUserState `json:"state"`
+	CreatedAt string `json:"created_at"`
+
+	// DeletionFiled True once the account's deletion is filed and locks it, until the deletion completes. Absent otherwise.
+	DeletionFiled *bool                  `json:"deletion_filed,omitempty"`
+	DisplayName   string                 `json:"display_name"`
+	Email         string                 `json:"email"`
+	Id            string                 `json:"id"`
+	Role          *string                `json:"role,omitempty"`
+	State         ProfileActiveUserState `json:"state"`
 }
 
 // ProfileActiveUserState defines model for ProfileActiveUser.State.

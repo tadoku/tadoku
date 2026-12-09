@@ -7,6 +7,7 @@ import {
   useChangeRole,
   useFileDeletion,
   useRenameUser,
+  type ActiveAccount,
   type AdminUser,
   type DeletionOutcome,
   type DeletionRefusal,
@@ -35,10 +36,13 @@ const renameFailures: Record<Extract<RenameResult, { ok: false }>['reason'], str
   unavailable: 'The API didn’t confirm the rename, so it may or may not be saved. Reload to check the name before trying again.',
 }
 
-/** The account's display name, with the rename that replaces it, such as when it is inappropriate. */
-export function DisplayNameRow({ user }: { user: AdminUser }) {
+/**
+ * The account's display name, with the rename that replaces it, such as when it is inappropriate. A locked account,
+ * whose deletion is filed, offers none: the inspector's foot says why.
+ */
+export function DisplayNameRow({ user }: { user: ActiveAccount }) {
   return (
-    <InspectorRow label="Display name" actions={<RenameDialog user={user} />}>
+    <InspectorRow label="Display name" actions={user.deletionFiled ? null : <RenameDialog user={user} />}>
       <p className="m-0 font-semibold wrap-anywhere">{user.displayName || 'No name'}</p>
     </InspectorRow>
   )
@@ -216,20 +220,19 @@ const sameAddress = (typed: string, stored: string) => typed.trim().toLowerCase(
 
 /**
  * The inspector foot's account deletion: a dialog that files it once the administrator retypes the account's email
- * address and gives a reason. Administrators' accounts offer none until they lose the role.
+ * address and gives a reason. Administrators' accounts offer none until they lose the role, and a filed deletion
+ * shows that the account is locked.
  */
-export function DeleteAccountAction({ user }: { user: AdminUser }) {
+export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
   const fileDeletion = useFileDeletion()
   const formId = useId()
   const [open, setOpen] = useState(false)
-  const [filed, setFiled] = useState(false)
   const [outcome, setOutcome] = useState<DeletionOutcome | null>(null)
   const form = usePaperForm({
     defaultValues: { email: '', reason: '' },
     onSubmit: async ({ value }) => {
       const result = await fileDeletion({ userId: user.id, email: value.email, reason: value.reason.trim() })
       if (!result.ok) return setOutcome(result)
-      setFiled(true)
       setOpen(false)
     },
   })
@@ -249,7 +252,7 @@ export function DeleteAccountAction({ user }: { user: AdminUser }) {
     setOpen(next)
   }
 
-  if (filed) return <p role="status" className="m-0 py-2 text-sm text-muted">Deletion filed. The account is locked.</p>
+  if (user.deletionFiled) return <p role="status" className="m-0 py-2 text-sm text-muted">Deletion filed. The account is locked.</p>
   if (user.role === 'admin') return null
   return (
     <Modal

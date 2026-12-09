@@ -5471,6 +5471,9 @@ components:
           type: string
         role:
           type: string
+        deletion_filed:
+          type: boolean
+          description: True once the account's deletion is filed and locks it, until the deletion completes. Absent otherwise.
     ProfileDeletedUser:
       type: object
       description: A user whose deletion has completed. The deletion removes their email address and role.

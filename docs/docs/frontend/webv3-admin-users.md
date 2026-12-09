@@ -82,6 +82,10 @@ reason the audit log keeps. Its foot's Delete account… opens a dialog that fil
 deletion once the administrator retypes the account's email address and gives a
 reason, as [Account deletion](../tadoku-api/account-deletion.md#file-a-deletion)
 describes. Administrators can be renamed but get neither of the others.
+Filing the deletion locks the account: until the worker completes it, the foot
+says "Deletion filed. The account is locked." and the display name offers no
+Rename…, also after a reload, since the admin user read marks the account
+`deletion_filed`. The API refuses a rename of a locked account with `409`.
 
 ## A deleted user's page
 
@@ -134,8 +138,8 @@ further bans with the second across a reload, a page past the end of a full and
 of an empty filter, a rename showing the
 new name in the header, inspector, Audit log entry with both names and reason,
 and the account's public profile, and then the deletion form refusing another
-address and filing that account's deletion, after which the rename entry keeps
-neither name. Once the worker completes it,
+address and filing that account's deletion, which takes away the rename, after
+which the rename entry keeps neither name. Once the worker completes it,
 `frontend/apps/webv3/e2e/admin-deleted-user.ts` checks that account's read-only
 page, and its Logs and Contests tabs while Field Reader 1's reads stand in for
 its own. `frontend/apps/webv3/e2e/admin-user-audit-tab.spec.ts` covers the Audit

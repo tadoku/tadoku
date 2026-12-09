@@ -590,6 +590,10 @@ export type ProfileActiveUser = {
     email: string;
     created_at: string;
     role?: string;
+    /**
+     * True once the account's deletion is filed and locks it, until the deletion completes. Absent otherwise.
+     */
+    deletion_filed?: boolean;
 };
 
 /**

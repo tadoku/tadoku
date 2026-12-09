@@ -1,6 +1,6 @@
 import { getRequest, getRequestHeader } from '@tanstack/react-start/server'
 import { authzRoleGet, identitySessionGet } from 'api-client'
-import { correlationHeader, upstreamCall, type ApiOperation } from './log.server'
+import { correlationHeader, upstreamCall, upstreamTimeout, type ApiOperation } from './log.server'
 import type { Viewer } from './session'
 import { requestUrls } from './urls.server'
 
@@ -25,7 +25,7 @@ function requestDeadline() {
 
   let deadline = deadlines.get(request)
   if (!deadline) {
-    deadline = AbortSignal.timeout(requestDeadlineMs)
+    deadline = upstreamTimeout(requestDeadlineMs)
     deadlines.set(request, deadline)
   }
   return deadline
@@ -37,7 +37,7 @@ function requestDeadline() {
  */
 export function sessionRequest(operation: ApiOperation, cookie?: string, apiUrl?: string) {
   const deadline = apiUrl ? undefined : requestDeadline()
-  const timeout = AbortSignal.timeout(10_000)
+  const timeout = upstreamTimeout(10_000)
   return {
     baseUrl: apiUrl ?? requestUrls().apiUrl,
     headers: { Accept: 'application/json', ...correlationHeader(), ...(cookie ? { Cookie: cookie } : {}) },

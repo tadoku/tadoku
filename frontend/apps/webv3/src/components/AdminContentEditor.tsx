@@ -34,7 +34,7 @@ const splitWidth = 900
 
 type Refusal = Extract<ContentWriteResult<unknown>, { ok: false }>['reason']
 
-function saveFailure(reason: Refusal, label: string, intent: SaveIntent) {
+function saveFailure(reason: Refusal, label: string) {
   const document = label.toLowerCase()
   switch (reason) {
     case 'conflict': return `Another ${document} in this namespace already uses this slug.`
@@ -42,7 +42,7 @@ function saveFailure(reason: Refusal, label: string, intent: SaveIntent) {
     case 'not-found': return `This ${document} no longer exists.`
     case 'forbidden': return adminRefused
     case 'unavailable':
-      return `The ${document} couldn’t be ${intent === 'publish' ? 'published' : 'saved'}. Your changes are still here; try again.`
+      return 'Couldn’t reach the API. Your changes are still here.'
   }
 }
 
@@ -136,7 +136,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
         body: value.body,
         publishedAt: meta.intent === 'publish' ? 'now' : saved?.publishedAt ?? null,
       })
-      if (!result.ok) return setFailure(saveFailure(result.reason, label, meta.intent))
+      if (!result.ok) return setFailure(saveFailure(result.reason, label))
       const published = meta.intent === 'publish'
       if (!saved) {
         notify(published ? 'Published.' : 'Saved.')

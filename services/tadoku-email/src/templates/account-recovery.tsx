@@ -17,7 +17,7 @@ export default function AccountRecovery({ recovery_url }: Props) {
   return (
     <EmailLayout preview="Use this link within one hour to recover your Tadoku account.">
       <Heading>Recover your Tadoku account</Heading>
-      <Text>Someone asked to recover the Tadoku account for this email address. Use this link to recover it:</Text>
+      <Text>Someone asked to recover the Tadoku account for this email address.</Text>
       <Button href={recovery_url}>Recover account</Button>
       <Text muted skipInText>
         If the button doesn't work, open <Link href={recovery_url}>{recovery_url}</Link>

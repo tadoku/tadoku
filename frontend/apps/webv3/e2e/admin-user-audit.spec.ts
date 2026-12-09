@@ -22,11 +22,10 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   await expect(contests.getByRole('heading', { level: 3, name: 'Hasn’t joined a contest.' })).toBeVisible()
   await contests.getByRole('link', { name: 'Organizing · 0' }).click()
   await expect(contests.getByRole('heading', { level: 3, name: 'Doesn’t organize any contests.' })).toBeVisible()
-  await expect(contests.getByText('Contests this user creates appear here, including private ones.')).toBeVisible()
   // Nor any audit events, whichever filter is open.
   await tab(page, 'Audit log').click()
   await expect(auditFilters(page).getByRole('link')).toHaveText(['All · 0', 'Bans · 0', 'Deletion · 0'])
-  await expect(audit(page).getByRole('heading', { level: 3, name: 'Nothing here yet.' })).toBeVisible()
+  await expect(audit(page).getByRole('heading', { level: 3, name: 'No events.' })).toBeVisible()
   await auditFilters(page).getByRole('link', { name: 'Bans · 0' }).click()
   await expect(audit(page).getByRole('heading', { level: 3, name: 'No bans or unbans.' })).toBeVisible()
   await tab(page, 'Contests').click()

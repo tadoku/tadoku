@@ -111,7 +111,7 @@ test('a learner reads each day’s points in a styled tooltip by pointer, keyboa
   await page.screenshot({ path: testInfo.outputPath('calendar-legend.png') })
   await expect(page.getByText('Points per day', { exact: true })).toHaveCount(0)
 
-  // The dashboard's recent map uses the same tooltip and legend. A new learner sees Getting going there until they
+  // The dashboard's recent map uses the same tooltip and legend. A new learner sees Get started there until they
   // clear it over several days, which a test can't backdate, so the browser gets the cookie that remembers clearing it.
   await learner.context.addCookies([{ name: `home_cleared_${learner.id}`, value: '1', url: webv3 }])
   await page.goto('/')

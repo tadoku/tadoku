@@ -69,7 +69,7 @@ export function AnnouncementDocument({ namespace, id, now }: { namespace: string
       <EmptyState
         headingLevel={1}
         title={missing ? 'Announcement not found' : 'This announcement couldn’t be loaded'}
-        description={missing ? `This announcement doesn’t exist in the ${namespace} namespace.` : 'Try loading it again.'}
+        description={missing ? `This announcement doesn’t exist in the ${namespace} namespace.` : undefined}
         actions={<>
           {missing ? null : <Button loading={item.isFetching} onClick={() => void item.refetch()}>Try again</Button>}
           <AppLink className={buttonClassName({ variant: 'outline' })} href={listHref}>Back to announcements</AppLink>
@@ -125,7 +125,9 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
         return setFailure(
           result.reason === 'rejected' ? 'The API rejected this announcement. Check the link and the dates.'
             : result.reason === 'forbidden' ? adminRefused
-            : 'The announcement couldn’t be saved. Your changes are still here; try again.',
+            : result.reason === 'unavailable' ? 'Couldn’t reach the API. Your changes are still here.'
+            : result.reason === 'not-found' ? 'This announcement no longer exists. Nothing was saved.'
+            : 'The API refused this announcement. Nothing was saved.',
         )
       }
       toast.add({ title: announcement ? 'Saved.' : 'Created.', variant: 'success' })
@@ -242,7 +244,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
                       <field.Input
                         label="Link (optional)"
                         type="url"
-                        hint="Shows Learn more, for an HTTPS address or a path on Tadoku."
+                        hint="Adds a Learn more link. Use an https:// URL or a /path."
                         disabled={pending}
                       />
                     )}
@@ -278,7 +280,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
                       'leading-section text-ink outline-none placeholder:text-muted hover:border-rule focus:border-solid focus:border-link',
                     )}
                   />
-                  <p id={titleHintId} className="m-0 text-metadata text-muted">For administrators; members see only the content.</p>
+                  <p id={titleHintId} className="m-0 text-metadata text-muted">Only admins see the title.</p>
                   {field.state.meta.errors.length && form.state.submissionAttempts > 0
                     ? <p role="alert" className="m-0 text-danger">{String(field.state.meta.errors[0])}</p>
                     : null}
@@ -311,7 +313,6 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
           <section aria-labelledby={previewId} className="grid min-w-0 content-start gap-4 border-t border-rule-subtle bg-paper px-gutter py-6">
             <div>
               <h2 id={previewId} className="m-0 font-body text-label leading-label text-muted uppercase">Preview</h2>
-              <p className="m-0 text-metadata text-muted">As members see it above each page while it runs.</p>
             </div>
             {preview.content.trim() ? (
               <Flash variant={tones[preview.style]}>

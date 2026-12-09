@@ -155,7 +155,7 @@ test('without browser storage the form starts from its defaults, saves, and says
   // Not createLog: its reload of the contest step would drop the toast, which lives only in this page's memory.
   await saveButton(page).click()
   await page.waitForURL(url => savedLogUrl.test(url.href) || contestStepUrl.test(url.href))
-  await expect(page.getByText("Your log is saved, but we couldn't remember its language and activity for next time.", { exact: false })).toBeVisible()
+  await expect(page.getByText('Log saved. Your browser blocked us from remembering your language and activity.')).toBeVisible()
   expect((await record(readerContext, savedLogId(page))).amount).toBe(5)
   expect(errors).toEqual([])
 })

@@ -20,6 +20,7 @@ on:
       - "feature-flags.contract.json"
       - "k8s/dev/base/flipt/**"
       - "k8s/dev/base/services/**"
+      - "k8s/dev/base/e2e/worker_metadata_test.sh"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -42,6 +43,8 @@ on:
       - "scripts/generate-openapi.sh"
       - "scripts/dev/seed/**"
       - ".dev/seed.sql"
+      - ".dev/tenant.sh"
+      - ".dev/*.yaml"
       - ".github/workflows/build-bazel.yaml"
       - "!frontend/**"
   push:
@@ -51,6 +54,7 @@ on:
       - "feature-flags.contract.json"
       - "k8s/dev/base/flipt/**"
       - "k8s/dev/base/services/**"
+      - "k8s/dev/base/e2e/worker_metadata_test.sh"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -73,6 +77,8 @@ on:
       - "scripts/generate-openapi.sh"
       - "scripts/dev/seed/**"
       - ".dev/seed.sql"
+      - ".dev/tenant.sh"
+      - ".dev/*.yaml"
       - ".github/workflows/build-bazel.yaml"
       - "!frontend/**"
 
@@ -108,6 +114,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
+          --mount type=tmpfs,destination=/var/lib/postgresql/data
           --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
           --health-start-period 30s
           --health-start-interval 1s
@@ -227,8 +234,14 @@ jobs:
           printf '%s/bin\n' "$go_root" >> "$GITHUB_PATH"
 
       - name: Require a tidy go.mod, direct dependencies in its first require block
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          go mod tidy -diff
+          if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- go.mod go.sum '*.go'; then
+            go mod tidy -diff
+          else
+            echo "No Go or module files changed; skipping go mod tidy -diff."
+          fi
 
       - name: Verify Tadoku API OpenAPI generation
         run: |
@@ -286,7 +299,22 @@ jobs:
           VALKEY_CONTAINER: ${{ job.services.valkey.id }}
         run: ./tools/ci/record_test_resources.sh
 
+      - name: Build development images when dev-image inputs changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- \
+            .dev/seed.sql .dev/tenant.sh ':(glob).dev/*.yaml' scripts/dev/seed k8s/dev/base/flipt/features.yaml \
+            tools/ci/dev_image_targets tools/bazel ':(glob)**/BUILD' ':(glob)**/BUILD.bazel' ':(glob)**/*.bzl' \
+            .bazelversion .bazelrc REPO.bazel MODULE.bazel MODULE.bazel.lock .github/workflows/build-bazel.yaml; then
+            mapfile -t targets < tools/ci/dev_image_targets
+            bazel build --lockfile_mode=error -- "${targets[@]}"
+          else
+            echo "No dev-image inputs changed; skipping development image targets."
+          fi
+
       - name: Print release image digests
+        if: github.event_name != 'pull_request'
         run: |
           targets='set(//services/tadoku-api:image //services/tadoku-api/cmd/tadoku-worker:image)'
           bazel build --lockfile_mode=error --config=release //services/tadoku-api:image //services/tadoku-api/cmd/tadoku-worker:image
@@ -366,42 +394,6 @@ jobs:
             ${{ runner.temp }}/bazel-cgroup-*
             bazel-testlogs/**/test.xml
           retention-days: 7
-
-  dev-images:
-    name: Build development images
-    runs-on: ${{ inputs.runner || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'tadoku-ci' || 'ubuntu-latest') }}
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Setup hosted Bazel
-        if: runner.environment == 'github-hosted'
-        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
-
-      - name: Configure private Bazel cache
-        if: runner.environment == 'self-hosted'
-        env:
-          UPLOAD_RESULTS: ${{ github.event_name != 'pull_request' }}
-        run: |
-          cat > "$HOME/.bazelrc" <<EOF
-          startup --output_user_root=$RUNNER_TEMP/bazel
-          startup --experimental_remote_repo_contents_cache
-          common --repository_cache=$HOME/bazelisk/repositories
-          common --remote_cache=https://bazel-cache.lab
-          common --tls_certificate=/usr/local/share/ca-certificates/ca.crt
-          common --remote_timeout=5s
-          common --remote_retries=1
-          common --remote_upload_local_results=$UPLOAD_RESULTS
-          build --jobs=4
-          build --remote_download_outputs=minimal
-          EOF
-
-      - name: Build development images
-        run: |
-          mapfile -t targets < tools/ci/dev_image_targets
-          bazel build --lockfile_mode=error -- "${targets[@]}"
 
   migration-safety-override:
     name: Approve migration safety findings

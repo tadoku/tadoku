@@ -17,7 +17,7 @@ interface StandingsProps {
   caption: string
   pageHref: (page: number) => string
   profileHref: (userId: string) => string
-  empty: { title: string; description: string }
+  empty: { title: string; description?: string }
   retrying: boolean
   onRetry: () => void
 }
@@ -34,7 +34,6 @@ export function Standings({ result, page, caption, pageHref, profileHref, empty,
           variant="plain"
           headingLevel={3}
           title="Standings could not be loaded"
-          description="Try loading the standings again in a moment."
           actions={<Button variant="outline" loading={retrying} onClick={onRetry}>Try again</Button>}
         />
       </div>

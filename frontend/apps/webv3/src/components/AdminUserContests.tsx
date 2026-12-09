@@ -75,7 +75,6 @@ export function AdminUserContests({ id, filter, page }: { id: string; filter: Us
         <EmptyState
           headingLevel={3}
           title="Doesn’t organize any contests."
-          description="Contests this user creates appear here, including private ones."
         />
       )}
     </Surface>

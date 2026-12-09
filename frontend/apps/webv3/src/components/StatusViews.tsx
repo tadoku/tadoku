@@ -22,7 +22,6 @@ export function ErrorView({ error }: ErrorComponentProps) {
     <EmptyState
       headingLevel={1}
       title="This page couldn’t load"
-      description="Try loading this page again."
       actions={<Button onClick={() => void router.invalidate()}>Try again</Button>}
     />
   )

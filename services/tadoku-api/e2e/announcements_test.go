@@ -19,6 +19,7 @@ func TestFindAnnouncementByID(t *testing.T) {
 		{description: []string{"non", "admin"}, want: http.StatusForbidden},
 		{description: []string{"not", "found"}, want: http.StatusNotFound},
 		{description: []string{"wrong", "namespace"}, want: http.StatusNotFound},
+		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusNotFound},
 		{description: []string{"deleted"}, want: http.StatusNotFound},
 	}
 

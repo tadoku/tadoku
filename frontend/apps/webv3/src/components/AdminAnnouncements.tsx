@@ -71,7 +71,6 @@ function AnnouncementList({ namespace, page, path, open }: { namespace: string; 
           headingLevel={2}
           variant="plain"
           title="Announcements couldn’t be loaded"
-          description="Try loading them again."
           actions={<Button loading={list.isFetching} onClick={() => void list.refetch()}>Try again</Button>}
         />
       ) : list.data ? (

@@ -88,18 +88,31 @@ trap 'rm -f "$bundle"' EXIT
 bundle_openapi >"$bundle"
 cat "$bundle" >"$SPEC/openapi.yaml"
 
+oapi_runner="$(mktemp)"
+trap 'rm -f "$bundle" "$oapi_runner"' EXIT
+
 (
   cd "$API_ROOT/tools/oapi-codegen"
-  bazel run --lockfile_mode=error @com_github_oapi_codegen_oapi_codegen_v2//cmd/oapi-codegen -- \
+  bazel run --lockfile_mode=error --script_path="$oapi_runner" \
+    @com_github_oapi_codegen_oapi_codegen_v2//cmd/oapi-codegen
+  "$oapi_runner" \
     -config "$SPEC/server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/api.gen.go" \
-    "$SPEC/openapi.yaml"
-  bazel run --lockfile_mode=error @com_github_oapi_codegen_oapi_codegen_v2//cmd/oapi-codegen -- \
+    "$SPEC/openapi.yaml" &
+  pid1=$!
+  "$oapi_runner" \
     -config "$SPEC/callback-server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/callback/api.gen.go" \
-    "$SPEC/openapi.yaml"
-  bazel run --lockfile_mode=error @com_github_oapi_codegen_oapi_codegen_v2//cmd/oapi-codegen -- \
+    "$SPEC/openapi.yaml" &
+  pid2=$!
+  "$oapi_runner" \
     -config "$SPEC/emailrender-client-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/emailrender/api.gen.go" \
-    "$API_ROOT/services/tadoku-email/spec/openapi.yaml"
+    "$API_ROOT/services/tadoku-email/spec/openapi.yaml" &
+  pid3=$!
+  rc=0
+  wait "$pid1" || rc=1
+  wait "$pid2" || rc=1
+  wait "$pid3" || rc=1
+  exit "$rc"
 )

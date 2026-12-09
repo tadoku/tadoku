@@ -14,7 +14,8 @@
 \*   services/tadoku-api/app/worker/dispatch.go (permanent failures)
 \*   services/tadoku-api/app/worker/account_deletion.go (Write and Enqueue)
 \*   services/tadoku-api/app/api/identity_settings.go (Write and Enqueue)
-\*   services/tadoku-api/cmd/tadoku-worker/main.go (the sender and the replay command)
+\*   services/tadoku-api/cmd/tadoku-worker/main.go (the sender and the renderer)
+\*   services/tadoku-api/cmd/tadoku-worker/operations.go (the replay command)
 \*   services/tadoku-api/cmd/tadoku-worker/email.go
 \*   services/tadoku-api/domain/jobs/email.go (the email_id payload)
 \*   services/tadoku-api/features/email/domain.go

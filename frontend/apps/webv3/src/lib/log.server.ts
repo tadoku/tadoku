@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from 'node:async_hooks'
+import { AsyncLocalStorage, AsyncResource } from 'node:async_hooks'
 import { randomUUID } from 'node:crypto'
 import * as ApiClient from 'api-client'
 import { z } from './zod'
@@ -33,10 +33,20 @@ const slowUpstreamMs = 1_000
 /** A response slower than this writes `slow_request`; a quarter of the 8-second upstream deadline. */
 const slowRequestMs = 2_000
 
-// Nitro's plugins and TanStack Start's server bundle each get their own copy of this module, so both copies share one
-// store through `globalThis` or Start's records would not see the request `logRequest` opened.
-const shared = globalThis as { webv3RequestLog?: AsyncLocalStorage<RequestLog> }
+// Nitro's startup plugins and TanStack Start each bundle this module. They share the request log and the async scope
+// initialized by Nitro before it accepts requests.
+const shared = globalThis as {
+  webv3RequestLog?: AsyncLocalStorage<RequestLog>
+  webv3UpstreamTimeoutScope?: AsyncResource
+}
 const requestLog = (shared.webv3RequestLog ??= new AsyncLocalStorage<RequestLog>())
+const upstreamTimeoutScope = (shared.webv3UpstreamTimeoutScope ??= new AsyncResource('Webv3UpstreamTimeout'))
+
+/** Node's abort timers can retain the SSR request context after the response ends. Create them in the startup scope. */
+export function upstreamTimeout(milliseconds: number): AbortSignal {
+  return upstreamTimeoutScope.runInAsyncScope(AbortSignal.timeout, AbortSignal, milliseconds)
+}
+
 const requestIdPattern = /^[A-Za-z0-9_-]{1,128}$/
 const maxIssuePaths = 20
 const schemaFields = new Set(

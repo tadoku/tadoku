@@ -31,19 +31,30 @@ esac
 sha256_check=(sha256sum -c)
 command -v sha256sum >/dev/null || sha256_check=(shasum -a 256 -c)
 
+cache_dir="${TADOKU_CI_TOOLS_CACHE:-}"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-# fetch <url> <sha256> <archive member>: downloads, verifies and extracts one file into $tmp.
+# fetch <dest> <url> <sha256> <archive member>: downloads and verifies a binary into dest unless already present.
 fetch() {
-  curl --fail --silent --show-error --location --retry 3 --output "$tmp/archive.tar.gz" "$1"
-  echo "$2  $tmp/archive.tar.gz" | "${sha256_check[@]}" >/dev/null
-  tar -xzf "$tmp/archive.tar.gz" -C "$tmp" "$3"
+  local dest=$1 url=$2 sha=$3 member=$4
+  [[ -x $dest ]] && return 0
+  mkdir -p "$(dirname "$dest")"
+  curl --fail --silent --show-error --location --retry 3 --output "$tmp/archive.tar.gz" "$url"
+  echo "$sha  $tmp/archive.tar.gz" | "${sha256_check[@]}" >/dev/null
+  tar -xzf "$tmp/archive.tar.gz" -C "$tmp" "$member"
+  mv "$tmp/$member" "$dest"
+  chmod +x "$dest"
 }
-fetch "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_$actionlint_platform.tar.gz" \
+bin_root="${cache_dir:-$tmp}"
+actionlint_bin="$bin_root/actionlint-$ACTIONLINT_VERSION-$actionlint_platform"
+shellcheck_bin="$bin_root/shellcheck-$SHELLCHECK_VERSION-$shellcheck_platform"
+fetch "$actionlint_bin" \
+  "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_$actionlint_platform.tar.gz" \
   "$actionlint_sha256" actionlint
-fetch "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/shellcheck-v$SHELLCHECK_VERSION.$shellcheck_platform.tar.gz" \
+fetch "$shellcheck_bin" \
+  "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/shellcheck-v$SHELLCHECK_VERSION.$shellcheck_platform.tar.gz" \
   "$shellcheck_sha256" "shellcheck-v$SHELLCHECK_VERSION/shellcheck"
 
 cd "$(git rev-parse --show-toplevel)"
 # -pyflakes= keeps the result independent of whatever pyflakes is installed.
-"$tmp/actionlint" -shellcheck="$tmp/shellcheck-v$SHELLCHECK_VERSION/shellcheck" -pyflakes= "$@"
+"$actionlint_bin" -shellcheck="$shellcheck_bin" -pyflakes= "$@"

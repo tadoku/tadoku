@@ -50,6 +50,7 @@ func TestImmersionScoringRuleSetCreateContest(t *testing.T) {
 		{description: []string{"invalid", "activity"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "source"}, want: http.StatusBadRequest},
 		{description: []string{"unknown", "language"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "tag"}, want: http.StatusBadRequest},
 		{description: []string{"unit", "activity", "mismatch"}, want: http.StatusBadRequest},
 		{description: []string{"nonowner"}, want: http.StatusForbidden},
 		{description: []string{"admin", "nonowner"}, want: http.StatusOK},

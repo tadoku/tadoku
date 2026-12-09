@@ -101,7 +101,7 @@ function proveFrontends({ evidence, prefix, containers, report, run }, docs) {
               console.log(JSON.stringify({host, product, assets: assets.length}));
             }
             const outage = await readHtml('/', 'next.tadoku.dev.lab');
-            if (!outage.html.includes('Contest updates are delayed') || !outage.html.includes('The board could not be loaded')) throw new Error('API outage must remain visible on the homepage');
+            if (!outage.html.includes('The board could not be loaded')) throw new Error('API outage must remain visible on the homepage');
             // Homepage hero still offers same-host Log activity when the contest board is unavailable.
             if (!outage.html.includes('href="/logs/new"') || /href="https?:\/\/[^"]*\/logs\/new"/.test(outage.html)) throw new Error('Webv3 SSR activity link must stay on the Webv3 host for next.tadoku.dev.lab');
             const after = await fetch(base + '/healthz', {signal: AbortSignal.timeout(2000)});

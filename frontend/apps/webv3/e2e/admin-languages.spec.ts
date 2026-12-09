@@ -108,7 +108,7 @@ test('a new language is picked from ISO 639-3 or typed, and its fields are check
 
   const code = `x${Date.now().toString(36)}`.slice(0, 10)
   await form.getByRole('textbox', { name: 'Code (ISO 639-3)' }).fill(code)
-  await expect(form.getByText('This code is not in the ISO 639-3 list. Make sure this is intentional.')).toBeVisible()
+  await expect(form.getByText('Not an ISO 639-3 code.')).toBeVisible()
   await expect(form.getByRole('link', { name: `ISO 639:${code}` })).toHaveAttribute('href', `https://en.wikipedia.org/wiki/ISO_639:${code}`)
 })
 

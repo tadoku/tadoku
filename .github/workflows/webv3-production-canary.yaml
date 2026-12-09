@@ -69,7 +69,20 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --filter webv3...
         working-directory: frontend
-      - run: pnpm --filter webv3 exec playwright install chromium
+      - name: Resolve Playwright version
+        id: playwright
+        working-directory: frontend
+        run: |
+          version="$(node -p "require('./apps/webv3/package.json').devDependencies['@playwright/test']")"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - name: Cache Playwright Chromium
+        id: playwright_cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.playwright_cache.outputs.cache-hit != 'true'
+        run: pnpm --filter webv3 exec playwright install chromium
         working-directory: frontend
       # One retry so a pod replaced mid-run does not page anyone; a broken release fails both attempts. Chromium only:
       # WebKit needs apt on this runner every hour, so the release gate runs the journey in WebKit instead.

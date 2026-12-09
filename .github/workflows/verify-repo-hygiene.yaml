@@ -1,0 +1,140 @@
+name: verify-repo-hygiene
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  workflow_dispatch:
+
+concurrency:
+  group: verify-repo-hygiene-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify repository hygiene and static policies
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Run fast static repository checks
+        run: |
+          ./tools/ci/check_file_sizes.sh
+          tools/ci/check_dev_cli_version.sh
+          tools/ci/check_repo_rules.py
+          tools/ci/check_fixture_tokens.py
+          ./tools/ci/check_http_error_mapping.sh
+          python3 tools/ci/configcontract/check.py
+          python3 scripts/generate-feature-flags.py --check
+          node --test docs/scripts/docs-check.test.mjs
+
+      - name: Check migration shipping, edits and deployment order
+        if: github.event_name == 'pull_request'
+        env:
+          MIGRATION_MOVE: ${{ contains(github.event.pull_request.labels.*.name, 'migration-move') }}
+        run: |
+          # HEAD is the PR merge commit; its first parent is the base branch tip.
+          tools/ci/check_standalone_migrations.sh HEAD^1 HEAD
+          tools/ci/check_migration_edits.sh HEAD^1 HEAD
+          tools/ci/check_migrations_deployed.sh HEAD^1 HEAD
+
+      - name: Detect whether Go-backed PR diff checks are needed
+        id: go_needed
+        if: github.event_name == 'pull_request'
+        env:
+          DB_OBJECT_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'db-object-approved') }}
+          API_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'api-breaking') }}
+        run: |
+          migrations_changed=false
+          if [[ "$DB_OBJECT_APPROVED" != true ]]; then
+            git diff -z --name-only --diff-filter=ACMR HEAD^1 HEAD -- 'services/tadoku-api/migrations/*.sql' > "$RUNNER_TEMP/migrations"
+            if [[ -s "$RUNNER_TEMP/migrations" ]]; then
+              migrations_changed=true
+            fi
+          fi
+          openapi_changed=false
+          if [[ "$API_BREAKING" != true ]] && ! git diff --quiet HEAD^1 HEAD -- services/tadoku-api/spec/openapi.yaml; then
+            openapi_changed=true
+          fi
+          jobs_changed=false
+          if ! git diff --quiet HEAD^1 HEAD -- 'services/tadoku-api/domain/jobs/*.go' ':!*_test.go'; then
+            jobs_changed=true
+          fi
+          echo "migrations=$migrations_changed" >>"$GITHUB_OUTPUT"
+          echo "openapi=$openapi_changed" >>"$GITHUB_OUTPUT"
+          if [[ "$migrations_changed" == true || "$openapi_changed" == true || "$jobs_changed" == true ]]; then
+            echo "setup_go=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "setup_go=false" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Go
+        if: github.event_name == 'pull_request' && steps.go_needed.outputs.setup_go == 'true'
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+
+      - name: Reject long added Go lines, stray files, stale TLA+ models and breaking OpenAPI changes
+        if: github.event_name == 'pull_request'
+        env:
+          TLA_UNAFFECTED: ${{ contains(github.event.pull_request.labels.*.name, 'tla-unaffected') }}
+          REFORMAT: ${{ contains(github.event.pull_request.labels.*.name, 'reformat') }}
+          AUTH_BUNDLED: ${{ contains(github.event.pull_request.labels.*.name, 'auth-bundled') }}
+          API_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'api-breaking') }}
+        run: |
+          tools/ci/check_pr_diff.sh HEAD^1
+          tools/ci/check_api_compat.sh HEAD^1
+
+      - name: Require the db-object-approved label for new functions and triggers
+        if: github.event_name == 'pull_request' && steps.go_needed.outputs.migrations == 'true'
+        run: |
+          if ! xargs -0 go run ./tools/ci/migrationsafety/cmd -only db-object < "$RUNNER_TEMP/migrations"; then
+            echo "::error::A migration creates a database function, procedure or trigger, or contains SQL the check cannot read (see the output above). Keep the behavior in the application, or ask the maintainer to add the db-object-approved label."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.10.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install locked YAML parser dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Cache pinned CI binaries
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/tadoku-ci-tools
+          key: ci-tools-${{ runner.os }}-${{ hashFiles('tools/ci/actionlint.sh', '.github/workflows/verify-repo-hygiene.yaml') }}
+
+      - name: Lint workflows and check security and release policy
+        run: |
+          TADOKU_CI_TOOLS_CACHE="$HOME/.cache/tadoku-ci-tools" tools/ci/actionlint.sh
+          node tools/ci/workflowpolicy.mjs
+
+      - name: Check rendered development base static policies and Kubernetes schemas
+        shell: bash # -eo pipefail: a failed render must not validate zero resources
+        run: |
+          node k8s/dev/base/e2e/static.cjs
+          cache_dir="$HOME/.cache/tadoku-ci-tools"
+          mkdir -p "$cache_dir"
+          kubeconform="$cache_dir/kubeconform-v0.8.0-linux-amd64"
+          if [[ ! -x "$kubeconform" ]]; then
+            curl -fsSL -o "$RUNNER_TEMP/kubeconform.tgz" https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+            echo "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  $RUNNER_TEMP/kubeconform.tgz" | sha256sum -c -
+            tar -xzf "$RUNNER_TEMP/kubeconform.tgz" -C "$RUNNER_TEMP" kubeconform
+            mv "$RUNNER_TEMP/kubeconform" "$kubeconform"
+            chmod +x "$kubeconform"
+          fi
+          kubectl --context homelab-talos-dev kustomize k8s/dev/base | "$kubeconform" -strict -summary -ignore-missing-schemas

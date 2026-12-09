@@ -1,5 +1,10 @@
 load("@rules_go//go:def.bzl", "go_library", "go_test")
 
+# Keep rapid property tests and generators in authz_properties_test (no-cache) so authz_test stays Bazel-cacheable.
+# gazelle:exclude authz_check_properties_repository_test.go
+# gazelle:exclude authz_graph_test.go
+# gazelle:exclude authz_store_properties_repository_test.go
+
 go_library(
     name = "authz",
     srcs = [
@@ -30,27 +35,65 @@ go_test(
     srcs = [
         "authz_batch_checks_repository_test.go",
         "authz_budget_repository_test.go",
-        "authz_check_properties_repository_test.go",
         "authz_checker_repository_test.go",
         "authz_checks_repository_test.go",
         "authz_cleanup_repository_test.go",
         "authz_fixtures_repository_test.go",
-        "authz_graph_test.go",
         "authz_read_repository_test.go",
         "authz_reference_graph_test.go",
         "authz_reference_test.go",
         "authz_repository_test.go",
         "authz_service_test.go",
-        "authz_store_properties_repository_test.go",
         "authz_writes_repository_test.go",
         "roles_test.go",
     ],
     args = [
         "-test.parallel=4",
+    ],
+    embed = [":authz"],
+    env_inherit = ["TADOKU_TEST_POSTGRES_URL"],
+    shard_count = 4,
+    tags = [
+        "no-remote-exec",
+        "race",
+        "requires-network",
+    ],
+    target_compatible_with = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:linux",
+    ],
+    deps = [
+        "//services/tadoku-api/infra/postgres",
+        "//services/tadoku-api/internal/errx",
+        "//services/tadoku-api/internal/identity",
+        "//services/tadoku-api/internal/permissions",
+        "//services/tadoku-api/internal/tenant",
+        "//services/tadoku-api/internal/testpostgres",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)
+
+# keep
+go_test(
+    name = "authz_properties_test",
+    size = "medium",
+    srcs = [
+        "authz_check_properties_repository_test.go",
+        "authz_fixtures_repository_test.go",
+        "authz_graph_test.go",
+        "authz_reference_graph_test.go",
+        "authz_reference_test.go",
+        "authz_store_properties_repository_test.go",
+    ],
+    args = [
+        "-test.parallel=2",
         "-rapid.nofailfile",
     ],
     embed = [":authz"],
     env_inherit = ["TADOKU_TEST_POSTGRES_URL"],
+    shard_count = 2,
     tags = [
         "no-cache",
         "no-remote-exec",

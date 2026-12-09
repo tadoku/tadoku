@@ -59,7 +59,6 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, be
         headingLevel={2}
         variant="plain"
         title="Versions couldn’t be loaded"
-        description="Try loading them again."
         actions={<Button loading={versions.isFetching} onClick={() => void versions.refetch()}>Try again</Button>}
       />
     )

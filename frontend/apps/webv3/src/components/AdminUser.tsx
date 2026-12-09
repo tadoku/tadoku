@@ -49,7 +49,7 @@ export function AdminUser({ id }: { id: string }) {
         <EmptyState
           headingLevel={1}
           title={missing ? 'User not found' : 'This user couldn’t be loaded'}
-          description={missing ? 'The account doesn’t exist.' : 'Try loading it again.'}
+          description={missing ? 'The account doesn’t exist.' : undefined}
           actions={<>
             {missing ? null : <Button loading={user.isFetching} onClick={() => void user.refetch()}>Try again</Button>}
             <AppLink href={backLink.href} className={buttonClassName({ variant: 'outline' })}>Back to users</AppLink>

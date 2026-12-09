@@ -26,16 +26,16 @@ function phaseOf(data: HomeData | undefined, failed: boolean, today: string): Ph
   return today <= contest.registration_end ? 'open' : 'live'
 }
 
-const guestHeadline = <>Read more.<br /> Listen more.<br /> Keep going together.</>
+const guestHeadline = <>Read more.<br /> Listen more.</>
 
 const promise: Record<Phase, { headline: ReactNode; lead: string }> = {
-  open: { headline: guestHeadline, lead: 'Turn time with your languages into a habit. Join a friendly immersion contest, log what you read and listen to, and follow the community’s progress.' },
-  live: { headline: guestHeadline, lead: 'Turn time with your languages into a habit. Log what you read and listen to, and follow the community’s progress in the current round.' },
-  upcoming: { headline: 'Make time for the next round.', lead: 'Choose your languages now and find something you want to read or listen to. Start the next immersion round with the community.' },
-  ended: { headline: 'Keep immersing between rounds.', lead: 'Contests add momentum, but the habit is yours year-round. Track what you read and listen to today, then bring that rhythm into the next official round.' },
-  none: { headline: guestHeadline, lead: 'Turn time with your languages into a habit. Log what you read and listen to, and join an immersion contest when one suits you.' },
-  unavailable: { headline: 'Your immersion can keep going.', lead: 'The contest board is temporarily unavailable. You can still log what you read and listen to today.' },
-  loading: { headline: guestHeadline, lead: 'Turn time with your languages into a habit. Join a friendly immersion contest, log what you read and listen to, and follow the community’s progress.' },
+  open: { headline: guestHeadline, lead: 'Sign-up for the next round is open. Join, then log what you read and listen to.' },
+  live: { headline: guestHeadline, lead: 'A round is running. Log what you read and listen to and see where you rank.' },
+  upcoming: { headline: 'The next round starts soon.', lead: 'Sign up now and pick something to read.' },
+  ended: { headline: guestHeadline, lead: 'You can log reading and listening any time, not just during contests.' },
+  none: { headline: guestHeadline, lead: 'Log what you read and listen to, and join a contest when one is running.' },
+  unavailable: { headline: guestHeadline, lead: 'Contests can’t load right now. Logging still works.' },
+  loading: { headline: guestHeadline, lead: 'Log what you read and listen to, and join a contest when one is running.' },
 }
 
 export function HomePage() {
@@ -64,7 +64,6 @@ export function HomePage() {
           )
           : (
             <div>
-              {phase === 'unavailable' && <p className="mb-4 mt-0 text-sm font-semibold text-warning">Contest updates are delayed</p>}
               <h1 id="home-title" className="m-0 max-w-measure-hero text-balance font-display text-hero leading-120 tracking-hero">{promise[phase].headline}</h1>
               <p className="my-6 max-w-measure-sm text-lead leading-175 text-ink max-tablet:my-5 max-tablet:text-base">{promise[phase].lead}</p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -72,7 +71,7 @@ export function HomePage() {
                   ? <AppLink href={links.joinContest(contest.id)} className={buttonClassName()}>Join {contest.title}</AppLink>
                   : <AppLink href={links.logs} className={buttonClassName()}>Log activity</AppLink>}
               </div>
-              {joinable && <p className="mb-0 mt-4 text-metadata leading-160 text-muted">Free to join. Registration closes {formatDate(contest.registration_end)}.</p>}
+              {joinable && <p className="mb-0 mt-4 text-metadata leading-160 text-muted">Sign-up closes {formatDate(contest.registration_end)}.</p>}
             </div>
           )}
 
@@ -87,13 +86,13 @@ export function HomePage() {
           <h2 id="home-how-title" className="mb-6 mt-0 font-display text-heading">How Tadoku works</h2>
           <ol className="m-0 grid list-none grid-cols-thirds gap-10 p-0 max-tablet:grid-cols-single max-tablet:gap-6">
             <li className="grid content-start">
-              <h3 className="mb-1 mt-0 text-base leading-150">Choose your language</h3><p className="m-0 max-w-measure-how text-ui leading-170 text-ink">Join an official round or track immersion at your own pace between contests.</p>
+              <h3 className="mb-1 mt-0 text-base leading-150">Choose your language</h3><p className="m-0 max-w-measure-how text-ui leading-170 text-ink">Track any language. Contests allow up to three per person.</p>
             </li>
             <li className="grid content-start">
-              <h3 className="mb-1 mt-0 text-base leading-150">Read and listen</h3><p className="m-0 max-w-measure-how text-ui leading-170 text-ink">Books, manga, games, podcasts, video: whatever keeps you engaged.</p>
+              <h3 className="mb-1 mt-0 text-base leading-150">Read and listen</h3><p className="m-0 max-w-measure-how text-ui leading-170 text-ink">Books, manga, games, podcasts, video. It all counts.</p>
             </li>
             <li className="grid content-start">
-              <h3 className="mb-1 mt-0 text-base leading-150">Log your progress</h3><p className="m-0 max-w-measure-how text-ui leading-170 text-ink">Record what you did and see where it counts.</p>
+              <h3 className="mb-1 mt-0 text-base leading-150">Log your progress</h3><p className="m-0 max-w-measure-how text-ui leading-170 text-ink">Log pages or minutes and earn points on the leaderboard.</p>
             </li>
           </ol>
         </section>
@@ -150,7 +149,6 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
         variant="plain"
         headingLevel={3}
         title="The board could not be loaded"
-        description="Try again to see the current standings. You can still log your activity in the meantime."
         actions={<Button variant="outline" loading={retrying} onClick={retry}>Retry standings</Button>}
       />
     </div>
@@ -166,7 +164,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
           variant="plain"
           headingLevel={3}
           title="No official round right now"
-          description="Keep logging at your own pace. The next round will appear here once it’s scheduled."
+          description="The next round shows up here once it’s scheduled."
           actions={<AppLink href={links.contests} className="text-link hover:text-link-hover">Browse contests</AppLink>}
         />
       </div>
@@ -245,7 +243,6 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
           variant="plain"
           headingLevel={3}
           title="No scores yet"
-          description="Standings appear here once participants log reading or listening in this round."
         />
       </div>
     )}

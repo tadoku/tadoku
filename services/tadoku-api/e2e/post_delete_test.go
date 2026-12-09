@@ -16,6 +16,7 @@ func TestDeletePost(t *testing.T) {
 		{description: []string{"missing"}, want: http.StatusNoContent},
 		{description: []string{"already", "deleted"}, want: http.StatusNoContent},
 		{description: []string{"wrong", "namespace"}, want: http.StatusNoContent},
+		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusNoContent},
 		{description: []string{"invalid", "id"}, want: http.StatusBadRequest},
 		{description: []string{"slug", "as", "id"}, want: http.StatusBadRequest},
 		{description: []string{"guest"}, want: http.StatusUnauthorized},

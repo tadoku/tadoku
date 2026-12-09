@@ -110,7 +110,7 @@ export function AdminLanguageNew() {
                 <field.Input
                   label="Code (ISO 639-3)"
                   hint={code && !isoCodes.has(code)
-                    ? 'This code is not in the ISO 639-3 list. Make sure this is intentional.'
+                    ? 'Not an ISO 639-3 code.'
                     : 'Can’t be changed once added.'}
                   required
                   maxLength={languageLimits.code}

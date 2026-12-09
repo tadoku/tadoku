@@ -1,4 +1,5 @@
 // The synthetic, GET-only Tadoku API that scripts/smoke-webv3-image.mjs runs the image against.
+import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 
 export const contest = {
@@ -53,8 +54,16 @@ export const writes = []
  * slow one read; `status` answers every read with that status instead of data. `requestIds` collects each read's
  * `X-Request-Id`.
  */
-export const fixtureOptions = { delayMs: 0, delayPath: '/', status: 0 }
+export const fixtureOptions = { delayMs: 0, delayPath: '/', status: 0, languageFixture: process.env.WEBV3_LANGUAGE_FIXTURE || 'null' }
 export const requestIds = []
+function currentContest() {
+  const isArray = fixtureOptions.languageFixture === 'array'
+  return {
+    ...contest,
+    allowed_languages: isArray ? [{ code: 'jpn', name: 'Japanese' }] : null,
+    language_code_allow_list: isArray ? ['jpn'] : null,
+  }
+}
 export const fixture = createServer((request, response) => setTimeout(
   () => answer(request, response),
   request.url.startsWith(fixtureOptions.delayPath) ? fixtureOptions.delayMs : 0,
@@ -73,7 +82,7 @@ function answer(request, response) {
   const url = new URL(request.url, 'http://fixture')
   const path = url.pathname
   let data
-  if (path.endsWith('/latest-official') || path === `/immersion/contests/${contest.id}`) data = contest
+  if (path.endsWith('/latest-official') || path === `/immersion/contests/${contest.id}`) data = currentContest()
   else if (path.endsWith('/summary')) data = { participant_count: 1, language_count: 1, total_score: 13319.6455 }
   // Imported accounts keep their source IDs without a UUID version check, so standings can hold a version-0 user ID.
   else if (path.endsWith('/leaderboard') || /^\/immersion\/leaderboard\/(global|yearly\/\d+)$/.test(path)) data = {
@@ -92,7 +101,7 @@ function answer(request, response) {
   else if (path.startsWith('/content/posts/tadoku/')) data = posts.find(post => path.endsWith(`/${post.slug}`))
   else if (path === '/immersion/contests') data = url.searchParams.get('official') === 'false'
     ? { contests: [], total_size: 0, next_page_token: '' }
-    : { contests: [contest], total_size: 1, next_page_token: '' }
+    : { contests: [currentContest()], total_size: 1, next_page_token: '' }
   else if (path === `/immersion/users/${learner.id}/profile`) data = learner
   else if (path === `/immersion/users/${learner.id}/logs`) {
     const size = Number(url.searchParams.get('page_size') ?? 50)
@@ -128,3 +137,30 @@ function answer(request, response) {
 }
 await new Promise(resolve => fixture.listen(0, '0.0.0.0', resolve))
 export const apiPort = fixture.address().port
+
+/** Proves both null and array language allow-list shapes render without running the whole container smoke twice. */
+export async function checkLanguageShapes(base) {
+  const fetchText = async (path, headers) => {
+    const response = await fetch(`${base}${path}`, { headers, signal: AbortSignal.timeout(15_000) })
+    assert.equal(response.status, 200, `Unexpected status ${response.status} for ${path}`)
+    return response.text()
+  }
+  const languagesRow = value => new RegExp(`<dt\\b[^>]*>Languages</dt>\\s*<dd\\b[^>]*>${value}</dd>`)
+  const prevFixture = fixtureOptions.languageFixture
+  try {
+    fixtureOptions.languageFixture = 'null'
+    const nullHeaders = { Host: 'null-check.tadoku.app' }
+    const nullBoard = await fetchText(`/contests/${contest.id}/leaderboard/1`, nullHeaders)
+    assert.match(nullBoard, languagesRow('No restrictions'), 'Null language allow-list did not render as unrestricted')
+    const nullList = await fetchText('/contests/official', nullHeaders)
+    assert(nullList.includes(contest.title), 'Official contest list did not render null language allow-list contest')
+    fixtureOptions.languageFixture = 'array'
+    const arrayHeaders = { Host: 'array-check.tadoku.app' }
+    const arrayBoard = await fetchText(`/contests/${contest.id}/leaderboard/1`, arrayHeaders)
+    assert.match(arrayBoard, languagesRow('Japanese'), 'Array language allow-list did not render Japanese')
+    const arrayList = await fetchText('/contests/official', arrayHeaders)
+    assert(arrayList.includes(contest.title), 'Official contest list did not render array language allow-list contest')
+  } finally {
+    fixtureOptions.languageFixture = prevFixture
+  }
+}

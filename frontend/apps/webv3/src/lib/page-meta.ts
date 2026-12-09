@@ -57,6 +57,6 @@ export function markdownDescription(markdown: string, fallback: string) {
 
 /** A contest's own description, or its title and dates when it has none. */
 export function contestDescription(contest: { title: string; description?: string; contest_start: string; contest_end: string }) {
-  const fallback = `${contest.title}, a Tadoku contest from ${contest.contest_start} to ${contest.contest_end}: standings, activity and participants.`
+  const fallback = `${contest.title}, a Tadoku reading contest, ${contest.contest_start} to ${contest.contest_end}.`
   return markdownDescription(contest.description ?? '', fallback)
 }

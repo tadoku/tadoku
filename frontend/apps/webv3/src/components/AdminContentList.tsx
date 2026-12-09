@@ -85,7 +85,6 @@ function DocumentList({ kind, namespace, page, path, open }: {
           headingLevel={2}
           variant="plain"
           title={`${plural} couldn’t be loaded`}
-          description="Try loading them again."
           actions={<Button loading={list.isFetching} onClick={() => void list.refetch()}>Try again</Button>}
         />
       ) : list.data ? (

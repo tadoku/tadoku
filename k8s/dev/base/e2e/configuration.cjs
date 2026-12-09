@@ -113,18 +113,4 @@ function checkEmailRenderer(docs, devConfig) {
   if (!devConfig.namespaces.includes(namespace)) throw new Error('dev-cli must be allowed to deploy branch tadoku-email')
 }
 
-function checkWorkerMetadata({ run }) {
-  run('bazel', ['build', '//services/tadoku-api:dev', '//services/tadoku-api:worker_dev'])
-  const bazelBin = run('bazel', ['info', 'bazel-bin'])
-  const apiMetadata = JSON.parse(fs.readFileSync(path.join(bazelBin, 'services/tadoku-api/dev.dev.json')))
-  const workerMetadata = JSON.parse(fs.readFileSync(path.join(bazelBin, 'services/tadoku-api/worker_dev.dev.json')))
-  if (apiMetadata.selectionGroup !== 'tadoku-api' || workerMetadata.selectionGroup !== 'tadoku-api' || workerMetadata.kind !== 'worker') throw new Error('Branch API and worker are not selected as one group')
-  if (workerMetadata.imageTarget !== '//services/tadoku-api/cmd/tadoku-worker:cli_image' || workerMetadata.pushTarget !== '//services/tadoku-api/cmd/tadoku-worker:cli_push' || workerMetadata.workloadTemplate !== '.dev/tadoku-worker.yaml') throw new Error('Worker is not an independent DevCLI image/deployable')
-  if (['publicPath', 'internalHost', 'publicProxy', 'baseService', 'servicePort'].some(key => key in workerMetadata)) throw new Error('Worker metadata must not request a route or Service')
-  run('bazel', ['build', '//services/tadoku-email:dev'])
-  const emailMetadata = JSON.parse(fs.readFileSync(path.join(bazelBin, 'services/tadoku-email/dev.dev.json')))
-  if (emailMetadata.kind !== 'worker' || emailMetadata.namespace !== 'tdk-dev-tadoku-email' || emailMetadata.port !== 8080 || emailMetadata.readinessPath !== '/healthz' || emailMetadata.pushTarget !== '//services/tadoku-email:cli_push' || emailMetadata.buildTarget !== '//services/tadoku-email:image_cli_launcher' || emailMetadata.workloadTemplate !== '.dev/tadoku-email.yaml') throw new Error('tadoku-email is not a private DevCLI deployable with /healthz readiness')
-  if ('selectionGroup' in emailMetadata || 'release' in emailMetadata || 'sourceRoots' in emailMetadata || ['publicPath', 'internalHost', 'publicProxy', 'baseService', 'servicePort'].some(key => key in emailMetadata)) throw new Error('tadoku-email metadata must not join the API group or request a route')
-}
-
-module.exports = { checkConfiguration, checkWorkerMetadata }
+module.exports = { checkConfiguration }

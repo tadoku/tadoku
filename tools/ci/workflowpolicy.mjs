@@ -2,7 +2,8 @@
 // Run: node tools/ci/workflowpolicy.mjs [workflow directory, default .github/workflows]
 // Needs `pnpm install` in frontend/ for the YAML parser. Tests: node --test tools/ci/workflowpolicy*.test.mjs
 //
-// ops-1    verify-bazel-wrapper.yaml runs on every pull request, so a new hosted runner image is caught on the next one.
+// ops-1    verify-bazel-wrapper.yaml runs on a daily schedule (to catch hosted runner image drift) and on pull requests
+//          touching Bazel wrapper inputs, with unconditional probes on a GitHub-hosted runner.
 // ops-2    build-bazel.yaml regenerates the OpenAPI bundle and Go code unconditionally and fails on a diff.
 // ops-9    A step that pushes a latest or prod tag, or Bazel's release images, runs only on main; off main, a push
 //          uses only the commit tag.
@@ -144,8 +145,14 @@ for (const [file, wf] of Object.entries(workflows)) {
 
 // ops-1
 const wrapper = workflows['verify-bazel-wrapper.yaml']
-if (!wrapper || !triggers(wrapper).includes('pull_request') || Object.keys(wrapper.on.pull_request ?? {}).length) {
-  fail('verify-bazel-wrapper.yaml', 'ops-1', 'run on every pull request, with no paths, branches or types filter')
+const wrapperSchedules = Array.isArray(wrapper?.on?.schedule) ? wrapper.on.schedule : []
+const hasDailySchedule = wrapperSchedules.some((entry) => /^\S+\s+\S+\s+\*\s+\*\s+\*$/.test(String(entry?.cron ?? '').trim()))
+const wrapperPr = wrapper?.on?.pull_request ?? {}
+const wrapperPaths = Array.isArray(wrapperPr.paths) ? wrapperPr.paths : []
+const wrapperCoversCore = ['tools/bazel', '.bazelversion', 'tools/ci/check_bazel_*.py', '.github/workflows/verify-bazel-wrapper.yaml']
+  .every((path) => wrapperPaths.includes(path))
+if (!wrapper || !triggers(wrapper).includes('pull_request') || !hasDailySchedule || wrapperPr.branches || wrapperPr.types || !wrapperCoversCore) {
+  fail('verify-bazel-wrapper.yaml', 'ops-1', 'run on a daily schedule and on pull requests covering tools/bazel, .bazelversion, tools/ci/check_bazel_*.py and the workflow itself, with no branches or types filter')
 }
 for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const strict = (x) => !x.if && !x['continue-on-error']

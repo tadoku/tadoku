@@ -53,6 +53,10 @@ func (s *Service) CreatePage(ctx context.Context, parameters CreatePageParameter
 }
 
 func (s *Service) DeletePage(ctx context.Context, namespace string, id uuid.UUID) error {
+	if !storableText(namespace) {
+		return nil
+	}
+
 	return s.pages.DeletePage(ctx, namespace, id, timex.Now(ctx))
 }
 
@@ -94,6 +98,9 @@ func (s *Service) ListPages(
 ) (*PageList, error) {
 	if namespace == "" {
 		return nil, errx.NewInvalidInputError("namespace is required")
+	}
+	if !storableText(namespace) {
+		return &PageList{}, nil
 	}
 
 	pages, totalSize, err := s.pages.ListPages(

@@ -161,12 +161,19 @@ func TestNewRejectsInvalidConfig(t *testing.T) {
 	}{
 		{"relative URL", "tadoku-email", time.Second},
 		{"unsupported scheme", "ftp://tadoku-email", time.Second},
+		{"missing host", "http://:4455", time.Second},
+		{"credentials", "http://user:pass@tadoku-email", time.Second},
+		{"query", "http://tadoku-email?x=1", time.Second},
+		{"fragment", "http://tadoku-email#frag", time.Second},
 		{"zero timeout", "http://tadoku-email", 0},
 	}
 	for _, tc := range cases {
 		if _, err := emailrender.New(tc.url, tc.timeout); err == nil {
 			t.Errorf("%s: New accepted %q with timeout %s", tc.name, tc.url, tc.timeout)
 		}
+	}
+	if _, err := emailrender.New("http://tadoku-email", time.Second); err != nil {
+		t.Errorf("New rejected a valid URL: %v", err)
 	}
 }
 

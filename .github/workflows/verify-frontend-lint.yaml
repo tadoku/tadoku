@@ -12,6 +12,10 @@ on:
       - ".github/workflows/verify-frontend-lint.yaml"
   workflow_dispatch:
 
+concurrency:
+  group: verify-frontend-lint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -24,12 +28,14 @@ jobs:
         shell: bash
         working-directory: frontend
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.10.0
           run_install: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
@@ -41,10 +47,32 @@ jobs:
           node --version | tee -a lint-environment.log
           pnpm --version | tee -a lint-environment.log
           pnpm exec oxlint --version | tee -a lint-environment.log
-      - run: pnpm lint | tee lint-fast.log
+      - name: Build paper-ui once for lint and boundary checks
+        run: pnpm --filter paper-ui build
+      - run: pnpm lint:ci | tee lint-fast.log
       - run: pnpm lint:types | tee lint-types.log
-      - run: pnpm check:lint | tee lint-acceptance.log
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - run: pnpm check:paper-boundaries && node scripts/check-config.mjs && node --test apps/webv3/admin-server-functions.test.mjs
+      - name: Check whether linter self-test inputs changed
+        id: lint_inputs
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- \
+            '.oxlintrc*.json' paper-boundaries.json package.json pnpm-lock.yaml \
+            packages/lint packages/paper-ui packages/api-client/tsconfig.json \
+            scripts/check-lint.mjs scripts/check-lint-types.mjs scripts/check-paper-lint.mjs \
+            scripts/lint-batch-runner.mjs scripts/lint-compat.mjs scripts/check-config.mjs \
+            scripts/check-config.test.mjs scripts/check-paper-boundaries.mjs \
+            scripts/check-paper-boundaries.test.mjs 'scripts/lint-cases-*.mjs' \
+            ../.github/workflows/verify-frontend-lint.yaml; then
+            echo "run=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "run=false" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Run linter acceptance and rule self-tests
+        if: steps.lint_inputs.outputs.run == 'true'
+        run: pnpm check:lint:rules | tee lint-acceptance.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: frontend-lint

@@ -32,7 +32,7 @@ import { TagsSidebar, maxTags } from './TagsSidebar'
 /** A new activity, or a change to a saved one, whose activity and contest submissions stay fixed. */
 export type LogFormTarget = { kind: 'new'; amount?: number } | { kind: 'edit'; log: ImmersionLog }
 
-const choicesLost = "Your log is saved, but we couldn't remember its language and activity for next time. Your browser might be blocking this site from saving data."
+const choicesLost = 'Log saved. Your browser blocked us from remembering your language and activity.'
 
 export function LogForm({ options, viewerId, target }: { options: LogOptions; viewerId: string; target: LogFormTarget }) {
   const hydrated = useHydrated()
@@ -312,9 +312,9 @@ function languageGroups({ configuration }: LogOptions): OptionGroup[] {
 
 const failureMessages: Record<LogFailure, string> = {
   'account-unavailable':
-    'Account service unavailable. Nothing was saved. Your entries are kept here; try again when the service recovers.',
+    'Couldn’t reach the account service. Nothing was saved. Try again in a bit.',
   switched:
-    'You are now signed in as a different account. Nothing was saved. This draft is kept for the account that started it.',
+    'You’re now signed in as a different account. Nothing was saved.',
   invalid: 'The activity was not saved. Check the language, amount, unit and tags, then try again.',
   'signed-out': 'Your session ended. Log in in a new tab, return here and save again. Your entries are kept here.',
   forbidden: 'Your account cannot save activity. Your entries are kept here.',

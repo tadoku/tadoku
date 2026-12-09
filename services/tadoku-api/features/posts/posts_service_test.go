@@ -1,6 +1,7 @@
 package posts_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -9,6 +10,27 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/posts"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
+
+func TestDeletePostTreatsNonStorableNamespaceAsNotFound(t *testing.T) {
+	t.Parallel()
+
+	service := posts.NewService(nil)
+	id := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+
+	for _, test := range []struct {
+		name      string
+		namespace string
+	}{
+		{name: "NUL", namespace: "x\x00"},
+		{name: "invalid UTF-8", namespace: "x\xff"},
+	} {
+		t.Run("delete/"+test.name, func(t *testing.T) {
+			if err := service.DeletePost(context.Background(), test.namespace, id); err != nil {
+				t.Errorf("error=%v, want nil", err)
+			}
+		})
+	}
+}
 
 func TestCreatePostParametersValidation(t *testing.T) {
 	t.Parallel()

@@ -60,7 +60,7 @@ test('the Audit log tab shows its filters and three loading rows, then an inline
   await expect(audit(page).getByRole('alert')).toHaveCount(0)
   await expect(auditFilter(page, 'All')).toHaveAttribute('aria-current', 'page')
   await expect(audit(page).getByRole('list', { name: 'Audit events' })
-    .or(audit(page).getByRole('heading', { level: 3, name: 'Nothing here yet.' }))).toBeVisible()
+    .or(audit(page).getByRole('heading', { level: 3, name: 'No events.' }))).toBeVisible()
 
   // Another filter shows loading rows under its pill, not All's events or empty state, until its own read answers.
   const loading = audit(page).getByRole('status').filter({ hasText: 'Loading the audit log' })
@@ -74,7 +74,7 @@ test('the Audit log tab shows its filters and three loading rows, then an inline
   await auditFilter(page, 'Bans').click()
   await expect(auditFilter(page, 'Bans')).toHaveAttribute('aria-current', 'page')
   await expect(loading).toBeAttached()
-  await expect(audit(page).getByRole('heading', { level: 3, name: 'Nothing here yet.' })).toHaveCount(0)
+  await expect(audit(page).getByRole('heading', { level: 3, name: 'No events.' })).toHaveCount(0)
   releaseBans()
   await expect(loading).toHaveCount(0)
   await expect(audit(page).getByRole('list', { name: 'Audit events' })

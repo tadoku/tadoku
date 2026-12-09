@@ -48,7 +48,7 @@
     "@tadoku/lint": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "@types/jsdom": "27.0.0",
-    "@types/node": "22.20.4",
+    "@types/node": "22.20.7",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
     "@vitejs/plugin-react": "6.0.2",

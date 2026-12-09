@@ -422,7 +422,10 @@ export function useFileDeletion() {
   return async (request: DeletionRequest): Promise<DeletionOutcome> => {
     const outcome = await settleMutation(queryClient, fileDeletion({ data: request }).then(deletionOutcome), { refetch: [usersKey, userCountKey, userAuditKey] })
     if (outcome.ok) {
-      queryClient.setQueryData(userQuery(request.userId).queryKey, read =>
+      const { queryKey } = userQuery(request.userId)
+      // A read that began before the filing would answer with the account unlocked.
+      await queryClient.cancelQueries({ queryKey, exact: true })
+      queryClient.setQueryData(queryKey, read =>
         read?.kind === 'found' && read.data.state === 'active' ? { ...read, data: { ...read.data, deletionFiled: true } } : read)
     }
     return outcome

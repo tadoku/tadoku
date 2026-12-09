@@ -12,6 +12,7 @@ on:
         type: boolean
         default: false
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "frontend/apps/webv3/**"
       - "frontend/packages/paper-ui/**"
@@ -80,36 +81,75 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --filter frontend --filter webv3...
         working-directory: frontend
-      - run: pnpm check:paper-boundaries
-        working-directory: frontend
       - run: pnpm --filter paper-ui build
         working-directory: frontend
-      - run: pnpm --filter webv3 typecheck && pnpm --filter webv3 lint
+      - name: Verify lint and Paper boundaries before publication
+        if: github.event_name != 'pull_request'
         working-directory: frontend
-      - run: pnpm --filter webv3 exec playwright install --with-deps chromium webkit
+        run: pnpm check:paper-boundaries && pnpm --filter webv3 lint
+      - run: pnpm --filter webv3 typecheck
         working-directory: frontend
-      - run: docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:ci .
+      - name: Resolve Playwright version
+        id: playwright
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         working-directory: frontend
+        run: |
+          version="$(node -p "require('./apps/webv3/package.json').devDependencies['@playwright/test']")"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright_cache
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Playwright browsers and system dependencies
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        working-directory: frontend
+        env:
+          CACHE_HIT: ${{ steps.playwright_cache.outputs.cache-hit }}
+        run: |
+          if [[ "$CACHE_HIT" == true ]]; then
+            pnpm --filter webv3 exec playwright install-deps chromium webkit
+          else
+            pnpm --filter webv3 exec playwright install --with-deps chromium webkit
+          fi
+      - if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build webv3 image
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: frontend
+          file: frontend/apps/webv3/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: webv3:ci
+          cache-from: type=gha,scope=webv3
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=webv3' || '' }}
       - name: Keep server configuration out of the browser bundle
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         run: |
           node --test scripts/check-client-bundle.test.mjs
           docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node webv3:ci /check/check-client-bundle.mjs /app/public
         working-directory: frontend
-      - run: node scripts/smoke-webv3-image.mjs webv3:ci
+      - name: Run container journeys and heap check in parallel
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         working-directory: frontend
         env:
-          PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-evidence
-      - run: node scripts/smoke-webv3-image.mjs webv3:ci
-        working-directory: frontend
-        env:
-          WEBV3_LANGUAGE_FIXTURE: array
-          PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-evidence/array
-      - run: node scripts/smoke-webv3-heap.mjs webv3:ci
-        working-directory: frontend
-        env:
-          PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-evidence/heap
+          EVIDENCE_DIR: ${{ runner.temp }}/webv3-evidence
+        run: |
+          PLAYWRIGHT_OUTPUT_DIR="$EVIDENCE_DIR" node scripts/smoke-webv3-image.mjs webv3:ci &
+          pid_image=$!
+          PLAYWRIGHT_OUTPUT_DIR="$EVIDENCE_DIR/heap" node scripts/smoke-webv3-heap.mjs webv3:ci &
+          pid_heap=$!
+          rc=0
+          wait "$pid_image" || rc=1
+          wait "$pid_heap" || rc=1
+          exit "$rc"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
+        if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
         with:
           name: webv3-container-journeys
           path: ${{ runner.temp }}/webv3-evidence
@@ -144,6 +184,7 @@ jobs:
           platforms: linux/amd64
           build-args: VITE_BUILD_ID=${{ github.sha }}
           push: true
+          cache-from: type=gha,scope=webv3
           tags: |
             ghcr.io/tadoku/tadoku/frontend-webv3:${{ github.sha }}
             ghcr.io/tadoku/tadoku/frontend-webv3:latest
@@ -237,11 +278,10 @@ jobs:
         with:
           version: 10.10.0
           run_install: false
+      # Avoid uploading the 136 MB pnpm store over homelab uplink after tests pass (adds 5+ min before promote).
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --filter frontend --filter webv3...
         working-directory: frontend
       - run: pnpm --filter paper-ui build

@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
-	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
@@ -360,12 +359,6 @@ func inTransaction(t *testing.T, ctx context.Context, pool *pgxpool.Pool, work f
 	if err := postgres.RunInTransaction(ctx, pool, work); err != nil {
 		t.Fatal(err)
 	}
-}
-
-// signedIn signs in a guest for uuid.Nil, admitted by the baseline ban policy.
-func signedIn(ctx context.Context, userID uuid.UUID) context.Context {
-	ctx = permissions.WithBanState(ctx, permissions.NotBanned())
-	return requestidentity.WithUser(ctx, &requestidentity.User{Actor: requestidentity.Account(userID)})
 }
 
 func checkKind(t *testing.T, call string, err error, want errx.Kind) {

@@ -9,8 +9,9 @@ test('the checked-in workflows pass', () => {
   assert.equal(status, 0, output)
 })
 
-test('ops-1: the Bazel wrapper check runs on every pull request', () => {
-  fails('ops-1', { 'verify-bazel-wrapper.yaml': [['  pull_request:\n', '  pull_request:\n    paths: ["tools/bazel"]\n']] })
+test('ops-1: the Bazel wrapper check runs daily and on wrapper PRs', () => {
+  fails('ops-1', { 'verify-bazel-wrapper.yaml': [['    - cron: "17 4 * * *"\n', '    - cron: "0 0 5 * *"\n']] })
+  fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - "tools/bazel"\n', '']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['  pull_request:\n', '  pull_request:\n    types: [closed]\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - name: Verify image publication authentication\n', '      - name: Verify image publication authentication\n        continue-on-error: true\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['    runs-on: ubuntu-latest\n', '    runs-on: ubuntu-latest\n    continue-on-error: true\n']] })
@@ -48,7 +49,7 @@ test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
 // Authv2's publish job reshaped into a publisher that also runs on dev/ branches: it pushes the commit tag on every
 // branch and moves latest and prod in a separate main-only step.
 const authv2If = "    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')\n"
-const authv2Publish = '      - name: Publish image tags\n        working-directory: frontend\n        run: |\n          ./scripts/publish-image.sh authv2 --repository ghcr.io/tadoku/tadoku/frontend-authv2 \\\n            --tag "$GITHUB_SHA" --tag latest --tag prod\n'
+const authv2Publish = '      - name: Build and publish immutable authv2 image\n        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6\n        with:\n          context: frontend\n          file: frontend/apps/authv2/Dockerfile\n          platforms: linux/amd64\n          push: true\n          cache-from: type=gha,scope=authv2\n          tags: |\n            ghcr.io/tadoku/tadoku/frontend-authv2:${{ github.sha }}\n            ghcr.io/tadoku/tadoku/frontend-authv2:latest\n            ghcr.io/tadoku/tadoku/frontend-authv2:prod\n'
 const branchPublish = '          ./scripts/publish-image.sh authv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n'
 const offMain = (...edits) => ({
   'build-frontend-authv2.yaml': [

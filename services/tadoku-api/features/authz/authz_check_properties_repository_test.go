@@ -134,19 +134,6 @@ func TestCheckProperties(t *testing.T) {
 }
 
 // checkVerdict maps a check result to the reference's verdicts. An error other than the depth error matches none.
-func checkVerdict(allowed bool, err error) refVerdict {
-	switch {
-	case err != nil && strings.Contains(err.Error(), maxDepthError):
-		return refFailed
-	case err != nil:
-		return -1
-	case allowed:
-		return refGranted
-	default:
-		return refDenied
-	}
-}
-
 type single struct {
 	verdict refVerdict
 	queries int

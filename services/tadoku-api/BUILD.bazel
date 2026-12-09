@@ -1,5 +1,6 @@
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
 load("@rules_pkg//:pkg.bzl", "pkg_tar")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//.dev:deployable.bzl", "dev_deployable")
 
 # Go import boundaries are enforced by the visibility of the imported package.
@@ -176,5 +177,21 @@ dev_deployable(
         "//services/tadoku-api/cmd/tadoku-worker",
         "//services/tadoku-api/cmd/tadoku-worker:cli_image",
         "//services/tadoku-api/cmd/tadoku-worker:image",
+    ],
+)
+
+sh_test(
+    name = "dev_metadata_test",
+    size = "small",
+    srcs = ["//k8s/dev/base/e2e:worker_metadata_test.sh"],
+    args = [
+        "api",
+        "$(rlocationpath :dev)",
+        "$(rlocationpath :worker_dev)",
+    ],
+    data = [
+        ":dev",
+        ":worker_dev",
+        "@bazel_tools//tools/bash/runfiles",
     ],
 )

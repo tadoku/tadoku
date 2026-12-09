@@ -79,8 +79,10 @@ run tools/ci/check_dev_cli_version.sh
 run tools/ci/check_fixture_tokens.py
 run tools/ci/check_api_compat.sh "$base"
 run node --test tools/ci/commands.test.mjs
-if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$'; then
+if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$|^tools/|^\.github/|^frontend/(package\.json|pnpm-lock\.yaml)$'; then
   run scripts/generate-feature-flags_test.sh
+fi
+if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$'; then
   run python3 scripts/generate-feature-flags.py --check
 fi
 run tools/ci/check_standalone_migrations.sh "$base"
@@ -96,7 +98,7 @@ run node k8s/dev/base/e2e/static.cjs
 run 'set -o pipefail; kubectl --context homelab-talos-dev kustomize k8s/dev/base | kubeconform -strict -summary -ignore-missing-schemas'  # bare kubectl: kustomize renders locally and calls no cluster
 run python3 tools/ci/configcontract/check.py
 run python3 tools/ci/configcontract/self_check.py
-if has '^tools/|^\.github/workflows/'; then
+if has '^tools/|^\.github/|^scripts/generate-feature-flags|^frontend/(package\.json|pnpm-lock\.yaml)$'; then
   run tools/ci/check_pr_diff_test.sh
   run tools/ci/check_pr_diff_edit_test.sh
   run tools/ci/check_repo_rules_test.py
@@ -114,21 +116,23 @@ if has '^tools/|^\.github/workflows/'; then
 fi
 if has '^tools/bazel(_test\.sh)?$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
   run tools/bazel_test.sh
-  run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)"'
-  run python3 tools/ci/check_bazel_publish.py --evidence-dir '"$(mktemp -d)"'
+  run python3 tools/ci/check_bazel_wrapper.py --evidence-dir '"$(mktemp -d)/evidence"'
+  run python3 tools/ci/check_bazel_publish.py --evidence-dir '"$(mktemp -d)/evidence"'
+fi
+if has '^tools/|^\.github/|^scripts/(generate-feature-flags|webv3-release-gate)|^frontend/(package\.json|pnpm-lock\.yaml)$'; then
+  run node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
 fi
 if has '^\.github/|^tools/ci/(actionlint\.sh|workflowpolicy)|^scripts/webv3-release-gate'; then
   run tools/ci/actionlint.sh
-  run node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
   run node tools/ci/workflowpolicy.mjs
 fi
 run node --test docs/scripts/docs-check.test.mjs
 # Selects the Bazel build, as build-bazel.yaml's paths filter does; the OpenAPI drift check runs there too.
 bazel='\.go$|(^|/)BUILD(\.bazel)?$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$|^\.bazel(rc|version)$'
-bazel+='|^REPO\.bazel$|^scripts/(check-tadoku-api-visibility|generate-openapi)\.sh$|^scripts/dev/seed/|^\.dev/seed\.sql$'
-bazel+='|^k8s/dev/base/(flipt|services)/|^feature-flags\.contract\.json$'
+bazel+='|^REPO\.bazel$|^scripts/(check-tadoku-api-visibility|generate-openapi)\.sh$|^scripts/dev/seed/|^\.dev/(seed\.sql|tenant\.sh|[^/]+\.yaml)$'
+bazel+='|^k8s/dev/base/(flipt|services)/|^k8s/dev/base/e2e/worker_metadata_test\.sh$|^feature-flags\.contract\.json$'
 bazel+='|^(package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.base\.json)$|^\.github/workflows/build-bazel\.yaml$'
-if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$'; then
+if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$|^\.github/workflows/verify-sqlc\.yaml$'; then
   run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated \
     services/tadoku-api/infra/postgres/internal/pgxcompat
 fi
@@ -181,7 +185,7 @@ fi
 if has '^frontend/|^scripts/webv3-release-gate\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
   run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries" \
     "&& node --test scripts/check-paper-boundaries.test.mjs && pnpm lint && pnpm lint:types && pnpm check:lint" \
-    "&& pnpm build && node --test scripts/check-client-bundle.test.mjs" \
+    "&& node --test apps/webv3/admin-server-functions.test.mjs && pnpm build && node --test scripts/check-client-bundle.test.mjs" \
     "&& node scripts/check-client-bundle.mjs apps/webv3/.output/public apps/authv2/.output/public" \
     "&& pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide" \
     "typecheck && pnpm --filter paper-ui --filter paper-styleguide test" \

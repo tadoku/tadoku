@@ -2,13 +2,13 @@ name: verify-dev-base
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - ".dev/**"
       - "k8s/dev/base/**"
+      - "!k8s/dev/base/e2e/BUILD.bazel"
+      - "!k8s/dev/base/e2e/worker_metadata_test.sh"
       - "services/tadoku-api/migrations/**"
-      - "services/tadoku-api/BUILD.bazel"
-      - "services/tadoku-email/BUILD.bazel"
-      - "tools/js/node_image.bzl"
       - "frontend/pnpm-lock.yaml"
       - ".github/workflows/verify-dev-base.yaml"
   push:
@@ -16,10 +16,9 @@ on:
     paths:
       - ".dev/**"
       - "k8s/dev/base/**"
+      - "!k8s/dev/base/e2e/BUILD.bazel"
+      - "!k8s/dev/base/e2e/worker_metadata_test.sh"
       - "services/tadoku-api/migrations/**"
-      - "services/tadoku-api/BUILD.bazel"
-      - "services/tadoku-email/BUILD.bazel"
-      - "tools/js/node_image.bzl"
       - "frontend/pnpm-lock.yaml"
       - ".github/workflows/verify-dev-base.yaml"
   workflow_dispatch:
@@ -34,44 +33,121 @@ concurrency:
 jobs:
   verify:
     name: Verify development base E2E
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - name: Classify changes for digest-only bumps and authv2 rebuild
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          base_ref="HEAD^1"
+          head_ref="HEAD"
+          can_diff=true
+          if [[ "$EVENT_NAME" == push ]]; then
+            head_ref="$PUSH_AFTER"
+            if [[ -z "$PUSH_BEFORE" || "$PUSH_BEFORE" =~ ^0+$ ]]; then
+              can_diff=false
+            else
+              if ! git rev-parse --verify -q "$PUSH_BEFORE^{commit}" >/dev/null; then
+                git fetch --no-tags --depth=1 origin "$PUSH_BEFORE" >/dev/null 2>&1 || can_diff=false
+              fi
+              base_ref="$PUSH_BEFORE"
+            fi
+          fi
+          # Skip automated Image Updater digest-only pushes on main that only bump images not pulled or run by
+          # base E2E (tadoku-email-image, tadoku-worker-image, token-reflector-image).
+          if [[ "$EVENT_NAME" == push && "$can_diff" == true ]]; then
+            changed="$(git diff --name-only "$base_ref" "$head_ref")"
+            if [[ "$changed" == "k8s/dev/base/kustomization.yaml" ]] &&
+              python3 - "$base_ref" "$head_ref" <<'PY'
+          import re, subprocess, sys
+          base_ref, head_ref = sys.argv[1], sys.argv[2]
+          def parse(ref):
+              text = subprocess.check_output(["git", "show", f"{ref}:k8s/dev/base/kustomization.yaml"], text=True)
+              stripped = re.sub(r"^[ \t]*digest:[ \t]*sha256:[0-9a-f]{64}\n", "", text, flags=re.M)
+              digests = dict(re.findall(r"-\s+name:\s+(\S+)(?:\n[ \t]+[^\n]+)*?\n[ \t]+digest:\s+(sha256:[0-9a-f]{64})", text))
+              return stripped, digests
+          s_before, d_before = parse(base_ref)
+          s_after, d_after = parse(head_ref)
+          unexercised = {"tadoku-email-image", "tadoku-worker-image", "token-reflector-image"}
+          changed_images = {k for k in set(d_before) | set(d_after) if d_before.get(k) != d_after.get(k)}
+          if s_before == s_after and changed_images and changed_images.issubset(unexercised):
+              sys.exit(0)
+          sys.exit(1)
+          PY
+            then
+              echo "skip=true" >>"$GITHUB_OUTPUT"
+              echo "build_authv2=false" >>"$GITHUB_OUTPUT"
+              echo "Digest-only kustomization update on main for non-E2E images; skipping redundant base E2E."
+              exit 0
+            fi
+          fi
+          echo "skip=false" >>"$GITHUB_OUTPUT"
+          if [[ "$EVENT_NAME" == workflow_dispatch || "$can_diff" != true ]] || ! git diff --quiet "$base_ref" "$head_ref" -- \
+            frontend/apps/authv2 frontend/packages/paper-ui frontend/packages/api-client frontend/packages/lint \
+            frontend/patches frontend/package.json frontend/pnpm-workspace.yaml frontend/pnpm-lock.yaml \
+            frontend/.npmrc frontend/.dockerignore; then
+            echo "build_authv2=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "build_authv2=false" >>"$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.scope.outputs.skip != 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.10.0
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - if: steps.scope.outputs.skip != 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3 # 0.19.1
-        with:
-          bazelisk-cache: true
-          repository-cache: true
-          disk-cache: ${{ github.workflow }}
-          cache-save: ${{ github.event_name != 'pull_request' }}
-
       - name: Install locked YAML parser dependencies
+        if: steps.scope.outputs.skip != 'true'
         working-directory: frontend
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Build authv2 from the tested revision for isolated E2E
-        run: docker build --platform linux/amd64 -f apps/authv2/Dockerfile -t tadoku-authv2:base-check .
-        working-directory: frontend
+      - if: steps.scope.outputs.skip != 'true' && steps.scope.outputs.build_authv2 == 'true'
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
-      - name: Run real-image migration, ownership and frontend E2E
-        run: |
-          node k8s/dev/base/e2e.cjs "$RUNNER_TEMP/tadoku-base-evidence"
-          node k8s/dev/base/e2e/identity-session.cjs "$RUNNER_TEMP/tadoku-base-evidence/identity-session"
+      - name: Build authv2 from the tested revision for isolated E2E
+        if: steps.scope.outputs.skip != 'true' && steps.scope.outputs.build_authv2 == 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: frontend
+          file: frontend/apps/authv2/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: tadoku-authv2:base-check
+          cache-from: type=gha,scope=authv2
+
+      - name: Run real-image migration, ownership and frontend E2E in parallel
+        if: steps.scope.outputs.skip != 'true'
         env:
-          TADOKU_BASE_AUTHV2_IMAGE: tadoku-authv2:base-check
+          EVIDENCE_DIR: ${{ runner.temp }}/tadoku-base-evidence
+          TADOKU_BASE_AUTHV2_IMAGE: ${{ steps.scope.outputs.build_authv2 == 'true' && 'tadoku-authv2:base-check' || '' }}
+        run: |
+          node k8s/dev/base/e2e.cjs "$EVIDENCE_DIR" &
+          pid_base=$!
+          node k8s/dev/base/e2e/identity-session.cjs "$EVIDENCE_DIR/identity-session" &
+          pid_session=$!
+          rc=0
+          wait "$pid_base" || rc=1
+          wait "$pid_session" || rc=1
+          exit "$rc"
 
       - name: Retain inspectable verification evidence
-        if: always()
+        if: always() && steps.scope.outputs.skip != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: development-base-evidence

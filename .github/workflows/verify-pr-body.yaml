@@ -22,11 +22,6 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Test the pull request title and body checks
-        run: |
-          tools/ci/check_pr_body_test.py
-          tools/review/review_test.py
-
       - name: Check the pull request title and body
         if: github.event.pull_request.user.type != 'Bot'
         env:

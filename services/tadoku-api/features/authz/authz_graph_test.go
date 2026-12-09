@@ -10,39 +10,41 @@ import (
 	"pgregory.net/rapid"
 )
 
-// graphPool is the small set of objects and users that generated relationships draw from, so that objects appear
-// both as objects and as subjects and repeated draws collide.
-type graphPool struct {
-	users    []uuid.UUID
-	contests []string
-	groups   []string
-	logs     []string
-}
-
-func newGraphPool() graphPool {
-	pool := graphPool{
-		contests: []string{"c0", "c1", "c2"},
-		groups:   []string{"g0", "g1", "g2"},
-		logs:     []string{"l0", "l1", "l2"},
-	}
-	for i := range 4 {
-		pool.users = append(pool.users, uuid.MustParse(fmt.Sprintf("00000000-0000-4000-8000-%012d", i)))
-	}
-	return pool
-}
-
-func (p graphPool) objects() []permissions.Object {
-	objects := []permissions.Object{sites.Object(siteRoot)}
-	for _, id := range p.contests {
-		objects = append(objects, contests.Object(id))
-	}
-	for _, id := range p.groups {
-		objects = append(objects, groups.Object(id))
-	}
-	for _, id := range p.logs {
-		objects = append(objects, logs.Object(id))
-	}
-	return objects
+// referenceRelationship generates relationships of the reference model. Group-to-group edges are rarer than the
+// others, so most graphs stay within the depth limit and some do not.
+func (p graphPool) referenceRelationship() *rapid.Generator[permissions.Relationship] {
+	user, contest := rapid.SampledFrom(p.users), rapid.SampledFrom(p.contests)
+	group, log := rapid.SampledFrom(p.groups), rapid.SampledFrom(p.logs)
+	return rapid.Custom(func(t *rapid.T) permissions.Relationship {
+		switch rapid.IntRange(0, 13).Draw(t, "kind") {
+		case 0:
+			return refSiteAdmins.On(siteRoot, user.Draw(t, "user"))
+		case 1:
+			return refMemberUsers.On(group.Draw(t, "group"), user.Draw(t, "user"))
+		case 2:
+			return refMemberGroups.On(group.Draw(t, "group"), group.Draw(t, "subgroup"))
+		case 3:
+			return refParents.On(group.Draw(t, "group"), group.Draw(t, "parent"))
+		case 4:
+			return refOwners.On(contest.Draw(t, "contest"), user.Draw(t, "user"))
+		case 5:
+			return refModeratorUsers.On(contest.Draw(t, "contest"), user.Draw(t, "user"))
+		case 6:
+			return refModeratorMembers.On(contest.Draw(t, "contest"), group.Draw(t, "group"))
+		case 7:
+			return refModeratorPermits.On(contest.Draw(t, "contest"), group.Draw(t, "group"))
+		case 8:
+			return refSuspendedUsers.On(contest.Draw(t, "contest"), user.Draw(t, "user"))
+		case 9:
+			return refSuspendedGroups.On(contest.Draw(t, "contest"), group.Draw(t, "group"))
+		case 10:
+			return refVerifiedUsers.On(contest.Draw(t, "contest"), user.Draw(t, "user"))
+		case 11, 12:
+			return refLogContests.On(log.Draw(t, "log"), contest.Draw(t, "contest"))
+		default:
+			return refLogOwners.On(log.Draw(t, "log"), user.Draw(t, "user"))
+		}
+	})
 }
 
 // relationship generates relationships of the test model, of every subject kind.
@@ -194,46 +196,4 @@ func storesUser(user uuid.UUID) func(permissions.Relationship) bool {
 		subject, ok := relationship.User()
 		return ok && subject == user
 	}
-}
-
-// row formats a relationship as storedRelationships reads it back.
-func row(relationship permissions.Relationship) string {
-	object := relationship.Object()
-	subject := ""
-	if user, ok := relationship.User(); ok {
-		subject = permissions.UserSubjectType + ":" + user.String() + "#"
-	}
-	if target, ok := relationship.Target(); ok {
-		subject = string(target.Type()) + ":" + target.ID() + "#"
-	}
-	if set, relation, ok := relationship.Set(); ok {
-		subject = string(set.Type()) + ":" + set.ID() + "#" + relation
-	}
-	return string(object.Type()) + ":" + object.ID() + "#" + relationship.Relation() + "@" + subject
-}
-
-// rows returns the distinct rows of relationships, sorted as storedRelationships returns them.
-func rows(relationships []permissions.Relationship) []string {
-	formatted := make([]string, len(relationships))
-	for i, relationship := range relationships {
-		formatted[i] = row(relationship)
-	}
-	slices.Sort(formatted)
-	return slices.Compact(formatted)
-}
-
-// rowDifference lists the rows missing from got and the extra rows in it.
-func rowDifference(got, want []string) string {
-	var missing, extra []string
-	for _, row := range want {
-		if !slices.Contains(got, row) {
-			missing = append(missing, row)
-		}
-	}
-	for _, row := range got {
-		if !slices.Contains(want, row) {
-			extra = append(extra, row)
-		}
-	}
-	return fmt.Sprintf("missing %q, extra %q", missing, extra)
 }

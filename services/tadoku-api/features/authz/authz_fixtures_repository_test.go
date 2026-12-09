@@ -10,11 +10,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
-	"pgregory.net/rapid"
 )
+
+const maxDepthError = "permission check exceeded the maximum depth"
 
 const (
 	siteType    permissions.ObjectType = "site"
@@ -175,10 +177,28 @@ func closedPool(t *testing.T, db *testpostgres.Database) *pgxpool.Pool {
 	return pool
 }
 
-// tb is a *testing.T or, inside a property, a *rapid.T.
+// tb is a *testing.T or, inside a property, a *rapid.T, without coupling deterministic fixtures to rapid.
 type tb interface {
-	rapid.TB
 	Context() context.Context
+	Helper()
+	Error(args ...any)
+	Errorf(format string, args ...any)
+	Fail()
+	FailNow()
+	Failed() bool
+	Fatal(args ...any)
+	Fatalf(format string, args ...any)
+	Log(args ...any)
+	Logf(format string, args ...any)
+	Skip(args ...any)
+	SkipNow()
+	Skipf(format string, args ...any)
+}
+
+// signedIn signs in a guest for uuid.Nil, admitted by the baseline ban policy.
+func signedIn(ctx context.Context, userID uuid.UUID) context.Context {
+	ctx = permissions.WithBanState(ctx, permissions.NotBanned())
+	return requestidentity.WithUser(ctx, &requestidentity.User{Actor: requestidentity.Account(userID)})
 }
 
 func grantAll(

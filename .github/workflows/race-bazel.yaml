@@ -43,6 +43,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
+          --mount type=tmpfs,destination=/var/lib/postgresql/data
           --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
           --health-start-period 30s
           --health-start-interval 1s
@@ -110,6 +111,16 @@ jobs:
           curl --fail --silent --show-error \
             --cacert /usr/local/share/ca-certificates/ca.crt \
             https://bazel-cache.lab/status | tee "$RUNNER_TEMP/bazel-cache-before.json"
+
+      - name: Disable PostgreSQL durability
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: >-
+          docker exec "$POSTGRES_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1
+          -c 'alter system set fsync = off'
+          -c 'alter system set full_page_writes = off'
+          -c 'alter system set synchronous_commit = off'
+          -c 'select pg_reload_conf()'
 
       - name: Race-test Tadoku API and helpers
         id: race

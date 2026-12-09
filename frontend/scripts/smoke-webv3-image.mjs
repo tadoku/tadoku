@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { serverFunctionId } from '../apps/webv3/server-function-id.mjs'
-import { apiPort, contest, fixture, fixtureOptions, learner, requestIds, writes } from './smoke-webv3-fixture.mjs'
+import { apiPort, checkLanguageShapes, contest, fixture, fixtureOptions, learner, requestIds, writes } from './smoke-webv3-fixture.mjs'
 
 const usage = `Usage: node scripts/smoke-webv3-image.mjs <image>
 
@@ -228,18 +228,32 @@ try {
   const html = await (await fetch(base, { signal: AbortSignal.timeout(15_000) })).text()
   assert(html.includes(contest.title), 'Runtime API override or SSR failed')
   assert(html.includes('https://account.tadoku.app/login'), 'Production account links missing')
+  await checkLanguageShapes(base)
   const assets = [...html.matchAll(/(?:src|href)="([^" ]+\.(?:js|css)(?:\?[^" ]*)?)"/g)]
   assert(assets.length > 0, 'SSR has no built assets')
   for (const [, asset] of assets) assert((await fetch(new URL(asset, base), { signal: AbortSignal.timeout(5_000) })).ok, `Asset missing: ${asset}`)
-  const exitCode = await new Promise((resolve, reject) => {
-    const child = spawn('pnpm', ['--filter', 'webv3', 'test:e2e'], {
+  const runPlaywright = (extraArgs, outputDir) => new Promise((resolve, reject) => {
+    const child = spawn('pnpm', ['--filter', 'webv3', 'test:e2e', '--workers=4', ...extraArgs], {
       stdio: 'inherit', env: { ...process.env, WEBV3_BASE_URL: base,
-        TADOKU_API_URL: `http://127.0.0.1:${apiPort}`, WEBV3_WEB_URL: 'https://tadoku.app', PLAYWRIGHT_OUTPUT_DIR: artifacts },
+        TADOKU_API_URL: `http://127.0.0.1:${apiPort}`, WEBV3_WEB_URL: 'https://tadoku.app', PLAYWRIGHT_OUTPUT_DIR: outputDir },
     })
     child.once('error', reject)
     child.once('exit', resolve)
   })
-  assert.equal(exitCode, 0, 'Browser journeys failed')
+  assert.equal(await runPlaywright([], artifacts), 0, 'Browser journeys failed')
+  if (fixtureOptions.languageFixture !== 'array') {
+    const prevFixture = fixtureOptions.languageFixture
+    fixtureOptions.languageFixture = 'array'
+    try {
+      const arrayExit = await runPlaywright(
+        ['e2e/home.spec.ts', 'e2e/contests.spec.ts', 'e2e/leaderboard.spec.ts', 'e2e/navigation.spec.ts'],
+        `${artifacts}/array`,
+      )
+      assert.equal(arrayExit, 0, 'Array language allow-list browser journeys failed')
+    } finally {
+      fixtureOptions.languageFixture = prevFixture
+    }
+  }
   // client-errors.spec.ts threw in the page and posted reports the endpoint must refuse.
   const containerLog = docker('logs', container)
   const clientErrors = containerLog.split('\n').filter(line => line.includes('"event":"client_error"')).map(line => JSON.parse(line))
@@ -290,6 +304,6 @@ try {
   fixture.close()
   await writeFile(`${artifacts}/result.json`, JSON.stringify({ outcome, image, nodeVersion: process.version,
     revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-    fixture: `Synthetic local read-only contest and content API (${process.env.WEBV3_LANGUAGE_FIXTURE === 'array' ? 'array' : 'null'} language lists); real API/auth/deployment unverified`,
+    fixture: 'Synthetic local read-only contest and content API (null and array language lists); real API/auth/deployment unverified',
     command: `node scripts/smoke-webv3-image.mjs ${image}`, writes, runtimeLinks, mutationProtection }, null, 2))
 }

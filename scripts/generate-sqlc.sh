@@ -47,15 +47,27 @@ fi
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 
-archive="$tmp/sqlc.tar.gz"
-curl --fail --silent --show-error --location \
-  "https://github.com/sqlc-dev/sqlc/releases/download/v${SQLC_VERSION}/sqlc_${SQLC_VERSION}_${SQLC_PLATFORM}.tar.gz" \
-  --output "$archive"
-echo "${SQLC_SHA256}  ${archive}" | "${sha256_check[@]}" >/dev/null
-tar -xzf "$archive" -C "$tmp" sqlc
+cache_dir="${TADOKU_CI_TOOLS_CACHE:-}"
+sqlc_bin="$tmp/sqlc"
+if [[ -n $cache_dir ]]; then
+  mkdir -p "$cache_dir"
+  sqlc_bin="$cache_dir/sqlc-${SQLC_VERSION}-${SQLC_PLATFORM}"
+fi
+if [[ ! -x $sqlc_bin ]]; then
+  archive="$tmp/sqlc.tar.gz"
+  curl --fail --silent --show-error --location \
+    "https://github.com/sqlc-dev/sqlc/releases/download/v${SQLC_VERSION}/sqlc_${SQLC_VERSION}_${SQLC_PLATFORM}.tar.gz" \
+    --output "$archive"
+  echo "${SQLC_SHA256}  ${archive}" | "${sha256_check[@]}" >/dev/null
+  tar -xzf "$archive" -C "$tmp" sqlc
+  if [[ $sqlc_bin != "$tmp/sqlc" ]]; then
+    mv "$tmp/sqlc" "$sqlc_bin"
+  fi
+  chmod +x "$sqlc_bin"
+fi
 
 git -C "$ROOT" ls-files -z '*/sqlc.yaml' | while IFS= read -r -d '' config; do
   package_dir="$(dirname "$config")"
   echo "generating ${package_dir} with sqlc v${SQLC_VERSION}"
-  (cd "$ROOT/${package_dir}" && "$tmp/sqlc" generate)
+  (cd "$ROOT/${package_dir}" && "$sqlc_bin" generate)
 done

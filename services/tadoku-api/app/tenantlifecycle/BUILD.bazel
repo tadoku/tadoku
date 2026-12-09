@@ -41,6 +41,7 @@ go_test(
         "TADOKU_TEST_POSTGRES_URL",
         "TADOKU_TEST_VALKEY_URL",
     ],
+    shard_count = 4,
     tags = [
         "no-remote-exec",
         "requires-network",

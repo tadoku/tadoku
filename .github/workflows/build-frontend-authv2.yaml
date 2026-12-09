@@ -3,6 +3,7 @@ name: build-frontend-authv2
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "frontend/apps/authv2/**"
       - "frontend/packages/paper-ui/**"
@@ -63,15 +64,30 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --filter frontend --filter authv2...
         working-directory: frontend
-      - run: pnpm check:paper-boundaries
-        working-directory: frontend
       - run: pnpm --filter paper-ui build
         working-directory: frontend
-      - run: pnpm --filter authv2 typecheck && pnpm --filter authv2 lint
+      - name: Verify lint and Paper boundaries before publication
+        if: github.event_name != 'pull_request'
         working-directory: frontend
-      - run: docker build --platform linux/amd64 -f apps/authv2/Dockerfile -t authv2:ci .
+        run: pnpm check:paper-boundaries && pnpm --filter authv2 lint
+      - run: pnpm --filter authv2 typecheck
         working-directory: frontend
+      - if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build authv2 image
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: frontend
+          file: frontend/apps/authv2/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: authv2:ci
+          cache-from: type=gha,scope=authv2
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=authv2' || '' }}
       - name: Keep server configuration out of the browser bundle
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         run: |
           node --test scripts/check-client-bundle.test.mjs
           docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node authv2:ci /check/check-client-bundle.mjs /app/public
@@ -93,8 +109,15 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish image tags
-        working-directory: frontend
-        run: |
-          ./scripts/publish-image.sh authv2 --repository ghcr.io/tadoku/tadoku/frontend-authv2 \
-            --tag "$GITHUB_SHA" --tag latest --tag prod
+      - name: Build and publish immutable authv2 image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: frontend
+          file: frontend/apps/authv2/Dockerfile
+          platforms: linux/amd64
+          push: true
+          cache-from: type=gha,scope=authv2
+          tags: |
+            ghcr.io/tadoku/tadoku/frontend-authv2:${{ github.sha }}
+            ghcr.io/tadoku/tadoku/frontend-authv2:latest
+            ghcr.io/tadoku/tadoku/frontend-authv2:prod

@@ -34,6 +34,7 @@ on:
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
       - ".github/workflows/build-frontend-webv3.yaml"
+      - ".github/workflows/build-frontend-webv3-called-heap.yaml"
   push:
     branches: [main]
     paths:
@@ -55,6 +56,7 @@ on:
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
       - ".github/workflows/build-frontend-webv3.yaml"
+      - ".github/workflows/build-frontend-webv3-called-heap.yaml"
 
 concurrency:
   group: webv3-${{ github.workflow }}-${{ github.ref }}
@@ -134,29 +136,25 @@ jobs:
           node --test scripts/check-client-bundle.test.mjs
           docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node webv3:ci /check/check-client-bundle.mjs /app/public
         working-directory: frontend
-      - name: Run container journeys and heap check in parallel
+      - name: Run container journeys
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         working-directory: frontend
         env:
-          EVIDENCE_DIR: ${{ runner.temp }}/webv3-evidence
-        run: |
-          PLAYWRIGHT_OUTPUT_DIR="$EVIDENCE_DIR" node scripts/smoke-webv3-image.mjs webv3:ci &
-          pid_image=$!
-          PLAYWRIGHT_OUTPUT_DIR="$EVIDENCE_DIR/heap" node scripts/smoke-webv3-heap.mjs webv3:ci &
-          pid_heap=$!
-          rc=0
-          wait "$pid_image" || rc=1
-          wait "$pid_heap" || rc=1
-          exit "$rc"
+          PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-evidence
+        run: node scripts/smoke-webv3-image.mjs webv3:ci
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
         with:
           name: webv3-container-journeys
           path: ${{ runner.temp }}/webv3-evidence
+  heap:
+    name: webv3 / heap check
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    uses: ./.github/workflows/build-frontend-webv3-called-heap.yaml
   publish:
     name: webv3 / publish
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: check
+    needs: [check, heap]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:

@@ -77,7 +77,7 @@ STEPS = {
     "build-frontend-webv3.yaml check: Keep server configuration out of the browser bundle @56e6f8e0": [
         "node --test scripts/check-client-bundle.test.mjs",
         "check-client-bundle.mjs /app/public => node scripts/check-client-bundle.mjs apps/webv3/.output/public"],
-    "build-frontend-webv3.yaml check: Run container journeys and heap check in parallel @9d85bb94": "ci-only: image build",
+    "build-frontend-webv3.yaml check: Run container journeys @a9da6489": "ci-only: image build",
     "build-frontend-webv3.yaml publish: Resolve the published image @2d646e34": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Record the candidate @e8789e4e": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require the gate's configuration @b6805467": "ci-only: main only",

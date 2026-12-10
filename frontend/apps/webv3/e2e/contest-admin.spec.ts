@@ -55,10 +55,16 @@ test('anonymous visitors are asked to log in to create a contest and sent to log
   await page.goto('/contests/new')
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in to create a contest' })).toBeVisible()
   await expect(createButton(page)).toHaveCount(0)
+  // The browser's address, which the link returns to, replaces the server's once the page's content hydrates, which can
+  // be after the navbar has.
   await hydrated(page)
-  const login = new URL((await page.locator('main').getByRole('link', { name: 'Log in', exact: true }).getAttribute('href'))!)
-  expect(login.pathname).toBe('/login')
-  expect(login.searchParams.get('return_to')).toBe(page.url())
+  const loginLink = page.locator('main').getByRole('link', { name: 'Log in', exact: true })
+  await expect.poll(async () => {
+    const href = await loginLink.getAttribute('href')
+    if (!href) return null
+    const url = new URL(href)
+    return { pathname: url.pathname, returnTo: url.searchParams.get('return_to') }
+  }).toEqual({ pathname: '/login', returnTo: page.url() })
   await fitsWidth(page, '/contests/new anonymous', testInfo.outputPath('new-anonymous-390.png'))
 
   // Scoring sends an anonymous visitor straight to login and back.

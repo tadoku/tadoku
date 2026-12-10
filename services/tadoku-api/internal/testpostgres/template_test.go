@@ -47,6 +47,51 @@ func TestEnsureTemplateRebuildsAnInterruptedBuild(t *testing.T) {
 	requireMigratedTemplate(t, admin, dir, name)
 }
 
+// Not parallel: it shortens setupTimeout and holds the shared template lock, as another test process does
+// while it builds the template on a starved runner.
+func TestNewWaitsForAnotherTemplateBuildBeyondItsSetupBudget(t *testing.T) {
+	previous := setupTimeout
+	setupTimeout = 5 * time.Second
+	t.Cleanup(func() { setupTimeout = previous })
+
+	config, err := adminConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	builder, err := pgx.ConnectConfig(t.Context(), config.ConnConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { builder.Close(context.Background()) })
+	dir, err := migrationsDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	name, err := templateName(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := builder.Exec(t.Context(), "select pg_advisory_lock(hashtextextended($1, 0))", name); err != nil {
+		t.Fatal(err)
+	}
+
+	result := make(chan error, 1)
+	go func() {
+		db, err := New(t.Context())
+		if err == nil {
+			err = db.Close()
+		}
+		result <- err
+	}()
+	time.Sleep(setupTimeout + time.Second)
+	if _, err := builder.Exec(t.Context(), "select pg_advisory_unlock(hashtextextended($1, 0))", name); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-result; err != nil {
+		t.Fatalf("New gave up while another process built the template: %v", err)
+	}
+}
+
 func templateFixture(t *testing.T) (*pgxpool.Pool, string, string) {
 	t.Helper()
 

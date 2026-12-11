@@ -2,6 +2,7 @@ package posts_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -27,6 +28,38 @@ func TestDeletePostTreatsNonStorableNamespaceAsNotFound(t *testing.T) {
 		t.Run("delete/"+test.name, func(t *testing.T) {
 			if err := service.DeletePost(context.Background(), test.namespace, id); err != nil {
 				t.Errorf("error=%v, want nil", err)
+			}
+		})
+	}
+}
+
+func TestPostVersionReadsTreatNonStorableNamespaceAsNotFound(t *testing.T) {
+	t.Parallel()
+
+	service := posts.NewService(nil)
+	postID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	contentID := uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1")
+
+	for _, test := range []struct {
+		name      string
+		namespace string
+	}{
+		{name: "NUL", namespace: "x\x00"},
+		{name: "invalid UTF-8", namespace: "x\xff"},
+	} {
+		t.Run("get/"+test.name, func(t *testing.T) {
+			_, err := service.GetPostVersion(context.Background(), test.namespace, postID, contentID)
+			if !errors.Is(err, posts.ErrPostNotFound) {
+				t.Errorf("error=%v, want %v", err, posts.ErrPostNotFound)
+			}
+		})
+		t.Run("list/"+test.name, func(t *testing.T) {
+			got, err := service.ListPostVersions(context.Background(), test.namespace, postID)
+			if err != nil {
+				t.Fatalf("error=%v, want nil", err)
+			}
+			if len(got) != 0 {
+				t.Errorf("list=%#v, want empty", got)
 			}
 		})
 	}

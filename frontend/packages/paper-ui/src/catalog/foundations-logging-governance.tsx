@@ -61,6 +61,7 @@ const changelogGuide: CatalogGuide = {
       caption: "Changes and consumer impact",
       columns: ["When", "Change", "Consumer impact"],
       rows: [
+        ["2026-12-06", "[Navbar](component.navbar) applies `classNames.loading` to its loading bar.", "None; an application frame can now size the bar."],
         ["2026-12-04", "[Sidebar](component.sidebar) `rail` without `onCollapsedChange` stays as `collapsed` says, with no Collapse control; an `xl` breakpoint at 80rem.", "Existing composition remains valid. `xl:` utilities now apply from 80rem."],
         ["2026-11-30", "Catalogue prose links other pages by document ID, such as `[Modal](component.modal)`, and registry validation rejects links to unknown pages or sections.", "Write catalogue links by document ID, not by route; `parseCatalogText` and `catalogSectionId` describe the syntax."],
         ["2026-11-30", "Removed unused tokens and the `footer-*` colour aliases.", "Replace a removed utility with the semantic role it aliased."],

@@ -21,6 +21,19 @@ export const viewerQueryOptions = () => queryOptions({
 })
 
 /**
+ * The viewer, read afresh for the admin pages on every navigation. A move between admin pages by a browser that already
+ * knows an administrator gets that answer at once, so the read runs alongside the page's own reads instead of before
+ * them; entering the admin, and anyone else, waits for it.
+ */
+export function recheckAdminViewer(queryClient: QueryClient, withinAdmin: boolean): Promise<Viewer> {
+  const fresh = { ...viewerQueryOptions(), staleTime: 0 }
+  const known = queryClient.getQueryData(fresh.queryKey)
+  if (!withinAdmin || known?.status !== 'signed-in' || known.role !== 'admin') return queryClient.fetchQuery(fresh)
+  void queryClient.prefetchQuery(fresh)
+  return Promise.resolve(known)
+}
+
+/**
  * Spread into a read whose answer depends on who is signed in while its key doesn't name them, so that
  * `resetReadsOnViewerChange` resets it for the next viewer.
  */

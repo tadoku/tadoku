@@ -1,0 +1,44 @@
+name: build-frontend-webv3-called-heap
+
+# The heap check of build-frontend-webv3.yaml, its only caller; it is never triggered directly. It runs on its own
+# runner because a container that lives over a second or so gives its host interface an IPv6 address when it starts
+# and takes it away when it is removed. Chromium counts either as a network change and fails every request it has in
+# flight with ERR_NETWORK_CHANGED, so a page the container journeys load at that moment never hydrates.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  heap:
+    name: run
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build webv3 image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: frontend
+          file: frontend/apps/webv3/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: webv3:ci
+          cache-from: type=gha,scope=webv3
+      - name: Run heap check
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-heap
+        run: node scripts/smoke-webv3-heap.mjs webv3:ci
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: webv3-heap
+          path: ${{ runner.temp }}/webv3-heap

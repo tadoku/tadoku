@@ -25,5 +25,5 @@ check, which fails an image that keeps finished requests in memory.
 Merging source that matches the Webv3 workflow's paths, including the shared
 lockfile, rolls production once the
 [release gate](../develop/webv3-release-gate.md) passes. Require
-`webv3 / container journeys` on the exact reviewed source head before landing
-such changes.
+`webv3 / container journeys` and `webv3 / heap check / run` on the exact
+reviewed source head before landing such changes.

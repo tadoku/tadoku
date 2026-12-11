@@ -23,6 +23,7 @@ func TestGetPageVersion(t *testing.T) {
 		{description: []string{"missing", "version"}, want: http.StatusNotFound},
 		{description: []string{"wrong", "page"}, want: http.StatusNotFound},
 		{description: []string{"wrong", "namespace"}, want: http.StatusNotFound},
+		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusNotFound},
 		{description: []string{"deleted"}, want: http.StatusNotFound},
 		{description: []string{"guest"}, want: http.StatusUnauthorized},
 		{description: []string{"non", "admin"}, want: http.StatusForbidden},

@@ -2,6 +2,7 @@ package pages_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -36,6 +37,38 @@ func TestPageListAndDeleteTreatNonStorableNamespaceAsNotFound(t *testing.T) {
 		t.Run("delete/"+test.name, func(t *testing.T) {
 			if err := service.DeletePage(context.Background(), test.namespace, id); err != nil {
 				t.Errorf("error=%v, want nil", err)
+			}
+		})
+	}
+}
+
+func TestPageVersionsTreatNonStorableNamespaceAsNotFound(t *testing.T) {
+	t.Parallel()
+
+	service := pages.NewService(nil)
+	pageID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	contentID := uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1")
+
+	for _, test := range []struct {
+		name      string
+		namespace string
+	}{
+		{name: "NUL", namespace: "x\x00"},
+		{name: "invalid UTF-8", namespace: "x\xff"},
+	} {
+		t.Run("get/"+test.name, func(t *testing.T) {
+			_, err := service.GetPageVersion(context.Background(), test.namespace, pageID, contentID)
+			if !errors.Is(err, pages.ErrPageNotFound) {
+				t.Errorf("error=%v, want %v", err, pages.ErrPageNotFound)
+			}
+		})
+		t.Run("list/"+test.name, func(t *testing.T) {
+			got, err := service.ListPageVersions(context.Background(), test.namespace, pageID)
+			if err != nil {
+				t.Fatalf("error=%v, want nil", err)
+			}
+			if len(got) != 0 {
+				t.Errorf("list=%#v, want empty", got)
 			}
 		})
 	}

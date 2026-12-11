@@ -23,6 +23,11 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
+var (
+	templateTimeout = 4 * time.Minute
+	setupTimeout    = 30 * time.Second
+)
+
 type Database struct {
 	Pool    *pgxpool.Pool
 	AppPool *pgxpool.Pool
@@ -35,14 +40,13 @@ type Database struct {
 	seedRole string
 }
 
+// New clones the shared migrated template into a disposable database. templateTimeout bounds waiting for the template
+// lock and its SQL, which take minutes on a starved runner; setupTimeout bounds the clone and this database's pools.
 func New(ctx context.Context) (_ *Database, err error) {
 	adminConfig, err := adminConfig()
 	if err != nil {
 		return nil, err
 	}
-
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
 
 	admin, err := pgxpool.NewWithConfig(ctx, adminConfig)
 	if err != nil {
@@ -63,9 +67,14 @@ func New(ctx context.Context) (_ *Database, err error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := ensureTemplate(ctx, admin, dir, template); err != nil {
+	templateCtx, cancelTemplate := context.WithTimeout(ctx, templateTimeout)
+	defer cancelTemplate()
+	if err := ensureTemplate(templateCtx, admin, dir, template); err != nil {
 		return nil, err
 	}
+
+	ctx, cancel := context.WithTimeout(ctx, setupTimeout)
+	defer cancel()
 
 	name := "tadoku_test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	createSQL := "create database " + pgx.Identifier{name}.Sanitize() + " template " + pgx.Identifier{template}.Sanitize()

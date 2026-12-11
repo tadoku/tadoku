@@ -33,7 +33,7 @@ up() {
   docker network create "$name" >/dev/null
   docker run -d --name "$name-postgres" --network "$name" -p 127.0.0.1::5432 \
     -e POSTGRES_PASSWORD=postgres "$(image 'postgres:17')" \
-    -c fsync=off -c full_page_writes=off -c synchronous_commit=off >/dev/null
+    -c fsync=off -c full_page_writes=off -c synchronous_commit=off -c max_connections=400 >/dev/null
   docker run -d --name "$name-valkey" -p 127.0.0.1::6379 "$(image 'valkey/valkey:9')" >/dev/null
   ready "$name-postgres" pg_isready -h 127.0.0.1 -U postgres
   docker run -d --name "$name-pgbouncer" --network "$name" -p 127.0.0.1::6432 \

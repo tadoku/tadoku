@@ -48,7 +48,7 @@ func TestEnsureTemplateRebuildsAnInterruptedBuild(t *testing.T) {
 }
 
 // Not parallel: it shortens setupTimeout and holds the shared template lock, as another test process does
-// while it builds the template on a starved runner.
+// while it builds the template on a starved runner. Other test processes that need the template wait with it.
 func TestNewWaitsForAnotherTemplateBuildBeyondItsSetupBudget(t *testing.T) {
 	previous := setupTimeout
 	setupTimeout = 5 * time.Second
@@ -84,6 +84,11 @@ func TestNewWaitsForAnotherTemplateBuildBeyondItsSetupBudget(t *testing.T) {
 		result <- err
 	}()
 	time.Sleep(setupTimeout + time.Second)
+	select {
+	case err := <-result:
+		t.Fatalf("New gave up while another process built the template: %v", err)
+	default:
+	}
 	if _, err := builder.Exec(t.Context(), "select pg_advisory_unlock(hashtextextended($1, 0))", name); err != nil {
 		t.Fatal(err)
 	}

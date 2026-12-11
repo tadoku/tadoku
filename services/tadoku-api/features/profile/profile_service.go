@@ -1,10 +1,7 @@
 package profile
 
 import (
-	"bytes"
-	"cmp"
 	"context"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -105,18 +102,12 @@ func (s *Service) ListUsers(
 	query string,
 	roles RoleLookup,
 ) (*UserList, error) {
-	accounts, err := s.identities.ListAllAccounts(ctx, query)
+	list, err := s.identities.ListAccountsNewestFirst(ctx, query, page)
 	if err != nil {
 		return nil, err
 	}
 
-	slices.SortFunc(accounts, func(a, b identity.Account) int {
-		return cmp.Or(b.CreatedAt.Compare(a.CreatedAt), bytes.Compare(b.ID[:], a.ID[:]))
-	})
-
-	totalSize := len(accounts)
-	users := userPage(accounts, page)
-
+	users := list.Accounts
 	userIDs := make([]uuid.UUID, 0, len(users))
 	for _, user := range users {
 		userIDs = append(userIDs, user.ID)
@@ -131,7 +122,7 @@ func (s *Service) ListUsers(
 		result = append(result, newUser(user, userRoles[user.ID]))
 	}
 
-	return &UserList{Users: result, TotalSize: totalSize}, nil
+	return &UserList{Users: result, TotalSize: list.TotalSize}, nil
 }
 
 func (s *Service) FindUser(ctx context.Context, userID uuid.UUID, roles RoleLookup) (FoundUser, error) {
@@ -163,16 +154,6 @@ func newUser(account identity.Account, role string) User {
 		CreatedAt:   formatAccountCreatedAt(account.CreatedAt),
 		Role:        role,
 	}
-}
-
-func userPage(users []identity.Account, page paging.Page) []identity.Account {
-	if page.Offset() >= int64(len(users)) {
-		return []identity.Account{}
-	}
-
-	start := int(page.Offset())
-	end := start + min(page.Size(), len(users)-start)
-	return users[start:end]
 }
 
 func (s *Service) FindProfile(ctx context.Context, userID uuid.UUID) (*PublicProfile, error) {

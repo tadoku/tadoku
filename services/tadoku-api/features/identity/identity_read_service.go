@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
@@ -44,8 +45,8 @@ type readCursor struct {
 }
 
 func (s *ReadService) ListAccounts(ctx context.Context, query ListAccounts) (AccountPage, error) {
-	if !utf8.ValidString(query.Query) || strings.ContainsRune(query.Query, 0) {
-		return AccountPage{}, errx.NewInvalidInputError("account query must be valid UTF-8 without a NUL character")
+	if err := validateAccountQuery(query.Query); err != nil {
+		return AccountPage{}, err
 	}
 	if query.Limit <= 0 {
 		query.Limit = 100
@@ -92,18 +93,26 @@ func (s *ReadService) ListAccounts(ctx context.Context, query ListAccounts) (Acc
 	return page, nil
 }
 
-func (s *ReadService) ListAllAccounts(ctx context.Context, query string) ([]Account, error) {
-	accounts := make([]Account, 0)
-	cursor := ""
-	for {
-		batch, err := s.ListAccounts(ctx, ListAccounts{Query: query, Limit: 500, Cursor: cursor})
-		if err != nil {
-			return nil, err
-		}
-		accounts = append(accounts, batch.Accounts...)
-		if batch.NextCursor == "" {
-			return accounts, nil
-		}
-		cursor = batch.NextCursor
+// ListAccountsNewestFirst returns one page of the accounts whose email or display name contains query, newest first
+// with ties broken by ID descending, and how many accounts match.
+func (s *ReadService) ListAccountsNewestFirst(
+	ctx context.Context,
+	query string,
+	page paging.Page,
+) (AccountList, error) {
+	if err := validateAccountQuery(query); err != nil {
+		return AccountList{}, err
 	}
+	if _, ok := tenant.FromContext(ctx); !ok {
+		return AccountList{}, errx.NewUnavailableError("identity accounts require a tenant", postgres.ErrNoTenant)
+	}
+
+	return s.repository.listNewestFirst(ctx, query, page)
+}
+
+func validateAccountQuery(query string) error {
+	if !utf8.ValidString(query) || strings.ContainsRune(query, 0) {
+		return errx.NewInvalidInputError("account query must be valid UTF-8 without a NUL character")
+	}
+	return nil
 }

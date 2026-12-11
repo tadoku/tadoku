@@ -122,6 +122,10 @@ type AccountPage struct {
 	Accounts   []Account
 	NextCursor string
 }
+type AccountList struct {
+	Accounts  []Account
+	TotalSize int
+}
 
 type ListSignIns struct {
 	UserID uuid.UUID

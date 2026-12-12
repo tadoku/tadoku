@@ -485,7 +485,8 @@ export const zProfileActiveUser = z.object({
     display_name: z.string(),
     email: z.string(),
     created_at: z.string(),
-    role: z.string().optional()
+    role: z.string().optional(),
+    deletion_filed: z.boolean().optional()
 });
 
 /**
@@ -558,14 +559,19 @@ export const zProfileAuditEvent = z.object({
         'unban_user',
         'request_account_deletion',
         'detach_log',
-        'read_email'
+        'read_email',
+        'rename_user'
     ]),
     actor: zProfileAuditEventUser,
     subject: z.object({
         id: z.string().guid(),
         display_name: z.string().nullable()
     }).nullable(),
-    reason: z.string().nullable()
+    reason: z.string().nullable(),
+    rename: z.object({
+        from: z.string(),
+        to: z.string()
+    }).nullish()
 });
 
 export const zProfileAuditEventList = z.object({
@@ -578,6 +584,11 @@ export const zProfileAuditEventList = z.object({
 export const zProfileAccountDeletionRequest = z.object({
     email: z.string().regex(/^[\s\S]{0,320}$/u),
     reason: z.string().regex(/^[\s\S]{1,1000}$/u)
+});
+
+export const zProfileDisplayNameUpdateRequest = z.object({
+    display_name: z.string().regex(/^[\s\S]{0,1000}$/u),
+    reason: z.string().regex(/^[\s\S]{0,1000}$/u).optional()
 });
 
 export const zProfileErrorResponse = z.object({
@@ -1520,6 +1531,17 @@ export const zProfileAccountDeletionCreateBody = zProfileAccountDeletionRequest;
 export const zProfileAccountDeletionCreatePath = z.object({
     id: z.string().guid()
 });
+
+export const zProfileUserDisplayNameUpdateBody = zProfileDisplayNameUpdateRequest;
+
+export const zProfileUserDisplayNameUpdatePath = z.object({
+    id: z.string().guid()
+});
+
+/**
+ * the display name is changed, or already was the new name
+ */
+export const zProfileUserDisplayNameUpdateResponse = z.void();
 
 export const zProfileUserContestsParticipatingPath = z.object({
     id: z.string().guid()

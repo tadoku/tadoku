@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Outlet, useRouterState } from '@tanstack/react-router'
-import { Button, DescriptionList, EmptyState, PageHeader, SectionHeading, StatusTag, Surface, buttonClassName, cn, type StatusTagTone } from 'paper-ui'
+import { Button, EmptyState, PageHeader, StatusTag, buttonClassName, cn, type StatusTagTone } from 'paper-ui'
 import { userContestsQuery, userLogsQuery, userQuery, type UserAccount, type UserRole } from '../lib/admin-users'
 import { formatDate } from '../lib/format'
 import { stringifySearch } from '../lib/search'
-import { AdminDetail } from './AdminListDetail'
-import { AccessRow, DeleteAccountAction } from './AdminUserActions'
+import { AdminDetail, InspectorRow } from './AdminListDetail'
+import { AccessRow, DeleteAccountAction, DisplayNameRow, IdRow } from './AdminUserActions'
 import { Avatar } from './Avatar'
 import { AppLink, renderLink } from './router-link'
 
@@ -17,9 +17,8 @@ export const roleTags: Record<UserRole, { label: string; tone: StatusTagTone }> 
 
 const route = getRouteApi('/admin/users')
 
-/** The user's tabs, each a child route at its `path` under `/admin/users/<id>`. */
+/** The user's tabs, each a child route at its `path` under `/admin/users/<id>`; `/admin/users/<id>` opens Contests. */
 const userTabs = [
-  { id: 'profile', label: 'Profile', path: '' },
   { id: 'contests', label: 'Contests', path: '/contests' },
   { id: 'logs', label: 'Logs', path: '/logs' },
   { id: 'sign-ins', label: 'Sign-ins', path: '/sign-ins' },
@@ -27,9 +26,10 @@ const userTabs = [
 ]
 
 /**
- * One account: its header and tabs above the open tab, with its access in the inspector and its deletion at the
- * inspector's foot. A deleted account is read-only: no inspector, and Logs and Contests only when the deletion kept
- * some. Below `lg` it links back to the list. Every link keeps the list's search and page.
+ * One account: its header and tabs above the open tab, with its details, rename and access in the inspector and its
+ * deletion at the inspector's foot. A deleted account is read-only: an inspector with what the deletion kept, and Logs
+ * and Contests only when the deletion kept some or the tab is open. Below `lg` it links back to the list. Every link
+ * keeps the list's search and page.
  */
 export function AdminUser({ id }: { id: string }) {
   const { q, page } = route.useSearch()
@@ -66,20 +66,37 @@ export function AdminUser({ id }: { id: string }) {
     contests: contests.data?.ok === true && contests.data.data.counts.participating + contests.data.data.counts.organizing > 0,
   }
   // The hrefs carry the list's search, so Tabbar can't match them against the path itself.
-  const tabs = userTabs.filter(tab => account.state === 'active' || kept[tab.id] !== false).map(tab => ({
+  const tabs = userTabs.map(tab => ({
     id: tab.id,
     label: tab.label,
     href: `${base}${tab.path}${listSearch}`,
     current: pathname === `${base}${tab.path}`,
-  }))
+  })).filter(tab => account.state === 'active' || tab.current || kept[tab.id] !== false)
   return (
     <AdminDetail
       label="User sections"
       header={<UserHeader account={account} backLink={backLink} />}
       tabs={tabs}
       inspector={account.state === 'active'
-        ? { label: 'Account', rows: <AccessRow key={account.id} user={account} />, foot: <DeleteAccountAction key={account.id} user={account} /> }
-        : undefined}
+        ? {
+          label: 'Account',
+          rows: <>
+            <DisplayNameRow key={`name-${account.id}`} user={account} />
+            <InspectorRow label="Email"><p className="m-0 wrap-anywhere">{account.email}</p></InspectorRow>
+            <InspectorRow label="Created"><p className="m-0">{formatDate(account.createdOn)}</p></InspectorRow>
+            <IdRow key={`id-${account.id}`} id={account.id} />
+            <AccessRow key={account.id} user={account} />
+          </>,
+          foot: <DeleteAccountAction key={account.id} user={account} />,
+        }
+        : {
+          label: 'Account',
+          rows: <>
+            <InspectorRow label="Display name"><p className="m-0 font-semibold">{account.displayName}</p></InspectorRow>
+            <InspectorRow label="Deleted"><p className="m-0">{formatDate(account.deletedOn)}</p></InspectorRow>
+            <IdRow key={`id-${account.id}`} id={account.id} />
+          </>,
+        }}
     >
       <Outlet />
     </AdminDetail>
@@ -119,35 +136,5 @@ function UserHeader({ account, backLink }: { account: UserAccount; backLink: { h
     >
       <Avatar userId={account.id} name={account.state === 'deleted' ? account.displayName : account.displayName || account.email} size="lg" className="col-start-1 row-span-2 row-start-1 size-14" />
     </PageHeader>
-  )
-}
-
-/** The Profile tab: the account's own details, or what its deletion kept. */
-export function AdminUserProfile({ id }: { id: string }) {
-  const user = useQuery(userQuery(id))
-  if (user.data?.kind !== 'found') return null
-
-  const account = user.data.data
-  const idItem = { label: 'ID', value: <code>{account.id}</code> }
-  return (
-    <Surface as="section" aria-labelledby="admin-user-profile" className="p-record-inset">
-      <SectionHeading level={2} id="admin-user-profile" title="Profile" />
-      <DescriptionList
-        layout="inline"
-        items={account.state === 'deleted'
-          ? [
-            { label: 'Display name', value: account.displayName },
-            { label: 'Deleted', value: formatDate(account.deletedOn) },
-            idItem,
-          ]
-          : [
-            { label: 'Display name', value: account.displayName || 'No name' },
-            { label: 'Email', value: account.email },
-            { label: 'Created', value: formatDate(account.createdOn) },
-            { label: 'Role', value: roleTags[account.role].label },
-            idItem,
-          ]}
-      />
-    </Surface>
   )
 }

@@ -2,13 +2,18 @@ package api
 
 import (
 	"context"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 func (a *Application) ListUsers(ctx context.Context, page paging.Page, query string) (*profile.UserList, error) {
@@ -61,6 +66,45 @@ func (a *Application) ListUserAuditEvents(
 		return nil, err
 	}
 	return a.audit.ListUserEvents(ctx, parameters)
+}
+
+// UserRename is an administrator's change of a user's display name, with an optional reason for the audit log.
+type UserRename struct {
+	UserID      uuid.UUID
+	DisplayName string
+	Reason      string
+}
+
+// RenameUser sets a user's display name under the rules of a name the user sets, and records the old and new name
+// in a rename_user audit event with the administrator as the actor. The current name changes and records nothing.
+// A user whose deletion is filed or complete is refused.
+func (a *Application) RenameUser(ctx context.Context, rename UserRename) error {
+	if err := a.roles.RequireAdmin(ctx); err != nil {
+		return err
+	}
+
+	adminID, err := requestidentity.RequireActorID(ctx)
+	if err != nil {
+		return err
+	}
+	reason := strings.TrimSpace(rename.Reason)
+	if utf8.RuneCountInString(reason) > 1000 {
+		return errx.NewInvalidInputError("reason must be at most 1000 characters")
+	}
+	if !utf8.ValidString(reason) || strings.ContainsRune(reason, 0) {
+		return errx.NewInvalidInputError("reason must be valid UTF-8 without a NUL character")
+	}
+
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
+		if err := a.profile.LockUser(ctx, rename.UserID); err != nil {
+			return err
+		}
+		change, changed, err := a.identity.RenameUser(ctx, rename.UserID, rename.DisplayName, timex.Now(ctx))
+		if err != nil || !changed {
+			return err
+		}
+		return a.audit.Record(ctx, audit.RenameEvent(adminID, rename.UserID, audit.Rename(change), reason))
+	})
 }
 
 func (a *Application) roleNames(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]string, error) {

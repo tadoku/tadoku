@@ -124,7 +124,7 @@ test('an announcement\'s save and delete name an outage and a lost admin session
   await expect(page.getByRole('list', { name: 'Announcements' }).getByRole('link', { name: new RegExp(`^${title}`) })).toHaveCount(0)
 })
 
-test('a ban and an account deletion name an outage and a lost admin session apart, and each retry succeeds', async ({ adminContext, learner }) => {
+test('a ban, a rename and an account deletion name an outage and a lost admin session apart, and each retry succeeds', async ({ adminContext, learner }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(120_000)
   await proveBranch(adminContext)
@@ -145,7 +145,16 @@ test('a ban and an account deletion name an outage and a lost admin session apar
   })
   await expect(ban).toBeHidden()
   await expect(account.getByRole('region', { name: 'Access' }).getByText('Banned', { exact: true })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Profile' }).getByText('Banned', { exact: true })).toBeVisible()
+
+  await account.getByRole('region', { name: 'Display name' }).getByRole('button', { name: 'Rename…' }).click()
+  const rename = page.getByRole('dialog', { name: /^Rename / })
+  const renamed = `Retried ${learner.name.slice(-8)}`
+  await rename.getByRole('textbox', { name: 'New display name' }).fill(renamed)
+  await failTwiceThenRetry(page, 'rename', rename.getByRole('alert'), 'The API didn’t confirm the rename, so it may or may not be saved. Reload to check the name before trying again.', async () => {
+    await rename.getByRole('button', { name: 'Rename', exact: true }).click()
+  })
+  await expect(rename).toBeHidden()
+  await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible()
 
   await account.getByRole('button', { name: 'Delete account…' }).click()
   const deletion = page.getByRole('dialog', { name: /account\?$/ })

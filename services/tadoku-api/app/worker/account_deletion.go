@@ -7,7 +7,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
-	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
@@ -59,17 +58,12 @@ func (a *Application) removeAccountData(ctx postgres.TxContext, userID uuid.UUID
 		followUp = written.Jobs
 	}
 
-	err = a.audit.Record(ctx, audit.Event{
-		ActorID: userID,
-		Subject: &userID,
-		Action:  "complete_account_deletion",
-		Metadata: map[string]any{
-			"deleted_logs":          removedLogs.DeletedLogs,
-			"kept_logs":             removedLogs.KeptLogs,
-			"deleted_registrations": removedRegistrations.DeletedRegistrations,
-			"kept_registrations":    removedRegistrations.KeptRegistrations,
-			"owned_contests":        removedRegistrations.OwnedContests,
-		},
+	err = a.audit.RecordCompletedDeletion(ctx, userID, map[string]any{
+		"deleted_logs":          removedLogs.DeletedLogs,
+		"kept_logs":             removedLogs.KeptLogs,
+		"deleted_registrations": removedRegistrations.DeletedRegistrations,
+		"kept_registrations":    removedRegistrations.KeptRegistrations,
+		"owned_contests":        removedRegistrations.OwnedContests,
 	})
 	if err != nil {
 		return err

@@ -21,7 +21,7 @@ export interface AdminUser {
 
 /** An account as its page shows it: active, or deleted and shown read-only. */
 export type UserAccount =
-  | ({ state: 'active' } & AdminUser)
+  | ActiveAccount
   | {
     state: 'deleted'
     id: string
@@ -30,6 +30,9 @@ export type UserAccount =
     /** UTC calendar day, `YYYY-MM-DD`. */
     deletedOn: string
   }
+
+/** An account that isn't deleted. Once its deletion is filed it is locked: its name can't change until it is gone. */
+export type ActiveAccount = { state: 'active'; deletionFiled: boolean } & AdminUser
 
 export interface UserPage {
   users: AdminUser[]
@@ -142,11 +145,13 @@ export interface AuditEvent {
   id: string
   /** RFC 3339 timestamp. */
   occurredAt: string
-  action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email'
+  action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email' | 'rename_user'
   actor: AuditUser
   /** Who the action was taken on; null when the entry records none, such as an email read of an email with no recipient user. */
   subject: AuditUser | null
   reason: string | null
+  /** A rename's old and new display name; null for other actions, once the renamed user is deleted, and from an API without renames. */
+  rename: { from: string; to: string } | null
 }
 
 export interface AuditEventPage {
@@ -171,6 +176,25 @@ export interface RoleChange {
 }
 
 export type RoleChangeResult = { ok: true } | { ok: false; reason: 'forbidden' | 'not-found' | 'unavailable' }
+
+/** A new display name for an account, with an optional reason the audit log keeps. */
+export interface Rename {
+  userId: string
+  displayName: string
+  reason: string
+}
+
+export type RenameResult =
+  | { ok: true }
+  | { ok: false; reason: 'invalid-name' | 'rejected' | 'deletion-filed' | 'forbidden' | 'not-found' | 'unavailable' }
+
+/** Why a display name is refused, under the API's rules for one: 2 to 32 characters once trimmed. */
+export const displayNameProblem = (name: string) => {
+  const length = Array.from(name.trim()).length
+  if (length === 0) return 'Enter a display name.'
+  if (length < 2 || length > 32) return 'Use 2 to 32 characters, not counting spaces at either end.'
+  return undefined
+}
 
 /** An account deletion, confirmed with the account's email address as the administrator typed it. */
 export interface DeletionRequest {
@@ -264,6 +288,18 @@ const changeRole = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const { saveRoleChange } = await import('./admin-users.server')
     return saveRoleChange(data)
+  })
+
+const renameUser = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({
+    userId: z.guid(),
+    displayName: z.string().refine(value => !displayNameProblem(value)),
+    reason: z.string().trim().refine(value => Array.from(value).length <= reasonLimit),
+  }))
+  .handler(async ({ data }) => {
+    const { saveRename } = await import('./admin-users.server')
+    return saveRename(data)
   })
 
 const fileDeletion = createServerFn({ method: 'POST' })
@@ -369,12 +405,29 @@ export function useChangeRole() {
     settleMutation(queryClient, changeRole({ data: change }), { refetch: [usersKey, userKey, userAuditKey] })
 }
 
+/** Changes an account's display name, then rereads every user list, account and audit log. */
+export function useRenameUser() {
+  const queryClient = useQueryClient()
+  return async (rename: Rename): Promise<RenameResult> =>
+    settleMutation(queryClient, renameUser({ data: rename }), { refetch: [usersKey, userKey, userAuditKey] })
+}
+
 /**
  * Files an account deletion. Every answer, a failed call included, resolves to an outcome. A filing rereads the lists
- * and audit logs but not the open account, so its confirmation stays on screen while the worker deletes it.
+ * and audit logs, and marks the open account filed instead of rereading it, so its confirmation stays on screen while
+ * the worker deletes it.
  */
 export function useFileDeletion() {
   const queryClient = useQueryClient()
-  return async (request: DeletionRequest): Promise<DeletionOutcome> =>
-    settleMutation(queryClient, fileDeletion({ data: request }).then(deletionOutcome), { refetch: [usersKey, userCountKey, userAuditKey] })
+  return async (request: DeletionRequest): Promise<DeletionOutcome> => {
+    const outcome = await settleMutation(queryClient, fileDeletion({ data: request }).then(deletionOutcome), { refetch: [usersKey, userCountKey, userAuditKey] })
+    if (outcome.ok) {
+      const { queryKey } = userQuery(request.userId)
+      // A read that began before the filing would answer with the account unlocked.
+      await queryClient.cancelQueries({ queryKey, exact: true })
+      queryClient.setQueryData(queryKey, read =>
+        read?.kind === 'found' && read.data.state === 'active' ? { ...read, data: { ...read.data, deletionFiled: true } } : read)
+    }
+    return outcome
+  }
 }

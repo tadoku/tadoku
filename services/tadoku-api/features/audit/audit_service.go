@@ -35,3 +35,18 @@ func (s *Service) ListUserEvents(ctx context.Context, parameters UserEventsParam
 func (s *Service) DeletionEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
 	return s.repository.ListDeletionEvents(ctx, targetUserID)
 }
+
+// RecordCompletedDeletion records that userID's account is deleted, with metadata counting what the deletion removed
+// and kept, and erases the display names from the user's rename_user events. It requires the transaction that deletes
+// the account, so no display name the user had outlives the account in the audit log.
+func (s *Service) RecordCompletedDeletion(ctx postgres.TxContext, userID uuid.UUID, metadata map[string]any) error {
+	if err := s.repository.ForgetRenamedDisplayNames(ctx, userID); err != nil {
+		return err
+	}
+	return s.Record(ctx, Event{
+		ActorID:  userID,
+		Subject:  &userID,
+		Action:   "complete_account_deletion",
+		Metadata: metadata,
+	})
+}

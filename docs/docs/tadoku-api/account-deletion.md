@@ -85,13 +85,13 @@ close after the `registration_end` date.
 | `sign_ins` | Kept until the [90-day purge](./sign-ins.md#privacy-and-retention) removes them, so the account's sign-in history stays available for abuse investigation after the account is gone. No foreign key ties them to `accounts`. |
 | Leaderboards | Yearly and global leaderboards leave out deleted users. Contest leaderboards list every registration, so the user stays on finished contests' leaderboards as `Deleted participant` with the scores of the kept logs. Both rules are in `services/tadoku-api/sql/leaderboard/leaderboard.sql`. |
 | Contest event feeds | `log.withdrawn` for each log leaving an unfinished contest and `log.updated` for each kept log whose description or tags were cleared. |
-| `moderation_audit_log` | One `complete_account_deletion` event, with the deleted user as actor and subject, and the deleted and kept log and registration counts and the owned contest count. |
+| `moderation_audit_log` | One `complete_account_deletion` event, with the deleted user as actor and subject, and the deleted and kept log and registration counts and the owned contest count. The old and new display names leave the user's `rename_user` events, which keep the administrator, time and reason. |
 | `emails` | The worker adds an `account.deleted` notice to the account's address, unless that address cannot receive mail. |
 
 The deleted-user labels come from `services/tadoku-api/domain/deleteduser/`; the email
 notice quotes them from there.
 
-Neither audit event stores the email address or display name. The
+Neither deletion event stores the email address or display name. The
 administrator's reason is free text in the request event's description.
 
 Every contest event of a deletion carries the time the worker started, but feed

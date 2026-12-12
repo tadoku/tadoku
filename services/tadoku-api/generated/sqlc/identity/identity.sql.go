@@ -568,6 +568,19 @@ func (q *Queries) PurgeSignIns(ctx context.Context, arg PurgeSignInsParams) erro
 	return err
 }
 
+const readDisplayName = `-- name: ReadDisplayName :one
+select display_name
+from users
+where id = $1
+`
+
+func (q *Queries) ReadDisplayName(ctx context.Context, userID pgtype.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, readDisplayName, userID)
+	var display_name string
+	err := row.Scan(&display_name)
+	return display_name, err
+}
+
 const recoveryAccount = `-- name: RecoveryAccount :one
 select user_id from recovery_tokens where token_hash = $1
 `

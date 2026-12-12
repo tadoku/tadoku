@@ -139,7 +139,8 @@ paths:
       summary: Lists the audit events by and on one user (admin only)
       description: >-
         Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans,
-        account deletion requests, log detachments and the email reads of a signed-in administrator. Email reads
+        account deletion requests, log detachments, display name changes and the email reads of a signed-in
+        administrator. Email reads
         through an access token and completed account deletions are not listed. The counts cover every event of
         the user in each category, whichever category is selected, and stay set on a page past the end. A deleted
         user's events stay listed. Times are UTC.
@@ -255,6 +256,58 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /users/{id}/account-deletion
       x-legacy-operation-id: accountDeletionCreate
+  "/profile/users/{id}/display-name":
+    put:
+      summary: Change a user's display name (admin only)
+      description: >-
+        Replaces the display name the user chose, as when it is inappropriate, under the rules of a name the user
+        sets in their settings. The new name shows wherever the user's name does, including leaderboards and their
+        profile. A name equal to the current one changes nothing and records nothing. Otherwise a rename_user audit
+        event records the signed-in administrator as the actor, the old and new names and the optional reason. Banned
+        users and administrators can be renamed.
+      operationId: ProfileUserDisplayNameUpdate
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileDisplayNameUpdateRequest"
+      responses:
+        "204":
+          description: the display name is changed, or already was the new name
+        "400":
+          description: >-
+            invalid request. A display name outside the rules returns {"error":"invalid_display_name"}; other
+            invalid input, such as a reason that is too long, has an empty body.
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: user not found
+        "409":
+          description: the user's deletion is filed or complete (account_deletion_in_progress)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileErrorResponse"
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{id}/display-name
+      x-legacy-operation-id: userDisplayNameUpdate
   "/profile/users/{id}/contests/participating":
     get:
       summary: Lists the contests a user is registered for (admin only)

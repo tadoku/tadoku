@@ -1,10 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { AdminUserProfile } from '../../../../components/AdminUser'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
+// The Profile tab's address, now that the inspector holds the profile: it opens Contests, keeping the list's search.
 export const Route = createFileRoute('/admin/users/$id/')({
-  // Split with the page so admin reads stay out of every page's entry scripts.
-  codeSplitGroupings: [['loader', 'component']],
-  component: function UserProfile() {
-    return <AdminUserProfile id={Route.useParams().id} />
+  beforeLoad: ({ params, search }) => {
+    throw redirect({ to: '/admin/users/$id/contests', params, search, replace: true })
   },
 })

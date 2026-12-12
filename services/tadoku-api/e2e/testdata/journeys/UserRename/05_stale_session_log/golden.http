@@ -1,0 +1,6 @@
+>>> POST /immersion/logs
+HTTP/1.1 200 OK
+Content-Length: 394
+Content-Type: application/json; charset=UTF-8
+
+{"activity":{"id":1,"input_type":"amount_primary","name":"Reading"},"amount":0,"created_at":"2026-09-12T12:00:00Z","deleted":false,"duration_seconds":60,"id":"95af5a25-3679-41ba-a2ff-6cd471c483f1","language":{"code":"eng","name":"English"},"modifier":0,"registrations":[],"score":0.2,"tags":[],"unit_name":"","user_display_name":"Quiet Reader","user_id":"11111111-1111-4111-8111-111111111111"}

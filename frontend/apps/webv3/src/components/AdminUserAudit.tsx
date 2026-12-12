@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import { Button, EmptyState, Flash, Pagination, SectionHeading, Surface, cn, listFooter } from 'paper-ui'
-import { CheckCircleIcon, DocumentTextIcon, TrashIcon, TrophyIcon, XCircleIcon, iconClassName } from 'paper-ui/icons'
+import { CheckCircleIcon, DocumentTextIcon, PencilSquareIcon, TrashIcon, TrophyIcon, XCircleIcon, iconClassName } from 'paper-ui/icons'
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 import { auditEventsPageSize, userAuditEventsQuery, type AuditCategory, type AuditEvent, type AuditUser } from '../lib/admin-users'
 import { countLabel, numberFormat, utcMinute } from '../lib/format'
@@ -104,6 +104,7 @@ const actions: Record<AuditEvent['action'], { icon: Icon; own: string; other: (n
     other: name => <>Detached {name}’s log from a contest</>,
   },
   read_email: { icon: DocumentTextIcon, own: 'Read a sent email', other: name => <>Read an email sent to {name}</> },
+  rename_user: { icon: PencilSquareIcon, own: 'Display name changed', other: name => <>Changed {name}’s display name</> },
 }
 
 function Entry({ event, userId, userHref }: { event: AuditEvent; userId: string; userHref: (id: string) => string }) {
@@ -125,6 +126,11 @@ function Entry({ event, userId, userHref }: { event: AuditEvent; userId: string;
       <span className="text-metadata text-muted">
         by {name(event.actor)} · <time dateTime={event.occurredAt}>{utcMinute(event.occurredAt)}</time>
       </span>
+      {event.rename ? (
+        <span className="col-start-2 text-sm">
+          From <q>{event.rename.from}</q> to <q>{event.rename.to}</q>
+        </span>
+      ) : null}
       {event.reason ? (
         <blockquote className="col-start-2 m-0 mt-1 border-s-edge border-rule ps-3 text-sm whitespace-pre-line text-muted">{event.reason}</blockquote>
       ) : null}

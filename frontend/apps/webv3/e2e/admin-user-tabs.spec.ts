@@ -6,8 +6,9 @@ const adminHydrated = (page: Page) =>
 
 const tabBar = (page: Page) => page.getByRole('navigation', { name: 'User sections' })
 const tab = (page: Page, name: string) => tabBar(page).getByRole('link', { name, exact: true })
-const tabNames = ['Profile', 'Contests', 'Logs', 'Sign-ins', 'Audit log']
-const tabPaths = ['', '/contests', '/logs', '/sign-ins', '/audit']
+const tabNames = ['Contests', 'Logs', 'Sign-ins', 'Audit log']
+const tabPaths = ['/contests', '/logs', '/sign-ins', '/audit']
+const inspector = (page: Page) => page.getByRole('complementary', { name: 'Account' })
 
 /** Finds Dev Reader's ID through the list's search, as an administrator would. */
 async function readerId(page: Page) {
@@ -17,17 +18,30 @@ async function readerId(page: Page) {
   return new URL((await link.getAttribute('href'))!, webv3).pathname.split('/').pop()!
 }
 
-test('a user’s tabs each open at their own address, under the same header and beside the same inspector', async ({ adminContext }) => {
+test('a user opens on Contests with their profile in the inspector, and each tab opens at its own address beside it', async ({ adminContext }) => {
   test.skip(!webv3 || !admin.email || !reader.email, 'Set development fixture credentials')
   const page = await adminContext.newPage()
   await page.setViewportSize({ width: 1440, height: 900 })
   const id = await readerId(page)
+  // The user's own address, which the Profile tab had, opens Contests and keeps the list's search.
   await page.goto(`/admin/users/${id}?q=${encodeURIComponent(reader.email!)}`)
   await adminHydrated(page)
 
+  await expect(page).toHaveURL(url => url.pathname === `/admin/users/${id}/contests` && url.searchParams.get('q') === reader.email)
   await expect(tabBar(page).getByRole('link')).toHaveText(tabNames)
-  await expect(tab(page, 'Profile')).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('region', { name: 'Profile' }).getByText(id, { exact: true })).toBeVisible()
+  await expect(tab(page, 'Contests')).toHaveAttribute('aria-current', 'page')
+  await expect(inspector(page).getByRole('region', { name: 'Display name' })).toContainText('Dev Reader')
+  await expect(inspector(page).getByRole('region', { name: 'Email' })).toContainText(reader.email!)
+  await expect(inspector(page).getByRole('region', { name: 'Created' })).toContainText(/\d{4}/)
+  await expect(inspector(page).getByRole('region', { name: 'ID' }).getByText(id, { exact: true })).toBeVisible()
+  await expect(inspector(page).getByRole('region', { name: 'Access' })).toContainText('Active')
+  await expect(page.getByRole('region', { name: 'Profile' })).toHaveCount(0)
+
+  // Copy puts the ID on the clipboard.
+  await adminContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: webv3 })
+  await inspector(page).getByRole('region', { name: 'ID' }).getByRole('button', { name: 'Copy' }).click()
+  await expect(inspector(page).getByRole('region', { name: 'ID' }).getByRole('button', { name: 'Copied' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(id)
 
   for (const [index, name] of tabNames.entries()) {
     await tab(page, name).click()
@@ -36,9 +50,8 @@ test('a user’s tabs each open at their own address, under the same header and 
     await expect(tab(page, name)).toHaveAttribute('aria-current', 'page')
     await expect(tabBar(page).locator('[aria-current="page"]')).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 1, name: 'Dev Reader' })).toBeVisible()
-    await expect(page.getByRole('complementary', { name: 'Account' }).getByRole('region', { name: 'Access' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Profile' })).toHaveCount(name === 'Profile' ? 1 : 0)
-    if (name !== 'Profile') await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
+    await expect(inspector(page).getByRole('region', { name: 'Access' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
   }
 
   // A tab opened by its address, as after a reload, is the current one.
@@ -70,8 +83,8 @@ test('every tab link keeps the list’s search and page and drops the open tab�
   await tab(page, 'Logs').click()
   await expect(page).toHaveURL(url => url.pathname === `/admin/users/${id}/logs` && url.search === '?page=2')
   await expect(page.getByRole('navigation', { name: 'User pages' }).getByText(/^Page 2 of \d+$/)).toBeVisible()
-  await tab(page, 'Profile').click()
-  await expect(page).toHaveURL(url => url.pathname === `/admin/users/${id}` && url.search === '?page=2')
+  await tab(page, 'Contests').click()
+  await expect(page).toHaveURL(url => url.pathname === `/admin/users/${id}/contests` && url.search === '?page=2')
 })
 
 test('on a phone the tab bar stays inside the page with the open tab in view, and the back link keeps the list’s search', async ({ adminContext }) => {
@@ -229,6 +242,7 @@ test('the Logs tab shows three loading rows, then an inline error whose Try agai
   await expect(logEntries(page).first().or(logsTab(page).getByRole('heading', { name: 'No logs yet.' }))).toBeVisible()
 
   // The rest of the page kept working.
-  await tab(page, 'Profile').click()
-  await expect(page.getByRole('region', { name: 'Profile' }).getByText(id, { exact: true })).toBeVisible()
+  await tab(page, 'Sign-ins').click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Sign-ins' })).toBeVisible()
+  await expect(inspector(page).getByRole('region', { name: 'ID' }).getByText(id, { exact: true })).toBeVisible()
 })

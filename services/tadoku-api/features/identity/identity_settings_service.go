@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/mail"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 	"golang.org/x/crypto/bcrypt"
@@ -215,4 +216,36 @@ func recentSession(ctx context.Context, session AuthenticatedSession) error {
 		return ErrStaleSession
 	}
 	return nil
+}
+
+// DisplayNameChange is a display name an administrator replaced, and its replacement.
+type DisplayNameChange struct {
+	From string
+	To   string
+}
+
+// RenameUser sets userID's display name for an administrator under the rules of a name the user sets. A name equal
+// to the current one changes nothing and returns false. It requires the caller's transaction, which has authorized
+// the administrator and locked the user's row.
+func (s *Service) RenameUser(
+	ctx postgres.TxContext,
+	userID uuid.UUID,
+	raw string,
+	at time.Time,
+) (DisplayNameChange, bool, error) {
+	name, err := ParseDisplayName(raw)
+	if err != nil {
+		return DisplayNameChange{}, false, err
+	}
+	previous, err := s.repository.readDisplayName(ctx, userID)
+	if err != nil {
+		return DisplayNameChange{}, false, err
+	}
+	if previous == name.value {
+		return DisplayNameChange{}, false, nil
+	}
+	if err := s.repository.updateDisplayName(ctx, userID, name, at); err != nil {
+		return DisplayNameChange{}, false, err
+	}
+	return DisplayNameChange{From: previous, To: name.value}, true, nil
 }

@@ -379,6 +379,7 @@ const (
 	BanUser                ProfileAuditEventAction = "ban_user"
 	DetachLog              ProfileAuditEventAction = "detach_log"
 	ReadEmail              ProfileAuditEventAction = "read_email"
+	RenameUser             ProfileAuditEventAction = "rename_user"
 	RequestAccountDeletion ProfileAuditEventAction = "request_account_deletion"
 	UnbanUser              ProfileAuditEventAction = "unban_user"
 )
@@ -391,6 +392,8 @@ func (e ProfileAuditEventAction) Valid() bool {
 	case DetachLog:
 		return true
 	case ReadEmail:
+		return true
+	case RenameUser:
 		return true
 	case RequestAccountDeletion:
 		return true
@@ -1563,12 +1566,15 @@ type ProfileAccountDeletionRequest struct {
 
 // ProfileActiveUser defines model for ProfileActiveUser.
 type ProfileActiveUser struct {
-	CreatedAt   string                 `json:"created_at"`
-	DisplayName string                 `json:"display_name"`
-	Email       string                 `json:"email"`
-	Id          string                 `json:"id"`
-	Role        *string                `json:"role,omitempty"`
-	State       ProfileActiveUserState `json:"state"`
+	CreatedAt string `json:"created_at"`
+
+	// DeletionFiled True once the account's deletion is filed and locks it, until the deletion completes. Absent otherwise.
+	DeletionFiled *bool                  `json:"deletion_filed,omitempty"`
+	DisplayName   string                 `json:"display_name"`
+	Email         string                 `json:"email"`
+	Id            string                 `json:"id"`
+	Role          *string                `json:"role,omitempty"`
+	State         ProfileActiveUserState `json:"state"`
 }
 
 // ProfileActiveUserState defines model for ProfileActiveUser.State.
@@ -1584,12 +1590,21 @@ type ProfileAuditEvent struct {
 	// Reason The reason recorded with the action; null when none was given.
 	Reason nullable.Nullable[string] `json:"reason"`
 
+	// Rename The old and new display names of a rename_user event; null for other actions, and once the renamed user's deletion has completed.
+	Rename nullable.Nullable[ProfileAuditEventRename] `json:"rename,omitempty"`
+
 	// Subject The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
 	Subject nullable.Nullable[ProfileAuditEventSubject] `json:"subject"`
 }
 
 // ProfileAuditEventAction defines model for ProfileAuditEvent.Action.
 type ProfileAuditEventAction string
+
+// ProfileAuditEventRename The old and new display names of a rename_user event; null for other actions, and once the renamed user's deletion has completed.
+type ProfileAuditEventRename struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
 
 // ProfileAuditEventSubject The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
 type ProfileAuditEventSubject struct {
@@ -1639,6 +1654,15 @@ type ProfileDeletedUser struct {
 
 // ProfileDeletedUserState defines model for ProfileDeletedUser.State.
 type ProfileDeletedUserState string
+
+// ProfileDisplayNameUpdateRequest defines model for ProfileDisplayNameUpdateRequest.
+type ProfileDisplayNameUpdateRequest struct {
+	// DisplayName The new name. Surrounding whitespace is trimmed, and the rest must have 2 to 32 characters with a visible one and no NUL character, as for a name the user sets.
+	DisplayName string `json:"display_name"`
+
+	// Reason Why the name is changed, kept in the audit log after the user's account is deleted. Surrounding whitespace is trimmed; a blank reason records none. Do not include the old or new display name.
+	Reason *string `json:"reason,omitempty"`
+}
 
 // ProfileErrorResponse defines model for ProfileErrorResponse.
 type ProfileErrorResponse struct {
@@ -2112,6 +2136,9 @@ type ImmersionScoringRuleSetCreatePlatformJSONRequestBody = ImmersionScoringRule
 // ProfileAccountDeletionCreateJSONRequestBody defines body for ProfileAccountDeletionCreate for application/json ContentType.
 type ProfileAccountDeletionCreateJSONRequestBody = ProfileAccountDeletionRequest
 
+// ProfileUserDisplayNameUpdateJSONRequestBody defines body for ProfileUserDisplayNameUpdate for application/json ContentType.
+type ProfileUserDisplayNameUpdateJSONRequestBody = ProfileDisplayNameUpdateRequest
+
 // AsIdentityProxyGuest returns the union data inside the IdentityProxySession as a IdentityProxyGuest
 func (t IdentityProxySession) AsIdentityProxyGuest() (IdentityProxyGuest, error) {
 	var body IdentityProxyGuest
@@ -2547,6 +2574,9 @@ type ServerInterface interface {
 	// ProfileUserContestsParticipating Lists the contests a user is registered for (admin only)
 	// (GET /profile/users/{id}/contests/participating)
 	ProfileUserContestsParticipating(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserContestsParticipatingParams)
+	// ProfileUserDisplayNameUpdate Change a user's display name (admin only)
+	// (PUT /profile/users/{id}/display-name)
+	ProfileUserDisplayNameUpdate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ProfileUserSignInsList Lists a user's sign-ins of the last 90 days (admin only)
 	// (GET /profile/users/{id}/sign-ins)
 	ProfileUserSignInsList(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ProfileUserSignInsListParams)
@@ -5671,6 +5701,32 @@ func (siw *ServerInterfaceWrapper) ProfileUserContestsParticipating(w http.Respo
 	handler.ServeHTTP(w, r)
 }
 
+// ProfileUserDisplayNameUpdate operation middleware
+func (siw *ServerInterfaceWrapper) ProfileUserDisplayNameUpdate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileUserDisplayNameUpdate(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProfileUserSignInsList operation middleware
 func (siw *ServerInterfaceWrapper) ProfileUserSignInsList(w http.ResponseWriter, r *http.Request) {
 
@@ -5924,6 +5980,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/sign-ins", wrapper.ProfileUserSignInsList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/audit-events", wrapper.ProfileUserAuditEventsList)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/profile/users/{id}/account-deletion", wrapper.ProfileAccountDeletionCreate)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/profile/users/{id}/display-name", wrapper.ProfileUserDisplayNameUpdate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/contests/participating", wrapper.ProfileUserContestsParticipating)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/contests/organizing", wrapper.ProfileUserContestsOrganizing)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/registration", wrapper.IdentityRegistrationCreate)
@@ -10535,6 +10592,77 @@ func (response ProfileUserContestsParticipating503Response) VisitProfileUserCont
 	return nil
 }
 
+type ProfileUserDisplayNameUpdateRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *ProfileUserDisplayNameUpdateJSONRequestBody
+}
+
+type ProfileUserDisplayNameUpdateResponseObject interface {
+	VisitProfileUserDisplayNameUpdateResponse(w http.ResponseWriter) error
+}
+
+type ProfileUserDisplayNameUpdate204Response struct {
+}
+
+func (response ProfileUserDisplayNameUpdate204Response) VisitProfileUserDisplayNameUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ProfileUserDisplayNameUpdate400Response struct {
+}
+
+func (response ProfileUserDisplayNameUpdate400Response) VisitProfileUserDisplayNameUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ProfileUserDisplayNameUpdate401Response struct {
+}
+
+func (response ProfileUserDisplayNameUpdate401Response) VisitProfileUserDisplayNameUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileUserDisplayNameUpdate403Response struct {
+}
+
+func (response ProfileUserDisplayNameUpdate403Response) VisitProfileUserDisplayNameUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileUserDisplayNameUpdate404Response struct {
+}
+
+func (response ProfileUserDisplayNameUpdate404Response) VisitProfileUserDisplayNameUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ProfileUserDisplayNameUpdate409JSONResponse ProfileErrorResponse
+
+func (response ProfileUserDisplayNameUpdate409JSONResponse) VisitProfileUserDisplayNameUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileUserDisplayNameUpdate503Response struct {
+}
+
+func (response ProfileUserDisplayNameUpdate503Response) VisitProfileUserDisplayNameUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
 type ProfileUserSignInsListRequestObject struct {
 	Id     openapi_types.UUID `json:"id"`
 	Params ProfileUserSignInsListParams
@@ -10870,6 +10998,9 @@ type StrictServerInterface interface {
 	// ProfileUserContestsParticipating Lists the contests a user is registered for (admin only)
 	// (GET /profile/users/{id}/contests/participating)
 	ProfileUserContestsParticipating(ctx context.Context, request ProfileUserContestsParticipatingRequestObject) (ProfileUserContestsParticipatingResponseObject, error)
+	// ProfileUserDisplayNameUpdate Change a user's display name (admin only)
+	// (PUT /profile/users/{id}/display-name)
+	ProfileUserDisplayNameUpdate(ctx context.Context, request ProfileUserDisplayNameUpdateRequestObject) (ProfileUserDisplayNameUpdateResponseObject, error)
 	// ProfileUserSignInsList Lists a user's sign-ins of the last 90 days (admin only)
 	// (GET /profile/users/{id}/sign-ins)
 	ProfileUserSignInsList(ctx context.Context, request ProfileUserSignInsListRequestObject) (ProfileUserSignInsListResponseObject, error)
@@ -13435,6 +13566,39 @@ func (sh *strictHandler) ProfileUserContestsParticipating(w http.ResponseWriter,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ProfileUserContestsParticipatingResponseObject); ok {
 		if err := validResponse.VisitProfileUserContestsParticipatingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileUserDisplayNameUpdate operation middleware
+func (sh *strictHandler) ProfileUserDisplayNameUpdate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ProfileUserDisplayNameUpdateRequestObject
+
+	request.Id = id
+
+	var body ProfileUserDisplayNameUpdateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileUserDisplayNameUpdate(ctx, request.(ProfileUserDisplayNameUpdateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileUserDisplayNameUpdate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileUserDisplayNameUpdateResponseObject); ok {
+		if err := validResponse.VisitProfileUserDisplayNameUpdateResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

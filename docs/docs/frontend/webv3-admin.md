@@ -90,8 +90,8 @@ page.
   participants, languages and score, and the top five of that round and of the
   current year. Each card shows its own failure state.
 - **Users** (`/admin/users`): a list and detail page of every account, with
-  each user's Profile, Contests, Logs, Sign-ins and Audit log tabs and the ban
-  and deletion actions. [Webv3 admin users](webv3-admin-users.md) describes
+  each user's Contests, Logs, Sign-ins and Audit log tabs, their details in
+  the inspector, and the rename, ban and deletion actions. [Webv3 admin users](webv3-admin-users.md) describes
   them and their checks.
 - **Languages** (`/admin/languages`): a list and detail page of the languages
   learners can log. The list holds every language with its code, searched by
@@ -223,7 +223,7 @@ preview and an edit kept across a reload and the old edit address, until its
 deletion hides it; leaving unsaved changes; and the list and an announcement as
 separate pages on a phone.
 `frontend/apps/webv3/e2e/admin-write-failures.spec.ts` fails a
-page's save, publish and delete, an announcement's save and delete, a ban and
+page's save, publish and delete, an announcement's save and delete, a ban, a rename and
 an account deletion once as an outage and once after the session ends behind
 the open page, checks that each names the difference and keeps what was
 entered, then retries each to success.

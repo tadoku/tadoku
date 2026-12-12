@@ -147,12 +147,18 @@ func (s *Service) FindUser(ctx context.Context, userID uuid.UUID, roles RoleLook
 		return nil, err
 	}
 
+	deletion, err := s.repository.DeletionState(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
 	userRoles, err := roles(ctx, []uuid.UUID{userID})
 	if err != nil {
 		return nil, errx.NewUnavailableError("find user role", err)
 	}
 
-	return newUser(account, userRoles[userID]), nil
+	user := newUser(account, userRoles[userID])
+	user.DeletionFiled = deletion.DeletionLocked
+	return user, nil
 }
 
 func newUser(account identity.Account, role string) User {

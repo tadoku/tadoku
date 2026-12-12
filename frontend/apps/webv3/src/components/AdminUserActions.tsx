@@ -2,12 +2,16 @@ import { Button, Flash, Modal, usePaperForm, useStore } from 'paper-ui'
 import { TrashIcon, iconClassName } from 'paper-ui/icons'
 import { useId, useState } from 'react'
 import {
+  displayNameProblem,
   reasonLimit,
   useChangeRole,
   useFileDeletion,
+  useRenameUser,
+  type ActiveAccount,
   type AdminUser,
   type DeletionOutcome,
   type DeletionRefusal,
+  type RenameResult,
   type RoleChangeResult,
 } from '../lib/admin-users'
 import { adminRefused } from './admin-refused'
@@ -18,6 +22,104 @@ const reasonProblem = (reason: string) => {
   if (length === 0) return 'Enter a reason.'
   if (length > reasonLimit) return 'The reason can be at most 1,000 characters.'
   return undefined
+}
+
+const optionalReasonProblem = (reason: string) =>
+  Array.from(reason.trim()).length > reasonLimit ? 'The reason can be at most 1,000 characters.' : undefined
+
+const renameFailures: Record<Extract<RenameResult, { ok: false }>['reason'], string> = {
+  'invalid-name': 'Tadoku refused that name, so nothing changed. Use 2 to 32 characters, including one that isn’t a space.',
+  rejected: 'The request was refused, so nothing changed. Check that the reason has at most 1,000 characters.',
+  'deletion-filed': 'This account’s deletion is filed, so its name can’t change. Nothing changed.',
+  forbidden: adminRefused,
+  'not-found': 'This account no longer exists. Nothing changed.',
+  unavailable: 'The API didn’t confirm the rename, so it may or may not be saved. Reload to check the name before trying again.',
+}
+
+/**
+ * The account's display name, with the rename that replaces it, such as when it is inappropriate. A locked account,
+ * whose deletion is filed, offers none: the inspector's foot says why.
+ */
+export function DisplayNameRow({ user }: { user: ActiveAccount }) {
+  return (
+    <InspectorRow label="Display name" actions={user.deletionFiled ? null : <RenameDialog user={user} />}>
+      <p className="m-0 font-semibold wrap-anywhere">{user.displayName || 'No name'}</p>
+    </InspectorRow>
+  )
+}
+
+/** Renames the account in a dialog that asks for the new name and an optional reason for the audit log. */
+function RenameDialog({ user }: { user: AdminUser }) {
+  const renameUser = useRenameUser()
+  const formId = useId()
+  const [open, setOpen] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  const form = usePaperForm({
+    defaultValues: { displayName: user.displayName, reason: '' },
+    onSubmit: async ({ value }) => {
+      setFailure(null)
+      const result = await renameUser({ userId: user.id, displayName: value.displayName.trim(), reason: value.reason.trim() })
+      if (result.ok) setOpen(false)
+      else setFailure(renameFailures[result.reason])
+    },
+  })
+  const pending = useStore(form.store, state => state.isSubmitting)
+  const changeOpen = (next: boolean) => {
+    if (pending) return
+    if (next) {
+      form.reset({ displayName: user.displayName, reason: '' }, { keepDefaultValues: true })
+      setFailure(null)
+    }
+    setOpen(next)
+  }
+
+  return (
+    <Modal
+      trigger={<InspectorAction>Rename…</InspectorAction>}
+      open={open}
+      onOpenChange={changeOpen}
+      title={`Rename ${user.displayName || 'this user'}?`}
+      footer={{
+        kind: 'custom',
+        content: <>
+          <Button variant="outline" disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button type="submit" form={formId} disabled={pending}>{pending ? 'Renaming…' : 'Rename'}</Button>
+        </>,
+      }}
+    >
+      <form.AppForm>
+        <form.Form id={formId} className="grid gap-4">
+          <p className="m-0">The new name shows everywhere their name does, such as leaderboards and their profile.</p>
+          <form.AppField name="displayName" validators={{ onSubmit: ({ value }) => displayNameProblem(value) }}>
+            {field => <field.Input label="New display name" autoComplete="off" required disabled={pending} />}
+          </form.AppField>
+          <form.AppField name="reason" validators={{ onSubmit: ({ value }) => optionalReasonProblem(value) }}>
+            {field => <field.TextArea label="Reason" hint="Optional. The audit log keeps it even after the account is deleted, so don’t repeat the name here." rows={3} disabled={pending} />}
+          </form.AppField>
+          {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
+        </form.Form>
+      </form.AppForm>
+    </Modal>
+  )
+}
+
+/** The account's ID, with an action that copies it; its "Copied" lasts until the action loses focus, a failure until the next try. */
+export function IdRow({ id }: { id: string }) {
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
+  // Without a clipboard (an insecure page) writeText isn't there to call, so the call itself sits in the promise.
+  const copyId = () => Promise.resolve().then(() => navigator.clipboard.writeText(id)).then(() => setCopy('copied'), () => setCopy('failed'))
+
+  return (
+    <InspectorRow
+      label="ID"
+      actions={<InspectorAction onClick={() => void copyId()} onBlur={() => setCopy(state => state === 'copied' ? 'idle' : state)}>{copy === 'copied' ? 'Copied' : 'Copy'}</InspectorAction>}
+    >
+      <code className="text-sm wrap-anywhere">{id}</code>
+      <p role="status" className={copy === 'failed' ? 'm-0 text-sm text-danger' : 'sr-only'}>
+        {copy === 'copied' ? 'ID copied' : copy === 'failed' ? 'Couldn’t copy. Select the ID to copy it.' : ''}
+      </p>
+    </InspectorRow>
+  )
 }
 
 const roleFailures: Record<Extract<RoleChangeResult, { ok: false }>['reason'], string> = {
@@ -118,20 +220,19 @@ const sameAddress = (typed: string, stored: string) => typed.trim().toLowerCase(
 
 /**
  * The inspector foot's account deletion: a dialog that files it once the administrator retypes the account's email
- * address and gives a reason. Administrators' accounts offer none until they lose the role.
+ * address and gives a reason. Administrators' accounts offer none until they lose the role, and a filed deletion
+ * shows that the account is locked.
  */
-export function DeleteAccountAction({ user }: { user: AdminUser }) {
+export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
   const fileDeletion = useFileDeletion()
   const formId = useId()
   const [open, setOpen] = useState(false)
-  const [filed, setFiled] = useState(false)
   const [outcome, setOutcome] = useState<DeletionOutcome | null>(null)
   const form = usePaperForm({
     defaultValues: { email: '', reason: '' },
     onSubmit: async ({ value }) => {
       const result = await fileDeletion({ userId: user.id, email: value.email, reason: value.reason.trim() })
       if (!result.ok) return setOutcome(result)
-      setFiled(true)
       setOpen(false)
     },
   })
@@ -151,7 +252,7 @@ export function DeleteAccountAction({ user }: { user: AdminUser }) {
     setOpen(next)
   }
 
-  if (filed) return <p role="status" className="m-0 py-2 text-sm text-muted">Deletion filed. The account is locked.</p>
+  if (user.deletionFiled) return <p role="status" className="m-0 py-2 text-sm text-muted">Deletion filed. The account is locked.</p>
   if (user.role === 'admin') return null
   return (
     <Modal

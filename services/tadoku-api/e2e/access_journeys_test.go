@@ -341,3 +341,59 @@ func TestModerationBanWriteFailureJourney(t *testing.T) {
 		},
 	})
 }
+
+func TestUserRenameJourney(t *testing.T) {
+	runScenarioJourney(t, api.handler, "UserRename", nil, []step{
+		{
+			request: "rename_user",
+			as:      admin,
+			want:    http.StatusNoContent,
+		},
+		{
+			request: "renamed_user",
+			as:      admin,
+			want:    http.StatusOK,
+		},
+		{
+			request: "renamed_profile",
+			as:      guest,
+			want:    http.StatusOK,
+		},
+		{
+			request: "same_name_unchanged",
+			as:      admin,
+			want:    http.StatusNoContent,
+		},
+		{
+			// Test safety: Reader One's token, issued before the rename, still carries the old name, which must not
+			// overwrite the new one.
+			request: "stale_session_log",
+			as:      user,
+			want:    http.StatusOK,
+		},
+		{
+			request: "name_kept",
+			as:      admin,
+			want:    http.StatusOK,
+		},
+		{
+			request: "renamed_on_leaderboard",
+			as:      guest,
+			want:    http.StatusOK,
+		},
+		{
+			verify: "rename_audited",
+		},
+		{
+			request: "file_deletion",
+			as:      admin,
+			want:    http.StatusAccepted,
+		},
+		{
+			job: "run_worker",
+		},
+		{
+			verify: "names_forgotten",
+		},
+	})
+}

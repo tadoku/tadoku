@@ -36,6 +36,7 @@ func TestCreateAnnouncement(t *testing.T) {
 		{description: []string{"namespace", "too", "long"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusBadRequest},
 		{description: []string{"nul", "title"}, want: http.StatusBadRequest},
+		{description: []string{"nul", "href"}, want: http.StatusBadRequest},
 		{description: []string{"malformed", "json"}, want: http.StatusBadRequest},
 		{description: []string{"malformed", "guest"}, want: http.StatusBadRequest},
 		{description: []string{"empty", "body"}, want: http.StatusBadRequest},

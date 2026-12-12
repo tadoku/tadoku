@@ -173,6 +173,9 @@ func TestCreateAnnouncementParametersHrefValidation(t *testing.T) {
 		{href: "vbscript:msgbox(1)", message: "href must be an http(s) URL or a root-relative path"},
 		{href: "https://example.test/%gh", message: "href must be an http(s) URL or a root-relative path"},
 		{href: "/" + strings.Repeat("a", 2048), message: "href must be at most 2048 characters"},
+		{href: "/\xff", message: "href must be valid UTF-8 without a NUL character"},
+		{href: "https://example.test/\xff\xfe", message: "href must be valid UTF-8 without a NUL character"},
+		{href: "https://example.test/news#\x00", message: "href must be valid UTF-8 without a NUL character"},
 	} {
 		t.Run("invalid "+test.href, func(t *testing.T) {
 			parameters := parameters

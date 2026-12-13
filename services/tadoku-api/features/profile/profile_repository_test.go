@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 )
@@ -143,5 +144,52 @@ func TestRepositorySynchronizeComparesSessionInstantAcrossZones(t *testing.T) {
 			storedDisplayName,
 			"Current name",
 		)
+	}
+}
+
+func TestSynchronizeUserSyncsStorableDisplayName(t *testing.T) {
+	t.Parallel()
+
+	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
+	db, err := testpostgres.New(tenantCtx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	userID := uuid.MustParse("33333333-3333-4333-8333-333333333333")
+	now := time.Date(2026, time.September, 12, 11, 0, 0, 0, time.UTC)
+	displayName := "Normal Reader"
+	user := &requestidentity.User{
+		Actor:       requestidentity.Account(userID),
+		DisplayName: displayName,
+		IssuedAt:    now,
+	}
+	ctx := requestidentity.WithUser(tenantCtx, user)
+	svc := NewService(NewRepository(db.Pool), nil)
+
+	gotID, err := svc.SynchronizeUser(ctx, user, now)
+	if err != nil {
+		t.Fatalf("SynchronizeUser: %v", err)
+	}
+	if gotID != userID {
+		t.Errorf("id=%v, want %v", gotID, userID)
+	}
+
+	var stored string
+	err = db.Pool.QueryRow(
+		tenantCtx,
+		`select display_name from users where id = $1`,
+		userID,
+	).Scan(&stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored != displayName {
+		t.Errorf("stored display_name=%q, want %q", stored, displayName)
 	}
 }

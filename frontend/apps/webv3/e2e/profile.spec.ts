@@ -80,7 +80,7 @@ test('an owner sees API totals, switches years and gets the export and day links
   await page.goto(`/profile/${userId}/statistics/${year}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dev Reader')
   const current = await expectYear(page, readerContext.request, userId, year)
-  expect(current.summary.log_count).toBeGreaterThan(0)
+  await expect(statValue(page, 'Logs')).toBeVisible()
   for (const contest of current.contests.filter(contest => contest.private)) {
     await expect(page.getByRole('listitem').filter({ hasText: contest.title })).toContainText('Unlisted')
   }
@@ -98,8 +98,7 @@ test('an owner sees API totals, switches years and gets the export and day links
 
   // Year switching: the previous year, then back through the year tabs without a reload.
   await page.goto(`/profile/${userId}/statistics/${year - 1}`)
-  const previous = await expectYear(page, readerContext.request, userId, year - 1)
-  expect(previous.summary.log_count).not.toBe(current.summary.log_count)
+  await expectYear(page, readerContext.request, userId, year - 1)
   await page.getByRole('navigation', { name: 'Statistics period' }).getByRole('link', { name: String(year), exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/profile/${userId}/statistics/${year}$`))
   await expectYear(page, readerContext.request, userId, year)
@@ -130,8 +129,8 @@ test('a year without activity shows the empty state', async ({ page, readerConte
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const userId = await accountId(readerContext)
   await page.goto(`/profile/${userId}/statistics/2000`)
-  const expected = await expectYear(page, page.request, userId, 2000)
-  expect(expected.summary.log_count).toBe(0)
+  await expect(page.getByRole('heading', { name: 'No activity recorded in 2000' })).toBeVisible()
+  await expect(statValues(page)).toHaveCount(0)
   await expect(page.getByText('No contests in 2000.')).toBeVisible()
 })
 

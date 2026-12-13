@@ -5,6 +5,7 @@ import (
 
 	"github.com/oapi-codegen/nullable"
 	openapiTypes "github.com/oapi-codegen/runtime/types"
+	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
 )
 
@@ -58,6 +59,10 @@ func (s *server) ImmersionContestProfileFetchSummary(
 		return nil, err
 	}
 
+	return openapi.ImmersionContestProfileFetchSummary200JSONResponse(profileSummaryResponse(result)), nil
+}
+
+func profileSummaryResponse(result *api.ProfileSummary) openapi.ImmersionContestProfileSummary {
 	response := openapi.ImmersionContestProfileSummary{
 		Score:      result.Score,
 		LogCount:   result.LogCount,
@@ -102,5 +107,5 @@ func (s *server) ImmersionContestProfileFetchSummary(
 			LogCount: tag.LogCount,
 		})
 	}
-	return openapi.ImmersionContestProfileFetchSummary200JSONResponse(response), nil
+	return response
 }

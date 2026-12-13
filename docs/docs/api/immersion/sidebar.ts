@@ -250,6 +250,12 @@ const sidebar: SidebarsConfig = {
           label: "Fetches a activity split summary of a user for a given year",
           className: "api-method get",
         },
+        {
+          type: "doc",
+          id: "api/immersion/profile-fetch-summary",
+          label: "Summarizes a user's logs across all years or one UTC year",
+          className: "api-method get",
+        },
       ],
     },
     {

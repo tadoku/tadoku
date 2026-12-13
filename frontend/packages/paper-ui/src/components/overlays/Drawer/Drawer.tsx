@@ -35,6 +35,10 @@ const drawer = tv({
   },
   variants: {
     placement: {
+      bottom: {
+        viewport: "items-end",
+        popup: "h-auto max-h-5/6 w-full border-x-0 border-b-0 data-starting-style:translate-y-sheet data-ending-style:translate-y-sheet",
+      },
       start: {
         viewport: "justify-start",
         popup: [
@@ -59,7 +63,7 @@ const drawer = tv({
   },
 });
 
-export const DRAWER_PLACEMENTS = ["start", "end"] as const;
+export const DRAWER_PLACEMENTS = ["start", "end", "bottom"] as const;
 
 export type DrawerPlacement = (typeof DRAWER_PLACEMENTS)[number];
 

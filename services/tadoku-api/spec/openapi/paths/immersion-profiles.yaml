@@ -314,3 +314,45 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /users/{userId}/activity-split/{year}
       x-legacy-operation-id: profileYearlyActivitySplitByUserID
+  "/immersion/users/{userId}/summary":
+    get:
+      summary: Summarizes a user's logs across all years or one UTC year
+      description: >-
+        Counts each undeleted log once at its platform score, including logs outside
+        contests. Filters combine with "and" across dimensions and "or" within
+        each dimension. An unknown user or no matches gives zero totals.
+      operationId: ImmersionProfileFetchSummary
+      tags:
+        - profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: year
+          in: query
+          description: UTC calendar year. Omit for all time.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9999
+        - $ref: "#/components/parameters/ImmersionLogLanguageFilter"
+        - $ref: "#/components/parameters/ImmersionLogActivityFilter"
+        - $ref: "#/components/parameters/ImmersionLogTagFilter"
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionContestProfileSummary"
+        "400":
+          description: invalid identifier, year or filter
+        "500":
+          description: profile statistics could not be fetched
+      x-tadoku-source: Immersion
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{userId}/summary
+      x-legacy-operation-id: profileFetchSummary

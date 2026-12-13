@@ -2902,6 +2902,52 @@ export type ImmersionProfileYearlyActivitySplitByUserIdResponses = {
 
 export type ImmersionProfileYearlyActivitySplitByUserIdResponse = ImmersionProfileYearlyActivitySplitByUserIdResponses[keyof ImmersionProfileYearlyActivitySplitByUserIdResponses];
 
+export type ImmersionProfileFetchSummaryData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: {
+        /**
+         * UTC calendar year. Omit for all time.
+         */
+        year?: number;
+        /**
+         * Only logs in one of these languages. Repeat the parameter for several values.
+         */
+        language?: Array<string>;
+        /**
+         * Only logs of one of these activity IDs. Repeat the parameter for several values.
+         */
+        activity?: Array<number>;
+        /**
+         * Only logs with any of these tags. Repeat the parameter for several values; a comma is part of the tag, not a separator.
+         */
+        tag?: Array<string>;
+    };
+    url: '/immersion/users/{userId}/summary';
+};
+
+export type ImmersionProfileFetchSummaryErrors = {
+    /**
+     * invalid identifier, year or filter
+     */
+    400: unknown;
+    /**
+     * profile statistics could not be fetched
+     */
+    500: unknown;
+};
+
+export type ImmersionProfileFetchSummaryResponses = {
+    /**
+     * successful operation
+     */
+    200: ImmersionContestProfileSummary;
+};
+
+export type ImmersionProfileFetchSummaryResponse = ImmersionProfileFetchSummaryResponses[keyof ImmersionProfileFetchSummaryResponses];
+
 export type ImmersionFetchLeaderboardForYearData = {
     body?: never;
     path: {

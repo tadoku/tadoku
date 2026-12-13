@@ -56,6 +56,7 @@ output-options:
     - ImmersionLanguageCreate
     - ImmersionLanguageUpdate
     - ImmersionProfileFindByUserID
+    - ImmersionProfileFetchSummary
     - ImmersionProfileAvatarByUserID
     - ImmersionProfileAvatarRefresh
     - ImmersionProfileYearlyActivityByUserID

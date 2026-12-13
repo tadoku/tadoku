@@ -53,9 +53,9 @@ async function expectYear(page: Page, request: APIRequestContext, userId: string
     await expect(statValues(page)).toHaveCount(0)
   } else {
     const total = expected.scores.scores.reduce((sum, score) => sum + score.score, 0)
-    await expect(statValue(page, 'Overall score')).toContainText(scoreFormat.format(total))
+    await expect(statValue(page, 'Score')).toContainText(scoreFormat.format(total))
     await expect(statValue(page, 'Logs')).toContainText(String(expected.activity.total_updates))
-    await expect(statValue(page, 'Languages')).toContainText(String(expected.scores.scores.length))
+    await expect(statValue(page, 'Active days')).toContainText(String(expected.activity.scores.length))
     const languages = page.getByRole('region', { name: 'Score by language' })
     for (const score of expected.scores.scores) {
       await expect(languages.getByRole('listitem').filter({ hasText: score.language_name ?? score.language_code }))
@@ -200,4 +200,44 @@ test('the profile fits at 390px and its calendar scrolls within its region', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(await calendar.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath('owner-390.png'), fullPage: true })
+})
+
+test('personal logs count across periods and filters survive switching years and reloading', async ({ learner, page }, testInfo) => {
+  for (const language of ['jpn', 'kor']) {
+    const response = await learner.context.request.post(`${api}/immersion/logs`, {
+      data: { language_code: language, activity_id: 2, duration_seconds: 600, tags: ['podcast', language], registration_ids: [] },
+    })
+    expect(response.status(), await response.text()).toBe(200)
+  }
+  const path = `/profile/${learner.id}/statistics`
+  await page.goto(path)
+  await page.getByRole('link', { name: 'All time', exact: true }).click()
+  await expect(statValue(page, 'Logs')).toHaveText('2')
+  await expect(page.getByRole('group', { name: /Points per month/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Filters' }).click()
+  for (const name of [/^Listening/, /^Japanese/, /^podcast/]) {
+    const item = page.getByRole('menuitemcheckbox', { name })
+    await item.click()
+    await expect(item).toHaveAttribute('aria-checked', 'true')
+  }
+  await page.keyboard.press('Escape')
+  await expect(statValue(page, 'Logs')).toContainText('1 of 2')
+  await page.getByRole('link', { name: String(year), exact: true }).click()
+  await expect(page).toHaveURL(`${webv3}${path}/${year}?language=jpn&activity=listening&tag=podcast`)
+  await page.reload()
+  await expect(statValue(page, 'Logs')).toContainText('1 of 2')
+  await expect(page.getByRole('region', { name: 'Score by tag' })).toContainText('podcast')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: String(year), exact: true }).click()
+  await page.getByRole('menuitem', { name: 'All time' }).click()
+  await expect(page.getByRole('group', { name: /Points per year/ })).toBeVisible()
+  await page.getByRole('button', { name: /Filters, 3 selected/ }).click()
+  const sheet = page.getByRole('dialog', { name: /^Filters/ })
+  await expect(sheet.getByRole('button', { name: 'Show 1 log' })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('profile-sheet.png'), animations: 'disabled' })
+  await page.getByRole('button', { name: 'Clear all' }).click()
+  await expect(statValue(page, 'Logs')).toHaveText('2')
+  await page.goto(`${path}/all?tag=missing`)
+  await page.getByRole('link', { name: 'Clear filters' }).click()
+  await expect(statValue(page, 'Logs')).toHaveText('2')
 })

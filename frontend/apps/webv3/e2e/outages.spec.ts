@@ -34,21 +34,19 @@ test.describe('partial outages', () => {
 
   test('a failed and a malformed profile section are marked while the rest of the year shows, until the API recovers', async ({ page }, testInfo) => {
     const { userId, name } = await participant(page)
-    const split: Fault = { path: new RegExp(`^/immersion/users/${userId}/activity-split/${year}`), kind: 'status', status: 503 }
-    const scores: Fault = { path: new RegExp(`^/immersion/users/${userId}/scores/${year}`), kind: 'malformed', body: '{"scores":"none"}' }
-    inject(split, scores)
+    const summary: Fault = { path: new RegExp(`^/immersion/users/${userId}/summary`), kind: 'status', status: 503 }
+    const contests: Fault = { path: new RegExp(`^/immersion/users/${userId}/contest-registrations/${year}`), kind: 'malformed', body: '{"registrations":"none"}' }
+    inject(summary, contests)
 
     const response = await page.goto(`${server.url}/profile/${userId}/statistics/${year}`)
     expect(response?.status()).toBe(200)
-    expect(split.hits, 'the server-rendered page read the failing section').toBeGreaterThan(0)
-    expect(scores.hits).toBeGreaterThan(0)
+    expect(summary.hits, 'the server-rendered page read the failing section').toBeGreaterThan(0)
+    expect(contests.hits).toBeGreaterThan(0)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
     await expect(page.getByRole('region', { name: 'Score by activity' })).toContainText(breakdownFailed)
     await expect(page.getByRole('region', { name: 'Score by language' })).toContainText(breakdownFailed)
-    // The yearly activity still answers, so its totals and calendar show.
-    await expect(page.getByRole('term').filter({ hasText: 'Logs' })).toBeVisible()
-    await expect(statValue(page, 'Overall score')).toHaveText('Unavailable')
-    await expect(page.getByRole('term').filter({ hasText: 'Languages' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible()
+    await expect(page.getByText('Could not retrieve contests.')).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('profile-sections-failed.png'), fullPage: true })
 
     inject()
@@ -56,12 +54,13 @@ test.describe('partial outages', () => {
     await expect(page.getByRole('region', { name: 'Score by activity' }).getByRole('listitem').first()).toBeVisible()
     await expect(page.getByRole('region', { name: 'Score by language' }).getByRole('listitem').first()).toBeVisible()
     await expect(page.getByText(breakdownFailed)).toHaveCount(0)
-    await expect(statValue(page, 'Overall score')).not.toHaveText('Unavailable')
+    await expect(statValue(page, 'Score')).toBeVisible()
+    await expect(page.getByText('Could not retrieve contests.')).toHaveCount(0)
   })
 
   test('a section slower than the request deadline is marked and the page still answers in time', async ({ page }) => {
     const { userId, name } = await participant(page)
-    const slow: Fault = { path: new RegExp(`^/immersion/users/${userId}/activity-split/${year}`), kind: 'slow', delayMs: 15_000 }
+    const slow: Fault = { path: new RegExp(`^/immersion/users/${userId}/summary`), kind: 'slow', delayMs: 15_000 }
     inject(slow)
 
     const started = Date.now()
@@ -71,7 +70,7 @@ test.describe('partial outages', () => {
     expect(Date.now() - started).toBeLessThan(14_000)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
     await expect(page.getByRole('region', { name: 'Score by activity' })).toContainText(breakdownFailed)
-    await expect(page.getByRole('region', { name: 'Score by language' }).getByRole('listitem').first()).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible()
   })
 
   test('home keeps the board when the schedule cannot be read', async ({ page }, testInfo) => {

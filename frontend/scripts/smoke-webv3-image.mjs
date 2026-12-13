@@ -175,7 +175,7 @@ try {
   const year = new Date().getUTCFullYear()
   const statistics = `/profile/${learner.id}/statistics/${year}`
   for (const [id, delayMs] of [['smoke-slow', 2_500], ['smoke-fast', 0]]) {
-    Object.assign(fixtureOptions, { delayMs, delayPath: `/immersion/users/${learner.id}/activity-split/` })
+    Object.assign(fixtureOptions, { delayMs, delayPath: `/immersion/users/${learner.id}/summary` })
     try {
       const page = await fetch(`${base}${statistics}?smoke-secret=1`, {
         headers: { 'X-Request-ID': id }, signal: AbortSignal.timeout(15_000),
@@ -190,7 +190,7 @@ try {
     .filter(line => /"correlation_id":"smoke-(slow|fast)"/.test(line)).map(line => JSON.parse(line))
   const slowLines = timingLines.filter(record => record.correlation_id === 'smoke-slow')
   assert.deepEqual(slowLines.map(({ level, event, operation, status }) => ({ level, event, operation, status })), [
-    { level: 'WARN', event: 'slow_upstream', operation: 'immersionProfileYearlyActivitySplitByUserId', status: 200 },
+    { level: 'WARN', event: 'slow_upstream', operation: 'immersionProfileFetchSummary', status: 200 },
     { level: 'WARN', event: 'slow_request', operation: undefined, status: 200 },
   ], `A delayed read logged ${JSON.stringify(slowLines)}`)
   const [slowRead, slowPage] = slowLines

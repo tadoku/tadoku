@@ -1365,6 +1365,22 @@ export const zImmersionProfileYearlyActivitySplitByUserIdPath = z.object({
  */
 export const zImmersionProfileYearlyActivitySplitByUserIdResponse = zImmersionActivitySplit;
 
+export const zImmersionProfileFetchSummaryPath = z.object({
+    userId: z.string().guid()
+});
+
+export const zImmersionProfileFetchSummaryQuery = z.object({
+    year: z.int().gte(1).lte(9999).optional(),
+    language: z.array(z.string().regex(/^[\s\S]{1,10}$/u)).max(10).optional(),
+    activity: z.array(z.int().gte(1).lte(32767)).max(10).optional(),
+    tag: z.array(z.string().regex(/^[\s\S]{1,50}$/u)).max(20).optional()
+});
+
+/**
+ * successful operation
+ */
+export const zImmersionProfileFetchSummaryResponse = zImmersionContestProfileSummary;
+
 export const zImmersionFetchLeaderboardForYearPath = z.object({
     year: z.int()
 });

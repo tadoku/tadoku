@@ -133,7 +133,7 @@ describe("public source entries", () => {
       children: <p>Language and contest filters</p>,
     };
 
-    expect(DRAWER_PLACEMENTS).toEqual(["start", "end"]);
+    expect(DRAWER_PLACEMENTS).toEqual(["start", "end", "bottom"]);
     expect(renderToString(<Drawer {...props} />)).toContain("Review filters");
   });
 });

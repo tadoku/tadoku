@@ -23,7 +23,7 @@ if (!image || image === '--help') {
   process.exit(image ? 0 : 2)
 }
 
-/** One route per kind of server work: the home page's reads, a sanitized CMS page and a profile's five parallel reads. */
+/** One route per kind of server work: the home page's reads, a sanitized CMS page and a profile's parallel reads. */
 const routes = { home: '/', page: '/pages/dev-welcome', profile: `/profile/${learner.id}/statistics/2026` }
 /** Requests before measuring: caches and compiled code keep growing until about this many. */
 const warmUpRequests = 1_500

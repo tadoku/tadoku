@@ -33,26 +33,26 @@ func (s *Service) ContestProfileSummary(
 		return nil, err
 	}
 
-	for i := range activityScores {
-		activity, err := findActivity(int32(activityScores[i].ActivityID))
+	return completeSummary(&ContestProfileSummary{
+		Days:       days,
+		Languages:  languages,
+		Activities: activityScores,
+		Tags:       tags,
+	})
+}
+
+// completeSummary expects days ordered by date.
+func completeSummary(summary *ContestProfileSummary) (*ContestProfileSummary, error) {
+	for i := range summary.Activities {
+		activity, err := findActivity(int32(summary.Activities[i].ActivityID))
 		if err != nil {
 			return nil, err
 		}
-		activityScores[i].ActivityName = activity.Name
+		summary.Activities[i].ActivityName = activity.Name
 	}
 
-	summary := summarizeDays(days)
-	summary.Languages = languages
-	summary.Activities = activityScores
-	summary.Tags = tags
-	return summary, nil
-}
-
-// summarizeDays expects days ordered by date.
-func summarizeDays(days []ContestDayScore) *ContestProfileSummary {
-	summary := &ContestProfileSummary{Days: days}
 	totals := []DayScore{}
-	for _, day := range days {
+	for _, day := range summary.Days {
 		summary.Score += day.Score
 		summary.LogCount += day.logCount
 
@@ -70,5 +70,5 @@ func summarizeDays(days []ContestDayScore) *ContestProfileSummary {
 			summary.BestDay = &totals[i]
 		}
 	}
-	return summary
+	return summary, nil
 }

@@ -62,6 +62,7 @@ export const successResponses: Readonly<Record<string, Readonly<Record<number, b
   'GET /immersion/users/{user_id}/logs': { 200: true },
   'GET /immersion/users/{userId}/contest-registrations/{year}': { 200: true },
   'GET /immersion/users/{userId}/activity-split/{year}': { 200: true },
+  'GET /immersion/users/{userId}/summary': { 200: true },
   'GET /immersion/leaderboard/yearly/{year}': { 200: true },
   'GET /immersion/leaderboard/global': { 200: true },
   'GET /immersion/contests/{id}/leaderboard/{user_id}': { 200: true, 204: false },

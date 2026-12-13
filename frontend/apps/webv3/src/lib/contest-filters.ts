@@ -1,7 +1,7 @@
 import type { FilterMenuSection, FilterMenuValue } from 'paper-ui'
 import { z } from './zod'
 import { activityId, activitySlug, type ActivitySlug } from './activity'
-import type { ContestSummary } from './contest-activity'
+import type { ImmersionContestProfileSummary } from 'api-client'
 
 /**
  * A contest profile's filters as its address holds them: language codes, lower-case activity names such as
@@ -49,7 +49,7 @@ export const filterCount = (filters: ProfileFilters) => filters.language.length 
  * The Filters entry point's sections: Language when the participant registered more than one, then Activity and Tag.
  * Each value carries its points under the other filters; a chosen value the breakdown no longer lists stays, at 0.
  */
-export function filterSections(summary: ContestSummary | undefined, filters: ProfileFilters, languages: { code: string; name: string }[]): FilterMenuSection[] {
+export function filterSections(summary: ImmersionContestProfileSummary | undefined, filters: ProfileFilters, languages: { code: string; name: string }[]): FilterMenuSection[] {
   const languageName = (code: string) => languages.find(language => language.code === code)?.name ?? code
   const section = (id: keyof ProfileFilters, label: string, values: FilterMenuValue[], name = (value: string) => value): FilterMenuSection => ({
     id,
@@ -66,7 +66,7 @@ export function filterSections(summary: ContestSummary | undefined, filters: Pro
   })
 
   return [
-    ...(languages.length > 1
+    ...(languages.length > 1 || filters.language.length
       ? [section('language', 'Language', (summary?.languages ?? []).map(item => ({ value: item.code, label: languageName(item.code), points: item.score })), languageName)]
       : []),
     section('activity', 'Activity', activities, capitalized),
@@ -75,3 +75,7 @@ export function filterSections(summary: ContestSummary | undefined, filters: Pro
 }
 
 const capitalized = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
+
+/** The filters the API reads, leaving out empty ones. */
+export const filterQuery = (filters?: LogFilters) =>
+  Object.fromEntries(Object.entries(filters ?? {}).filter(([, values]) => values.length)) as Partial<LogFilters>

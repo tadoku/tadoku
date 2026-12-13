@@ -6,6 +6,7 @@ sql:
       - logs.sql
       - contest_logs.sql
       - contest_profile_summary.sql
+      - profile_summary.sql
       - user_removal.sql
     gen:
       go:

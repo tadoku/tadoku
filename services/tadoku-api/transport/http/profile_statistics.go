@@ -82,3 +82,17 @@ func (s *server) ImmersionProfileYearlyActivitySplitByUserID(ctx context.Context
 
 	return openapi.ImmersionProfileYearlyActivitySplitByUserID200JSONResponse(response), nil
 }
+
+func (s *server) ImmersionProfileFetchSummary(
+	ctx context.Context,
+	request openapi.ImmersionProfileFetchSummaryRequestObject,
+) (openapi.ImmersionProfileFetchSummaryResponseObject, error) {
+	filters := logFilters(request.Params.Language, request.Params.Activity, request.Params.Tag)
+	result, err := s.application.ProfileSummary(ctx, request.UserId, request.Params.Year, filters)
+	if err != nil {
+		s.logOperationError(ctx, "profile summary", err)
+		return nil, err
+	}
+
+	return openapi.ImmersionProfileFetchSummary200JSONResponse(profileSummaryResponse(result)), nil
+}

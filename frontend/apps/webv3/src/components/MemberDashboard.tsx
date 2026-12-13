@@ -26,12 +26,12 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
   const today = statistics?.status === 'found' ? statistics.today : undefined
   const lastYear = useQuery({ ...lastYearStatisticsQuery(viewer, year), enabled: today !== undefined && readsLastYear(today) }).data
   const clearedBefore = useQuery(gettingGoingClearedQuery(viewer.userId)).data === true
-  if (statistics?.status !== 'found' || !statistics.activity.ok) return null
+  if (statistics?.status !== 'found' || !statistics.activity?.ok) return null
 
   // Last year's activity is a bonus: when it can't be read, the window and history simply start on 1 January.
   const previous = lastYear?.status === 'found' && readsLastYear(statistics.today) ? lastYear : undefined
-  const days = [...(previous?.activity.ok ? previous.activity.data.scores : []), ...statistics.activity.data.scores]
-  const contests = [statistics, previous].flatMap(read => (read?.contests.ok ? read.contests.data.contests : []))
+  const days = [...(previous?.activity?.ok ? previous.activity.data.scores : []), ...statistics.activity.data.scores]
+  const contests = [statistics, previous].flatMap(read => (read?.contests?.ok ? read.contests.data.contests : []))
   const activity = homeActivity(new Map(days.map(day => [day.date, day.score])), statistics.today, contests, clearedBefore)
   const title = activity.kind === 'active' ? 'Past 30 days' : 'Get started'
 
@@ -178,7 +178,7 @@ function MemberContests({ viewer, year, boardContestId }: { viewer: SignedIn; ye
   const links = useLinks()
   const [statisticsQuery] = memberDashboardQueries(viewer, year)
   const statistics = useQuery(statisticsQuery).data
-  if (statistics?.status !== 'found' || !statistics.contests.ok) return null
+  if (statistics?.status !== 'found' || !statistics.contests?.ok) return null
 
   const { today } = statistics
   const joined = statistics.contests.data.contests

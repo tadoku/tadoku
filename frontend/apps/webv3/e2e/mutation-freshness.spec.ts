@@ -58,8 +58,8 @@ async function todayTotal(request: APIRequestContext, userId: string) {
 }
 
 async function yearTotal(request: APIRequestContext, userId: string) {
-  const { scores } = await apiJson<{ scores: { score: number }[] }>(request, `/immersion/users/${userId}/scores/${year}`)
-  return scores.reduce((sum, item) => sum + item.score, 0)
+  const summary = await apiJson<{ score: number }>(request, `/immersion/users/${userId}/summary?year=${year}`)
+  return summary.score
 }
 
 const contestScore = async (request: APIRequestContext, contestId: string, userId: string) =>
@@ -68,7 +68,7 @@ const contestScore = async (request: APIRequestContext, contestId: string, userI
 const banner = (page: Page, name: string) => page.getByRole('banner').getByRole('link', { name, exact: true })
 const contestViews = (page: Page, name: string) => page.getByRole('navigation', { name: 'Contest views' }).getByRole('link', { name, exact: true })
 const submissions = (page: Page) => page.getByRole('region', { name: 'Contests' })
-const overallScore = (page: Page) => statValue(page, 'Overall score')
+const overallScore = (page: Page) => statValue(page, 'Score')
 const homeToday = (page: Page) => statValue(page, 'Today')
 const rowScore = (page: Page, name: string) => standingRows(page).filter({ hasText: name }).getByRole('cell').last()
 const feedEntry = (page: Page, logId: string) => linkTo(page, `/logs/${logId}`)

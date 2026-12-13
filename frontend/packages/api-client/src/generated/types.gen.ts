@@ -214,6 +214,46 @@ export type ImmersionActivities = {
     activities: Array<ImmersionActivity>;
 };
 
+/**
+ * The totals, days and best day apply every filter. Each breakdown (languages, activities, tags) applies every filter except its own, so it lists the alternatives to the values selected in that filter.
+ */
+export type ImmersionProfileSummary = {
+    score: number;
+    log_count: number;
+    /**
+     * Number of distinct dates with at least one matching log.
+     */
+    active_days: number;
+    /**
+     * The date with the highest score, the earliest on a tie; null without logs.
+     */
+    best_day: ImmersionContestProfileSummaryBestDay | null;
+    /**
+     * Daily totals for a single UTC year. Empty for all time.
+     */
+    days: Array<ImmersionUserActivityScore>;
+    /**
+     * All-time scores by activity on the first of each UTC month. Empty for a single year.
+     */
+    months: Array<ImmersionContestProfileSummaryDay>;
+    /**
+     * All-time scores by activity on the first of each UTC year. Empty for a single year.
+     */
+    years: Array<ImmersionContestProfileSummaryDay>;
+    /**
+     * Score per language under every filter except language, ordered by score descending, then code.
+     */
+    languages: Array<ImmersionContestProfileSummaryLanguage>;
+    /**
+     * Score per activity under every filter except activity, ordered by score descending, then ID.
+     */
+    activities: Array<ImmersionContestProfileSummaryActivity>;
+    /**
+     * The 200 highest-scoring tags under every filter except tag, ordered by score descending, then tag. A log counts toward each of its tags, so tag scores overlap and need not add up to the total.
+     */
+    tags: Array<ImmersionContestProfileSummaryTag>;
+};
+
 export type ImmersionContestBase = {
     id?: string;
     title: string;
@@ -2901,6 +2941,52 @@ export type ImmersionProfileYearlyActivitySplitByUserIdResponses = {
 };
 
 export type ImmersionProfileYearlyActivitySplitByUserIdResponse = ImmersionProfileYearlyActivitySplitByUserIdResponses[keyof ImmersionProfileYearlyActivitySplitByUserIdResponses];
+
+export type ImmersionProfileFetchSummaryData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: {
+        /**
+         * UTC calendar year. Omit for all time.
+         */
+        year?: number;
+        /**
+         * Only logs in one of these languages. Repeat the parameter for several values.
+         */
+        language?: Array<string>;
+        /**
+         * Only logs of one of these activity IDs. Repeat the parameter for several values.
+         */
+        activity?: Array<number>;
+        /**
+         * Only logs with any of these tags. Repeat the parameter for several values; a comma is part of the tag, not a separator.
+         */
+        tag?: Array<string>;
+    };
+    url: '/immersion/users/{userId}/summary';
+};
+
+export type ImmersionProfileFetchSummaryErrors = {
+    /**
+     * invalid identifier, year or filter
+     */
+    400: unknown;
+    /**
+     * profile statistics could not be fetched
+     */
+    500: unknown;
+};
+
+export type ImmersionProfileFetchSummaryResponses = {
+    /**
+     * successful operation
+     */
+    200: ImmersionProfileSummary;
+};
+
+export type ImmersionProfileFetchSummaryResponse = ImmersionProfileFetchSummaryResponses[keyof ImmersionProfileFetchSummaryResponses];
 
 export type ImmersionFetchLeaderboardForYearData = {
     body?: never;

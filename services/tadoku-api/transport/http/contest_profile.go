@@ -5,6 +5,7 @@ import (
 
 	"github.com/oapi-codegen/nullable"
 	openapiTypes "github.com/oapi-codegen/runtime/types"
+	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
 )
 
@@ -58,12 +59,17 @@ func (s *server) ImmersionContestProfileFetchSummary(
 		return nil, err
 	}
 
+	response := profileSummaryResponse(result)
+	response.Days = periodResponse(result.Days)
+	return openapi.ImmersionContestProfileFetchSummary200JSONResponse(response), nil
+}
+
+func profileSummaryResponse(result *api.ContestProfileSummary) openapi.ImmersionContestProfileSummary {
 	response := openapi.ImmersionContestProfileSummary{
 		Score:      result.Score,
 		LogCount:   result.LogCount,
 		ActiveDays: result.ActiveDays,
 		BestDay:    nullable.NewNullNullable[openapi.ImmersionContestProfileSummaryBestDay](),
-		Days:       make([]openapi.ImmersionContestProfileSummaryDay, 0, len(result.Days)),
 		Languages:  make([]openapi.ImmersionContestProfileSummaryLanguage, 0, len(result.Languages)),
 		Activities: make([]openapi.ImmersionContestProfileSummaryActivity, 0, len(result.Activities)),
 		Tags:       make([]openapi.ImmersionContestProfileSummaryTag, 0, len(result.Tags)),
@@ -74,13 +80,7 @@ func (s *server) ImmersionContestProfileFetchSummary(
 			Score: result.BestDay.Score,
 		})
 	}
-	for _, day := range result.Days {
-		response.Days = append(response.Days, openapi.ImmersionContestProfileSummaryDay{
-			Date:       openapiTypes.Date{Time: day.Date},
-			ActivityId: day.ActivityID,
-			Score:      day.Score,
-		})
-	}
+
 	for _, language := range result.Languages {
 		response.Languages = append(response.Languages, openapi.ImmersionContestProfileSummaryLanguage{
 			Code:  language.LanguageCode,
@@ -102,5 +102,17 @@ func (s *server) ImmersionContestProfileFetchSummary(
 			LogCount: tag.LogCount,
 		})
 	}
-	return openapi.ImmersionContestProfileFetchSummary200JSONResponse(response), nil
+	return response
+}
+
+func periodResponse(periods []api.ProfilePeriod) []openapi.ImmersionContestProfileSummaryDay {
+	out := make([]openapi.ImmersionContestProfileSummaryDay, 0, len(periods))
+	for _, period := range periods {
+		out = append(out, openapi.ImmersionContestProfileSummaryDay{
+			Date:       openapiTypes.Date{Time: period.Date},
+			ActivityId: period.ActivityID,
+			Score:      period.Score,
+		})
+	}
+	return out
 }

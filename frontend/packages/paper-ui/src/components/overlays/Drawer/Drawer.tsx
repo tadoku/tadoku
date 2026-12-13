@@ -35,6 +35,10 @@ const drawer = tv({
   },
   variants: {
     placement: {
+      bottom: {
+        viewport: "items-end",
+        popup: "h-auto max-h-5/6 w-full border-x-0 border-b-0 data-starting-style:translate-y-sheet data-ending-style:translate-y-sheet",
+      },
       start: {
         viewport: "justify-start",
         popup: [
@@ -93,7 +97,11 @@ export interface DrawerProps {
  * Focus containment, background interaction blocking, Escape dismissal, outside
  * press dismissal, and focus restoration are delegated to Base UI's Dialog.
  */
-export function Drawer({
+export function Drawer(props: DrawerProps) {
+  return <DrawerPanel {...props} />;
+}
+
+export function DrawerPanel({
   trigger,
   title,
   description,
@@ -105,7 +113,7 @@ export function Drawer({
   defaultOpen,
   open,
   onOpenChange,
-}: DrawerProps) {
+}: Omit<DrawerProps, "placement"> & { placement?: DrawerPlacement | "bottom" }) {
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const slots = drawer({ placement, size });
 

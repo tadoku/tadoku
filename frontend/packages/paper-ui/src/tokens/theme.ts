@@ -242,6 +242,7 @@ const container = {
   measure: '65ch',
   menu: '13rem',
   'filter-menu': '18rem',
+  'filter-trigger': '20rem',
   'unit-select': '6rem',
   'chip-input': '3rem',
   toggle: '28rem',

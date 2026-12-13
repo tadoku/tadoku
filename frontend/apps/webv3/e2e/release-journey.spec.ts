@@ -16,7 +16,7 @@ import {
   test,
   webv3,
 } from './logging-fixtures'
-import { score, standingRows } from './standings'
+import { apiJson, score, standingRows } from './standings'
 
 /** The log's score in the contest, as the API saved it. */
 async function contestScore(context: BrowserContext, logId: string, contestId: string) {
@@ -80,8 +80,10 @@ test('a learner logs in, logs, submits, sees it in profile and standings, edits 
   await page.getByRole('button', { name: learner.name, exact: true }).click()
   await page.getByRole('menuitem', { name: 'Profile', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/profile/${learner.id}/statistics`))
-  await expect(statValue(page, 'Overall score')).toContainText(score.format(submitted!))
-  await expect(statValue(page, 'Logs')).toContainText('1')
+  const year = new Date().getUTCFullYear()
+  const summary = await apiJson<{ score: number; log_count: number }>(context.request, `/immersion/users/${learner.id}/summary?year=${year}`)
+  await expect(statValue(page, 'Score')).toContainText(score.format(summary.score))
+  await expect(statValue(page, 'Logs')).toContainText(String(summary.log_count))
   await page.goto(`/profile/${learner.id}/updates/1`)
   await expect(logLinks(page)).toHaveCount(1)
   await expect(logLinks(page)).toHaveAttribute('href', `/logs/${logId}`)

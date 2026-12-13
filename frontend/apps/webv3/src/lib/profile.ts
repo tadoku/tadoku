@@ -1,12 +1,12 @@
 import { queryOptions } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type {
-  ImmersionActivitySplit,
+  ImmersionProfileSummary,
   ImmersionLogs,
-  ImmersionProfileScores,
   ImmersionUserActivity,
   ImmersionUserProfile,
 } from 'api-client'
+import { logFiltersSchema } from './contest-filters'
 import type { Read } from './result'
 import { perViewer } from './session'
 import { z } from './zod'
@@ -24,14 +24,12 @@ export type ContestHistory = {
 export type ProfileStatistics =
   | {
     status: 'found'
-    /** The server's UTC date, so the year range and daily average don't depend on the browser's clock. */
+    /** The server's UTC date, so the year range and calendar don't depend on the browser's clock. */
     today: string
     profile: ImmersionUserProfile
     /** Parts that load independently, so each part reports its failure on its own. */
-    activity: Read<ImmersionUserActivity>
-    scores: Read<ImmersionProfileScores>
-    split: Read<ImmersionActivitySplit>
-    contests: Read<ContestHistory>
+    activity: Read<ImmersionUserActivity> | null
+    contests: Read<ContestHistory> | null
   }
   | { status: 'not-found' }
   | { status: 'unavailable' }
@@ -39,7 +37,7 @@ export type ProfileStatistics =
 /** A profile year's address as the server function accepts it; a route answers 404 for anything else. */
 export const profileStatisticsInput = z.object({
   userId: z.guid(),
-  year: z.number().int().min(1000).max(9999),
+  year: z.union([z.literal('all'), z.number().int().min(1000).max(9999)]),
   page: z.number().int().min(1),
 })
 
@@ -108,5 +106,18 @@ export const profileActivityQuery = (input: z.infer<typeof activityInput>) => qu
   staleTime: 30_000,
 })
 
-/** The days in a year's daily scores with any activity. */
-export const activeDays = (days: { score: number }[]) => days.filter(day => day.score > 0).length
+const summaryInput = profileStatisticsInput.omit({ page: true }).extend({ filters: logFiltersSchema })
+
+const getProfileSummary = createServerFn({ method: 'GET' })
+  .inputValidator(summaryInput)
+  .handler(async ({ data }) => {
+    const { readProfileSummary } = await import('./profile.server')
+    return readProfileSummary(data.userId, data.year, data.filters)
+  })
+
+export const profileSummaryQuery = (input: z.infer<typeof summaryInput>) => queryOptions({
+  queryKey: [...profileKeys.statistics(input.userId), input.year, 'summary', input.filters],
+  queryFn: (): Promise<Read<ImmersionProfileSummary>> => getProfileSummary({ data: input }),
+  staleTime: 30_000,
+  retry: false,
+})

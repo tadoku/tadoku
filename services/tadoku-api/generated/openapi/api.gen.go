@@ -1417,6 +1417,35 @@ type ImmersionProfileScores struct {
 	Scores       ImmersionScores `json:"scores"`
 }
 
+// ImmersionProfileSummary The totals, days and best day apply every filter. Each breakdown (languages, activities, tags) applies every filter except its own, so it lists the alternatives to the values selected in that filter.
+type ImmersionProfileSummary struct {
+	// ActiveDays Number of distinct dates with at least one matching log.
+	ActiveDays int `json:"active_days"`
+
+	// Activities Score per activity under every filter except activity, ordered by score descending, then ID.
+	Activities []ImmersionContestProfileSummaryActivity `json:"activities"`
+
+	// BestDay The date with the highest score, the earliest on a tie; null without logs.
+	BestDay nullable.Nullable[ImmersionContestProfileSummaryBestDay] `json:"best_day"`
+
+	// Days Daily totals for a single UTC year. Empty for all time.
+	Days []ImmersionUserActivityScore `json:"days"`
+
+	// Languages Score per language under every filter except language, ordered by score descending, then code.
+	Languages []ImmersionContestProfileSummaryLanguage `json:"languages"`
+	LogCount  int                                      `json:"log_count"`
+
+	// Months All-time scores by activity on the first of each UTC month. Empty for a single year.
+	Months []ImmersionContestProfileSummaryDay `json:"months"`
+	Score  float32                             `json:"score"`
+
+	// Tags The 200 highest-scoring tags under every filter except tag, ordered by score descending, then tag. A log counts toward each of its tags, so tag scores overlap and need not add up to the total.
+	Tags []ImmersionContestProfileSummaryTag `json:"tags"`
+
+	// Years All-time scores by activity on the first of each UTC year. Empty for a single year.
+	Years []ImmersionContestProfileSummaryDay `json:"years"`
+}
+
 // ImmersionScore defines model for ImmersionScore.
 type ImmersionScore struct {
 	// LanguageCode Example: zho
@@ -2000,6 +2029,21 @@ type ImmersionProfileYearlyContestRegistrationsByUserIDParams struct {
 	Page     *int `form:"page,omitempty" json:"page,omitempty"`
 }
 
+// ImmersionProfileFetchSummaryParams defines parameters for ImmersionProfileFetchSummary.
+type ImmersionProfileFetchSummaryParams struct {
+	// Year UTC calendar year. Omit for all time.
+	Year *int `form:"year,omitempty" json:"year,omitempty"`
+
+	// Language Only logs in one of these languages. Repeat the parameter for several values.
+	Language *ImmersionLogLanguageFilter `form:"language,omitempty" json:"language,omitempty"`
+
+	// Activity Only logs of one of these activity IDs. Repeat the parameter for several values.
+	Activity *ImmersionLogActivityFilter `form:"activity,omitempty" json:"activity,omitempty"`
+
+	// Tag Only logs with any of these tags. Repeat the parameter for several values; a comma is part of the tag, not a separator.
+	Tag *ImmersionLogTagFilter `form:"tag,omitempty" json:"tag,omitempty"`
+}
+
 // ImmersionProfileListLogsParams defines parameters for ImmersionProfileListLogs.
 type ImmersionProfileListLogsParams struct {
 	IncludeDeleted *bool `form:"include_deleted,omitempty" json:"include_deleted,omitempty"`
@@ -2553,6 +2597,9 @@ type ServerInterface interface {
 	// ImmersionProfileYearlyScoresByUserID Fetches the scores of a user for a given year
 	// (GET /immersion/users/{userId}/scores/{year})
 	ImmersionProfileYearlyScoresByUserID(w http.ResponseWriter, r *http.Request, userId openapi_types.UUID, year int)
+	// ImmersionProfileFetchSummary Summarizes a user's logs across all years or one UTC year
+	// (GET /immersion/users/{userId}/summary)
+	ImmersionProfileFetchSummary(w http.ResponseWriter, r *http.Request, userId openapi_types.UUID, params ImmersionProfileFetchSummaryParams)
 	// ImmersionProfileListLogs Lists the logs of a user
 	// (GET /immersion/users/{user_id}/logs)
 	ImmersionProfileListLogs(w http.ResponseWriter, r *http.Request, userId openapi_types.UUID, params ImmersionProfileListLogsParams)
@@ -5331,6 +5378,87 @@ func (siw *ServerInterfaceWrapper) ImmersionProfileYearlyScoresByUserID(w http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ImmersionProfileFetchSummary operation middleware
+func (siw *ServerInterfaceWrapper) ImmersionProfileFetchSummary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ImmersionProfileFetchSummaryParams
+
+	// ------------- Optional query parameter "year" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "year", r.URL.Query(), &params.Year, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "year"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "language" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "language", r.URL.Query(), &params.Language, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "language"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "language", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "activity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "activity", r.URL.Query(), &params.Activity, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "activity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "activity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "tag" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tag", r.URL.Query(), &params.Tag, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tag"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tag", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImmersionProfileFetchSummary(w, r, userId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ImmersionProfileListLogs operation middleware
 func (siw *ServerInterfaceWrapper) ImmersionProfileListLogs(w http.ResponseWriter, r *http.Request) {
 
@@ -5962,6 +6090,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/users/{user_id}/logs", wrapper.ImmersionProfileListLogs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/users/{userId}/contest-registrations/{year}", wrapper.ImmersionProfileYearlyContestRegistrationsByUserID)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/users/{userId}/activity-split/{year}", wrapper.ImmersionProfileYearlyActivitySplitByUserID)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/users/{userId}/summary", wrapper.ImmersionProfileFetchSummary)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/leaderboard/yearly/{year}", wrapper.ImmersionFetchLeaderboardForYear)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/leaderboard/global", wrapper.ImmersionFetchLeaderboardGlobal)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/contests/{id}/leaderboard/{user_id}", wrapper.ImmersionContestFetchLeaderboardEntry)
@@ -10185,6 +10314,45 @@ func (response ImmersionProfileYearlyScoresByUserID500Response) VisitImmersionPr
 	return nil
 }
 
+type ImmersionProfileFetchSummaryRequestObject struct {
+	UserId openapi_types.UUID `json:"userId"`
+	Params ImmersionProfileFetchSummaryParams
+}
+
+type ImmersionProfileFetchSummaryResponseObject interface {
+	VisitImmersionProfileFetchSummaryResponse(w http.ResponseWriter) error
+}
+
+type ImmersionProfileFetchSummary200JSONResponse ImmersionProfileSummary
+
+func (response ImmersionProfileFetchSummary200JSONResponse) VisitImmersionProfileFetchSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImmersionProfileFetchSummary400Response struct {
+}
+
+func (response ImmersionProfileFetchSummary400Response) VisitImmersionProfileFetchSummaryResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ImmersionProfileFetchSummary500Response struct {
+}
+
+func (response ImmersionProfileFetchSummary500Response) VisitImmersionProfileFetchSummaryResponse(w http.ResponseWriter) error {
+	w.WriteHeader(500)
+	return nil
+}
+
 type ImmersionProfileListLogsRequestObject struct {
 	UserId openapi_types.UUID `json:"user_id"`
 	Params ImmersionProfileListLogsParams
@@ -10977,6 +11145,9 @@ type StrictServerInterface interface {
 	// ImmersionProfileYearlyScoresByUserID Fetches the scores of a user for a given year
 	// (GET /immersion/users/{userId}/scores/{year})
 	ImmersionProfileYearlyScoresByUserID(ctx context.Context, request ImmersionProfileYearlyScoresByUserIDRequestObject) (ImmersionProfileYearlyScoresByUserIDResponseObject, error)
+	// ImmersionProfileFetchSummary Summarizes a user's logs across all years or one UTC year
+	// (GET /immersion/users/{userId}/summary)
+	ImmersionProfileFetchSummary(ctx context.Context, request ImmersionProfileFetchSummaryRequestObject) (ImmersionProfileFetchSummaryResponseObject, error)
 	// ImmersionProfileListLogs Lists the logs of a user
 	// (GET /immersion/users/{user_id}/logs)
 	ImmersionProfileListLogs(ctx context.Context, request ImmersionProfileListLogsRequestObject) (ImmersionProfileListLogsResponseObject, error)
@@ -13373,6 +13544,33 @@ func (sh *strictHandler) ImmersionProfileYearlyScoresByUserID(w http.ResponseWri
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ImmersionProfileYearlyScoresByUserIDResponseObject); ok {
 		if err := validResponse.VisitImmersionProfileYearlyScoresByUserIDResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImmersionProfileFetchSummary operation middleware
+func (sh *strictHandler) ImmersionProfileFetchSummary(w http.ResponseWriter, r *http.Request, userId openapi_types.UUID, params ImmersionProfileFetchSummaryParams) {
+	var request ImmersionProfileFetchSummaryRequestObject
+
+	request.UserId = userId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ImmersionProfileFetchSummary(ctx, request.(ImmersionProfileFetchSummaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImmersionProfileFetchSummary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImmersionProfileFetchSummaryResponseObject); ok {
+		if err := validResponse.VisitImmersionProfileFetchSummaryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

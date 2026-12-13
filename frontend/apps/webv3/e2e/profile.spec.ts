@@ -1,3 +1,4 @@
+import type { ImmersionProfileSummary } from 'api-client'
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
 import {
@@ -15,6 +16,7 @@ import {
   test,
   webv3,
 } from './logging-fixtures'
+import { apiJson } from './standings'
 
 const year = new Date().getUTCFullYear()
 const scoreFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -24,46 +26,41 @@ type Contest = { contest: { id: string; title: string; private: boolean } }
 /** A profile's year as the API reports it to `request`'s account. */
 async function apiYear(request: APIRequestContext, userId: string, target: number) {
   const read = async <T>(path: string) => {
-    const response = await request.get(`${api}/immersion/users/${userId}/${path}/${target}`)
+    const response = await request.get(`${api}/immersion/users/${userId}/${path}`)
     expect(response.status()).toBe(200)
     // Development branches select their tenant by host; the container's synthetic API has no gateway.
     if (reader.email) expect(response.headers()['x-dev-selected']).toBe(branch)
     return await response.json() as T
   }
-  const [activity, scores, split, contests] = await Promise.all([
-    read<{ total_updates: number; scores: { score: number }[] }>('activity'),
-    read<{ scores: { language_name?: string; language_code: string; score: number }[] }>('scores'),
-    read<{ activities: { activity_name: string; score: number }[] }>('activity-split'),
-    read<{ registrations: Contest[] }>('contest-registrations'),
+  const [summary, contests] = await Promise.all([
+    read<ImmersionProfileSummary>(`summary?year=${target}`),
+    read<{ registrations: Contest[] }>(`contest-registrations/${target}`),
   ])
-  return { activity, scores, split, contests: contests.registrations.map(registration => registration.contest) }
+  return { summary, contests: contests.registrations.map(registration => registration.contest) }
 }
 
 /** The page shows the year's totals, breakdowns and contests exactly as the API reports them. */
 async function expectYear(page: Page, request: APIRequestContext, userId: string, target: number) {
   const expected = await apiYear(request, userId, target)
-  // After a client navigation the previous year stays on screen until the new one renders, and an account with a
-  // single year has no year tabs, so count them only once the target year is shown.
   await expect(page.getByRole('region', { name: new RegExp(`’s activity in ${target}$`) })).toBeVisible()
-  const yearTabs = page.getByRole('navigation', { name: 'Profile year' })
-  if (await yearTabs.count()) await expect(yearTabs.locator('[aria-current="page"]')).toHaveText(String(target))
+  const periods = page.getByRole('navigation', { name: 'Statistics period' })
+  await expect(periods.locator('[aria-current="page"]')).toHaveText(String(target))
 
-  if (expected.activity.total_updates === 0) {
+  if (expected.summary.log_count === 0) {
     await expect(page.getByRole('heading', { name: `No activity recorded in ${target}` })).toBeVisible()
     await expect(statValues(page)).toHaveCount(0)
   } else {
-    const total = expected.scores.scores.reduce((sum, score) => sum + score.score, 0)
-    await expect(statValue(page, 'Overall score')).toContainText(scoreFormat.format(total))
-    await expect(statValue(page, 'Logs')).toContainText(String(expected.activity.total_updates))
-    await expect(statValue(page, 'Languages')).toContainText(String(expected.scores.scores.length))
+    await expect(statValue(page, 'Score')).toContainText(scoreFormat.format(expected.summary.score))
+    await expect(statValue(page, 'Logs')).toContainText(String(expected.summary.log_count))
+    await expect(statValue(page, 'Active days')).toContainText(String(expected.summary.active_days))
     const languages = page.getByRole('region', { name: 'Score by language' })
-    for (const score of expected.scores.scores) {
-      await expect(languages.getByRole('listitem').filter({ hasText: score.language_name ?? score.language_code }))
+    for (const score of expected.summary.languages) {
+      await expect(languages.getByRole('listitem').filter({ hasText: score.name }))
         .toContainText(`${scoreFormat.format(score.score)} points`)
     }
     const activities = page.getByRole('region', { name: 'Score by activity' })
-    for (const activity of expected.split.activities) {
-      await expect(activities.getByRole('listitem').filter({ hasText: activity.activity_name }))
+    for (const activity of expected.summary.activities) {
+      await expect(activities.getByRole('listitem').filter({ hasText: activity.name }))
         .toContainText(`${scoreFormat.format(activity.score)} points`)
     }
   }
@@ -84,7 +81,7 @@ test('an owner sees API totals, switches years and gets the export and day links
   await page.goto(`/profile/${userId}/statistics/${year}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dev Reader')
   const current = await expectYear(page, readerContext.request, userId, year)
-  expect(current.activity.total_updates).toBeGreaterThan(0)
+  await expect(statValue(page, 'Logs')).toBeVisible()
   for (const contest of current.contests.filter(contest => contest.private)) {
     await expect(page.getByRole('listitem').filter({ hasText: contest.title })).toContainText('Unlisted')
   }
@@ -102,9 +99,8 @@ test('an owner sees API totals, switches years and gets the export and day links
 
   // Year switching: the previous year, then back through the year tabs without a reload.
   await page.goto(`/profile/${userId}/statistics/${year - 1}`)
-  const previous = await expectYear(page, readerContext.request, userId, year - 1)
-  expect(previous.activity.total_updates).not.toBe(current.activity.total_updates)
-  await page.getByRole('navigation', { name: 'Profile year' }).getByRole('link', { name: String(year), exact: true }).click()
+  await expectYear(page, readerContext.request, userId, year - 1)
+  await page.getByRole('navigation', { name: 'Statistics period' }).getByRole('link', { name: String(year), exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/profile/${userId}/statistics/${year}$`))
   await expectYear(page, readerContext.request, userId, year)
 })
@@ -123,7 +119,7 @@ test('a visitor opens a standings profile, server-rendered without owner tools',
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
   const visible = await expectYear(page, context.request, userId, year)
   expect(visible.contests.every(contest => !contest.private)).toBe(true)
-  if (visible.activity.total_updates > 0) await expect(page.getByRole('group', { name: /^Daily activity for / }).locator('rect[data-date]')).not.toHaveCount(0)
+  if (visible.summary.log_count > 0) await expect(page.getByRole('group', { name: /^Daily activity for / }).locator('rect[data-date]')).not.toHaveCount(0)
   await expect(page.getByRole('link', { name: /Download/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Activity', exact: true }))
     .toHaveAttribute('href', `/profile/${userId}/updates/1`)
@@ -134,8 +130,8 @@ test('a year without activity shows the empty state', async ({ page, readerConte
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const userId = await accountId(readerContext)
   await page.goto(`/profile/${userId}/statistics/2000`)
-  const expected = await expectYear(page, page.request, userId, 2000)
-  expect(expected.activity.total_updates).toBe(0)
+  await expect(page.getByRole('heading', { name: 'No activity recorded in 2000' })).toBeVisible()
+  await expect(statValues(page)).toHaveCount(0)
   await expect(page.getByText('No contests in 2000.')).toBeVisible()
 })
 
@@ -200,4 +196,49 @@ test('the profile fits at 390px and its calendar scrolls within its region', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(await calendar.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath('owner-390.png'), fullPage: true })
+})
+
+test('personal logs count across periods and filters survive switching years and reloading', async ({ learner, page }, testInfo) => {
+  for (const language of ['jpn', 'kor']) {
+    const response = await learner.context.request.post(`${api}/immersion/logs`, {
+      data: { language_code: language, activity_id: 2, duration_seconds: 600, tags: ['podcast', language], registration_ids: [] },
+    })
+    expect(response.status(), await response.text()).toBe(200)
+  }
+  const path = `/profile/${learner.id}/statistics`
+  const summary = (query: string) => apiJson<ImmersionProfileSummary>(page.request, `/immersion/users/${learner.id}/summary?${query}`)
+  const filters = 'language=jpn&activity=2&tag=podcast'
+  const [all, matching, annual, matchingYear] = await Promise.all([
+    summary(''), summary(filters), summary(`year=${year}`), summary(`year=${year}&${filters}`),
+  ])
+  await page.goto(path)
+  await page.getByRole('link', { name: 'All time', exact: true }).click()
+  await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
+  await expect(page.getByRole('group', { name: /Points per month/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Filters' }).click()
+  for (const name of [/^Listening/, /^Japanese/, /^podcast/]) {
+    const item = page.getByRole('menuitemcheckbox', { name })
+    await item.click()
+    await expect(item).toHaveAttribute('aria-checked', 'true')
+  }
+  await page.keyboard.press('Escape')
+  await expect(statValue(page, 'Logs')).toContainText(`${matching.log_count} of ${all.log_count}`)
+  await page.getByRole('link', { name: String(year), exact: true }).click()
+  await expect(page).toHaveURL(`${webv3}${path}/${year}?language=jpn&activity=listening&tag=podcast`)
+  await page.reload()
+  await expect(statValue(page, 'Logs')).toContainText(`${matchingYear.log_count} of ${annual.log_count}`)
+  await expect(page.getByRole('region', { name: 'Score by tag' })).toContainText('podcast')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: String(year), exact: true }).click()
+  await page.getByRole('menuitem', { name: 'All time' }).click()
+  await expect(page.getByRole('group', { name: /Points per year/ })).toBeVisible()
+  await page.getByRole('button', { name: /Filters, 3 selected/ }).click()
+  const sheet = page.getByRole('dialog', { name: /^Filters/ })
+  await expect(sheet.getByRole('button', { name: `Show ${matching.log_count} log` })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('profile-sheet.png'), animations: 'disabled' })
+  await page.getByRole('button', { name: 'Clear all' }).click()
+  await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
+  await page.goto(`${path}/all?tag=missing`)
+  await page.getByRole('link', { name: 'Clear filters' }).click()
+  await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
 })

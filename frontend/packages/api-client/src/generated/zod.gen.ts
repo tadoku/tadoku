@@ -290,6 +290,22 @@ export const zImmersionContestProfileSummaryTag = z.object({
 /**
  * The totals, days and best day apply every filter. Each breakdown (languages, activities, tags) applies every filter except its own, so it lists the alternatives to the values selected in that filter.
  */
+export const zImmersionProfileSummary = z.object({
+    score: z.number(),
+    log_count: z.int(),
+    active_days: z.int(),
+    best_day: zImmersionContestProfileSummaryBestDay.nullable(),
+    days: z.array(zImmersionUserActivityScore),
+    months: z.array(zImmersionContestProfileSummaryDay),
+    years: z.array(zImmersionContestProfileSummaryDay),
+    languages: z.array(zImmersionContestProfileSummaryLanguage).max(100),
+    activities: z.array(zImmersionContestProfileSummaryActivity).max(100),
+    tags: z.array(zImmersionContestProfileSummaryTag).max(200)
+});
+
+/**
+ * The totals, days and best day apply every filter. Each breakdown (languages, activities, tags) applies every filter except its own, so it lists the alternatives to the values selected in that filter.
+ */
 export const zImmersionContestProfileSummary = z.object({
     score: z.number(),
     log_count: z.int(),
@@ -1364,6 +1380,22 @@ export const zImmersionProfileYearlyActivitySplitByUserIdPath = z.object({
  * successful operation
  */
 export const zImmersionProfileYearlyActivitySplitByUserIdResponse = zImmersionActivitySplit;
+
+export const zImmersionProfileFetchSummaryPath = z.object({
+    userId: z.string().guid()
+});
+
+export const zImmersionProfileFetchSummaryQuery = z.object({
+    year: z.int().gte(1).lte(9999).optional(),
+    language: z.array(z.string().regex(/^[\s\S]{1,10}$/u)).max(10).optional(),
+    activity: z.array(z.int().gte(1).lte(32767)).max(10).optional(),
+    tag: z.array(z.string().regex(/^[\s\S]{1,50}$/u)).max(20).optional()
+});
+
+/**
+ * successful operation
+ */
+export const zImmersionProfileFetchSummaryResponse = zImmersionProfileSummary;
 
 export const zImmersionFetchLeaderboardForYearPath = z.object({
     year: z.int()

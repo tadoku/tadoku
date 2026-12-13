@@ -6,7 +6,7 @@ import {
   type ImmersionLogs,
 } from 'api-client'
 import type { ContestProfile, ContestSummary, Detach } from './contest-activity'
-import type { LogFilters } from './contest-filters'
+import { filterQuery, type LogFilters } from './contest-filters'
 import { utcToday } from './format'
 import type { LogFailure } from './logs'
 import type { Read, Result } from './result'
@@ -15,10 +15,6 @@ import { activityPageSize } from './profile'
 import { sessionRequest } from './session.server'
 
 const failed = { data: undefined, response: undefined }
-
-/** The filters the API reads, leaving out empty ones. */
-const filterQuery = (filters?: LogFilters) =>
-  Object.fromEntries(Object.entries(filters ?? {}).filter(([, values]) => values.length)) as Partial<LogFilters>
 
 /** Contest logs are public, so they are read anonymously. */
 export async function readContestLogs({ contestId, userId, page, filters }: {

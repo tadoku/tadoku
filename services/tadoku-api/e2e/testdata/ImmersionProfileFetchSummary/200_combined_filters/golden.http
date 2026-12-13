@@ -1,0 +1,6 @@
+>>> GET /immersion/users/11111111-1111-4111-8111-111111111111/summary?activity=1&tag=alpha&tag=beta
+HTTP/1.1 200 OK
+Content-Length: 462
+Content-Type: application/json; charset=UTF-8
+
+{"active_days":1,"activities":[{"id":1,"name":"Reading","score":20},{"id":2,"name":"Listening","score":7.5}],"best_day":{"date":"2026-01-01","score":20},"days":[],"languages":[{"code":"jpn","name":"Japanese","score":20}],"log_count":1,"months":[{"activity_id":1,"date":"2026-01-01","score":20}],"score":20,"tags":[{"log_count":1,"score":20,"tag":"alpha"},{"log_count":1,"score":20,"tag":"comma, tag"}],"years":[{"activity_id":1,"date":"2026-01-01","score":20}]}

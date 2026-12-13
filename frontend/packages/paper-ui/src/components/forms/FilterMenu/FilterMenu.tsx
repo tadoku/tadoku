@@ -1,10 +1,11 @@
 import { Menu } from "@base-ui/react/menu";
 import { forwardRef, useId, useImperativeHandle, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { FunnelIcon } from "@heroicons/react/24/outline";
 import { CheckIcon, ChevronDownIcon, iconClassName } from "../../../icons";
 import { motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 import { Button, buttonClassName } from "../../actions/Button";
-import { Drawer } from "../../overlays/Drawer";
+import { DrawerPanel } from "../../overlays/Drawer/Drawer";
 
 const filterMenu = tv({
   slots: {
@@ -78,6 +79,8 @@ export interface FilterMenuProps {
   readonly resultLabel: string;
   /** Values listed before "Show all"; defaults to 6 in the menu and 8 in the phone sheet. */
   readonly visibleCount?: number;
+  /** Show the count alongside separate applied filters, or supply labels for a self-contained menu. */
+  readonly selection?: "count" | readonly string[];
   readonly label?: string;
 }
 
@@ -131,9 +134,10 @@ function TriggerContent({ label, count }: { readonly label: string; readonly cou
  * below it. It reports selections; the screen filters, keeps the selection in the address and resets pagination.
  */
 export const FilterMenu = forwardRef<FilterMenuHandle, FilterMenuProps>(function FilterMenu(
-  { sections, onChange, onClear, resultLabel, visibleCount, label = "Filters" },
+  { sections, onChange, onClear, resultLabel, visibleCount, selection = "count", label = "Filters" },
   ref,
 ) {
+  const selectionLabels = selection === "count" ? undefined : selection;
   const root = useRef<HTMLSpanElement>(null);
   useImperativeHandle(ref, () => ({
     focus: () => {
@@ -149,26 +153,38 @@ export const FilterMenu = forwardRef<FilterMenuHandle, FilterMenuProps>(function
         slots.trigger(),
         `paper-filter-menu__trigger--${presentation}`,
         presentation === "menu" ? "max-tablet:hidden" : "tablet:hidden",
-        count ? slots.selected() : undefined,
+        selectionLabels ? "min-w-0 max-w-full px-1.5 whitespace-nowrap" : undefined,
+        count ? (selectionLabels ? "text-link" : slots.selected()) : undefined,
       ),
     });
+  const trigger = selectionLabels ? (
+    <>
+      <FunnelIcon className={iconClassName("compact")} aria-hidden="true" />
+      <span className="sr-only">{count ? `${label}, ${count} selected: ${selectionLabels.join(", ")}` : label}</span>
+      <span aria-hidden="true" className="truncate">{count ? selectionLabels.slice(0, 2).join(", ") : label}</span>
+      {count > 2 ? <span aria-hidden="true" className="flex-none tabular-nums">+{count - 2}</span> : null}
+      <ChevronDownIcon className={iconClassName("compact")} aria-hidden="true" />
+    </>
+  ) : <TriggerContent label={label} count={count} />;
   const shared = { sections: listed(sections), onChange, onClear, resultLabel, count };
 
   return (
-    <span ref={root} className={slots.root()}>
+    <span ref={root} className={slots.root({ className: selectionLabels ? "min-w-0 tablet:max-w-filter-trigger" : undefined })}>
       <DesktopMenu
         {...shared}
+        resultLabel={selectionLabels && count ? `${count} selected · ${resultLabel}` : resultLabel}
         visibleCount={visibleCount ?? 6}
-        trigger={<TriggerContent label={label} count={count} />}
+        trigger={trigger}
         triggerClassName={triggerClassName("menu")}
       />
       <PhoneSheet
         {...shared}
         visibleCount={visibleCount ?? 8}
+        bottom={Boolean(selectionLabels)}
         title={label}
         trigger={
           <button type="button" className={triggerClassName("sheet")}>
-            <TriggerContent label={label} count={count} />
+            {trigger}
           </button>
         }
       />
@@ -282,19 +298,21 @@ function PhoneSheet({
   count,
   visibleCount,
   title,
+  bottom,
   trigger,
-}: PresentationProps & { readonly title: string; readonly trigger: ReactElement }) {
+}: PresentationProps & { readonly title: string; readonly bottom: boolean; readonly trigger: ReactElement }) {
   const [open, setOpen] = useState(false);
   const { isExpanded, expand } = useExpanded();
   const id = useId();
 
   return (
-    <Drawer
-      size="full"
+    <DrawerPanel
+      placement={bottom ? "bottom" : "end"}
+      size={bottom ? "default" : "full"}
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}
-      title={title}
+      title={bottom && count ? <>{title} <small className="text-sm text-muted">{count} selected</small></> : title}
       closeLabel={`Close ${title.toLocaleLowerCase()}`}
       footer={
         <div className={slots.sheetFooter()}>
@@ -351,6 +369,6 @@ function PhoneSheet({
           </div>
         );
       })}
-    </Drawer>
+    </DrawerPanel>
   );
 }

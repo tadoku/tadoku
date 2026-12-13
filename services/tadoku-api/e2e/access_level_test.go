@@ -49,6 +49,7 @@ var operationAccess = map[string]accessLevel{
 	"ImmersionFetchLeaderboardGlobal":       accessPublic,
 
 	"ImmersionProfileFindByUserID":                accessPublic,
+	"ImmersionProfileFetchSummary":                accessPublic,
 	"ImmersionProfileAvatarByUserID":              accessPublic,
 	"ImmersionProfileAvatarRefresh":               accessAuthenticated,
 	"ImmersionProfileYearlyActivityByUserID":      accessPublic,

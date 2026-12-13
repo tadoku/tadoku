@@ -2,9 +2,8 @@ import {
   immersionProfileFindByUserId,
   immersionProfileListLogs,
   immersionProfileYearlyActivityByUserId,
-  immersionProfileYearlyActivitySplitByUserId,
+  immersionProfileFetchSummary,
   immersionProfileYearlyContestRegistrationsByUserId,
-  immersionProfileYearlyScoresByUserId,
   type ImmersionLogs,
 } from 'api-client'
 import {
@@ -15,6 +14,7 @@ import {
   type ProfileActivity,
   type ProfileStatistics,
 } from './profile'
+import { filterQuery, type LogFilters } from './contest-filters'
 import type { Read } from './result'
 import { readAsVisitor, sessionRequest } from './session.server'
 
@@ -53,14 +53,21 @@ export async function readContestHistory(userId: string, year: number, page: num
   return { ok: true, data: { contests, total: data.total_size } }
 }
 
-export async function readProfileStatistics(userId: string, year: number, page: number): Promise<ProfileStatistics> {
-  const path = { userId, year }
-  const [profile, activity, scores, split, contests] = await Promise.all([
+export function readProfileSummary(userId: string, year: number | 'all', filters: LogFilters) {
+  return section(immersionProfileFetchSummary({
+    ...sessionRequest('immersionProfileFetchSummary'),
+    path: { userId },
+    query: { ...filterQuery(filters), ...(year === 'all' ? {} : { year }) },
+  }))
+}
+
+export async function readProfileStatistics(userId: string, year: number | 'all', page: number): Promise<ProfileStatistics> {
+  const [profile, activity, contests] = await Promise.all([
     immersionProfileFindByUserId({ ...sessionRequest('immersionProfileFindByUserId'), path: { userId } }),
-    section(immersionProfileYearlyActivityByUserId({ ...sessionRequest('immersionProfileYearlyActivityByUserId'), path })),
-    section(immersionProfileYearlyScoresByUserId({ ...sessionRequest('immersionProfileYearlyScoresByUserId'), path })),
-    section(immersionProfileYearlyActivitySplitByUserId({ ...sessionRequest('immersionProfileYearlyActivitySplitByUserId'), path })),
-    readContestHistory(userId, year, page),
+    year === 'all' ? null : section(immersionProfileYearlyActivityByUserId({
+      ...sessionRequest('immersionProfileYearlyActivityByUserId'), path: { userId, year },
+    })),
+    year === 'all' ? null : readContestHistory(userId, year, page),
   ])
 
   if (profile?.response?.status === 404) return { status: 'not-found' }
@@ -70,8 +77,6 @@ export async function readProfileStatistics(userId: string, year: number, page: 
     today: new Date().toISOString().slice(0, 10),
     profile: profile.data,
     activity,
-    scores,
-    split,
     contests,
   }
 }

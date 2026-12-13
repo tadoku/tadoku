@@ -3,7 +3,7 @@
 ## Find it
 
 After login, **Log activity** opens `/logs/new`. The user menu's Profile opens
-Statistics and Updates; a leaderboard participant is another route to a profile.
+Overview and Activity; a leaderboard participant is another route to a profile.
 The export menu shows only on your own profile.
 
 ## Verify
@@ -16,8 +16,8 @@ leaderboard values; don't edit seed logs or another run's records.
    the applicable amount/unit or time fields, tags and contest selection. Check
    invalid or missing input before a successful submission.
 2. Follow the result to the log details, confirm every field and reload. Check
-   the same log in Profile → Updates, including its tag chips, and the
-   applicable Statistics year, and compare a fresh API read. Inspect real API
+   the same log in Profile → Activity, including its tag chips, and the
+   applicable Overview year, and compare a fresh API read. Inspect real API
    errors, not only toasts.
 3. If editing is affected, edit that log and verify the detail and profile again.
    For contest submission, check the chosen contest's updates and ranking after
@@ -36,6 +36,17 @@ The Webv3 specs `frontend/apps/webv3/e2e/logging.spec.ts`,
 cover these journeys; run them with the logging fixture environment and Lab CA
 trust. Their delay and abort cases intercept only the browser transport; name
 that boundary in evidence.
+
+## Profile Overview
+
+Open All time beside the years, or use `/profile/<id>/statistics/all`. Compare
+the score, logs, active days and best day with `/immersion/users/<id>/summary`
+without a year and with `?year=<year>`. Include a personal log outside contests.
+Select activity, language and tag, change periods and reload. Check the URL,
+filtered calendar, monthly bars on desktop, annual bars and filter sheet on
+mobile. Check a missing tag and clear filters. Each breakdown ignores its own
+filter and a log counts toward every one of its tags. Contest history stays
+on individual years and keeps the viewer’s usual visibility.
 
 ## Traps
 

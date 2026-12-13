@@ -83,6 +83,19 @@ function answer(request, response) {
   const path = url.pathname
   let data
   if (path.endsWith('/latest-official') || path === `/immersion/contests/${contest.id}`) data = currentContest()
+  else if (path === `/immersion/users/${learner.id}/summary`) {
+    const year = url.searchParams.get('year')
+    const date = `${year ?? 2026}-01-02`
+    const score = 12.5
+    data = {
+      score, log_count: 3, active_days: 1, best_day: { date, score },
+      days: year ? [{ date, score }] : [],
+      months: year ? [] : [{ date: '2026-01-01', score, activity_id: 1 }],
+      years: year ? [] : [{ date: '2026-01-01', score, activity_id: 1 }],
+      activities: [{ id: 1, name: 'Reading', score }],
+      languages: [{ code: 'jpn', name: 'Japanese', score }], tags: [],
+    }
+  }
   else if (path.endsWith('/summary')) data = { participant_count: 1, language_count: 1, total_score: 13319.6455 }
   // Imported accounts keep their source IDs without a UUID version check, so standings can hold a version-0 user ID.
   else if (path.endsWith('/leaderboard') || /^\/immersion\/leaderboard\/(global|yearly\/\d+)$/.test(path)) data = {

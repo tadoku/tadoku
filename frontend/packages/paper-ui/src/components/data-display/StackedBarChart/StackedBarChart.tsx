@@ -47,7 +47,9 @@ export interface StackedBarChartDay {
 }
 
 export interface StackedBarChartProps {
-  /** First ISO date of the range. Every day from `start` to `end` gets a slot. */
+  /** One bar per interval. Supply values on the interval's first date. */
+  readonly interval?: "day" | "month" | "year";
+  /** First ISO date of the range. */
   readonly start: string;
   /** Last ISO date of the range, inclusive. */
   readonly end: string;
@@ -64,6 +66,7 @@ export interface StackedBarChartProps {
 
 interface Slot {
   readonly date: DateTime;
+  readonly label: string;
   readonly values: Readonly<Record<string, number>>;
   readonly total: number;
   readonly running: number;
@@ -94,15 +97,13 @@ function roundMaximum(value: number) {
   return STEPS.map((step) => step * magnitude).find((candidate) => candidate >= value) ?? 10 * magnitude;
 }
 
-const dayDate = (slot: Slot) => slot.date.toFormat("d LLL yyyy", { locale: "en-GB" });
-
 /** The day's accessible name, which its tooltip shows laid out. */
 function dayLabel(slot: Slot, series: readonly StackedBarChartSeries[], runningTotal: boolean) {
   const parts = series
     .filter((item) => (slot.values[item.id] ?? 0) > 0)
     .map((item) => `${item.label} ${number.format(slot.values[item.id])}`);
   return [
-    `${dayDate(slot)}: ${number.format(slot.total)} points`,
+    `${slot.label}: ${number.format(slot.total)} points`,
     runningTotal ? `, ${number.format(slot.running)} in total` : "",
     parts.length ? ` (${parts.join(", ")})` : "",
   ].join("");
@@ -116,7 +117,7 @@ function DayTooltip({ slot, series, runningTotal }: {
   const parts = series.filter((item) => (slot.values[item.id] ?? 0) > 0);
   return (
     <>
-      <p className={slots.tipDate()}>{dayDate(slot)}</p>
+      <p className={slots.tipDate()}>{slot.label}</p>
       <p className={slots.tipSummary()}>
         {number.format(slot.total)} points{runningTotal ? ` · ${number.format(slot.running)} in total` : null}
       </p>
@@ -147,22 +148,25 @@ export function StackedBarChart({
   days,
   series,
   runningTotal = false,
+  interval = "day",
   label,
   description,
 }: StackedBarChartProps) {
   const descriptionId = useId();
-  const first = DateTime.fromISO(start, { zone: "utc" });
-  const count = Math.max(0, Math.round(DateTime.fromISO(end, { zone: "utc" }).diff(first, "days").days) + 1);
+  const first = DateTime.fromISO(start, { zone: "utc" }).startOf(interval);
+  const last = DateTime.fromISO(end, { zone: "utc" }).startOf(interval);
+  const count = Math.max(0, Math.round(last.diff(first, interval).get(interval)) + 1);
+  const dateFormat = { day: "d LLL yyyy", month: "LLL yyyy", year: "yyyy" }[interval];
   const byDate = new Map(days.map((day) => [day.date, day.values]));
 
   let running = 0;
   const slotsByDay: Slot[] = Array.from({ length: count }, (_, index) => {
-    const date = first.plus({ days: index });
+    const date = first.plus({ [interval]: index });
     const values = byDate.get(date.toISODate() ?? "") ?? {};
     const total = series.reduce((sum, item) => sum + (values[item.id] ?? 0), 0);
     // oxlint-disable-next-line hooks-compat/immutability -- Array.from invokes this callback synchronously; running is local to this render.
     running += total;
-    return { date, values, total, running };
+    return { date, label: date.toFormat(dateFormat, { locale: "en-GB" }), values, total, running };
   });
   // The tooltip points at the top of the day's bar; a day without points has only its full-height slot.
   const tooltip = useChartTooltip<Slot>((day) => day.querySelector("rect:last-of-type") ?? day);
@@ -181,6 +185,7 @@ export function StackedBarChart({
         <Drawing
           key={geometry.name}
           geometry={geometry}
+          interval={interval}
           days={slotsByDay}
           series={series}
           scale={scale}
@@ -215,6 +220,7 @@ export function StackedBarChart({
 
 function Drawing({
   geometry,
+  interval,
   days,
   series,
   scale,
@@ -225,6 +231,7 @@ function Drawing({
   targetProps,
 }: {
   readonly geometry: Geometry;
+  readonly interval: StackedBarChartProps["interval"];
   readonly days: readonly Slot[];
   readonly series: readonly StackedBarChartSeries[];
   readonly scale: { readonly points: number; readonly total: number };
@@ -242,6 +249,9 @@ function Drawing({
   const barWidth = Math.min(Math.max(slotWidth * 0.76, 0.8), MAX_BAR_WIDTH);
   const y = (value: number, max: number) => height - (height * value) / max;
   const short = days.length <= 45;
+  const yearlyTicks = interval === "year" || (interval === "month" && days.length > 12);
+  const tickFormat = yearlyTicks ? "yyyy" : interval === "month" || !short ? "LLL" : "d LLL";
+  const tickStep = interval === "year" ? Math.ceil(days.length / 6) : 12 * Math.ceil(days.length / (12 * 12));
   const path = days
     .map((day, index) => `${index ? "L" : "M"}${((index + 0.5) * slotWidth).toFixed(2)},${y(day.running, scale.total).toFixed(2)}`)
     .join("");
@@ -320,6 +330,16 @@ function Drawing({
               </g>
             );
           })}
+          {interval === "year" && slotWidth >= 36 ? days.map((day, index) => (
+            <text
+              key={day.label}
+              x={(index + 0.5) * slotWidth}
+              y={y(day.total, scale.points) - 4}
+              textAnchor="middle"
+              aria-hidden="true"
+              className="pointer-events-none fill-ink text-2xs tabular-nums"
+            >{thousands(day.total)}</text>
+          )) : null}
           {runningTotal ? <path className={slots.total()} d={path} vectorEffect="non-scaling-stroke" /> : null}
         </svg>
         <div className={slots.gutter({ className: runningTotal ? undefined : "w-2" })}>
@@ -338,17 +358,16 @@ function Drawing({
       </div>
       <div className={slots.dates({ className: runningTotal ? "me-10" : "me-2" })}>
         {days.map((day, index) => {
-          const tick = short
-            ? index % dayStep === 0
-            : day.date.day === 1 && (day.date.month - 1) % monthStep === 0;
+          const tick = yearlyTicks ? index % tickStep === 0
+            : interval === "month" || (short ? index % dayStep === 0 : day.date.day === 1 && (day.date.month - 1) % monthStep === 0);
           if (!tick) return null;
           return (
             <span
               key={index}
               className={slots.axis({ className: "paper-stacked-bar-chart__axis--date top-1" })}
-              style={{ left: percent(index * slotWidth, width) }}
+              style={{ left: percent((index + (interval !== "day" ? 0.5 : 0)) * slotWidth, width), transform: interval !== "day" ? "translateX(-50%)" : undefined }}
             >
-              {day.date.toFormat(short ? "d LLL" : "LLL", { locale: "en-GB" })}
+              {day.date.toFormat(tickFormat, { locale: "en-GB" })}
             </span>
           );
         })}

@@ -2452,6 +2452,48 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /users/{userId}/activity-split/{year}
       x-legacy-operation-id: profileYearlyActivitySplitByUserID
+  "/immersion/users/{userId}/summary":
+    get:
+      summary: Summarizes a user's logs across all years or one UTC year
+      description: >-
+        Counts each undeleted log once at its platform score, including logs outside
+        contests. Filters combine with "and" across dimensions and "or" within
+        each dimension. An unknown user or no matches gives zero totals.
+      operationId: ImmersionProfileFetchSummary
+      tags:
+        - profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: year
+          in: query
+          description: UTC calendar year. Omit for all time.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9999
+        - $ref: "#/components/parameters/ImmersionLogLanguageFilter"
+        - $ref: "#/components/parameters/ImmersionLogActivityFilter"
+        - $ref: "#/components/parameters/ImmersionLogTagFilter"
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionProfileSummary"
+        "400":
+          description: invalid identifier, year or filter
+        "500":
+          description: profile statistics could not be fetched
+      x-tadoku-source: Immersion
+      x-tadoku-exposure: public
+      x-legacy-path: /users/{userId}/summary
+      x-legacy-operation-id: profileFetchSummary
   "/immersion/leaderboard/yearly/{year}":
     get:
       summary: Fetches the leaderboard for a given year
@@ -4607,6 +4649,77 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ImmersionActivity"
+    ImmersionProfileSummary:
+      type: object
+      description: >-
+        The totals, days and best day apply every filter. Each breakdown
+        (languages, activities, tags) applies every filter except its own, so it
+        lists the alternatives to the values selected in that filter.
+      required:
+        - score
+        - log_count
+        - active_days
+        - best_day
+        - days
+        - months
+        - years
+        - languages
+        - activities
+        - tags
+      properties:
+        score:
+          type: number
+          format: float
+        log_count:
+          type: integer
+        active_days:
+          type: integer
+          description: Number of distinct dates with at least one matching log.
+        best_day:
+          description: The date with the highest score, the earliest on a tie; null without logs.
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ImmersionContestProfileSummaryBestDay"
+        days:
+          type: array
+          description: Daily totals for a single UTC year. Empty for all time.
+          items:
+            $ref: "#/components/schemas/ImmersionUserActivityScore"
+        months:
+          type: array
+          description: All-time scores by activity on the first of each UTC month. Empty for a single year.
+          items:
+            $ref: "#/components/schemas/ImmersionContestProfileSummaryDay"
+        years:
+          type: array
+          description: All-time scores by activity on the first of each UTC year. Empty for a single year.
+          items:
+            $ref: "#/components/schemas/ImmersionContestProfileSummaryDay"
+        languages:
+          type: array
+          description: >-
+            Score per language under every filter except language, ordered by
+            score descending, then code.
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ImmersionContestProfileSummaryLanguage"
+        activities:
+          type: array
+          description: >-
+            Score per activity under every filter except activity, ordered by
+            score descending, then ID.
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ImmersionContestProfileSummaryActivity"
+        tags:
+          type: array
+          description: >-
+            The 200 highest-scoring tags under every filter except tag, ordered by
+            score descending, then tag. A log counts toward each of its tags, so
+            tag scores overlap and need not add up to the total.
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/ImmersionContestProfileSummaryTag"
     ImmersionContestBase:
       type: object
       required:

@@ -2,6 +2,7 @@ package logs
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -33,26 +34,108 @@ func (s *Service) ContestProfileSummary(
 		return nil, err
 	}
 
-	for i := range activityScores {
-		activity, err := findActivity(int32(activityScores[i].ActivityID))
+	summary := &ContestProfileSummary{
+		Days:       days,
+		Languages:  languages,
+		Activities: activityScores,
+		Tags:       tags,
+	}
+	_, err = completeSummary(summary)
+	return summary, err
+}
+
+type ProfileSummary struct {
+	*ContestProfileSummary
+	Calendar []DayScore
+}
+
+func (s *Service) ProfileSummary(
+	ctx context.Context,
+	userID uuid.UUID,
+	year *int,
+	filters Filters,
+) (*ProfileSummary, error) {
+	var calendarYear *int16
+	if year != nil {
+		if err := validateYear(*year); err != nil {
+			return nil, err
+		}
+		value := int16(*year)
+		calendarYear = &value
+	}
+	if err := filters.Validate(); err != nil {
+		return nil, err
+	}
+
+	query := filters.query()
+
+	days, err := s.logs.ProfileDays(ctx, userID, calendarYear, query)
+	if err != nil {
+		return nil, err
+	}
+	languages, err := s.logs.ProfileLanguages(ctx, userID, calendarYear, query)
+	if err != nil {
+		return nil, err
+	}
+	activityScores, err := s.logs.ProfileActivities(ctx, userID, calendarYear, query)
+	if err != nil {
+		return nil, err
+	}
+	tags, err := s.logs.ProfileTags(ctx, userID, calendarYear, query)
+	if err != nil {
+		return nil, err
+	}
+
+	summary := &ContestProfileSummary{
+		Days:       days,
+		Languages:  languages,
+		Activities: activityScores,
+		Tags:       tags,
+	}
+	totals, err := completeSummary(summary)
+	if err != nil {
+		return nil, err
+	}
+
+	return &ProfileSummary{ContestProfileSummary: summary, Calendar: totals}, nil
+}
+
+// PeriodScores combines the chronological daily scores by activity in each UTC month or year.
+func (summary *ProfileSummary) PeriodScores(yearly bool) []ContestDayScore {
+	var scores []ContestDayScore
+	positions := make(map[int]int)
+	for _, day := range summary.Days {
+		year, month, _ := day.Date.Date()
+		if yearly {
+			month = time.January
+		}
+		start := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
+		if len(scores) == 0 || !scores[len(scores)-1].Date.Equal(start) {
+			clear(positions)
+		}
+		index, exists := positions[day.ActivityID]
+		if !exists {
+			index = len(scores)
+			positions[day.ActivityID] = index
+			scores = append(scores, ContestDayScore{Date: start, ActivityID: day.ActivityID})
+		}
+		scores[index].Score += day.Score
+	}
+	return scores
+}
+
+// completeSummary expects days ordered by date.
+func completeSummary(summary *ContestProfileSummary) ([]DayScore, error) {
+	for i := range summary.Activities {
+		activity, err := findActivity(int32(summary.Activities[i].ActivityID))
 		if err != nil {
 			return nil, err
 		}
-		activityScores[i].ActivityName = activity.Name
+		summary.Activities[i].ActivityName = activity.Name
 	}
 
-	summary := summarizeDays(days)
-	summary.Languages = languages
-	summary.Activities = activityScores
-	summary.Tags = tags
-	return summary, nil
-}
-
-// summarizeDays expects days ordered by date.
-func summarizeDays(days []ContestDayScore) *ContestProfileSummary {
-	summary := &ContestProfileSummary{Days: days}
 	totals := []DayScore{}
-	for _, day := range days {
+	for _, day := range summary.Days {
 		summary.Score += day.Score
 		summary.LogCount += day.logCount
 
@@ -70,5 +153,5 @@ func summarizeDays(days []ContestDayScore) *ContestProfileSummary {
 			summary.BestDay = &totals[i]
 		}
 	}
-	return summary
+	return totals, nil
 }

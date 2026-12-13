@@ -82,3 +82,36 @@ func (s *server) ImmersionProfileYearlyActivitySplitByUserID(ctx context.Context
 
 	return openapi.ImmersionProfileYearlyActivitySplitByUserID200JSONResponse(response), nil
 }
+
+func (s *server) ImmersionProfileFetchSummary(
+	ctx context.Context,
+	request openapi.ImmersionProfileFetchSummaryRequestObject,
+) (openapi.ImmersionProfileFetchSummaryResponseObject, error) {
+	filters := logFilters(request.Params.Language, request.Params.Activity, request.Params.Tag)
+	result, err := s.application.ProfileSummary(ctx, request.UserId, request.Params.Year, filters)
+	if err != nil {
+		s.logOperationError(ctx, "profile summary", err)
+		return nil, err
+	}
+
+	common := profileSummaryResponse(result.ContestProfileSummary)
+	response := openapi.ImmersionProfileFetchSummary200JSONResponse{
+		Score:      common.Score,
+		LogCount:   common.LogCount,
+		ActiveDays: common.ActiveDays,
+		BestDay:    common.BestDay,
+		Languages:  common.Languages,
+		Activities: common.Activities,
+		Tags:       common.Tags,
+		Days:       make([]openapi.ImmersionUserActivityScore, 0, len(result.Calendar)),
+		Months:     periodResponse(result.Months),
+		Years:      periodResponse(result.Years),
+	}
+	for _, day := range result.Calendar {
+		response.Days = append(response.Days, openapi.ImmersionUserActivityScore{
+			Date:  openapiTypes.Date{Time: day.Date},
+			Score: day.Score,
+		})
+	}
+	return response, nil
+}

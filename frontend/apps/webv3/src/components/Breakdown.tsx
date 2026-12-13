@@ -56,7 +56,7 @@ export function TagBreakdown<T>({ id, title, section, items, total, empty }: {
         ))}
       </ol>
       {rest.length ? (
-        <p className="mb-0 mt-2 text-metadata leading-160 text-muted">Also {rest.map(row => `${row.label} ${scoreFormat.format(row.score)}`).join(' · ')}</p>
+        <p className="mb-0 mt-2 text-metadata leading-160 text-muted wrap-anywhere">Also {rest.map(row => `${row.label} ${scoreFormat.format(row.score)}`).join(' · ')}</p>
       ) : null}
     </BreakdownSection>
   )

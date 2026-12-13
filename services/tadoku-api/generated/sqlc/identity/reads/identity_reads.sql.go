@@ -93,3 +93,75 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]L
 	}
 	return items, nil
 }
+
+const listAccountsNewestFirst = `-- name: ListAccountsNewestFirst :many
+with matches as materialized (
+  select a.user_id, a.email, u.display_name, a.created_at
+  from accounts a
+  join users u on u.tenant = a.tenant
+    and u.id = a.user_id
+  where a.state = 'active'
+    and u.deleted_at is null
+    and (
+      strpos(lower(a.email), lower($3::text)) > 0
+      or strpos(lower(u.display_name), lower($3::text)) > 0
+    )
+)
+select
+  page.user_id,
+  coalesce(page.email, '') as email,
+  coalesce(page.display_name, '') as display_name,
+  page.created_at,
+  total.total_size
+from (select count(*) as total_size from matches) total
+left join (
+  select m.user_id, m.email, m.display_name, m.created_at
+  from matches m
+  order by m.created_at desc, m.user_id desc
+  limit $2
+  offset $1::bigint
+) page on true
+order by page.created_at desc, page.user_id desc
+`
+
+type ListAccountsNewestFirstParams struct {
+	PageOffset int64
+	PageLimit  int32
+	Query      string
+}
+
+type ListAccountsNewestFirstRow struct {
+	UserID      pgtype.UUID
+	Email       string
+	DisplayName string
+	CreatedAt   pgtype.Timestamptz
+	TotalSize   int64
+}
+
+// One statement, so the total and the page share a snapshot; a page past the end is one row with the total and
+// null account columns.
+func (q *Queries) ListAccountsNewestFirst(ctx context.Context, arg ListAccountsNewestFirstParams) ([]ListAccountsNewestFirstRow, error) {
+	rows, err := q.db.Query(ctx, listAccountsNewestFirst, arg.PageOffset, arg.PageLimit, arg.Query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAccountsNewestFirstRow{}
+	for rows.Next() {
+		var i ListAccountsNewestFirstRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Email,
+			&i.DisplayName,
+			&i.CreatedAt,
+			&i.TotalSize,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

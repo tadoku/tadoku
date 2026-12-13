@@ -130,7 +130,7 @@ func gate(args []string) error {
 				}
 				threshold := math.Max(0.02, 2*math.Max(noise, aaNoise[key]))
 				minimumThreshold = math.Max(minimumThreshold, threshold)
-				r := median(sample.Candidate) / median(sample.Baseline)
+				r := pairedRatio(sample.Baseline, sample.Candidate)
 				if r > 1+threshold {
 					failures = append(failures, key+": case latency regressed")
 				}
@@ -197,8 +197,13 @@ func metricFiles(paths string) (map[string]metrics, error) {
 }
 
 func measuredNoise(sample latency) (float64, error) {
-	if len(sample.Probe[0]) != 5 || len(sample.Probe[1]) != 5 ||
-		len(sample.BatchNoise) != len(sample.Baseline)+len(sample.Candidate) {
+	if len(sample.Probe[0]) < 5 || len(sample.Probe[0]) != len(sample.Probe[1]) ||
+		len(sample.Baseline) == 0 || len(sample.Baseline) != len(sample.Candidate) {
+		return 0, errors.New("missing raw noise samples")
+	}
+	pairBatches := len(sample.BatchNoise) == len(sample.Baseline)
+	sideBatches := len(sample.BatchNoise) == len(sample.Baseline)+len(sample.Candidate)
+	if !pairBatches && !sideBatches {
 		return 0, errors.New("missing raw noise samples")
 	}
 	for _, series := range [][]float64{sample.Probe[0], sample.Probe[1], sample.Baseline, sample.Candidate} {
@@ -208,18 +213,17 @@ func measuredNoise(sample latency) (float64, error) {
 			}
 		}
 	}
-	noise := pairedNoise(sample.Probe[0], sample.Probe[1])
 	for _, value := range sample.BatchNoise {
 		if value < 0 || math.IsNaN(value) || math.IsInf(value, 0) {
 			return 0, errors.New("invalid pre-batch noise")
 		}
-		noise = math.Max(noise, value)
 	}
+	noise := pairedAANoise(sample.Probe[0], sample.Probe[1])
+	noise = math.Max(noise, median(sample.BatchNoise))
 	if sample.AA {
-		if len(sample.Baseline) != len(sample.Candidate) {
-			return 0, errors.New("unpaired A/A sample")
-		}
-		noise = math.Max(noise, pairedNoise(sample.Baseline, sample.Candidate))
+		noise = math.Max(noise, pairedAANoise(sample.Baseline, sample.Candidate))
+	} else {
+		noise = math.Max(noise, pairedABNoise(sample.Baseline, sample.Candidate))
 	}
 	return noise, nil
 }

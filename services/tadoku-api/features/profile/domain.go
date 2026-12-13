@@ -1,7 +1,9 @@
 package profile
 
 import (
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -84,4 +86,9 @@ type DeletionJob struct {
 	Attempts  int32
 	LastError *string
 	ReplayOf  *int64
+}
+
+// storableText reports whether PostgreSQL text can hold s, which excludes NUL and invalid UTF-8.
+func storableText(s string) bool {
+	return utf8.ValidString(s) && strings.IndexByte(s, 0) < 0
 }

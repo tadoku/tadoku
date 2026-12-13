@@ -59,7 +59,9 @@ func (s *server) ImmersionContestProfileFetchSummary(
 		return nil, err
 	}
 
-	return openapi.ImmersionContestProfileFetchSummary200JSONResponse(profileSummaryResponse(result)), nil
+	response := profileSummaryResponse(result)
+	response.Days = periodResponse(result.Days)
+	return openapi.ImmersionContestProfileFetchSummary200JSONResponse(response), nil
 }
 
 func profileSummaryResponse(result *api.ContestProfileSummary) openapi.ImmersionContestProfileSummary {
@@ -68,7 +70,6 @@ func profileSummaryResponse(result *api.ContestProfileSummary) openapi.Immersion
 		LogCount:   result.LogCount,
 		ActiveDays: result.ActiveDays,
 		BestDay:    nullable.NewNullNullable[openapi.ImmersionContestProfileSummaryBestDay](),
-		Days:       periodResponse(result.Days),
 		Languages:  make([]openapi.ImmersionContestProfileSummaryLanguage, 0, len(result.Languages)),
 		Activities: make([]openapi.ImmersionContestProfileSummaryActivity, 0, len(result.Activities)),
 		Tags:       make([]openapi.ImmersionContestProfileSummaryTag, 0, len(result.Tags)),

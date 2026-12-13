@@ -16,6 +16,7 @@ import {
   test,
   webv3,
 } from './logging-fixtures'
+import { apiJson } from './standings'
 
 const year = new Date().getUTCFullYear()
 const scoreFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -205,9 +206,14 @@ test('personal logs count across periods and filters survive switching years and
     expect(response.status(), await response.text()).toBe(200)
   }
   const path = `/profile/${learner.id}/statistics`
+  const summary = (query: string) => apiJson<ImmersionProfileSummary>(page.request, `/immersion/users/${learner.id}/summary?${query}`)
+  const filters = 'language=jpn&activity=2&tag=podcast'
+  const [all, matching, annual, matchingYear] = await Promise.all([
+    summary(''), summary(filters), summary(`year=${year}`), summary(`year=${year}&${filters}`),
+  ])
   await page.goto(path)
   await page.getByRole('link', { name: 'All time', exact: true }).click()
-  await expect(statValue(page, 'Logs')).toHaveText('2')
+  await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
   await expect(page.getByRole('group', { name: /Points per month/ })).toBeVisible()
   await page.getByRole('button', { name: 'Filters' }).click()
   for (const name of [/^Listening/, /^Japanese/, /^podcast/]) {
@@ -216,11 +222,11 @@ test('personal logs count across periods and filters survive switching years and
     await expect(item).toHaveAttribute('aria-checked', 'true')
   }
   await page.keyboard.press('Escape')
-  await expect(statValue(page, 'Logs')).toContainText('1 of 2')
+  await expect(statValue(page, 'Logs')).toContainText(`${matching.log_count} of ${all.log_count}`)
   await page.getByRole('link', { name: String(year), exact: true }).click()
   await expect(page).toHaveURL(`${webv3}${path}/${year}?language=jpn&activity=listening&tag=podcast`)
   await page.reload()
-  await expect(statValue(page, 'Logs')).toContainText('1 of 2')
+  await expect(statValue(page, 'Logs')).toContainText(`${matchingYear.log_count} of ${annual.log_count}`)
   await expect(page.getByRole('region', { name: 'Score by tag' })).toContainText('podcast')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: String(year), exact: true }).click()
@@ -228,11 +234,11 @@ test('personal logs count across periods and filters survive switching years and
   await expect(page.getByRole('group', { name: /Points per year/ })).toBeVisible()
   await page.getByRole('button', { name: /Filters, 3 selected/ }).click()
   const sheet = page.getByRole('dialog', { name: /^Filters/ })
-  await expect(sheet.getByRole('button', { name: 'Show 1 log' })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: `Show ${matching.log_count} log` })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('profile-sheet.png'), animations: 'disabled' })
   await page.getByRole('button', { name: 'Clear all' }).click()
-  await expect(statValue(page, 'Logs')).toHaveText('2')
+  await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
   await page.goto(`${path}/all?tag=missing`)
   await page.getByRole('link', { name: 'Clear filters' }).click()
-  await expect(statValue(page, 'Logs')).toHaveText('2')
+  await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
 })

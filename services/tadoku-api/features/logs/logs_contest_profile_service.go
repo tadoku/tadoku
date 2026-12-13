@@ -46,8 +46,7 @@ func (s *Service) ContestProfileSummary(
 
 type ProfileSummary struct {
 	*ContestProfileSummary
-	Calendar      []DayScore
-	Months, Years []ContestDayScore
+	Calendar []DayScore
 }
 
 func (s *Service) ProfileSummary(
@@ -98,22 +97,14 @@ func (s *Service) ProfileSummary(
 		return nil, err
 	}
 
-	result := &ProfileSummary{ContestProfileSummary: summary}
-	if year != nil {
-		result.Calendar = totals
-	} else {
-		result.Months = periodScores(days, false)
-		result.Years = periodScores(days, true)
-	}
-	summary.Days = nil
-	return result, nil
+	return &ProfileSummary{ContestProfileSummary: summary, Calendar: totals}, nil
 }
 
-// Input is chronological. Keep the first occurrence of each activity in a period as its output position.
-func periodScores(days []ContestDayScore, yearly bool) []ContestDayScore {
+// PeriodScores combines the chronological daily scores by activity in each UTC month or year.
+func (summary *ProfileSummary) PeriodScores(yearly bool) []ContestDayScore {
 	var scores []ContestDayScore
 	positions := make(map[int]int)
-	for _, day := range days {
+	for _, day := range summary.Days {
 		year, month, _ := day.Date.Date()
 		if yearly {
 			month = time.January

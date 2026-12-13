@@ -19,13 +19,14 @@ func (a *Application) YearlyActivitySplit(ctx context.Context, userID uuid.UUID,
 	return a.logs.YearlyActivitySplit(ctx, userID, year)
 }
 
-type ProfileSummary = logs.ContestProfileSummary
+type ContestProfileSummary = logs.ContestProfileSummary
+type ProfilePeriod = logs.ContestDayScore
 
 func (a *Application) ProfileSummary(
 	ctx context.Context,
 	userID uuid.UUID,
 	year *int,
 	filters LogFilters,
-) (*ProfileSummary, error) {
+) (*logs.ProfileSummary, error) {
 	return a.logs.ProfileSummary(ctx, userID, year, filters)
 }

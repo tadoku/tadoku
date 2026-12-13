@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useHydrated, useNavigate } from '@tanstack/react-router'
-import type { ImmersionContestProfileSummary as Summary } from 'api-client'
+import type { ImmersionProfileSummary as Summary } from 'api-client'
 import { ActionMenu, buttonClassName, EmptyState, entryLink, listRows, metaLine, Pagination, SectionHeading, StackedBarChart, StatGrid, StatusTag, Tabbar } from 'paper-ui'
 import { activityColor, activityTone } from '../lib/activity'
 import { filterCount, filterSections, noFilters, toLogFilters, type ProfileFilters } from '../lib/contest-filters'
@@ -48,7 +48,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
     return section.id === 'tag' ? `#${label}` : label
   }))
   const empty = data?.log_count === 0
-  const calendar = !filtered && activity?.ok ? activity.data : data && dailyActivity(data)
+  const calendar = !filtered && activity?.ok ? activity.data : data && { total_updates: data.log_count, scores: data.days }
 
   return (
     <div>
@@ -59,7 +59,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
           <Periods statistics={statistics} year={year} filters={filters} />
           <ProfileFilterMenu
             sections={sections}
-            selectionLabels={labels}
+            selection={labels}
             action={path}
             resultLabel={data ? countLabel(data.log_count, 'log') : 'Unavailable'}
             onChange={change}
@@ -80,7 +80,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
               {data ? <Figures data={data} whole={filtered ? whole : undefined} year={year} /> : (
                 <p role="status">Could not load this summary. Try reloading this page.</p>
               )}
-              {year === 'all' ? data && <HistoryChart data={data} start={whole?.days[0]?.date} today={today} /> : calendar && (
+              {year === 'all' ? data && <HistoryChart data={data} start={whole?.months[0]?.date} today={today} /> : calendar && (
                 <>
                   <SectionHeading level={3} id="profile-rhythm-heading" title={`Daily activity in ${year}`} classNames={{ title: 'font-display text-heading leading-section' }} />
                   <ActivityCalendar userId={profile.id} year={year} today={today} activity={calendar} labelledBy="profile-rhythm-heading" />
@@ -140,7 +140,7 @@ function Figures({ data, whole, year }: { data: Summary; whole?: Summary; year: 
   const { score, active_days: days, best_day: best } = data
   const share = whole?.score ? score / whole.score * 100 : 0
   const detail = whole ? `${share > 0 && share < 1 ? 'under 1' : Math.round(share)}% of ${scoreFormat.format(whole.score)}`
-    : year === 'all' ? `since ${data.days[0].date.slice(0, 4)}` : undefined
+    : year === 'all' ? `since ${data.months[0].date.slice(0, 4)}` : undefined
   return (
     <StatGrid
       className="mb-8 max-tablet:grid-cols-thirds max-tablet:gap-3 max-tablet:[&>:first-child]:col-span-full max-tablet:[&_dd]:text-lg max-tablet:[&>:first-child_dd]:text-hero"
@@ -154,30 +154,21 @@ function Figures({ data, whole, year }: { data: Summary; whole?: Summary; year: 
   )
 }
 
-function dailyActivity(data: Summary) {
-  const days = new Map<string, number>()
-  for (const { date, score } of data.days) days.set(date, (days.get(date) ?? 0) + score)
-  return { total_updates: data.log_count, scores: [...days].map(([date, score]) => ({ date, score })) }
-}
-
 function HistoryChart({ data, start, today }: { data: Summary; start?: string; today: string }) {
   const series = data.activities.map(item => ({ id: String(item.id), label: item.name, color: activityColor(item.id) }))
   return (['month', 'year'] as const).map(interval => {
     const monthly = interval === 'month'
     const label = monthly ? 'Points per month by activity' : 'Points per year'
     const buckets = new Map<string, Record<string, number>>()
-    for (const { date, activity_id: id, score } of data.days) {
-      const key = monthly ? `${date.slice(0, 7)}-01` : `${date.slice(0, 4)}-01-01`
-      const values = buckets.get(key) ?? {}
-      values[id] = (values[id] ?? 0) + score
-      buckets.set(key, values)
+    for (const { date, activity_id, score } of monthly ? data.months : data.years) {
+      buckets.set(date, { ...buckets.get(date), [activity_id]: score })
     }
     return (
       <div key={interval} className={monthly ? 'max-tablet:hidden' : 'tablet:hidden'}>
         <SectionHeading level={3} title={label} classNames={{ title: 'font-display text-heading leading-section' }} />
         <StackedBarChart
           interval={interval}
-          start={`${(start ?? data.days[0].date).slice(0, 4)}-01-01`}
+          start={`${(start ?? data.months[0].date).slice(0, 4)}-01-01`}
           end={today}
           days={[...buckets].map(([date, values]) => ({ date, values }))}
           series={series}

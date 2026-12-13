@@ -1417,6 +1417,35 @@ type ImmersionProfileScores struct {
 	Scores       ImmersionScores `json:"scores"`
 }
 
+// ImmersionProfileSummary The totals, days and best day apply every filter. Each breakdown (languages, activities, tags) applies every filter except its own, so it lists the alternatives to the values selected in that filter.
+type ImmersionProfileSummary struct {
+	// ActiveDays Number of distinct dates with at least one matching log.
+	ActiveDays int `json:"active_days"`
+
+	// Activities Score per activity under every filter except activity, ordered by score descending, then ID.
+	Activities []ImmersionContestProfileSummaryActivity `json:"activities"`
+
+	// BestDay The date with the highest score, the earliest on a tie; null without logs.
+	BestDay nullable.Nullable[ImmersionContestProfileSummaryBestDay] `json:"best_day"`
+
+	// Days Daily totals for a single UTC year. Empty for all time.
+	Days []ImmersionUserActivityScore `json:"days"`
+
+	// Languages Score per language under every filter except language, ordered by score descending, then code.
+	Languages []ImmersionContestProfileSummaryLanguage `json:"languages"`
+	LogCount  int                                      `json:"log_count"`
+
+	// Months All-time scores by activity on the first of each UTC month. Empty for a single year.
+	Months []ImmersionContestProfileSummaryDay `json:"months"`
+	Score  float32                             `json:"score"`
+
+	// Tags The 200 highest-scoring tags under every filter except tag, ordered by score descending, then tag. A log counts toward each of its tags, so tag scores overlap and need not add up to the total.
+	Tags []ImmersionContestProfileSummaryTag `json:"tags"`
+
+	// Years All-time scores by activity on the first of each UTC year. Empty for a single year.
+	Years []ImmersionContestProfileSummaryDay `json:"years"`
+}
+
 // ImmersionScore defines model for ImmersionScore.
 type ImmersionScore struct {
 	// LanguageCode Example: zho
@@ -10294,7 +10323,7 @@ type ImmersionProfileFetchSummaryResponseObject interface {
 	VisitImmersionProfileFetchSummaryResponse(w http.ResponseWriter) error
 }
 
-type ImmersionProfileFetchSummary200JSONResponse ImmersionContestProfileSummary
+type ImmersionProfileFetchSummary200JSONResponse ImmersionProfileSummary
 
 func (response ImmersionProfileFetchSummary200JSONResponse) VisitImmersionProfileFetchSummaryResponse(w http.ResponseWriter) error {
 

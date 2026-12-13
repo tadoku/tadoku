@@ -290,6 +290,22 @@ export const zImmersionContestProfileSummaryTag = z.object({
 /**
  * The totals, days and best day apply every filter. Each breakdown (languages, activities, tags) applies every filter except its own, so it lists the alternatives to the values selected in that filter.
  */
+export const zImmersionProfileSummary = z.object({
+    score: z.number(),
+    log_count: z.int(),
+    active_days: z.int(),
+    best_day: zImmersionContestProfileSummaryBestDay.nullable(),
+    days: z.array(zImmersionUserActivityScore),
+    months: z.array(zImmersionContestProfileSummaryDay),
+    years: z.array(zImmersionContestProfileSummaryDay),
+    languages: z.array(zImmersionContestProfileSummaryLanguage).max(100),
+    activities: z.array(zImmersionContestProfileSummaryActivity).max(100),
+    tags: z.array(zImmersionContestProfileSummaryTag).max(200)
+});
+
+/**
+ * The totals, days and best day apply every filter. Each breakdown (languages, activities, tags) applies every filter except its own, so it lists the alternatives to the values selected in that filter.
+ */
 export const zImmersionContestProfileSummary = z.object({
     score: z.number(),
     log_count: z.int(),
@@ -1379,7 +1395,7 @@ export const zImmersionProfileFetchSummaryQuery = z.object({
 /**
  * successful operation
  */
-export const zImmersionProfileFetchSummaryResponse = zImmersionContestProfileSummary;
+export const zImmersionProfileFetchSummaryResponse = zImmersionProfileSummary;
 
 export const zImmersionFetchLeaderboardForYearPath = z.object({
     year: z.int()

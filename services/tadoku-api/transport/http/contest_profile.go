@@ -62,13 +62,13 @@ func (s *server) ImmersionContestProfileFetchSummary(
 	return openapi.ImmersionContestProfileFetchSummary200JSONResponse(profileSummaryResponse(result)), nil
 }
 
-func profileSummaryResponse(result *api.ProfileSummary) openapi.ImmersionContestProfileSummary {
+func profileSummaryResponse(result *api.ContestProfileSummary) openapi.ImmersionContestProfileSummary {
 	response := openapi.ImmersionContestProfileSummary{
 		Score:      result.Score,
 		LogCount:   result.LogCount,
 		ActiveDays: result.ActiveDays,
 		BestDay:    nullable.NewNullNullable[openapi.ImmersionContestProfileSummaryBestDay](),
-		Days:       make([]openapi.ImmersionContestProfileSummaryDay, 0, len(result.Days)),
+		Days:       periodResponse(result.Days),
 		Languages:  make([]openapi.ImmersionContestProfileSummaryLanguage, 0, len(result.Languages)),
 		Activities: make([]openapi.ImmersionContestProfileSummaryActivity, 0, len(result.Activities)),
 		Tags:       make([]openapi.ImmersionContestProfileSummaryTag, 0, len(result.Tags)),
@@ -79,13 +79,7 @@ func profileSummaryResponse(result *api.ProfileSummary) openapi.ImmersionContest
 			Score: result.BestDay.Score,
 		})
 	}
-	for _, day := range result.Days {
-		response.Days = append(response.Days, openapi.ImmersionContestProfileSummaryDay{
-			Date:       openapiTypes.Date{Time: day.Date},
-			ActivityId: day.ActivityID,
-			Score:      day.Score,
-		})
-	}
+
 	for _, language := range result.Languages {
 		response.Languages = append(response.Languages, openapi.ImmersionContestProfileSummaryLanguage{
 			Code:  language.LanguageCode,
@@ -108,4 +102,16 @@ func profileSummaryResponse(result *api.ProfileSummary) openapi.ImmersionContest
 		})
 	}
 	return response
+}
+
+func periodResponse(periods []api.ProfilePeriod) []openapi.ImmersionContestProfileSummaryDay {
+	out := make([]openapi.ImmersionContestProfileSummaryDay, 0, len(periods))
+	for _, period := range periods {
+		out = append(out, openapi.ImmersionContestProfileSummaryDay{
+			Date:       openapiTypes.Date{Time: period.Date},
+			ActivityId: period.ActivityID,
+			Score:      period.Score,
+		})
+	}
+	return out
 }

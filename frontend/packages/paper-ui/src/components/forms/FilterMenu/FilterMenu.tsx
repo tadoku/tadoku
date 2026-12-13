@@ -1,10 +1,11 @@
 import { Menu } from "@base-ui/react/menu";
 import { forwardRef, useId, useImperativeHandle, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { CheckIcon, ChevronDownIcon, FunnelIcon, iconClassName } from "../../../icons";
+import { FunnelIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, ChevronDownIcon, iconClassName } from "../../../icons";
 import { motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 import { Button, buttonClassName } from "../../actions/Button";
-import { Drawer } from "../../overlays/Drawer";
+import { DrawerPanel } from "../../overlays/Drawer/Drawer";
 
 const filterMenu = tv({
   slots: {
@@ -78,8 +79,8 @@ export interface FilterMenuProps {
   readonly resultLabel: string;
   /** Values listed before "Show all"; defaults to 6 in the menu and 8 in the phone sheet. */
   readonly visibleCount?: number;
-  /** Name the selections in the trigger and open a bottom sheet on phones. */
-  readonly selectionLabels?: readonly string[];
+  /** Show the count alongside separate applied filters, or supply labels for a self-contained menu. */
+  readonly selection?: "count" | readonly string[];
   readonly label?: string;
 }
 
@@ -133,9 +134,10 @@ function TriggerContent({ label, count }: { readonly label: string; readonly cou
  * below it. It reports selections; the screen filters, keeps the selection in the address and resets pagination.
  */
 export const FilterMenu = forwardRef<FilterMenuHandle, FilterMenuProps>(function FilterMenu(
-  { sections, onChange, onClear, resultLabel, visibleCount, selectionLabels, label = "Filters" },
+  { sections, onChange, onClear, resultLabel, visibleCount, selection = "count", label = "Filters" },
   ref,
 ) {
+  const selectionLabels = selection === "count" ? undefined : selection;
   const root = useRef<HTMLSpanElement>(null);
   useImperativeHandle(ref, () => ({
     focus: () => {
@@ -304,7 +306,7 @@ function PhoneSheet({
   const id = useId();
 
   return (
-    <Drawer
+    <DrawerPanel
       placement={bottom ? "bottom" : "end"}
       size={bottom ? "default" : "full"}
       open={open}
@@ -367,6 +369,6 @@ function PhoneSheet({
           </div>
         );
       })}
-    </Drawer>
+    </DrawerPanel>
   );
 }

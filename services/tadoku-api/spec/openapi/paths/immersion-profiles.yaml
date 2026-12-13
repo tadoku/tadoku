@@ -347,7 +347,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ImmersionContestProfileSummary"
+                $ref: "#/components/schemas/ImmersionProfileSummary"
         "400":
           description: invalid identifier, year or filter
         "500":

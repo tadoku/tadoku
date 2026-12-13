@@ -2,6 +2,7 @@ package logs
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -33,12 +34,20 @@ func (s *Service) ContestProfileSummary(
 		return nil, err
 	}
 
-	return completeSummary(&ContestProfileSummary{
+	summary := &ContestProfileSummary{
 		Days:       days,
 		Languages:  languages,
 		Activities: activityScores,
 		Tags:       tags,
-	})
+	}
+	_, err = completeSummary(summary)
+	return summary, err
+}
+
+type ProfileSummary struct {
+	*ContestProfileSummary
+	Calendar      []DayScore
+	Months, Years []ContestDayScore
 }
 
 func (s *Service) ProfileSummary(
@@ -46,7 +55,7 @@ func (s *Service) ProfileSummary(
 	userID uuid.UUID,
 	year *int,
 	filters Filters,
-) (*ContestProfileSummary, error) {
+) (*ProfileSummary, error) {
 	var calendarYear *int16
 	if year != nil {
 		if err := validateYear(*year); err != nil {
@@ -78,16 +87,54 @@ func (s *Service) ProfileSummary(
 		return nil, err
 	}
 
-	return completeSummary(&ContestProfileSummary{
+	summary := &ContestProfileSummary{
 		Days:       days,
 		Languages:  languages,
 		Activities: activityScores,
 		Tags:       tags,
-	})
+	}
+	totals, err := completeSummary(summary)
+	if err != nil {
+		return nil, err
+	}
+
+	result := &ProfileSummary{ContestProfileSummary: summary}
+	if year != nil {
+		result.Calendar = totals
+	} else {
+		result.Months = periodScores(days, false)
+		result.Years = periodScores(days, true)
+	}
+	summary.Days = nil
+	return result, nil
+}
+
+// Input is chronological. Keep the first occurrence of each activity in a period as its output position.
+func periodScores(days []ContestDayScore, yearly bool) []ContestDayScore {
+	var scores []ContestDayScore
+	positions := make(map[int]int)
+	for _, day := range days {
+		year, month, _ := day.Date.Date()
+		if yearly {
+			month = time.January
+		}
+		start := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
+		if len(scores) == 0 || !scores[len(scores)-1].Date.Equal(start) {
+			clear(positions)
+		}
+		index, exists := positions[day.ActivityID]
+		if !exists {
+			index = len(scores)
+			positions[day.ActivityID] = index
+			scores = append(scores, ContestDayScore{Date: start, ActivityID: day.ActivityID})
+		}
+		scores[index].Score += day.Score
+	}
+	return scores
 }
 
 // completeSummary expects days ordered by date.
-func completeSummary(summary *ContestProfileSummary) (*ContestProfileSummary, error) {
+func completeSummary(summary *ContestProfileSummary) ([]DayScore, error) {
 	for i := range summary.Activities {
 		activity, err := findActivity(int32(summary.Activities[i].ActivityID))
 		if err != nil {
@@ -115,5 +162,5 @@ func completeSummary(summary *ContestProfileSummary) (*ContestProfileSummary, er
 			summary.BestDay = &totals[i]
 		}
 	}
-	return summary, nil
+	return totals, nil
 }

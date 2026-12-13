@@ -94,5 +94,24 @@ func (s *server) ImmersionProfileFetchSummary(
 		return nil, err
 	}
 
-	return openapi.ImmersionProfileFetchSummary200JSONResponse(profileSummaryResponse(result)), nil
+	common := profileSummaryResponse(result.ContestProfileSummary)
+	response := openapi.ImmersionProfileFetchSummary200JSONResponse{
+		Score:      common.Score,
+		LogCount:   common.LogCount,
+		ActiveDays: common.ActiveDays,
+		BestDay:    common.BestDay,
+		Languages:  common.Languages,
+		Activities: common.Activities,
+		Tags:       common.Tags,
+		Days:       make([]openapi.ImmersionUserActivityScore, 0, len(result.Calendar)),
+		Months:     periodResponse(result.Months),
+		Years:      periodResponse(result.Years),
+	}
+	for _, day := range result.Calendar {
+		response.Days = append(response.Days, openapi.ImmersionUserActivityScore{
+			Date:  openapiTypes.Date{Time: day.Date},
+			Score: day.Score,
+		})
+	}
+	return response, nil
 }

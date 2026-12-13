@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type {
-  ImmersionContestProfileSummary,
+  ImmersionProfileSummary,
   ImmersionLogs,
   ImmersionUserActivity,
   ImmersionUserProfile,
@@ -117,7 +117,7 @@ const getProfileSummary = createServerFn({ method: 'GET' })
 
 export const profileSummaryQuery = (input: z.infer<typeof summaryInput>) => queryOptions({
   queryKey: [...profileKeys.statistics(input.userId), input.year, 'summary', input.filters],
-  queryFn: (): Promise<Read<ImmersionContestProfileSummary>> => getProfileSummary({ data: input }),
+  queryFn: (): Promise<Read<ImmersionProfileSummary>> => getProfileSummary({ data: input }),
   staleTime: 30_000,
   retry: false,
 })

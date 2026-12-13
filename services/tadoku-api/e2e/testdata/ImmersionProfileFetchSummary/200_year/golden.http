@@ -1,6 +1,6 @@
 >>> GET /immersion/users/11111111-1111-4111-8111-111111111111/summary?year=2026
 HTTP/1.1 200 OK
-Content-Length: 580
+Content-Length: 523
 Content-Type: application/json; charset=UTF-8
 
-{"active_days":2,"activities":[{"id":1,"name":"Reading","score":24},{"id":2,"name":"Listening","score":7.5}],"best_day":{"date":"2026-01-01","score":27.5},"days":[{"activity_id":1,"date":"2026-01-01","score":20},{"activity_id":2,"date":"2026-01-01","score":7.5},{"activity_id":1,"date":"2026-02-01","score":4}],"languages":[{"code":"jpn","name":"Japanese","score":24},{"code":"eng","name":"English","score":7.5}],"log_count":4,"score":31.5,"tags":[{"log_count":2,"score":27.5,"tag":"alpha"},{"log_count":1,"score":20,"tag":"comma, tag"},{"log_count":1,"score":7.5,"tag":"beta"}]}
+{"active_days":2,"activities":[{"id":1,"name":"Reading","score":24},{"id":2,"name":"Listening","score":7.5}],"best_day":{"date":"2026-01-01","score":27.5},"days":[{"date":"2026-01-01","score":27.5},{"date":"2026-02-01","score":4}],"languages":[{"code":"jpn","name":"Japanese","score":24},{"code":"eng","name":"English","score":7.5}],"log_count":4,"months":[],"score":31.5,"tags":[{"log_count":2,"score":27.5,"tag":"alpha"},{"log_count":1,"score":20,"tag":"comma, tag"},{"log_count":1,"score":7.5,"tag":"beta"}],"years":[]}

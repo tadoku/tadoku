@@ -84,11 +84,15 @@ function answer(request, response) {
   let data
   if (path.endsWith('/latest-official') || path === `/immersion/contests/${contest.id}`) data = currentContest()
   else if (path === `/immersion/users/${learner.id}/summary`) {
-    const date = `${url.searchParams.get('year') ?? 2026}-01-02`
+    const year = url.searchParams.get('year')
+    const date = `${year ?? 2026}-01-02`
     const score = 12.5
     data = {
       score, log_count: 3, active_days: 1, best_day: { date, score },
-      days: [{ date, score, activity_id: 1 }], activities: [{ id: 1, name: 'Reading', score }],
+      days: year ? [{ date, score }] : [],
+      months: year ? [] : [{ date: '2026-01-01', score, activity_id: 1 }],
+      years: year ? [] : [{ date: '2026-01-01', score, activity_id: 1 }],
+      activities: [{ id: 1, name: 'Reading', score }],
       languages: [{ code: 'jpn', name: 'Japanese', score }], tags: [],
     }
   }

@@ -49,7 +49,7 @@ export const filterCount = (filters: ProfileFilters) => filters.language.length 
  * Personal profiles always offer Language. Contest profiles only need it for multilingual registrations.
  * Each value carries its points under the other filters; a chosen value the breakdown no longer lists stays, at 0.
  */
-export function filterSections(summary: ImmersionContestProfileSummary | undefined, filters: ProfileFilters, languages: { code: string; name: string }[], showLanguage = languages.length > 1): FilterMenuSection[] {
+export function filterSections(summary: Pick<ImmersionContestProfileSummary, 'languages' | 'activities' | 'tags'> | undefined, filters: ProfileFilters, languages: { code: string; name: string }[], showLanguage = languages.length > 1): FilterMenuSection[] {
   const languageName = (code: string) => languages.find(language => language.code === code)?.name ?? code
   const section = (id: keyof ProfileFilters, label: string, values: FilterMenuValue[], name = (value: string) => value): FilterMenuSection => ({
     id,

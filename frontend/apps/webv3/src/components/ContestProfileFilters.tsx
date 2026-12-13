@@ -11,9 +11,9 @@ type Dimension = keyof ProfileFilters
  * The Filters entry point beside the Activity heading. Before hydration it's a native disclosure holding a GET form, one
  * checkbox group per filter, which submits to the first page; once hydrated it's Paper's FilterMenu.
  */
-export function ProfileFilterMenu({ menu, sections, action, resultLabel, onChange, selectionLabels }: {
+export function ProfileFilterMenu({ menu, sections, action, resultLabel, onChange, selection }: {
   menu?: Ref<FilterMenuHandle>
-  selectionLabels?: string[]
+  selection: 'count' | string[]
   sections: FilterMenuSection[]
   /** The first page's address, which the form submits to. */
   action: string
@@ -25,7 +25,7 @@ export function ProfileFilterMenu({ menu, sections, action, resultLabel, onChang
     return (
       <FilterMenu
         ref={menu}
-        selectionLabels={selectionLabels}
+        selection={selection}
         sections={sections}
         onChange={(id, values) => onChange({ [id]: [...values] })}
         onClear={() => onChange(noFilters)}

@@ -69,6 +69,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
           title="Activity"
           actions={(
             <ProfileFilterMenu
+              selection="count"
               menu={menu}
               sections={filterSections(data, filters, languages)}
               action={links.contestProfile(contest.id, userId)}
@@ -163,6 +164,7 @@ function ActivityChart({ summary, start, end }: { summary: Summary; start: strin
 
   return (
     <StackedBarChart
+      interval="day"
       start={start}
       end={summary.today < end ? summary.today : end}
       days={[...days].map(([date, values]) => ({ date, values }))}

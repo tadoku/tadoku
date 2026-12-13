@@ -73,6 +73,32 @@ func TestSendTextOnlyMessageIsUnchanged(t *testing.T) {
 	}
 }
 
+func TestSendTextOnlyNormalizesBareCarriageReturn(t *testing.T) {
+	t.Parallel()
+	config, messages := startSMTPFixture(t, true)
+	sender, err := smtpinfra.New(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := "a\r読\nb"
+
+	_, err = sender.Send(context.Background(), messageID, "reader@example.com", "Reset your password", text, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := headers +
+		"Content-Type: text/plain; charset=utf-8\r\n" +
+		"Content-Transfer-Encoding: quoted-printable\r\n" +
+		"\r\n" +
+		"a\r\n" +
+		"=E8=AA=AD\r\n" +
+		"b\r\n"
+	if got := string(receive(t, messages)); got != want {
+		t.Errorf("text-only bare CR message:\n got %q\nwant %q", got, want)
+	}
+}
+
 func TestSendMultipartAlternative(t *testing.T) {
 	t.Parallel()
 	config, messages := startSMTPFixture(t, true)

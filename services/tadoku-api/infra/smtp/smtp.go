@@ -184,7 +184,7 @@ func (s *Sender) message(id uuid.UUID, recipient, subject, text string, html *st
 	message.WriteString("\r\n")
 
 	if html == nil {
-		if err := writeQuotedPrintable(&message, text); err != nil {
+		if err := writeQuotedPrintable(&message, lineBreaks.Replace(text)); err != nil {
 			return nil, err
 		}
 		return message.Bytes(), nil

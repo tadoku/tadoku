@@ -168,6 +168,10 @@ func (s *Service) GetPageVersion(
 	namespace string,
 	pageID, contentID uuid.UUID,
 ) (*PageVersion, error) {
+	if !storableText(namespace) {
+		return nil, ErrPageNotFound
+	}
+
 	content, position, err := s.pages.GetPageVersion(ctx, namespace, pageID, contentID)
 	if err != nil {
 		return nil, err
@@ -177,6 +181,10 @@ func (s *Service) GetPageVersion(
 }
 
 func (s *Service) ListPageVersions(ctx context.Context, namespace string, id uuid.UUID) ([]PageVersion, error) {
+	if !storableText(namespace) {
+		return []PageVersion{}, nil
+	}
+
 	contents, err := s.pages.ListPageVersions(ctx, namespace, id)
 	if err != nil {
 		return nil, err

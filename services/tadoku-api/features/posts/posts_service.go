@@ -186,6 +186,10 @@ func (s *Service) GetPostVersion(
 	namespace string,
 	postID, contentID uuid.UUID,
 ) (*PostVersion, error) {
+	if !storableText(namespace) {
+		return nil, ErrPostNotFound
+	}
+
 	content, position, err := s.posts.GetPostVersion(ctx, namespace, postID, contentID)
 	if err != nil {
 		return nil, err
@@ -195,6 +199,10 @@ func (s *Service) GetPostVersion(
 }
 
 func (s *Service) ListPostVersions(ctx context.Context, namespace string, id uuid.UUID) ([]PostVersion, error) {
+	if !storableText(namespace) {
+		return nil, nil
+	}
+
 	contents, err := s.posts.ListPostVersions(ctx, namespace, id)
 	if err != nil {
 		return nil, err

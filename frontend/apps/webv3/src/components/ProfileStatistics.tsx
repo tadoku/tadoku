@@ -41,7 +41,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
     search: { ...filters, ...next },
     resetScroll: false,
   })
-  const sections = filterSections(data, filters, whole?.languages ?? data?.languages ?? [])
+  const sections = filterSections(data, filters, whole?.languages ?? data?.languages ?? [], true)
     .sort((a, b) => Number(b.id === 'activity') - Number(a.id === 'activity'))
   const labels = sections.flatMap(section => section.selected.map(value => {
     const label = section.values.find(item => item.value === value)?.label ?? value
@@ -90,7 +90,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
           )}
         </div>
       </section>
-      {!empty && summary ? (
+      {!empty && summary?.ok ? (
         <div className="mt-10 grid grid-cols-halves gap-x-12 gap-y-10 max-tablet:grid-cols-single *:min-w-0 [&_h2]:text-heading [&_h2]:leading-section">
           <Breakdown id="profile-activities" title="Score by activity" section={summary} items={s => s.activities.map(item => ({ label: item.name, score: item.score, fill: activityTone(item.id).fill }))} empty="No scores recorded." />
           <Breakdown id="profile-languages" title="Score by language" section={summary} items={s => s.languages.map(item => ({ label: item.name, score: item.score }))} empty="No scores recorded." />
@@ -129,7 +129,7 @@ function Periods({ statistics, year, filters }: { statistics: Found; year: Perio
   })
   return (
     <>
-      <Tabbar label="Profile year" className={hydrated ? 'min-w-0 flex-1 max-tablet:hidden' : 'min-w-0 flex-1'}
+      <Tabbar label="Statistics period" className={hydrated ? 'min-w-0 flex-1 max-tablet:hidden' : 'min-w-0 flex-1'}
         classNames={{ list: 'shadow-none' }} renderLink={renderLink} links={items} />
       {hydrated ? <div className="flex-none tablet:hidden"><ActionMenu label={label(year)} triggerVariant="ghost" items={items.map(item => ({ ...item, onSelect: () => void navigate({ to: item.to, search: filters }) }))} /></div> : null}
     </>

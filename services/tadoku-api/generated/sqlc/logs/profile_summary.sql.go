@@ -33,7 +33,8 @@ where
       select 1
       from log_tags
       where
-        log_tags.log_id = logs.id and log_tags.user_id = logs.user_id
+        log_tags.log_id = logs.id
+        and log_tags.user_id = logs.user_id
         and log_tags.tag = any(filters.tag_filter)
     )
   )
@@ -105,7 +106,8 @@ where
       select 1
       from log_tags
       where
-        log_tags.log_id = logs.id and log_tags.user_id = logs.user_id
+        log_tags.log_id = logs.id
+        and log_tags.user_id = logs.user_id
         and log_tags.tag = any(filters.tag_filter)
     )
   )
@@ -181,7 +183,8 @@ with filters as not materialized (
         select 1
         from log_tags
         where
-          log_tags.log_id = logs.id and log_tags.user_id = logs.user_id
+          log_tags.log_id = logs.id
+          and log_tags.user_id = logs.user_id
           and log_tags.tag = any(filters.tag_filter)
       )
     )
@@ -253,7 +256,9 @@ select
   count(*) as log_count
 from logs
 inner join log_tags
-  on log_tags.log_id = logs.id and log_tags.user_id = logs.user_id
+  on
+    log_tags.log_id = logs.id
+    and log_tags.user_id = logs.user_id
 cross join filters
 where
   ($1::smallint is null or logs.year = $1)

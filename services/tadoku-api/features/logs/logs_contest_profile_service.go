@@ -41,6 +41,51 @@ func (s *Service) ContestProfileSummary(
 	})
 }
 
+func (s *Service) ProfileSummary(
+	ctx context.Context,
+	userID uuid.UUID,
+	year *int,
+	filters Filters,
+) (*ContestProfileSummary, error) {
+	var calendarYear *int16
+	if year != nil {
+		if err := validateYear(*year); err != nil {
+			return nil, err
+		}
+		value := int16(*year)
+		calendarYear = &value
+	}
+	if err := filters.Validate(); err != nil {
+		return nil, err
+	}
+
+	query := filters.query()
+
+	days, err := s.logs.ProfileDays(ctx, userID, calendarYear, query)
+	if err != nil {
+		return nil, err
+	}
+	languages, err := s.logs.ProfileLanguages(ctx, userID, calendarYear, query)
+	if err != nil {
+		return nil, err
+	}
+	activityScores, err := s.logs.ProfileActivities(ctx, userID, calendarYear, query)
+	if err != nil {
+		return nil, err
+	}
+	tags, err := s.logs.ProfileTags(ctx, userID, calendarYear, query)
+	if err != nil {
+		return nil, err
+	}
+
+	return completeSummary(&ContestProfileSummary{
+		Days:       days,
+		Languages:  languages,
+		Activities: activityScores,
+		Tags:       tags,
+	})
+}
+
 // completeSummary expects days ordered by date.
 func completeSummary(summary *ContestProfileSummary) (*ContestProfileSummary, error) {
 	for i := range summary.Activities {

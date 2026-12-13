@@ -279,29 +279,3 @@ func (s *Service) ExportUserLogs(ctx context.Context, userID uuid.UUID) ([]Expor
 		after = &exportCursor{createdAt: last.CreatedAt, id: last.ID}
 	}
 }
-
-func (s *Service) ProfileSummary(
-	ctx context.Context,
-	userID uuid.UUID,
-	year *int,
-	filters Filters,
-) (*ContestProfileSummary, error) {
-	var calendarYear *int16
-	if year != nil {
-		if err := validateYear(*year); err != nil {
-			return nil, err
-		}
-		value := int16(*year)
-		calendarYear = &value
-	}
-	if err := filters.Validate(); err != nil {
-		return nil, err
-	}
-
-	summary, err := s.logs.ProfileSummary(ctx, userID, calendarYear, filters.query())
-	if err != nil {
-		return nil, err
-	}
-
-	return completeSummary(summary)
-}

@@ -132,90 +132,131 @@ func (r *LogsRepository) ContestActivity(ctx context.Context, userID, contestID 
 	return result, nil
 }
 
-func (r *LogsRepository) ProfileSummary(
+func (r *LogsRepository) ProfileDays(
 	ctx context.Context,
 	userID uuid.UUID,
 	year *int16,
 	filters queryFilters,
-) (*ContestProfileSummary, error) {
+) ([]ContestDayScore, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return nil, err
 	}
-	q := queries.New(executor)
-	user := postgres.UUID(userID)
-	period := postgres.NullableInt2(year)
 
-	dayRows, err := q.ProfileSummaryDays(ctx, queries.ProfileSummaryDaysParams{
-		UserID:        user,
-		Year:          period,
+	rows, err := queries.New(executor).ProfileSummaryDays(ctx, queries.ProfileSummaryDaysParams{
+		Year:          postgres.NullableInt2(year),
+		UserID:        postgres.UUID(userID),
 		LanguageCodes: filters.languageCodes,
 		ActivityIds:   filters.activityIDs,
 		Tags:          filters.tags,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("ProfileSummaryDays: %w", err)
+		return nil, fmt.Errorf("ProfileDays: %w", err)
 	}
-	days := make([]ContestDayScore, 0, len(dayRows))
-	for _, row := range dayRows {
-		days = append(days, ContestDayScore{
+
+	result := make([]ContestDayScore, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, ContestDayScore{
 			Date:       row.Date.Time,
 			ActivityID: int(row.ActivityID),
 			Score:      row.Score,
 			logCount:   int(row.LogCount),
 		})
 	}
+	return result, nil
+}
 
-	languageRows, err := q.ProfileSummaryLanguages(ctx, queries.ProfileSummaryLanguagesParams{
-		UserID:      user,
-		Year:        period,
+func (r *LogsRepository) ProfileLanguages(
+	ctx context.Context,
+	userID uuid.UUID,
+	year *int16,
+	filters queryFilters,
+) ([]Score, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := queries.New(executor).ProfileSummaryLanguages(ctx, queries.ProfileSummaryLanguagesParams{
+		Year:        postgres.NullableInt2(year),
+		UserID:      postgres.UUID(userID),
 		ActivityIds: filters.activityIDs,
 		Tags:        filters.tags,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("ProfileSummaryLanguages: %w", err)
+		return nil, fmt.Errorf("ProfileLanguages: %w", err)
 	}
-	languages := make([]Score, 0, len(languageRows))
-	for _, row := range languageRows {
-		languages = append(languages, Score{
+
+	result := make([]Score, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, Score{
 			LanguageCode: row.LanguageCode,
 			LanguageName: row.LanguageName,
 			Score:        row.Score,
 		})
 	}
+	return result, nil
+}
 
-	activityRows, err := q.ProfileSummaryActivities(ctx, queries.ProfileSummaryActivitiesParams{
-		UserID:        user,
-		Year:          period,
+func (r *LogsRepository) ProfileActivities(
+	ctx context.Context,
+	userID uuid.UUID,
+	year *int16,
+	filters queryFilters,
+) ([]ActivitySplitScore, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := queries.New(executor).ProfileSummaryActivities(ctx, queries.ProfileSummaryActivitiesParams{
+		Year:          postgres.NullableInt2(year),
+		UserID:        postgres.UUID(userID),
 		LanguageCodes: filters.languageCodes,
 		Tags:          filters.tags,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("ProfileSummaryActivities: %w", err)
-	}
-	activities := make([]ActivitySplitScore, 0, len(activityRows))
-	for _, row := range activityRows {
-		activities = append(activities, ActivitySplitScore{ActivityID: int(row.ActivityID), Score: row.TotalScore})
+		return nil, fmt.Errorf("ProfileActivities: %w", err)
 	}
 
-	tagRows, err := q.ProfileSummaryTags(ctx, queries.ProfileSummaryTagsParams{
-		UserID:        user,
-		Year:          period,
+	result := make([]ActivitySplitScore, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, ActivitySplitScore{
+			ActivityID: int(row.ActivityID),
+			Score:      row.TotalScore,
+		})
+	}
+	return result, nil
+}
+
+func (r *LogsRepository) ProfileTags(
+	ctx context.Context,
+	userID uuid.UUID,
+	year *int16,
+	filters queryFilters,
+) ([]TagScore, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := queries.New(executor).ProfileSummaryTags(ctx, queries.ProfileSummaryTagsParams{
+		Year:          postgres.NullableInt2(year),
+		UserID:        postgres.UUID(userID),
 		LanguageCodes: filters.languageCodes,
 		ActivityIds:   filters.activityIDs,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("ProfileSummaryTags: %w", err)
-	}
-	tags := make([]TagScore, 0, len(tagRows))
-	for _, row := range tagRows {
-		tags = append(tags, TagScore{Tag: row.Tag, Score: row.TotalScore, LogCount: int(row.LogCount)})
+		return nil, fmt.Errorf("ProfileTags: %w", err)
 	}
 
-	return &ContestProfileSummary{
-		Days:       days,
-		Languages:  languages,
-		Activities: activities,
-		Tags:       tags,
-	}, nil
+	result := make([]TagScore, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, TagScore{
+			Tag:      row.Tag,
+			Score:    row.TotalScore,
+			LogCount: int(row.LogCount),
+		})
+	}
+	return result, nil
 }

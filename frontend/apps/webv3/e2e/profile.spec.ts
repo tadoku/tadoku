@@ -45,7 +45,7 @@ async function expectYear(page: Page, request: APIRequestContext, userId: string
   // After a client navigation the previous year stays on screen until the new one renders, and an account with a
   // single year has no year tabs, so count them only once the target year is shown.
   await expect(page.getByRole('region', { name: new RegExp(`’s activity in ${target}$`) })).toBeVisible()
-  const yearTabs = page.getByRole('navigation', { name: 'Profile year' })
+  const yearTabs = page.getByRole('navigation', { name: 'Statistics period' })
   if (await yearTabs.count()) await expect(yearTabs.locator('[aria-current="page"]')).toHaveText(String(target))
 
   if (expected.activity.total_updates === 0) {
@@ -104,7 +104,7 @@ test('an owner sees API totals, switches years and gets the export and day links
   await page.goto(`/profile/${userId}/statistics/${year - 1}`)
   const previous = await expectYear(page, readerContext.request, userId, year - 1)
   expect(previous.activity.total_updates).not.toBe(current.activity.total_updates)
-  await page.getByRole('navigation', { name: 'Profile year' }).getByRole('link', { name: String(year), exact: true }).click()
+  await page.getByRole('navigation', { name: 'Statistics period' }).getByRole('link', { name: String(year), exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/profile/${userId}/statistics/${year}$`))
   await expectYear(page, readerContext.request, userId, year)
 })

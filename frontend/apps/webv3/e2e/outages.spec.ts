@@ -7,7 +7,7 @@ import { apiJson, score as scoreFormat } from './standings'
 // One local server for the file: the outages replace API answers the deployed branch's server would read.
 let server: Awaited<ReturnType<typeof faultyWebv3>>
 const year = new Date().getUTCFullYear()
-const breakdownFailed = 'Could not retrieve this breakdown.'
+const summaryFailed = 'Could not load this summary. Try reloading this page.'
 
 /** Applies `faults` alone, so a test starts from a healthy API and ends with whichever faults it left. */
 const inject = (...faults: Fault[]) => server.faults.splice(0, server.faults.length, ...faults)
@@ -43,8 +43,8 @@ test.describe('partial outages', () => {
     expect(summary.hits, 'the server-rendered page read the failing section').toBeGreaterThan(0)
     expect(contests.hits).toBeGreaterThan(0)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
-    await expect(page.getByRole('region', { name: 'Score by activity' })).toContainText(breakdownFailed)
-    await expect(page.getByRole('region', { name: 'Score by language' })).toContainText(breakdownFailed)
+    await expect(page.getByText(summaryFailed)).toBeVisible()
+    await expect(page.getByText('Could not retrieve this breakdown.')).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible()
     await expect(page.getByText('Could not retrieve contests.')).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('profile-sections-failed.png'), fullPage: true })
@@ -53,7 +53,7 @@ test.describe('partial outages', () => {
     await page.reload()
     await expect(page.getByRole('region', { name: 'Score by activity' }).getByRole('listitem').first()).toBeVisible()
     await expect(page.getByRole('region', { name: 'Score by language' }).getByRole('listitem').first()).toBeVisible()
-    await expect(page.getByText(breakdownFailed)).toHaveCount(0)
+    await expect(page.getByText(summaryFailed)).toHaveCount(0)
     await expect(statValue(page, 'Score')).toBeVisible()
     await expect(page.getByText('Could not retrieve contests.')).toHaveCount(0)
   })
@@ -69,7 +69,7 @@ test.describe('partial outages', () => {
     // The server's deadline for a request's upstream calls is 8 seconds; the section's answer would take 15.
     expect(Date.now() - started).toBeLessThan(14_000)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
-    await expect(page.getByRole('region', { name: 'Score by activity' })).toContainText(breakdownFailed)
+    await expect(page.getByText(summaryFailed)).toBeVisible()
     await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible()
   })
 

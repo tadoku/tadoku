@@ -130,6 +130,9 @@ func validateAnnouncementFields(
 	if href != nil && utf8.RuneCountInString(*href) > announcementHrefMaxLength {
 		return errx.NewInvalidInputError("href must be at most 2048 characters")
 	}
+	if href != nil && *href != "" && !storableText(*href) {
+		return errx.NewInvalidInputError("href must be valid UTF-8 without a NUL character")
+	}
 	if href != nil && *href != "" && !isValidAnnouncementHref(*href) {
 		return errx.NewInvalidInputError("href must be an http(s) URL or a root-relative path")
 	}

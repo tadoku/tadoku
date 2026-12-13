@@ -586,6 +586,70 @@ func TestValidatePreviewRejectsInvalidUTF8AndNULTags(t *testing.T) {
 	}
 }
 
+func TestValidatePreviewLanguageCode(t *testing.T) {
+	t.Parallel()
+
+	valid := PreviewParameters{
+		ActivityID:   1,
+		LanguageCode: "eng",
+		Amount:       floatPointerForTest(10),
+		UnitKey:      stringPointerForTest("pages"),
+	}
+	if err := ValidatePreview(valid); err != nil {
+		t.Fatalf("ValidatePreview(valid) = %v, want nil", err)
+	}
+
+	exactLimit := strings.Repeat("あ", 10)
+	if err := ValidatePreview(PreviewParameters{
+		ActivityID:   1,
+		LanguageCode: exactLimit,
+		Amount:       floatPointerForTest(10),
+		UnitKey:      stringPointerForTest("pages"),
+	}); err != nil {
+		t.Fatalf("ValidatePreview(exact rune limit) = %v, want nil", err)
+	}
+
+	for _, test := range []struct {
+		name         string
+		languageCode string
+		want         string
+	}{
+		{
+			name:         "too long",
+			languageCode: strings.Repeat("あ", 11),
+			want:         "language_code must be 1 to 10 characters",
+		},
+		{
+			name:         "NUL",
+			languageCode: "en\x00",
+			want:         "language_code must be valid UTF-8 without a NUL character",
+		},
+		{
+			name:         "invalid UTF-8",
+			languageCode: "en\xff",
+			want:         "language_code must be valid UTF-8 without a NUL character",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			err := ValidatePreview(PreviewParameters{
+				ActivityID:   1,
+				LanguageCode: test.languageCode,
+				Amount:       floatPointerForTest(10),
+				UnitKey:      stringPointerForTest("pages"),
+			})
+			if errx.KindOf(err) != errx.InvalidInput || err.Error() != test.want {
+				t.Errorf(
+					"ValidatePreview(%q) error = %v (%v), want invalid input %q",
+					test.languageCode,
+					err,
+					errx.KindOf(err),
+					test.want,
+				)
+			}
+		})
+	}
+}
+
 func TestNormalizeDraftRulesRejectsInvalidUTF8AndNUL(t *testing.T) {
 	t.Parallel()
 

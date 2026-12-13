@@ -237,8 +237,8 @@ func ValidatePreview(parameters PreviewParameters) error {
 	if parameters.ActivityID == 0 {
 		return errx.NewInvalidInputError("activity_id is required")
 	}
-	if parameters.LanguageCode == "" {
-		return errx.NewInvalidInputError("language_code is required")
+	if err := validateLanguageCode(parameters.LanguageCode); err != nil {
+		return err
 	}
 
 	_, err := normalizeTags(parameters.Tags)
@@ -393,4 +393,21 @@ func normalizeTags(tags []string) ([]string, error) {
 // storableText reports whether PostgreSQL text can hold s, which excludes NUL and invalid UTF-8.
 func storableText(s string) bool {
 	return utf8.ValidString(s) && strings.IndexByte(s, 0) < 0
+}
+
+// validateLanguageCode applies the same language_code checks for log create and score preview.
+func validateLanguageCode(code string) error {
+	if code == "" {
+		return errx.NewInvalidInputError("language_code is required")
+	}
+	length := utf8.RuneCountInString(code)
+	if length < 1 || length > 10 {
+		return errx.NewInvalidInputError("language_code must be 1 to 10 characters")
+	}
+	if !storableText(code) {
+		return errx.NewInvalidInputError(
+			"language_code must be valid UTF-8 without a NUL character",
+		)
+	}
+	return nil
 }

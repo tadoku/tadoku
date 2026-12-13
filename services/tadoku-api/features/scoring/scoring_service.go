@@ -129,21 +129,12 @@ func (s *Service) NormalizeLogInput(input logscore.Input) (logscore.Input, error
 	if input.ActivityID == 0 {
 		return logscore.Input{}, errx.NewInvalidInputError("activity_id is required")
 	}
-	if input.LanguageCode == "" {
-		return logscore.Input{}, errx.NewInvalidInputError("language_code is required")
-	}
-	length := utf8.RuneCountInString(input.LanguageCode)
-	if length < 1 || length > 10 {
-		return logscore.Input{}, errx.NewInvalidInputError("language_code must be 1 to 10 characters")
+	if err := validateLanguageCode(input.LanguageCode); err != nil {
+		return logscore.Input{}, err
 	}
 	tags, err := normalizeTags(input.Tags)
 	if err != nil {
 		return logscore.Input{}, err
-	}
-	if !utf8.ValidString(input.LanguageCode) || strings.ContainsRune(input.LanguageCode, 0) {
-		return logscore.Input{}, errx.NewInvalidInputError(
-			"language_code must be valid UTF-8 without a NUL character",
-		)
 	}
 	for _, tag := range tags {
 		if !utf8.ValidString(tag) || strings.ContainsRune(tag, 0) {

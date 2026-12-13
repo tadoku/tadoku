@@ -31,6 +31,10 @@ export function getRouter() {
     ssr: { nonce: cspNonce() },
   })
 
+  // The admin frame keeps the page on screen, marked busy, until the next admin page is ready, instead of a skeleton.
+  for (const route of Object.values(router.routesById)) {
+    if (route.id.startsWith('/admin/')) route.update({ pendingMs: Infinity })
+  }
   setupRouterSsrQueryIntegration({ router, queryClient })
   if (typeof document !== 'undefined') router.subscribe('onResolved', ({ fromLocation, pathChanged }) => {
     // oxlint-disable-next-line paper/no-effect -- Defer focus and announcement until the resolved route has painted.

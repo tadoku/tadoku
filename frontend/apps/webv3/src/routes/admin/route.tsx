@@ -6,7 +6,7 @@ import { ErrorView, NotFoundView, PendingView } from '../../components/StatusVie
 import { readSidebarCollapsed } from '../../lib/admin-sidebar'
 import { noindex } from '../../lib/page-meta'
 import { pageUnavailable } from '../../lib/page-status'
-import { loginRedirect, viewerQueryOptions } from '../../lib/session'
+import { loginRedirect, recheckAdminViewer, viewerQueryOptions } from '../../lib/session'
 
 /**
  * Admin pages, for administrators only. Visitors who aren't signed in are sent to log in; every other account gets the
@@ -16,8 +16,9 @@ import { loginRedirect, viewerQueryOptions } from '../../lib/session'
  */
 export const Route = createFileRoute('/admin')({
   head: () => ({ meta: [noindex] }),
-  beforeLoad: async ({ context, location }) => {
-    const viewer = await context.queryClient.fetchQuery({ ...viewerQueryOptions(), staleTime: 0 })
+  beforeLoad: async ({ context, location, cause }) => {
+    // `AdminLayout` closes the page if a re-check running alongside the page's reads ends admin access.
+    const viewer = await recheckAdminViewer(context.queryClient, cause === 'stay')
     if (viewer.status === 'signed-in' && viewer.role === 'admin') return
     if (viewer.status === 'unavailable') pageUnavailable(context.queryClient, viewerQueryOptions())
     if (viewer.status === 'anonymous') throw await loginRedirect(location)
@@ -34,12 +35,13 @@ export const Route = createFileRoute('/admin')({
 
 /**
  * While the admin checks access and loads, an account already known as an administrator sees the admin frame, with the
- * header's loading rail; anyone else sees the site's frame and its loading view.
+ * header's loading rail; anyone else sees the site's frame and its loading view. Moves between admin pages keep the
+ * page on screen instead; see `AdminShell`.
  */
 function AdminPending() {
   const { data: viewer } = useQuery(viewerQueryOptions())
   if (viewer?.status !== 'signed-in' || viewer.role !== 'admin') return <AppShell><PendingView /></AppShell>
-  return <AdminShell><p role="status" className="sr-only">Loading…</p></AdminShell>
+  return <AdminShell><p role="status" className="text-muted">Loading admin…</p></AdminShell>
 }
 
 function AdminLayout() {

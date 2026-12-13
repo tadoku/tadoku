@@ -121,7 +121,8 @@ function SearchForm({ query, path, refocus }: { query: string; path: string; ref
             <field.Input
               ref={node => {
                 input.current = node
-                if (node && refocus.current) {
+                // The cleared field, still focused, re-renders before the new one mounts; leave the flag for the new one.
+                if (node && refocus.current && node !== node.ownerDocument.activeElement) {
                   refocus.current = false
                   node.focus()
                 }

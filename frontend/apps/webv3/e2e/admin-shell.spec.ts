@@ -246,9 +246,86 @@ test('entering the admin from the site shows the admin frame while it loads', as
   })
   await page.getByRole('button', { name: 'Dev Admin', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Admin', exact: true }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toBeAttached()
+  await expect(page.getByRole('main').getByText('Loading admin…'), 'the content column says what is loading').toBeVisible()
+  await expect(page.getByRole('menu'), 'the account menu has closed').toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Admin', exact: true }), 'the header shows while loading').toBeVisible()
   await expect(adminSections(page).filter({ visible: true }), 'the sidebar shows while loading').toBeVisible()
   release()
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible({ timeout: 20_000 })
+})
+
+/** Holds every server function call, the viewer's re-check among them, until `release`; `started` lists their URLs. */
+async function holdServerFunctions(page: Page) {
+  const started: string[] = []
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(/\/_serverFn\//, async route => {
+    started.push(route.request().url())
+    await held
+    await route.continue()
+  })
+  return { started, release }
+}
+
+/** The viewer read, by its built ID or the development server's encoded source location. */
+const viewerRead = (url: string) => [
+  serverFunctionId('src/lib/session.ts', 'getViewer'),
+  Buffer.from(JSON.stringify({ file: '/src/lib/session.ts?tss-serverfn-split', export: 'getViewer_createServerFn_handler' }))
+    .toString('base64url'),
+].some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
+
+/** The header's progress bar, which shows while a page loads. */
+const progressBar = (page: Page) => page.getByRole('status').filter({ hasText: 'Loading navigation' })
+
+test('moving between admin sections keeps the page on screen, marked busy, until the next one is ready', async ({ adminContext }) => {
+  test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/admin/users')
+  await adminHydrated(page)
+  const main = page.getByRole('main')
+  const users = main.getByRole('heading', { name: 'Select a user' })
+  await expect(users).toBeVisible()
+
+  const { started, release } = await holdServerFunctions(page)
+  const languages = adminSections(page).getByRole('link', { name: 'Languages', exact: true })
+  await languages.click()
+  // The access re-check runs alongside the section's own reads instead of before them.
+  await expect.poll(() => started.some(viewerRead) && started.some(url => !viewerRead(url)),
+    { message: 'the viewer and the section are read at the same time' }).toBe(true)
+
+  // The old page stays, dimmed and out of reach, with a spinner on the destination and a thicker bar under the header.
+  await expect(main, 'the page dims').toHaveCSS('opacity', '0.5')
+  await expect(main).toHaveAttribute('inert', '')
+  await expect(users).toBeVisible()
+  await expect(main.getByRole('status').filter({ hasText: 'Loading' }), 'no skeleton replaces the page').toHaveCount(0)
+  await expect(languages.getByRole('status', { includeHidden: true }), 'the destination shows a spinner').toBeVisible()
+  expect((await progressBar(page).boundingBox())!.height, 'the bar is thicker than a hairline').toBeGreaterThanOrEqual(4)
+
+  release()
+  await expect(main.getByRole('heading', { name: 'Select a language' })).toBeVisible({ timeout: 20_000 })
+  await expect(main).not.toHaveAttribute('inert')
+  await expect(main).toHaveCSS('opacity', '1')
+  await expect(languages.getByRole('status', { includeHidden: true })).toHaveCount(0)
+})
+
+test('opening a user on a phone dims the list until their page is ready', async ({ adminContext }) => {
+  test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/admin/users')
+  await adminHydrated(page)
+  const main = page.getByRole('main')
+  const list = main.getByRole('list', { name: /^Users/ })
+  await expect(list.getByRole('link').first()).toBeVisible()
+
+  const { release } = await holdServerFunctions(page)
+  await list.getByRole('link').first().click()
+  await expect(main, 'the list dims').toHaveCSS('opacity', '0.5')
+  await expect(main).toHaveAttribute('inert', '')
+  await expect(progressBar(page)).toBeVisible()
+  release()
+  await expect(page).toHaveURL(url => /^\/admin\/users\/[0-9a-f-]{36}$/.test(url.pathname))
+  await expect(main.getByRole('region', { name: 'Profile' }), 'the user’s page opens').toBeVisible({ timeout: 20_000 })
+  await expect(main).toHaveCSS('opacity', '1')
 })

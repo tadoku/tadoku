@@ -2,6 +2,10 @@ paths:
   "/immersion/leaderboard/yearly/{year}":
     get:
       summary: Fetches the leaderboard for a given year
+      description: >-
+        Lists people with an official score above 0. With filters, only their matching logs count, so the ranks are
+        not the overall ranking. Filters combine with "and"; several values of one filter combine with "or". Tags are
+        trimmed and lower-cased before matching.
       operationId: ImmersionFetchLeaderboardForYear
       tags:
         - leaderboard
@@ -21,14 +25,21 @@ paths:
           required: false
           schema:
             type: integer
+        - $ref: "#/components/parameters/ImmersionLogLanguageFilter"
+        - $ref: "#/components/parameters/ImmersionLogActivityFilter"
+        - $ref: "#/components/parameters/ImmersionLogTagFilter"
         - name: language_code
           in: query
           required: false
+          deprecated: true
+          description: Deprecated alias of one `language` value. An empty value is ignored.
           schema:
             type: string
         - name: activity_id
           in: query
           required: false
+          deprecated: true
+          description: Deprecated alias of one `activity` value.
           schema:
             type: integer
             format: int32
@@ -41,9 +52,9 @@ paths:
                 $ref: "#/components/schemas/ImmersionLeaderboard"
         "400":
           description: >-
-            year or a query parameter is malformed, or a query parameter is repeated; year is not between 1 and 9999;
-            page or page_size is negative; activity_id is unknown; or language_code is not valid UTF-8 or contains a NUL
-            character
+            year or a query parameter is malformed, or a single-value parameter is repeated; year is not between 1 and
+            9999; page or page_size is negative; a filter has too many values; an activity is unknown; or a language or
+            tag is empty, too long, not valid UTF-8 or contains a NUL character
         "404":
           description: not found
         "500":
@@ -55,6 +66,10 @@ paths:
   /immersion/leaderboard/global:
     get:
       summary: Fetches the global leaderboard
+      description: >-
+        Lists people with an official score above 0. With filters, only their matching logs count, so the ranks are
+        not the overall ranking. Filters combine with "and"; several values of one filter combine with "or". Tags are
+        trimmed and lower-cased before matching.
       operationId: ImmersionFetchLeaderboardGlobal
       tags:
         - leaderboard
@@ -69,14 +84,21 @@ paths:
           required: false
           schema:
             type: integer
+        - $ref: "#/components/parameters/ImmersionLogLanguageFilter"
+        - $ref: "#/components/parameters/ImmersionLogActivityFilter"
+        - $ref: "#/components/parameters/ImmersionLogTagFilter"
         - name: language_code
           in: query
           required: false
+          deprecated: true
+          description: Deprecated alias of one `language` value. An empty value is ignored.
           schema:
             type: string
         - name: activity_id
           in: query
           required: false
+          deprecated: true
+          description: Deprecated alias of one `activity` value.
           schema:
             type: integer
             format: int32
@@ -89,8 +111,9 @@ paths:
                 $ref: "#/components/schemas/ImmersionLeaderboard"
         "400":
           description: >-
-            a query parameter is malformed or repeated; page or page_size is negative; activity_id is unknown; or
-            language_code is not valid UTF-8 or contains a NUL character
+            a query parameter is malformed, or a single-value parameter is repeated; page or page_size is negative; a
+            filter has too many values; an activity is unknown; or a language or tag is empty, too long, not valid UTF-8
+            or contains a NUL character
         "404":
           description: not found
         "500":
@@ -99,6 +122,69 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /leaderboard/global
       x-legacy-operation-id: fetchLeaderboardGlobal
+  "/immersion/leaderboard/yearly/{year}/facets":
+    get:
+      summary: Counts the people behind each filter value of the leaderboard for a given year
+      description: >-
+        For each language, activity and tag, the number of people with an official score above 0 from matching logs,
+        counted under the other filters. Deleted accounts are left out, as on the leaderboard. Tags list the 20 values
+        with the most people.
+      operationId: ImmersionFetchLeaderboardFacetsForYear
+      tags:
+        - leaderboard
+      parameters:
+        - name: year
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/ImmersionLogLanguageFilter"
+        - $ref: "#/components/parameters/ImmersionLogActivityFilter"
+        - $ref: "#/components/parameters/ImmersionLogTagFilter"
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionLeaderboardFacets"
+        "400":
+          description: >-
+            year or a filter is malformed; year is not between 1 and 9999; a filter has too many values; an activity is
+            unknown; or a language or tag is empty, too long, not valid UTF-8 or contains a NUL character
+        "500":
+          description: leaderboard read failed
+      x-tadoku-source: Immersion
+      x-tadoku-exposure: public
+  "/immersion/leaderboard/global/facets":
+    get:
+      summary: Counts the people behind each filter value of the global leaderboard
+      description: >-
+        For each language, activity and tag, the number of people with an official score above 0 from matching logs,
+        counted under the other filters. Deleted accounts are left out, as on the leaderboard. Tags list the 20 values
+        with the most people.
+      operationId: ImmersionFetchLeaderboardFacetsGlobal
+      tags:
+        - leaderboard
+      parameters:
+        - $ref: "#/components/parameters/ImmersionLogLanguageFilter"
+        - $ref: "#/components/parameters/ImmersionLogActivityFilter"
+        - $ref: "#/components/parameters/ImmersionLogTagFilter"
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionLeaderboardFacets"
+        "400":
+          description: >-
+            a filter is malformed or has too many values; an activity is unknown; or a language or tag is empty, too long,
+            not valid UTF-8 or contains a NUL character
+        "500":
+          description: leaderboard read failed
+      x-tadoku-source: Immersion
+      x-tadoku-exposure: public
   "/immersion/contests/{id}/leaderboard/{user_id}":
     get:
       summary: Fetches one participant's entry on a contest leaderboard

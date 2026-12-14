@@ -1589,6 +1589,12 @@ type ImmersionLeaderboard struct {
 	TotalSize int `json:"total_size"`
 }
 
+// ImmersionLeaderboardActivityFacet defines model for ImmersionLeaderboardActivityFacet.
+type ImmersionLeaderboardActivityFacet struct {
+	Id           int32 `json:"id"`
+	Participants int   `json:"participants"`
+}
+
 // ImmersionLeaderboardEntry defines model for ImmersionLeaderboardEntry.
 type ImmersionLeaderboardEntry struct {
 	IsTie bool    `json:"is_tie"`
@@ -1598,6 +1604,30 @@ type ImmersionLeaderboardEntry struct {
 	// UserDisplayName Example: john
 	UserDisplayName string             `json:"user_display_name"`
 	UserId          openapi_types.UUID `json:"user_id"`
+}
+
+// ImmersionLeaderboardFacets defines model for ImmersionLeaderboardFacets.
+type ImmersionLeaderboardFacets struct {
+	// Activities Ordered by participants descending, then ID.
+	Activities []ImmersionLeaderboardActivityFacet `json:"activities"`
+
+	// Languages Ordered by participants descending, then code.
+	Languages []ImmersionLeaderboardLanguageFacet `json:"languages"`
+
+	// Tags At most 20, ordered by participants descending, then tag.
+	Tags []ImmersionLeaderboardTagFacet `json:"tags"`
+}
+
+// ImmersionLeaderboardLanguageFacet defines model for ImmersionLeaderboardLanguageFacet.
+type ImmersionLeaderboardLanguageFacet struct {
+	Code         string `json:"code"`
+	Participants int    `json:"participants"`
+}
+
+// ImmersionLeaderboardTagFacet defines model for ImmersionLeaderboardTagFacet.
+type ImmersionLeaderboardTagFacet struct {
+	Participants int    `json:"participants"`
+	Tag          string `json:"tag"`
 }
 
 // ImmersionLog defines model for ImmersionLog.
@@ -2230,10 +2260,25 @@ type ImmersionContestListEventsParams struct {
 
 // ImmersionContestFetchLeaderboardParams defines parameters for ImmersionContestFetchLeaderboard.
 type ImmersionContestFetchLeaderboardParams struct {
-	PageSize     *int    `form:"page_size,omitempty" json:"page_size,omitempty"`
-	Page         *int    `form:"page,omitempty" json:"page,omitempty"`
+	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
+	Page     *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// Language Only logs in one of these languages. Repeat the parameter for several values.
+	Language *ImmersionLogLanguageFilter `form:"language,omitempty" json:"language,omitempty"`
+
+	// Activity Only logs of one of these activity IDs. Repeat the parameter for several values.
+	Activity *ImmersionLogActivityFilter `form:"activity,omitempty" json:"activity,omitempty"`
+
+	// Tag Only logs with any of these tags. Repeat the parameter for several values; a comma is part of the tag, not a separator.
+	Tag *ImmersionLogTagFilter `form:"tag,omitempty" json:"tag,omitempty"`
+
+	// LanguageCode Deprecated alias of one `language` value. An empty value is ignored.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	LanguageCode *string `form:"language_code,omitempty" json:"language_code,omitempty"`
-	ActivityId   *int32  `form:"activity_id,omitempty" json:"activity_id,omitempty"`
+
+	// ActivityId Deprecated alias of one `activity` value.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	ActivityId *int32 `form:"activity_id,omitempty" json:"activity_id,omitempty"`
 }
 
 // ImmersionContestListLogsParams defines parameters for ImmersionContestListLogs.
@@ -2282,18 +2327,48 @@ type ImmersionLanguageUpdateJSONBody struct {
 
 // ImmersionFetchLeaderboardGlobalParams defines parameters for ImmersionFetchLeaderboardGlobal.
 type ImmersionFetchLeaderboardGlobalParams struct {
-	PageSize     *int    `form:"page_size,omitempty" json:"page_size,omitempty"`
-	Page         *int    `form:"page,omitempty" json:"page,omitempty"`
+	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
+	Page     *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// Language Only logs in one of these languages. Repeat the parameter for several values.
+	Language *ImmersionLogLanguageFilter `form:"language,omitempty" json:"language,omitempty"`
+
+	// Activity Only logs of one of these activity IDs. Repeat the parameter for several values.
+	Activity *ImmersionLogActivityFilter `form:"activity,omitempty" json:"activity,omitempty"`
+
+	// Tag Only logs with any of these tags. Repeat the parameter for several values; a comma is part of the tag, not a separator.
+	Tag *ImmersionLogTagFilter `form:"tag,omitempty" json:"tag,omitempty"`
+
+	// LanguageCode Deprecated alias of one `language` value. An empty value is ignored.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	LanguageCode *string `form:"language_code,omitempty" json:"language_code,omitempty"`
-	ActivityId   *int32  `form:"activity_id,omitempty" json:"activity_id,omitempty"`
+
+	// ActivityId Deprecated alias of one `activity` value.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	ActivityId *int32 `form:"activity_id,omitempty" json:"activity_id,omitempty"`
 }
 
 // ImmersionFetchLeaderboardForYearParams defines parameters for ImmersionFetchLeaderboardForYear.
 type ImmersionFetchLeaderboardForYearParams struct {
-	PageSize     *int    `form:"page_size,omitempty" json:"page_size,omitempty"`
-	Page         *int    `form:"page,omitempty" json:"page,omitempty"`
+	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
+	Page     *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// Language Only logs in one of these languages. Repeat the parameter for several values.
+	Language *ImmersionLogLanguageFilter `form:"language,omitempty" json:"language,omitempty"`
+
+	// Activity Only logs of one of these activity IDs. Repeat the parameter for several values.
+	Activity *ImmersionLogActivityFilter `form:"activity,omitempty" json:"activity,omitempty"`
+
+	// Tag Only logs with any of these tags. Repeat the parameter for several values; a comma is part of the tag, not a separator.
+	Tag *ImmersionLogTagFilter `form:"tag,omitempty" json:"tag,omitempty"`
+
+	// LanguageCode Deprecated alias of one `language` value. An empty value is ignored.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	LanguageCode *string `form:"language_code,omitempty" json:"language_code,omitempty"`
-	ActivityId   *int32  `form:"activity_id,omitempty" json:"activity_id,omitempty"`
+
+	// ActivityId Deprecated alias of one `activity` value.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	ActivityId *int32 `form:"activity_id,omitempty" json:"activity_id,omitempty"`
 }
 
 // ImmersionLogCreateJSONBody defines parameters for ImmersionLogCreate.
@@ -4689,6 +4764,45 @@ func (siw *ServerInterfaceWrapper) ImmersionContestFetchLeaderboard(w http.Respo
 		return
 	}
 
+	// ------------- Optional query parameter "language" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "language", r.URL.Query(), &params.Language, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "language"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "language", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "activity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "activity", r.URL.Query(), &params.Activity, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "activity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "activity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "tag" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tag", r.URL.Query(), &params.Tag, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tag"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tag", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "language_code" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "language_code", r.URL.Query(), &params.LanguageCode, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -5331,6 +5445,45 @@ func (siw *ServerInterfaceWrapper) ImmersionFetchLeaderboardGlobal(w http.Respon
 		return
 	}
 
+	// ------------- Optional query parameter "language" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "language", r.URL.Query(), &params.Language, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "language"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "language", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "activity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "activity", r.URL.Query(), &params.Activity, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "activity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "activity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "tag" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tag", r.URL.Query(), &params.Tag, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tag"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tag", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "language_code" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "language_code", r.URL.Query(), &params.LanguageCode, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -5408,6 +5561,45 @@ func (siw *ServerInterfaceWrapper) ImmersionFetchLeaderboardForYear(w http.Respo
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "language" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "language", r.URL.Query(), &params.Language, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "language"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "language", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "activity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "activity", r.URL.Query(), &params.Activity, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "activity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "activity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "tag" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tag", r.URL.Query(), &params.Tag, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tag"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tag", Err: err})
 		}
 		return
 	}

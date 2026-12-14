@@ -1,6 +1,6 @@
 // More tadoku/* cases; lint-cases-tadoku-data.mjs is at the file size limit.
 const write = 'import {createServerFn as serverFn} from "@tanstack/react-start"; export const save = serverFn({ method: "POST" }).handler(async () => 1)'
-const forHost = 'import {appUrlsForHost} from "ui"; const forHost = (host: string) => appUrlsForHost(host); export const urls ='
+const forHost = 'import {urlsForHost} from "./urls.server"; const forHost = (host: string) => urlsForHost(host); export const urls ='
 
 export const tadokuMoreCases = [
   ['apps/webv3/src/lib', 'admin-aliased-server-fn', write, 'tadoku/server-fn-middleware', 'admin-probe.ts'],

@@ -159,7 +159,7 @@ export const ownedNames = {
   },
 }
 
-const urlResolvers = new Set(['useAppUrls', 'browserAppUrls', 'appUrlsForHost'])
+const urlResolvers = new Set(['requestUrls', 'urlsForHost'])
 const synchronousCallees = new Set(['map', 'flatMap', 'forEach', 'filter', 'reduce', 'reduceRight', 'find', 'findLast', 'some', 'every', 'sort', 'from', 'fromEntries'])
 /** A callback that the call it is passed to runs before returning, such as an array method's. */
 const synchronousCallback = fn => fn.parent.type === 'CallExpression' && fn.parent.arguments.includes(fn) && synchronousCallees.has(calleeName(fn.parent))
@@ -192,7 +192,7 @@ export const noModuleUrls = {
         const name = node.callee.type === 'Identifier' ? importedName(context, node.callee) : calleeName(node)
         if (urlResolvers.has(name) && atLoad(node)) context.report({node, messageId: 'module'})
       },
-      // `hosts.map(appUrlsForHost)` calls the resolver where `map` runs.
+      // `hosts.map(urlsForHost)` calls the resolver where `map` runs.
       Identifier(node) {
         const {parent} = node
         if (parent.type === 'CallExpression' && parent.arguments.includes(node) && urlResolvers.has(importedName(context, node))

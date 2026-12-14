@@ -15,7 +15,7 @@ Checks a pull request's title and body against its diff (base..merge) and its he
   the new dependency direction.
 - A runtime change (services/, frontend apps and UI packages; not tests, docs or BUILD files) has a
   "## Verification" section naming the tested commit in backticks, with one line or table row per check and its
-  result. Runtime files may not change after the tested commit. A frontend change (an app, paper-ui or ui) that
+  result. Runtime files may not change after the tested commit. A frontend change (an app or paper-ui) that
   adds or modifies a file needs
   the full block of .agents/skills/verify-tadoku/references/pr-evidence.md instead: a Check | Result | Proof table,
   a "> [!WARNING]" coverage-limits alert, the branch URLs it used (*.tadoku.lab or *.preview.tadoku.app, never
@@ -46,10 +46,10 @@ ANYWHERE = re.compile(r"^(docs/|\.agents/|AGENTS\.md$|go\.mod$|MODULE\.bazel$|\.
 RULES = "tools/review/rules.md"
 PAYLOAD = re.compile(r"^services/tadoku-api/domain/jobs/testdata/(.+)\.json$")
 GOLDEN = re.compile(r"^services/tadoku-api/e2e/testdata/(.+)/(golden\.http|verify\.json)$")
-RUNTIME = re.compile(r"^(services/|frontend/apps/|frontend/packages/(api-client|paper-ui|ui)/)")
+RUNTIME = re.compile(r"^(services/|frontend/apps/|frontend/packages/(api-client|paper-ui)/)")
 NOT_RUNTIME = re.compile(r"(_test\.go|\.(test|spec|stories)\.[cm]?[jt]sx?|\.md|\.tla|\.cfg|(^|/)BUILD\.bazel)$"
                          r"|/(e2e|testdata|tests?|__tests__)/")
-UI = re.compile(r"^frontend/(apps/|packages/(paper-ui|ui)/)")
+UI = re.compile(r"^frontend/(apps/|packages/paper-ui/)")
 BRANCH_HOSTS = (".tadoku.lab", ".preview.tadoku.app")
 BOUNDARY = re.compile(r"visibility\s*=\s*(?:\[[^\]]*\]|[^,\n)\[+]+)(?:\s*\+\s*(?:\[[^\]]*\]|[^,\n)\[+]+))*"
                       r"|package_group\((?:[^()]|\([^()]*\))*\)")

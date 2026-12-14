@@ -5,8 +5,8 @@ import { tv } from "../../foundations/variants";
 const chartTooltip = tv({
   slots: {
     positioner: "paper-chart-tooltip__positioner z-popover",
-    // Inverted: ink with paper text, so it reads as floating over the chart in either theme. Its floating lift is a
-    // filter, so the arrow casts it too, in the ink's own colour, so it still shows on a dark page.
+    // Inverted: ink with paper text, so it reads as floating over the chart in either theme. The floating lift is a
+    // filter, which the arrow casts too; it uses the ink's own colour to stay visible on a dark page.
     popup: [
       "paper-chart-tooltip pointer-events-none relative whitespace-nowrap rounded-chip bg-ink px-2 py-1 drop-shadow-inverted",
       "font-body text-metadata leading-150 text-paper tabular-nums",

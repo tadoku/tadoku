@@ -1,14 +1,14 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { OAuthError } from '../components/Consent'
 import { continuation } from '../lib/identity'
-import { getConnections } from '../lib/oauth'
+import { getSignInPage } from '../lib/oauth'
 import { accountSearch } from '../lib/search'
 
 /** Where a refused approval lands, with a retry of the request when it fits in the URL. */
 export const Route = createFileRoute('/oauth/error')({
   validateSearch: accountSearch,
   loader: async () => {
-    if ((await getConnections()).status === 'hidden') throw notFound()
+    if ((await getSignInPage()).status === 'hidden') throw notFound()
   },
   component: RouteComponent,
 })

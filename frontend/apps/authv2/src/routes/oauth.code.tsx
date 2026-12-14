@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { CodePage } from '../components/Consent'
-import { getCodePage } from '../lib/oauth'
+import { getSignInPage } from '../lib/oauth'
 
 const text = (value: unknown) => (typeof value === 'string' && value.length <= 512 ? value : undefined)
 
@@ -8,7 +8,7 @@ const text = (value: unknown) => (typeof value === 'string' && value.length <= 5
 export const Route = createFileRoute('/oauth/code')({
   validateSearch: (search: Record<string, unknown>) => ({ code: text(search.code), error: text(search.error) }),
   loader: async () => {
-    const page = await getCodePage()
+    const page = await getSignInPage()
     if (page.status === 'hidden') throw notFound()
     return { handOff: page.status === 'ready' ? page.data : null, readAt: Date.now() }
   },

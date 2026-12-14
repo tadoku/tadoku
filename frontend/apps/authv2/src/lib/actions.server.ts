@@ -116,7 +116,7 @@ export async function handleNativeAction(request: Request, name: string) {
   }
   const result = await sendIdentity(name, { baseUrl: urls.apiUrl, headers: forwarded }, values)
   if (!result.ok) {
-    if (name === 'logout' && result.code === 'unauthorized') return redirect('/login')
+    if (name === 'logout' && result.code === 'unauthorized') return redirect(withReturnTo('/login', next))
     if (name === 'delete-account' && problemFor(result.code, name).reauthenticate) {
       return redirect(deleteAccountLogin(urls.origin, next, true))
     }

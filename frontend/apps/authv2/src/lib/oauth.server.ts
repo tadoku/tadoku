@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { getRequest, getRequestHeader, setResponseHeader } from '@tanstack/react-start/server'
 import {
   identityOAuthAppFind, identityOAuthAppList, identityOAuthAuthorizationFind, identityOAuthConnectionList,
@@ -52,24 +53,34 @@ export async function readApp(id: string) {
 
 const codeName = 'tadoku-oauth-code'
 
+/** The code page's answer, the code or the error, as a digest the hand-off is bound to. */
+function answerDigest(search: URLSearchParams) {
+  const code = search.get('code')
+  const answer = code === null ? `error:${search.get('error') ?? ''}` : `code:${code}`
+  return createHash('sha256').update(answer).digest('base64url').slice(0, 22)
+}
+
 /**
  * Hands the app's name and the code's expiry to the code page when Tadoku sends a code there, for the 5 minutes the
- * code lasts. Lax, unlike the secret's cookie, so it also reaches the page after an approval that a link from another
- * site started. It holds nothing secret; the page works without it.
+ * code lasts, bound to that answer so another code or denial opened with it doesn't name the app. Lax, unlike the
+ * secret's cookie, so it also reaches the page after an approval that a link from another site started. It holds
+ * nothing secret; the page works without it.
  */
 export function codeCookie(location: string, origin: string, app: string, more: boolean) {
   if (!location.startsWith(`${origin}/oauth/code?`)) return
-  const value = `${Date.now() + 300_000}.${more ? 1 : 0}.${Buffer.from(app).toString('base64url')}`
+  const answer = answerDigest(new URL(location).searchParams)
+  const value = `${Date.now() + 300_000}.${more ? 1 : 0}.${answer}.${Buffer.from(app).toString('base64url')}`
   return `${codeName}=${value}; Max-Age=300; Path=/oauth/code; HttpOnly; SameSite=Lax; Secure`
 }
 
 function readHandOff(): CodeHandOff | null {
-  const value = new RegExp(`(?:^|;\\s*)${codeName}=(\\d+)\\.([01])\\.([\\w-]*)(?:;|$)`).exec(getRequestHeader('cookie') ?? '')
-  if (!value) return null
-  return { expires_at: Number(value[1]), more: value[2] === '1', app: Buffer.from(value[3] ?? '', 'base64url').toString() }
+  const value = new RegExp(`(?:^|;\\s*)${codeName}=(\\d+)\\.([01])\\.([\\w-]{22})\\.([\\w-]*)(?:;|$)`).exec(getRequestHeader('cookie') ?? '')
+  const url = new URL(getRequest().url)
+  if (!value || url.pathname !== '/oauth/code' || value[3] !== answerDigest(url.searchParams)) return null
+  return { expires_at: Number(value[1]), more: value[2] === '1', app: Buffer.from(value[4] ?? '', 'base64url').toString() }
 }
 
-/** Consent and the code page can't be framed, and their URLs, which carry the request or the code, aren't sent on. */
+/** The sign-in pages can't be framed, and their URLs, which carry the request or the code, aren't sent on. */
 function guard() {
   setResponseHeader('Content-Security-Policy', "frame-ancestors 'none'")
   setResponseHeader('X-Frame-Options', 'DENY')
@@ -85,13 +96,9 @@ function rawQuery() {
   return url.pathname === '/oauth/authorize' ? url.search.slice(1) : ''
 }
 
-/**
- * The authorize page's next step, for a guest only its query string. A request the user already allowed is approved
- * here, without asking again.
- */
-export async function readAuthorization(guest: boolean): Promise<Authorization & { query: string }> {
+/** The authorize page's next step, with its query string. A request the user already allowed is approved here, without asking again. */
+export async function readAuthorization(): Promise<Authorization & { query: string }> {
   const query = rawQuery()
-  if (guest) return { status: 'guest', query }
   return { ...await authorization(query), query }
 }
 
@@ -100,6 +107,7 @@ async function authorization(query: string): Promise<Authorization> {
   const { data, error, response } = await identityOAuthAuthorizationFind({ ...request(), query: { query } })
     .catch(() => ({ data: undefined, error: undefined, response: undefined }))
   if (response?.status === 404) return { status: 'hidden' }
+  if (response?.status === 401) return { status: 'login' }
   guard()
   if (response?.status === 400) {
     const code = (error as { code?: unknown } | undefined)?.code
@@ -112,15 +120,18 @@ async function authorization(query: string): Promise<Authorization> {
   const { origin, apiUrl } = requestUrls()
   const headers = { ...request().headers, Origin: origin, 'user-agent': getRequestHeader('user-agent') ?? '' }
   const result = await sendIdentity('oauth-decide', { baseUrl: apiUrl, headers }, { query, allow: 'true' })
-  if (!result.ok) return { status: 'refused', code: result.code, decided: true }
+  if (!result.ok) {
+    if (result.code === 'stale_session' || result.code === 'unauthorized') return { status: 'login', reauth: result.code === 'stale_session' }
+    return { status: 'refused', code: result.code, decided: true, app: data.consent.app_name }
+  }
   const { location } = result.data as { location: string }
   const handOff = codeCookie(location, origin, data.consent.app_name, false)
   if (handOff) setResponseHeader('Set-Cookie', handOff)
   return { status: 'redirect', location }
 }
 
-/** The code page's hand-off, if any, behind the oauth-apps flag. */
-export async function readCodePage(): Promise<Read<CodeHandOff | null>> {
+/** A sign-in page other than consent, behind the oauth-apps flag, with the code page's hand-off if it has one. */
+export async function readSignInPage(): Promise<Read<CodeHandOff | null>> {
   const connections = await readConnections()
   if (connections.status === 'hidden') return connections
   guard()

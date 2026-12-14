@@ -28,26 +28,28 @@ export const getApp = createServerFn({ method: 'GET' })
     return readApp(data)
   })
 
-/** The authorize page's next step. `decided` marks a refused approval of a request the user had already allowed. */
+/**
+ * The authorize page's next step. `login` sends the user to log in, again with `reauth`, and back. `decided` marks a
+ * refused approval of a request the user had already allowed.
+ */
 export type Authorization =
-  | { readonly status: 'hidden' | 'unavailable' | 'guest' }
-  | { readonly status: 'refused'; readonly code?: Code; readonly decided?: true }
+  | { readonly status: 'hidden' | 'unavailable' }
+  | { readonly status: 'login'; readonly reauth?: boolean }
+  | { readonly status: 'refused'; readonly code?: Code; readonly decided?: true; readonly app?: string }
   | { readonly status: 'redirect'; readonly location: string }
   | { readonly status: 'consent'; readonly consent: IdentityOAuthConsent }
 
-export const getAuthorization = createServerFn({ method: 'GET' })
-  .inputValidator((guest: boolean) => guest)
-  .handler(async ({ data }) => {
-    const { readAuthorization } = await import('./oauth.server')
-    return readAuthorization(data)
-  })
+export const getAuthorization = createServerFn({ method: 'GET' }).handler(async () => {
+  const { readAuthorization } = await import('./oauth.server')
+  return readAuthorization()
+})
 
 /** What the code page knows about the approval that sent it the code: the app, whether it asked for more, and when the code expires. */
 export type CodeHandOff = { readonly app: string; readonly more: boolean; readonly expires_at: number }
 
-export const getCodePage = createServerFn({ method: 'GET' }).handler(async () => {
-  const { readCodePage } = await import('./oauth.server')
-  return readCodePage()
+export const getSignInPage = createServerFn({ method: 'GET' }).handler(async () => {
+  const { readSignInPage } = await import('./oauth.server')
+  return readSignInPage()
 })
 
 export const isAppId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)

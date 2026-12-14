@@ -86,21 +86,26 @@ export function OAuthError({ code, decided, app, retry }: {
 
 const remaining = (left: number) => `${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`
 
-let clock: number | undefined
+let elapsed: number | undefined
 
 function tick(update: () => void) {
+  elapsed = undefined
+  const start = performance.now()
   // oxlint-disable-next-line paper/no-effect -- Counts down the code's remaining time once a second while the page is open.
   const timer = setInterval(() => {
-    clock = Date.now()
+    elapsed = performance.now() - start
     update()
   }, 1000)
   return () => clearInterval(timer)
 }
 
-const readClock = () => clock
+const readElapsed = () => elapsed
 
-/** The browser's clock once it ticks; until then, and on the server, the time of the page's read. */
-const useNow = (readAt: number) => useSyncExternalStore(tick, readClock, () => undefined) ?? readAt
+/**
+ * The server's time of the page's read, advanced by the time the browser has counted since, so a device clock that is
+ * off doesn't change how long the code has left.
+ */
+const useNow = (readAt: number) => readAt + (useSyncExternalStore(tick, readElapsed, () => undefined) ?? 0)
 
 /**
  * The code-page redirect target: the code to paste into the app that asked, or the denial. The approval's hand-off
@@ -113,7 +118,7 @@ export function CodePage({ code, error, handOff, readAt }: {
   readonly readAt: number
 }) {
   const now = useNow(readAt)
-  const app = handOff?.app ?? 'this app'
+  const app = handOff?.app || 'this app'
   if (error === 'access_denied') {
     const title = handOff?.more
       ? `You didn’t give ${app} any new permissions. Its existing access hasn’t changed.`

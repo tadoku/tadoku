@@ -7,8 +7,10 @@ import { asAccountHost, forwarded, host, nativePage, seedConsent, serveOAuthFixt
 // query string that reaches the API altered; an unknown app or redirect URL that redirects anywhere (rule 8); a
 // consent that lists more or fewer permissions than asked, misses the review notice, the limits, the paste-back
 // warning or the return-visit split; a full app that offers Allow; a page that can be framed or a decision accepted
-// from another site (rule 9); a paste-back request approved without asking; a decision sent with anything but the
-// query and the answer; a code-page answer without its hand-off cookie; a refusal that loses the request or the user.
+// from another site (rule 9); an allowed request asked again, or an approval without asking that loses the request
+// when it fails; a decision sent with anything but the query and the answer; a code-page answer without its hand-off
+// cookie, or a hand-off that names its app for another code or another clock; a refusal that loses the request or the
+// user.
 serveOAuthFixture()
 
 const query = 'response_type=code&client_id=tdk_app_9q3r7t2m&redirect_uri=http%3A%2F%2F127.0.0.1%3A8765%2Fcallback'
@@ -29,14 +31,16 @@ test('the API hiding the operations makes the authorize page a 404', async ({ pa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found')
 })
 
-test('a guest logs in first and comes back to the same request', async ({ request }) => {
+test('a guest gets a 404 while the API hides the page, and otherwise logs in first and comes back', async ({ request }) => {
   state.guest = true
+  state.flag = false
+  expect((await load(request)).status()).toBe(404)
+  state.flag = true
   const response = await load(request)
   expect([302, 307]).toContain(response.status())
   const location = new URL(response.headers().location, `https://${host}`)
   expect(location.pathname).toBe('/login')
   expect(location.searchParams.get('return_to')).toBe(`https://${host}${authorize}`)
-  expect(state.finds).toEqual([])
 })
 
 test('the page passes its query string unchanged and cannot be framed', async ({ request }) => {
@@ -93,6 +97,19 @@ test('a request the user already allowed is approved without asking, also for th
   expect(toCodePage.headers().location).toBe(codePage)
   for (const attribute of handOffCookie) expect(toCodePage.headers()['set-cookie']).toMatch(attribute)
   expect(state.writes).toHaveLength(1)
+})
+
+test('an approval without asking that fails keeps the request', async ({ page, request }) => {
+  state.find = consent({ granted: true, granted_scopes: ['profile:read', 'logs:write'] })
+  state.decide = { status: 401, body: { code: 'stale_session', message: 'stale' } }
+  const login = new URL((await load(request)).headers().location!, `https://${host}`)
+  expect(`${login.pathname}?reauth=${login.searchParams.get('reauth')}`).toBe('/login?reauth=1')
+  expect(login.searchParams.get('return_to')).toBe(`https://${host}${authorize}`)
+  state.decide = { status: 503, body: { message: 'down' } }
+  await asAccountHost(page)
+  await page.goto(authorize)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('We couldn’t connect the app. Nothing changed. Try again.')
+  await expect(page.getByRole('link', { name: 'Try again' })).toHaveAttribute('href', `https://${host}${authorize}`)
 })
 
 test('a full app offers no Allow on a new connection', async ({ page }) => {
@@ -207,9 +224,13 @@ test('refused decisions keep the user on Tadoku', async ({ browser }, testInfo) 
   await native.context.close()
 })
 
-test('a refused approval explains itself and offers a retry only when one can help', async ({ page }) => {
+test('a refused approval explains itself and offers a retry only when one can help', async ({ page, request }) => {
   await asAccountHost(page)
   const back = encodeURIComponent(`https://${host}${authorize}`)
+  const headers = (await request.get(`/oauth/error?error=unavailable&return_to=${back}`, { headers: accountHeaders })).headers()
+  expect(headers['x-frame-options']).toBe('DENY')
+  expect(headers['content-security-policy']).toBe("frame-ancestors 'none'")
+  expect(headers['referrer-policy']).toBe('no-referrer')
   await page.goto(`/oauth/error?error=banned_account&form=oauth-decide&return_to=${back}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your account is banned, so you can’t connect or create apps.')
   await expect(page.getByRole('link', { name: 'Try again' })).toHaveCount(0)
@@ -262,7 +283,26 @@ test('the code page shows the code for the app that asked, and its time left', a
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This code has expired.')
   await expect(main(page)).toContainText('Go back to Reading Tracker CLI and start again.')
   await expect(main(page)).not.toContainText('ABCD-1234')
+  // The hand-off is for its own answer: another code, or a denial, opened with it doesn't name the app.
+  await page.goto('/oauth/code?code=WXYZ-9876&state=s')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paste this code into this app')
+  await expect(main(page)).not.toContainText('left')
+  await page.goto('/oauth/code?error=access_denied&state=s')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('You denied access to this app.')
   expect(errors).toEqual([])
+
+  // A browser clock 10 minutes ahead of the server still counts down the server's 5 minutes.
+  const skewed = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+  await skewed.addCookies([{ name, value, domain: '127.0.0.1', path: '/oauth/code' }])
+  const ahead = await skewed.newPage()
+  await ahead.clock.install({ time: Date.now() + 600_000 })
+  await ahead.goto(code)
+  // The server renders 4:59; ten browser seconds later the hydrated page counts 4:4x, not an expired code.
+  await expect.poll(async () => {
+    await ahead.clock.runFor(1_000)
+    return main(ahead).textContent()
+  }, { timeout: 30_000, intervals: [250] }).toMatch(/^Paste this code into Reading Tracker CLI.*4:4\d left$/)
+  await skewed.close()
 })
 
 test('the code page works without the hand-off and shows a denial', async ({ page }) => {

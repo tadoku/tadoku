@@ -5,7 +5,6 @@ import (
 	"strconv"
 
 	"github.com/oapi-codegen/nullable"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	v1 "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/v1"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -117,25 +116,22 @@ func v1Log(log api.Log) v1.Log {
 	if response.Tags == nil {
 		response.Tags = []string{}
 	}
-	response.Registrations = make([]v1LogRegistration, 0, len(log.Registrations))
-	for _, registration := range log.Registrations {
-		response.Registrations = append(response.Registrations, v1LogRegistration{
-			RegistrationId: registration.RegistrationID,
-			ContestId:      registration.ContestID,
-			ContestTitle:   registration.Title,
-		})
+	initV1List(&response.Registrations, len(log.Registrations))
+	for i, registration := range log.Registrations {
+		entry := &response.Registrations[i]
+		entry.RegistrationId = registration.RegistrationID
+		entry.ContestId = registration.ContestID
+		entry.ContestTitle = registration.Title
 	}
 	return response
 }
 
-type (
-	v1LogUnit = struct {
-		Key  string `json:"key"`
-		Name string `json:"name"`
-	}
-	v1LogRegistration = struct {
-		ContestId      openapi_types.UUID `json:"contest_id"`
-		ContestTitle   string             `json:"contest_title"`
-		RegistrationId openapi_types.UUID `json:"registration_id"`
-	}
-)
+type v1LogUnit = struct {
+	Key  string `json:"key"`
+	Name string `json:"name"`
+}
+
+// initV1List infers the anonymous element type from the generated response and encodes empty lists as [].
+func initV1List[T any](list *[]T, length int) {
+	*list = make([]T, length)
+}

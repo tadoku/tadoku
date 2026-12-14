@@ -18,11 +18,12 @@ func (s v1Server) ContestRegistrationList(
 		return nil, err
 	}
 
-	response := v1.ContestRegistrationList200JSONResponse{
-		Registrations: make([]v1ContestRegistration, 0, len(registrations.Registrations)),
-	}
-	for _, registration := range registrations.Registrations {
-		entry := v1ContestRegistration{Id: registration.ID, LanguageCodes: registration.LanguageCodes}
+	var response v1.ContestRegistrationList200JSONResponse
+	initV1List(&response.Registrations, len(registrations.Registrations))
+	for i, registration := range registrations.Registrations {
+		entry := &response.Registrations[i]
+		entry.Id = registration.ID
+		entry.LanguageCodes = registration.LanguageCodes
 		if entry.LanguageCodes == nil {
 			entry.LanguageCodes = []string{}
 		}
@@ -37,20 +38,6 @@ func (s v1Server) ContestRegistrationList(
 				entry.Contest.ActivityIds = append(entry.Contest.ActivityIds, activity.ID)
 			}
 		}
-		response.Registrations = append(response.Registrations, entry)
 	}
 	return response, nil
-}
-
-type v1ContestRegistration = struct {
-	Contest struct {
-		ActivityIds []int32            `json:"activity_ids"`
-		EndDate     openapi_types.Date `json:"end_date"`
-		Id          openapi_types.UUID `json:"id"`
-		Official    bool               `json:"official"`
-		StartDate   openapi_types.Date `json:"start_date"`
-		Title       string             `json:"title"`
-	} `json:"contest"`
-	Id            openapi_types.UUID `json:"id"`
-	LanguageCodes []string           `json:"language_codes"`
 }

@@ -3,7 +3,6 @@ package http
 import (
 	"context"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	v1 "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/v1"
 )
@@ -103,22 +102,13 @@ func (s v1Server) LogScorePreview(
 		s.logOperationError(ctx, "preview v1 log score", err)
 		return nil, err
 	}
-	response := v1.LogScorePreview200JSONResponse{
-		Score:         result.Platform.Score,
-		Registrations: make([]v1ScorePreviewRegistration, 0, len(result.Contests)),
-	}
-	for _, contest := range result.Contests {
-		response.Registrations = append(response.Registrations, v1ScorePreviewRegistration{
-			RegistrationId: contest.RegistrationID,
-			ContestId:      contest.ContestID,
-			Score:          contest.Estimate.Score,
-		})
+	response := v1.LogScorePreview200JSONResponse{Score: result.Platform.Score}
+	initV1List(&response.Registrations, len(result.Contests))
+	for i, contest := range result.Contests {
+		entry := &response.Registrations[i]
+		entry.RegistrationId = contest.RegistrationID
+		entry.ContestId = contest.ContestID
+		entry.Score = contest.Estimate.Score
 	}
 	return response, nil
-}
-
-type v1ScorePreviewRegistration = struct {
-	ContestId      openapi_types.UUID `json:"contest_id"`
-	RegistrationId openapi_types.UUID `json:"registration_id"`
-	Score          float32            `json:"score"`
 }

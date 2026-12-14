@@ -18,46 +18,28 @@ func (s v1Server) LogOptionsGet(
 		return nil, err
 	}
 
-	response := v1.LogOptionsGet200JSONResponse{
-		Languages:  make([]v1.Language, 0, len(options.Languages)),
-		Activities: make([]v1LogOptionsActivity, 0, len(options.Activities)),
-		Units:      make([]v1LogOptionsUnit, 0, len(options.Units)),
+	var response v1.LogOptionsGet200JSONResponse
+	response.Languages = make([]v1.Language, len(options.Languages))
+	for i, language := range options.Languages {
+		response.Languages[i] = v1.Language{Code: language.Code, Name: language.Name}
 	}
-	for _, language := range options.Languages {
-		response.Languages = append(response.Languages, v1.Language{Code: language.Code, Name: language.Name})
+	initV1List(&response.Activities, len(options.Activities))
+	for i, activity := range options.Activities {
+		entry := &response.Activities[i]
+		entry.Id = activity.ID
+		entry.Name = activity.Name
+		entry.InputType = string(activity.InputType)
 	}
-	for _, activity := range options.Activities {
-		response.Activities = append(response.Activities, v1LogOptionsActivity{
-			Id:        activity.ID,
-			Name:      activity.Name,
-			InputType: string(activity.InputType),
-		})
-	}
-	for _, unit := range options.Units {
-		languageCode := nullable.NewNullNullable[string]()
+	initV1List(&response.Units, len(options.Units))
+	for i, unit := range options.Units {
+		entry := &response.Units[i]
+		entry.ActivityId = unit.ActivityID
+		entry.Key = unit.Key
+		entry.Name = unit.Name
+		entry.LanguageCode = nullable.NewNullNullable[string]()
 		if unit.LanguageCode != nil {
-			languageCode.Set(*unit.LanguageCode)
+			entry.LanguageCode.Set(*unit.LanguageCode)
 		}
-		response.Units = append(response.Units, v1LogOptionsUnit{
-			ActivityId:   unit.ActivityID,
-			Key:          unit.Key,
-			Name:         unit.Name,
-			LanguageCode: languageCode,
-		})
 	}
 	return response, nil
 }
-
-type (
-	v1LogOptionsActivity = struct {
-		Id        int32  `json:"id"`
-		InputType string `json:"input_type"`
-		Name      string `json:"name"`
-	}
-	v1LogOptionsUnit = struct {
-		ActivityId   int32                     `json:"activity_id"`
-		Key          string                    `json:"key"`
-		LanguageCode nullable.Nullable[string] `json:"language_code"`
-		Name         string                    `json:"name"`
-	}
-)

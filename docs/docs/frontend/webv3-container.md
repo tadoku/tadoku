@@ -11,7 +11,8 @@ shutdown, or its image smoke and heap checks and publication.
 
 Production points `TADOKU_API_URL` at in-cluster Oathkeeper; it may be an
 `http:` URL. Those Oathkeeper rules cover
-`identity/session`, `identity/logout`, `authz`, `content` and `immersion`; a
+`identity/session`, `identity/logout`, `authz`, `content`, `immersion` and
+`profile`; a
 call to another top-level API path gets a 404 there that Webv3 does not log, so
 the rules in `antonve/tadoku-argocd` must gain the path first.
 

@@ -165,9 +165,9 @@ actor, with `source` `admin` and the reason. A self-service request names the
 user as the actor, with `source` `self_service` and no reason. Once the job
 completes, the completion event holds the counts of deleted and kept logs and
 registrations and of owned contests, the user's display name is
-`Deleted participant` and `deleted_at` is set. The admin user list and user read
-use native accounts, so the account leaves the list, and its page shows it as
-not found, once the job completes.
+`Deleted participant` and `deleted_at` is set. Once the job completes, the
+account leaves the admin user list, and its admin page opens read-only with the
+deletion day and no actions.
 
 ## Replay a failed deletion
 

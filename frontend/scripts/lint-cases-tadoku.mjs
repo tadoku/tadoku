@@ -73,15 +73,15 @@ export const tadokuCases = [
   ['apps/webv3/src/components', 'markdown-hoisted-typed', 'import ReactMarkdown, { type Options } from "react-markdown"; import rehypeSanitize from "rehype-sanitize"; import remarkGfm from "remark-gfm"; const remarkPlugins = [remarkGfm] satisfies Options["remarkPlugins"]; const rehypePlugins = [rehypeSanitize] as Options["rehypePlugins"]; export default function Markdown() { return <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>x</ReactMarkdown> }', null, 'Markdown.tsx'],
 
   // tadoku/no-module-urls
-  ['apps/webv3/src/lib', 'module-urls-alias', 'import {browserAppUrls as resolveUrls} from "ui/app-urls"; export const account = resolveUrls().accountUrl', 'tadoku/no-module-urls'],
-  ['apps/webv3/src/lib', 'module-urls', 'import {browserAppUrls} from "ui"; export const account = browserAppUrls().account', 'tadoku/no-module-urls'],
-  ['apps/webv3/src/lib', 'module-urls-invoked', 'import {browserAppUrls} from "ui"; export const urls = (() => browserAppUrls())()', 'tadoku/no-module-urls'],
-  ['apps/webv3/src/lib', 'module-urls-helper', 'import {browserAppUrls} from "ui"; const resolve = () => browserAppUrls(); export const urls = resolve()', 'tadoku/no-module-urls'],
-  ['apps/webv3/src/lib', 'module-urls-map', 'import {appUrlsForHost} from "ui"; export const urls = ["tadoku.app"].map(host => appUrlsForHost(host))', 'tadoku/no-module-urls'],
-  ['apps/webv3/src/lib', 'module-urls-map-reference', 'import {appUrlsForHost} from "ui"; export const urls = ["tadoku.app"].map(appUrlsForHost)', 'tadoku/no-module-urls'],
-  ['apps/webv3/src/lib', 'module-urls-map-in-call', 'import {appUrlsForHost} from "ui"; export const urls = (hosts: string[]) => hosts.map(appUrlsForHost)', null],
-  ['apps/webv3/src/lib', 'module-urls-handler', 'import {appUrlsForHost} from "ui"; declare const fn: {handler: (f: () => unknown) => unknown}; export const read = fn.handler(() => appUrlsForHost("tadoku.app"))', null],
-  ['apps/webv3/src/components', 'request-urls', 'import {useAppUrls} from "ui"; export const AccountLink = () => <a href={useAppUrls().account}>Account</a>', null, 'lint-acceptance.tsx'],
+  ['apps/webv3/src/lib', 'module-urls-alias', 'import {requestUrls as resolveUrls} from "./urls.server"; export const account = resolveUrls().accountUrl', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls', 'import {requestUrls} from "./urls.server"; export const account = requestUrls().accountUrl', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-invoked', 'import {requestUrls} from "./urls.server"; export const urls = (() => requestUrls())()', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-helper', 'import {requestUrls} from "./urls.server"; const resolve = () => requestUrls(); export const urls = resolve()', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-map', 'import {urlsForHost} from "./urls.server"; export const urls = ["tadoku.app"].map(host => urlsForHost(host))', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-map-reference', 'import {urlsForHost} from "./urls.server"; export const urls = ["tadoku.app"].map(urlsForHost)', 'tadoku/no-module-urls'],
+  ['apps/webv3/src/lib', 'module-urls-map-in-call', 'import {urlsForHost} from "./urls.server"; export const urls = (hosts: string[]) => hosts.map(urlsForHost)', null],
+  ['apps/webv3/src/lib', 'module-urls-handler', 'import {urlsForHost} from "./urls.server"; declare const fn: {handler: (f: () => unknown) => unknown}; export const read = fn.handler(() => urlsForHost("tadoku.app"))', null],
+  ['apps/webv3/src/components', 'request-urls', 'import {requestUrls} from "./urls.server"; export const AccountLink = () => <a href={requestUrls().accountUrl}>Account</a>', null, 'lint-acceptance.tsx'],
 
   // tadoku-lint: a paper/no-effect exception names a specific reason, not a generic one.
   ['apps/webv3/src', 'effect-generic-reason', 'import {useEffect} from "react"; export function Example() {\n// oxlint-disable-next-line paper/no-effect -- This effect is necessary.\nuseEffect(() => {}, []); return null }', 'lint-directives'],

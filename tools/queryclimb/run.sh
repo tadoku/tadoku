@@ -9,4 +9,11 @@ QUERY_CLIMB_BIN="$(bazel info --repo_contents_cache=/cache/.scratch/query-climb/
 bazel shutdown
 flock -u 9
 exec 9>&-
-exec "$QUERY_CLIMB_BIN"/tools/queryclimb/queryclimb_/queryclimb --root "$QUERY_CLIMB_ROOT" "$@"
+QUERY_CLIMB=("$QUERY_CLIMB_BIN"/tools/queryclimb/queryclimb_/queryclimb --root "$QUERY_CLIMB_ROOT" "$@")
+# On a homelab Fleet machine the measurement claims the whole machine, so no
+# build or test runs beside it; Fleet drains the machine first. The claim
+# starts after the build above, which would otherwise wait behind it.
+if command -v fleet >/dev/null; then
+  exec fleet lock run --exclusive --key queryclimb --max 6h -- "${QUERY_CLIMB[@]}"
+fi
+exec "${QUERY_CLIMB[@]}"

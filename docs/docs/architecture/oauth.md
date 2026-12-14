@@ -108,6 +108,33 @@ them.
 - Creating, editing, regenerating the secret of and deleting an app, and
   removing a connection, each write an audit record in the same transaction.
 
+## Authorize and consent
+
+The authorize page at `/oauth/authorize` belongs to authv2. It passes its own
+query string unchanged to `IdentityOAuthAuthorizationFind`, and the user's
+answer with the same string to `IdentityOAuthAuthorizationDecide`, so Tadoku
+API parses the whole protocol request itself, repeated parameters included.
+Both need a session; authv2 sends a guest to log in first.
+
+- A missing, repeated or unknown `client_id`, a suspended or rejected app,
+  and a `redirect_uri` the app may not use are a 400 for the error page, which
+  never redirects (rules 2 and 8). An app without a secret may also use a
+  loopback IP URL on any port and path, and the code page
+  `<account origin>/oauth/code`.
+- Every later failure is a redirect location to the app with `error`, `state`
+  unchanged and `iss`, the tenant's account origin (rules 1, 4, 7 and 14).
+- Find reports whether every requested scope is already granted, so the page
+  can approve without asking again, and whether the app is full: an app Tadoku
+  has not approved connects at most 25 users. Decide checks the request again
+  with the app row locked, so concurrent consents count one at a time.
+- Allowing `logs:write` that the grant does not have yet needs a login within
+  the hour, the rule email and password changes use. A banned account can
+  deny but not allow.
+- Allowing widens the grant, or replaces a revoked one, and stores a
+  single-use code bound to the grant, redirect URL, challenge and scopes. It
+  lives 60 seconds, or five minutes on the code page. Each answer writes an
+  audit record in the same transaction.
+
 ## Threat model
 
 Each rule comes from OAuth 2.1, the Security BCP (RFC 9700) or the grant's own

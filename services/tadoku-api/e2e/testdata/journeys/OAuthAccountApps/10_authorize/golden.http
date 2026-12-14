@@ -1,0 +1,7 @@
+>>> GET /identity/oauth/authorization?query=response_type%3Dcode%26client_id%3Dtdk_app_shiori%26redirect_uri%3Dhttp%253A%252F%252F127.0.0.1%253A8000%252Fcb%26scope%3Dprofile%253Aread%26state%3Djourney%26code_challenge%3DE9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM%26code_challenge_method%3DS256
+HTTP/1.1 200 OK
+Content-Length: 203
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"consent":{"app_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","app_name":"Shiori","code_page":false,"full":false,"granted":true,"owner_display_name":"Admin One","reviewed":true,"scopes":["profile:read"]}}

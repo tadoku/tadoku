@@ -112,6 +112,18 @@ const sidebar: SidebarsConfig = {
           label: "Remove an app's access to the signed-in account, ending all its tokens",
           className: "api-method delete",
         },
+        {
+          type: "doc",
+          id: "api/identity/identity-o-auth-authorization-find",
+          label: "Check an authorize request and describe the consent it needs",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api/identity/identity-o-auth-authorization-decide",
+          label: "Allow or deny an authorize request and get the location to send the browser to",
+          className: "api-method post",
+        },
       ],
     },
   ],

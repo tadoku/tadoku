@@ -4231,6 +4231,93 @@ paths:
           $ref: '#/components/responses/IdentityOAuthRejected'
         '503':
           $ref: '#/components/responses/IdentityOAuthRejected'
+  /identity/oauth/authorization:
+    get:
+      operationId: IdentityOAuthAuthorizationFind
+      summary: Check an authorize request and describe the consent it needs
+      description: >-
+        For the authorize page at /oauth/authorize, which passes its own query string unchanged.
+        An unknown or inactive app, or a redirect URL the app may not use, is a 400 for an error
+        page that never redirects. Any other invalid request answers a redirect location carrying
+        error, state and iss for the page to follow. A valid request answers the consent to show;
+        granted means the user already allowed these scopes, so the page approves without asking.
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/authorization
+      x-legacy-operation-id: IdentityOAuthAuthorizationFind
+      parameters:
+      - name: query
+        in: query
+        required: true
+        description: The authorize request's query string, without the leading question mark.
+        schema:
+          type: string
+          maxLength: 8192
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthAuthorization'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+    post:
+      operationId: IdentityOAuthAuthorizationDecide
+      summary: Allow or deny an authorize request and get the location to send the browser to
+      description: >-
+        Checks the request again as the find operation does. Allowing connects the app with the
+        requested scopes and answers the redirect URL with a single-use code, state and iss;
+        denying answers it with error access_denied. Allowing logs:write the connection does not
+        have yet needs a recent login (stale_session), and an app Tadoku has not approved can
+        connect 25 users at most (app_full). Behind the oauth-apps flag. While it is off for the
+        caller, or for a guest, the operation answers 404; otherwise a request without a session
+        gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/authorization
+      x-legacy-operation-id: IdentityOAuthAuthorizationDecide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityOAuthAuthorizationDecision'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthRedirect'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '409':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
   /emails:
     get:
       operationId: EmailList
@@ -6535,7 +6622,11 @@ components:
             counted from 1. app_limit_reached: the account already owns 5 apps.
             app_not_active: the app is suspended or rejected, or has no client secret to
             replace. banned_account: a banned account cannot create or change apps.
-            invalid_origin: a write came from another site.
+            invalid_origin: a write came from another site. For an authorize request, unknown_client:
+            client_id is missing, repeated or unknown; invalid_redirect_uri: redirect_uri is missing,
+            repeated or not one the app may use; app_not_active: the app is suspended or rejected;
+            stale_session: log in again to allow logs:write; app_full: the app has 25 connected users
+            and Tadoku has not approved it.
           type: string
           maxLength: 64
           enum:
@@ -6549,6 +6640,9 @@ components:
           - app_not_active
           - banned_account
           - invalid_origin
+          - unknown_client
+          - stale_session
+          - app_full
         line:
           type: integer
           minimum: 1
@@ -6746,6 +6840,70 @@ components:
             $ref: '#/components/schemas/IdentityOAuthConnection'
       required:
       - connections
+    IdentityOAuthRedirect:
+      type: object
+      properties:
+        location:
+          description: Where to send the browser; the authorize request's redirect URL with its result.
+          type: string
+      required:
+      - location
+    IdentityOAuthConsent:
+      type: object
+      properties:
+        app_id:
+          type: string
+          format: uuid
+        app_name:
+          type: string
+        owner_display_name:
+          type: string
+        reviewed:
+          description: False until Tadoku approves the app; the consent screen then says it is not reviewed.
+          type: boolean
+        scopes:
+          description: The permissions the app asks for.
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityOAuthScope'
+        code_page:
+          description: The code goes to Tadoku's code page for the user to paste into the app.
+          type: boolean
+        granted:
+          description: The user already allowed every requested scope; approve without asking.
+          type: boolean
+        full:
+          description: The app already has 25 connected users and Tadoku has not approved it.
+          type: boolean
+      required:
+      - app_id
+      - app_name
+      - owner_display_name
+      - reviewed
+      - scopes
+      - code_page
+      - granted
+      - full
+    IdentityOAuthAuthorization:
+      type: object
+      description: Exactly one of redirect and consent.
+      properties:
+        redirect:
+          $ref: '#/components/schemas/IdentityOAuthRedirect'
+        consent:
+          $ref: '#/components/schemas/IdentityOAuthConsent'
+    IdentityOAuthAuthorizationDecision:
+      type: object
+      properties:
+        query:
+          description: The authorize request's query string, as the find operation received it.
+          type: string
+          maxLength: 8192
+        allow:
+          type: boolean
+      required:
+      - query
+      - allow
     EmailErrorResponse:
       type: object
       properties:

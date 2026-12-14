@@ -292,3 +292,90 @@ paths:
           $ref: '#/components/responses/IdentityOAuthRejected'
         '503':
           $ref: '#/components/responses/IdentityOAuthRejected'
+  /identity/oauth/authorization:
+    get:
+      operationId: IdentityOAuthAuthorizationFind
+      summary: Check an authorize request and describe the consent it needs
+      description: >-
+        For the authorize page at /oauth/authorize, which passes its own query string unchanged.
+        An unknown or inactive app, or a redirect URL the app may not use, is a 400 for an error
+        page that never redirects. Any other invalid request answers a redirect location carrying
+        error, state and iss for the page to follow. A valid request answers the consent to show;
+        granted means the user already allowed these scopes, so the page approves without asking.
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/authorization
+      x-legacy-operation-id: IdentityOAuthAuthorizationFind
+      parameters:
+      - name: query
+        in: query
+        required: true
+        description: The authorize request's query string, without the leading question mark.
+        schema:
+          type: string
+          maxLength: 8192
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthAuthorization'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+    post:
+      operationId: IdentityOAuthAuthorizationDecide
+      summary: Allow or deny an authorize request and get the location to send the browser to
+      description: >-
+        Checks the request again as the find operation does. Allowing connects the app with the
+        requested scopes and answers the redirect URL with a single-use code, state and iss;
+        denying answers it with error access_denied. Allowing logs:write the connection does not
+        have yet needs a recent login (stale_session), and an app Tadoku has not approved can
+        connect 25 users at most (app_full). Behind the oauth-apps flag. While it is off for the
+        caller, or for a guest, the operation answers 404; otherwise a request without a session
+        gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/authorization
+      x-legacy-operation-id: IdentityOAuthAuthorizationDecide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityOAuthAuthorizationDecision'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthRedirect'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '409':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'

@@ -1,0 +1,1 @@
+{"parameters":[{"name":"query","in":"query","required":true,"description":"The authorize request's query string, without the leading question mark.","schema":{"type":"string","maxLength":8192}}]}

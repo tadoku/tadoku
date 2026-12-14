@@ -1,0 +1,1 @@
+{"title":"Body","body":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"query":{"description":"The authorize request's query string, as the find operation received it.","type":"string","maxLength":8192},"allow":{"type":"boolean"}},"required":["query","allow"],"title":"OAuthAuthorizationDecision"}}}}}

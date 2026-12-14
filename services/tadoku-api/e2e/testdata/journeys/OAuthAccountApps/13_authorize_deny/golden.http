@@ -1,0 +1,7 @@
+>>> POST /identity/oauth/authorization
+HTTP/1.1 200 OK
+Content-Length: 138
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"location":"http://127.0.0.1:8000/cb?error=access_denied\u0026state=journey\u0026iss=https%3A%2F%2F{primary}.account.tadoku.lab"}

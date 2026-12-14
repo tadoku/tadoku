@@ -1,0 +1,4 @@
+>>> GET /identity/oauth/authorization?query=client_id%3Dtdk_app_unknown
+HTTP/1.1 404 Not Found
+Content-Length: 0
+

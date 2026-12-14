@@ -98,7 +98,7 @@
     url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local
     strip_path: /api
   match:
-    url: http://<{tadoku.dev.lab,*.tadoku.dev.lab}>/api/v1/<**>
+    url: http://<{tadoku.lab,*.tadoku.lab}>/api/v1/<**>
     methods:
       - GET
       - POST

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -15,17 +16,27 @@ const (
 	maxAutoIterations = 5000
 	probePairs        = 31
 	noiseCeiling      = 0.10
+	minBatches        = 15
+	minNoisePairs     = 6
 )
+
+func validateTiming(batches, iterations int, batchMS float64) error {
+	if batches < minBatches || iterations < 0 || !(batchMS > 0) || math.IsInf(batchMS, 1) {
+		return fmt.Errorf(
+			"need at least %d batches; iterations must be nonnegative and batch-ms positive and finite",
+			minBatches,
+		)
+	}
+
+	return nil
+}
 
 func chooseIterations(elapsedMS, targetBatchMS float64, override int) int {
 	if override > 0 {
 		return override
 	}
-	if targetBatchMS <= 0 {
-		targetBatchMS = defaultBatchMS
-	}
 	perExec := math.Max(0.03, elapsedMS)
-	return max(1, min(maxAutoIterations, int(math.Ceil(targetBatchMS/perExec))))
+	return max(1, int(math.Min(maxAutoIterations, math.Ceil(targetBatchMS/perExec))))
 }
 
 func pairedLogRatios(a, b []float64) []float64 {
@@ -38,26 +49,23 @@ func pairedLogRatios(a, b []float64) []float64 {
 }
 
 // medianTailIndex returns k such that [sorted[k], sorted[n-1-k]] is the narrowest exact >=95%
-// two-sided sign-test confidence interval for the median. Small probes (n < 7) trim one outlier
-// per tail so a single transient spike does not dominate while >=2 spikes still fail.
+// two-sided sign-test confidence interval for the median. n must be at least minNoisePairs, the
+// shortest series whose widest interval reaches 95% coverage.
 func medianTailIndex(n int) int {
 	logDenom := float64(n) * math.Ln2
 	lgN, _ := math.Lgamma(float64(n + 1))
-	best := -1
+	best := 0
 	cum := 0.0
 	for k := 0; k < n/2; k++ {
 		lgK, _ := math.Lgamma(float64(k + 1))
 		lgNK, _ := math.Lgamma(float64(n - k + 1))
 		cum += math.Exp(lgN - lgK - lgNK - logDenom)
-		if 2*cum <= 0.05 {
-			best = k
-		} else {
+		if 2*cum > 0.05 {
 			break
 		}
+		best = k
 	}
-	if best < 0 {
-		return min(1, n/2)
-	}
+
 	return best
 }
 
@@ -76,10 +84,7 @@ func pairedABNoise(a, b []float64) float64 {
 }
 
 func pairedRatio(a, b []float64) float64 {
-	if len(a) == len(b) && len(a) > 0 {
-		return math.Exp(median(pairedLogRatios(a, b)))
-	}
-	return median(b) / median(a)
+	return math.Exp(median(pairedLogRatios(a, b)))
 }
 
 func relativeDrift(a, b float64) float64 {
@@ -113,8 +118,10 @@ func blockingProcess(pid int, argv []string, ancestors map[int]bool) string {
 	}
 	base := filepath.Base(argv[0])
 	switch base {
-	case "compilepkg":
-		return "compilepkg"
+	case "builder":
+		if len(argv) > 1 && argv[1] == "compilepkg" {
+			return "builder compilepkg"
+		}
 	case "link":
 		if slices.Contains(argv[1:], "-o") {
 			return "link -o"
@@ -136,12 +143,6 @@ func blockingProcess(pid int, argv []string, ancestors map[int]bool) string {
 				return "bazel " + arg
 			}
 			break
-		}
-	case "java":
-		for _, arg := range argv[1:] {
-			if strings.Contains(arg, "BazelServer") {
-				return "BazelServer"
-			}
 		}
 	}
 	return ""

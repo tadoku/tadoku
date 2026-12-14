@@ -15,7 +15,7 @@ query = 'target.Read'
 metric = dict(query=query, case='qualified', fingerprint='same', rows_processed=10,
               shared_buffers=10, temp_buffers=0)
 ab = dict(query=query, case='qualified', baseline_ms=[100] * 15, candidate_ms=[90] * 15,
-          aa_control=False, probe_ms=[[100] * 5, [100] * 5], batch_noise=[0] * 30)
+          aa_control=False, probe_ms=[[100] * 6, [100] * 6], batch_noise=[0] * 30)
 aa = dict(ab, candidate_ms=[100] * 15, aa_control=True)
 checks = []
 
@@ -46,8 +46,9 @@ run('matched-raw-aa', expected=True)
 for field, value in [('aa_control', False), ('query', 'other.Read'), ('case', 'other'),
                      ('baseline_ms', [100] * 14), ('candidate_ms', [100] * 14),
                      ('candidate_ms', [112] * 15), ('candidate_ms', [0] * 15),
-                     ('probe_ms', [[100] * 4, [100] * 5]), ('batch_noise', []),
-                     ('batch_noise', [-1] * 30), ('probe_ms', [[100] * 5, [112] * 5]),
+                     ('probe_ms', [[100] * 5, [100] * 6]), ('probe_ms', [[100] * 5, [100] * 5]),
+                     ('batch_noise', []),
+                     ('batch_noise', [-1] * 30), ('probe_ms', [[100] * 6, [112] * 6]),
                      ('batch_noise', [0.11] * 30)]:
     changed = copy.deepcopy(aa)
     changed[field] = value

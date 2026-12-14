@@ -87,8 +87,8 @@ func baseline(ctx context.Context, root string, args []string) error {
 	if _, err := os.Lstat(*outputPath); *outputPath != "" && err == nil {
 		return fmt.Errorf("%s already exists; keep earlier raw results and write this run to a new file", *outputPath)
 	}
-	if *batches < 15 || *iterations < 0 || *batchMS <= 0 {
-		return errors.New("need at least 15 batches; iterations must be nonnegative and batch-ms positive")
+	if err := validateTiming(*batches, *iterations, *batchMS); err != nil {
+		return err
 	}
 	if *candidateRoot == "" {
 		*candidateRoot = root

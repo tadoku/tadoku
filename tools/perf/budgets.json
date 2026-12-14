@@ -57,5 +57,77 @@
         "abs": 10240
       }
     }
+  },
+  "api": {
+    "floor": 0.05,
+    "maxErrorRate": 0.001,
+    "allocationIncrease": 0.05,
+    "p95Ms": {
+      "anonymous-read": 100,
+      "signed-in-read": 150,
+      "write": 250,
+      "identity": 50,
+      "export": 500
+    },
+    "measurement": {
+      "rounds": 20,
+      "segmentSeconds": 20,
+      "gapSeconds": 1,
+      "warmupSeconds": 60,
+      "setupSeconds": 900,
+      "vus": 40,
+      "k6Cpu": "800m",
+      "rates": {
+        "anonymous-read": 8,
+        "signed-in-read": 4,
+        "write": 1,
+        "identity": 2,
+        "export": 0.5
+      }
+    }
+  },
+  "board": {
+    "rebuildBlockedMs": 10,
+    "measurement": {
+      "rounds": 30,
+      "maxMinutes": 45,
+      "setupSeconds": 900,
+      "valkeyRttsMs": [
+        1,
+        5,
+        20
+      ]
+    }
+  },
+  "capacity": {
+    "lockWaitMs": 10,
+    "scalingAt8": 0.7,
+    "measurement": {
+      "ramps": 3,
+      "rampRates": [
+        4,
+        8,
+        16,
+        24,
+        32,
+        48,
+        64,
+        96,
+        128
+      ],
+      "stepSeconds": 20,
+      "gapSeconds": 5,
+      "cooldownSeconds": 10,
+      "writers": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ],
+      "writerReps": 3,
+      "vus": 200,
+      "setupSeconds": 900
+    }
   }
 }

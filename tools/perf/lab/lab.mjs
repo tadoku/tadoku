@@ -1,0 +1,199 @@
+// Runs one perf lab Job in tdk-perf and owns its whole lifecycle: take the Lease, sweep what an earlier run left,
+// create the Job and the ConfigMap it reads, wait for its results, copy them out, delete the Job, and confirm the
+// namespace holds nothing but its quota afterwards. The Job owns the ConfigMap and the Lease, so garbage collection
+// removes them with it; its time-to-live and the Lease's duration clean up after a driver that died.
+import { execFileSync, spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+export const lab = {
+  context: process.env.PERF_KUBE_CONTEXT || 'homelab-talos-prod',
+  namespace: process.env.PERF_NAMESPACE || 'tdk-perf',
+  registry: process.env.PERF_REGISTRY || 'registry-dev.lab',
+  nodeSelector: { 'homelab.io/perf-lab': 'true' },
+  lease: 'perf-lab',
+}
+
+// Objects Kubernetes itself keeps in every namespace, and the namespace's own quota.
+const PERMANENT = new Set([
+  'resourcequota/perf-lab',
+  'configmap/kube-root-ca.crt',
+  'serviceaccount/default',
+])
+const TTL_SECONDS = 600
+const POLL_MS = 5000
+
+const kubectl = (args, input) => execFileSync('kubectl', ['--context', lab.context, '-n', lab.namespace, ...args], {
+  encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024,
+})
+const kubectlJSON = args => JSON.parse(kubectl([...args, '-o', 'json']))
+const sleep = ms => new Promise(done => setTimeout(done, ms))
+const log = message => console.error(`[lab] ${new Date().toISOString().slice(11, 19)} ${message}`)
+
+// Every namespaced object a user can list, minus events, which expire on their own.
+function inventory() {
+  const kinds = execFileSync('kubectl', ['--context', lab.context, 'api-resources', '--verbs=list,delete',
+    '--namespaced', '-o', 'name'], { encoding: 'utf8' }).split('\n').filter(k => k && !/^events(\.|$)/.test(k))
+  const items = kubectlJSON(['get', kinds.join(','), '--ignore-not-found']).items ?? []
+  return items.map(item => ({
+    name: `${item.kind.toLowerCase()}/${item.metadata.name}`,
+    ref: `${item.kind}${item.apiVersion.includes('/') ? `.${item.apiVersion.split('/')[0]}` : ''}/${item.metadata.name}`,
+    owners: item.metadata.ownerReferences ?? [],
+    item,
+  })).filter(entry => !PERMANENT.has(entry.name))
+}
+
+function takeLease(runId, seconds) {
+  const now = new Date()
+  const lease = {
+    apiVersion: 'coordination.k8s.io/v1', kind: 'Lease',
+    metadata: { name: lab.lease, labels: { 'app.kubernetes.io/part-of': 'tadoku-perf' } },
+    spec: { holderIdentity: runId, leaseDurationSeconds: seconds, acquireTime: now.toISOString().replace(/\.\d+Z$/, '.000000Z'),
+      renewTime: now.toISOString().replace(/\.\d+Z$/, '.000000Z') },
+  }
+  const create = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'create', '-f', '-', '-o', 'json'],
+    { input: JSON.stringify(lease), encoding: 'utf8' })
+  if (create.status === 0) return JSON.parse(create.stdout)
+
+  const held = kubectlJSON(['get', 'lease', lab.lease])
+  const expires = Date.parse(held.spec?.renewTime) + held.spec?.leaseDurationSeconds * 1000
+  if (!(expires <= Date.now())) {
+    throw new Error(`perf lab busy: Lease ${lab.lease} held by ${held.spec.holderIdentity} until ` +
+      `${Number.isFinite(expires) ? new Date(expires).toISOString() : 'an unreadable time'}`)
+  }
+  log(`taking over expired Lease from ${held.spec.holderIdentity}`)
+  lease.metadata.resourceVersion = held.metadata.resourceVersion
+  return JSON.parse(kubectl(['replace', '-f', '-', '-o', 'json'], JSON.stringify(lease)))
+}
+
+const ownedBy = job => ({
+  ownerReferences: [{ apiVersion: 'batch/v1', kind: 'Job', name: job.metadata.name, uid: job.metadata.uid,
+    blockOwnerDeletion: true }],
+})
+
+// Refuses a namespace without the lab's quota, so a mistaken PERF_NAMESPACE creates and deletes nothing.
+function checkNamespace() {
+  if (spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'resourcequota/perf-lab'],
+    { stdio: 'ignore' }).status !== 0) {
+    throw new Error(`${lab.namespace} has no resourcequota/perf-lab, so it is not a perf lab namespace`)
+  }
+}
+
+// Deletes everything an earlier run left behind, except this run's Lease, and returns what it deleted.
+function sweep() {
+  const leftovers = inventory().filter(entry => entry.name !== `lease/${lab.lease}`)
+  for (const entry of leftovers) kubectl(['delete', entry.ref, '--ignore-not-found', '--timeout=120s'])
+  return leftovers.map(entry => entry.name)
+}
+
+// Deletes the Lease if this run still holds it; garbage collection does the same once the Job that owns it is gone.
+function releaseLease(runId) {
+  const held = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'lease', lab.lease, '-o',
+    'jsonpath={.spec.holderIdentity}'], { encoding: 'utf8' })
+  if (held.stdout === runId) {
+    spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'delete', 'lease', lab.lease,
+      '--ignore-not-found'], { stdio: 'ignore' })
+  }
+}
+
+// Waits for garbage collection after the Job ends, then lists what remains.
+async function leftoverCheck(jobName, timeoutMs = 300000) {
+  const deadline = Date.now() + timeoutMs
+  let remaining = inventory()
+  while (remaining.length && Date.now() < deadline) {
+    await sleep(5000)
+    remaining = inventory()
+  }
+  if (remaining.length) log(`leftovers after ${jobName}: ${remaining.map(r => r.name).join(', ')}`)
+  return remaining.map(entry => entry.name)
+}
+
+// pod is the Job's pod spec without volumes for the ConfigMap; files become /lab/<name> in every container that
+// mounts the "lab" volume. The pod's main container signals results by writing /results/done and then keeps running
+// until the driver deletes the Job. results lists the file names to copy into out/<name>. Returns { dir, finished,
+// reason, files, sweep, leftovers }; it throws only when the namespace is not a lab or another run holds the lab.
+export async function runInLab({ name, pod, files, results, out, deadlineSeconds }) {
+  const runId = `${name}-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`
+  checkNamespace()
+  takeLease(runId, deadlineSeconds + TTL_SECONDS + 300)
+  const dir = join(out, name)
+  mkdirSync(dir, { recursive: true })
+  const outcome = { runId, dir, finished: false, reason: '', files: [], sweep: [], leftovers: [] }
+  let job
+  try {
+    outcome.sweep = sweep()
+    if (outcome.sweep.length) log(`swept ${outcome.sweep.join(', ')}`)
+    job = createJob(runId, pod, deadlineSeconds)
+    log(`created Job ${runId}`)
+    kubectl(['create', '-f', '-'], JSON.stringify({
+      apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: runId, ...ownedBy(job) }, data: files,
+    }))
+    kubectl(['patch', 'lease', lab.lease, '--type=merge', '-p', JSON.stringify({ metadata: ownedBy(job) })])
+    Object.assign(outcome, await collect(runId, results, dir))
+  } catch (error) {
+    outcome.reason = error.message
+  } finally {
+    if (!outcome.finished && job) {
+      const logs = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'logs', '-l',
+        `tadoku.app/perf-run=${runId}`, '--all-containers', '--prefix', '--tail=40', '--max-log-requests=20'],
+      { encoding: 'utf8' })
+      writeFileSync(join(dir, 'lab-failure.log'), `${logs.stdout}${logs.stderr}`)
+      outcome.reason += '; the last container logs are in lab-failure.log'
+    }
+    if (job) {
+      spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'delete', 'job', runId,
+        '--cascade=background', '--ignore-not-found'], { stdio: 'ignore' })
+    }
+    releaseLease(runId)
+    outcome.leftovers = await leftoverCheck(runId)
+  }
+  return outcome
+}
+
+function createJob(runId, pod, deadlineSeconds) {
+  return JSON.parse(kubectl(['create', '-f', '-', '-o', 'json'], JSON.stringify({
+    apiVersion: 'batch/v1', kind: 'Job',
+    metadata: { name: runId, labels: { 'app.kubernetes.io/part-of': 'tadoku-perf', 'tadoku.app/perf-run': runId } },
+    spec: {
+      backoffLimit: 0,
+      activeDeadlineSeconds: deadlineSeconds,
+      ttlSecondsAfterFinished: TTL_SECONDS,
+      template: {
+        metadata: { labels: { 'app.kubernetes.io/part-of': 'tadoku-perf', 'tadoku.app/perf-run': runId } },
+        spec: {
+          restartPolicy: 'Never',
+          automountServiceAccountToken: false,
+          enableServiceLinks: false,
+          nodeSelector: lab.nodeSelector,
+          terminationGracePeriodSeconds: 5,
+          ...pod,
+          volumes: [...(pod.volumes ?? []), { name: 'lab', configMap: { name: runId, defaultMode: 0o555 } }],
+        },
+      },
+    },
+  })))
+}
+
+async function collect(runId, results, out) {
+  for (;;) {
+    await sleep(POLL_MS)
+    const job = kubectlJSON(['get', 'job', runId])
+    const ended = (job.status.conditions ?? []).find(c => ['Failed', 'Complete'].includes(c.type) && c.status === 'True')
+    if (ended?.type === 'Failed') return { reason: `Job failed: ${ended.reason} ${ended.message ?? ''}`.trim() }
+    if (ended) return { reason: 'the main container exited before writing its results' }
+    const done = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'exec', `job/${runId}`, '-c',
+      'main', '--', 'test', '-f', '/results/done'], { stdio: 'ignore' })
+    if (done.status !== 0) continue
+
+    const files = []
+    for (const file of results) {
+      const copy = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'exec', `job/${runId}`, '-c',
+        'main', '--', 'cat', `/results/${file}`], { maxBuffer: 1024 * 1024 * 1024 })
+      if (copy.status !== 0) return { reason: `could not copy ${file}` }
+      writeFileSync(join(out, file), copy.stdout)
+      files.push(file)
+    }
+    return { finished: true, files }
+  }
+}

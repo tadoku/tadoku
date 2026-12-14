@@ -50,6 +50,9 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
 | `field` | API latency per route class (A1), peak memory (E1), job wait (G1) | The homelab Prometheus; `--prometheus` or `PERF_PROMETHEUS_URL` when not in the cluster |
 | `sql` | Query latency per case (B1) through queryclimb | queryclimb's loopback PostgreSQL and its `qc_t1` or `qc_t10` template |
 | `web` | Compressed JavaScript and CSS each route loads (D1) | `pnpm build` of each app `budgets.json` names, in this checkout and in the `--baseline` checkout |
+| `api` | Latency per endpoint class (A2), CPU and allocations per request (E3) | The perf lab |
+| `board` | Leaderboard read paths, rebuild cost and board memory (C1 to C4) | The perf lab |
+| `capacity` | Sustained request rate of one API (A3), concurrent log creates and lock wait (B5) | The perf lab |
 
 - `field` reads production telemetry only and sends nothing to production. It
   sorts routes into five classes: identity, export, write, signed-in read and
@@ -65,5 +68,49 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
   inconclusive.
 - `web` sums the gzip size of every script and stylesheet each route preloads,
   from the TanStack Start manifest in the build output.
+
+- `api` runs the baseline and candidate API images side by side and loads
+  them in rounds of baseline, candidate, baseline, every endpoint class at
+  once at the fixed arrival rates in `budgets.json`. Each class sends its
+  routes in a fixed rotation, and a class's value per segment is the geometric
+  mean of its routes' medians. A class's pooled p95 is checked against its
+  budget. CPU and allocations per request come from each API's process
+  counters at segment boundaries.
+- `board` reads each leaderboard view on four paths (cache hit, rebuild,
+  filtered and PostgreSQL only) with the production Valkey round trip injected
+  by toxiproxy. It checks that the API's outcome counter names the path it took
+  and reads board sizes, memory and rebuild time from Valkey itself.
+- `capacity` ramps the `api` mix on one API until a class leaves its p95 budget
+  or errors pass the limit, and runs concurrent contest-log writers while it
+  samples sessions waiting on the leaderboard versions' advisory lock.
+
+## Perf lab
+
+The `api`, `board` and `capacity` suites run in the perf lab: namespace
+`tdk-perf` on the homelab cluster, pinned to the worker labelled
+`homelab.io/perf-lab=true`. That worker is shared with other workloads, so run
+measurements when CI is idle. `tools/perf/lab/lab.mjs` owns a run:
+
+- A run takes the Lease `tdk-perf/perf-lab`, so one run goes at a time. A Lease
+  past its duration can be taken over.
+- It deletes what an earlier run left in the namespace and names it in the
+  report, refusing a namespace without `resourcequota/perf-lab`, then creates
+  one Job. The Job's single pod holds PostgreSQL, Valkey,
+  a JWKS server and the API containers as native sidecars, at production
+  limits for the API, and builds queryclimb's 10x dataset inside the pod.
+- The Job owns the ConfigMap it reads and the Lease. Once the results are
+  copied, or the run fails, is killed or passes its deadline, the driver
+  deletes the Job, and garbage collection removes everything it owns. If the
+  driver itself dies, the Job's time-to-live and the Lease's duration clean up.
+- The last step waits for that and fails the suite if the namespace holds
+  anything but its quota and the objects Kubernetes keeps in every namespace.
+- Each suite's raw results go to its own directory under the output
+  directory, named after the suite. A run that does not finish keeps the last
+  log lines of every container there in `lab-failure.log`.
+
+Each run builds and pushes the API image of each checkout to the registry.
+`PERF_KUBE_CONTEXT`, `PERF_NAMESPACE` and `PERF_REGISTRY` override the
+cluster context, namespace and registry. Tokens are signed with a key made for
+the run; Oathkeeper and the gateway are not in the path.
 
 The verdict rule has its own test: `node --test tools/perf/verdict.test.mjs`.

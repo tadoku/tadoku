@@ -129,9 +129,13 @@ function sweep() {
 // True only while this run is the holder and the Lease has not expired, so a stalled driver never undoes the work of
 // the run that took the Lease over.
 function holdsLease(runId) {
-  const result = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'lease', lab.lease, '-o',
-    'json'], { encoding: 'utf8' })
-  if (result.status !== 0) return false
+  let result
+  for (let attempt = 0; attempt < 3; attempt++) {
+    result = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'lease', lab.lease,
+      '--ignore-not-found', '-o', 'json'], { encoding: 'utf8' })
+    if (result.status === 0) break
+  }
+  if (result.status !== 0 || !result.stdout) return false
   const { spec } = JSON.parse(result.stdout)
   return spec?.holderIdentity === runId && Date.parse(spec.renewTime) + spec.leaseDurationSeconds * 1000 > Date.now()
 }
@@ -164,10 +168,11 @@ async function leftoverCheck(jobName, timeoutMs = 300000) {
 // the lab.
 export async function runInLab({ name, pod, files, results, out, deadlineSeconds }) {
   const runId = `${name}-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`
-  const needCpu = checkNamespace()
-  takeLease(runId, deadlineSeconds + TTL_SECONDS + lab.quietWaitSeconds + 300)
+  if (!(lab.quietWaitSeconds >= 0)) throw new Error('PERF_QUIET_WAIT_SECONDS must be a number of seconds')
   const dir = join(out, name)
   mkdirSync(dir, { recursive: true })
+  const needCpu = checkNamespace()
+  takeLease(runId, deadlineSeconds + TTL_SECONDS + lab.quietWaitSeconds + 300)
   const outcome = { runId, dir, finished: false, reason: '', files: [], sweep: [], leftovers: [] }
   let job
   let window

@@ -14,13 +14,27 @@ const DEV_NAMESPACE = /^tdk-dev/
 const WARM_POOLS = new Set(['homelab-light', 'tadoku-ci'])
 const ACTIVE = new Set(['Pending', 'Running'])
 const POLL_MS = 10000
+// Consecutive failed connections of the Pod watch tolerated, with a growing pause, before the run is discarded.
 const WATCH_RESTARTS = 5
+const WATCH_BACKOFF_MS = 2000
 // Consecutive failed scans of the worker tolerated before the window gives up.
 const SCAN_FAILURES = 3
 
 const sleep = ms => new Promise(done => setTimeout(done, ms))
 const millicores = quantity => (quantity === undefined ? 0
   : /m$/.test(quantity) ? Number(quantity.slice(0, -1)) : Math.round(Number(quantity) * 1000))
+// The CPU the scheduler reserves for a Pod: its containers and sidecars, or its largest init step, plus overhead.
+function podMillicores(pod) {
+  const request = container => millicores(container.resources?.requests?.cpu)
+  let sidecars = 0
+  let initPeak = 0
+  for (const container of pod.spec.initContainers ?? []) {
+    if (container.restartPolicy === 'Always') sidecars += request(container)
+    else initPeak = Math.max(initPeak, sidecars + request(container))
+  }
+  const running = sidecars + pod.spec.containers.reduce((sum, container) => sum + request(container), 0)
+  return Math.max(initPeak, running) + millicores(pod.spec.overhead?.cpu)
+}
 const watched = (namespace, name) => namespace === RUNNER_NAMESPACE || LISTED.test(name) || DEV_NAMESPACE.test(namespace)
 
 // Opens the window on the worker selected by lab.nodeSelector. The caller must hold the Lease. onOpen receives close
@@ -41,34 +55,19 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
   const nodes = get(['get', 'nodes', '-l', selector]).items
   if (nodes.length !== 1) throw new Error(`expected one node labelled ${selector}, found ${nodes.length}`)
   const node = nodes[0].metadata.name
+  const allocatable = millicores(nodes[0].status.allocatable.cpu)
   const onNode = ['--field-selector', `spec.nodeName=${node}`]
   const label = value => spawnSync('kubectl', ['--context', lab.context, 'label', 'node', node, value,
     ...(value.endsWith('-') ? [] : ['--overwrite'])], { stdio: 'ignore' }).status === 0
 
-  // Every watched Pod that binds to the worker from here on, even one that finishes between two checks.
   const disturbed = new Set()
-  let baseline
   let watch
-  let restarts = 0
+  let restartTimer
   let open = true
-  const startWatch = () => {
-    watch = spawn('kubectl', ['--context', lab.context, 'get', 'pods', '-A', ...onNode, '--watch',
-      '--output-watch-events', '-o',
-      'jsonpath={.object.metadata.uid} {.object.metadata.namespace} {.object.metadata.name}{"\\n"}'],
-    { stdio: ['ignore', 'pipe', 'ignore'] })
-    createInterface({ input: watch.stdout }).on('line', line => {
-      const [uid, namespace, name] = line.split(' ')
-      if (baseline && watched(namespace, name) && !baseline.has(uid)) disturbed.add(`${namespace}/${name}`)
-    })
-    watch.on('exit', () => {
-      if (!open) return
-      if (++restarts > WATCH_RESTARTS) disturbed.add(`the Pod watch on ${node} (it kept failing)`)
-      else startWatch()
-    })
-  }
   const close = () => {
     if (!open) return
     open = false
+    clearTimeout(restartTimer)
     watch?.kill()
     if (!holdsLease()) {
       log(`left ${LABEL} on ${node} because this run no longer holds the Lease; once no run holds it, remove the ` +
@@ -82,14 +81,14 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     close()
     throw new Error(`could not label ${node} ${LABEL}=true`)
   }
-  startWatch()
 
   // Every Pod on the worker, with whether it keeps the worker from being quiet: an active listed workload, or a
   // runner that is not an idle runner of a warm pool.
   const scan = () => {
     const runners = new Map(get(['-n', RUNNER_NAMESPACE, 'get', 'ephemeralrunners.actions.github.com']).items
       .map(runner => [runner.metadata.name, runner]))
-    return get(['get', 'pods', '-A', ...onNode]).items.map(pod => {
+    const list = get(['get', 'pods', '-A', ...onNode])
+    const pods = list.items.map(pod => {
       const { uid, namespace, name } = pod.metadata
       const runner = namespace === RUNNER_NAMESPACE ? runners.get(name) : undefined
       const idle = WARM_POOLS.has(runner?.metadata.labels?.['actions.github.com/scale-set-name']) &&
@@ -98,6 +97,7 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
       const noisy = ACTIVE.has(pod.status.phase) && (LISTED.test(name) || (namespace === RUNNER_NAMESPACE && !idle))
       return { uid, name: `${namespace}/${name}`, pod, noisy, idleRunner: idle && ACTIVE.has(pod.status.phase) }
     })
+    return Object.assign(pods, { resourceVersion: list.metadata.resourceVersion })
   }
   let failures = 0
   const tryScan = () => {
@@ -112,7 +112,53 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     }
   }
 
+  // Follows every change to the worker's Pods after the baseline snapshot, resuming from the last change seen, so a
+  // watched Pod that binds and finishes between two checks still disturbs the window.
+  let baseline
   let idleRunners
+  let failedStarts = 0
+  const watchFrom = resourceVersion => {
+    const query = new URLSearchParams({ watch: 'true', allowWatchBookmarks: 'true',
+      fieldSelector: `spec.nodeName=${node}`, resourceVersion })
+    watch = spawn('kubectl', ['--context', lab.context, 'get', '--raw', `/api/v1/pods?${query}`],
+      { stdio: ['ignore', 'pipe', 'pipe'] })
+    let stderr = ''
+    watch.stderr.on('data', chunk => { stderr = `${stderr}${chunk}`.slice(-2000) })
+    let lost = false
+    createInterface({ input: watch.stdout }).on('line', line => {
+      let event
+      try {
+        event = JSON.parse(line)
+      } catch {
+        event = { type: 'ERROR', object: { message: `unreadable event: ${line.slice(0, 200)}` } }
+      }
+      const { type, object } = event
+      failedStarts = 0
+      if (type === 'ERROR') {
+        lost = true
+        disturbed.add(`the Pod watch on ${node} (${object.message})`)
+        return
+      }
+      resourceVersion = object.metadata.resourceVersion
+      if (type === 'BOOKMARK') return
+      const { uid, namespace, name } = object.metadata
+      if (!baseline.has(uid) && watched(namespace, name)) disturbed.add(`${namespace}/${name}`)
+      else if (type === 'DELETED' && idleRunners.has(uid)) disturbed.add(`${namespace}/${name} (left)`)
+    })
+    let ended = false
+    const restart = code => {
+      if (ended || !open || lost) return
+      ended = true
+      if (code !== 0 && ++failedStarts > WATCH_RESTARTS) {
+        disturbed.add(`the Pod watch on ${node} (it kept failing: ${stderr.trim()})`)
+        return
+      }
+      restartTimer = setTimeout(() => open && watchFrom(resourceVersion), WATCH_BACKOFF_MS * failedStarts)
+    }
+    watch.on('error', () => restart(null))
+    watch.on('exit', restart)
+  }
+
   try {
     const deadline = Date.now() + waitSeconds * 1000
     let pods = tryScan()
@@ -126,14 +172,11 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     if (busy.length) throw new Error(`${node} did not go quiet within ${waitSeconds} s: ${busy.join(', ')}`)
     baseline = new Set(pods.map(pod => pod.uid))
     idleRunners = new Map(pods.filter(pod => pod.idleRunner).map(pod => [pod.uid, pod.name]))
+    watchFrom(pods.resourceVersion)
 
     const requested = pods.filter(({ pod }) => !['Succeeded', 'Failed'].includes(pod.status.phase))
-      .flatMap(({ pod }) => [
-        ...pod.spec.containers,
-        ...(pod.spec.initContainers ?? []).filter(container => container.restartPolicy === 'Always'),
-        { resources: { requests: { cpu: pod.spec.overhead?.cpu } } },
-      ]).reduce((sum, container) => sum + millicores(container.resources?.requests?.cpu), 0)
-    const free = millicores(get(['get', 'node', node]).status.allocatable.cpu) - requested
+      .reduce((sum, { pod }) => sum + podMillicores(pod), 0)
+    const free = allocatable - requested
     if (!(free >= needCpu * 1000)) {
       throw new Error(`${node} has ${free / 1000} CPU unrequested in the quiet window; a run needs ${needCpu}`)
     }

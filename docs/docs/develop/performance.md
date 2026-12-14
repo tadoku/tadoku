@@ -109,8 +109,9 @@ The `api`, `board` and `capacity` suites run in the perf lab: namespace
 - A run is discarded if, while it measures, an idle runner takes a job or
   leaves, or a runner, listed workload or development pod that was not on the
   worker when it went quiet binds to it. The driver watches the worker's pods
-  for the whole window, so a runner that starts and finishes between two
-  checks still counts.
+  from that snapshot on, so a runner that starts and finishes between two
+  checks still counts, and it discards the run if the watch cannot resume
+  where it stopped.
 - On exit, including after a signal, the driver removes the label while it
   still holds an unexpired Lease, then deletes the Job and releases the Lease.
   A driver that dies without that leaves the label; remove it by hand once the

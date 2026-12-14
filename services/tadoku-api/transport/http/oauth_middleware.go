@@ -3,7 +3,9 @@ package http
 import (
 	"context"
 	"errors"
+	"math"
 	stdhttp "net/http"
+	"strconv"
 	"strings"
 
 	oauthserver "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/oauth"
@@ -20,20 +22,24 @@ type oauthProtocolServer struct {
 type oauthTokenInputKey struct{}
 
 type oauthTokenInput struct {
-	authorization string
-	ambiguous     bool
+	authorization, address string
+	ambiguous              bool
 }
 
 // withOAuthTokenInput keeps what the generated form binding drops: the client's Authorization header, which
 // Oathkeeper forwards as X-Client-Authorization because its own token replaces Authorization, and whether a
 // parameter repeats or arrives in the URL query.
-func withOAuthTokenInput(next oauthserver.StrictHandlerFunc, operationID string) oauthserver.StrictHandlerFunc {
-	if operationID != "OAuthToken" {
+func (s oauthProtocolServer) withOAuthTokenInput(
+	next oauthserver.StrictHandlerFunc,
+	operationID string,
+) oauthserver.StrictHandlerFunc {
+	if operationID != "OAuthToken" && operationID != "OAuthRevoke" {
 		return next
 	}
 	return func(ctx context.Context, w stdhttp.ResponseWriter, r *stdhttp.Request, request any) (any, error) {
 		input := oauthTokenInput{
 			authorization: r.Header.Get("X-Client-Authorization"),
+			address:       s.clientAddress(r),
 			ambiguous:     r.URL.RawQuery != "",
 		}
 		for _, values := range r.PostForm {
@@ -60,6 +66,9 @@ func writeOAuthProtocolError(w stdhttp.ResponseWriter, request *stdhttp.Request,
 		code = "temporarily_unavailable"
 	default:
 		code, description = "server_error", "the server could not answer the request"
+	}
+	if wait, ok := errx.RetryAfter(err); ok {
+		w.Header().Set("Retry-After", strconv.Itoa(max(int(math.Ceil(wait.Seconds())), 1)))
 	}
 	scheme, _, _ := strings.Cut(request.Header.Get("X-Client-Authorization"), " ")
 	if status == stdhttp.StatusUnauthorized && strings.EqualFold(scheme, "Basic") {

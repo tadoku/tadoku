@@ -3,10 +3,9 @@
 `OAuthGrant.tla` models one OAuth grant at the token endpoint: authorization
 codes, refresh-token rotation with a 30 s grace window, and the user revoking
 the grant, under two concurrent requests that may present any code or token
-issued so far. Code exchange is named after the code that implements it, in
-`features/oauth/token_service.go` and `sql/oauth/token.sql`; refresh rotation
-and revocation are still the design the endpoint must keep to, and take their
-names from their code when it lands.
+issued so far. Its actions are named after the code that implements them, in
+`features/oauth/token_service.go`, `features/oauth/refresh_service.go` and the
+`sql/oauth` queries.
 
 Run it with `bazel test //services/tadoku-api/spec/tla:oauthgrant_test`.
 

@@ -69,6 +69,40 @@ func (q *Queries) FindClient(ctx context.Context, clientID string) (FindClientRo
 	return i, err
 }
 
+const findToken = `-- name: FindToken :one
+select id, grant_id, lineage_id, kind, scopes, expires_at, used_at, revoked_at
+from oauth_tokens
+where tenant = current_setting('tadoku.tenant')
+  and token_hash = $1
+`
+
+type FindTokenRow struct {
+	ID        pgtype.UUID
+	GrantID   pgtype.UUID
+	LineageID pgtype.UUID
+	Kind      string
+	Scopes    []string
+	ExpiresAt pgtype.Timestamptz
+	UsedAt    pgtype.Timestamptz
+	RevokedAt pgtype.Timestamptz
+}
+
+func (q *Queries) FindToken(ctx context.Context, tokenHash string) (FindTokenRow, error) {
+	row := q.db.QueryRow(ctx, findToken, tokenHash)
+	var i FindTokenRow
+	err := row.Scan(
+		&i.ID,
+		&i.GrantID,
+		&i.LineageID,
+		&i.Kind,
+		&i.Scopes,
+		&i.ExpiresAt,
+		&i.UsedAt,
+		&i.RevokedAt,
+	)
+	return i, err
+}
+
 const insertToken = `-- name: InsertToken :exec
 insert into oauth_tokens (id, grant_id, lineage_id, kind, token_hash, scopes, created_at, expires_at)
 values ($1, $2, $3, $4, $5, $6::text[], $7, $8)
@@ -100,7 +134,12 @@ func (q *Queries) InsertToken(ctx context.Context, arg InsertTokenParams) error 
 }
 
 const lockGrantByID = `-- name: LockGrantByID :one
-select oauth_grants.app_id, oauth_grants.state, oauth_grants.scopes, oauth_apps.status, oauth_apps.scopes as app_scopes
+select oauth_grants.app_id,
+  oauth_grants.user_id,
+  oauth_grants.state,
+  oauth_grants.scopes,
+  oauth_apps.status,
+  oauth_apps.scopes as app_scopes
 from oauth_grants
 join oauth_apps
   on oauth_apps.tenant = oauth_grants.tenant
@@ -112,6 +151,7 @@ for update of oauth_grants
 
 type LockGrantByIDRow struct {
 	AppID     pgtype.UUID
+	UserID    pgtype.UUID
 	State     string
 	Scopes    []string
 	Status    string
@@ -123,6 +163,7 @@ func (q *Queries) LockGrantByID(ctx context.Context, id pgtype.UUID) (LockGrantB
 	var i LockGrantByIDRow
 	err := row.Scan(
 		&i.AppID,
+		&i.UserID,
 		&i.State,
 		&i.Scopes,
 		&i.Status,
@@ -137,6 +178,7 @@ set revoked_at = $1
 where tenant = current_setting('tadoku.tenant')
   and grant_id = $2
   and lineage_id = $3
+  and ($4::uuid is null or id <> $4::uuid)
   and revoked_at is null
 `
 
@@ -144,10 +186,16 @@ type RevokeLineageParams struct {
 	RevokedAt pgtype.Timestamptz
 	GrantID   pgtype.UUID
 	LineageID pgtype.UUID
+	KeepID    pgtype.UUID
 }
 
 func (q *Queries) RevokeLineage(ctx context.Context, arg RevokeLineageParams) error {
-	_, err := q.db.Exec(ctx, revokeLineage, arg.RevokedAt, arg.GrantID, arg.LineageID)
+	_, err := q.db.Exec(ctx, revokeLineage,
+		arg.RevokedAt,
+		arg.GrantID,
+		arg.LineageID,
+		arg.KeepID,
+	)
 	return err
 }
 
@@ -167,5 +215,24 @@ type UseAuthorizationCodeParams struct {
 
 func (q *Queries) UseAuthorizationCode(ctx context.Context, arg UseAuthorizationCodeParams) error {
 	_, err := q.db.Exec(ctx, useAuthorizationCode, arg.UsedAt, arg.LineageID, arg.CodeHash)
+	return err
+}
+
+const useRefreshToken = `-- name: UseRefreshToken :exec
+update oauth_tokens
+set used_at = coalesce(used_at, $1)
+where tenant = current_setting('tadoku.tenant')
+  and grant_id = $2
+  and id = $3
+`
+
+type UseRefreshTokenParams struct {
+	UsedAt  pgtype.Timestamptz
+	GrantID pgtype.UUID
+	ID      pgtype.UUID
+}
+
+func (q *Queries) UseRefreshToken(ctx context.Context, arg UseRefreshTokenParams) error {
+	_, err := q.db.Exec(ctx, useRefreshToken, arg.UsedAt, arg.GrantID, arg.ID)
 	return err
 }

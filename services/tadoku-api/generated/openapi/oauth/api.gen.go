@@ -110,6 +110,16 @@ type ProtocolError = ErrorResponse
 // TooManyRequests defines model for TooManyRequests.
 type TooManyRequests = ErrorResponse
 
+// OAuthRevokeFormdataBody defines parameters for OAuthRevoke.
+type OAuthRevokeFormdataBody struct {
+	ClientId     *string `form:"client_id,omitempty" json:"client_id,omitempty"`
+	ClientSecret *string `form:"client_secret,omitempty" json:"client_secret,omitempty"`
+	Token        string  `form:"token" json:"token"`
+
+	// TokenTypeHint access_token or refresh_token. Other values are ignored.
+	TokenTypeHint *string `form:"token_type_hint,omitempty" json:"token_type_hint,omitempty"`
+}
+
 // OAuthTokenFormdataBody defines parameters for OAuthToken.
 type OAuthTokenFormdataBody struct {
 	ClientId     *string `form:"client_id,omitempty" json:"client_id,omitempty"`
@@ -127,6 +137,9 @@ type OAuthTokenFormdataBody struct {
 	Scope        *string `form:"scope,omitempty" json:"scope,omitempty"`
 }
 
+// OAuthRevokeFormdataRequestBody defines body for OAuthRevoke for application/x-www-form-urlencoded ContentType.
+type OAuthRevokeFormdataRequestBody OAuthRevokeFormdataBody
+
 // OAuthTokenFormdataRequestBody defines body for OAuthToken for application/x-www-form-urlencoded ContentType.
 type OAuthTokenFormdataRequestBody OAuthTokenFormdataBody
 
@@ -135,6 +148,9 @@ type ServerInterface interface {
 	// OAuthMetadata Authorization server metadata (RFC 8414)
 	// (GET /.well-known/oauth-authorization-server)
 	OAuthMetadata(w http.ResponseWriter, r *http.Request)
+	// OAuthRevoke Ends the grant a token belongs to
+	// (POST /oauth/revoke)
+	OAuthRevoke(w http.ResponseWriter, r *http.Request)
 	// OAuthToken Exchanges a code, refresh token or device code for tokens
 	// (POST /oauth/token)
 	OAuthToken(w http.ResponseWriter, r *http.Request)
@@ -154,6 +170,20 @@ func (siw *ServerInterfaceWrapper) OAuthMetadata(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.OAuthMetadata(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OAuthRevoke operation middleware
+func (siw *ServerInterfaceWrapper) OAuthRevoke(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OAuthRevoke(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -298,6 +328,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/oauth/token", wrapper.OAuthToken)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/oauth/revoke", wrapper.OAuthRevoke)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/.well-known/oauth-authorization-server", wrapper.OAuthMetadata)
 
 	return m
@@ -349,6 +380,87 @@ func (response OAuthMetadata200JSONResponse) VisitOAuthMetadataResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OAuthRevokeRequestObject struct {
+	Body *OAuthRevokeFormdataRequestBody
+}
+
+type OAuthRevokeResponseObject interface {
+	VisitOAuthRevokeResponse(w http.ResponseWriter) error
+}
+
+type OAuthRevoke200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type OAuthRevoke200Response struct {
+	Headers OAuthRevoke200ResponseHeaders
+}
+
+func (response OAuthRevoke200Response) VisitOAuthRevokeResponse(w http.ResponseWriter) error {
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	return nil
+}
+
+type OAuthRevoke400JSONResponse struct{ ProtocolErrorJSONResponse }
+
+func (response OAuthRevoke400JSONResponse) VisitOAuthRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OAuthRevoke401JSONResponse struct{ InvalidClientJSONResponse }
+
+func (response OAuthRevoke401JSONResponse) VisitOAuthRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OAuthRevoke429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response OAuthRevoke429JSONResponse) VisitOAuthRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -455,6 +567,9 @@ type StrictServerInterface interface {
 	// OAuthMetadata Authorization server metadata (RFC 8414)
 	// (GET /.well-known/oauth-authorization-server)
 	OAuthMetadata(ctx context.Context, request OAuthMetadataRequestObject) (OAuthMetadataResponseObject, error)
+	// OAuthRevoke Ends the grant a token belongs to
+	// (POST /oauth/revoke)
+	OAuthRevoke(ctx context.Context, request OAuthRevokeRequestObject) (OAuthRevokeResponseObject, error)
 	// OAuthToken Exchanges a code, refresh token or device code for tokens
 	// (POST /oauth/token)
 	OAuthToken(ctx context.Context, request OAuthTokenRequestObject) (OAuthTokenResponseObject, error)
@@ -516,6 +631,41 @@ func (sh *strictHandler) OAuthMetadata(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(OAuthMetadataResponseObject); ok {
 		if err := validResponse.VisitOAuthMetadataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OAuthRevoke operation middleware
+func (sh *strictHandler) OAuthRevoke(w http.ResponseWriter, r *http.Request) {
+	var request OAuthRevokeRequestObject
+
+	if err := r.ParseForm(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode formdata: %w", err))
+		return
+	}
+	var body OAuthRevokeFormdataRequestBody
+	if err := runtime.BindForm(&body, r.Form, nil, nil); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't bind formdata: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.OAuthRevoke(ctx, request.(OAuthRevokeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OAuthRevoke")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OAuthRevokeResponseObject); ok {
+		if err := validResponse.VisitOAuthRevokeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

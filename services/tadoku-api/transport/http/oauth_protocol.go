@@ -24,7 +24,9 @@ func (s oauthProtocolServer) OAuthToken(
 		Code:         formValue(form.Code),
 		RedirectURI:  formValue(form.RedirectUri),
 		CodeVerifier: formValue(form.CodeVerifier),
-	})
+		RefreshToken: formValue(form.RefreshToken),
+		Scope:        formValue(form.Scope),
+	}, input.address)
 	if err != nil {
 		s.logOperationError(ctx, "OAuth token", err)
 		return nil, err
@@ -42,6 +44,24 @@ func (s oauthProtocolServer) OAuthToken(
 	}}, nil
 }
 
+func (s oauthProtocolServer) OAuthRevoke(
+	ctx context.Context,
+	request oauthserver.OAuthRevokeRequestObject,
+) (oauthserver.OAuthRevokeResponseObject, error) {
+	input, _ := ctx.Value(oauthTokenInputKey{}).(oauthTokenInput)
+	form := request.Body
+	err := s.application.OAuthRevoke(ctx, api.OAuthClientCredentials{
+		Authorization: input.authorization,
+		FormID:        formValue(form.ClientId),
+		FormSecret:    formValue(form.ClientSecret),
+	}, api.OAuthRevokeRequest{Ambiguous: input.ambiguous, Token: form.Token}, input.address)
+	if err != nil {
+		s.logOperationError(ctx, "OAuth revoke", err)
+		return nil, err
+	}
+	return oauthserver.OAuthRevoke200Response{}, nil
+}
+
 func (s oauthProtocolServer) OAuthMetadata(
 	ctx context.Context,
 	_ oauthserver.OAuthMetadataRequestObject,
@@ -51,17 +71,21 @@ func (s oauthProtocolServer) OAuthMetadata(
 		s.logOperationError(ctx, "OAuth metadata", err)
 		return nil, err
 	}
+	clientAuth := []string{"none", "client_secret_basic", "client_secret_post"}
+	revocation := issuer + "/oauth/revoke"
 	return oauthserver.OAuthMetadata200JSONResponse{
 		Issuer:                issuer,
 		AuthorizationEndpoint: issuer + "/oauth/authorize",
 		TokenEndpoint:         issuer + "/oauth/token",
+		RevocationEndpoint:    &revocation,
 		ScopesSupported: []oauthserver.Scope{
 			oauthserver.ProfileRead, oauthserver.LogsRead, oauthserver.LogsWrite,
 		},
 		ResponseTypesSupported:                     []string{"code"},
 		ResponseModesSupported:                     []string{"query"},
-		GrantTypesSupported:                        []string{"authorization_code"},
-		TokenEndpointAuthMethodsSupported:          []string{"none", "client_secret_basic", "client_secret_post"},
+		GrantTypesSupported:                        []string{"authorization_code", "refresh_token"},
+		TokenEndpointAuthMethodsSupported:          clientAuth,
+		RevocationEndpointAuthMethodsSupported:     &clientAuth,
 		CodeChallengeMethodsSupported:              []string{"S256"},
 		AuthorizationResponseIssParameterSupported: true,
 	}, nil

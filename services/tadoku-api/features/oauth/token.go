@@ -16,6 +16,7 @@ import (
 const (
 	refreshTokenPrefix       = "tdk_ort_"
 	refreshTokenIdleLifetime = 90 * 24 * time.Hour
+	refreshGrace             = 30 * time.Second
 )
 
 var (
@@ -48,6 +49,14 @@ type TokenRequest struct {
 	Code         string
 	RedirectURI  string
 	CodeVerifier string
+	RefreshToken string
+	Scope        string
+}
+
+// RevokeRequest is a revocation endpoint form; token_type_hint is ignored, as RFC 7009 allows.
+type RevokeRequest struct {
+	Ambiguous bool
+	Token     string
 }
 
 // Client is the app a token request authenticated as. Only AuthenticateClient makes one, and only one it authenticated

@@ -28,8 +28,17 @@ type codeRow struct {
 	lineageID   uuid.UUID
 }
 
-type codeGrant struct {
+type tokenRow struct {
+	id, grantID, lineageID uuid.UUID
+	refresh                bool
+	scopes                 []Scope
+	expiresAt              time.Time
+	usedAt, revokedAt      *time.Time
+}
+
+type grantLock struct {
 	appID     uuid.UUID
+	userID    uuid.UUID
 	revoked   bool
 	scopes    []Scope
 	appStatus AppStatus
@@ -86,26 +95,27 @@ func (r *Repository) findAuthorizationCode(ctx postgres.TxContext, hash string) 
 	}, true, nil
 }
 
-// lockCodeGrant locks the grant row, which every writer of the grant's codes and tokens locks first. A grant deleted
-// since its code was read is not found.
-func (r *Repository) lockCodeGrant(ctx postgres.TxContext, grantID uuid.UUID) (codeGrant, bool, error) {
+// lockGrantByID locks the grant row, which every writer of the grant's codes and tokens locks first. A grant deleted
+// since its code or token was read is not found.
+func (r *Repository) lockGrantByID(ctx postgres.TxContext, grantID uuid.UUID) (grantLock, bool, error) {
 	q, err := r.queries(ctx)
 	if err != nil {
-		return codeGrant{}, false, err
+		return grantLock{}, false, err
 	}
 	row, err := q.LockGrantByID(ctx, postgres.UUID(grantID))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return codeGrant{}, false, nil
+		return grantLock{}, false, nil
 	}
 	if err != nil {
-		return codeGrant{}, false, err
+		return grantLock{}, false, err
 	}
 	status, err := appStatus(row.Status, time.Time{}, "")
 	if err != nil {
-		return codeGrant{}, false, err
+		return grantLock{}, false, err
 	}
-	return codeGrant{
+	return grantLock{
 		appID:     row.AppID.Bytes,
+		userID:    row.UserID.Bytes,
 		revoked:   row.State == "revoked",
 		scopes:    scopesFromStrings(row.Scopes),
 		appStatus: status,
@@ -130,7 +140,13 @@ func (r *Repository) useAuthorizationCode(
 	})
 }
 
-func (r *Repository) revokeLineage(ctx postgres.TxContext, grantID, lineageID uuid.UUID, at time.Time) error {
+// revokeLineage revokes every live token of the lineage except keep, when keep is set.
+func (r *Repository) revokeLineage(
+	ctx postgres.TxContext,
+	grantID, lineageID uuid.UUID,
+	keep *uuid.UUID,
+	at time.Time,
+) error {
 	q, err := r.queries(ctx)
 	if err != nil {
 		return err
@@ -139,6 +155,7 @@ func (r *Repository) revokeLineage(ctx postgres.TxContext, grantID, lineageID uu
 		RevokedAt: postgres.Timestamptz(at),
 		GrantID:   postgres.UUID(grantID),
 		LineageID: postgres.UUID(lineageID),
+		KeepID:    postgres.NullableUUID(keep),
 	})
 }
 
@@ -156,5 +173,42 @@ func (r *Repository) insertToken(ctx postgres.TxContext, token issuedToken) erro
 		Scopes:    scopeStrings(token.scopes),
 		CreatedAt: postgres.Timestamptz(token.createdAt),
 		ExpiresAt: postgres.Timestamptz(token.expiresAt),
+	})
+}
+
+func (r *Repository) findToken(ctx context.Context, hash string) (tokenRow, bool, error) {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
+		return tokenRow{}, false, err
+	}
+	row, err := queries.New(db).FindToken(ctx, hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return tokenRow{}, false, nil
+	}
+	if err != nil {
+		return tokenRow{}, false, err
+	}
+	return tokenRow{
+		id:        row.ID.Bytes,
+		grantID:   row.GrantID.Bytes,
+		lineageID: row.LineageID.Bytes,
+		refresh:   row.Kind == "refresh",
+		scopes:    scopesFromStrings(row.Scopes),
+		expiresAt: row.ExpiresAt.Time,
+		usedAt:    postgres.TimestamptzPointer(row.UsedAt),
+		revokedAt: postgres.TimestamptzPointer(row.RevokedAt),
+	}, true, nil
+}
+
+// useRefreshToken records a refresh token's first use; a later use inside its grace window keeps that time.
+func (r *Repository) useRefreshToken(ctx postgres.TxContext, grantID, id uuid.UUID, at time.Time) error {
+	q, err := r.queries(ctx)
+	if err != nil {
+		return err
+	}
+	return q.UseRefreshToken(ctx, queries.UseRefreshTokenParams{
+		UsedAt:  postgres.Timestamptz(at),
+		GrantID: postgres.UUID(grantID),
+		ID:      postgres.UUID(id),
 	})
 }

@@ -12,10 +12,16 @@ import (
 )
 
 // TokenResult answers a token request. Refusal is an OAuth error to send once the transaction commits, so what a
-// refused request revoked stays revoked.
+// refused request revoked stays revoked. Reused is the grant a reused refresh token ended, for the audit log.
 type TokenResult struct {
 	Tokens  Tokens
 	Refusal error
+	Reused  *EndedGrant
+}
+
+// EndedGrant is a grant a token request or revocation ended.
+type EndedGrant struct {
+	GrantID, UserID, AppID uuid.UUID
 }
 
 type issuedToken struct {
@@ -57,6 +63,8 @@ func (s *Service) Token(ctx postgres.TxContext, client Client, request TokenRequ
 		return TokenResult{}, invalidRequest("parameters must appear once, in the form body")
 	case request.GrantType == "authorization_code":
 		return s.exchangeCode(ctx, client, request)
+	case request.GrantType == "refresh_token":
+		return s.refresh(ctx, client, request)
 	case request.GrantType == "":
 		return TokenResult{}, invalidRequest("grant_type is required")
 	}
@@ -75,7 +83,7 @@ func (s *Service) exchangeCode(ctx postgres.TxContext, client Client, request To
 	if err != nil || !found {
 		return TokenResult{}, firstError(err, errInvalidGrant)
 	}
-	grant, found, err := s.repository.lockCodeGrant(ctx, code.grantID)
+	grant, found, err := s.repository.lockGrantByID(ctx, code.grantID)
 	if err != nil || !found {
 		return TokenResult{}, firstError(err, errInvalidGrant)
 	}
@@ -90,7 +98,7 @@ func (s *Service) exchangeCode(ctx postgres.TxContext, client Client, request To
 		!verifierMatches(request.CodeVerifier, code.challenge):
 		return TokenResult{}, errInvalidGrant
 	case code.usedAt != nil:
-		err := s.repository.revokeLineage(ctx, code.grantID, code.lineageID, now)
+		err := s.repository.revokeLineage(ctx, code.grantID, code.lineageID, nil, now)
 		return TokenResult{Refusal: errInvalidGrant}, err
 	case !now.Before(code.expiresAt) || grant.revoked || !appActive(grant.appStatus):
 		return TokenResult{}, errInvalidGrant

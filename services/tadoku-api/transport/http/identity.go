@@ -4,10 +4,8 @@ import (
 	"context"
 	"errors"
 	"mime"
-	"net"
 	stdhttp "net/http"
 	"net/mail"
-	"net/netip"
 	"strings"
 
 	"github.com/oapi-codegen/nullable"
@@ -40,20 +38,7 @@ func (s *server) withIdentityRequest(next openapi.StrictHandlerFunc, operation s
 				return nil, errx.NewInvalidInputError("identity requests must use application/json")
 			}
 		}
-		ip, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil {
-			ip = r.RemoteAddr
-		}
-		peer, peerErr := netip.ParseAddr(ip)
-		forwarded, forwardedErr := netip.ParseAddr(r.Header.Get("X-Real-IP"))
-		if peerErr == nil && forwardedErr == nil && len(r.Header.Values("X-Real-IP")) == 1 {
-			for _, prefix := range s.identityTrustedProxies {
-				if prefix.Contains(peer.Unmap()) {
-					ip = forwarded.Unmap().String()
-					break
-				}
-			}
-		}
+		ip := s.clientAddress(r)
 		metadata := identityRequestMetadata{
 			cookies: api.IdentityCookieHeader(strings.Join(r.Header.Values("Cookie"), "; ")),
 			ip:      ip,

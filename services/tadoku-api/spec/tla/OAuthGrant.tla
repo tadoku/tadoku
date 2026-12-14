@@ -2,14 +2,16 @@
 \* One OAuth grant at Tadoku's token endpoint: authorization codes redeemed
 \* once, refresh tokens rotated on use with a grace window for a retried
 \* request, and the user revoking the grant, under concurrent requests: rules
-\* 3, 5 and 12 of the OAuth plan. Code exchange follows the code below; refresh
-\* rotation and revocation are still the design the endpoint must keep to.
+\* 3, 5 and 12 of the OAuth plan, named after the code below.
 \*
 \* Sources:
 \*   services/tadoku-api/features/oauth/authorize_service.go (Decide)
 \*   services/tadoku-api/sql/oauth/authorize.sql (InsertAuthorizationCode)
 \*   services/tadoku-api/features/oauth/token_service.go (exchangeCode)
-\*   services/tadoku-api/sql/oauth/token.sql (FindAuthorizationCode, LockGrantByID, UseAuthorizationCode, RevokeLineage)
+\*   services/tadoku-api/features/oauth/refresh_service.go (refresh, Revoke)
+\*   services/tadoku-api/sql/oauth/token.sql (FindAuthorizationCode, UseAuthorizationCode, RevokeLineage)
+\*   services/tadoku-api/sql/oauth/token.sql (FindToken, LockGrantByID, UseRefreshToken)
+\*   services/tadoku-api/sql/oauth/oauth.sql (RevokeGrant)
 \*
 \* The grant belongs to one user and one app. Each code the user approves
 \* starts a lineage: the access and refresh token pair its redemption issues
@@ -138,19 +140,20 @@ ExchangeCode(r) ==
 ----
 \* Token endpoint, grant_type=refresh_token.
 
-LookupRefreshToken(r, t) ==
+FindToken(r, t) ==
     /\ req[r].pc = "idle"
     /\ req' = [req EXCEPT ![r] = [pc |-> "refresh", target |-> t, seen |-> "none"]]
     /\ UNCHANGED <<revoked, code, expired, tokens, redeemed, lateRedeem, replayed, reuse>>
 
-\* Under the grant lock: a token the endpoint does not accept is a reuse and
-\* revokes the whole grant (rule 5). Revoking the grant revokes every token, so
+\* LockGrantByID, then the token read again under the lock: a token the
+\* endpoint does not accept is a reuse and RevokeGrant ends the grant (rule 5). Revoking the grant revokes every token, so
 \* a revoked grant lands here too. An accepted token revokes every other token
-\* of its lineage, is marked rotated inside its grace window, and issues the
+\* of its lineage (RevokeLineage), is marked used (UseRefreshToken) and so
+\* inside its grace window, and issues the
 \* lineage's next pair, so a retry inside the window supersedes the pair the
 \* first request got. The window runs from the token's first use: a retry must
 \* not restart it, which this untimed model cannot tell apart.
-RotateRefreshToken(r) ==
+Refresh(r) ==
     LET t == req[r].target
         f == tokens[t].lineage
     IN
@@ -170,8 +173,8 @@ RotateRefreshToken(r) ==
     /\ UNCHANGED <<code, expired, redeemed, lateRedeem, replayed>>
 
 ----
-\* Revocation endpoint or Connected apps: the user ends the grant and all its
-\* tokens (rule 12).
+\* Revoke at the revocation endpoint, or Connected apps: RevokeGrant ends the
+\* grant and all its tokens (rule 12).
 RevokeGrant ==
     /\ ~revoked
     /\ revoked' = TRUE
@@ -187,9 +190,9 @@ Next ==
     \/ \E t \in TokenIds : GraceEnds(t)
     \/ \E r \in Requests :
            \/ \E c \in Codes : FindAuthorizationCode(r, c)
-           \/ \E t \in TokenIds : LookupRefreshToken(r, t)
+           \/ \E t \in TokenIds : FindToken(r, t)
            \/ ExchangeCode(r)
-           \/ RotateRefreshToken(r)
+           \/ Refresh(r)
     \/ RevokeGrant
     \/ Rest
 

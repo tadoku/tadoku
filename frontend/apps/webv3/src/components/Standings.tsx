@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { Button, EmptyState, Pagination, Table, cn, listFooter, type TableColumn } from 'paper-ui'
 import type { ImmersionLeaderboard, ImmersionLeaderboardEntry } from 'api-client'
 import type { ReactNode } from 'react'
@@ -53,7 +52,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
           headingLevel={3}
           title="This page is past the end of the standings"
           description={`The standings have ${countLabel(total, 'participant')}.`}
-          actions={<Link className="text-link hover:text-link-hover" to={pageHref(1)}>Go to the first page</Link>}
+          actions={<AppLink className="text-link hover:text-link-hover" href={pageHref(1)}>Go to the first page</AppLink>}
         />
       </div>
     ) : <div className="border-t border-rule px-5 max-md:px-4"><EmptyState variant="plain" headingLevel={3} {...empty} /></div>

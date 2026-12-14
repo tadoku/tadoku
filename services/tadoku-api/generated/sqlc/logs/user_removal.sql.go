@@ -41,7 +41,7 @@ func (q *Queries) DeleteUserLogTags(ctx context.Context, userID pgtype.UUID) err
 
 const deleteUserLogsOutsideContests = `-- name: DeleteUserLogsOutsideContests :execrows
 delete from logs
-where user_id = $1
+where logs.user_id = $1
   and not exists (select 1 from contest_logs where contest_logs.log_id = logs.id)
 `
 
@@ -60,7 +60,7 @@ set
   idempotency_key = null,
   idempotency_fingerprint = null,
   frozen_at = coalesce(frozen_at, $1::timestamp)
-where user_id = $2
+where logs.user_id = $2
   and exists (select 1 from contest_logs where contest_logs.log_id = logs.id)
 `
 

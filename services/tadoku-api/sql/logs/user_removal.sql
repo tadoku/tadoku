@@ -41,7 +41,7 @@ set
   idempotency_key = null,
   idempotency_fingerprint = null,
   frozen_at = coalesce(frozen_at, sqlc.arg(frozen_at)::timestamp)
-where user_id = sqlc.arg(user_id)
+where logs.user_id = sqlc.arg(user_id)
   and exists (select 1 from contest_logs where contest_logs.log_id = logs.id);
 
 -- name: DeleteUserLogTags :exec
@@ -49,5 +49,5 @@ delete from log_tags where user_id = sqlc.arg(user_id);
 
 -- name: DeleteUserLogsOutsideContests :execrows
 delete from logs
-where user_id = sqlc.arg(user_id)
+where logs.user_id = sqlc.arg(user_id)
   and not exists (select 1 from contest_logs where contest_logs.log_id = logs.id);

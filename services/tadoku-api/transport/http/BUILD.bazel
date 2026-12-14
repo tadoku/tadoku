@@ -39,6 +39,7 @@ go_library(
         "log_mutations.go",
         "log_reads.go",
         "log_tag_suggestions.go",
+        "oauth_middleware.go",
         "oauth_protocol.go",
         "oauth_token_check.go",
         "observability.go",

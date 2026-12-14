@@ -1,0 +1,91 @@
+package http
+
+import (
+	"context"
+	"errors"
+	stdhttp "net/http"
+	"strings"
+
+	oauthserver "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/oauth"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+)
+
+var _ oauthserver.StrictServerInterface = oauthProtocolServer{}
+
+// oauthProtocolServer serves the OAuth protocol endpoints at the issuer, which answer in RFC 6749's error format.
+type oauthProtocolServer struct {
+	*server
+}
+
+type oauthTokenInputKey struct{}
+
+type oauthTokenInput struct {
+	authorization string
+	ambiguous     bool
+}
+
+// withOAuthTokenInput keeps what the generated form binding drops: the client's Authorization header, which
+// Oathkeeper forwards as X-Client-Authorization because its own token replaces Authorization, and whether a
+// parameter repeats or arrives in the URL query.
+func withOAuthTokenInput(next oauthserver.StrictHandlerFunc, _ string) oauthserver.StrictHandlerFunc {
+	return func(ctx context.Context, w stdhttp.ResponseWriter, r *stdhttp.Request, request any) (any, error) {
+		input := oauthTokenInput{
+			authorization: r.Header.Get("X-Client-Authorization"),
+			ambiguous:     r.URL.RawQuery != "",
+		}
+		for _, values := range r.PostForm {
+			input.ambiguous = input.ambiguous || len(values) > 1
+		}
+		return next(context.WithValue(ctx, oauthTokenInputKey{}, input), w, r, request)
+	}
+}
+
+// writeOAuthProtocolError answers in RFC 6749's format: error carries the OAuth error code and error_description
+// the reason. A hidden endpoint answers 404 without a body.
+func writeOAuthProtocolError(w stdhttp.ResponseWriter, request *stdhttp.Request, err error) {
+	status := errorStatus(request.Context(), err)
+	code, _, coded := errx.Code(err)
+	description := err.Error()
+	switch {
+	case status == stdhttp.StatusNotFound:
+		w.WriteHeader(status)
+		return
+	case coded:
+	case status == stdhttp.StatusBadRequest:
+		code = "invalid_request"
+	case status == stdhttp.StatusServiceUnavailable || status == stdhttp.StatusTooManyRequests:
+		code = "temporarily_unavailable"
+	default:
+		code, description = "server_error", "the server could not answer the request"
+	}
+	basic := strings.HasPrefix(request.Header.Get("X-Client-Authorization"), "Basic")
+	if status == stdhttp.StatusUnauthorized && basic {
+		w.Header().Set("WWW-Authenticate", `Basic realm="tadoku"`)
+	}
+	writeJSON(w, status, oauthserver.ErrorResponse{Error: code, ErrorDescription: &description})
+}
+
+// writeOAuthProtocolRequestError answers a token request the generated binding could not read: 404 while the
+// endpoint is hidden from guests, otherwise invalid_request.
+func (s oauthProtocolServer) writeOAuthProtocolRequestError(
+	w stdhttp.ResponseWriter,
+	request *stdhttp.Request,
+	err error,
+) {
+	var tooLarge *stdhttp.MaxBytesError
+	if admitErr := s.application.AdmitOAuthProtocol(request.Context()); admitErr != nil {
+		err = admitErr
+	} else if !errors.As(err, &tooLarge) {
+		err = errx.NewInvalidInputError("the request body is not a valid form")
+	}
+	s.logOperationError(request.Context(), "OAuth request", err)
+	writeOAuthProtocolError(w, request, err)
+}
+
+// withNoStore marks every OAuth protocol response, errors included, as not cacheable (RFC 6749 5.1).
+func withNoStore(next stdhttp.Handler) stdhttp.Handler {
+	return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}

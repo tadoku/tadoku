@@ -48,9 +48,10 @@ separately.
 - Database helpers return errors and give their resources an explicit `Close`.
 - Raw owner-pool fixture inserts name the tenant column explicitly; a context
   value alone does not scope raw pool SQL.
-- Rules for parallel tests and process-wide state are in
-  [Time in tests](./http-e2e.md#time-in-tests). Split a slow serial target with
-  `shard_count`.
+- A test that changes process-wide state calls `serialtest.Require` before
+  the change and never runs in parallel. gopolicy requires the call for the
+  changes it recognises, and `Require` fails a parallel test. Split a slow
+  serial target with `shard_count`.
 - A `testing/synctest` bubble never uses any pool or client opened outside it
   and starts listeners outside the bubble. The
   checks see only the bubble's own body, and outside `e2e/` only its pools and

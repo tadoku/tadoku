@@ -38,8 +38,8 @@ relative to `services/tadoku-api/`.
 | `cmd/tadoku-worker/` | Worker composition root and private health/metrics lifecycle. |
 | `app/tenantlifecycle/` and `cmd/tadoku-tenant/` | The owner-only test-tenant lifecycle application and its command; see [Tenant lifecycle command](./tenant-lifecycle.md). |
 | `domain/<concept>/` | Business values and pure rules shared by several features. |
-| `internal/` | Technical support: errors (`errx`), request identity (`identity`), page-size and page-number parsing (`paging`), permission evaluation (`permissions`), feature-flag evaluation (`featureflags`), tenant keys and deployment scoping (`tenant`), business time (`timex`), generated IDs (`uuidx`), callback authentication (`callbackauth`) and test fixtures (`test*`). |
-| `infra/` | Infrastructure adapters: PostgreSQL (`postgres`), Valkey (`valkey`), Flipt evaluation and management (`flipt`, `fliptmanagement`), SMTP delivery (`smtp`) and scoring observability (`observability`). |
+| `internal/` | Technical support: errors (`errx`), request identity (`identity`), page-size and page-number parsing (`paging`), permission evaluation (`permissions`), feature-flag evaluation (`featureflags`), tenant keys and deployment scoping (`tenant`), business time (`timex`), generated IDs (`uuidx`), callback authentication (`callbackauth`), the guard for tests that change process-wide state (`serialtest`) and test fixtures (`test*`). |
+| `infra/` | Infrastructure adapters: PostgreSQL (`postgres`), Valkey (`valkey`), Flipt evaluation and management (`flipt`, `fliptmanagement`), SMTP delivery (`smtp`), the `tadoku-email` render client (`emailrender`) and scoring observability (`observability`). |
 | `cmd/tadoku-api/` | The composition root: loads configuration, constructs and owns the pool, provider clients and HTTP resources, and wires them into the application. |
 
 The service-token exchange client, the PostgreSQL connection configuration and
@@ -104,6 +104,6 @@ Public pages such as Contact and About store their HTML in the CMS (`pages` and
 - [Runtime configuration](./configuration.md): read before changing startup,
   environment variables, authentication wiring or provider clients.
 - [Job worker configuration](./worker-configuration.md): read before changing
-  the job worker's settings, tenant scope, listeners or metrics.
+  the job worker's settings, listeners or metrics.
 - [Tenant lifecycle command](./tenant-lifecycle.md): read before changing test
   tenant provisioning, teardown or worker overrides.

@@ -14,7 +14,8 @@ stored job contract. Paths on this page are relative to `services/tadoku-api/`.
 
 ## Ownership
 
-See [Job worker configuration](./worker-configuration.md) for scope selection.
+`loadConfig` in `cmd/tadoku-worker/main.go` selects the
+worker's tenant scope: `WORKER_BRANCH` limits it to that branch's tenant.
 
 ## Define a message
 

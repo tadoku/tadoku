@@ -45,8 +45,9 @@ To regenerate existing goldens intentionally, run `scripts/update-e2e-goldens.sh
 
 - A test outside the golden and journey runners that needs fixed business time
   attaches a `timex.Clock` to its requests' contexts with `timex.WithClock`, or
-  wraps them in `timex.TheWorld` (`atFixtureInstant` for the fixture instant).
-  `theWorld` checks in-flight requests only on the shared routers.
+  wraps them in `theWorld` (`atFixtureInstant` for the fixture instant). In
+  `e2e/`, gopolicy rejects calling `timex.TheWorld` directly. `theWorld` checks
+  in-flight requests only on the shared routers.
 
 ### Signing a new fixture token
 

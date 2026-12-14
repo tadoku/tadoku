@@ -16,9 +16,8 @@ The writer stores it as `emails.recipient_user_id`, never in the template
 parameters, and email-read audits name it as their subject.
 
 `Write` validates the message, makes no network call inside the transaction
-and stores no content: the first send attempt renders it. It leaves the
-legacy `emails.subject` and `emails.body` columns empty, and this version never
-reads them.
+and stores no content: the first send attempt renders it. Rendered content is
+stored only in `email_contents`; `emails` has no subject or body column.
 
 ## Render on the first send attempt
 
@@ -59,8 +58,9 @@ one. Token access is in
 
 ## Retention and operations
 
-Retention settings are in
-[Worker configuration](./worker-configuration.md#email-delivery).
+`email.Service.Retain` in `services/tadoku-api/features/email/email_service.go`
+deletes emails older than 14 days, or 3 days in `tadoku/prod`. The periods are
+constants, not settings.
 
 Live branch verification confirms the selected API backend. Creating a
 shared-provider session requires explicit maintainer authorization. Never

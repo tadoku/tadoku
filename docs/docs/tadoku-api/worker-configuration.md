@@ -1,6 +1,6 @@
 ---
 title: Job worker configuration
-description: Where the job worker's settings, tenant scope, private listeners, metrics and email delivery are configured, and the operational rules for them.
+description: Where the job worker's settings, private listeners, metrics and email delivery are configured, and the operational rules for them.
 sidebar_position: 9.1
 ---
 

@@ -1,0 +1,13 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: ../../migrations
+    queries:
+      - oauth.sql
+    gen:
+      go:
+        package: oauth
+        out: ../../generated/sqlc/oauth
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true

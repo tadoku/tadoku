@@ -12,7 +12,8 @@ import (
 )
 
 // Every subcommand that takes --tenant refuses tadoku/prod and a key without its name segment before it reads
-// configuration or opens a database. access-token is the exception: it manages production email tokens too.
+// configuration or opens a database. access-token and oauth-token are the
+// exceptions: access-token manages production email tokens too, and oauth-token serves any development tenant.
 func TestTenantSubcommandsRefuseProductionAndBareKeys(t *testing.T) {
 	t.Setenv("TENANT_PRODUCTION", "false")
 	for _, value := range postgresconfig.Required("TENANT_POSTGRES") {
@@ -60,7 +61,8 @@ func TestHelpListsSubcommandsAndSettings(t *testing.T) {
 	}
 
 	wanted := []string{"provision", "teardown", "override set|clear", "inspect", "development-accounts",
-		"canonical-development-accounts", "canonical-development-accounts verify", "grant-admin", "access-token"}
+		"canonical-development-accounts", "canonical-development-accounts verify", "grant-admin", "access-token",
+		"oauth-token issue", "oauth-token revoke"}
 	wanted = append(wanted, postgresconfig.Required("TENANT_POSTGRES")...)
 	sources, err := filepath.Glob("*.go")
 	if err != nil {

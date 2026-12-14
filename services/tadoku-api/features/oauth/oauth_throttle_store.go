@@ -44,7 +44,7 @@ return {0, 0}
 // narrow budget never spends a wider, shared one. It returns whether a budget refused the request and how long until
 // that budget's fixed window, which starts at its first use, ends. A counter that lost its expiry gets its window back.
 func (t *Throttle) charge(ctx context.Context, budgets ...budget) (bool, time.Duration, error) {
-	if t == nil {
+	if t == nil || t.client == nil {
 		return false, 0, errx.NewUnavailableError("OAuth rate limits unavailable", nil)
 	}
 	key, ok := tenant.FromContext(ctx)

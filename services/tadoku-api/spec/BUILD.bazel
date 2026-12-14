@@ -5,14 +5,18 @@ exports_files(
     visibility = ["//services/tadoku-api/e2e:__pkg__"],
 )
 
+exports_files(
+    ["v1/openapi.yaml"],
+    visibility = ["//services/tadoku-api/transport/http:__pkg__"],
+)
+
 go_test(
     name = "spec_test",
     srcs = ["openapi_test.go"],
     data = [
         "oauth/openapi.yaml",
         "openapi.yaml",
-        "v1/openapi.yaml",
-    ],
+    ] + glob(["v1/**"]),
     deps = [
         "@com_github_getkin_kin_openapi//openapi3",
         "@rules_go//go/tools/bazel",

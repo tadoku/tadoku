@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "v1scopes_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/tadoku/tadoku/tools/ci/v1scopes",
+    visibility = ["//visibility:private"],
+    deps = ["@com_github_getkin_kin_openapi//openapi3"],
+)
+
+go_binary(
+    name = "v1scopes",
+    embed = [":v1scopes_lib"],
+    visibility = ["//visibility:public"],
+)

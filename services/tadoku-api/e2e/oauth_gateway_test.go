@@ -91,6 +91,10 @@ func TestOAuthGatewayRefusals(t *testing.T) {
 		bearer(profileToken), "analytics=unrelated", 200, `{"role":"guest"}`)
 	check("banned user's token", "/api/v1/me", bearer(bannedToken), "", 403, "")
 	check("flag off for the token's user", "/api/v1/me", bearer(flagOffToken), "", 404, `"not_found"`)
+	check("flag off, before a malformed parameter is read", "/api/v1/logs/not-a-uuid", bearer(flagOffToken), "", 404,
+		`"not_found"`)
+	check("scope, before a malformed parameter is read", "/api/v1/logs/not-a-uuid", bearer(profileToken), "", 403,
+		`"insufficient_scope"`)
 
 	for range 60 {
 		check("token within its limit", "/api/v1/me", bearer(limitedToken), "", 200, "")
@@ -99,6 +103,8 @@ func TestOAuthGatewayRefusals(t *testing.T) {
 	if seconds, err := strconv.Atoi(limited.Header.Get("Retry-After")); err != nil || seconds < 1 || seconds > 60 {
 		t.Errorf("token limit Retry-After=%q, want 1 to 60 seconds", limited.Header.Get("Retry-After"))
 	}
+	check("limit, before a malformed parameter is read", "/api/v1/logs/not-a-uuid", bearer(limitedToken), "", 429,
+		`"rate_limited"`)
 
 	appKey := "tenant:" + g.key.String() + ":oauth:app:" + appLimitedToken.AppID.String()
 	err = leaderboardValkey.client.Do(t.Context(),

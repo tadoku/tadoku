@@ -113,6 +113,7 @@ go_test(
         "log_user_reads_test.go",
         "oauth_gateway_fixture_test.go",
         "oauth_gateway_test.go",
+        "oauth_v1_reads_test.go",
         "page_create_test.go",
         "page_delete_test.go",
         "page_find_test.go",

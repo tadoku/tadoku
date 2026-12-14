@@ -3,13 +3,14 @@
 set -euo pipefail
 
 script=$(git rev-parse --show-toplevel)/tools/ci/check_api_compat.sh
-spec=services/tadoku-api/spec/openapi.yaml
+internal=services/tadoku-api/spec/openapi.yaml
+v1=services/tadoku-api/spec/v1/openapi.yaml
 failures=0
-unset API_BREAKING
+unset API_BREAKING API_V1_BREAKING
 
-# expect <pass|fail> <name> <env|-> <response properties of the head revision>
+# expect <pass|fail> <name> <env|-> <spec> <response properties of the head revision>
 expect() {
-  local want=$1 name=$2 env=$3 properties=$4 dir got=pass
+  local want=$1 name=$2 env=$3 spec=$4 properties=$5 dir got=pass
   dir=$(mktemp -d)
   (
     cd "$dir"
@@ -31,9 +32,16 @@ expect() {
   rm -rf "$dir" "$dir.out"
 }
 
-expect pass "unchanged contract" - $'                  subject: {type: string}\n'
-expect pass "added response property" - $'                  subject: {type: string}\n                  body: {type: string}\n'
-expect fail "removed response property" - $'                  body: {type: string}\n'
-expect pass "removed response property under the api-breaking label" API_BREAKING=true $'                  body: {type: string}\n'
+kept=$'                  subject: {type: string}\n'
+added=$'                  subject: {type: string}\n                  body: {type: string}\n'
+removed=$'                  body: {type: string}\n'
+expect pass "unchanged contract" - "$internal" "$kept"
+expect pass "added response property" - "$internal" "$added"
+expect fail "removed response property" - "$internal" "$removed"
+expect pass "removed response property under the api-breaking label" API_BREAKING=true "$internal" "$removed"
+expect pass "v1: added response property" - "$v1" "$added"
+expect fail "v1: removed response property" - "$v1" "$removed"
+expect fail "v1: removed response property under the api-breaking label" API_BREAKING=true "$v1" "$removed"
+expect pass "v1: removed response property under the api-v1-breaking label" API_V1_BREAKING=true "$v1" "$removed"
 ((failures == 0)) && echo "check_api_compat: all cases pass"
 exit "$failures"

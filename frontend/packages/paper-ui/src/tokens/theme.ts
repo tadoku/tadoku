@@ -97,6 +97,8 @@ const color = {
   'focus-halo': mix('focus', 12),
   'danger-halo': mix('danger', 22),
   shadow: themed(p.shade.ink, p.shade.deep),
+  /** The shadow of an inverted (ink) layer: its own ink, faint. Light, it matches `shadow`; dark, it still reads. */
+  'shadow-inverted': mix('ink', 16),
 
   'chart-1': themed(p.violet[600], p.violet[350]),
   'chart-2': themed(p.green[600], p.green[300]),
@@ -376,6 +378,9 @@ const shadow = {
   'rail-focus': 'inset 3px 0 0 var(--color-focus)',
 } as const
 
+/** The floating lift as a filter, so it follows a layer's outline, such as a popup's arrow, for an inverted layer. */
+const dropShadow = { inverted: '3px 3px 0 var(--color-shadow-inverted)' } as const
+
 const opacity = { backdrop: '0.35', disabled: '0.56', faded: '0.5', full: '1' } as const
 const strokeWidth = { hairline: '1px', ring: '2px', check: '2.5' } as const
 const scale = { enter: travel('0.98', '1'), press: '0.97', mirror: '-1' } as const
@@ -478,6 +483,7 @@ export const theme = {
   'text-decoration-thickness': textDecorationThickness,
   'text-underline-offset': textUnderlineOffset,
   shadow,
+  'drop-shadow': dropShadow,
   opacity,
   'stroke-width': strokeWidth,
   scale,

@@ -18,6 +18,7 @@ export const twMergeConfig = {
       spacing: keys('spacing'),
       radius: keys('radius'),
       shadow: keys('shadow'),
+      'drop-shadow': keys('drop-shadow'),
       blur: keys('blur'),
       animate: keys('animate'),
       ease: keys('ease'),

@@ -42,7 +42,7 @@ export const visualFoundationDocuments = [
     summary: "Flat ordinary surfaces with hard-offset depth for floating and rare showcase layers.",
     keywords: ["elevation", "shadow", "overlay", "surface"], sourcePath: "src/tokens/theme.ts",
     whenToUse: ["Use floating for transient layers and showcase only for deliberate demonstrations."],
-    content: ["Ordinary cards remain flat. Floating uses a three-pixel hard offset; showcase uses five pixels and should stay rare."],
+    content: ["Ordinary cards remain flat. Floating uses a three-pixel hard offset; showcase uses five pixels and should stay rare. An inverted floating layer, such as a chart tooltip, takes the same offset as `drop-shadow-inverted` in its own faint ink, so its pointer casts it too and it shows on a dark page."],
     requirements: ["Elevation must not be the only cue for hierarchy or interactivity."],
     publicContract: ["Use `surface({ elevation })` with `flat`, `floating` or `showcase`, or [Surface](component.surface)'s `elevation` prop."],
   }),

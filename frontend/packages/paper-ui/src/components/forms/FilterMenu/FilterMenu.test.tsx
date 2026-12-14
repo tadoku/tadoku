@@ -128,12 +128,17 @@ describe("FilterMenu on desktop", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("keeps a chosen value listed and checked when it has no points", async () => {
+  it("keeps a chosen value listed, checked and untickable when it has no points", async () => {
     const user = userEvent.setup();
-    render(<Controlled sections={[{ ...baseSections[0], selected: ["speaking"] }]} />);
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} sections={[{ ...baseSections[0], selected: ["speaking"] }]} />);
 
     await user.click(menuTrigger());
-    expect(await screen.findByRole("menuitemcheckbox", { name: /Speaking/ })).toHaveAttribute("aria-checked", "true");
+    const speaking = await screen.findByRole("menuitemcheckbox", { name: /Speaking/ });
+    expect(speaking).toHaveAttribute("aria-checked", "true");
+    expect(speaking).not.toHaveAttribute("aria-disabled");
+    await user.click(speaking);
+    expect(onChange).toHaveBeenLastCalledWith("activity", []);
   });
 
   it("shows the first values, keeps chosen later values, and reveals the rest from Show all", async () => {

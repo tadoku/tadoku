@@ -212,7 +212,7 @@ func (r *PostsRepository) ListNamespaces(ctx context.Context) ([]NamespaceCount,
 
 // LockPost holds a row lock until the caller's transaction ends, so call it inside one before reading the
 // post it changes.
-func (r *PostsRepository) LockPost(ctx context.Context, namespace string, id uuid.UUID) error {
+func (r *PostsRepository) LockPost(ctx postgres.TxContext, namespace string, id uuid.UUID) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return err
@@ -232,7 +232,7 @@ func (r *PostsRepository) LockPost(ctx context.Context, namespace string, id uui
 	return nil
 }
 
-func (r *PostsRepository) UpdatePost(ctx context.Context, item *Post, contentID *uuid.UUID) error {
+func (r *PostsRepository) UpdatePost(ctx postgres.TxContext, item *Post, contentID *uuid.UUID) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return err

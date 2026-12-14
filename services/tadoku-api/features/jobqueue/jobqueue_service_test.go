@@ -49,41 +49,56 @@ func TestServiceRejectsInvalidInputsBeforePersistence(t *testing.T) {
 		{"retry_code", func() error { _, err := queue.Retry(ctx, ClaimedJob{}, now, "secret=value", 1); return err }, "job error code must contain only lowercase letters, digits, or underscores"},
 		{"fail_code_empty", func() error { _, err := queue.Fail(ctx, ClaimedJob{}, ""); return err }, "job error code must be 1 to 100 characters"},
 		{"fail_code_long", func() error { _, err := queue.Fail(ctx, ClaimedJob{}, strings.Repeat("a", 101)); return err }, "job error code must be 1 to 100 characters"},
-		{"replay_id", func() error { _, err := queue.Replay(ctx, 0, "operator", "reason", nil); return err }, "failed job ID must be positive"},
-		{"replay_actor_empty", func() error { _, err := queue.Replay(ctx, 1, " ", "reason", nil); return err }, "replay actor must be 1 to 200 characters after trimming whitespace"},
-		{"replay_actor_long", func() error { _, err := queue.Replay(ctx, 1, strings.Repeat("a", 201), "reason", nil); return err }, "replay actor must be 1 to 200 characters after trimming whitespace"},
+		{"replay_id", func() error {
+			_, err := queue.Replay(tx, 0, "operator", "reason", nil)
+			return err
+		}, "failed job ID must be positive"},
+		{"replay_actor_empty", func() error {
+			_, err := queue.Replay(tx, 1, " ", "reason", nil)
+			return err
+		}, "replay actor must be 1 to 200 characters after trimming whitespace"},
+		{"replay_actor_long", func() error {
+			_, err := queue.Replay(tx, 1, strings.Repeat("a", 201), "reason", nil)
+			return err
+		}, "replay actor must be 1 to 200 characters after trimming whitespace"},
 		{"replay_actor_long_multibyte", func() error {
-			_, err := queue.Replay(ctx, 1, strings.Repeat("再", 201), "reason", nil)
+			_, err := queue.Replay(tx, 1, strings.Repeat("再", 201), "reason", nil)
 			return err
 		}, "replay actor must be 1 to 200 characters after trimming whitespace"},
 		{"replay_actor_long_padded", func() error {
-			_, err := queue.Replay(ctx, 1, " "+strings.Repeat("a", 201)+" ", "reason", nil)
+			_, err := queue.Replay(tx, 1, " "+strings.Repeat("a", 201)+" ", "reason", nil)
 			return err
 		}, "replay actor must be 1 to 200 characters after trimming whitespace"},
 		{"replay_actor_nul", func() error {
-			_, err := queue.Replay(ctx, 1, "oper\x00ator", "reason", nil)
+			_, err := queue.Replay(tx, 1, "oper\x00ator", "reason", nil)
 			return err
 		}, "replay actor must be valid UTF-8 without a NUL character"},
 		{"replay_actor_invalid_utf8", func() error {
-			_, err := queue.Replay(ctx, 1, "oper\xffator", "reason", nil)
+			_, err := queue.Replay(tx, 1, "oper\xffator", "reason", nil)
 			return err
 		}, "replay actor must be valid UTF-8 without a NUL character"},
-		{"replay_reason_empty", func() error { _, err := queue.Replay(ctx, 1, "operator", " ", nil); return err }, "replay reason must be 1 to 500 characters after trimming whitespace"},
-		{"replay_reason_long", func() error { _, err := queue.Replay(ctx, 1, "operator", strings.Repeat("a", 501), nil); return err }, "replay reason must be 1 to 500 characters after trimming whitespace"},
+		{"replay_reason_empty", func() error {
+			_, err := queue.Replay(tx, 1, "operator", " ", nil)
+			return err
+		}, "replay reason must be 1 to 500 characters after trimming whitespace"},
+		{"replay_reason_long", func() error {
+			_, err := queue.Replay(tx, 1, "operator", strings.Repeat("a", 501), nil)
+			return err
+		}, "replay reason must be 1 to 500 characters after trimming whitespace"},
 		{"replay_reason_long_multibyte", func() error {
-			_, err := queue.Replay(ctx, 1, "operator", strings.Repeat("再", 501), nil)
+			_, err := queue.Replay(tx, 1, "operator", strings.Repeat("再", 501), nil)
 			return err
 		}, "replay reason must be 1 to 500 characters after trimming whitespace"},
 		{"replay_reason_long_padded", func() error {
-			_, err := queue.Replay(ctx, 1, "operator", " "+strings.Repeat("a", 501)+" ", nil)
+			_, err := queue.Replay(tx, 1, "operator", " "+strings.Repeat("a", 501)+" ", nil)
 			return err
 		}, "replay reason must be 1 to 500 characters after trimming whitespace"},
 		{"replay_reason_nul", func() error {
-			_, err := queue.Replay(ctx, 1, "operator", "re\x00pair", nil)
+			_, err := queue.Replay(tx, 1, "operator", "re\x00pair", nil)
 			return err
 		}, "replay reason must be valid UTF-8 without a NUL character"},
 		{"replay_reason_invalid_utf8", func() error {
-			_, err := queue.Replay(ctx, 1, "operator", "re\xffpair", nil)
+			_, err := queue.Replay(tx, 1, "operator", "re\xffpair", nil)
 			return err
 		}, "replay reason must be valid UTF-8 without a NUL character"},
 		{"cleanup_limit_zero", func() error { _, err := queue.CleanupCompleted(ctx, 0); return err }, "cleanup limit must be between 1 and 1000"},

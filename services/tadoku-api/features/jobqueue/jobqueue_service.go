@@ -115,7 +115,12 @@ func (s *Service) Fail(ctx context.Context, task ClaimedJob, code string) (bool,
 }
 
 // Replay must run inside a transaction: the lineage root's row lock serializes replays in a lineage until commit.
-func (s *Service) Replay(ctx context.Context, failedID int64, actor, reason string, supported []jobs.Type) (int64, error) {
+func (s *Service) Replay(
+	ctx postgres.TxContext,
+	failedID int64,
+	actor, reason string,
+	supported []jobs.Type,
+) (int64, error) {
 	if failedID < 1 {
 		return 0, errx.NewInvalidInputError("failed job ID must be positive")
 	}

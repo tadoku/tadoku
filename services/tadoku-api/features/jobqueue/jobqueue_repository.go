@@ -167,7 +167,7 @@ func (r *Repository) Fail(ctx context.Context, task ClaimedJob, code string) (bo
 	return count == 1, err
 }
 
-func (r *Repository) LockReplayLineage(ctx context.Context, failedID int64, supported []jobs.Type) error {
+func (r *Repository) LockReplayLineage(ctx postgres.TxContext, failedID int64, supported []jobs.Type) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return err
@@ -190,7 +190,7 @@ func (r *Repository) LockReplayLineage(ctx context.Context, failedID int64, supp
 	return nil
 }
 
-func (r *Repository) Replay(ctx context.Context, failedID int64, actor, reason string) (int64, error) {
+func (r *Repository) Replay(ctx postgres.TxContext, failedID int64, actor, reason string) (int64, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return 0, err

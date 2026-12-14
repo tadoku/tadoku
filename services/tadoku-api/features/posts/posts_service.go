@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
@@ -134,7 +135,7 @@ func (s *Service) ListNamespaces(ctx context.Context) ([]NamespaceCount, error) 
 }
 
 // UpdatePost requires the caller's transaction.
-func (s *Service) UpdatePost(ctx context.Context, parameters UpdatePostParameters) (*Post, error) {
+func (s *Service) UpdatePost(ctx postgres.TxContext, parameters UpdatePostParameters) (*Post, error) {
 	if err := parameters.Validate(); err != nil {
 		return nil, err
 	}

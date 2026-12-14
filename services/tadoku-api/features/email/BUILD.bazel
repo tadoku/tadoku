@@ -32,6 +32,7 @@ go_test(
     srcs = [
         "email_repository_test.go",
         "email_service_test.go",
+        "templates_test.go",
     ],
     embed = [":email"],
     deps = [

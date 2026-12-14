@@ -176,6 +176,8 @@ case("branch id before the tested commit", "pass", go,
      body=lambda sha: verification(sha).replace("**Passed**", "Branch id `1a2b3c4d`. **Passed**"))
 case("verification on a dev branch host", "pass", web, title="fix(webv3): x",
      body=lambda sha: verification(sha, shots=2, host="https://antonve-x-1a2b3c4d.tadoku.dev.lab/"))
+case("verification on a prod-cluster dev branch host", "pass", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2, host="https://antonve-x-1a2b3c4d.next.tadoku.lab/"))
 case("evidence from a commit outside the pull request", "fail", go, body=verification, side=go | docs, message="not a commit")
 case("abbreviated evidence commit listed by the pull request", "pass", go, body=lambda sha: verification(sha[:9]),
      commits=True)

@@ -18,7 +18,7 @@ Checks a pull request's title and body against its diff (base..merge) and its he
   result. Runtime files may not change after the tested commit. A frontend change (an app, paper-ui or ui) that
   adds or modifies a file needs
   the full block of .agents/skills/verify-tadoku/references/pr-evidence.md instead: a Check | Result | Proof table,
-  a "> [!WARNING]" coverage-limits alert, the branch URLs it used (*.tadoku.dev.lab or *.preview.tadoku.app, never
+  a "> [!WARNING]" coverage-limits alert, the branch URLs it used (*.tadoku.lab, *.tadoku.dev.lab or *.preview.tadoku.app, never
   localhost) and at least two GitHub attachments, its states before and after.
 """
 
@@ -50,7 +50,7 @@ RUNTIME = re.compile(r"^(services/|frontend/apps/|frontend/packages/(api-client|
 NOT_RUNTIME = re.compile(r"(_test\.go|\.(test|spec|stories)\.[cm]?[jt]sx?|\.md|\.tla|\.cfg|(^|/)BUILD\.bazel)$"
                          r"|/(e2e|testdata|tests?|__tests__)/")
 UI = re.compile(r"^frontend/(apps/|packages/(paper-ui|ui)/)")
-BRANCH_HOSTS = (".tadoku.dev.lab", ".preview.tadoku.app")
+BRANCH_HOSTS = (".tadoku.lab", ".tadoku.dev.lab", ".preview.tadoku.app")
 BOUNDARY = re.compile(r"visibility\s*=\s*(?:\[[^\]]*\]|[^,\n)\[+]+)(?:\s*\+\s*(?:\[[^\]]*\]|[^,\n)\[+]+))*"
                       r"|package_group\((?:[^()]|\([^()]*\))*\)")
 EVIDENCE = ".agents/skills/verify-tadoku/references/pr-evidence.md"
@@ -253,7 +253,7 @@ def check_verification(body, base, merge, head, changed):
     if frontend and not re.search(r"^> \[!WARNING\]\s*\n>.*\S", proof, re.M):
         errors.append("## Verification needs a \"> [!WARNING]\" alert naming what was not verified (or none).")
     if frontend and (not any(host.endswith(BRANCH_HOSTS) for host in hosts) or any(map(local, hosts))):
-        errors.append("## Verification must link the branch URLs it used (*.tadoku.dev.lab or *.preview.tadoku.app) "
+        errors.append("## Verification must link the branch URLs it used (*.tadoku.lab, *.tadoku.dev.lab or *.preview.tadoku.app) "
                       "and no localhost URL: verify through dev url with the real login, gateway and API, no mocks.")
     named = re.findall(r"`([0-9a-f]{7,40})`", proof)
     commits = (os.environ.get("PR_COMMITS") or git("rev-list", f"{base}..{head}").stdout).split()

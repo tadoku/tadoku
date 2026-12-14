@@ -121,8 +121,9 @@ func loadConfig() (config, error) {
 		return config{}, err
 	}
 
-	if cfg.IdentityCookieDomain != "tadoku.app" && cfg.IdentityCookieDomain != "tadoku.dev.lab" {
-		return config{}, fmt.Errorf("validate config: IdentityCookieDomain must be tadoku.app or tadoku.dev.lab")
+	if cfg.IdentityCookieDomain != "tadoku.app" && cfg.IdentityCookieDomain != "tadoku.dev.lab" &&
+		cfg.IdentityCookieDomain != "tadoku.lab" {
+		return config{}, fmt.Errorf("validate config: IdentityCookieDomain must be tadoku.app, tadoku.lab or tadoku.dev.lab")
 	}
 	for _, raw := range cfg.IdentityTrustedProxyCIDRs {
 		prefix, parseErr := netip.ParsePrefix(raw)

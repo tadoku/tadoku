@@ -85,6 +85,8 @@ func (s *Service) Decide(
 	return s.connect(ctx, userID, app, request, issuer, recentLogin, at)
 }
 
+// connect grants the app access and issues a code. It locks the user's grant before reading it, so a connection removed
+// meanwhile cannot pass the recent-login and user-cap checks.
 func (s *Service) connect(
 	ctx postgres.TxContext,
 	userID uuid.UUID,
@@ -94,7 +96,6 @@ func (s *Service) connect(
 	recentLogin bool,
 	at time.Time,
 ) (Decision, error) {
-	// Lock the grant before reading it, so a connection removed meanwhile cannot pass the checks below.
 	if _, _, err := s.repository.lockGrant(ctx, userID, app.id); err != nil {
 		return Decision{}, err
 	}

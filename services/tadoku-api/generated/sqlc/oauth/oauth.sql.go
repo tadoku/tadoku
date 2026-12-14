@@ -25,6 +25,7 @@ func (q *Queries) DeleteGrant(ctx context.Context, id pgtype.UUID) error {
 const findLiveAccessToken = `-- name: FindLiveAccessToken :one
 select
   oauth_tokens.id,
+  oauth_grants.id as grant_id,
   oauth_grants.user_id,
   oauth_grants.app_id,
   oauth_tokens.scopes,
@@ -53,6 +54,7 @@ type FindLiveAccessTokenParams struct {
 
 type FindLiveAccessTokenRow struct {
 	ID          pgtype.UUID
+	GrantID     pgtype.UUID
 	UserID      pgtype.UUID
 	AppID       pgtype.UUID
 	Scopes      []string
@@ -65,6 +67,7 @@ func (q *Queries) FindLiveAccessToken(ctx context.Context, arg FindLiveAccessTok
 	var i FindLiveAccessTokenRow
 	err := row.Scan(
 		&i.ID,
+		&i.GrantID,
 		&i.UserID,
 		&i.AppID,
 		&i.Scopes,

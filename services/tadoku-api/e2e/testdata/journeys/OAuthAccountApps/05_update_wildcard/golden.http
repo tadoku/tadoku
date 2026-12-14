@@ -1,0 +1,7 @@
+>>> PUT /identity/oauth/apps/eb9d18a4-4784-445d-87f3-c67cf22746e9
+HTTP/1.1 400 Bad Request
+Content-Length: 93
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"code":"wildcard_redirect_uri","line":2,"message":"redirect URLs cannot contain wildcards"}

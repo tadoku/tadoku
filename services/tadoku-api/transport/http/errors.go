@@ -30,7 +30,17 @@ func (s *server) logOperationError(ctx context.Context, operation string, err er
 
 func writeResponseError(w stdhttp.ResponseWriter, request *stdhttp.Request, err error) {
 	var identityError *api.IdentityError
+	code, item, coded := errx.Code(err)
 	switch {
+	case coded && strings.HasPrefix(request.URL.Path, "/identity/oauth/"):
+		response := openapi.IdentityOAuthErrorResponse{
+			Code:    (*openapi.IdentityOAuthErrorResponseCode)(&code),
+			Message: err.Error(),
+		}
+		if item > 0 {
+			response.Line = &item
+		}
+		writeJSON(w, errorStatus(request.Context(), err), response)
 	case errors.As(err, &identityError) && strings.HasPrefix(request.URL.Path, "/identity/"):
 		writeJSON(w, errorStatus(request.Context(), err), map[string]string{
 			"code":    identityError.Code,

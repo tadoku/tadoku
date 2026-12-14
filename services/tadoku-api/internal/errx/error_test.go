@@ -47,3 +47,23 @@ func TestError(t *testing.T) {
 		})
 	}
 }
+
+func TestCode(t *testing.T) {
+	t.Parallel()
+	plain := errx.NewInvalidInputError("redirect URL is not valid")
+	coded := plain.WithCode("invalid_redirect_uri", 2)
+
+	code, item, ok := errx.Code(fmt.Errorf("create app: %w", coded))
+	if !ok || code != "invalid_redirect_uri" || item != 2 {
+		t.Errorf("Code(wrapped)=%q, %d, %v, want invalid_redirect_uri, 2, true", code, item, ok)
+	}
+	if _, _, ok := errx.Code(plain); ok {
+		t.Error("WithCode changed the error it was called on")
+	}
+	if _, _, ok := errx.Code(errors.New("plain")); ok {
+		t.Error("Code found a code on an error without one")
+	}
+	if errx.KindOf(coded) != errx.InvalidInput || coded.Error() != plain.Error() {
+		t.Errorf("WithCode changed the kind or message: %v %q", errx.KindOf(coded), coded.Error())
+	}
+}

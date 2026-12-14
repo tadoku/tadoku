@@ -724,6 +724,103 @@ export const zIdentityAccountDeletion = z.object({
     email: z.string().regex(/^[\s\S]{0,320}$/u)
 });
 
+export const zIdentityOAuthErrorResponse = z.object({
+    code: z.enum([
+        'app_name_required',
+        'invalid_app_name',
+        'app_name_format',
+        'scopes_required',
+        'invalid_redirect_uri',
+        'wildcard_redirect_uri',
+        'app_limit_reached',
+        'app_not_active',
+        'banned_account',
+        'invalid_origin'
+    ]).optional(),
+    line: z.int().gte(1).optional(),
+    message: z.string().regex(/^[\s\S]{0,1000}$/u)
+});
+
+export const zIdentityOAuthScope = z.enum([
+    'profile:read',
+    'logs:read',
+    'logs:write'
+]);
+
+/**
+ * Absolute URLs compared byte for byte at sign-in: https, http on 127.0.0.1 or [::1], or an app's private scheme with a dot in it, such as com.example.app:/callback. No fragment, user name or wildcard. Apps without a client secret can always use loopback and the Tadoku code page without listing them.
+ */
+export const zIdentityOAuthRedirectUris = z.array(z.string().regex(/^[\s\S]{0,2048}$/u)).max(10);
+
+export const zIdentityOAuthAppCreate = z.object({
+    name: z.string().regex(/^[\s\S]{0,200}$/u),
+    scopes: z.array(zIdentityOAuthScope).max(3),
+    server: z.boolean(),
+    redirect_uris: zIdentityOAuthRedirectUris
+});
+
+export const zIdentityOAuthAppUpdate = z.object({
+    scopes: z.array(zIdentityOAuthScope).max(3),
+    redirect_uris: zIdentityOAuthRedirectUris
+});
+
+/**
+ * When and why Tadoku suspended or rejected the app.
+ */
+export const zIdentityOAuthModeration = z.object({
+    at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
+    reason: z.string()
+});
+
+export const zIdentityOAuthApp = z.object({
+    id: z.string().guid(),
+    name: z.string(),
+    client_id: z.string(),
+    has_secret: z.boolean(),
+    scopes: z.array(zIdentityOAuthScope),
+    redirect_uris: z.array(z.string()),
+    status: z.enum([
+        'needs_review',
+        'approved',
+        'suspended',
+        'rejected'
+    ]),
+    moderation: zIdentityOAuthModeration.optional(),
+    connected_users: z.int(),
+    created_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/)
+});
+
+export const zIdentityOAuthAppList = z.object({
+    apps: z.array(zIdentityOAuthApp)
+});
+
+export const zIdentityOAuthAppSecret = z.object({
+    client_secret: z.string()
+});
+
+export const zIdentityOAuthAppCreated = z.object({
+    app: zIdentityOAuthApp,
+    client_secret: z.string().optional()
+});
+
+export const zIdentityOAuthConnection = z.object({
+    app_id: z.string().guid(),
+    app_name: z.string(),
+    owner_display_name: z.string(),
+    status: z.enum([
+        'needs_review',
+        'approved',
+        'suspended'
+    ]),
+    scopes: z.array(zIdentityOAuthScope),
+    connected_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
+    last_used_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/).optional()
+});
+
+export const zIdentityOAuthConnectionList = z.object({
+    connections: z.array(zIdentityOAuthConnection)
+});
+
 export const zEmailErrorResponse = z.object({
     message: z.string().regex(/^[\s\S]{0,1000}$/u)
 });
@@ -1659,6 +1756,70 @@ export const zIdentityPasswordUpdateBody = zIdentityPasswordSettings;
 export const zIdentityPasswordUpdateResponse = z.void();
 
 export const zIdentityAccountDeleteBody = zIdentityAccountDeletion;
+
+/**
+ * Success
+ */
+export const zIdentityOAuthAppListResponse = zIdentityOAuthAppList;
+
+export const zIdentityOAuthAppCreateBody = zIdentityOAuthAppCreate;
+
+/**
+ * Success
+ */
+export const zIdentityOAuthAppCreateResponse = zIdentityOAuthAppCreated;
+
+export const zIdentityOAuthAppDeletePath = z.object({
+    id: z.string().guid().regex(/^[\s\S]{0,36}$/u)
+});
+
+/**
+ * Success
+ */
+export const zIdentityOAuthAppDeleteResponse = z.void();
+
+export const zIdentityOAuthAppFindPath = z.object({
+    id: z.string().guid().regex(/^[\s\S]{0,36}$/u)
+});
+
+/**
+ * Success
+ */
+export const zIdentityOAuthAppFindResponse = zIdentityOAuthApp;
+
+export const zIdentityOAuthAppUpdateBody = zIdentityOAuthAppUpdate;
+
+export const zIdentityOAuthAppUpdatePath = z.object({
+    id: z.string().guid().regex(/^[\s\S]{0,36}$/u)
+});
+
+/**
+ * Success
+ */
+export const zIdentityOAuthAppUpdateResponse = zIdentityOAuthApp;
+
+export const zIdentityOAuthAppSecretRegeneratePath = z.object({
+    id: z.string().guid().regex(/^[\s\S]{0,36}$/u)
+});
+
+/**
+ * Success
+ */
+export const zIdentityOAuthAppSecretRegenerateResponse = zIdentityOAuthAppSecret;
+
+/**
+ * Success
+ */
+export const zIdentityOAuthConnectionListResponse = zIdentityOAuthConnectionList;
+
+export const zIdentityOAuthConnectionDeletePath = z.object({
+    app_id: z.string().guid().regex(/^[\s\S]{0,36}$/u)
+});
+
+/**
+ * Success
+ */
+export const zIdentityOAuthConnectionDeleteResponse = z.void();
 
 export const zEmailListQuery = z.object({
     recipient: z.string().regex(/^[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+(?:\.[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+)*@(?:[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+(?:\.[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+)*|\[(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}|(?:[\dA-Fa-f]{1,4}:){6}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|::(?:[\dA-Fa-f]{1,4}:){5}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){4}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,1}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){3}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,2}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){2}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,3}[\dA-Fa-f]{1,4})?::[\dA-Fa-f]{1,4}:(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,4}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,5}[\dA-Fa-f]{1,4})?::[\dA-Fa-f]{1,4}|(?:(?:[\dA-Fa-f]{1,4}:){0,6}[\dA-Fa-f]{1,4})?::)\])$/u).regex(/^[\s\S]{0,320}$/u).refine(value => new TextEncoder().encode(value).length <= 320).optional(),

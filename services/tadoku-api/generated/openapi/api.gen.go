@@ -182,6 +182,114 @@ func (e IdentityErrorResponseCode) Valid() bool {
 	}
 }
 
+// Defines values for IdentityOAuthAppStatus.
+const (
+	IdentityOAuthAppStatusApproved    IdentityOAuthAppStatus = "approved"
+	IdentityOAuthAppStatusNeedsReview IdentityOAuthAppStatus = "needs_review"
+	IdentityOAuthAppStatusRejected    IdentityOAuthAppStatus = "rejected"
+	IdentityOAuthAppStatusSuspended   IdentityOAuthAppStatus = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the IdentityOAuthAppStatus enum.
+func (e IdentityOAuthAppStatus) Valid() bool {
+	switch e {
+	case IdentityOAuthAppStatusApproved:
+		return true
+	case IdentityOAuthAppStatusNeedsReview:
+		return true
+	case IdentityOAuthAppStatusRejected:
+		return true
+	case IdentityOAuthAppStatusSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityOAuthConnectionStatus.
+const (
+	IdentityOAuthConnectionStatusApproved    IdentityOAuthConnectionStatus = "approved"
+	IdentityOAuthConnectionStatusNeedsReview IdentityOAuthConnectionStatus = "needs_review"
+	IdentityOAuthConnectionStatusSuspended   IdentityOAuthConnectionStatus = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the IdentityOAuthConnectionStatus enum.
+func (e IdentityOAuthConnectionStatus) Valid() bool {
+	switch e {
+	case IdentityOAuthConnectionStatusApproved:
+		return true
+	case IdentityOAuthConnectionStatusNeedsReview:
+		return true
+	case IdentityOAuthConnectionStatusSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityOAuthErrorResponseCode.
+const (
+	IdentityOAuthErrorResponseCodeAppLimitReached     IdentityOAuthErrorResponseCode = "app_limit_reached"
+	IdentityOAuthErrorResponseCodeAppNameFormat       IdentityOAuthErrorResponseCode = "app_name_format"
+	IdentityOAuthErrorResponseCodeAppNameRequired     IdentityOAuthErrorResponseCode = "app_name_required"
+	IdentityOAuthErrorResponseCodeAppNotActive        IdentityOAuthErrorResponseCode = "app_not_active"
+	IdentityOAuthErrorResponseCodeBannedAccount       IdentityOAuthErrorResponseCode = "banned_account"
+	IdentityOAuthErrorResponseCodeInvalidAppName      IdentityOAuthErrorResponseCode = "invalid_app_name"
+	IdentityOAuthErrorResponseCodeInvalidOrigin       IdentityOAuthErrorResponseCode = "invalid_origin"
+	IdentityOAuthErrorResponseCodeInvalidRedirectUri  IdentityOAuthErrorResponseCode = "invalid_redirect_uri"
+	IdentityOAuthErrorResponseCodeScopesRequired      IdentityOAuthErrorResponseCode = "scopes_required"
+	IdentityOAuthErrorResponseCodeWildcardRedirectUri IdentityOAuthErrorResponseCode = "wildcard_redirect_uri"
+)
+
+// Valid indicates whether the value is a known member of the IdentityOAuthErrorResponseCode enum.
+func (e IdentityOAuthErrorResponseCode) Valid() bool {
+	switch e {
+	case IdentityOAuthErrorResponseCodeAppLimitReached:
+		return true
+	case IdentityOAuthErrorResponseCodeAppNameFormat:
+		return true
+	case IdentityOAuthErrorResponseCodeAppNameRequired:
+		return true
+	case IdentityOAuthErrorResponseCodeAppNotActive:
+		return true
+	case IdentityOAuthErrorResponseCodeBannedAccount:
+		return true
+	case IdentityOAuthErrorResponseCodeInvalidAppName:
+		return true
+	case IdentityOAuthErrorResponseCodeInvalidOrigin:
+		return true
+	case IdentityOAuthErrorResponseCodeInvalidRedirectUri:
+		return true
+	case IdentityOAuthErrorResponseCodeScopesRequired:
+		return true
+	case IdentityOAuthErrorResponseCodeWildcardRedirectUri:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityOAuthScope.
+const (
+	LogsRead    IdentityOAuthScope = "logs:read"
+	LogsWrite   IdentityOAuthScope = "logs:write"
+	ProfileRead IdentityOAuthScope = "profile:read"
+)
+
+// Valid indicates whether the value is a known member of the IdentityOAuthScope enum.
+func (e IdentityOAuthScope) Valid() bool {
+	switch e {
+	case LogsRead:
+		return true
+	case LogsWrite:
+		return true
+	case ProfileRead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IdentityProxyGuestIdentityId.
 const (
 	IdentityProxyGuestIdentityIdGuest IdentityProxyGuestIdentityId = "guest"
@@ -876,6 +984,119 @@ type IdentityLogin struct {
 	// Password At least 8 characters, at most 72 UTF-8 bytes; rejects a password whose lowercase form is within Levenshtein distance 4 of the lowercase email or shares with it a common substring longer than half the password.
 	Password string `json:"password"`
 }
+
+// IdentityOAuthApp defines model for IdentityOAuthApp.
+type IdentityOAuthApp struct {
+	ClientId       string             `json:"client_id"`
+	ConnectedUsers int                `json:"connected_users"`
+	CreatedAt      time.Time          `json:"created_at"`
+	HasSecret      bool               `json:"has_secret"`
+	Id             openapi_types.UUID `json:"id"`
+
+	// Moderation When and why Tadoku suspended or rejected the app.
+	Moderation   *IdentityOAuthModeration `json:"moderation,omitempty"`
+	Name         string                   `json:"name"`
+	RedirectUris []string                 `json:"redirect_uris"`
+	Scopes       []IdentityOAuthScope     `json:"scopes"`
+
+	// Status needs_review apps accept at most 25 connected users and show "Not reviewed by Tadoku" at consent.
+	Status IdentityOAuthAppStatus `json:"status"`
+}
+
+// IdentityOAuthAppStatus needs_review apps accept at most 25 connected users and show "Not reviewed by Tadoku" at consent.
+type IdentityOAuthAppStatus string
+
+// IdentityOAuthAppCreate defines model for IdentityOAuthAppCreate.
+type IdentityOAuthAppCreate struct {
+	Name string `json:"name"`
+
+	// RedirectUris Absolute URLs compared byte for byte at sign-in: https, http on 127.0.0.1 or [::1], or an app's private scheme with a dot in it, such as com.example.app:/callback. No fragment, user name or wildcard. Apps without a client secret can always use loopback and the Tadoku code page without listing them.
+	RedirectUris IdentityOAuthRedirectURIs `json:"redirect_uris"`
+
+	// Scopes The most the app may request; at least one.
+	Scopes []IdentityOAuthScope `json:"scopes"`
+
+	// Server The app keeps a client secret and must send it to get tokens.
+	Server bool `json:"server"`
+}
+
+// IdentityOAuthAppCreated defines model for IdentityOAuthAppCreated.
+type IdentityOAuthAppCreated struct {
+	App IdentityOAuthApp `json:"app"`
+
+	// ClientSecret Present only for a server app. Shown once; Tadoku stores only its hash.
+	ClientSecret *string `json:"client_secret,omitempty"`
+}
+
+// IdentityOAuthAppList defines model for IdentityOAuthAppList.
+type IdentityOAuthAppList struct {
+	// Apps Newest first.
+	Apps []IdentityOAuthApp `json:"apps"`
+}
+
+// IdentityOAuthAppSecret defines model for IdentityOAuthAppSecret.
+type IdentityOAuthAppSecret struct {
+	// ClientSecret Shown once; Tadoku stores only its hash.
+	ClientSecret string `json:"client_secret"`
+}
+
+// IdentityOAuthAppUpdate defines model for IdentityOAuthAppUpdate.
+type IdentityOAuthAppUpdate struct {
+	// RedirectUris Absolute URLs compared byte for byte at sign-in: https, http on 127.0.0.1 or [::1], or an app's private scheme with a dot in it, such as com.example.app:/callback. No fragment, user name or wildcard. Apps without a client secret can always use loopback and the Tadoku code page without listing them.
+	RedirectUris IdentityOAuthRedirectURIs `json:"redirect_uris"`
+
+	// Scopes Adding a scope asks each user for consent the next time the app requests it; removing one ends it for every connection on its next request.
+	Scopes []IdentityOAuthScope `json:"scopes"`
+}
+
+// IdentityOAuthConnection defines model for IdentityOAuthConnection.
+type IdentityOAuthConnection struct {
+	AppId       openapi_types.UUID `json:"app_id"`
+	AppName     string             `json:"app_name"`
+	ConnectedAt time.Time          `json:"connected_at"`
+
+	// LastUsedAt Absent until the app first uses the connection.
+	LastUsedAt       *time.Time `json:"last_used_at,omitempty"`
+	OwnerDisplayName string     `json:"owner_display_name"`
+
+	// Scopes The permissions the user allowed that the app may still use.
+	Scopes []IdentityOAuthScope `json:"scopes"`
+
+	// Status A suspended app keeps its connections but cannot use them.
+	Status IdentityOAuthConnectionStatus `json:"status"`
+}
+
+// IdentityOAuthConnectionStatus A suspended app keeps its connections but cannot use them.
+type IdentityOAuthConnectionStatus string
+
+// IdentityOAuthConnectionList defines model for IdentityOAuthConnectionList.
+type IdentityOAuthConnectionList struct {
+	// Connections Most recently connected first.
+	Connections []IdentityOAuthConnection `json:"connections"`
+}
+
+// IdentityOAuthErrorResponse defines model for IdentityOAuthErrorResponse.
+type IdentityOAuthErrorResponse struct {
+	// Code app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site.
+	Code    *IdentityOAuthErrorResponseCode `json:"code,omitempty"`
+	Line    *int                            `json:"line,omitempty"`
+	Message string                          `json:"message"`
+}
+
+// IdentityOAuthErrorResponseCode app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site.
+type IdentityOAuthErrorResponseCode string
+
+// IdentityOAuthModeration When and why Tadoku suspended or rejected the app.
+type IdentityOAuthModeration struct {
+	At     time.Time `json:"at"`
+	Reason string    `json:"reason"`
+}
+
+// IdentityOAuthRedirectURIs Absolute URLs compared byte for byte at sign-in: https, http on 127.0.0.1 or [::1], or an app's private scheme with a dot in it, such as com.example.app:/callback. No fragment, user name or wildcard. Apps without a client secret can always use loopback and the Tadoku code page without listing them.
+type IdentityOAuthRedirectURIs = []string
+
+// IdentityOAuthScope defines model for IdentityOAuthScope.
+type IdentityOAuthScope string
 
 // IdentityPasswordSettings defines model for IdentityPasswordSettings.
 type IdentityPasswordSettings struct {
@@ -1877,6 +2098,9 @@ type ImmersionLogLanguageFilter = []string
 // ImmersionLogTagFilter defines model for ImmersionLogTagFilter.
 type ImmersionLogTagFilter = []string
 
+// IdentityOAuthRejected defines model for IdentityOAuthRejected.
+type IdentityOAuthRejected = IdentityOAuthErrorResponse
+
 // ImmersionAccountDeletionInProgress defines model for ImmersionAccountDeletionInProgress.
 type ImmersionAccountDeletionInProgress = ImmersionErrorResponse
 
@@ -2185,6 +2409,12 @@ type ContentPostUpdateJSONRequestBody = ContentPost
 // IdentityLoginCreateJSONRequestBody defines body for IdentityLoginCreate for application/json ContentType.
 type IdentityLoginCreateJSONRequestBody = IdentityLogin
 
+// IdentityOAuthAppCreateJSONRequestBody defines body for IdentityOAuthAppCreate for application/json ContentType.
+type IdentityOAuthAppCreateJSONRequestBody = IdentityOAuthAppCreate
+
+// IdentityOAuthAppUpdateJSONRequestBody defines body for IdentityOAuthAppUpdate for application/json ContentType.
+type IdentityOAuthAppUpdateJSONRequestBody = IdentityOAuthAppUpdate
+
 // IdentityRecoveryCreateJSONRequestBody defines body for IdentityRecoveryCreate for application/json ContentType.
 type IdentityRecoveryCreateJSONRequestBody = IdentityRecovery
 
@@ -2488,6 +2718,30 @@ type ServerInterface interface {
 	// IdentityLogout Revoke the current session and clear its cookie
 	// (POST /identity/logout)
 	IdentityLogout(w http.ResponseWriter, r *http.Request)
+	// IdentityOAuthAppList List the apps the signed-in account owns
+	// (GET /identity/oauth/apps)
+	IdentityOAuthAppList(w http.ResponseWriter, r *http.Request)
+	// IdentityOAuthAppCreate Create an app; a server app's client secret is returned only here
+	// (POST /identity/oauth/apps)
+	IdentityOAuthAppCreate(w http.ResponseWriter, r *http.Request)
+	// IdentityOAuthAppDelete Delete an app in any state, with its connections; logs it added are kept
+	// (DELETE /identity/oauth/apps/{id})
+	IdentityOAuthAppDelete(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// IdentityOAuthAppFind Find an app the signed-in account owns
+	// (GET /identity/oauth/apps/{id})
+	IdentityOAuthAppFind(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// IdentityOAuthAppUpdate Replace an active app's permissions and redirect URLs
+	// (PUT /identity/oauth/apps/{id})
+	IdentityOAuthAppUpdate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// IdentityOAuthAppSecretRegenerate Replace an active server app's client secret; connections are kept
+	// (POST /identity/oauth/apps/{id}/secret)
+	IdentityOAuthAppSecretRegenerate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// IdentityOAuthConnectionList List the apps connected to the signed-in account, suspended ones included
+	// (GET /identity/oauth/connections)
+	IdentityOAuthConnectionList(w http.ResponseWriter, r *http.Request)
+	// IdentityOAuthConnectionDelete Remove an app's access to the signed-in account, ending all its tokens
+	// (DELETE /identity/oauth/connections/{app_id})
+	IdentityOAuthConnectionDelete(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
 	// IdentityRecoveryCreate Request recovery without revealing account existence
 	// (POST /identity/recovery)
 	IdentityRecoveryCreate(w http.ResponseWriter, r *http.Request)
@@ -3673,6 +3927,178 @@ func (siw *ServerInterfaceWrapper) IdentityLogout(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.IdentityLogout(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthAppList operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthAppList(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthAppList(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthAppCreate operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthAppCreate(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthAppCreate(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthAppDelete operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthAppDelete(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthAppDelete(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthAppFind operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthAppFind(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthAppFind(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthAppUpdate operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthAppUpdate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthAppUpdate(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthAppSecretRegenerate operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthAppSecretRegenerate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthAppSecretRegenerate(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthConnectionList operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthConnectionList(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthConnectionList(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthConnectionDelete operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthConnectionDelete(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "app_id" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "app_id", r.PathValue("app_id"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "app_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthConnectionDelete(w, r, appId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6177,11 +6603,21 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/identity/settings/profile", wrapper.IdentityProfileUpdate)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/identity/settings/password", wrapper.IdentityPasswordUpdate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/settings/account-deletion", wrapper.IdentityAccountDelete)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/oauth/apps", wrapper.IdentityOAuthAppList)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/oauth/apps", wrapper.IdentityOAuthAppCreate)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/identity/oauth/apps/{id}", wrapper.IdentityOAuthAppDelete)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/oauth/apps/{id}", wrapper.IdentityOAuthAppFind)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/identity/oauth/apps/{id}", wrapper.IdentityOAuthAppUpdate)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/oauth/apps/{id}/secret", wrapper.IdentityOAuthAppSecretRegenerate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/oauth/connections", wrapper.IdentityOAuthConnectionList)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/identity/oauth/connections/{app_id}", wrapper.IdentityOAuthConnectionDelete)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/emails", wrapper.EmailList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/emails/{id}", wrapper.EmailGet)
 
 	return m
 }
+
+type IdentityOAuthRejectedJSONResponse IdentityOAuthErrorResponse
 
 type ImmersionAccountDeletionInProgressJSONResponse ImmersionErrorResponse
 
@@ -7513,6 +7949,717 @@ func (response IdentityLogout403JSONResponse) VisitIdentityLogoutResponse(w http
 type IdentityLogout503JSONResponse IdentityErrorResponse
 
 func (response IdentityLogout503JSONResponse) VisitIdentityLogoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppListRequestObject struct {
+}
+
+type IdentityOAuthAppListResponseObject interface {
+	VisitIdentityOAuthAppListResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthAppList200JSONResponse IdentityOAuthAppList
+
+func (response IdentityOAuthAppList200JSONResponse) VisitIdentityOAuthAppListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppList401JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthAppList401JSONResponse) VisitIdentityOAuthAppListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppList404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppList404JSONResponse) VisitIdentityOAuthAppListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppList503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppList503JSONResponse) VisitIdentityOAuthAppListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppCreateRequestObject struct {
+	Body *IdentityOAuthAppCreateJSONRequestBody
+}
+
+type IdentityOAuthAppCreateResponseObject interface {
+	VisitIdentityOAuthAppCreateResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthAppCreate201JSONResponse IdentityOAuthAppCreated
+
+func (response IdentityOAuthAppCreate201JSONResponse) VisitIdentityOAuthAppCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppCreate400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthAppCreate400JSONResponse) VisitIdentityOAuthAppCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppCreate401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppCreate401JSONResponse) VisitIdentityOAuthAppCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppCreate403JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppCreate403JSONResponse) VisitIdentityOAuthAppCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppCreate404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppCreate404JSONResponse) VisitIdentityOAuthAppCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppCreate409JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppCreate409JSONResponse) VisitIdentityOAuthAppCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppCreate503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppCreate503JSONResponse) VisitIdentityOAuthAppCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppDeleteRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type IdentityOAuthAppDeleteResponseObject interface {
+	VisitIdentityOAuthAppDeleteResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthAppDelete204Response struct {
+}
+
+func (response IdentityOAuthAppDelete204Response) VisitIdentityOAuthAppDeleteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type IdentityOAuthAppDelete400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthAppDelete400JSONResponse) VisitIdentityOAuthAppDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppDelete401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppDelete401JSONResponse) VisitIdentityOAuthAppDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppDelete403JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppDelete403JSONResponse) VisitIdentityOAuthAppDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppDelete404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppDelete404JSONResponse) VisitIdentityOAuthAppDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppDelete503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppDelete503JSONResponse) VisitIdentityOAuthAppDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppFindRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type IdentityOAuthAppFindResponseObject interface {
+	VisitIdentityOAuthAppFindResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthAppFind200JSONResponse IdentityOAuthApp
+
+func (response IdentityOAuthAppFind200JSONResponse) VisitIdentityOAuthAppFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppFind400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthAppFind400JSONResponse) VisitIdentityOAuthAppFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppFind401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppFind401JSONResponse) VisitIdentityOAuthAppFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppFind404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppFind404JSONResponse) VisitIdentityOAuthAppFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppFind503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppFind503JSONResponse) VisitIdentityOAuthAppFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppUpdateRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *IdentityOAuthAppUpdateJSONRequestBody
+}
+
+type IdentityOAuthAppUpdateResponseObject interface {
+	VisitIdentityOAuthAppUpdateResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthAppUpdate200JSONResponse IdentityOAuthApp
+
+func (response IdentityOAuthAppUpdate200JSONResponse) VisitIdentityOAuthAppUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppUpdate400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthAppUpdate400JSONResponse) VisitIdentityOAuthAppUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppUpdate401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppUpdate401JSONResponse) VisitIdentityOAuthAppUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppUpdate403JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppUpdate403JSONResponse) VisitIdentityOAuthAppUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppUpdate404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppUpdate404JSONResponse) VisitIdentityOAuthAppUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppUpdate409JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppUpdate409JSONResponse) VisitIdentityOAuthAppUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppUpdate503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppUpdate503JSONResponse) VisitIdentityOAuthAppUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppSecretRegenerateRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type IdentityOAuthAppSecretRegenerateResponseObject interface {
+	VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthAppSecretRegenerate200JSONResponse IdentityOAuthAppSecret
+
+func (response IdentityOAuthAppSecretRegenerate200JSONResponse) VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppSecretRegenerate400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthAppSecretRegenerate400JSONResponse) VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppSecretRegenerate401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppSecretRegenerate401JSONResponse) VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppSecretRegenerate403JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppSecretRegenerate403JSONResponse) VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppSecretRegenerate404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppSecretRegenerate404JSONResponse) VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppSecretRegenerate409JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppSecretRegenerate409JSONResponse) VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppSecretRegenerate503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppSecretRegenerate503JSONResponse) VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionListRequestObject struct {
+}
+
+type IdentityOAuthConnectionListResponseObject interface {
+	VisitIdentityOAuthConnectionListResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthConnectionList200JSONResponse IdentityOAuthConnectionList
+
+func (response IdentityOAuthConnectionList200JSONResponse) VisitIdentityOAuthConnectionListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionList401JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthConnectionList401JSONResponse) VisitIdentityOAuthConnectionListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionList404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionList404JSONResponse) VisitIdentityOAuthConnectionListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionList503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionList503JSONResponse) VisitIdentityOAuthConnectionListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionDeleteRequestObject struct {
+	AppId openapi_types.UUID `json:"app_id"`
+}
+
+type IdentityOAuthConnectionDeleteResponseObject interface {
+	VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthConnectionDelete204Response struct {
+}
+
+func (response IdentityOAuthConnectionDelete204Response) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type IdentityOAuthConnectionDelete400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthConnectionDelete400JSONResponse) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionDelete401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionDelete401JSONResponse) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionDelete403JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionDelete403JSONResponse) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionDelete404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionDelete404JSONResponse) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionDelete503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionDelete503JSONResponse) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -11038,6 +12185,30 @@ type StrictServerInterface interface {
 	// IdentityLogout Revoke the current session and clear its cookie
 	// (POST /identity/logout)
 	IdentityLogout(ctx context.Context, request IdentityLogoutRequestObject) (IdentityLogoutResponseObject, error)
+	// IdentityOAuthAppList List the apps the signed-in account owns
+	// (GET /identity/oauth/apps)
+	IdentityOAuthAppList(ctx context.Context, request IdentityOAuthAppListRequestObject) (IdentityOAuthAppListResponseObject, error)
+	// IdentityOAuthAppCreate Create an app; a server app's client secret is returned only here
+	// (POST /identity/oauth/apps)
+	IdentityOAuthAppCreate(ctx context.Context, request IdentityOAuthAppCreateRequestObject) (IdentityOAuthAppCreateResponseObject, error)
+	// IdentityOAuthAppDelete Delete an app in any state, with its connections; logs it added are kept
+	// (DELETE /identity/oauth/apps/{id})
+	IdentityOAuthAppDelete(ctx context.Context, request IdentityOAuthAppDeleteRequestObject) (IdentityOAuthAppDeleteResponseObject, error)
+	// IdentityOAuthAppFind Find an app the signed-in account owns
+	// (GET /identity/oauth/apps/{id})
+	IdentityOAuthAppFind(ctx context.Context, request IdentityOAuthAppFindRequestObject) (IdentityOAuthAppFindResponseObject, error)
+	// IdentityOAuthAppUpdate Replace an active app's permissions and redirect URLs
+	// (PUT /identity/oauth/apps/{id})
+	IdentityOAuthAppUpdate(ctx context.Context, request IdentityOAuthAppUpdateRequestObject) (IdentityOAuthAppUpdateResponseObject, error)
+	// IdentityOAuthAppSecretRegenerate Replace an active server app's client secret; connections are kept
+	// (POST /identity/oauth/apps/{id}/secret)
+	IdentityOAuthAppSecretRegenerate(ctx context.Context, request IdentityOAuthAppSecretRegenerateRequestObject) (IdentityOAuthAppSecretRegenerateResponseObject, error)
+	// IdentityOAuthConnectionList List the apps connected to the signed-in account, suspended ones included
+	// (GET /identity/oauth/connections)
+	IdentityOAuthConnectionList(ctx context.Context, request IdentityOAuthConnectionListRequestObject) (IdentityOAuthConnectionListResponseObject, error)
+	// IdentityOAuthConnectionDelete Remove an app's access to the signed-in account, ending all its tokens
+	// (DELETE /identity/oauth/connections/{app_id})
+	IdentityOAuthConnectionDelete(ctx context.Context, request IdentityOAuthConnectionDeleteRequestObject) (IdentityOAuthConnectionDeleteResponseObject, error)
 	// IdentityRecoveryCreate Request recovery without revealing account existence
 	// (POST /identity/recovery)
 	IdentityRecoveryCreate(ctx context.Context, request IdentityRecoveryCreateRequestObject) (IdentityRecoveryCreateResponseObject, error)
@@ -12077,6 +13248,222 @@ func (sh *strictHandler) IdentityLogout(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(IdentityLogoutResponseObject); ok {
 		if err := validResponse.VisitIdentityLogoutResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthAppList operation middleware
+func (sh *strictHandler) IdentityOAuthAppList(w http.ResponseWriter, r *http.Request) {
+	var request IdentityOAuthAppListRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthAppList(ctx, request.(IdentityOAuthAppListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthAppList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthAppListResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthAppListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthAppCreate operation middleware
+func (sh *strictHandler) IdentityOAuthAppCreate(w http.ResponseWriter, r *http.Request) {
+	var request IdentityOAuthAppCreateRequestObject
+
+	var body IdentityOAuthAppCreateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthAppCreate(ctx, request.(IdentityOAuthAppCreateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthAppCreate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthAppCreateResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthAppCreateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthAppDelete operation middleware
+func (sh *strictHandler) IdentityOAuthAppDelete(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request IdentityOAuthAppDeleteRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthAppDelete(ctx, request.(IdentityOAuthAppDeleteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthAppDelete")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthAppDeleteResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthAppDeleteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthAppFind operation middleware
+func (sh *strictHandler) IdentityOAuthAppFind(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request IdentityOAuthAppFindRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthAppFind(ctx, request.(IdentityOAuthAppFindRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthAppFind")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthAppFindResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthAppFindResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthAppUpdate operation middleware
+func (sh *strictHandler) IdentityOAuthAppUpdate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request IdentityOAuthAppUpdateRequestObject
+
+	request.Id = id
+
+	var body IdentityOAuthAppUpdateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthAppUpdate(ctx, request.(IdentityOAuthAppUpdateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthAppUpdate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthAppUpdateResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthAppUpdateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthAppSecretRegenerate operation middleware
+func (sh *strictHandler) IdentityOAuthAppSecretRegenerate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request IdentityOAuthAppSecretRegenerateRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthAppSecretRegenerate(ctx, request.(IdentityOAuthAppSecretRegenerateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthAppSecretRegenerate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthAppSecretRegenerateResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthAppSecretRegenerateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthConnectionList operation middleware
+func (sh *strictHandler) IdentityOAuthConnectionList(w http.ResponseWriter, r *http.Request) {
+	var request IdentityOAuthConnectionListRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthConnectionList(ctx, request.(IdentityOAuthConnectionListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthConnectionList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthConnectionListResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthConnectionListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthConnectionDelete operation middleware
+func (sh *strictHandler) IdentityOAuthConnectionDelete(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	var request IdentityOAuthConnectionDeleteRequestObject
+
+	request.AppId = appId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthConnectionDelete(ctx, request.(IdentityOAuthConnectionDeleteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthConnectionDelete")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthConnectionDeleteResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthConnectionDeleteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

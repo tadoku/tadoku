@@ -24,6 +24,7 @@ PATH_FRAGMENTS=(
   authz-proxy
   identity
   identity-settings
+  identity-oauth
   email
   identity-proxy
   oauth-proxy
@@ -40,6 +41,7 @@ SCHEMA_FRAGMENTS=(
   profile
   authz-proxy
   identity
+  identity-oauth
   email
   identity-proxy
   oauth-proxy

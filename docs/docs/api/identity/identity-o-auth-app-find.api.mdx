@@ -1,0 +1,70 @@
+---
+id: identity-o-auth-app-find
+title: "Find an app the signed-in account owns"
+description: "Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401."
+sidebar_label: "Find an app the signed-in account owns"
+hide_title: true
+hide_table_of_contents: true
+api: eJztWE1v3EYM/SsDnhJA9q4TJwf55AJpETRtASdBDo6xoEdcaWLtzGSG2s1iof9ecPTh/XLaAj0UzV5sWUMOycf3KIMbcJ4CsnH2bQE5vC3IsuH1H9cNV9fe/2xsARkUFHUwXswgh5+oMrZQXJFy2HB1ht5HNa+xPFefKlOTMqxMVG4+V3MXkqHGuqaQKRfSK1RlQ5Gz7pIhBYU2rihEdTm9vFKOKworE0mhCvRV7NXKcOUaVqgixSguJbHYX5xDBoxlhPwWTF8F3GUQSTdBnvPbDWjnHgxJbZDf3rV3GXgMuCCmEJOBxQVBDkaKNlKrR64gA4lvAhWQc2gog6grWiDkG+C1F4/IwdgSMpi7sECGHJom3bLAb+/IlhLx5etWQgaK3tlIUdxfTKfyaxfg943WFCNkoJ1lsiwm6H1tdMJp8iWK3eYwDXf/hTRDBj4Iqmy6KKb461TbrK9+37DNQNeGLM+OXdNmUGGcRdKBeOv43rma0Mp51M53efRnGAKuBWGmRTyW2TZoLzIg2yykrz64uakpD4QCbe3KuPO8CoZJms6Ga7kw0fi9hIe2FeQLE0jzrAnmH+QjrpGRm3jYKktUxFmgpaGVSjpArcmzQlYLF1m9eKW0s5Y0U6GaKOxGW6hYuZX6DL87Vp0zFep+rT5g4R6azyDuWkhiORF7D58BkO3okAlFgluS4BGb6MkW6TnQlxQe7toMFq7o1XZYzKeKbMpuVQ2pqPEike5wU5Iter+V2xPMQ/4u8wpkOmOzIEjtwZ7Xh/g/CvBW7hyN95v922N5bZJPh/wsIb91tbFMJYVkFAjF5O+nupdP0nnSzrZSdnQximCfhCOzDpPdyWy/zmvvoW0lk8tjE+Smn5dj6/+1UaJdQYfx0PuZIDAbcMmUsUusTTEbjtQz61i9VOzU5VTpCgNqmbvPE+PGCzq81TNJN7h6x1A7qylYJYZXqkN0jDicxv7gasxgG/GO3qYuNIa9k+F24fZwoD7evBMt1sZSprRrrLB/HtxCXZynpGuzMDwLhLqiIu+EoZOhwlqG01q5lY3qVZoOnY91PEPNZkn5oCT5Xh6VWvpkVhiVdaojl+o4JUAG8jVqOlf3aK0QpYucK+zfjLlotAJ/xyi5UldoS+qTGpBywZTGinsapUpL31K1aNPnWEXDdGwibU3s15ePA+qAF+m7ukuMbnBtd3+UyzG37Z5BBkd72V+505shzIg9ZLAL21aQDog0MKX1RwZHBgtjzULKvJCxSjFieeTruQPNxXQ63Z8eg+e+wt+E4MJN/7/CqPWLk9ZPWj9p/YfQ+uVJ6yetn7T+A2j91fTlSesnrZ+0/r/XegrDlZNla5kWA2nDmMNkWFpO0k51Ik2dbEzRCpAUlsOGsgk15FAx+5hPJpyWNOfo/QS9mUhhwWIN7dbm871MhUH4j/vPx+2XN7/Selh4dibDQiOHLsKsX7em3Yexc5f8+1KHzM/Qm4Nl8Q2VJnK3ksmGrW3MVCDtlhTW3TaMmI0to0oTAzVH4afU3F1ycT49n8quxrvIC0zDrs9PNtQKbdKf6DCa0lJxZuwoG5Huflqbx1H6H15nd/1h+sYTX6NJK63U/03Pmq1VdwYp+U4hUm9uCuFj5SKL4WZzj5E+hrpt5fXXhoLsxO8yWGIweC+dvN1AYaI8F5DPsY70Hdie3fQCeK6eynUgmJX0llg38hdk8EDrbsneijgrwoJCit4dXKcN6pbLwbdO6D3K6Jc3H6TqA1I/JFL3D3L70XT2+D0kJz/b7AmfzabTTNuO9t3Rkx59jWPpUkLbtn8CqocB8A==
+sidebar_class_name: "get api-method"
+info_path: api/identity/identity-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Find an app the signed-in account owns"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/identity/oauth/apps/{id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./identity-o-auth-app-find.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./identity-o-auth-app-find.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./identity-o-auth-app-find.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

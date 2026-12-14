@@ -1,0 +1,224 @@
+components:
+  schemas:
+    IdentityOAuthErrorResponse:
+      type: object
+      properties:
+        code:
+          description: >-
+            app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format
+            (control characters) concern name; scopes_required concerns scopes;
+            invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line,
+            counted from 1. app_limit_reached: the account already owns 5 apps.
+            app_not_active: the app is suspended or rejected, or has no client secret to
+            replace. banned_account: a banned account cannot create or change apps.
+            invalid_origin: a write came from another site.
+          type: string
+          maxLength: 64
+          enum:
+          - app_name_required
+          - invalid_app_name
+          - app_name_format
+          - scopes_required
+          - invalid_redirect_uri
+          - wildcard_redirect_uri
+          - app_limit_reached
+          - app_not_active
+          - banned_account
+          - invalid_origin
+        line:
+          type: integer
+          minimum: 1
+        message:
+          type: string
+          maxLength: 1000
+      required:
+      - message
+    IdentityOAuthScope:
+      type: string
+      maxLength: 32
+      enum:
+      - profile:read
+      - logs:read
+      - logs:write
+    IdentityOAuthRedirectURIs:
+      description: >-
+        Absolute URLs compared byte for byte at sign-in: https, http on 127.0.0.1 or [::1], or
+        an app's private scheme with a dot in it, such as com.example.app:/callback. No
+        fragment, user name or wildcard. Apps without a client secret can always use loopback
+        and the Tadoku code page without listing them.
+      type: array
+      maxItems: 10
+      items:
+        type: string
+        maxLength: 2048
+    IdentityOAuthAppCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        scopes:
+          description: The most the app may request; at least one.
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/IdentityOAuthScope'
+        server:
+          description: The app keeps a client secret and must send it to get tokens.
+          type: boolean
+        redirect_uris:
+          $ref: '#/components/schemas/IdentityOAuthRedirectURIs'
+      required:
+      - name
+      - scopes
+      - server
+      - redirect_uris
+    IdentityOAuthAppUpdate:
+      type: object
+      properties:
+        scopes:
+          description: >-
+            Adding a scope asks each user for consent the next time the app requests it;
+            removing one ends it for every connection on its next request.
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/IdentityOAuthScope'
+        redirect_uris:
+          $ref: '#/components/schemas/IdentityOAuthRedirectURIs'
+      required:
+      - scopes
+      - redirect_uris
+    IdentityOAuthModeration:
+      description: When and why Tadoku suspended or rejected the app.
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+      required:
+      - at
+      - reason
+    IdentityOAuthApp:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        client_id:
+          type: string
+        has_secret:
+          type: boolean
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityOAuthScope'
+        redirect_uris:
+          type: array
+          items:
+            type: string
+        status:
+          description: >-
+            needs_review apps accept at most 25 connected users and show "Not reviewed by
+            Tadoku" at consent.
+          type: string
+          enum:
+          - needs_review
+          - approved
+          - suspended
+          - rejected
+        moderation:
+          $ref: '#/components/schemas/IdentityOAuthModeration'
+        connected_users:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - client_id
+      - has_secret
+      - scopes
+      - redirect_uris
+      - status
+      - connected_users
+      - created_at
+    IdentityOAuthAppList:
+      type: object
+      properties:
+        apps:
+          description: Newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityOAuthApp'
+      required:
+      - apps
+    IdentityOAuthAppSecret:
+      type: object
+      properties:
+        client_secret:
+          description: Shown once; Tadoku stores only its hash.
+          type: string
+      required:
+      - client_secret
+    IdentityOAuthAppCreated:
+      type: object
+      properties:
+        app:
+          $ref: '#/components/schemas/IdentityOAuthApp'
+        client_secret:
+          description: Present only for a server app. Shown once; Tadoku stores only its hash.
+          type: string
+      required:
+      - app
+    IdentityOAuthConnection:
+      type: object
+      properties:
+        app_id:
+          type: string
+          format: uuid
+        app_name:
+          type: string
+        owner_display_name:
+          type: string
+        status:
+          description: A suspended app keeps its connections but cannot use them.
+          type: string
+          enum:
+          - needs_review
+          - approved
+          - suspended
+        scopes:
+          description: The permissions the user allowed that the app may still use.
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityOAuthScope'
+        connected_at:
+          type: string
+          format: date-time
+        last_used_at:
+          description: Absent until the app first uses the connection.
+          type: string
+          format: date-time
+      required:
+      - app_id
+      - app_name
+      - owner_display_name
+      - status
+      - scopes
+      - connected_at
+    IdentityOAuthConnectionList:
+      type: object
+      properties:
+        connections:
+          description: Most recently connected first.
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityOAuthConnection'
+      required:
+      - connections

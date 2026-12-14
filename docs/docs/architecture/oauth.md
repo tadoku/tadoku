@@ -77,6 +77,37 @@ and token. Client secrets never expire; regenerating one replaces it.
 Codes, tokens and client secrets are random opaque values of which only the
 SHA-256 hash is stored, as for sessions and email access tokens.
 
+## Apps and connections
+
+Your apps and Connected apps in authv2 call the `/identity/oauth/` operations
+of the canonical contract with the account's session cookie, like the other
+account settings, so writes pass the same Origin check. Tokens never reach
+them.
+
+- `oauthAccountRoutes` in `transport/http/router.go` runs
+  `api.AdmitOAuthAccount` before a route decodes its path or body: while
+  `oauth-apps` is off for the caller, a guest included, every one answers 404.
+- An account owns at most five apps; creation takes a per-owner advisory lock,
+  so concurrent requests cannot pass the limit. A banned account can list
+  apps and remove connections, not create or change apps.
+- A registered redirect URL is an absolute `https` URL, `http` on `127.0.0.1`
+  or `[::1]`, or a private-use scheme containing a dot (RFC 8252), without a
+  fragment, user name, whitespace or `*`. It is stored as written, because
+  authorize compares it byte for byte.
+- Only an app created as a server app has a client secret. Creation and
+  regeneration return it once; only its SHA-256 hash is stored. A suspended or
+  rejected app cannot be edited or have its secret replaced; deleting is
+  always allowed and cascades to its grants and tokens while its logs keep
+  their data.
+- Editing an app's scopes changes no grant: a removed scope stops working on
+  the token's next request, and an added one needs consent.
+- A connection is an active grant. Connected apps hides rejected apps and
+  shows each connection's scopes narrowed to what the app still allows.
+  Removing one revokes the grant and its tokens.
+- The token callback records a grant's `last_used_at` at most once a minute.
+- Creating, editing, regenerating the secret of and deleting an app, and
+  removing a connection, each write an audit record in the same transaction.
+
 ## Threat model
 
 Each rule comes from OAuth 2.1, the Security BCP (RFC 9700) or the grant's own

@@ -1,0 +1,7 @@
+>>> POST /identity/oauth/apps/eb9d18a4-4784-445d-87f3-c67cf22746e9/secret
+HTTP/1.1 409 Conflict
+Content-Length: 96
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"code":"app_not_active","message":"the app is suspended or rejected, or has no client secret"}

@@ -1,0 +1,8 @@
+POST /identity/oauth/apps HTTP/1.1
+Host: api.test
+Content-Type: application/json
+Origin: https://account.tadoku.lab
+Cookie: tadoku_session=UlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlI
+Content-Length: 68
+
+{"name":"Reading CLI","scopes":[],"server":false,"redirect_uris":[]}

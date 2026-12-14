@@ -99,6 +99,14 @@ output-options:
     - IdentityProfileUpdate
     - IdentityPasswordUpdate
     - IdentityAccountDelete
+    - IdentityOAuthAppList
+    - IdentityOAuthAppCreate
+    - IdentityOAuthAppFind
+    - IdentityOAuthAppUpdate
+    - IdentityOAuthAppDelete
+    - IdentityOAuthAppSecretRegenerate
+    - IdentityOAuthConnectionList
+    - IdentityOAuthConnectionDelete
     - EmailList
     - EmailGet
   nullable-type: true

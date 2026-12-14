@@ -1,0 +1,4 @@
+>>> PUT /identity/oauth/apps/0b7e3f0e-2f4c-4a8a-9d6e-3a1c5f9b2d10
+HTTP/1.1 404 Not Found
+Content-Length: 0
+

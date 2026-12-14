@@ -43,6 +43,12 @@ components:
       name: X-Callback-Authorization
       description: Bearer API_OATHKEEPER_AUTHZ_TOKEN, presented only by Oathkeeper
   responses:
+    IdentityOAuthRejected:
+      description: Request rejected
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/IdentityOAuthErrorResponse"
     ImmersionAccountDeletionInProgress:
       description: account deletion is in progress
       content:

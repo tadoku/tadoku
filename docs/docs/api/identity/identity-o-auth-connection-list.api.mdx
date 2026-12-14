@@ -1,0 +1,60 @@
+---
+id: identity-o-auth-connection-list
+title: "List the apps connected to the signed-in account, suspended ones included"
+description: "Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401."
+sidebar_label: "List the apps connected to the signed-in account, suspended ones included"
+hide_title: true
+hide_table_of_contents: true
+api: eJztWEtvGzcQ/isETymwtuTE6UE5pUVQBE1RwEmQg2EIY+5olzGXZDizUgRh/3sx3IfXstz20EPR+iItyOE8v28IzkGHiAnYBv++1Cv9vkTPlve/v225/jl4j0b2PlhiXegSySQbZUWv9E9YW18qrlEFaLk+gxhJbRxU5+pLbR0qy8qSCpuN2oSUBQ04h6lQIeUlUFWLxEWvZPREgacdJlKXy8s3KnCNaWcJFaiE30Re7SzXoWUFipBIjlTIIn9xrgvNUJFeXWs7BKNvCk1o2iTfq+uDNiHcWZQQ9er6prspdEKKwROSXh30y+VS/h5G+7E1Bol0oU3wjJ5FBGJ01mSnF19J5A6aTI0NyBfvI+qVDrdf0Uj6YpIQ2fZWzJRdemztt0CsEhr07PZqEMVSbWwizjH2uiEl2OtCW8aG/tomxLi25UyOOFlf6UJvQmqA9Uq3rS11V2RRDw0+Fu4KHXYe07q0FB3snxYjBm5PRPdWUUsRfYmlghjVHWIkZZnULCnqtmVlwPvAqiUUiDSzyCfP0beNVNsjlrROuLW409n/FLZY6kJPxvSNOGVCxBNOfapRRUyNzYCiDMmWMClwLuxQgA6cV8XlBvaK2DonMn+jIJO7DXz/gL4S6L16ee99TGFjHa4SgrjsQkUPvnfJMgqQ2bIThZmhHyUW3XWFniCyBv7T+pbAeMa2QSmQA+J1S9OpozLdEnpWrWfrpsAzAiXoPkP3BTtVm1NWO2Hbt9YmLCXwAZIzwJ2E1wSmqYBHMR+n5r556e7Y5px6T5/LTa/Lhy+XF4/TczU0o4Rfsxf/ZGso8bG9MUHrMZRCWb8FZ8v1uKVeCFteKQ7qcqlMDQkMY6IfFPhMtV5BXxb1QtxNwT0QNMEbTF6J4BvV53qyOO7SsPFm8iBhaRMaXrfJZmM760oD6Whn1C7QGTfU56sPClg567FQJrQ+d7oUGnVxnp12trG8TgimxnLVQ9FkQQVOWLJXYedJvRZp6s/4wGswbLe4mrBradZ4Qpoql++jGkj5oIyzAnpCk5AlkQmjA4Pn6ha8F6z1llcKhpXJl6FZmYTAKCpNDb7CwakxUyHZyno5njmtjNQtRws+33WKLOMpNs1ax4+X963jES6k/RwBY8avofoTkU4dm9dMF/pkLQeVD2ozmplyrwv9MG0zI30ick+W0s9oYT1jhUlCtt42EuZFV+gGiaA6cdU8SM3Fcrk8Jvx48pjs71IK6Wq4+yeuXz5z/Znrz1z/H3D99fLVM9efuf7M9f8817MZroMMOSrM1ATRqhfjlGCRhxiL+dtAxgZpi4ny1KBNTq90zRxptVgwlOGuPYcYFxDtQkJLHpzuZsOGj9IXRurfjxymMCHaXzG/FqUP9CK60P17WvcW1sOEIz+crN+EfH4IdvT9DKJ9NJ+5wsoS9yOVYhyUUCFjhbDFtM90JmS2vsovb5ZmQYJQiblXcnG+PF/KUzEG4gZyuxv8k/fRSEGazSg45FWylcfyzPqRR8WcpB5JWW9cW2Z0PfD8cN9v/8VDpr6EjN95ER1YL0nKEDkM0JoNoAqdnb9/s45PzzoQi+ThcAuEn5PrOln+1mKSUdVNobeQLNxKta+FUTVCiSnj8Q738kg3BqPgeQuu7UF1dEEJIifs//Luk5D5EQ7vMg6HD9E+bvn9TPcRJIvBB/ntiifOHA49zLtuku+3njwxxDhKS2pvuq77A2tAVUI=
+sidebar_class_name: "get api-method"
+info_path: api/identity/identity-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"List the apps connected to the signed-in account, suspended ones included"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/identity/oauth/connections"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401.
+
+<ParamsDetails>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./identity-o-auth-connection-list.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./identity-o-auth-connection-list.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

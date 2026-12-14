@@ -64,6 +64,7 @@ where oauth_grants.tenant = current_setting('tadoku.tenant')
 -- name: FindLiveAccessToken :one
 select
   oauth_tokens.id,
+  oauth_grants.id as grant_id,
   oauth_grants.user_id,
   oauth_grants.app_id,
   oauth_tokens.scopes,

@@ -1,0 +1,6 @@
+POST /identity/oauth/apps/eb9d18a4-4784-445d-87f3-c67cf22746e9/secret HTTP/1.1
+Host: api.test
+Content-Type: application/json
+Origin: https://account.tadoku.lab
+Cookie: tadoku_session=UlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlI
+

@@ -25,9 +25,7 @@ function llmsTxt(): Plugin {
     name: 'llms-txt',
     allContentLoaded({allContent}) {
       const content = allContent['docusaurus-plugin-content-docs'].default as LoadedContent;
-      docs = content.loadedVersions[0].docs.filter(
-        doc => !/^api\/(immersion|content|profile|authorization|identity|email)\//.test(doc.id),
-      );
+      docs = content.loadedVersions[0].docs.filter(doc => !/\.(api|info|tag|schema)\.mdx$/.test(doc.source));
     },
     async postBuild({outDir, siteConfig}) {
       const sections = llmsSections.map(([title, key]) => {
@@ -136,6 +134,13 @@ const config: Config = {
             specPath: '.generated/api/email.yaml',
             outputDir: 'docs/api/email',
             label: 'Email API',
+            hideSendButton: true,
+            sidebarOptions: {groupPathsBy: 'tag', categoryLinkSource: 'tag'},
+          } satisfies OpenApiPlugin.Options,
+          v1: {
+            specPath: '.generated/api/v1.yaml',
+            outputDir: 'docs/api/v1',
+            label: 'Public API v1',
             hideSendButton: true,
             sidebarOptions: {groupPathsBy: 'tag', categoryLinkSource: 'tag'},
           } satisfies OpenApiPlugin.Options,

@@ -1,0 +1,1 @@
+{"parameters":[{"name":"page_size","in":"query","description":"Logs per page. Omitted or 0 means 50; values above 100 mean 100.","schema":{"type":"integer","minimum":0}},{"name":"page_token","in":"query","description":"The next_page_token of the previous page. Omit it for the first page.","schema":{"type":"string","maxLength":64}}]}

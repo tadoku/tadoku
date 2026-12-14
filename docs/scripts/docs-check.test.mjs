@@ -8,7 +8,7 @@ const repo = execFileSync('git', ['rev-parse', '--show-toplevel'], {encoding: 'u
 const markdown = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.md', '*.mdx'], {cwd: repo, encoding: 'utf8'})
   .split('\n')
   .filter(file => file && existsSync(join(repo, file)));
-const generatedApi = /^docs\/docs\/api\/(immersion|content|profile|authorization)\//;
+const generatedApi = /^docs\/docs\/api\/.*\.(api|info|tag|schema)\.mdx$/;
 const pages = markdown.filter(file => file.startsWith('docs/docs/') && !generatedApi.test(file));
 const repoPath = /^(services|frontend|docs|k8s|infra|scripts|tools|\.dev|\.agents|\.github)\/[\w.\-/]*$/;
 

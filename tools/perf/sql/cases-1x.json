@@ -179,9 +179,7 @@
       null,
       null
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "contest1-language",
@@ -192,9 +190,7 @@
       "jpn",
       null
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "contest1-activity",
@@ -205,9 +201,7 @@
       null,
       "2"
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "contest1-language-activity",
@@ -218,9 +212,7 @@
       "jpn",
       "2"
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "contest3-unfiltered",
@@ -231,9 +223,7 @@
       null,
       null
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "contest3-activity",
@@ -244,9 +234,7 @@
       null,
       "2"
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "yearly2026-unfiltered",
@@ -257,9 +245,7 @@
       null,
       null
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "yearly2026-language",
@@ -270,9 +256,7 @@
       "jpn",
       null
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "yearly2026-activity",
@@ -283,9 +267,7 @@
       null,
       "2"
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "global-unfiltered",
@@ -296,9 +278,7 @@
       null,
       null
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "global-language",
@@ -309,9 +289,7 @@
       "jpn",
       null
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   },
   {
     "name": "global-activity",
@@ -322,8 +300,6 @@
       null,
       "2"
     ],
-    "tie_columns": [
-      0
-    ]
+    "tie_columns": []
   }
 ]

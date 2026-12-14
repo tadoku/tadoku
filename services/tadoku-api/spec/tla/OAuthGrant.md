@@ -17,8 +17,9 @@ The endpoint must keep to these for the invariants to hold:
 - A request looks its credential up by hash without a lock, then locks the
   grant row (`SELECT ... FOR UPDATE`), re-reads the credential and decides in
   that transaction. Revoking the grant takes the same lock. Deciding on the
-  unlocked lookup breaks single use and revocation, and the time a code's
-  expiry or a grace window is judged by is read after the lock is taken.
+  unlocked lookup breaks single use and revocation. To judge a code's expiry
+  or a grace window, use `clock_timestamp()` or `time.Now()` after the lock,
+  not `now()`, which is the time the transaction started.
 - A used code keeps its row until after it expires, so a replay is recognised.
   The endpoint checks for a replay before it checks expiry, and a replay
   revokes every token of the lineage the code started.
@@ -54,5 +55,5 @@ TLC must catch as a `OneLiveRefreshPerLineage` violation.
   end tokens.
 - More than one grant: consent after a revocation creates a new grant.
 - A code's binding to its app, redirect URI and PKCE challenge: a mismatched
-  request fails before it reads or uses the code, so it never reaches the
-  steps modelled here. The rule 3 negative E2E tests cover it.
+  request fails before it uses the code, so it never reaches the steps
+  modelled here. The rule 3 negative E2E tests cover it.

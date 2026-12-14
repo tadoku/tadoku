@@ -21,8 +21,7 @@
 \* A request first looks its credential up by hash without a lock, then locks
 \* the grant row (SELECT ... FOR UPDATE), re-reads the credential and commits
 \* its decision in that transaction. Every writer of the grant takes the same
-\* lock, so each commit and each revocation is one step. The lookup keeps what
-\* it saw only so a mutant can show what deciding on it would break.
+\* lock, so each commit and each revocation is one step.
 \*
 \* Lifetimes are deadlines that lapse through their own actions, so TLC tries
 \* every point: a code's 60 s (5 minutes on the code page) and a rotated
@@ -37,14 +36,14 @@ VARIABLES
     code,           \* each code: "none" before consent, "issued", or "used"
     expired,        \* each code's lifetime has lapsed
     tokens,         \* each token pair issued, in order: its lineage and state
-    req,            \* each request: what it presents and what its lookup saw
+    req,            \* each request: what it presents
     redeemed,       \* ghost: successful redemptions of each code
     lateRedeem,     \* ghost: a code was redeemed after it expired
     replayed,       \* ghost: each code was presented again after its use
     reuse           \* ghost: a revoked refresh token, or one past its window, was presented
 
 vars == <<revoked, code, expired, tokens, req, redeemed, lateRedeem, replayed, reuse>>
-Idle == [pc |-> "idle", target |-> 0, seen |-> FALSE]
+Idle == [pc |-> "idle", target |-> 0]
 TokenIds == 1..Len(tokens)
 
 \* The token endpoint accepts a refresh token that is not revoked, and was not
@@ -58,7 +57,7 @@ TypeOK ==
     /\ \A t \in TokenIds : tokens[t] \in
            [lineage : Codes, rotated : BOOLEAN, grace : BOOLEAN, revoked : BOOLEAN]
     /\ \A r \in Requests : req[r] \in [pc : {"idle", "code", "refresh"},
-                                       target : {0} \cup Codes \cup 1..MaxTokens, seen : BOOLEAN]
+                                       target : {0} \cup Codes \cup 1..MaxTokens]
     /\ redeemed \in [Codes -> Nat]
     /\ lateRedeem \in BOOLEAN
     /\ replayed \in [Codes -> BOOLEAN]
@@ -109,8 +108,7 @@ GraceEnds(t) ==
 LookupCode(r, c) ==
     /\ req[r].pc = "idle"
     /\ code[c] # "none"
-    /\ req' = [req EXCEPT ![r] = [pc |-> "code", target |-> c,
-                                  seen |-> code[c] = "issued" /\ ~expired[c] /\ ~revoked]]
+    /\ req' = [req EXCEPT ![r] = [pc |-> "code", target |-> c]]
     /\ UNCHANGED <<revoked, code, expired, tokens, redeemed, lateRedeem, replayed, reuse>>
 
 \* Under the grant lock: a used code is a replay and revokes every token of its
@@ -137,7 +135,7 @@ RedeemCode(r) ==
 
 LookupRefreshToken(r, t) ==
     /\ req[r].pc = "idle"
-    /\ req' = [req EXCEPT ![r] = [pc |-> "refresh", target |-> t, seen |-> Accepts(t)]]
+    /\ req' = [req EXCEPT ![r] = [pc |-> "refresh", target |-> t]]
     /\ UNCHANGED <<revoked, code, expired, tokens, redeemed, lateRedeem, replayed, reuse>>
 
 \* Under the grant lock: a token the endpoint does not accept is a reuse and

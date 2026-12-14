@@ -18,7 +18,7 @@ const filterMenu = tv({
       motion({ enter: "pop" }),
     ],
     section: "paper-filter-menu__section border-b border-rule-subtle py-1.5",
-    header: "paper-filter-menu__header flex items-baseline justify-between gap-inline px-field-x pb-1 pt-1.5",
+    header: "paper-filter-menu__header flex items-center justify-between gap-inline px-field-x pb-1 pt-1.5",
     label: "paper-filter-menu__label m-0 text-xs font-bold uppercase tracking-label text-muted",
     clear: [
       "paper-filter-menu__clear cursor-pointer border-0 bg-transparent p-0 text-fine font-semibold text-link",
@@ -331,7 +331,7 @@ function PhoneSheet({
         const labelId = `${id}-${section.id}`;
         return (
           <div key={section.id} role="group" aria-labelledby={labelId} className={slots.sheetSection()}>
-            <div className={slots.header({ className: "px-0" })}>
+            <div className={slots.header({ className: "box-content min-h-target px-0" })}>
               <p id={labelId} className={slots.label()}>{section.label}</p>
               {section.selected.length ? (
                 <button

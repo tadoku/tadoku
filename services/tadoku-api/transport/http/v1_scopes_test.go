@@ -26,9 +26,16 @@ func TestV1ScopesMatchTheContract(t *testing.T) {
 	documented := map[string][]string{}
 	for path, item := range contract.Paths.Map() {
 		for method, operation := range item.Operations() {
+			if operation.Security == nil {
+				t.Errorf("%s names no security requirement of its own", operation.OperationID)
+				continue
+			}
 			anyOf := []string{}
 			for _, requirement := range *operation.Security {
-				scopes := requirement["tadokuOAuth"]
+				scopes, ok := requirement["tadokuOAuth"]
+				if !ok || len(requirement) != 1 {
+					t.Errorf("%s: requirement %v must name only tadokuOAuth", operation.OperationID, requirement)
+				}
 				if len(scopes) > 1 {
 					t.Errorf("%s needs %v together; v1Scopes admits a token with any one listed scope",
 						operation.OperationID, scopes)

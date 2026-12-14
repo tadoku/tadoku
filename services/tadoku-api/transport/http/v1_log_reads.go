@@ -22,7 +22,7 @@ func (s v1Server) LogList(ctx context.Context, request v1.LogListRequestObject) 
 	var number *int
 	if token := request.Params.PageToken; token != nil && *token != "" {
 		parsed, err := strconv.Atoi(*token)
-		if err != nil || parsed < 0 {
+		if err != nil || parsed < 0 || len(*token) > 64 {
 			return nil, errx.NewInvalidInputError("page_token must be a next_page_token")
 		}
 		number = &parsed

@@ -78,12 +78,17 @@ func tightenings(base, head *openapi3.T) []string {
 	return messages
 }
 
-// security returns the operation's effective security alternatives.
+// security returns the operation's effective security alternatives. No alternative at all means the operation needs no
+// credential, which is the one alternative that needs nothing.
 func security(document *openapi3.T, operation *openapi3.Operation) openapi3.SecurityRequirements {
+	requirements := document.Security
 	if operation.Security != nil {
-		return *operation.Security
+		requirements = *operation.Security
 	}
-	return document.Security
+	if len(requirements) == 0 {
+		return openapi3.SecurityRequirements{{}}
+	}
+	return requirements
 }
 
 // satisfies reports whether a token meeting have also meets want: want names no scheme or scope that have lacks.

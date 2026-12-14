@@ -8,9 +8,9 @@ v1=services/tadoku-api/spec/v1/openapi.yaml
 failures=0
 unset API_BREAKING API_V1_BREAKING
 
-# expect <pass|fail> <name> <env|-> <spec> <response properties of the head revision> [<security of the head revision>]
+# expect <pass|fail> <name> <env|-> <spec> <response properties of the head revision> [<head security> [<base security>]]
 expect() {
-  local want=$1 name=$2 env=$3 spec=$4 properties=$5 security=${6:-$read_or_write} dir got=pass
+  local want=$1 name=$2 env=$3 spec=$4 properties=$5 security=${6:-$read_or_write} base=${7:-$read_or_write} dir got=pass
   dir=$(mktemp -d)
   (
     cd "$dir"
@@ -20,7 +20,7 @@ expect() {
       printf 'openapi: 3.0.3\ninfo: {title: t, version: "1"}\npaths:\n  /emails:\n    get:\n      security: %s\n      responses:\n        "200":\n          description: ok\n          content:\n            application/json:\n              schema:\n                type: object\n                required: [subject]\n                properties:\n%s' "$2" "$1" >"$spec"
       printf 'components:\n  securitySchemes:\n    tadokuOAuth:\n      type: oauth2\n      flows:\n        authorizationCode:\n          authorizationUrl: https://t.test/a\n          tokenUrl: https://t.test/t\n          scopes: {logs:read: r, logs:write: w, profile:read: p}\n' >>"$spec"
     }
-    document $'                  subject: {type: string}\n' "$read_or_write"
+    document $'                  subject: {type: string}\n' "$base"
     git add -A && git commit -qm base
     document "$properties" "$security"
     if [[ $env == - ]]; then "$script" HEAD; else env "$env" "$script" HEAD; fi
@@ -51,6 +51,9 @@ expect pass "v1: any token admits the operation" - "$v1" "$kept" '[{tadokuOAuth:
 expect fail "v1: a scope no longer admits the operation" - "$v1" "$kept" '[{tadokuOAuth: [logs:write]}]'
 expect fail "v1: an alternative needs another scope" - "$v1" "$kept" \
   '[{tadokuOAuth: [logs:read, profile:read]}, {tadokuOAuth: [logs:write]}]'
+expect fail "v1: an open operation now needs a token" - "$v1" "$kept" '[{tadokuOAuth: [logs:read]}]' '[]'
+expect pass "v1: an operation no longer needs a token" - "$v1" "$kept" '[]'
+expect pass "v1: an open operation stays open" - "$v1" "$kept" '[{}]' '[]'
 expect pass "v1: a scope no longer admits the operation under the api-v1-breaking label" API_V1_BREAKING=true "$v1" \
   "$kept" '[{tadokuOAuth: [logs:write]}]'
 expect pass "internal: a scope no longer admits the operation" - "$internal" "$kept" '[{tadokuOAuth: [logs:write]}]'

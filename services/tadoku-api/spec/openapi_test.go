@@ -137,7 +137,7 @@ func TestV1SharedOperationsExist(t *testing.T) {
 			if !ok {
 				continue
 			}
-			if name, _ := shared.(string); !canonical[name] {
+			if name, ok := shared.(string); !ok || name == "" || !canonical[name] {
 				t.Errorf("%s %s (%s) shares %v, which the canonical contract does not define", method, route,
 					operation.OperationID, shared)
 			}

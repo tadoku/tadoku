@@ -11,9 +11,9 @@ import (
 type Scope string
 
 const (
-	ProfileRead Scope = "profile:read"
-	LogsRead    Scope = "logs:read"
-	LogsWrite   Scope = "logs:write"
+	profileRead Scope = "profile:read"
+	logsRead    Scope = "logs:read"
+	logsWrite   Scope = "logs:write"
 )
 
 const accessTokenLifetime = time.Hour
@@ -27,7 +27,7 @@ func parseScopes(raw []string) ([]Scope, error) {
 	scopes := make([]Scope, 0, len(raw))
 	for _, value := range raw {
 		scope := Scope(value)
-		if scope != ProfileRead && scope != LogsRead && scope != LogsWrite {
+		if scope != profileRead && scope != logsRead && scope != logsWrite {
 			return nil, errx.NewInvalidInputError("scope must be profile:read, logs:read or logs:write")
 		}
 		if slices.Contains(scopes, scope) {

@@ -36,6 +36,7 @@ func (s *Service) IssueDevelopmentToken(
 	}
 	issued := IssuedToken{Scopes: scopes, ExpiresAt: at.Add(accessTokenLifetime)}
 
+	allowed := scopes
 	if request.App == nil {
 		issued.AppID = uuidx.New(ctx)
 		clientID := "tdk_app_dev_" + randomText(16)
@@ -45,9 +46,10 @@ func (s *Service) IssueDevelopmentToken(
 		}
 	} else {
 		issued.AppID = *request.App
-		allowed, found, findErr := s.repository.findLiveAppScopes(ctx, issued.AppID)
-		if findErr != nil {
-			return IssuedToken{}, findErr
+		var found bool
+		allowed, found, err = s.repository.findLiveAppScopes(ctx, issued.AppID)
+		if err != nil {
+			return IssuedToken{}, err
 		}
 		if !found {
 			return IssuedToken{}, errx.NewNotFoundError("app not found, suspended or rejected")
@@ -59,7 +61,7 @@ func (s *Service) IssueDevelopmentToken(
 		}
 	}
 
-	grantID, err := s.grant(ctx, request.UserID, issued.AppID, scopes, at)
+	grantID, err := s.grant(ctx, request.UserID, issued.AppID, scopes, allowed, at)
 	if err != nil {
 		return IssuedToken{}, err
 	}
@@ -98,12 +100,13 @@ func (s *Service) RevokeDevelopmentToken(
 	return grant, nil
 }
 
-// grant returns the user's active grant for the app, widened to the request's scopes. A revoked grant is replaced
-// with a new one, so tokens issued before the revocation never belong to a live grant.
+// grant returns the user's active grant for the app, widened to the request's scopes and narrowed to the ones the app
+// still allows. A revoked grant is replaced with a new one, so tokens issued before the revocation never belong to a
+// live grant.
 func (s *Service) grant(
 	ctx postgres.TxContext,
 	userID, appID uuid.UUID,
-	requested []Scope,
+	requested, allowed []Scope,
 	at time.Time,
 ) (uuid.UUID, error) {
 	existing, found, err := s.repository.lockGrant(ctx, userID, appID)
@@ -112,7 +115,7 @@ func (s *Service) grant(
 	}
 
 	if found && existing.active {
-		scopes := existing.scopes
+		scopes := slices.DeleteFunc(existing.scopes, func(scope Scope) bool { return !slices.Contains(allowed, scope) })
 		for _, scope := range requested {
 			if !slices.Contains(scopes, scope) {
 				scopes = append(scopes, scope)

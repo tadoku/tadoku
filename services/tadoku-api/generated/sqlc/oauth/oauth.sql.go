@@ -28,6 +28,7 @@ from oauth_apps
 where tenant = current_setting('tadoku.tenant')
   and id = $1
   and status in ('needs_review', 'approved')
+for share
 `
 
 func (q *Queries) FindLiveAppScopes(ctx context.Context, id pgtype.UUID) ([]string, error) {

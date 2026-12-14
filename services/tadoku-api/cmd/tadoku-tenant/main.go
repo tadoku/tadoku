@@ -72,8 +72,9 @@ Settings:
   TENANT_FLIPT_MANAGEMENT_URL: provision and teardown; the direct, provisioning-authorized Flipt endpoint. The
       API's service-token route (an oathkeeper-proxy host, or a /flipt or /token-exchange path) is refused.
   TENANT_FLIPT_ENVIRONMENT: Flipt environment of tenant namespaces (default test).
-  TENANT_PRODUCTION: default true, which refuses the development account commands.
-  TENANT_POSTGRES_HOST must be tadoku-dev-db.tdk-dev-data or loopback for the development account commands.
+  TENANT_PRODUCTION: default true, which refuses the development account and oauth-token commands.
+  TENANT_POSTGRES_HOST must be tadoku-dev-db.tdk-dev-data or loopback for the development account and oauth-token
+      commands.
   TADOKU_DEV_ADMIN_EMAIL, TADOKU_DEV_ADMIN_PASSWORD, TADOKU_DEV_READER_EMAIL, TADOKU_DEV_READER_PASSWORD:
       development fixture credentials (default dev@tadoku.app and reader@tadoku.app, password tadoku).
 `

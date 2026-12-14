@@ -7,7 +7,8 @@ select scopes
 from oauth_apps
 where tenant = current_setting('tadoku.tenant')
   and id = @id
-  and status in ('needs_review', 'approved');
+  and status in ('needs_review', 'approved')
+for share;
 
 -- name: LockGrant :one
 select id, state, scopes

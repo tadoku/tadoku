@@ -224,6 +224,35 @@ func TestOAuthTokenIssueAndRevoke(t *testing.T) {
 		t.Errorf("issue after revoke used app %s, want %s", again.AppID, first.AppID)
 	}
 
+	grantScopes = nil
+	issueOAuthToken(t, "--user", userID.String(), "--app", first.AppID.String(), "--scope", "logs:read")
+	err = db.Pool.QueryRow(t.Context(), "select scopes from oauth_grants").Scan(&grantScopes)
+	if err != nil || strings.Join(grantScopes, " ") != "logs:read profile:read" {
+		t.Errorf("issue of another scope left grant scopes %v (error %v), want them widened", grantScopes, err)
+	}
+
+	_, err = db.Pool.Exec(t.Context(), "update oauth_apps set scopes = '{logs:read}'")
+	if err != nil {
+		t.Fatal(err)
+	}
+	issueOAuthToken(t, "--user", userID.String(), "--app", first.AppID.String(), "--scope", "logs:read")
+	err = db.Pool.QueryRow(t.Context(), "select scopes from oauth_grants").Scan(&grantScopes)
+	if err != nil || strings.Join(grantScopes, " ") != "logs:read" {
+		t.Errorf("issue after the app dropped a scope left grant scopes %v (error %v), want only logs:read",
+			grantScopes, err)
+	}
+
+	_, err = db.Pool.Exec(t.Context(), `update oauth_apps
+		set status = 'suspended', status_reason = 'spam', status_changed_at = now()`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := oauthTokenCommand(t, "issue", "--tenant", "e2e/tokens-0123abcd", "--user", userID.String(),
+		"--app", first.AppID.String(), "--scope", "logs:read")
+	if err == nil {
+		t.Errorf("issue for a suspended app printed %q, want a refusal", out)
+	}
+
 	rows, err := db.Pool.Query(t.Context(), `select user_id, target_user_id, action, metadata->>'token_id'
 		from moderation_audit_log
 		where tenant = 'e2e/tokens-0123abcd'
@@ -249,7 +278,8 @@ func TestOAuthTokenIssueAndRevoke(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	want = "issue_oauth_token issue_oauth_token revoke_oauth_grant issue_oauth_token"
+	want = "issue_oauth_token issue_oauth_token revoke_oauth_grant issue_oauth_token issue_oauth_token " +
+		"issue_oauth_token"
 	if strings.Join(actions, " ") != want {
 		t.Errorf("audit actions %v, want %s", actions, want)
 	}

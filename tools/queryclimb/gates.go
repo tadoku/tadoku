@@ -119,7 +119,7 @@ func gate(args []string) error {
 					return fmt.Errorf("latency has no baseline: %s", key)
 				}
 				if len(sample.Baseline) < minBatches || len(sample.Candidate) < minBatches {
-					return errors.New("fewer than 15 batches")
+					return fmt.Errorf("fewer than %d batches", minBatches)
 				}
 				noise, err := measuredNoise(sample)
 				if err != nil {
@@ -197,7 +197,10 @@ func metricFiles(paths string) (map[string]metrics, error) {
 }
 
 func measuredNoise(sample latency) (float64, error) {
-	if len(sample.Probe[0]) < minNoisePairs || len(sample.Probe[0]) != len(sample.Probe[1]) ||
+	if len(sample.Probe[0]) < minNoisePairs {
+		return 0, fmt.Errorf("probe needs at least %d pairs for a 95%% interval; recollect it", minNoisePairs)
+	}
+	if len(sample.Probe[0]) != len(sample.Probe[1]) ||
 		len(sample.Baseline) < minNoisePairs || len(sample.Baseline) != len(sample.Candidate) {
 		return 0, errors.New("missing raw noise samples")
 	}
@@ -245,7 +248,7 @@ func aaCalibration(paths, target string, baseline map[string]metrics) (map[strin
 				return nil, fmt.Errorf("A/A calibration does not match a target baseline case: %s", key)
 			}
 			if len(sample.Baseline) < minBatches || len(sample.Candidate) < minBatches {
-				return nil, fmt.Errorf("A/A calibration has fewer than 15 batches per side: %s", key)
+				return nil, fmt.Errorf("A/A calibration has fewer than %d batches per side: %s", minBatches, key)
 			}
 			value, err := measuredNoise(sample)
 			if err != nil {

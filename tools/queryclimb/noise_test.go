@@ -155,6 +155,7 @@ func TestChooseIterationsIsSmoothAndTargetsBatchDuration(t *testing.T) {
 		{name: "per-execution floor", elapsed: 0.01, batchMS: 50, want: 1667},
 		{name: "missing plan time uses floor", elapsed: 0, batchMS: 50, want: 1667},
 		{name: "iteration cap", elapsed: 0.1, batchMS: 1000, want: maxAutoIterations},
+		{name: "huge finite batch-ms stays capped", elapsed: 0.5, batchMS: 1e300, want: maxAutoIterations},
 		{name: "slow 10x query", elapsed: 250, batchMS: 150, want: 1},
 	}
 
@@ -225,9 +226,8 @@ func TestMeasuredNoiseRefusesProbesTooShortForA95PercentInterval(t *testing.T) {
 		}
 	}
 
-	if _, err := measuredNoise(sample(5)); err == nil {
-		t.Fatal("5-pair probe accepted; its widest sign-test interval covers the median only 93.75% of the time")
-	}
+	_, err := measuredNoise(sample(5))
+	refused(t, err, "probe needs at least 6 pairs")
 	if _, err := measuredNoise(sample(6)); err != nil {
 		t.Fatalf("6-pair probe refused: %v", err)
 	}

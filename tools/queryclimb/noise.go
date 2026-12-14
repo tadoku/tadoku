@@ -1,7 +1,7 @@
 package main
 
 import (
-	"errors"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -22,7 +22,10 @@ const (
 
 func validateTiming(batches, iterations int, batchMS float64) error {
 	if batches < minBatches || iterations < 0 || !(batchMS > 0) || math.IsInf(batchMS, 1) {
-		return errors.New("need at least 15 batches; iterations must be nonnegative and batch-ms positive and finite")
+		return fmt.Errorf(
+			"need at least %d batches; iterations must be nonnegative and batch-ms positive and finite",
+			minBatches,
+		)
 	}
 
 	return nil
@@ -33,7 +36,7 @@ func chooseIterations(elapsedMS, targetBatchMS float64, override int) int {
 		return override
 	}
 	perExec := math.Max(0.03, elapsedMS)
-	return max(1, min(maxAutoIterations, int(math.Ceil(targetBatchMS/perExec))))
+	return max(1, int(math.Min(maxAutoIterations, math.Ceil(targetBatchMS/perExec))))
 }
 
 func pairedLogRatios(a, b []float64) []float64 {

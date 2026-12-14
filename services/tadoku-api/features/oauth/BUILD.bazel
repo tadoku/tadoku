@@ -4,6 +4,8 @@ go_library(
     name = "oauth",
     srcs = [
         "domain.go",
+        "oauth_apps_repository.go",
+        "oauth_apps_service.go",
         "oauth_repository.go",
         "oauth_service.go",
         "oauth_throttle_store.go",

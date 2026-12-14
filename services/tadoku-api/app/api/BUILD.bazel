@@ -26,6 +26,7 @@ go_library(
         "log_statistics.go",
         "logs.go",
         "oauth.go",
+        "oauth_apps.go",
         "pages.go",
         "posts.go",
         "profile.go",

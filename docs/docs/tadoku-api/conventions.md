@@ -153,6 +153,9 @@ The following rules decide where each check belongs.
   transport-neutral `Kind`, a message and an optional cause.
 - `errx.KindOf` reads the outermost typed error with `errors.As`. The HTTP
   boundary maps its kind to a status; unknown or unclassified errors return 500.
+- When a client must place a refusal on a field or a list entry, attach a code
+  with `WithCode` instead of declaring an error type; the HTTP boundary reads it
+  with `errx.Code` and writes the code the operation's contract lists.
 
 ## Validation
 

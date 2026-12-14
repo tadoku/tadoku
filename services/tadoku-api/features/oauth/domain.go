@@ -1,8 +1,12 @@
 package oauth
 
 import (
+	"net/url"
 	"slices"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -72,4 +76,140 @@ type AccessToken struct {
 	UserID uuid.UUID
 	AppID  uuid.UUID
 	Scopes []Scope
+}
+
+var (
+	errAppLimitReached = errx.NewConflictError("an account can own at most 5 apps").WithCode("app_limit_reached", 0)
+	errAppNotActive    = errx.NewConflictError("the app is suspended or rejected, or has no client secret").
+				WithCode("app_not_active", 0)
+	errAppNotFound = errx.NewNotFoundError("app not found")
+
+	ErrBannedDeveloper = errx.NewForbiddenError("a banned account cannot create or change apps").
+				WithCode("banned_account", 0)
+)
+
+// AppStatus is AppNeedsReview, AppApproved, AppSuspended or AppRejected.
+type AppStatus interface{ appStatus() }
+
+type AppNeedsReview struct{}
+
+type AppApproved struct{}
+
+// AppSuspended keeps the app's connections but refuses its requests. Reason is shown to the owner, never to users.
+type AppSuspended struct {
+	At     time.Time
+	Reason string
+}
+
+// AppRejected has ended every connection for good; the owner can only delete the app.
+type AppRejected struct {
+	At     time.Time
+	Reason string
+}
+
+func (AppNeedsReview) appStatus() {}
+func (AppApproved) appStatus()    {}
+func (AppSuspended) appStatus()   {}
+func (AppRejected) appStatus()    {}
+
+// App is an app as its owner sees it. ConnectedUsers counts its active grants.
+type App struct {
+	ID             uuid.UUID
+	Name           string
+	ClientID       string
+	HasSecret      bool
+	Scopes         []Scope
+	RedirectURIs   []string
+	Status         AppStatus
+	ConnectedUsers int
+	CreatedAt      time.Time
+}
+
+// NewApp is a developer's form for a new app. A Server app gets a client secret, which it must send for tokens.
+type NewApp struct {
+	Name         string
+	Scopes       []string
+	Server       bool
+	RedirectURIs []string
+}
+
+// AppChange replaces an app's scopes and redirect URLs.
+type AppChange struct {
+	Scopes       []string
+	RedirectURIs []string
+}
+
+// CreatedApp carries the only copy of a server app's client secret; Secret is empty for an app without one.
+type CreatedApp struct {
+	App    App
+	Secret string
+}
+
+// Connection is an active grant as its user sees it. Status is never AppRejected, and Scopes are those the app may
+// still use.
+type Connection struct {
+	AppID       uuid.UUID
+	AppName     string
+	OwnerID     uuid.UUID
+	Status      AppStatus
+	Scopes      []Scope
+	ConnectedAt time.Time
+	LastUsedAt  *time.Time
+}
+
+func parseAppName(raw string) (string, error) {
+	name := strings.TrimSpace(raw)
+	if name == "" {
+		return "", errx.NewInvalidInputError("app name is required").WithCode("app_name_required", 0)
+	}
+	if strings.ContainsFunc(name, unicode.IsControl) {
+		return "", errx.NewInvalidInputError("app name must not contain control characters").
+			WithCode("app_name_format", 0)
+	}
+	if length := utf8.RuneCountInString(name); length < 3 || length > 40 {
+		return "", errx.NewInvalidInputError("app name must be 3 to 40 characters").WithCode("invalid_app_name", 0)
+	}
+	return name, nil
+}
+
+func parseAppScopes(raw []string) ([]Scope, error) {
+	if len(raw) == 0 {
+		return nil, errx.NewInvalidInputError("at least one scope is required").WithCode("scopes_required", 0)
+	}
+	return parseScopes(raw)
+}
+
+// parseRedirectURIs accepts absolute URLs without a fragment, user name or wildcard: https, http on a loopback IP,
+// or a private-use scheme with a dot in it (RFC 8252). Authorize compares them byte for byte, so they are kept as
+// written.
+func parseRedirectURIs(raw []string) ([]string, error) {
+	for i, value := range raw {
+		if strings.Contains(value, "*") {
+			return nil, errx.NewInvalidInputError("redirect URLs cannot contain wildcards").
+				WithCode("wildcard_redirect_uri", i+1)
+		}
+		if !validRedirectURI(value) {
+			return nil, errx.NewInvalidInputError("redirect URL is not valid").WithCode("invalid_redirect_uri", i+1)
+		}
+	}
+	return slices.Clone(raw), nil
+}
+
+func validRedirectURI(value string) bool {
+	if len(value) > 2048 || strings.ContainsFunc(value, unicode.IsSpace) || strings.Contains(value, "#") {
+		return false
+	}
+	parsed, err := url.Parse(value)
+	if err != nil || parsed.User != nil {
+		return false
+	}
+
+	switch parsed.Scheme {
+	case "https":
+		return parsed.Opaque == "" && parsed.Hostname() != ""
+	case "http":
+		return parsed.Opaque == "" && (parsed.Hostname() == "127.0.0.1" || parsed.Hostname() == "::1")
+	default:
+		return strings.Contains(parsed.Scheme, ".")
+	}
 }

@@ -24,6 +24,8 @@ type Error struct {
 	message    string
 	cause      error
 	retryAfter time.Duration
+	code       string
+	item       int
 }
 
 func NewInternalError(message string) *Error {
@@ -78,6 +80,23 @@ func (e *Error) Unwrap() error {
 		return nil
 	}
 	return e.cause
+}
+
+// WithCode returns a copy of the error that names, for a client to show, the rule the input broke and the list entry,
+// counted from 1, that broke it, or 0 when no entry did. The receiver is unchanged, so a sentinel may call it.
+func (e *Error) WithCode(code string, item int) *Error {
+	coded := *e
+	coded.code, coded.item = code, item
+	return &coded
+}
+
+// Code returns the code and item WithCode set on the outermost application error.
+func Code(err error) (string, int, bool) {
+	var applicationError *Error
+	if errors.As(err, &applicationError) && applicationError != nil && applicationError.code != "" {
+		return applicationError.code, applicationError.item, true
+	}
+	return "", 0, false
 }
 
 // RetryAfter returns how long a throttled caller waits, when the error says.

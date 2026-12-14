@@ -892,6 +892,115 @@ export type IdentityAccountDeletion = {
     email: string;
 };
 
+export type IdentityOAuthErrorResponse = {
+    /**
+     * app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps.
+     */
+    code?: 'app_name_required' | 'invalid_app_name' | 'app_name_format' | 'scopes_required' | 'invalid_redirect_uri' | 'wildcard_redirect_uri' | 'app_limit_reached' | 'app_not_active' | 'banned_account';
+    line?: number;
+    message: string;
+};
+
+export type IdentityOAuthScope = 'profile:read' | 'logs:read' | 'logs:write';
+
+/**
+ * Absolute URLs compared byte for byte at sign-in: https, http on 127.0.0.1 or [::1], or an app's private scheme with a dot in it, such as com.example.app:/callback. No fragment, user name or wildcard. Apps without a client secret can always use loopback and the Tadoku code page without listing them.
+ */
+export type IdentityOAuthRedirectUris = Array<string>;
+
+export type IdentityOAuthAppCreate = {
+    name: string;
+    /**
+     * The most the app may request; at least one.
+     */
+    scopes: Array<IdentityOAuthScope>;
+    /**
+     * The app keeps a client secret and must send it to get tokens.
+     */
+    server: boolean;
+    redirect_uris: IdentityOAuthRedirectUris;
+};
+
+export type IdentityOAuthAppUpdate = {
+    /**
+     * Adding a scope asks each user for consent the next time the app requests it; removing one ends it for every connection on its next request.
+     */
+    scopes: Array<IdentityOAuthScope>;
+    redirect_uris: IdentityOAuthRedirectUris;
+};
+
+/**
+ * When and why Tadoku suspended or rejected the app.
+ */
+export type IdentityOAuthModeration = {
+    at: string;
+    reason: string;
+};
+
+export type IdentityOAuthApp = {
+    id: string;
+    name: string;
+    client_id: string;
+    has_secret: boolean;
+    scopes: Array<IdentityOAuthScope>;
+    redirect_uris: Array<string>;
+    /**
+     * needs_review apps accept at most 25 connected users and show "Not reviewed by Tadoku" at consent.
+     */
+    status: 'needs_review' | 'approved' | 'suspended' | 'rejected';
+    moderation?: IdentityOAuthModeration;
+    connected_users: number;
+    created_at: string;
+};
+
+export type IdentityOAuthAppList = {
+    /**
+     * Newest first.
+     */
+    apps: Array<IdentityOAuthApp>;
+};
+
+export type IdentityOAuthAppSecret = {
+    /**
+     * Shown once; Tadoku stores only its hash.
+     */
+    client_secret: string;
+};
+
+export type IdentityOAuthAppCreated = {
+    app: IdentityOAuthApp;
+    /**
+     * Present only for a server app. Shown once; Tadoku stores only its hash.
+     */
+    client_secret?: string;
+};
+
+export type IdentityOAuthConnection = {
+    app_id: string;
+    app_name: string;
+    owner_display_name: string;
+    /**
+     * A suspended app keeps its connections but cannot use them.
+     */
+    status: 'needs_review' | 'approved' | 'suspended';
+    /**
+     * The permissions the user allowed that the app may still use.
+     */
+    scopes: Array<IdentityOAuthScope>;
+    connected_at: string;
+    /**
+     * Absent until the app first uses the connection.
+     */
+    last_used_at?: string;
+};
+
+export type IdentityOAuthConnectionList = {
+    /**
+     * Most recently connected first.
+     */
+    connections: Array<IdentityOAuthConnection>;
+};
+
 export type EmailErrorResponse = {
     message: string;
 };
@@ -4128,6 +4237,312 @@ export type IdentityAccountDeleteResponses = {
      */
     202: unknown;
 };
+
+export type IdentityOAuthAppListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/identity/oauth/apps';
+};
+
+export type IdentityOAuthAppListErrors = {
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthAppListError = IdentityOAuthAppListErrors[keyof IdentityOAuthAppListErrors];
+
+export type IdentityOAuthAppListResponses = {
+    /**
+     * Success
+     */
+    200: IdentityOAuthAppList;
+};
+
+export type IdentityOAuthAppListResponse = IdentityOAuthAppListResponses[keyof IdentityOAuthAppListResponses];
+
+export type IdentityOAuthAppCreateData = {
+    body: IdentityOAuthAppCreate;
+    path?: never;
+    query?: never;
+    url: '/identity/oauth/apps';
+};
+
+export type IdentityOAuthAppCreateErrors = {
+    /**
+     * Request rejected
+     */
+    400: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    403: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    409: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthAppCreateError = IdentityOAuthAppCreateErrors[keyof IdentityOAuthAppCreateErrors];
+
+export type IdentityOAuthAppCreateResponses = {
+    /**
+     * Success
+     */
+    201: IdentityOAuthAppCreated;
+};
+
+export type IdentityOAuthAppCreateResponse = IdentityOAuthAppCreateResponses[keyof IdentityOAuthAppCreateResponses];
+
+export type IdentityOAuthAppDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/identity/oauth/apps/{id}';
+};
+
+export type IdentityOAuthAppDeleteErrors = {
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthAppDeleteError = IdentityOAuthAppDeleteErrors[keyof IdentityOAuthAppDeleteErrors];
+
+export type IdentityOAuthAppDeleteResponses = {
+    /**
+     * Success
+     */
+    204: void;
+};
+
+export type IdentityOAuthAppDeleteResponse = IdentityOAuthAppDeleteResponses[keyof IdentityOAuthAppDeleteResponses];
+
+export type IdentityOAuthAppFindData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/identity/oauth/apps/{id}';
+};
+
+export type IdentityOAuthAppFindErrors = {
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthAppFindError = IdentityOAuthAppFindErrors[keyof IdentityOAuthAppFindErrors];
+
+export type IdentityOAuthAppFindResponses = {
+    /**
+     * Success
+     */
+    200: IdentityOAuthApp;
+};
+
+export type IdentityOAuthAppFindResponse = IdentityOAuthAppFindResponses[keyof IdentityOAuthAppFindResponses];
+
+export type IdentityOAuthAppUpdateData = {
+    body: IdentityOAuthAppUpdate;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/identity/oauth/apps/{id}';
+};
+
+export type IdentityOAuthAppUpdateErrors = {
+    /**
+     * Request rejected
+     */
+    400: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    403: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    409: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthAppUpdateError = IdentityOAuthAppUpdateErrors[keyof IdentityOAuthAppUpdateErrors];
+
+export type IdentityOAuthAppUpdateResponses = {
+    /**
+     * Success
+     */
+    200: IdentityOAuthApp;
+};
+
+export type IdentityOAuthAppUpdateResponse = IdentityOAuthAppUpdateResponses[keyof IdentityOAuthAppUpdateResponses];
+
+export type IdentityOAuthAppSecretRegenerateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/identity/oauth/apps/{id}/secret';
+};
+
+export type IdentityOAuthAppSecretRegenerateErrors = {
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    403: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    409: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthAppSecretRegenerateError = IdentityOAuthAppSecretRegenerateErrors[keyof IdentityOAuthAppSecretRegenerateErrors];
+
+export type IdentityOAuthAppSecretRegenerateResponses = {
+    /**
+     * Success
+     */
+    200: IdentityOAuthAppSecret;
+};
+
+export type IdentityOAuthAppSecretRegenerateResponse = IdentityOAuthAppSecretRegenerateResponses[keyof IdentityOAuthAppSecretRegenerateResponses];
+
+export type IdentityOAuthConnectionListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/identity/oauth/connections';
+};
+
+export type IdentityOAuthConnectionListErrors = {
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthConnectionListError = IdentityOAuthConnectionListErrors[keyof IdentityOAuthConnectionListErrors];
+
+export type IdentityOAuthConnectionListResponses = {
+    /**
+     * Success
+     */
+    200: IdentityOAuthConnectionList;
+};
+
+export type IdentityOAuthConnectionListResponse = IdentityOAuthConnectionListResponses[keyof IdentityOAuthConnectionListResponses];
+
+export type IdentityOAuthConnectionDeleteData = {
+    body?: never;
+    path: {
+        app_id: string;
+    };
+    query?: never;
+    url: '/identity/oauth/connections/{app_id}';
+};
+
+export type IdentityOAuthConnectionDeleteErrors = {
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthConnectionDeleteError = IdentityOAuthConnectionDeleteErrors[keyof IdentityOAuthConnectionDeleteErrors];
+
+export type IdentityOAuthConnectionDeleteResponses = {
+    /**
+     * Success
+     */
+    204: void;
+};
+
+export type IdentityOAuthConnectionDeleteResponse = IdentityOAuthConnectionDeleteResponses[keyof IdentityOAuthConnectionDeleteResponses];
 
 export type EmailListData = {
     body?: never;

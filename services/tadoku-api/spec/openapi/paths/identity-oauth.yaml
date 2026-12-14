@@ -1,0 +1,282 @@
+paths:
+  /identity/oauth/apps:
+    get:
+      operationId: IdentityOAuthAppList
+      summary: List the apps the signed-in account owns
+      description: >-
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/apps
+      x-legacy-operation-id: IdentityOAuthAppList
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthAppList'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+    post:
+      operationId: IdentityOAuthAppCreate
+      summary: Create an app; a server app's client secret is returned only here
+      description: >-
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/apps
+      x-legacy-operation-id: IdentityOAuthAppCreate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityOAuthAppCreate'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthAppCreated'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '409':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+  /identity/oauth/apps/{id}:
+    get:
+      operationId: IdentityOAuthAppFind
+      summary: Find an app the signed-in account owns
+      description: >-
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/apps/{id}
+      x-legacy-operation-id: IdentityOAuthAppFind
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          maxLength: 36
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthApp'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+    put:
+      operationId: IdentityOAuthAppUpdate
+      summary: Replace an active app's permissions and redirect URLs
+      description: >-
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/apps/{id}
+      x-legacy-operation-id: IdentityOAuthAppUpdate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityOAuthAppUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthApp'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '409':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+    delete:
+      operationId: IdentityOAuthAppDelete
+      summary: Delete an app in any state, with its connections; logs it added are kept
+      description: >-
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/apps/{id}
+      x-legacy-operation-id: IdentityOAuthAppDelete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          maxLength: 36
+      responses:
+        '204':
+          description: Success
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+  /identity/oauth/apps/{id}/secret:
+    post:
+      operationId: IdentityOAuthAppSecretRegenerate
+      summary: Replace an active server app's client secret; connections are kept
+      description: >-
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/apps/{id}/secret
+      x-legacy-operation-id: IdentityOAuthAppSecretRegenerate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          maxLength: 36
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthAppSecret'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '409':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+  /identity/oauth/connections:
+    get:
+      operationId: IdentityOAuthConnectionList
+      summary: List the apps connected to the signed-in account, suspended ones included
+      description: >-
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/connections
+      x-legacy-operation-id: IdentityOAuthConnectionList
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthConnectionList'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+  /identity/oauth/connections/{app_id}:
+    delete:
+      operationId: IdentityOAuthConnectionDelete
+      summary: Remove an app's access to the signed-in account, ending all its tokens
+      description: >-
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/connections/{app_id}
+      x-legacy-operation-id: IdentityOAuthConnectionDelete
+      parameters:
+      - name: app_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          maxLength: 36
+      responses:
+        '204':
+          description: Success
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'

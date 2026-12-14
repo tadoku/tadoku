@@ -4,6 +4,7 @@ sql:
     schema: ../../migrations
     queries:
       - oauth.sql
+      - apps.sql
     gen:
       go:
         package: oauth

@@ -180,7 +180,7 @@ func (r *Repository) revokeGrant(ctx postgres.TxContext, id uuid.UUID, at time.T
 }
 
 // findLiveAccessToken reads without a lock: a revocation that commits after the read ends the token on the next
-// request, and no write depends on the result.
+// request, and only the grant's last use is written from the result.
 func (r *Repository) findLiveAccessToken(ctx context.Context, hash string, at time.Time) (liveToken, bool, error) {
 	db, err := postgres.Executor(ctx, r.pool)
 	if err != nil {
@@ -199,6 +199,7 @@ func (r *Repository) findLiveAccessToken(ctx context.Context, hash string, at ti
 	}
 
 	return liveToken{
+		grantID: row.GrantID.Bytes,
 		token: AccessToken{
 			ID:     row.ID.Bytes,
 			UserID: row.UserID.Bytes,
@@ -210,8 +211,9 @@ func (r *Repository) findLiveAccessToken(ctx context.Context, hash string, at ti
 	}, true, nil
 }
 
-// liveToken is a live access token with the scopes its grant and its app allow now.
+// liveToken is a live access token with its grant and the scopes its grant and its app allow now.
 type liveToken struct {
+	grantID     uuid.UUID
 	token       AccessToken
 	grantScopes []Scope
 	appScopes   []Scope

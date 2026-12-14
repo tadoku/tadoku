@@ -1,0 +1,158 @@
+package oauth
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
+)
+
+const (
+	maxOwnedApps       = 5
+	clientIDPrefix     = "tdk_app_"
+	clientSecretPrefix = "tdk_secret_"
+)
+
+// CreateApp publishes nothing itself: show the secret only after the transaction commits. Concurrent creations for
+// one owner are serialized, so an owner never exceeds 5 apps.
+func (s *Service) CreateApp(ctx postgres.TxContext, ownerID uuid.UUID, form NewApp, at time.Time) (CreatedApp, error) {
+	name, err := parseAppName(form.Name)
+	if err != nil {
+		return CreatedApp{}, err
+	}
+	scopes, err := parseAppScopes(form.Scopes)
+	if err != nil {
+		return CreatedApp{}, err
+	}
+	redirectURIs, err := parseRedirectURIs(form.RedirectURIs)
+	if err != nil {
+		return CreatedApp{}, err
+	}
+
+	owned, err := s.repository.lockOwnedAppCount(ctx, ownerID)
+	if err != nil {
+		return CreatedApp{}, err
+	}
+	if owned >= maxOwnedApps {
+		return CreatedApp{}, errAppLimitReached
+	}
+
+	created := CreatedApp{App: App{
+		ID:           uuidx.New(ctx),
+		Name:         name,
+		ClientID:     clientIDPrefix + randomText(12),
+		HasSecret:    form.Server,
+		Scopes:       scopes,
+		RedirectURIs: redirectURIs,
+		Status:       AppNeedsReview{},
+		CreatedAt:    at,
+	}}
+	var secretHash *string
+	if form.Server {
+		created.Secret = clientSecretPrefix + randomText(32)
+		hash := tokenHash(created.Secret)
+		secretHash = &hash
+	}
+
+	if err := s.repository.insertApp(ctx, ownerID, created.App, secretHash); err != nil {
+		return CreatedApp{}, err
+	}
+	return created, nil
+}
+
+func (s *Service) OwnedApps(ctx context.Context, ownerID uuid.UUID) ([]App, error) {
+	return s.repository.ownedApps(ctx, ownerID, nil)
+}
+
+func (s *Service) OwnedApp(ctx context.Context, ownerID, appID uuid.UUID) (App, error) {
+	apps, err := s.repository.ownedApps(ctx, ownerID, &appID)
+	if err != nil {
+		return App{}, err
+	}
+	if len(apps) == 0 {
+		return App{}, errAppNotFound
+	}
+	return apps[0], nil
+}
+
+// UpdateApp replaces an active app's scopes and redirect URLs. Grants keep the scopes users approved: a removed scope
+// stops working on the next request, and an added one needs consent when the app asks for it.
+func (s *Service) UpdateApp(ctx postgres.TxContext, ownerID, appID uuid.UUID, change AppChange) (App, error) {
+	scopes, err := parseAppScopes(change.Scopes)
+	if err != nil {
+		return App{}, err
+	}
+	redirectURIs, err := parseRedirectURIs(change.RedirectURIs)
+	if err != nil {
+		return App{}, err
+	}
+
+	locked, err := s.repository.lockOwnedApp(ctx, ownerID, appID)
+	if err != nil {
+		return App{}, err
+	}
+	if !locked.active {
+		return App{}, errAppNotActive
+	}
+
+	if err := s.repository.updateAppSettings(ctx, appID, scopes, redirectURIs); err != nil {
+		return App{}, err
+	}
+	return s.OwnedApp(ctx, ownerID, appID)
+}
+
+// RegenerateSecret replaces an active server app's client secret at once; its connections are kept. Show the secret
+// only after the transaction commits.
+func (s *Service) RegenerateSecret(ctx postgres.TxContext, ownerID, appID uuid.UUID) (string, error) {
+	locked, err := s.repository.lockOwnedApp(ctx, ownerID, appID)
+	if err != nil {
+		return "", err
+	}
+	if !locked.active || !locked.hasSecret {
+		return "", errAppNotActive
+	}
+
+	secret := clientSecretPrefix + randomText(32)
+	if err := s.repository.updateAppSecret(ctx, appID, tokenHash(secret)); err != nil {
+		return "", err
+	}
+	return secret, nil
+}
+
+// DeleteApp deletes an app in any state with its grants, codes and tokens. Logs it added keep their data and lose the
+// app. It returns the deleted app's name.
+func (s *Service) DeleteApp(ctx postgres.TxContext, ownerID, appID uuid.UUID) (string, error) {
+	return s.repository.deleteOwnedApp(ctx, ownerID, appID)
+}
+
+func (s *Service) Connections(ctx context.Context, userID uuid.UUID) ([]Connection, error) {
+	return s.repository.connections(ctx, userID)
+}
+
+// RemoveConnection ends the user's grant to the app and every token in it. A grant that is not active is not found.
+func (s *Service) RemoveConnection(
+	ctx postgres.TxContext,
+	userID, appID uuid.UUID,
+	at time.Time,
+) (RevokedGrant, error) {
+	grant, found, err := s.repository.lockGrant(ctx, userID, appID)
+	if err != nil {
+		return RevokedGrant{}, err
+	}
+	if !found || !grant.active {
+		return RevokedGrant{}, errx.NewNotFoundError("connection not found")
+	}
+
+	if err := s.repository.revokeGrant(ctx, grant.id, at); err != nil {
+		return RevokedGrant{}, err
+	}
+	return RevokedGrant{ID: grant.id, UserID: userID, AppID: appID, Revoked: true}, nil
+}
+
+func effectiveScopes(granted, allowed []Scope) []Scope {
+	return slices.DeleteFunc(slices.Clone(granted), func(scope Scope) bool { return !slices.Contains(allowed, scope) })
+}

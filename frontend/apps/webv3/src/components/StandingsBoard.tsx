@@ -41,7 +41,10 @@ interface StandingsBoardProps {
 export function StandingsBoard({ scope, page, filters: requested, label, heading, caption, href, profileHref, count, empty, tags = true }: StandingsBoardProps) {
   const navigate = useNavigate()
   const menu = useRef<FilterMenuHandle>(null)
-  const [opened, setOpened] = useState(false)
+  // The board whose Filters menu has opened: counts load from then on, and a new year or contest waits for its own.
+  const board = JSON.stringify(scope)
+  const [openedOn, setOpenedOn] = useState<string>()
+  const opened = openedOn === board
   const filters = tags ? requested : { ...requested, tag: [] }
   const filtered = filterCount(filters) > 0
   const query = toLogFilters(filters)
@@ -51,7 +54,7 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
 
   const total = standings.data?.ok ? standings.data.data.total_size : undefined
   const result = total === undefined ? '…' : count === 'people' ? people(total) : `${numberFormat.format(total)} participant${total === 1 ? '' : 's'}`
-  const languages = useQuery(contestLanguagesQuery()).data
+  const languages = useQuery({ ...contestLanguagesQuery(), enabled: opened || filters.language.length > 0 }).data
   const languageName = (code: string) => (languages?.ok ? languages.data.find(language => language.code === code)?.name : undefined) ?? code
   const counts = facets.data?.ok ? facets.data.data : undefined
   const sections = filterSections(counts && {
@@ -75,8 +78,13 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
             action={href(1, noFilters)}
             resultLabel={result}
             onChange={change}
-            onOpenChange={open => open && setOpened(true)}
-            loading={opened && !facets.data}
+            onOpenChange={open => {
+              if (!open) return
+              setOpenedOn(board)
+              // A failed read isn't kept: opening the menu again asks once more.
+              if (facets.data && !facets.data.ok) void facets.refetch()
+            }}
+            loading={opened && (facets.isPending || (facets.isFetching && !counts))}
           />
         </div>
       </div>

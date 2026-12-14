@@ -5,8 +5,9 @@
 #
 # Runs the queryclimb qualification journeys, in order, against the local query-climb PostgreSQL:
 #   qualification, baseline_buffer, aa_calibration, aa_page (source and candidate databases, a single-case
-#   file with include_rows and its source page oracle), isolation (template), page (template, cases) and
-#   migration (template). Each journey writes to <new-dir>/<journey> and the run stops at the first failure.
+#   file with include_rows and its source page oracle), isolation (template), page (template, cases), aa_live
+#   (template, cases: two real A/A collector runs) and migration (template). Each journey writes to
+#   <new-dir>/<journey> and the run stops at the first failure.
 #
 # --binary is the frozen queryclimb binary: it must live outside this checkout and outside --root, including
 # the Bazel output either one built. --root is the checkout whose SQL the journeys measure. --evidence must be
@@ -64,5 +65,6 @@ journey aa_page "$binary" "$root" "$evidence/aa_page" "${arg[source-db]}" "${arg
   "${arg[single-case]}" "${arg[source-oracle]}"
 journey isolation "$binary" "$root" "$evidence/isolation" "$template"
 journey page "$binary" "$root" "$evidence/page" "$template" "${arg[cases]}"
+journey aa_live "$binary" "$root" "$evidence/aa_live" "$template" "${arg[cases]}"
 journey migration "$binary" "$root" "$evidence/migration" "$template"
 echo "qualify: all journeys passed; evidence in $evidence"

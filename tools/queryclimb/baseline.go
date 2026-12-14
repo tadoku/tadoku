@@ -23,13 +23,12 @@ type latency struct {
 	Case            string       `json:"case"`
 	Baseline        []float64    `json:"baseline_ms"`
 	Candidate       []float64    `json:"candidate_ms"`
+	InRunProbe      []float64    `json:"in_run_probe_ms"`
 	MedianBaseline  float64      `json:"median_baseline_ms"`
 	MedianCandidate float64      `json:"median_candidate_ms"`
 	Noise           float64      `json:"noise"`
-	Threshold       float64      `json:"threshold"`
 	Executions      int          `json:"executions_per_batch"`
 	Probe           [2][]float64 `json:"probe_ms"`
-	BatchNoise      []float64    `json:"batch_noise"`
 	AA              bool         `json:"aa_control"`
 }
 
@@ -274,10 +273,14 @@ func collectBaseline(
 				probe[side] = append(probe[side], ms)
 			}
 		}
-		probeNoise := pairedAANoise(probe[0], probe[1])
+		probeNoise := spread(pairedLogRatios(probe[0], probe[1]))
 		result := latency{
-			Query: c.Query, Case: c.Name, Noise: probeNoise, Threshold: math.Max(0.02, 2*probeNoise),
-			Executions: caseIterations, Probe: probe, AA: sameInput,
+			Query:      c.Query,
+			Case:       c.Name,
+			Noise:      probeNoise,
+			Executions: caseIterations,
+			Probe:      probe,
+			AA:         sameInput,
 		}
 		keep := func(err error) ([]latency, error) {
 			if outputPath != "" {
@@ -289,11 +292,14 @@ func collectBaseline(
 			raw, _ := json.Marshal(probe)
 			fmt.Fprintf(os.Stderr, "noise probe samples (ms): %s\n", raw)
 			return keep(fmt.Errorf(
-				"%s/%s: noise probe %.2f%% exceeds 10%%; retry later", c.Query, c.Name, probeNoise*100,
+				"%s/%s: noise probe spread %.2f%% exceeds %.0f%%; retry later",
+				c.Query,
+				c.Name,
+				probeNoise*100,
+				noiseCeiling*100,
 			))
 		}
 
-		inRunProbes := make([]float64, 0, batches)
 		for n := 0; n < batches; n++ {
 			order := [2]int{0, 1}
 			if n%2 == 1 {
@@ -313,26 +319,19 @@ func collectBaseline(
 			}
 			result.Baseline = append(result.Baseline, pair[0])
 			result.Candidate = append(result.Candidate, pair[1])
-			inRunProbes = append(inRunProbes, inRunProbe)
-		}
-		inRunMedian := median(inRunProbes)
-		for _, p := range inRunProbes {
-			result.BatchNoise = append(result.BatchNoise, relativeDrift(inRunMedian, p))
+			result.InRunProbe = append(result.InRunProbe, inRunProbe)
 		}
 		result.MedianBaseline, result.MedianCandidate = median(result.Baseline), median(result.Candidate)
-		finalNoise, err := measuredNoise(result)
+		judged, err := judge(result)
 		if err != nil {
 			return keep(err)
 		}
-		result.Noise = finalNoise
-		result.Threshold = math.Max(0.02, 2*result.Noise)
-		if result.Noise > noiseCeiling {
+
+		result.Noise = judged.noise()
+		if err := judged.unhealthy(); err != nil {
 			raw, _ := json.Marshal(result)
 			fmt.Fprintf(os.Stderr, "noisy timing result: %s\n", raw)
-			return keep(fmt.Errorf(
-				"%s/%s: measured noise %.2f%% exceeds 10%% (probe %.2f%%, batch median %.2f%%); retry later",
-				c.Query, c.Name, result.Noise*100, probeNoise*100, median(result.BatchNoise)*100,
-			))
+			return keep(fmt.Errorf("%s/%s: %w; retry later", c.Query, c.Name, err))
 		}
 		results = append(results, result)
 		if outputPath != "" {

@@ -12,11 +12,33 @@ Read this before collecting SQL measurements or judging a candidate with querycl
 - Size each case to a target batch duration with `--batch-ms` (default `50` ms)
   and `--batches` (default `35`, minimum `15`) instead of passing one global
   `--iterations` across mixed-latency cases.
-- Noise is recomputed from raw paired samples (exact 95% sign-test CI on the
-  initial probe and paired batches, plus the median deviation of the in-run probe
-  batches from their own median); the 10% ceiling and `2×` noise acceptance
-  threshold still apply unchanged. The initial probe needs at least 6 pairs, the
-  fewest that reach 95% coverage; recollect evidence whose probe is shorter.
+- The gate recomputes every noise number from raw samples: the 31 initial probe
+  pairs, the alternating baseline and candidate batches, and one in-run probe per
+  batch (`in_run_probe_ms`). Recollect evidence that lacks raw in-run probes or
+  whose initial probe has fewer than 6 pairs, the fewest that reach 95% coverage.
+- Health is three per-batch spreads, each a robust standard deviation of log
+  ratios taken from their interquartile range: the initial probe pairs, the
+  baseline/candidate pairs, and each in-run probe against its own pair's
+  geometric mean, so drift shared by all clones cancels. A spread over 15% stops
+  collection and fails the gate. The ceiling is per batch, so it means the same
+  at any `--batches`.
+- The A/A calibration sets the margins. A case's margin is the larger end of
+  the 95% sign-test interval of its A/A paired ratio, at least 2%. The target's
+  margin is the pooled A/A ratio's distance from 1 plus its pooled half-width
+  (pooling as below), also at least 2%. A calibration
+  case that is unhealthy or whose margin exceeds 15% fails.
+- A candidate passes when the target's pooled 95% upper bound is below
+  `1 − margin` and the geometric mean of its cases' total-time ratios is below
+  1. The pooled bound is the geometric mean of the cases' paired medians plus
+  their interval half-widths added in quadrature, so one strongly improved case
+  can carry unchanged ones.
+- A case fails when the lower end of its interval exceeds `1 + its margin`, or
+  when its total-time ratio exceeds the upper end of its interval by more than
+  its margin. That second check catches a candidate that is slow in a minority
+  of batches. Total time leaves out the one pair that most favors each side,
+  so a single transient spike does not decide it.
+- More batches narrow the interval: on a noisy host, rerun with `--batches 70`
+  instead of retrying at the default.
 - A failed noise, equivalence, interface or global-work gate cannot authorize a
   performance change.
 - Keep unshipped candidate patches in a durable location (such as a non-merged
@@ -24,4 +46,5 @@ Read this before collecting SQL measurements or judging a candidate with querycl
   directories expire.
 
 Run the qualification journeys with `tools/queryclimb/qualify.sh`; its `--help`
-lists the arguments.
+lists the arguments. `aa_live` times two real A/A runs of the `--cases` file on
+the template, so run it on a quiet host.

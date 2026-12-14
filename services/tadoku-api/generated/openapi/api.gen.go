@@ -229,6 +229,7 @@ func (e IdentityOAuthConnectionStatus) Valid() bool {
 
 // Defines values for IdentityOAuthErrorResponseCode.
 const (
+	IdentityOAuthErrorResponseCodeAppFull             IdentityOAuthErrorResponseCode = "app_full"
 	IdentityOAuthErrorResponseCodeAppLimitReached     IdentityOAuthErrorResponseCode = "app_limit_reached"
 	IdentityOAuthErrorResponseCodeAppNameFormat       IdentityOAuthErrorResponseCode = "app_name_format"
 	IdentityOAuthErrorResponseCodeAppNameRequired     IdentityOAuthErrorResponseCode = "app_name_required"
@@ -238,12 +239,16 @@ const (
 	IdentityOAuthErrorResponseCodeInvalidOrigin       IdentityOAuthErrorResponseCode = "invalid_origin"
 	IdentityOAuthErrorResponseCodeInvalidRedirectUri  IdentityOAuthErrorResponseCode = "invalid_redirect_uri"
 	IdentityOAuthErrorResponseCodeScopesRequired      IdentityOAuthErrorResponseCode = "scopes_required"
+	IdentityOAuthErrorResponseCodeStaleSession        IdentityOAuthErrorResponseCode = "stale_session"
+	IdentityOAuthErrorResponseCodeUnknownClient       IdentityOAuthErrorResponseCode = "unknown_client"
 	IdentityOAuthErrorResponseCodeWildcardRedirectUri IdentityOAuthErrorResponseCode = "wildcard_redirect_uri"
 )
 
 // Valid indicates whether the value is a known member of the IdentityOAuthErrorResponseCode enum.
 func (e IdentityOAuthErrorResponseCode) Valid() bool {
 	switch e {
+	case IdentityOAuthErrorResponseCodeAppFull:
+		return true
 	case IdentityOAuthErrorResponseCodeAppLimitReached:
 		return true
 	case IdentityOAuthErrorResponseCodeAppNameFormat:
@@ -261,6 +266,10 @@ func (e IdentityOAuthErrorResponseCode) Valid() bool {
 	case IdentityOAuthErrorResponseCodeInvalidRedirectUri:
 		return true
 	case IdentityOAuthErrorResponseCodeScopesRequired:
+		return true
+	case IdentityOAuthErrorResponseCodeStaleSession:
+		return true
+	case IdentityOAuthErrorResponseCodeUnknownClient:
 		return true
 	case IdentityOAuthErrorResponseCodeWildcardRedirectUri:
 		return true
@@ -1049,6 +1058,20 @@ type IdentityOAuthAppUpdate struct {
 	Scopes []IdentityOAuthScope `json:"scopes"`
 }
 
+// IdentityOAuthAuthorization Exactly one of redirect and consent.
+type IdentityOAuthAuthorization struct {
+	Consent  *IdentityOAuthConsent  `json:"consent,omitempty"`
+	Redirect *IdentityOAuthRedirect `json:"redirect,omitempty"`
+}
+
+// IdentityOAuthAuthorizationDecision defines model for IdentityOAuthAuthorizationDecision.
+type IdentityOAuthAuthorizationDecision struct {
+	Allow bool `json:"allow"`
+
+	// Query The authorize request's query string, as the find operation received it.
+	Query string `json:"query"`
+}
+
 // IdentityOAuthConnection defines model for IdentityOAuthConnection.
 type IdentityOAuthConnection struct {
 	AppId       openapi_types.UUID `json:"app_id"`
@@ -1075,21 +1098,52 @@ type IdentityOAuthConnectionList struct {
 	Connections []IdentityOAuthConnection `json:"connections"`
 }
 
+// IdentityOAuthConsent defines model for IdentityOAuthConsent.
+type IdentityOAuthConsent struct {
+	AppId   openapi_types.UUID `json:"app_id"`
+	AppName string             `json:"app_name"`
+
+	// CodePage The code goes to Tadoku's code page for the user to paste into the app.
+	CodePage bool `json:"code_page"`
+
+	// Full The app already has 25 connected users and Tadoku has not approved it.
+	Full bool `json:"full"`
+
+	// Granted The user already allowed every requested scope; approve without asking.
+	Granted bool `json:"granted"`
+
+	// GrantedScopes The scopes the user already allowed this app, empty on a first visit.
+	GrantedScopes    []IdentityOAuthScope `json:"granted_scopes"`
+	OwnerDisplayName string               `json:"owner_display_name"`
+
+	// Reviewed False until Tadoku approves the app; the consent screen then says it is not reviewed.
+	Reviewed bool `json:"reviewed"`
+
+	// Scopes The permissions the app asks for.
+	Scopes []IdentityOAuthScope `json:"scopes"`
+}
+
 // IdentityOAuthErrorResponse defines model for IdentityOAuthErrorResponse.
 type IdentityOAuthErrorResponse struct {
-	// Code app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site.
+	// Code app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site. For an authorize request, unknown_client: client_id is missing, repeated or unknown; invalid_redirect_uri: redirect_uri is missing, repeated or not one the app may use; app_not_active: the app is suspended or rejected; stale_session: log in again to allow logs:write; app_full: the app has 25 connected users and Tadoku has not approved it.
 	Code    *IdentityOAuthErrorResponseCode `json:"code,omitempty"`
 	Line    *int                            `json:"line,omitempty"`
 	Message string                          `json:"message"`
 }
 
-// IdentityOAuthErrorResponseCode app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site.
+// IdentityOAuthErrorResponseCode app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site. For an authorize request, unknown_client: client_id is missing, repeated or unknown; invalid_redirect_uri: redirect_uri is missing, repeated or not one the app may use; app_not_active: the app is suspended or rejected; stale_session: log in again to allow logs:write; app_full: the app has 25 connected users and Tadoku has not approved it.
 type IdentityOAuthErrorResponseCode string
 
 // IdentityOAuthModeration When and why Tadoku suspended or rejected the app.
 type IdentityOAuthModeration struct {
 	At     time.Time `json:"at"`
 	Reason string    `json:"reason"`
+}
+
+// IdentityOAuthRedirect defines model for IdentityOAuthRedirect.
+type IdentityOAuthRedirect struct {
+	// Location Where to send the browser; the authorize request's redirect URL with its result.
+	Location string `json:"location"`
 }
 
 // IdentityOAuthRedirectURIs Absolute URLs compared byte for byte at sign-in: https, http on 127.0.0.1 or [::1], or an app's private scheme with a dot in it, such as com.example.app:/callback. No fragment, user name or wildcard. Apps without a client secret can always use loopback and the Tadoku code page without listing them.
@@ -2137,6 +2191,12 @@ type EmailListParams struct {
 	Cursor    *string              `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// IdentityOAuthAuthorizationFindParams defines parameters for IdentityOAuthAuthorizationFind.
+type IdentityOAuthAuthorizationFindParams struct {
+	// Query The authorize request's query string, without the leading question mark.
+	Query string `form:"query" json:"query"`
+}
+
 // IdentityRecoveryConsumeParams defines parameters for IdentityRecoveryConsume.
 type IdentityRecoveryConsumeParams struct {
 	// ReturnTo Allowlisted continuation after Settings completion, preserved in the tenant authv2 Settings URL. Rejected before token consumption if the complete Settings URL exceeds 2048 bytes.
@@ -2414,6 +2474,9 @@ type IdentityOAuthAppCreateJSONRequestBody = IdentityOAuthAppCreate
 
 // IdentityOAuthAppUpdateJSONRequestBody defines body for IdentityOAuthAppUpdate for application/json ContentType.
 type IdentityOAuthAppUpdateJSONRequestBody = IdentityOAuthAppUpdate
+
+// IdentityOAuthAuthorizationDecideJSONRequestBody defines body for IdentityOAuthAuthorizationDecide for application/json ContentType.
+type IdentityOAuthAuthorizationDecideJSONRequestBody = IdentityOAuthAuthorizationDecision
 
 // IdentityRecoveryCreateJSONRequestBody defines body for IdentityRecoveryCreate for application/json ContentType.
 type IdentityRecoveryCreateJSONRequestBody = IdentityRecovery
@@ -2736,6 +2799,12 @@ type ServerInterface interface {
 	// IdentityOAuthAppSecretRegenerate Replace an active server app's client secret; connections are kept
 	// (POST /identity/oauth/apps/{id}/secret)
 	IdentityOAuthAppSecretRegenerate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// IdentityOAuthAuthorizationFind Check an authorize request and describe the consent it needs
+	// (GET /identity/oauth/authorization)
+	IdentityOAuthAuthorizationFind(w http.ResponseWriter, r *http.Request, params IdentityOAuthAuthorizationFindParams)
+	// IdentityOAuthAuthorizationDecide Allow or deny an authorize request and get the location to send the browser to
+	// (POST /identity/oauth/authorization)
+	IdentityOAuthAuthorizationDecide(w http.ResponseWriter, r *http.Request)
 	// IdentityOAuthConnectionList List the apps connected to the signed-in account, suspended ones included
 	// (GET /identity/oauth/connections)
 	IdentityOAuthConnectionList(w http.ResponseWriter, r *http.Request)
@@ -4059,6 +4128,53 @@ func (siw *ServerInterfaceWrapper) IdentityOAuthAppSecretRegenerate(w http.Respo
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.IdentityOAuthAppSecretRegenerate(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthAuthorizationFind operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthAuthorizationFind(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params IdentityOAuthAuthorizationFindParams
+
+	// ------------- Required query parameter "query" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "query", r.URL.Query(), &params.Query, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "query"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "query", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthAuthorizationFind(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthAuthorizationDecide operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthAuthorizationDecide(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthAuthorizationDecide(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6611,6 +6727,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/oauth/apps/{id}/secret", wrapper.IdentityOAuthAppSecretRegenerate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/oauth/connections", wrapper.IdentityOAuthConnectionList)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/identity/oauth/connections/{app_id}", wrapper.IdentityOAuthConnectionDelete)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/oauth/authorization", wrapper.IdentityOAuthAuthorizationFind)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/oauth/authorization", wrapper.IdentityOAuthAuthorizationDecide)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/emails", wrapper.EmailList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/emails/{id}", wrapper.EmailGet)
 
@@ -8507,6 +8625,194 @@ func (response IdentityOAuthAppSecretRegenerate409JSONResponse) VisitIdentityOAu
 type IdentityOAuthAppSecretRegenerate503JSONResponse IdentityOAuthErrorResponse
 
 func (response IdentityOAuthAppSecretRegenerate503JSONResponse) VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationFindRequestObject struct {
+	Params IdentityOAuthAuthorizationFindParams
+}
+
+type IdentityOAuthAuthorizationFindResponseObject interface {
+	VisitIdentityOAuthAuthorizationFindResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthAuthorizationFind200JSONResponse IdentityOAuthAuthorization
+
+func (response IdentityOAuthAuthorizationFind200JSONResponse) VisitIdentityOAuthAuthorizationFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationFind400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthAuthorizationFind400JSONResponse) VisitIdentityOAuthAuthorizationFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationFind401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAuthorizationFind401JSONResponse) VisitIdentityOAuthAuthorizationFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationFind404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAuthorizationFind404JSONResponse) VisitIdentityOAuthAuthorizationFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationFind503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAuthorizationFind503JSONResponse) VisitIdentityOAuthAuthorizationFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationDecideRequestObject struct {
+	Body *IdentityOAuthAuthorizationDecideJSONRequestBody
+}
+
+type IdentityOAuthAuthorizationDecideResponseObject interface {
+	VisitIdentityOAuthAuthorizationDecideResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthAuthorizationDecide200JSONResponse IdentityOAuthRedirect
+
+func (response IdentityOAuthAuthorizationDecide200JSONResponse) VisitIdentityOAuthAuthorizationDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationDecide400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthAuthorizationDecide400JSONResponse) VisitIdentityOAuthAuthorizationDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationDecide401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAuthorizationDecide401JSONResponse) VisitIdentityOAuthAuthorizationDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationDecide403JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAuthorizationDecide403JSONResponse) VisitIdentityOAuthAuthorizationDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationDecide404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAuthorizationDecide404JSONResponse) VisitIdentityOAuthAuthorizationDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationDecide409JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAuthorizationDecide409JSONResponse) VisitIdentityOAuthAuthorizationDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAuthorizationDecide503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAuthorizationDecide503JSONResponse) VisitIdentityOAuthAuthorizationDecideResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -12203,6 +12509,12 @@ type StrictServerInterface interface {
 	// IdentityOAuthAppSecretRegenerate Replace an active server app's client secret; connections are kept
 	// (POST /identity/oauth/apps/{id}/secret)
 	IdentityOAuthAppSecretRegenerate(ctx context.Context, request IdentityOAuthAppSecretRegenerateRequestObject) (IdentityOAuthAppSecretRegenerateResponseObject, error)
+	// IdentityOAuthAuthorizationFind Check an authorize request and describe the consent it needs
+	// (GET /identity/oauth/authorization)
+	IdentityOAuthAuthorizationFind(ctx context.Context, request IdentityOAuthAuthorizationFindRequestObject) (IdentityOAuthAuthorizationFindResponseObject, error)
+	// IdentityOAuthAuthorizationDecide Allow or deny an authorize request and get the location to send the browser to
+	// (POST /identity/oauth/authorization)
+	IdentityOAuthAuthorizationDecide(ctx context.Context, request IdentityOAuthAuthorizationDecideRequestObject) (IdentityOAuthAuthorizationDecideResponseObject, error)
 	// IdentityOAuthConnectionList List the apps connected to the signed-in account, suspended ones included
 	// (GET /identity/oauth/connections)
 	IdentityOAuthConnectionList(ctx context.Context, request IdentityOAuthConnectionListRequestObject) (IdentityOAuthConnectionListResponseObject, error)
@@ -13414,6 +13726,63 @@ func (sh *strictHandler) IdentityOAuthAppSecretRegenerate(w http.ResponseWriter,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(IdentityOAuthAppSecretRegenerateResponseObject); ok {
 		if err := validResponse.VisitIdentityOAuthAppSecretRegenerateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthAuthorizationFind operation middleware
+func (sh *strictHandler) IdentityOAuthAuthorizationFind(w http.ResponseWriter, r *http.Request, params IdentityOAuthAuthorizationFindParams) {
+	var request IdentityOAuthAuthorizationFindRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthAuthorizationFind(ctx, request.(IdentityOAuthAuthorizationFindRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthAuthorizationFind")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthAuthorizationFindResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthAuthorizationFindResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthAuthorizationDecide operation middleware
+func (sh *strictHandler) IdentityOAuthAuthorizationDecide(w http.ResponseWriter, r *http.Request) {
+	var request IdentityOAuthAuthorizationDecideRequestObject
+
+	var body IdentityOAuthAuthorizationDecideJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthAuthorizationDecide(ctx, request.(IdentityOAuthAuthorizationDecideRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthAuthorizationDecide")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthAuthorizationDecideResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthAuthorizationDecideResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

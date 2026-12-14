@@ -1,0 +1,7 @@
+>>> GET /identity/oauth/authorization?query=response_type%3Dcode%26client_id%3Dtdk_app_unknown%26redirect_uri%3Dhttp%253A%252F%252F127.0.0.1%253A8000%252Fcb%26scope%3Dprofile%253Aread%26state%3Djourney%26code_challenge%3DE9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM%26code_challenge_method%3DS256
+HTTP/1.1 400 Bad Request
+Content-Length: 80
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"code":"unknown_client","message":"client_id is missing, repeated or unknown"}

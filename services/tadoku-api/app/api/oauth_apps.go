@@ -39,33 +39,33 @@ func (a *Application) AdmitOAuthAccount(ctx context.Context, header identity.Coo
 	return err
 }
 
-func (a *Application) oauthSession(ctx context.Context, header identity.CookieHeader) (uuid.UUID, bool, error) {
+func (a *Application) oauthSession(
+	ctx context.Context,
+	header identity.CookieHeader,
+) (identity.AuthenticatedSession, bool, error) {
 	session, err := a.identity.Session(ctx, header)
 	if err != nil {
-		return uuid.Nil, false, err
+		return identity.AuthenticatedSession{}, false, err
 	}
 	authenticated, signedIn := session.(identity.AuthenticatedSession)
-	var userID uuid.UUID
-	if signedIn {
-		userID = authenticated.Account.ID
-	}
 
-	if !a.featureFlags.Boolean(ctx, featureflags.OauthApps, requestidentity.Account(userID)) {
-		return uuid.Nil, false, errx.NewNotFoundError("not found")
+	if !a.featureFlags.Boolean(ctx, featureflags.OauthApps, requestidentity.Account(authenticated.Account.ID)) {
+		return identity.AuthenticatedSession{}, false, errx.NewNotFoundError("not found")
 	}
-	return userID, signedIn, nil
+	return authenticated, signedIn, nil
 }
 
 // oauthAccount reads the session's account for Your apps and Connected apps. A banned account may still read and
 // remove, but not create or change apps.
 func (a *Application) oauthAccount(ctx context.Context, header identity.CookieHeader, changes bool) (uuid.UUID, error) {
-	userID, signedIn, err := a.oauthSession(ctx, header)
+	session, signedIn, err := a.oauthSession(ctx, header)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	if !signedIn {
 		return uuid.Nil, errx.NewUnauthorizedError("a valid session is required")
 	}
+	userID := session.Account.ID
 	if !changes {
 		return userID, nil
 	}

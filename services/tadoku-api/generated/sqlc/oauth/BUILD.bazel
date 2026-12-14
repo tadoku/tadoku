@@ -4,6 +4,7 @@ go_library(
     name = "oauth",
     srcs = [
         "apps.sql.go",
+        "authorize.sql.go",
         "db.go",
         "models.go",
         "oauth.sql.go",

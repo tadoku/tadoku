@@ -1,0 +1,68 @@
+---
+id: identity-o-auth-authorization-decide
+title: "Allow or deny an authorize request and get the location to send the browser to"
+description: "Checks the request again as the find operation does. Allowing connects the app with the requested scopes and answers the redirect URL with a single-use code, state and iss; denying answers it with error access_denied. Allowing logs:write the connection does not have yet needs a recent login (stale_session), and an app Tadoku has not approved can connect 25 users at most (app_full). Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401."
+sidebar_label: "Allow or deny an authorize request and get the location to send the browser to"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: api/identity/identity-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Allow or deny an authorize request and get the location to send the browser to"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/identity/oauth/authorization"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Checks the request again as the find operation does. Allowing connects the app with the requested scopes and answers the redirect URL with a single-use code, state and iss; denying answers it with error access_denied. Allowing logs:write the connection does not have yet needs a recent login (stale_session), and an app Tadoku has not approved can connect 25 users at most (app_full). Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./identity-o-auth-authorization-decide.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./identity-o-auth-authorization-decide.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

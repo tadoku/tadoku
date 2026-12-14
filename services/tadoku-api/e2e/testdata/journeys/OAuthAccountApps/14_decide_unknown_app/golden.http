@@ -1,0 +1,7 @@
+>>> POST /identity/oauth/authorization
+HTTP/1.1 400 Bad Request
+Content-Length: 80
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"code":"unknown_client","message":"client_id is missing, repeated or unknown"}

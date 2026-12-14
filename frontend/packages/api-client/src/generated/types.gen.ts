@@ -894,9 +894,9 @@ export type IdentityAccountDeletion = {
 
 export type IdentityOAuthErrorResponse = {
     /**
-     * app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site.
+     * app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site. For an authorize request, unknown_client: client_id is missing, repeated or unknown; invalid_redirect_uri: redirect_uri is missing, repeated or not one the app may use; app_not_active: the app is suspended or rejected; stale_session: log in again to allow logs:write; app_full: the app has 25 connected users and Tadoku has not approved it.
      */
-    code?: 'app_name_required' | 'invalid_app_name' | 'app_name_format' | 'scopes_required' | 'invalid_redirect_uri' | 'wildcard_redirect_uri' | 'app_limit_reached' | 'app_not_active' | 'banned_account' | 'invalid_origin';
+    code?: 'app_name_required' | 'invalid_app_name' | 'app_name_format' | 'scopes_required' | 'invalid_redirect_uri' | 'wildcard_redirect_uri' | 'app_limit_reached' | 'app_not_active' | 'banned_account' | 'invalid_origin' | 'unknown_client' | 'stale_session' | 'app_full';
     line?: number;
     message: string;
 };
@@ -999,6 +999,59 @@ export type IdentityOAuthConnectionList = {
      * Most recently connected first.
      */
     connections: Array<IdentityOAuthConnection>;
+};
+
+export type IdentityOAuthRedirect = {
+    /**
+     * Where to send the browser; the authorize request's redirect URL with its result.
+     */
+    location: string;
+};
+
+export type IdentityOAuthConsent = {
+    app_id: string;
+    app_name: string;
+    owner_display_name: string;
+    /**
+     * False until Tadoku approves the app; the consent screen then says it is not reviewed.
+     */
+    reviewed: boolean;
+    /**
+     * The permissions the app asks for.
+     */
+    scopes: Array<IdentityOAuthScope>;
+    /**
+     * The code goes to Tadoku's code page for the user to paste into the app.
+     */
+    code_page: boolean;
+    /**
+     * The user already allowed every requested scope; approve without asking.
+     */
+    granted: boolean;
+    /**
+     * The scopes the user already allowed this app, empty on a first visit.
+     */
+    granted_scopes: Array<IdentityOAuthScope>;
+    /**
+     * The app already has 25 connected users and Tadoku has not approved it.
+     */
+    full: boolean;
+};
+
+/**
+ * Exactly one of redirect and consent.
+ */
+export type IdentityOAuthAuthorization = {
+    redirect?: IdentityOAuthRedirect;
+    consent?: IdentityOAuthConsent;
+};
+
+export type IdentityOAuthAuthorizationDecision = {
+    /**
+     * The authorize request's query string, as the find operation received it.
+     */
+    query: string;
+    allow: boolean;
 };
 
 export type EmailErrorResponse = {
@@ -4567,6 +4620,93 @@ export type IdentityOAuthConnectionDeleteResponses = {
 };
 
 export type IdentityOAuthConnectionDeleteResponse = IdentityOAuthConnectionDeleteResponses[keyof IdentityOAuthConnectionDeleteResponses];
+
+export type IdentityOAuthAuthorizationFindData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The authorize request's query string, without the leading question mark.
+         */
+        query: string;
+    };
+    url: '/identity/oauth/authorization';
+};
+
+export type IdentityOAuthAuthorizationFindErrors = {
+    /**
+     * Request rejected
+     */
+    400: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthAuthorizationFindError = IdentityOAuthAuthorizationFindErrors[keyof IdentityOAuthAuthorizationFindErrors];
+
+export type IdentityOAuthAuthorizationFindResponses = {
+    /**
+     * Success
+     */
+    200: IdentityOAuthAuthorization;
+};
+
+export type IdentityOAuthAuthorizationFindResponse = IdentityOAuthAuthorizationFindResponses[keyof IdentityOAuthAuthorizationFindResponses];
+
+export type IdentityOAuthAuthorizationDecideData = {
+    body: IdentityOAuthAuthorizationDecision;
+    path?: never;
+    query?: never;
+    url: '/identity/oauth/authorization';
+};
+
+export type IdentityOAuthAuthorizationDecideErrors = {
+    /**
+     * Request rejected
+     */
+    400: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    403: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    409: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthAuthorizationDecideError = IdentityOAuthAuthorizationDecideErrors[keyof IdentityOAuthAuthorizationDecideErrors];
+
+export type IdentityOAuthAuthorizationDecideResponses = {
+    /**
+     * Success
+     */
+    200: IdentityOAuthRedirect;
+};
+
+export type IdentityOAuthAuthorizationDecideResponse = IdentityOAuthAuthorizationDecideResponses[keyof IdentityOAuthAuthorizationDecideResponses];
 
 export type EmailListData = {
     body?: never;

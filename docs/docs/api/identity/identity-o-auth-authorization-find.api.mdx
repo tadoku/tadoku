@@ -1,0 +1,70 @@
+---
+id: identity-o-auth-authorization-find
+title: "Check an authorize request and describe the consent it needs"
+description: "For the authorize page at /oauth/authorize, which passes its own query string unchanged. An unknown or inactive app, or a redirect URL the app may not use, is a 400 for an error page that never redirects. Any other invalid request answers a redirect location carrying error, state and iss for the page to follow. A valid request answers the consent to show; granted means the user already allowed these scopes, so the page approves without asking. Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401."
+sidebar_label: "Check an authorize request and describe the consent it needs"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: api/identity/identity-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Check an authorize request and describe the consent it needs"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/identity/oauth/authorization"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+For the authorize page at /oauth/authorize, which passes its own query string unchanged. An unknown or inactive app, or a redirect URL the app may not use, is a 400 for an error page that never redirects. Any other invalid request answers a redirect location carrying error, state and iss for the page to follow. A valid request answers the consent to show; granted means the user already allowed these scopes, so the page approves without asking. Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./identity-o-auth-authorization-find.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./identity-o-auth-authorization-find.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./identity-o-auth-authorization-find.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

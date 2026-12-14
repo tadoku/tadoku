@@ -1,0 +1,8 @@
+POST /identity/oauth/authorization HTTP/1.1
+Host: api.test
+Content-Type: application/json
+Origin: https://account.tadoku.lab
+Cookie: tadoku_session=UlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlI
+Content-Length: 238
+
+{"query":"response_type=code&client_id=tdk_app_shiori&redirect_uri=http%3A%2F%2F127.0.0.1%3A8000%2Fcb&scope=profile%3Aread&state=journey&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256","allow":false}

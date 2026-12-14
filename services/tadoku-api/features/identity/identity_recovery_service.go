@@ -151,6 +151,12 @@ func (s *Service) RecoverySettingsURL(ctx context.Context, returnTo *string) (st
 	return location, nil
 }
 
+// AccountOrigin is the tenant's account site without a trailing slash, such as https://account.tadoku.app.
+func (s *Service) AccountOrigin(ctx context.Context) (string, error) {
+	location, err := s.appURL(ctx, "account")
+	return strings.TrimSuffix(location, "/"), err
+}
+
 func (s *Service) appURL(ctx context.Context, app string) (string, error) {
 	key, ok := tenant.FromContext(ctx)
 	if !ok {

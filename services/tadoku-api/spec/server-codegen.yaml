@@ -107,6 +107,8 @@ output-options:
     - IdentityOAuthAppSecretRegenerate
     - IdentityOAuthConnectionList
     - IdentityOAuthConnectionDelete
+    - IdentityOAuthAuthorizationFind
+    - IdentityOAuthAuthorizationDecide
     - EmailList
     - EmailGet
   nullable-type: true

@@ -735,7 +735,10 @@ export const zIdentityOAuthErrorResponse = z.object({
         'app_limit_reached',
         'app_not_active',
         'banned_account',
-        'invalid_origin'
+        'invalid_origin',
+        'unknown_client',
+        'stale_session',
+        'app_full'
     ]).optional(),
     line: z.int().gte(1).optional(),
     message: z.string().regex(/^[\s\S]{0,1000}$/u)
@@ -819,6 +822,35 @@ export const zIdentityOAuthConnection = z.object({
 
 export const zIdentityOAuthConnectionList = z.object({
     connections: z.array(zIdentityOAuthConnection)
+});
+
+export const zIdentityOAuthRedirect = z.object({
+    location: z.string()
+});
+
+export const zIdentityOAuthConsent = z.object({
+    app_id: z.string().guid(),
+    app_name: z.string(),
+    owner_display_name: z.string(),
+    reviewed: z.boolean(),
+    scopes: z.array(zIdentityOAuthScope),
+    code_page: z.boolean(),
+    granted: z.boolean(),
+    granted_scopes: z.array(zIdentityOAuthScope),
+    full: z.boolean()
+});
+
+/**
+ * Exactly one of redirect and consent.
+ */
+export const zIdentityOAuthAuthorization = z.object({
+    redirect: zIdentityOAuthRedirect.optional(),
+    consent: zIdentityOAuthConsent.optional()
+});
+
+export const zIdentityOAuthAuthorizationDecision = z.object({
+    query: z.string().regex(/^[\s\S]{0,8192}$/u),
+    allow: z.boolean()
 });
 
 export const zEmailErrorResponse = z.object({
@@ -1820,6 +1852,22 @@ export const zIdentityOAuthConnectionDeletePath = z.object({
  * Success
  */
 export const zIdentityOAuthConnectionDeleteResponse = z.void();
+
+export const zIdentityOAuthAuthorizationFindQuery = z.object({
+    query: z.string().regex(/^[\s\S]{0,8192}$/u)
+});
+
+/**
+ * Success
+ */
+export const zIdentityOAuthAuthorizationFindResponse = zIdentityOAuthAuthorization;
+
+export const zIdentityOAuthAuthorizationDecideBody = zIdentityOAuthAuthorizationDecision;
+
+/**
+ * Success
+ */
+export const zIdentityOAuthAuthorizationDecideResponse = zIdentityOAuthRedirect;
 
 export const zEmailListQuery = z.object({
     recipient: z.string().regex(/^[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+(?:\.[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+)*@(?:[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+(?:\.[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+)*|\[(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}|(?:[\dA-Fa-f]{1,4}:){6}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|::(?:[\dA-Fa-f]{1,4}:){5}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){4}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,1}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){3}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,2}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){2}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,3}[\dA-Fa-f]{1,4})?::[\dA-Fa-f]{1,4}:(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,4}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,5}[\dA-Fa-f]{1,4})?::[\dA-Fa-f]{1,4}|(?:(?:[\dA-Fa-f]{1,4}:){0,6}[\dA-Fa-f]{1,4})?::)\])$/u).regex(/^[\s\S]{0,320}$/u).refine(value => new TextEncoder().encode(value).length <= 320).optional(),

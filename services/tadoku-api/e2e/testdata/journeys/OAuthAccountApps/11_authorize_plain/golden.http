@@ -1,0 +1,7 @@
+>>> GET /identity/oauth/authorization?query=response_type%3Dcode%26client_id%3Dtdk_app_shiori%26redirect_uri%3Dhttp%253A%252F%252F127.0.0.1%253A8000%252Fcb%26scope%3Dprofile%253Aread%26state%3Djourney%26code_challenge%3DE9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM%26code_challenge_method%3Dplain
+HTTP/1.1 200 OK
+Content-Length: 153
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"redirect":{"location":"http://127.0.0.1:8000/cb?error=invalid_request\u0026state=journey\u0026iss=https%3A%2F%2F{primary}.account.tadoku.lab"}}

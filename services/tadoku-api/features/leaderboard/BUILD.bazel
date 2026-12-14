@@ -19,6 +19,7 @@ go_library(
         "//services/tadoku-api/internal/tenant",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_prometheus_client_golang//prometheus",
         "@com_github_valkey_io_valkey_go//:valkey-go",
     ],
 )
@@ -54,6 +55,7 @@ go_test(
         "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_pganalyze_pg_query_go_v6//:pg_query_go",
+        "@com_github_prometheus_client_golang//prometheus",
         "@com_github_valkey_io_valkey_go//:valkey-go",
         "@rules_go//go/tools/bazel",
     ],

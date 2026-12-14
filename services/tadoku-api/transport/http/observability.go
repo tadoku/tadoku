@@ -25,6 +25,30 @@ func newRequestDuration(registerer prometheus.Registerer) (*prometheus.Histogram
 	duration := prometheus.NewHistogramVec(prometheus.HistogramOpts{
 		Name: "tadoku_api_proxy_request_duration_seconds",
 		Help: "Duration of requests handled by Tadoku API.",
+		Buckets: []float64{
+			0.001,
+			0.0025,
+			0.005,
+			0.0075,
+			0.01,
+			0.015,
+			0.02,
+			0.03,
+			0.04,
+			0.05,
+			0.075,
+			0.1,
+			0.15,
+			0.2,
+			0.25,
+			0.35,
+			0.5,
+			0.75,
+			1,
+			2.5,
+			5,
+			10,
+		},
 	}, []string{"route", "upstream", "mode", "status", "tenant_kind"})
 	if err := registerer.Register(duration); err != nil {
 		return nil, fmt.Errorf("register request metrics: %w", err)

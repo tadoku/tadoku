@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/pprof"
 	"os"
 	"os/signal"
 	"syscall"
@@ -179,10 +180,11 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 		}
 	}()
 
-	valkeyClient, valkeyErr := valkeyinfra.Open(ctx, cfg.ValkeyURL, cfg.ValkeyTimeout)
-	if valkeyClient == nil {
+	openedValkey, valkeyErr := valkeyinfra.Open(ctx, cfg.ValkeyURL, cfg.ValkeyTimeout)
+	if openedValkey == nil {
 		return nil, valkeyErr
 	}
+	valkeyClient := valkeyinfra.Instrument(openedValkey, metrics)
 	defer func() {
 		if !started {
 			valkeyClient.Close()
@@ -231,6 +233,7 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 	leaderboardService := leaderboard.NewService(
 		leaderboardRepository,
 		leaderboard.NewCache(valkeyClient, cfg.ValkeyTimeout),
+		metrics,
 	)
 	logsService := logs.NewService(logsRepository, cfg.ScoringEngineEnabled)
 	pagesService := pages.NewService(pagesRepository)
@@ -314,8 +317,15 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 		return nil, fmt.Errorf("start metrics server: %w", err)
 	}
 
+	metricsMux := http.NewServeMux()
+	metricsMux.Handle("/", promhttp.HandlerFor(metrics, promhttp.HandlerOpts{}))
+	metricsMux.HandleFunc("/debug/pprof/", pprof.Index)
+	metricsMux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+	metricsMux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+	metricsMux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+	metricsMux.HandleFunc("/debug/pprof/trace", pprof.Trace)
 	metricsServer := &http.Server{
-		Handler:           promhttp.HandlerFor(metrics, promhttp.HandlerOpts{}),
+		Handler:           metricsMux,
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      cfg.RequestTimeout,
 		IdleTimeout:       cfg.IdleTimeout,

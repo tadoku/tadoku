@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testvalkey"
@@ -265,7 +266,7 @@ func (hangingValkey) Do(ctx context.Context, _ valkeygo.Completed) valkeygo.Valk
 
 func TestLeaderboardWithoutTenantDoesNotWriteCache(t *testing.T) {
 	client := newLeaderboardTestClient(t)
-	service := NewService(nil, NewCache(client, time.Second))
+	service := NewService(nil, NewCache(client, time.Second), prometheus.NewRegistry())
 	contestID := uuid.New()
 	key := "leaderboard:contest:" + contestID.String()
 	cleanupLeaderboardKeys(t, client, key)

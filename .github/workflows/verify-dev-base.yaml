@@ -71,17 +71,21 @@ jobs:
           base_ref, head_ref = sys.argv[1], sys.argv[2]
           def parse(ref):
               text = subprocess.check_output(["git", "show", f"{ref}:k8s/dev/base/kustomization.yaml"], text=True)
-              stripped = re.sub(r"^[ \t]*digest:[ \t]*sha256:[0-9a-f]{64}\n", "", text, flags=re.M)
-              # Line by line: the previous multi-line regex backtracked catastrophically and hung this step.
-              digests, name = {}, None
-              for line in text.splitlines():
-                  if m := re.match(r"\s*-\s+name:\s+(\S+)", line):
-                      name = m.group(1)
-                  elif not line.startswith((" ", "\t", "-")):
-                      name = None
-                  elif name and (m := re.match(r"[ \t]+digest:\s+(sha256:[0-9a-f]{64})\s*$", line)):
+              # Line by line: a multi-line regex here backtracked catastrophically and hung this step. Fails closed:
+              # a digest line is dropped from the compared text only when it is recorded under its image's name.
+              digests, kept, name, in_images = {}, [], None, False
+              for line in text.splitlines(keepends=True):
+                  if line.strip() and not line.startswith((" ", "\t", "-", "#")):
+                      in_images, name = line.startswith("images:"), None
+                  elif in_images and re.match(r"[ \t]*-(?:\s|$)", line):
+                      m = re.match(r"[ \t]*-[ \t]+name:[ \t]+(\S+)", line)
+                      name = m.group(1) if m else None
+                  elif in_images and name and name not in digests and (
+                          m := re.match(r"[ \t]+digest:[ \t]*(sha256:[0-9a-f]{64})[ \t]*$", line)):
                       digests[name] = m.group(1)
-              return stripped, digests
+                      continue
+                  kept.append(line)
+              return "".join(kept), digests
           s_before, d_before = parse(base_ref)
           s_after, d_after = parse(head_ref)
           unexercised = {"tadoku-email-image", "tadoku-worker-image", "token-reflector-image"}

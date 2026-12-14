@@ -27,8 +27,6 @@ redis.call('SET', KEYS[2], 'version:' .. ARGV[1] .. ':' .. redis.call('ZCARD', K
 return 1
 `)
 
-// boardScript returns the board's scores, highest first, or nil unless the ":last_updated" marker names version and the
-// sorted set's size, so a lost key is a miss.
 var boardScript = valkeygo.NewLuaScript(`
 local size = redis.call('ZCARD', KEYS[1])
 if redis.call('GET', KEYS[2]) ~= 'version:' .. ARGV[1] .. ':' .. size then
@@ -37,7 +35,6 @@ end
 return redis.call('ZRANGE', KEYS[1], 0, -1, 'REV', 'WITHSCORES')
 `)
 
-// rememberedScores bounds the production scores a process keeps.
 const rememberedScores = 200_000
 
 type Cache struct {
@@ -47,7 +44,10 @@ type Cache struct {
 	mu sync.Mutex
 	// remembered holds the production boards this process read, by key. A version names one board, so pages are cut
 	// from it until the board's version moves on, with no Valkey command: Upstash bills each command a script runs.
-	remembered      map[string]rememberedBoard
+	// ponytail: once they hold more than rememberedScores scores, every board is forgotten; evict the least recently
+	// read board instead if boards outgrow the bound.
+	remembered map[string]rememberedBoard
+	// rememberedCount is the number of scores remembered holds, counting an empty board as one.
 	rememberedCount int
 }
 
@@ -128,8 +128,9 @@ func (c *Cache) fetchMember(ctx context.Context, key string, version int64, user
 	return memberAt(scores, userID), true, nil
 }
 
-// fetchBoard returns the scores of the board built from version in the cache's order, or reports a miss. Callers must
-// not modify them. Production boards are remembered; test tenants always read Valkey, because deleting one and creating
+// fetchBoard returns the scores of the board built from version in the cache's order, or reports a miss unless the
+// ":last_updated" marker names version and the sorted set's size, so a lost key is a miss. Callers must not modify the
+// scores. Production boards are remembered; test tenants always read Valkey, because deleting one and creating
 // it again restarts its versions.
 func (c *Cache) fetchBoard(ctx context.Context, key string, version int64) ([]score, bool, error) {
 	tenantKey, _ := tenant.FromContext(ctx)
@@ -150,11 +151,14 @@ func (c *Cache) fetchBoard(ctx context.Context, key string, version int64) ([]sc
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.rememberedCount += len(scores) - len(c.remembered[key].scores)
+	previous, ok := c.remembered[key]
+	if ok && previous.version > version || len(scores) > rememberedScores {
+		return scores, true, nil
+	}
+	c.rememberedCount += max(1, len(scores)) - max(1, len(previous.scores))
 	if c.rememberedCount > rememberedScores {
-		// ponytail: forgets every board when full; evict the least recently read if boards outgrow the bound.
 		clear(c.remembered)
-		c.rememberedCount = len(scores)
+		c.rememberedCount = max(1, len(scores))
 	}
 	c.remembered[key] = rememberedBoard{version: version, scores: scores}
 	return scores, true, nil

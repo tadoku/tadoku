@@ -432,6 +432,7 @@ func resetJourney(t *testing.T, s *suite, directory string) {
 		}
 	}
 	s.resetProfileService()
+	s.resetLeaderboardService()
 }
 
 func runRequestStep(

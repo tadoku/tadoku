@@ -433,6 +433,7 @@ func (s *suite) reset(t *testing.T, caseDir string) {
 		}
 	}
 	s.resetProfileService()
+	s.resetLeaderboardService()
 	if s.flipt != nil {
 		s.flipt.Reset()
 	}
@@ -452,6 +453,18 @@ func (s *suite) resetDatabase(t testing.TB, ctx context.Context, postgresSeeds [
 	}
 	if err := resetRelationships(ctx, s.db.Pool, relationshipSeeds...); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// resetLeaderboardService forgets the production boards the shared service remembers, because a reset restarts the
+// production tenant's board versions.
+func (s *suite) resetLeaderboardService() {
+	if s.leaderboard != nil {
+		*s.leaderboard = *leaderboard.NewService(
+			leaderboard.NewRepository(s.db.AppPool),
+			leaderboard.NewCache(leaderboardValkey.client, time.Second),
+			prometheus.NewRegistry(),
+		)
 	}
 }
 

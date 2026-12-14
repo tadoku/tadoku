@@ -323,7 +323,8 @@ func cleanupLeaderboardKeys(t *testing.T, client valkeygo.Client, keys ...string
 	})
 }
 
-// countingValkey counts the commands sent through Do and fails them while failing is set.
+// countingValkey counts the commands sent through Do, except the EVAL a script falls back to on NOSCRIPT, and fails
+// them while failing is set.
 type countingValkey struct {
 	valkeygo.Client
 	sent    atomic.Int64
@@ -331,7 +332,9 @@ type countingValkey struct {
 }
 
 func (c *countingValkey) Do(ctx context.Context, cmd valkeygo.Completed) valkeygo.ValkeyResult {
-	c.sent.Add(1)
+	if cmd.Commands()[0] != "EVAL" {
+		c.sent.Add(1)
+	}
 	if c.failing.Load() {
 		return valkeygo.NewErrorResult(errors.New("valkey down"))
 	}
@@ -402,7 +405,8 @@ func TestProductionReadsOfOneBoardVersionReachValkeyOnce(t *testing.T) {
 func TestProductionReadsOfANewVersionMissUntilItIsPublished(t *testing.T) {
 	cache, valkey, ctx, key := newProductionCacheFixture(t)
 	user := uuid.New()
-	if published, err := cache.rebuild(ctx, key, []score{{userID: user, value: 10}}, 1); err != nil || !published {
+	published, err := cache.rebuild(ctx, key, []score{{userID: user, value: 10}}, 1)
+	if err != nil || !published {
 		t.Fatalf("publish version 1: published=%t error=%v", published, err)
 	}
 	if _, exists, err := cache.fetchPage(ctx, key, 1, 0, 25); err != nil || !exists {
@@ -412,14 +416,15 @@ func TestProductionReadsOfANewVersionMissUntilItIsPublished(t *testing.T) {
 	sent := valkey.sent.Load()
 	for range 2 {
 		if board, exists, err := cache.fetchPage(ctx, key, 2, 0, 25); err != nil || exists {
-			t.Fatalf("fetch version 2 before its rebuild: board=%+v exists=%t error=%v; want a miss", board, exists, err)
+			t.Fatalf("fetch version 2 early: board=%+v exists=%t error=%v; want a miss", board, exists, err)
 		}
 	}
 	if got := valkey.sent.Load() - sent; got != 2 {
 		t.Errorf("two misses sent %d commands; want 2, a miss is never remembered", got)
 	}
 
-	if published, err := cache.rebuild(ctx, key, []score{{userID: user, value: 30}}, 2); err != nil || !published {
+	published, err = cache.rebuild(ctx, key, []score{{userID: user, value: 30}}, 2)
+	if err != nil || !published {
 		t.Fatalf("publish version 2: published=%t error=%v", published, err)
 	}
 	board, exists, err := cache.fetchPage(ctx, key, 2, 0, 25)
@@ -430,7 +435,8 @@ func TestProductionReadsOfANewVersionMissUntilItIsPublished(t *testing.T) {
 
 func TestProductionReadsAreNotRememberedAfterAValkeyError(t *testing.T) {
 	cache, valkey, ctx, key := newProductionCacheFixture(t)
-	if published, err := cache.rebuild(ctx, key, []score{{userID: uuid.New(), value: 10}}, 1); err != nil || !published {
+	published, err := cache.rebuild(ctx, key, []score{{userID: uuid.New(), value: 10}}, 1)
+	if err != nil || !published {
 		t.Fatalf("publish board: published=%t error=%v", published, err)
 	}
 
@@ -465,7 +471,8 @@ func TestTestTenantReadsAlwaysReachValkey(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanupLeaderboardKeys(t, client, key)
-	if published, err := cache.rebuild(ctx, key, []score{{userID: uuid.New(), value: 10}}, 1); err != nil || !published {
+	published, err := cache.rebuild(ctx, key, []score{{userID: uuid.New(), value: 10}}, 1)
+	if err != nil || !published {
 		t.Fatalf("publish board: published=%t error=%v", published, err)
 	}
 

@@ -93,6 +93,15 @@ tlc_test(
     spec = "LeaderboardCache.tla",
 )
 
+# A process serves the board it remembers for any version.
+tlc_test(
+    name = "leaderboardcache_memo_test",
+    config = "LeaderboardCache.cfg",
+    mutant = "LeaderboardCache_any_memo.sed",
+    mutant_violates = "FreshOnServe",
+    spec = "LeaderboardCache.tla",
+)
+
 # Valkey loses a key, restarts empty, errors, or a rebuild stops partway: the
 # cache only misses.
 tlc_test(

@@ -20,15 +20,18 @@ func TestImmersionFeatureFlagDecisions(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			handler := http.Handler(api.handler)
 			if test.unavailable {
-				serialtest.Require(t, "Flipt unavailability")
-				next := handler
-				handler = http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-					flipt.SetUnavailable(true)
-					defer flipt.SetUnavailable(false)
-					next.ServeHTTP(response, request)
-				})
+				handler = withFliptUnavailable(t, handler)
 			}
 			runCase(t, api, name, http.StatusOK, implementation{name: "tadoku-api", handler: handler})
 		})
 	}
+}
+
+func withFliptUnavailable(t *testing.T, next http.Handler) http.Handler {
+	serialtest.Require(t, "Flipt unavailability")
+	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		flipt.SetUnavailable(true)
+		defer flipt.SetUnavailable(false)
+		next.ServeHTTP(response, request)
+	})
 }

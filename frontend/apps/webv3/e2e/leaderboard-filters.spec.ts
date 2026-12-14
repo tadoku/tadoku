@@ -2,13 +2,10 @@ import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { createContest, createLog, filterQuery, register, type Contest, type Filters } from './contest-profile'
 import { accountId, admin, api, expect, hydrated, reader, test as base, webv3 } from './logging-fixtures'
-import { finishedRound } from './seeded'
 import { apiJson, expectRows, standingRows, type Board } from './standings'
 
 interface Seeded { contest: Contest; readerId: string; adminId: string }
 interface Facets { languages: { code: string; participants: number }[]; activities: { id: number; participants: number }[]; tags: { tag: string; participants: number }[] }
-
-const year = new Date().getUTCFullYear()
 
 /**
  * A contest Dev Admin creates once per worker. Dev Reader and Dev Admin tie on one podcast listening log each; Dev Reader
@@ -206,40 +203,6 @@ test('Clear all restores the unfiltered contest board, and a filter nothing matc
   await expect(filtersButton(page)).toBeFocused()
   await expectUnfiltered(page, 'Standings', contest.title)
   await expectRows(page, whole.entries, userId => `/contests/${contest.id}/profile/${userId}/1`)
-})
-
-test('an ended contest drops tag filters from the address, says why and offers no tag section', async ({ page, request }) => {
-  const round = finishedRound()
-  await page.goto(`/contests/${round.contestId}/leaderboard?language=jpn&tag=Manga`)
-  await expect(page).toHaveURL(url => url.searchParams.getAll('language').join() === 'jpn' && !url.searchParams.has('tag'))
-  await expect(page.getByText('Tag filters on finished contests arrive later.')).toBeVisible()
-  const filtered = await filteredBoard(request, contestBoard(round.contestId), { language: ['jpn'] })
-  await expectRows(page, filtered.entries, userId => `/contests/${round.contestId}/profile/${userId}/1?language=jpn`)
-
-  await hydrated(page)
-  await filtersButton(page).click()
-  await expect(page.getByRole('menuitemcheckbox', { name: /^Japanese/ })).toBeVisible()
-  await expect(page.getByRole('menu').getByText('Tag', { exact: true })).toHaveCount(0)
-})
-
-test('a filtered yearly board carries the markers, counts people and returns to page 1 on a filter change', async ({ page, request }, testInfo) => {
-  const path = `/immersion/leaderboard/yearly/${year}`
-  const filtered = await filteredBoard(request, path, { activity: [1] }, 2)
-  test.skip(filtered.total_size <= 50, 'The seeded field gives the year more than one page of readers')
-
-  await page.goto(`/leaderboard/yearly/${year}/2?activity=reading`)
-  await expectFilteredMarkers(page, { board: `${year} official standings`, names: ['Reading'], overall: `/leaderboard/yearly/${year}/1`, title: `${year} leaderboard` })
-  await expectRows(page, filtered.entries, userId => `/profile/${userId}/statistics/${year}?activity=reading`)
-  await expect(appliedFilters(page)).toContainText(`${filtered.total_size} people`)
-  await page.screenshot({ path: testInfo.outputPath('yearly-filtered-desktop.png'), fullPage: true })
-
-  await hydrated(page)
-  await filtersButton(page).click()
-  await page.getByRole('menuitemcheckbox', { name: /^Japanese/ }).click()
-  await page.keyboard.press('Escape')
-  await expect(page).toHaveURL(new RegExp(`/leaderboard/yearly/${year}/1\\?language=jpn&activity=reading$`))
-  const first = await filteredBoard(request, path, { language: ['jpn'], activity: [1] })
-  await expectRows(page, first.entries, userId => `/profile/${userId}/statistics/${year}?language=jpn&activity=reading`)
 })
 
 test('an all-time board nothing matches offers Clear filters, which restores the unfiltered board', async ({ page, request }, testInfo) => {

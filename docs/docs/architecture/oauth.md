@@ -31,7 +31,7 @@ personal access tokens.
 - Both are separate from the canonical contract. `/api/internal` stays the
   website's private, cookie-only contract and refuses tokens; `/api/v1`
   refuses cookies.
-- Each v1 operation names its internal counterpart in
+- A v1 operation with an internal counterpart names it in
   `x-tadoku-shares-operation` and calls the same application operation, so
   permission checks and scoring stay shared. Only its request and response
   shapes belong to v1. Every v1 operation acts for the token's user.
@@ -67,7 +67,9 @@ both.
 - `contests:join` is reserved and never issued. `email:read` belongs to tenant
   email-reader tokens; never reuse it.
 - Deny by default: a token reaches only operations in the v1 contract, each
-  with the scope its security requirement names. Admin, moderation, account
+  with the scope its security requirement names. The log options read accepts
+  any token but lists the user's languages only with `logs:read` or
+  `logs:write`. Admin, moderation, account
   settings, identity, roles and content writes are never reachable with a
   token.
 - An app's registered scopes are the most it may request. A grant carries only
@@ -96,8 +98,8 @@ is not enabled until the scenarios of every rule it touches pass.
 
 | # | Rule and threat | Mitigation | Negative E2E scenario |
 | --- | --- | --- | --- |
-| 1 | PKCE with S256 for every client. Threat: an intercepted code is redeemed by another app | Authorize refuses a missing `code_challenge` and any method but `S256`. The code stores the challenge; the token endpoint compares `BASE64URL(SHA256(code_verifier))` in constant time | `plain` or no method redirects with `invalid_request`; a wrong or missing verifier gets `invalid_grant` |
-| 2 | Redirect URIs match exactly. Threat: a code delivered to an attacker's URL | Byte-exact comparison with the app's URLs; `http://127.0.0.1` and `http://[::1]` on any port, and the code page, only for apps without a secret. No wildcards, prefixes or normalization | A trailing slash, extra query, other path, `localhost`, `http` for an `https` URL, or loopback for an app with a secret each get the error page and no redirect |
+| 1 | PKCE with S256 for every client. Threat: an intercepted code is redeemed by another app | Authorize refuses a missing `code_challenge` and any method but `S256`. The code stores the challenge; the token endpoint compares `BASE64URL(SHA256(code_verifier))` in constant time | `plain`, no method or no challenge redirects with `invalid_request`; a missing verifier gets `invalid_request` and a wrong one `invalid_grant` |
+| 2 | Redirect URIs match exactly. Threat: a code delivered to an attacker's URL | Byte-exact comparison with the app's URLs, without wildcards, prefixes or normalization. Apps without a secret may also use `http://127.0.0.1` and `http://[::1]` with any port and path, and the code page, without registering them. A fragment or userinfo is always refused | Against a registered URL, a trailing slash, extra query, other path or `http` for `https` each get the error page and no redirect; so do `localhost`, a fragment, userinfo, and loopback for an app with a secret |
 | 3 | Codes are single-use, short-lived and bound to app, redirect URI and challenge. Threat: code replay | One transaction marks the code used. A second redemption fails and revokes the tokens the first issued | Redeeming twice gets `invalid_grant` and the first access token then gets 401; an expired code, another `client_id` or another `redirect_uri` gets `invalid_grant` |
 | 4 | Tokens never travel in URLs. Threat: tokens leaked through history, logs and referrers | Only `response_type=code`. The API reads a token only from the `Authorization` header | `response_type=token` redirects with `unsupported_response_type`; `access_token` in a query or form gets 401 |
 | 5 | Refresh tokens rotate and reuse revokes the grant. Threat: a stolen refresh token | Each refresh issues a new pair; the previous token is accepted only for 30 seconds. Later reuse ends the grant and writes an audit record | Reusing a rotated token after the grace gets `invalid_grant`, the grant's access token gets 401 and an audit record exists |
@@ -106,9 +108,9 @@ is not enabled until the scenarios of every rule it touches pass.
 | 8 | No open redirect. Threat: Tadoku used to send users to an attacker | An unknown app, a missing or unregistered redirect URI, or a suspended or rejected app shows an error page and never redirects | Each case answers the error page without a `Location` header |
 | 9 | Consent cannot be framed and its approval is CSRF-protected. Threat: clickjacking or a forged approval | The consent page sends `frame-ancestors 'none'`. Approval needs the session and passes the same-origin check of every authv2 form action | The page carries the header; an approval from another origin or without a session issues no code |
 | 10 | Device codes are high-entropy and hashed; user codes are short, unambiguous, expire and are throttled. Threat: guessing a user code | User codes are eight letters without vowels; ten wrong entries in 15 minutes are refused, as login does | The eleventh wrong entry gets 429; an expired user code is refused |
-| 11 | Polling honours the interval and answers with the RFC 8628 errors. Threat: polling floods | The device code records the last poll; early polls answer `slow_down` | Polling before approval gets `authorization_pending`, too fast `slow_down`, after denial `access_denied`, after expiry `expired_token` |
+| 11 | Polling honours the interval and answers with the RFC 8628 errors. Threat: polling floods | The device code records the last poll and its interval; an early poll answers `slow_down` and raises the interval by 5 seconds for every later poll | Polling before approval gets `authorization_pending`, too fast `slow_down`, again sooner than the raised interval `slow_down`, after denial `access_denied`, after expiry `expired_token` |
 | 12 | Revocation ends the grant's tokens and answers 200 for unknown tokens. Threat: an unlinked app keeps access | Revoking any token of a grant ends the grant; unknown tokens and other apps' tokens answer 200 and change nothing | After revoking the refresh token the access token gets 401; an unknown token gets 200; another app's token gets 200 and keeps working |
-| 13 | Token responses are `no-store` and errors use the standard codes. Threat: cached tokens; clients that misread errors | Every token and device response, success or error, sends `Cache-Control: no-store`; only RFC error codes | Each response carries the header; an unknown grant type gets `unsupported_grant_type` |
+| 13 | Token responses are `no-store` and errors use the standard codes. Threat: cached tokens; clients that misread errors | Every token, device and revocation response, success, error or 429, sends `Cache-Control: no-store`; only RFC error codes | Each response carries the header; an unknown grant type gets `unsupported_grant_type` |
 | 14 | A token never carries more than the user approved or the app is allowed. Threat: scope escalation | Authorize checks scopes against the app's set; refresh may only narrow; each v1 operation checks its scope | A scope outside the app's set gets `invalid_scope`; a wider refresh gets `invalid_scope`; a `logs:read` token creating a log gets 403 `insufficient_scope`; any token on `/api/internal` gets 401 |
 
 The existing pipeline also applies to every token: the ban gate refuses a

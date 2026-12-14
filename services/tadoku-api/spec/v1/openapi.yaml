@@ -226,7 +226,7 @@ paths:
     put:
       operationId: LogUpdate
       summary: Changes one of the user's logs
-      description: Omitted optional fields keep their values. tags replaces the log's tags.
+      description: Omitting language_code keeps the language; every other field replaces the log's value.
       tags: [logs]
       security:
         - tadokuOAuth: [logs:write]
@@ -382,7 +382,8 @@ components:
     Forbidden:
       description: >-
         error is insufficient_scope when the token lacks the operation's scope, or app_suspended
-        while Tadoku has suspended the app.
+        while Tadoku has suspended the app. A change to a log in a contest that has ended is also
+        refused with 403.
       headers:
         WWW-Authenticate:
           schema:
@@ -398,7 +399,9 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     Conflict:
-      description: The user's account is being deleted; error is account_deletion_in_progress.
+      description: >-
+        The log can no longer change, or the user's account is being deleted (error is
+        account_deletion_in_progress).
       content:
         application/json:
           schema:
@@ -453,12 +456,16 @@ components:
           type: string
           example: Reading
     Tags:
+      description: Tags are trimmed, lower-cased and deduplicated.
       type: array
+      maxItems: 10
       items:
         type: string
+        maxLength: 50
     RegistrationIDs:
       description: Contest registrations from GET /contest-registrations.
       type: array
+      maxItems: 50
       items:
         type: string
         format: uuid
@@ -550,6 +557,7 @@ components:
       properties:
         language_code:
           type: string
+          maxLength: 10
           example: jpn
         activity_id:
           type: integer
@@ -560,6 +568,7 @@ components:
         unit_key:
           description: A unit from GET /logs/options for this activity.
           type: string
+          maxLength: 64
         duration_seconds:
           type: integer
           format: int32
@@ -571,17 +580,22 @@ components:
         registration_ids:
           $ref: "#/components/schemas/RegistrationIDs"
     LogUpdate:
+      description: >-
+        Replaces the log's amount, unit, duration, tags and description: an omitted field is cleared.
+        Like a new log, it needs amount with unit_key, duration_seconds, or both.
       type: object
       required: [tags]
       properties:
         language_code:
-          description: Only a log never submitted to a contest can change language.
+          description: Omit to keep the language. Only a log never submitted to a contest can change it.
           type: string
+          maxLength: 10
         amount:
           type: number
           format: float
         unit_key:
           type: string
+          maxLength: 64
         duration_seconds:
           type: integer
           format: int32
@@ -596,6 +610,7 @@ components:
       properties:
         language_code:
           type: string
+          maxLength: 10
         activity_id:
           type: integer
           format: int32
@@ -604,6 +619,7 @@ components:
           format: float
         unit_key:
           type: string
+          maxLength: 64
         duration_seconds:
           type: integer
           format: int32
@@ -731,7 +747,7 @@ components:
                 type: string
                 nullable: true
         user_language_codes:
-          description: Languages the user has logged before.
+          description: Languages the user has logged before; empty unless the token has logs:read or logs:write.
           type: array
           items:
             type: string

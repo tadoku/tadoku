@@ -40,10 +40,11 @@ paths:
           in: query
           required: true
           description: >-
-            Compared exactly, without wildcards. One of the app's redirect URLs, or, for an app
-            without a client secret, http://127.0.0.1 or http://[::1] with any port and path, or
-            the Tadoku code page https://account.tadoku.app/oauth/code, which shows the code for the
-            user to paste into the app.
+            Compared exactly, without wildcards or normalization, and never with a fragment or
+            userinfo. One of the app's redirect URLs, or, for an app without a client secret and
+            without registering it, http://127.0.0.1 or http://[::1] with any port and any path,
+            or the Tadoku code page https://account.tadoku.app/oauth/code, which shows the code for
+            the user to paste into the app.
           schema:
             type: string
             maxLength: 2048
@@ -131,24 +132,32 @@ paths:
                     refresh_token and an optional scope; urn:ietf:params:oauth:grant-type:device_code
                     with device_code.
                   type: string
+                  maxLength: 64
                 code:
                   type: string
+                  maxLength: 512
                 redirect_uri:
                   description: The redirect_uri of the authorize request, unchanged.
                   type: string
+                  maxLength: 2048
                 code_verifier:
                   type: string
                   pattern: "^[A-Za-z0-9._~-]{43,128}$"
                 refresh_token:
                   type: string
+                  maxLength: 512
                 device_code:
                   type: string
+                  maxLength: 512
                 scope:
                   type: string
+                  maxLength: 256
                 client_id:
                   type: string
+                  maxLength: 64
                 client_secret:
                   type: string
+                  maxLength: 512
       responses:
         "200":
           description: Tokens for the grant.
@@ -184,14 +193,18 @@ paths:
           application/x-www-form-urlencoded:
             schema:
               type: object
+              required: [scope]
               properties:
                 client_id:
                   type: string
+                  maxLength: 64
                 client_secret:
                   type: string
+                  maxLength: 512
                 scope:
                   description: Space-separated scopes, each one the app is allowed to request.
                   type: string
+                  maxLength: 256
       responses:
         "200":
           description: The codes for this sign-in.
@@ -231,13 +244,17 @@ paths:
               properties:
                 token:
                   type: string
+                  maxLength: 512
                 token_type_hint:
                   description: access_token or refresh_token. Other values are ignored.
                   type: string
+                  maxLength: 32
                 client_id:
                   type: string
+                  maxLength: 64
                 client_secret:
                   type: string
+                  maxLength: 512
       responses:
         "200":
           description: The token is no longer usable.
@@ -270,7 +287,8 @@ components:
         The request failed. error is invalid_request, invalid_grant, unauthorized_client,
         unsupported_grant_type or invalid_scope; while a device sign-in is pending it is
         authorization_pending, slow_down when polling faster than interval, access_denied or
-        expired_token.
+        expired_token. After slow_down the app must wait 5 seconds longer between all later
+        requests for that device code.
       headers:
         Cache-Control:
           description: no-store
@@ -297,12 +315,20 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
     TooManyRequests:
-      description: A rate limit was reached.
+      description: A rate limit was reached; error is temporarily_unavailable.
       headers:
+        Cache-Control:
+          description: no-store
+          schema:
+            type: string
         Retry-After:
           description: Seconds to wait before retrying.
           schema:
             type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
     Scope:
       description: >-

@@ -207,7 +207,7 @@ paths:
     put:
       operationId: LogUpdate
       summary: Changes one of the user's logs
-      description: Omitted optional fields keep their values. tags replaces the log's tags.
+      description: Omitting language_code keeps the language; every other field replaces the log's value.
       tags: [logs]
       security:
         - tadokuOAuth: [logs:write]

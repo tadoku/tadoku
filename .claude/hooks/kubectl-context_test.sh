@@ -7,14 +7,20 @@ failures=0
 expect() {
   local want=$1 name=$2 command=$3 got=allow out
   out=$(jq -n --arg c "$command" '{tool_name: "Bash", tool_input: {command: $c}}' | "$hook" 2>&1) || got=deny
-  if [[ $got != "$want" || ($want == deny && $out != *homelab-talos-dev*) ]]; then
+  if [[ $got != "$want" || ($want == deny && $out != *homelab-talos-prod*) ]]; then
     echo "FAIL: $name: got $got, want $want: $out"
     failures=$((failures + 1))
   fi
 }
 
-expect allow "kubectl with the development context" 'kubectl --context homelab-talos-dev -n tdk-dev-data get pods'
-expect allow "context given with =" 'kubectl get pods --context=homelab-talos-dev'
+expect allow "kubectl in a development namespace" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pods'
+expect allow "context and namespace given with =" 'kubectl get pods --context=homelab-talos-prod --namespace=tdk-dev-data'
+expect allow "the long namespace flag" 'kubectl --context homelab-talos-prod --namespace tdk-dev-tadoku-api logs deploy/tadoku-api'
+expect allow "the namespace flag joined" 'kubectl --context homelab-talos-prod -ntdk-dev-data get pods'
+expect allow "the performance namespace" 'kubectl --context homelab-talos-prod -n tdk-perf get jobs'
+expect allow "exec whose command names cluster words" 'kubectl --context homelab-talos-prod -n tdk-dev-data exec deploy/valkey -- valkey-cli get nodes'
+expect allow "local kustomize with the context" 'kubectl --context homelab-talos-prod kustomize k8s/dev/base | kubeconform -strict'
+expect allow "local kustomize without a context" 'kubectl kustomize k8s/dev/base'
 expect allow "kubectl config" 'kubectl config get-contexts'
 expect allow "no kubectl" 'git status && echo kubectl-free'
 expect allow "a script that sets the context itself" 'scripts/dev/branch-db inventory r1'
@@ -22,10 +28,23 @@ expect allow "kubectl named in text" $'python3 - <<EOF\nold = "development kubec
 expect deny "kubectl after an environment assignment" 'KUBECONFIG=x kubectl get pods'
 expect deny "kubectl in a command substitution" 'pods=$(kubectl get pods -o name)'
 expect deny "kubectl without a context" 'kubectl -n tdk-dev-data get pods'
-expect deny "kubectl with another context" 'kubectl --context homelab-talos-prod get pods'
+expect deny "kubectl with another context" 'kubectl --context other -n tdk-dev-data get pods'
+expect deny "the cluster context without a namespace" 'kubectl --context homelab-talos-prod get pods'
+expect deny "another namespace" 'kubectl --context homelab-talos-prod -n kube-system get pods'
+expect deny "a Tadoku namespace outside development" 'kubectl --context homelab-talos-prod -n tdk-prod get pods'
+expect deny "a second namespace overrides the first" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pods --namespace argocd'
+expect deny "all namespaces" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pods -A'
+expect deny "all namespaces, long form" 'kubectl --context homelab-talos-prod get pods --all-namespaces'
+expect deny "nodes" 'kubectl --context homelab-talos-prod -n tdk-dev-data get nodes'
+expect deny "deleting a namespace" 'kubectl --context homelab-talos-prod -n tdk-dev-data delete ns tdk-dev-data'
+expect deny "a cluster-scoped resource with its group" 'kubectl --context homelab-talos-prod -n tdk-dev-data get clusterrolebindings.rbac.authorization.k8s.io'
+expect deny "a cluster-scoped resource in a list" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pods,nodes'
+expect deny "a cluster-scoped resource by name" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pv/data'
+expect deny "draining a node" 'kubectl --context homelab-talos-prod -n tdk-dev-data drain prod-kube-worker-min'
+expect deny "kustomize piped into apply" 'kubectl kustomize k8s/dev/base | kubectl apply -f -'
 expect deny "applying the dev base elsewhere" 'kubectl apply -k k8s/dev/base --context other'
 expect deny "kubectl after a pipe" 'echo x | kubectl apply -f -'
-expect deny "a second kubectl without a context" 'kubectl --context homelab-talos-dev get pods; kubectl delete pod x'
+expect deny "a second kubectl without a context" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pods; kubectl delete pod x'
 expect deny "kubectl in a for loop" 'for p in a b; do kubectl delete pod $p; done'
 expect deny "kubectl as an if condition" 'if kubectl get ns x; then echo y; fi'
 expect deny "negated kubectl" '! kubectl get pod x'
@@ -37,11 +56,12 @@ expect deny "kubectl under xargs with options" 'echo a | xargs -n1 kubectl delet
 expect deny "kubectl under nohup" 'nohup kubectl get pods'
 expect deny "kubectl under watch" 'watch kubectl get pods'
 expect deny "kubectl in bash -c" 'bash -c "kubectl delete pod x"'
-expect deny "a second context overrides the first" 'kubectl --context homelab-talos-dev --context homelab-talos-prod delete ns x'
-expect deny "the dev context with another server" 'kubectl --context homelab-talos-dev --server https://prod:6443 get pods'
-expect deny "the dev context with another kubeconfig" 'kubectl --context homelab-talos-dev --kubeconfig /x get pods'
-expect deny "the dev context with another cluster" 'kubectl --context homelab-talos-dev --cluster=prod get pods'
-expect allow "kubectl in a for loop with the context" 'for p in a b; do kubectl --context homelab-talos-dev delete pod $p; done'
+expect deny "a second context overrides the first" 'kubectl --context homelab-talos-prod --context other -n tdk-dev-data get pods'
+expect deny "the context with another server" 'kubectl --context homelab-talos-prod -n tdk-dev-data --server https://x:6443 get pods'
+expect deny "the context with another kubeconfig" 'kubectl --context homelab-talos-prod -n tdk-dev-data --kubeconfig /x get pods'
+expect deny "the context with another cluster" 'kubectl --context homelab-talos-prod -n tdk-dev-data --cluster=x get pods'
+expect deny "kustomize with another kubeconfig" 'kubectl --kubeconfig /x kustomize k8s/dev/base'
+expect allow "kubectl in a for loop with the context" 'for p in a b; do kubectl --context homelab-talos-prod -n tdk-dev-data delete pod $p; done'
 expect allow "kubectl in prose" 'echo "use kubectl get pods"'
 ((failures == 0)) && echo "kubectl-context hook: all cases pass"
 exit "$failures"

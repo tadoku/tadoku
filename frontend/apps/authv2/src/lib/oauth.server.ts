@@ -80,11 +80,14 @@ function readHandOff(): CodeHandOff | null {
   return { expires_at: Number(value[1]), more: value[2] === '1', app: Buffer.from(value[4] ?? '', 'base64url').toString() }
 }
 
-/** The sign-in pages can't be framed, and their URLs, which carry the request or the code, aren't sent on. */
+/**
+ * The sign-in pages can't be framed, and their URLs, which carry the request or the code, aren't sent to other sites.
+ * Not no-referrer: under it the browser sends its own forms with `Origin: null`, which the Origin check refuses.
+ */
 function guard() {
   setResponseHeader('Content-Security-Policy', "frame-ancestors 'none'")
   setResponseHeader('X-Frame-Options', 'DENY')
-  setResponseHeader('Referrer-Policy', 'no-referrer')
+  setResponseHeader('Referrer-Policy', 'same-origin')
 }
 
 /**

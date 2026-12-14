@@ -57,7 +57,9 @@ Origin check covers them. When Tadoku sends the code to its own code page,
 `/oauth/code`, a cookie scoped to that page hands it the app's name and the
 code's 5-minute expiry; without the cookie the page still shows the code.
 Refused approvals land on `/oauth/error`. These pages send
-`frame-ancestors 'none'`, `X-Frame-Options: DENY` and `no-referrer`.
+`frame-ancestors 'none'`, `X-Frame-Options: DENY` and a `same-origin`
+referrer policy. Don't use `no-referrer`: the browser then posts the page's
+forms with `Origin: null`, and the Origin check refuses them.
 
 ## Account deletion
 

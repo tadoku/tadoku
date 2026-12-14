@@ -50,6 +50,7 @@ test('the page passes its query string unchanged and cannot be framed', async ({
   expect(response.headers()['content-security-policy']).toBe("frame-ancestors 'none'")
   expect(response.headers()['x-frame-options']).toBe('DENY')
   expect(response.headers()['cache-control']).toBe('private, no-store')
+  expect(response.headers()['referrer-policy']).toBe('same-origin')
   // Other account pages keep today's headers.
   const settings = await request.get('/settings', { headers: accountHeaders })
   expect(settings.headers()['x-frame-options']).toBeUndefined()
@@ -190,6 +191,21 @@ test('Allow and Deny send the query and the answer from the account host only', 
   await native.context.close()
 })
 
+test('the browser sends its own origin with a decision, so the Origin check can pass', async ({ page }) => {
+  await asAccountHost(page)
+  const origins: string[] = []
+  await page.route('**/actions/*', async route => {
+    origins.push((await route.request().allHeaders()).origin ?? 'none')
+    await route.fulfill({ status: 204 })
+  })
+  for (const button of ['Deny', 'Allow', 'Switch account']) {
+    await page.goto(authorize)
+    await page.getByRole('button', { name: button }).click()
+    await expect.poll(() => origins.length).toBe(['Deny', 'Allow', 'Switch account'].indexOf(button) + 1)
+  }
+  expect(origins).toEqual(Array(3).fill(new URL(page.url()).origin))
+})
+
 test('Switch account logs out and comes back to the request', async ({ browser }, testInfo) => {
   const native = await nativePage(browser, testInfo)
   await native.page.goto(authorize)
@@ -230,7 +246,7 @@ test('a refused approval explains itself and offers a retry only when one can he
   const headers = (await request.get(`/oauth/error?error=unavailable&return_to=${back}`, { headers: accountHeaders })).headers()
   expect(headers['x-frame-options']).toBe('DENY')
   expect(headers['content-security-policy']).toBe("frame-ancestors 'none'")
-  expect(headers['referrer-policy']).toBe('no-referrer')
+  expect(headers['referrer-policy']).toBe('same-origin')
   await page.goto(`/oauth/error?error=banned_account&form=oauth-decide&return_to=${back}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your account is banned, so you can’t connect or create apps.')
   await expect(page.getByRole('link', { name: 'Try again' })).toHaveCount(0)
@@ -263,7 +279,7 @@ test('the code page shows the code for the app that asked, and its time left', a
   const response = await request.get(code, { headers: accountHeaders })
   expect(response.headers()['x-frame-options']).toBe('DENY')
   expect(response.headers()['content-security-policy']).toBe("frame-ancestors 'none'")
-  expect(response.headers()['referrer-policy']).toBe('no-referrer')
+  expect(response.headers()['referrer-policy']).toBe('same-origin')
   await page.goto(code)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paste this code into Reading Tracker CLI')
   await expect(main(page).getByText('ABCD-1234', { exact: true })).toBeVisible()

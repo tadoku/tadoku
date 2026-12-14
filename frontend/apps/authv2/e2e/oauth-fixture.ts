@@ -84,6 +84,8 @@ export const state = {
   refuse: undefined as { status: number; body?: unknown } | undefined,
   writes: [] as Write[],
   guest: false,
+  /** The session read fails, as in an identity API outage. */
+  sessionDown: false,
   /** The authorize page's find answer, and the query strings it was asked about. */
   find: { status: 200, body: { consent: seedConsent() } } as Answer,
   finds: [] as string[],
@@ -91,7 +93,6 @@ export const state = {
   decide: { status: 200, body: { location: 'http://127.0.0.1:8765/callback?code=c0de&state=s&iss=https%3A%2F%2Faccount.tadoku.lab' } } as Answer,
 }
 
-/** What Find answers for Reading Tracker CLI's first sign-in with profile and log reading. */
 /** The authorize request the consent and code-page specs send, with a repeated, encoded state. */
 export const query = 'response_type=code&client_id=tdk_app_9q3r7t2m&redirect_uri=http%3A%2F%2F127.0.0.1%3A8765%2Fcallback'
   + '&scope=profile%3Aread+logs%3Aread&state=a%2Bb%20c&state=again&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
@@ -102,6 +103,7 @@ export const consent = (changes: Partial<ReturnType<typeof seedConsent>>) => ({ 
 export const codePage = `https://${host}/oauth/code?code=ABCD-1234&state=s&iss=https%3A%2F%2Faccount.tadoku.lab`
 export const handOffCookie = [/^tadoku-oauth-code=/, /HttpOnly/i, /SameSite=Lax/i, /Path=\/oauth\/code(;|$)/, /Max-Age=300/, /Secure/]
 
+/** What Find answers for Reading Tracker CLI's first sign-in with profile and log reading. */
 export function seedConsent() {
   return {
     app_id: id(2), app_name: 'Reading Tracker CLI', owner_display_name: 'kana_dev', reviewed: false,
@@ -111,6 +113,7 @@ export function seedConsent() {
 
 function reset() {
   state.guest = false
+  state.sessionDown = false
   state.find = { status: 200, body: { consent: seedConsent() } }
   state.finds = []
   state.decide = { status: 200, body: { location: 'http://127.0.0.1:8765/callback?code=c0de&state=s&iss=https%3A%2F%2Faccount.tadoku.lab' } }
@@ -187,6 +190,7 @@ const header = (headers: IncomingHttpHeaders, name: string) => headers[name]?.to
 const fixture = createServer((request, response) => {
   const path = (request.url ?? '').replace(/^\/api\/internal/, '')
   if (path === '/identity/session') {
+    if (state.sessionDown) return void response.writeHead(503).end()
     response.writeHead(200, { 'Content-Type': 'application/json' }).end(state.guest ? guest : session)
     return
   }

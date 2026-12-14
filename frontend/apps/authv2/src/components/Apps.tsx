@@ -144,7 +144,7 @@ export function ConnectedApps({ connections, readAt, search }: {
   readonly search: AppSearch
 }) {
   const removing = connections.find(connection => connection.app_id === search.remove)
-  if (removing) return <RemoveAccess connection={removing} search={search} />
+  if (removing) return <RemoveAccess key={removing.app_id} connection={removing} search={search} />
   return (
     <AppsPage title="Connected apps" back={settingsBack}>
       {connections.length ? (

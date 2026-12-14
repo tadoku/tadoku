@@ -243,7 +243,7 @@ function describeApp(code: Code, operation: Operation, values: Record<string, st
     case 'app_limit_reached':
       return { message: 'You’ve reached the limit of 5 apps per account.' }
     case 'banned_account':
-      return { message: 'Your account is banned, so you can’t connect or create apps.' }
+      return { message: 'Your account is banned, so you can’t connect or create apps. Nothing changed.' }
     case 'unauthorized':
     case 'invalid_origin':
       return

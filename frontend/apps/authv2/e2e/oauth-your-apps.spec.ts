@@ -7,9 +7,10 @@ import {
 // Your apps: the developer's list, New app, the app page, Edit, Regenerate secret and Delete.
 // Failure modes: a status, count or date that doesn't follow the copy; New app offered at the limit; an Edit or
 // Regenerate action on an app that can't change; a write with extra or missing fields or (native) without the account
-// Origin; a refusal shown on the wrong field or line; a client secret that isn't shown after create or regenerate, or is
-// shown again on reload, or reaches a URL; a native secret cookie that isn't HttpOnly, Strict, short-lived and scoped
-// to the app's page; a confirmation without the line the app's users or permissions call for.
+// Origin; a refusal shown on the wrong field or line, or that doesn't say nothing changed; a client secret that isn't
+// shown after create or regenerate, or is shown again on reload, or reaches a URL; a native secret cookie that isn't
+// HttpOnly, Strict, short-lived and scoped to the app's page; a confirmation without the line the app's users or
+// permissions call for.
 serveOAuthFixture()
 
 for (const javaScriptEnabled of [true, false]) {
@@ -123,10 +124,13 @@ for (const javaScriptEnabled of [true, false]) {
         state.refuse = { status: 409, body: { code: 'app_limit_reached', message: 'limit' } }
         await page.getByRole('button', { name: 'Create app' }).click()
         await expect(page.getByRole('alert')).toHaveText('You’ve reached the limit of 5 apps per account.')
+        state.refuse = { status: 403, body: { code: 'banned_account', message: 'banned' } }
+        await page.getByRole('button', { name: 'Create app' }).click()
+        await expect(page.getByRole('alert')).toHaveText('Your account is banned, so you can’t connect or create apps. Nothing changed.')
         await page.getByRole('button', { name: 'Create app' }).click()
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shiori Two created.')
         const fixed = { ...sent, redirect_uris: ['https://bot.example.test/callback'] }
-        expect(state.writes.map(write => write.body)).toEqual([sent, fixed, fixed])
+        expect(state.writes.map(write => write.body)).toEqual([sent, fixed, fixed, fixed])
       } else {
         const native = await nativePage(browser, testInfo)
         await fill(native.page)

@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	valkeygo "github.com/valkey-io/valkey-go"
@@ -49,7 +48,7 @@ func (t *Throttle) charge(ctx context.Context, budgets ...budget) (bool, time.Du
 	}
 	key, ok := tenant.FromContext(ctx)
 	if !ok {
-		return false, 0, errx.NewUnavailableError("tenant is required for OAuth throttling", postgres.ErrNoTenant)
+		return false, 0, errx.NewUnavailableError("tenant is required for OAuth throttling", nil)
 	}
 
 	keys := make([]string, 0, len(budgets))

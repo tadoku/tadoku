@@ -37,7 +37,6 @@ go_test(
     srcs = ["oauth_throttle_store_test.go"],
     embed = [":oauth"],
     deps = [
-        "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/internal/errx",
         "@com_github_valkey_io_valkey_go//:valkey-go",
     ],

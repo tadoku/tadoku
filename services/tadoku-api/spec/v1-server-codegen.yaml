@@ -6,9 +6,14 @@ generate:
 output-options:
   include-operation-ids:
     - ContestRegistrationList
+    - LogContestRegistrationsUpdate
+    - LogCreate
+    - LogDelete
     - LogExport
     - LogGet
     - LogList
     - LogOptionsGet
+    - LogScorePreview
+    - LogUpdate
     - MeGet
   nullable-type: true

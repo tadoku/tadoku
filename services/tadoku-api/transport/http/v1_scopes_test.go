@@ -4,6 +4,7 @@ import (
 	"maps"
 	stdhttp "net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/bazelbuild/rules_go/go/tools/bazel"
@@ -65,6 +66,26 @@ func TestV1ScopesMatchTheContract(t *testing.T) {
 		if want, ok := documented[pattern]; !ok || !slices.Equal(got, want) {
 			t.Errorf("v1Scopes[%s]=%v, spec/v1 admits a token with any of %v", pattern, got, want)
 		}
+	}
+}
+
+// TestV1LogWritesAreTheRoutesThatChangeALog keeps every v1 route that changes a log spending one of its user's log
+// writes: each registered route other than a GET, except the score preview, which saves nothing.
+func TestV1LogWritesAreTheRoutesThatChangeALog(t *testing.T) {
+	registered := &patternRecorder{ServeMux: stdhttp.NewServeMux()}
+	v1.HandlerWithOptions(v1.NewStrictHandler(v1Server{}, nil), v1.StdHTTPServerOptions{
+		BaseURL:    "/v1",
+		BaseRouter: registered,
+	})
+	var changing []string
+	for _, pattern := range registered.patterns {
+		if !strings.HasPrefix(pattern, "GET ") && pattern != "POST /v1/logs/score-preview" {
+			changing = append(changing, pattern)
+		}
+	}
+	slices.Sort(changing)
+	if got := slices.Sorted(maps.Keys(v1LogWrites)); !slices.Equal(got, changing) {
+		t.Errorf("v1LogWrites=%v, the routes that change a log are %v", got, changing)
 	}
 }
 

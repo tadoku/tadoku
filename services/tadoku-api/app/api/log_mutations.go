@@ -119,7 +119,7 @@ func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Lo
 		if err != nil {
 			return err
 		}
-		result, err := a.logs.Create(ctx, userID, now, p.Description, scored, idempotency)
+		result, err := a.logs.Create(ctx, userID, creatingApp(actor), now, p.Description, scored, idempotency)
 		if err != nil {
 			return err
 		}
@@ -140,7 +140,7 @@ func (a *Application) UpdateLog(ctx context.Context, p LogUpdateParameters) (*Lo
 	if err != nil {
 		return nil, err
 	}
-	if err := a.requireOwnerOrAdmin(ctx, existing.UserID); err != nil {
+	if err := a.requireLogOwnerOrAdmin(ctx, existing.UserID); err != nil {
 		return nil, err
 	}
 

@@ -375,14 +375,15 @@ insert into logs (
   id, user_id, language_code, log_activity_id, unit_key, amount, modifier,
   duration_seconds, computed_score, score_rule_set_id, score_rule_ids, score_rates,
   score_source, eligible_official_leaderboard, description, created_at, updated_at,
-  idempotency_key, idempotency_fingerprint
+  idempotency_key, idempotency_fingerprint, app_id
 ) values (
   sqlc.arg('id'), sqlc.arg('user_id'), sqlc.arg('language_code'), sqlc.arg('activity_id'),
   sqlc.arg('unit_key'), sqlc.arg('amount'), sqlc.arg('modifier'),
   sqlc.arg('duration_seconds'), sqlc.arg('computed_score'), sqlc.arg('score_rule_set_id'),
   sqlc.arg('score_rule_ids'), sqlc.arg('score_rates'), sqlc.arg('score_source'),
   sqlc.arg('eligible_official_leaderboard'), sqlc.arg('description'), sqlc.arg('created_at'),
-  sqlc.arg('updated_at'), sqlc.narg('idempotency_key'), sqlc.narg('idempotency_fingerprint')
+  sqlc.arg('updated_at'), sqlc.narg('idempotency_key'), sqlc.narg('idempotency_fingerprint'),
+  sqlc.narg('app_id')
 );
 
 -- name: CreateContestLog :exec

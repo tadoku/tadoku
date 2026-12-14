@@ -152,8 +152,10 @@ func TestOAuthMetadata(t *testing.T) {
 	raw, _ := io.ReadAll(response.Body)
 	want := `{"authorization_endpoint":"` + gatewayIssuer + `/oauth/authorize",` +
 		`"authorization_response_iss_parameter_supported":true,"code_challenge_methods_supported":["S256"],` +
-		`"grant_types_supported":["authorization_code"],"issuer":"` + gatewayIssuer + `",` +
+		`"grant_types_supported":["authorization_code","refresh_token"],"issuer":"` + gatewayIssuer + `",` +
 		`"response_modes_supported":["query"],"response_types_supported":["code"],` +
+		`"revocation_endpoint":"` + gatewayIssuer + `/oauth/revoke",` +
+		`"revocation_endpoint_auth_methods_supported":["none","client_secret_basic","client_secret_post"],` +
 		`"scopes_supported":["profile:read","logs:read","logs:write"],"token_endpoint":"` + gatewayIssuer +
 		`/oauth/token","token_endpoint_auth_methods_supported":["none","client_secret_basic","client_secret_post"]}`
 	if response.StatusCode != 200 || strings.TrimSpace(string(raw)) != want {
@@ -220,8 +222,15 @@ func (g *oauthGateway) token(name, query, authorization string, form url.Values,
 func (g *oauthGateway) tokenBody(name, query string, header http.Header, body string, want int,
 	wantBody ...string) (*http.Response, string) {
 	g.t.Helper()
-	request, err := http.NewRequestWithContext(g.t.Context(), "POST", g.proxyURL+"/oauth/token"+query,
-		strings.NewReader(body))
+	return g.protocolRequest(name, "/oauth/token"+query, header, body, want, wantBody...)
+}
+
+// protocolRequest posts body to an OAuth protocol endpoint through Oathkeeper at the account host and checks that the
+// response is no-store.
+func (g *oauthGateway) protocolRequest(name, path string, header http.Header, body string, want int,
+	wantBody ...string) (*http.Response, string) {
+	g.t.Helper()
+	request, err := http.NewRequestWithContext(g.t.Context(), "POST", g.proxyURL+path, strings.NewReader(body))
 	if err != nil {
 		g.t.Fatal(err)
 	}

@@ -81,6 +81,9 @@ spec:
             value: /oauth/token
         - path:
             type: Exact
+            value: /oauth/revoke
+        - path:
+            type: Exact
             value: /.well-known/oauth-authorization-server
       filters:
         - type: RequestHeaderModifier

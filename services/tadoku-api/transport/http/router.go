@@ -246,7 +246,7 @@ func NewHandler(
 	oauthAPI := oauthProtocolServer{apiServer}
 	oauthStrictServer := oauthserver.NewStrictHandlerWithOptions(
 		oauthAPI,
-		[]oauthserver.StrictMiddlewareFunc{withOAuthTokenInput},
+		[]oauthserver.StrictMiddlewareFunc{oauthAPI.withOAuthTokenInput},
 		oauthserver.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc:  oauthAPI.writeOAuthProtocolRequestError,
 			ResponseErrorHandlerFunc: writeOAuthProtocolError,

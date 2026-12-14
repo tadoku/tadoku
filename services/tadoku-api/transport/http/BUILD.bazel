@@ -13,6 +13,7 @@ go_library(
         "authz_role_update.go",
         "banned_users.go",
         "callback_authentication.go",
+        "client_address.go",
         "contest_configuration.go",
         "contest_create.go",
         "contest_create_permission.go",

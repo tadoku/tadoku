@@ -11,7 +11,12 @@ where tenant = current_setting('tadoku.tenant')
   and code_hash = @code_hash;
 
 -- name: LockGrantByID :one
-select oauth_grants.app_id, oauth_grants.state, oauth_grants.scopes, oauth_apps.status, oauth_apps.scopes as app_scopes
+select oauth_grants.app_id,
+  oauth_grants.user_id,
+  oauth_grants.state,
+  oauth_grants.scopes,
+  oauth_apps.status,
+  oauth_apps.scopes as app_scopes
 from oauth_grants
 join oauth_apps
   on oauth_apps.tenant = oauth_grants.tenant
@@ -33,8 +38,22 @@ set revoked_at = @revoked_at
 where tenant = current_setting('tadoku.tenant')
   and grant_id = @grant_id
   and lineage_id = @lineage_id
+  and (sqlc.narg(keep_id)::uuid is null or id <> sqlc.narg(keep_id)::uuid)
   and revoked_at is null;
 
 -- name: InsertToken :exec
 insert into oauth_tokens (id, grant_id, lineage_id, kind, token_hash, scopes, created_at, expires_at)
 values (@id, @grant_id, @lineage_id, @kind, @token_hash, @scopes::text[], @created_at, @expires_at);
+
+-- name: FindToken :one
+select id, grant_id, lineage_id, kind, scopes, expires_at, used_at, revoked_at
+from oauth_tokens
+where tenant = current_setting('tadoku.tenant')
+  and token_hash = @token_hash;
+
+-- name: UseRefreshToken :exec
+update oauth_tokens
+set used_at = coalesce(used_at, @used_at)
+where tenant = current_setting('tadoku.tenant')
+  and grant_id = @grant_id
+  and id = @id;

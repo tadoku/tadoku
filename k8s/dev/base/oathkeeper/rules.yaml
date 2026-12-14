@@ -57,7 +57,7 @@
     preserve_host: false
     url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local
   match:
-    url: http://<{account.tadoku.lab,*.account.tadoku.lab}>/<{oauth/token,.well-known/oauth-authorization-server}>
+    url: http://<{account.tadoku.lab,*.account.tadoku.lab}>/<{oauth/token,oauth/revoke,.well-known/oauth-authorization-server}>
     methods:
       - GET
       - POST

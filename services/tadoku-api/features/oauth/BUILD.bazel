@@ -12,6 +12,7 @@ go_library(
         "oauth_repository.go",
         "oauth_service.go",
         "oauth_throttle_store.go",
+        "refresh_service.go",
         "token.go",
         "token_repository.go",
         "token_service.go",

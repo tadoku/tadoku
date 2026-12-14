@@ -7,4 +7,5 @@ output-options:
   include-operation-ids:
     - OAuthMetadata
     - OAuthToken
+    - OAuthRevoke
   nullable-type: true

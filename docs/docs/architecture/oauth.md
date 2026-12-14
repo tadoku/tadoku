@@ -140,8 +140,8 @@ Both need a session; authv2 sends a guest to log in first.
 
 ## Token endpoint
 
-`POST /oauth/token` and `GET /.well-known/oauth-authorization-server` live at
-the issuer. Oathkeeper's `tadoku:oauth:protocol` rule passes them to Tadoku API
+`POST /oauth/token`, `POST /oauth/revoke` and
+`GET /.well-known/oauth-authorization-server` live at the issuer. Oathkeeper's `tadoku:oauth:protocol` rule passes them to Tadoku API
 with a JWT of type `client` that has no subject, which the API treats as a
 guest. The rule authenticates nobody, so the app's own `Authorization` header
 can carry HTTP Basic; the rule forwards it as `X-Client-Authorization` and
@@ -161,6 +161,24 @@ JWT is a client JWT, so no other route can deliver app credentials.
   revokes the tokens it issued; the refusal is sent after that commits.
 - A code issues a one-hour `tdk_oat_` access token and a `tdk_ort_` refresh
   token, with the scopes the code, the grant and the app still share.
+- `refresh` in `features/oauth/refresh_service.go` follows the same lock
+  order. It accepts a refresh token that is not revoked and was never used, or
+  was first used less than 30 seconds ago, so a retried request succeeds; a
+  retry keeps the first use's time. Accepting revokes the rest of the token's
+  lineage and issues the next pair, narrowed to `scope` when the request names
+  fewer scopes (more is `invalid_scope`). Any other token of the grant is a
+  reuse: the grant ends and a `revoke_oauth_grant` audit record with source
+  `refresh_token_reuse` is written (rule 5). A token unused for 90 days
+  expires.
+- `Revoke` ends the grant of an access or refresh token the client holds and
+  audits it with source `revocation_endpoint`. It decides on the grant's state
+  under its lock, so an expired or rotated token still ends a live grant. An
+  unknown token, an ended grant's, or another app's answers 200 and changes
+  nothing (rule 12). A grant deleted while a token request waits for its lock
+  is `invalid_grant`.
+- Each app gets 30 token and revocation requests a minute from one client
+  address, counted in Valkey after the client authenticates; more get 429
+  `temporarily_unavailable` with `Retry-After`.
 - The metadata document answers everyone, with the issuer of the branch's
   account origin. It lists only the grants and endpoints that exist.
 

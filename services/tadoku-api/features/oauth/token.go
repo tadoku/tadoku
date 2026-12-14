@@ -16,12 +16,14 @@ import (
 const (
 	refreshTokenPrefix       = "tdk_ort_"
 	refreshTokenIdleLifetime = 90 * 24 * time.Hour
+	refreshGrace             = 30 * time.Second
 )
 
 var (
 	errInvalidClient = errx.NewUnauthorizedError("client authentication failed").WithCode("invalid_client", 0)
 	errInvalidGrant  = errx.NewInvalidInputError("code is invalid, expired, used or issued to another app").
 				WithCode("invalid_grant", 0)
+	errGrantEnded  = errx.NewInvalidInputError("the grant has ended").WithCode("invalid_grant", 0)
 	errClientTwice = errx.NewInvalidInputError("client credentials must use either HTTP Basic or the form, not both").
 			WithCode("invalid_request", 0)
 
@@ -48,6 +50,14 @@ type TokenRequest struct {
 	Code         string
 	RedirectURI  string
 	CodeVerifier string
+	RefreshToken string
+	Scope        string
+}
+
+// RevokeRequest is a revocation endpoint form; token_type_hint is ignored, as RFC 7009 allows.
+type RevokeRequest struct {
+	Ambiguous bool
+	Token     string
 }
 
 // Client is the app a token request authenticated as. Only AuthenticateClient makes one, and only one it authenticated

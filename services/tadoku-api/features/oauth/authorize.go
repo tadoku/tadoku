@@ -90,10 +90,11 @@ type authorizeRequest struct {
 // that repeats or omits them never redirects.
 func authorizeClient(query string) (url.Values, string, error) {
 	values, err := url.ParseQuery(query)
-	if err != nil || len(values["client_id"]) != 1 || values.Get("client_id") == "" {
+	clientID := values.Get("client_id")
+	if err != nil || len(values["client_id"]) != 1 || clientID == "" || !readable(clientID) {
 		return nil, "", errUnknownClient
 	}
-	return values, values.Get("client_id"), nil
+	return values, clientID, nil
 }
 
 // authorizeRedirect accepts redirect_uri when it is exactly one of the app's URLs or, for an app without a secret,

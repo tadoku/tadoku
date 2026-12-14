@@ -5,7 +5,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
-	"github.com/tadoku/tadoku/services/tadoku-api/features/authz"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
@@ -71,11 +70,11 @@ func (a *Application) oauthAccount(ctx context.Context, header identity.CookieHe
 		return userID, nil
 	}
 
-	roles, err := a.roles.UserRoles(ctx, []uuid.UUID{userID})
+	banned, err := a.roles.IsBanned(ctx, userID)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if roles[userID] == authz.RoleBanned {
+	if banned {
 		return uuid.Nil, oauth.ErrBannedDeveloper
 	}
 	return userID, nil

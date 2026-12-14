@@ -93,6 +93,11 @@ func (r *Roles) Admit(ctx context.Context) permissions.Admission {
 	return permissions.Admitted{}
 }
 
+// IsBanned checks the is_banned permit for a user the request names itself, such as one read from a session cookie.
+func (r *Roles) IsBanned(ctx context.Context, userID uuid.UUID) (bool, error) {
+	return r.checker.AllowedFor(ctx, isBannedPermission(), userID)
+}
+
 // UserRoles evaluates each user's admin and is_banned permits in the context tenant with two batched checks.
 // RoleAdmin wins over RoleBanned, and a user with neither is RoleUser.
 func (r *Roles) UserRoles(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]Role, error) {

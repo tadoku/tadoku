@@ -24,6 +24,15 @@ same too. Prove it with HTTP golden cases
 against the production router, using real authentication, authorization and
 persistence; see [HTTP golden cases](./http-e2e.md#http-golden-cases).
 
+## Public API and OAuth contracts
+
+`/api/v1` and the OAuth endpoints have their own documents, outside the
+canonical contract and its documentation views; see
+[OAuth and the public API](../architecture/oauth.md).
+`./scripts/generate-openapi.sh` bundles `services/tadoku-api/spec/v1/openapi.yaml`
+from the fragments beside it, and `tools/ci/check_api_compat.sh` checks it
+under its own `api-v1-breaking` label instead of `api-breaking`.
+
 ## Request decoding
 
 - Like the 401 and 503 from authentication, the 413 for an oversized body is a

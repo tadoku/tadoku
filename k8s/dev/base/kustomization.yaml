@@ -1,4 +1,5 @@
-# DEVELOPMENT ONLY: homelab-talos-dev. Never use this root for production.
+# DEVELOPMENT ONLY: the tdk-dev-* namespaces of the shared homelab-talos-prod cluster. Never use this root for
+# Tadoku production.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 labels:
@@ -26,8 +27,8 @@ configMapGenerator:
     options:
       disableNameSuffixHash: true
     literals:
-      - TADOKU_WEB_URL=https://tadoku.dev.lab
-      - TADOKU_API_URL=https://tadoku.dev.lab/api/internal
+      - TADOKU_WEB_URL=https://tadoku.lab
+      - TADOKU_API_URL=https://tadoku.lab/api/internal
       - NODE_EXTRA_CA_CERTS=/etc/dev-ca/ca.crt
       - NODE_OPTIONS=--max-old-space-size=384
   - name: tadoku-cli-authv2
@@ -35,8 +36,8 @@ configMapGenerator:
     options:
       disableNameSuffixHash: true
     literals:
-      - TADOKU_WEB_URL=https://tadoku.dev.lab
-      - TADOKU_API_URL=https://tadoku.dev.lab/api/internal
+      - TADOKU_WEB_URL=https://tadoku.lab
+      - TADOKU_API_URL=https://tadoku.lab/api/internal
       - NODE_EXTRA_CA_CERTS=/etc/dev-ca/ca.crt
       - NODE_OPTIONS=--max-old-space-size=384
   - name: tadoku-cli-ca

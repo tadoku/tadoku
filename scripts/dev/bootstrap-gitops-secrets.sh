@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: bash scripts/dev/bootstrap-gitops-secrets.sh --approved-by <name> [--execute]
 #
-# DEVELOPMENT ONLY (context homelab-talos-dev). Copies the database credentials into consumer namespaces and
+# DEVELOPMENT ONLY (context homelab-talos-prod, Tadoku's tdk-dev-* namespaces of the shared homelab cluster). Copies the database credentials into consumer namespaces and
 # generates the development-only Oathkeeper keys, keeping existing keys. Run it only with explicit credential or
 # bootstrap approval: --approved-by names who approved, and every Secret it writes records it in the annotation
 # tadoku.app/bootstrap-approved-by. Never copy credentials from outside the development GitOps namespaces.
@@ -24,7 +24,7 @@ if [ -z "$approved_by" ]; then
   exit 1
 fi
 
-kube() { kubectl --context homelab-talos-dev "$@"; }
+kube() { kubectl --context homelab-talos-prod "$@"; }
 test "$(kube config view --minify -o jsonpath='{.clusters[0].cluster.server}')" = https://omni.lab:8100
 
 for namespace in tdk-dev-data tdk-dev-oathkeeper tdk-dev-tadoku-api; do

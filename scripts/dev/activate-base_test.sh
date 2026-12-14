@@ -39,7 +39,7 @@ reset() {
       >"$STUB/secrets/tdk-dev-data/$user.tadoku-dev-db.credentials.postgresql.acid.zalan.do.json"
   done
   echo '{"items": [{"kind": "HTTPRoute", "metadata": {"namespace": "tdk-dev-routing", "name": "tadoku-cli-web-base"},
-    "spec": {"hostnames": ["tadoku.dev.lab"]}}]}' >"$STUB/routes.json"
+    "spec": {"hostnames": ["tadoku.lab"]}}]}' >"$STUB/routes.json"
 }
 changed() { grep -qE '^(argocd app sync|make|kubectl .* (apply|create))' "$STUB/calls"; }
 # in_order <pattern>...: each pattern first appears in $STUB/calls after the previous one.
@@ -80,7 +80,7 @@ echo '{"items": [{"metadata": {"uid": "u-1"}}]}' >"$STUB/applications.json"
 check "an in-cluster Application of the development cluster's Argo CD runs" "$activate" --approved-by alice
 reset
 echo '{"items": [{"kind": "Ingress", "metadata": {"namespace": "legacy", "name": "tadoku"},
-  "spec": {"rules": [{"host": "tadoku.dev.lab"}]}}]}' >"$STUB/routes.json"
+  "spec": {"rules": [{"host": "tadoku.lab"}]}}]}' >"$STUB/routes.json"
 check "a competing route refuses" says 'Ingress legacy/tadoku' "$activate" --approved-by alice --execute
 check "a refused activation does not sync" bash -c "! grep -q 'app sync' '$STUB/calls'"
 

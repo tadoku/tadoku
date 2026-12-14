@@ -264,7 +264,7 @@ test('public detail hides contest management and the canonical tenant cannot rea
   } finally {
     await publicContext.close()
   }
-  const otherTenant = await readerContext.request.get(`https://tadoku.dev.lab/api/internal/immersion/logs/${id}`)
+  const otherTenant = await readerContext.request.get(`https://tadoku.lab/api/internal/immersion/logs/${id}`)
   expect(otherTenant.status()).toBe(404)
 })
 

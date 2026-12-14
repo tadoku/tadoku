@@ -64,8 +64,8 @@ function checkPolicies({ root, report }, docs) {
   for (const [route, item] of Object.entries(contract.paths)) for (const [method, operation] of Object.entries(item)) {
     if (!['get', 'put', 'post', 'delete', 'patch'].includes(method) || operation.security?.some(requirement => Object.keys(requirement).some(scheme => scheme.endsWith('oathkeeperCallbackAuth')))) continue
     const matching = host => rules.filter(rule => rule.match.methods.includes(method.toUpperCase()) && globRegExp(rule.match.url).test(`http://${host}/api/internal${route.replace(/\{[^}]+\}/g, 'x')}`))
-    if (!matching('tadoku.dev.lab').length) throw new Error(`${method.toUpperCase()} ${route} is unreachable from browsers until k8s/dev/base/oathkeeper/rules.yaml exposes it`)
-    if (route.startsWith('/identity/') && [...matching('tadoku.dev.lab'), ...matching('oathkeeper-proxy.tdk-dev-oathkeeper:4455')].some(rule => rule.authenticators.map(a => a.handler).join() !== 'anonymous')) throw new Error(`Identity gateway rules for ${route} must use only the anonymous authenticator so banned accounts reach session and logout`)
+    if (!matching('tadoku.lab').length) throw new Error(`${method.toUpperCase()} ${route} is unreachable from browsers until k8s/dev/base/oathkeeper/rules.yaml exposes it`)
+    if (route.startsWith('/identity/') && [...matching('tadoku.lab'), ...matching('oathkeeper-proxy.tdk-dev-oathkeeper:4455')].some(rule => rule.authenticators.map(a => a.handler).join() !== 'anonymous')) throw new Error(`Identity gateway rules for ${route} must use only the anonymous authenticator so banned accounts reach session and logout`)
   }
 
   for (const rule of rules.filter(rule => rule.authenticators.some(a => a.handler === 'bearer_token') || /\/api\/v1\//.test(rule.match.url))) {

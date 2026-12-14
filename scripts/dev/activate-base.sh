@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: scripts/dev/activate-base.sh --approved-by <name> [--execute]
 #
-# DEVELOPMENT ONLY (context homelab-talos-dev). Activates, or rebuilds, the Argo CD development base in
+# DEVELOPMENT ONLY (context homelab-talos-prod, Tadoku's tdk-dev-* namespaces of the shared homelab cluster). Activates, or rebuilds, the Argo CD development base in
 # k8s/dev/base. Provisioning creates fresh development credentials and auth identities; it imports no production
 # data or credentials, and this command deletes nothing. Without --execute it only reads, and prints each change
 # as "dry run, would run: ...". Rerun it after a failure: a sync already running is waited for, the bootstrap
@@ -50,18 +50,18 @@ change() {
 application=$(argocd app get tadoku-dev -o json) || die "cannot read the Argo CD Application tadoku-dev"
 jq -e '[.spec.source // empty, .spec.sources[]?] | any((.repoURL // "" | test("^(https://|git@|ssh://git@)github\\.com[:/]tadoku/tadoku(\\.git)?/?$")) and .path == "k8s/dev/base" and (.targetRevision == "main" or .targetRevision == "HEAD"))' \
   <<<"$application" >/dev/null || die "Refusing activation: tadoku-dev does not sync k8s/dev/base from main of github.com/tadoku/tadoku"
-# The Application must deploy to the development cluster: its destination is that cluster's API server, or the
-# in-cluster one of an Argo CD whose Application object lives in the development cluster.
-kube() { kubectl --context homelab-talos-dev "$@"; }
+# The Application must deploy to the homelab-talos-prod cluster: its destination is that cluster's API server, or
+# the in-cluster one of an Argo CD whose Application object lives in that cluster.
+kube() { kubectl --context homelab-talos-prod "$@"; }
 dev_server=https://omni.lab:8100
 [[ $(kube config view --minify -o jsonpath='{.clusters[0].cluster.server}') == "$dev_server" ]] ||
-  die "Refusing activation: the homelab-talos-dev context must point to $dev_server"
+  die "Refusing activation: the homelab-talos-prod context must point to $dev_server"
 destination=$(jq -r '.spec.destination.server // .spec.destination.name // ""' <<<"$application")
 if [[ $destination != "$dev_server" ]]; then
   [[ $destination == https://kubernetes.default.svc || $destination == in-cluster ]] &&
     kube get applications.argoproj.io -A -o json | jq -e --arg uid "$(jq -r .metadata.uid <<<"$application")" \
       'any(.items[]; .metadata.uid == $uid)' >/dev/null ||
-    die "Refusing activation: tadoku-dev's destination $destination is not the homelab-talos-dev cluster"
+    die "Refusing activation: tadoku-dev's destination $destination is not the homelab-talos-prod cluster"
 fi
 "$root/scripts/dev/base-doctor.sh" routes || die "Refusing activation: a competing route serves a canonical host"
 

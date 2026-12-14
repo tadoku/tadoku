@@ -1,4 +1,4 @@
-kubeContext: homelab-talos-dev
+kubeContext: homelab-talos-prod
 namespace: tdk-dev-routing
 namespaces:
   - tdk-dev-routing
@@ -8,15 +8,15 @@ namespaces:
   - tdk-dev-oathkeeper
   - tdk-dev-tadoku-api
   - tdk-dev-tadoku-email
-registry: registry.dev.lab/tadoku-dev-cli
-ingressHost: tadoku.dev.lab
+registry: registry-dev.lab/tadoku-dev-cli
+ingressHost: tadoku.lab
 publicHosts:
-  - tadoku.dev.lab
-  - next.tadoku.dev.lab
-  - account.tadoku.dev.lab
+  - tadoku.lab
+  - next.tadoku.lab
+  - account.tadoku.lab
 hostTLS: listenerSet
-clusterIssuer: lab-ca-dev-envoy
-edgeGatewayName: talos-dev-edge
+clusterIssuer: lab-ca-prod-envoy
+edgeGatewayName: talos-prod-edge
 edgeGatewayNamespace: envoy-gateway-system
 edgeGatewayHTTPSection: tadoku-branches
 edgeBackendService: dev-cli-playground-gateway

@@ -9,7 +9,7 @@
 #
 # Run from the repository root, on a local branch (not a detached HEAD) at the candidate's commit, with dev-cli
 # installed, the frontend dependencies installed and paper-ui built. deploy, verify and down use the
-# homelab-talos-dev context of KUBECONFIG or your default kubeconfig. test never uses the cluster and needs
+# homelab-talos-prod context of KUBECONFIG or your default kubeconfig. test never uses the cluster and needs
 # E2E_READER_EMAIL, E2E_READER_PASSWORD, E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD. The report records typed values
 # and the repository is public, so test refuses any email but the development fixtures' (reader@tadoku.app and
 # dev@tadoku.app, or TADOKU_DEV_READER_EMAIL and TADOKU_DEV_ADMIN_EMAIL as scripts/dev/seed-db.sh takes them).
@@ -17,7 +17,7 @@
 # GATE_FORCE_FAILURE=true adds a failing spec for a dry run.
 #
 # preflight checks the runner: Chromium ignores NODE_EXTRA_CA_CERTS, so the Lab CA must be in the runner user's NSS
-# database ($HOME/.pki/nssdb) and, for curl, in the system bundle; GATE_BASE_URL (https://next.tadoku.dev.lab) is
+# database ($HOME/.pki/nssdb) and, for curl, in the system bundle; GATE_BASE_URL (https://next.tadoku.lab) is
 # the host it fetches.
 #
 # In CI, a workflow_dispatch with dry_run (the default) gates the current latest image and reports the decision
@@ -25,7 +25,7 @@
 set -euo pipefail
 
 owner=${GATE_OWNER:-gha}
-context=homelab-talos-dev
+context=homelab-talos-prod
 namespace=tdk-dev-frontend-webv3
 base_backend=frontend-webv3.$namespace.svc.cluster.local
 
@@ -95,11 +95,11 @@ deploy() {
   echo "The development base runs $candidate."
 
   dev up --owner "$owner" --base HEAD --no-watch --service tadoku-api 2>&1 | tee "$evidence/dev-up.log"
-  webv3="$(dev url --owner "$owner" --host next.tadoku.dev.lab / | tail -n 1)"
+  webv3="$(dev url --owner "$owner" --host next.tadoku.lab / | tail -n 1)"
   app="$(dev url --owner "$owner" / | tail -n 1)"
-  [[ $webv3 =~ ^https://([a-z0-9-]+)\.next\.tadoku\.dev\.lab/$ ]] || fail "dev url printed '$webv3'."
+  [[ $webv3 =~ ^https://([a-z0-9-]+)\.next\.tadoku\.lab/$ ]] || fail "dev url printed '$webv3'."
   route=${BASH_REMATCH[1]}
-  [[ $app == "https://$route.tadoku.dev.lab/" ]] || fail "dev url printed '$app' for route $route."
+  [[ $app == "https://$route.tadoku.lab/" ]] || fail "dev url printed '$app' for route $route."
 
   deadline=$((SECONDS + 120))
   until headers="$(curl --silent --show-error --max-time 15 --output /dev/null --dump-header - "$webv3")" &&
@@ -193,7 +193,7 @@ preflight() {
   $found || fail "The NSS database $HOME/.pki/nssdb does not trust the Lab CA for SSL, so Chromium rejects branch hosts; add it" \
     "in the runner image with certutil -A -d sql:$HOME/.pki/nssdb -n 'Lab CA Root' -t C,, -i $NODE_EXTRA_CA_CERTS."
   # Retries ride out the development base rolling to the candidate; exit 60 is an untrusted certificate.
-  local base=${GATE_BASE_URL:-https://next.tadoku.dev.lab} code=0
+  local base=${GATE_BASE_URL:-https://next.tadoku.lab} code=0
   curl --silent --show-error --fail --max-time 15 --retry 3 --retry-delay 2 --retry-connrefused --output /dev/null \
     "$base/healthz" || code=$?
   ((code != 60)) || fail "curl does not trust $base; add the Lab CA to the system CA bundle in the runner image with" \

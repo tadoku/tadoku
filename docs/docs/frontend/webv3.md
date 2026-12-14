@@ -65,17 +65,17 @@ of existing listeners before starting a second instance. Nitro's development
 runner uses `self` so SSR stays in the Vite process and page requests do not
 race worker initialization.
 
-Loopback runs cannot use the account cookie scoped to `tadoku.dev.lab`, and an
+Loopback runs cannot use the account cookie scoped to `tadoku.lab`, and an
 HTTP loopback run supports anonymous reads only. Use an owned HTTPS branch host
 for authenticated journeys and mutations.
 
 ## Branch routing
 
-The development base is `https://tadoku.dev.lab`, also served on
-`next.tadoku.dev.lab`. Branch overlays use the `next.` host, because a branch's
+The development base is `https://tadoku.lab`, also served on
+`next.tadoku.lab`. Branch overlays use the `next.` host, because a branch's
 bare host serves only `/api/internal`. From the repository root, run
 `dev up --owner <owner>`, then
-`dev url --owner <owner> --host next.tadoku.dev.lab '/'`.
+`dev url --owner <owner> --host next.tadoku.lab '/'`.
 Run `pnpm --filter paper-ui build` after changing a Paper component's public
 types; the overlay's watcher does not regenerate declarations.
 

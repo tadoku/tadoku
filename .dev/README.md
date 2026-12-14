@@ -1,6 +1,7 @@
 # dev-cli configuration
 
-Tadoku's dev-cli setup for the development cluster; `config.yaml` is the entry
+Tadoku's dev-cli setup for the Tadoku development namespaces (`tdk-dev-*`) of the
+shared homelab production cluster (`homelab-talos-prod`); `config.yaml` is the entry
 point. `dev up --owner <owner>` provisions and seeds the branch tenant
 `tadoku/<route>` before startup; `dev down` removes it. Select the main hostname
 before authv2 API writes.

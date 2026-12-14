@@ -1,12 +1,13 @@
 ---
 title: Development environment
-description: How to install dev-cli and run, verify and clean up your branch of Tadoku on the shared Talos development cluster.
+description: How to install dev-cli and run, verify and clean up your branch of Tadoku in the Tadoku development namespaces of the shared homelab production cluster.
 ---
 
 # Development environment
 
 Read this when you want to run your branch of webv3, authv2, Tadoku API or its worker
-on the shared development cluster, or check that a change works there.
+in the Tadoku development namespaces (`tdk-dev-*`) of the shared homelab production
+cluster (`homelab-talos-prod`), or check that a change works there.
 
 Running a branch beside production is covered in
 [Production branches](./production-branches.md);
@@ -17,9 +18,10 @@ migration branches.
 
 - Git access to Tadoku and to the private `antonve/dev-cli` repository.
 - Go, Bazelisk, Node and pnpm, and kubectl with access to the
-  `homelab-talos-dev` context; obtain kube access from the operator.
+  `homelab-talos-prod` context; obtain kube access from the operator. That access
+  covers only the Tadoku development namespaces (`tdk-dev-*`) of the shared cluster.
 - Lab network and DNS access, and trust in the Lab CA, including for
-  `registry.dev.lab`.
+  `registry-dev.lab`.
 
 ## Install dev-cli
 
@@ -85,9 +87,9 @@ dev down --owner alice
 
 ## Troubleshooting
 
-- For TLS issuance failures, inspect `kubectl --context homelab-talos-dev -n tdk-dev-routing describe certificate <name>`. Certificate readiness is required; fix issuance before retrying `dev up`.
+- For TLS issuance failures, inspect `kubectl --context homelab-talos-prod -n tdk-dev-routing describe certificate <name>`. Certificate readiness is required; fix issuance before retrying `dev up`.
 - A branch's bare host serves only `/api/internal`, so its `/` returns 404.
-  Open Webv3 with `dev url --owner <owner> --host next.tadoku.dev.lab '/'`; if
+  Open Webv3 with `dev url --owner <owner> --host next.tadoku.lab '/'`; if
   that also returns 404, check the owner, `dev status` and route admission.
 - Inspect `dev status`, task logs, route admission and real responses; use
   service-filtered `dev logs` for sync and build errors.
@@ -105,5 +107,5 @@ on your branch, follow [Verifying changes](./verifying-changes.md). Changes to
 routing or synchronization must also pass the live gates in
 `.dev/acceptance.md`.
 
-Development cluster access does not authorize publishing or rolling out a
+Development namespace access does not authorize publishing or rolling out a
 release. dev-cli changes land in the dev-cli repository, not here.

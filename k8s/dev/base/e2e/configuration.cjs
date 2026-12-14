@@ -11,17 +11,17 @@ function checkConfiguration({ root, report }, docs) {
   if (webv3Container.command || webv3Container.readinessProbe?.httpGet?.path !== '/healthz' || webv3Container.livenessProbe?.httpGet?.path !== '/healthz') throw new Error('Webv3 must run its native Nitro server with API-independent health probes')
   if (webv3Pod.automountServiceAccountToken !== false || !webv3Container.securityContext?.readOnlyRootFilesystem || webv3Pod.securityContext?.runAsUser !== 1000) throw new Error('Webv3 must run without API credentials under its published restricted identity')
   const webv3Config = docs.find(d => d.kind === 'ConfigMap' && d.metadata.namespace === webv3.metadata.namespace && d.metadata.name === 'tadoku-cli-webv3')
-  if (webv3Config?.data.TADOKU_WEB_URL !== 'https://tadoku.dev.lab' || webv3Config?.data.TADOKU_API_URL !== 'https://tadoku.dev.lab/api/internal') throw new Error('Webv3 runtime must use development product and API URLs')
+  if (webv3Config?.data.TADOKU_WEB_URL !== 'https://tadoku.lab' || webv3Config?.data.TADOKU_API_URL !== 'https://tadoku.lab/api/internal') throw new Error('Webv3 runtime must use development product and API URLs')
   const webv3Route = docs.find(d => d.kind === 'HTTPRoute' && d.metadata.name === 'tadoku-cli-webv3-base')
   const webv3Backend = docs.find(d => d.kind === 'Backend' && d.metadata.name === 'tadoku-cli-webv3')
-  if (webv3Route?.spec.hostnames.join(',') !== 'next.tadoku.dev.lab' || webv3Backend?.spec.endpoints[0].fqdn.hostname !== 'frontend-webv3.tdk-dev-frontend-webv3.svc.cluster.local' || webv3Route?.spec.rules[0].backendRefs[0].name !== webv3Backend.metadata.name) throw new Error('Webv3 requires canonical routing through the shared development gateway')
+  if (webv3Route?.spec.hostnames.join(',') !== 'next.tadoku.lab' || webv3Backend?.spec.endpoints[0].fqdn.hostname !== 'frontend-webv3.tdk-dev-frontend-webv3.svc.cluster.local' || webv3Route?.spec.rules[0].backendRefs[0].name !== webv3Backend.metadata.name) throw new Error('Webv3 requires canonical routing through the shared development gateway')
   const webRoute = docs.find(d => d.kind === 'HTTPRoute' && d.metadata.name === 'tadoku-cli-web-base')
   const webBackend = docs.find(d => d.kind === 'Backend' && d.metadata.name === webRoute?.spec.rules[0].backendRefs[0].name)
-  if (webRoute?.spec.hostnames.join(',') !== 'tadoku.dev.lab' || webBackend?.spec.endpoints[0].fqdn.hostname !== 'frontend-webv3.tdk-dev-frontend-webv3.svc.cluster.local') throw new Error('tadoku.dev.lab must serve Webv3')
+  if (webRoute?.spec.hostnames.join(',') !== 'tadoku.lab' || webBackend?.spec.endpoints[0].fqdn.hostname !== 'frontend-webv3.tdk-dev-frontend-webv3.svc.cluster.local') throw new Error('tadoku.lab must serve Webv3')
   const internalGateway = docs.find(d => d.kind === 'Service' && d.metadata.namespace === 'tdk-dev-routing' && d.metadata.name === 'dev-cli-gateway')
   if (internalGateway?.spec.externalName !== 'dev-cli-playground-gateway.envoy-gateway-system.svc.cluster.local') throw new Error('dev-cli must retain its internal gateway Service')
   const proxyRoute = docs.find(d => d.kind === 'HTTPRoute' && d.metadata.name === 'tadoku-cli-proxy-base')
-  if (!proxyRoute?.spec.hostnames.includes('next.tadoku.dev.lab')) throw new Error('Webv3 browser API requests must use Oathkeeper')
+  if (!proxyRoute?.spec.hostnames.includes('next.tadoku.lab')) throw new Error('Webv3 browser API requests must use Oathkeeper')
   if (!proxyRoute.spec.rules.some(rule => rule.matches?.some(match => match.path?.value === '/api/v1'))) throw new Error('Public API v1 requests must use Oathkeeper')
   const oathkeeper = docs.find(d => d.kind === 'Deployment' && d.metadata.namespace === 'tdk-dev-oathkeeper' && d.metadata.name === 'oathkeeper')
   if (!oathkeeper?.spec.template.spec.containers.some(c => c.env?.some(e => e.name === 'AUTHENTICATORS_BEARER_TOKEN_CONFIG_ADDITIONAL_HEADERS' && e.value?.includes('"X-Callback-Authorization"')))) throw new Error('Oathkeeper must send its callback credential to the OAuth token callback in X-Callback-Authorization')
@@ -40,8 +40,8 @@ function checkConfiguration({ root, report }, docs) {
   if (envValue(branchWorker, 'WORKER_POSTGRES_DATABASE') !== '${DEV_VAR_DATABASE}' || envValue(branchWorker, 'WORKER_BRANCH') !== '${DEV_VAR_TENANT}' || envValue(branchWorker, 'WORKER_LEADERBOARD_CACHE_PREFIX') !== undefined) throw new Error('Branch worker must use the resolved shared database and exact tenant without a cache prefix')
   if (envValue(branchApi, 'API_POSTGRES_DATABASE') !== '${DEV_VAR_DATABASE}' || envValue(branchApi, 'API_BRANCH') !== '${DEV_VAR_TENANT}' || envValue(branchApi, 'API_LEADERBOARD_CACHE_PREFIX') !== undefined) throw new Error('Branch API must use the resolved shared database and exact tenant without a cache prefix')
   const identityEnvironment = {
-    API_IDENTITY_COOKIE_DOMAIN: 'tadoku.dev.lab',
-    API_IDENTITY_TRUSTED_PROXY_CIDRS: '10.53.0.0/24',
+    API_IDENTITY_COOKIE_DOMAIN: 'tadoku.lab',
+    API_IDENTITY_TRUSTED_PROXY_CIDRS: '10.52.0.0/16',
   }
   for (const [name, expected] of Object.entries(identityEnvironment)) {
     if (envValue(apiContainer, name) !== expected || envValue(branchApi, name) !== expected) throw new Error(`Base and branch identity configuration must set ${name}=${expected}`)
@@ -50,7 +50,7 @@ function checkConfiguration({ root, report }, docs) {
   const devConfig = Y.parse(fs.readFileSync(path.join(root, '.dev/config.yaml'), 'utf8'))
   const taskNames = new Set(devConfig.tasks.map(task => task.name))
   const hooks = [devConfig.hooks?.beforeUp, devConfig.hooks?.afterDown, ...Object.values(devConfig.hooks?.deployables || {}).flatMap(deployable => [deployable.beforeStart, deployable.afterStop])].flat().filter(Boolean)
-  if (devConfig.kubeContext !== 'homelab-talos-dev' || devConfig.variables?.DATABASE !== 'tadoku' || devConfig.variables?.TENANT !== 'tadoku/${DEV_ROUTE}') throw new Error('Normal branch provisioning must resolve a tenant on the Talos base database')
+  if (devConfig.kubeContext !== 'homelab-talos-prod' || devConfig.variables?.DATABASE !== 'tadoku' || devConfig.variables?.TENANT !== 'tadoku/${DEV_ROUTE}') throw new Error('Normal branch provisioning must resolve a tenant on the Talos base database')
   if (!hooks.length || hooks.some(name => !taskNames.has(name)) || taskNames.has('seed')) throw new Error('Tenant lifecycle hooks must name declared tasks and replace the private-database seed task')
   if (devConfig.hooks.beforeUp.join(',') !== 'tenant' || devConfig.hooks.afterDown.join(',') !== 'tenant-teardown' || devConfig.hooks.deployables['tadoku-worker']?.beforeStart?.join(',') !== 'worker-override-set' || devConfig.hooks.deployables['tadoku-worker']?.afterStop?.join(',') !== 'worker-override-clear') throw new Error('Tenant and worker ownership hooks must bracket the correct lifecycle operations')
   const migrationProfile = devConfig.profiles?.find(profile => profile.name === 'isolated-database')

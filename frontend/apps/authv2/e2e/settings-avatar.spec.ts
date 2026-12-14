@@ -9,11 +9,11 @@ import { avatarImage, expectContained, settingRow, waitForHydration } from './su
 // Avatar row. Runs on the Settings fixture's server (see e2e/README.md). The browser's calls to the web host's API are
 // answered in the test; the native route's call reaches the fixture below.
 const enabled = process.env.AUTHV2_SETTINGS_FIXTURE === 'true'
-const host = 'account.tadoku.dev.lab'
+const host = 'account.tadoku.lab'
 const id = '00000000-0000-4000-8000-000000000001'
-const avatar = `https://tadoku.dev.lab/api/internal/immersion/users/${id}/avatar`
+const avatar = `https://tadoku.lab/api/internal/immersion/users/${id}/avatar`
 const refresh = '/api/internal/immersion/profile/avatar/refresh'
-const destination = 'https://tadoku.dev.lab/pages/dev-welcome?w2=avatar'
+const destination = 'https://tadoku.lab/pages/dev-welcome?w2=avatar'
 const session = JSON.stringify({
   account: { id, email: 'reader@example.test', display_name: 'Reader One', created_at: '2026-01-01T00:00:00Z', authenticated_at: '2026-01-01T00:00:00Z' },
   recent_login: true,
@@ -56,7 +56,7 @@ async function answerBrowser(page: Page, status = 204) {
     record(route)
     await route.fulfill({ status: 200, contentType: 'image/png', headers: { 'Cache-Control': 'public, max-age=86400' }, body: avatarImage })
   })
-  await page.route(`https://tadoku.dev.lab${refresh}`, async route => {
+  await page.route(`https://tadoku.lab${refresh}`, async route => {
     const origin = await route.request().headerValue('origin') ?? '*'
     const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true' }
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
@@ -73,7 +73,7 @@ test('the header is the account header, at desktop and phone widths', async ({ p
   await answerBrowser(page)
   await page.goto('/settings')
   const header = page.getByRole('banner')
-  await expect(header.getByRole('link', { name: /Tadoku/ })).toHaveAttribute('href', 'https://tadoku.dev.lab')
+  await expect(header.getByRole('link', { name: /Tadoku/ })).toHaveAttribute('href', 'https://tadoku.lab')
   await expect(header).toContainText('Account')
   await expect(header).toContainText('Reader One')
   await expect(header.getByRole('button', { name: 'Log out', exact: true })).toBeVisible()
@@ -116,7 +116,7 @@ test('a hydrated Fetch latest refreshes through the API and reloads the image', 
   await expect(settingRow(page, 'Avatar').getByRole('status')).toHaveText('Fetched your latest avatar.')
   expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ saved: 'avatar', return_to: destination })
   const after = calls.slice(before)
-  expect(after[0]).toMatchObject({ method: 'POST', url: `https://tadoku.dev.lab${refresh}` })
+  expect(after[0]).toMatchObject({ method: 'POST', url: `https://tadoku.lab${refresh}` })
   expect(after.some(call => call.method === 'GET' && call.url === avatar), 'the plain URL is reloaded').toBe(true)
   expect(await backgroundUrl(page)).toMatch(new RegExp(`^url\\("${avatar}\\?v=\\d+"\\)$`))
   expect(errors).toEqual([])

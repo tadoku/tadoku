@@ -32,9 +32,9 @@ gauges refresh every fifteen seconds.
 To check the worker's readiness and metrics, forward its private ports:
 
 ```sh
-pod=$(kubectl --context homelab-talos-dev -n tdk-dev-tadoku-api get pod \
+pod=$(kubectl --context homelab-talos-prod -n tdk-dev-tadoku-api get pod \
   -l dev-cli.io/owner=alice,dev-cli.io/service=tadoku-worker -o name)
-kubectl --context homelab-talos-dev -n tdk-dev-tadoku-api port-forward "$pod" 8000:8000 9090:9090
+kubectl --context homelab-talos-prod -n tdk-dev-tadoku-api port-forward "$pod" 8000:8000 9090:9090
 curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/readyz
 curl -s localhost:9090/metrics | grep '^tadoku_worker_'
 ```

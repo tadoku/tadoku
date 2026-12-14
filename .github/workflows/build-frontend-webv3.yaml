@@ -243,7 +243,7 @@ jobs:
             test -s "$file" || { echo "::error::The runner has no $file; it is not a configured tadoku-release-gate runner."; exit 1; }
           done
           test -s "$NODE_EXTRA_CA_CERTS" || { echo "::error::The runner has no Lab CA at $NODE_EXTRA_CA_CERTS."; exit 1; }
-          identity="$(kubectl --context homelab-talos-dev auth whoami -o jsonpath='{.status.userInfo.username}')"
+          identity="$(kubectl --context homelab-talos-prod auth whoami -o jsonpath='{.status.userInfo.username}')"
           if [[ $identity != system:serviceaccount:* ]]; then
             echo "::error::The runner's kubeconfig authenticates as '$identity', not a ServiceAccount."
             exit 1

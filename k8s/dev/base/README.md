@@ -1,7 +1,9 @@
 # Tadoku development base
 
-**Development only.** This Kustomize root is exclusively for the `homelab-talos-dev`
-cluster. Never apply it to another Kubernetes context; it is not the production
+**Development only.** This Kustomize root runs only in the Tadoku development
+namespaces (`tdk-dev-*`) of the shared homelab production cluster
+(`homelab-talos-prod`). Never apply it to another Kubernetes context; it is not
+the production
 deployment.
 
 - Argo CD owns the always-running base in this directory: automatic migration

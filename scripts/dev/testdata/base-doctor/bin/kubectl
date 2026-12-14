@@ -3,7 +3,7 @@
 # records waits, and leaves Secrets and the bootstrap's calls to testdata/bootstrap-gitops-secrets/bin/kubectl.
 set -euo pipefail
 
-[[ $1 == --context && $2 == homelab-talos-dev ]] || { echo "kubectl stub: wrong context" >&2; exit 1; }
+[[ $1 == --context && $2 == homelab-talos-prod ]] || { echo "kubectl stub: wrong context" >&2; exit 1; }
 args=("${@:3}")
 [[ ${args[0]} == -n ]] && args=("${args[@]:2}")
 case "${args[0]} ${args[1]:-}" in

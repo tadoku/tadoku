@@ -51,7 +51,7 @@ report() {
 
 evidence=$STUB/evidence
 mkdir -p "$evidence"
-printf 'ROUTE=r1\nWEBV3_BASE_URL=https://r1.next.tadoku.dev.lab\nTADOKU_API_URL=https://r1.tadoku.dev.lab/api/internal\n' \
+printf 'ROUTE=r1\nWEBV3_BASE_URL=https://r1.next.tadoku.lab\nTADOKU_API_URL=https://r1.tadoku.lab/api/internal\n' \
   >"$evidence/route.env"
 fixtures=(E2E_READER_EMAIL=reader@tadoku.app E2E_READER_PASSWORD=p E2E_SECOND_EMAIL=dev@tadoku.app E2E_SECOND_PASSWORD=p)
 gate() { env -u NODE_EXTRA_CA_CERTS -u TADOKU_DEV_READER_EMAIL -u TADOKU_DEV_ADMIN_EMAIL "${fixtures[@]}" "$@"; }

@@ -80,7 +80,7 @@ STEPS = {
     "build-frontend-webv3.yaml check: Run container journeys @a9da6489": "ci-only: image build",
     "build-frontend-webv3.yaml publish: Resolve the published image @2d646e34": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Record the candidate @e8789e4e": "ci-only: main only",
-    "build-frontend-webv3.yaml gate: Require the gate's configuration @b6805467": "ci-only: main only",
+    "build-frontend-webv3.yaml gate: Require the gate's configuration @8086e9d1": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Name the gate's branch @d293361b": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Install dev-cli @4955f5e1": "ci-only: main only",
     "build-frontend-webv3.yaml gate: pnpm install --frozen-lockfile --filter frontend --filter webv3... @46f9bebb": "ci-only: main only",
@@ -171,7 +171,7 @@ STEPS = {
         "pnpm install --frozen-lockfile --ignore-scripts"],
     "verify-repo-hygiene.yaml verify: Lint workflows and check security and release policy @8d45f6ea": [
         "tools/ci/actionlint.sh", "node tools/ci/workflowpolicy.mjs"],
-    "verify-repo-hygiene.yaml verify: Check rendered development base static policies and Kubernetes schemas @c9792e5c": [
+    "verify-repo-hygiene.yaml verify: Check rendered development base static policies and Kubernetes schemas @fef28367": [
         "node k8s/dev/base/e2e/static.cjs",
         '"$kubeconform" -strict -summary -ignore-missing-schemas => kubeconform -strict -summary -ignore-missing-schemas'],
     "verify-sqlc.yaml verify: Regenerate sqlc code @ca0de794": ["./scripts/generate-sqlc.sh"],

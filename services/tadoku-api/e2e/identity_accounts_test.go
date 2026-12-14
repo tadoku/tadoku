@@ -75,9 +75,9 @@ func newIdentityRequest(t *testing.T, tenantKey, method, path, body, cookie stri
 }
 
 func identityHTTPRequest(method, path, body, cookie string) *http.Request {
-	request := httptest.NewRequest(method, "https://tadoku.dev.lab"+path, strings.NewReader(body))
+	request := httptest.NewRequest(method, "https://tadoku.lab"+path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Origin", "https://tadoku.dev.lab")
+	request.Header.Set("Origin", "https://tadoku.lab")
 	request.Header.Set("Cookie", cookie)
 	request.RemoteAddr = "198.51.100.20:12345"
 	return request
@@ -151,21 +151,21 @@ func TestIdentityV2RequestSecurity(t *testing.T) {
 			"https://evil.test", "application/json", 403,
 		},
 		{"missing origin", "/identity/logout", "", "", "application/json", 403},
-		{"origin suffix attack", "/identity/logout", "", "https://tadoku.dev.lab.evil.test", "application/json", 403},
+		{"origin suffix attack", "/identity/logout", "", "https://tadoku.lab.evil.test", "application/json", 403},
 		{
 			"non JSON", "/identity/login",
 			`{"email":"reader@example.test","password":"wrong-password"}`,
-			"https://tadoku.dev.lab", "text/plain", 400,
+			"https://tadoku.lab", "text/plain", 400,
 		},
 		{
 			"foreign return", "/identity/recovery",
 			`{"email":"reader@example.test","return_to":"https://evil.test/settings"}`,
-			"https://tadoku.dev.lab", "application/json", 400,
+			"https://tadoku.lab", "application/json", 400,
 		},
 		{
 			"return credentials", "/identity/recovery",
 			`{"email":"reader@example.test","return_to":"https://evil.test@tadoku.app/settings"}`,
-			"https://tadoku.dev.lab", "application/json", 400,
+			"https://tadoku.lab", "application/json", 400,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -188,11 +188,11 @@ func TestIdentityV2LogoutIgnoresBody(t *testing.T) {
 		name, body, origin string
 		want               int
 	}{
-		{"empty", "", "https://tadoku.dev.lab", http.StatusNoContent},
-		{"object", "{}", "https://tadoku.dev.lab", http.StatusNoContent},
-		{"malformed", "{", "https://tadoku.dev.lab", http.StatusNoContent},
-		{"array", "[]", "https://tadoku.dev.lab", http.StatusNoContent},
-		{"over the body limit", oversized, "https://tadoku.dev.lab", http.StatusNoContent},
+		{"empty", "", "https://tadoku.lab", http.StatusNoContent},
+		{"object", "{}", "https://tadoku.lab", http.StatusNoContent},
+		{"malformed", "{", "https://tadoku.lab", http.StatusNoContent},
+		{"array", "[]", "https://tadoku.lab", http.StatusNoContent},
+		{"over the body limit", oversized, "https://tadoku.lab", http.StatusNoContent},
 		{"malformed from a foreign origin", "{", "https://evil.test", http.StatusForbidden},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -362,7 +362,7 @@ func TestIdentityV2SessionJourney(t *testing.T) {
 	if storedHash != hex.EncodeToString(digest[:]) || !strings.HasPrefix(passwordHash, "$2a$12$") {
 		t.Error("credentials were not stored as SHA-256/bcrypt cost 12 hashes")
 	}
-	if first.Name != identitySessionCookieName(s.tenant(t, "identity-a")) || first.Domain != "tadoku.dev.lab" ||
+	if first.Name != identitySessionCookieName(s.tenant(t, "identity-a")) || first.Domain != "tadoku.lab" ||
 		!first.HttpOnly || !first.Secure || first.SameSite != http.SameSiteLaxMode ||
 		first.Path != "/" || first.MaxAge != 7*24*60*60 {
 		t.Error("registration cookie violates tenant security policy")

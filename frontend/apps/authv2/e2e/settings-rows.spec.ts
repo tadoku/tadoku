@@ -43,7 +43,7 @@ test.beforeEach(async ({ page }) => {
 
 test.use({ actionTimeout: 10_000 })
 
-const destination = 'https://tadoku.dev.lab/pages/dev-welcome?w2=rows'
+const destination = 'https://tadoku.lab/pages/dev-welcome?w2=rows'
 const returnTo = encodeURIComponent(destination)
 const rows = [
   ['display-name', 'Display name', 'profile'],
@@ -86,7 +86,7 @@ const states: State[] = [
 /** The link leads to exactly this Settings URL, with nothing else carried over. */
 async function expectTarget(link: Locator, pathname: string, search: Record<string, string>) {
   await expect(link).toHaveCount(1)
-  const url = new URL((await link.getAttribute('href')) ?? '', 'https://account.tadoku.dev.lab')
+  const url = new URL((await link.getAttribute('href')) ?? '', 'https://account.tadoku.lab')
   expect({ pathname: url.pathname, search: Object.fromEntries(url.searchParams) }).toEqual({ pathname, search })
 }
 
@@ -99,7 +99,7 @@ for (const javaScriptEnabled of [true, false]) {
         const errors: string[] = []
         page.on('pageerror', error => errors.push(error.message))
         page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
-        const url = new URL(state.path, 'https://account.tadoku.dev.lab')
+        const url = new URL(state.path, 'https://account.tadoku.lab')
         const kept: Record<string, string> = url.searchParams.has('return_to') ? { return_to: destination } : {}
 
         await page.goto(state.path)

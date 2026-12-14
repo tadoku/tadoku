@@ -50,10 +50,10 @@ reset() {
   secret tdk-dev-oathkeeper dev-oathkeeper-jwks jwks.json=k
   secret tdk-dev-oathkeeper dev-oathkeeper-authz token=t
   secret tdk-dev-tadoku-api dev-oathkeeper-authz token=t
-  { route HTTPRoute tdk-dev-routing tadoku-cli-proxy-base account.tadoku.dev.lab
-    route HTTPRoute tdk-dev-routing alice-1a2b3c4d next.tadoku.dev.lab "$dev_cli" "$scoped"
-    route HTTPRoute tdk-dev-routing bob-5e6f7a8b bob-5e6f7a8b.branches.dev.lab "$dev_cli"
-    route Ingress other unrelated other.dev.lab; } | routes
+  { route HTTPRoute tdk-dev-routing tadoku-cli-proxy-base account.tadoku.lab
+    route HTTPRoute tdk-dev-routing alice-1a2b3c4d next.tadoku.lab "$dev_cli" "$scoped"
+    route HTTPRoute tdk-dev-routing bob-5e6f7a8b bob-5e6f7a8b.branches.lab "$dev_cli"
+    route Ingress other unrelated other.lab; } | routes
   echo '{"spec": {"replicas": 1}, "status": {"availableReplicas": 1}}' >"$STUB/worker.json"
 }
 
@@ -61,7 +61,7 @@ reset
 check "--help prints the recovery table" bash -c "'$doctor' --help | grep -q 'Oathkeeper wave'"
 check "a healthy base passes every check" "$doctor"
 check "it only reads" bash -c "! grep -qE ' (apply|create|patch|delete|annotate|label|rollout) ' '$STUB/calls'"
-check "every kubectl call names the development context" bash -c "! grep -v -- '--context homelab-talos-dev' '$STUB/calls' | grep -q '^kubectl'"
+check "every kubectl call names the development context" bash -c "! grep -v -- '--context homelab-talos-prod' '$STUB/calls' | grep -q '^kubectl'"
 check "an unknown check refuses" says 'unknown check' "$doctor" nope
 
 rm "$STUB/secrets/tdk-dev-oathkeeper/dev-oathkeeper-jwks.json"
@@ -78,16 +78,16 @@ check "a missing operator source Secret fails even with its copy present" says '
 reset
 check "matching credentials pass" "$doctor" credentials
 
-{ route HTTPRoute tdk-dev-routing tadoku-cli-proxy-base account.tadoku.dev.lab
-  route Ingress legacy tadoku account.tadoku.dev.lab; } | routes
+{ route HTTPRoute tdk-dev-routing tadoku-cli-proxy-base account.tadoku.lab
+  route Ingress legacy tadoku account.tadoku.lab; } | routes
 check "a competing Ingress fails and names it" says 'Ingress legacy/tadoku' "$doctor" routes
-route HTTPRoute tdk-dev-other alice-1a2b3c4d next.tadoku.dev.lab '{"dev-cli.io/managed-by": "dev-cli"}' | routes
+route HTTPRoute tdk-dev-other alice-1a2b3c4d next.tadoku.lab '{"dev-cli.io/managed-by": "dev-cli"}' | routes
 check "a dev-cli route outside tdk-dev-routing competes" says 'tdk-dev-other/alice-1a2b3c4d' "$doctor" routes
-route HTTPRoute tdk-dev-routing mallory-0a0b0c0d tadoku.dev.lab "$dev_cli" | routes
+route HTTPRoute tdk-dev-routing mallory-0a0b0c0d tadoku.lab "$dev_cli" | routes
 check "a dev-cli route catching all of a canonical host competes" says 'tdk-dev-routing/mallory-0a0b0c0d' "$doctor" routes
-route HTTPRoute tdk-dev-routing mallory-0a0b0c0d tadoku.dev.lab "$dev_cli" "$(jq -c '. + [{}]' <<<"$scoped")" | routes
+route HTTPRoute tdk-dev-routing mallory-0a0b0c0d tadoku.lab "$dev_cli" "$(jq -c '. + [{}]' <<<"$scoped")" | routes
 check "a dev-cli route with one unscoped rule on a canonical host competes" says 'mallory-0a0b0c0d' "$doctor" routes
-route HTTPRoute other wildcard '*.dev.lab' | routes
+route HTTPRoute other wildcard '*.lab' | routes
 check "a wildcard route over a canonical host competes" says 'other/wildcard' "$doctor" routes
 reset
 check "base and dev-cli routes do not compete" "$doctor" routes

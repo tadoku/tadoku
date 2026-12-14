@@ -115,7 +115,7 @@ export const avatarImage = Buffer.from(
 
 /** Answers the browser's avatar requests to the web host's API inside the test. */
 export async function stubAvatars(page: Page) {
-  await page.route('https://tadoku.dev.lab/api/internal/immersion/users/*/avatar*', route => route.fulfill({
+  await page.route('https://tadoku.lab/api/internal/immersion/users/*/avatar*', route => route.fulfill({
     status: 200, contentType: 'image/png', body: avatarImage,
   }))
 }

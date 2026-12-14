@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const recoverySettingsURL = "https://identity-a-0123abcd.account.tadoku.dev.lab/?from=recovery#password"
+const recoverySettingsURL = "https://identity-a-0123abcd.account.tadoku.lab/?from=recovery#password"
 
 func seedRecoveryToken(t *testing.T, marker byte, expires time.Time, used *time.Time) string {
 	t.Helper()
@@ -100,7 +100,7 @@ func TestIdentityRecoveryEnumerationAndTransactionalEmail(t *testing.T) {
 	}
 	_, route, _ := strings.Cut(tenantKey, "/")
 	link, err := url.Parse(rawURL)
-	if err != nil || link.Host != route+".tadoku.dev.lab" ||
+	if err != nil || link.Host != route+".tadoku.lab" ||
 		!strings.HasPrefix(link.Path, "/api/internal/identity/recovery/") ||
 		link.Query().Get("return_to") != recoverySettingsURL || recipient != "reader@example.test" ||
 		!expires.Equal(fixtureInstant.Add(time.Hour)) {
@@ -228,7 +228,7 @@ func TestIdentityRecoveryRejectsRedirectBeforeConsuming(t *testing.T) {
 
 func TestIdentityRecoveryRejectsUnrepresentableReturnTo(t *testing.T) {
 	t.Parallel()
-	prefix := "https://account.tadoku.dev.lab/?q="
+	prefix := "https://account.tadoku.lab/?q="
 	for _, tc := range []struct {
 		name, email, character string
 		want                   int

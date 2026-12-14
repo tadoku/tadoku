@@ -4,7 +4,7 @@
 set -euo pipefail
 
 echo "kubectl $*" >>"$STUB/calls"
-[[ $1 == --context && $2 == homelab-talos-dev ]] || { echo "kubectl stub: wrong context" >&2; exit 1; }
+[[ $1 == --context && $2 == homelab-talos-prod ]] || { echo "kubectl stub: wrong context" >&2; exit 1; }
 shift 2
 namespace=''
 [[ $1 == -n ]] && { namespace=$2; shift 2; }

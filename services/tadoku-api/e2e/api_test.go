@@ -328,7 +328,7 @@ func newTestRouterWithLeaderboardService(
 	identityService := identity.NewService(
 		identityRepository,
 		identity.NewThrottle(endpoints.identityValkey, time.Second),
-		"tadoku.dev.lab",
+		"tadoku.lab",
 		logger,
 	)
 

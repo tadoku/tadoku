@@ -1,4 +1,4 @@
-# Supported development acceptance (development cluster only)
+# Supported development acceptance (Tadoku development namespaces only)
 
 Run these gates for changes to routing or synchronization, and before
 publishing a dev-cli release. Record the source and CLI revision, exact command,
@@ -10,16 +10,16 @@ with the PR evidence, never in Git and never with credentials or cookies.
 1. Bazel discovery must not select unrelated apps: query the reverse
    dependencies of changed files. A Webv3 file selects only Webv3; an authv2
    file selects only authv2. Shared `packages/paper-ui` files select both.
-2. Render `kubectl --context homelab-talos-dev kustomize k8s/dev/base`. Validate with
+2. Render `kubectl --context homelab-talos-prod kustomize k8s/dev/base`. Validate with
    kubeconform. Verify the canonical account route on Envoy with Lab CA TLS
    and the configured hostname.
-3. Base: use a fresh browser profile to log in through account.tadoku.dev.lab
+3. Base: use a fresh browser profile to log in through account.tadoku.lab
    with a synthetic development account, follow its return URL, and load Webv3's `/admin`.
    Reject attempted requests to production Tadoku hosts.
 4. From a fresh branch with a source-only change, run `dev doctor`, then
    `dev up --owner <unique-owner>`. Confirm only the affected app starts.
-   Open `dev url --host account.tadoku.dev.lab /login`, or for a Webv3 change
-   `dev url --host next.tadoku.dev.lab /admin`, and use that URL below.
+   Open `dev url --host account.tadoku.lab /login`, or for a Webv3 change
+   `dev url --host next.tadoku.lab /admin`, and use that URL below.
    Verify selected backend headers with no selection cookies, and a base host
    still seeing base. Open both owners’ branch hosts in one profile; each must
    select its own backend. Webv3's `/admin` must call the matching branch app API host.
@@ -104,7 +104,7 @@ this run. Keep unrelated canonical writes outside the count boundary.
    Run a scoped Valkey scan; it must find no keys:
 
    ```sh
-   kubectl --context homelab-talos-dev -n tdk-dev-data exec deploy/valkey -- \
+   kubectl --context homelab-talos-prod -n tdk-dev-data exec deploy/valkey -- \
      valkey-cli --scan --pattern 'tenant:tadoku/<route>:*'
    ```
 

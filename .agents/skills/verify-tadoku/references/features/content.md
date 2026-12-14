@@ -16,7 +16,7 @@
 
 ## Webv3 member path
 
-Generate its link with `dev url --owner <owner> --host next.tadoku.dev.lab '/'`.
+Generate its link with `dev url --owner <owner> --host next.tadoku.lab '/'`.
 `frontend/apps/webv3/e2e/navigation.spec.ts` covers navigation staying on the
 `next.` host, and `frontend/apps/webv3/e2e/member-journey.spec.ts`, run with the
 logging fixture environment, walks the member's main path and writes one log in

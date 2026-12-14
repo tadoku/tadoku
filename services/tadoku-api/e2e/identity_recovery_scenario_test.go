@@ -56,7 +56,7 @@ func writeTenantRows(t *testing.T, tenantKey, sql string, arguments ...any) {
 func recoveryLocation(t *testing.T, s *scenario, role string) string {
 	t.Helper()
 	_, route, _ := strings.Cut(s.tenant(t, role).String(), "/")
-	return "https://" + route + ".account.tadoku.dev.lab/?edit=password"
+	return "https://" + route + ".account.tadoku.lab/?edit=password"
 }
 
 func serveAsyncIn(t *testing.T, s *scenario, role string, request *http.Request) <-chan *httptest.ResponseRecorder {

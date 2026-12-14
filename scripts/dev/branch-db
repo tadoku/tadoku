@@ -3,7 +3,7 @@
 #        scripts/dev/branch-db delete <route> --oid <oid> --approved-by <name> [--execute]
 #
 # Inspects or deletes a migration branch database on the shared development server tadoku-dev-db in
-# tdk-dev-data (context homelab-talos-dev). dev-cli keeps these databases after dev down and TTL cleanup, and
+# tdk-dev-data (context homelab-talos-prod). dev-cli keeps these databases after dev down and TTL cleanup, and
 # deleting one is never part of setup, cleanup or troubleshooting: do not transfer ownership, reset or drop it
 # to make startup pass. Never drop the shared tadoku or keto databases.
 #
@@ -28,7 +28,7 @@ die() {
   echo "branch-db: $*" >&2
   exit 1
 }
-kube() { kubectl --context homelab-talos-dev "$@"; }
+kube() { kubectl --context homelab-talos-prod "$@"; }
 
 execute=false oid='' approved_by='' args=()
 while (($#)); do
@@ -46,7 +46,7 @@ command=${args[0]} route=${args[1]}
 [[ $route =~ ^[a-z0-9][a-z0-9-]*-[0-9a-f]{8}$ && ${#route} -le 56 ]] || die "invalid route $route"
 database=tadoku-$route marker="dev-cli branch database route=$route"
 [[ $(kube config view --minify -o jsonpath='{.clusters[0].cluster.server}') == https://omni.lab:8100 ]] ||
-  die "the homelab-talos-dev context must point to https://omni.lab:8100"
+  die "the homelab-talos-prod context must point to https://omni.lab:8100"
 
 psql_() {
   local pod password

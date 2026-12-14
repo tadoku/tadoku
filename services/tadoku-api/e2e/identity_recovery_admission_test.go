@@ -178,9 +178,9 @@ func TestIdentityRecoveryClientBudget(t *testing.T) {
 	tenantA, tenantB := s.tenant(t, "identity-a").String(), s.tenant(t, "identity-b").String()
 	const peer = "198.51.100.40"
 	for _, body := range []string{
-		`{"email":"not-an-address","return_to":"https://account.tadoku.dev.lab/"}`,
+		`{"email":"not-an-address","return_to":"https://account.tadoku.lab/"}`,
 		`{"email":"reader@example.test","return_to":"https://evil.example/"}`,
-		`{"email":"reader@example.test","return_to":"https://account.tadoku.dev.lab/` + strings.Repeat("a", 2040) + `"}`,
+		`{"email":"reader@example.test","return_to":"https://account.tadoku.lab/` + strings.Repeat("a", 2040) + `"}`,
 	} {
 		response := s.identityRequest(t, api.handler, "identity-a", "POST", "/identity/recovery", body, "",
 			fromPeer(peer, ""))
@@ -231,9 +231,9 @@ func TestIdentityRecoveryAdmissionConcurrency(t *testing.T) {
 	start := make(chan struct{})
 	for i := range responses {
 		body := fmt.Sprintf(`{"email":"reader@example.test","return_to":%q}`, recoverySettingsURL)
-		request := httptest.NewRequest("POST", "https://tadoku.dev.lab/identity/recovery", strings.NewReader(body))
+		request := httptest.NewRequest("POST", "https://tadoku.lab/identity/recovery", strings.NewReader(body))
 		request.Header.Set("Content-Type", "application/json")
-		request.Header.Set("Origin", "https://tadoku.dev.lab")
+		request.Header.Set("Origin", "https://tadoku.lab")
 		request.RemoteAddr = fmt.Sprintf("198.51.100.%d:12345", 50+i)
 		group.Go(func() {
 			<-start

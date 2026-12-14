@@ -19,7 +19,7 @@
     url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local
     strip_path: /api/internal
   match:
-    url: http://<{tadoku.dev.lab,*.tadoku.dev.lab}>/api/internal/<{emails,emails/**}>
+    url: http://<{tadoku.lab,*.tadoku.lab}>/api/internal/<{emails,emails/**}>
     methods:
       - GET
   authenticators:
@@ -39,7 +39,7 @@
     url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local
     strip_path: /api/internal
   match:
-    url: http://<{tadoku.dev.lab,*.tadoku.dev.lab,*.account.tadoku.dev.lab}>/api/internal/identity/<**>
+    url: http://<{tadoku.lab,*.tadoku.lab,*.account.tadoku.lab}>/api/internal/identity/<**>
     methods:
       - GET
       - POST
@@ -58,7 +58,7 @@
     url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local
     strip_path: /api/internal
   match:
-    url: http://<{tadoku.dev.lab,*.tadoku.dev.lab}>/api/internal/content/<**>
+    url: http://<{tadoku.lab,*.tadoku.lab}>/api/internal/content/<**>
     methods:
       - GET
       - POST
@@ -78,7 +78,7 @@
     url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local
     strip_path: /api/internal
   match:
-    url: http://<{tadoku.dev.lab,*.tadoku.dev.lab}>/api/internal/immersion/<**>
+    url: http://<{tadoku.lab,*.tadoku.lab}>/api/internal/immersion/<**>
     methods:
       - GET
       - POST
@@ -98,7 +98,7 @@
     url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local
     strip_path: /api
   match:
-    url: http://<{tadoku.dev.lab,*.tadoku.dev.lab}>/api/v1/<**>
+    url: http://<{tadoku.lab,*.tadoku.lab}>/api/v1/<**>
     methods:
       - GET
       - POST
@@ -141,7 +141,7 @@
     url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local
     strip_path: /api/internal
   match:
-    url: http://<{tadoku.dev.lab,*.tadoku.dev.lab}>/api/internal/authz/<**>
+    url: http://<{tadoku.lab,*.tadoku.lab}>/api/internal/authz/<**>
     methods:
       - GET
       - POST
@@ -161,7 +161,7 @@
     url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local
     strip_path: /api/internal
   match:
-    url: http://<{tadoku.dev.lab,*.tadoku.dev.lab}>/api/internal/profile/<**>
+    url: http://<{tadoku.lab,*.tadoku.lab}>/api/internal/profile/<**>
     methods:
       - GET
       - POST
@@ -177,7 +177,7 @@
     - handler: id_token
 - id: tadoku:flipt:operator
   match:
-    url: https://flags.tadoku.dev.lab/<**>
+    url: https://flags.tadoku.lab/<**>
     methods:
       - GET
       - POST

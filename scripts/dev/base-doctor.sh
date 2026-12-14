@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: scripts/dev/base-doctor.sh [secrets] [credentials] [routes] [worker]
 #
-# DEVELOPMENT ONLY (context homelab-talos-dev). Read-only checks of the Argo CD development base in k8s/dev/base;
+# DEVELOPMENT ONLY (context homelab-talos-prod, Tadoku's tdk-dev-* namespaces of the shared homelab cluster). Read-only checks of the Argo CD development base in k8s/dev/base;
 # with no arguments it runs every check. Each failing check prints what it found and the recovery action, and the
 # command exits non-zero if any check failed:
 #
@@ -26,7 +26,7 @@ set +x
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 die() { echo "$*" >&2; exit 1; }
-kube() { kubectl --context homelab-talos-dev "$@"; }
+kube() { kubectl --context homelab-talos-prod "$@"; }
 db=tadoku-dev-db.credentials.postgresql.acid.zalan.do
 
 checks=()

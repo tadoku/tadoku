@@ -133,13 +133,13 @@ func allowedURL(value *url.URL) bool {
 		return false
 	}
 	host := strings.ToLower(value.Host)
-	for _, parent := range []string{"tadoku.app", "tadoku.lab", "tadoku.dev.lab"} {
+	for _, parent := range []string{"tadoku.app", "tadoku.lab"} {
 		if host == parent || host == "account."+parent || host == "admin."+parent || host == "authv2."+parent ||
 			host == "next."+parent {
 			return true
 		}
 	}
-	for _, suffix := range []string{".tadoku.lab", ".tadoku.dev.lab", ".preview.tadoku.app"} {
+	for _, suffix := range []string{".tadoku.lab", ".preview.tadoku.app"} {
 		if !strings.HasSuffix(host, suffix) {
 			continue
 		}

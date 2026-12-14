@@ -60,9 +60,9 @@ spec:
     - name: dev-cli-playground
       namespace: envoy-gateway-system
   hostnames:
-    - tadoku.dev.lab
-    - next.tadoku.dev.lab
-    - account.tadoku.dev.lab
+    - tadoku.lab
+    - next.tadoku.lab
+    - account.tadoku.lab
   rules:
     - backendRefs:
         - group: gateway.envoyproxy.io
@@ -113,7 +113,7 @@ spec:
     - name: dev-cli-playground
       namespace: envoy-gateway-system
   hostnames:
-    - next.tadoku.dev.lab
+    - next.tadoku.lab
   rules:
     - backendRefs:
         - group: gateway.envoyproxy.io
@@ -180,7 +180,7 @@ spec:
     - name: dev-cli-playground
       namespace: envoy-gateway-system
   hostnames:
-    - tadoku.dev.lab
+    - tadoku.lab
   rules:
     - backendRefs:
         - group: gateway.envoyproxy.io
@@ -227,7 +227,7 @@ spec:
     - name: dev-cli-playground
       namespace: envoy-gateway-system
   hostnames:
-    - account.tadoku.dev.lab
+    - account.tadoku.lab
   rules:
     - backendRefs:
         - group: gateway.envoyproxy.io

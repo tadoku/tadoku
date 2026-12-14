@@ -110,7 +110,7 @@ async function fillNewDraft(page: Page, amount: string, description: string) {
 }
 
 test('saving again after a lost answer keeps one log', async ({ page, readerContext }, testInfo) => {
-  test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
+  test.skip(!webv3 || !api || !reader.email, 'Set development fixture credentials')
   const description = `lost-answer-${Date.now()}`
   const owner = await accountId(readerContext)
   const activity = await readerContext.newPage()
@@ -119,7 +119,7 @@ test('saving again after a lost answer keeps one log', async ({ page, readerCont
   await loseNextSaveAnswer(page)
 
   await saveButton(page).click()
-  await expect.soft(page.getByRole('alert')).toContainText('Saving again is safe')
+  await expect(page.getByRole('alert')).toContainText('Saving again is safe')
   await page.getByRole('alert').scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath('lost-answer.png') })
   await expectDraftKept(page, '6', description)
@@ -138,14 +138,14 @@ test('saving again after a lost answer keeps one log', async ({ page, readerCont
 })
 
 test('a draft changed after a lost answer is not saved over the first save', async ({ page, readerContext }, testInfo) => {
-  test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
+  test.skip(!webv3 || !api || !reader.email, 'Set development fixture credentials')
   const description = `lost-answer-changed-${Date.now()}`
   const owner = await accountId(readerContext)
   await openForm(page)
   await fillNewDraft(page, '6', description)
   await loseNextSaveAnswer(page)
   await saveButton(page).click()
-  await expect.soft(page.getByRole('alert')).toContainText('Saving again is safe')
+  await expect(page.getByRole('alert')).toContainText('Saving again is safe')
 
   await fillDraft(page, '7', description)
   await saveButton(page).click()

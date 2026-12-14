@@ -19,7 +19,9 @@ account menu opens them. `admin.tadoku.app` is a permanent redirect to
 Only administrators reach the admin pages, and the check happens twice.
 
 - `frontend/apps/webv3/src/routes/admin/route.tsx` reads the viewer afresh on
-  every admin navigation, before any admin page or loader runs. A visitor who
+  every admin navigation, before any admin page or loader runs. A preload, such
+  as on hovering an admin link, uses the viewer already read and doesn't check
+  access, so only a navigation, a refresh or a refused read closes a page. A visitor who
   isn't signed in is sent to authv2's login page, which returns to the requested
   admin page. Every other account gets status 404 and the site's not-found page,
   or the suspended screen for a suspended account, as on every page, so the

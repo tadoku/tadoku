@@ -1,5 +1,6 @@
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
 import { accountId, admin, api, expect, joinedContest, reader, test, webv3 } from './logging-fixtures'
+import { sessionChange } from './session-change'
 
 interface ApiContest {
   id: string
@@ -180,18 +181,33 @@ test('a refused Contests read closes the admin pages once the session is no long
   const context = await browser.newContext({ baseURL: webv3 })
   await context.addCookies(adminCookies)
   const id = await accountId(context)
-  const page = await openTab(context, `/admin/users/${id}/sign-ins`, 1280)
+  const page = await context.newPage()
+  await page.setViewportSize({ width: 1280, height: 1000 })
+  await page.clock.install()
+  await page.goto(`/admin/users/${id}/sign-ins`)
+  await adminHydrated(page)
 
   // The first read fails, so the tab offers Try again; by then Dev Reader is signed in instead.
-  const contestsRead = (url: URL) => url.pathname.includes('/_serverFn/') && decodeURIComponent(url.search).includes('participating')
-  await page.route(contestsRead, route => route.fulfill({ status: 500, body: 'outage' }))
-  await page.getByRole('navigation', { name: 'User sections' }).getByRole('link', { name: 'Contests', exact: true }).click()
+  const contestsRead = (url: string) =>
+    url.includes('/_serverFn/') && decodeURIComponent(new URL(url).search).includes('participating')
+  await page.route(url => contestsRead(url.href), route => route.fulfill({ status: 500, body: 'outage' }))
+  // Moving to the tab checks access alongside its read; that check answers as Dev Admin.
+  const session = sessionChange(page)
+  const sections = page.getByRole('navigation', { name: 'User sections' })
+  await sections.getByRole('link', { name: 'Contests', exact: true }).click()
   const alert = contestsTab(page).getByRole('alert')
   await expect(alert).toContainText('Couldn’t load this user’s contests.')
-  await page.unroute(contestsRead)
-  await context.addCookies(readerCookies)
+  await page.unrouteAll()
+  await session.switchTo(readerCookies)
 
+  // Resting on an admin link past its preload delay preloads its page without checking access, so Try again's own
+  // read is what closes the page.
+  await sections.getByRole('link', { name: 'Audit log', exact: true }).hover()
+  await page.clock.runFor(1_000)
+  const retried = page.waitForResponse(response => contestsRead(response.url()))
   await alert.getByRole('button', { name: 'Try again' }).click()
+  await retried
+  expect(session.checksBefore(contestsRead), 'no viewer read before Try again').toEqual([])
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible({ timeout: 15_000 })
   await expect(contestsTab(page)).toHaveCount(0)
   await context.close()

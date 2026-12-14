@@ -21,14 +21,17 @@ export const viewerQueryOptions = () => queryOptions({
 })
 
 /**
- * The viewer, read afresh for the admin pages on every navigation. A move between admin pages by a browser that already
- * knows an administrator gets that answer at once, so the read runs alongside the page's own reads instead of before
- * them; entering the admin, and anyone else, waits for it.
+ * The viewer, read afresh for the admin pages on every navigation, given the router's `cause`. A move between admin
+ * pages (`stay`) by a browser that already knows an administrator gets that answer at once, so the read runs alongside
+ * the page's own reads instead of before them; entering the admin, and anyone else, waits for it. A preload, such as
+ * on hovering a link, uses the viewer already read, however old, so only navigating checks access again.
  */
-export function recheckAdminViewer(queryClient: QueryClient, withinAdmin: boolean): Promise<Viewer> {
+export function recheckAdminViewer(queryClient: QueryClient, cause: 'preload' | 'enter' | 'stay'): Promise<Viewer> {
+  if (cause === 'preload') return queryClient.ensureQueryData(viewerQueryOptions())
+
   const fresh = { ...viewerQueryOptions(), staleTime: 0 }
   const known = queryClient.getQueryData(fresh.queryKey)
-  if (!withinAdmin || known?.status !== 'signed-in' || known.role !== 'admin') return queryClient.fetchQuery(fresh)
+  if (cause === 'enter' || known?.status !== 'signed-in' || known.role !== 'admin') return queryClient.fetchQuery(fresh)
   void queryClient.prefetchQuery(fresh)
   return Promise.resolve(known)
 }

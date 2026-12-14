@@ -18,7 +18,7 @@ export const Route = createFileRoute('/admin')({
   head: () => ({ meta: [noindex] }),
   beforeLoad: async ({ context, location, cause }) => {
     // `AdminLayout` closes the page if a re-check running alongside the page's reads ends admin access.
-    const viewer = await recheckAdminViewer(context.queryClient, cause === 'stay')
+    const viewer = await recheckAdminViewer(context.queryClient, cause)
     if (viewer.status === 'signed-in' && viewer.role === 'admin') return
     if (viewer.status === 'unavailable') pageUnavailable(context.queryClient, viewerQueryOptions())
     if (viewer.status === 'anonymous') throw await loginRedirect(location)

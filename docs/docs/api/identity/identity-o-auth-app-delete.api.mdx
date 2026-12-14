@@ -1,0 +1,70 @@
+---
+id: identity-o-auth-app-delete
+title: "Delete an app in any state, with its connections; logs it added are kept"
+description: "Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401."
+sidebar_label: "Delete an app in any state, with its connections; logs it added are kept"
+hide_title: true
+hide_table_of_contents: true
+api: eJztmE1v2zgQhv/KYE4twNrONu1BOWXRHIotsEC6xR6CwJhQY4uNTLLkKKlh6L8vhpJcJ073vNj6YiviDOeD89DBu8MQOZG44D/WWOHHmr042f552UlzGeMHblkYDdacbXJRDbHC37lxvgZpGAJ10ryhGDOsWlrP4O/GtQxOwGUIqxWsQiqGltqWk4GQyiuCdcdZzLDJlASQz4+cMpwvzi8gSMPp0WUGgsTf1B4enTShEyDInLO6rFnU/myGBoXWGasbdGMdeGsws+2SPlc3O7Qh3DvW6rC6ue1vDUZKtGHhlIuBpw1jha5Gg05rjSQNGtT4LnGNlaSODWbb8Iaw2qFso3pkSc6v0eAqpA0JVth1ZZcNff/Efq0R377vNWTiHIPPnNX9t8W5fj1t8OfOWs4Ze4Pni8Xx+vXYjcRf2QprGBu8sBe1pRhbZ0tD51+zOuyO8w136ooGY9L2ixvSsaHm43gU41I7s5zaYMD5B2pdvZyW4JUPAm9BApwvwDaUyGpXXwP5GvYbDN2BV5puCu0TQxu85eRBDS8g2xA57yNOq3lcuNhnkLh2ia0su+RKsEfX1pbSs5Vpdx24aQG+XH8CEmidZwM2dF64hlUKGziblaRbt3GyTEy24boqzmSLIVCbmOothEef4Z1a58HHB1mSFffAo0OMSkPucmRfc60MTCdXgGgogw9gW8deILNNLNrIxLElyzO4I++5Xo6RK6DxzT4XS17bbxOTsG5pG/JrHpOaOhWSWzuv7o/JiTK54aFa8gU2yE64gPRsqA+G+P25QfbdRjk7motCzdPBQIPPTh8VnyeHe+B2eGZo8MWzHLd8cjZTmH3v0eDTth0EGRqBt71BPfoDLJwXXnPSkp13Gy3zrDe44ZxpzS/xftCas8Vi0feHl8XN3vPWoDhp1bXcrlcphXQ93gTY931h/ezE+on1E+u/BOtvT6yfWD+x/kuw/sL/+CfWT6yfWP/fsf7u9Lt+Yv3E+i/AegkjTVDhtJ6E0iIXVjifFMh5EUjneq7znat77SWnh0lu7FKLFTYiMVfzuVAd7rsZxTin6OZaW/LUYn8gY37Wi2Fi/4eYua+TovuDt5N6OZigmXTNIcJy1E5Ra3B+FYr/WO2U+RuK7kj5vea1yzKItWaSYLOBxDY8cNoWnjOLOL/OUC4NspJ1RLXmYZOz2WK2UG0zhiwbKvfdmN8gOAP5AUIVhLeQhYRNkX7BSdnWs9UU8gW0YZ1VbqZaSaXEcM9Rnie++3Hf/ofV6+EEhb/LPLbkvPaoTMhunKsDZdtgSX7AKKPBytU6tE3Iooa73R1l/pLavtfX3zpOKoHfGnyg5OhOz/pmh7XL+lxjtaI287+07dX1SMlr+Fmu0wh6Te+B2k7/QoP3vB009V4JbphqTiX6sHBp7XBkk8vRD6ICsGftw9Wnq7+utPCjyb8vkz8+aIAXM3oGwZSffvbmJz673QBW3+/th6Wfeoxl7qvXKvq+/wf/bAvO
+sidebar_class_name: "delete api-method"
+info_path: api/identity/identity-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delete an app in any state, with its connections; logs it added are kept"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/identity/oauth/apps/{id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./identity-o-auth-app-delete.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./identity-o-auth-app-delete.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./identity-o-auth-app-delete.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

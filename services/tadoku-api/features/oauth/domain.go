@@ -83,9 +83,6 @@ var (
 	errAppNotActive    = errx.NewConflictError("the app is suspended or rejected, or has no client secret").
 				WithCode("app_not_active", 0)
 	errAppNotFound = errx.NewNotFoundError("app not found")
-
-	ErrBannedDeveloper = errx.NewForbiddenError("a banned account cannot create or change apps").
-				WithCode("banned_account", 0)
 )
 
 // AppStatus is AppNeedsReview, AppApproved, AppSuspended or AppRejected.
@@ -164,6 +161,7 @@ type Connection struct {
 	Scopes      []Scope
 	ConnectedAt time.Time
 	LastUsedAt  *time.Time
+	appScopes   []Scope
 }
 
 func parseAppName(raw string) (string, error) {

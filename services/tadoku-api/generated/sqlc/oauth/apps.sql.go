@@ -268,19 +268,20 @@ func (q *Queries) LockOwnedApp(ctx context.Context, arg LockOwnedAppParams) (Loc
 
 const touchGrant = `-- name: TouchGrant :exec
 update oauth_grants
-set last_used_at = $1::timestamptz
+set last_used_at = $1
 where tenant = current_setting('tadoku.tenant')
   and id = $2
-  and (last_used_at is null or last_used_at < $1::timestamptz - interval '1 minute')
+  and (last_used_at is null or last_used_at < $3)
 `
 
 type TouchGrantParams struct {
-	UsedAt pgtype.Timestamptz
-	ID     pgtype.UUID
+	UsedAt      pgtype.Timestamptz
+	ID          pgtype.UUID
+	StaleBefore pgtype.Timestamptz
 }
 
 func (q *Queries) TouchGrant(ctx context.Context, arg TouchGrantParams) error {
-	_, err := q.db.Exec(ctx, touchGrant, arg.UsedAt, arg.ID)
+	_, err := q.db.Exec(ctx, touchGrant, arg.UsedAt, arg.ID, arg.StaleBefore)
 	return err
 }
 

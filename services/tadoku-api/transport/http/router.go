@@ -257,29 +257,6 @@ func (r v1Routes) HandleFunc(pattern string, handler func(stdhttp.ResponseWriter
 	r.routeRegistrar.HandleFunc(pattern, r.server.admitV1(pattern, handler))
 }
 
-// oauthAccountRoutes registers every /identity/oauth/ route behind api.AdmitOAuthAccount, so a request for a hidden
-// route answers 404 before its parameters or body are decoded.
-type oauthAccountRoutes struct {
-	*routeRegistrar
-	server *server
-}
-
-func (r oauthAccountRoutes) HandleFunc(pattern string, handler func(stdhttp.ResponseWriter, *stdhttp.Request)) {
-	if _, route, _ := strings.Cut(pattern, " "); !strings.HasPrefix(route, "/identity/oauth/") {
-		r.routeRegistrar.HandleFunc(pattern, handler)
-		return
-	}
-	r.routeRegistrar.HandleFunc(pattern, func(w stdhttp.ResponseWriter, request *stdhttp.Request) {
-		cookies := api.IdentityCookieHeader(strings.Join(request.Header.Values("Cookie"), "; "))
-		if err := r.server.application.AdmitOAuthAccount(request.Context(), cookies); err != nil {
-			r.server.logOperationError(request.Context(), "admit OAuth account request", err)
-			writeResponseError(w, request, err)
-			return
-		}
-		handler(w, request)
-	})
-}
-
 // separateAccessTokens keeps OAuth access tokens and browser sessions apart: a route under /v1/ admits only a JWT that
 // carries an access token, answering anything else with the v1 contract's 401 before any parameter is decoded, and
 // every other route refuses such a JWT. The pattern the root mux matched names the route, so an unclean path cannot
@@ -347,4 +324,27 @@ func writeJSON(w stdhttp.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
+}
+
+// oauthAccountRoutes registers every /identity/oauth/ route behind api.AdmitOAuthAccount, so a request for a hidden
+// route answers 404 before its parameters or body are decoded.
+type oauthAccountRoutes struct {
+	*routeRegistrar
+	server *server
+}
+
+func (r oauthAccountRoutes) HandleFunc(pattern string, handler func(stdhttp.ResponseWriter, *stdhttp.Request)) {
+	if _, route, _ := strings.Cut(pattern, " "); !strings.HasPrefix(route, "/identity/oauth/") {
+		r.routeRegistrar.HandleFunc(pattern, handler)
+		return
+	}
+	r.routeRegistrar.HandleFunc(pattern, func(w stdhttp.ResponseWriter, request *stdhttp.Request) {
+		cookies := api.IdentityCookieHeader(strings.Join(request.Header.Values("Cookie"), "; "))
+		if err := r.server.application.AdmitOAuthAccount(request.Context(), cookies); err != nil {
+			r.server.logOperationError(request.Context(), "admit OAuth account request", err)
+			writeResponseError(w, request, err)
+			return
+		}
+		handler(w, request)
+	})
 }

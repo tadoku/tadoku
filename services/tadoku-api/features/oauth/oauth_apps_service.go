@@ -19,8 +19,7 @@ const (
 	clientSecretPrefix = "tdk_secret_"
 )
 
-// CreateApp publishes nothing itself: show the secret only after the transaction commits. Concurrent creations for
-// one owner are serialized, so an owner never exceeds 5 apps.
+// CreateApp serializes concurrent creations for one owner, so an owner never exceeds 5 apps.
 func (s *Service) CreateApp(ctx postgres.TxContext, ownerID uuid.UUID, form NewApp, at time.Time) (CreatedApp, error) {
 	name, err := parseAppName(form.Name)
 	if err != nil {
@@ -108,8 +107,7 @@ func (s *Service) UpdateApp(ctx postgres.TxContext, ownerID, appID uuid.UUID, ch
 	return s.OwnedApp(ctx, ownerID, appID)
 }
 
-// RegenerateSecret replaces an active server app's client secret at once; its connections are kept. Show the secret
-// only after the transaction commits.
+// RegenerateSecret replaces an active server app's client secret at once; its connections are kept.
 func (s *Service) RegenerateSecret(ctx postgres.TxContext, ownerID, appID uuid.UUID) (string, error) {
 	locked, err := s.repository.lockOwnedApp(ctx, ownerID, appID)
 	if err != nil {
@@ -137,7 +135,14 @@ func (s *Service) DeleteApp(ctx postgres.TxContext, ownerID, appID uuid.UUID) (s
 }
 
 func (s *Service) Connections(ctx context.Context, userID uuid.UUID) ([]Connection, error) {
-	return s.repository.connections(ctx, userID)
+	connections, err := s.repository.connections(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range connections {
+		connections[i].Scopes = effectiveScopes(connections[i].Scopes, connections[i].appScopes)
+	}
+	return connections, nil
 }
 
 // RemoveConnection ends the user's grant to the app and every token in it. A grant that is not active is not found.

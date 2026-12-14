@@ -18,6 +18,8 @@ import (
 
 const accessTokenPrefix = "tdk_oat_"
 
+const grantUseResolution = time.Minute
+
 type Service struct {
 	repository *Repository
 	throttle   *Throttle
@@ -109,8 +111,8 @@ func (s *Service) IssueDevelopmentToken(
 	return issued, nil
 }
 
-// Authenticate finds the live access token raw names and records the use on its grant; found is false for anything
-// else.
+// Authenticate finds the live access token raw names and records the use on its grant, at most once a
+// grantUseResolution so a busy app does not write on every request; found is false for anything else.
 func (s *Service) Authenticate(ctx context.Context, raw string, at time.Time) (AccessToken, bool, error) {
 	if !strings.HasPrefix(raw, accessTokenPrefix) {
 		return AccessToken{}, false, nil
@@ -121,7 +123,7 @@ func (s *Service) Authenticate(ctx context.Context, raw string, at time.Time) (A
 		return AccessToken{}, false, err
 	}
 
-	if err := s.repository.touchGrant(ctx, live.grantID, at); err != nil {
+	if err := s.repository.touchGrant(ctx, live.grantID, at, at.Add(-grantUseResolution)); err != nil {
 		return AccessToken{}, false, err
 	}
 

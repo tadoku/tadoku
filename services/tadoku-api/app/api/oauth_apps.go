@@ -32,8 +32,8 @@ type OAuthConnection struct {
 	OwnerDisplayName string
 }
 
-// AdmitOAuthAccount hides Your apps and Connected apps while oauth-apps is off for the caller, a guest included. Run
-// it before a request is decoded, so a hidden operation reveals nothing about its input.
+// AdmitOAuthAccount hides Your apps and Connected apps with 404 while oauth-apps is off for the caller, a guest
+// included.
 func (a *Application) AdmitOAuthAccount(ctx context.Context, header identity.CookieHeader) error {
 	_, _, err := a.oauthSession(ctx, header)
 	return err
@@ -70,12 +70,8 @@ func (a *Application) oauthAccount(ctx context.Context, header identity.CookieHe
 		return userID, nil
 	}
 
-	banned, err := a.roles.IsBanned(ctx, userID)
-	if err != nil {
+	if err := a.roles.RequireNotBanned(ctx, userID); err != nil {
 		return uuid.Nil, err
-	}
-	if banned {
-		return uuid.Nil, oauth.ErrBannedDeveloper
 	}
 	return userID, nil
 }

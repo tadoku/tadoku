@@ -98,7 +98,7 @@ order by oauth_grants.created_at desc, oauth_apps.id;
 
 -- name: TouchGrant :exec
 update oauth_grants
-set last_used_at = sqlc.arg('used_at')::timestamptz
+set last_used_at = @used_at
 where tenant = current_setting('tadoku.tenant')
-  and id = sqlc.arg('id')
-  and (last_used_at is null or last_used_at < sqlc.arg('used_at')::timestamptz - interval '1 minute');
+  and id = @id
+  and (last_used_at is null or last_used_at < @stale_before);

@@ -168,7 +168,8 @@ func (r *Repository) connections(ctx context.Context, userID uuid.UUID) ([]Conne
 			AppName:     row.AppName,
 			OwnerID:     row.OwnerUserID.Bytes,
 			Status:      status,
-			Scopes:      effectiveScopes(scopesFromStrings(row.GrantScopes), scopesFromStrings(row.AppScopes)),
+			Scopes:      scopesFromStrings(row.GrantScopes),
+			appScopes:   scopesFromStrings(row.AppScopes),
 			ConnectedAt: row.CreatedAt.Time,
 			LastUsedAt:  postgres.TimestamptzPointer(row.LastUsedAt),
 		})
@@ -176,16 +177,17 @@ func (r *Repository) connections(ctx context.Context, userID uuid.UUID) ([]Conne
 	return connections, nil
 }
 
-// touchGrant records a use of the grant at most once a minute, so a busy app does not write on every request.
-func (r *Repository) touchGrant(ctx context.Context, grantID uuid.UUID, at time.Time) error {
+// touchGrant sets the grant's last use to at unless it is already after staleBefore.
+func (r *Repository) touchGrant(ctx context.Context, grantID uuid.UUID, at, staleBefore time.Time) error {
 	db, err := postgres.Executor(ctx, r.pool)
 	if err != nil {
 		return err
 	}
 
 	return queries.New(db).TouchGrant(ctx, queries.TouchGrantParams{
-		ID:     postgres.UUID(grantID),
-		UsedAt: postgres.Timestamptz(at),
+		ID:          postgres.UUID(grantID),
+		UsedAt:      postgres.Timestamptz(at),
+		StaleBefore: postgres.Timestamptz(staleBefore),
 	})
 }
 

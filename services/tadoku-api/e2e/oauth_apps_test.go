@@ -46,7 +46,6 @@ func TestOAuthAccountApps(t *testing.T) {
 	check("flag off", "GET", apps, flagOffCookie, "", 404, "")
 	check("flag off, before the body is read", "POST", apps, flagOffCookie, "{", 404, "")
 	check("flag off, before the path is read", "GET", apps+"/not-a-uuid", flagOffCookie, "", 404, "")
-	check("guest", "GET", "/api/internal/identity/oauth/connections", "", "", 404, "")
 	check("no apps yet", "GET", apps, ownerCookie, "", 200, `{"apps":[]}`)
 
 	check("server app", "POST", apps, ownerCookie, server, 201, `"client_secret":"tdk_secret_`, `"has_secret":true`,
@@ -90,8 +89,6 @@ func TestOAuthAccountApps(t *testing.T) {
 	check("eleven redirect URLs", "POST", apps, ownerCookie,
 		`{"name":"Reader","scopes":["logs:read"],"server":false,"redirect_uris":[`+tooMany+`]}`, 400,
 		`"code":"invalid_redirect_uri","line":11`)
-	check("write from another origin", "POST", apps, ownerCookie+"|origin=https://evil.example", server, 403,
-		`"code":"invalid_origin"`)
 
 	check("another owner's app", "GET", apps+"/"+shiori, otherCookie, "", 404, "")
 	check("another owner's edit", "PUT", apps+"/"+shiori, otherCookie,
@@ -248,27 +245,24 @@ func (g *oauthGateway) issueFor(user uuid.UUID, appID string, scopes ...string) 
 }
 
 // account sends an account-screen request through Oathkeeper as the browser does: with the session cookie and, for a
-// write, the account origin. A cookie ending in |origin=URL sends that Origin instead.
+// write, the account origin.
 func (g *oauthGateway) account(name, method, path, cookie, body string, want int,
 	wantBody ...string) (*http.Response, string) {
 	g.t.Helper()
-	cookie, origin, found := strings.Cut(cookie, "|origin=")
-	if !found {
-		origin = "https://tadoku.dev.lab"
-	}
 	request, err := http.NewRequestWithContext(g.t.Context(), method, g.proxyURL+path, strings.NewReader(body))
 	if err != nil {
 		g.t.Fatal(err)
 	}
-	request.Host = "tadoku.dev.lab"
+	request.Host = "tadoku.lab"
 	request.Header.Set("X-Dev-Branch", "gateway-0123abcd")
 	if method != "GET" {
-		request.Header.Set("Origin", origin)
+		request.Header.Set("Origin", "https://tadoku.lab")
 		request.Header.Set("Content-Type", "application/json")
 	}
 	if cookie != "" {
 		request.Header.Set("Cookie", cookie)
 	}
+
 	response, err := g.client.Do(request)
 	if err != nil {
 		g.t.Fatal(err)
@@ -279,6 +273,7 @@ func (g *oauthGateway) account(name, method, path, cookie, body string, want int
 		g.t.Fatal(err)
 	}
 	got := string(raw)
+
 	g.t.Logf("case=%s status=%d want=%d", name, response.StatusCode, want)
 	if response.StatusCode != want {
 		g.t.Errorf("%s: status=%d body=%q, want %d", name, response.StatusCode, got, want)

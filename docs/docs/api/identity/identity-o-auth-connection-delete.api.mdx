@@ -1,0 +1,70 @@
+---
+id: identity-o-auth-connection-delete
+title: "Remove an app's access to the signed-in account, ending all its tokens"
+description: "Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401."
+sidebar_label: "Remove an app's access to the signed-in account, ending all its tokens"
+hide_title: true
+hide_table_of_contents: true
+api: eJztmE1v3DYQhv8KMZc6ALO7rp0c5FPa+BDUQAGnQQ/GYjGmZiXGEsmQo3WMhf57MZS0Xnvtnot6L7YsznA+OA9lvFvwgSKy9e5LCQV8Kcmx5Yc/P3Vc/+6dIyNrn6khJtBQUjLRBnkHBfxGtXWl4pqUx47r9xhCUusGq5n6u7YNKcvKJuXXa7X2MRsabBqKWvmYX6GqOkqsh02mXBS6dE8xqfPF+YXyXFO8t4kUqkg/xF7dW659xwpVopTEpSIW+9MZaGCsEhQ3YMdyYKkhkemiPBc3WzDe31mSIqG4WfZLDQEjtsQUUzZw2BIUgCGsbAkarNQbkGvQIDnYSCUUHDvSkExNLUKxBX4I4pU4WleBhrWPLTIU0HV5lxZ/XpGrJOrZx17CRkrBu0RJ3H9dnMuvp03+2hlDKUGv4XyxOFy/HjsS6TsZJgljvGNyLLYYQmNNbur8exKH7WG+/lZcQUOIcgRsh3SML+kwnrREurOa2qCVdRtsbLmaltSJ86zOFHt1vlCmxohGOvtOoSvVboOhO+pE0o2+eWJovDMUnRLDC5WMD5R2EafVNC5c7DKIVNpIhlddtDnYvW1Kg/HZyrS7DN20oL5dXylk1VhHWhnfOaZSraNv1eksJ93Y1vIqEpqayiI7o8mGCptIWD4of++S+iDWafBxnldo2G5odAhBiEhdCuRKKoWD6eQyFDUm5bwyjSXHKpGJxNLISKFBQzN1i85RuRojFwrHN7tcDDppv4mETLKlqdFVNCY1dcpHW1kn7vfRsnDZ0lAtugycSpYpw/RsqPeG+OO5BnJdK6wdzEWm5ulggIZnpw+Cz5PD3XPbPzPQ8OJZjls+OZspzK73oOFp2/aCDI2AZa9Bjn4PC+uYKopSsnW2lTJPew0tpYQVvcT7XmtOF4tF3+9fFjc7z6UGttyIa75oL2P08Xq8CaDv+8z66ZH1I+tH1t8E62dH1o+sH1l/E6y/8D/+kfUj60fW/3esfzh+14+sH1l/A6znMFx70VDLSSzNcmEB80mFnGeRdG52smqabweBsZe2UtxM6mMXGyigZg6pmM8ZS3/XzTCEOQY7lzKjwwb6PVXzq9wR0zXwqG3uSsZg/6CHScgcTEBPMucQYTVKqSDlWLf22X8sfCriPQZ7IARfU2UTD9qtnhTZpFUk4zcUHzLaiZitq5LK9wcaTjKtUvOwyelsMVuIzBl84hbz1Tfmd02t35BCJ1D8kgQdSkkwE0aTrRyV762bkNKKXGldpbBplGUxvCOXnqe9fbx4/8NS9nB+TD95Hhq0TjqU52M7DtiezK0hJz98UqYhAw3FqGMvNdQ+sfhst7eY6Fts+l5e/+goijS+1LDBaPFWDv1mC6VN8lxCscYm0b908OR6JOedei3taRadZLrBppO/QMMdPTxq7b2QXROWFHMGw+InYyjwntvBh1Jo2DH4+fLq8q9LuVcOMLjLGIwPEuDFrJ4RMeUoP3v9is92O1DW9zv7YelVj7HMyVq6tOz7/h9JZhqJ
+sidebar_class_name: "delete api-method"
+info_path: api/identity/identity-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Remove an app's access to the signed-in account, ending all its tokens"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/identity/oauth/connections/{app_id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./identity-o-auth-connection-delete.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./identity-o-auth-connection-delete.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./identity-o-auth-connection-delete.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

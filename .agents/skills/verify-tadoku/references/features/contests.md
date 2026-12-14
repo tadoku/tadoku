@@ -15,9 +15,9 @@ API and write in the selected tenant.
 - Read-only starting point: open the seeded Dev Tadoku Round leaderboard and
   confirm real participant rows. Branch tenants seed sixty Field Readers who
   outscore the fixtures, and the board shows 50 participants a page, so Dev
-  Reader is on page 2. Follow a participant to their contest profile and open
-  the **Leaderboard** and **Activity** tabs; **Scoring rules** is a contest
-  option for administrators only. Test pagination only if the data has multiple
+  Reader is on page 2. On the contest page, open the **Leaderboard** and
+  **Activity** tabs, then follow a participant to their contest profile;
+  **Scoring rules** is a contest option for administrators only. Test pagination only if the data has multiple
   pages; don't manufacture a pagination pass from a single page.
 - For participant activity charts, check a long contest at phone, tablet and
   desktop widths. The page never scrolls horizontally: the chart scales to show

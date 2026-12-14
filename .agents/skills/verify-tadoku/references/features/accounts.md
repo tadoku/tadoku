@@ -12,8 +12,8 @@ context for each identity.
   and verify the return URL, logged-in navigation and an authenticated API result.
   Reload: session and role-dependent controls should remain correct.
 - Open a branch contest's registration page anonymously with multiple query
-  parameters: it answers 307 to login with the path and query in `return_to`
-  (the server never receives a fragment). Open `/logs/new` anonymously with
+  parameters: it answers 307 to login with the absolute URL, path and query
+  included, in `return_to` (the server never receives a fragment). Open `/logs/new` anonymously with
   query parameters and a fragment: it shows a sign-in prompt whose hydrated
   **Log in** link carries the full URL, fragment included, in `return_to`.
   After fixture login and reload, the browser must show that same protected page

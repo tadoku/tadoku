@@ -28,9 +28,9 @@ import (
 
 const usage = `usage: tadoku-tenant <command> [flags]
 
-Every --tenant except access-token's takes a full test tenant key, <name>/<route>-<8 lowercase hex digits> such
-as tadoku/branch-0123abcd, and refuses tadoku/prod and bare keys. The lifecycle rules live in
-services/tadoku-api/app/tenantlifecycle.
+Every --tenant except access-token's and oauth-token's takes a full test tenant key,
+<name>/<route>-<8 lowercase hex digits> such as tadoku/branch-0123abcd, and refuses tadoku/prod and bare keys. The
+lifecycle rules live in services/tadoku-api/app/tenantlifecycle.
 
 Commands:
   provision --tenant <key> --flipt-features <file>
@@ -56,6 +56,11 @@ Commands:
       none (Dev Reader).
   access-token create|list|revoke --tenant <key> ...
       Manage email access tokens of any tenant, tadoku/prod included; see docs/docs/tadoku-api/tenant-lifecycle.md.
+  oauth-token issue --tenant <key> --user <uuid> --scope <scope> [--scope <scope>]... [--app <uuid>]
+      Issue a one-hour OAuth access token for an existing user and print it, its ID and its app's ID as JSON.
+      Without --app, the token gets a new development app that the user owns. Development databases only.
+  oauth-token revoke --tenant <key> --id <token uuid>
+      Revoke the token's grant and every token in it.
 
 Provision and teardown of one tenant hold a PostgreSQL lock for their whole run, so they serialize whoever runs
 them; the other commands are single transactions.
@@ -67,8 +72,9 @@ Settings:
   TENANT_FLIPT_MANAGEMENT_URL: provision and teardown; the direct, provisioning-authorized Flipt endpoint. The
       API's service-token route (an oathkeeper-proxy host, or a /flipt or /token-exchange path) is refused.
   TENANT_FLIPT_ENVIRONMENT: Flipt environment of tenant namespaces (default test).
-  TENANT_PRODUCTION: default true, which refuses the development account commands.
-  TENANT_POSTGRES_HOST must be tadoku-dev-db.tdk-dev-data or loopback for the development account commands.
+  TENANT_PRODUCTION: default true, which refuses the development account and oauth-token commands.
+  TENANT_POSTGRES_HOST must be tadoku-dev-db.tdk-dev-data or loopback for the development account and oauth-token
+      commands.
   TADOKU_DEV_ADMIN_EMAIL, TADOKU_DEV_ADMIN_PASSWORD, TADOKU_DEV_READER_EMAIL, TADOKU_DEV_READER_PASSWORD:
       development fixture credentials (default dev@tadoku.app and reader@tadoku.app, password tadoku).
 `
@@ -152,6 +158,9 @@ func run(ctx context.Context, args []string) error {
 	}
 	if len(args) > 0 && args[0] == "access-token" {
 		return runAccessToken(ctx, args[1:])
+	}
+	if len(args) > 0 && args[0] == "oauth-token" {
+		return runOAuthToken(ctx, args[1:])
 	}
 	command, err := parseCommand(args)
 	if err != nil {

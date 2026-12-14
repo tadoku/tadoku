@@ -16,6 +16,9 @@ merging the PR.
   sequence. Include before/after evidence for regressions when available; never
   label an unobserved baseline as reproduced. Backend-only changes may be better
   demonstrated by sanitized request/response assertions than a decorative video.
+- A change that adds or modifies a frontend runtime file (an app or `paper-ui`)
+  needs at least two GitHub attachments in the block, its states before and
+  after; `tools/ci/check_pr_body.py` fails the pull request with fewer.
 - Use the available browser recorder or Playwright `recordVideo` on the same
   context that exercised the selected environment. Close that context to finalize
   the video before uploading. Wait for observable state, not arbitrary sleeps.
@@ -41,8 +44,8 @@ Keep the result scannable before any section is expanded:
 4. Add a closed `<details>` section for visual evidence. Use a table of states,
    small linked previews and what each image proves. Link the recording with a
    descriptive label instead of leaving a large player in the main reading
-   flow. For nonvisual changes, link the relevant request/response artifact or
-   trace instead of adding decorative media.
+   flow. For nonvisual backend-only changes, link the relevant request/response
+   artifact or trace instead of adding decorative media.
 5. Add a second closed `<details>` section for reproduction and provenance:
    command, route, fixture, selected backend identity, steps and exact
    assertions. Keep long service names and setup detail here.
@@ -152,8 +155,9 @@ inspect the PR before retrying to avoid duplicate attachments. Do not fall back
 to a public gist/host for private evidence.
 
 Return the PR link, not just a local filename. Record unverified
-boundaries and capture failures honestly. If code changed after recording, rerun
-affected verification or label the evidence with its older SHA; do not imply that
-a recording proves a different revision.
+boundaries and capture failures honestly. If runtime code changed after
+recording, rerun the verification on the head and update the block:
+`tools/ci/check_pr_body.py` rejects a tested commit older than the last runtime
+change.
 
 Reference: [file types, limits and access](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files).

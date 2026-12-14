@@ -4,7 +4,7 @@
 
 After login, **Log activity** opens `/logs/new`. The user menu's Profile opens
 Overview and Activity; a leaderboard participant is another route to a profile.
-The export menu shows only on your own profile.
+The **Export logs** CSV and JSON links show only on your own profile.
 
 ## Verify
 

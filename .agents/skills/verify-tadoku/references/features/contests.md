@@ -13,15 +13,17 @@ API and write in the selected tenant.
 ## Verify
 
 - Read-only starting point: open the seeded Dev Tadoku Round leaderboard and
-  confirm real participant rows such as Dev Reader. Follow a participant and the
-  scoring and update tabs. Test pagination only if the data has multiple pages;
-  don't manufacture a pagination pass from a single page.
+  confirm real participant rows. Branch tenants seed sixty Field Readers who
+  outscore the fixtures, and the board shows 50 participants a page, so Dev
+  Reader is on page 2. On the contest page, open the **Leaderboard** and
+  **Activity** tabs, then follow a participant to their contest profile;
+  **Scoring rules** is a contest option for administrators only. Test pagination only if the data has multiple
+  pages; don't manufacture a pagination pass from a single page.
 - For participant activity charts, check a long contest at phone, tablet and
-  desktop widths. The page and chart card stay within the viewport; at 1024px and
-  above the full date range and both score axes show without horizontal
-  scrolling, and narrower screens scroll inside the chart to both ends. Resize
-  across the desktop breakpoint in both directions and confirm the score column
-  keeps its one-fifth width.
+  desktop widths. The page never scrolls horizontally: the chart scales to show
+  the full date range and both score axes, with a narrower drawing below tablet
+  width. From tablet width the score lists sit beside the logs; on phones they
+  fold into a disclosure above the logs.
 - For creation and registration changes, use a uniquely named contest in your
   branch tenant. Verify allowed languages and activities, dates and privacy;
   exercise invalid input, save, reload and visibility from another identity.

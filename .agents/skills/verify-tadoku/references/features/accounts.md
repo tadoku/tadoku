@@ -11,10 +11,13 @@ context for each identity.
 - Follow Log in from a main-site deep link, sign in with a synthetic fixture,
   and verify the return URL, logged-in navigation and an authenticated API result.
   Reload: session and role-dependent controls should remain correct.
-- Open `/logs/new` and a branch contest's registration page anonymously with
-  multiple query parameters and a fragment. Their login URL must carry the full
-  original URL in `return_to`; after fixture login and reload, the browser must
-  show that same protected page and URL.
+- Open a branch contest's registration page anonymously with multiple query
+  parameters: it answers 307 to login with the absolute URL, path and query
+  included, in `return_to` (the server never receives a fragment). Open `/logs/new` anonymously with
+  query parameters and a fragment: it shows a sign-in prompt whose hydrated
+  **Log in** link carries the full URL, fragment included, in `return_to`.
+  After fixture login and reload, the browser must show that same protected page
+  and URL.
 - For registration, settings or recovery changes, use a new uniquely named
   disposable identity. Exercise validation, successful submission, profile and
   password settings, forced reauthentication, logout and recovery mail. Confirm

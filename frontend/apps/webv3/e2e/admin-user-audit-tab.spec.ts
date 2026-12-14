@@ -131,6 +131,9 @@ test('a refused Audit log read closes the admin pages once the session is no lon
   await tab(page, 'Audit log').click()
   const alert = audit(page).getByRole('alert')
   await expect(alert).toContainText('Couldn’t load this user’s audit log.')
+  // The tab re-renders under the pointer, which queues a hover preload, and its check, 50 ms later. Leaving the tab
+  // cancels a queued preload; one that already started is in flight below.
+  await audit(page).getByRole('heading', { level: 2, name: 'Audit log' }).hover()
   await expect.poll(() => checks.size, { message: 'no access check is in flight' }).toBe(0)
   await page.unroute(auditRead)
   await context.addCookies(readerCookies)

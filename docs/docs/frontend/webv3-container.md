@@ -10,11 +10,10 @@ Read this when you change Webv3's Dockerfile, runtime variables, startup or
 shutdown, or its image smoke and heap checks and publication.
 
 Production points `TADOKU_API_URL` at in-cluster Oathkeeper; it may be an
-`http:` URL. Those Oathkeeper rules cover
-`identity/session`, `identity/logout`, `authz`, `content`, `immersion` and
-`profile`; a
-call to another top-level API path gets a 404 there that Webv3 does not log, so
-the rules in `antonve/tadoku-argocd` must gain the path first.
+`http:` URL. Those Oathkeeper rules cover `identity/session`,
+`identity/logout`, `authz`, `content`, `immersion` and `profile`; a call to
+another top-level API path gets a 404 there that Webv3 does not log, so the
+rules in `antonve/tadoku-argocd` must gain the path first.
 
 The server stops accepting connections at once on `SIGTERM`, so the Deployment
 needs a `preStop` delay that lets the edge remove the pod first.

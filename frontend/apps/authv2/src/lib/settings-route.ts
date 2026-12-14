@@ -16,7 +16,8 @@ export const settingsRoute = {
     throw redirect({ href: next && continuation(here, identity.origin) ? withReturnTo('/login', here) : '/login' })
   },
   // Connected apps' count, which also tells whether the account has the Apps tab.
-  loader: () => getConnections(),
+  loader: ({ context }: { context: { identity: Identity } }) =>
+    context.identity.status === 'ready' ? getConnections() : Promise.resolve({ status: 'unavailable' as const }),
 }
 
 /**

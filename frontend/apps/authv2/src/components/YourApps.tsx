@@ -152,8 +152,9 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
     onSuccess: async (_, data) => {
       if (!app) {
         setCreated(data as IdentityOAuthAppCreated)
-        // A list preloaded before the create must not leave the new app out.
-        return router.invalidate()
+        // A list preloaded before the create must not leave the new app out. This page keeps its own data, so a
+        // failed reload can't replace the one-time credentials.
+        return router.invalidate({ filter: match => match.routeId !== '/apps/new' })
       }
       await router.invalidate()
       await router.navigate({ to: '/apps/$id', params: { id: app.id }, search: { saved: 1 } })
@@ -331,6 +332,7 @@ export function AppPage({ app, secret: landed, readAt, search }: {
   if (search.view === 'regenerate' && active && app.has_secret) {
     return (
       <Confirm
+        key="app-secret"
         app={app}
         search={search}
         operation="app-secret"
@@ -350,6 +352,7 @@ export function AppPage({ app, secret: landed, readAt, search }: {
   if (search.view === 'delete') {
     return (
       <Confirm
+        key="app-delete"
         app={app}
         search={search}
         operation="app-delete"

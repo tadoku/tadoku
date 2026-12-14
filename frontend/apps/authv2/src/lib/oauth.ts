@@ -19,7 +19,10 @@ export const getApps = createServerFn({ method: 'GET' }).handler(async () => {
 
 /** The app, and on a native create or regenerate's landing, its new client secret. */
 export const getApp = createServerFn({ method: 'GET' })
-  .inputValidator((id: string) => id)
+  .inputValidator((id: unknown) => {
+    if (typeof id !== 'string' || !isAppId(id)) throw new Error('Invalid app ID')
+    return id
+  })
   .handler(async ({ data }) => {
     const { readApp } = await import('./oauth.server')
     return readApp(data)

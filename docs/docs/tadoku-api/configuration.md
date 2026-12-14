@@ -17,8 +17,6 @@ sidebar_position: 9
 
 The private metrics port (`API_METRICS_PORT`) serves Prometheus metrics and
 `net/http/pprof` under `/debug/pprof/`. The public API port never serves pprof.
-A CPU profile or trace must be shorter than `API_REQUEST_TIMEOUT`, the metrics
-server's write timeout.
 
 - Do not rename `tadoku_api_proxy_request_duration_seconds` or its labels;
   dashboards depend on them.

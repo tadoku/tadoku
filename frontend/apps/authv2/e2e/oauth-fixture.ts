@@ -92,6 +92,16 @@ export const state = {
 }
 
 /** What Find answers for Reading Tracker CLI's first sign-in with profile and log reading. */
+/** The authorize request the consent and code-page specs send, with a repeated, encoded state. */
+export const query = 'response_type=code&client_id=tdk_app_9q3r7t2m&redirect_uri=http%3A%2F%2F127.0.0.1%3A8765%2Fcallback'
+  + '&scope=profile%3Aread+logs%3Aread&state=a%2Bb%20c&state=again&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
+  + '&code_challenge_method=S256'
+export const authorize = `/oauth/authorize?${query}`
+export const accountHeaders = { Host: host, Cookie: 'tadoku_session_fixture=visitor' }
+export const consent = (changes: Partial<ReturnType<typeof seedConsent>>) => ({ status: 200, body: { consent: { ...seedConsent(), ...changes } } })
+export const codePage = `https://${host}/oauth/code?code=ABCD-1234&state=s&iss=https%3A%2F%2Faccount.tadoku.lab`
+export const handOffCookie = [/^tadoku-oauth-code=/, /HttpOnly/i, /SameSite=Lax/i, /Path=\/oauth\/code(;|$)/, /Max-Age=300/, /Secure/]
+
 export function seedConsent() {
   return {
     app_id: id(2), app_name: 'Reading Tracker CLI', owner_display_name: 'kana_dev', reviewed: false,

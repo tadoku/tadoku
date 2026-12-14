@@ -102,9 +102,13 @@ The `api`, `board` and `capacity` suites run in the perf lab: namespace
   is still waiting then, or finds less unrequested CPU on the worker than its
   quota, measures nothing. `tools/perf/lab/quiet.mjs` implements the window.
 - A run is discarded if, while it measures, an idle runner takes a job or
-  leaves, or a runner or listed workload arrives on the worker.
+  leaves, or a runner, listed workload or development pod that was not on the
+  worker when it went quiet binds to it. The driver watches the worker's pods
+  for the whole window, so a runner that starts and finishes between two
+  checks still counts.
 - On exit, including after a signal, the driver deletes the Job, removes the
-  label while it still holds the Lease, and only then releases the Lease. A
+  label while it still holds an unexpired Lease, and only then releases the
+  Lease. A
   driver that dies without that leaves the label; remove it by hand once the
   Lease has expired.
 - It deletes what an earlier run left in the namespace and names it in the

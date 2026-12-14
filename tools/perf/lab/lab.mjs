@@ -117,8 +117,15 @@ function sweep() {
   return leftovers.map(entry => entry.name)
 }
 
-const holdsLease = runId => spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'lease',
-  lab.lease, '-o', 'jsonpath={.spec.holderIdentity}'], { encoding: 'utf8' }).stdout === runId
+// True only while this run is the holder and the Lease has not expired, so a stalled driver never undoes the work of
+// the run that took the Lease over.
+function holdsLease(runId) {
+  const result = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'lease', lab.lease, '-o',
+    'json'], { encoding: 'utf8' })
+  if (result.status !== 0) return false
+  const { spec } = JSON.parse(result.stdout)
+  return spec?.holderIdentity === runId && Date.parse(spec.renewTime) + spec.leaseDurationSeconds * 1000 > Date.now()
+}
 
 // Deletes the Lease if this run still holds it; garbage collection does the same once the Job that owns it is gone.
 function releaseLease(runId) {

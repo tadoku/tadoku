@@ -48,7 +48,6 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           DB_OBJECT_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'db-object-approved') }}
-          API_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'api-breaking') }}
         run: |
           migrations_changed=false
           if [[ "$DB_OBJECT_APPROVED" != true ]]; then
@@ -58,7 +57,7 @@ jobs:
             fi
           fi
           openapi_changed=false
-          if [[ "$API_BREAKING" != true ]] && ! git diff --quiet HEAD^1 HEAD -- services/tadoku-api/spec/openapi.yaml; then
+          if ! git diff --quiet HEAD^1 HEAD -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/spec/v1/openapi.yaml; then
             openapi_changed=true
           fi
           jobs_changed=false
@@ -86,6 +85,7 @@ jobs:
           REFORMAT: ${{ contains(github.event.pull_request.labels.*.name, 'reformat') }}
           AUTH_BUNDLED: ${{ contains(github.event.pull_request.labels.*.name, 'auth-bundled') }}
           API_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'api-breaking') }}
+          API_V1_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'api-v1-breaking') }}
         run: |
           tools/ci/check_pr_diff.sh HEAD^1
           tools/ci/check_api_compat.sh HEAD^1

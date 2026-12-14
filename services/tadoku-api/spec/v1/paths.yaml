@@ -1,0 +1,321 @@
+paths:
+  /me:
+    get:
+      operationId: MeGet
+      summary: Returns the token's user
+      tags: [profile]
+      security:
+        - tadokuOAuth: [profile:read]
+      responses:
+        "200":
+          description: The token's user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /logs:
+    get:
+      operationId: LogList
+      summary: Lists the user's logs, newest first
+      description: Ordered by creation time, then ID, both descending. Deleted logs are left out.
+      tags: [logs]
+      security:
+        - tadokuOAuth: [logs:read]
+      parameters:
+        - name: page_size
+          in: query
+          description: Logs per page. Omitted or 0 means 50; values above 100 mean 100.
+          schema:
+            type: integer
+            minimum: 0
+        - name: page_token
+          in: query
+          description: The next_page_token of the previous page. Omit it for the first page.
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "200":
+          description: One page of logs.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-tadoku-shares-operation: ImmersionProfileListLogs
+    post:
+      operationId: LogCreate
+      summary: Adds a log
+      tags: [logs]
+      security:
+        - tadokuOAuth: [logs:write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogCreate"
+      responses:
+        "201":
+          description: The new log.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Log"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-tadoku-shares-operation: ImmersionLogCreate
+  /logs/export:
+    get:
+      operationId: LogExport
+      summary: Exports all of the user's logs
+      description: >-
+        Every active log, oldest first by created_at then ID. CSV uses the fields of LogExportEntry
+        in their listed order, UTF-8 with a BOM and LF line endings; empty cells are nulls; text
+        cells beginning with =, +, -, @, tab or carriage return are prefixed with an apostrophe;
+        tags are sorted and joined with ", ". Use JSON for a lossless export.
+      tags: [logs]
+      security:
+        - tadokuOAuth: [logs:read]
+      parameters:
+        - name: format
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [csv, json]
+      responses:
+        "200":
+          description: The logs as an attachment.
+          headers:
+            Content-Disposition:
+              description: Attachment named tadoku-logs.csv or tadoku-logs.json.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogExport"
+            text/csv:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-tadoku-shares-operation: ImmersionLogExport
+  /logs/options:
+    get:
+      operationId: LogOptionsGet
+      summary: Lists the languages, activities and units a log can use
+      tags: [logs]
+      security:
+        - tadokuOAuth: []
+      responses:
+        "200":
+          description: The options for a new log.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogOptions"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-tadoku-shares-operation: ImmersionLogGetConfigurations
+  /logs/score-preview:
+    post:
+      operationId: LogScorePreview
+      summary: Previews a log's scores without saving it
+      tags: [logs]
+      security:
+        - tadokuOAuth: [logs:write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScorePreviewRequest"
+      responses:
+        "200":
+          description: The platform score and one score per requested contest registration.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScorePreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-tadoku-shares-operation: ImmersionScorePreview
+  /logs/{log_id}:
+    parameters:
+      - $ref: "#/components/parameters/LogID"
+    get:
+      operationId: LogGet
+      summary: Returns one of the user's logs
+      tags: [logs]
+      security:
+        - tadokuOAuth: [logs:read]
+      responses:
+        "200":
+          description: The log.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Log"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-tadoku-shares-operation: ImmersionLogFindByID
+    put:
+      operationId: LogUpdate
+      summary: Changes one of the user's logs
+      description: Omitting language_code keeps the language; every other field replaces the log's value.
+      tags: [logs]
+      security:
+        - tadokuOAuth: [logs:write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogUpdate"
+      responses:
+        "200":
+          description: The changed log.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Log"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-tadoku-shares-operation: ImmersionLogUpdate
+    delete:
+      operationId: LogDelete
+      summary: Deletes one of the user's logs
+      tags: [logs]
+      security:
+        - tadokuOAuth: [logs:write]
+      responses:
+        "204":
+          description: The log was deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-tadoku-shares-operation: ImmersionLogDeleteByID
+  /logs/{log_id}/contest-registrations:
+    parameters:
+      - $ref: "#/components/parameters/LogID"
+    put:
+      operationId: LogContestRegistrationsUpdate
+      summary: Chooses which of the user's contest registrations a log counts toward
+      tags: [logs]
+      security:
+        - tadokuOAuth: [logs:write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registration_ids]
+              properties:
+                registration_ids:
+                  $ref: "#/components/schemas/RegistrationIDs"
+      responses:
+        "200":
+          description: The changed log.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Log"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-tadoku-shares-operation: ImmersionLogContestRegistrationUpdate
+  /contest-registrations:
+    get:
+      operationId: ContestRegistrationList
+      summary: Lists the user's registrations in ongoing contests
+      description: The registrations a log can count toward.
+      tags: [contests]
+      security:
+        - tadokuOAuth: [logs:read]
+        - tadokuOAuth: [logs:write]
+      responses:
+        "200":
+          description: The user's ongoing registrations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContestRegistrations"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-tadoku-shares-operation: ImmersionContestFindOngoingRegistrations

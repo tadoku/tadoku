@@ -1,0 +1,18 @@
+# Tadoku API v1, the public API for third-party apps. Within v1 only additions are allowed.
+openapi: 3.0.3
+info:
+  title: Tadoku API v1
+  version: 1.0.0
+  license:
+    name: MIT
+    url: https://github.com/tadoku/tadoku/blob/main/LICENSE
+  description: >-
+    The stable API for third-party apps. Every request carries an OAuth access token in the
+    Authorization header and acts for that token's user. Apps must ignore response fields they
+    do not know. A cookie session is refused here, and a token is refused on /api/internal.
+servers:
+  - url: https://tadoku.app/api/v1
+tags:
+  - name: profile
+  - name: logs
+  - name: contests

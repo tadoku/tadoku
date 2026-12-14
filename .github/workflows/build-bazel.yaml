@@ -247,6 +247,7 @@ jobs:
         run: |
           ./scripts/generate-openapi.sh
           git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi
+          git diff --exit-code -- services/tadoku-api/spec/v1/openapi.yaml
           test -z "$(git ls-files --others --exclude-standard -- services/tadoku-api/generated/openapi)"
 
       - name: Check image aggregates cover all production image targets

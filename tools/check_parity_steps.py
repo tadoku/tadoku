@@ -19,7 +19,7 @@ STEPS = {
     "build-bazel.yaml build: Expose Bazel Go SDK for OpenAPI formatting @efd7a1a1": "ci-only: puts Bazel's Go on the runner's PATH",
     "build-bazel.yaml build: Require a tidy go.mod, direct dependencies in its first require block @71969430": [
         "go mod tidy -diff => @rules_go//go -- mod tidy -diff"],
-    "build-bazel.yaml build: Verify Tadoku API OpenAPI generation @6b345394": ["./scripts/generate-openapi.sh"],
+    "build-bazel.yaml build: Verify Tadoku API OpenAPI generation @32279a20": ["./scripts/generate-openapi.sh"],
     "build-bazel.yaml build: Check image aggregates cover all production image targets @e37912e5": [
         "tools/ci/check_image_targets.sh"],
     "build-bazel.yaml build: Disable PostgreSQL durability @13459fc8": "ci-only: tools/test-services.sh starts it that way",
@@ -160,7 +160,7 @@ STEPS = {
     "verify-repo-hygiene.yaml verify: Check migration shipping, edits and deployment order @1751308c": [
         "tools/ci/check_standalone_migrations.sh", "tools/ci/check_migration_edits.sh",
         "tools/ci/check_migrations_deployed.sh"],
-    "verify-repo-hygiene.yaml verify: Detect whether Go-backed PR diff checks are needed @b84bcc56":
+    "verify-repo-hygiene.yaml verify: Detect whether Go-backed PR diff checks are needed @faa0a354":
         "ci-only: gates Go setup on PR diff",
     "verify-repo-hygiene.yaml verify: Reject long added Go lines, stray files, stale TLA+ models and breaking OpenAPI changes @5798cc0b": [
         "tools/ci/check_pr_diff.sh", "tools/ci/check_api_compat.sh"],

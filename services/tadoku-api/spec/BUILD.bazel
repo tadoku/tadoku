@@ -8,7 +8,11 @@ exports_files(
 go_test(
     name = "spec_test",
     srcs = ["openapi_test.go"],
-    data = ["openapi.yaml"],
+    data = [
+        "oauth/openapi.yaml",
+        "openapi.yaml",
+        "v1/openapi.yaml",
+    ],
     deps = [
         "@com_github_getkin_kin_openapi//openapi3",
         "@rules_go//go/tools/bazel",

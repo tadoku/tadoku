@@ -1,0 +1,465 @@
+# Tadoku's OAuth 2.1 authorization server. Protocol errors use the OAuth error formats, never a generic decoding error.
+openapi: 3.0.3
+info:
+  title: Tadoku OAuth
+  version: 1.0.0
+  license:
+    name: MIT
+    url: https://github.com/tadoku/tadoku/blob/main/LICENSE
+  description: >-
+    Authorization Code with PKCE (by redirect or by the Tadoku code page), refresh tokens and the
+    device authorization grant. The issuer is https://account.tadoku.app; a branch tenant's account
+    host is its own issuer. Access and refresh tokens are opaque: apps must not parse them. Access
+    tokens call https://tadoku.app/api/v1 only.
+servers:
+  - url: https://account.tadoku.app
+paths:
+  /oauth/authorize:
+    get:
+      operationId: OAuthAuthorize
+      summary: Starts a sign-in in the user's browser
+      description: >-
+        An account.tadoku.app page. It signs the user in if needed and asks for consent, then
+        redirects to redirect_uri. An authorization code is single-use, bound to the app, the
+        redirect URI and the code challenge, and expires after 60 seconds, or 5 minutes when
+        redirect_uri is the Tadoku code page. Redeeming a code twice revokes the tokens it issued.
+      parameters:
+        - name: response_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [code]
+        - name: client_id
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+        - name: redirect_uri
+          in: query
+          required: true
+          description: >-
+            Compared exactly, without wildcards or normalization, and never with a fragment or
+            userinfo. One of the app's redirect URLs, or, for an app without a client secret and
+            without registering it, http://127.0.0.1 or http://[::1] with any port and any path,
+            or the Tadoku code page https://account.tadoku.app/oauth/code, which shows the code for
+            the user to paste into the app.
+          schema:
+            type: string
+            maxLength: 2048
+        - name: scope
+          in: query
+          required: true
+          description: Space-separated scopes, each one the app is allowed to request.
+          schema:
+            type: string
+            maxLength: 256
+        - name: state
+          in: query
+          description: Returned unchanged with the result.
+          schema:
+            type: string
+            maxLength: 512
+        - name: code_challenge
+          in: query
+          required: true
+          description: BASE64URL(SHA256(code_verifier)) without padding.
+          schema:
+            type: string
+            maxLength: 43
+            pattern: "^[A-Za-z0-9_-]{43}$"
+        - name: code_challenge_method
+          in: query
+          required: true
+          description: Only S256. A request without it, or with plain, is refused.
+          schema:
+            type: string
+            enum: [S256]
+      responses:
+        "200":
+          description: The sign-in or consent page. It cannot be framed.
+          headers:
+            Content-Security-Policy:
+              description: Includes frame-ancestors 'none'.
+              schema:
+                type: string
+          content:
+            text/html:
+              schema:
+                type: string
+        "302":
+          description: >-
+            To redirect_uri with code, state and iss, or with error, an optional
+            error_description, state and iss. error is invalid_request, unauthorized_client,
+            access_denied, unsupported_response_type, invalid_scope, server_error or
+            temporarily_unavailable.
+          headers:
+            Location:
+              schema:
+                type: string
+        "400":
+          description: >-
+            An error page that never redirects: client_id or redirect_uri is missing, repeated,
+            unknown or not allowed for the app, or the app is suspended or rejected.
+          content:
+            text/html:
+              schema:
+                type: string
+  /oauth/token:
+    post:
+      operationId: OAuthToken
+      summary: Exchanges a code, refresh token or device code for tokens
+      description: >-
+        An app with a client secret authenticates with HTTP Basic or with client_id and
+        client_secret in the form, never both; an app without one sends client_id. Refresh tokens
+        rotate on use: the response carries a new one. The previous refresh token still works for
+        30 seconds so a retried request succeeds; using it after that revokes the whole grant. A
+        refresh may request fewer scopes than the grant, never more.
+      security:
+        - {}
+        - clientSecretBasic: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [grant_type]
+              properties:
+                grant_type:
+                  description: >-
+                    authorization_code with code, redirect_uri and code_verifier; refresh_token with
+                    refresh_token and an optional scope; urn:ietf:params:oauth:grant-type:device_code
+                    with device_code.
+                  type: string
+                  maxLength: 64
+                code:
+                  type: string
+                  maxLength: 512
+                redirect_uri:
+                  description: The redirect_uri of the authorize request, unchanged.
+                  type: string
+                  maxLength: 2048
+                code_verifier:
+                  type: string
+                  maxLength: 128
+                  pattern: "^[A-Za-z0-9._~-]{43,128}$"
+                refresh_token:
+                  type: string
+                  maxLength: 512
+                device_code:
+                  type: string
+                  maxLength: 512
+                scope:
+                  type: string
+                  maxLength: 256
+                client_id:
+                  type: string
+                  maxLength: 64
+                client_secret:
+                  type: string
+                  maxLength: 512
+      responses:
+        "200":
+          description: Tokens for the grant.
+          headers:
+            Cache-Control:
+              description: no-store
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "400":
+          $ref: "#/components/responses/ProtocolError"
+        "401":
+          $ref: "#/components/responses/InvalidClient"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /oauth/device_authorization:
+    post:
+      operationId: OAuthDeviceAuthorization
+      summary: Starts a device sign-in
+      description: >-
+        For an app that cannot receive a redirect. The app shows verification_uri and user_code,
+        then polls the token endpoint with device_code. Client authentication follows the token
+        endpoint's rules.
+      security:
+        - {}
+        - clientSecretBasic: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [scope]
+              properties:
+                client_id:
+                  type: string
+                  maxLength: 64
+                client_secret:
+                  type: string
+                  maxLength: 512
+                scope:
+                  description: Space-separated scopes, each one the app is allowed to request.
+                  type: string
+                  maxLength: 256
+      responses:
+        "200":
+          description: The codes for this sign-in.
+          headers:
+            Cache-Control:
+              description: no-store
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceAuthorizationResponse"
+        "400":
+          $ref: "#/components/responses/ProtocolError"
+        "401":
+          $ref: "#/components/responses/InvalidClient"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /oauth/revoke:
+    post:
+      operationId: OAuthRevoke
+      summary: Ends the grant a token belongs to
+      description: >-
+        Revoking an access or refresh token ends its grant and every token of that grant. An
+        unknown, expired or already revoked token, or one issued to another app, answers 200 and
+        changes nothing. Client authentication follows the token endpoint's rules.
+      security:
+        - {}
+        - clientSecretBasic: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  maxLength: 512
+                token_type_hint:
+                  description: access_token or refresh_token. Other values are ignored.
+                  type: string
+                  maxLength: 32
+                client_id:
+                  type: string
+                  maxLength: 64
+                client_secret:
+                  type: string
+                  maxLength: 512
+      responses:
+        "200":
+          description: The token is no longer usable.
+          headers:
+            Cache-Control:
+              description: no-store
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/ProtocolError"
+        "401":
+          $ref: "#/components/responses/InvalidClient"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /.well-known/oauth-authorization-server:
+    get:
+      operationId: OAuthMetadata
+      summary: Authorization server metadata (RFC 8414)
+      responses:
+        "200":
+          description: The metadata document.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthorizationServerMetadata"
+components:
+  securitySchemes:
+    clientSecretBasic:
+      type: http
+      scheme: basic
+      description: The client ID and client secret of an app that has a secret.
+  responses:
+    ProtocolError:
+      description: >-
+        The request failed. error is invalid_request, invalid_grant, unauthorized_client,
+        unsupported_grant_type or invalid_scope; while a device sign-in is pending it is
+        authorization_pending, slow_down when polling faster than interval, access_denied or
+        expired_token. After slow_down the app must wait 5 seconds longer between all later
+        requests for that device code.
+      headers:
+        Cache-Control:
+          description: no-store
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InvalidClient:
+      description: >-
+        error is invalid_client: the client is unknown, its secret is wrong or missing, or it is
+        suspended or rejected. With HTTP Basic, WWW-Authenticate names the Basic scheme.
+      headers:
+        Cache-Control:
+          description: no-store
+          schema:
+            type: string
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    TooManyRequests:
+      description: A rate limit was reached; error is temporarily_unavailable.
+      headers:
+        Cache-Control:
+          description: no-store
+          schema:
+            type: string
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+  schemas:
+    Scope:
+      description: >-
+        profile:read sees the user's ID and display name; logs:read reads and exports their logs;
+        logs:write adds, edits and deletes their logs and chooses which count toward contests they
+        joined. contests:join is reserved and not issued.
+      type: string
+      enum: [profile:read, logs:read, logs:write]
+    TokenResponse:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token, scope]
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          enum: [Bearer]
+        expires_in:
+          description: Seconds until the access token expires; 3600.
+          type: integer
+        refresh_token:
+          description: Expires after 90 days unused.
+          type: string
+        scope:
+          description: The space-separated scopes this token carries.
+          type: string
+    DeviceAuthorizationResponse:
+      type: object
+      required: [device_code, user_code, verification_uri, expires_in, interval]
+      properties:
+        device_code:
+          type: string
+        user_code:
+          description: Eight letters without vowels, shown as two groups of four.
+          type: string
+          example: WDJB-MJHT
+        verification_uri:
+          type: string
+          example: https://account.tadoku.app/device
+        expires_in:
+          description: Seconds until both codes expire; 600.
+          type: integer
+        interval:
+          description: Minimum seconds between token requests; 5.
+          type: integer
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        error_description:
+          type: string
+    AuthorizationServerMetadata:
+      type: object
+      required:
+        - issuer
+        - authorization_endpoint
+        - token_endpoint
+        - device_authorization_endpoint
+        - revocation_endpoint
+        - scopes_supported
+        - response_types_supported
+        - response_modes_supported
+        - grant_types_supported
+        - token_endpoint_auth_methods_supported
+        - revocation_endpoint_auth_methods_supported
+        - code_challenge_methods_supported
+        - authorization_response_iss_parameter_supported
+      properties:
+        issuer:
+          type: string
+        authorization_endpoint:
+          type: string
+        token_endpoint:
+          type: string
+        device_authorization_endpoint:
+          type: string
+        revocation_endpoint:
+          type: string
+        scopes_supported:
+          type: array
+          items:
+            $ref: "#/components/schemas/Scope"
+        response_types_supported:
+          type: array
+          items:
+            type: string
+        response_modes_supported:
+          type: array
+          items:
+            type: string
+        grant_types_supported:
+          type: array
+          items:
+            type: string
+        token_endpoint_auth_methods_supported:
+          type: array
+          items:
+            type: string
+        revocation_endpoint_auth_methods_supported:
+          type: array
+          items:
+            type: string
+        code_challenge_methods_supported:
+          type: array
+          items:
+            type: string
+        authorization_response_iss_parameter_supported:
+          type: boolean
+      example:
+        issuer: https://account.tadoku.app
+        authorization_endpoint: https://account.tadoku.app/oauth/authorize
+        token_endpoint: https://account.tadoku.app/oauth/token
+        device_authorization_endpoint: https://account.tadoku.app/oauth/device_authorization
+        revocation_endpoint: https://account.tadoku.app/oauth/revoke
+        scopes_supported: [profile:read, logs:read, logs:write]
+        response_types_supported: [code]
+        response_modes_supported: [query]
+        grant_types_supported:
+          - authorization_code
+          - refresh_token
+          - urn:ietf:params:oauth:grant-type:device_code
+        token_endpoint_auth_methods_supported: [none, client_secret_basic, client_secret_post]
+        revocation_endpoint_auth_methods_supported: [none, client_secret_basic, client_secret_post]
+        code_challenge_methods_supported: [S256]
+        authorization_response_iss_parameter_supported: true

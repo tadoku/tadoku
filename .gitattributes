@@ -8,6 +8,7 @@ MODULE.bazel.lock merge=bazel-lockfile-merge
 # Generated files and lockfiles: collapsed in GitHub diffs and skipped by tools/ci/check_file_sizes.sh.
 services/tadoku-api/generated/** linguist-generated=true
 services/tadoku-api/spec/openapi.yaml linguist-generated=true
+services/tadoku-api/spec/v1/openapi.yaml linguist-generated=true
 frontend/packages/api-client/src/generated/** linguist-generated=true
 frontend/apps/webv3/src/lib/iso639-3.ts linguist-generated=true
 frontend/apps/webv3/src/routeTree.gen.ts linguist-generated=true

@@ -13,9 +13,9 @@ Install [Bazelisk](https://github.com/bazelbuild/bazelisk); it runs the Bazel
 version pinned in `.bazelversion`.
 
 ```sh
-tools/check                               # the CI checks for your changed paths
 eval "$(tools/test-services.sh up)"       # disposable services the backend tests need
 bazel test //services/...                 # backend build and tests
+tools/check                               # the CI checks for your changed paths
 cd frontend && pnpm paper-styleguide      # Paper styleguide (no dev overlay)
 ```
 

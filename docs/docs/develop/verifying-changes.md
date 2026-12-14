@@ -35,7 +35,9 @@ options and the environment variables that mirror override labels. It runs the
 CI checks for the paths you changed, including Gazelle and the code generators,
 and fails while their output differs from your checkout. When every check
 passes, it reviews the change against `tools/review/rules.md` with a local
-model and prints a `Review-Stamp:` line. Paste that line into the pull request
+model and prints a `Review-Stamp:` line; without the `codex` or `claude` CLI,
+or with a base other than the merge-base with `origin/main`, it warns and
+prints none. Paste that line into the pull request
 body and push exactly the tree it names: `verify-pr-body.yaml` fails without
 the line, or when the head's tree differs from it.
 

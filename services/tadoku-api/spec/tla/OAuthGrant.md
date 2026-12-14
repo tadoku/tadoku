@@ -16,10 +16,12 @@ The endpoint must keep to these for the invariants to hold:
 
 - A request looks its credential up by hash without a lock, then locks the
   grant row (`SELECT ... FOR UPDATE`), re-reads the credential and decides in
-  that transaction. Deciding on the unlocked lookup breaks single use and
-  revocation.
+  that transaction. Revoking the grant takes the same lock. Deciding on the
+  unlocked lookup breaks single use and revocation, and the time a code's
+  expiry or a grace window is judged by is read after the lock is taken.
 - A used code keeps its row until after it expires, so a replay is recognised.
-  A replay revokes every token of the lineage the code started.
+  The endpoint checks for a replay before it checks expiry, and a replay
+  revokes every token of the lineage the code started.
 - A refresh token is accepted when it is not revoked and either was never used
   or is inside the 30 s grace window from its first use. Accepting it revokes
   every other token of its lineage, marks it used and issues the next pair, so
@@ -38,7 +40,7 @@ The endpoint must keep to these for the invariants to hold:
 | `ReplayRevokesIssued` | Once a used code is presented again, no token issued from it, or rotated from one, stays live. | 3 |
 | `ReuseRevokesGrant` | Once a refresh token is reused, no token of the grant stays live. | 5 |
 | `RevokedGrantIssuesNothing` | A revoked grant has no live token, so it never yields a new one, whatever requests were in flight. | 12 |
-| `OneLiveRefreshPerLineage` | Outside its grace window a lineage has at most one refresh token the endpoint accepts, so two clients cannot both keep one. | 5 |
+| `OneLiveRefreshPerLineage` | Outside its grace window a lineage has at most one refresh token the endpoint accepts, so two clients cannot both keep one; inside it, only the token used last is accepted again. | 5 |
 
 CI runs the model and one mutant, `OAuthGrant_retry_keeps_sibling.sed`, which
 TLC must catch as a `OneLiveRefreshPerLineage` violation.
@@ -51,3 +53,6 @@ TLC must catch as a `OneLiveRefreshPerLineage` violation.
 - Access-token (1 hour) and refresh-token (90 days unused) expiry: they only
   end tokens.
 - More than one grant: consent after a revocation creates a new grant.
+- A code's binding to its app, redirect URI and PKCE challenge: a mismatched
+  request fails before it reads or uses the code, so it never reaches the
+  steps modelled here. The rule 3 negative E2E tests cover it.

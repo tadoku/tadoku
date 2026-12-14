@@ -41,10 +41,10 @@ VARIABLES
     redeemed,       \* ghost: successful redemptions of each code
     lateRedeem,     \* ghost: a code was redeemed after it expired
     replayed,       \* ghost: each code was presented again after its use
-    reuse           \* ghost: a refresh token was reused
+    reuse           \* ghost: a revoked refresh token, or one past its window, was presented
 
 vars == <<revoked, code, expired, tokens, req, redeemed, lateRedeem, replayed, reuse>>
-Idle == [pc |-> "idle", target |-> "none", seen |-> FALSE]
+Idle == [pc |-> "idle", target |-> 0, seen |-> FALSE]
 TokenIds == 1..Len(tokens)
 
 \* The token endpoint accepts a refresh token that is not revoked, and was not
@@ -57,7 +57,8 @@ TypeOK ==
     /\ expired \in [Codes -> BOOLEAN]
     /\ \A t \in TokenIds : tokens[t] \in
            [lineage : Codes, rotated : BOOLEAN, grace : BOOLEAN, revoked : BOOLEAN]
-    /\ \A r \in Requests : req[r].pc \in {"idle", "code", "refresh"} /\ req[r].seen \in BOOLEAN
+    /\ \A r \in Requests : req[r] \in [pc : {"idle", "code", "refresh"},
+                                       target : {0} \cup Codes \cup 1..MaxTokens, seen : BOOLEAN]
     /\ redeemed \in [Codes -> Nat]
     /\ lateRedeem \in BOOLEAN
     /\ replayed \in [Codes -> BOOLEAN]
@@ -75,7 +76,7 @@ Init ==
     /\ reuse = FALSE
 
 NewToken(c) == [lineage |-> c, rotated |-> FALSE, grace |-> FALSE, revoked |-> FALSE]
-Revoke(tok) == [tok EXCEPT !.revoked = TRUE]
+Revoke(tok) == [tok EXCEPT !.revoked = TRUE, !.grace = FALSE]
 RevokeAll(ids) == [t \in TokenIds |-> IF t \in ids THEN Revoke(tokens[t]) ELSE tokens[t]]
 
 ----
@@ -113,23 +114,21 @@ LookupCode(r, c) ==
     /\ UNCHANGED <<revoked, code, expired, tokens, redeemed, lateRedeem, replayed, reuse>>
 
 \* Under the grant lock: a used code is a replay and revokes every token of its
-\* lineage (rule 3); an expired code or a revoked grant fails; otherwise the
-\* code is used and issues the lineage's first pair.
+\* lineage (rule 3), checked before expiry; an expired code or a revoked grant
+\* fails; otherwise the code is used and issues the lineage's first pair.
 RedeemCode(r) ==
     LET c == req[r].target IN
     /\ req[r].pc = "code"
-    /\ CASE code[c] = "used" ->
-              /\ tokens' = RevokeAll({t \in TokenIds : tokens[t].lineage = c})
-              /\ replayed' = [replayed EXCEPT ![c] = TRUE]
-              /\ UNCHANGED <<code, redeemed, lateRedeem>>
-         [] expired[c] \/ revoked ->
-              UNCHANGED <<code, tokens, redeemed, lateRedeem, replayed>>
-         [] OTHER ->
-              /\ code' = [code EXCEPT ![c] = "used"]
-              /\ tokens' = Append(tokens, NewToken(c))
-              /\ redeemed' = [redeemed EXCEPT ![c] = @ + 1]
-              /\ lateRedeem' = (lateRedeem \/ expired[c])
-              /\ UNCHANGED replayed
+    /\ IF code[c] = "used"
+       THEN /\ tokens' = RevokeAll({t \in TokenIds : tokens[t].lineage = c})
+            /\ UNCHANGED <<code, redeemed, lateRedeem>>
+       ELSE IF expired[c] \/ revoked
+       THEN UNCHANGED <<code, tokens, redeemed, lateRedeem>>
+       ELSE /\ code' = [code EXCEPT ![c] = "used"]
+            /\ tokens' = Append(tokens, NewToken(c))
+            /\ redeemed' = [redeemed EXCEPT ![c] = @ + 1]
+            /\ lateRedeem' = (lateRedeem \/ expired[c])
+    /\ replayed' = [replayed EXCEPT ![c] = @ \/ code[c] = "used"]
     /\ req' = [req EXCEPT ![r] = Idle]
     /\ UNCHANGED <<revoked, expired, reuse>>
 
@@ -160,10 +159,10 @@ RotateRefreshToken(r) ==
                        ELSE IF tokens[s].lineage = f THEN Revoke(tokens[s])
                        ELSE tokens[s]],
                    NewToken(f))
-            /\ UNCHANGED <<revoked, reuse>>
+            /\ UNCHANGED revoked
        ELSE /\ revoked' = TRUE
             /\ tokens' = RevokeAll(TokenIds)
-            /\ reuse' = TRUE
+    /\ reuse' = (reuse \/ tokens[t].revoked \/ (tokens[t].rotated /\ ~tokens[t].grace))
     /\ req' = [req EXCEPT ![r] = Idle]
     /\ UNCHANGED <<code, expired, redeemed, lateRedeem, replayed>>
 
@@ -218,7 +217,9 @@ ReuseRevokesGrant == reuse => \A t \in TokenIds : tokens[t].revoked
 RevokedGrantIssuesNothing == revoked => \A t \in TokenIds : tokens[t].revoked
 
 \* Rule 5, grace window: outside its grace window, a lineage has at most one
-\* refresh token the endpoint accepts, so two clients cannot both keep one.
+\* refresh token the endpoint accepts, so two clients cannot both keep one;
+\* inside it, only the token used last is accepted again.
 OneLiveRefreshPerLineage ==
-    \A f \in Codes : Cardinality({t \in TokenIds : tokens[t].lineage = f /\ Accepts(t) /\ ~tokens[t].grace}) <= 1
+    \A f \in Codes, inGrace \in BOOLEAN :
+        Cardinality({t \in TokenIds : tokens[t].lineage = f /\ Accepts(t) /\ tokens[t].grace = inGrace}) <= 1
 ====

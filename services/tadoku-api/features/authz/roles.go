@@ -22,17 +22,27 @@ func NewRoles(checker *permissions.Checker, relationships *permissions.Relations
 	return &Roles{checker: checker, relationships: relationships}
 }
 
-// RequireAdmin returns unauthorized when nobody is signed in, forbidden for a user who is not an administrator, and
-// unavailable when the check fails or the request's ban state is unknown.
+// RequireAdmin returns unauthorized when nobody is signed in, forbidden for a user who is not an administrator or who
+// acts through an OAuth access token, and unavailable when the check fails or the request's ban state is unknown.
 func (r *Roles) RequireAdmin(ctx context.Context) error {
+	if viaAccessToken(ctx) {
+		return errx.NewForbiddenError("administrator access is unavailable to OAuth access tokens")
+	}
 	return r.checker.Require(ctx, adminPermission())
 }
 
+// IsAdmin is false for a request made with an OAuth access token, so a shared operation never grants a token an
+// administrator's view.
 func (r *Roles) IsAdmin(ctx context.Context) (bool, error) {
-	if _, ok := requestidentity.ActorID(ctx); !ok {
+	if _, ok := requestidentity.ActorID(ctx); !ok || viaAccessToken(ctx) {
 		return false, nil
 	}
 	return r.checker.Allowed(ctx, adminPermission())
+}
+
+func viaAccessToken(ctx context.Context) bool {
+	user := requestidentity.FromContext(ctx)
+	return user != nil && user.Token != nil
 }
 
 func (r *Roles) IsAdminOrFalse(ctx context.Context) bool {

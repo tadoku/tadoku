@@ -227,7 +227,7 @@ func NewHandler(
 	v1API := v1Server{apiServer}
 	v1StrictServer := v1.NewStrictHandlerWithOptions(
 		v1API,
-		[]v1.StrictMiddlewareFunc{v1API.admitV1},
+		nil,
 		v1.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc: func(w stdhttp.ResponseWriter, request *stdhttp.Request, err error) {
 				writeV1Error(w, request, errx.NewInvalidInputError("invalid request"))
@@ -237,13 +237,24 @@ func NewHandler(
 	)
 	v1.HandlerWithOptions(v1StrictServer, v1.StdHTTPServerOptions{
 		BaseURL:    "/v1",
-		BaseRouter: protectedRoutes,
+		BaseRouter: v1Routes{routeRegistrar: protectedRoutes, server: v1API},
 		ErrorHandlerFunc: func(w stdhttp.ResponseWriter, request *stdhttp.Request, err error) {
 			writeV1Error(w, request, errx.NewInvalidInputError("invalid request"))
 		},
 	})
 
 	return router, nil
+}
+
+// v1Routes registers every /api/v1 route behind admitV1, so admission runs before the generated wrapper decodes the
+// route's parameters or body.
+type v1Routes struct {
+	*routeRegistrar
+	server v1Server
+}
+
+func (r v1Routes) HandleFunc(pattern string, handler func(stdhttp.ResponseWriter, *stdhttp.Request)) {
+	r.routeRegistrar.HandleFunc(pattern, r.server.admitV1(pattern, handler))
 }
 
 // separateAccessTokens keeps OAuth access tokens and browser sessions apart: a route under /v1/ admits only a JWT that

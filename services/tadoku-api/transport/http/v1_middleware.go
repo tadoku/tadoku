@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"errors"
 	"math"
 	stdhttp "net/http"
@@ -12,8 +11,13 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
-var v1Scopes = map[string]string{
-	"MeGet": "profile:read",
+var v1Scopes = map[string][]string{
+	"GET /v1/contest-registrations": {"logs:read", "logs:write"},
+	"GET /v1/logs":                  {"logs:read"},
+	"GET /v1/logs/export":           {"logs:read"},
+	"GET /v1/logs/options":          {},
+	"GET /v1/logs/{log_id}":         {"logs:read"},
+	"GET /v1/me":                    {"profile:read"},
 }
 
 type v1Server struct {
@@ -22,17 +26,22 @@ type v1Server struct {
 
 var _ v1.StrictServerInterface = v1Server{}
 
-// admitV1 runs before every /api/v1 operation; see api.AdmitAccessToken. v1Scopes names the scope each operation
-// needs, as its security requirement in spec/v1 does; an operation missing there needs the empty scope, which no token
-// has, so every token gets 403 for it.
-func (s v1Server) admitV1(next v1.StrictHandlerFunc, operation string) v1.StrictHandlerFunc {
-	scope := v1Scopes[operation]
-	return func(ctx context.Context, w stdhttp.ResponseWriter, r *stdhttp.Request, request any) (any, error) {
-		if err := s.application.AdmitAccessToken(ctx, scope); err != nil {
-			s.logOperationError(ctx, "admit v1 request", err)
-			return nil, err
+// admitV1 runs before every /api/v1 route; see api.AdmitAccessToken. v1Scopes holds each route's security requirement
+// in spec/v1: a token needs one of the listed scopes, and an empty list admits any token. Every token gets 403 for a
+// route missing from v1Scopes.
+func (s v1Server) admitV1(pattern string, next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
+	anyOf, listed := v1Scopes[pattern]
+	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		err := s.application.AdmitAccessToken(r.Context(), anyOf)
+		if err == nil && !listed {
+			err = api.ErrInsufficientScope
 		}
-		return next(ctx, w, r, request)
+		if err != nil {
+			s.logOperationError(r.Context(), "admit v1 request", err)
+			writeV1Error(w, r, err)
+			return
+		}
+		next(w, r)
 	}
 }
 

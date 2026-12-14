@@ -102,10 +102,11 @@ Dev Admin from `tadoku-tenant development-accounts`; see
 ## Request pipeline
 
 Every business route passes JWT authentication
-(`services/tadoku-api/transport/http/authentication.go`), then the tenant
-admission and ban gate (`services/tadoku-api/transport/http/banned_users.go`).
-Routes outside `/v1/` then refuse a JWT that carries an OAuth access token;
-`/v1/` routes admit only such JWTs. See [OAuth and the public API](oauth.md#token-gateway).
+(`services/tadoku-api/transport/http/authentication.go`). Routes outside
+`/v1/` then refuse a JWT that carries an OAuth access token, and `/v1/`
+routes admit only such JWTs. Then comes the tenant admission and ban gate
+(`services/tadoku-api/transport/http/banned_users.go`). See
+[OAuth and the public API](oauth.md#token-gateway).
 
 ## Checks in application operations
 

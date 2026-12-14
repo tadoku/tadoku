@@ -9,16 +9,157 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"time"
 
+	"github.com/oapi-codegen/nullable"
+	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for LogExportParamsFormat.
+const (
+	Csv  LogExportParamsFormat = "csv"
+	Json LogExportParamsFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the LogExportParamsFormat enum.
+func (e LogExportParamsFormat) Valid() bool {
+	switch e {
+	case Csv:
+		return true
+	case Json:
+		return true
+	default:
+		return false
+	}
+}
+
+// Activity defines model for Activity.
+type Activity struct {
+	Id int32 `json:"id"`
+
+	// Name Example: Reading
+	Name string `json:"name"`
+}
+
+// ContestRegistrations defines model for ContestRegistrations.
+type ContestRegistrations struct {
+	Registrations []struct {
+		Contest struct {
+			// ActivityIds The activities a log may use to count toward this contest.
+			ActivityIds []int32            `json:"activity_ids"`
+			EndDate     openapi_types.Date `json:"end_date"`
+			Id          openapi_types.UUID `json:"id"`
+			Official    bool               `json:"official"`
+			StartDate   openapi_types.Date `json:"start_date"`
+			Title       string             `json:"title"`
+		} `json:"contest"`
+		Id openapi_types.UUID `json:"id"`
+
+		// LanguageCodes The languages the user registered; a log must use one of them.
+		LanguageCodes []string `json:"language_codes"`
+	} `json:"registrations"`
+}
 
 // Error defines model for Error.
 type Error struct {
 	// Error A machine-readable code. Handle unknown codes by the HTTP status.
 	Error string `json:"error"`
+}
+
+// Language defines model for Language.
+type Language struct {
+	// Code ISO 639-3 code.
+	//
+	// Example: jpn
+	Code string `json:"code"`
+
+	// Name Example: Japanese
+	Name string `json:"name"`
+}
+
+// Log defines model for Log.
+type Log struct {
+	Activity        Activity                   `json:"activity"`
+	Amount          nullable.Nullable[float32] `json:"amount"`
+	CreatedAt       time.Time                  `json:"created_at"`
+	Description     nullable.Nullable[string]  `json:"description"`
+	DurationSeconds nullable.Nullable[int32]   `json:"duration_seconds"`
+	Id              openapi_types.UUID         `json:"id"`
+	Language        Language                   `json:"language"`
+
+	// Registrations The contest registrations this log is submitted to.
+	Registrations []struct {
+		ContestId      openapi_types.UUID `json:"contest_id"`
+		ContestTitle   string             `json:"contest_title"`
+		RegistrationId openapi_types.UUID `json:"registration_id"`
+	} `json:"registrations"`
+	Score float32  `json:"score"`
+	Tags  []string `json:"tags"`
+
+	// Unit The unit of amount; null when there is no amount.
+	Unit nullable.Nullable[struct {
+		// Key Example: pages
+		Key string `json:"key"`
+
+		// Name Example: Page
+		Name string `json:"name"`
+	}] `json:"unit"`
+}
+
+// LogExport defines model for LogExport.
+type LogExport struct {
+	Logs []LogExportEntry `json:"logs"`
+}
+
+// LogExportEntry defines model for LogExportEntry.
+type LogExportEntry struct {
+	ActivityId      int32                      `json:"activity_id"`
+	ActivityName    string                     `json:"activity_name"`
+	Amount          nullable.Nullable[float32] `json:"amount"`
+	CreatedAt       time.Time                  `json:"created_at"`
+	Description     nullable.Nullable[string]  `json:"description"`
+	DurationSeconds nullable.Nullable[int32]   `json:"duration_seconds"`
+	Id              openapi_types.UUID         `json:"id"`
+	LanguageCode    string                     `json:"language_code"`
+	LanguageName    string                     `json:"language_name"`
+	Score           float32                    `json:"score"`
+	Tags            []string                   `json:"tags"`
+	UnitName        nullable.Nullable[string]  `json:"unit_name"`
+}
+
+// LogOptions defines model for LogOptions.
+type LogOptions struct {
+	Activities []struct {
+		Id int32 `json:"id"`
+
+		// InputType amount_primary or time_primary. More values may be added.
+		InputType string `json:"input_type"`
+
+		// Name Example: Reading
+		Name string `json:"name"`
+	} `json:"activities"`
+	Languages []Language `json:"languages"`
+	Units     []struct {
+		ActivityId int32  `json:"activity_id"`
+		Key        string `json:"key"`
+
+		// LanguageCode The only language this unit applies to, or null for every language.
+		LanguageCode nullable.Nullable[string] `json:"language_code"`
+		Name         string                    `json:"name"`
+	} `json:"units"`
+}
+
+// LogPage defines model for LogPage.
+type LogPage struct {
+	Logs []Log `json:"logs"`
+
+	// NextPageToken Pass as page_token for the next page; empty on the last page.
+	NextPageToken string `json:"next_page_token"`
 }
 
 // User defines model for User.
@@ -30,14 +171,52 @@ type User struct {
 // LogID defines model for LogID.
 type LogID = openapi_types.UUID
 
+// BadRequest defines model for BadRequest.
+type BadRequest = Error
+
 // Forbidden defines model for Forbidden.
 type Forbidden = Error
+
+// NotFound defines model for NotFound.
+type NotFound = Error
 
 // TooManyRequests defines model for TooManyRequests.
 type TooManyRequests = Error
 
+// LogListParams defines parameters for LogList.
+type LogListParams struct {
+	// PageSize Logs per page. Omitted or 0 means 50; values above 100 mean 100.
+	PageSize *int `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// PageToken The next_page_token of the previous page. Omit it for the first page.
+	PageToken *string `form:"page_token,omitempty" json:"page_token,omitempty"`
+}
+
+// LogExportParams defines parameters for LogExport.
+type LogExportParams struct {
+	Format LogExportParamsFormat `form:"format" json:"format"`
+}
+
+// LogExportParamsFormat defines parameters for LogExport.
+type LogExportParamsFormat string
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// ContestRegistrationList Lists the user's registrations in ongoing contests
+	// (GET /contest-registrations)
+	ContestRegistrationList(w http.ResponseWriter, r *http.Request)
+	// LogList Lists the user's logs, newest first
+	// (GET /logs)
+	LogList(w http.ResponseWriter, r *http.Request, params LogListParams)
+	// LogExport Exports all of the user's logs
+	// (GET /logs/export)
+	LogExport(w http.ResponseWriter, r *http.Request, params LogExportParams)
+	// LogOptionsGet Lists the languages, activities and units a log can use
+	// (GET /logs/options)
+	LogOptionsGet(w http.ResponseWriter, r *http.Request)
+	// LogGet Returns one of the user's logs
+	// (GET /logs/{log_id})
+	LogGet(w http.ResponseWriter, r *http.Request, logId LogID)
 	// MeGet Returns the token's user
 	// (GET /me)
 	MeGet(w http.ResponseWriter, r *http.Request)
@@ -51,6 +230,139 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// ContestRegistrationList operation middleware
+func (siw *ServerInterfaceWrapper) ContestRegistrationList(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ContestRegistrationList(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LogList operation middleware
+func (siw *ServerInterfaceWrapper) LogList(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LogListParams
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page_token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_token", r.URL.Query(), &params.PageToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LogList(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LogExport operation middleware
+func (siw *ServerInterfaceWrapper) LogExport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LogExportParams
+
+	// ------------- Required query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LogExport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LogOptionsGet operation middleware
+func (siw *ServerInterfaceWrapper) LogOptionsGet(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LogOptionsGet(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LogGet operation middleware
+func (siw *ServerInterfaceWrapper) LogGet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "log_id" -------------
+	var logId LogID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "log_id", r.PathValue("log_id"), &logId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "log_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LogGet(w, r, logId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // MeGet operation middleware
 func (siw *ServerInterfaceWrapper) MeGet(w http.ResponseWriter, r *http.Request) {
@@ -187,9 +499,16 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/me", wrapper.MeGet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/logs", wrapper.LogList)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/logs/export", wrapper.LogExport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/logs/options", wrapper.LogOptionsGet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/logs/{log_id}", wrapper.LogGet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/contest-registrations", wrapper.ContestRegistrationList)
 
 	return m
 }
+
+type BadRequestJSONResponse Error
 
 type ForbiddenResponseHeaders struct {
 	WWWAuthenticate *string
@@ -199,6 +518,8 @@ type ForbiddenJSONResponse struct {
 
 	Headers ForbiddenResponseHeaders
 }
+
+type NotFoundJSONResponse Error
 
 type TooManyRequestsResponseHeaders struct {
 	RetryAfter *int
@@ -214,6 +535,410 @@ type UnauthorizedResponseHeaders struct {
 }
 type UnauthorizedResponse struct {
 	Headers UnauthorizedResponseHeaders
+}
+
+type ContestRegistrationListRequestObject struct {
+}
+
+type ContestRegistrationListResponseObject interface {
+	VisitContestRegistrationListResponse(w http.ResponseWriter) error
+}
+
+type ContestRegistrationList200JSONResponse ContestRegistrations
+
+func (response ContestRegistrationList200JSONResponse) VisitContestRegistrationListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ContestRegistrationList401Response = UnauthorizedResponse
+
+func (response ContestRegistrationList401Response) VisitContestRegistrationListResponse(w http.ResponseWriter) error {
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(401)
+	return nil
+}
+
+type ContestRegistrationList403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ContestRegistrationList403JSONResponse) VisitContestRegistrationListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ContestRegistrationList429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response ContestRegistrationList429JSONResponse) VisitContestRegistrationListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogListRequestObject struct {
+	Params LogListParams
+}
+
+type LogListResponseObject interface {
+	VisitLogListResponse(w http.ResponseWriter) error
+}
+
+type LogList200JSONResponse LogPage
+
+func (response LogList200JSONResponse) VisitLogListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogList400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response LogList400JSONResponse) VisitLogListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogList401Response = UnauthorizedResponse
+
+func (response LogList401Response) VisitLogListResponse(w http.ResponseWriter) error {
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(401)
+	return nil
+}
+
+type LogList403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response LogList403JSONResponse) VisitLogListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogList429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response LogList429JSONResponse) VisitLogListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogExportRequestObject struct {
+	Params LogExportParams
+}
+
+type LogExportResponseObject interface {
+	VisitLogExportResponse(w http.ResponseWriter) error
+}
+
+type LogExport200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type LogExport200JSONResponse struct {
+	Body    LogExport
+	Headers LogExport200ResponseHeaders
+}
+
+func (response LogExport200JSONResponse) VisitLogExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.ContentDisposition != nil {
+		w.Header().Set("Content-Disposition", fmt.Sprint(*response.Headers.ContentDisposition))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogExport200TextcsvResponse struct {
+	Body          io.Reader
+	Headers       LogExport200ResponseHeaders
+	ContentLength int64
+}
+
+func (response LogExport200TextcsvResponse) VisitLogExportResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		w.Header().Set("Content-Disposition", fmt.Sprint(*response.Headers.ContentDisposition))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type LogExport400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response LogExport400JSONResponse) VisitLogExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogExport401Response = UnauthorizedResponse
+
+func (response LogExport401Response) VisitLogExportResponse(w http.ResponseWriter) error {
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(401)
+	return nil
+}
+
+type LogExport403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response LogExport403JSONResponse) VisitLogExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogExport429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response LogExport429JSONResponse) VisitLogExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogOptionsGetRequestObject struct {
+}
+
+type LogOptionsGetResponseObject interface {
+	VisitLogOptionsGetResponse(w http.ResponseWriter) error
+}
+
+type LogOptionsGet200JSONResponse LogOptions
+
+func (response LogOptionsGet200JSONResponse) VisitLogOptionsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogOptionsGet401Response = UnauthorizedResponse
+
+func (response LogOptionsGet401Response) VisitLogOptionsGetResponse(w http.ResponseWriter) error {
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(401)
+	return nil
+}
+
+type LogOptionsGet403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response LogOptionsGet403JSONResponse) VisitLogOptionsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogOptionsGet429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response LogOptionsGet429JSONResponse) VisitLogOptionsGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogGetRequestObject struct {
+	LogId LogID `json:"log_id"`
+}
+
+type LogGetResponseObject interface {
+	VisitLogGetResponse(w http.ResponseWriter) error
+}
+
+type LogGet200JSONResponse Log
+
+func (response LogGet200JSONResponse) VisitLogGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogGet401Response = UnauthorizedResponse
+
+func (response LogGet401Response) VisitLogGetResponse(w http.ResponseWriter) error {
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(401)
+	return nil
+}
+
+type LogGet403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response LogGet403JSONResponse) VisitLogGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogGet404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response LogGet404JSONResponse) VisitLogGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogGet429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response LogGet429JSONResponse) VisitLogGetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type MeGetRequestObject struct {
@@ -283,6 +1008,21 @@ func (response MeGet429JSONResponse) VisitMeGetResponse(w http.ResponseWriter) e
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// ContestRegistrationList Lists the user's registrations in ongoing contests
+	// (GET /contest-registrations)
+	ContestRegistrationList(ctx context.Context, request ContestRegistrationListRequestObject) (ContestRegistrationListResponseObject, error)
+	// LogList Lists the user's logs, newest first
+	// (GET /logs)
+	LogList(ctx context.Context, request LogListRequestObject) (LogListResponseObject, error)
+	// LogExport Exports all of the user's logs
+	// (GET /logs/export)
+	LogExport(ctx context.Context, request LogExportRequestObject) (LogExportResponseObject, error)
+	// LogOptionsGet Lists the languages, activities and units a log can use
+	// (GET /logs/options)
+	LogOptionsGet(ctx context.Context, request LogOptionsGetRequestObject) (LogOptionsGetResponseObject, error)
+	// LogGet Returns one of the user's logs
+	// (GET /logs/{log_id})
+	LogGet(ctx context.Context, request LogGetRequestObject) (LogGetResponseObject, error)
 	// MeGet Returns the token's user
 	// (GET /me)
 	MeGet(ctx context.Context, request MeGetRequestObject) (MeGetResponseObject, error)
@@ -325,6 +1065,132 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// ContestRegistrationList operation middleware
+func (sh *strictHandler) ContestRegistrationList(w http.ResponseWriter, r *http.Request) {
+	var request ContestRegistrationListRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ContestRegistrationList(ctx, request.(ContestRegistrationListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ContestRegistrationList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ContestRegistrationListResponseObject); ok {
+		if err := validResponse.VisitContestRegistrationListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LogList operation middleware
+func (sh *strictHandler) LogList(w http.ResponseWriter, r *http.Request, params LogListParams) {
+	var request LogListRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LogList(ctx, request.(LogListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LogList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LogListResponseObject); ok {
+		if err := validResponse.VisitLogListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LogExport operation middleware
+func (sh *strictHandler) LogExport(w http.ResponseWriter, r *http.Request, params LogExportParams) {
+	var request LogExportRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LogExport(ctx, request.(LogExportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LogExport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LogExportResponseObject); ok {
+		if err := validResponse.VisitLogExportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LogOptionsGet operation middleware
+func (sh *strictHandler) LogOptionsGet(w http.ResponseWriter, r *http.Request) {
+	var request LogOptionsGetRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LogOptionsGet(ctx, request.(LogOptionsGetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LogOptionsGet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LogOptionsGetResponseObject); ok {
+		if err := validResponse.VisitLogOptionsGetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LogGet operation middleware
+func (sh *strictHandler) LogGet(w http.ResponseWriter, r *http.Request, logId LogID) {
+	var request LogGetRequestObject
+
+	request.LogId = logId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LogGet(ctx, request.(LogGetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LogGet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LogGetResponseObject); ok {
+		if err := validResponse.VisitLogGetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // MeGet operation middleware

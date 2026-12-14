@@ -4,6 +4,8 @@ import (
 	"context"
 	"maps"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -116,4 +118,50 @@ func loadContract(t *testing.T, runfile string) *openapi3.T {
 		t.Fatal(err)
 	}
 	return contract
+}
+
+// TestV1SharedOperationsExist keeps each x-tadoku-shares-operation naming an operation of the canonical contract, so a
+// rename there cannot leave a v1 operation pointing at nothing.
+func TestV1SharedOperationsExist(t *testing.T) {
+	t.Parallel()
+
+	canonical := map[string]bool{}
+	for _, item := range loadContract(t, canonicalContract).Paths.Map() {
+		for _, operation := range item.Operations() {
+			canonical[operation.OperationID] = true
+		}
+	}
+	for route, item := range loadContract(t, v1Contract).Paths.Map() {
+		for method, operation := range item.Operations() {
+			shared, ok := operation.Extensions["x-tadoku-shares-operation"]
+			if !ok {
+				continue
+			}
+			if name, _ := shared.(string); !canonical[name] {
+				t.Errorf("%s %s (%s) shares %v, which the canonical contract does not define", method, route,
+					operation.OperationID, shared)
+			}
+		}
+	}
+}
+
+// TestV1HasOnlyBundledFragments fails on a file in spec/v1 that scripts/generate-openapi.sh does not bundle, whose
+// operations would silently be missing from the v1 document.
+func TestV1HasOnlyBundledFragments(t *testing.T) {
+	t.Parallel()
+
+	contract, err := bazel.Runfile(v1Contract)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(filepath.Dir(contract))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if !slices.Contains([]string{"components.yaml", "openapi.yaml", "paths.yaml", "root.yaml"}, entry.Name()) {
+			t.Errorf("spec/v1/%s is not bundled into spec/v1/openapi.yaml; add it to scripts/generate-openapi.sh "+
+				"and this list, or move its contents into paths.yaml or components.yaml", entry.Name())
+		}
+	}
 }

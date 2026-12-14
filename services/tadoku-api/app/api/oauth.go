@@ -26,10 +26,10 @@ func (a *Application) OAuthCheckToken(ctx context.Context, branch, token string)
 	return a.oauth.Authenticate(ctx, token, timex.Now(ctx))
 }
 
-// AdmitAccessToken lets a request with an access token reach a /api/v1 operation that needs scope. It refuses a
-// request without a token, hides the API while oauth-apps is off for the token's user and charges the rate limits.
-// An empty scope, for an operation that names none, is never granted.
-func (a *Application) AdmitAccessToken(ctx context.Context, scope string) error {
+// AdmitAccessToken lets a request with an access token reach a /api/v1 operation that needs one of anyOf, or any
+// token when anyOf is empty. It refuses a request without a token, hides the API while oauth-apps is off for the
+// token's user and charges the rate limits.
+func (a *Application) AdmitAccessToken(ctx context.Context, anyOf []string) error {
 	user := identity.FromContext(ctx)
 	if user == nil || user.Token == nil {
 		return errx.NewUnauthorizedError("access token required")
@@ -40,7 +40,9 @@ func (a *Application) AdmitAccessToken(ctx context.Context, scope string) error 
 	if err := a.oauth.ChargeRequest(ctx, user.Token.ID, user.Token.AppID); err != nil {
 		return err
 	}
-	if !slices.Contains(user.Token.Scopes, scope) {
+	if len(anyOf) > 0 && !slices.ContainsFunc(anyOf, func(scope string) bool {
+		return slices.Contains(user.Token.Scopes, scope)
+	}) {
 		return ErrInsufficientScope
 	}
 	return nil

@@ -37,7 +37,9 @@ personal access tokens.
   shapes belong to v1. Every v1 operation acts for the token's user.
 - `services/tadoku-api/spec/openapi_test.go` validates both documents and
   checks that every v1 operation requires a `tadokuOAuth` token and names only
-  vocabulary scopes.
+  vocabulary scopes, that every `x-tadoku-shares-operation` names an operation
+  of the canonical contract, and that `spec/v1` holds only the fragments
+  `scripts/generate-openapi.sh` bundles.
 
 ### v1 compatibility
 
@@ -46,7 +48,9 @@ personal access tokens.
   fields and handle error codes they do not know.
 - A breaking change is `/api/v2`, served beside v1.
 - `tools/ci/check_api_compat.sh` fails a pull request that breaks the v1
-  document. A maintainer's `api-v1-breaking` label allows a break only for a
+  document, including one that refuses a token an operation admitted before
+  (a scope dropped or added to an alternative). oasdiff ignores security, so
+  `tools/ci/v1scopes` checks that part. A maintainer's `api-v1-breaking` label allows a break only for a
   security fix or before v1 launches.
 - Retiring a route or a version is announced in the developer documentation
   and marked with `Deprecation` and `Sunset` response headers at least six
@@ -133,14 +137,22 @@ sequenceDiagram
 - `separateAccessTokens` in `transport/http/router.go` refuses, with 401, a
   JWT carrying a token on every route outside `/v1/` and a `/v1/` request
   without one, before any parameter is decoded.
-- Before each v1 operation, `admitV1` in `transport/http/v1_middleware.go` and
-  `AdmitAccessToken` in `app/api/oauth.go` check, in order: `oauth-apps` is on
+- Before each v1 route decodes its parameters or body, `admitV1` in
+  `transport/http/v1_middleware.go` and `AdmitAccessToken` in
+  `app/api/oauth.go` check, in order: `oauth-apps` is on
   for the token's user (404 otherwise), the token's 60 requests a minute and
   then its app's 600 a minute (429 with `Retry-After`), and the scope. A
   request over the token's budget never counts against the app's, so one
   runaway token cannot lock out the app's other users. Without Valkey the
   limits cannot be checked and v1 answers 503.
-  The scope table in `v1_middleware.go` names each v1 operation's scope; an operation
-  missing from it is 403 `insufficient_scope` for every token.
+- The scope table in `v1_middleware.go` lists, by route pattern, the scopes
+  that admit each v1 route, any one of them sufficing; an empty list admits
+  any token, and a route missing from the table is 403 `insufficient_scope`
+  for every token.
+  `TestV1ScopesMatchTheContract` keeps the table equal to the security
+  requirements in `spec/v1`.
+- A token never acts as an administrator: `authz.RequireAdmin` refuses it and
+  `authz.IsAdmin` is false, so a v1 operation shared with an internal one
+  never takes the admin path.
 - A token's effective scopes are those it was issued with that its grant and
   its app still allow.

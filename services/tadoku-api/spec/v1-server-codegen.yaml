@@ -5,5 +5,10 @@ generate:
   strict-server: true
 output-options:
   include-operation-ids:
+    - ContestRegistrationList
+    - LogExport
+    - LogGet
+    - LogList
+    - LogOptionsGet
     - MeGet
   nullable-type: true

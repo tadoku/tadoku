@@ -3,6 +3,7 @@ package leaderboard
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -320,4 +321,161 @@ func cleanupLeaderboardKeys(t *testing.T, client valkeygo.Client, keys ...string
 			}
 		}
 	})
+}
+
+// countingValkey counts the commands sent through Do and fails them while failing is set.
+type countingValkey struct {
+	valkeygo.Client
+	sent    atomic.Int64
+	failing atomic.Bool
+}
+
+func (c *countingValkey) Do(ctx context.Context, cmd valkeygo.Completed) valkeygo.ValkeyResult {
+	c.sent.Add(1)
+	if c.failing.Load() {
+		return valkeygo.NewErrorResult(errors.New("valkey down"))
+	}
+	return c.Client.Do(ctx, cmd)
+}
+
+func newProductionCacheFixture(t *testing.T) (*Cache, *countingValkey, context.Context, string) {
+	t.Helper()
+	client := newLeaderboardTestClient(t)
+	counting := &countingValkey{Client: client}
+	ctx := tenant.WithKey(t.Context(), tenant.Production())
+	cache := NewCache(counting, time.Second)
+	key, err := cache.boardKey(ctx, contestBoard(uuid.New()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleanupLeaderboardKeys(t, client, key)
+	return cache, counting, ctx, key
+}
+
+func TestProductionReadsOfOneBoardVersionReachValkeyOnce(t *testing.T) {
+	cache, valkey, ctx, key := newProductionCacheFixture(t)
+	first, second, third := uuid.New(), uuid.New(), uuid.New()
+	board := []score{{userID: first, value: 20}, {userID: second, value: 10}, {userID: third, value: 10}}
+	if published, err := cache.rebuild(ctx, key, board, 4); err != nil || !published {
+		t.Fatalf("publish board: published=%t error=%v", published, err)
+	}
+	sortBoard(board)
+
+	var sent int64
+	for i := range 3 {
+		if i == 1 {
+			sent = valkey.sent.Load()
+		}
+		top, exists, err := cache.fetchPage(ctx, key, 4, 0, 2)
+		if err != nil || !exists {
+			t.Fatalf("fetch first page: exists=%t error=%v", exists, err)
+		}
+		if entries := buildEntries(top); len(entries) != 2 || entries[0].UserID != first || entries[0].Rank != 1 ||
+			entries[1].UserID != board[1].userID || entries[1].Rank != 2 || !entries[1].IsTie {
+			t.Errorf("first page entries = %+v; want first at rank 1, then a tie at rank 2", entries)
+		}
+		next, exists, err := cache.fetchPage(ctx, key, 4, 2, 2)
+		if err != nil || !exists {
+			t.Fatalf("fetch second page: exists=%t error=%v", exists, err)
+		}
+		if entries := buildEntries(next); len(entries) != 1 || entries[0].UserID != board[2].userID ||
+			entries[0].Rank != 2 || !entries[0].IsTie || next.totalCount != 3 {
+			t.Errorf("second page = %+v entries %+v; want the other tie at rank 2 of 3", next, entries)
+		}
+		member, exists, err := cache.fetchMember(ctx, key, 4, third)
+		if err != nil || !exists {
+			t.Fatalf("fetch member: exists=%t error=%v", exists, err)
+		}
+		if entries := buildEntries(member); len(entries) != 1 || entries[0].UserID != third || entries[0].Rank != 2 {
+			t.Errorf("member entries = %+v; want the member at rank 2", entries)
+		}
+		absent, exists, err := cache.fetchMember(ctx, key, 4, uuid.New())
+		if err != nil || !exists || len(absent.scores) != 0 || absent.totalCount != 3 {
+			t.Errorf("fetch absent member: board=%+v exists=%t error=%v; want an empty hit", absent, exists, err)
+		}
+	}
+	if got := valkey.sent.Load() - sent; got != 0 {
+		t.Errorf("repeating reads of one board version sent %d more commands; want 0", got)
+	}
+}
+
+func TestProductionReadsOfANewVersionMissUntilItIsPublished(t *testing.T) {
+	cache, valkey, ctx, key := newProductionCacheFixture(t)
+	user := uuid.New()
+	if published, err := cache.rebuild(ctx, key, []score{{userID: user, value: 10}}, 1); err != nil || !published {
+		t.Fatalf("publish version 1: published=%t error=%v", published, err)
+	}
+	if _, exists, err := cache.fetchPage(ctx, key, 1, 0, 25); err != nil || !exists {
+		t.Fatalf("fetch version 1: exists=%t error=%v", exists, err)
+	}
+
+	sent := valkey.sent.Load()
+	for range 2 {
+		if board, exists, err := cache.fetchPage(ctx, key, 2, 0, 25); err != nil || exists {
+			t.Fatalf("fetch version 2 before its rebuild: board=%+v exists=%t error=%v; want a miss", board, exists, err)
+		}
+	}
+	if got := valkey.sent.Load() - sent; got != 2 {
+		t.Errorf("two misses sent %d commands; want 2, a miss is never remembered", got)
+	}
+
+	if published, err := cache.rebuild(ctx, key, []score{{userID: user, value: 30}}, 2); err != nil || !published {
+		t.Fatalf("publish version 2: published=%t error=%v", published, err)
+	}
+	board, exists, err := cache.fetchPage(ctx, key, 2, 0, 25)
+	if err != nil || !exists || len(board.scores) != 1 || board.scores[0].value != 30 {
+		t.Errorf("fetch version 2: board=%+v exists=%t error=%v; want the version 2 score", board, exists, err)
+	}
+}
+
+func TestProductionReadsAreNotRememberedAfterAValkeyError(t *testing.T) {
+	cache, valkey, ctx, key := newProductionCacheFixture(t)
+	if published, err := cache.rebuild(ctx, key, []score{{userID: uuid.New(), value: 10}}, 1); err != nil || !published {
+		t.Fatalf("publish board: published=%t error=%v", published, err)
+	}
+
+	valkey.failing.Store(true)
+	if _, _, err := cache.fetchPage(ctx, key, 1, 0, 25); err == nil {
+		t.Fatal("fetch while Valkey fails: want an error")
+	}
+	valkey.failing.Store(false)
+
+	sent := valkey.sent.Load()
+	if _, exists, err := cache.fetchPage(ctx, key, 1, 0, 25); err != nil || !exists {
+		t.Fatalf("fetch after recovery: exists=%t error=%v", exists, err)
+	}
+	if got := valkey.sent.Load() - sent; got != 1 {
+		t.Errorf("fetch after recovery sent %d commands; want 1", got)
+	}
+}
+
+// A test tenant can be deleted and created again under the same key, which restarts its board versions, so its reads
+// always go to Valkey, whose keys the deletion removes.
+func TestTestTenantReadsAlwaysReachValkey(t *testing.T) {
+	client := newLeaderboardTestClient(t)
+	valkey := &countingValkey{Client: client}
+	tenantKey, err := tenant.Parse("e2e/cache-" + uuid.NewString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := tenant.WithKey(t.Context(), tenantKey)
+	cache := NewCache(valkey, time.Second)
+	key, err := cache.boardKey(ctx, globalBoard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleanupLeaderboardKeys(t, client, key)
+	if published, err := cache.rebuild(ctx, key, []score{{userID: uuid.New(), value: 10}}, 1); err != nil || !published {
+		t.Fatalf("publish board: published=%t error=%v", published, err)
+	}
+
+	sent := valkey.sent.Load()
+	for range 2 {
+		if _, exists, err := cache.fetchPage(ctx, key, 1, 0, 25); err != nil || !exists {
+			t.Fatalf("fetch: exists=%t error=%v", exists, err)
+		}
+	}
+	if got := valkey.sent.Load() - sent; got != 2 {
+		t.Errorf("two test tenant reads sent %d commands; want 2", got)
+	}
 }

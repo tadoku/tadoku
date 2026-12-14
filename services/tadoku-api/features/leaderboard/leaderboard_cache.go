@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,52 +27,40 @@ redis.call('SET', KEYS[2], 'version:' .. ARGV[1] .. ':' .. redis.call('ZCARD', K
 return 1
 `)
 
-var pageScript = valkeygo.NewLuaScript(`
+// boardScript returns the board's scores, highest first, or nil unless the ":last_updated" marker names version and the
+// sorted set's size, so a lost key is a miss.
+var boardScript = valkeygo.NewLuaScript(`
 local size = redis.call('ZCARD', KEYS[1])
 if redis.call('GET', KEYS[2]) ~= 'version:' .. ARGV[1] .. ':' .. size then
   return false
 end
-local values = redis.call('ZRANGE', KEYS[1], ARGV[2], ARGV[3], 'REV', 'WITHSCORES')
-local reply = {size, 0, 0}
-if #values > 0 then
-  reply[2] = redis.call('ZCOUNT', KEYS[1], '(' .. values[2], '+inf')
-  reply[3] = redis.call('ZCOUNT', KEYS[1], values[#values], '+inf')
-end
-for _, value in ipairs(values) do
-  table.insert(reply, value)
-end
-return reply
+return redis.call('ZRANGE', KEYS[1], 0, -1, 'REV', 'WITHSCORES')
 `)
 
-var memberScript = valkeygo.NewLuaScript(`
-local size = redis.call('ZCARD', KEYS[1])
-if redis.call('GET', KEYS[2]) ~= 'version:' .. ARGV[1] .. ':' .. size then
-  return false
-end
-local index = redis.call('ZREVRANK', KEYS[1], ARGV[2])
-if not index then
-  return {0, size, 0, 0}
-end
-local value = redis.call('ZSCORE', KEYS[1], ARGV[2])
-return {
-  index,
-  size,
-  redis.call('ZCOUNT', KEYS[1], '(' .. value, '+inf'),
-  redis.call('ZCOUNT', KEYS[1], value, '+inf'),
-  ARGV[2],
-  value,
-}
-`)
+// rememberedScores bounds the production scores a process keeps.
+const rememberedScores = 200_000
 
 type Cache struct {
 	client           valkeygo.Client
 	operationTimeout time.Duration
+
+	mu sync.Mutex
+	// remembered holds the production boards this process read, by key. A version names one board, so pages are cut
+	// from it until the board's version moves on, with no Valkey command: Upstash bills each command a script runs.
+	remembered      map[string]rememberedBoard
+	rememberedCount int
+}
+
+type rememberedBoard struct {
+	version int64
+	scores  []score
 }
 
 func NewCache(client valkeygo.Client, operationTimeout time.Duration) *Cache {
 	return &Cache{
 		client:           client,
 		operationTimeout: operationTimeout,
+		remembered:       make(map[string]rememberedBoard),
 	}
 }
 
@@ -120,92 +109,87 @@ func (c *Cache) DeleteTestTenant(ctx context.Context, key tenant.TestKey) error 
 	}
 }
 
-// fetchPage reports a miss unless the ":last_updated" marker names version and the sorted set's size, so a lost key is
-// a miss.
+// fetchPage reports a miss exactly as fetchBoard does.
 func (c *Cache) fetchPage(ctx context.Context, key string, version, start int64, pageSize int) (*page, bool, error) {
-	ctx, cancel := context.WithTimeout(ctx, c.operationTimeout)
-	defer cancel()
-
-	args := []string{
-		strconv.FormatInt(version, 10),
-		strconv.FormatInt(start, 10),
-		strconv.FormatInt(start+int64(pageSize)-1, 10),
+	scores, exists, err := c.fetchBoard(ctx, key, version)
+	if err != nil || !exists {
+		return nil, exists, err
 	}
-	reply, err := pageScript.Exec(ctx, c.client, []string{key, key + ":last_updated"}, args).ToArray()
-	if valkeygo.IsValkeyNil(err) {
-		return nil, false, nil
-	}
-	if err != nil {
-		return nil, false, fmt.Errorf("fetch leaderboard page %s: %w", key, err)
-	}
-
-	board, err := parsePage(reply, int(start))
-	if err != nil {
-		return nil, false, fmt.Errorf("parse leaderboard page %s: %w", key, err)
-	}
-	return board, true, nil
+	return cutPage(scores, int(start), pageSize), true, nil
 }
 
-// fetchMember reports a miss exactly as fetchPage does; the page it returns holds only userID, or nothing when userID
+// fetchMember reports a miss exactly as fetchBoard does; the page it returns holds only userID, or nothing when userID
 // is not on the board.
 func (c *Cache) fetchMember(ctx context.Context, key string, version int64, userID uuid.UUID) (*page, bool, error) {
+	scores, exists, err := c.fetchBoard(ctx, key, version)
+	if err != nil || !exists {
+		return nil, exists, err
+	}
+	return memberAt(scores, userID), true, nil
+}
+
+// fetchBoard returns the scores of the board built from version in the cache's order, or reports a miss. Callers must
+// not modify them. Production boards are remembered; test tenants always read Valkey, because deleting one and creating
+// it again restarts its versions.
+func (c *Cache) fetchBoard(ctx context.Context, key string, version int64) ([]score, bool, error) {
+	tenantKey, _ := tenant.FromContext(ctx)
+	production := tenantKey == tenant.Production()
+	if production {
+		c.mu.Lock()
+		board, ok := c.remembered[key]
+		c.mu.Unlock()
+		if ok && board.version == version {
+			return board.scores, true, nil
+		}
+	}
+
+	scores, exists, err := c.readScores(ctx, key, version)
+	if err != nil || !exists || !production {
+		return scores, exists, err
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.rememberedCount += len(scores) - len(c.remembered[key].scores)
+	if c.rememberedCount > rememberedScores {
+		// ponytail: forgets every board when full; evict the least recently read if boards outgrow the bound.
+		clear(c.remembered)
+		c.rememberedCount = len(scores)
+	}
+	c.remembered[key] = rememberedBoard{version: version, scores: scores}
+	return scores, true, nil
+}
+
+func (c *Cache) readScores(ctx context.Context, key string, version int64) ([]score, bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.operationTimeout)
 	defer cancel()
 
-	args := []string{strconv.FormatInt(version, 10), userID.String()}
-	reply, err := memberScript.Exec(ctx, c.client, []string{key, key + ":last_updated"}, args).ToArray()
+	keys := []string{key, key + ":last_updated"}
+	reply, err := boardScript.Exec(ctx, c.client, keys, []string{strconv.FormatInt(version, 10)}).ToArray()
 	if valkeygo.IsValkeyNil(err) {
 		return nil, false, nil
 	}
 	if err != nil {
-		return nil, false, fmt.Errorf("fetch leaderboard member %s: %w", key, err)
+		return nil, false, fmt.Errorf("fetch leaderboard %s: %w", key, err)
 	}
 
-	index, err := reply[0].AsInt64()
-	if err != nil {
-		return nil, false, fmt.Errorf("parse leaderboard member %s: %w", key, err)
-	}
-	board, err := parsePage(reply[1:], int(index))
-	if err != nil {
-		return nil, false, fmt.Errorf("parse leaderboard member %s: %w", key, err)
-	}
-	return board, true, nil
-}
-
-func parsePage(reply []valkeygo.ValkeyMessage, offset int) (*page, error) {
-	counts := make([]int64, 3)
-	for i := range counts {
-		count, err := reply[i].AsInt64()
+	scores := make([]score, len(reply)/2)
+	for i := range scores {
+		member, err := reply[2*i].ToString()
 		if err != nil {
-			return nil, err
-		}
-		counts[i] = count
-	}
-
-	members := reply[3:]
-	board := &page{
-		scores:      make([]score, len(members)/2),
-		offset:      offset,
-		totalCount:  int(counts[0]),
-		aboveFirst:  int(counts[1]),
-		throughLast: int(counts[2]),
-	}
-	for i := range board.scores {
-		member, err := members[2*i].ToString()
-		if err != nil {
-			return nil, err
+			return nil, false, fmt.Errorf("parse leaderboard %s: %w", key, err)
 		}
 		id, err := uuid.Parse(member)
 		if err != nil {
-			return nil, fmt.Errorf("parse member %q: %w", member, err)
+			return nil, false, fmt.Errorf("parse leaderboard %s member %q: %w", key, member, err)
 		}
-		value, err := members[2*i+1].AsFloat64()
+		value, err := reply[2*i+1].AsFloat64()
 		if err != nil {
-			return nil, err
+			return nil, false, fmt.Errorf("parse leaderboard %s: %w", key, err)
 		}
-		board.scores[i] = score{userID: id, value: value}
+		scores[i] = score{userID: id, value: value}
 	}
-	return board, nil
+	return scores, true, nil
 }
 
 // rebuild publishes scores, with no expiry, as the board built from version, unless the cache holds a board built

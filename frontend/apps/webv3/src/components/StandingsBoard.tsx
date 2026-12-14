@@ -63,6 +63,8 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
     tags: counts.tags.map(item => ({ tag: item.tag, score: item.participants, log_count: item.participants })),
   }, filters, languages?.ok ? languages.data : [], true).filter(section => tags || section.id !== 'tag')
   const change = (next: Partial<ProfileFilters>) => void navigate({ href: href(1, { ...filters, ...next }), resetScroll: false })
+  // Links that leave the filters remove themselves, so focus moves to the Filters trigger, which stays.
+  const focusFilters = () => menu.current?.focus()
   const wholeTotal = whole.data?.ok ? numberFormat.format(whole.data.data.total_size) : '…'
 
   return (
@@ -95,7 +97,7 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
             labels={{ language: languageName, activity: activityName }}
             resultLabel={count === 'people' ? result : `${total === undefined ? '…' : numberFormat.format(total)} of ${wholeTotal} participants`}
             onChange={change}
-            onEmptied={() => menu.current?.focus()}
+            onEmptied={focusFilters}
           />
           {tags ? null : <p>Tag filters on finished contests arrive later.</p>}
           {filters.tag.length ? (
@@ -118,7 +120,7 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
             <strong className="flex-none">
               <span className="max-md:hidden">This is not</span><span className="md:hidden">Not</span> the overall ranking.
             </strong>
-            <AppLink className="flex-none text-link hover:text-link-hover max-md:ms-auto" href={href(1, noFilters)}>
+            <AppLink className="flex-none text-link hover:text-link-hover max-md:ms-auto" href={href(1, noFilters)} onClick={focusFilters}>
               Overall standings<span aria-hidden="true"> →</span>
             </AppLink>
           </>
@@ -132,7 +134,7 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
         pageHref={next => href(next, filters)}
         profileHref={userId => profileHref(userId, filters)}
         empty={filtered
-          ? { title: 'No one matches these filters', actions: <AppLink className="text-link hover:text-link-hover" href={href(1, noFilters)}>Clear filters</AppLink> }
+          ? { title: 'No one matches these filters', actions: <AppLink className="text-link hover:text-link-hover" href={href(1, noFilters)} onClick={focusFilters}>Clear filters</AppLink> }
           : empty}
         retrying={standings.isFetching}
         onRetry={() => void standings.refetch()}

@@ -123,6 +123,7 @@ func TestImmersionContestFetchLeaderboard(t *testing.T) {
 		{description: []string{"too", "many", "tags"}, want: http.StatusBadRequest},
 		{description: []string{"blank", "tag"}, want: http.StatusBadRequest},
 		{description: []string{"unknown", "activity", "filter"}, want: http.StatusBadRequest},
+		{description: []string{"two", "tags", "on", "one", "log", "count", "once"}, want: http.StatusOK, cache: "hit"},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionContestFetchLeaderboard", test.want, test.description...)

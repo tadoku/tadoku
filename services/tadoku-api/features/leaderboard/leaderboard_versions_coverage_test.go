@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/bazelbuild/rules_go/go/tools/bazel"
@@ -31,6 +32,8 @@ const missingVersionTriggersSQL = `select tables.name || ' ' || events.name
 	)
 	order by 1`
 
+// leaderboardInputs lists the tables the cached boards read: those in leaderboard.sql, plus contests, which a contest
+// board rebuild reads through the contests feature's ContestEnd.
 func leaderboardInputs(t *testing.T) []string {
 	t.Helper()
 
@@ -73,6 +76,7 @@ func leaderboardInputs(t *testing.T) []string {
 	}
 	walk(tree)
 
+	relations = append(relations, "contests")
 	relations = slices.DeleteFunc(relations, func(name string) bool {
 		return name == "leaderboard_versions" || slices.Contains(commonTables, name)
 	})
@@ -117,5 +121,22 @@ func TestLeaderboardVersionCoverageReportsADroppedTrigger(t *testing.T) {
 	}
 	if want := []string{"logs delete", "logs insert", "logs update"}; !slices.Equal(missing, want) {
 		t.Errorf("missing triggers = %v; want %v", missing, want)
+	}
+}
+
+func TestLeaderboardVersionCoverageReportsADroppedContestsTrigger(t *testing.T) {
+	t.Parallel()
+	db := newVersionsDatabase(t)
+	if _, err := db.Pool.Exec(t.Context(), `drop trigger leaderboard_versions_contests on contests`); err != nil {
+		t.Fatal(err)
+	}
+
+	missing, err := missingVersionTriggers(t.Context(), db.Pool, leaderboardInputs(t))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(missing, func(trigger string) bool { return strings.HasPrefix(trigger, "contests ") }) {
+		t.Errorf("missing triggers = %v; want the contests trigger reported", missing)
 	}
 }

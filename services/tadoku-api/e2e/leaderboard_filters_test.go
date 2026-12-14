@@ -37,6 +37,16 @@ func TestImmersionLeaderboardFacets(t *testing.T) {
 			description: []string{"missing", "contest"},
 			want:        http.StatusNotFound,
 		},
+		{
+			operation:   "ImmersionFetchLeaderboardFacetsForYear",
+			description: []string{"counted", "under", "the", "other", "filters"},
+			want:        http.StatusOK,
+		},
+		{
+			operation:   "ImmersionFetchLeaderboardFacetsGlobal",
+			description: []string{"activity", "and", "tag", "filtered"},
+			want:        http.StatusOK,
+		},
 		{operation: "ImmersionFetchLeaderboardFacetsForYear", description: []string{"unfiltered"}, want: http.StatusOK},
 		{
 			operation:   "ImmersionFetchLeaderboardFacetsForYear",

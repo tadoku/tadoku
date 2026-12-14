@@ -41,6 +41,12 @@ with filters as not materialized (
   cross join filters
   where contest_logs.contest_id = $4
     and logs.deleted_at is null
+    and (
+      filters.language_codes is null
+      or filters.activity_ids is null
+      or logs.language_code = any(filters.language_codes)
+      or logs.log_activity_id = any(filters.activity_ids)
+    )
 )
 select 'language'::text as facet, language_code::text as value, count(distinct user_id)::integer as participants
 from board
@@ -131,7 +137,7 @@ with filters as not materialized (
     )
   group by logs.user_id
 )
-select contest_registrations.user_id, scores.score::real as score
+select contest_registrations.user_id, coalesce(scores.score, 0)::real as score
 from contest_registrations
 inner join users on users.id = contest_registrations.user_id
 inner join scores on scores.user_id = contest_registrations.user_id
@@ -339,6 +345,12 @@ with filters as not materialized (
   cross join filters
   where logs.eligible_official_leaderboard = true
     and logs.deleted_at is null
+    and (
+      filters.language_codes is null
+      or filters.activity_ids is null
+      or logs.language_code = any(filters.language_codes)
+      or logs.log_activity_id = any(filters.activity_ids)
+    )
 ), people as (
   select
     grouping(board.language_code) as by_activity,
@@ -347,6 +359,7 @@ with filters as not materialized (
     sum(board.score) filter (where board.activity_matches and board.tag_matches) as language_score,
     sum(board.score) filter (where board.language_matches and board.tag_matches) as activity_score
   from board
+  where board.tag_matches
   group by grouping sets ((board.language_code, board.user_id), (board.log_activity_id, board.user_id))
 ), tag_people as (
   select log_tags.tag::text as tag
@@ -438,6 +451,12 @@ with filters as not materialized (
   cross join filters
   where logs.eligible_official_leaderboard = true
     and logs.deleted_at is null
+    and (
+      filters.language_codes is null
+      or filters.activity_ids is null
+      or logs.language_code = any(filters.language_codes)
+      or logs.log_activity_id = any(filters.activity_ids)
+    )
     and logs.year = $4::smallint
 ), people as (
   select
@@ -447,6 +466,7 @@ with filters as not materialized (
     sum(board.score) filter (where board.activity_matches and board.tag_matches) as language_score,
     sum(board.score) filter (where board.language_matches and board.tag_matches) as activity_score
   from board
+  where board.tag_matches
   group by grouping sets ((board.language_code, board.user_id), (board.log_activity_id, board.user_id))
 ), tag_people as (
   select log_tags.tag::text as tag

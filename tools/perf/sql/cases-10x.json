@@ -169,5 +169,137 @@
       15,
       0
     ]
+  },
+  {
+    "name": "contest1-unfiltered",
+    "query": "leaderboard.ContestLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      null,
+      null
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "contest1-language",
+    "query": "leaderboard.ContestLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      "jpn",
+      null
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "contest1-activity",
+    "query": "leaderboard.ContestLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      null,
+      "2"
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "contest1-language-activity",
+    "query": "leaderboard.ContestLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      "jpn",
+      "2"
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "contest3-unfiltered",
+    "query": "leaderboard.ContestLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      "2e7b6a22-a64e-69e5-5860-8e5588ee0bc3",
+      null,
+      null
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "contest3-activity",
+    "query": "leaderboard.ContestLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      "2e7b6a22-a64e-69e5-5860-8e5588ee0bc3",
+      null,
+      "2"
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "yearly2026-unfiltered",
+    "query": "leaderboard.OfficialLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      "2026",
+      null,
+      null
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "yearly2026-language",
+    "query": "leaderboard.OfficialLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      "2026",
+      "jpn",
+      null
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "yearly2026-activity",
+    "query": "leaderboard.OfficialLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      "2026",
+      null,
+      "2"
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "global-unfiltered",
+    "query": "leaderboard.OfficialLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      null,
+      null,
+      null
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "global-language",
+    "query": "leaderboard.OfficialLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      null,
+      "jpn",
+      null
+    ],
+    "tie_columns": []
+  },
+  {
+    "name": "global-activity",
+    "query": "leaderboard.OfficialLeaderboard",
+    "tenant": "tadoku/prod",
+    "args": [
+      null,
+      null,
+      "2"
+    ],
+    "tie_columns": []
   }
 ]

@@ -204,7 +204,8 @@ func seedEveryTenantTable(t *testing.T, db *testpostgres.Database, key string) {
 			insert into oauth_device_codes (tenant, device_code_hash, user_code, app_id, scopes, expires_at)
 			values ($1, encode(sha256(convert_to($1 || '/device', 'utf8')), 'hex'), 'BCDFGHJK',
 				uuid_generate_v5(uuid_nil(), $1 || '/app'), array['logs:read'], now() + interval '10 minutes');
-			update logs set app_id = uuid_generate_v5(uuid_nil(), $1 || '/app')
+			update logs
+			set app_id = uuid_generate_v5(uuid_nil(), $1 || '/app')
 			where tenant = $1;
 		`, pgx.QueryExecModeSimpleProtocol, key)
 		if err != nil {

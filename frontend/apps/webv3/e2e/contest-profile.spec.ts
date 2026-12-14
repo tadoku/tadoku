@@ -215,7 +215,9 @@ test('page links keep every value of a filter with several', async ({ page, prof
 test('Score by tag shows six of eight tags, then all eight in place, with bars measured against the top tag', async ({ page, request, profile }) => {
   await page.goto(path(profile))
   await hydrated(page)
-  await expectTagList(page, (await profileSummary(request, profile.contest.id, profile.userId)).tags)
+  const { tags } = await profileSummary(request, profile.contest.id, profile.userId)
+  expect(tags).toHaveLength(8)
+  await expectTagList(page, tags)
 })
 
 test('with reading chosen, its two tags are listed with no button to show more', async ({ page, request, profile }) => {

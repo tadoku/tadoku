@@ -64,7 +64,7 @@ export function TagBreakdown<T>({ id, title, section, items, empty }: {
           aria-expanded={expanded}
           aria-controls={`${id}-list`}
           onClick={() => setExpanded(!expanded)}
-          trailingIcon={<ChevronDownIcon className={cn('transition-transform duration-quick', expanded && 'rotate-flip')} />}
+          trailingIcon={<ChevronDownIcon className={cn('transition-transform duration-quick ease-out motion-reduce:transition-none', expanded && 'rotate-flip')} />}
         >
           {expanded ? 'Show fewer' : `Show all ${rows.length} tags`}
         </Button>

@@ -261,7 +261,9 @@ test('Score by tag shows six of ten tags, then all ten in place, and a language 
 
   await page.goto(`/profile/${learner.id}/statistics/${year}`)
   await hydrated(page)
-  await expectTagList(page, await tags(''))
+  const all = await tags('')
+  expect(all).toHaveLength(10)
+  await expectTagList(page, all)
 
   await page.goto(`/profile/${learner.id}/statistics/${year}?language=kor`)
   await hydrated(page)

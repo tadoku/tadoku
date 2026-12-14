@@ -129,7 +129,7 @@ export async function expectTagList(page: Page, tags: Summary['tags']) {
   const rows = breakdownRows(region)
   const toggle = region.getByRole('button')
   const sorted = [...tags].sort((left, right) => right.score - left.score)
-  const labels = (shown: typeof tags) => shown.map(tag => new RegExp(`^${escape(tag.tag)}\\s*${escape(score.format(tag.score))} point`))
+  const labels = (shown: typeof tags) => shown.map(tag => new RegExp(`^${escape(tag.tag)}\\s*${escape(score.format(tag.score))} points? · ${tag.log_count} logs?$`))
   const expectBars = async (shown: typeof tags) => {
     const widths = await rows.evaluateAll(items => items.map(item => {
       const track = item.querySelector('[aria-hidden="true"]')!
@@ -153,7 +153,7 @@ export async function expectTagList(page: Page, tags: Summary['tags']) {
   await expect(toggle).toHaveAccessibleName('Show fewer')
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect(rows).toHaveText(labels(sorted))
-  await expect(page.locator(`#${await toggle.getAttribute('aria-controls')}`).getByRole('listitem')).toHaveCount(sorted.length)
+  await expect(region.getByRole('list')).toHaveAttribute('id', (await toggle.getAttribute('aria-controls'))!)
   await expectBars(sorted)
 
   await toggle.click()

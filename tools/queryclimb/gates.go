@@ -86,7 +86,7 @@ func gate(args []string) error {
 			}
 		}
 	}
-	ratio := 1.0
+	ratio, upper, total, margin := 1.0, 1.0, 1.0, noiseFloor
 	if *mode == "candidate" {
 		if *target == "" || *latencyFiles == "" || *aaFiles == "" {
 			return errors.New("candidate gate needs target, paired latency files and aa-calibration")
@@ -94,11 +94,13 @@ func gate(args []string) error {
 		if len(strings.Split(*aaFiles, ",")) != len(strings.Split(*baselineFiles, ",")) {
 			return errors.New("A/A calibration needs one file per measured scale")
 		}
-		aaNoise, err := aaCalibration(*aaFiles, *target, a)
+		margins, aaMargin, err := aaCalibration(*aaFiles, *target, a)
 		if err != nil {
 			return err
 		}
-		logRatio, count, minimumThreshold := 0.0, 0, 0.02
+		margin = aaMargin
+		cases := []timing{}
+		logTotal := 0.0
 		seen := map[string]bool{}
 		for scale, path := range strings.Split(*latencyFiles, ",") {
 			var samples []latency
@@ -121,21 +123,22 @@ func gate(args []string) error {
 				if len(sample.Baseline) < minBatches || len(sample.Candidate) < minBatches {
 					return fmt.Errorf("fewer than %d batches", minBatches)
 				}
-				noise, err := measuredNoise(sample)
+				t, err := judge(sample)
 				if err != nil {
 					return fmt.Errorf("%s: %w", key, err)
 				}
-				if noise > noiseCeiling {
-					failures = append(failures, key+": noise exceeds ceiling")
+
+				if err := t.unhealthy(); err != nil {
+					failures = append(failures, key+": "+err.Error())
 				}
-				threshold := math.Max(0.02, 2*math.Max(noise, aaNoise[key]))
-				minimumThreshold = math.Max(minimumThreshold, threshold)
-				r := pairedRatio(sample.Baseline, sample.Candidate)
-				if r > 1+threshold {
+				if t.Low > 1+margins[key] {
 					failures = append(failures, key+": case latency regressed")
 				}
-				logRatio += math.Log(r)
-				count++
+				if t.Total > t.High*(1+margins[key]) {
+					failures = append(failures, key+": case total time exceeds its paired interval")
+				}
+				cases = append(cases, t)
+				logTotal += math.Log(t.Total)
 			}
 		}
 		for key, original := range a {
@@ -143,16 +146,35 @@ func gate(args []string) error {
 				failures = append(failures, key+": missing latency")
 			}
 		}
-		if count == 0 {
+		if len(cases) == 0 {
 			return errors.New("no target latency cases")
 		}
-		ratio = math.Exp(logRatio / float64(count))
-		if ratio >= 1-minimumThreshold {
-			failures = append(failures, "geometric mean improvement does not exceed noise threshold")
+
+		logRatio, _, above := pooled(cases)
+		ratio, upper = math.Exp(logRatio), math.Exp(logRatio+above)
+		total = math.Exp(logTotal / float64(len(cases)))
+		if upper >= 1-margin {
+			failures = append(failures, fmt.Sprintf(
+				"improvement not proven: 95%% upper bound %.4f is not below 1 - %.4f A/A margin",
+				upper,
+				margin,
+			))
+		}
+		if total >= 1 {
+			failures = append(failures, "total time does not improve")
 		}
 	}
-	result := map[string]any{"mode": *mode, "pass": len(failures) == 0, "cases": len(a),
-		"latency_ratio": ratio, "failures": failures, "assertion_replacements": replacements}
+	result := map[string]any{
+		"mode":                   *mode,
+		"pass":                   len(failures) == 0,
+		"cases":                  len(a),
+		"latency_ratio":          ratio,
+		"latency_ratio_upper":    upper,
+		"total_time_ratio":       total,
+		"aa_margin":              margin,
+		"failures":               failures,
+		"assertion_replacements": replacements,
+	}
 	if *outputPath == "" {
 		if err := output(result); err != nil {
 			return err
@@ -196,76 +218,58 @@ func metricFiles(paths string) (map[string]metrics, error) {
 	return all, nil
 }
 
-func measuredNoise(sample latency) (float64, error) {
-	if len(sample.Probe[0]) < minNoisePairs {
-		return 0, fmt.Errorf("probe needs at least %d pairs for a 95%% interval; recollect it", minNoisePairs)
-	}
-	if len(sample.Probe[0]) != len(sample.Probe[1]) ||
-		len(sample.Baseline) < minNoisePairs || len(sample.Baseline) != len(sample.Candidate) {
-		return 0, errors.New("missing raw noise samples")
-	}
-	pairBatches := len(sample.BatchNoise) == len(sample.Baseline)
-	sideBatches := len(sample.BatchNoise) == len(sample.Baseline)+len(sample.Candidate)
-	if !pairBatches && !sideBatches {
-		return 0, errors.New("missing raw noise samples")
-	}
-	for _, series := range [][]float64{sample.Probe[0], sample.Probe[1], sample.Baseline, sample.Candidate} {
-		for _, value := range series {
-			if value <= 0 || math.IsNaN(value) || math.IsInf(value, 0) {
-				return 0, errors.New("invalid latency sample")
-			}
-		}
-	}
-	for _, value := range sample.BatchNoise {
-		if value < 0 || math.IsNaN(value) || math.IsInf(value, 0) {
-			return 0, errors.New("invalid pre-batch noise")
-		}
-	}
-	noise := pairedAANoise(sample.Probe[0], sample.Probe[1])
-	noise = math.Max(noise, median(sample.BatchNoise))
-	if sample.AA {
-		noise = math.Max(noise, pairedAANoise(sample.Baseline, sample.Candidate))
-	} else {
-		noise = math.Max(noise, pairedABNoise(sample.Baseline, sample.Candidate))
-	}
-	return noise, nil
-}
-
-func aaCalibration(paths, target string, baseline map[string]metrics) (map[string]float64, error) {
-	noise := map[string]float64{}
+// aaCalibration returns each target case's A/A margin and the pooled margin a candidate's geometric mean must clear.
+func aaCalibration(paths, target string, baseline map[string]metrics) (map[string]float64, float64, error) {
+	margins := map[string]float64{}
+	cases := []timing{}
 	for scale, path := range strings.Split(paths, ",") {
 		var samples []latency
 		if err := readJSON(path, &samples); err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		for _, sample := range samples {
 			key := fmt.Sprintf("%d/%s/%s", scale, sample.Query, sample.Case)
-			if _, exists := noise[key]; exists {
-				return nil, fmt.Errorf("duplicate A/A calibration: %s", key)
+			if _, exists := margins[key]; exists {
+				return nil, 0, fmt.Errorf("duplicate A/A calibration: %s", key)
 			}
 			original, exists := baseline[key]
 			if !exists || original.Query != target || sample.Query != target || !sample.AA {
-				return nil, fmt.Errorf("A/A calibration does not match a target baseline case: %s", key)
+				return nil, 0, fmt.Errorf("A/A calibration does not match a target baseline case: %s", key)
 			}
 			if len(sample.Baseline) < minBatches || len(sample.Candidate) < minBatches {
-				return nil, fmt.Errorf("A/A calibration has fewer than %d batches per side: %s", minBatches, key)
+				return nil, 0, fmt.Errorf("A/A calibration has fewer than %d batches per side: %s", minBatches, key)
 			}
-			value, err := measuredNoise(sample)
+			t, err := judge(sample)
 			if err != nil {
-				return nil, fmt.Errorf("%s: %w", key, err)
+				return nil, 0, fmt.Errorf("%s: %w", key, err)
 			}
-			if value > noiseCeiling {
-				return nil, fmt.Errorf("A/A calibration noise exceeds ceiling: %s", key)
+			if err := t.unhealthy(); err != nil {
+				return nil, 0, fmt.Errorf("A/A calibration %s: %w", key, err)
 			}
-			noise[key] = value
+			if t.margin() > noiseCeiling {
+				return nil, 0, fmt.Errorf(
+					"A/A calibration bias bound %.2f%% exceeds %.0f%%: %s",
+					t.margin()*100,
+					noiseCeiling*100,
+					key,
+				)
+			}
+			margins[key] = t.margin()
+			cases = append(cases, t)
 		}
 	}
 	for key, original := range baseline {
 		if original.Query == target {
-			if _, exists := noise[key]; !exists {
-				return nil, fmt.Errorf("missing A/A calibration: %s", key)
+			if _, exists := margins[key]; !exists {
+				return nil, 0, fmt.Errorf("missing A/A calibration: %s", key)
 			}
 		}
 	}
-	return noise, nil
+	if len(cases) == 0 {
+		return nil, 0, errors.New("no target A/A calibration cases")
+	}
+	logRatio, below, above := pooled(cases)
+	bound := math.Max(math.Abs(logRatio-below), math.Abs(logRatio+above))
+
+	return margins, math.Max(noiseFloor, math.Expm1(bound)), nil
 }

@@ -33,7 +33,7 @@ refuses() {
   local "$@"
   ! qualify && [[ ! -f $STUB/calls ]]
 }
-seven_in_order() {
+eight_in_order() {
   local evidence=$STUB/evidence-order b=$STUB/frozen/queryclimb r=$STUB/checkout
   EVIDENCE=$evidence qualify && diff - "$STUB/calls" <<EXPECTED
 qualification_journey.py $b $evidence/qualification
@@ -42,6 +42,7 @@ aa_calibration_journey.py $b $evidence/aa_calibration
 aa_page_journey.py $b $r $evidence/aa_page qc_source qc_candidate $STUB/single.json $STUB/oracle.json
 isolation_journey.py $b $r $evidence/isolation qc_template
 page_journey.py $b $r $evidence/page qc_template $STUB/cases.json
+aa_live_journey.py $b $r $evidence/aa_live qc_template $STUB/cases.json
 migration_journey.py $b $r $evidence/migration qc_template
 EXPECTED
 }
@@ -54,7 +55,7 @@ stops_at_failure() {
 }
 
 check "--help lists the journeys" bash -c '"$0" --help | grep -q aa_page' "$tool"
-check "runs the seven journeys in order, each in its own evidence directory" seven_in_order
+check "runs the eight journeys in order, each in its own evidence directory" eight_in_order
 check "stops at the first failing journey" stops_at_failure
 check "an existing evidence directory is refused" refuses EVIDENCE="$STUB/frozen"
 check "an evidence directory inside Git is refused" refuses EVIDENCE="$STUB/repo/evidence"

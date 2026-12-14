@@ -2,137 +2,184 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"math"
 	"testing"
 )
 
-// Test safety: the failure modes are a single transient spike aborting an otherwise quiet probe or A/A run,
-// sustained jitter, bias or mid-run A/B corruption slipping past the 10% noise gate, slow shared drift
-// skewing the paired ratio, a probe too short for a 95% interval passing with lower coverage, automatic batch
-// sizing under-sizing medium queries or jumping at 1 ms, a non-finite --batch-ms passing validation, and
-// machineQuiet self-matching an ancestor shell or missing Linux Bazel and rules_go processes.
+// Test safety: the failure modes are shared drift counted as noise so a real gain is rejected, a slow minority of
+// in-run probes or candidate batches hidden by a median, a ceiling whose meaning shrinks with --batches, evidence
+// without raw in-run probes or with a probe too short for a 95% interval being judged, an A/A margin below the 2%
+// floor, automatic batch sizing under-sizing medium queries or jumping at 1 ms, a non-finite --batch-ms passing
+// validation, and machineQuiet self-matching an ancestor shell or missing Linux Bazel and rules_go processes.
 
-func TestPairedAANoiseToleratesIsolatedSpikeAndRejectsSustainedNoise(t *testing.T) {
+func TestJudgeCancelsSharedDriftAcrossPairsAndInRunProbes(t *testing.T) {
 	t.Parallel()
 
-	quietProbeA := []float64{20.0, 20.1, 19.9, 20.0, 20.2, 19.8, 20.1, 20.0, 19.9}
-	quietProbeB := []float64{20.1, 23.8, 20.0, 19.9, 20.1, 20.0, 19.9, 20.1, 20.0}
-
-	noise := pairedAANoise(quietProbeA, quietProbeB)
-
-	if noise > 0.03 {
-		t.Fatalf("single spike in 9-pair probe inflated noise to %.4f; want <= 0.03", noise)
+	still, err := judge(quietSample(35, 0.90))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sample := quietSample(35, 0.90)
+	for i := range sample.Baseline {
+		drift := 1 + 0.02*float64(i)
+		sample.Baseline[i] *= drift
+		sample.Candidate[i] *= drift
+		sample.InRunProbe[i] *= drift
 	}
 
-	sustainedA := make([]float64, 15)
-	sustainedB := make([]float64, 15)
-	for i := range sustainedA {
-		sustainedA[i] = 20.0
-		if i%2 == 0 {
-			sustainedB[i] = 22.8
-		} else {
-			sustainedB[i] = 17.5
-		}
+	got, err := judge(sample)
+	if err != nil {
+		t.Fatalf("judge refused drifting but valid evidence: %v", err)
 	}
 
-	sustainedNoise := pairedAANoise(sustainedA, sustainedB)
-
-	if sustainedNoise <= 0.10 {
-		t.Fatalf("sustained +-14%% jitter gave noise %.4f; want > 0.10", sustainedNoise)
+	if err := got.unhealthy(); err != nil {
+		t.Fatalf("2%% shared drift per batch was counted as noise: %v", err)
 	}
-
-	biasedA := make([]float64, 15)
-	biasedB := make([]float64, 15)
-	for i := range biasedA {
-		biasedA[i] = 100.0
-		biasedB[i] = 106.0
-	}
-
-	biasedNoise := pairedAANoise(biasedA, biasedB)
-
-	if math.Abs(biasedNoise-0.06) > 1e-9 {
-		t.Fatalf("constant 6%% A/A shift gave %.6f; want 0.06", biasedNoise)
+	if math.Abs(got.Ratio-still.Ratio) > 1e-9 || math.Abs(got.High-still.High) > 1e-9 {
+		t.Fatalf("drift moved the paired ratio to %.4f (CI high %.4f); without drift %.4f (%.4f)",
+			got.Ratio,
+			got.High,
+			still.Ratio,
+			still.High,
+		)
 	}
 }
 
-func TestMeasuredNoiseCatchesMidRunABCorruptionAndIgnoresStoredClaims(t *testing.T) {
+func TestJudgeFlagsASlowMinorityOfInRunProbes(t *testing.T) {
 	t.Parallel()
 
-	cleanProbe := [2][]float64{{100, 100, 100, 100, 100, 100}, {100, 100, 100, 100, 100, 100}}
-	corrupted := latency{
-		Query:      "logs.ListLogsForContest",
-		Case:       "midrun",
-		Baseline:   make([]float64, 15),
-		Candidate:  make([]float64, 15),
-		Probe:      cleanProbe,
-		BatchNoise: make([]float64, 15),
-		Noise:      0,
-		Threshold:  0.02,
-		AA:         false,
-	}
-	for i := range corrupted.Baseline {
-		corrupted.Baseline[i] = 100
-		if i < 7 {
-			corrupted.Candidate[i] = 75
-		} else {
-			corrupted.Candidate[i] = 105
-		}
+	sample := quietSample(35, 0.90)
+	for i := 0; i < 14; i++ {
+		sample.InRunProbe[i*2] *= 3
 	}
 
-	noise, err := measuredNoise(corrupted)
+	got, err := judge(sample)
 	if err != nil {
-		t.Fatalf("measuredNoise returned unexpected error: %v", err)
+		t.Fatalf("judge refused valid evidence: %v", err)
 	}
 
-	if noise <= 0.10 {
-		t.Fatalf("mid-run A/B corruption gave noise %.4f; want > 0.10", noise)
+	err = got.unhealthy()
+	refused(t, err, "host spread")
+}
+
+func TestJudgeReportsTheTotalTimeOfACandidateSlowInAMinorityOfBatches(t *testing.T) {
+	t.Parallel()
+
+	sample := quietSample(35, 0.90)
+	for i := 0; i < 5; i++ {
+		sample.Candidate[i*7] = sample.Baseline[i*7] * 3
 	}
 
-	oneSpike := latency{
-		Query:      "logs.ListLogsForContest",
-		Case:       "one-spike",
-		Baseline:   make([]float64, 15),
-		Candidate:  make([]float64, 15),
-		Probe:      cleanProbe,
-		BatchNoise: make([]float64, 15),
-		AA:         false,
-	}
-	for i := range oneSpike.Baseline {
-		oneSpike.Baseline[i] = 100
-		oneSpike.Candidate[i] = 85
-		oneSpike.BatchNoise[i] = 0.015
-	}
-	oneSpike.BatchNoise[7] = 0.16
-
-	spikeNoise, err := measuredNoise(oneSpike)
+	got, err := judge(sample)
 	if err != nil {
-		t.Fatalf("measuredNoise failed on single batch_noise spike: %v", err)
+		t.Fatalf("judge refused valid evidence: %v", err)
 	}
 
-	if spikeNoise > 0.02 {
-		t.Fatalf("single batch_noise spike inflated noise to %.4f; want <= 0.02", spikeNoise)
+	if got.High >= 0.98 {
+		t.Fatalf("median CI high %.4f; the slow minority should not move the median", got.High)
+	}
+	if got.Total <= 1 {
+		t.Fatalf("total-time ratio %.4f hides 5 of 35 batches at 3x; want > 1", got.Total)
 	}
 }
 
-func TestPairedRatioCancelsSharedDrift(t *testing.T) {
+func TestSpreadIsPerBatchSoTheCeilingMeansTheSameAtAnyBatchCount(t *testing.T) {
 	t.Parallel()
 
-	baseline := make([]float64, 15)
-	candidate := make([]float64, 15)
-	for i := range baseline {
-		drift := 1.0 + 0.02*float64(i)
-		baseline[i] = 20.0 * drift
-		candidate[i] = 18.0 * drift
+	short, long := quietSample(16, 1), quietSample(64, 1)
+	for _, sample := range []latency{short, long} {
+		for i := range sample.Candidate {
+			sample.Candidate[i] *= 1 + 0.02*(float64(i%8)-3.5)
+		}
 	}
 
-	ratio := pairedRatio(baseline, candidate)
-	noise := pairedABNoise(baseline, candidate)
-
-	if math.Abs(ratio-0.90) > 1e-9 {
-		t.Fatalf("pairedRatio under shared drift = %.6f; want 0.90", ratio)
+	a, err := judge(short)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if noise > 1e-9 {
-		t.Fatalf("pairedABNoise under shared drift = %.6f; want 0", noise)
+	b, err := judge(long)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if math.Abs(a.PairSpread-b.PairSpread) > 1e-9 {
+		t.Fatalf("pair spread %.6f at 16 batches but %.6f at 64; want equal", a.PairSpread, b.PairSpread)
+	}
+	if b.High-b.Low >= a.High-a.Low {
+		t.Fatalf("CI width %.4f at 64 batches is not narrower than %.4f at 16", b.High-b.Low, a.High-a.Low)
+	}
+}
+
+func TestJudgeRefusesEvidenceWithoutValidRawSamples(t *testing.T) {
+	t.Parallel()
+
+	var old latency
+	err := json.Unmarshal([]byte(`{"baseline_ms":[100,100,100,100,100,100],"candidate_ms":[90,90,90,90,90,90],
+		"probe_ms":[[100,100,100,100,100,100],[100,100,100,100,100,100]],"batch_noise":[0,0,0,0,0,0]}`), &old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = judge(old)
+	refused(t, err, "in_run_probe_ms")
+
+	shortProbe := quietSample(15, 0.9)
+	shortProbe.Probe = [2][]float64{shortProbe.Probe[0][:5], shortProbe.Probe[1][:5]}
+	_, err = judge(shortProbe)
+	refused(t, err, "probe needs at least 6 pairs")
+
+	for _, corrupt := range []func(*latency){
+		func(s *latency) { s.Candidate[3] = 0 },
+		func(s *latency) { s.InRunProbe[3] = math.Inf(1) },
+		func(s *latency) { s.Probe[1][2] = math.NaN() },
+		func(s *latency) { s.Candidate = s.Candidate[1:] },
+	} {
+		sample := quietSample(15, 0.9)
+		corrupt(&sample)
+		if _, err := judge(sample); err == nil {
+			t.Errorf("judge accepted corrupt evidence")
+		}
+	}
+}
+
+func TestAAMarginIsTheAABoundWithATwoPercentFloor(t *testing.T) {
+	t.Parallel()
+
+	identical, err := judge(quietSample(35, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	biased, err := judge(quietSample(35, 1.06))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if math.Abs(identical.margin()-noiseFloor) > 1e-9 {
+		t.Fatalf("identical A/A margin %.4f; want the %.2f floor", identical.margin(), noiseFloor)
+	}
+	if want := 1.06*1.005*1.005 - 1; math.Abs(biased.margin()-want) > 1e-9 {
+		t.Fatalf("6%% biased A/A with ±1%% pairs has margin %.6f; want its CI bound %.6f", biased.margin(), want)
+	}
+}
+
+func TestMinimumPairsCoverTheMedianWithA95PercentInterval(t *testing.T) {
+	t.Parallel()
+
+	previous := 0
+	for n := minNoisePairs; n <= 64; n++ {
+		k := medianTailIndex(n)
+		tail := 0.0
+		for i := 0; i <= k; i++ {
+			tail += math.Exp(logChoose(n, i) - float64(n)*math.Ln2)
+		}
+
+		if coverage := 1 - 2*tail; coverage < 0.95 {
+			t.Errorf("n=%d: interval [d[%d], d[%d]] covers %.4f; want >= 0.95", n, k, n-1-k, coverage)
+		}
+		if k < previous {
+			t.Errorf("n=%d trims %d per tail, fewer than n=%d trims (%d)", n, k, n-1, previous)
+		}
+		previous = k
 	}
 }
 
@@ -209,47 +256,6 @@ func TestHeavyProcessMatcherIgnoresSelfAndCatchesLinuxBazel(t *testing.T) {
 	}
 }
 
-func TestMeasuredNoiseRefusesProbesTooShortForA95PercentInterval(t *testing.T) {
-	t.Parallel()
-
-	sample := func(pairs int) latency {
-		probe := make([]float64, pairs)
-		for i := range probe {
-			probe[i] = 100
-		}
-
-		return latency{
-			Baseline:   make15(100),
-			Candidate:  make15(90),
-			Probe:      [2][]float64{probe, probe},
-			BatchNoise: make([]float64, 15),
-		}
-	}
-
-	_, err := measuredNoise(sample(5))
-	refused(t, err, "probe needs at least 6 pairs")
-	if _, err := measuredNoise(sample(6)); err != nil {
-		t.Fatalf("6-pair probe refused: %v", err)
-	}
-
-	previous := 0
-	for n := 6; n <= 64; n++ {
-		k := medianTailIndex(n)
-		tail := 0.0
-		for i := 0; i <= k; i++ {
-			tail += math.Exp(logChoose(n, i) - float64(n)*math.Ln2)
-		}
-
-		if coverage := 1 - 2*tail; coverage < 0.95 {
-			t.Errorf("n=%d: interval [d[%d], d[%d]] covers %.4f; want >= 0.95", n, k, n-1-k, coverage)
-		}
-		if k < previous {
-			t.Errorf("n=%d trims %d per tail, fewer than n=%d trims (%d)", n, k, n-1, previous)
-		}
-		previous = k
-	}
-}
-
 func TestTimingCommandsRefuseNonFiniteBatchDuration(t *testing.T) {
 	t.Parallel()
 
@@ -262,13 +268,29 @@ func TestTimingCommandsRefuseNonFiniteBatchDuration(t *testing.T) {
 	}
 }
 
-func make15(value float64) []float64 {
-	series := make([]float64, 15)
-	for i := range series {
-		series[i] = value
+// quietSample returns collector-shaped evidence with ±0.5% alternating jitter on every series and the candidate at
+// ratio times the baseline.
+func quietSample(batches int, ratio float64) latency {
+	wobble := func(i int, value float64) float64 {
+		if i%2 == 0 {
+			return value * 1.005
+		}
+
+		return value / 1.005
 	}
 
-	return series
+	sample := latency{Probe: [2][]float64{make([]float64, 31), make([]float64, 31)}}
+	for i := range 31 {
+		sample.Probe[0][i] = wobble(i, 20)
+		sample.Probe[1][i] = wobble(i+1, 20)
+	}
+	for i := range batches {
+		sample.Baseline = append(sample.Baseline, wobble(i, 20))
+		sample.Candidate = append(sample.Candidate, wobble(i+1, 20*ratio))
+		sample.InRunProbe = append(sample.InRunProbe, wobble(i, 20))
+	}
+
+	return sample
 }
 
 func logChoose(n, k int) float64 {

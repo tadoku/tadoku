@@ -25,9 +25,10 @@ export async function sql({ root, out, budgets, baseline, scale }) {
     const output = join(out, `sql-${name}.json`)
     run(binary, ['--root', climbRoot, 'baseline', '--name', `qc_t${scale}`, '--cases', cases, '--batches', `${BATCHES}`,
       '--output', output, ...extra], climbRoot, false)
-    // A case that stopped early is written with partial or no samples; only complete cases count.
+    // A case that stopped early is written with partial or no samples; only complete cases count. A baseline
+    // checkout older than raw in-run probes reports batch_noise instead.
     const samples = existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : []
-    return samples.filter(s => s.baseline_ms?.length === BATCHES && s.batch_noise?.length === BATCHES)
+    return samples.filter(s => s.baseline_ms?.length === BATCHES && (s.in_run_probe_ms ?? s.batch_noise)?.length === BATCHES)
   }
   // A/A on the baseline, then baseline against this checkout.
   const aa = climb('aa', [])
@@ -41,10 +42,18 @@ export async function sql({ root, out, budgets, baseline, scale }) {
     return { id: 'B1', name: `${query} ${name}`, unit: 'ms',
       ...verdict({ kind: 'timed', floor, aa: pairs(find(aa)), ab: pairs(find(ab)), finished: runs.length === (ab ? 2 : 1),
         probes: runs.map(s => ({ baseline: s.probe_ms[0], candidate: s.probe_ms[1] })),
-        batchNoises: runs.map(s => s.batch_noise) }) }
+        batchNoises: runs.map(s => s.in_run_probe_ms ? drift(s.in_run_probe_ms) : s.batch_noise) }) }
   })
   return { environment: 'queryclimb loopback PostgreSQL 17 on the runner', dataset: `queryclimb generator, ${scale}x`, measures,
     limits: ['Generated data on a loopback PostgreSQL, not PlanetScale with production data.'] }
+}
+
+// Each in-run probe's relative distance from the run's median probe, the per-batch drift verdict() expects.
+function drift(probes) {
+  const sorted = [...probes].sort((a, b) => a - b)
+  const middle = sorted.length >> 1
+  const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+  return probes.map(p => Math.expm1(Math.abs(Math.log(p / median))))
 }
 
 function run(command, args, cwd, required = true) {

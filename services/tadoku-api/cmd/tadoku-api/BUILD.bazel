@@ -55,6 +55,7 @@ go_binary(
 go_test(
     name = "tadoku-api_test",
     srcs = [
+        "config_cookie_domain_test.go",
         "config_test.go",
         "fixtures_test.go",
         "main_test.go",

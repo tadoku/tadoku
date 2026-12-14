@@ -300,3 +300,46 @@ describe("FilterMenu focus handle", () => {
     expect(document.activeElement).toHaveAccessibleName("Filters");
   });
 });
+
+describe("FilterMenu loading its points on demand", () => {
+  const props = { sections: baseSections, onChange: vi.fn(), onClear: vi.fn(), resultLabel: "83 logs" };
+
+  it("reports the desktop menu opening and closing, and says its values are loading", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<FilterMenu {...props} onOpenChange={onOpenChange} loading />);
+
+    await user.click(menuTrigger());
+    const menu = await screen.findByRole("menu");
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(within(menu).getByText("Loading…")).toHaveAttribute("role", "status");
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("reports the phone sheet opening and closing from its result button, and says its values are loading", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<FilterMenu {...props} onOpenChange={onOpenChange} loading />);
+
+    await user.click(sheetTrigger());
+    const sheet = await screen.findByRole("dialog", { name: "Filters" });
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(within(sheet).getByText("Loading…")).toHaveAttribute("role", "status");
+
+    await user.click(within(sheet).getByRole("button", { name: "Show 83 logs" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("says nothing about loading once the points are there", async () => {
+    const user = userEvent.setup();
+    render(<FilterMenu {...props} />);
+
+    await user.click(menuTrigger());
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByText("Loading…")).not.toBeInTheDocument();
+  });
+});

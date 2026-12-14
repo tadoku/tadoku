@@ -1,21 +1,26 @@
 import { usePaperForm, useStore } from 'paper-ui'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { problemFor, sendIdentity, type Code, type Operation, type Problem } from './identity'
 import { useIdentity } from './session'
 
 type Values = Record<string, string>
+/** Text fields hold strings; checkboxes hold whether they are checked. */
+type FormValues = Record<string, string | boolean>
+
+/** A control's value in the form data: a checkbox is checked when the data has its name. */
+function valueIn(data: FormData, name: string, fallback: string | boolean) {
+  if (typeof fallback === 'boolean') return data.has(name)
+  const value = data.get(name)
+  return typeof value === 'string' ? value : fallback
+}
 
 /** Values typed into the server-rendered controls before hydration, which the form adopts as its own. */
-function typedValues<V extends Values>(id: string, defaults: V): V {
+function typedValues<V extends FormValues>(id: string, defaults: V): V {
   if (typeof document === 'undefined') return defaults
   const element = document.getElementById(id)
   if (!(element instanceof HTMLFormElement)) return defaults
   const data = new FormData(element)
-  const typed = Object.entries(defaults).map(([name, fallback]) => {
-    const value = data.get(name)
-    return [name, typeof value === 'string' ? value : fallback]
-  })
-  return Object.fromEntries(typed) as V
+  return Object.fromEntries(Object.entries(defaults).map(([name, fallback]) => [name, valueIn(data, name, fallback)])) as V
 }
 
 /** Navigation never settles, so the submit button stays pending until the next page replaces this one. */
@@ -29,21 +34,26 @@ export function navigate(url: string) {
  * any values already typed and sends JSON from the browser to the identity API, mapping rejections onto the field
  * they concern or onto the form.
  */
-export function useAccountForm<V extends Values>({
-  operation, id, defaultValues, nativeError, reauthenticate, body, onSuccess,
+export function useAccountForm<V extends FormValues>({
+  operation, id, defaultValues, nativeError, messageValues, reauthenticate, body, onSuccess,
 }: {
   readonly operation: Operation
   readonly id: string
   readonly defaultValues: V
   /** An error code returned to this page by a native submission. */
   readonly nativeError?: Code
+  /** Values that problem messages name but the form doesn't hold, such as the app's name or a native error's line. */
+  readonly messageValues?: Values
   /** Where to go, instead of showing the problem, when only a fresh login resolves it. */
   readonly reauthenticate?: string
+  /** The values to send; required when the form has checkboxes. */
   readonly body?: (values: V) => Values
-  readonly onSuccess: (values: V) => unknown
+  /** Receives the API's answer, already checked by the generated client. */
+  readonly onSuccess: (values: V, data: unknown) => unknown
 }) {
   const { api } = useIdentity()
   const [initialValues] = useState(() => typedValues(id, defaultValues))
+  const answer = useRef<unknown>(undefined)
   const names = Object.keys(defaultValues)
   const form = usePaperForm({
     defaultValues: initialValues,
@@ -51,14 +61,18 @@ export function useAccountForm<V extends Values>({
       onSubmitAsync: async ({ value }) => {
         // Sent from the browser, so login throttling sees the visitor's own address.
         const browser = { baseUrl: api, credentials: 'include' as const, headers: { Accept: 'application/json' } }
-        const result = await sendIdentity(operation, browser, body ? body(value) : value)
-        if (result.ok) return
-        const problem = problemFor(result.code, operation, value)
+        const values = body ? body(value) : value as Values
+        const result = await sendIdentity(operation, browser, values)
+        if (result.ok) {
+          answer.current = result.data
+          return
+        }
+        const problem = problemFor(result.code, operation, { ...values, ...messageValues, line: String(result.line ?? '') })
         if (problem.reauthenticate && reauthenticate) return navigate(reauthenticate)
         return problem.field ? { fields: { [problem.field]: problem.message } } : { form: problem, fields: {} }
       },
     },
-    onSubmit: ({ value }) => onSuccess(value),
+    onSubmit: ({ value }) => onSuccess(value, answer.current),
     onSubmitInvalid: ({ formApi }) => {
       const problem = formApi.state.errorMap.onSubmit as Problem | undefined
       if (problem?.code === 'wrong_password') formApi.resetField('password' as never)
@@ -71,15 +85,14 @@ export function useAccountForm<V extends Values>({
   const submitted = useStore(form.store, state => state.submissionAttempts > 0)
   const succeeded = useStore(form.store, state => state.isSubmitSuccessful)
   const formError = useStore(form.store, state => state.errorMap.onSubmit) as Problem | undefined
-  const problem = formError ?? (!submitted && nativeError ? problemFor(nativeError, operation) : undefined)
+  const problem = formError ?? (!submitted && nativeError ? problemFor(nativeError, operation, messageValues) : undefined)
 
   const adoptTypedValues = (event: FormEvent<HTMLFormElement>) => {
     const data = new FormData(event.currentTarget)
     for (const name of names) {
-      const value = data.get(name)
-      if (typeof value === 'string' && value !== (form.getFieldValue(name as never) as unknown)) {
-        form.setFieldValue(name as never, value as never)
-      }
+      const current = form.getFieldValue(name as never) as unknown as string | boolean
+      const value = valueIn(data, name, current)
+      if (value !== current) form.setFieldValue(name as never, value as never)
     }
   }
 

@@ -1,6 +1,6 @@
 ---
 title: Authv2
-description: Paper account screens, native and enhanced JSON submissions, recovery, Settings and account deletion, session reads, manual browser smoke and deployment.
+description: Paper account screens, native and enhanced JSON submissions, recovery, Settings, Apps and account deletion, session reads, manual browser smoke and deployment.
 ---
 
 # Authv2
@@ -35,6 +35,18 @@ An incoming `return_to` is external input. `continuation()` in
 identity API's host allowlist that still fit the recovery redirect's 2,048-byte
 budget when nested in the longest Settings URL; anything else is ignored and
 never rendered.
+
+## Apps
+
+Settings → Apps, Connected apps (`/connected-apps`) and Your apps (`/apps`)
+read the identity OAuth operations. The API answers them with 404 while the
+`oauth-apps` flag is off for the account, so the tab is hidden and the pages
+answer 404; no screen reads the flag itself.
+
+Their writes are account forms like any other. A client secret never enters a
+URL: a hydrated form shows it from the API's answer, and a native create or
+regenerate hands it to the app's page in a cookie scoped to that page, which
+expires after a minute and is cleared by the page's first load.
 
 ## Account deletion
 

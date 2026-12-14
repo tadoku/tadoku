@@ -3,6 +3,7 @@ import { isThemeChoice, themeCookie } from 'paper-ui'
 import {
   continuation, deleteAccountLogin, isOperation, operations, problemFor, sendIdentity, withReturnTo, type Operation,
 } from './identity'
+import { secretCookie } from './oauth.server'
 import { requestUrls } from './urls.server'
 
 async function readForm(request: Request) {
@@ -26,7 +27,8 @@ async function readForm(request: Request) {
   return form
 }
 
-function success(operation: Operation, next: string | undefined) {
+function success(operation: Operation, next: string | undefined, values: Record<string, string>, data: unknown) {
+  const app = encodeURIComponent(values.id ?? '')
   switch (operation) {
     case 'login':
     case 'register':
@@ -44,7 +46,29 @@ function success(operation: Operation, next: string | undefined) {
       return '/login'
     case 'delete-account':
       return '/deleted'
+    case 'app-create':
+      return `/apps/${encodeURIComponent((data as { app: { id: string } }).app.id)}?created=1`
+    case 'app-update':
+      return `/apps/${app}?saved=1`
+    case 'app-secret':
+      return `/apps/${app}?regenerated=1`
+    case 'app-delete':
+      return '/apps'
+    case 'connection-delete':
+      return '/connected-apps'
   }
+}
+
+/**
+ * The client secret a create or regenerate answered, which only the next load of the app's page may show. The
+ * generated client has already checked the answer's shape.
+ */
+function newSecret(operation: Operation, values: Record<string, string>, data: unknown) {
+  if (operation === 'app-create') {
+    const { app, client_secret } = data as { app: { id: string }; client_secret?: string }
+    return client_secret ? { id: app.id, secret: client_secret } : undefined
+  }
+  if (operation === 'app-secret') return { id: values.id ?? '', secret: (data as { client_secret: string }).client_secret }
 }
 
 /**
@@ -60,7 +84,7 @@ export async function handleNativeAction(request: Request, name: string) {
     return new Response('This request did not come from a Tadoku account page.', { status: 403, headers })
   }
 
-  const { page } = operations[name]
+  const operation = operations[name]
   const form = await readForm(request)
   const next = continuation(form?.get('return_to'), urls.origin)
   const redirect = (location: string) => {
@@ -69,10 +93,14 @@ export async function handleNativeAction(request: Request, name: string) {
   }
   // A failed fresh login keeps its banner.
   const reauth = name === 'login' && form?.get('reauth') === '1' ? '&reauth=1' : ''
-  const failure = (code: string) => redirect(withReturnTo(`${page}?error=${code}&form=${name}${reauth}`, next))
+  const values: Record<string, string> = form ? Object.fromEntries(form) : {}
+  const failure = (code: string, line?: number) => {
+    const page = typeof operation.page === 'string' ? operation.page : operation.page(values)
+    const query = `error=${code}&form=${name}${reauth}${line ? `&line=${line}` : ''}`
+    return redirect(withReturnTo(`${page}${page.includes('?') ? '&' : '?'}${query}`, next))
+  }
   if (!form) return failure('invalid_origin')
 
-  const values = Object.fromEntries(form)
   if (name === 'recover') values.return_to = next ?? urls.webUrl
   // Always set user-agent: when it is missing, Node's fetch sends its own, which the API would record as the browser's.
   const forwarded: Record<string, string> = {
@@ -90,10 +118,12 @@ export async function handleNativeAction(request: Request, name: string) {
     if (name === 'delete-account' && problemFor(result.code, name).reauthenticate) {
       return redirect(deleteAccountLogin(urls.origin, next, true))
     }
-    return failure(result.code)
+    return failure(result.code, result.line)
   }
   for (const cookie of result.response.headers.getSetCookie()) headers.append('Set-Cookie', cookie)
-  return redirect(success(name, next))
+  const secret = newSecret(name, values, result.data)
+  if (secret) headers.append('Set-Cookie', secretCookie(secret.id, secret.secret))
+  return redirect(success(name, next, values, result.data))
 }
 
 /**

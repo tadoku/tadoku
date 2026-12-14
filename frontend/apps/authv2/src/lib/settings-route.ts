@@ -1,5 +1,6 @@
 import { redirect, type ParsedLocation } from '@tanstack/react-router'
 import { continuation, withReturnTo } from './identity'
+import { getConnections } from './oauth'
 import { accountSearch } from './search'
 import type { Identity } from './session'
 
@@ -14,4 +15,6 @@ export const settingsRoute = {
     const here = withReturnTo(`${identity.origin}${location.pathname}`, next)
     throw redirect({ href: next && continuation(here, identity.origin) ? withReturnTo('/login', here) : '/login' })
   },
+  // Connected apps' count, which also tells whether the account has the Apps tab.
+  loader: () => getConnections(),
 }

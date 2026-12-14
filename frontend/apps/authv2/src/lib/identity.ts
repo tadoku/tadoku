@@ -2,13 +2,21 @@ import {
   identityAccountDelete,
   identityLoginCreate,
   identityLogout,
+  identityOAuthAppCreate,
+  identityOAuthAppDelete,
+  identityOAuthAppSecretRegenerate,
+  identityOAuthAppUpdate,
+  identityOAuthConnectionDelete,
   identityPasswordUpdate,
   identityProfileUpdate,
   identityRecoveryCreate,
   identityRegistrationCreate,
   immersionProfileAvatarRefresh,
   zIdentityErrorResponse,
+  zIdentityOAuthErrorResponse,
   type IdentityErrorResponse,
+  type IdentityOAuthErrorResponse,
+  type IdentityOAuthScope,
 } from 'api-client'
 
 type Values = Record<string, string>
@@ -28,7 +36,26 @@ type Request = Transport & {
   readonly redirect: RequestRedirect
   readonly signal: AbortSignal
 }
-type Send = (request: Request, values: Values) => Promise<{ error?: unknown; response?: Response }>
+type Send = (request: Request, values: Values) => Promise<{ data?: unknown; error?: unknown; response?: Response }>
+
+/** The permission checkboxes of New app and Edit, by form field, in the order the API lists scopes. */
+export const scopeFields = { scope_profile: 'profile:read', scope_read: 'logs:read', scope_write: 'logs:write' } as const
+
+/** The checked permissions of a form; a checkbox posts `on`. */
+const scopes = (v: Values) => Object.entries(scopeFields).flatMap(([field, scope]): IdentityOAuthScope[] => v[field] === 'on' ? [scope] : [])
+
+const lines = (v: Values) => (v.redirect_uris ?? '').split(/\r?\n/).map(line => line.trim())
+
+/** One redirect URL per non-blank line, trimmed. */
+const redirectUris = (v: Values) => lines(v).filter(Boolean)
+
+/** The field's line number of the API's 1-based redirect URL, which counts only the non-blank lines sent. */
+function fieldLine(v: Values, sent: number) {
+  const index = lines(v).flatMap((line, at) => line ? [at + 1] : [])[sent - 1]
+  return index ?? sent
+}
+
+const appPage = (v: Values, view: string) => `/apps/${encodeURIComponent(v.id ?? '')}?view=${view}`
 
 /** The generated API operation behind each account form, sent with only that form's fields. */
 export const operations = {
@@ -71,7 +98,34 @@ export const operations = {
     page: '/delete-account',
     send: (request, v) => identityAccountDelete({ ...request, body: { email: v.email } }),
   },
-} satisfies Record<string, { page: string; send: Send }>
+  'app-create': {
+    page: '/apps/new',
+    send: (request, v) => identityOAuthAppCreate({
+      ...request,
+      body: { name: v.name ?? '', scopes: scopes(v), server: v.server === 'on', redirect_uris: redirectUris(v) },
+    }),
+  },
+  'app-update': {
+    page: v => appPage(v, 'edit'),
+    send: (request, v) => identityOAuthAppUpdate({
+      ...request,
+      path: { id: v.id ?? '' },
+      body: { scopes: scopes(v), redirect_uris: redirectUris(v) },
+    }),
+  },
+  'app-secret': {
+    page: v => appPage(v, 'regenerate'),
+    send: (request, v) => identityOAuthAppSecretRegenerate({ ...request, path: { id: v.id ?? '' } }),
+  },
+  'app-delete': {
+    page: v => appPage(v, 'delete'),
+    send: (request, v) => identityOAuthAppDelete({ ...request, path: { id: v.id ?? '' } }),
+  },
+  'connection-delete': {
+    page: v => `/connected-apps?remove=${encodeURIComponent(v.app_id ?? '')}`,
+    send: (request, v) => identityOAuthConnectionDelete({ ...request, path: { app_id: v.app_id ?? '' } }),
+  },
+} satisfies Record<string, { page: string | ((values: Values) => string); send: Send }>
 
 export type Operation = keyof typeof operations
 
@@ -80,14 +134,17 @@ export function isOperation(name: string): name is Operation {
 }
 
 /**
- * Identity API error codes, plus `unauthorized` for a 401 without one and `unchanged_email` for a Settings email
- * submission that sent nothing because the address wasn't edited.
+ * Identity API error codes, plus `unauthorized` for a 401 without one, `unchanged_email` for a Settings email
+ * submission that sent nothing because the address wasn't edited, and `unconfirmed` when no readable answer came back,
+ * so the change may or may not have been made.
  */
-export type Code = NonNullable<IdentityErrorResponse['code']> | 'unauthorized' | 'unchanged_email'
+export type Code = NonNullable<IdentityErrorResponse['code'] | IdentityOAuthErrorResponse['code']>
+  | 'unauthorized' | 'unchanged_email' | 'unconfirmed'
 
 export function isCode(value: unknown): value is Code {
-  return value === 'unauthorized' || value === 'unchanged_email'
+  return value === 'unauthorized' || value === 'unchanged_email' || value === 'unconfirmed'
     || (value !== undefined && zIdentityErrorResponse.shape.code.safeParse(value).success)
+    || (value !== undefined && zIdentityOAuthErrorResponse.shape.code.safeParse(value).success)
 }
 
 /** An address as an email input shows it: browsers drop its line breaks and surrounding ASCII whitespace. */
@@ -95,7 +152,8 @@ function shownEmail(address: string) {
   return address.replace(/[\r\n]/g, '').replace(/^[\t\f ]+|[\t\f ]+$/g, '')
 }
 
-export type Result = { ok: true; response: Response } | { ok: false; code: Code }
+/** `line` is the Redirect URLs field line, from 1, that an app refusal concerns. */
+export type Result = { ok: true; response: Response; data?: unknown } | { ok: false; code: Code; line?: number }
 
 /** Sends a form's values through its identity operation and reads the answer, failing closed on anything unexpected. */
 export async function sendIdentity(operation: Operation, transport: Transport, values: Values): Promise<Result> {
@@ -104,33 +162,91 @@ export async function sendIdentity(operation: Operation, transport: Transport, v
   if (operation === 'email' && values.current_email !== undefined && values.email === shownEmail(values.current_email)) {
     return { ok: false, code: 'unchanged_email' }
   }
-  const { error, response } = await operations[operation].send({
+  const { data, error, response } = await operations[operation].send({
     ...transport,
     cache: 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(15_000),
-  }, values)
-  if (!response || (response.ok && error !== undefined)) return { ok: false, code: 'unavailable' }
-  if (response.ok) return { ok: true, response }
+  }, values).catch(() => ({ data: undefined, error: undefined, response: undefined }))
+  if (!response || (response.ok && error !== undefined)) return { ok: false, code: 'unconfirmed' }
+  if (response.ok) return { ok: true, response, data }
   const body = zIdentityErrorResponse.safeParse(error)
   if (body.success && body.data.code) return { ok: false, code: body.data.code }
+  const app = zIdentityOAuthErrorResponse.safeParse(error)
+  if (app.success && app.data.code) {
+    return { ok: false, code: app.data.code, line: app.data.line && fieldLine(values, app.data.line) }
+  }
   return { ok: false, code: response.status === 401 ? 'unauthorized' : 'unavailable' }
 }
 
 export type Problem = {
   readonly code: Code
   readonly message: string
-  readonly field?: 'display_name' | 'email' | 'password'
+  readonly field?: 'display_name' | 'email' | 'password' | 'name' | 'redirect_uris'
   /** Settings problems that a fresh login resolves. */
   readonly reauthenticate?: boolean
 }
 
 /**
  * Describes an identity error code from the operation that returned it. Pass the submitted values to explain a
- * rejected password precisely.
+ * rejected password precisely; app operations name the app from `app_name` and a redirect URL line from `line`.
  */
 export function problemFor(code: Code, operation: Operation, values?: Record<string, string>): Problem {
-  return { code, ...describe(code, operation, values) }
+  return { code, ...(describeApp(code, operation, values ?? {}) ?? describe(code, operation, values)) }
+}
+
+const appMessages: Partial<Record<Operation, (app: string) => { refused: string; unconfirmed: string }>> = {
+  'app-create': () => ({
+    refused: 'Your app wasn’t created. Try again.',
+    unconfirmed: 'We couldn’t confirm that your app was created. Check your apps before trying again.',
+  }),
+  'app-update': () => ({
+    refused: 'Nothing changed. Try saving again.',
+    unconfirmed: 'We couldn’t confirm whether your changes were saved. Saving again is safe.',
+  }),
+  'app-secret': () => ({
+    refused: 'We couldn’t replace the secret. Nothing changed.',
+    unconfirmed: 'We couldn’t show the new secret. If the old one no longer works, regenerate the secret.',
+  }),
+  'app-delete': app => ({
+    refused: `We couldn’t delete ${app}. Nothing changed.`,
+    unconfirmed: 'We couldn’t confirm the deletion. Check your apps before trying again.',
+  }),
+  'connection-delete': app => ({
+    refused: `We couldn’t disconnect ${app}. Nothing changed.`,
+    unconfirmed: `We couldn’t confirm whether ${app} is still connected. Reload to check.`,
+  }),
+}
+
+/** The copy for Your apps and Connected apps refusals; undefined for every other operation. */
+function describeApp(code: Code, operation: Operation, values: Record<string, string>): Omit<Problem, 'code'> | undefined {
+  const messages = appMessages[operation]?.(values.app_name ?? 'the app')
+  if (!messages) return
+  switch (code) {
+    case 'app_name_required':
+      return { field: 'name', message: 'Enter an app name.' }
+    case 'invalid_app_name':
+      return { field: 'name', message: appNameMessage }
+    case 'app_name_format':
+      return { field: 'name', message: 'Choose a different app name.' }
+    case 'scopes_required':
+      return { message: 'Choose at least one permission.' }
+    case 'invalid_redirect_uri':
+      return { field: 'redirect_uris', message: `Enter a valid redirect URL on line ${values.line || 1}.` }
+    case 'wildcard_redirect_uri':
+      return { field: 'redirect_uris', message: `Use the full URL on line ${values.line || 1}. Wildcards aren’t allowed.` }
+    case 'app_limit_reached':
+      return { message: 'You’ve reached the limit of 5 apps per account.' }
+    case 'banned_account':
+      return { message: 'Your account is banned, so you can’t connect or create apps.' }
+    case 'unauthorized':
+    case 'invalid_origin':
+      return
+    case 'unconfirmed':
+      return { message: messages.unconfirmed }
+    default:
+      return { message: messages.refused }
+  }
 }
 
 function describe(code: Code, operation: Operation, values?: Record<string, string>): Omit<Problem, 'code'> {
@@ -179,8 +295,21 @@ function describe(code: Code, operation: Operation, values?: Record<string, stri
       return { message: 'This account can’t be deleted here. Contact Tadoku support to delete it.' }
     case 'not_implemented':
     case 'unavailable':
+    case 'unconfirmed':
+      return { message: 'Something went wrong on our side. Try again in a moment.' }
+    default:
+      // App refusals reach here only from the app operations, which describeApp answers.
       return { message: 'Something went wrong on our side. Try again in a moment.' }
   }
+}
+
+const appNameMessage = 'Use 3 to 40 characters for the app name.'
+
+/** The API's app name rule: 3 to 40 characters once trimmed. */
+export function appNameProblem(name: string) {
+  if (!name.trim()) return 'Enter an app name.'
+  const length = [...name.trim()].length
+  if (length < 3 || length > 40) return appNameMessage
 }
 
 export function emailProblem(email: string) {

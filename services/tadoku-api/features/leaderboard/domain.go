@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/logfilters"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
@@ -33,14 +34,6 @@ type Filters struct {
 	Tags          []string
 }
 
-const (
-	maxLanguageFilterValues = 10
-	maxActivityFilterValues = 10
-	maxTagFilterValues      = 20
-	maxLanguageCodeLength   = 10
-	maxTagLength            = 50
-)
-
 // A filter is a parsed Filters: valid, deduplicated, with tags trimmed and lower-cased as log writes store them. Its
 // zero value filters nothing.
 type filter struct {
@@ -52,20 +45,20 @@ type filter struct {
 func (f Filters) parse() (filter, error) {
 	var parsed filter
 
-	if len(f.LanguageCodes) > maxLanguageFilterValues {
+	if len(f.LanguageCodes) > logfilters.MaxLanguageValues {
 		return filter{}, errx.NewInvalidInputError("language must have at most 10 values")
 	}
 	for _, code := range f.LanguageCodes {
 		if !validText(code) {
 			return filter{}, errx.NewInvalidInputError("language must be valid UTF-8 without a NUL character")
 		}
-		if length := utf8.RuneCountInString(code); length < 1 || length > maxLanguageCodeLength {
+		if length := utf8.RuneCountInString(code); length < 1 || length > logfilters.MaxLanguageLength {
 			return filter{}, errx.NewInvalidInputError("language must be 1 to 10 characters")
 		}
 		parsed.languageCodes = appendNew(parsed.languageCodes, code)
 	}
 
-	if len(f.ActivityIDs) > maxActivityFilterValues {
+	if len(f.ActivityIDs) > logfilters.MaxActivityValues {
 		return filter{}, errx.NewInvalidInputError("activity must have at most 10 values")
 	}
 	for _, id := range f.ActivityIDs {
@@ -78,7 +71,7 @@ func (f Filters) parse() (filter, error) {
 		parsed.activityIDs = appendNew(parsed.activityIDs, int16(id))
 	}
 
-	if len(f.Tags) > maxTagFilterValues {
+	if len(f.Tags) > logfilters.MaxTagValues {
 		return filter{}, errx.NewInvalidInputError("tag must have at most 20 values")
 	}
 	for _, tag := range f.Tags {
@@ -86,7 +79,7 @@ func (f Filters) parse() (filter, error) {
 			return filter{}, errx.NewInvalidInputError("tag must be valid UTF-8 without a NUL character")
 		}
 		tag = strings.ToLower(strings.TrimSpace(tag))
-		if length := utf8.RuneCountInString(tag); length < 1 || length > maxTagLength {
+		if length := utf8.RuneCountInString(tag); length < 1 || length > logfilters.MaxTagLength {
 			return filter{}, errx.NewInvalidInputError("tag must be 1 to 50 characters")
 		}
 		parsed.tags = appendNew(parsed.tags, tag)

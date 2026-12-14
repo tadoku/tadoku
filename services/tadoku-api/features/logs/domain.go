@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/logfilters"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
@@ -280,21 +281,13 @@ type Filters struct {
 	Tags          []string
 }
 
-const (
-	maxLanguageFilterValues = 10
-	maxActivityFilterValues = 10
-	maxTagFilterValues      = 20
-	maxLanguageCodeLength   = 10
-	maxTagLength            = 50
-)
-
 func (f Filters) Validate() error {
-	if len(f.LanguageCodes) > maxLanguageFilterValues {
+	if len(f.LanguageCodes) > logfilters.MaxLanguageValues {
 		return errx.NewInvalidInputError("language must have at most 10 values")
 	}
 	for _, code := range f.LanguageCodes {
 		length := utf8.RuneCountInString(code)
-		if length < 1 || length > maxLanguageCodeLength {
+		if length < 1 || length > logfilters.MaxLanguageLength {
 			return errx.NewInvalidInputError("language must be 1 to 10 characters")
 		}
 		if !validText(code) {
@@ -302,7 +295,7 @@ func (f Filters) Validate() error {
 		}
 	}
 
-	if len(f.ActivityIDs) > maxActivityFilterValues {
+	if len(f.ActivityIDs) > logfilters.MaxActivityValues {
 		return errx.NewInvalidInputError("activity must have at most 10 values")
 	}
 	for _, id := range f.ActivityIDs {
@@ -311,12 +304,12 @@ func (f Filters) Validate() error {
 		}
 	}
 
-	if len(f.Tags) > maxTagFilterValues {
+	if len(f.Tags) > logfilters.MaxTagValues {
 		return errx.NewInvalidInputError("tag must have at most 20 values")
 	}
 	for _, tag := range f.Tags {
 		length := utf8.RuneCountInString(tag)
-		if length < 1 || length > maxTagLength {
+		if length < 1 || length > logfilters.MaxTagLength {
 			return errx.NewInvalidInputError("tag must be 1 to 50 characters")
 		}
 		if !validText(tag) {

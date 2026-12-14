@@ -48,7 +48,7 @@ func (r *Repository) contestScores(ctx context.Context, contestID uuid.UUID) ([]
 	if err != nil {
 		return nil, fmt.Errorf("fetch contest leaderboard: %w", err)
 	}
-	return scores(rows, func(row queries.ContestLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.ContestLeaderboardRow) (pgtype.UUID, float32) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -67,7 +67,7 @@ func (r *Repository) filteredContestScores(ctx context.Context, contestID uuid.U
 	if err != nil {
 		return nil, fmt.Errorf("fetch filtered contest leaderboard: %w", err)
 	}
-	return scores(rows, func(row queries.FilteredContestLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.FilteredContestLeaderboardRow) (pgtype.UUID, float32) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -86,7 +86,7 @@ func (r *Repository) contestFacets(ctx context.Context, contestID uuid.UUID, f f
 	if err != nil {
 		return nil, fmt.Errorf("fetch contest leaderboard facets: %w", err)
 	}
-	return facets(rows, func(row queries.ContestLeaderboardFacetsRow) facetRow { return facetRow(row) })
+	return facetsFromRows(rows, func(row queries.ContestLeaderboardFacetsRow) facetRow { return facetRow(row) })
 }
 
 func (r *Repository) yearlyScores(ctx context.Context, year int16) ([]score, error) {
@@ -98,7 +98,7 @@ func (r *Repository) yearlyScores(ctx context.Context, year int16) ([]score, err
 	if err != nil {
 		return nil, fmt.Errorf("fetch yearly leaderboard: %w", err)
 	}
-	return scores(rows, func(row queries.YearlyLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.YearlyLeaderboardRow) (pgtype.UUID, float32) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -117,7 +117,7 @@ func (r *Repository) filteredYearlyScores(ctx context.Context, year int16, f fil
 	if err != nil {
 		return nil, fmt.Errorf("fetch filtered yearly leaderboard: %w", err)
 	}
-	return scores(rows, func(row queries.FilteredYearlyLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.FilteredYearlyLeaderboardRow) (pgtype.UUID, float32) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -136,7 +136,7 @@ func (r *Repository) yearlyFacets(ctx context.Context, year int16, f filter) (*F
 	if err != nil {
 		return nil, fmt.Errorf("fetch yearly leaderboard facets: %w", err)
 	}
-	return facets(rows, func(row queries.YearlyLeaderboardFacetsRow) facetRow { return facetRow(row) })
+	return facetsFromRows(rows, func(row queries.YearlyLeaderboardFacetsRow) facetRow { return facetRow(row) })
 }
 
 func (r *Repository) globalScores(ctx context.Context) ([]score, error) {
@@ -148,7 +148,7 @@ func (r *Repository) globalScores(ctx context.Context) ([]score, error) {
 	if err != nil {
 		return nil, fmt.Errorf("fetch global leaderboard: %w", err)
 	}
-	return scores(rows, func(row queries.GlobalLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.GlobalLeaderboardRow) (pgtype.UUID, float32) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -166,7 +166,7 @@ func (r *Repository) filteredGlobalScores(ctx context.Context, f filter) ([]scor
 	if err != nil {
 		return nil, fmt.Errorf("fetch filtered global leaderboard: %w", err)
 	}
-	return scores(rows, func(row queries.FilteredGlobalLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.FilteredGlobalLeaderboardRow) (pgtype.UUID, float32) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -184,10 +184,10 @@ func (r *Repository) globalFacets(ctx context.Context, f filter) (*Facets, error
 	if err != nil {
 		return nil, fmt.Errorf("fetch global leaderboard facets: %w", err)
 	}
-	return facets(rows, func(row queries.GlobalLeaderboardFacetsRow) facetRow { return facetRow(row) })
+	return facetsFromRows(rows, func(row queries.GlobalLeaderboardFacetsRow) facetRow { return facetRow(row) })
 }
 
-func scores[Row any](rows []Row, read func(Row) (pgtype.UUID, float32)) []score {
+func scoresFromRows[Row any](rows []Row, read func(Row) (pgtype.UUID, float32)) []score {
 	result := make([]score, len(rows))
 	for i, row := range rows {
 		userID, value := read(row)
@@ -202,8 +202,8 @@ type facetRow struct {
 	Participants int32
 }
 
-// facets orders each list by participants descending, then by value.
-func facets[Row any](rows []Row, read func(Row) facetRow) (*Facets, error) {
+// facetsFromRows orders each list by participants descending, then by value.
+func facetsFromRows[Row any](rows []Row, read func(Row) facetRow) (*Facets, error) {
 	result := &Facets{Languages: []LanguageFacet{}, Activities: []ActivityFacet{}, Tags: []TagFacet{}}
 	for _, raw := range rows {
 		row := read(raw)

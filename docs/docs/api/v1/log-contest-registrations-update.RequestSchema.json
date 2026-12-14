@@ -1,0 +1,1 @@
+{"title":"Body","body":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["registration_ids"],"properties":{"registration_ids":{"description":"Contest registrations from GET /contest-registrations.","type":"array","maxItems":50,"items":{"type":"string","format":"uuid"},"title":"RegistrationIDs"}}}}}}}

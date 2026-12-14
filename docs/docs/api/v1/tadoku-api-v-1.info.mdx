@@ -1,0 +1,122 @@
+---
+id: tadoku-api-v-1
+title: "Tadoku API v1"
+description: "The stable API for third-party apps. Every request carries an OAuth access token in the Authorization header and acts for that token's user. Apps must ignore response fields they do not know. A cookie session is refused here, and a token is refused on /api/internal."
+sidebar_label: Introduction
+sidebar_position: 0
+hide_title: true
+custom_edit_url: null
+---
+
+import ApiLogo from "@theme/ApiLogo";
+import Heading from "@theme/Heading";
+import SchemaTabs from "@theme/SchemaTabs";
+import TabItem from "@theme/TabItem";
+import Export from "@theme/ApiExplorer/Export";
+
+<span
+  className={"theme-doc-version-badge badge badge--secondary"}
+  children={"Version: 1.0.0"}
+>
+</span>
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Tadoku API v1"}
+>
+</Heading>
+
+
+
+The stable API for third-party apps. Every request carries an OAuth access token in the Authorization header and acts for that token's user. Apps must ignore response fields they do not know. A cookie session is refused here, and a token is refused on /api/internal.
+
+## Operations and scopes
+
+Every operation needs an OAuth access token in the Authorization header. A token may call an operation when it holds the scopes of any one alternative the table joins with "or".
+
+| Operation | ID | Scopes |
+| --- | --- | --- |
+| `GET /api/v1/me` | MeGet | `profile:read` |
+| `GET /api/v1/logs` | LogList | `logs:read` |
+| `POST /api/v1/logs` | LogCreate | `logs:write` |
+| `GET /api/v1/logs/export` | LogExport | `logs:read` |
+| `GET /api/v1/logs/options` | LogOptionsGet | any access token |
+| `POST /api/v1/logs/score-preview` | LogScorePreview | `logs:write` |
+| `GET /api/v1/logs/{log_id}` | LogGet | `logs:read` |
+| `PUT /api/v1/logs/{log_id}` | LogUpdate | `logs:write` |
+| `DELETE /api/v1/logs/{log_id}` | LogDelete | `logs:write` |
+| `PUT /api/v1/logs/{log_id}/contest-registrations` | LogContestRegistrationsUpdate | `logs:write` |
+| `GET /api/v1/contest-registrations` | ContestRegistrationList | `logs:read` or `logs:write` |
+
+<div
+  style={{"marginBottom":"2rem"}}
+>
+  <Heading
+    id={"authentication"}
+    as={"h2"}
+    className={"openapi-tabs__heading"}
+    children={"Authentication"}
+  >
+  </Heading><SchemaTabs
+    className={"openapi-tabs__security-schemes"}
+  >
+    <TabItem
+      label={"OAuth 2.0: tadokuOAuth"}
+      value={"tadokuOAuth"}
+    >
+      
+      
+      An access token from Tadoku's authorization server, sent as Authorization: Bearer and never in a URL. The server's metadata is at https://account.tadoku.app/.well-known/oauth-authorization-server; it also offers the device authorization grant. contests:join is reserved and not issued.
+      
+      <div>
+        <table>
+          <tbody>
+            <tr>
+              <th>
+                Security Scheme Type:
+              </th><td>
+                oauth2
+              </td>
+            </tr><tr>
+              <th>
+                OAuth Flow (authorizationCode):
+              </th><td>
+                <div>
+                  Token URL: https://account.tadoku.app/oauth/token
+                </div><div>
+                  Authorization URL: https://account.tadoku.app/oauth/authorize
+                </div><div>
+                  Refresh URL: https://account.tadoku.app/oauth/token
+                </div><span>
+                  Scopes:
+                </span><ul>
+                  <li>
+                    profile:read: See the user’s display name and user ID
+                  </li><li>
+                    logs:read: Read and export logs
+                  </li><li>
+                    logs:write: Add, edit and delete logs
+                  </li>
+                </ul>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </TabItem>
+  </SchemaTabs>
+</div><div
+  style={{"marginBottom":"var(--ifm-paragraph-margin-bottom)"}}
+>
+  <h3
+    style={{"marginBottom":"0.25rem"}}
+  >
+    License
+  </h3><a
+    href={"https://github.com/tadoku/tadoku/blob/main/LICENSE"}
+  >
+    MIT
+  </a>
+</div>
+      

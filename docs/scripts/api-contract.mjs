@@ -42,9 +42,40 @@ export function sourceView(contract, sourceName) {
   return view;
 }
 
-// The documentation build publishes exactly these views.
-export function publicViews(contract) {
-  return Object.entries(contract['x-tadoku-sources'])
+// The public API v1 document as published: without Tadoku's own extensions or the tag list, which would generate tag
+// pages the other references do not have, and with a table of every operation an OAuth access token can call and the
+// scopes that admit it.
+export function v1View(contract) {
+  const strip = value => {
+    if (Array.isArray(value)) return value.map(strip);
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).filter(([key]) => !key.startsWith('x-tadoku-'))
+      .map(([key, item]) => [key, strip(item)]));
+  };
+  const {tags: _tags, ...view} = strip(contract);
+  const rows = Object.entries(contract.paths).flatMap(([path, item]) => Object.entries(item)
+    .filter(([method]) => method !== 'parameters')
+    .map(([method, operation]) => {
+      const alternatives = operation.security.map(requirement => requirement.tadokuOAuth);
+      const admits = alternatives.some(scopes => scopes.length === 0)
+        ? 'any access token'
+        : alternatives.map(scopes => scopes.map(scope => `\`${scope}\``).join(' and ')).join(' or ');
+      return `| \`${method.toUpperCase()} /api/v1${path}\` | ${operation.operationId} | ${admits} |`;
+    }));
+  view.info = {...view.info, description: [
+    view.info.description.trim(),
+    '## Operations and scopes',
+    'Every operation needs an OAuth access token in the Authorization header. A token may call an operation when ' +
+      'it holds the scopes of any one alternative the table joins with "or".',
+    ['| Operation | ID | Scopes |', '| --- | --- | --- |', ...rows].join('\n'),
+  ].join('\n\n')};
+  return view;
+}
+
+// The documentation build publishes exactly these views, and the public API v1 reference when v1 is given.
+export function publicViews(contract, v1) {
+  const views = Object.entries(contract['x-tadoku-sources'])
     .filter(([, source]) => source.exposure === 'public')
     .map(([name, source]) => ({name, domain: source.domain, view: sourceView(contract, name)}));
+  return v1 ? [...views, {name: 'v1', domain: 'v1', view: v1View(v1)}] : views;
 }

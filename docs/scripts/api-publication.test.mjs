@@ -11,6 +11,7 @@ import {parseContract, publicViews} from './api-contract.mjs';
 // through `info_path`. Tag and schema pages only group or describe a view's content, so inside a view's directory
 // only the build is checked for them.
 const contract = parseContract(await readFile('../services/tadoku-api/spec/openapi.yaml', 'utf8'));
+const v1 = parseContract(await readFile('../services/tadoku-api/spec/v1/openapi.yaml', 'utf8'));
 const pages = await Promise.all((await readdir('docs/api', {recursive: true}))
   .filter(file => /\.mdx?$/.test(file) && file !== 'index.md')
   .map(async file => {
@@ -18,6 +19,7 @@ const pages = await Promise.all((await readdir('docs/api', {recursive: true}))
     const api = frontMatter.api && JSON.parse(inflateSync(Buffer.from(frontMatter.api, 'base64')));
     return {file, id: frontMatter.id, infoPath: frontMatter.info_path, api};
   }));
+const httpMethods = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);
 const viewTitles = new Map(pages.filter(page => page.api).map(page => [page.infoPath, page.api.info.title]));
 
 function renders(page) {
@@ -43,10 +45,11 @@ function assertSamePages(actual, expected) {
 }
 
 test('reference has one page per public operation and an introduction per public view', () => {
-  const expected = publicViews(contract).flatMap(({view}) => [
+  const expected = publicViews(contract, v1).flatMap(({view}) => [
     `${view.info.title} introduction`,
     ...Object.entries(view.paths).flatMap(([path, item]) =>
-      Object.keys(item).map(method => `${view.info.title} ${method.toUpperCase()} ${path}`)),
+      Object.keys(item).filter(method => httpMethods.has(method))
+        .map(method => `${view.info.title} ${method.toUpperCase()} ${path}`)),
   ]);
   const viewDirectories = new Set(pages.filter(page => page.api).map(page => dirname(page.file)));
   const compared = pages.filter(page => page.api || !viewDirectories.has(tagOrSchemaView(page.file)));

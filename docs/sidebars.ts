@@ -5,6 +5,7 @@ import immersionApiSidebar from './docs/api/immersion/sidebar';
 import identityApiSidebar from './docs/api/identity/sidebar';
 import emailApiSidebar from './docs/api/email/sidebar';
 import profileApiSidebar from './docs/api/profile/sidebar';
+import v1ApiSidebar from './docs/api/v1/sidebar';
 
 const sidebars: SidebarsConfig = {
   docs: [
@@ -109,6 +110,15 @@ const sidebars: SidebarsConfig = {
         id: 'api/index',
       },
       items: [
+        {
+          type: 'category',
+          label: 'Public API v1',
+          link: {
+            type: 'doc',
+            id: 'api/v1/tadoku-api-v-1',
+          },
+          items: v1ApiSidebar.slice(1),
+        },
         {
           type: 'category',
           label: 'Immersion API',

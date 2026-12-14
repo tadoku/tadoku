@@ -1,0 +1,70 @@
+---
+id: log-export
+title: "Exports all of the user's logs"
+description: "Every active log, oldest first by created_at then ID. CSV uses the fields of LogExportEntry in their listed order, UTF-8 with a BOM and LF line endings; empty cells are nulls; text cells beginning with =, +, -, @, tab or carriage return are prefixed with an apostrophe; tags are sorted and joined with ', '. Use JSON for a lossless export."
+sidebar_label: "Exports all of the user's logs"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: api/v1/tadoku-api-v-1
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Exports all of the user's logs"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/logs/export"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Every active log, oldest first by created_at then ID. CSV uses the fields of LogExportEntry in their listed order, UTF-8 with a BOM and LF line endings; empty cells are nulls; text cells beginning with =, +, -, @, tab or carriage return are prefixed with an apostrophe; tags are sorted and joined with ", ". Use JSON for a lossless export.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./log-export.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./log-export.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./log-export.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

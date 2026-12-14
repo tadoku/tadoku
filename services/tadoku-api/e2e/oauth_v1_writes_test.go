@@ -145,6 +145,45 @@ func TestOAuthV1Writes(t *testing.T) {
 	check("update a deleted log", "PUT", logPath, bearer(write), `{"duration_seconds":60,"tags":[]}`, 404,
 		`"not_found"`)
 
+	frozen, ended, endedContest, endedRegistration := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	seed(`insert into logs (tenant, id, user_id, language_code, log_activity_id, unit_key, amount, modifier,
+			computed_score, eligible_official_leaderboard, created_at, updated_at, frozen_at)
+		values
+			($1, $2, $4, 'jpn', 1, 'pages', 2, 1, 2, false, now(), now(), now()),
+			($1, $3, $4, 'jpn', 1, 'pages', 2, 1, 2, false, now(), now(), null)`, frozen, ended, writer)
+	seed(`insert into contests (tenant, id, owner_user_id, owner_user_display_name, "private", contest_start,
+			contest_end, registration_end, title, language_code_allow_list, activity_type_id_allow_list, official,
+			created_at, updated_at)
+		values ($1, $2, $3, 'Owner', false, current_date - 60, current_date - 30, current_date - 60, 'Ended contest',
+			'{jpn}', '{1}', false, now(), now())`, endedContest, other)
+	seed(`insert into contest_registrations (tenant, id, contest_id, user_id, language_codes)
+		values ($1, $2, $3, $4, '{jpn}')`, endedRegistration, endedContest, writer)
+	seed(`insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, computed_score)
+		values
+			($1, $2, $3, 'pages', 2, 1, 2),
+			($1, $4, $5, 'pages', 2, 1, 2)`, endedContest, ended, contest, frozen)
+	frozenPath := "/api/v1/logs/" + frozen.String()
+	check("update a frozen log", "PUT", frozenPath, bearer(write), `{"amount":5,"unit_key":"pages","tags":[]}`, 409,
+		`"conflict"`)
+	check("choose contests for a frozen log", "PUT", frozenPath+"/contest-registrations", bearer(write),
+		`{"registration_ids":[]}`, 409, `"conflict"`)
+	check("delete a frozen log", "DELETE", frozenPath, bearer(write), "", 409, `"conflict"`)
+	check("delete a log in an ended contest", "DELETE", "/api/v1/logs/"+ended.String(), bearer(write), "", 403,
+		`"forbidden"`)
+	withEnded := strings.TrimSuffix(newLog, "}") + `,"registration_ids":["` + endedRegistration.String() + `"]}`
+	check("create in an ended contest's registration", "POST", "/api/v1/logs", bearer(write), withEnded, 400,
+		`"invalid_request"`)
+	var kept int
+	err = api.db.Pool.QueryRow(t.Context(), `select count(*)
+		from logs
+		join contest_logs on log_id = logs.id
+		where logs.id in ($1, $2)
+			and deleted_at is null
+			and logs.amount = 2`, frozen, ended).Scan(&kept)
+	if err != nil || kept != 2 {
+		t.Errorf("frozen and ended-contest logs left unchanged with their contests=%d err=%v, want 2", kept, err)
+	}
+
 	check("banned user's token", "POST", "/api/v1/logs", bearer(g.issue(banned, "logs:write")), newLog, 403, "")
 	check("flag off for the token's user", "POST", "/api/v1/logs", bearer(g.issue(flagOff, "logs:write")), newLog,
 		404, `"not_found"`)

@@ -2,11 +2,12 @@ import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import YAML from 'yaml';
-import {parseContract, sourceView} from './api-contract.mjs';
+import {parseContract, publicViews, sourceView, v1View} from './api-contract.mjs';
 
 const contractText = await readFile('../services/tadoku-api/spec/openapi.yaml', 'utf8');
 const contract = parseContract(contractText);
 const serverCodegen = parseContract(await readFile('../services/tadoku-api/spec/server-codegen.yaml', 'utf8'));
+const v1Contract = parseContract(await readFile('../services/tadoku-api/spec/v1/openapi.yaml', 'utf8'));
 const callbackServerCodegen = parseContract(await readFile('../services/tadoku-api/spec/callback-server-codegen.yaml', 'utf8'));
 
 test('bundled contract has unique YAML anchors', () => {
@@ -59,4 +60,30 @@ test('operations match server generation', () => {
   ];
   assert.equal(new Set(generated).size, generated.length, 'generated operations must belong to one server');
   assert.deepEqual(owned.sort(), generated.sort());
+});
+
+test('v1 reference lists every token-callable operation with the scopes that admit it', () => {
+  const view = v1View(v1Contract);
+  const rows = view.info.description.split('\n').filter(line => line.startsWith('| `'));
+  const expected = Object.entries(v1Contract.paths).flatMap(([path, item]) => Object.entries(item)
+    .filter(([method]) => method !== 'parameters')
+    .map(([method, operation]) => {
+      const scopes = operation.security.map(requirement => requirement.tadokuOAuth);
+      const admits = scopes.some(alternative => alternative.length === 0)
+        ? 'any access token'
+        : scopes.map(alternative => alternative.map(scope => `\`${scope}\``).join(' and ')).join(' or ');
+      return `| \`${method.toUpperCase()} /api/v1${path}\` | ${operation.operationId} | ${admits} |`;
+    }));
+  assert.ok(expected.length >= 11, `v1 has ${expected.length} operations`);
+  assert.deepEqual(rows.sort(), expected.sort());
+  assert.ok(rows.includes('| `GET /api/v1/contest-registrations` | ContestRegistrationList | `logs:read` or `logs:write` |'));
+  assert.ok(rows.includes('| `GET /api/v1/logs/options` | LogOptionsGet | any access token |'));
+  assert.doesNotMatch(JSON.stringify(view), /x-tadoku-/);
+});
+
+test('public views include the v1 reference', () => {
+  const v1 = publicViews(contract, v1Contract).find(({domain}) => domain === 'v1');
+  assert.ok(v1, 'no v1 view');
+  assert.equal(v1.view.info.title, v1Contract.info.title);
+  assert.deepEqual(Object.keys(v1.view.paths).sort(), Object.keys(v1Contract.paths).sort());
 });

@@ -139,6 +139,13 @@ const config: Config = {
             hideSendButton: true,
             sidebarOptions: {groupPathsBy: 'tag', categoryLinkSource: 'tag'},
           } satisfies OpenApiPlugin.Options,
+          v1: {
+            specPath: '.generated/api/v1.yaml',
+            outputDir: 'docs/api/v1',
+            label: 'Public API v1',
+            hideSendButton: true,
+            sidebarOptions: {groupPathsBy: 'tag', categoryLinkSource: 'tag'},
+          } satisfies OpenApiPlugin.Options,
           authorization: {
             specPath: '.generated/api/authz.yaml',
             outputDir: 'docs/api/authorization',

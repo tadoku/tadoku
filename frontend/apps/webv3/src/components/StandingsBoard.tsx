@@ -100,13 +100,17 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
         aria-live="polite"
         className={cn(filtered && [
           'flex flex-wrap items-baseline gap-x-2 border-t border-rule bg-paper px-5 py-3 text-sm max-md:px-4',
-          'max-md:sticky max-md:top-admin-header max-md:z-lift max-md:flex-nowrap max-md:py-2',
+          'max-md:sticky max-md:top-admin-header max-md:z-lift max-md:flex-nowrap max-md:py-2 max-md:text-xs',
         ])}
       >
         {filtered ? (
           <>
-            <span className="min-w-0 max-md:truncate">{describe(filters, languageName)} <strong>This is not the overall ranking.</strong></span>
-            <AppLink className="flex-none text-link hover:text-link-hover" href={href(1, noFilters)}>
+            {/* On phones the pinned line keeps its warning and link; the chips above name the filters, and screen readers still hear them. */}
+            <span className="max-md:sr-only">{describe(filters, languageName)}</span>
+            <strong className="flex-none">
+              <span className="max-md:hidden">This is not</span><span className="md:hidden">Not</span> the overall ranking.
+            </strong>
+            <AppLink className="flex-none text-link hover:text-link-hover max-md:ms-auto" href={href(1, noFilters)}>
               Overall standings<span aria-hidden="true"> →</span>
             </AppLink>
           </>

@@ -145,7 +145,9 @@ the issuer. Oathkeeper's `tadoku:oauth:protocol` rule passes them to Tadoku API
 with a JWT of type `client` that has no subject, which the API treats as a
 guest. The rule authenticates nobody, so the app's own `Authorization` header
 can carry HTTP Basic; the rule forwards it as `X-Client-Authorization` and
-drops cookies.
+drops cookies. Every public HTTPRoute removes a client's own
+`X-Client-Authorization`, and the API drops the header unless the request's
+JWT is a client JWT, so no other route can deliver app credentials.
 
 - The API finds the app from Basic or the form's `client_id` and answers 404
   while `oauth-apps` is off for the app's owner, or, when no app is named, for

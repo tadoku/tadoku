@@ -83,7 +83,7 @@ func TestOAuthTokenExchange(t *testing.T) {
 		"invalid_client")
 	g.tokenBody("spoofed X-Client-Authorization is replaced", "", http.Header{"X-Client-Authorization": {basic}},
 		exchange(botCode, botRedirect, "client_id="+bot).Encode(), 401, `"error":"invalid_client"`)
-	spoofed(t, g, basic)
+	clientHeaderIgnored(t, g, basic, exchange("x", botRedirect))
 	failed("rule 1: no verifier", basic, exchange(botCode, botRedirect, "code_verifier="), 400, "invalid_request")
 	failed("rule 1: wrong verifier", basic, exchange(botCode, botRedirect, "code_verifier="+strings.Repeat("a", 43)),
 		400, "invalid_grant")
@@ -161,24 +161,46 @@ func TestOAuthMetadata(t *testing.T) {
 	}
 }
 
-// spoofed sends X-Client-Authorization to an ordinary route: only the token endpoint reads it, so it authenticates
-// nothing there.
-func spoofed(t *testing.T, g *oauthGateway, basic string) {
+// clientHeaderIgnored sends X-Client-Authorization beside a user session through Oathkeeper's session rule, then
+// replays the JWT that rule signed to the token endpoint with valid client credentials in the header: the API reads
+// the header only beside a client JWT, so the request names no app and gets 404.
+func clientHeaderIgnored(t *testing.T, g *oauthGateway, basic string, form url.Values) {
 	t.Helper()
-	request, err := http.NewRequestWithContext(t.Context(), "GET", g.proxyURL+"/api/v1/me", nil)
+	request, err := http.NewRequestWithContext(t.Context(), "GET",
+		g.proxyURL+"/api/internal/authz/current-user/role", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	request.Host = "tadoku.lab"
 	request.Header.Set("X-Dev-Branch", "gateway-0123abcd")
+	request.Header.Set("Cookie", g.cookie)
 	request.Header.Set("X-Client-Authorization", basic)
 	response, err := g.client.Do(request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	response.Body.Close()
-	if response.StatusCode != http.StatusUnauthorized {
-		t.Errorf("spoofed X-Client-Authorization on /api/v1/me: status %d, want 401", response.StatusCode)
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("session with X-Client-Authorization: status %d, want 200", response.StatusCode)
+	}
+
+	replay, err := http.NewRequestWithContext(t.Context(), "POST", g.backendURL+"/oauth/token",
+		strings.NewReader(form.Encode()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	replay.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	replay.Header.Set("Authorization", g.session.Load().(string))
+	replay.Header.Set("X-Client-Authorization", basic)
+	replayed, err := g.client.Do(replay)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer replayed.Body.Close()
+	raw, _ := io.ReadAll(replayed.Body)
+	if replayed.StatusCode != http.StatusNotFound {
+		t.Errorf("session JWT with X-Client-Authorization on the token endpoint: status %d body %s, want 404",
+			replayed.StatusCode, raw)
 	}
 }
 

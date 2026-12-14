@@ -27,7 +27,10 @@ type oauthTokenInput struct {
 // withOAuthTokenInput keeps what the generated form binding drops: the client's Authorization header, which
 // Oathkeeper forwards as X-Client-Authorization because its own token replaces Authorization, and whether a
 // parameter repeats or arrives in the URL query.
-func withOAuthTokenInput(next oauthserver.StrictHandlerFunc, _ string) oauthserver.StrictHandlerFunc {
+func withOAuthTokenInput(next oauthserver.StrictHandlerFunc, operationID string) oauthserver.StrictHandlerFunc {
+	if operationID != "OAuthToken" {
+		return next
+	}
 	return func(ctx context.Context, w stdhttp.ResponseWriter, r *stdhttp.Request, request any) (any, error) {
 		input := oauthTokenInput{
 			authorization: r.Header.Get("X-Client-Authorization"),

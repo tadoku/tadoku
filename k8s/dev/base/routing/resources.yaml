@@ -87,6 +87,7 @@ spec:
           requestHeaderModifier:
             remove:
               - x-dev-branch
+              - x-client-authorization
         - type: ResponseHeaderModifier
           responseHeaderModifier:
             set:
@@ -135,6 +136,7 @@ spec:
           requestHeaderModifier:
             remove:
               - x-dev-branch
+              - x-client-authorization
         - type: ResponseHeaderModifier
           responseHeaderModifier:
             set:
@@ -202,6 +204,7 @@ spec:
           requestHeaderModifier:
             remove:
               - x-dev-branch
+              - x-client-authorization
         - type: ResponseHeaderModifier
           responseHeaderModifier:
             set:
@@ -249,6 +252,7 @@ spec:
           requestHeaderModifier:
             remove:
               - x-dev-branch
+              - x-client-authorization
         - type: ResponseHeaderModifier
           responseHeaderModifier:
             set:

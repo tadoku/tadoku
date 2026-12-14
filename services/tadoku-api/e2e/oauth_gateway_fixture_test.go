@@ -30,6 +30,8 @@ type oauthGateway struct {
 	client     *http.Client
 	// signed holds the Authorization header Oathkeeper sent with the last /v1/ request.
 	signed *atomic.Value
+	// session holds the Authorization header Oathkeeper sent with the last /authz/ request.
+	session *atomic.Value
 	// handler is the router behind Oathkeeper, which route replaces.
 	handler    atomic.Value
 	jwksURL    string
@@ -60,6 +62,7 @@ func startOAuthGateway(t *testing.T) *oauthGateway {
 		service: oauth.NewService(oauth.NewRepository(api.db.AppPool), nil),
 		client:  &http.Client{Timeout: 3 * time.Second},
 		signed:  &atomic.Value{},
+		session: &atomic.Value{},
 	}
 	backend := httptest.NewUnstartedServer(nil)
 	t.Cleanup(func() { backend.Close() })
@@ -68,8 +71,11 @@ func startOAuthGateway(t *testing.T) *oauthGateway {
 	g.deployment, _ = tenant.ParseDeployment(key.String())
 	g.route()
 	backend.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
-		if strings.HasPrefix(request.URL.Path, "/v1/") {
+		switch {
+		case strings.HasPrefix(request.URL.Path, "/v1/"):
 			g.signed.Store(request.Header.Get("Authorization"))
+		case strings.HasPrefix(request.URL.Path, "/authz/"):
+			g.session.Store(request.Header.Get("Authorization"))
 		}
 		g.handler.Load().(http.Handler).ServeHTTP(w, request)
 	})

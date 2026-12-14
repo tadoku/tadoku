@@ -19,7 +19,9 @@ import (
 )
 
 // NewJWTAuthentication requires callers to enforce roles, bans, permissions and
-// service audiences separately.
+// service audiences separately. It drops X-Client-Authorization unless the JWT is a client JWT, which Oathkeeper
+// signs only on the OAuth protocol rule after it copies the app's own Authorization header there, so a header the
+// caller sets on any other route never reaches a handler.
 func NewJWTAuthentication(
 	lifetime context.Context,
 	jwksURL string,
@@ -130,6 +132,9 @@ func NewJWTAuthentication(
 					if observed, ok := r.Context().Value(observedTenantKey{}).(*requestTenant); ok {
 						observed.key = key
 					}
+					if claims.Type != "client" {
+						r.Header.Del("X-Client-Authorization")
+					}
 					next.ServeHTTP(w, r.WithContext(tenant.WithKey(identity.WithUser(r.Context(), user), key)))
 					return
 				}
@@ -174,7 +179,6 @@ type userClaims struct {
 	} `json:"session"`
 }
 
-// accessToken reads the OAuth access token that Oathkeeper's bearer rule names; a token always belongs to an account.
 // actor reads the subject. Oathkeeper signs a client JWT without a subject for the OAuth protocol endpoints, where
 // the app authenticates itself in the request: it is only ever a guest, and one naming a subject is refused.
 func (c *userClaims) actor() (identity.Actor, bool) {
@@ -184,6 +188,7 @@ func (c *userClaims) actor() (identity.Actor, bool) {
 	return identity.ParseSubject(c.Subject)
 }
 
+// accessToken reads the OAuth access token that Oathkeeper's bearer rule names; a token always belongs to an account.
 func (c *userClaims) accessToken(actor identity.Actor) (*identity.AccessToken, bool) {
 	if c.OAuth == nil {
 		return nil, true

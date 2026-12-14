@@ -57,6 +57,7 @@ function checkPolicies({ root, report }, docs) {
 
   for (const route of docs.filter(d => d.kind === 'HTTPRoute' && d.spec.hostnames.some(host => !host.endsWith('.svc.cluster.local')))) {
     if (route.spec.rules.some(rule => !rule.filters?.some(f => f.type === 'RequestHeaderModifier' && f.requestHeaderModifier.remove?.some(h => h.toLowerCase() === 'x-dev-branch')))) throw new Error(`Public HTTPRoute ${route.metadata.name} must remove client X-Dev-Branch headers so only a branch hostname selects a branch`)
+    if (route.spec.rules.some(rule => !rule.filters?.some(f => f.type === 'RequestHeaderModifier' && f.requestHeaderModifier.remove?.some(h => h.toLowerCase() === 'x-client-authorization')))) throw new Error(`Public HTTPRoute ${route.metadata.name} must remove client X-Client-Authorization headers so only the OAuth protocol rule sets them`)
   }
 
   const rules = Y.parse(docs.find(d => d.kind === 'ConfigMap' && d.data?.['rules.yaml']).data['rules.yaml'])

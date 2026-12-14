@@ -49,7 +49,8 @@ separately.
 - Raw owner-pool fixture inserts name the tenant column explicitly; a context
   value alone does not scope raw pool SQL.
 - A test that changes process-wide state calls `serialtest.Require` before
-  the change and never runs in parallel; gopolicy enforces it. Split a slow
+  the change and never runs in parallel. gopolicy requires the call for the
+  changes it recognises, and `Require` fails a parallel test. Split a slow
   serial target with `shard_count`.
 - A `testing/synctest` bubble never uses any pool or client opened outside it
   and starts listeners outside the bubble. The

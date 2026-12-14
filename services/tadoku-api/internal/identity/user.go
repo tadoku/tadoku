@@ -40,6 +40,15 @@ type User struct {
 	DisplayName string
 	Email       string
 	IssuedAt    time.Time
+	Token       *AccessToken
+}
+
+// AccessToken is the OAuth access token a request authenticated with; User.Token is nil for a browser session.
+// Scopes are the ones the token may use now, which only /api/v1 operations accept.
+type AccessToken struct {
+	ID     uuid.UUID
+	AppID  uuid.UUID
+	Scopes []string
 }
 
 type userKey struct{}

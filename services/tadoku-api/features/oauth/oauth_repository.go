@@ -1,7 +1,9 @@
 package oauth
 
 import (
+	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -176,6 +178,35 @@ func (r *Repository) revokeGrant(ctx postgres.TxContext, id uuid.UUID, at time.T
 		GrantID:   postgres.UUID(id),
 		RevokedAt: postgres.Timestamptz(at),
 	})
+}
+
+// findLiveAccessToken reads without a lock: a revocation that commits after the read ends the token on the next
+// request, and no write depends on the result.
+func (r *Repository) findLiveAccessToken(ctx context.Context, hash string, at time.Time) (AccessToken, bool, error) {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
+		return AccessToken{}, false, err
+	}
+
+	row, err := queries.New(db).FindLiveAccessToken(ctx, queries.FindLiveAccessTokenParams{
+		TokenHash: hash,
+		Now:       postgres.Timestamptz(at),
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AccessToken{}, false, nil
+	}
+	if err != nil {
+		return AccessToken{}, false, err
+	}
+
+	var scopes []Scope
+	for _, scope := range scopesFromStrings(row.Scopes) {
+		if slices.Contains(row.GrantScopes, string(scope)) && slices.Contains(row.AppScopes, string(scope)) {
+			scopes = append(scopes, scope)
+		}
+	}
+
+	return AccessToken{ID: row.ID.Bytes, UserID: row.UserID.Bytes, AppID: row.AppID.Bytes, Scopes: scopes}, true, nil
 }
 
 func scopeStrings(scopes []Scope) []string {

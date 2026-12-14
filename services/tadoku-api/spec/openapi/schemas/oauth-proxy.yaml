@@ -1,0 +1,44 @@
+components:
+  schemas:
+    OauthProxyAccessToken:
+      type: object
+      properties:
+        token_id:
+          type: string
+          format: uuid
+        app_id:
+          type: string
+          format: uuid
+        scopes:
+          type: array
+          items:
+            type: string
+            maxLength: 32
+          maxItems: 8
+      required:
+      - token_id
+      - app_id
+      - scopes
+    OauthProxyTokenSession:
+      type: object
+      properties:
+        subject:
+          description: The token's user ID, or guest.
+          type: string
+          maxLength: 36
+        extra:
+          type: object
+          properties:
+            oauth:
+              $ref: '#/components/schemas/OauthProxyAccessToken'
+      required:
+      - subject
+      - extra
+    OauthProxyErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          maxLength: 1000
+      required:
+      - message

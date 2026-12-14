@@ -35,6 +35,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/leaderboard"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/pages"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/posts"
 	featureprofile "github.com/tadoku/tadoku/services/tadoku-api/features/profile"
@@ -277,6 +278,7 @@ func newTestRouterWithLeaderboardService(
 		jwks:           authenticationJWKS.URL,
 		identityValkey: leaderboardValkey.client,
 		avatarValkey:   leaderboardValkey.client,
+		featureFlags:   flipt,
 	}
 	for _, option := range options {
 		option(&endpoints)
@@ -316,7 +318,7 @@ func newTestRouterWithLeaderboardService(
 		featureprofile.NewAvatarCache(endpoints.avatarValkey, time.Second),
 		featureprofile.NewGravatar(gravatar.server.URL, &http.Client{Timeout: gravatarTimeout}),
 	)
-	featureFlagsService := featureflags.NewEvaluator(flipt, nil)
+	featureFlagsService := featureflags.NewEvaluator(endpoints.featureFlags, nil)
 
 	registry := prometheus.NewRegistry()
 	scoringObserver := observability.NewScoringObserver(registry, logger, scoringEngineEnabled)
@@ -333,6 +335,10 @@ func newTestRouterWithLeaderboardService(
 	if endpoints.production != nil {
 		production = *endpoints.production
 	}
+	oauthService := oauth.NewService(
+		oauth.NewRepository(pool),
+		oauth.NewThrottle(endpoints.identityValkey, time.Second),
+	)
 	application := apiapp.New(apiapp.Dependencies{
 		Tokens:           tokens.NewService(tokens.NewRepository(pool), production),
 		Deployment:       deployment,
@@ -346,6 +352,7 @@ func newTestRouterWithLeaderboardService(
 		Leaderboard:      leaderboardService,
 		Languages:        languagesService,
 		Logs:             logsService,
+		OAuth:            oauthService,
 		Pages:            pagesService,
 		Posts:            postsService,
 		Profile:          profileService,

@@ -1,0 +1,5 @@
+GET /oauth/internal/v1/token HTTP/1.1
+Host: api.test
+X-Callback-Authorization: Bearer test-oathkeeper-callback-token
+Authorization: Bearer tdk_oat_unknown
+

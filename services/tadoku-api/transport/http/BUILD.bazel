@@ -37,6 +37,7 @@ go_library(
         "log_mutations.go",
         "log_reads.go",
         "log_tag_suggestions.go",
+        "oauth_token_check.go",
         "observability.go",
         "page_create.go",
         "page_delete.go",
@@ -68,6 +69,7 @@ go_library(
         "router.go",
         "scoring.go",
         "token_authentication.go",
+        "v1.go",
     ],
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/transport/http",
     visibility = [
@@ -78,6 +80,7 @@ go_library(
         "//services/tadoku-api/app/api",
         "//services/tadoku-api/generated/openapi",
         "//services/tadoku-api/generated/openapi/callback",
+        "//services/tadoku-api/generated/openapi/v1:openapi",
         "//services/tadoku-api/internal/callbackauth",
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/identity",

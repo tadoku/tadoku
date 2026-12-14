@@ -75,10 +75,38 @@ type IdentityProxyUser struct {
 	} `json:"identity"`
 }
 
+// OauthProxyAccessToken defines model for OauthProxyAccessToken.
+type OauthProxyAccessToken struct {
+	AppId   openapi_types.UUID `json:"app_id"`
+	Scopes  []string           `json:"scopes"`
+	TokenId openapi_types.UUID `json:"token_id"`
+}
+
+// OauthProxyErrorResponse defines model for OauthProxyErrorResponse.
+type OauthProxyErrorResponse struct {
+	Message string `json:"message"`
+}
+
+// OauthProxyTokenSession defines model for OauthProxyTokenSession.
+type OauthProxyTokenSession struct {
+	Extra struct {
+		Oauth *OauthProxyAccessToken `json:"oauth,omitempty"`
+	} `json:"extra"`
+
+	// Subject The token's user ID, or guest.
+	Subject string `json:"subject"`
+}
+
 // IdentityProxySessionCheckParams defines parameters for IdentityProxySessionCheck.
 type IdentityProxySessionCheckParams struct {
 	Cookie     *string `json:"Cookie,omitempty"`
 	XDevBranch *string `json:"X-Dev-Branch,omitempty"`
+}
+
+// OauthProxyTokenCheckParams defines parameters for OauthProxyTokenCheck.
+type OauthProxyTokenCheckParams struct {
+	Authorization *string `json:"Authorization,omitempty"`
+	XDevBranch    *string `json:"X-Dev-Branch,omitempty"`
 }
 
 // AuthzProxyProxyAdminCheckJSONRequestBody defines body for AuthzProxyProxyAdminCheck for application/json ContentType.
@@ -154,6 +182,9 @@ type ServerInterface interface {
 	// IdentityProxySessionCheck Oathkeeper session check for the selected tenant
 	// (GET /identity/internal/v1/session)
 	IdentityProxySessionCheck(w http.ResponseWriter, r *http.Request, params IdentityProxySessionCheckParams)
+	// OauthProxyTokenCheck Oathkeeper access token check for the selected tenant
+	// (GET /oauth/internal/v1/token)
+	OauthProxyTokenCheck(w http.ResponseWriter, r *http.Request, params OauthProxyTokenCheckParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -230,6 +261,66 @@ func (siw *ServerInterfaceWrapper) IdentityProxySessionCheck(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.IdentityProxySessionCheck(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OauthProxyTokenCheck operation middleware
+func (siw *ServerInterfaceWrapper) OauthProxyTokenCheck(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params OauthProxyTokenCheckParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Authorization" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Authorization")]; found {
+		var Authorization string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Authorization", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Authorization", valueList[0], &Authorization, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Authorization", Err: err})
+			return
+		}
+
+		params.Authorization = &Authorization
+
+	}
+
+	// ------------- Optional header parameter "X-Dev-Branch" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Dev-Branch")]; found {
+		var XDevBranch string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Dev-Branch", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Dev-Branch", valueList[0], &XDevBranch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Dev-Branch", Err: err})
+			return
+		}
+
+		params.XDevBranch = &XDevBranch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OauthProxyTokenCheck(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -361,6 +452,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/authz/internal/v1/proxy/admin-check", wrapper.AuthzProxyProxyAdminCheck)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/internal/v1/session", wrapper.IdentityProxySessionCheck)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/oauth/internal/v1/token", wrapper.OauthProxyTokenCheck)
 
 	return m
 }
@@ -479,6 +571,64 @@ func (response IdentityProxySessionCheck503JSONResponse) VisitIdentityProxySessi
 	return err
 }
 
+type OauthProxyTokenCheckRequestObject struct {
+	Params OauthProxyTokenCheckParams
+}
+
+type OauthProxyTokenCheckResponseObject interface {
+	VisitOauthProxyTokenCheckResponse(w http.ResponseWriter) error
+}
+
+type OauthProxyTokenCheck200JSONResponse OauthProxyTokenSession
+
+func (response OauthProxyTokenCheck200JSONResponse) VisitOauthProxyTokenCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OauthProxyTokenCheck401Response struct {
+}
+
+func (response OauthProxyTokenCheck401Response) VisitOauthProxyTokenCheckResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type OauthProxyTokenCheck421JSONResponse OauthProxyErrorResponse
+
+func (response OauthProxyTokenCheck421JSONResponse) VisitOauthProxyTokenCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(421)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OauthProxyTokenCheck503JSONResponse OauthProxyErrorResponse
+
+func (response OauthProxyTokenCheck503JSONResponse) VisitOauthProxyTokenCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// AuthzProxyProxyAdminCheck Authorizes an account subject as a Tadoku administrator
@@ -487,6 +637,9 @@ type StrictServerInterface interface {
 	// IdentityProxySessionCheck Oathkeeper session check for the selected tenant
 	// (GET /identity/internal/v1/session)
 	IdentityProxySessionCheck(ctx context.Context, request IdentityProxySessionCheckRequestObject) (IdentityProxySessionCheckResponseObject, error)
+	// OauthProxyTokenCheck Oathkeeper access token check for the selected tenant
+	// (GET /oauth/internal/v1/token)
+	OauthProxyTokenCheck(ctx context.Context, request OauthProxyTokenCheckRequestObject) (OauthProxyTokenCheckResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -578,6 +731,32 @@ func (sh *strictHandler) IdentityProxySessionCheck(w http.ResponseWriter, r *htt
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(IdentityProxySessionCheckResponseObject); ok {
 		if err := validResponse.VisitIdentityProxySessionCheckResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OauthProxyTokenCheck operation middleware
+func (sh *strictHandler) OauthProxyTokenCheck(w http.ResponseWriter, r *http.Request, params OauthProxyTokenCheckParams) {
+	var request OauthProxyTokenCheckRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.OauthProxyTokenCheck(ctx, request.(OauthProxyTokenCheckRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OauthProxyTokenCheck")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OauthProxyTokenCheckResponseObject); ok {
+		if err := validResponse.VisitOauthProxyTokenCheckResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

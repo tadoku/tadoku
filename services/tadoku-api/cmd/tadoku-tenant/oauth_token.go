@@ -100,7 +100,7 @@ func runOAuthToken(ctx context.Context, args []string) error {
 	}
 	defer pool.Close()
 
-	service := oauth.NewService(oauth.NewRepository(pool))
+	service := oauth.NewService(oauth.NewRepository(pool), nil)
 	audits := audit.NewService(audit.NewRepository(pool))
 	ctx = tenant.WithKey(ctx, key)
 

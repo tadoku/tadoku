@@ -78,7 +78,13 @@ export default {
   parser: {
     filters: {
       // Oathkeeper callbacks; browsers and frontend servers never call them.
-      operations: { exclude: ['POST /authz/internal/v1/proxy/admin-check', 'GET /identity/internal/v1/session'] },
+      operations: {
+        exclude: [
+          'POST /authz/internal/v1/proxy/admin-check',
+          'GET /identity/internal/v1/session',
+          'GET /oauth/internal/v1/token',
+        ],
+      },
     },
   },
   plugins: [

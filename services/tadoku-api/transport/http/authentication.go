@@ -13,6 +13,7 @@ import (
 
 	"github.com/MicahParks/keyfunc"
 	"github.com/golang-jwt/jwt/v4"
+	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
@@ -100,6 +101,7 @@ func NewJWTAuthentication(
 				jwksUnavailable = jwksUnavailable || errors.Is(err, errJWKSUnavailable)
 				key, tenantErr := tenant.Parse(claims.Tenant)
 				actor, actorOK := identity.ParseSubject(claims.Subject)
+				accessToken, tokenOK := claims.accessToken(actor)
 				if err == nil &&
 					tenantErr == nil &&
 					token.Valid &&
@@ -108,7 +110,8 @@ func NewJWTAuthentication(
 					!claims.IssuedAt.Time.Add(maxTokenAge).Before(jwt.TimeFunc()) &&
 					(issuer == "" || claims.Issuer == issuer) &&
 					claims.Type != "service" &&
-					actorOK {
+					actorOK &&
+					tokenOK {
 					if !deployment.Serves(key) {
 						logger.WarnContext(r.Context(), "tenant not served by deployment", "tenant", key.String())
 						writeJSON(w, stdhttp.StatusMisdirectedRequest, struct {
@@ -122,6 +125,7 @@ func NewJWTAuthentication(
 						DisplayName: claims.Session.Identity.Traits.DisplayName,
 						Email:       claims.Session.Identity.Traits.Email,
 						IssuedAt:    claims.IssuedAt.Time,
+						Token:       accessToken,
 					}
 					if observed, ok := r.Context().Value(observedTenantKey{}).(*requestTenant); ok {
 						observed.key = key
@@ -153,8 +157,13 @@ var errJWKSUnavailable = errors.New("authentication JWKS unavailable")
 
 type userClaims struct {
 	jwt.RegisteredClaims
-	Type    string `json:"type,omitempty"`
-	Tenant  string `json:"tenant"`
+	Type   string `json:"type,omitempty"`
+	Tenant string `json:"tenant"`
+	OAuth  *struct {
+		TokenID string   `json:"token_id"`
+		AppID   string   `json:"app_id"`
+		Scopes  []string `json:"scopes"`
+	} `json:"oauth"`
 	Session struct {
 		Identity struct {
 			Traits struct {
@@ -163,4 +172,20 @@ type userClaims struct {
 			} `json:"traits"`
 		} `json:"identity"`
 	} `json:"session"`
+}
+
+// accessToken reads the OAuth access token that Oathkeeper's bearer rule names; a token always belongs to an account.
+func (c *userClaims) accessToken(actor identity.Actor) (*identity.AccessToken, bool) {
+	if c.OAuth == nil {
+		return nil, true
+	}
+
+	tokenID, tokenErr := uuid.Parse(c.OAuth.TokenID)
+	appID, appErr := uuid.Parse(c.OAuth.AppID)
+	_, account := actor.AccountID()
+	if tokenErr != nil || appErr != nil || !account {
+		return nil, false
+	}
+
+	return &identity.AccessToken{ID: tokenID, AppID: appID, Scopes: c.OAuth.Scopes}, true
 }

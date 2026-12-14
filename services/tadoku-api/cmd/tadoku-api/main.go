@@ -33,6 +33,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/leaderboard"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/pages"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/posts"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
@@ -257,6 +258,7 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 		logger,
 	)
 
+	oauthService := oauth.NewService(oauth.NewRepository(pool), oauth.NewThrottle(valkeyClient, cfg.ValkeyTimeout))
 	apiApplication := api.New(api.Dependencies{
 		Tokens:           tokens.NewService(tokens.NewRepository(pool), cfg.Production),
 		Deployment:       cfg.deployment,
@@ -270,6 +272,7 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 		Leaderboard:      leaderboardService,
 		Languages:        languagesService,
 		Logs:             logsService,
+		OAuth:            oauthService,
 		Pages:            pagesService,
 		Posts:            postsService,
 		Profile:          profileService,

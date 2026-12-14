@@ -39,6 +39,16 @@ func (a *Application) IdentityCheckSession(
 	branch string,
 	cookieHeader identity.CookieHeader,
 ) (identity.Session, error) {
+	ctx, err := a.callbackTenant(ctx, branch)
+	if err != nil {
+		return nil, err
+	}
+	return a.identity.Session(ctx, cookieHeader)
+}
+
+// callbackTenant authenticates an Oathkeeper callback and returns ctx for the tenant its X-Dev-Branch names, or
+// production without one.
+func (a *Application) callbackTenant(ctx context.Context, branch string) (context.Context, error) {
 	if !callbackauth.IsAuthenticated(ctx) {
 		return nil, errx.NewUnauthorizedError("callback authentication required")
 	}
@@ -53,5 +63,5 @@ func (a *Application) IdentityCheckSession(
 	if !a.deployment.Serves(key) {
 		return nil, ErrIdentityTenantNotServed
 	}
-	return a.identity.Session(tenant.WithKey(ctx, key), cookieHeader)
+	return tenant.WithKey(ctx, key), nil
 }

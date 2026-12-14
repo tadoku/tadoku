@@ -22,6 +22,58 @@ func (q *Queries) DeleteGrant(ctx context.Context, id pgtype.UUID) error {
 	return err
 }
 
+const findLiveAccessToken = `-- name: FindLiveAccessToken :one
+select
+  oauth_tokens.id,
+  oauth_grants.user_id,
+  oauth_grants.app_id,
+  oauth_tokens.scopes,
+  oauth_grants.scopes as grant_scopes,
+  oauth_apps.scopes as app_scopes
+from oauth_tokens
+join oauth_grants
+  on oauth_grants.tenant = oauth_tokens.tenant
+  and oauth_grants.id = oauth_tokens.grant_id
+join oauth_apps
+  on oauth_apps.tenant = oauth_grants.tenant
+  and oauth_apps.id = oauth_grants.app_id
+where oauth_tokens.tenant = current_setting('tadoku.tenant')
+  and oauth_tokens.token_hash = $1
+  and oauth_tokens.kind = 'access'
+  and oauth_tokens.revoked_at is null
+  and oauth_tokens.expires_at > $2
+  and oauth_grants.state = 'active'
+  and oauth_apps.status in ('needs_review', 'approved')
+`
+
+type FindLiveAccessTokenParams struct {
+	TokenHash string
+	Now       pgtype.Timestamptz
+}
+
+type FindLiveAccessTokenRow struct {
+	ID          pgtype.UUID
+	UserID      pgtype.UUID
+	AppID       pgtype.UUID
+	Scopes      []string
+	GrantScopes []string
+	AppScopes   []string
+}
+
+func (q *Queries) FindLiveAccessToken(ctx context.Context, arg FindLiveAccessTokenParams) (FindLiveAccessTokenRow, error) {
+	row := q.db.QueryRow(ctx, findLiveAccessToken, arg.TokenHash, arg.Now)
+	var i FindLiveAccessTokenRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.AppID,
+		&i.Scopes,
+		&i.GrantScopes,
+		&i.AppScopes,
+	)
+	return i, err
+}
+
 const findLiveAppScopes = `-- name: FindLiveAppScopes :one
 select scopes
 from oauth_apps

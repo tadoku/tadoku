@@ -365,6 +365,14 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 		t.Fatal("gateway configuration must use the identity session callback")
 	}
 	cookieSession["check_session_url"] = backend + callbackURL.RequestURI()
+	if bearer, ok := authenticators["bearer_token"].(map[string]any); ok {
+		bearerToken := bearer["config"].(map[string]any)
+		tokenURL, err := url.Parse(bearerToken["check_session_url"].(string))
+		if err != nil || tokenURL.Path != "/oauth/internal/v1/token" {
+			t.Fatal("gateway configuration must use the OAuth token callback")
+		}
+		bearerToken["check_session_url"] = backend + tokenURL.RequestURI()
+	}
 	serve["prometheus"] = map[string]any{"host": "127.0.0.1", "port": port()}
 
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
@@ -429,6 +437,8 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 		"PATH=" + os.Getenv("PATH"),
 		"GOMAXPROCS=2",
 		`AUTHENTICATORS_COOKIE_SESSION_CONFIG_ADDITIONAL_HEADERS={"Authorization":"Bearer ` + callbackToken + `"}`,
+		`AUTHENTICATORS_BEARER_TOKEN_CONFIG_ADDITIONAL_HEADERS={"X-Callback-Authorization":"Bearer ` +
+			callbackToken + `"}`,
 	}
 
 	logs := new(bytes.Buffer)
@@ -451,7 +461,7 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 			<-done
 		}
 
-		if strings.Contains(logs.String(), "tdk_at_") ||
+		if strings.Contains(logs.String(), "tdk_at_") || strings.Contains(logs.String(), "tdk_oat_") ||
 			(*cookie != "" && strings.Contains(logs.String(), *cookie)) ||
 			strings.Contains(logs.String(), callbackToken) {
 			t.Error("Oathkeeper logs exposed token or session cookie material")
@@ -537,10 +547,11 @@ func rewrittenOnlyAddressesAndKeys(
 				}
 			}
 		}
-		delete(
-			config["authenticators"].(map[string]any)["cookie_session"].(map[string]any)["config"].(map[string]any),
-			"check_session_url",
-		)
+		authenticators := config["authenticators"].(map[string]any)
+		delete(authenticators["cookie_session"].(map[string]any)["config"].(map[string]any), "check_session_url")
+		if bearer, ok := authenticators["bearer_token"].(map[string]any); ok {
+			delete(bearer["config"].(map[string]any), "check_session_url")
+		}
 		delete(config["mutators"].(map[string]any)["id_token"].(map[string]any)["config"].(map[string]any), "jwks_url")
 		delete(config["access_rules"].(map[string]any), "repositories")
 	}

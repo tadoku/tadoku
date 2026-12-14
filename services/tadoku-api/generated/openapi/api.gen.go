@@ -1586,6 +1586,28 @@ type ImmersionUserProfile struct {
 	Id          openapi_types.UUID `json:"id"`
 }
 
+// OauthProxyAccessToken defines model for OauthProxyAccessToken.
+type OauthProxyAccessToken struct {
+	AppId   openapi_types.UUID `json:"app_id"`
+	Scopes  []string           `json:"scopes"`
+	TokenId openapi_types.UUID `json:"token_id"`
+}
+
+// OauthProxyErrorResponse defines model for OauthProxyErrorResponse.
+type OauthProxyErrorResponse struct {
+	Message string `json:"message"`
+}
+
+// OauthProxyTokenSession defines model for OauthProxyTokenSession.
+type OauthProxyTokenSession struct {
+	Extra struct {
+		Oauth *OauthProxyAccessToken `json:"oauth,omitempty"`
+	} `json:"extra"`
+
+	// Subject The token's user ID, or guest.
+	Subject string `json:"subject"`
+}
+
 // ProfileAccountDeletionRequest defines model for ProfileAccountDeletionRequest.
 type ProfileAccountDeletionRequest struct {
 	// Email The account's email address as the administrator typed it, compared with the account's address after normalization, so letter case and surrounding whitespace do not matter. It has no format, so an imported address that is not a valid email can still be confirmed.

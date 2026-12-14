@@ -37,6 +37,11 @@ components:
       type: http
       scheme: bearer
       description: API_OATHKEEPER_AUTHZ_TOKEN, presented only by Oathkeeper
+    OauthProxyoathkeeperCallbackAuth:
+      type: apiKey
+      in: header
+      name: X-Callback-Authorization
+      description: Bearer API_OATHKEEPER_AUTHZ_TOKEN, presented only by Oathkeeper
   responses:
     ImmersionAccountDeletionInProgress:
       description: account deletion is in progress

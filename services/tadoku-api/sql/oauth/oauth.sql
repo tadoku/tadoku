@@ -60,3 +60,26 @@ set state = 'revoked',
   revoked_at = @revoked_at
 where oauth_grants.tenant = current_setting('tadoku.tenant')
   and oauth_grants.id = @grant_id;
+
+-- name: FindLiveAccessToken :one
+select
+  oauth_tokens.id,
+  oauth_grants.user_id,
+  oauth_grants.app_id,
+  oauth_tokens.scopes,
+  oauth_grants.scopes as grant_scopes,
+  oauth_apps.scopes as app_scopes
+from oauth_tokens
+join oauth_grants
+  on oauth_grants.tenant = oauth_tokens.tenant
+  and oauth_grants.id = oauth_tokens.grant_id
+join oauth_apps
+  on oauth_apps.tenant = oauth_grants.tenant
+  and oauth_apps.id = oauth_grants.app_id
+where oauth_tokens.tenant = current_setting('tadoku.tenant')
+  and oauth_tokens.token_hash = @token_hash
+  and oauth_tokens.kind = 'access'
+  and oauth_tokens.revoked_at is null
+  and oauth_tokens.expires_at > @now
+  and oauth_grants.state = 'active'
+  and oauth_apps.status in ('needs_review', 'approved');

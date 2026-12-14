@@ -36,7 +36,8 @@ interface StandingsBoardProps {
 /**
  * A board's standings with its filters: the bar with the Filters menu, the applied filters and, once filtered, the
  * markers that keep a filtered rank from passing for the overall ranking: the Filtered label, a notice that links to
- * the unfiltered board, filtered column headings and outlined ranks. The menu's counts load only when it opens.
+ * the unfiltered board, filtered column headings and outlined ranks. The menu's counts load only when it opens, so
+ * without JavaScript the Filters form lists only the values already chosen, at 0; filtered links still work.
  */
 export function StandingsBoard({ scope, page, filters: requested, label, heading, caption, href, profileHref, count, empty, tags = true }: StandingsBoardProps) {
   const navigate = useNavigate()

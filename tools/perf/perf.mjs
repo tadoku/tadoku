@@ -35,6 +35,7 @@ const inside = (dir, parent) => {
   const path = relative(parent, dir)
   return !isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`)
 }
+if (baseline && inside(baseline, root) && inside(root, baseline)) fail('--baseline must be another checkout; without it, suites run A/A')
 if ([root, baseline].some(checkout => checkout && inside(out, checkout))) fail(`--out ${out} is inside a checkout`)
 mkdirSync(out, { recursive: true })
 if (readdirSync(out).length) fail(`--out ${out} is not empty; write each run to a new directory`)

@@ -28,7 +28,7 @@ function timed({ aa, ab = aa, floor, probes = [], batchNoises = [], budget, fini
   if (!(Number.isFinite(floor) && floor >= 0)) throw new Error(`timed floor must be a fraction, got ${floor}`)
   if (!finished) return { verdict: 'inconclusive', reason: 'run did not finish' }
   const invalid = [aa, ab, ...probes].map(pairsProblem).find(Boolean)
-    || (batchNoises.every(run => Array.isArray(run) && run.length && run.every(v => Number.isFinite(v) && v >= 0))
+    || (Array.isArray(batchNoises) && batchNoises.every(run => Array.isArray(run) && run.length && run.every(v => Number.isFinite(v) && v >= 0))
       ? '' : 'invalid batch noise')
   if (invalid) return { verdict: 'inconclusive', reason: invalid }
 

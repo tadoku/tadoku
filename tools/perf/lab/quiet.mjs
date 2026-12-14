@@ -17,6 +17,7 @@ const POLL_MS = 10000
 // Consecutive failed connections of the Pod watch tolerated, with a growing pause, before the run is discarded.
 const WATCH_RESTARTS = 5
 const WATCH_BACKOFF_MS = 2000
+const WATCH_SETTLE_MS = 2000
 // Consecutive failed scans of the worker tolerated before the window gives up.
 const SCAN_FAILURES = 3
 
@@ -41,7 +42,7 @@ const watched = (namespace, name) => namespace === RUNNER_NAMESPACE || LISTED.te
 // before the label is set; the caller's exit trap must call it before releasing the Lease, and close() removes the
 // label only while holdsLease() is true. Waits up to waitSeconds for the self-draining workloads to leave, then throws,
 // with the label removed, if they did not or the worker has less than needCpu cores unrequested. check() returns what
-// disturbed the window since it opened, or null when the worker could not be read this time.
+// disturbed the window since it opened, or null when the worker could not be read or the Pod watch is reconnecting.
 export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, onOpen, log }) {
   const get = args => {
     const result = spawnSync('kubectl', ['--context', lab.context, ...args, '-o', 'json'],
@@ -117,26 +118,33 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
   let baseline
   let idleRunners
   let failedStarts = 0
+  let reconnecting = false
   const watchFrom = resourceVersion => {
     const query = new URLSearchParams({ watch: 'true', allowWatchBookmarks: 'true',
       fieldSelector: `spec.nodeName=${node}`, resourceVersion })
+    reconnecting = true
     watch = spawn('kubectl', ['--context', lab.context, 'get', '--raw', `/api/v1/pods?${query}`],
       { stdio: ['ignore', 'pipe', 'pipe'] })
     let stderr = ''
     watch.stderr.on('data', chunk => { stderr = `${stderr}${chunk}`.slice(-2000) })
     let lost = false
+    let events = 0
     createInterface({ input: watch.stdout }).on('line', line => {
+      if (lost) return
       let event
       try {
         event = JSON.parse(line)
-      } catch {
+      } catch {}
+      if (event?.type !== 'ERROR' && !event?.object?.metadata?.resourceVersion) {
         event = { type: 'ERROR', object: { message: `unreadable event: ${line.slice(0, 200)}` } }
       }
       const { type, object } = event
+      events++
       failedStarts = 0
       if (type === 'ERROR') {
+        watch.kill()
         lost = true
-        disturbed.add(`the Pod watch on ${node} (${object.message})`)
+        disturbed.add(`the Pod watch on ${node} (${object?.message ?? 'error'})`)
         return
       }
       resourceVersion = object.metadata.resourceVersion
@@ -145,18 +153,29 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
       if (!baseline.has(uid) && watched(namespace, name)) disturbed.add(`${namespace}/${name}`)
       else if (type === 'DELETED' && idleRunners.has(uid)) disturbed.add(`${namespace}/${name} (left)`)
     })
+    // The server ends a healthy watch after a while, so that resumes at once; an empty or failed stream backs off, so
+    // a broken connection cannot spin.
     let ended = false
     const restart = code => {
       if (ended || !open || lost) return
       ended = true
-      if (code !== 0 && ++failedStarts > WATCH_RESTARTS) {
-        disturbed.add(`the Pod watch on ${node} (it kept failing: ${stderr.trim()})`)
+      if ((code !== 0 || events === 0) && ++failedStarts > WATCH_RESTARTS) {
+        disturbed.add(`the Pod watch on ${node} (it kept failing: ${stderr.trim() || 'no output'})`)
         return
       }
-      restartTimer = setTimeout(() => open && watchFrom(resourceVersion), WATCH_BACKOFF_MS * failedStarts)
+      reconnecting = true
+      restartTimer = setTimeout(() => open && !lost && watchFrom(resourceVersion), WATCH_BACKOFF_MS * failedStarts)
     }
-    watch.on('error', () => restart(null))
-    watch.on('exit', restart)
+    // A new connection replays what it missed straight away; until it has had time to, the window cannot vouch.
+    watch.on('spawn', () => {
+      const current = watch
+      setTimeout(() => { if (watch === current && !ended) reconnecting = false }, WATCH_SETTLE_MS)
+    })
+    watch.on('error', error => {
+      stderr += error.message
+      restart(null)
+    })
+    watch.on('close', restart)
   }
 
   try {
@@ -172,8 +191,6 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     if (busy.length) throw new Error(`${node} did not go quiet within ${waitSeconds} s: ${busy.join(', ')}`)
     baseline = new Set(pods.map(pod => pod.uid))
     idleRunners = new Map(pods.filter(pod => pod.idleRunner).map(pod => [pod.uid, pod.name]))
-    watchFrom(pods.resourceVersion)
-
     const requested = pods.filter(({ pod }) => !['Succeeded', 'Failed'].includes(pod.status.phase))
       .reduce((sum, { pod }) => sum + podMillicores(pod), 0)
     const free = allocatable - requested
@@ -181,6 +198,7 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
       throw new Error(`${node} has ${free / 1000} CPU unrequested in the quiet window; a run needs ${needCpu}`)
     }
     log(`${node} is quiet with ${free / 1000} CPU unrequested and ${idleRunners.size} idle runners`)
+    watchFrom(pods.resourceVersion)
   } catch (error) {
     close()
     throw error
@@ -191,7 +209,7 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     // returns everything seen since the window opened.
     check() {
       const pods = tryScan()
-      if (!pods) return null
+      if (!pods || (reconnecting && !disturbed.size)) return null
       const now = new Map(pods.map(pod => [pod.uid, pod]))
       for (const [uid, name] of idleRunners) {
         if (!ACTIVE.has(now.get(uid)?.pod.status.phase)) disturbed.add(`${name} (left)`)

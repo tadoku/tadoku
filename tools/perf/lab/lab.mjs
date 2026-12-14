@@ -168,7 +168,9 @@ async function leftoverCheck(jobName, timeoutMs = 300000) {
 // the lab.
 export async function runInLab({ name, pod, files, results, out, deadlineSeconds }) {
   const runId = `${name}-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`
-  if (!(lab.quietWaitSeconds >= 0)) throw new Error('PERF_QUIET_WAIT_SECONDS must be a number of seconds')
+  if (!Number.isInteger(lab.quietWaitSeconds) || lab.quietWaitSeconds < 0) {
+    throw new Error('PERF_QUIET_WAIT_SECONDS must be a whole number of seconds')
+  }
   const dir = join(out, name)
   mkdirSync(dir, { recursive: true })
   const needCpu = checkNamespace()
@@ -272,6 +274,8 @@ async function collect(runId, results, out, window) {
     const done = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'exec', `job/${runId}`, '-c',
       'main', '--', 'test', '-f', '/results/done'], { stdio: 'ignore' })
     if (done.status !== 0) continue
+    // Lets the Pod watch deliver what arrived while the checks above blocked.
+    await sleep(1000)
     const final = window.check()
     if (final === null) continue
     if (final.length) return discarded(final)

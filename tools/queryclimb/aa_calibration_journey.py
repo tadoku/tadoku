@@ -121,12 +121,21 @@ run('shared-drift-cancels', calibration=((collect(10, drift=0.02, aa=True),),),
     timing=collect(11, ratio=0.90, drift=0.02), expected=True)
 run('host-step-cancels', calibration=((collect(12, step=1.3, aa=True),),),
     timing=collect(13, ratio=0.90, step=1.3), expected=True)
-# One 3x batch is tolerated; a slow sixth of the batches or of the in-run probes is not.
+# One 3x batch is tolerated; a slow sixth of the batches or a third of the in-run probes is not.
 run('single-slow-batch-tolerated', timing=collect(14, ratio=0.90, slow_candidate={17}), expected=True)
 run('slow-minority-candidate-rejected', timing=collect(15, ratio=0.90, slow_candidate={2, 8, 14, 20, 26, 32}),
     reason='case total time exceeds its paired interval')
 run('slow-minority-probes-rejected', timing=collect(16, ratio=0.90, slow_probe=set(range(0, 35, 3))),
     reason='host spread')
+# Intervals stay one-sided: a gain in half the batches is not proven, an A/A that reached 0.88 sets a 12%+ margin,
+# and equal per-batch differences still trim two distinct pairs from the total.
+run('half-batch-gain-not-proven', timing=collect(17, ratio=lambda n: 0.94 if n < 18 else 1.0, sigma=0.002),
+    reason='improvement not proven')
+run('asymmetric-aa-margin', calibration=((collect(18, ratio=lambda n: 0.88 if n < 12 else 1.0, sigma=0.002,
+                                                  aa=True),),),
+    timing=collect(19, ratio=0.92, sigma=0.002), reason='improvement not proven')
+equal = dict(collect(21, batches=15, sigma=0), baseline_ms=[1000] + [20] * 14, candidate_ms=[990] + [10] * 14)
+run('equal-differences-trim-two-pairs', timing=equal, expected=True)
 # Several target cases pool in quadrature: one 20% faster case carries two unchanged ones, but a hidden 15%
 # regression in one case fails on its own.
 suite_aa = tuple(collect(20 + i, aa=True, case=c) for i, c in enumerate('abc'))

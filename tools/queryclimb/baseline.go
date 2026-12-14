@@ -333,6 +333,15 @@ func collectBaseline(
 			fmt.Fprintf(os.Stderr, "noisy timing result: %s\n", raw)
 			return keep(fmt.Errorf("%s/%s: %w; retry later", c.Query, c.Name, err))
 		}
+		if result.AA && judged.margin() > noiseCeiling {
+			return keep(fmt.Errorf(
+				"%s/%s: A/A bias bound %.2f%% exceeds %.0f%%; retry later",
+				c.Query,
+				c.Name,
+				judged.margin()*100,
+				noiseCeiling*100,
+			))
+		}
 		results = append(results, result)
 		if outputPath != "" {
 			if err := writeJSON(outputPath, results); err != nil {

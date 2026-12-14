@@ -24,18 +24,19 @@ Read this before collecting SQL measurements or judging a candidate with querycl
   at any `--batches`.
 - The A/A calibration sets the margins. A case's margin is the larger end of
   the 95% sign-test interval of its A/A paired ratio, at least 2%. The target's
-  margin is the pooled A/A ratio's distance from 1 plus its pooled half-width
-  (pooling as below), also at least 2%. A calibration
-  case that is unhealthy or whose margin exceeds 15% fails.
+  margin is the larger end of the pooled A/A interval (pooling as below), also
+  at least 2%. A calibration case that is unhealthy or whose margin exceeds 15%
+  fails, and the collector stops an A/A run with such a case.
 - A candidate passes when the target's pooled 95% upper bound is below
   `1 − margin` and the geometric mean of its cases' total-time ratios is below
-  1. The pooled bound is the geometric mean of the cases' paired medians plus
-  their interval half-widths added in quadrature, so one strongly improved case
-  can carry unchanged ones.
+  1. The pooled interval is centered on the geometric mean of the cases' paired
+  medians; its distances below and above add each case's own distances in
+  quadrature, so one case pools to exactly its own interval and one strongly
+  improved case can carry unchanged ones.
 - A case fails when the lower end of its interval exceeds `1 + its margin`, or
   when its total-time ratio exceeds the upper end of its interval by more than
   its margin. That second check catches a candidate that is slow in a minority
-  of batches. Total time leaves out the one pair that most favors each side,
+  of batches. Total time leaves out two distinct pairs, the one that most favors each side,
   so a single transient spike does not decide it.
 - More batches narrow the interval: on a noisy host, rerun with `--batches 70`
   instead of retrying at the default.

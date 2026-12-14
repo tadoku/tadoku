@@ -116,6 +116,9 @@ func judge(s latency) (timing, error) {
 			fastest = i
 		}
 	}
+	if fastest == slowest {
+		fastest = (slowest + 1) % n
+	}
 	for _, i := range []int{slowest, fastest} {
 		baselineTotal -= s.Baseline[i]
 		candidateTotal -= s.Candidate[i]
@@ -157,18 +160,18 @@ func (t timing) margin() float64 {
 	return math.Max(noiseFloor, math.Expm1(bound))
 }
 
-// pooled combines independent cases into one geometric-mean log ratio and its 95% half-width, adding each case's
-// half-width in quadrature.
-func pooled(cases []timing) (logRatio, halfWidth float64) {
-	squares := 0.0
+// pooled combines independent cases into one geometric-mean log ratio and the 95% distances below and above it,
+// adding each case's one-sided distances in quadrature. One case pools to exactly its own interval.
+func pooled(cases []timing) (logRatio, below, above float64) {
 	for _, t := range cases {
-		logRatio += math.Log(t.Ratio)
-		half := (math.Log(t.High) - math.Log(t.Low)) / 2
-		squares += half * half
+		r := math.Log(t.Ratio)
+		logRatio += r
+		below += (r - math.Log(t.Low)) * (r - math.Log(t.Low))
+		above += (math.Log(t.High) - r) * (math.Log(t.High) - r)
 	}
 	k := float64(len(cases))
 
-	return logRatio / k, math.Sqrt(squares) / k
+	return logRatio / k, math.Sqrt(below) / k, math.Sqrt(above) / k
 }
 
 func (t timing) noise() float64 {

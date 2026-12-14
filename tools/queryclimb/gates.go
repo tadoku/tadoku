@@ -150,8 +150,8 @@ func gate(args []string) error {
 			return errors.New("no target latency cases")
 		}
 
-		logRatio, halfWidth := pooled(cases)
-		ratio, upper = math.Exp(logRatio), math.Exp(logRatio+halfWidth)
+		logRatio, _, above := pooled(cases)
+		ratio, upper = math.Exp(logRatio), math.Exp(logRatio+above)
 		total = math.Exp(logTotal / float64(len(cases)))
 		if upper >= 1-margin {
 			failures = append(failures, fmt.Sprintf(
@@ -265,7 +265,11 @@ func aaCalibration(paths, target string, baseline map[string]metrics) (map[strin
 			}
 		}
 	}
-	logRatio, halfWidth := pooled(cases)
+	if len(cases) == 0 {
+		return nil, 0, errors.New("no target A/A calibration cases")
+	}
+	logRatio, below, above := pooled(cases)
+	bound := math.Max(math.Abs(logRatio-below), math.Abs(logRatio+above))
 
-	return margins, math.Max(noiseFloor, math.Expm1(math.Abs(logRatio)+halfWidth)), nil
+	return margins, math.Max(noiseFloor, math.Expm1(bound)), nil
 }

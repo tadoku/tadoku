@@ -32,8 +32,6 @@ for name in ['aa-1', 'aa-2']:
         assert 0 <= sample['noise'] <= 0.15, (sample['case'], sample['noise'])
     runs.append(output)
 
-metrics = out / 'metrics.json'
-metrics.write_text(json.dumps([dict(query=c['query'], case=c['name'], fingerprint='aa') for c in cases]))
 targets = sorted({c['query'] for c in cases})
 gates = []
 for target in targets:
@@ -49,6 +47,8 @@ for target in targets:
                '--candidate', str(subset), '--aa-calibration', str(latency[runs[0]]),
                '--latency', str(latency[runs[1]]), '--output', str(gate)]
     result = subprocess.run(command, capture_output=True, text=True)
+    (out / ('gate-' + target + '.log')).write_text(result.stdout + result.stderr)
+    assert gate.exists(), (target, result.stdout + result.stderr)
     verdict = json.loads(gate.read_text())
     assert result.returncode != 0 and not verdict['pass'], (target, 'A/A accepted as an improvement')
     failures = verdict['failures']

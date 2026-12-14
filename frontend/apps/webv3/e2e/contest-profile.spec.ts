@@ -6,6 +6,7 @@ import {
   createLog,
   expectBreakdowns,
   expectSummary,
+  expectTagList,
   filterQuery,
   fitsViewport,
   profilePath,
@@ -20,15 +21,16 @@ import { accountId, activityEntries, admin, api, expect, hydrated, logLinks, rea
 interface Seeded { contest: Contest; userId: string; total: number }
 
 /**
- * Dev Reader's profile in a contest Dev Admin creates once per worker: two languages, both activities, overlapping tags
- * and enough listening logs for a second page, unfiltered and filtered by listening.
+ * Dev Reader's profile in a contest Dev Admin creates once per worker: two languages, both activities, overlapping tags,
+ * eight tags in all, and enough listening logs for a second page, unfiltered and filtered by listening.
  */
 const seeded: NewLog[] = [
   { language: 'jpn', activity: 2, minutes: 50, tags: ['audiobook'] },
   { language: 'jpn', activity: 2, minutes: 20, tags: ['podcast'] },
   { language: 'jpn', activity: 1, pages: 30, tags: ['manga'] },
   { language: 'kor', activity: 1, pages: 10, tags: ['audiobook', 'manga'] },
-  ...Array.from({ length: 26 }, (): NewLog => ({ language: 'jpn', activity: 2, minutes: 1, tags: [] })),
+  ...['novel', 'news', 'drama', 'radio', 'vlog'].map((tag, index): NewLog => ({ language: 'jpn', activity: 2, minutes: 6 - index, tags: [tag] })),
+  ...Array.from({ length: 21 }, (): NewLog => ({ language: 'jpn', activity: 2, minutes: 1, tags: [] })),
 ]
 
 const test = base.extend<{ profile: Seeded }, { seededProfile: Seeded | undefined }>({
@@ -208,6 +210,20 @@ test('page links keep every value of a filter with several', async ({ page, prof
 
   await page.getByRole('navigation', { name: 'Update pages', exact: true }).getByRole('link', { name: 'Next page' }).click()
   await expect(page).toHaveURL(new RegExp(`${profilePath(profile.contest.id, profile.userId, 2)}\\?language=jpn&language=kor$`))
+})
+
+test('Score by tag shows six of eight tags, then all eight in place, with bars measured against the top tag', async ({ page, request, profile }) => {
+  await page.goto(path(profile))
+  await hydrated(page)
+  await expectTagList(page, (await profileSummary(request, profile.contest.id, profile.userId)).tags)
+})
+
+test('with reading chosen, its two tags are listed with no button to show more', async ({ page, request, profile }) => {
+  await page.goto(`${path(profile)}?activity=reading`)
+  await hydrated(page)
+  const { tags } = await profileSummary(request, profile.contest.id, profile.userId, { activity: [1] })
+  expect(tags.map(tag => tag.tag).sort()).toEqual(['audiobook', 'manga'])
+  await expectTagList(page, tags)
 })
 
 test('with a low-scoring tag chosen, every tag bar stays inside its list', async ({ page, profile }) => {

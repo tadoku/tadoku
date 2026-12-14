@@ -8,6 +8,7 @@ import {
   branch,
   expect,
   fillDraft,
+  hydrated,
   linkTo,
   openForm,
   reader,
@@ -16,6 +17,7 @@ import {
   test,
   webv3,
 } from './logging-fixtures'
+import { expectTagList } from './contest-profile'
 import { apiJson } from './standings'
 
 const year = new Date().getUTCFullYear()
@@ -241,4 +243,29 @@ test('personal logs count across periods and filters survive switching years and
   await page.goto(`${path}/all?tag=missing`)
   await page.getByRole('link', { name: 'Clear filters' }).click()
   await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
+})
+
+test('Score by tag shows six of ten tags, then all ten in place, and a language with two tags lists both', async ({ learner, page }) => {
+  const logs = [
+    ...['dense', 'audiobook', 'book', 'fiction', 'comic', 'ebook', 'manga', 'anime'].map((tag, index) => ({ language: 'jpn', minutes: 40 - index * 4, tags: [tag] })),
+    { language: 'kor', minutes: 10, tags: ['podcast', 'kor'] },
+  ]
+  for (const log of logs) {
+    const response = await learner.context.request.post(`${api}/immersion/logs`, {
+      data: { language_code: log.language, activity_id: 2, duration_seconds: log.minutes * 60, tags: log.tags, registration_ids: [] },
+    })
+    expect(response.status(), await response.text()).toBe(200)
+  }
+  const tags = async (query: string) =>
+    (await apiJson<ImmersionProfileSummary>(page.request, `/immersion/users/${learner.id}/summary?year=${year}${query}`)).tags
+
+  await page.goto(`/profile/${learner.id}/statistics/${year}`)
+  await hydrated(page)
+  await expectTagList(page, await tags(''))
+
+  await page.goto(`/profile/${learner.id}/statistics/${year}?language=kor`)
+  await hydrated(page)
+  const korean = await tags('&language=kor')
+  expect(korean.map(tag => tag.tag).sort()).toEqual(['kor', 'podcast'])
+  await expectTagList(page, korean)
 })

@@ -1,4 +1,6 @@
-import { cn, SectionHeading } from 'paper-ui'
+import { useState } from 'react'
+import { Button, cn, SectionHeading } from 'paper-ui'
+import { ChevronDownIcon } from 'paper-ui/icons'
 import { countLabel, pointsUnit, scoreFormat } from '../lib/format'
 import type { Read } from '../lib/result'
 type Row = { label: string; score: number; fill?: string }
@@ -33,30 +35,39 @@ export function Breakdown<T>({ id, title, section, items, empty }: {
 }
 
 /**
- * Score by tag: the top six tags with their points and logs, then a line naming the rest. A log counts toward each of
- * its tags, so tags overlap: rows show no share, and bars are measured against `total`, which must be at least the largest tag's score.
+ * Score by tag: one row per tag, highest first, with its points and logs. The top six show until the reader asks for the
+ * rest, which join the same list. A log counts toward each of its tags, so tags overlap: rows show no share, and bars are
+ * measured against the largest tag's score.
  */
-export function TagBreakdown<T>({ id, title, section, items, total, empty }: {
+export function TagBreakdown<T>({ id, title, section, items, empty }: {
   id: string
   title: string
   section: Read<T>
   items: (data: T) => TagRow[]
-  total: (data: T) => number
   empty: string
 }) {
+  const [expanded, setExpanded] = useState(false)
   const rows = section.ok ? items(section.data).sort((left, right) => right.score - left.score) : []
-  const base = section.ok ? total(section.data) : 0
-  const rest = rows.slice(shownTags)
+  const top = rows[0]?.score ?? 0
 
   return (
     <BreakdownSection id={id} title={title} failed={!section.ok} empty={rows.length ? undefined : empty}>
-      <ol className="m-0 list-none p-0 [&>li+li]:mt-5">
-        {rows.slice(0, shownTags).map(row => (
-          <BreakdownRow key={row.label} label={row.label} detail={`${pointsUnit(row.score)} · ${countLabel(row.logs, 'log')}`} score={row.score} width={base ? row.score / base * 100 : 0} />
+      <ol id={`${id}-list`} className="m-0 list-none p-0 [&>li+li]:mt-5">
+        {(expanded ? rows : rows.slice(0, shownTags)).map(row => (
+          <BreakdownRow key={row.label} label={row.label} detail={`${pointsUnit(row.score)} · ${countLabel(row.logs, 'log')}`} score={row.score} width={top ? row.score / top * 100 : 0} />
         ))}
       </ol>
-      {rest.length ? (
-        <p className="mb-0 mt-2 text-metadata leading-160 text-muted wrap-anywhere">Also {rest.map(row => `${row.label} ${scoreFormat.format(row.score)}`).join(' · ')}</p>
+      {rows.length > shownTags ? (
+        <Button
+          variant="outline"
+          className="mt-5 max-sm:w-full"
+          aria-expanded={expanded}
+          aria-controls={`${id}-list`}
+          onClick={() => setExpanded(!expanded)}
+          trailingIcon={<ChevronDownIcon className={cn('transition-transform duration-quick', expanded && 'rotate-flip')} />}
+        >
+          {expanded ? 'Show fewer' : `Show all ${rows.length} tags`}
+        </Button>
       ) : null}
     </BreakdownSection>
   )

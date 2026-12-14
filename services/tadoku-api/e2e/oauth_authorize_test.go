@@ -98,7 +98,10 @@ func TestOAuthAuthorizeRequests(t *testing.T) {
 	} {
 		errorPage("rule 2: "+redirect, authorizeQuery(bot, redirect, "logs:read"), "invalid_redirect_uri")
 	}
-	for _, redirect := range []string{"http://localhost/cb", "http://127.0.0.1:1/cb#x", "http://u@127.0.0.1/cb"} {
+	for _, redirect := range []string{
+		"http://localhost/cb", "http://127.0.0.1:1/cb#x", "http://u@127.0.0.1/cb", "http://127.0.0.1:1/c b",
+		"http://127.0.0.1:1/c\u3000b", "http://127.0.0.1:1/" + strings.Repeat("a", 2048),
+	} {
 		errorPage("rule 2 without a secret: "+redirect, authorizeQuery(cli, redirect, "logs:read"),
 			"invalid_redirect_uri")
 	}

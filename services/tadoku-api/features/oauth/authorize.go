@@ -115,11 +115,7 @@ func authorizeRedirect(values url.Values, app authorizeApp, codePage string) (st
 
 func loopbackRedirect(redirect string) bool {
 	parsed, err := url.Parse(redirect)
-	if err != nil || parsed.Scheme != "http" || parsed.User != nil || parsed.Opaque != "" {
-		return false
-	}
-	host := parsed.Hostname()
-	return host == "127.0.0.1" || host == "::1"
+	return err == nil && parsed.Scheme == "http" && validRedirectURI(redirect)
 }
 
 // parseAuthorize checks the rest of an authorize request against the app; failure is the OAuth error code to send to

@@ -94,6 +94,10 @@ func (s *Service) connect(
 	recentLogin bool,
 	at time.Time,
 ) (Decision, error) {
+	// Lock the grant before reading it, so a connection removed meanwhile cannot pass the checks below.
+	if _, _, err := s.repository.lockGrant(ctx, userID, app.id); err != nil {
+		return Decision{}, err
+	}
 	granted, others, err := s.repository.findConsent(ctx, app.id, userID)
 	if err != nil {
 		return Decision{}, err

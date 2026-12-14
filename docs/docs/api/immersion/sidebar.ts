@@ -54,12 +54,6 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api/immersion/contest-fetch-leaderboard",
-          label: "Fetches the leaderboard for a contest",
-          className: "api-method get",
-        },
-        {
-          type: "doc",
           id: "api/immersion/contest-fetch-summary",
           label: "Fetches the summary for a contest",
           className: "api-method get",
@@ -104,6 +98,18 @@ const sidebar: SidebarsConfig = {
           type: "doc",
           id: "api/immersion/contest-find-log",
           label: "Read a current log in a contest",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api/immersion/contest-fetch-leaderboard",
+          label: "Fetches the leaderboard for a contest",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api/immersion/contest-fetch-leaderboard-facets",
+          label: "Counts the participants behind each filter value of a contest leaderboard",
           className: "api-method get",
         },
         {
@@ -272,6 +278,18 @@ const sidebar: SidebarsConfig = {
           type: "doc",
           id: "api/immersion/fetch-leaderboard-global",
           label: "Fetches the global leaderboard",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api/immersion/fetch-leaderboard-facets-for-year",
+          label: "Counts the people behind each filter value of the leaderboard for a given year",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api/immersion/fetch-leaderboard-facets-global",
+          label: "Counts the people behind each filter value of the global leaderboard",
           className: "api-method get",
         },
       ],

@@ -4,6 +4,7 @@ go_library(
     name = "leaderboard",
     srcs = [
         "db.go",
+        "filtered.sql.go",
         "leaderboard.sql.go",
         "models.go",
     ],

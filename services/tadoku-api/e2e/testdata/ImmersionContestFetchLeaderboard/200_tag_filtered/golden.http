@@ -1,0 +1,6 @@
+>>> GET /immersion/contests/f1111111-1111-4111-8111-111111111111/leaderboard?tag=%20Podcast%20
+HTTP/1.1 200 OK
+Content-Length: 276
+Content-Type: application/json; charset=UTF-8
+
+{"entries":[{"is_tie":false,"rank":1,"score":20,"user_display_name":"Cedar","user_id":"11111111-1111-4111-8111-111111111111"},{"is_tie":false,"rank":2,"score":5,"user_display_name":"Able","user_id":"33333333-3333-4333-8333-333333333333"}],"next_page_token":"","total_size":2}

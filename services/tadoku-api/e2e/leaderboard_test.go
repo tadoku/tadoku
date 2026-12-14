@@ -40,6 +40,8 @@ func TestImmersionFetchLeaderboardGlobal(t *testing.T) {
 		{description: []string{"overflowing", "activity"}, want: http.StatusBadRequest},
 		{description: []string{"negative", "overflowing", "activity"}, want: http.StatusBadRequest},
 		{description: []string{"nul", "language", "code"}, want: http.StatusBadRequest},
+		{description: []string{"tag", "and", "activity", "filtered"}, want: http.StatusOK},
+		{description: []string{"tag", "filtered", "every", "year"}, want: http.StatusOK},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionFetchLeaderboardGlobal", test.want, test.description...)
@@ -73,6 +75,8 @@ func TestImmersionFetchLeaderboardForYear(t *testing.T) {
 		{description: []string{"zero", "year"}, want: http.StatusBadRequest},
 		{description: []string{"negative", "year"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "utf8", "language", "code"}, want: http.StatusBadRequest},
+		{description: []string{"tag", "filtered"}, want: http.StatusOK},
+		{description: []string{"tag", "filtered", "score", "above", "zero"}, want: http.StatusOK},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionFetchLeaderboardForYear", test.want, test.description...)
@@ -111,6 +115,14 @@ func TestImmersionContestFetchLeaderboard(t *testing.T) {
 		{description: []string{"overflowing", "activity"}, want: http.StatusBadRequest},
 		{description: []string{"negative", "overflowing", "activity"}, want: http.StatusBadRequest},
 		{description: []string{"nul", "language", "code"}, want: http.StatusBadRequest},
+		{description: []string{"tag", "filtered"}, want: http.StatusOK},
+		{description: []string{"filters", "with", "several", "values"}, want: http.StatusOK},
+		{description: []string{"filter", "no", "match"}, want: http.StatusOK},
+		{description: []string{"ended", "contest", "activity", "filtered"}, want: http.StatusOK},
+		{description: []string{"tag", "on", "ended", "contest"}, want: http.StatusBadRequest},
+		{description: []string{"too", "many", "tags"}, want: http.StatusBadRequest},
+		{description: []string{"blank", "tag"}, want: http.StatusBadRequest},
+		{description: []string{"unknown", "activity", "filter"}, want: http.StatusBadRequest},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionContestFetchLeaderboard", test.want, test.description...)

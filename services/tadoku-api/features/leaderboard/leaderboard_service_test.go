@@ -1,7 +1,10 @@
 package leaderboard
 
 import (
+	"reflect"
+	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -27,41 +30,107 @@ func TestYearlyRequestValidateRejectsOutOfRangeYears(t *testing.T) {
 	})
 }
 
-func TestNormalizeClearsEmptyLanguageCode(t *testing.T) {
+func TestFiltersParseRejectsInvalidValues(t *testing.T) {
 	t.Parallel()
 
-	t.Run("empty", func(t *testing.T) {
-		t.Parallel()
-		empty := ""
-		got := normalize(Request{LanguageCode: &empty})
-		if got.LanguageCode != nil {
-			t.Errorf("LanguageCode = %v, want nil", got.LanguageCode)
-		}
-		if filtered(got) {
-			t.Error("filtered() = true, want false")
-		}
-	})
+	tests := []struct {
+		name    string
+		filters Filters
+		want    string
+	}{
+		{
+			name:    "eleven languages",
+			filters: Filters{LanguageCodes: slices.Repeat([]string{"jpn"}, 11)},
+			want:    "language must have at most 10 values",
+		},
+		{name: "empty language", filters: Filters{LanguageCodes: []string{""}}, want: "language must be 1 to 10 characters"},
+		{
+			name:    "long language",
+			filters: Filters{LanguageCodes: []string{"abcdefghijk"}},
+			want:    "language must be 1 to 10 characters",
+		},
+		{
+			name:    "NUL language",
+			filters: Filters{LanguageCodes: []string{"jp\x00n"}},
+			want:    "language must be valid UTF-8 without a NUL character",
+		},
+		{
+			name:    "invalid UTF-8 language",
+			filters: Filters{LanguageCodes: []string{"\xff"}},
+			want:    "language must be valid UTF-8 without a NUL character",
+		},
+		{
+			name:    "eleven activities",
+			filters: Filters{ActivityIDs: []int{1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1}},
+			want:    "activity must have at most 10 values",
+		},
+		{name: "unknown activity", filters: Filters{ActivityIDs: []int{99}}, want: "activity 99 is not valid"},
+		{name: "zero activity", filters: Filters{ActivityIDs: []int{0}}, want: "activity 0 is not valid"},
+		{
+			name:    "activity past int32",
+			filters: Filters{ActivityIDs: []int{1<<32 + 1}},
+			want:    "activity 4294967297 is not valid",
+		},
+		{name: "21 tags", filters: Filters{Tags: slices.Repeat([]string{"book"}, 21)}, want: "tag must have at most 20 values"},
+		{name: "blank tag", filters: Filters{Tags: []string{"  "}}, want: "tag must be 1 to 50 characters"},
+		{
+			name:    "long tag",
+			filters: Filters{Tags: []string{" " + strings.Repeat("あ", 51) + " "}},
+			want:    "tag must be 1 to 50 characters",
+		},
+		{
+			name:    "NUL tag",
+			filters: Filters{Tags: []string{"bo\x00ok"}},
+			want:    "tag must be valid UTF-8 without a NUL character",
+		},
+		{
+			name:    "invalid UTF-8 tag",
+			filters: Filters{Tags: []string{"\xff"}},
+			want:    "tag must be valid UTF-8 without a NUL character",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 
-	t.Run("jpn", func(t *testing.T) {
-		t.Parallel()
-		code := "jpn"
-		got := normalize(Request{LanguageCode: &code})
-		if got.LanguageCode == nil || *got.LanguageCode != "jpn" {
-			t.Errorf("LanguageCode = %v, want jpn", got.LanguageCode)
-		}
-		if !filtered(got) {
-			t.Error("filtered() = false, want true")
-		}
-	})
+			_, err := test.filters.parse()
 
-	t.Run("absent", func(t *testing.T) {
-		t.Parallel()
-		got := normalize(Request{})
-		if got.LanguageCode != nil {
-			t.Errorf("LanguageCode = %v, want nil", got.LanguageCode)
+			if errx.KindOf(err) != errx.InvalidInput || err.Error() != test.want {
+				t.Errorf("parse() error = %v, want invalid input %q", err, test.want)
+			}
+		})
+	}
+}
+
+func TestFiltersParseNormalizesTagsLikeLogWrites(t *testing.T) {
+	t.Parallel()
+
+	got, err := Filters{
+		LanguageCodes: []string{"jpn", "jpn"},
+		ActivityIDs:   []int{2, 2},
+		Tags:          []string{" Podcast ", "podcast", "BOOK", strings.Repeat("A", 50)},
+	}.parse()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filter{
+		languageCodes: []string{"jpn"},
+		activityIDs:   []int16{2},
+		tags:          []string{"podcast", "book", strings.Repeat("a", 50)},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("parse() = %+v, want %+v", got, want)
+	}
+}
+
+func TestFiltersParseTreatsNoValuesAsUnfiltered(t *testing.T) {
+	t.Parallel()
+
+	for _, filters := range []Filters{{}, {LanguageCodes: []string{}, ActivityIDs: []int{}, Tags: []string{}}} {
+		got, err := filters.parse()
+		if err != nil || !got.empty() {
+			t.Errorf("parse(%+v) = %+v, %v, want an empty filter", filters, got, err)
 		}
-		if filtered(got) {
-			t.Error("filtered() = true, want false")
-		}
-	})
+	}
 }

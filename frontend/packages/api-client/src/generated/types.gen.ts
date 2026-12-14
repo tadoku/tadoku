@@ -2122,112 +2122,6 @@ export type ImmersionContestRegistrationUpsertResponses = {
     200: unknown;
 };
 
-export type ImmersionContestFetchLeaderboardData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: {
-        page_size?: number;
-        page?: number;
-        /**
-         * Only logs in one of these languages. Repeat the parameter for several values.
-         */
-        language?: Array<string>;
-        /**
-         * Only logs of one of these activity IDs. Repeat the parameter for several values.
-         */
-        activity?: Array<number>;
-        /**
-         * Only logs with any of these tags. Repeat the parameter for several values; a comma is part of the tag, not a separator.
-         */
-        tag?: Array<string>;
-        /**
-         * Deprecated alias of one `language` value. An empty value is ignored.
-         *
-         * @deprecated
-         */
-        language_code?: string;
-        /**
-         * Deprecated alias of one `activity` value.
-         *
-         * @deprecated
-         */
-        activity_id?: number;
-    };
-    url: '/immersion/contests/{id}/leaderboard';
-};
-
-export type ImmersionContestFetchLeaderboardErrors = {
-    /**
-     * contest ID is not a valid UUID; a query parameter is malformed, or a single-value parameter is repeated; page or page_size is negative; a filter has too many values; an activity is unknown; a language or tag is empty, too long, not valid UTF-8 or contains a NUL character; or a tag filter is used on a contest that has ended
-     */
-    400: unknown;
-    /**
-     * not found
-     */
-    404: unknown;
-    /**
-     * leaderboard read failed
-     */
-    500: unknown;
-};
-
-export type ImmersionContestFetchLeaderboardResponses = {
-    /**
-     * successful operation
-     */
-    200: ImmersionLeaderboard;
-};
-
-export type ImmersionContestFetchLeaderboardResponse = ImmersionContestFetchLeaderboardResponses[keyof ImmersionContestFetchLeaderboardResponses];
-
-export type ImmersionContestFetchLeaderboardFacetsData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: {
-        /**
-         * Only logs in one of these languages. Repeat the parameter for several values.
-         */
-        language?: Array<string>;
-        /**
-         * Only logs of one of these activity IDs. Repeat the parameter for several values.
-         */
-        activity?: Array<number>;
-        /**
-         * Only logs with any of these tags. Repeat the parameter for several values; a comma is part of the tag, not a separator.
-         */
-        tag?: Array<string>;
-    };
-    url: '/immersion/contests/{id}/leaderboard/facets';
-};
-
-export type ImmersionContestFetchLeaderboardFacetsErrors = {
-    /**
-     * contest ID is not a valid UUID; a filter is malformed or has too many values; an activity is unknown; a language or tag is empty, too long, not valid UTF-8 or contains a NUL character; or a tag filter is used on a contest that has ended
-     */
-    400: unknown;
-    /**
-     * not found
-     */
-    404: unknown;
-    /**
-     * leaderboard read failed
-     */
-    500: unknown;
-};
-
-export type ImmersionContestFetchLeaderboardFacetsResponses = {
-    /**
-     * successful operation
-     */
-    200: ImmersionLeaderboardFacets;
-};
-
-export type ImmersionContestFetchLeaderboardFacetsResponse = ImmersionContestFetchLeaderboardFacetsResponses[keyof ImmersionContestFetchLeaderboardFacetsResponses];
-
 export type ImmersionContestFetchSummaryData = {
     body?: never;
     path: {
@@ -3455,6 +3349,112 @@ export type ImmersionFetchLeaderboardFacetsGlobalResponses = {
 };
 
 export type ImmersionFetchLeaderboardFacetsGlobalResponse = ImmersionFetchLeaderboardFacetsGlobalResponses[keyof ImmersionFetchLeaderboardFacetsGlobalResponses];
+
+export type ImmersionContestFetchLeaderboardData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        page_size?: number;
+        page?: number;
+        /**
+         * Only logs in one of these languages. Repeat the parameter for several values.
+         */
+        language?: Array<string>;
+        /**
+         * Only logs of one of these activity IDs. Repeat the parameter for several values.
+         */
+        activity?: Array<number>;
+        /**
+         * Only logs with any of these tags. Repeat the parameter for several values; a comma is part of the tag, not a separator.
+         */
+        tag?: Array<string>;
+        /**
+         * Deprecated alias of one `language` value. An empty value is ignored.
+         *
+         * @deprecated
+         */
+        language_code?: string;
+        /**
+         * Deprecated alias of one `activity` value.
+         *
+         * @deprecated
+         */
+        activity_id?: number;
+    };
+    url: '/immersion/contests/{id}/leaderboard';
+};
+
+export type ImmersionContestFetchLeaderboardErrors = {
+    /**
+     * contest ID is not a valid UUID; a query parameter is malformed, or a single-value parameter is repeated; page or page_size is negative; a filter has too many values; an activity is unknown; a language or tag is empty, too long, not valid UTF-8 or contains a NUL character; or a tag filter is used on a contest that has ended
+     */
+    400: unknown;
+    /**
+     * not found
+     */
+    404: unknown;
+    /**
+     * leaderboard read failed
+     */
+    500: unknown;
+};
+
+export type ImmersionContestFetchLeaderboardResponses = {
+    /**
+     * successful operation
+     */
+    200: ImmersionLeaderboard;
+};
+
+export type ImmersionContestFetchLeaderboardResponse = ImmersionContestFetchLeaderboardResponses[keyof ImmersionContestFetchLeaderboardResponses];
+
+export type ImmersionContestFetchLeaderboardFacetsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * Only logs in one of these languages. Repeat the parameter for several values.
+         */
+        language?: Array<string>;
+        /**
+         * Only logs of one of these activity IDs. Repeat the parameter for several values.
+         */
+        activity?: Array<number>;
+        /**
+         * Only logs with any of these tags. Repeat the parameter for several values; a comma is part of the tag, not a separator.
+         */
+        tag?: Array<string>;
+    };
+    url: '/immersion/contests/{id}/leaderboard/facets';
+};
+
+export type ImmersionContestFetchLeaderboardFacetsErrors = {
+    /**
+     * contest ID is not a valid UUID; a filter is malformed or has too many values; an activity is unknown; a language or tag is empty, too long, not valid UTF-8 or contains a NUL character; or a tag filter is used on a contest that has ended
+     */
+    400: unknown;
+    /**
+     * not found
+     */
+    404: unknown;
+    /**
+     * leaderboard read failed
+     */
+    500: unknown;
+};
+
+export type ImmersionContestFetchLeaderboardFacetsResponses = {
+    /**
+     * successful operation
+     */
+    200: ImmersionLeaderboardFacets;
+};
+
+export type ImmersionContestFetchLeaderboardFacetsResponse = ImmersionContestFetchLeaderboardFacetsResponses[keyof ImmersionContestFetchLeaderboardFacetsResponses];
 
 export type ImmersionContestFetchLeaderboardEntryData = {
     body?: never;

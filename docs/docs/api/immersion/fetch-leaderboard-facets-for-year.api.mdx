@@ -1,0 +1,70 @@
+---
+id: fetch-leaderboard-facets-for-year
+title: "Counts the people behind each filter value of the leaderboard for a given year"
+description: "For each language, activity and tag, the number of people with an official score above 0 from matching logs, counted under the other filters. Deleted accounts are left out, as on the leaderboard. Tags list the 20 values with the most people."
+sidebar_label: "Counts the people behind each filter value of the leaderboard for a given year"
+hide_title: true
+hide_table_of_contents: true
+api: eJzlV21v3DYM/isEP22Ae75e13VxPgVtMwTLWqBNPwxFMPBs2lYjS64kX3s4+L8PlO17Sa4vy4JhwD75bJES+fDRQ94GC/a5U21Q1mCG59YBU16DJlN1VHEClAe1UmENZAoIVCUQagbTNUt2YEto2baa4ZMKNZABW5YqV6TB59Yx0NKuGOZQOttAQyGvlalA28onkNvOBC6gMwW7uKsNNTsolQ7s/AxesGYxoDyaeiDHoLkMYLuQAHmwJvpppoLd0pIrZnBFlQetfIhLizmsSHfshwjlU2N9GMOeYYK2ZUeS/0WBGZYc8vpyt9855Rz8uXV/MDlMMFDlMXuPe0fidYItOWpYwsbs/QYNNYwZrgcfJdC2FGpM0PHHTjkuMAuu4wR9XnNDmG0wrFvxUSZwxQ77PtnuM1Vj2utjx259sFlJ2nNyq5qvjV5HrEEZsIalXKFmz9vy+hm84ZZpwGqbBJTWgecVO9IjfIKUD2st4ZTWNZggf261LfiLmZBzJFE29PkicOMxezxPUA0/t1Y+OGUqMVPmkk0VasweR6ft21zOoqaNh39oDfb74EwEvTc4tjwEZ8v4ixf/AXwmPkSAVNM1EzzD7yeLZz8/O8AjUHVvKMZbvN6BIXz/bhBOgSC3TUOgvBiGcZ9BN4wNQOBZdgjWPQhii3sx6um87/trwcW31niO3ov5XB6H0Pguz9n7stOw1QlMMLcmsAliT22rVR4X0g9enDZ3A7fLD5yHg0q8395qj8lEYhVfosaIqDg5M37MNnvmdwG5VU9XsOMClutYBJWrlkQ+xYpNocwg4gZyW0QJvI3g0XDFGKPSbXe8G2Q0ulOK/pbbUbXDoEIkw576Xo45RxWORntAPRgMFy++GwRVfBMCVRy9vUJxCsOnJ4v7Q3I2qtMOkqElfQOMszD0vcU8Afu9wASqZt+8bkdxGkTo60CJzcNR5YqqCZLjBkMnl+U+wZ+OXXZp12Ad0DiCiIo1pKVyXJxCXFY+6tiSwydmA4/jWHRycnJyunOryUOwFhpR0q0yml1jUR46c2PsJ3M6nDfdbXkLVIkBN21YJ3Efbc0onyvSqoB3V+ePfhFTkSFSxgPBq3eXkNfkKA+CUYJPj2W4N7WAYyqgJKW5iJg2HGorI1DFIdZOlBLTPZdUENDrdCPPPi0HQBP07FbT5NM5jRnWIbQ+S9NAhb3pZtS2KbUqlRI6QzpVTcPOi2Si6LDnvHMqrN+Kbk5CYm8Un3USxI7arfqNt41+MMFk1/jksD89e9k55qRMaaP/SIftuY+oVZigVjkbHxVr3OT3iytMbmVRqVB3y1lumzGh6bHUdpk2pEx6efH85au3LwX41XACZriYzWfzyGjrQ0Nm75jnw0AbG+owQC+5VqYYpu+RR5E6UwvdL10ZSVOpFRsYZ8yDOm92Dep/OdKPdAn8OaStJmWkCLGmm5HXhwN8ggOzMcFsxHMk93WCtfVBHDabJXl+53Tfy+dhthLKF8rTUn9putqvxUMP5EfzvOH14V+GaI8ZogyJ9wn2wQbkr8S7N8X/43j/7Sn2K2kNfXCX0bW8OCUp/U3u/PBmbK8/wpeOnFTSHKA4hRKJ3V/3CdaR+vH8Yeksz7kNe053hloJfNsgfn15hX3/F4RGnck=
+sidebar_class_name: "get api-method"
+info_path: api/immersion/immersion-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Counts the people behind each filter value of the leaderboard for a given year"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/leaderboard/yearly/{year}/facets"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+For each language, activity and tag, the number of people with an official score above 0 from matching logs, counted under the other filters. Deleted accounts are left out, as on the leaderboard. Tags list the 20 values with the most people.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./fetch-leaderboard-facets-for-year.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./fetch-leaderboard-facets-for-year.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./fetch-leaderboard-facets-for-year.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

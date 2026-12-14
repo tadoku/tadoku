@@ -22,21 +22,19 @@ func (q *Queries) BoardVersion(ctx context.Context, board string) (int64, error)
 	return version, err
 }
 
-const contestExists = `-- name: ContestExists :one
-select exists(
-  select 1
-  from contests
-  inner join users on users.id = contests.owner_user_id
-  where contests.id = $1
-    and contests.deleted_at is null
-)
+const contestBoard = `-- name: ContestBoard :one
+select contests.contest_end
+from contests
+inner join users on users.id = contests.owner_user_id
+where contests.id = $1
+  and contests.deleted_at is null
 `
 
-func (q *Queries) ContestExists(ctx context.Context, id pgtype.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, contestExists, id)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+func (q *Queries) ContestBoard(ctx context.Context, id pgtype.UUID) (pgtype.Date, error) {
+	row := q.db.QueryRow(ctx, contestBoard, id)
+	var contest_end pgtype.Date
+	err := row.Scan(&contest_end)
+	return contest_end, err
 }
 
 const contestLeaderboard = `-- name: ContestLeaderboard :many
@@ -46,8 +44,6 @@ with scores as (
   inner join logs on logs.id = contest_logs.log_id
   where contest_logs.contest_id = $1
     and logs.deleted_at is null
-    and (logs.language_code = $2 or $2 is null)
-    and (logs.log_activity_id = $3::integer or $3 is null)
   group by logs.user_id
 )
 select contest_registrations.user_id, coalesce(scores.score, 0)::real as score
@@ -56,22 +52,15 @@ inner join users on users.id = contest_registrations.user_id
 left join scores on scores.user_id = contest_registrations.user_id
 where contest_registrations.contest_id = $1
   and contest_registrations.deleted_at is null
-  and ($2::varchar = any(contest_registrations.language_codes) or $2 is null)
 `
-
-type ContestLeaderboardParams struct {
-	ContestID    pgtype.UUID
-	LanguageCode pgtype.Text
-	ActivityID   pgtype.Int4
-}
 
 type ContestLeaderboardRow struct {
 	UserID pgtype.UUID
 	Score  float32
 }
 
-func (q *Queries) ContestLeaderboard(ctx context.Context, arg ContestLeaderboardParams) ([]ContestLeaderboardRow, error) {
-	rows, err := q.db.Query(ctx, contestLeaderboard, arg.ContestID, arg.LanguageCode, arg.ActivityID)
+func (q *Queries) ContestLeaderboard(ctx context.Context, contestID pgtype.UUID) ([]ContestLeaderboardRow, error) {
+	rows, err := q.db.Query(ctx, contestLeaderboard, contestID)
 	if err != nil {
 		return nil, err
 	}
@@ -90,40 +79,68 @@ func (q *Queries) ContestLeaderboard(ctx context.Context, arg ContestLeaderboard
 	return items, nil
 }
 
-const officialLeaderboard = `-- name: OfficialLeaderboard :many
+const globalLeaderboard = `-- name: GlobalLeaderboard :many
 select logs.user_id, sum(coalesce(logs.computed_score, logs.score))::real as score
 from logs
 inner join users on users.id = logs.user_id
   and users.deleted_at is null
 where logs.eligible_official_leaderboard = true
   and logs.deleted_at is null
-  and (logs.year = $1::smallint or $1 is null)
-  and (logs.language_code = $2 or $2 is null)
-  and (logs.log_activity_id = $3::integer or $3 is null)
 group by logs.user_id
 having sum(coalesce(logs.computed_score, logs.score)) > 0
 `
 
-type OfficialLeaderboardParams struct {
-	Year         pgtype.Int2
-	LanguageCode pgtype.Text
-	ActivityID   pgtype.Int4
-}
-
-type OfficialLeaderboardRow struct {
+type GlobalLeaderboardRow struct {
 	UserID pgtype.UUID
 	Score  float32
 }
 
-func (q *Queries) OfficialLeaderboard(ctx context.Context, arg OfficialLeaderboardParams) ([]OfficialLeaderboardRow, error) {
-	rows, err := q.db.Query(ctx, officialLeaderboard, arg.Year, arg.LanguageCode, arg.ActivityID)
+func (q *Queries) GlobalLeaderboard(ctx context.Context) ([]GlobalLeaderboardRow, error) {
+	rows, err := q.db.Query(ctx, globalLeaderboard)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []OfficialLeaderboardRow{}
+	items := []GlobalLeaderboardRow{}
 	for rows.Next() {
-		var i OfficialLeaderboardRow
+		var i GlobalLeaderboardRow
+		if err := rows.Scan(&i.UserID, &i.Score); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const yearlyLeaderboard = `-- name: YearlyLeaderboard :many
+select logs.user_id, sum(coalesce(logs.computed_score, logs.score))::real as score
+from logs
+inner join users on users.id = logs.user_id
+  and users.deleted_at is null
+where logs.eligible_official_leaderboard = true
+  and logs.deleted_at is null
+  and logs.year = $1::smallint
+group by logs.user_id
+having sum(coalesce(logs.computed_score, logs.score)) > 0
+`
+
+type YearlyLeaderboardRow struct {
+	UserID pgtype.UUID
+	Score  float32
+}
+
+func (q *Queries) YearlyLeaderboard(ctx context.Context, year int16) ([]YearlyLeaderboardRow, error) {
+	rows, err := q.db.Query(ctx, yearlyLeaderboard, year)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []YearlyLeaderboardRow{}
+	for rows.Next() {
+		var i YearlyLeaderboardRow
 		if err := rows.Scan(&i.UserID, &i.Score); err != nil {
 			return nil, err
 		}

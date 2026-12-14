@@ -1,0 +1,6 @@
+>>> GET /immersion/leaderboard/yearly/2026/facets
+HTTP/1.1 200 OK
+Content-Length: 289
+Content-Type: application/json; charset=UTF-8
+
+{"activities":[{"id":2,"participants":4},{"id":1,"participants":2}],"languages":[{"code":"jpn","participants":3},{"code":"eng","participants":2}],"tags":[{"participants":3,"tag":"podcast"},{"participants":1,"tag":"anime"},{"participants":1,"tag":"book"},{"participants":1,"tag":"manga"}]}

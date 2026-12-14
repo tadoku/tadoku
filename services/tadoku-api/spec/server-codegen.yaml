@@ -78,6 +78,9 @@ output-options:
     - ImmersionContestFetchLeaderboardEntry
     - ImmersionFetchLeaderboardForYear
     - ImmersionFetchLeaderboardGlobal
+    - ImmersionContestFetchLeaderboardFacets
+    - ImmersionFetchLeaderboardFacetsForYear
+    - ImmersionFetchLeaderboardFacetsGlobal
     - ImmersionScorePreview
     - ImmersionScoringRuleSetListPlatform
     - ImmersionScoringRuleSetListContest

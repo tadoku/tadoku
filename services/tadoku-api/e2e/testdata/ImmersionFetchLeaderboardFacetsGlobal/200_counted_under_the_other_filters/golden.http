@@ -1,0 +1,6 @@
+>>> GET /immersion/leaderboard/global/facets?language=jpn
+HTTP/1.1 200 OK
+Content-Length: 289
+Content-Type: application/json; charset=UTF-8
+
+{"activities":[{"id":1,"participants":3},{"id":2,"participants":2}],"languages":[{"code":"jpn","participants":4},{"code":"eng","participants":2}],"tags":[{"participants":2,"tag":"book"},{"participants":2,"tag":"podcast"},{"participants":1,"tag":"anime"},{"participants":1,"tag":"manga"}]}

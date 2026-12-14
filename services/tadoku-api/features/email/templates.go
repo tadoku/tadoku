@@ -60,7 +60,7 @@ func allowedRecoveryURL(value string) bool {
 		return false
 	}
 	host := strings.ToLower(parsed.Hostname())
-	for _, base := range []string{"tadoku.app", "tadoku.dev.lab"} {
+	for _, base := range []string{"tadoku.app", "tadoku.lab", "tadoku.dev.lab"} {
 		if host == base || host == "account."+base || host == "admin."+base || host == "authv2."+base {
 			return true
 		}
@@ -73,7 +73,7 @@ func allowedRecoveryURL(value string) bool {
 			}
 			return true
 		}
-		if base == "tadoku.dev.lab" && strings.HasSuffix(host, "."+base) {
+		if base != "tadoku.app" && strings.HasSuffix(host, "."+base) {
 			prefix := strings.TrimSuffix(host, "."+base)
 			labels := strings.Split(prefix, ".")
 			if len(labels) == 1 && labels[0] != "" {

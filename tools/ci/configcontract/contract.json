@@ -10,7 +10,7 @@
     {"item": "webv3 env NODE_ENV", "file": "frontend/apps/webv3/Dockerfile", "text": "NODE_ENV=production"},
     {"item": "Ingress host next.tadoku.app (webv3)", "file": "frontend/apps/webv3/src/lib/urls.server.ts", "text": "`next.${web.host}`"},
     {"item": "Ingress host next.tadoku.app (webv3)", "file": "services/tadoku-api/features/identity/identity_values.go", "text": "host == \"next.\"+parent"},
-    {"item": "Ingress host tadoku.app (webv3)", "file": "services/tadoku-api/features/identity/identity_values.go", "text": "[]string{\"tadoku.app\", \"tadoku.dev.lab\"}"},
+    {"item": "Ingress host tadoku.app (webv3)", "file": "services/tadoku-api/features/identity/identity_values.go", "text": "[]string{\"tadoku.app\", \"tadoku.lab\", \"tadoku.dev.lab\"}"},
     {"item": "Probe path /healthz (webv3)", "file": "frontend/apps/webv3/server/routes/healthz.ts", "text": "export default defineHandler"},
     {"item": "Auth cookie domain tadoku.app", "file": "services/tadoku-api/cmd/tadoku-api/config.go", "text": "envconfig:\"identity_cookie_domain\" default:\"tadoku.app\""},
     {"item": "Auth cookie domain tadoku.app", "file": "services/tadoku-api/cmd/tadoku-api/config.go", "text": "cfg.IdentityCookieDomain != \"tadoku.app\""}

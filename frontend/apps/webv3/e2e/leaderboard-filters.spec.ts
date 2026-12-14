@@ -50,7 +50,7 @@ const facets = (request: APIRequestContext, path: string, filters: Filters = {})
 
 const contestBoard = (id: string) => `/immersion/contests/${id}/leaderboard`
 const filtersButton = (page: Page) => page.getByRole('button', { name: /^Filters/ }).filter({ visible: true })
-const notice = (page: Page) => page.getByRole('status').filter({ hasText: 'This is not the overall ranking' })
+const notice = (page: Page) => page.getByRole('status').filter({ hasText: 'the overall ranking' })
 const appliedFilters = (page: Page) => page.getByRole('group', { name: 'Applied filters' })
 
 /**
@@ -63,6 +63,7 @@ async function expectFilteredMarkers(page: Page, { board, names, overall, title 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
   await expect(page.getByRole('region', { name: board }).getByText('Filtered', { exact: true })).toBeVisible()
   await expect(notice(page)).toHaveAttribute('aria-live', 'polite')
+  await expect(notice(page).locator('strong')).toHaveText('This is not the overall ranking.', { useInnerText: true })
   for (const name of names) await expect(notice(page)).toContainText(name)
   await expect(notice(page).getByRole('link', { name: /Overall standings/ })).toHaveAttribute('href', overall)
   const table = page.getByRole('table')
@@ -107,6 +108,13 @@ test('a filtered contest board carries all four markers, the API\'s filtered ran
   await expect(notice(page)).toHaveCSS('position', 'sticky')
   const line = await notice(page).evaluate(element => element.getBoundingClientRect().height)
   expect(line).toBeLessThan(60)
+  // The pinned line always says it isn't the overall ranking, in full and inside the screen, before its link.
+  await expect(notice(page).locator('strong')).toHaveText('Not the overall ranking.', { useInnerText: true })
+  expect(await notice(page).evaluate(element => {
+    const marker = element.querySelector('strong')!.getBoundingClientRect()
+    const link = element.querySelector('a')!.getBoundingClientRect()
+    return marker.left >= element.getBoundingClientRect().left && marker.right <= link.left && link.right <= innerWidth
+  })).toBe(true)
   expect(await standingRows(page).first().evaluate(row => Number.parseFloat(getComputedStyle(row).scrollMarginTop))).toBeGreaterThan(0)
   await page.screenshot({ path: testInfo.outputPath('contest-filtered-phone.png'), fullPage: true })
 })
@@ -129,6 +137,44 @@ test('the Filters menu loads its counts when it opens, and a filter change retur
   await expectRows(page, filtered.entries, userId => `/contests/${contest.id}/profile/${userId}/1?language=jpn&activity=reading`)
   await expect(notice(page)).toContainText('Japanese')
   await expect(notice(page)).toContainText('Reading')
+
+  // A filtered page past the end leads back to the first page of the same filters.
+  await page.goto(`/contests/${contest.id}/leaderboard/2?language=jpn&activity=reading`)
+  await expect(page.getByRole('heading', { name: 'This page is past the end of the standings' })).toBeVisible()
+  await hydrated(page)
+  await page.getByRole('link', { name: 'Go to the first page' }).click()
+  await expect(page).toHaveURL(new RegExp(`/contests/${contest.id}/leaderboard/1\\?language=jpn&activity=reading$`))
+  await expectRows(page, filtered.entries, userId => `/contests/${contest.id}/profile/${userId}/1?language=jpn&activity=reading`)
+})
+
+test('while a filter change loads, the board shows no rows ranked under other filters, and leaving filters returns focus to Filters', async ({ page, request, seeded }) => {
+  const { contest } = seeded
+  await page.goto(`/contests/${contest.id}/leaderboard/1`)
+  await hydrated(page)
+  await expect(page.getByRole('table').locator('[data-podium]')).not.toHaveCount(0)
+  await filtersButton(page).click()
+  await expect(page.getByRole('menuitemcheckbox', { name: /^Listening/ })).toBeVisible()
+
+  // Hold the standings read, so the page shows what it has while the filtered board loads.
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/_serverFn/**', async route => {
+    if (route.request().method() === 'GET') await held
+    await route.continue()
+  })
+  await page.getByRole('menuitemcheckbox', { name: /^Listening/ }).click()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/\?activity=listening$/)
+  await expect(page.getByText('Loading standings…')).toBeVisible()
+  await expect(page.getByRole('table')).toHaveCount(0)
+  release()
+  await page.unroute('**/_serverFn/**')
+  const filtered = await filteredBoard(request, contestBoard(contest.id), { activity: [2] })
+  await expectRows(page, filtered.entries, userId => `/contests/${contest.id}/profile/${userId}/1?activity=listening`)
+
+  await notice(page).getByRole('link', { name: /Overall standings/ }).click()
+  await expect(page).toHaveURL(new RegExp(`/contests/${contest.id}/leaderboard/1$`))
+  await expect(filtersButton(page)).toBeFocused()
 })
 
 test('Clear all restores the unfiltered contest board, and a filter nothing matches offers Clear filters', async ({ page, request, seeded }) => {
@@ -150,6 +196,7 @@ test('Clear all restores the unfiltered contest board, and a filter nothing matc
   await hydrated(page)
   await page.getByRole('link', { name: 'Clear filters' }).click()
   await expect(page).toHaveURL(new RegExp(`/contests/${contest.id}/leaderboard/1$`))
+  await expect(filtersButton(page)).toBeFocused()
   await expectUnfiltered(page, 'Standings', contest.title)
   await expectRows(page, whole.entries, userId => `/contests/${contest.id}/profile/${userId}/1`)
 })

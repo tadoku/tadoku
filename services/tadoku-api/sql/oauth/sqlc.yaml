@@ -6,6 +6,7 @@ sql:
       - oauth.sql
       - apps.sql
       - authorize.sql
+      - token.sql
     gen:
       go:
         package: oauth

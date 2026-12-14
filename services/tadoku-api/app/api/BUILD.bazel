@@ -28,6 +28,7 @@ go_library(
         "oauth.go",
         "oauth_apps.go",
         "oauth_authorize.go",
+        "oauth_protocol.go",
         "pages.go",
         "posts.go",
         "profile.go",

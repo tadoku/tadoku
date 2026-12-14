@@ -15,6 +15,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
 	callbackopenapi "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/callback"
+	oauthserver "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/oauth"
 	v1 "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/v1"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
@@ -241,6 +242,20 @@ func NewHandler(
 		ErrorHandlerFunc: func(w stdhttp.ResponseWriter, request *stdhttp.Request, err error) {
 			writeV1Error(w, request, errx.NewInvalidInputError("invalid request"))
 		},
+	})
+	oauthAPI := oauthProtocolServer{apiServer}
+	oauthStrictServer := oauthserver.NewStrictHandlerWithOptions(
+		oauthAPI,
+		[]oauthserver.StrictMiddlewareFunc{withOAuthTokenInput},
+		oauthserver.StrictHTTPServerOptions{
+			RequestErrorHandlerFunc:  oauthAPI.writeOAuthProtocolRequestError,
+			ResponseErrorHandlerFunc: writeOAuthProtocolError,
+		},
+	)
+	oauthserver.HandlerWithOptions(oauthStrictServer, oauthserver.StdHTTPServerOptions{
+		BaseRouter:       protectedRoutes,
+		Middlewares:      []oauthserver.MiddlewareFunc{withNoStore, withJSONCharsetCompatibility},
+		ErrorHandlerFunc: oauthAPI.writeOAuthProtocolRequestError,
 	})
 
 	return router, nil

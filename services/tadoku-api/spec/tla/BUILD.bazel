@@ -182,3 +182,12 @@ tlc_test(
     mutant_violates = "OneLiveRefreshPerLineage",
     spec = "OAuthGrant.tla",
 )
+
+# Two requests racing to exchange one code; the mutant decides on the code read before the grant lock.
+tlc_test(
+    name = "oauthgrant_codes_test",
+    config = "OAuthGrant_codes.cfg",
+    mutant = "OAuthGrant_prelock_read.sed",
+    mutant_violates = "CodeSingleUse",
+    spec = "OAuthGrant.tla",
+)

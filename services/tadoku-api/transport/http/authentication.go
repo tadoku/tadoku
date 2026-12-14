@@ -100,7 +100,7 @@ func NewJWTAuthentication(
 				token, err := jwt.ParseWithClaims(header[len("Bearer "):], claims, keyForToken, jwt.WithValidMethods([]string{"RS256"}))
 				jwksUnavailable = jwksUnavailable || errors.Is(err, errJWKSUnavailable)
 				key, tenantErr := tenant.Parse(claims.Tenant)
-				actor, actorOK := identity.ParseSubject(claims.Subject)
+				actor, actorOK := claims.actor()
 				accessToken, tokenOK := claims.accessToken(actor)
 				if err == nil &&
 					tenantErr == nil &&
@@ -175,6 +175,15 @@ type userClaims struct {
 }
 
 // accessToken reads the OAuth access token that Oathkeeper's bearer rule names; a token always belongs to an account.
+// actor reads the subject. Oathkeeper signs a client JWT without a subject for the OAuth protocol endpoints, where
+// the app authenticates itself in the request: it is only ever a guest, and one naming a subject is refused.
+func (c *userClaims) actor() (identity.Actor, bool) {
+	if c.Type == "client" {
+		return identity.Actor{}, c.Subject == ""
+	}
+	return identity.ParseSubject(c.Subject)
+}
+
 func (c *userClaims) accessToken(actor identity.Actor) (*identity.AccessToken, bool) {
 	if c.OAuth == nil {
 		return nil, true

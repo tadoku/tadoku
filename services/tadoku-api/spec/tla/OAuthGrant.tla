@@ -1,14 +1,15 @@
 ---- MODULE OAuthGrant ----
 \* One OAuth grant at Tadoku's token endpoint: authorization codes redeemed
 \* once, refresh tokens rotated on use with a grace window for a retried
-\* request, and the user revoking the grant, under concurrent requests. This is
-\* the Phase 0 design model of the OAuth plan (rules 3, 5 and 12); the code does
-\* not exist yet. The Phase 1 pull request that writes the token endpoint names
-\* its Go and SQL files below and renames the actions after its functions and
-\* sqlc queries.
+\* request, and the user revoking the grant, under concurrent requests: rules
+\* 3, 5 and 12 of the OAuth plan. Code exchange follows the code below; refresh
+\* rotation and revocation are still the design the endpoint must keep to.
 \*
 \* Sources:
-\*   services/tadoku-api/spec/tla/OAuthGrant.md
+\*   services/tadoku-api/features/oauth/authorize_service.go (Decide)
+\*   services/tadoku-api/sql/oauth/authorize.sql (InsertAuthorizationCode)
+\*   services/tadoku-api/features/oauth/token_service.go (exchangeCode)
+\*   services/tadoku-api/sql/oauth/token.sql (FindAuthorizationCode, LockGrantByID, UseAuthorizationCode, RevokeLineage)
 \*
 \* The grant belongs to one user and one app. Each code the user approves
 \* starts a lineage: the access and refresh token pair its redemption issues
@@ -36,14 +37,14 @@ VARIABLES
     code,           \* each code: "none" before consent, "issued", or "used"
     expired,        \* each code's lifetime has lapsed
     tokens,         \* each token pair issued, in order: its lineage and state
-    req,            \* each request: what it presents
+    req,            \* each request: what it presents, and the code state its unlocked lookup saw
     redeemed,       \* ghost: successful redemptions of each code
     lateRedeem,     \* ghost: a code was redeemed after it expired
     replayed,       \* ghost: each code was presented again after its use
     reuse           \* ghost: a revoked refresh token, or one past its window, was presented
 
 vars == <<revoked, code, expired, tokens, req, redeemed, lateRedeem, replayed, reuse>>
-Idle == [pc |-> "idle", target |-> 0]
+Idle == [pc |-> "idle", target |-> 0, seen |-> "none"]
 TokenIds == 1..Len(tokens)
 
 \* The token endpoint accepts a refresh token that is not revoked, and was not
@@ -57,7 +58,8 @@ TypeOK ==
     /\ \A t \in TokenIds : tokens[t] \in
            [lineage : Codes, rotated : BOOLEAN, grace : BOOLEAN, revoked : BOOLEAN]
     /\ \A r \in Requests : req[r] \in [pc : {"idle", "code", "refresh"},
-                                       target : {0} \cup Codes \cup 1..MaxTokens]
+                                       target : {0} \cup Codes \cup 1..MaxTokens,
+                                       seen : {"none", "issued", "used"}]
     /\ redeemed \in [Codes -> Nat]
     /\ lateRedeem \in BOOLEAN
     /\ replayed \in [Codes -> BOOLEAN]
@@ -82,7 +84,7 @@ RevokeAll(ids) == [t \in TokenIds |-> IF t \in ids THEN Revoke(tokens[t]) ELSE t
 \* Authorization endpoint and deadlines.
 
 \* The user approves consent: the app gets a code for the grant.
-Authorize(c) ==
+InsertAuthorizationCode(c) ==
     /\ ~revoked
     /\ code[c] = "none"
     /\ code' = [code EXCEPT ![c] = "issued"]
@@ -105,16 +107,19 @@ GraceEnds(t) ==
 ----
 \* Token endpoint, grant_type=authorization_code.
 
-LookupCode(r, c) ==
+\* The unlocked lookup by hash. What it saw must not decide anything: a
+\* concurrent request may use the code before this one takes the lock.
+FindAuthorizationCode(r, c) ==
     /\ req[r].pc = "idle"
     /\ code[c] # "none"
-    /\ req' = [req EXCEPT ![r] = [pc |-> "code", target |-> c]]
+    /\ req' = [req EXCEPT ![r] = [pc |-> "code", target |-> c, seen |-> code[c]]]
     /\ UNCHANGED <<revoked, code, expired, tokens, redeemed, lateRedeem, replayed, reuse>>
 
-\* Under the grant lock: a used code is a replay and revokes every token of its
-\* lineage (rule 3), checked before expiry; an expired code or a revoked grant
-\* fails; otherwise the code is used and issues the lineage's first pair.
-RedeemCode(r) ==
+\* LockGrantByID, then the code read again under the lock: a used code is a
+\* replay and RevokeLineage revokes every token of its lineage (rule 3), checked
+\* before expiry; an expired code or a revoked grant fails; otherwise
+\* UseAuthorizationCode marks it used and the lineage's first pair is issued.
+ExchangeCode(r) ==
     LET c == req[r].target IN
     /\ req[r].pc = "code"
     /\ IF code[c] = "used"
@@ -135,7 +140,7 @@ RedeemCode(r) ==
 
 LookupRefreshToken(r, t) ==
     /\ req[r].pc = "idle"
-    /\ req' = [req EXCEPT ![r] = [pc |-> "refresh", target |-> t]]
+    /\ req' = [req EXCEPT ![r] = [pc |-> "refresh", target |-> t, seen |-> "none"]]
     /\ UNCHANGED <<revoked, code, expired, tokens, redeemed, lateRedeem, replayed, reuse>>
 
 \* Under the grant lock: a token the endpoint does not accept is a reuse and
@@ -178,12 +183,12 @@ RevokeGrant ==
 Rest == revoked /\ UNCHANGED vars
 
 Next ==
-    \/ \E c \in Codes : Authorize(c) \/ CodeExpires(c)
+    \/ \E c \in Codes : InsertAuthorizationCode(c) \/ CodeExpires(c)
     \/ \E t \in TokenIds : GraceEnds(t)
     \/ \E r \in Requests :
-           \/ \E c \in Codes : LookupCode(r, c)
+           \/ \E c \in Codes : FindAuthorizationCode(r, c)
            \/ \E t \in TokenIds : LookupRefreshToken(r, t)
-           \/ RedeemCode(r)
+           \/ ExchangeCode(r)
            \/ RotateRefreshToken(r)
     \/ RevokeGrant
     \/ Rest

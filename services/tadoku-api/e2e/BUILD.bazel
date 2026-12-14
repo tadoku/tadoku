@@ -117,6 +117,7 @@ go_test(
         "oauth_authorize_test.go",
         "oauth_gateway_fixture_test.go",
         "oauth_gateway_test.go",
+        "oauth_token_test.go",
         "oauth_v1_reads_test.go",
         "oauth_v1_writes_test.go",
         "page_create_test.go",

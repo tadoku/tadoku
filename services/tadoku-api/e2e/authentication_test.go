@@ -178,6 +178,42 @@ func TestAuthenticationRejectsAnEmptyTenantClaim(t *testing.T) {
 	}
 }
 
+// TestAuthenticationClientJWTIsOnlyAGuest covers the token Oathkeeper signs for the OAuth protocol endpoints, where the
+// app authenticates itself: type client without a subject is a guest on every route, and with a subject it is refused.
+func TestAuthenticationClientJWTIsOnlyAGuest(t *testing.T) {
+	t.Parallel()
+	s := newScenario(t, "primary")
+	claims, err := castClaimsFor(s.tenant(t, "primary").Key().String(), user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		name, subject, path, wantSubject string
+		want                             int
+	}{
+		{name: "client JWT", path: "/test/authentication", wantSubject: "guest", want: http.StatusOK},
+		{name: "client JWT on a signed-in route", path: "/emails", want: http.StatusUnauthorized},
+		{name: "client JWT naming a user", subject: claims.Subject, path: "/test/authentication",
+			want: http.StatusUnauthorized},
+	} {
+		client := claims
+		client.Type, client.Subject, client.Session = "client", test.subject, nil
+		token := jwt.NewWithClaims(jwt.SigningMethodRS256, client)
+		token.Header["kid"] = scenarioSigner.kid
+		signed, err := token.SignedString(scenarioSigner.key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request := httptest.NewRequest(http.MethodGet, test.path, nil)
+		request.Header.Set("Authorization", "Bearer "+signed)
+		response := s.serveRequest(api.handler, request)
+		if response.Code != test.want || response.Header().Get("X-Test-Identity-Subject") != test.wantSubject {
+			t.Errorf("%s: status %d subject %q, want %d %q", test.name, response.Code,
+				response.Header().Get("X-Test-Identity-Subject"), test.want, test.wantSubject)
+		}
+	}
+}
+
 func observeIdentity(w http.ResponseWriter, r *http.Request) {
 	if key, ok := tenant.FromContext(r.Context()); ok {
 		w.Header().Set("X-Test-Tenant", key.String())

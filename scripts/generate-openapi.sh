@@ -125,10 +125,16 @@ trap 'rm -f "$bundle" "$oapi_runner"' EXIT
     -o "$API_ROOT/services/tadoku-api/generated/openapi/v1/api.gen.go" \
     "$SPEC/v1/openapi.yaml" &
   pid4=$!
+  "$oapi_runner" \
+    -config "$SPEC/oauth-server-codegen.yaml" \
+    -o "$API_ROOT/services/tadoku-api/generated/openapi/oauth/api.gen.go" \
+    "$SPEC/oauth/openapi.yaml" &
+  pid5=$!
   rc=0
   wait "$pid1" || rc=1
   wait "$pid2" || rc=1
   wait "$pid3" || rc=1
   wait "$pid4" || rc=1
+  wait "$pid5" || rc=1
   exit "$rc"
 )

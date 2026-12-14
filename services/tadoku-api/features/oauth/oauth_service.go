@@ -30,21 +30,22 @@ func (s *Service) IssueDevelopmentToken(
 	request DevelopmentToken,
 	at time.Time,
 ) (IssuedToken, error) {
-	issued := IssuedToken{Scopes: request.Scopes, ExpiresAt: at.Add(accessTokenLifetime)}
-	if len(request.Scopes) == 0 {
-		return IssuedToken{}, errx.NewInvalidInputError("at least one scope is required")
+	scopes, err := parseScopes(request.Scopes)
+	if err != nil {
+		return IssuedToken{}, err
 	}
+	issued := IssuedToken{Scopes: scopes, ExpiresAt: at.Add(accessTokenLifetime)}
 
 	if request.App == nil {
 		issued.AppID = uuidx.New(ctx)
 		clientID := "tdk_app_dev_" + randomText(16)
-		err := s.repository.insertApp(
+		err = s.repository.insertApp(
 			ctx,
 			issued.AppID,
 			request.UserID,
 			"Development app",
 			clientID,
-			request.Scopes,
+			scopes,
 			at,
 		)
 		if err != nil {
@@ -52,21 +53,21 @@ func (s *Service) IssueDevelopmentToken(
 		}
 	} else {
 		issued.AppID = *request.App
-		allowed, found, err := s.repository.findLiveAppScopes(ctx, issued.AppID)
-		if err != nil {
-			return IssuedToken{}, err
+		allowed, found, findErr := s.repository.findLiveAppScopes(ctx, issued.AppID)
+		if findErr != nil {
+			return IssuedToken{}, findErr
 		}
 		if !found {
 			return IssuedToken{}, errx.NewNotFoundError("app not found, suspended or rejected")
 		}
-		for _, scope := range request.Scopes {
+		for _, scope := range scopes {
 			if !slices.Contains(allowed, scope) {
-				return IssuedToken{}, errx.NewInvalidInputError("the app does not allow scope " + string(scope))
+				return IssuedToken{}, errx.NewInvalidInputError("scope must be one the app allows")
 			}
 		}
 	}
 
-	grantID, err := s.grant(ctx, request, issued.AppID, at)
+	grantID, err := s.grant(ctx, request.UserID, issued.AppID, scopes, at)
 	if err != nil {
 		return IssuedToken{}, err
 	}
@@ -109,18 +110,18 @@ func (s *Service) RevokeDevelopmentToken(
 // with a new one, so tokens issued before the revocation never belong to a live grant.
 func (s *Service) grant(
 	ctx postgres.TxContext,
-	request DevelopmentToken,
-	appID uuid.UUID,
+	userID, appID uuid.UUID,
+	requested []Scope,
 	at time.Time,
 ) (uuid.UUID, error) {
-	existing, found, err := s.repository.lockGrant(ctx, request.UserID, appID)
+	existing, found, err := s.repository.lockGrant(ctx, userID, appID)
 	if err != nil {
 		return uuid.Nil, err
 	}
 
 	if found && existing.active {
 		scopes := existing.scopes
-		for _, scope := range request.Scopes {
+		for _, scope := range requested {
 			if !slices.Contains(scopes, scope) {
 				scopes = append(scopes, scope)
 			}
@@ -136,7 +137,7 @@ func (s *Service) grant(
 	}
 
 	id := uuidx.New(ctx)
-	return id, s.repository.insertGrant(ctx, id, request.UserID, appID, request.Scopes, at)
+	return id, s.repository.insertGrant(ctx, id, userID, appID, requested, at)
 }
 
 func randomText(bytes int) string {

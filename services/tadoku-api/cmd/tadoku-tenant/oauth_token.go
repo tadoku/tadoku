@@ -156,13 +156,13 @@ func runOAuthToken(ctx context.Context, args []string) error {
 	}{issued.Secret, issued.ID, issued.AppID, issued.ExpiresAt})
 }
 
-func parseDevelopmentToken(rawUser, rawApp string, rawScopes []string) (oauth.DevelopmentToken, error) {
+func parseDevelopmentToken(rawUser, rawApp string, scopes []string) (oauth.DevelopmentToken, error) {
 	userID, err := uuid.Parse(rawUser)
 	if err != nil || userID == uuid.Nil {
 		return oauth.DevelopmentToken{}, errors.New("issue requires a nonzero --user UUID")
 	}
 
-	request := oauth.DevelopmentToken{UserID: userID}
+	request := oauth.DevelopmentToken{UserID: userID, Scopes: scopes}
 	if rawApp != "" {
 		appID, err := uuid.Parse(rawApp)
 		if err != nil || appID == uuid.Nil {
@@ -171,6 +171,5 @@ func parseDevelopmentToken(rawUser, rawApp string, rawScopes []string) (oauth.De
 		request.App = &appID
 	}
 
-	request.Scopes, err = oauth.ParseScopes(rawScopes)
-	return request, err
+	return request, nil
 }

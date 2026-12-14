@@ -18,8 +18,8 @@ const (
 
 const accessTokenLifetime = time.Hour
 
-// ParseScopes accepts the scopes Tadoku issues, each at most once, and returns them sorted.
-func ParseScopes(raw []string) ([]Scope, error) {
+// parseScopes accepts the scopes Tadoku issues, each at most once, and returns them sorted.
+func parseScopes(raw []string) ([]Scope, error) {
 	if len(raw) == 0 {
 		return nil, errx.NewInvalidInputError("at least one scope is required")
 	}
@@ -40,12 +40,12 @@ func ParseScopes(raw []string) ([]Scope, error) {
 	return scopes, nil
 }
 
-// DevelopmentToken asks for an access token for UserID. Without an App, the token gets a new app that UserID owns
-// with exactly Scopes; an App must allow every one of Scopes.
+// DevelopmentToken asks for an access token for UserID with the named scopes. Without an App, the token gets a new
+// app that UserID owns with exactly those scopes; an App must allow every one of them.
 type DevelopmentToken struct {
 	UserID uuid.UUID
 	App    *uuid.UUID
-	Scopes []Scope
+	Scopes []string
 }
 
 type IssuedToken struct {

@@ -56,7 +56,7 @@ export function YourApps({ apps, readAt }: { readonly apps: readonly IdentityOAu
 }
 
 /** Copies a value once hydrated; without JavaScript the value stays selectable on its own. */
-function CopyButton({ value, label, copied, failed }: {
+export function CopyButton({ value, label, copied, failed }: {
   readonly value: string
   readonly label: string
   readonly copied: string

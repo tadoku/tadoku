@@ -1,6 +1,6 @@
 ---
 title: Authv2
-description: Paper account screens, native and enhanced JSON submissions, recovery, Settings, Apps and account deletion, session reads, manual browser smoke and deployment.
+description: Paper account screens, native and enhanced JSON submissions, recovery, Settings, Apps, app sign-in consent and account deletion, session reads, manual browser smoke and deployment.
 ---
 
 # Authv2
@@ -47,6 +47,19 @@ Their writes are account forms like any other. A client secret never enters a
 URL: a hydrated form shows it from the API's answer, and a native create or
 regenerate hands it to the app's page in a cookie scoped to that page, which
 expires after a minute and is cleared by the page's first load.
+
+An app's sign-in opens `/oauth/authorize` with a full page load. The server
+reads its query string from the request, because the router's location
+re-encodes it, and passes it to the API unchanged. A guest logs in first and
+comes back; a request the user already allowed is approved without asking.
+Allow and Deny are plain forms posting to `/actions/oauth-decide`, so the
+Origin check covers them. When Tadoku sends the code to its own code page,
+`/oauth/code`, a cookie scoped to that page hands it the app's name and the
+code's 5-minute expiry; without the cookie the page still shows the code.
+Refused approvals land on `/oauth/error`. These pages send
+`frame-ancestors 'none'`, `X-Frame-Options: DENY` and a `same-origin`
+referrer policy. Don't use `no-referrer`: the browser then posts the page's
+forms with `Origin: null`, and the Origin check refuses them.
 
 ## Account deletion
 

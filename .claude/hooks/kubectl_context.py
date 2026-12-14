@@ -72,7 +72,7 @@ BOOL_FLAGS = {
 }
 VALUE_LETTERS = set("olLcfkpver")  # -n is read separately; -A and -s are refused
 BOOL_LETTERS = set("itwqhR")
-ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
+ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\+?=")
 KEYWORDS = {"do", "then", "else", "if", "elif", "while", "until", "!", "{", "}"}
 SHELLS = {"sh", "bash", "zsh", "dash"}
 # Each wrapper's options that take a separate value, and how many operands come before the wrapped command.
@@ -151,7 +151,8 @@ def substitutions(text, nested):
     out, i, n = "", 0, len(text)
     while i < n:
         if text[i] == "\\":
-            out, i = out + text[i + 1:i + 2].replace("\n", ""), i + 2
+            escaped = text[i + 1:i + 2]  # inside "...", \ escapes only " \ $ ` and newline
+            out, i = out + (escaped if escaped in '"\\$`' else "" if escaped == "\n" else "\\" + escaped), i + 2
         elif text.startswith("$(", i):
             end = skip_substitution(text, i + 1)
             nested.append(text[i + 2:end - 1])
@@ -267,7 +268,7 @@ class Command:
             self.simple(cmd)
 
     def assign(self, word):
-        if re.match(r"(KUBECONFIG|KUBERC)(=|$)", word):
+        if re.match(r"(KUBECONFIG|KUBERC)(\+?=|$)", word):
             self.retargeted = True
 
     def simple(self, cmd):
@@ -299,7 +300,7 @@ class Command:
                 break
             if not args[j].startswith("--"):
                 script = script or "c" in args[j]
-                j += 1 if re.search(r"[oO]", args[j]) else 0  # -o and -O take an option name
+                j += len(re.findall(r"[oO]", args[j]))  # each o and O takes an option name
             j += 1
         if script and j < len(args):
             self.read(args[j])
@@ -400,7 +401,7 @@ def judge(args):
     if not all(NAMESPACE.fullmatch(namespace) for namespace in namespaces):
         raise Refused
     for arg in positional[1:]:
-        if "=" in arg.split(SUBSTITUTED)[0]:
+        if verb in {"label", "annotate", "set"} and "=" in arg.split(SUBSTITUTED)[0]:
             continue  # a label, annotation, image or env value, not a resource
         if SUBSTITUTED in arg:
             if verb in POD_VERBS:

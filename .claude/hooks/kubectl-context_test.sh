@@ -189,5 +189,11 @@ expect allow "KUBECONFIG= searched for in logs" 'KC -n tdk-dev-data logs deploy/
 expect allow "a label with a short-name domain" 'KC -n tdk-dev-data label pod/foo sc.example.com/key=val'
 expect allow "an annotation holding a substituted date" 'KC -n tdk-dev-data annotate deploy/api restarted="$(date -u +%FT%TZ)"'
 expect allow "an image holding a substituted tag" 'KC -n tdk-dev-tadoku-api set image deploy/api api="registry-dev.lab/tadoku-dev-cli/tadoku-api:$(git rev-parse --short HEAD)"'
+expect deny "cp to another namespace with = in the path" 'KC -n tdk-dev-data cp /tmp/x kube-system/coredns-0:/tmp/a=b'
+expect deny "cp from another namespace with = in the path" 'KC -n tdk-dev-data cp kube-system/coredns-0:/etc/foo=bar /tmp/x'
+expect deny "a cluster role whose name holds =" 'KC -n tdk-dev-data get clusterrole/foo=bar'
+expect deny "appending to KUBECONFIG" 'KUBECONFIG+=:/tmp/k; KC -n tdk-dev-data get pods'
+expect deny "two option names after bash -oo" 'bash -oo errexit pipefail -c "kubectl get secrets -n kube-system"'
+expect deny "an escaped # inside bash -c" 'bash -c "echo \#; kubectl get secrets -n kube-system"'
 ((failures == 0)) && echo "kubectl-context hook: all cases pass"
 exit "$failures"

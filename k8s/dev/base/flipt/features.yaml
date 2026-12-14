@@ -2,3 +2,26 @@ version: "1.6"
 namespace:
   key: default
   name: Default
+flags:
+  - key: oauth-apps
+    name: OAuth apps
+    type: BOOLEAN_FLAG_TYPE
+    description: Enable third-party OAuth apps and the public API. Disabled for everyone by default.
+    enabled: false
+    rollouts:
+      - description: Enabled for explicitly granted users.
+        segment:
+          keys:
+            - oauth-apps-access
+          operator: OR_SEGMENT_OPERATOR
+          value: true
+segments:
+  - key: oauth-apps-access
+    name: OAuth apps access
+    description: Account IDs explicitly granted OAuth apps access.
+    match_type: ALL_MATCH_TYPE
+    constraints:
+      - type: ENTITY_ID_COMPARISON_TYPE
+        property: entityId
+        operator: isoneof
+        value: []

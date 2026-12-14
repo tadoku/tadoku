@@ -6,7 +6,7 @@ import (
 )
 
 func TestImmersionFeatureFlagDecisions(t *testing.T) {
-	name := APITestName("ImmersionFeatureFlagDecisions", http.StatusOK, "empty", "decisions")
+	name := APITestName("ImmersionFeatureFlagDecisions", http.StatusOK, "user", "safe", "default")
 	t.Run(name, func(t *testing.T) {
 		runCase(t, api, name, http.StatusOK, implementation{name: "tadoku-api", handler: api.handler})
 	})

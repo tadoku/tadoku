@@ -13,6 +13,12 @@
     {"item": "Ingress host tadoku.app (webv3)", "file": "services/tadoku-api/features/identity/identity_values.go", "text": "[]string{\"tadoku.app\", \"tadoku.lab\", \"tadoku.dev.lab\"}"},
     {"item": "Probe path /healthz (webv3)", "file": "frontend/apps/webv3/server/routes/healthz.ts", "text": "export default defineHandler"},
     {"item": "Auth cookie domain tadoku.app", "file": "services/tadoku-api/cmd/tadoku-api/config.go", "text": "envconfig:\"identity_cookie_domain\" default:\"tadoku.app\""},
-    {"item": "Auth cookie domain tadoku.app", "file": "services/tadoku-api/cmd/tadoku-api/config.go", "text": "cfg.IdentityCookieDomain != \"tadoku.app\""}
+    {"item": "Auth cookie domain tadoku.app", "file": "services/tadoku-api/cmd/tadoku-api/config.go", "text": "cfg.IdentityCookieDomain != \"tadoku.app\""},
+    {"item": "Flipt flag oauth-apps", "file": "feature-flags.contract.json", "text": "\"oauth-apps\""},
+    {"item": "Flipt flag oauth-apps", "file": "services/tadoku-api/internal/featureflags/registry.go", "text": "\"oauth-apps\""},
+    {"item": "Flipt flag oauth-apps", "file": "services/tadoku-api/spec/openapi/schemas/immersion.yaml", "text": "oauth-apps:"},
+    {"item": "Flipt flag oauth-apps", "file": "k8s/dev/base/flipt/features.yaml", "text": "- key: oauth-apps"},
+    {"item": "Flipt segment oauth-apps-access", "file": "k8s/dev/base/flipt/features.yaml", "text": "- key: oauth-apps-access"},
+    {"item": "Flipt segment oauth-apps-access", "file": "k8s/dev/base/flipt/features.yaml", "text": "- oauth-apps-access"}
   ]
 }

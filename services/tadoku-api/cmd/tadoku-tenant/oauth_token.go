@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -21,15 +20,6 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
-type repeatedFlag []string
-
-func (f *repeatedFlag) String() string { return strings.Join(*f, " ") }
-
-func (f *repeatedFlag) Set(value string) error {
-	*f = append(*f, value)
-	return nil
-}
-
 func runOAuthToken(ctx context.Context, args []string) error {
 	if len(args) == 0 || (args[0] != "issue" && args[0] != "revoke") {
 		return errors.New("oauth-token requires issue or revoke")
@@ -40,11 +30,14 @@ func runOAuthToken(ctx context.Context, args []string) error {
 	flags.SetOutput(io.Discard)
 	rawTenant := flags.String("tenant", "", "full tenant key")
 	var rawUser, rawApp, rawID string
-	var rawScopes repeatedFlag
+	var rawScopes []string
 	if action == "issue" {
 		flags.StringVar(&rawUser, "user", "", "user UUID")
 		flags.StringVar(&rawApp, "app", "", "existing app UUID")
-		flags.Var(&rawScopes, "scope", "profile:read, logs:read or logs:write; repeat for more")
+		flags.Func("scope", "profile:read, logs:read or logs:write; repeat for more", func(value string) error {
+			rawScopes = append(rawScopes, value)
+			return nil
+		})
 	} else {
 		flags.StringVar(&rawID, "id", "", "access token UUID")
 	}

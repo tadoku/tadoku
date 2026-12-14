@@ -35,8 +35,8 @@ func (a *Application) AdmitAccessToken(ctx context.Context, anyOf []string, logW
 	if user == nil || user.Token == nil {
 		return errx.NewUnauthorizedError("access token required")
 	}
-	if err := a.requireFeature(ctx, featureflags.OauthApps); err != nil {
-		return err
+	if !a.featureFlags.Boolean(ctx, featureflags.OauthApps, user.Actor) {
+		return errx.NewNotFoundError("not found")
 	}
 	if err := a.oauth.ChargeRequest(ctx, user.Token.ID, user.Token.AppID); err != nil {
 		return err
@@ -52,18 +52,6 @@ func (a *Application) AdmitAccessToken(ctx context.Context, anyOf []string, logW
 			return err
 		}
 		return a.oauth.ChargeLogWrite(ctx, actorID)
-	}
-	return nil
-}
-
-// requireFeature hides an operation behind flag: while it is off for the caller, the operation does not exist.
-func (a *Application) requireFeature(ctx context.Context, flag featureflags.BooleanFlag) error {
-	var actor identity.Actor
-	if user := identity.FromContext(ctx); user != nil {
-		actor = user.Actor
-	}
-	if !a.featureFlags.Boolean(ctx, flag, actor) {
-		return errx.NewNotFoundError("not found")
 	}
 	return nil
 }

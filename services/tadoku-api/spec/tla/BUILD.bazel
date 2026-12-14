@@ -96,7 +96,7 @@ tlc_test(
 # A process serves the board it remembers for any version.
 tlc_test(
     name = "leaderboardcache_memo_test",
-    config = "LeaderboardCache.cfg",
+    config = "LeaderboardCache_memo.cfg",
     mutant = "LeaderboardCache_any_memo.sed",
     mutant_violates = "FreshOnServe",
     spec = "LeaderboardCache.tla",

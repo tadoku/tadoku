@@ -155,7 +155,10 @@ func (c *Cache) fetchBoard(ctx context.Context, key string, version int64) ([]sc
 	if ok && previous.version > version || len(scores) > rememberedScores {
 		return scores, true, nil
 	}
-	c.rememberedCount += max(1, len(scores)) - max(1, len(previous.scores))
+	c.rememberedCount += max(1, len(scores))
+	if ok {
+		c.rememberedCount -= max(1, len(previous.scores))
+	}
 	if c.rememberedCount > rememberedScores {
 		clear(c.remembered)
 		c.rememberedCount = max(1, len(scores))

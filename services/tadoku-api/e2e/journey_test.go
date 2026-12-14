@@ -431,8 +431,7 @@ func resetJourney(t *testing.T, s *suite, directory string) {
 			t.Fatal(err)
 		}
 	}
-	s.resetProfileService()
-	s.resetLeaderboardService()
+	s.resetServices()
 }
 
 func runRequestStep(

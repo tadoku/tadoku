@@ -13,6 +13,7 @@ Install [Bazelisk](https://github.com/bazelbuild/bazelisk); it runs the Bazel
 version pinned in `.bazelversion`.
 
 ```sh
+eval "$(tools/test-services.sh up)"       # disposable services the backend tests need
 bazel test //services/...                 # backend build and tests
 tools/check                               # the CI checks for your changed paths
 cd frontend && pnpm paper-styleguide      # Paper styleguide (no dev overlay)
@@ -28,7 +29,7 @@ Replace the example owner `alice` with a stable label unique to your checkout.
 
 ```sh
 dev up --owner alice         # keep it running; flags come before positional args
-dev url --owner alice '/'    # open the printed branch-host link and sign in there
+dev url --owner alice --host next.tadoku.dev.lab '/'  # open the printed Webv3 link and sign in there
 dev down --owner alice       # Ctrl-C alone leaves overlays running
 ```
 

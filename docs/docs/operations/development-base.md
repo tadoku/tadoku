@@ -89,7 +89,7 @@ live acceptance gates.
 ## Verification
 
 CI's `verify-dev-base.yaml` runs the offline harness, and
-`verify-dev-base-static.yaml` validates the rendered base with kubeconform:
+`verify-repo-hygiene.yaml` validates the rendered base with kubeconform:
 
 ```sh
 node k8s/dev/base/e2e.cjs /tmp/tadoku-base-evidence

@@ -15,7 +15,6 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - arch-79: Code that decides access calls a permission check, not Relationships.Read followed by its own comparison. Refactor: Read returns a type that cannot be compared to an actor.
 - api1-45: fmt.Errorf context names the operation or identifier; it does not restate the callee or say "failed to". Refactor: none.
 - api1-46: In request validation (features/, app/, domain/), a new errx.NewInvalidInputError message is built from input values (fmt.Sprintf, concatenation) or names no field; a fixed literal naming the field complies. Refactor: domain returns typed reasons.
-- api1-57: A new comment inside a function body only restates the code next to it, such as "// loop over entries"; comments state caller constraints or reasons. Refactor: none.
 - api1-58, api1-59: app/api and transport/http files group one functionality under a descriptive name; constructors and middleware wiring stay out of endpoint files. Refactor: *_middleware.go naming rule.
 - api1-60: Add no service identity, audience check, token type or authorization feature the description does not ask for. Refactor: none.
 - api1-12: Repository functions only query and map rows: no business conditions beyond error, NULL and rows-affected mapping. Refactor: repositories return typed rows; services decide.

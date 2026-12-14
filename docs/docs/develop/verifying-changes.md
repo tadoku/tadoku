@@ -30,9 +30,20 @@ Changes to dev-cli routing or synchronization must also pass the gates in
 
 ## Checks before a pull request
 
+Run `tools/check` before every pull request; `tools/check --help` lists its
+options and the environment variables that mirror override labels. It runs the
+CI checks for the paths you changed, including Gazelle and the code generators,
+and fails while their output differs from your checkout. When every check
+passes, it reviews the change against `tools/review/rules.md` with a local
+model and prints a `Review-Stamp:` line; without the `codex` or `claude` CLI,
+or with a base other than the merge-base with `origin/main`, it warns and
+prints none. Paste that line into the pull request body and push exactly the
+tree it names: `verify-pr-body.yaml` fails without the line, or when the head's
+tree differs from it.
+
 When a TypeScript service's `package.json` changes, run `pnpm install` at the
 repository root and commit `pnpm-lock.yaml`.
 
 For tenant image, overlay or lifecycle changes, `verify-dev-base.yaml` runs the
-disposable base proof and `verify-dev-base-static.yaml` validates the rendered
+disposable base proof and `verify-repo-hygiene.yaml` validates the rendered
 base. Complete the applicable live gates in `.dev/acceptance.md`.

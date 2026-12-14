@@ -6,9 +6,16 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 var probeRoutes = map[string]bool{"GET /livez": true, "GET /readyz": true}
+
+// metricsPortRoute reports whether a composition root may serve pattern on its private metrics port: Prometheus from
+// the root and net/http/pprof under /debug/pprof/.
+func metricsPortRoute(s *source, pattern string) bool {
+	return s.in("cmd/") && (pattern == "/" || strings.HasPrefix(pattern, "/debug/pprof/"))
+}
 
 // productionRoutes rejects a route that production code registers by hand: business routes come only from the
 // generated OpenAPI handlers, so a test or temporary endpoint can only live on a test router in a test file. A pattern
@@ -27,7 +34,7 @@ func productionRoutes(s *source) {
 		if kind == notPattern ||
 			kind == unreadable && !httpCode && !s.in("transport/") ||
 			kind == forwarded && s.in(routeRegistrar) ||
-			kind == constant && probeRoutes[pattern] {
+			kind == constant && (probeRoutes[pattern] || metricsPortRoute(s, pattern)) {
 			return true
 		}
 		s.report(

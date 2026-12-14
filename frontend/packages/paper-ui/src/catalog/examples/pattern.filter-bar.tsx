@@ -50,14 +50,17 @@ const matches = (log: Log, selection: Selection, except?: Dimension) =>
       valuesOf(log, id).some(value => selection[id].includes(value)),
   )
 
-// A value's points count the logs that the other filters still allow, so the menu offers what has results.
+// A value's points count the logs that the other filters still allow, so the menu disables what has no results.
+// Values keep their unfiltered order, so choosing one never moves the others.
 function sectionsFor(selection: Selection): FilterMenuSection[] {
   return dimensions.map(({ id, label }) => {
     const points = new Map<string, number>()
+    const whole = new Map<string, number>()
     for (const log of logs) {
       for (const value of valuesOf(log, id)) {
         const allowed = matches(log, selection, id) ? log.points : 0
         points.set(value, (points.get(value) ?? 0) + allowed)
+        whole.set(value, (whole.get(value) ?? 0) + log.points)
       }
     }
     return {
@@ -65,7 +68,7 @@ function sectionsFor(selection: Selection): FilterMenuSection[] {
       label,
       selected: selection[id],
       values: [...points]
-        .sort(([, left], [, right]) => right - left)
+        .sort(([left], [right]) => whole.get(right)! - whole.get(left)!)
         .map(([value, total]) => ({ value, label: value, points: total })),
     }
   })

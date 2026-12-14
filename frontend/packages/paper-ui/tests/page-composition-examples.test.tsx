@@ -82,7 +82,7 @@ describe("page composition examples teach observable outcomes", () => {
     expect(screen.getByRole("region", { name: "Current contest" })).toHaveTextContent("Submitted entries");
   });
 
-  it("narrows logs from the Filters menu and offers only values that still have results", async () => {
+  it("narrows logs from the Filters menu and disables, in place, values without results", async () => {
     const user = userEvent.setup();
     example("pattern.filter-bar");
 
@@ -92,7 +92,7 @@ describe("page composition examples teach observable outcomes", () => {
     await user.click(await screen.findByRole("menuitemcheckbox", { name: /Spanish/ }));
 
     const activity = within(screen.getByRole("group", { name: "Activity" }));
-    expect(activity.queryByRole("menuitemcheckbox", { name: /Reading/ })).not.toBeInTheDocument();
+    expect(activity.getByRole("menuitemcheckbox", { name: /Reading/ })).toHaveAttribute("aria-disabled", "true");
     expect(activity.getByRole("menuitemcheckbox", { name: /Listening/ })).toHaveTextContent("105.5");
     await user.keyboard("{Escape}");
 

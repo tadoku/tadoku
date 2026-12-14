@@ -50,11 +50,15 @@ type TokenRequest struct {
 	CodeVerifier string
 }
 
-// Client is the app a token request authenticated as.
+// Client is the app a token request authenticated as. Only AuthenticateClient makes one, and only one it authenticated
+// carries the app; the zero value authenticates nothing.
 type Client struct {
-	AppID   uuid.UUID
-	OwnerID uuid.UUID
-	Basic   bool
+	appID, ownerID uuid.UUID
+}
+
+// OwnerID is the user who owns the app, or uuid.Nil when the request named no app.
+func (c Client) OwnerID() uuid.UUID {
+	return c.ownerID
 }
 
 // Tokens is a token response: the only copies of the access and refresh tokens.
@@ -63,12 +67,10 @@ type Tokens struct {
 	RefreshToken string
 	ExpiresIn    int
 	Scopes       []Scope
-	GrantID      uuid.UUID
 }
 
 type client struct {
 	id, secret string
-	basic      bool
 }
 
 // parseClient reads the client's credentials: HTTP Basic carries the form-encoded client ID and secret (RFC 6749
@@ -84,10 +86,10 @@ func parseClient(credentials ClientCredentials) (client, error) {
 	rawID, rawSecret, colon := strings.Cut(string(decoded), ":")
 	id, idErr := url.QueryUnescape(rawID)
 	secret, secretErr := url.QueryUnescape(rawSecret)
-	presented := client{id: id, secret: secret, basic: true}
+	presented := client{id: id, secret: secret}
 	switch {
 	case err != nil || !colon || idErr != nil || secretErr != nil:
-		return client{basic: true}, errInvalidClient
+		return client{}, errInvalidClient
 	case credentials.FormSecret != "":
 		return presented, errClientTwice
 	case credentials.FormID != "" && credentials.FormID != id:

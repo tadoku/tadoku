@@ -25,31 +25,34 @@ type issuedToken struct {
 	createdAt, expiresAt   time.Time
 }
 
-// AuthenticateClient finds the app a token request names and checks its secret in constant time. found is false
-// when the request names no app, so the caller can treat it as anonymous; every other failure is invalid_client.
-func (s *Service) AuthenticateClient(ctx context.Context, credentials ClientCredentials) (Client, bool, error) {
+// AuthenticateClient finds the app a token request names and checks its secret in constant time. Every failure is
+// invalid_client; the returned Client still names the app's owner when the request named an app, so the caller can
+// hide the endpoint from that owner first.
+func (s *Service) AuthenticateClient(ctx context.Context, credentials ClientCredentials) (Client, error) {
 	presented, parseErr := parseClient(credentials)
 	if presented.id == "" {
-		return Client{Basic: presented.basic}, false, firstError(parseErr, errInvalidClient)
+		return Client{}, firstError(parseErr, errInvalidClient)
 	}
 	row, found, err := s.repository.findClient(ctx, presented.id)
 	if err != nil || !found {
-		return Client{Basic: presented.basic}, false, firstError(err, errInvalidClient)
+		return Client{}, firstError(err, errInvalidClient)
 	}
 
-	authenticated := Client{AppID: row.appID, OwnerID: row.ownerID, Basic: presented.basic}
+	owner := Client{ownerID: row.ownerID}
 	switch {
 	case parseErr != nil:
-		return authenticated, true, parseErr
+		return owner, parseErr
 	case !secretMatches(presented.secret, row.secretHash) || !appActive(row.status):
-		return authenticated, true, errInvalidClient
+		return owner, errInvalidClient
 	}
-	return authenticated, true, nil
+	return Client{appID: row.appID, ownerID: row.ownerID}, nil
 }
 
-// Token answers a token request from an authenticated client.
+// Token answers a token request from the client AuthenticateClient returned.
 func (s *Service) Token(ctx postgres.TxContext, client Client, request TokenRequest) (TokenResult, error) {
 	switch {
+	case client.appID == uuid.Nil:
+		return TokenResult{}, errInvalidClient
 	case request.Ambiguous:
 		return TokenResult{}, invalidRequest("parameters must appear once, in the form body")
 	case request.GrantType == "authorization_code":
@@ -83,7 +86,7 @@ func (s *Service) exchangeCode(ctx postgres.TxContext, client Client, request To
 
 	now := timex.Now(ctx)
 	switch {
-	case grant.appID != client.AppID || code.redirectURI != request.RedirectURI ||
+	case grant.appID != client.appID || code.redirectURI != request.RedirectURI ||
 		!verifierMatches(request.CodeVerifier, code.challenge):
 		return TokenResult{}, errInvalidGrant
 	case code.usedAt != nil:
@@ -130,7 +133,6 @@ func (s *Service) issueTokens(
 		RefreshToken: refresh.secret,
 		ExpiresIn:    int(accessTokenLifetime / time.Second),
 		Scopes:       scopes,
-		GrantID:      grantID,
 	}, nil
 }
 

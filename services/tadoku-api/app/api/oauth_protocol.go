@@ -24,12 +24,8 @@ func (a *Application) OAuthToken(
 	credentials OAuthClientCredentials,
 	request OAuthTokenRequest,
 ) (OAuthTokens, error) {
-	client, found, err := a.oauth.AuthenticateClient(ctx, credentials)
-	owner := uuid.Nil
-	if found {
-		owner = client.OwnerID
-	}
-	if !a.featureFlags.Boolean(ctx, featureflags.OauthApps, requestidentity.Account(owner)) {
+	client, err := a.oauth.AuthenticateClient(ctx, credentials)
+	if !a.featureFlags.Boolean(ctx, featureflags.OauthApps, requestidentity.Account(client.OwnerID())) {
 		return OAuthTokens{}, errx.NewNotFoundError("not found")
 	}
 	if err != nil {

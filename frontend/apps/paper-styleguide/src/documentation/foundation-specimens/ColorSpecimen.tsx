@@ -133,6 +133,7 @@ const listed: readonly {
       'focus-halo',
       'danger-halo',
       'shadow',
+      'shadow-inverted',
     ],
   },
   {

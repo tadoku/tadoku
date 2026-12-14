@@ -8,8 +8,10 @@ export const Route = createFileRoute('/apps/$id')({
   validateSearch: appSearch,
   head: () => ({ meta: [{ title: 'Your apps · Tadoku' }] }),
   beforeLoad: appsBeforeLoad,
-  loader: async ({ params }) => {
+  loader: async ({ params, context }) => {
     if (!isAppId(params.id)) throw notFound()
+    // During an identity outage the page can't show the app, so it leaves a native create's secret for the next load.
+    if (context.identity.status !== 'ready') return { app: { status: 'unavailable' as const }, secret: undefined, readAt: Date.now() }
     const { app, secret } = await getApp({ data: params.id })
     if (app.status === 'hidden') throw notFound()
     return { app, secret, readAt: Date.now() }

@@ -152,9 +152,9 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
     onSuccess: async (_, data) => {
       if (!app) {
         setCreated(data as IdentityOAuthAppCreated)
-        // A list preloaded before the create must not leave the new app out. This page keeps its own data, so a
-        // failed reload can't replace the one-time credentials.
-        return router.invalidate({ filter: match => match.routeId !== '/apps/new' })
+        // A list preloaded before the create must not leave the new app out. Nothing on this page reloads, so a
+        // failed session read can't replace the one-time credentials.
+        return router.clearCache()
       }
       await router.invalidate()
       await router.navigate({ to: '/apps/$id', params: { id: app.id }, search: { saved: 1 } })
@@ -324,9 +324,9 @@ export function AppPage({ app, secret: landed, readAt, search }: {
   const users = app.connected_users
 
   if (search.created && (landed || !app.has_secret)) return <Credentials app={app} secret={landed} title={`${app.name} created.`} />
-  const secret = landed ?? replaced
-  if (search.regenerated && secret) {
-    return <Credentials app={app} secret={secret} title="New client secret" onDone={() => setReplaced(undefined)} />
+  // A hydrated regenerate shows its secret straight away, like a create, without a navigation that could fail.
+  if (replaced || (search.regenerated && landed)) {
+    return <Credentials app={app} secret={replaced ?? landed} title="New client secret" onDone={() => setReplaced(undefined)} />
   }
   if (search.view === 'edit' && active) return <AppForm app={app} search={search} />
   if (search.view === 'regenerate' && active && app.has_secret) {
@@ -339,10 +339,7 @@ export function AppPage({ app, secret: landed, readAt, search }: {
         title={`Regenerate the client secret for ${app.name}?`}
         confirm="Regenerate secret"
         pendingLabel="Regenerating…"
-        onSuccess={async data => {
-          setReplaced((data as IdentityOAuthAppSecret).client_secret)
-          await router.navigate({ to: '/apps/$id', params: { id: app.id }, search: { regenerated: 1 }, replace: true })
-        }}
+        onSuccess={data => setReplaced((data as IdentityOAuthAppSecret).client_secret)}
       >
         <p>The old secret will stop working right away. Update your server with the new one.</p>
         <p>Users will stay connected.</p>

@@ -72,7 +72,15 @@ jobs:
           def parse(ref):
               text = subprocess.check_output(["git", "show", f"{ref}:k8s/dev/base/kustomization.yaml"], text=True)
               stripped = re.sub(r"^[ \t]*digest:[ \t]*sha256:[0-9a-f]{64}\n", "", text, flags=re.M)
-              digests = dict(re.findall(r"-\s+name:\s+(\S+)(?:\n[ \t]+[^\n]+)*?\n[ \t]+digest:\s+(sha256:[0-9a-f]{64})", text))
+              # Line by line: the previous multi-line regex backtracked catastrophically and hung this step.
+              digests, name = {}, None
+              for line in text.splitlines():
+                  if m := re.match(r"\s*-\s+name:\s+(\S+)", line):
+                      name = m.group(1)
+                  elif not line.startswith((" ", "\t", "-")):
+                      name = None
+                  elif name and (m := re.match(r"[ \t]+digest:\s+(sha256:[0-9a-f]{64})\s*$", line)):
+                      digests[name] = m.group(1)
               return stripped, digests
           s_before, d_before = parse(base_ref)
           s_after, d_after = parse(head_ref)

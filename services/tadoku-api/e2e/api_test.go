@@ -432,7 +432,7 @@ func (s *suite) reset(t *testing.T, caseDir string) {
 			t.Fatal(err)
 		}
 	}
-	s.resetProfileService()
+	s.resetServices()
 	if s.flipt != nil {
 		s.flipt.Reset()
 	}
@@ -452,15 +452,6 @@ func (s *suite) resetDatabase(t testing.TB, ctx context.Context, postgresSeeds [
 	}
 	if err := resetRelationships(ctx, s.db.Pool, relationshipSeeds...); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func (s *suite) resetProfileService() {
-	if s.profile != nil {
-		*s.profile = *featureprofile.NewService(
-			featureprofile.NewRepository(s.db.AppPool),
-			identity.NewReader(s.db.AppPool),
-		)
 	}
 }
 

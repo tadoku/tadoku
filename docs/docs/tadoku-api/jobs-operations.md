@@ -16,7 +16,9 @@ jobs.
 Unfiltered leaderboards are cached in Valkey under a per-board version that
 deferred triggers in PostgreSQL raise on every write a board reads. A served
 board therefore reflects every write committed before the read began, without
-the worker, and a lost cache key is only a miss.
+the worker, and a lost cache key is only a miss. Each API process keeps the
+production boards it read from Valkey and serves later reads of the same
+version from memory, because Upstash bills every command a Lua script runs.
 `services/tadoku-api/spec/tla/LeaderboardCache.tla` models the read path.
 Production's Valkey is Upstash, configured
 outside this repository, with eviction off.

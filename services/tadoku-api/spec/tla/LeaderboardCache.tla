@@ -26,10 +26,13 @@
 \* reads as version 0. Every other board, and a truncated set, has the same
 \* size: the worst case for the size check.
 \*
-\* A request reads the board's version (BoardVersion, one statement), then runs
-\* pageScript, or memberScript for one contest entry, which serves the page only
-\* when the ":last_updated" marker names that version and the set's size. On a
-\* miss it loads the board (one statement
+\* Each reader is one process, serving one request at a time. A request reads
+\* the board's version (BoardVersion, one statement), then serves the board the
+\* process remembered for that version, or runs boardScript, which returns the
+\* board only when the ":last_updated" marker names that version and the set's
+\* size, and the process remembers it. Pages and contest entries are cut from
+\* the board. Only the production tenant's boards are remembered, and its
+\* versions never go backwards. On a miss it loads the board (one statement
 \* that sees the writes committed when it starts; ContestExists is folded into
 \* it) and runs rebuildScript, which publishes the board under the version the
 \* request read unless the marker names a later version. Reading the version
@@ -52,6 +55,7 @@ CONSTANTS Readers, MaxWrites, Faults, MaxFaults
 Versions == 0..MaxWrites
 Truncated == -1
 NoMarker == <<>>
+NoMemo == <<>>
 
 \* A set's size as far as the marker can tell boards apart.
 Size(v) == IF v = 0 THEN 0 ELSE 1
@@ -62,9 +66,10 @@ VARIABLES
     marker,         \* the ":last_updated" marker as <<version, size>>, or NoMarker
     faults,         \* Valkey faults so far
     req,            \* each request: its next step, the version it read and the board it loaded
+    memo,           \* each process: the board it remembers as <<version, board>>, or NoMemo
     staleServe      \* a request served a board older than the version it read
 
-vars == <<pg, data, marker, faults, req, staleServe>>
+vars == <<pg, data, marker, faults, req, memo, staleServe>>
 ReqIdle == [pc |-> "idle", version |-> 0, load |-> 0]
 
 TypeOK ==
@@ -74,6 +79,7 @@ TypeOK ==
     /\ faults \in 0..MaxFaults
     /\ Faults \subseteq {"data", "marker", "restart", "truncate", "error"}
     /\ \A r \in Readers : req[r].pc \in {"idle", "page", "load", "rebuild"}
+    /\ \A r \in Readers : memo[r] \in {NoMemo} \cup (Versions \X (Versions \cup {Truncated}))
     /\ staleServe \in BOOLEAN
 
 Init ==
@@ -82,6 +88,7 @@ Init ==
     /\ marker = NoMarker
     /\ faults = 0
     /\ req = [r \in Readers |-> ReqIdle]
+    /\ memo = [r \in Readers |-> NoMemo]
     /\ staleServe = FALSE
 
 Set(r, rec) == req' = [req EXCEPT ![r] = rec]
@@ -94,7 +101,7 @@ MayPublish(version) == IF marker = NoMarker THEN TRUE ELSE marker[1] <= version
 Write ==
     /\ pg < MaxWrites
     /\ pg' = pg + 1
-    /\ UNCHANGED <<data, marker, faults, req, staleServe>>
+    /\ UNCHANGED <<data, marker, faults, req, memo, staleServe>>
 
 ----
 \* Service.fetch for an unfiltered board.
@@ -103,23 +110,29 @@ Write ==
 BoardVersion(r) ==
     /\ req[r].pc = "idle"
     /\ Set(r, [ReqIdle EXCEPT !.pc = "page", !.version = pg])
-    /\ UNCHANGED <<pg, data, marker, faults, staleServe>>
+    /\ UNCHANGED <<pg, data, marker, faults, memo, staleServe>>
 
-\* fetchPage: pageScript serves the page, or reports a miss.
+\* fetchBoard: the process serves the board it remembers for the version, or
+\* boardScript serves the board and the process remembers it, or reports a miss.
 PageScript(r) ==
     /\ req[r].pc = "page"
-    /\ IF marker = <<req[r].version, Size(data)>>
+    /\ IF memo[r] # NoMemo /\ memo[r][1] = req[r].version
+       THEN /\ Set(r, ReqIdle)
+            /\ staleServe' = (staleServe \/ memo[r][2] < req[r].version)
+            /\ UNCHANGED memo
+       ELSE IF marker = <<req[r].version, Size(data)>>
        THEN /\ Set(r, ReqIdle)
             /\ staleServe' = (staleServe \/ data < req[r].version)
+            /\ memo' = [memo EXCEPT ![r] = <<req[r].version, data>>]
        ELSE /\ Set(r, [req[r] EXCEPT !.pc = "load"])
-            /\ UNCHANGED staleServe
+            /\ UNCHANGED <<staleServe, memo>>
     /\ UNCHANGED <<pg, data, marker, faults>>
 
 \* ContestLeaderboard or OfficialLeaderboard.
 Load(r) ==
     /\ req[r].pc = "load"
     /\ Set(r, [req[r] EXCEPT !.pc = "rebuild", !.load = pg])
-    /\ UNCHANGED <<pg, data, marker, faults, staleServe>>
+    /\ UNCHANGED <<pg, data, marker, faults, memo, staleServe>>
 
 \* rebuildScript. The request serves its PostgreSQL board either way.
 RebuildScript(r) ==
@@ -129,7 +142,7 @@ RebuildScript(r) ==
             /\ marker' = <<req[r].version, Size(req[r].load)>>
        ELSE UNCHANGED <<data, marker>>
     /\ Set(r, ReqIdle)
-    /\ UNCHANGED <<pg, faults, staleServe>>
+    /\ UNCHANGED <<pg, faults, memo, staleServe>>
 
 \* A NaN score stops rebuildScript after its DELs and some chunks.
 RebuildScriptTruncates(r) ==
@@ -141,7 +154,7 @@ RebuildScriptTruncates(r) ==
     /\ data' = Truncated
     /\ marker' = NoMarker
     /\ Set(r, ReqIdle)
-    /\ UNCHANGED <<pg, staleServe>>
+    /\ UNCHANGED <<pg, memo, staleServe>>
 
 \* A Valkey error or timeout: the request reads PostgreSQL instead. A rebuild
 \* that errors after its script applied is RebuildScript.
@@ -151,7 +164,7 @@ ValkeyError(r) ==
     /\ faults < MaxFaults
     /\ faults' = faults + 1
     /\ Set(r, ReqIdle)
-    /\ UNCHANGED <<pg, data, marker, staleServe>>
+    /\ UNCHANGED <<pg, data, marker, memo, staleServe>>
 
 Request(r) == BoardVersion(r) \/ PageScript(r) \/ Load(r) \/ RebuildScript(r)
 
@@ -165,7 +178,7 @@ Evict(part) ==
     /\ faults' = faults + 1
     /\ data' = IF part = "data" THEN 0 ELSE data
     /\ marker' = IF part = "marker" THEN NoMarker ELSE marker
-    /\ UNCHANGED <<pg, req, staleServe>>
+    /\ UNCHANGED <<pg, req, memo, staleServe>>
 
 Restart ==
     /\ "restart" \in Faults
@@ -173,7 +186,7 @@ Restart ==
     /\ faults' = faults + 1
     /\ data' = 0
     /\ marker' = NoMarker
-    /\ UNCHANGED <<pg, req, staleServe>>
+    /\ UNCHANGED <<pg, req, memo, staleServe>>
 
 Next ==
     \/ Write
@@ -201,7 +214,10 @@ PublishedFresh == (marker # NoMarker /\ marker[2] = Size(data)) => data >= marke
 \* version.
 NoRegress == [][(marker # NoMarker /\ marker' # NoMarker) => marker'[1] >= marker[1]]_vars
 
-\* Liveness: once writes stop, the cache comes to hold the PostgreSQL board
-\* under its version and keeps it.
-Converges == <>[](marker = <<pg, Size(pg)>> /\ data = pg)
+\* Liveness: once writes stop, each process comes to serve the PostgreSQL
+\* board without loading it: it remembers the board, or the cache holds it
+\* under its version. A process that remembers the board no longer refills a
+\* cache that lost it; the next process that misses does.
+Converges == <>[](\A r \in Readers :
+    memo[r] = <<pg, pg>> \/ (marker = <<pg, Size(pg)>> /\ data = pg))
 ====

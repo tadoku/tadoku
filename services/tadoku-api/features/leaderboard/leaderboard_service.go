@@ -238,7 +238,12 @@ func pageOf(scores []score, request Request) *page {
 // no score.
 func memberOf(scores []score, userID uuid.UUID) *page {
 	sortBoard(scores)
+	return memberAt(scores, userID)
+}
 
+// memberAt cuts the page holding only userID from scores in the cache's order, or an empty page when userID has no
+// score.
+func memberAt(scores []score, userID uuid.UUID) *page {
 	index := slices.IndexFunc(scores, func(item score) bool { return item.userID == userID })
 	if index < 0 {
 		return &page{totalCount: len(scores)}

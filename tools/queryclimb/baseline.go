@@ -52,19 +52,19 @@ func machineQuiet() error {
 	if err != nil {
 		return err
 	}
+	ancestors := ancestorPIDs()
 	for _, entry := range entries {
-		if _, err := strconv.Atoi(entry.Name()); err != nil {
+		pid, err := strconv.Atoi(entry.Name())
+		if err != nil {
 			continue
 		}
 		cmd, err := os.ReadFile("/proc/" + entry.Name() + "/cmdline")
 		if err != nil || len(cmd) == 0 {
 			continue
 		}
-		text := strings.ReplaceAll(string(cmd), "\x00", " ")
-		for _, heavy := range []string{"BazelServer", "sqlc generate", "pnpm build", "compilepkg", "link -o"} {
-			if strings.Contains(text, heavy) {
-				return fmt.Errorf("timing blocked by process %s (%s)", entry.Name(), heavy)
-			}
+		argv := strings.Split(strings.TrimRight(string(cmd), "\x00"), "\x00")
+		if heavy := blockingProcess(pid, argv, ancestors); heavy != "" {
+			return fmt.Errorf("timing blocked by process %s (%s)", entry.Name(), heavy)
 		}
 	}
 	return nil
@@ -76,8 +76,9 @@ func baseline(ctx context.Context, root string, args []string) error {
 	candidateDB := flags.String("candidate-name", "", "candidate database; default is A/A")
 	candidateRoot := flags.String("candidate-root", "", "candidate SQL checkout; default is A/A")
 	casesPath := flags.String("cases", "", "case definitions")
-	iterations := flags.Int("iterations", 0, "executions per batch; zero chooses from baseline plan cost")
-	batches := flags.Int("batches", 15, "alternating batches per side; minimum 15")
+	iterations := flags.Int("iterations", 0, "executions per batch; zero sizes each case to --batch-ms")
+	batchMS := flags.Float64("batch-ms", defaultBatchMS, "target batch duration in ms when --iterations is zero")
+	batches := flags.Int("batches", defaultBatches, "alternating batches per side; minimum 15")
 	outputPath := flags.String("output", "", "retain each completed case even if a later case fails")
 	pageOracles := flags.String("page-oracles", "", "baseline legal-page oracle file for this scale")
 	if err := parseFlags(flags, args); err != nil {
@@ -86,8 +87,8 @@ func baseline(ctx context.Context, root string, args []string) error {
 	if _, err := os.Lstat(*outputPath); *outputPath != "" && err == nil {
 		return fmt.Errorf("%s already exists; keep earlier raw results and write this run to a new file", *outputPath)
 	}
-	if *batches < 15 || *iterations < 0 {
-		return errors.New("need at least 15 batches; iterations must be nonnegative")
+	if *batches < 15 || *iterations < 0 || *batchMS <= 0 {
+		return errors.New("need at least 15 batches; iterations must be nonnegative and batch-ms positive")
 	}
 	if *candidateRoot == "" {
 		*candidateRoot = root
@@ -99,7 +100,17 @@ func baseline(ctx context.Context, root string, args []string) error {
 		return err
 	}
 	results, err := collectBaseline(
-		ctx, root, *candidateRoot, *database, *candidateDB, *casesPath, *iterations, *batches, *outputPath, *pageOracles,
+		ctx,
+		root,
+		*candidateRoot,
+		*database,
+		*candidateDB,
+		*casesPath,
+		*iterations,
+		*batchMS,
+		*batches,
+		*outputPath,
+		*pageOracles,
 	)
 	if err != nil {
 		return err
@@ -112,7 +123,9 @@ func baseline(ctx context.Context, root string, args []string) error {
 func collectBaseline(
 	ctx context.Context,
 	root, candidateRoot, database, candidateDB, casesPath string,
-	iterations, batches int,
+	iterations int,
+	batchMS float64,
+	batches int,
 	outputPath, pageOracles string,
 ) ([]latency, error) {
 	cases, err := readCases(casesPath)
@@ -135,6 +148,9 @@ func collectBaseline(
 	}
 	candidates, err := inventory(candidateRoot)
 	if err != nil {
+		return nil, err
+	}
+	if err := machineQuiet(); err != nil {
 		return nil, err
 	}
 	admin, err := connect(ctx, localDSN, "postgres", "postgres")
@@ -175,6 +191,9 @@ func collectBaseline(
 		}
 		fmt.Fprintf(os.Stderr, "measurement clones: source=%s baseline=%s candidate=%s probe=%s\n",
 			original, database, candidateDB, probeDB)
+	}
+	if _, err := admin.Exec(ctx, "checkpoint"); err != nil {
+		return nil, err
 	}
 	connections := []*pgx.Conn{}
 	for _, db := range []string{database, candidateDB, probeDB} {
@@ -223,31 +242,41 @@ func collectBaseline(
 					return nil, err
 				}
 				elapsed, _ := plan[0]["Execution Time"].(float64)
-				caseIterations = max(1, min(1000, int(math.Ceil(20/math.Max(0.001, elapsed)))))
-				if elapsed < 1 {
-					caseIterations = 1000
+				caseIterations = chooseIterations(elapsed, batchMS, iterations)
+			}
+		}
+		writeSide := [3]bool{a.Write, b.Write, a.Write}
+		if iterations == 0 {
+			pilot, err := timedBatch(ctx, admin, connections[2], c, a.Write, caseIterations, queryIDs[2])
+			if err != nil {
+				return nil, err
+			}
+			caseIterations = chooseIterations(pilot, batchMS, 0)
+		}
+		fmt.Fprintf(os.Stderr, "case %s/%s: %d executions per batch\n", c.Query, c.Name, caseIterations)
+
+		for warm := 0; warm < 2; warm++ {
+			for side := 0; side < 3; side++ {
+				_, err := timedBatch(ctx, admin, connections[side], c, writeSide[side], caseIterations, queryIDs[side])
+				if err != nil {
+					return nil, err
 				}
 			}
 		}
-		fmt.Fprintf(os.Stderr, "case %s/%s: %d executions per batch\n", c.Query, c.Name, caseIterations)
-		for warm := 0; warm < 2; warm++ {
-			if _, err := timedBatch(ctx, admin, connections[2], c, caseIterations, queryIDs[2]); err != nil {
-				return nil, err
-			}
-		}
+
 		probe := [2][]float64{}
-		for n := 0; n < 5; n++ {
+		for n := 0; n < probePairs; n++ {
 			for side := 0; side < 2; side++ {
-				ms, err := timedBatch(ctx, admin, connections[2], c, caseIterations, queryIDs[2])
+				ms, err := timedBatch(ctx, admin, connections[2], c, a.Write, caseIterations, queryIDs[2])
 				if err != nil {
 					return nil, err
 				}
 				probe[side] = append(probe[side], ms)
 			}
 		}
-		noise := pairedNoise(probe[0], probe[1])
+		probeNoise := pairedAANoise(probe[0], probe[1])
 		result := latency{
-			Query: c.Query, Case: c.Name, Noise: noise, Threshold: math.Max(0.02, 2*noise),
+			Query: c.Query, Case: c.Name, Noise: probeNoise, Threshold: math.Max(0.02, 2*probeNoise),
 			Executions: caseIterations, Probe: probe, AA: sameInput,
 		}
 		keep := func(err error) ([]latency, error) {
@@ -256,38 +285,54 @@ func collectBaseline(
 			}
 			return nil, err
 		}
-		if noise > 0.10 {
+		if probeNoise > noiseCeiling {
 			raw, _ := json.Marshal(probe)
 			fmt.Fprintf(os.Stderr, "noise probe samples (ms): %s\n", raw)
-			return keep(fmt.Errorf("%s/%s: noise probe %.2f%% exceeds 10%%; retry later", c.Query, c.Name, noise*100))
+			return keep(fmt.Errorf(
+				"%s/%s: noise probe %.2f%% exceeds 10%%; retry later", c.Query, c.Name, probeNoise*100,
+			))
 		}
+
+		inRunProbes := make([]float64, 0, batches)
 		for n := 0; n < batches; n++ {
-			for side := 0; side < 2; side++ {
-				ms, batchNoise, err := probedBatch(
-					ctx, admin, connections[side], connections[2], c, caseIterations, queryIDs[side], queryIDs[2],
-				)
-				result.BatchNoise = append(result.BatchNoise, batchNoise)
-				result.Noise = math.Max(result.Noise, batchNoise)
-				result.Threshold = math.Max(0.02, 2*result.Noise)
+			order := [2]int{0, 1}
+			if n%2 == 1 {
+				order = [2]int{1, 0}
+			}
+			var pair [2]float64
+			for _, side := range order {
+				ms, err := timedBatch(ctx, admin, connections[side], c, writeSide[side], caseIterations, queryIDs[side])
 				if err != nil {
 					return keep(err)
 				}
-				if side == 0 {
-					result.Baseline = append(result.Baseline, ms)
-				} else {
-					result.Candidate = append(result.Candidate, ms)
-				}
+				pair[side] = ms
 			}
+			inRunProbe, err := timedBatch(ctx, admin, connections[2], c, a.Write, caseIterations, queryIDs[2])
+			if err != nil {
+				return keep(err)
+			}
+			result.Baseline = append(result.Baseline, pair[0])
+			result.Candidate = append(result.Candidate, pair[1])
+			inRunProbes = append(inRunProbes, inRunProbe)
+		}
+		inRunMedian := median(inRunProbes)
+		for _, p := range inRunProbes {
+			result.BatchNoise = append(result.BatchNoise, relativeDrift(inRunMedian, p))
 		}
 		result.MedianBaseline, result.MedianCandidate = median(result.Baseline), median(result.Candidate)
-		if sameInput {
-			result.Noise = math.Max(result.Noise, pairedNoise(result.Baseline, result.Candidate))
-			result.Threshold = math.Max(0.02, 2*result.Noise)
+		finalNoise, err := measuredNoise(result)
+		if err != nil {
+			return keep(err)
 		}
-		if result.AA && result.Noise > 0.10 {
+		result.Noise = finalNoise
+		result.Threshold = math.Max(0.02, 2*result.Noise)
+		if result.Noise > noiseCeiling {
 			raw, _ := json.Marshal(result)
-			fmt.Fprintf(os.Stderr, "A/A result: %s\n", raw)
-			return keep(fmt.Errorf("%s/%s: A/A noise exceeds 10%%", c.Query, c.Name))
+			fmt.Fprintf(os.Stderr, "noisy timing result: %s\n", raw)
+			return keep(fmt.Errorf(
+				"%s/%s: measured noise %.2f%% exceeds 10%% (probe %.2f%%, batch median %.2f%%); retry later",
+				c.Query, c.Name, result.Noise*100, probeNoise*100, median(result.BatchNoise)*100,
+			))
 		}
 		results = append(results, result)
 		if outputPath != "" {
@@ -303,6 +348,7 @@ func timedBatch(
 	ctx context.Context,
 	admin, conn *pgx.Conn,
 	c caseSpec,
+	write bool,
 	iterations int,
 	queryID int64,
 ) (float64, error) {
@@ -312,8 +358,22 @@ func timedBatch(
 	if _, err := admin.Exec(ctx, "select pg_stat_statements_reset()"); err != nil {
 		return 0, err
 	}
-	for n := 0; n < iterations; n++ {
-		err := scoped(ctx, conn, c.Tenant, func() error { _, _, err := execute(ctx, conn, c); return err })
+	if write {
+		for n := 0; n < iterations; n++ {
+			err := scoped(ctx, conn, c.Tenant, func() error { _, _, err := execute(ctx, conn, c); return err })
+			if err != nil {
+				return 0, err
+			}
+		}
+	} else {
+		err := scoped(ctx, conn, c.Tenant, func() error {
+			for n := 0; n < iterations; n++ {
+				if _, _, err := execute(ctx, conn, c); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
 		if err != nil {
 			return 0, err
 		}
@@ -332,15 +392,6 @@ func timedBatch(
 		return 0, fmt.Errorf("pg_stat_statements calls: got %d, want %d", calls, iterations)
 	}
 	return elapsed / float64(calls), nil
-}
-
-func pairedNoise(a, b []float64) float64 {
-	differences := make([]float64, len(a))
-	for i := range a {
-		differences[i] = math.Abs(b[i]/a[i] - 1)
-	}
-	slices.Sort(differences)
-	return differences[int(math.Ceil(float64(len(a))*0.9))-1]
 }
 
 func median(values []float64) float64 {
@@ -374,30 +425,4 @@ func sqlcCheck(ctx context.Context, root string) error {
 	cmd.Dir = root
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	return cmd.Run()
-}
-
-func probedBatch(
-	ctx context.Context,
-	admin, target, probe *pgx.Conn,
-	c caseSpec,
-	iterations int,
-	targetID, probeID int64,
-) (float64, float64, error) {
-	if target.Config().Database == probe.Config().Database {
-		return 0, 0, errors.New("noise probes must use an independent database")
-	}
-	a, err := timedBatch(ctx, admin, probe, c, iterations, probeID)
-	if err != nil {
-		return 0, 0, err
-	}
-	b, err := timedBatch(ctx, admin, probe, c, iterations, probeID)
-	if err != nil {
-		return 0, 0, err
-	}
-	noise := math.Abs(b/a - 1)
-	if noise > 0.1 {
-		return 0, noise, fmt.Errorf("pre-batch noise %.2f%% exceeds 10%%; retry later", noise*100)
-	}
-	ms, err := timedBatch(ctx, admin, target, c, iterations, targetID)
-	return ms, noise, err
 }

@@ -67,6 +67,19 @@ run('improvement-clears-aa-threshold', calibration=((noisy_aa,),),
     timing=dict(ab, candidate_ms=[85] * 15), expected=True)
 # The A/B noise still wins when greater than A/A noise.
 run('ab-noise-still-applies', timing=dict(ab, candidate_ms=[95] * 15, batch_noise=[0.06] * 30))
+# Mid-run A/B corruption fails even when batch_noise is zero.
+run('midrun-ab-corruption', timing=dict(ab, candidate_ms=[75] * 7 + [105] * 8, batch_noise=[0] * 15))
+# One isolated probe spike does not abort a clean pair series, while sustained noise fails.
+run('single-batch-spike-tolerated',
+    timing=dict(ab, candidate_ms=[85] * 15, batch_noise=[0.01] * 14 + [0.15]), expected=True)
+run('sustained-pair-batch-noise-rejected',
+    timing=dict(ab, candidate_ms=[85] * 15, batch_noise=[0.12] * 15))
+# Shared monotonic drift cancels across paired batches.
+drifted_base = [100 * (1 + 0.02 * i) for i in range(15)]
+drifted_cand = [90 * (1 + 0.02 * i) for i in range(15)]
+run('shared-drift-cancels',
+    timing=dict(ab, baseline_ms=drifted_base, candidate_ms=drifted_cand, batch_noise=[0] * 15),
+    expected=True)
 (out / 'summary.json').write_text(json.dumps(dict(status='passed', binary=binary, checks=len(checks),
     boundary='Real CLI with synthetic raw latency samples; no timed batches executed.'), indent=2))
 print('PASS: required raw A/A calibration, scope and noise thresholds')

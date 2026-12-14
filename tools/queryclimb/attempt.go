@@ -25,9 +25,14 @@ func attempt(ctx context.Context, root string, args []string) error {
 	target := flags.String("target", "", "one query to judge")
 	dir := flags.String("output", "", "new attempt evidence directory")
 	aaFiles := flags.String("aa-calibration", "", "existing raw baseline A/A calibration files, one per scale")
-	iterations := flags.Int("iterations", 0, "executions per latency batch; zero chooses automatically")
+	iterations := flags.Int("iterations", 0, "executions per latency batch; zero sizes each case to --batch-ms")
+	batchMS := flags.Float64("batch-ms", defaultBatchMS, "target batch duration in ms when --iterations is zero")
+	batches := flags.Int("batches", defaultBatches, "alternating batches per side; minimum 15")
 	if err := parseFlags(flags, args); err != nil {
 		return err
+	}
+	if *batches < 15 || *iterations < 0 || *batchMS <= 0 {
+		return errors.New("need at least 15 batches; iterations must be nonnegative and batch-ms positive")
 	}
 	if *candidate == "" || *target == "" || *dir == "" || *aaFiles == "" {
 		return errors.New("attempt requires candidate-root, target, output and aa-calibration")
@@ -229,7 +234,17 @@ func attempt(ctx context.Context, root string, args []string) error {
 			return err
 		}
 		samples, err := collectBaseline(
-			ctx, root, *candidate, baselineDB, candidateDB, targetPath, *iterations, 15, latencyPath, "",
+			ctx,
+			root,
+			*candidate,
+			baselineDB,
+			candidateDB,
+			targetPath,
+			*iterations,
+			*batchMS,
+			*batches,
+			latencyPath,
+			"",
 		)
 		if err != nil {
 			return err

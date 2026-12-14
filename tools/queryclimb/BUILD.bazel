@@ -21,6 +21,7 @@ go_library(
         "main.go",
         "measure.go",
         "migrations.go",
+        "noise.go",
         "page_evidence.go",
         "postgres.go",
         "qualification.go",
@@ -37,7 +38,10 @@ go_library(
 
 go_test(
     name = "queryclimb_test",
-    srcs = ["guards_test.go"],
+    srcs = [
+        "guards_test.go",
+        "noise_test.go",
+    ],
     data = glob(["testdata/**"]),
     embed = [":queryclimb_lib"],
 )

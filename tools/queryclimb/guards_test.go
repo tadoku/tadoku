@@ -100,13 +100,13 @@ func TestTimedCasesKeepRowsOnlyForPageEvidence(t *testing.T) {
 	ctx := context.Background()
 	rows := write(t, filepath.Join(t.TempDir(), "cases.json"),
 		`[{"name":"c","query":"q.Read","tenant":"t","args":[],"include_rows":true}]`)
-	_, err := collectBaseline(ctx, t.TempDir(), t.TempDir(), "qc_a", "qc_a", rows, 0, 15, "", "")
+	_, err := collectBaseline(ctx, t.TempDir(), t.TempDir(), "qc_a", "qc_a", rows, 0, defaultBatchMS, 15, "", "")
 	refused(t, err, "include_rows")
 
 	oracle := write(t, filepath.Join(t.TempDir(), "oracle.json"),
 		`[{"query":"q.Read","case":"c","tenant":"t","args":[],"tie_columns":[0],"offset_arg":0,"limit_arg":1,`+
 			`"sql_hash":"`+strings.Repeat("0", 64)+`","database":"qc_a","rows":[]}]`)
-	_, err = collectBaseline(ctx, t.TempDir(), t.TempDir(), "qc_a", "qc_a", rows, 0, 15, "", oracle)
+	_, err = collectBaseline(ctx, t.TempDir(), t.TempDir(), "qc_a", "qc_a", rows, 0, defaultBatchMS, 15, "", oracle)
 	notRefused(t, err, "include_rows")
 }
 

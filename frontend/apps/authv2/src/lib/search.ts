@@ -7,7 +7,7 @@ export type SettingsEditor = (typeof settingsEditors)[number]
 /** A Settings row a save can confirm: an editor, or the avatar's fetch. */
 export type SettingsSaved = SettingsEditor | 'avatar'
 
-const settingsTabs = ['profile', 'appearance', 'security'] as const
+const settingsTabs = ['profile', 'appearance', 'security', 'apps'] as const
 
 export type SettingsTab = (typeof settingsTabs)[number]
 

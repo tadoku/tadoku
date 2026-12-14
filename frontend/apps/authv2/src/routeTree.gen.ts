@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ConnectedAppsRouteImport } from './routes/connected-apps'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as DeletedRouteImport } from './routes/deleted'
 import { Route as LoginRouteImport } from './routes/login'
@@ -18,10 +19,18 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ActionsOperationRouteImport } from './routes/actions.$operation'
 import { Route as ActionsThemeRouteImport } from './routes/actions.theme'
+import { Route as AppsIndexRouteImport } from './routes/apps.index'
+import { Route as AppsIdRouteImport } from './routes/apps.$id'
+import { Route as AppsNewRouteImport } from './routes/apps.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectedAppsRoute = ConnectedAppsRouteImport.update({
+  id: '/connected-apps',
+  path: '/connected-apps',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeleteAccountRoute = DeleteAccountRouteImport.update({
@@ -64,9 +73,25 @@ const ActionsThemeRoute = ActionsThemeRouteImport.update({
   path: '/actions/theme',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppsIndexRoute = AppsIndexRouteImport.update({
+  id: '/apps/',
+  path: '/apps/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppsIdRoute = AppsIdRouteImport.update({
+  id: '/apps/$id',
+  path: '/apps/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppsNewRoute = AppsNewRouteImport.update({
+  id: '/apps/new',
+  path: '/apps/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/connected-apps': typeof ConnectedAppsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/deleted': typeof DeletedRoute
   '/login': typeof LoginRoute
@@ -75,9 +100,13 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/actions/$operation': typeof ActionsOperationRoute
   '/actions/theme': typeof ActionsThemeRoute
+  '/apps/$id': typeof AppsIdRoute
+  '/apps/new': typeof AppsNewRoute
+  '/apps/': typeof AppsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/connected-apps': typeof ConnectedAppsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/deleted': typeof DeletedRoute
   '/login': typeof LoginRoute
@@ -86,10 +115,14 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/actions/$operation': typeof ActionsOperationRoute
   '/actions/theme': typeof ActionsThemeRoute
+  '/apps/$id': typeof AppsIdRoute
+  '/apps/new': typeof AppsNewRoute
+  '/apps': typeof AppsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/connected-apps': typeof ConnectedAppsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/deleted': typeof DeletedRoute
   '/login': typeof LoginRoute
@@ -98,11 +131,15 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/actions/$operation': typeof ActionsOperationRoute
   '/actions/theme': typeof ActionsThemeRoute
+  '/apps/$id': typeof AppsIdRoute
+  '/apps/new': typeof AppsNewRoute
+  '/apps/': typeof AppsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/connected-apps'
     | '/delete-account'
     | '/deleted'
     | '/login'
@@ -111,9 +148,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/actions/$operation'
     | '/actions/theme'
+    | '/apps/$id'
+    | '/apps/new'
+    | '/apps/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/connected-apps'
     | '/delete-account'
     | '/deleted'
     | '/login'
@@ -122,9 +163,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/actions/$operation'
     | '/actions/theme'
+    | '/apps/$id'
+    | '/apps/new'
+    | '/apps'
   id:
     | '__root__'
     | '/'
+    | '/connected-apps'
     | '/delete-account'
     | '/deleted'
     | '/login'
@@ -133,10 +178,14 @@ export interface FileRouteTypes {
     | '/settings'
     | '/actions/$operation'
     | '/actions/theme'
+    | '/apps/$id'
+    | '/apps/new'
+    | '/apps/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ConnectedAppsRoute: typeof ConnectedAppsRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   DeletedRoute: typeof DeletedRoute
   LoginRoute: typeof LoginRoute
@@ -145,6 +194,9 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   ActionsOperationRoute: typeof ActionsOperationRoute
   ActionsThemeRoute: typeof ActionsThemeRoute
+  AppsIdRoute: typeof AppsIdRoute
+  AppsNewRoute: typeof AppsNewRoute
+  AppsIndexRoute: typeof AppsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -154,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connected-apps': {
+      id: '/connected-apps'
+      path: '/connected-apps'
+      fullPath: '/connected-apps'
+      preLoaderRoute: typeof ConnectedAppsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/delete-account': {
@@ -212,11 +271,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ActionsThemeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/apps/': {
+      id: '/apps/'
+      path: '/apps'
+      fullPath: '/apps/'
+      preLoaderRoute: typeof AppsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apps/$id': {
+      id: '/apps/$id'
+      path: '/apps/$id'
+      fullPath: '/apps/$id'
+      preLoaderRoute: typeof AppsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apps/new': {
+      id: '/apps/new'
+      path: '/apps/new'
+      fullPath: '/apps/new'
+      preLoaderRoute: typeof AppsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ConnectedAppsRoute: ConnectedAppsRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   DeletedRoute: DeletedRoute,
   LoginRoute: LoginRoute,
@@ -225,6 +306,9 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   ActionsOperationRoute: ActionsOperationRoute,
   ActionsThemeRoute: ActionsThemeRoute,
+  AppsIdRoute: AppsIdRoute,
+  AppsNewRoute: AppsNewRoute,
+  AppsIndexRoute: AppsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

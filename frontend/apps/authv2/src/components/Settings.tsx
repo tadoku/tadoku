@@ -10,8 +10,10 @@ import {
   settingsView, type AccountSearch, type SettingsEditor, type SettingsSaved, type SettingsTab, type SettingsView,
 } from '../lib/search'
 import { useIdentity } from '../lib/session'
+import type { Read } from '../lib/oauth'
 import { FormProblem, ReturnTo } from './AccountForm'
 import { Appearance } from './Appearance'
+import { AppsTab, type Connections } from './Apps'
 import { passwordHint } from './Credentials'
 type Account = { readonly id: string; readonly email: string; readonly display_name: string }
 
@@ -45,14 +47,19 @@ function useShowSaved(next: string | undefined) {
   })
 }
 
-const tabs: readonly { readonly id: SettingsTab; readonly label: string }[] = [
+const allTabs: readonly { readonly id: SettingsTab; readonly label: string }[] = [
   { id: 'profile', label: 'Profile' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'security', label: 'Sign-in and security' },
+  { id: 'apps', label: 'Apps' },
 ]
 
 /** The tab links, which keep the path and the trusted `return_to` so they work without JavaScript. */
-function SettingsTabs({ current, next }: { readonly current: SettingsTab; readonly next?: string }) {
+function SettingsTabs({ tabs, current, next }: {
+  readonly tabs: typeof allTabs
+  readonly current: SettingsTab
+  readonly next?: string
+}) {
   // Tabbar hands each link its tab's id as `href`; exact matching keeps the router from marking a tab current itself.
   const renderLink = ({ href, ...props }: NavigationLinkProps) => (
     <Link
@@ -334,13 +341,16 @@ function PasswordForm({ account, next, error, reauthenticate }: EditorProps) {
   )
 }
 
-export function Settings({ search }: { readonly search: AccountSearch }) {
+export function Settings({ search, connections }: { readonly search: AccountSearch; readonly connections: Read<Connections> }) {
   const { origin, session } = useIdentity()
   const pathname = useLocation({ select: location => location.pathname })
   const account = session.account
   if (!account) return null
 
-  const view = settingsView(search)
+  // Apps shows only while the API serves the account's connections: hidden is oauth-apps off.
+  const tabs = connections.status === 'ready' ? allTabs : allTabs.filter(tab => tab.id !== 'apps')
+  const settings = settingsView(search)
+  const view = tabs.some(tab => tab.id === settings.tab) ? settings : { ...settings, tab: 'profile' as const }
   const next = continuation(search.return_to, origin)
   const here = withReturnTo(`${origin}${pathname}${view.state === 'editing' ? `?edit=${view.editor}` : ''}`, next)
   const editor: EditorProps = {
@@ -363,7 +373,7 @@ export function Settings({ search }: { readonly search: AccountSearch }) {
         ) : null}
       />
       {search.form === 'logout' && search.error ? <div className="mb-5"><FormProblem problem={problemFor(search.error, 'logout')} /></div> : null}
-      <SettingsTabs current={view.tab} next={next} />
+      <SettingsTabs tabs={tabs} current={view.tab} next={next} />
       {view.tab === 'profile' ? (
         <Surface className="p-0">
           <AvatarRow
@@ -385,6 +395,7 @@ export function Settings({ search }: { readonly search: AccountSearch }) {
         </Surface>
       ) : null}
       {view.tab === 'appearance' ? <Appearance next={next} /> : null}
+      {view.tab === 'apps' && connections.status === 'ready' ? <AppsTab connections={connections.data.connections} /> : null}
       {view.tab === 'security' ? (
         <Surface className="p-0">
           <SettingRow

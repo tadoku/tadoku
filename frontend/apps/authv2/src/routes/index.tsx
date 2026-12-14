@@ -8,5 +8,5 @@ export const Route = createFileRoute('/')({
 })
 
 function RouteComponent() {
-  return <Settings search={Route.useSearch()} />
+  return <Settings search={Route.useSearch()} connections={Route.useLoaderData()} />
 }

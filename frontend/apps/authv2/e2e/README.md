@@ -62,5 +62,6 @@ AUTHV2_REGISTRATION_FIXTURE=true \
 AUTHV2_SETTINGS_FIXTURE=true \
   PLAYWRIGHT_OUTPUT_DIR=/workspace/.scratch/authv2-smoke \
   pnpm --filter authv2 exec playwright test e2e/settings-email.spec.ts e2e/settings-rows.spec.ts \
-    e2e/settings-avatar.spec.ts e2e/settings-appearance.spec.ts
+    e2e/settings-avatar.spec.ts e2e/settings-appearance.spec.ts \
+    e2e/oauth-connected-apps.spec.ts e2e/oauth-your-apps.spec.ts
 ```

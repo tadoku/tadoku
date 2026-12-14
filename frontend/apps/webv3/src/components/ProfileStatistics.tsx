@@ -96,8 +96,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
           <Breakdown id="profile-languages" title="Score by language" section={summary} items={s => s.languages.map(item => ({ label: item.name, score: item.score }))} empty="No scores recorded." />
           <div className="col-span-full max-tablet:order-first">
             <TagBreakdown id="profile-tags" title="Score by tag" section={summary}
-              items={s => s.tags.map(item => ({ label: item.tag, score: item.score, logs: item.log_count }))}
-              total={s => Math.max(s.score, ...s.tags.map(item => item.score))} empty="No tagged logs." />
+              items={s => s.tags.map(item => ({ label: item.tag, score: item.score, logs: item.log_count }))} empty="No tagged logs." />
           </div>
         </div>
       ) : null}

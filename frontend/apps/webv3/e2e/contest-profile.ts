@@ -119,3 +119,45 @@ export async function expectBreakdowns(page: Page, summary: Summary) {
   await expect(tags).toHaveText(summary.tags.slice(0, 6).map(tag =>
     new RegExp(`^${escape(tag.tag)}\\s*${escape(score.format(tag.score))} points? · ${tag.log_count} logs?$`)))
 }
+
+/**
+ * Score by tag lists the top six tags, highest first, and a button that shows every other tag in the same list and
+ * hides them again. Six tags or fewer are all listed, with no button. Every bar is measured against the top tag's.
+ */
+export async function expectTagList(page: Page, tags: Summary['tags']) {
+  const region = page.getByRole('region', { name: 'Score by tag' })
+  const rows = breakdownRows(region)
+  const toggle = region.getByRole('button')
+  const sorted = [...tags].sort((left, right) => right.score - left.score)
+  const labels = (shown: typeof tags) => shown.map(tag => new RegExp(`^${escape(tag.tag)}\\s*${escape(score.format(tag.score))} points? · ${tag.log_count} logs?$`))
+  const expectBars = async (shown: typeof tags) => {
+    const widths = await rows.evaluateAll(items => items.map(item => {
+      const track = item.querySelector('[aria-hidden="true"]')!
+      return track.firstElementChild!.getBoundingClientRect().width / track.getBoundingClientRect().width
+    }))
+    expect(widths).toHaveLength(shown.length)
+    for (const [index, tag] of shown.entries()) expect(widths[index], `${tag.tag}'s bar`).toBeCloseTo(tag.score / sorted[0].score, 1)
+  }
+
+  if (sorted.length <= 6) {
+    await expect(rows).toHaveText(labels(sorted))
+    await expect(toggle).toHaveCount(0)
+    return expectBars(sorted)
+  }
+  await expect(rows).toHaveText(labels(sorted.slice(0, 6)))
+  await expect(toggle).toHaveAccessibleName(`Show all ${sorted.length} tags`)
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expectBars(sorted.slice(0, 6))
+
+  await toggle.click()
+  await expect(toggle).toHaveAccessibleName('Show fewer')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(rows).toHaveText(labels(sorted))
+  await expect(region.getByRole('list')).toHaveAttribute('id', (await toggle.getAttribute('aria-controls'))!)
+  await expectBars(sorted)
+
+  await toggle.click()
+  await expect(toggle).toHaveAccessibleName(`Show all ${sorted.length} tags`)
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(rows).toHaveText(labels(sorted.slice(0, 6)))
+}

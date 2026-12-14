@@ -113,14 +113,15 @@ const createLog = `-- name: CreateLog :exec
 insert into logs (
   id, user_id, language_code, log_activity_id, unit_key, amount, modifier,
   duration_seconds, computed_score, score_rule_set_id, score_rule_ids, score_rates,
-  score_source, eligible_official_leaderboard, description, created_at, updated_at
+  score_source, eligible_official_leaderboard, description, created_at, updated_at,
+  idempotency_key, idempotency_fingerprint
 ) values (
   $1, $2, $3, $4,
   $5, $6, $7,
   $8, $9, $10,
   $11, $12, $13,
   $14, $15, $16,
-  $17
+  $17, $18, $19
 )
 `
 
@@ -142,6 +143,8 @@ type CreateLogParams struct {
 	Description                 pgtype.Text
 	CreatedAt                   pgtype.Timestamp
 	UpdatedAt                   pgtype.Timestamp
+	IdempotencyKey              pgtype.UUID
+	IdempotencyFingerprint      []byte
 }
 
 func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) error {
@@ -163,6 +166,8 @@ func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) error {
 		arg.Description,
 		arg.CreatedAt,
 		arg.UpdatedAt,
+		arg.IdempotencyKey,
+		arg.IdempotencyFingerprint,
 	)
 	return err
 }
@@ -450,6 +455,32 @@ func (q *Queries) FindLogByID(ctx context.Context, arg FindLogByIDParams) (FindL
 		&i.DeletedAt,
 		&i.Tags,
 	)
+	return i, err
+}
+
+const findLogCreatedWithIdempotencyKey = `-- name: FindLogCreatedWithIdempotencyKey :one
+select id, created_at, idempotency_fingerprint
+from logs
+where user_id = $1
+  and idempotency_key = $2
+  and deleted_at is null
+`
+
+type FindLogCreatedWithIdempotencyKeyParams struct {
+	UserID         pgtype.UUID
+	IdempotencyKey pgtype.UUID
+}
+
+type FindLogCreatedWithIdempotencyKeyRow struct {
+	ID                     pgtype.UUID
+	CreatedAt              pgtype.Timestamp
+	IdempotencyFingerprint []byte
+}
+
+func (q *Queries) FindLogCreatedWithIdempotencyKey(ctx context.Context, arg FindLogCreatedWithIdempotencyKeyParams) (FindLogCreatedWithIdempotencyKeyRow, error) {
+	row := q.db.QueryRow(ctx, findLogCreatedWithIdempotencyKey, arg.UserID, arg.IdempotencyKey)
+	var i FindLogCreatedWithIdempotencyKeyRow
+	err := row.Scan(&i.ID, &i.CreatedAt, &i.IdempotencyFingerprint)
 	return i, err
 }
 
@@ -1067,6 +1098,17 @@ func (q *Queries) LockLogForMutation(ctx context.Context, logID pgtype.UUID) (Lo
 	var i LockLogForMutationRow
 	err := row.Scan(&i.UserID, &i.FrozenAt)
 	return i, err
+}
+
+const releaseLogIdempotencyKey = `-- name: ReleaseLogIdempotencyKey :exec
+update logs
+set idempotency_key = null, idempotency_fingerprint = null
+where id = $1
+`
+
+func (q *Queries) ReleaseLogIdempotencyKey(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, releaseLogIdempotencyKey, id)
+	return err
 }
 
 const setLogOfficialEligibility = `-- name: SetLogOfficialEligibility :exec

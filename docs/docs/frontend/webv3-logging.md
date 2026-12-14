@@ -19,5 +19,6 @@ and every place that shows the description masks it with
 `frontend/apps/webv3/src/components/LogDescription.tsx`;
 `frontend/apps/webv3/src/lib/format.ts` owns the tag rule.
 
-The API has no idempotency key for log creation, so an ambiguous transport
-failure must ask the user to check their activity before retrying.
+Webv3 does not send the API's log creation idempotency key yet, so an
+ambiguous transport failure must ask the user to check their activity before
+retrying.

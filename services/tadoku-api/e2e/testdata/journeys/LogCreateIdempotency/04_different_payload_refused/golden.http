@@ -1,0 +1,6 @@
+>>> POST /immersion/logs
+HTTP/1.1 409 Conflict
+Content-Length: 35
+Content-Type: application/json; charset=UTF-8
+
+{"error":"idempotency_key_reused"}

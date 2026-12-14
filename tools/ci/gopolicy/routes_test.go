@@ -53,6 +53,25 @@ func TestAnalyzeProductionRoutes(t *testing.T) {
 				"\tmux.Handle(\"GET /readyz\", nil)\n\tmux.Handle(pattern, nil)\n}\n",
 		},
 		{
+			name: "metrics-port routes outside a composition root",
+			path: api + "transport/http/router.go",
+			source: "package http\n\nfunc f(mux *Mux) {\n\tmux.Handle(\"/\", nil)\n" +
+				"\tmux.HandleFunc(\"/debug/pprof/\", nil)\n}\n",
+			want: []string{"production-route", "production-route"},
+		},
+		{
+			name: "metrics-port routes in a composition root",
+			path: api + "cmd/tadoku-api/main.go",
+			source: "package main\n\nfunc f(mux *Mux) {\n\tmux.Handle(\"/\", nil)\n" +
+				"\tmux.HandleFunc(\"/debug/pprof/\", nil)\n\tmux.HandleFunc(\"/debug/pprof/profile\", nil)\n}\n",
+		},
+		{
+			name:   "a business route in a composition root",
+			path:   api + "cmd/tadoku-api/main.go",
+			source: "package main\n\nfunc f(mux *Mux) {\n\tmux.HandleFunc(\"GET /debug/users\", nil)\n}\n",
+			want:   []string{"production-route"},
+		},
+		{
 			name:   "test endpoint on a test router",
 			path:   api + "e2e/api_test.go",
 			source: "package e2e\n\nfunc f(handler *Router) {\n\thandler.HandleFunc(\"GET /test/banned\", nil)\n}\n",

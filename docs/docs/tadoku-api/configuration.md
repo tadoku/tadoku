@@ -15,8 +15,19 @@ sidebar_position: 9
 
 ## Metrics
 
+The private metrics port (`API_METRICS_PORT`) serves Prometheus metrics and
+`net/http/pprof` under `/debug/pprof/`. The public API port never serves pprof.
+
 - Do not rename `tadoku_api_proxy_request_duration_seconds` or its labels;
   dashboards depend on them.
+- `tadoku_api_leaderboard_reads_total` counts successful leaderboard reads by
+  `outcome` and `tenant_kind`: `hit` served from the cache, `rebuild` loaded
+  from PostgreSQL and republished to the cache, `filtered` a language or
+  activity filter read from PostgreSQL, and `fallback` read from PostgreSQL
+  because the cache read or rebuild failed.
+- `tadoku_api_valkey_command_duration_seconds` times every Valkey command the
+  API sends, labelled `command` with the lowercased command name. A pipeline is
+  one observation named by its first command.
 
 ## Production credentials
 

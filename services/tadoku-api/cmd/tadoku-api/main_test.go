@@ -228,6 +228,88 @@ func TestApplicationReadinessDoesNotDependOnValkey(t *testing.T) {
 	}
 }
 
+func TestMetricsPortAloneServesPprof(t *testing.T) {
+	cfg := validApplicationConfig(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	application, err := start(ctx, cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		cancel()
+		if err := application.wait(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := application.valkey.Do(t.Context(), application.valkey.B().Ping().Build()).Error(); err != nil {
+		t.Fatal(err)
+	}
+
+	_, apiPort, err := net.SplitHostPort(application.listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, metricsPort, err := net.SplitHostPort(application.metricsListener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	apiURL := "http://" + net.JoinHostPort("127.0.0.1", apiPort)
+	metricsURL := "http://" + net.JoinHostPort("127.0.0.1", metricsPort)
+
+	for _, probe := range []struct {
+		url    string
+		status int
+		body   []string
+	}{
+		{
+			url:    metricsURL + "/metrics",
+			status: http.StatusOK,
+			body: []string{
+				"go_goroutines",
+				"tadoku_api_leaderboard_reads_total",
+				"tadoku_api_valkey_command_duration_seconds",
+			},
+		},
+		{
+			url:    metricsURL + "/debug/pprof/",
+			status: http.StatusOK,
+			body:   []string{"Types of profiles available"},
+		},
+		{
+			url:    metricsURL + "/debug/pprof/goroutine?debug=1",
+			status: http.StatusOK,
+			body:   []string{"goroutine profile:"},
+		},
+		{
+			url:    apiURL + "/debug/pprof/",
+			status: http.StatusNotFound,
+		},
+		{
+			url:    apiURL + "/debug/pprof/goroutine?debug=1",
+			status: http.StatusNotFound,
+		},
+	} {
+		response, err := (&http.Client{Timeout: time.Second}).Get(probe.url)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := io.ReadAll(response.Body)
+		_ = response.Body.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if response.StatusCode != probe.status {
+			t.Errorf("GET %s status=%d, want %d", probe.url, response.StatusCode, probe.status)
+		}
+		for _, want := range probe.body {
+			if !strings.Contains(string(body), want) {
+				t.Errorf("GET %s body=%.200q lacks %q", probe.url, body, want)
+			}
+		}
+	}
+}
+
 func TestApplicationClosesValkeyWhenLaterStartupFails(t *testing.T) {
 	cfg := validApplicationConfig(t)
 	observer, err := valkeygo.NewClient(valkeygo.MustParseURL(cfg.ValkeyURL))

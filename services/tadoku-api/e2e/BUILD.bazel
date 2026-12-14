@@ -99,6 +99,7 @@ go_test(
         "language_create_test.go",
         "language_list_test.go",
         "language_update_test.go",
+        "leaderboard_reads_test.go",
         "leaderboard_test.go",
         "log_configuration_test.go",
         "log_contest_reads_test.go",

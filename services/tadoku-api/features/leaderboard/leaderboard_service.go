@@ -9,20 +9,47 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
+)
+
+type readOutcome string
+
+const (
+	readHit      readOutcome = "hit"
+	readRebuild  readOutcome = "rebuild"
+	readFiltered readOutcome = "filtered"
+	readFallback readOutcome = "fallback"
 )
 
 type Service struct {
 	repository *Repository
 	cache      *Cache
+	reads      *prometheus.CounterVec
 }
 
-func NewService(repository *Repository, cache *Cache) *Service {
+// NewService registers tadoku_api_leaderboard_reads_total with registerer and panics if it is already registered.
+func NewService(repository *Repository, cache *Cache, registerer prometheus.Registerer) *Service {
+	reads := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "tadoku_api_leaderboard_reads_total",
+		Help: "Successful leaderboard reads by how they were served.",
+	}, []string{"outcome", "tenant_kind"})
+	registerer.MustRegister(reads)
+	for _, outcome := range []readOutcome{readHit, readRebuild, readFiltered, readFallback} {
+		reads.WithLabelValues(string(outcome), "production")
+	}
+
 	return &Service{
 		repository: repository,
 		cache:      cache,
+		reads:      reads,
 	}
+}
+
+func (s *Service) countRead(ctx context.Context, outcome readOutcome) {
+	s.reads.WithLabelValues(string(outcome), tenant.MetricKind(ctx)).Inc()
 }
 
 func (s *Service) FetchContest(ctx context.Context, request ContestRequest) (*Leaderboard, error) {
@@ -100,7 +127,12 @@ func (s *Service) fetch(
 ) (*Leaderboard, error) {
 	request = normalize(request)
 	if filtered(request) {
-		return fetchFromPostgres(ctx, request, load)
+		filteredBoard, err := fetchFromPostgres(ctx, request, load)
+		if err != nil {
+			return nil, err
+		}
+		s.countRead(ctx, readFiltered)
+		return filteredBoard, nil
 	}
 
 	board, err := s.readBoard(
@@ -144,9 +176,11 @@ func (s *Service) readBoard(
 		if err != nil {
 			return nil, err
 		}
+		s.countRead(ctx, readFallback)
 		return cut(scores), nil
 	}
 	if exists {
+		s.countRead(ctx, readHit)
 		return hit, nil
 	}
 
@@ -154,9 +188,12 @@ func (s *Service) readBoard(
 	if err != nil {
 		return nil, err
 	}
+	outcome := readRebuild
 	if _, err := s.cache.rebuild(ctx, key, scores, version); err != nil {
 		slog.WarnContext(ctx, "leaderboard cache rebuild failed; falling back to Postgres", "board", b, "error", err)
+		outcome = readFallback
 	}
+	s.countRead(ctx, outcome)
 	return cut(scores), nil
 }
 

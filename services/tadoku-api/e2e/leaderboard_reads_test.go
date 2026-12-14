@@ -12,8 +12,6 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/tadoku/tadoku/services/tadoku-api/features/contests"
-	"github.com/tadoku/tadoku/services/tadoku-api/features/leaderboard"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testvalkey"
 	valkeygo "github.com/valkey-io/valkey-go"
@@ -85,12 +83,7 @@ func TestLeaderboardReadsCountEachOutcomeOnce(t *testing.T) {
 				client = test.valkey(t)
 			}
 			registry := prometheus.NewRegistry()
-			service := leaderboard.NewService(
-				leaderboard.NewRepository(api.db.AppPool),
-				leaderboard.NewCache(client, time.Second),
-				contests.NewService(contests.NewContestsRepository(api.db.AppPool)).ContestEnd,
-				registry,
-			)
+			service := newLeaderboardService(api.db.AppPool, client, time.Second, registry)
 			handler, _, err := newTestRouterWithLeaderboardService(
 				t.Context(),
 				api.db.AppPool,

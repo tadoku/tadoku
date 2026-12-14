@@ -10,17 +10,18 @@ export const Route = createFileRoute('/_site/leaderboard/yearly/$year/$')({
   loaderDeps: ({ search }) => ({ filters: search }),
   // A year segment without a leading integer shows the current UTC year.
   loader: async ({ context: { queryClient }, params, deps: { filters }, cause }) => {
-    const year = pathNumber(params.year, new Date().getUTCFullYear())
+    const currentYear = new Date().getUTCFullYear()
+    const year = pathNumber(params.year, currentYear)
     await Promise.all([
       filters.language.length ? queryClient.ensureQueryData(contestLanguagesQuery()) : null,
       cause === 'stay' ? null : queryClient.ensureQueryData(standingsQuery({ kind: 'year', year }, pageNumber(params._splat), toLogFilters(filters))),
     ])
-    return { year, filtered: filterCount(filters) > 0 }
+    return { year, currentYear, filtered: filterCount(filters) > 0 }
   },
   head: ({ loaderData }) => ({ meta: boardMeta(`${loaderData?.year ?? 'Yearly'} leaderboard`, loaderData?.filtered) }),
   component: function YearlyRoute() {
-    const { year } = Route.useLoaderData()
+    const { year, currentYear } = Route.useLoaderData()
     const params = Route.useParams()
-    return <GlobalLeaderboard scope={{ kind: 'year', year }} page={pageNumber(params._splat)} filters={Route.useSearch()} />
+    return <GlobalLeaderboard scope={{ kind: 'year', year }} page={pageNumber(params._splat)} filters={Route.useSearch()} currentYear={currentYear} />
   },
 })

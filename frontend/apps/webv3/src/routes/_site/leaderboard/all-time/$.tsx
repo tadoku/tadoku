@@ -13,11 +13,11 @@ export const Route = createFileRoute('/_site/leaderboard/all-time/$')({
       filters.language.length ? queryClient.ensureQueryData(contestLanguagesQuery()) : null,
       cause === 'stay' ? null : queryClient.ensureQueryData(standingsQuery({ kind: 'all-time' }, pageNumber(params._splat), toLogFilters(filters))),
     ])
-    return { filtered: filterCount(filters) > 0 }
+    return { currentYear: new Date().getUTCFullYear(), filtered: filterCount(filters) > 0 }
   },
   head: ({ loaderData }) => ({ meta: boardMeta('All time leaderboard', loaderData?.filtered) }),
   component: function AllTimeRoute() {
     const { _splat: page } = Route.useParams()
-    return <GlobalLeaderboard scope={{ kind: 'all-time' }} page={pageNumber(page)} filters={Route.useSearch()} />
+    return <GlobalLeaderboard scope={{ kind: 'all-time' }} page={pageNumber(page)} filters={Route.useSearch()} currentYear={Route.useLoaderData().currentYear} />
   },
 })

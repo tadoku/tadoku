@@ -1,8 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
 import { PageHeader, Tabbar } from 'paper-ui'
 import type { ReactNode } from 'react'
-import { filterCount, toLogFilters, type ProfileFilters } from '../lib/contest-filters'
-import { firstYear, leaderboardHref, standingsQuery, type StandingsScope } from '../lib/leaderboard'
+import { filterCount, type ProfileFilters } from '../lib/contest-filters'
+import { firstYear, leaderboardHref, type StandingsScope } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
 import { stringifySearch } from '../lib/search'
 import { renderLink } from './router-link'
@@ -32,13 +31,18 @@ export function LeaderboardFrame({ period, currentYear, actions, children }: {
   )
 }
 
-/** The official standings for one year or all time, with the year picker for yearly boards, under the address's filters. */
-export function GlobalLeaderboard({ scope, page, filters }: { scope: Exclude<StandingsScope, { kind: 'contest' }>; page: number; filters: ProfileFilters }) {
+/**
+ * The official standings for one year or all time, with the year picker for yearly boards, under the address's filters.
+ * `currentYear` is the route loader's UTC year, which travels with the dehydrated loader data, so server and client list
+ * the same years while a new board loads.
+ */
+export function GlobalLeaderboard({ scope, page, filters, currentYear }: {
+  scope: Exclude<StandingsScope, { kind: 'contest' }>
+  page: number
+  filters: ProfileFilters
+  currentYear: number
+}) {
   const links = useLinks()
-  const standings = useQuery(standingsQuery(scope, page, toLogFilters(filters)))
-  // The route loader fetched the standings, and the fetch time travels with the dehydrated data, so server and client
-  // list the same years.
-  const currentYear = new Date(standings.dataUpdatedAt).getUTCFullYear()
   const yearly = scope.kind === 'year'
   const href = (next: number, applied: ProfileFilters) =>
     `${yearly ? leaderboardHref.yearly(scope.year, next) : leaderboardHref.allTime(next)}${stringifySearch(applied)}`

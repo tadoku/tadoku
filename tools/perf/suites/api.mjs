@@ -88,10 +88,13 @@ function analyze(run, out, budget) {
     ['go_memstats_mallocs_total', 'allocations per request', 'allocs'],
     ['go_memstats_alloc_bytes_total', 'allocated bytes per request', 'bytes'],
   ]) {
+    const perRequest = side => cost[side]?.[counter] / cost[side]?.requests
     measures.push({
       id: 'E3', name: label, unit,
-      ...verdict({ kind: 'exact', value: cost.b?.[counter] / cost.b?.requests, baseline: cost.a?.[counter] / cost.a?.requests,
-        budget: { increase: { ratio: budget.allocationIncrease, abs: 0 } } }),
+      ...(Number.isFinite(perRequest('a'))
+        ? verdict({ kind: 'exact', value: perRequest('b'), baseline: perRequest('a'),
+          budget: { increase: { ratio: budget.allocationIncrease, abs: 0 } } })
+        : { verdict: 'inconclusive', reason: 'no baseline probe' }),
     })
   }
   measures.push({ id: 'E3', name: 'CPU per request', unit: 'ms', ...cpuVerdict(cost, budget.floor, finished) })
@@ -100,7 +103,7 @@ function analyze(run, out, budget) {
 
 // CPU per request is paired like latency: each round's two baseline segments against its candidate segment.
 function cpuVerdict(cost, floor, finished) {
-  const perRound = side => Object.groupBy(cost[side].perSegment.process_cpu_seconds_total, s => s.round)
+  const perRound = side => Object.groupBy(cost[side]?.perSegment?.process_cpu_seconds_total ?? [], s => s.round)
   const a = perRound('a')
   const b = perRound('b')
   const rounds = Object.keys(a).filter(r => a[r].length === 2 && b[r]?.length === 1).sort()

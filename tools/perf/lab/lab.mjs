@@ -6,6 +6,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { openQuietWindow } from './quiet.mjs'
 
 export const lab = {
   context: process.env.PERF_KUBE_CONTEXT || 'homelab-talos-prod',
@@ -13,6 +14,8 @@ export const lab = {
   registry: process.env.PERF_REGISTRY || 'registry-dev.lab',
   nodeSelector: { 'homelab.io/perf-lab': 'true' },
   lease: 'perf-lab',
+  // How long a run waits for CI and other bursty work to leave the worker before it gives up.
+  quietWaitSeconds: Number(process.env.PERF_QUIET_WAIT_SECONDS || 900),
 }
 
 // Objects Kubernetes itself keeps in every namespace, and the namespace's own quota.
@@ -59,7 +62,7 @@ function takeLease(runId, seconds) {
   const held = kubectlJSON(['get', 'lease', lab.lease])
   const expires = Date.parse(held.spec?.renewTime) + held.spec?.leaseDurationSeconds * 1000
   if (!(expires <= Date.now())) {
-    throw new Error(`perf lab busy: Lease ${lab.lease} held by ${held.spec.holderIdentity} until ` +
+    throw new Error(`perf lab busy: Lease ${lab.lease} held by ${held.spec?.holderIdentity} until ` +
       `${Number.isFinite(expires) ? new Date(expires).toISOString() : 'an unreadable time'}`)
   }
   log(`taking over expired Lease from ${held.spec.holderIdentity}`)
@@ -72,12 +75,39 @@ const ownedBy = job => ({
     blockOwnerDeletion: true }],
 })
 
-// Refuses a namespace without the lab's quota, so a mistaken PERF_NAMESPACE creates and deletes nothing.
+// Refuses a namespace without the lab's quota, so a mistaken PERF_NAMESPACE creates and deletes nothing, and returns
+// the CPU the quota allows a run.
 function checkNamespace() {
-  if (spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'resourcequota/perf-lab'],
-    { stdio: 'ignore' }).status !== 0) {
+  const quota = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'resourcequota/perf-lab',
+    '-o', 'jsonpath={.spec.hard.limits\\.cpu}'], { encoding: 'utf8' })
+  if (quota.status !== 0) {
     throw new Error(`${lab.namespace} has no resourcequota/perf-lab, so it is not a perf lab namespace`)
   }
+  return /m$/.test(quota.stdout) ? Number(quota.stdout.slice(0, -1)) / 1000 : Number(quota.stdout)
+}
+
+// The run's Pod as the kubelet left it: each container's state, the Pod's events, and each container's last log
+// lines, read one container at a time so one that is gone does not hide the others.
+function failureReport(runId) {
+  const run = args => {
+    const result = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, ...args], { encoding: 'utf8' })
+    return `${result.stdout}${result.stderr}`
+  }
+  const pods = JSON.parse(run(['get', 'pods', '-l', `tadoku.app/perf-run=${runId}`, '-o', 'json']) || '{}').items ?? []
+  if (!pods.length) return 'The run\'s Pod is gone.\n'
+  return pods.map(pod => {
+    const statuses = [...(pod.status.initContainerStatuses ?? []), ...(pod.status.containerStatuses ?? [])]
+    return [
+      `Pod ${pod.metadata.name}: ${pod.status.phase} ${pod.status.reason ?? ''} ${pod.status.message ?? ''}`,
+      ...statuses.map(s => {
+        const [state, detail] = Object.entries(s.state ?? {})[0] ?? ['unknown', {}]
+        return `  ${s.name}: ${state} ${detail.reason ?? ''} exit ${detail.exitCode ?? '-'} restarts ${s.restartCount}`
+      }),
+      '', run(['get', 'events', '--field-selector', `involvedObject.name=${pod.metadata.name}`,
+        '--sort-by=.lastTimestamp']),
+      ...statuses.map(s => `--- ${s.name}\n${run(['logs', pod.metadata.name, '-c', s.name, '--tail=40'])}`),
+    ].join('\n')
+  }).join('\n')
 }
 
 // Deletes everything an earlier run left behind, except this run's Lease, and returns what it deleted.
@@ -87,11 +117,12 @@ function sweep() {
   return leftovers.map(entry => entry.name)
 }
 
+const holdsLease = runId => spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'lease',
+  lab.lease, '-o', 'jsonpath={.spec.holderIdentity}'], { encoding: 'utf8' }).stdout === runId
+
 // Deletes the Lease if this run still holds it; garbage collection does the same once the Job that owns it is gone.
 function releaseLease(runId) {
-  const held = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'lease', lab.lease, '-o',
-    'jsonpath={.spec.holderIdentity}'], { encoding: 'utf8' })
-  if (held.stdout === runId) {
+  if (holdsLease(runId)) {
     spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'delete', 'lease', lab.lease,
       '--ignore-not-found'], { stdio: 'ignore' })
   }
@@ -111,17 +142,38 @@ async function leftoverCheck(jobName, timeoutMs = 300000) {
 
 // pod is the Job's pod spec without volumes for the ConfigMap; files become /lab/<name> in every container that
 // mounts the "lab" volume. The pod's main container signals results by writing /results/done and then keeps running
-// until the driver deletes the Job. results lists the file names to copy into out/<name>. Returns { dir, finished,
-// reason, files, sweep, leftovers }; it throws only when the namespace is not a lab or another run holds the lab.
+// until the driver deletes the Job. results lists the file names to copy into out/<name>. The run measures only in
+// the worker's quiet window (quiet.mjs) and is discarded if CI work reached the worker during it. Returns { dir,
+// finished, reason, files, sweep, leftovers }; it throws only when the namespace is not a lab or another run holds
+// the lab.
 export async function runInLab({ name, pod, files, results, out, deadlineSeconds }) {
   const runId = `${name}-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`
-  checkNamespace()
-  takeLease(runId, deadlineSeconds + TTL_SECONDS + 300)
+  const needCpu = checkNamespace()
+  takeLease(runId, deadlineSeconds + TTL_SECONDS + lab.quietWaitSeconds + 300)
   const dir = join(out, name)
   mkdirSync(dir, { recursive: true })
   const outcome = { runId, dir, finished: false, reason: '', files: [], sweep: [], leftovers: [] }
   let job
+  let window
+  // Interrupted, the driver still stops the Job and closes the window before it gives up the Lease.
+  const trap = () => {
+    if (job) {
+      spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'delete', 'job', runId,
+        '--cascade=background', '--ignore-not-found', '--wait=false'], { stdio: 'ignore' })
+    }
+    window?.close()
+    releaseLease(runId)
+  }
+  const onSignal = signal => {
+    trap()
+    process.exit(128 + ({ SIGHUP: 1, SIGINT: 2, SIGTERM: 15 })[signal])
+  }
+  process.on('exit', trap)
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, onSignal)
   try {
+    window = await openQuietWindow(lab, {
+      waitSeconds: lab.quietWaitSeconds, needCpu, holdsLease: () => holdsLease(runId), log,
+    })
     outcome.sweep = sweep()
     if (outcome.sweep.length) log(`swept ${outcome.sweep.join(', ')}`)
     job = createJob(runId, pod, deadlineSeconds)
@@ -130,22 +182,22 @@ export async function runInLab({ name, pod, files, results, out, deadlineSeconds
       apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: runId, ...ownedBy(job) }, data: files,
     }))
     kubectl(['patch', 'lease', lab.lease, '--type=merge', '-p', JSON.stringify({ metadata: ownedBy(job) })])
-    Object.assign(outcome, await collect(runId, results, dir))
+    Object.assign(outcome, await collect(runId, results, dir, window))
   } catch (error) {
     outcome.reason = error.message
   } finally {
     if (!outcome.finished && job) {
-      const logs = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'logs', '-l',
-        `tadoku.app/perf-run=${runId}`, '--all-containers', '--prefix', '--tail=40', '--max-log-requests=20'],
-      { encoding: 'utf8' })
-      writeFileSync(join(dir, 'lab-failure.log'), `${logs.stdout}${logs.stderr}`)
-      outcome.reason += '; the last container logs are in lab-failure.log'
+      writeFileSync(join(dir, 'lab-failure.log'), failureReport(runId))
+      outcome.reason += '; the Pod\'s state, events and last logs are in lab-failure.log'
     }
+    window?.close()
     if (job) {
       spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'delete', 'job', runId,
         '--cascade=background', '--ignore-not-found'], { stdio: 'ignore' })
     }
     releaseLease(runId)
+    process.off('exit', trap)
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.off(signal, onSignal)
     outcome.leftovers = await leftoverCheck(runId)
   }
   return outcome
@@ -175,9 +227,11 @@ function createJob(runId, pod, deadlineSeconds) {
   })))
 }
 
-async function collect(runId, results, out) {
+async function collect(runId, results, out, window) {
   for (;;) {
     await sleep(POLL_MS)
+    const disturbed = window.check()
+    if (disturbed.length) return { reason: `discarded: ${disturbed.join(', ')} ran on the perf lab worker` }
     const job = kubectlJSON(['get', 'job', runId])
     const ended = (job.status.conditions ?? []).find(c => ['Failed', 'Complete'].includes(c.type) && c.status === 'True')
     if (ended?.type === 'Failed') return { reason: `Job failed: ${ended.reason} ${ended.message ?? ''}`.trim() }

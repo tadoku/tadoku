@@ -55,6 +55,11 @@ func TestImmersionLeaderboardFacets(t *testing.T) {
 		},
 		{
 			operation:   "ImmersionFetchLeaderboardFacetsGlobal",
+			description: []string{"unknown", "activity"},
+			want:        http.StatusBadRequest,
+		},
+		{
+			operation:   "ImmersionFetchLeaderboardFacetsGlobal",
 			description: []string{"counted", "under", "the", "other", "filters"},
 			want:        http.StatusOK,
 		},

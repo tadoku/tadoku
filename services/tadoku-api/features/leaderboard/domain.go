@@ -1,7 +1,6 @@
 package leaderboard
 
 import (
-	"fmt"
 	"math"
 	"slices"
 	"strconv"
@@ -62,11 +61,8 @@ func (f Filters) parse() (filter, error) {
 		return filter{}, errx.NewInvalidInputError("activity must have at most 10 values")
 	}
 	for _, id := range f.ActivityIDs {
-		if id < 1 || id > math.MaxInt16 {
-			return filter{}, errx.NewInvalidInputError(fmt.Sprintf("activity %d is not valid", id))
-		}
-		if _, ok := activities.Find(int32(id)); !ok {
-			return filter{}, errx.NewInvalidInputError(fmt.Sprintf("activity %d is not valid", id))
+		if _, ok := activities.Find(int32(id)); id < 1 || id > math.MaxInt16 || !ok {
+			return filter{}, errx.NewInvalidInputError("activity must be a known activity id")
 		}
 		parsed.activityIDs = appendNew(parsed.activityIDs, int16(id))
 	}

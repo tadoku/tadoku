@@ -68,12 +68,16 @@ func TestFiltersParseRejectsInvalidValues(t *testing.T) {
 			filters: Filters{ActivityIDs: []int{1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1}},
 			want:    "activity must have at most 10 values",
 		},
-		{name: "unknown activity", filters: Filters{ActivityIDs: []int{99}}, want: "activity 99 is not valid"},
-		{name: "zero activity", filters: Filters{ActivityIDs: []int{0}}, want: "activity 0 is not valid"},
+		{
+			name:    "unknown activity",
+			filters: Filters{ActivityIDs: []int{99}},
+			want:    "activity must be a known activity id",
+		},
+		{name: "zero activity", filters: Filters{ActivityIDs: []int{0}}, want: "activity must be a known activity id"},
 		{
 			name:    "activity past int32",
 			filters: Filters{ActivityIDs: []int{1<<32 + 1}},
-			want:    "activity 4294967297 is not valid",
+			want:    "activity must be a known activity id",
 		},
 		{
 			name:    "21 tags",

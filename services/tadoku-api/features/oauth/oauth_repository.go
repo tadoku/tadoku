@@ -29,10 +29,10 @@ func (r *Repository) queries(ctx postgres.TxContext) (*queries.Queries, error) {
 	return queries.New(db), nil
 }
 
-func (r *Repository) insertApp(
+func (r *Repository) insertDevelopmentApp(
 	ctx postgres.TxContext,
 	id, ownerID uuid.UUID,
-	name, clientID string,
+	clientID string,
 	scopes []Scope,
 	at time.Time,
 ) error {
@@ -41,10 +41,9 @@ func (r *Repository) insertApp(
 		return err
 	}
 
-	return q.InsertApp(ctx, queries.InsertAppParams{
+	return q.InsertDevelopmentApp(ctx, queries.InsertDevelopmentAppParams{
 		ID:          postgres.UUID(id),
 		OwnerUserID: postgres.UUID(ownerID),
-		Name:        name,
 		ClientID:    clientID,
 		Scopes:      scopeStrings(scopes),
 		CreatedAt:   postgres.Timestamptz(at),

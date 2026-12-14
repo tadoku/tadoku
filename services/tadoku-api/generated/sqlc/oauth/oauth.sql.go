@@ -65,25 +65,23 @@ func (q *Queries) InsertAccessToken(ctx context.Context, arg InsertAccessTokenPa
 	return err
 }
 
-const insertApp = `-- name: InsertApp :exec
+const insertDevelopmentApp = `-- name: InsertDevelopmentApp :exec
 insert into oauth_apps (id, owner_user_id, name, client_id, scopes, created_at)
-values ($1, $2, $3, $4, $5::text[], $6)
+values ($1, $2, 'Development app', $3, $4::text[], $5)
 `
 
-type InsertAppParams struct {
+type InsertDevelopmentAppParams struct {
 	ID          pgtype.UUID
 	OwnerUserID pgtype.UUID
-	Name        string
 	ClientID    string
 	Scopes      []string
 	CreatedAt   pgtype.Timestamptz
 }
 
-func (q *Queries) InsertApp(ctx context.Context, arg InsertAppParams) error {
-	_, err := q.db.Exec(ctx, insertApp,
+func (q *Queries) InsertDevelopmentApp(ctx context.Context, arg InsertDevelopmentAppParams) error {
+	_, err := q.db.Exec(ctx, insertDevelopmentApp,
 		arg.ID,
 		arg.OwnerUserID,
-		arg.Name,
 		arg.ClientID,
 		arg.Scopes,
 		arg.CreatedAt,

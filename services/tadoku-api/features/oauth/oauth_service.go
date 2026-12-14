@@ -39,15 +39,7 @@ func (s *Service) IssueDevelopmentToken(
 	if request.App == nil {
 		issued.AppID = uuidx.New(ctx)
 		clientID := "tdk_app_dev_" + randomText(16)
-		err = s.repository.insertApp(
-			ctx,
-			issued.AppID,
-			request.UserID,
-			"Development app",
-			clientID,
-			scopes,
-			at,
-		)
+		err = s.repository.insertDevelopmentApp(ctx, issued.AppID, request.UserID, clientID, scopes, at)
 		if err != nil {
 			return IssuedToken{}, err
 		}

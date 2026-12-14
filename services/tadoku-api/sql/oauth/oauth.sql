@@ -1,6 +1,6 @@
--- name: InsertApp :exec
+-- name: InsertDevelopmentApp :exec
 insert into oauth_apps (id, owner_user_id, name, client_id, scopes, created_at)
-values (@id, @owner_user_id, @name, @client_id, @scopes::text[], @created_at);
+values (@id, @owner_user_id, 'Development app', @client_id, @scopes::text[], @created_at);
 
 -- name: FindLiveAppScopes :one
 select scopes

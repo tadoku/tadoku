@@ -6872,6 +6872,11 @@ components:
         granted:
           description: The user already allowed every requested scope; approve without asking.
           type: boolean
+        granted_scopes:
+          description: The scopes the user already allowed this app, empty on a first visit.
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityOAuthScope'
         full:
           description: The app already has 25 connected users and Tadoku has not approved it.
           type: boolean
@@ -6883,6 +6888,7 @@ components:
       - scopes
       - code_page
       - granted
+      - granted_scopes
       - full
     IdentityOAuthAuthorization:
       type: object

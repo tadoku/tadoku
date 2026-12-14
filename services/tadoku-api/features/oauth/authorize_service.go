@@ -45,7 +45,8 @@ func (s *Service) Authorize(ctx context.Context, userID uuid.UUID, query, issuer
 		Granted: granted != nil && !slices.ContainsFunc(request.scopes, func(scope Scope) bool {
 			return !slices.Contains(allowed, scope)
 		}),
-		Full: appFull(app, granted, others),
+		GrantedScopes: allowed,
+		Full:          appFull(app, granted, others),
 	}}, nil
 }
 

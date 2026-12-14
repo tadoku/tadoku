@@ -123,8 +123,9 @@ Both need a session; authv2 sends a guest to log in first.
   `<account origin>/oauth/code`.
 - Every later failure is a redirect location to the app with `error`, `state`
   unchanged and `iss`, the tenant's account origin (rules 1, 4, 7 and 14).
-- Find reports whether every requested scope is already granted, so the page
-  can approve without asking again, and whether the app is full: an app Tadoku
+- Find reports the scopes the user already granted the app and whether they
+  cover every requested scope, so the page can approve without asking again
+  or show only what is new, and whether the app is full: an app Tadoku
   has not approved connects at most 25 users. Decide checks the request again
   with the app row locked, so concurrent consents count one at a time.
 - Allowing `logs:write` that the grant does not have yet needs a login within

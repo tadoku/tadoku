@@ -104,7 +104,8 @@ func TestOAuthAuthorizeRequests(t *testing.T) {
 	}
 
 	find("registered URL with its query", authorizeQuery(bot, "https://bot.example/cb?x=1", "logs:read"), 200,
-		`"consent":{`, `"app_name":"Bot"`, `"code_page":false`, `"reviewed":false`, `"scopes":["logs:read"]`)
+		`"consent":{`, `"app_name":"Bot"`, `"code_page":false`, `"reviewed":false`, `"scopes":["logs:read"]`,
+		`"granted_scopes":[]`)
 	find("loopback on any port", authorizeQuery(cli, "http://127.0.0.1:53682/callback", "logs:read"), 200,
 		`"consent":{`)
 	find("IPv6 loopback", authorizeQuery(cli, "http://[::1]/x", "logs:read logs:write"), 200, `"consent":{`)
@@ -167,7 +168,8 @@ func TestOAuthAuthorizeDecisions(t *testing.T) {
 	g.account("consent is not asked again", "GET", authorization+"?query="+url.QueryEscape(loopback), userCookie,
 		"", 200, `"granted":true`)
 	g.account("more scopes ask again", "GET", authorization+"?query="+url.QueryEscape(authorizeQuery(cli,
-		"http://127.0.0.1:53682/cb", "logs:read logs:write")), userCookie, "", 200, `"granted":false`)
+		"http://127.0.0.1:53682/cb", "logs:read logs:write")), userCookie, "", 200, `"granted":false`,
+		`"granted_scopes":["logs:read"]`)
 
 	staleSession(t, g, user)
 	writes := authorizeQuery(cli, "http://127.0.0.1:53682/cb", "logs:write")

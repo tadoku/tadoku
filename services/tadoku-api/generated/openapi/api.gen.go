@@ -1110,8 +1110,11 @@ type IdentityOAuthConsent struct {
 	Full bool `json:"full"`
 
 	// Granted The user already allowed every requested scope; approve without asking.
-	Granted          bool   `json:"granted"`
-	OwnerDisplayName string `json:"owner_display_name"`
+	Granted bool `json:"granted"`
+
+	// GrantedScopes The scopes the user already allowed this app, empty on a first visit.
+	GrantedScopes    []IdentityOAuthScope `json:"granted_scopes"`
+	OwnerDisplayName string               `json:"owner_display_name"`
 
 	// Reviewed False until Tadoku approves the app; the consent screen then says it is not reviewed.
 	Reviewed bool `json:"reviewed"`

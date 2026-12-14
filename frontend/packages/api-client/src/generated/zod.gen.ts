@@ -836,6 +836,7 @@ export const zIdentityOAuthConsent = z.object({
     scopes: z.array(zIdentityOAuthScope),
     code_page: z.boolean(),
     granted: z.boolean(),
+    granted_scopes: z.array(zIdentityOAuthScope),
     full: z.boolean()
 });
 

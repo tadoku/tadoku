@@ -41,17 +41,19 @@ type Authorization struct {
 	Consent  *Consent
 }
 
-// Consent describes what the user is asked to allow. Granted means every requested scope is already allowed; Full
-// means the app cannot connect another user until Tadoku approves it.
+// Consent describes what the user is asked to allow. GrantedScopes are the scopes the user already allowed the app,
+// and Granted means they cover every requested scope; Full means the app cannot connect another user until Tadoku
+// approves it.
 type Consent struct {
-	AppID    uuid.UUID
-	AppName  string
-	OwnerID  uuid.UUID
-	Reviewed bool
-	Scopes   []Scope
-	CodePage bool
-	Granted  bool
-	Full     bool
+	AppID         uuid.UUID
+	AppName       string
+	OwnerID       uuid.UUID
+	Reviewed      bool
+	Scopes        []Scope
+	CodePage      bool
+	Granted       bool
+	GrantedScopes []Scope
+	Full          bool
 }
 
 // Decision is the location for the browser after an authorize request. GrantID is the grant an allowed request

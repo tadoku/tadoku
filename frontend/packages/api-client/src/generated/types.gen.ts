@@ -1029,6 +1029,10 @@ export type IdentityOAuthConsent = {
      */
     granted: boolean;
     /**
+     * The scopes the user already allowed this app, empty on a first visit.
+     */
+    granted_scopes: Array<IdentityOAuthScope>;
+    /**
      * The app already has 25 connected users and Tadoku has not approved it.
      */
     full: boolean;

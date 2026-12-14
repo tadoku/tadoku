@@ -29,6 +29,7 @@ func (s *server) IdentityOAuthAuthorizationFind(
 		Scopes:           wireScopes(consent.Scopes),
 		CodePage:         consent.CodePage,
 		Granted:          consent.Granted,
+		GrantedScopes:    wireScopes(consent.GrantedScopes),
 		Full:             consent.Full,
 	}}, nil
 }

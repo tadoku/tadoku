@@ -97,4 +97,5 @@ export const successResponses: Readonly<Record<string, Readonly<Record<number, b
   'GET /emails': { 200: true },
   'GET /emails/{id}': { 200: true },
   'GET /identity/internal/v1/session': { 200: true },
+  'GET /oauth/internal/v1/token': { 200: true },
 }

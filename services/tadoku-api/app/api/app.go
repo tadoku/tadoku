@@ -14,6 +14,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/leaderboard"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/pages"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/posts"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
@@ -36,6 +37,7 @@ type Application struct {
 	leaderboard      *leaderboard.Service
 	languages        *languages.Service
 	logs             *logs.Service
+	oauth            *oauth.Service
 	pages            *pages.Service
 	posts            *posts.Service
 	profile          *profile.Service
@@ -62,6 +64,7 @@ type Dependencies struct {
 	Leaderboard      *leaderboard.Service
 	Languages        *languages.Service
 	Logs             *logs.Service
+	OAuth            *oauth.Service
 	Pages            *pages.Service
 	Posts            *posts.Service
 	Profile          *profile.Service
@@ -89,6 +92,7 @@ func New(deps Dependencies) *Application {
 		leaderboard:      deps.Leaderboard,
 		languages:        deps.Languages,
 		logs:             deps.Logs,
+		oauth:            deps.OAuth,
 		pages:            deps.Pages,
 		posts:            deps.Posts,
 		profile:          deps.Profile,

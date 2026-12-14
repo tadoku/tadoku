@@ -53,6 +53,8 @@ segments:
 type namespaceState struct {
 	revision  uint64
 	resources map[string]json.RawMessage
+	// grants holds, for each flag Grant turned on, the account IDs it is on for.
+	grants map[string][]string
 }
 
 type Fixture struct {
@@ -108,6 +110,27 @@ func (f *Fixture) SeedTenant(key tenant.Key) error {
 	return nil
 }
 
+// Grant turns flag on in key's namespace for the given account IDs only, as a rollout to those accounts does; every
+// other account evaluates it as off. Reset forgets it.
+func (f *Fixture) Grant(key tenant.Key, flag featureflags.BooleanFlag, accountIDs ...string) error {
+	target, err := f.targets.Resolve(tenant.WithKey(context.Background(), key))
+	if err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	state := f.namespaces[target]
+	if state == nil {
+		state = &namespaceState{revision: 1, resources: seededResources([]string{})}
+		f.namespaces[target] = state
+	}
+	if state.grants == nil {
+		state.grants = map[string][]string{}
+	}
+	state.grants[flag.Key()] = append(state.grants[flag.Key()], accountIDs...)
+	return nil
+}
+
 func (f *Fixture) SetUnavailable(unavailable bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -138,11 +161,21 @@ func (f *Fixture) EvaluateBoolean(
 		return featureflags.ProviderResult{}, fmt.Errorf("test Flipt unavailable")
 	}
 	state := f.namespaces[target]
-	if state == nil || request.FlagKey != FlagKey {
+	granted, isGranted := []string(nil), false
+	if state != nil {
+		granted, isGranted = state.grants[request.FlagKey]
+	}
+	if state == nil || request.FlagKey != FlagKey && !isGranted {
 		return featureflags.ProviderResult{}, featureflags.ErrFlagNotFound
 	}
 	if request.Context["authenticated"] != "true" {
 		return featureflags.ProviderResult{}, featureflags.ErrInvalidResponse
+	}
+	if isGranted {
+		return featureflags.ProviderResult{
+			Enabled: slices.Contains(granted, request.EntityID),
+			Reason:  "MATCH_EVALUATION_REASON",
+		}, nil
 	}
 	var segment struct {
 		Constraints []struct {

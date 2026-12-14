@@ -1,0 +1,4 @@
+>>> GET /oauth/internal/v1/token
+HTTP/1.1 401 Unauthorized
+Content-Length: 0
+

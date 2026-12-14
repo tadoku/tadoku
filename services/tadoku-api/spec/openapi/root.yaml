@@ -111,3 +111,11 @@ x-tadoku-sources:
       version: 1.0.0
     servers:
     - url: http://tadoku-api.tdk-tadoku-api/identity/
+  OauthProxy:
+    domain: oauth
+    exposure: callback
+    info:
+      title: OauthProxy API
+      version: 1.0.0
+    servers:
+    - url: http://tadoku-api.tdk-tadoku-api/oauth/

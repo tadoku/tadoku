@@ -96,7 +96,9 @@ func checkReplays(method string, others cast) error {
 
 var fixtureTokenPattern = regexp.MustCompile(`eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*`)
 
-var credentialBoundaries = []string{"Authentication/", "AuthenticationBranch/", "AuthzProxyProxyAdminCheck/"}
+var credentialBoundaries = []string{
+	"Authentication/", "AuthenticationBranch/", "AuthzProxyProxyAdminCheck/", "OauthProxyTokenCheck/",
+}
 
 // lintRequestCredentials requires every fixture token to verify against the checked-in JWKS, each claim set to be
 // signed by one key only and none to sign as a production baseline subject outside its cases, every golden request

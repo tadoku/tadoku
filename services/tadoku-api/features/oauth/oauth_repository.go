@@ -1,6 +1,7 @@
 package oauth
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -176,6 +177,44 @@ func (r *Repository) revokeGrant(ctx postgres.TxContext, id uuid.UUID, at time.T
 		GrantID:   postgres.UUID(id),
 		RevokedAt: postgres.Timestamptz(at),
 	})
+}
+
+// findLiveAccessToken reads without a lock: a revocation that commits after the read ends the token on the next
+// request, and no write depends on the result.
+func (r *Repository) findLiveAccessToken(ctx context.Context, hash string, at time.Time) (liveToken, bool, error) {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
+		return liveToken{}, false, err
+	}
+
+	row, err := queries.New(db).FindLiveAccessToken(ctx, queries.FindLiveAccessTokenParams{
+		TokenHash: hash,
+		Now:       postgres.Timestamptz(at),
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return liveToken{}, false, nil
+	}
+	if err != nil {
+		return liveToken{}, false, err
+	}
+
+	return liveToken{
+		token: AccessToken{
+			ID:     row.ID.Bytes,
+			UserID: row.UserID.Bytes,
+			AppID:  row.AppID.Bytes,
+			Scopes: scopesFromStrings(row.Scopes),
+		},
+		grantScopes: scopesFromStrings(row.GrantScopes),
+		appScopes:   scopesFromStrings(row.AppScopes),
+	}, true, nil
+}
+
+// liveToken is a live access token with the scopes its grant and its app allow now.
+type liveToken struct {
+	token       AccessToken
+	grantScopes []Scope
+	appScopes   []Scope
 }
 
 func scopeStrings(scopes []Scope) []string {

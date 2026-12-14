@@ -7,4 +7,5 @@ output-options:
   include-operation-ids:
     - AuthzProxyProxyAdminCheck
     - IdentityProxySessionCheck
+    - OauthProxyTokenCheck
   nullable-type: true

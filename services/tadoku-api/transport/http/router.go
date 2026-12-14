@@ -8,12 +8,16 @@ import (
 	"log/slog"
 	stdhttp "net/http"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
 	callbackopenapi "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/callback"
+	v1 "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/v1"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 )
 
 type Router struct {
@@ -128,6 +132,7 @@ func NewHandler(
 	}
 	applicationHandler := stdhttp.Handler(protectedRoutes)
 	applicationHandler = rejectBanned(applicationHandler)
+	applicationHandler = separateAccessTokens(applicationHandler)
 	applicationHandler = authenticate(applicationHandler)
 	applicationHandler = withPanicRecovery(logger, applicationHandler)
 	protectedRoutes.handler = withRequestBodyLimit(observe(
@@ -219,8 +224,46 @@ func NewHandler(
 			writeJSON(w, stdhttp.StatusBadRequest, map[string]string{"message": err.Error()})
 		},
 	})
+	v1API := v1Server{apiServer}
+	v1StrictServer := v1.NewStrictHandlerWithOptions(
+		v1API,
+		[]v1.StrictMiddlewareFunc{v1API.admitV1},
+		v1.StrictHTTPServerOptions{
+			RequestErrorHandlerFunc: func(w stdhttp.ResponseWriter, request *stdhttp.Request, err error) {
+				writeV1Error(w, request, errx.NewInvalidInputError("invalid request"))
+			},
+			ResponseErrorHandlerFunc: writeV1Error,
+		},
+	)
+	v1.HandlerWithOptions(v1StrictServer, v1.StdHTTPServerOptions{
+		BaseURL:    "/v1",
+		BaseRouter: protectedRoutes,
+		ErrorHandlerFunc: func(w stdhttp.ResponseWriter, request *stdhttp.Request, err error) {
+			writeV1Error(w, request, errx.NewInvalidInputError("invalid request"))
+		},
+	})
 
 	return router, nil
+}
+
+// separateAccessTokens keeps OAuth access tokens and browser sessions apart: a route under /v1/ admits only a JWT that
+// carries an access token, answering anything else with the v1 contract's 401 before any parameter is decoded, and
+// every other route refuses such a JWT. The pattern the root mux matched names the route, so an unclean path cannot
+// pass for another.
+func separateAccessTokens(next stdhttp.Handler) stdhttp.Handler {
+	return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		_, route, _ := strings.Cut(r.Pattern, " ")
+		user := identity.FromContext(r.Context())
+		token := user != nil && user.Token != nil
+		if v1Route := strings.HasPrefix(route, "/v1/"); v1Route != token {
+			if v1Route {
+				w.Header().Set("WWW-Authenticate", "Bearer")
+			}
+			w.WriteHeader(stdhttp.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func withRequestTimeout(timeout time.Duration, next stdhttp.Handler) stdhttp.Handler {

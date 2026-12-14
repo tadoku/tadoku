@@ -64,3 +64,12 @@ type RevokedGrant struct {
 	AppID   uuid.UUID
 	Revoked bool
 }
+
+// AccessToken is a live access token. Scopes are those it may use now: the ones it was issued with that its grant
+// and its app still allow.
+type AccessToken struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+	AppID  uuid.UUID
+	Scopes []Scope
+}

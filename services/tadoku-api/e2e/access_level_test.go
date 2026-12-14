@@ -33,6 +33,7 @@ var operationAccess = map[string]accessLevel{
 	"EmailList":                  accessAdmin,
 	"EmailGet":                   accessAdmin,
 	"IdentityProxySessionCheck":  accessCallback,
+	"OauthProxyTokenCheck":       accessCallback,
 
 	"ImmersionLogFindByID":       accessPublic,
 	"ImmersionProfileListLogs":   accessPublic,
@@ -131,6 +132,7 @@ var operationFixtures = map[string]string{
 	"EmailList":                 "EmailList",
 	"EmailGet":                  "EmailGet",
 	"IdentityProxySessionCheck": "IdentityProxySessionCheck",
+	"OauthProxyTokenCheck":      "OauthProxyTokenCheck",
 	"AuthzProxyProxyAdminCheck": "AuthzProxyProxyAdminCheck",
 	"AuthzRoleUpdate":           "AuthzRoleUpdate",
 

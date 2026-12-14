@@ -26,6 +26,7 @@ PATH_FRAGMENTS=(
   identity-settings
   email
   identity-proxy
+  oauth-proxy
 )
 SCHEMA_FRAGMENTS=(
   authz
@@ -41,6 +42,7 @@ SCHEMA_FRAGMENTS=(
   identity
   email
   identity-proxy
+  oauth-proxy
 )
 
 ROOT_BAZEL_VERSION="$(tr -d '[:space:]' <"$API_ROOT/.bazelversion")"
@@ -116,9 +118,15 @@ trap 'rm -f "$bundle" "$oapi_runner"' EXIT
     -o "$API_ROOT/services/tadoku-api/generated/openapi/emailrender/api.gen.go" \
     "$API_ROOT/services/tadoku-email/spec/openapi.yaml" &
   pid3=$!
+  "$oapi_runner" \
+    -config "$SPEC/v1-server-codegen.yaml" \
+    -o "$API_ROOT/services/tadoku-api/generated/openapi/v1/api.gen.go" \
+    "$SPEC/v1/openapi.yaml" &
+  pid4=$!
   rc=0
   wait "$pid1" || rc=1
   wait "$pid2" || rc=1
   wait "$pid3" || rc=1
+  wait "$pid4" || rc=1
   exit "$rc"
 )

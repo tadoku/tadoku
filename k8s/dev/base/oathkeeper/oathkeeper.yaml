@@ -66,6 +66,18 @@ authenticators:
       forward_http_headers:
         - Cookie
         - X-Dev-Branch
+  bearer_token:
+    enabled: true
+    config:
+      check_session_url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local/oauth/internal/v1/token
+      force_method: GET
+      preserve_path: true
+      preserve_query: true
+      prefix: tdk_oat_
+      extra_from: extra
+      subject_from: subject
+      forward_http_headers:
+        - X-Dev-Branch
   jwt:
     enabled: true
     config:

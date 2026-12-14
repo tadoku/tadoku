@@ -1,0 +1,51 @@
+paths:
+  /oauth/internal/v1/token:
+    get:
+      operationId: OauthProxyTokenCheck
+      summary: Oathkeeper access token check for the selected tenant
+      description: Requires the Oathkeeper callback credential in X-Callback-Authorization, because
+        Authorization carries the app's access token. Resolves X-Dev-Branch to the tenant and looks
+        the token up there. A missing, unknown, expired or revoked token, or one whose grant or app
+        has ended, returns 200 with subject guest, so the API answers 401 itself. A live token
+        returns its user as subject and, in extra.oauth, the token, its app and the scopes it may
+        use now, which are those the app still allows.
+      tags:
+      - oauth-token
+      security:
+      - OauthProxyoathkeeperCallbackAuth: []
+      parameters:
+      - in: header
+        name: Authorization
+        schema:
+          type: string
+          maxLength: 1024
+      - in: header
+        name: X-Dev-Branch
+        schema:
+          type: string
+          maxLength: 113
+      responses:
+        '200':
+          description: The token's user or guest
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OauthProxyTokenSession'
+        '401':
+          description: Missing or invalid callback credential
+        '421':
+          description: Tenant not served
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OauthProxyErrorResponse'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OauthProxyErrorResponse'
+      x-tadoku-source: OauthProxy
+      x-tadoku-exposure: callback
+      x-legacy-path: /internal/v1/token
+      x-legacy-operation-id: tokenCheck

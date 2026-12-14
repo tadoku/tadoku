@@ -1,6 +1,9 @@
 package errx
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
 type Kind uint8
 
@@ -17,9 +20,10 @@ const (
 )
 
 type Error struct {
-	kind    Kind
-	message string
-	cause   error
+	kind       Kind
+	message    string
+	cause      error
+	retryAfter time.Duration
 }
 
 func NewInternalError(message string) *Error {
@@ -50,6 +54,11 @@ func NewThrottledError(message string) *Error {
 	return &Error{kind: Throttled, message: message}
 }
 
+// NewThrottledErrorAfter is NewThrottledError for a limit that admits the caller again after retryAfter.
+func NewThrottledErrorAfter(message string, retryAfter time.Duration) *Error {
+	return &Error{kind: Throttled, message: message, retryAfter: retryAfter}
+}
+
 func NewUnavailableError(message string, cause error) *Error {
 	return &Error{kind: Unavailable, message: message, cause: cause}
 }
@@ -69,6 +78,15 @@ func (e *Error) Unwrap() error {
 		return nil
 	}
 	return e.cause
+}
+
+// RetryAfter returns how long a throttled caller waits, when the error says.
+func RetryAfter(err error) (time.Duration, bool) {
+	var applicationError *Error
+	if errors.As(err, &applicationError) && applicationError != nil && applicationError.retryAfter > 0 {
+		return applicationError.retryAfter, true
+	}
+	return 0, false
 }
 
 func KindOf(err error) Kind {

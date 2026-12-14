@@ -100,3 +100,47 @@ The existing pipeline also applies to every token: the ban gate refuses a
 banned user's token, account deletion removes grants with the account,
 password recovery removes every grant, and a suspended app's requests get 403
 `app_suspended`.
+
+## Token gateway
+
+Access tokens are opaque `tdk_oat_` values; Tadoku stores only their SHA-256
+hash and checks each request against the database, so revocation takes effect
+on the next request. Until the authorization endpoints ship, the only way to
+get one is the development command in
+[Tenant lifecycle](../tadoku-api/tenant-lifecycle.md).
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant Oathkeeper
+  participant API as Tadoku API
+  App->>Oathkeeper: GET /api/v1/me, Authorization: Bearer tdk_oat_…
+  Oathkeeper->>API: GET /oauth/internal/v1/token (bearer_token callback)
+  API-->>Oathkeeper: subject and extra.oauth, or the guest subject
+  Oathkeeper->>API: GET /v1/me with a signed JWT carrying the oauth claim
+  API-->>App: 200, or 401, 403, 404 or 429
+```
+
+- Oathkeeper's `tadoku:v1:api` rule authenticates `/api/v1` with
+  `bearer_token` alone, so a cookie never reaches v1. No `/api/internal` rule
+  uses `bearer_token`, so a token there gets 401 or stays a guest.
+  `k8s/dev/base/e2e/policies.cjs` enforces both.
+- The callback authenticates Oathkeeper by `X-Callback-Authorization`,
+  because the authenticator forwards the app's own `Authorization` header. An
+  unknown, expired or revoked token, or one whose grant or app has ended,
+  answers as a guest, and the API then refuses it with 401 and
+  `WWW-Authenticate: Bearer`.
+- `separateAccessTokens` in `transport/http/router.go` refuses, with 401, a
+  JWT carrying a token on every route outside `/v1/` and a `/v1/` request
+  without one, before any parameter is decoded.
+- Before each v1 operation, `admitV1` in `transport/http/v1_middleware.go` and
+  `AdmitAccessToken` in `app/api/oauth.go` check, in order: `oauth-apps` is on
+  for the token's user (404 otherwise), the token's 60 requests a minute and
+  then its app's 600 a minute (429 with `Retry-After`), and the scope. A
+  request over the token's budget never counts against the app's, so one
+  runaway token cannot lock out the app's other users. Without Valkey the
+  limits cannot be checked and v1 answers 503.
+  The scope table in `v1_middleware.go` names each v1 operation's scope; an operation
+  missing from it is 403 `insufficient_scope` for every token.
+- A token's effective scopes are those it was issued with that its grant and
+  its app still allow.

@@ -1,0 +1,6 @@
+>>> GET /oauth/internal/v1/token
+HTTP/1.1 200 OK
+Content-Length: 31
+Content-Type: application/json; charset=UTF-8
+
+{"extra":{},"subject":"guest"}

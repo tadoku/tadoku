@@ -1,11 +1,13 @@
 package oauth
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -18,10 +20,28 @@ const accessTokenPrefix = "tdk_oat_"
 
 type Service struct {
 	repository *Repository
+	throttle   *Throttle
 }
 
-func NewService(repository *Repository) *Service {
-	return &Service{repository: repository}
+// NewService takes a nil throttle where nothing charges requests, as in the development token command.
+func NewService(repository *Repository, throttle *Throttle) *Service {
+	return &Service{repository: repository, throttle: throttle}
+}
+
+// ChargeRequest counts one API request against its token's budget of 60 a minute, then its app's budget of 600 a
+// minute across all of the app's users. A request over its token's budget leaves the app's untouched.
+func (s *Service) ChargeRequest(ctx context.Context, tokenID, appID uuid.UUID) error {
+	throttled, wait, err := s.throttle.charge(ctx,
+		budget{name: "token:" + tokenID.String(), limit: 60, window: time.Minute},
+		budget{name: "app:" + appID.String(), limit: 600, window: time.Minute},
+	)
+	if err != nil {
+		return err
+	}
+	if throttled {
+		return errx.NewThrottledErrorAfter("rate limit reached", wait)
+	}
+	return nil
 }
 
 // IssueDevelopmentToken publishes nothing itself: show Secret only after the transaction commits.
@@ -73,6 +93,24 @@ func (s *Service) IssueDevelopmentToken(
 	}
 
 	return issued, nil
+}
+
+// Authenticate finds the live access token raw names; found is false for anything else.
+func (s *Service) Authenticate(ctx context.Context, raw string, at time.Time) (AccessToken, bool, error) {
+	if !strings.HasPrefix(raw, accessTokenPrefix) {
+		return AccessToken{}, false, nil
+	}
+
+	live, found, err := s.repository.findLiveAccessToken(ctx, tokenHash(raw), at)
+	if err != nil || !found {
+		return AccessToken{}, false, err
+	}
+
+	token := live.token
+	token.Scopes = slices.DeleteFunc(token.Scopes, func(scope Scope) bool {
+		return !slices.Contains(live.grantScopes, scope) || !slices.Contains(live.appScopes, scope)
+	})
+	return token, true, nil
 }
 
 // RevokeDevelopmentToken ends the token's whole grant, as revoking any token of a grant does.

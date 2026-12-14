@@ -75,7 +75,7 @@ func startOAuthGateway(t *testing.T) *oauthGateway {
 	})
 	backend.Start()
 	g.proxyURL, g.backendURL = proxyURL, backend.URL
-	g.cookie = gatewayAdminCookie(t, key, proxyURL, "tadoku.dev.lab", "", false)
+	g.cookie = gatewayAdminCookie(t, key, proxyURL, "tadoku.lab", "", false)
 	return g
 }
 
@@ -159,7 +159,7 @@ func (g *oauthGateway) do(method, path, authorization, cookie, body string) (*ht
 	if err != nil {
 		g.t.Fatal(err)
 	}
-	request.Host = "tadoku.dev.lab"
+	request.Host = "tadoku.lab"
 	request.Header.Set("X-Dev-Branch", "gateway-0123abcd")
 	if body != "" {
 		request.Header.Set("Content-Type", "application/json")

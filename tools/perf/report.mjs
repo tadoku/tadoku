@@ -7,7 +7,7 @@ function format(value, unit) {
   if (unit === 's') return `${(value * 1000).toFixed(0)} ms`
   if (unit === 'ms') return `${value.toFixed(2)} ms`
   if (unit === 'bytes') return value >= 1024 * 1024 ? `${(value / 1024 / 1024).toFixed(1)} MiB` : `${(value / 1024).toFixed(1)} KiB`
-  return `${Math.round(value)} ${escape(unit)}`
+  return `${Math.abs(value) >= 100 ? Math.round(value) : Number(value.toPrecision(3))} ${escape(unit)}`
 }
 
 export function report(result) {

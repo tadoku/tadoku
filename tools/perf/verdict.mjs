@@ -6,7 +6,7 @@
 //   aa, ab: { baseline: number[], candidate: number[] }, alternating pairs; ab defaults to aa for an A/A run.
 //   probes: A/A pairs of that shape taken before each run; batchNoises: each run's per-batch drift, as fractions.
 //   floor: the smallest change that counts, as a fraction.
-// verdict({ kind: 'exact', value, baseline?, budget? })  budget: { max?, increase?: { ratio, abs } }
+// verdict({ kind: 'exact', value, baseline?, budget? })  budget: { max?, min?, increase?: { ratio, abs } }
 // verdict({ kind: 'field', value, samples, budget })     budget: { max, minSamples? }
 // Returns { verdict, reason, ...numbers used }.
 
@@ -51,6 +51,7 @@ function timed({ aa, ab = aa, floor, probes = [], batchNoises = [], budget, fini
 function exact({ value, baseline, budget = {} }) {
   if (!Number.isFinite(value)) return { verdict: 'inconclusive', reason: 'no value' }
   if (budget.max !== undefined && value > budget.max) return { verdict: 'regress', reason: `over budget ${budget.max}`, value, baseline }
+  if (budget.min !== undefined && value < budget.min) return { verdict: 'regress', reason: `under budget ${budget.min}`, value, baseline }
   if (Number.isFinite(baseline) && budget.increase) {
     const allowance = Math.max(baseline * budget.increase.ratio, budget.increase.abs ?? 0)
     if (value > baseline + allowance) return { verdict: 'regress', reason: `grew ${value - baseline}, allowance ${allowance}`, value, baseline }

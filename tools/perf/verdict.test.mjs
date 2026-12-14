@@ -81,6 +81,11 @@ test('an exact measure regresses past the larger of its ratio and absolute allow
   assert.equal(verdict({ kind: 'exact', value: undefined, budget: { max: 90 } }).verdict, 'inconclusive')
 })
 
+test('an exact measure under its minimum regresses', () => {
+  assert.equal(verdict({ kind: 'exact', value: 0.65, budget: { min: 0.7 } }).verdict, 'regress')
+  assert.equal(verdict({ kind: 'exact', value: 0.7, budget: { min: 0.7 } }).verdict, 'pass')
+})
+
 test('a field measure compares its window against the budget', () => {
   assert.equal(verdict({ kind: 'field', value: 0.2, samples: 5000, budget: { max: 0.3, minSamples: 100 } }).verdict, 'pass')
   assert.equal(verdict({ kind: 'field', value: 0.4, samples: 5000, budget: { max: 0.3, minSamples: 100 } }).verdict, 'regress')

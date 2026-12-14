@@ -40,6 +40,7 @@ set
   description = null,
   idempotency_key = null,
   idempotency_fingerprint = null,
+  tags = '{}',
   frozen_at = coalesce(frozen_at, sqlc.arg(frozen_at)::timestamp)
 where logs.user_id = sqlc.arg(user_id)
   and exists (select 1 from contest_logs where contest_logs.log_id = logs.id);

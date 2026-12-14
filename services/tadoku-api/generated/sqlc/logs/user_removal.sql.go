@@ -59,6 +59,7 @@ set
   description = null,
   idempotency_key = null,
   idempotency_fingerprint = null,
+  tags = '{}',
   frozen_at = coalesce(frozen_at, $1::timestamp)
 where logs.user_id = $2
   and exists (select 1 from contest_logs where contest_logs.log_id = logs.id)

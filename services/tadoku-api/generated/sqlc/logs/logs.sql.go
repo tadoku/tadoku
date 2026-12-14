@@ -114,7 +114,7 @@ insert into logs (
   id, user_id, language_code, log_activity_id, unit_key, amount, modifier,
   duration_seconds, computed_score, score_rule_set_id, score_rule_ids, score_rates,
   score_source, eligible_official_leaderboard, description, created_at, updated_at,
-  idempotency_key, idempotency_fingerprint, app_id
+  idempotency_key, idempotency_fingerprint, app_id, tags
 ) values (
   $1, $2, $3, $4,
   $5, $6, $7,
@@ -122,7 +122,7 @@ insert into logs (
   $11, $12, $13,
   $14, $15, $16,
   $17, $18, $19,
-  $20
+  $20, $21::text[]
 )
 `
 
@@ -147,6 +147,7 @@ type CreateLogParams struct {
 	IdempotencyKey              pgtype.UUID
 	IdempotencyFingerprint      []byte
 	AppID                       pgtype.UUID
+	Tags                        []string
 }
 
 func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) error {
@@ -171,6 +172,7 @@ func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) error {
 		arg.IdempotencyKey,
 		arg.IdempotencyFingerprint,
 		arg.AppID,
+		arg.Tags,
 	)
 	return err
 }
@@ -1160,8 +1162,8 @@ set
   computed_score = $6, score_rule_set_id = $7,
   score_rule_ids = $8, score_rates = $9,
   score_source = $10, description = $11,
-  updated_at = $12
-where id = $13
+  tags = $12::text[], updated_at = $13
+where id = $14
   and deleted_at is null
   and frozen_at is null
 `
@@ -1178,6 +1180,7 @@ type UpdateLogParams struct {
 	ScoreRates      []float32
 	ScoreSource     pgtype.Text
 	Description     pgtype.Text
+	Tags            []string
 	UpdatedAt       pgtype.Timestamp
 	LogID           pgtype.UUID
 }
@@ -1195,6 +1198,7 @@ func (q *Queries) UpdateLog(ctx context.Context, arg UpdateLogParams) error {
 		arg.ScoreRates,
 		arg.ScoreSource,
 		arg.Description,
+		arg.Tags,
 		arg.UpdatedAt,
 		arg.LogID,
 	)

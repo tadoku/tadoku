@@ -18,13 +18,17 @@ type (
 )
 
 // OAuthToken answers the token endpoint. It answers 404 while oauth-apps is off for the app's owner, or for a guest
-// when the request names no app, before it reports anything about the request.
+// when the request names no app, before it reports anything about the request. A failure to look the app up is a
+// server error, not a 404.
 func (a *Application) OAuthToken(
 	ctx context.Context,
 	credentials OAuthClientCredentials,
 	request OAuthTokenRequest,
 ) (OAuthTokens, error) {
 	client, err := a.oauth.AuthenticateClient(ctx, credentials)
+	if _, _, protocol := errx.Code(err); err != nil && !protocol {
+		return OAuthTokens{}, err
+	}
 	if !a.featureFlags.Boolean(ctx, featureflags.OauthApps, requestidentity.Account(client.OwnerID())) {
 		return OAuthTokens{}, errx.NewNotFoundError("not found")
 	}

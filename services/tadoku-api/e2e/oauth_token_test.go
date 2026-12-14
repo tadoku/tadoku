@@ -72,6 +72,11 @@ func TestOAuthTokenExchange(t *testing.T) {
 	if !strings.HasPrefix(response.Header.Get("WWW-Authenticate"), "Basic") {
 		t.Errorf("rule 6: wrong Basic secret got WWW-Authenticate %q", response.Header.Get("WWW-Authenticate"))
 	}
+	response = g.token("rule 6: wrong secret, lowercase scheme", "", "basic "+basicCredentials(bot, "tdk_secret_wrong"),
+		exchange(botCode, botRedirect), 401, `"error":"invalid_client"`)
+	if !strings.HasPrefix(response.Header.Get("WWW-Authenticate"), "Basic") {
+		t.Errorf("rule 6: lowercase basic scheme got WWW-Authenticate %q", response.Header.Get("WWW-Authenticate"))
+	}
 	failed("rule 6: Basic and form secret", basic, exchange(botCode, botRedirect, "client_secret="+knownSecret), 400,
 		"invalid_request")
 	failed("rule 6: form client_id names another app", basic, exchange(botCode, botRedirect, "client_id="+cli), 401,

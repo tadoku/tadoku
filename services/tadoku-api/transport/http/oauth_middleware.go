@@ -58,8 +58,8 @@ func writeOAuthProtocolError(w stdhttp.ResponseWriter, request *stdhttp.Request,
 	default:
 		code, description = "server_error", "the server could not answer the request"
 	}
-	basic := strings.HasPrefix(request.Header.Get("X-Client-Authorization"), "Basic")
-	if status == stdhttp.StatusUnauthorized && basic {
+	scheme, _, _ := strings.Cut(request.Header.Get("X-Client-Authorization"), " ")
+	if status == stdhttp.StatusUnauthorized && strings.EqualFold(scheme, "Basic") {
 		w.Header().Set("WWW-Authenticate", `Basic realm="tadoku"`)
 	}
 	writeJSON(w, status, oauthserver.ErrorResponse{Error: code, ErrorDescription: &description})

@@ -88,16 +88,34 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
 
 The `api`, `board` and `capacity` suites run in the perf lab: namespace
 `tdk-perf` on the homelab cluster, pinned to the worker labelled
-`homelab.io/perf-lab=true`. That worker is shared with other workloads, so run
-measurements when CI is idle. `tools/perf/lab/lab.mjs` owns a run:
+`homelab.io/perf-lab=true`. That worker is shared with other workloads.
+`tools/perf/lab/lab.mjs` owns a run:
 
 - A run takes the Lease `tdk-perf/perf-lab`, so one run goes at a time. A Lease
   past its duration can be taken over.
 - It deletes what an earlier run left in the namespace and names it in the
-  report, refusing a namespace without `resourcequota/perf-lab`, then creates
-  one Job. The Job's single pod holds PostgreSQL, Valkey,
-  a JWKS server and the API containers as native sidecars, at production
-  limits for the API, and builds queryclimb's 10x dataset inside the pod.
+  report, refusing a namespace without `resourcequota/perf-lab`.
+- It then opens the worker's quiet window, following the perf-window procedure
+  in the homelab repository's GitHub runner runbook. It labels the worker
+  `homelab.io/perf-quiet=true`, which keeps new CI runners, media and
+  maintenance jobs and development pods off it, and waits for the busy ones to
+  leave. Only an idle runner of a warm pool may stay. `PERF_QUIET_WAIT_SECONDS`
+  bounds the wait, 900 by default; a run that is still waiting then, or finds
+  less unrequested CPU on the worker than its quota, measures nothing.
+  `tools/perf/lab/quiet.mjs` implements the window.
+- It creates one Job. The Job's single pod holds PostgreSQL, Valkey, a JWKS
+  server and the API containers as native sidecars, at production limits for
+  the API, and builds queryclimb's 10x dataset inside the pod.
+- A run is discarded if, while it measures, an idle runner takes a job or
+  leaves, or a runner, listed workload or development pod that was not on the
+  worker when it went quiet binds to it. The driver watches the worker's pods
+  from that snapshot on, so a runner that starts and finishes between two
+  checks still counts, and it discards the run if the watch cannot resume
+  where it stopped.
+- On exit, including after a signal, the driver removes the label while it
+  still holds an unexpired Lease, then deletes the Job and releases the Lease.
+  A driver that dies without that leaves the label; remove it by hand once the
+  Lease has expired.
 - The Job owns the ConfigMap it reads and the Lease. Once the results are
   copied, or the run fails, is killed or passes its deadline, the driver
   deletes the Job, and garbage collection removes everything it owns. If the
@@ -105,8 +123,9 @@ measurements when CI is idle. `tools/perf/lab/lab.mjs` owns a run:
 - The last step waits for that and fails the suite if the namespace holds
   anything but its quota and the objects Kubernetes keeps in every namespace.
 - Each suite's raw results go to its own directory under the output
-  directory, named after the suite. A run that does not finish keeps the last
-  log lines of every container there in `lab-failure.log`.
+  directory, named after the suite. A run that does not finish keeps the pod's
+  phase, each container's state and exit code, the pod's events and each
+  container's last log lines there in `lab-failure.log`.
 
 Each run builds and pushes the API image of each checkout to the registry.
 `PERF_KUBE_CONTEXT`, `PERF_NAMESPACE` and `PERF_REGISTRY` override the

@@ -1,13 +1,13 @@
 ---
 slug: /
 title: Toolchain and repository
-description: The build tools, code generators and package managers in the Tadoku monorepo, with the commands to run each one.
+description: The build tools and package managers in the Tadoku monorepo, with the commands to run each one.
 sidebar_position: 1
 ---
 
 # Toolchain and repository
 
-Read this when you need to build, test or regenerate code. What CI checks on a
+Read this when you need to build or test code. What CI checks on a
 pull request is in [CI workflows](./ci-workflows.md).
 
 Run every command from the repository root unless a directory is given.

@@ -7,8 +7,9 @@ description: What each GitHub Actions workflow checks and when it runs, how back
 
 Read this when you need to know what CI checks on a pull request, why a
 workflow ran, how backend CI caches its work or how a Webv3 image reaches
-`prod`. Gazelle and code generation commands are in
-[Toolchain and repository](./toolchain.md).
+`prod`. `tools/check` runs Gazelle and the code generators locally and fails
+while their output differs; see
+[Verifying changes](./verifying-changes.md#checks-before-a-pull-request).
 
 All workflows live in `.github/workflows/`.
 
@@ -57,7 +58,7 @@ comparison. `bazel-performance` artifacts retain build profiles, build-event JSO
 | `verify-frontend-api-client.yaml` | PRs and `main` pushes touching the contract, recorded HTTP golden responses, the client package or the frontend lockfile | Regenerates the [frontend API client](../frontend/api-client.md), fails on any change, then typechecks it and replays the recorded responses through it |
 | `verify-repo-hygiene.yaml` | Every PR and manual dispatch | Consolidated fast static repo checks in one runner: file sizes (under 20 KB), dev-cli version pin, repository rules, fixture tokens, HTTP 5xx mapping, production config contract, feature-flag registry, docs links/references (`docs/scripts/docs-check.test.mjs`), standalone migration & deployment order checks, PR diff & OpenAPI breaking-change checks (conditional Go setup), `actionlint`/`shellcheck`, workflow policy (`tools/ci/workflowpolicy.mjs`), and development base static & Kubernetes schema checks |
 | `verify-ci-tools.yaml` | PRs touching `tools/`, `.github/`, feature-flag scripts or frontend lockfile, and manual dispatch | Self-test suites for CI scripts, `tools/check` parity, workflow policy, config contract, migration checks and PR body checks |
-| `verify-pr-body.yaml` | PR open, edit, sync and reopen events | Validates pull request title and body conventions |
+| `verify-pr-body.yaml` | PR open, edit, sync and reopen events | Validates the title and body rules in `tools/ci/check_pr_body.py`, including the `Review-Stamp:` line that `tools/check` prints |
 | `verify-dev-scripts.yaml` | PRs touching `scripts/dev/`, the scripts below or `pr-branch.yaml` | Tests `scripts/dev/`, `clean-branch-images.sh`, the `pr-branch` authorize script and `bump-transitive.sh` against stand-in tools |
 | `verify-ops-scripts.yaml` | PRs touching `scripts/ops/`, `tools/ci/image_migrations.sh` or `tools/test-services.sh` | Runs each `scripts/ops/*_test.sh` against disposable services |
 | `verify-frontend-lint.yaml` | PRs and `main` pushes touching any frontend input or the workflow | Builds `paper-ui` once, runs shared Oxlint fast lint, API-client type-aware lint, Paper boundaries, admin server-function checks, and (when linter inputs change or on `main`) batched CLI acceptance self-tests |

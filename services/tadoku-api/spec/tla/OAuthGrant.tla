@@ -1,0 +1,224 @@
+---- MODULE OAuthGrant ----
+\* One OAuth grant at Tadoku's token endpoint: authorization codes redeemed
+\* once, refresh tokens rotated on use with a grace window for a retried
+\* request, and the user revoking the grant, under concurrent requests. This is
+\* the Phase 0 design model of the OAuth plan (rules 3, 5 and 12); the code does
+\* not exist yet. The Phase 1 pull request that writes the token endpoint names
+\* its Go and SQL files below and renames the actions after its functions and
+\* sqlc queries.
+\*
+\* Sources:
+\*   services/tadoku-api/spec/tla/OAuthGrant.md
+\*
+\* The grant belongs to one user and one app. Each code the user approves
+\* starts a lineage: the access and refresh token pair its redemption issues
+\* and every pair rotated from it. A grant can hold several lineages, such as
+\* one app signed in on two machines. A token here is one pair: revoking it ends
+\* both, rotating it ends only its refresh token.
+\*
+\* A request presents any code or refresh token issued so far, so the model
+\* covers a client retrying, a client racing itself and a thief holding a copy.
+\* A request first looks its credential up by hash without a lock, then locks
+\* the grant row (SELECT ... FOR UPDATE), re-reads the credential and commits
+\* its decision in that transaction. Every writer of the grant takes the same
+\* lock, so each commit and each revocation is one step. The lookup keeps what
+\* it saw only so a mutant can show what deciding on it would break.
+\*
+\* Lifetimes are deadlines that lapse through their own actions, so TLC tries
+\* every point: a code's 60 s (5 minutes on the code page) and a rotated
+\* refresh token's 30 s grace window. Access token expiry (1 hour) and refresh
+\* token expiry (90 days unused) only end tokens and are not modelled.
+EXTENDS Naturals, Sequences, FiniteSets
+
+CONSTANTS Requests, Codes, MaxTokens
+
+VARIABLES
+    revoked,        \* the grant is revoked: by its user, or by reuse detection
+    code,           \* each code: "none" before consent, "issued", or "used"
+    expired,        \* each code's lifetime has lapsed
+    tokens,         \* each token pair issued, in order: its lineage and state
+    req,            \* each request: what it presents and what its lookup saw
+    redeemed,       \* ghost: successful redemptions of each code
+    lateRedeem,     \* ghost: a code was redeemed after it expired
+    replayed,       \* ghost: each code was presented again after its use
+    reuse           \* ghost: a refresh token was reused
+
+vars == <<revoked, code, expired, tokens, req, redeemed, lateRedeem, replayed, reuse>>
+Idle == [pc |-> "idle", target |-> "none", seen |-> FALSE]
+TokenIds == 1..Len(tokens)
+
+\* The token endpoint accepts a refresh token that is not revoked, and was not
+\* rotated or is still inside its grace window.
+Accepts(t) == ~tokens[t].revoked /\ (~tokens[t].rotated \/ tokens[t].grace)
+
+TypeOK ==
+    /\ revoked \in BOOLEAN
+    /\ code \in [Codes -> {"none", "issued", "used"}]
+    /\ expired \in [Codes -> BOOLEAN]
+    /\ \A t \in TokenIds : tokens[t] \in
+           [lineage : Codes, rotated : BOOLEAN, grace : BOOLEAN, revoked : BOOLEAN]
+    /\ \A r \in Requests : req[r].pc \in {"idle", "code", "refresh"} /\ req[r].seen \in BOOLEAN
+    /\ redeemed \in [Codes -> Nat]
+    /\ lateRedeem \in BOOLEAN
+    /\ replayed \in [Codes -> BOOLEAN]
+    /\ reuse \in BOOLEAN
+
+Init ==
+    /\ revoked = FALSE
+    /\ code = [c \in Codes |-> "none"]
+    /\ expired = [c \in Codes |-> FALSE]
+    /\ tokens = <<>>
+    /\ req = [r \in Requests |-> Idle]
+    /\ redeemed = [c \in Codes |-> 0]
+    /\ lateRedeem = FALSE
+    /\ replayed = [c \in Codes |-> FALSE]
+    /\ reuse = FALSE
+
+NewToken(c) == [lineage |-> c, rotated |-> FALSE, grace |-> FALSE, revoked |-> FALSE]
+Revoke(tok) == [tok EXCEPT !.revoked = TRUE]
+RevokeAll(ids) == [t \in TokenIds |-> IF t \in ids THEN Revoke(tokens[t]) ELSE tokens[t]]
+
+----
+\* Authorization endpoint and deadlines.
+
+\* The user approves consent: the app gets a code for the grant.
+Authorize(c) ==
+    /\ ~revoked
+    /\ code[c] = "none"
+    /\ code' = [code EXCEPT ![c] = "issued"]
+    /\ UNCHANGED <<revoked, expired, tokens, req, redeemed, lateRedeem, replayed, reuse>>
+
+\* A code's lifetime lapses. A used code keeps its row, so a replay is still
+\* recognised after it expires.
+CodeExpires(c) ==
+    /\ code[c] # "none"
+    /\ ~expired[c]
+    /\ expired' = [expired EXCEPT ![c] = TRUE]
+    /\ UNCHANGED <<revoked, code, tokens, req, redeemed, lateRedeem, replayed, reuse>>
+
+\* A rotated refresh token's grace window closes.
+GraceEnds(t) ==
+    /\ tokens[t].grace
+    /\ tokens' = [tokens EXCEPT ![t].grace = FALSE]
+    /\ UNCHANGED <<revoked, code, expired, req, redeemed, lateRedeem, replayed, reuse>>
+
+----
+\* Token endpoint, grant_type=authorization_code.
+
+LookupCode(r, c) ==
+    /\ req[r].pc = "idle"
+    /\ code[c] # "none"
+    /\ req' = [req EXCEPT ![r] = [pc |-> "code", target |-> c,
+                                  seen |-> code[c] = "issued" /\ ~expired[c] /\ ~revoked]]
+    /\ UNCHANGED <<revoked, code, expired, tokens, redeemed, lateRedeem, replayed, reuse>>
+
+\* Under the grant lock: a used code is a replay and revokes every token of its
+\* lineage (rule 3); an expired code or a revoked grant fails; otherwise the
+\* code is used and issues the lineage's first pair.
+RedeemCode(r) ==
+    LET c == req[r].target IN
+    /\ req[r].pc = "code"
+    /\ CASE code[c] = "used" ->
+              /\ tokens' = RevokeAll({t \in TokenIds : tokens[t].lineage = c})
+              /\ replayed' = [replayed EXCEPT ![c] = TRUE]
+              /\ UNCHANGED <<code, redeemed, lateRedeem>>
+         [] expired[c] \/ revoked ->
+              UNCHANGED <<code, tokens, redeemed, lateRedeem, replayed>>
+         [] OTHER ->
+              /\ code' = [code EXCEPT ![c] = "used"]
+              /\ tokens' = Append(tokens, NewToken(c))
+              /\ redeemed' = [redeemed EXCEPT ![c] = @ + 1]
+              /\ lateRedeem' = (lateRedeem \/ expired[c])
+              /\ UNCHANGED replayed
+    /\ req' = [req EXCEPT ![r] = Idle]
+    /\ UNCHANGED <<revoked, expired, reuse>>
+
+----
+\* Token endpoint, grant_type=refresh_token.
+
+LookupRefreshToken(r, t) ==
+    /\ req[r].pc = "idle"
+    /\ req' = [req EXCEPT ![r] = [pc |-> "refresh", target |-> t, seen |-> Accepts(t)]]
+    /\ UNCHANGED <<revoked, code, expired, tokens, redeemed, lateRedeem, replayed, reuse>>
+
+\* Under the grant lock: a token the endpoint does not accept is a reuse and
+\* revokes the whole grant (rule 5). Revoking the grant revokes every token, so
+\* a revoked grant lands here too. An accepted token revokes every other token
+\* of its lineage, is marked rotated inside its grace window, and issues the
+\* lineage's next pair, so a retry inside the window supersedes the pair the
+\* first request got. The window runs from the token's first use: a retry must
+\* not restart it, which this untimed model cannot tell apart.
+RotateRefreshToken(r) ==
+    LET t == req[r].target
+        f == tokens[t].lineage
+    IN
+    /\ req[r].pc = "refresh"
+    /\ IF Accepts(t)
+       THEN /\ tokens' = Append(
+                   [s \in TokenIds |->
+                       IF s = t THEN [tokens[s] EXCEPT !.rotated = TRUE, !.grace = TRUE]
+                       ELSE IF tokens[s].lineage = f THEN Revoke(tokens[s])
+                       ELSE tokens[s]],
+                   NewToken(f))
+            /\ UNCHANGED <<revoked, reuse>>
+       ELSE /\ revoked' = TRUE
+            /\ tokens' = RevokeAll(TokenIds)
+            /\ reuse' = TRUE
+    /\ req' = [req EXCEPT ![r] = Idle]
+    /\ UNCHANGED <<code, expired, redeemed, lateRedeem, replayed>>
+
+----
+\* Revocation endpoint or Connected apps: the user ends the grant and all its
+\* tokens (rule 12).
+RevokeGrant ==
+    /\ ~revoked
+    /\ revoked' = TRUE
+    /\ tokens' = RevokeAll(TokenIds)
+    /\ UNCHANGED <<code, expired, req, redeemed, lateRedeem, replayed, reuse>>
+
+\* A revoked grant may have nothing left to present: it rests rather than
+\* deadlocks.
+Rest == revoked /\ UNCHANGED vars
+
+Next ==
+    \/ \E c \in Codes : Authorize(c) \/ CodeExpires(c)
+    \/ \E t \in TokenIds : GraceEnds(t)
+    \/ \E r \in Requests :
+           \/ \E c \in Codes : LookupCode(r, c)
+           \/ \E t \in TokenIds : LookupRefreshToken(r, t)
+           \/ RedeemCode(r)
+           \/ RotateRefreshToken(r)
+    \/ RevokeGrant
+    \/ Rest
+
+Spec == Init /\ [][Next]_vars
+
+\* Bounds the tokens TLC explores.
+TokenBound == Len(tokens) <= MaxTokens
+
+----
+\* Safety
+
+\* Rule 3: no code yields tokens twice, even to concurrent requests.
+CodeSingleUse == \A c \in Codes : redeemed[c] <= 1
+
+\* Rule 3: an expired code yields no tokens.
+CodeUnexpired == ~lateRedeem
+
+\* Rule 3: once a used code is presented again, no token issued from it, or
+\* rotated from one, stays live.
+ReplayRevokesIssued ==
+    \A c \in Codes : replayed[c] => \A t \in TokenIds : tokens[t].lineage = c => tokens[t].revoked
+
+\* Rule 5: once a refresh token is reused, no token of the grant stays live.
+ReuseRevokesGrant == reuse => \A t \in TokenIds : tokens[t].revoked
+
+\* Rule 12: a revoked grant has no live token, so it never yields a new one,
+\* whatever requests were in flight when it was revoked.
+RevokedGrantIssuesNothing == revoked => \A t \in TokenIds : tokens[t].revoked
+
+\* Rule 5, grace window: outside its grace window, a lineage has at most one
+\* refresh token the endpoint accepts, so two clients cannot both keep one.
+OneLiveRefreshPerLineage ==
+    \A f \in Codes : Cardinality({t \in TokenIds : tokens[t].lineage = f /\ Accepts(t) /\ ~tokens[t].grace}) <= 1
+====

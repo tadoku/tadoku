@@ -16,7 +16,7 @@ func TestLoadConfigIdentityCookieDomain(t *testing.T) {
 	for domain, allowed := range map[string]bool{
 		"tadoku.app":     true,
 		"tadoku.lab":     true,
-		"tadoku.dev.lab": true,
+		"tadoku.dev.lab": false,
 		"example.com":    false,
 	} {
 		t.Setenv("API_IDENTITY_COOKIE_DOMAIN", domain)

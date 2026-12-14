@@ -167,7 +167,7 @@ case("verification on localhost", "fail", web, title="fix(webv3): x", body=lambd
 case("verification on IPv6 localhost", "fail", web, title="fix(webv3): x", body=lambda sha: verification(sha, shots=2, host="http://[::1]:3000/"),
      message="branch")
 case("branch host ending a sentence", "pass", web, title="fix(webv3): x",
-     body=lambda sha: verification(sha, shots=2, host="https://webv3-abcd1234.tadoku.dev.lab."))
+     body=lambda sha: verification(sha, shots=2, host="https://webv3-abcd1234.tadoku.lab."))
 for local in ("http://localhost.", "http://localhost, then", "http://app.localhost:3000/", "http://127.0.0.2/"):
     case(f"also verified on {local}", "fail", web, title="fix(webv3): x",
          body=lambda sha, local=local: verification(sha, shots=2).replace("| Check |", f"Also {local}\n\n| Check |"),
@@ -175,9 +175,9 @@ for local in ("http://localhost.", "http://localhost, then", "http://app.localho
 case("branch id before the tested commit", "pass", go,
      body=lambda sha: verification(sha).replace("**Passed**", "Branch id `1a2b3c4d`. **Passed**"))
 case("verification on a dev branch host", "pass", web, title="fix(webv3): x",
-     body=lambda sha: verification(sha, shots=2, host="https://antonve-x-1a2b3c4d.tadoku.dev.lab/"))
-case("verification on a prod-cluster dev branch host", "pass", web, title="fix(webv3): x",
      body=lambda sha: verification(sha, shots=2, host="https://antonve-x-1a2b3c4d.next.tadoku.lab/"))
+case("verification on a retired dev-cluster branch host", "fail", web, title="fix(webv3): x",
+     body=lambda sha: verification(sha, shots=2, host="https://antonve-x-1a2b3c4d.tadoku.dev.lab/"), message="branch")
 case("evidence from a commit outside the pull request", "fail", go, body=verification, side=go | docs, message="not a commit")
 case("abbreviated evidence commit listed by the pull request", "pass", go, body=lambda sha: verification(sha[:9]),
      commits=True)

@@ -82,8 +82,9 @@ async function expectUnfiltered(page: Page, board: string, title: string) {
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
 }
 
+// Every journey reads the development seed and the real API's filtering; the container's synthetic API has neither.
 test.beforeEach(() => {
-  test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
+  test.skip(!webv3 || !api || !reader.email || !admin.email, 'Set development URLs and both fixture identities')
 })
 
 test('a filtered contest board carries all four markers, the API\'s filtered ranks and filtered profile links', async ({ page, request, seeded }, testInfo) => {

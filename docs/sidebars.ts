@@ -17,6 +17,7 @@ const sidebars: SidebarsConfig = {
         'develop/webv3-release-gate',
         'develop/race-tests',
         'develop/query-climb',
+        'develop/performance',
         'develop/environment',
         'develop/development-data',
         'develop/verifying-changes',

@@ -1,0 +1,173 @@
+[
+  {
+    "name": "contest1-first-page",
+    "query": "logs.ListLogsForContest",
+    "tenant": "tadoku/prod",
+    "args": [
+      "false",
+      null,
+      null,
+      null,
+      null,
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      "0",
+      "50"
+    ],
+    "tie_columns": [
+      15,
+      0
+    ]
+  },
+  {
+    "name": "contest1-deep-page",
+    "query": "logs.ListLogsForContest",
+    "tenant": "tadoku/prod",
+    "args": [
+      "false",
+      null,
+      null,
+      null,
+      null,
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      "500",
+      "50"
+    ],
+    "tie_columns": [
+      15,
+      0
+    ]
+  },
+  {
+    "name": "contest2-first-page-max",
+    "query": "logs.ListLogsForContest",
+    "tenant": "tadoku/prod",
+    "args": [
+      "false",
+      null,
+      null,
+      null,
+      null,
+      "43c86bdf-4faf-7972-31fb-56fbbb81add4",
+      "0",
+      "100"
+    ],
+    "tie_columns": [
+      15,
+      0
+    ]
+  },
+  {
+    "name": "contest1-user1-first",
+    "query": "logs.ListLogsForContest",
+    "tenant": "tadoku/prod",
+    "args": [
+      "false",
+      "d6d77053-92bc-7af6-3332-8bea8c4c6904",
+      null,
+      null,
+      null,
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      "0",
+      "25"
+    ],
+    "tie_columns": [
+      15,
+      0
+    ]
+  },
+  {
+    "name": "contest1-user1-deep",
+    "query": "logs.ListLogsForContest",
+    "tenant": "tadoku/prod",
+    "args": [
+      "false",
+      "d6d77053-92bc-7af6-3332-8bea8c4c6904",
+      null,
+      null,
+      null,
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      "200",
+      "25"
+    ],
+    "tie_columns": [
+      15,
+      0
+    ]
+  },
+  {
+    "name": "contest1-all-filters",
+    "query": "logs.ListLogsForContest",
+    "tenant": "tadoku/prod",
+    "args": [
+      "false",
+      "d6d77053-92bc-7af6-3332-8bea8c4c6904",
+      "{jpn}",
+      "{1}",
+      "{book}",
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      "0",
+      "25"
+    ],
+    "tie_columns": [
+      15,
+      0
+    ]
+  },
+  {
+    "name": "contest3-user-tag-empty",
+    "query": "logs.ListLogsForContest",
+    "tenant": "tadoku/prod",
+    "args": [
+      "false",
+      "9fb67263-3b12-8614-2ed5-ddb130418b3f",
+      null,
+      null,
+      "{book}",
+      "2e7b6a22-a64e-69e5-5860-8e5588ee0bc3",
+      "0",
+      "25"
+    ],
+    "tie_columns": [
+      15,
+      0
+    ]
+  },
+  {
+    "name": "contest1-include-deleted",
+    "query": "logs.ListLogsForContest",
+    "tenant": "tadoku/prod",
+    "args": [
+      "true",
+      null,
+      null,
+      null,
+      null,
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      "0",
+      "50"
+    ],
+    "tie_columns": [
+      15,
+      0
+    ]
+  },
+  {
+    "name": "contest1-past-end",
+    "query": "logs.ListLogsForContest",
+    "tenant": "tadoku/prod",
+    "args": [
+      "false",
+      null,
+      null,
+      null,
+      null,
+      "2f5b6b58-c54c-0939-dc9c-194547161e35",
+      "100000",
+      "50"
+    ],
+    "tie_columns": [
+      15,
+      0
+    ]
+  }
+]

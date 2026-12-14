@@ -113,9 +113,10 @@ STEPS = {
     "verify-bazel-wrapper.yaml verify: Verify image publication authentication @8dd0f429": ["tools/ci/check_bazel_publish.py"],
     "verify-ci-tools.yaml verify: Install locked YAML parser dependencies @ec5cf318": [
         "pnpm install --frozen-lockfile --ignore-scripts"],
-    "verify-ci-tools.yaml verify: Run CI tool and policy self-tests @c949daa8": [
+    "verify-ci-tools.yaml verify: Run CI tool and policy self-tests @626dc23b": [
         "tools/ci/check_dev_cli_version_test.sh", "tools/ci/check_repo_rules_test.py",
         "tools/ci/check_fixture_tokens_test.py", "node --test tools/ci/commands.test.mjs",
+        "node --test tools/perf/verdict.test.mjs",
         "python3 tools/ci/configcontract/self_check.py", "scripts/generate-feature-flags_test.sh",
         "tools/ci/check_migration_edits_test.sh", "tools/ci/check_pr_body_test.py",
         "tools/review/review_test.py",

@@ -80,6 +80,7 @@ run tools/ci/check_dev_cli_version.sh
 run tools/ci/check_fixture_tokens.py
 run tools/ci/check_api_compat.sh "$base"
 run node --test tools/ci/commands.test.mjs
+run node --test tools/perf/verdict.test.mjs
 if has '^feature-flags\.contract\.json$|^scripts/generate-feature-flags|/featureflags/registry\.go$|^tools/|^\.github/|^frontend/(package\.json|pnpm-lock\.yaml)$'; then
   run scripts/generate-feature-flags_test.sh
 fi

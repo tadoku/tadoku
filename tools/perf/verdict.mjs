@@ -2,9 +2,10 @@
 // measure is never reported as green. Timed measures take raw paired samples so the noise estimator can change
 // here alone (see the queryclimb noise-estimator note, option E2).
 //
-// verdict({ kind: 'timed', aa, ab?, floor, collectorNoise?, budget?, finished? })
-//   aa, ab: { baseline: number[], candidate: number[] }, alternating pairs; ab defaults to aa for an A/A-only run.
-//   collectorNoise: noise the collector measured outside the pairs, such as queryclimb's probe and in-run terms.
+// verdict({ kind: 'timed', aa, ab?, floor, probes?, batchNoise?, budget?, finished? })
+//   aa, ab: { baseline: number[], candidate: number[] }, alternating pairs; ab defaults to aa for an A/A run.
+//   probes: A/A pairs of that shape taken before each run; batchNoise: the collector's per-batch drift, as fractions.
+//   floor: the smallest change that counts, as a fraction.
 // verdict({ kind: 'exact', value, baseline?, budget? })  budget: { max?, increase?: { ratio, abs } }
 // verdict({ kind: 'field', value, samples, budget })     budget: { max, minSamples? }
 // Returns { verdict, reason, ...numbers used }.
@@ -22,14 +23,20 @@ export function verdict(measure) {
 }
 
 // Current rule (queryclimb's): regress when the paired median ratio is worse than max(floor, 2 × noise), where noise
-// is the largest of the A/A noise, the A/B interval half-width and the collector's own noise.
-function timed({ aa, ab = aa, floor, collectorNoise = 0, budget, finished = true }) {
+// is the largest of the A/A noise, the A/B interval half-width, each probe's A/A noise and the median batch drift.
+function timed({ aa, ab = aa, floor, probes = [], batchNoise = [], budget, finished = true }) {
+  if (!(Number.isFinite(floor) && floor >= 0)) throw new Error(`timed floor must be a fraction, got ${floor}`)
   if (!finished) return { verdict: 'inconclusive', reason: 'run did not finish' }
-  const invalid = [aa, ab].map(pairsProblem).find(Boolean)
+  const invalid = [aa, ab, ...probes].map(pairsProblem).find(Boolean)
+    || (Array.isArray(batchNoise) && batchNoise.every(v => Number.isFinite(v) && v >= 0) ? '' : 'invalid batch noise')
   if (invalid) return { verdict: 'inconclusive', reason: invalid }
 
-  const aaNoise = pairedAANoise(aa.baseline, aa.candidate)
-  const noise = Math.max(aaNoise, ab === aa ? 0 : pairedABNoise(ab.baseline, ab.candidate), collectorNoise)
+  const noise = Math.max(
+    pairedAANoise(aa.baseline, aa.candidate),
+    ab === aa ? 0 : pairedABNoise(ab.baseline, ab.candidate),
+    ...probes.map(p => pairedAANoise(p.baseline, p.candidate)),
+    batchNoise.length ? median(batchNoise) : 0,
+  )
   const ratio = pairedRatio(ab.baseline, ab.candidate)
   const threshold = Math.max(floor, 2 * noise)
   const value = median(ab.candidate)
@@ -42,7 +49,7 @@ function timed({ aa, ab = aa, floor, collectorNoise = 0, budget, finished = true
 
 function exact({ value, baseline, budget = {} }) {
   if (!Number.isFinite(value)) return { verdict: 'inconclusive', reason: 'no value' }
-  if (budget.max !== undefined && value > budget.max) return { verdict: 'regress', reason: `over budget ${budget.max}`, value }
+  if (budget.max !== undefined && value > budget.max) return { verdict: 'regress', reason: `over budget ${budget.max}`, value, baseline }
   if (Number.isFinite(baseline) && budget.increase) {
     const allowance = Math.max(baseline * budget.increase.ratio, budget.increase.abs ?? 0)
     if (value > baseline + allowance) return { verdict: 'regress', reason: `grew ${value - baseline}, allowance ${allowance}`, value, baseline }
@@ -58,7 +65,8 @@ function field({ value, samples, budget }) {
 }
 
 function pairsProblem(pairs) {
-  const { baseline = [], candidate = [] } = pairs ?? {}
+  const { baseline, candidate } = pairs ?? {}
+  if (!Array.isArray(baseline) || !Array.isArray(candidate)) return 'missing samples'
   if (baseline.length !== candidate.length) return 'unpaired samples'
   if (baseline.length < MIN_PAIRS) return `fewer than ${MIN_PAIRS} pairs`
   if (![...baseline, ...candidate].every(v => Number.isFinite(v) && v > 0)) return 'invalid sample'

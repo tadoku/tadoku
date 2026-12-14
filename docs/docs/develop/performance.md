@@ -9,9 +9,10 @@ Read this before you measure Tadoku's performance, change a budget or add a
 perf measure.
 
 `tools/perf/run.sh <suite>... --out <dir>` runs one or more suites and writes
-`perf-result.json` and `report.html` to the output directory, which must be
-outside the checkout. `tools/perf/perf.mjs` documents the options. The exit
-status is 0 only when every measure passes.
+`perf-result.json` and `report.html` to the output directory, which must be new
+or empty and outside the checkouts. `tools/perf/perf.mjs` documents the
+options. The exit status is 0 only when every suite ran and every measure
+passes.
 
 ## Verdicts
 
@@ -23,7 +24,8 @@ pass it raw samples and never judge a measure themselves.
   One regresses when the paired median ratio is worse than
   `max(floor, 2 × noise)`, and is inconclusive when noise exceeds 10% or the run
   did not finish. Noise is the largest of the A/A noise, the A/B interval
-  half-width and the collector's own noise.
+  half-width, the A/A noise of each probe the collector took before a run and
+  its median drift per batch. Missing or invalid samples are inconclusive.
 - **Exact** measures, such as bytes, are compared with the baseline's value and
   an absolute budget.
 - **Field** measures read a trailing window of production telemetry and are
@@ -56,7 +58,10 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
   `frontend/packages/api-client/`. Test tenants are excluded.
 - `sql` follows [SQL performance measurements](query-climb.md). Its cases are
   `tools/perf/sql/cases-<scale>x.json`, and `--sql-scale` picks the dataset.
-  Create the template once with `queryclimb init` and `queryclimb seed`.
+  Create the template once with `queryclimb init` and `queryclimb seed`. The
+  suite builds queryclimb from the baseline checkout and freezes the binary in
+  the output directory; a case that stops before its last batch is
+  inconclusive.
 - `web` sums the gzip size of every script and stylesheet each route preloads,
   from the TanStack Start manifest in the build output.
 

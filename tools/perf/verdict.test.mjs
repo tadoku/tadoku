@@ -35,9 +35,25 @@ test('A/A noise raises the threshold', () => {
   assert.equal(verdict({ kind: 'timed', floor: 0.02, aa: wobbly, ab: { baseline: flat(100), candidate: flat(106) } }).verdict, 'pass')
 })
 
-test('collector noise reported beside the samples raises the threshold and the ceiling', () => {
-  assert.equal(timed(flat(106), { collectorNoise: 0.04 }).verdict, 'pass')
-  assert.equal(timed(flat(100), { collectorNoise: 0.11 }).verdict, 'inconclusive')
+test('probe and in-run batch noise from the collector raise the threshold and the ceiling', () => {
+  const probe = { baseline: flat(100, 31), candidate: Array.from({ length: 31 }, (_, i) => (i % 2 ? 104 : 96)) }
+  assert.equal(timed(flat(106)).verdict, 'regress')
+  assert.equal(timed(flat(106), { probes: [probe] }).verdict, 'pass')
+  assert.equal(timed(flat(106), { batchNoise: flat(0.04) }).verdict, 'pass')
+  assert.equal(timed(flat(100), { batchNoise: flat(0.11) }).verdict, 'inconclusive')
+})
+
+test('invalid collector noise or missing samples are inconclusive, never pass', () => {
+  assert.equal(timed(flat(100), { batchNoise: [NaN, ...flat(0, 34)] }).verdict, 'inconclusive')
+  assert.equal(timed(flat(100), { batchNoise: [-1, ...flat(0, 34)] }).verdict, 'inconclusive')
+  assert.equal(timed(flat(100), { probes: [{ baseline: flat(100, 5), candidate: flat(100, 5) }] }).verdict, 'inconclusive')
+  assert.equal(timed(flat(100), { ab: { baseline: null, candidate: null } }).verdict, 'inconclusive')
+  assert.equal(verdict({ kind: 'timed', floor: 0.05, aa: undefined }).verdict, 'inconclusive')
+})
+
+test('a timed floor that is not a finite fraction is a programming error', () => {
+  assert.throws(() => timed(flat(100), { floor: NaN }))
+  assert.throws(() => timed(flat(100), { floor: undefined }))
 })
 
 test('shared drift across pairs cancels', () => {
@@ -59,6 +75,7 @@ test('an exact measure regresses past the larger of its ratio and absolute allow
   assert.equal(verdict({ kind: 'exact', value: 115_000, baseline: 100_000, budget }).verdict, 'regress')
   assert.equal(verdict({ kind: 'exact', value: 18_000, baseline: 10_000, budget }).verdict, 'pass')
   assert.equal(verdict({ kind: 'exact', value: 100, budget: { max: 90 } }).verdict, 'regress')
+  assert.equal(verdict({ kind: 'exact', value: 100, baseline: 80, budget: { max: 90 } }).baseline, 80)
   assert.equal(verdict({ kind: 'exact', value: undefined, budget: { max: 90 } }).verdict, 'inconclusive')
 })
 

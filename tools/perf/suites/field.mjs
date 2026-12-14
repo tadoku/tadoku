@@ -9,9 +9,9 @@ const production = 'deployment_environment_name="production"'
 export async function field({ root, budgets, prometheusUrl }) {
   const { windowDays, minSamples, latency, memory, jobWait } = budgets.field
   const query = async promql => {
-    const url = `${prometheusUrl}/api/v1/query?query=${encodeURIComponent(promql)}`
+    const url = `${prometheusUrl.replace(/\/+$/, '')}/api/v1/query?query=${encodeURIComponent(promql)}`
     const response = await fetch(url, { signal: AbortSignal.timeout(60_000) })
-    const body = await response.json()
+    const body = await response.json().catch(() => ({ error: `HTTP ${response.status}, not JSON` }))
     if (body.status !== 'success') throw new Error(`Prometheus: ${body.error ?? response.status} for ${promql}`)
     return body.data.result
   }
@@ -22,6 +22,7 @@ export async function field({ root, budgets, prometheusUrl }) {
   const buckets = await query(`sum by (route, le) (increase(tadoku_api_proxy_request_duration_seconds_bucket{${production}, tenant_kind="production"}[${window}]))`)
   const classes = {}
   for (const { metric, value } of buckets) {
+    if (!/^[A-Z]+ \//.test(metric.route ?? '')) continue
     const name = routeClass(metric.route, signedIn)
     const le = Number(metric.le === '+Inf' ? Infinity : metric.le)
     classes[name] ??= new Map()
@@ -38,7 +39,7 @@ export async function field({ root, budgets, prometheusUrl }) {
     }
   }
   const unclassified = Object.keys(classes).filter(name => !latency[name])
-  if (unclassified.length) throw new Error(`routes without a latency class: ${unclassified.join(', ')}`)
+  if (unclassified.length) throw new Error(`routes without a latency budget: ${unclassified.join(', ')}`)
 
   for (const [service, budget] of Object.entries(memory)) {
     const [series] = await query(`max(max_over_time(process_resident_memory_bytes{${production}, service_name="${service}"}[${window}]))`)
@@ -56,16 +57,19 @@ export async function field({ root, budgets, prometheusUrl }) {
 
   return { environment: `production telemetry, trailing ${window}`, measures, limits: [
     'Percentiles are interpolated between the API histogram\'s default buckets.',
+    'Requests the API could not route ("unmatched") are left out.',
     'Webv3 exports no process memory, so E1 covers the API and worker only.',
   ] }
 }
 
-// The five A1 classes. Signed-in reads are the GET operations the API contract marks with a session cookie.
+// The five A1 classes. Signed-in reads are the GET operations the API contract marks with a session cookie. Any
+// other method is its own class, which has no budget and so fails the suite until someone classifies it.
 export function routeClass(route, signedIn) {
   const [method, path] = route.split(' ')
   if (route === 'GET /immersion/logs/export') return 'export'
   if (path.startsWith('/identity/')) return 'identity'
-  if (method !== 'GET') return 'write'
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) return 'write'
+  if (method !== 'GET') return method
   return signedIn.has(route) ? 'signed-in-read' : 'anonymous-read'
 }
 
@@ -81,9 +85,12 @@ function signedInRoutes(root) {
   return routes
 }
 
-// Prometheus' histogram_quantile: linear interpolation inside the bucket that holds the rank.
+// Prometheus' histogram_quantile: buckets made monotonic, then linear interpolation inside the bucket that holds the
+// rank. Like Prometheus, it needs a finite bucket and the +Inf bucket.
 function quantile(q, histogram) {
-  const total = histogram.at(-1)?.[1] ?? 0
+  if (histogram.length < 2 || histogram.at(-1)[0] !== Infinity) return NaN
+  histogram = histogram.map(([le], i) => [le, Math.max(...histogram.slice(0, i + 1).map(([, count]) => count))])
+  const total = histogram.at(-1)[1]
   if (!total) return NaN
   const rank = q * total
   let [lower, below] = [0, 0]

@@ -27,7 +27,7 @@ export async function web({ root, budgets, baseline: baselineRoot }) {
 async function routeBytes(root, app) {
   const output = join(root, 'frontend/apps', app, '.output')
   const server = join(output, 'server')
-  const manifestFile = readdirSync(server).find(name => name.startsWith('_tanstack-start-manifest'))
+  const manifestFile = readdirSync(server).find(name => name.startsWith('_tanstack-start-manifest') && name.endsWith('.mjs'))
   if (!manifestFile) throw new Error(`no TanStack Start manifest in ${server}; build ${app} first`)
   const { routes } = (await import(pathToFileURL(join(server, manifestFile)))).tsrStartManifest()
 

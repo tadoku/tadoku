@@ -1,5 +1,5 @@
 // One self-contained HTML page per run: verdicts first, then each measure with its change and noise, then how it ran.
-const escape = value => String(value ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
+const escape = value => String(value ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const order = { regress: 0, inconclusive: 1, pass: 2 }
 
 function format(value, unit) {
@@ -7,7 +7,7 @@ function format(value, unit) {
   if (unit === 's') return `${(value * 1000).toFixed(0)} ms`
   if (unit === 'ms') return `${value.toFixed(2)} ms`
   if (unit === 'bytes') return value >= 1024 * 1024 ? `${(value / 1024 / 1024).toFixed(1)} MiB` : `${(value / 1024).toFixed(1)} KiB`
-  return `${Math.round(value)} ${unit}`
+  return `${Math.round(value)} ${escape(unit)}`
 }
 
 export function report(result) {
@@ -19,7 +19,7 @@ export function report(result) {
   const pct = x => (Number.isFinite(x) ? `${(x * 100).toFixed(1)}%` : '–')
   const change = r => (Number.isFinite(r.ratio) ? pct(r.ratio - 1)
     : Number.isFinite(r.baseline) && r.baseline ? pct(r.value / r.baseline - 1) : '–')
-  const row = r => `<tr class="${r.verdict}"><td>${escape(r.verdict)}</td><td>${escape(r.id)}</td><td>${escape(r.name)}</td>
+  const row = r => `<tr class="${escape(r.verdict)}"><td>${escape(r.verdict)}</td><td>${escape(r.id)}</td><td>${escape(r.name)}</td>
 <td class="n">${format(r.value, r.unit)}</td><td class="n">${format(r.baselineValue ?? r.baseline, r.unit)}</td>
 <td class="n">${change(r)}</td><td class="n">${pct(r.noise)}</td><td>${escape(r.reason)}</td></tr>`
 

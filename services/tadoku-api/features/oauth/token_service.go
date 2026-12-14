@@ -83,9 +83,9 @@ func (s *Service) exchangeCode(ctx postgres.TxContext, client Client, request To
 	if err != nil || !found {
 		return TokenResult{}, firstError(err, errInvalidGrant)
 	}
-	grant, found, err := s.repository.lockGrantByID(ctx, code.grantID)
-	if err != nil || !found {
-		return TokenResult{}, firstError(err, errInvalidGrant)
+	grant, err := s.repository.lockGrantByID(ctx, code.grantID)
+	if err != nil {
+		return TokenResult{}, err
 	}
 	code, found, err = s.repository.findAuthorizationCode(ctx, hash)
 	if err != nil || !found {

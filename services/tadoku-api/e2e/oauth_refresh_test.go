@@ -1,11 +1,13 @@
 package e2e_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
 	"testing"
+	"time"
 )
 
 var issuedTokens = regexp.MustCompile(
@@ -111,6 +113,10 @@ func TestOAuthRefreshAndRevoke(t *testing.T) {
 	byAccess, _ := connect("profile:read")
 	revoke("rule 12: revoke an access token", basic, byAccess, 200)
 	me("rule 12: revoking an access token ends it", byAccess, 401)
+	rotatedAccess, rotatedRefresh := connect("profile:read")
+	currentAccess, _ := g.tokens("rotate before revoking", basic, refresh(rotatedRefresh))
+	revoke("rule 12: revoke an access token a rotation already ended", basic, rotatedAccess, 200)
+	me("rule 12: revoking a rotated token ends the grant", currentAccess, 401)
 	g.revokeBody("no token", basic, "", 400, `"error":"invalid_request"`)
 
 	var reuses, revocations int
@@ -120,9 +126,94 @@ func TestOAuthRefreshAndRevoke(t *testing.T) {
 		from moderation_audit_log
 		where tenant = $1
 			and action = 'revoke_oauth_grant'`, g.key.String()).Scan(&reuses, &revocations)
-	if err != nil || reuses != 3 || revocations != 2 {
-		t.Errorf("audited reuses=%d revocations=%d err=%v, want 3 and 2", reuses, revocations, err)
+	if err != nil || reuses != 3 || revocations != 3 {
+		t.Errorf("audited reuses=%d revocations=%d err=%v, want 3 and 3", reuses, revocations, err)
 	}
+}
+
+// TestOAuthGrantEndedDuringLock deletes a grant while a token, refresh or revocation request waits for its lock,
+// after the request has found the grant: the token endpoint answers invalid_grant and revocation answers 200.
+func TestOAuthGrantEndedDuringLock(t *testing.T) {
+	g := startOAuthGateway(t)
+	owner, user := g.user(true), g.user(true)
+	ownerCookie, userCookie := g.signIn(owner), g.signIn(user)
+	g.account("server app", "POST", "/api/internal/identity/oauth/apps", ownerCookie,
+		`{"name":"Bot","scopes":["profile:read"],"server":true,"redirect_uris":["`+botRedirect+`"]}`, 201)
+	botID, bot := g.clientID("Bot")
+	setSecret(t, botID)
+	basic := http.Header{"Authorization": {"Basic " + basicCredentials(bot, knownSecret)}}
+	exchange := func(code string) url.Values {
+		return url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {botRedirect},
+			"code_verifier": {rfc7636Verifier}}
+	}
+
+	code := g.authorizationCode(userCookie, bot, botRedirect, "profile:read")
+	whileGrantDeleted(t, g, botID, func() {
+		g.tokenBody("code exchange", "", basic, exchange(code).Encode(), 400, `"error":"invalid_grant"`)
+	})
+	_, refresh := g.tokens("connect", basic, exchange(g.authorizationCode(userCookie, bot, botRedirect,
+		"profile:read")))
+	whileGrantDeleted(t, g, botID, func() {
+		form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}}
+		g.tokenBody("refresh", "", basic, form.Encode(), 400, `"error":"invalid_grant"`)
+	})
+	access, _ := g.tokens("connect", basic, exchange(g.authorizationCode(userCookie, bot, botRedirect,
+		"profile:read")))
+	whileGrantDeleted(t, g, botID, func() {
+		g.revokeBody("revocation", basic, url.Values{"token": {access}}.Encode(), 200)
+	})
+}
+
+// whileGrantDeleted locks the app's active grant, runs send, waits until a request queues for that lock, then
+// deletes the grant and commits, and waits for send to finish.
+func whileGrantDeleted(t *testing.T, g *oauthGateway, appID string, send func()) {
+	t.Helper()
+	tx, err := api.db.Pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	var grantID string
+	err = tx.QueryRow(t.Context(), `select id
+		from oauth_grants
+		where tenant = $1
+			and app_id = $2
+			and state = 'active'
+		for update`, g.key.String(), appID).Scan(&grantID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		send()
+	}()
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		var waiting bool
+		err := api.db.Pool.QueryRow(t.Context(), `select exists (
+				select 1
+				from pg_stat_activity
+				where wait_event_type = 'Lock'
+					and query like '%LockGrantByID%'
+			)`).Scan(&waiting)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if waiting {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("no request waited for the grant lock")
+		}
+	}
+	if _, err := tx.Exec(t.Context(), "delete from oauth_grants where id = $1", grantID); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	<-done
 }
 
 // TestOAuthTokenRateLimit spends an app's 30 token requests a minute from one address.

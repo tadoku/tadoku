@@ -96,22 +96,22 @@ func (r *Repository) findAuthorizationCode(ctx postgres.TxContext, hash string) 
 }
 
 // lockGrantByID locks the grant row, which every writer of the grant's codes and tokens locks first. A grant deleted
-// since its code or token was read is not found.
-func (r *Repository) lockGrantByID(ctx postgres.TxContext, grantID uuid.UUID) (grantLock, bool, error) {
+// since its code or token was read is errGrantEnded.
+func (r *Repository) lockGrantByID(ctx postgres.TxContext, grantID uuid.UUID) (grantLock, error) {
 	q, err := r.queries(ctx)
 	if err != nil {
-		return grantLock{}, false, err
+		return grantLock{}, err
 	}
 	row, err := q.LockGrantByID(ctx, postgres.UUID(grantID))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return grantLock{}, false, nil
+		return grantLock{}, errGrantEnded
 	}
 	if err != nil {
-		return grantLock{}, false, err
+		return grantLock{}, err
 	}
 	status, err := appStatus(row.Status, time.Time{}, "")
 	if err != nil {
-		return grantLock{}, false, err
+		return grantLock{}, err
 	}
 	return grantLock{
 		appID:     row.AppID.Bytes,
@@ -120,7 +120,7 @@ func (r *Repository) lockGrantByID(ctx postgres.TxContext, grantID uuid.UUID) (g
 		scopes:    scopesFromStrings(row.Scopes),
 		appStatus: status,
 		appScopes: scopesFromStrings(row.AppScopes),
-	}, true, nil
+	}, nil
 }
 
 func (r *Repository) useAuthorizationCode(

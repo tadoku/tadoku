@@ -171,8 +171,11 @@ JWT is a client JWT, so no other route can deliver app credentials.
   `refresh_token_reuse` is written (rule 5). A token unused for 90 days
   expires.
 - `Revoke` ends the grant of an access or refresh token the client holds and
-  audits it with source `revocation_endpoint`. An unknown, expired or revoked
-  token, or another app's, answers 200 and changes nothing (rule 12).
+  audits it with source `revocation_endpoint`. It decides on the grant's state
+  under its lock, so an expired or rotated token still ends a live grant. An
+  unknown token, an ended grant's, or another app's answers 200 and changes
+  nothing (rule 12). A grant deleted while a token request waits for its lock
+  is `invalid_grant`.
 - Each app gets 30 token and revocation requests a minute from one client
   address, counted in Valkey after the client authenticates; more get 429
   `temporarily_unavailable` with `Retry-After`.

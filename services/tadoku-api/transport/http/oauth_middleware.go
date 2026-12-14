@@ -50,7 +50,8 @@ func (s oauthProtocolServer) withOAuthTokenInput(
 }
 
 // writeOAuthProtocolError answers in RFC 6749's format: error carries the OAuth error code and error_description
-// the reason. A hidden endpoint answers 404 without a body.
+// the reason, except for a server or dependency failure, whose cause stays in the logs. A hidden endpoint answers 404
+// without a body.
 func writeOAuthProtocolError(w stdhttp.ResponseWriter, request *stdhttp.Request, err error) {
 	status := errorStatus(request.Context(), err)
 	code, _, coded := errx.Code(err)
@@ -62,8 +63,10 @@ func writeOAuthProtocolError(w stdhttp.ResponseWriter, request *stdhttp.Request,
 	case coded:
 	case status == stdhttp.StatusBadRequest:
 		code = "invalid_request"
-	case status == stdhttp.StatusServiceUnavailable || status == stdhttp.StatusTooManyRequests:
+	case status == stdhttp.StatusTooManyRequests:
 		code = "temporarily_unavailable"
+	case status == stdhttp.StatusServiceUnavailable:
+		code, description = "temporarily_unavailable", "the server cannot answer the request right now"
 	default:
 		code, description = "server_error", "the server could not answer the request"
 	}

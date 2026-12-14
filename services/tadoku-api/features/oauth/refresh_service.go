@@ -2,6 +2,7 @@ package oauth
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -27,9 +28,9 @@ func (s *Service) refresh(ctx postgres.TxContext, client Client, request TokenRe
 	if err != nil || !found || !token.refresh {
 		return TokenResult{}, firstError(err, errInvalidRefresh)
 	}
-	grant, found, err := s.repository.lockGrantByID(ctx, token.grantID)
-	if err != nil || !found {
-		return TokenResult{}, firstError(err, errInvalidRefresh)
+	grant, err := s.repository.lockGrantByID(ctx, token.grantID)
+	if err != nil {
+		return TokenResult{}, err
 	}
 	token, found, err = s.repository.findToken(ctx, hash)
 	if err != nil || !found {
@@ -68,8 +69,9 @@ func (s *Service) refresh(ctx postgres.TxContext, client Client, request TokenRe
 	return TokenResult{Tokens: tokens}, err
 }
 
-// Revoke ends the grant of a token the client holds (RFC 7009). found is false, and nothing changes, for a token
-// that is unknown, expired, already revoked or issued to another app.
+// Revoke ends the grant of a token the client holds (RFC 7009), deciding on the grant's state under its lock: a token
+// that has expired or that a rotation ended still ends a live grant. found is false, and nothing changes, for a token
+// that is unknown, of a grant that has already ended, or issued to another app.
 func (s *Service) Revoke(ctx postgres.TxContext, client Client, request RevokeRequest) (EndedGrant, bool, error) {
 	switch {
 	case client.appID == uuid.Nil:
@@ -84,21 +86,18 @@ func (s *Service) Revoke(ctx postgres.TxContext, client Client, request RevokeRe
 	if err != nil || !found {
 		return EndedGrant{}, false, err
 	}
-	grant, found, err := s.repository.lockGrantByID(ctx, token.grantID)
-	if err != nil || !found {
+	grant, err := s.repository.lockGrantByID(ctx, token.grantID)
+	if errors.Is(err, errGrantEnded) {
+		return EndedGrant{}, false, nil
+	}
+	if err != nil {
 		return EndedGrant{}, false, err
 	}
-	token, found, err = s.repository.findToken(ctx, hash)
-	if err != nil || !found {
-		return EndedGrant{}, false, err
-	}
-
-	now := timex.Now(ctx)
-	if grant.appID != client.appID || grant.revoked || token.revokedAt != nil || !now.Before(token.expiresAt) {
+	if grant.appID != client.appID || grant.revoked {
 		return EndedGrant{}, false, nil
 	}
 	ended := EndedGrant{GrantID: token.grantID, UserID: grant.userID, AppID: grant.appID}
-	return ended, true, s.repository.revokeGrant(ctx, token.grantID, now)
+	return ended, true, s.repository.revokeGrant(ctx, token.grantID, timex.Now(ctx))
 }
 
 // ChargeTokenRequest counts one token or revocation request against the client's 30 a minute from address.

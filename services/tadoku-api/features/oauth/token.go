@@ -23,6 +23,7 @@ var (
 	errInvalidClient = errx.NewUnauthorizedError("client authentication failed").WithCode("invalid_client", 0)
 	errInvalidGrant  = errx.NewInvalidInputError("code is invalid, expired, used or issued to another app").
 				WithCode("invalid_grant", 0)
+	errGrantEnded  = errx.NewInvalidInputError("the grant has ended").WithCode("invalid_grant", 0)
 	errClientTwice = errx.NewInvalidInputError("client credentials must use either HTTP Basic or the form, not both").
 			WithCode("invalid_request", 0)
 

@@ -10,7 +10,9 @@ the way kubectl's pflag reads them. Whatever the hook cannot read with certainty
 without =value, an unknown short flag, an unknown verb, a substituted resource or namespace.
 ponytail: resources are matched by name, so cluster-scoped objects inside an applied file or heredoc are left to
 RBAC, and kubectl reached through a script file or a shell reading stdin is not seen. This guards against agents'
-mistakes, not against an agent set on evading it.
+mistakes, not against an agent set on evading it: it does not read $'...' quoting, functions, coproc, joined
+env -S/flock --command values, substitutions spanning heredoc lines, or flags whose kind differs per verb (set env
+--prefix), and refuses a few unusual but valid forms (< <(...), --filename=<(...)). Add cases when agents hit them.
 """
 import json
 import os
@@ -49,7 +51,7 @@ REFUSED_FLAGS = {
     "tls-server-name", "insecure-skip-tls-verify",
 }
 VALUE_FLAGS = {
-    "context", "namespace", "output", "selector", "field-selector", "label-columns", "container", "filename",
+    "types", "load-restrictor", "context", "namespace", "output", "selector", "field-selector", "label-columns", "container", "filename",
     "kustomize", "field-manager", "request-timeout", "template", "sort-by", "since", "since-time", "tail",
     "timeout", "patch", "patch-file", "type", "image", "replicas", "from-literal", "from-file", "from-env-file",
     "overrides", "max-log-requests", "revision", "to-revision", "for", "port", "target-port", "name", "chunk-size",
@@ -60,7 +62,7 @@ VALUE_FLAGS = {
     "min", "max", "cpu-percent", "current-replicas", "from", "schedule", "data", "key", "cert",
 }
 BOOL_FLAGS = {
-    "no-headers", "ignore-not-found", "timestamps", "previous", "show-labels", "server-side", "watch", "watch-only",
+    "minify", "flatten", "help", "enable-helm", "all-pods", "output-watch-events", "no-headers", "ignore-not-found", "timestamps", "previous", "show-labels", "server-side", "watch", "watch-only",
     "containers", "all", "all-containers", "force", "recursive", "follow", "stdin", "tty", "quiet", "wait",
     "overwrite", "record", "rm", "local", "prefix", "show-kind", "force-conflicts", "prune", "validate", "dry-run",
     "server-print", "show-managed-fields", "now", "match-server-version", "warnings-as-errors",
@@ -149,7 +151,7 @@ def substitutions(text, nested):
     out, i, n = "", 0, len(text)
     while i < n:
         if text[i] == "\\":
-            out, i = out + text[i + 1:i + 2], i + 2
+            out, i = out + text[i + 1:i + 2].replace("\n", ""), i + 2
         elif text.startswith("$(", i):
             end = skip_substitution(text, i + 1)
             nested.append(text[i + 2:end - 1])
@@ -254,28 +256,32 @@ class Command:
     def read(self, text):
         nested, simple = [], [[]]
         found = words(text, nested)
-        for k, word in enumerate(found):
+        for word in found:
             if word is SEP:
                 simple.append([])
-                continue
-            simple[-1].append(word)
-            previous = found[k - 1] if k else None
-            if re.match(r"(KUBECONFIG|KUBERC)=", word) or (
-                    word in {"KUBECONFIG", "KUBERC"} and previous in {"export", "declare", "typeset", "readonly"}):
-                self.retargeted = True
+            else:
+                simple[-1].append(word)
         for script in nested:
             self.read(script)
         for cmd in simple:
             self.simple(cmd)
 
+    def assign(self, word):
+        if re.match(r"(KUBECONFIG|KUBERC)(=|$)", word):
+            self.retargeted = True
+
     def simple(self, cmd):
         i = 0
         while i < len(cmd) and (ASSIGNMENT.match(cmd[i]) or cmd[i] in KEYWORDS):
+            self.assign(cmd[i])
             i += 1
         if i == len(cmd):
             return
         name = os.path.basename(cmd[i])
-        if name == "kubectl":
+        if name in {"export", "declare", "typeset", "readonly", "local"}:
+            for word in cmd[i + 1:]:
+                self.assign(word)
+        elif name == "kubectl":
             self.calls.append(cmd[i + 1:])
         elif name == "eval":
             self.read(" ".join(cmd[i + 1:]))
@@ -291,10 +297,9 @@ class Command:
             if args[j] == "--":
                 j += 1
                 break
-            if args[j] in {"-o", "+o", "-O", "+O"}:
-                j += 1
-            elif not args[j].startswith("--") and "c" in args[j]:
-                script = True
+            if not args[j].startswith("--"):
+                script = script or "c" in args[j]
+                j += 1 if re.search(r"[oO]", args[j]) else 0  # -o and -O take an option name
             j += 1
         if script and j < len(args):
             self.read(args[j])
@@ -313,8 +318,9 @@ class Command:
                 if name == "flock" and arg in {"-c", "--command"} or name == "env" and arg in {"-S", "--split-string"}:
                     self.read(" ".join(args[j + 1:j + 2]))
                     return
-                j += 2 if arg in options else 1
+                j += 1 + takes_value(arg, options)
             elif name == "env" and ASSIGNMENT.match(arg):
+                self.assign(arg)
                 j += 1
             elif operands:
                 operands -= 1
@@ -326,6 +332,16 @@ class Command:
                 self.read(args[j])
             else:
                 self.simple(args[j:])
+
+
+def takes_value(arg, options):
+    """Whether a wrapper's option word leaves its value to the next word, as -I, -rI or --max-args do."""
+    if arg.startswith("--"):
+        return "=" not in arg and arg in options
+    for k, letter in enumerate(arg[1:], 1):
+        if f"-{letter}" in options:
+            return k == len(arg) - 1
+    return False
 
 
 def parse(args, verb):
@@ -384,6 +400,8 @@ def judge(args):
     if not all(NAMESPACE.fullmatch(namespace) for namespace in namespaces):
         raise Refused
     for arg in positional[1:]:
+        if "=" in arg.split(SUBSTITUTED)[0]:
+            continue  # a label, annotation, image or env value, not a resource
         if SUBSTITUTED in arg:
             if verb in POD_VERBS:
                 continue

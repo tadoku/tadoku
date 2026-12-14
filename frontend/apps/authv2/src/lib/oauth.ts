@@ -167,7 +167,7 @@ export function oauthProblem(code: Code | undefined, decided: boolean, app = 'Th
   if (!decided) return { message: 'This link doesn’t work. Open a new one from the app.' }
   switch (code) {
     case 'banned_account':
-      return { message: 'Your account is banned, so you can’t connect or create apps.' }
+      return { message: 'Your account is banned, so you can’t connect or create apps. Nothing changed.' }
     case 'app_full':
       return { message: `${app} can’t accept more than 25 users until Tadoku approves it. Nothing was shared with it.` }
     case 'unconfirmed':

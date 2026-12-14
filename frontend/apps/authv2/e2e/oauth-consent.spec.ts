@@ -241,7 +241,7 @@ test('a refused approval explains itself and offers a retry only when one can he
   expect(headers['content-security-policy']).toBe("frame-ancestors 'none'")
   expect(headers['referrer-policy']).toBe('same-origin')
   await page.goto(`/oauth/error?error=banned_account&form=oauth-decide&return_to=${back}`)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your account is banned, so you can’t connect or create apps.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your account is banned, so you can’t connect or create apps. Nothing changed.')
   await expect(page.getByRole('link', { name: 'Try again' })).toHaveCount(0)
   await page.goto(`/oauth/error?error=unavailable&form=oauth-decide&return_to=${back}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('We couldn’t connect the app. Nothing changed. Try again.')

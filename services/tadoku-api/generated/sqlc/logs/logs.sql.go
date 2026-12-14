@@ -674,14 +674,7 @@ with filters as not materialized (
     logs.created_at,
     logs.updated_at,
     logs.deleted_at,
-    users.display_name as user_display_name,
-    case
-      when filters.user_id is not null then coalesce(
-        (select array_agg(tag order by tag) from log_tags where log_id = logs.id),
-        array[]::text[]
-      )::text[]
-      else null::text[]
-    end as tags
+    users.display_name as user_display_name
   from contest_logs
   inner join logs on (logs.id = contest_logs.log_id)
   inner join languages on (languages.code = logs.language_code)
@@ -723,8 +716,7 @@ with filters as not materialized (
     eligible_logs.created_at,
     eligible_logs.updated_at,
     eligible_logs.deleted_at,
-    eligible_logs.user_display_name,
-    eligible_logs.tags
+    eligible_logs.user_display_name
   from eligible_logs
   order by eligible_logs.created_at desc, eligible_logs.id desc
   limit $8
@@ -755,7 +747,6 @@ select
   page.user_display_name,
   case
     when page.id is null then null::text[]
-    when filters.user_id is not null then page.tags
     else coalesce(
       (select array_agg(tag order by tag) from log_tags where log_id = page.id),
       array[]::text[]
@@ -763,7 +754,6 @@ select
   end as tags,
   total.total_size
 from total
-cross join filters
 left join page on true
 order by page.created_at desc, page.id desc
 `

@@ -47,6 +47,10 @@ func writeResponseError(w stdhttp.ResponseWriter, request *stdhttp.Request, err 
 		writeJSON(w, stdhttp.StatusConflict, openapi.ImmersionAccountDeletionInProgress{
 			Error: openapi.ImmersionErrorResponseErrorAccountDeletionInProgress,
 		})
+	case errors.Is(err, api.ErrIdempotencyKeyReused):
+		writeJSON(w, stdhttp.StatusConflict, openapi.ImmersionLogCreateConflict{
+			Error: openapi.ImmersionLogCreateConflictResponseErrorIdempotencyKeyReused,
+		})
 	case errx.KindOf(err) == errx.Internal:
 		writeJSON(w, stdhttp.StatusInternalServerError, map[string]string{"message": "Internal Server Error"})
 	default:

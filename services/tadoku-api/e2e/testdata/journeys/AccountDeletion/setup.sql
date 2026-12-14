@@ -93,3 +93,11 @@ insert into emails (id, template, recipient, params, status, created_at) values
 
 insert into email_contents (email_id, subject, text) values
   ('c0000000-0000-4000-8000-000000000001', 'Recover your Tadoku account', 'Earlier message');
+
+update logs
+set idempotency_key = keyed.idempotency_key, idempotency_fingerprint = decode(repeat('ab', 32), 'hex')
+from (values
+  ('d0000000-0000-4000-8000-000000000001'::uuid, 'a0000000-0000-4000-8000-000000000001'::uuid),
+  ('d0000000-0000-4000-8000-000000000003'::uuid, 'a0000000-0000-4000-8000-000000000003'::uuid)
+) as keyed(log_id, idempotency_key)
+where logs.id = keyed.log_id;

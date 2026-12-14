@@ -684,6 +684,8 @@ export const immersionContestFindLog = <ThrowOnError extends boolean = false>(op
 
 /**
  * Submits a new log
+ *
+ * For 24 hours after creation, repeating the same request with the same idempotency_key returns the authenticated user's current log without creating another. Reusing the key with a different request during that window returns 409 idempotency_key_reused. Retries do not extend the window. Once 24 hours have elapsed or the log is deleted, the same key can create a new log.
  */
 export const immersionLogCreate = <ThrowOnError extends boolean = false>(options?: Options<ImmersionLogCreateData, ThrowOnError>): RequestResult<ImmersionLogCreateResponses, ImmersionLogCreateErrors, ThrowOnError> => (options?.client ?? client).post<ImmersionLogCreateResponses, ImmersionLogCreateErrors, ThrowOnError>({
     responseValidator: async (data) => await zImmersionLogCreateResponse.parseAsync(data),

@@ -117,6 +117,10 @@ export const zImmersionErrorResponse = z.object({
     error: z.enum(['account_deletion_in_progress'])
 });
 
+export const zImmersionLogCreateConflictResponse = z.object({
+    error: z.enum(['account_deletion_in_progress', 'idempotency_key_reused'])
+});
+
 export const zImmersionFeatureFlagDecisions = z.object({
     'oauth-apps': z.boolean()
 }).strict();
@@ -1200,6 +1204,7 @@ export const zImmersionContestFindLogPath = z.object({
 export const zImmersionContestFindLogResponse = zImmersionLog;
 
 export const zImmersionLogCreateBody = z.object({
+    idempotency_key: z.string().guid().optional(),
     registration_ids: z.array(z.string().guid()).optional(),
     language_code: z.string(),
     activity_id: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),

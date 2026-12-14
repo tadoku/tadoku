@@ -112,3 +112,28 @@ func TestContestLogUnitAfterCloseJourney(t *testing.T) {
 		{request: "feed_has_only_submission", as: guest, want: http.StatusOK, at: closed},
 	})
 }
+
+// Retrying does not extend the window. Failed replacement rolls back the key release.
+func TestLogCreateIdempotencyJourney(t *testing.T) {
+	expiry := fixtureInstant.Add(24 * time.Hour)
+	runScenarioJourney(t, scoringEnabledHandler, "LogCreateIdempotency", nil, []step{
+		{request: "create", as: user, want: http.StatusOK},
+		{request: "repeat_returns_the_log", as: user, want: http.StatusOK},
+		{request: "repeat_before_expiry", as: user, want: http.StatusOK, at: expiry.Add(-time.Second)},
+		{request: "different_payload_refused", as: user, want: http.StatusConflict},
+		{request: "other_user_same_key_creates_own_log", as: user2, want: http.StatusOK},
+		{request: "create_without_key", as: user, want: http.StatusOK},
+		{request: "create_without_key_again", as: user, want: http.StatusOK},
+		{request: "owner_logs", as: user, want: http.StatusOK},
+		{request: "contest_leaderboard", as: guest, want: http.StatusOK},
+		{request: "contest_events", as: user, want: http.StatusOK},
+		{verify: "stored_fingerprint_and_no_jobs"},
+		{request: "delete", as: user, want: http.StatusOK},
+		{request: "repeat_after_delete_creates_a_new_log", as: user, want: http.StatusOK},
+		{request: "owner_logs_after_delete", as: user, want: http.StatusOK},
+		{request: "invalid_replacement", as: user, want: http.StatusBadRequest, at: expiry},
+		{verify: "failed_replacement_kept_key"},
+		{request: "reuse_at_expiry", as: user, want: http.StatusOK, at: expiry},
+		{request: "retry_replacement", as: user, want: http.StatusOK, at: expiry.Add(time.Minute)},
+	})
+}

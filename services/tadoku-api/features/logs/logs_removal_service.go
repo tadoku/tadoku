@@ -10,8 +10,8 @@ import (
 )
 
 // RemoveUser requires the caller's transaction and a user locked for deletion. It deletes the user's logs except
-// their history in finished contests, which it keeps frozen without descriptions or tags. Like an ordinary mutation,
-// it diffs each log's contest views before and after these writes to find its contest events.
+// their history in finished contests, which it keeps frozen without descriptions, tags or idempotency keys. Like an
+// ordinary mutation, it diffs each log's contest views before and after these writes to find its contest events.
 func (s *Service) RemoveUser(ctx context.Context, userID uuid.UUID, now time.Time) (RemovalResult, error) {
 	before, err := s.logs.UserContestLogViews(ctx, userID)
 	if err != nil {

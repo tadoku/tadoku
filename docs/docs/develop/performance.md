@@ -25,7 +25,7 @@ pass it raw samples and never judge a measure themselves.
   `max(floor, 2 × noise)`, and is inconclusive when noise exceeds 10% or the run
   did not finish. Noise is the largest of the A/A noise, the A/B interval
   half-width, the A/A noise of each probe the collector took before a run and
-  its median drift per batch. Missing or invalid samples are inconclusive.
+  each run's median drift per batch. Missing or invalid samples are inconclusive.
 - **Exact** measures, such as bytes, are compared with the baseline's value and
   an absolute budget.
 - **Field** measures read a trailing window of production telemetry and are
@@ -49,7 +49,7 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
 | --- | --- | --- |
 | `field` | API latency per route class (A1), peak memory (E1), job wait (G1) | The homelab Prometheus; `--prometheus` or `PERF_PROMETHEUS_URL` when not in the cluster |
 | `sql` | Query latency per case (B1) through queryclimb | queryclimb's loopback PostgreSQL and its `qc_t1` or `qc_t10` template |
-| `web` | Compressed JavaScript and CSS each route loads (D1) | `pnpm build` of each app in `frontend/`, and of the baseline checkout |
+| `web` | Compressed JavaScript and CSS each route loads (D1) | `pnpm build` of each app `budgets.json` names, in this checkout and in the `--baseline` checkout |
 
 - `field` reads production telemetry only and sends nothing to production. It
   sorts routes into five classes: identity, export, write, signed-in read and
@@ -59,7 +59,8 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
 - `sql` follows [SQL performance measurements](query-climb.md). Its cases are
   `tools/perf/sql/cases-<scale>x.json`, and `--sql-scale` picks the dataset.
   Create the template once with `queryclimb init` and `queryclimb seed`. The
-  suite builds queryclimb from the baseline checkout and freezes the binary in
+  suite builds queryclimb from the baseline checkout, or this one without
+  `--baseline`, and freezes the binary in
   the output directory; a case that stops before its last batch is
   inconclusive.
 - `web` sums the gzip size of every script and stylesheet each route preloads,

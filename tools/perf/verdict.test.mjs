@@ -39,13 +39,15 @@ test('probe and in-run batch noise from the collector raise the threshold and th
   const probe = { baseline: flat(100, 31), candidate: Array.from({ length: 31 }, (_, i) => (i % 2 ? 104 : 96)) }
   assert.equal(timed(flat(106)).verdict, 'regress')
   assert.equal(timed(flat(106), { probes: [probe] }).verdict, 'pass')
-  assert.equal(timed(flat(106), { batchNoise: flat(0.04) }).verdict, 'pass')
-  assert.equal(timed(flat(100), { batchNoise: flat(0.11) }).verdict, 'inconclusive')
+  assert.equal(timed(flat(106), { batchNoises: [flat(0.04)] }).verdict, 'pass')
+  assert.equal(timed(flat(100), { batchNoises: [flat(0.11)] }).verdict, 'inconclusive')
+  // Each run's drift is judged on its own: a quiet A/A run cannot dilute a noisy A/B run.
+  assert.equal(timed(flat(100), { batchNoises: [flat(0.01), flat(0.12)] }).verdict, 'inconclusive')
 })
 
 test('invalid collector noise or missing samples are inconclusive, never pass', () => {
-  assert.equal(timed(flat(100), { batchNoise: [NaN, ...flat(0, 34)] }).verdict, 'inconclusive')
-  assert.equal(timed(flat(100), { batchNoise: [-1, ...flat(0, 34)] }).verdict, 'inconclusive')
+  assert.equal(timed(flat(100), { batchNoises: [[NaN, ...flat(0, 34)]] }).verdict, 'inconclusive')
+  assert.equal(timed(flat(100), { batchNoises: [[-1, ...flat(0, 34)]] }).verdict, 'inconclusive')
   assert.equal(timed(flat(100), { probes: [{ baseline: flat(100, 5), candidate: flat(100, 5) }] }).verdict, 'inconclusive')
   assert.equal(timed(flat(100), { ab: { baseline: null, candidate: null } }).verdict, 'inconclusive')
   assert.equal(verdict({ kind: 'timed', floor: 0.05, aa: undefined }).verdict, 'inconclusive')

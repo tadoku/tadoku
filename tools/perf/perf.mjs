@@ -4,7 +4,7 @@
 // --baseline names a checkout of main to compare this checkout with; without it, timed suites run A/A only.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { report } from './report.mjs'
@@ -31,7 +31,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const out = resolve(values.out)
 const git = (dir, ...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim()
 const baseline = values.baseline && resolve(values.baseline)
-const inside = (dir, parent) => !relative(parent, dir).startsWith('..')
+const inside = (dir, parent) => {
+  const path = relative(parent, dir)
+  return !isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`)
+}
 if ([root, baseline].some(checkout => checkout && inside(out, checkout))) fail(`--out ${out} is inside a checkout`)
 mkdirSync(out, { recursive: true })
 if (readdirSync(out).length) fail(`--out ${out} is not empty; write each run to a new directory`)

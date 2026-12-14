@@ -2,9 +2,9 @@
 // measure is never reported as green. Timed measures take raw paired samples so the noise estimator can change
 // here alone (see the queryclimb noise-estimator note, option E2).
 //
-// verdict({ kind: 'timed', aa, ab?, floor, probes?, batchNoise?, budget?, finished? })
+// verdict({ kind: 'timed', aa, ab?, floor, probes?, batchNoises?, budget?, finished? })
 //   aa, ab: { baseline: number[], candidate: number[] }, alternating pairs; ab defaults to aa for an A/A run.
-//   probes: A/A pairs of that shape taken before each run; batchNoise: the collector's per-batch drift, as fractions.
+//   probes: A/A pairs of that shape taken before each run; batchNoises: each run's per-batch drift, as fractions.
 //   floor: the smallest change that counts, as a fraction.
 // verdict({ kind: 'exact', value, baseline?, budget? })  budget: { max?, increase?: { ratio, abs } }
 // verdict({ kind: 'field', value, samples, budget })     budget: { max, minSamples? }
@@ -23,19 +23,20 @@ export function verdict(measure) {
 }
 
 // Current rule (queryclimb's): regress when the paired median ratio is worse than max(floor, 2 × noise), where noise
-// is the largest of the A/A noise, the A/B interval half-width, each probe's A/A noise and the median batch drift.
-function timed({ aa, ab = aa, floor, probes = [], batchNoise = [], budget, finished = true }) {
+// is the largest of the A/A noise, the A/B interval half-width, each probe's A/A noise and each run's median batch drift.
+function timed({ aa, ab = aa, floor, probes = [], batchNoises = [], budget, finished = true }) {
   if (!(Number.isFinite(floor) && floor >= 0)) throw new Error(`timed floor must be a fraction, got ${floor}`)
   if (!finished) return { verdict: 'inconclusive', reason: 'run did not finish' }
   const invalid = [aa, ab, ...probes].map(pairsProblem).find(Boolean)
-    || (Array.isArray(batchNoise) && batchNoise.every(v => Number.isFinite(v) && v >= 0) ? '' : 'invalid batch noise')
+    || (batchNoises.every(run => Array.isArray(run) && run.length && run.every(v => Number.isFinite(v) && v >= 0))
+      ? '' : 'invalid batch noise')
   if (invalid) return { verdict: 'inconclusive', reason: invalid }
 
   const noise = Math.max(
     pairedAANoise(aa.baseline, aa.candidate),
     ab === aa ? 0 : pairedABNoise(ab.baseline, ab.candidate),
     ...probes.map(p => pairedAANoise(p.baseline, p.candidate)),
-    batchNoise.length ? median(batchNoise) : 0,
+    ...batchNoises.map(median),
   )
   const ratio = pairedRatio(ab.baseline, ab.candidate)
   const threshold = Math.max(floor, 2 * noise)

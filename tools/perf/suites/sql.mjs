@@ -31,7 +31,8 @@ export async function sql({ root, out, budgets, baseline, scale }) {
   }
   // A/A on the baseline, then baseline against this checkout.
   const aa = climb('aa', [])
-  const ab = baseline ? climb('ab', ['--candidate-root', root]) : null
+  // Without any A/A case every measure is inconclusive, so the A/B run would only spend time.
+  const ab = baseline ? (aa.length ? climb('ab', ['--candidate-root', root]) : []) : null
 
   const measures = JSON.parse(readFileSync(cases, 'utf8')).map(({ query, name }) => {
     const find = samples => samples?.find(s => s.query === query && s.case === name)
@@ -40,7 +41,7 @@ export async function sql({ root, out, budgets, baseline, scale }) {
     return { id: 'B1', name: `${query} ${name}`, unit: 'ms',
       ...verdict({ kind: 'timed', floor, aa: pairs(find(aa)), ab: pairs(find(ab)), finished: runs.length === (ab ? 2 : 1),
         probes: runs.map(s => ({ baseline: s.probe_ms[0], candidate: s.probe_ms[1] })),
-        batchNoise: runs.flatMap(s => s.batch_noise) }) }
+        batchNoises: runs.map(s => s.batch_noise) }) }
   })
   return { environment: 'queryclimb loopback PostgreSQL 17 on the runner', dataset: `queryclimb generator, ${scale}x`, measures,
     limits: ['Generated data on a loopback PostgreSQL, not PlanetScale with production data.'] }

@@ -30,7 +30,7 @@ export async function field({ root, budgets, prometheusUrl }) {
   }
   for (const [name, budget] of Object.entries(latency)) {
     const histogram = [...(classes[name] ?? new Map())].sort(([a], [b]) => a - b)
-    const samples = histogram.at(-1)?.[1] ?? 0
+    const samples = Math.max(0, ...histogram.map(([, count]) => count))
     for (const q of ['p95', 'p99']) {
       if (budget[q] === undefined) continue
       const value = quantile(Number(q.slice(1)) / 100, histogram)
@@ -65,7 +65,7 @@ export async function field({ root, budgets, prometheusUrl }) {
 // The five A1 classes. Signed-in reads are the GET operations the API contract marks with a session cookie. Any
 // other method is its own class, which has no budget and so fails the suite until someone classifies it.
 export function routeClass(route, signedIn) {
-  const [method, path] = route.split(' ')
+  const [method, path = ''] = route.split(' ')
   if (route === 'GET /immersion/logs/export') return 'export'
   if (path.startsWith('/identity/')) return 'identity'
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) return 'write'

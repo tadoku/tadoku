@@ -103,8 +103,8 @@ From `frontend/`, against a branch tenant you own, with an account that exists
 in that tenant (Lab CA trust as in [Local development](webv3.md#local-development)):
 
 ```sh
-WEBV3_BASE_URL=https://<route>.next.tadoku.dev.lab \
-TADOKU_API_URL=https://<route>.tadoku.dev.lab/api/internal \
+WEBV3_BASE_URL=https://<route>.next.tadoku.lab \
+TADOKU_API_URL=https://<route>.tadoku.lab/api/internal \
 E2E_READER_EMAIL=<email> E2E_READER_PASSWORD=<password> \
 NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/lab-root-ca.crt \
 pnpm --filter webv3 exec playwright test e2e/production-canary.spec.ts

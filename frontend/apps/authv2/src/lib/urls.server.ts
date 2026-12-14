@@ -5,8 +5,8 @@ const hostPattern = new RegExp(`^(?:${label}\\.)*${label}(?::[0-9]{1,5})?$`, 'i'
 const labelPattern = new RegExp(`^${label}$`)
 
 export function requestUrls() {
-  const web = new URL(process.env.TADOKU_WEB_URL || 'https://tadoku.dev.lab')
-  const api = new URL(process.env.TADOKU_API_URL || 'https://tadoku.dev.lab/api/internal')
+  const web = new URL(process.env.TADOKU_WEB_URL || 'https://tadoku.lab')
+  const api = new URL(process.env.TADOKU_API_URL || 'https://tadoku.lab/api/internal')
   for (const url of [web, api]) {
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
       throw new Error('Invalid Tadoku runtime URL')

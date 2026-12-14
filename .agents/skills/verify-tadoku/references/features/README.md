@@ -18,8 +18,8 @@ for these checks.
 
 ## Fixtures and test boundaries
 
-“Main”, “Webv3” and “account” host mean `tadoku.dev.lab`, `next.tadoku.dev.lab`
-and `account.tadoku.dev.lab`. The main and Webv3 hosts serve the same base
+“Main”, “Webv3” and “account” host mean `tadoku.lab`, `next.tadoku.lab`
+and `account.tadoku.lab`. The main and Webv3 hosts serve the same base
 Webv3; branch links use the Webv3 host, because a branch's bare host serves
 only `/api/internal`. Use the Dev Reader and Dev Admin
 [fixture accounts](../../../../../docs/docs/develop/development-data.md#seed-data);

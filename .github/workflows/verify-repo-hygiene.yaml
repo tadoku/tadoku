@@ -137,4 +137,4 @@ jobs:
             mv "$RUNNER_TEMP/kubeconform" "$kubeconform"
             chmod +x "$kubeconform"
           fi
-          kubectl --context homelab-talos-dev kustomize k8s/dev/base | "$kubeconform" -strict -summary -ignore-missing-schemas
+          kubectl --context homelab-talos-prod kustomize k8s/dev/base | "$kubeconform" -strict -summary -ignore-missing-schemas

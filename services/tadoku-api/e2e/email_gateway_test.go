@@ -88,7 +88,7 @@ func TestEmailGatewayCookieAndBearer(t *testing.T) {
 	})
 	backend.Start()
 
-	hosts := []string{"tadoku.dev.lab"}
+	hosts := []string{"tadoku.lab"}
 	forwardedProto := ""
 	if os.Getenv("TADOKU_TEST_EMAIL_GATEWAY_RENDER") != "" {
 		hosts = []string{"tadoku.app", "r2-0123abcd.preview.tadoku.app"}
@@ -187,7 +187,7 @@ func TestEmailGatewayCookieAndBearer(t *testing.T) {
 	logout.Host = host
 	logout.Header.Set("X-Forwarded-Proto", forwardedProto)
 	logout.Header.Set("X-Dev-Branch", "gateway-0123abcd")
-	logout.Header.Set("Origin", "https://tadoku.dev.lab")
+	logout.Header.Set("Origin", "https://tadoku.lab")
 	logout.Header.Set("Content-Type", "application/json")
 	logout.Header.Set("Cookie", cookie)
 	loggedOut, err := client.Do(logout)
@@ -257,7 +257,7 @@ func gatewayAdminCookie(t *testing.T, key tenant.Key, proxyURL, host, forwardedP
 	request.Host = host
 	request.Header.Set("X-Forwarded-Proto", forwardedProto)
 	request.Header.Set("X-Dev-Branch", strings.TrimPrefix(key.String(), "tadoku/"))
-	request.Header.Set("Origin", "https://tadoku.dev.lab")
+	request.Header.Set("Origin", "https://tadoku.lab")
 	request.Header.Set("Content-Type", "application/json")
 
 	client := &http.Client{Timeout: 3 * time.Second}

@@ -8,9 +8,9 @@ serve:
     cors:
       enabled: true
       allowed_origins:
-        - https://tadoku.dev.lab
-        - https://account.tadoku.dev.lab
-        - https://*.tadoku.dev.lab
+        - https://tadoku.lab
+        - https://account.tadoku.lab
+        - https://*.tadoku.lab
       allowed_methods:
         - POST
         - GET
@@ -33,7 +33,7 @@ errors:
     redirect:
       enabled: true
       config:
-        to: https://account.tadoku.dev.lab/login
+        to: https://account.tadoku.lab/login
         when:
           - error:
               - unauthorized

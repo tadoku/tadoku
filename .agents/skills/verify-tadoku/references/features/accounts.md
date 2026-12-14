@@ -64,7 +64,7 @@ covers the real-API journeys and the opt-in local fixtures. The smoke is run by
 hand, never in CI; disclose any fixture-substituted upstream instead of claiming
 real login coverage.
 
-- Obtain the link with `dev url --owner <owner> --host account.tadoku.dev.lab '/login'`
+- Obtain the link with `dev url --owner <owner> --host account.tadoku.lab '/login'`
   and confirm the document's overlay `X-Dev-Backend` before claiming branch
   behavior. After owner-scoped teardown, require no owned resources and a healthy
   base authv2.
@@ -87,7 +87,7 @@ real login coverage.
 
 `frontend/apps/webv3/e2e/account.spec.ts` covers sign-in return, the account
 menu, logout and SSR viewer isolation. Live, start from
-`dev url --owner <owner> --host next.tadoku.dev.lab '/pages/manual?source=next#entry'`,
+`dev url --owner <owner> --host next.tadoku.lab '/pages/manual?source=next#entry'`,
 sign in through the sibling account host and confirm the exact return, then log
 out and confirm `GET /identity/session` on the branch API returns no account for
 the old cookie. Keep traces, videos and storage dumps off for authenticated

@@ -9,7 +9,7 @@ them to a pull request, and stop only the server you started.
 
 ```sh
 pnpm --filter authv2 exec playwright install chromium
-AUTHV2_BASE_URL=https://<route>.account.tadoku.dev.lab \
+AUTHV2_BASE_URL=https://<route>.account.tadoku.lab \
   AUTHV2_READER_STATE_FILE=<private file outside the report> \
   PLAYWRIGHT_OUTPUT_DIR=/workspace/.scratch/authv2-smoke \
   pnpm --filter authv2 exec playwright test e2e/credentials.spec.ts e2e/recovery.spec.ts e2e/settings.spec.ts \
@@ -53,7 +53,7 @@ AUTHV2_SESSION_FIXTURE=true \
 
 The registration and Settings fixtures need an HTTPS web URL, because native
 submissions are accepted only from an HTTPS account origin. Restart the server
-with `TADOKU_WEB_URL=https://tadoku.dev.lab`, then run:
+with `TADOKU_WEB_URL=https://tadoku.lab`, then run:
 
 ```sh
 AUTHV2_REGISTRATION_FIXTURE=true \

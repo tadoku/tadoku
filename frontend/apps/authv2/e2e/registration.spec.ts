@@ -3,11 +3,11 @@ import { test, expect, type Route } from '@playwright/test'
 import { waitForHydration } from './support'
 
 // Registration against controlled identity API answers, through both submission paths. The native form route only
-// accepts an https account origin, so the server runs with TADOKU_WEB_URL=https://tadoku.dev.lab and TADOKU_API_URL
+// accepts an https account origin, so the server runs with TADOKU_WEB_URL=https://tadoku.lab and TADOKU_API_URL
 // pointing at the fixture below. Browser calls to that web host's API are answered in the test and never leave it.
 const enabled = process.env.AUTHV2_REGISTRATION_FIXTURE === 'true'
-const host = 'account.tadoku.dev.lab'
-const api = 'https://tadoku.dev.lab/api/internal/identity/registration'
+const host = 'account.tadoku.lab'
+const api = 'https://tadoku.lab/api/internal/identity/registration'
 
 type Answer = { readonly status: number; readonly body?: string; readonly type?: string; readonly cookie?: string }
 const json = (value: unknown) => JSON.stringify(value)

@@ -2,7 +2,7 @@ import { env } from './env'
 import { expect, hydrated, test } from './logging-fixtures'
 
 test('renders the configured read-only contest and standings before JavaScript runs', async ({ browser, request }, testInfo) => {
-  const api = env.api || 'https://tadoku.dev.lab/api/internal'
+  const api = env.api || 'https://tadoku.lab/api/internal'
   const latestResponse = await request.get(`${api}/immersion/contests/latest-official`)
   expect(latestResponse.ok()).toBeTruthy()
   const latest = await latestResponse.json()

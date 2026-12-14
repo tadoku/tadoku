@@ -35,12 +35,11 @@ BASE = {
     "tools/ci/gopolicy/main.go": "package main\n",
     "scripts/dev/seed-db.sh": 'kube() { kubectl --context "$KUBE_CONTEXT" "$@"; }\nkube get pods\nrequire_cmd kubectl\n'
                               "printf 'kubectl is required\\n' >&2  # bare kubectl: names the binary\n# kubectl get pods\n",
-    "scripts/dev/seed-db_test.sh": "leftover kubectl --context homelab-talos-dev port-forward pod/x :5432\n",
+    "scripts/dev/seed-db_test.sh": "leftover kubectl --context homelab-talos-prod port-forward pod/x :5432\n",
     "scripts/dev/testdata/seed-db/bin/kubectl": 'echo "kubectl $*" >>"$STUB/calls"\n',
     "scripts/ops/identity-health": "kubectl -n tdk-prod-identity get pods\n",
-    "scripts/dev/bootstrap-gitops-secrets.sh": "kube() { kubectl --context homelab-talos-dev \"$@\"; }\n"
+    "scripts/dev/bootstrap-gitops-secrets.sh": "kube() { kubectl --context homelab-talos-prod \"$@\"; }\n"
                                                "kube get secret x >/dev/null 2>&1\njq 'length > 0' <<<\"$x\"\n",
-    "infra/dev/kubeconfig.sh": 'KUBECONFIG="$tmp" kubectl config use-context dev\ncommand -v kubectl\n',
     ".dev/tenant.yaml": "env:\n  - name: FIXTURE_PASSWORD\n    valueFrom:\n      secretKeyRef:\n        name: x\n"
                         "  - name: TENANT\n    value: tadoku/x\n",
     "package.json": '{"packageManager": "pnpm@10.10.0"}\n',

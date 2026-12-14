@@ -41,10 +41,13 @@ preview() {
 }
 check "without --execute the seed previews and changes nothing" preview
 check "seed" seed
+check "a namespace outside the Tadoku development namespaces refuses" \
+  bash -c '! out=$(TADOKU_DEV_NAMESPACE=kube-system "$0" --execute 2>&1) && [[ $out == *tdk-dev-* ]]' \
+  "$SEED_ROOT/scripts/dev/seed-db.sh"
 check "the seed recorded its port-forward while it ran" test -s "$STUB/pid-during-run"
 check "the seed stopped its port-forward" stopped "$(cat "$STUB/pid-during-run")"
 check "the seed removed the PID file" test ! -e "$pidfile"
-leftover kubectl --context homelab-talos-dev -n tdk-dev-data port-forward --address 127.0.0.1 pod/tadoku-dev-db-0 :5432
+leftover kubectl --context homelab-talos-prod -n tdk-dev-data port-forward --address 127.0.0.1 pod/tadoku-dev-db-0 :5432
 stale=${pids[-1]}
 check "seed after a SIGKILL" seed
 check "the stale port-forward was stopped" stopped "$stale"
@@ -53,13 +56,13 @@ other=${pids[-1]}
 check "seed with a reused PID" seed
 check "a process that is not the port-forward is left alone" alive "$other"
 check "the stale PID file is removed" test ! -e "$pidfile"
-leftover kubectl --context homelab-talos-dev -n tdk-dev-data port-forward --address 127.0.0.1 pod/other :5433
+leftover kubectl --context homelab-talos-prod -n tdk-dev-data port-forward --address 127.0.0.1 pod/other :5433
 other=${pids[-1]}
 check "seed with a different port-forward" seed
 check "a port-forward with another command line is left alone" alive "$other"
 
 lockfile=$SEED_ROOT/.dev/local/seed.lock
-leftover kubectl --context homelab-talos-dev -n tdk-dev-data port-forward --address 127.0.0.1 pod/tadoku-dev-db-0 :5432
+leftover kubectl --context homelab-talos-prod -n tdk-dev-data port-forward --address 127.0.0.1 pod/tadoku-dev-db-0 :5432
 forward=${pids[-1]}
 # A running seed holds the kernel lock; two seeds racing over the stale PID file cannot both pass it.
 bash -c 'exec 8>"$0"; flock 8; exec sleep 30' "$lockfile" &

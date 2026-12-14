@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const storedReturnTo = "https://tadoku.dev.lab/settings"
+const storedReturnTo = "https://tadoku.lab/settings"
 const storedRecoverySeed = "existing stored recovery link"
 
 type storedDeliveryCase struct {
@@ -423,7 +423,7 @@ func followStoredRecoveryLink(t *testing.T, message storedMessage) {
 	t.Helper()
 
 	link, err := url.Parse(message.params["recovery_url"])
-	if err != nil || link.Host != "tadoku.dev.lab" {
+	if err != nil || link.Host != "tadoku.lab" {
 		t.Fatalf("recovery mail does not carry a usable link (parse error %v)", err)
 	}
 	response := identityRequest(t, api.handler, "tadoku/prod", "GET",

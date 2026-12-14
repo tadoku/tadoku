@@ -18,7 +18,7 @@ const { containers, prefix, report, run } = harness
 try {
   report.revision = run('git', ['rev-parse', 'HEAD'])
   report.worktree = run('git', ['status', '--short'])
-  const rendered = run('kubectl', ['--context', 'homelab-talos-dev', 'kustomize', 'k8s/dev/base'])
+  const rendered = run('kubectl', ['--context', 'homelab-talos-prod', 'kustomize', 'k8s/dev/base'])
   fs.writeFileSync(path.join(evidence, 'rendered.yaml'), rendered)
   report.renderedSHA256 = require('node:crypto').createHash('sha256').update(rendered).digest('hex')
   const docs = Y.parseAllDocuments(rendered).map(d => d.toJSON())

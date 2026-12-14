@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DB_NAME="tadoku-dev-db"
 DB_NAMESPACE="${TADOKU_DEV_NAMESPACE:-tdk-dev-data}"
-KUBE_CONTEXT="${TADOKU_DEV_CONTEXT:-homelab-talos-dev}"
+KUBE_CONTEXT="${TADOKU_DEV_CONTEXT:-homelab-talos-prod}"
 ADMIN_EMAIL="${TADOKU_DEV_ADMIN_EMAIL:-dev@tadoku.app}"
 DEFAULT_PASSWORD=tadoku
 ADMIN_PASSWORD="${TADOKU_DEV_ADMIN_PASSWORD:-$DEFAULT_PASSWORD}"
@@ -35,8 +35,13 @@ EOF
   exit 0
 fi
 
-if [ "$KUBE_CONTEXT" != "homelab-talos-dev" ]; then
-  echo "refusing to seed: only the homelab-talos-dev Kubernetes context is supported" >&2
+if [ "$KUBE_CONTEXT" != "homelab-talos-prod" ]; then
+  echo "refusing to seed: only the homelab-talos-prod Kubernetes context is supported" >&2
+  exit 1
+fi
+# homelab-talos-prod is the shared homelab cluster: seed only Tadoku's development namespaces.
+if [[ ! $DB_NAMESPACE =~ ^tdk-dev-[a-z0-9-]+$ ]]; then
+  echo "refusing to seed: TADOKU_DEV_NAMESPACE must be a tdk-dev-* namespace" >&2
   exit 1
 fi
 
@@ -318,7 +323,7 @@ require_cmd bazel
 require_cmd flock
 cluster_server="$(kube config view --minify --output=jsonpath='{.clusters[0].cluster.server}')"
 if [ "$cluster_server" != "https://omni.lab:8100" ]; then
-  echo "refusing to seed: homelab-talos-dev must point to https://omni.lab:8100" >&2
+  echo "refusing to seed: homelab-talos-prod must point to https://omni.lab:8100" >&2
   exit 1
 fi
 if [[ ${1:-} != --execute ]]; then

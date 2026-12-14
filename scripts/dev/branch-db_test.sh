@@ -44,7 +44,7 @@ check "a context pointing at another cluster refuses" says 'https://omni.lab:810
 check "the refusal ran no SQL" bash -c "! grep -q -- ' exec ' '$STUB/calls'"
 rm "$STUB/server"
 check "a clean branch database passes inventory" bash -c "'$tool' inventory $route | grep -q 'oid=4242'"
-check "every kubectl call names the development context" bash -c "! grep -v -- '--context homelab-talos-dev' '$STUB/calls' | grep -q '^kubectl'"
+check "every kubectl call names the development context" bash -c "! grep -v -- '--context homelab-talos-prod' '$STUB/calls' | grep -q '^kubectl'"
 db_is ''
 check "a missing database refuses" says "$db does not exist" "$tool" inventory "$route"
 db_is "4242|tadoku_owner|dev-cli branch database route=bob-00000000|0"

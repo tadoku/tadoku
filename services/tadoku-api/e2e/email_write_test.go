@@ -185,9 +185,9 @@ func TestEmailRecoveryAllowedHosts(t *testing.T) {
 		"tadoku.app", "account.tadoku.app", "admin.tadoku.app", "authv2.tadoku.app",
 		"pr-1549.preview.tadoku.app", "pr-1549.account.preview.tadoku.app",
 		"pr-1549.admin.preview.tadoku.app", "pr-1549.authv2.preview.tadoku.app",
-		"tadoku.dev.lab", "account.tadoku.dev.lab", "admin.tadoku.dev.lab", "authv2.tadoku.dev.lab",
-		"email-branch.tadoku.dev.lab", "email-branch.account.tadoku.dev.lab",
-		"email-branch.admin.tadoku.dev.lab", "email-branch.authv2.tadoku.dev.lab",
+		"tadoku.lab", "account.tadoku.lab", "admin.tadoku.lab", "authv2.tadoku.lab",
+		"email-branch.tadoku.lab", "email-branch.account.tadoku.lab",
+		"email-branch.admin.tadoku.lab", "email-branch.authv2.tadoku.lab",
 	} {
 		t.Run(host, func(t *testing.T) {
 			message := recoveryMail()

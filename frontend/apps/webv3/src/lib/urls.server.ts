@@ -40,8 +40,8 @@ export function urlsForHost(host: string | null | undefined) {
 /** The configured web and API URLs, as new objects on every call. Throws an error naming the variable that is invalid. */
 export function runtimeOrigins() {
   return {
-    web: runtimeUrl('TADOKU_WEB_URL', process.env.TADOKU_WEB_URL || 'https://tadoku.dev.lab'),
-    api: runtimeUrl('TADOKU_API_URL', process.env.TADOKU_API_URL || 'https://tadoku.dev.lab/api/internal'),
+    web: runtimeUrl('TADOKU_WEB_URL', process.env.TADOKU_WEB_URL || 'https://tadoku.lab'),
+    api: runtimeUrl('TADOKU_API_URL', process.env.TADOKU_API_URL || 'https://tadoku.lab/api/internal'),
   }
 }
 

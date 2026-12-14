@@ -120,11 +120,11 @@ func requireScenarioStatus(t testing.TB, response *httptest.ResponseRecorder, wa
 }
 
 func scenarioRequest(method, path, body string) *http.Request {
-	request := httptest.NewRequest(method, "https://tadoku.dev.lab"+path, strings.NewReader(body))
+	request := httptest.NewRequest(method, "https://tadoku.lab"+path, strings.NewReader(body))
 	if body != "" {
 		request.Header.Set("Content-Type", "application/json")
 	}
-	request.Header.Set("Origin", "https://account.tadoku.dev.lab")
+	request.Header.Set("Origin", "https://account.tadoku.lab")
 	return request
 }
 

@@ -62,9 +62,9 @@ async function checkRuntimeLinks(base, cases) {
     assert(response.headers.vary.toLowerCase().includes('cookie'))
     const auth = origin.includes('.preview.tadoku.app')
       ? origin.replace('.preview.tadoku.app', '.account.preview.tadoku.app')
-      : origin === 'https://tadoku.app' || origin === 'https://tadoku.dev.lab'
+      : origin === 'https://tadoku.app' || origin === 'https://tadoku.lab'
         ? origin.replace('https://', 'https://account.')
-        : origin.replace('.tadoku.dev.lab', '.account.tadoku.dev.lab')
+        : origin.replace('.tadoku.lab', '.account.tadoku.lab')
     const login = `${auth}/login?return_to=${encodeURIComponent(`https://${host}/pages/manual`)}`
     const html = response.html
     assert(!html.includes('host.docker.internal'), `A page on ${host} sent TADOKU_API_URL to the browser`)
@@ -77,7 +77,7 @@ async function checkRuntimeLinks(base, cases) {
       const url = new URL(href)
       // The footer credit links the Paper styleguide, one fixed site that no request's host decides.
       if (url.origin === 'https://ui.tadoku.app') continue
-      if (url.hostname.endsWith('.tadoku.app') || url.hostname === 'tadoku.app' || url.hostname.endsWith('.dev.lab')) {
+      if (/(^|\.)tadoku\.(app|lab)$/.test(url.hostname)) {
         assert([origin, auth].includes(url.origin), `Cross-request product URL leaked on ${host}`)
       }
     }
@@ -114,14 +114,14 @@ try {
 
   developmentContainer = docker('run', '-d', '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges',
     '--label', 'tadoku.check=webv3-runtime-links', '-p', '127.0.0.1::3000',
-    '-e', 'TADOKU_WEB_URL=https://tadoku.dev.lab', '-e', 'TADOKU_API_URL=https://tadoku.dev.lab/api/internal', image)
+    '-e', 'TADOKU_WEB_URL=https://tadoku.lab', '-e', 'TADOKU_API_URL=https://tadoku.lab/api/internal', image)
   const developmentInfo = JSON.parse(docker('inspect', developmentContainer))[0]
   const developmentBase = `http://127.0.0.1:${developmentInfo.NetworkSettings.Ports['3000/tcp'][0].HostPort}`
   await waitForHealth(developmentBase)
   runtimeLinks.push(...await checkRuntimeLinks(developmentBase, [
-    ['next.tadoku.dev.lab', 'https://tadoku.dev.lab'],
-    ['alice.next.tadoku.dev.lab', 'https://alice.tadoku.dev.lab'],
-    ['bob.next.tadoku.dev.lab', 'https://bob.tadoku.dev.lab'],
+    ['next.tadoku.lab', 'https://tadoku.lab'],
+    ['alice.next.tadoku.lab', 'https://alice.tadoku.lab'],
+    ['bob.next.tadoku.lab', 'https://bob.tadoku.lab'],
   ]))
   // A directory is not a CA file, so it must stop the container as a bad URL does.
   for (const [name, value] of [['TADOKU_API_URL', 'ftp://tadoku.app'], ['NODE_EXTRA_CA_CERTS', '/app']]) {

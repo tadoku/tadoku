@@ -1,11 +1,11 @@
 ---
 name: dev-cli
-description: Run Tadoku branch overlays with dev-cli on homelab-talos-dev. Use for live service edits, tenant lifecycle tasks, links, status, logs and owner-scoped cleanup; use verify-tadoku for browser journeys and PR evidence, not production deployment.
+description: Run Tadoku branch overlays with dev-cli in the tdk-dev-* namespaces of the shared homelab-talos-prod cluster. Use for live service edits, tenant lifecycle tasks, links, status, logs and owner-scoped cleanup; use verify-tadoku for browser journeys and PR evidence, not production deployment.
 ---
 
 # Develop with dev-cli
 
-Run commands from the repository root. Read [Development environment](../../../docs/docs/develop/environment.md) for installation, deployable selection, routing and cleanup, and [Development data](../../../docs/docs/develop/development-data.md) for branch tenants. Read [`.dev/config.yaml`](../../../.dev/config.yaml) before using the shared cluster. Use `--context homelab-talos-dev` on kubectl commands. This skill does not grant cluster access or authorize changes to the shared base.
+Run commands from the repository root. Read [Development environment](../../../docs/docs/develop/environment.md) for installation, deployable selection, routing and cleanup, and [Development data](../../../docs/docs/develop/development-data.md) for branch tenants. Read [`.dev/config.yaml`](../../../.dev/config.yaml) before using the shared cluster. Use `--context homelab-talos-prod` and `-n tdk-dev-<name>` on kubectl commands: that cluster is the shared homelab production cluster, and only its Tadoku development namespaces are yours. This skill does not grant cluster access or authorize changes to the shared base.
 
 Never run dev-cli in production mode without an explicit instruction from the maintainer for that branch and command; see [Production branches](../../../docs/docs/develop/production-branches.md).
 

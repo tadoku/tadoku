@@ -45,7 +45,7 @@ test('login, exact return, SSR reload, foreign-origin refusal and logout invalid
   await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
-  const rejected = await context.request.post(`${base}/logout`, { headers: { Origin: 'https://evil.tadoku.dev.lab', 'Sec-Fetch-Site': 'same-site' } })
+  const rejected = await context.request.post(`${base}/logout`, { headers: { Origin: 'https://evil.tadoku.lab', 'Sec-Fetch-Site': 'same-site' } })
   expect(rejected.status()).toBe(403)
   await page.reload()
   await expect(page.getByRole('button', { name, exact: true })).toBeVisible()

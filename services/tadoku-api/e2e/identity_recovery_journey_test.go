@@ -27,7 +27,7 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 		`{"email":"reader@example.test","password":"Fixture-login-482!"}`, "", nil)
 	requireIdentityStatus(t, old, http.StatusOK)
 	oldCookie := old.Result().Cookies()[0].String()
-	destination := "https://admin.tadoku.dev.lab/users?view=mine&sort=new#account"
+	destination := "https://admin.tadoku.lab/users?view=mine&sort=new#account"
 	for n := 0; n < 2; n++ {
 		body, _ := json.Marshal(map[string]string{"email": "READER@EXAMPLE.TEST", "return_to": destination})
 		response := identityRequest(t, api.handler, "tadoku/prod", "POST", "/identity/recovery", string(body), "", nil)
@@ -94,7 +94,7 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 			t.Fatal("held email detail invalid")
 		}
 		parsed, err := url.Parse(message.Params["recovery_url"])
-		if err != nil || parsed.Host != "tadoku.dev.lab" || parsed.Query().Get("return_to") != destination {
+		if err != nil || parsed.Host != "tadoku.lab" || parsed.Query().Get("return_to") != destination {
 			t.Fatal("generated recovery link lost its tenant or continuation")
 		}
 		token := strings.TrimPrefix(parsed.Path, "/api/internal/identity/recovery/")
@@ -122,7 +122,7 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 	location, err := url.Parse(response.Header().Get("Location"))
 	if err != nil ||
 		location.Scheme != "https" ||
-		location.Host != "account.tadoku.dev.lab" ||
+		location.Host != "account.tadoku.lab" ||
 		location.Path != "/" ||
 		location.Query().Get("edit") != "password" ||
 		location.Query().Get("return_to") != destination ||
@@ -157,7 +157,7 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 func TestIdentityRecoverySettingsLocationBounds(t *testing.T) {
 	t.Parallel()
 	first := newIdentityScenario(t)
-	prefix := "https://tadoku.dev.lab/?q="
+	prefix := "https://tadoku.lab/?q="
 	limit := 2048 - len(recoveryLocation(t, first, "identity-a")+"&return_to=") - len(url.QueryEscape(prefix))
 	boundary := prefix + strings.Repeat("a", limit)
 	fitsWithoutEditor := boundary + strings.Repeat("a", len("edit=password&"))

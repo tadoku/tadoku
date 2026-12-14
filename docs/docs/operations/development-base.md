@@ -1,6 +1,6 @@
 ---
 title: Development base
-description: How Argo CD runs the always-on Tadoku development base on homelab-talos-dev, and how operators bootstrap, migrate, verify and recover it.
+description: How Argo CD runs the always-on Tadoku development base in the tdk-dev-* namespaces of the shared homelab-talos-prod cluster, and how operators bootstrap, migrate, verify and recover it.
 ---
 
 # Development base
@@ -9,8 +9,11 @@ Read this when you operate the Argo CD development base in `k8s/dev/base/`:
 first activation, credentials, migrations, image updates, worker ownership or
 recovery.
 
-`k8s/dev/base/` is exclusively for the `homelab-talos-dev` cluster. Production is deployed from a
-private repository and is not affected by these manifests. To run and verify
+`k8s/dev/base/` runs only in the Tadoku development namespaces (`tdk-dev-*`) of
+the shared homelab production cluster (`homelab-talos-prod`). It shares that
+cluster with the homelab's own services but touches only its `tdk-dev-*`
+namespaces. Tadoku production is deployed from a private repository and is not
+affected by these manifests. To run and verify
 your own branch, use [Development environment](../develop/environment.md)
 instead.
 

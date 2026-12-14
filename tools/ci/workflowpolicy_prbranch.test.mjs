@@ -74,7 +74,7 @@ test('ops-95: the reconciler has no schedule, never runs dev cleanup and passes 
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['env -u GH_TOKEN dev down --owner gh --config', 'env -u GH_TOKEN XDG_STATE_HOME=x dev down --config']] })
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['          dev version\n', '          dev version\n          timeout 10m dev cleanup\n']] })
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['          dev version\n', '          dev version || dev cleanup\n']] })
-  passes({ 'pr-branch-reconcile.yaml': [['          dev version\n', '          dev version\n          kubectl --context homelab-talos-dev get pods\n']] })
+  passes({ 'pr-branch-reconcile.yaml': [['          dev version\n', '          dev version\n          kubectl --context homelab-talos-prod get pods\n']] })
   fails('ops-95', { 'pr-branch-reconcile.yaml': [['git switch -q -C "pr-$pr"', 'git switch -q -C "$branch"']] })
 })
 

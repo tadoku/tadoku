@@ -31,9 +31,9 @@ func TestIdentityV2CookieTenantHostMatrix(t *testing.T) {
 	for actor, key := range tenants {
 		for credential, cookie := range cookies {
 			for _, host := range []string{
-				"tadoku.dev.lab",
-				"identity-a-0123abcd.tadoku.dev.lab",
-				"identity-b-0123abcd.tadoku.dev.lab",
+				"tadoku.lab",
+				"identity-a-0123abcd.tadoku.lab",
+				"identity-b-0123abcd.tadoku.lab",
 			} {
 				t.Run(fmt.Sprintf("tenant%d/cookie%d/%s", actor, credential, host), func(t *testing.T) {
 					response := identityRequest(t, api.handler, key, "GET", "/identity/session", "", cookie.String(),

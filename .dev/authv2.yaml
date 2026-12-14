@@ -9,9 +9,9 @@ spec:
           readOnly: true
       env:
         - name: TADOKU_WEB_URL
-          value: "https://tadoku.dev.lab"
+          value: "https://tadoku.lab"
         - name: TADOKU_API_URL
-          value: "https://tadoku.dev.lab/api/internal"
+          value: "https://tadoku.lab/api/internal"
         - name: NODE_EXTRA_CA_CERTS
           value: "/etc/dev-ca/ca.crt"
         - name: NODE_OPTIONS

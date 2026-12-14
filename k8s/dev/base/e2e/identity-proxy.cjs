@@ -7,7 +7,7 @@ const harness = createHarness(path.resolve(process.argv[2]))
 try {
   harness.report.revision = harness.run('git', ['rev-parse', 'HEAD'])
   harness.report.worktree = harness.run('git', ['status', '--short'])
-  const rendered = harness.run('kubectl', ['--context', 'homelab-talos-dev', 'kustomize', 'k8s/dev/base'])
+  const rendered = harness.run('kubectl', ['--context', 'homelab-talos-prod', 'kustomize', 'k8s/dev/base'])
   harness.createNetwork()
   proveIdentityProxy(harness, Y.parseAllDocuments(rendered).map(d => d.toJSON()), process.argv[3])
   harness.report.result = 'passed'

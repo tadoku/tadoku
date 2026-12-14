@@ -3,9 +3,9 @@
  * suite from `frontend/` with the branch's hosts.
  */
 export const env = {
-  /** `WEBV3_BASE_URL`: the Webv3 server under test, such as `https://<route>.next.tadoku.dev.lab`. */
+  /** `WEBV3_BASE_URL`: the Webv3 server under test, such as `https://<route>.next.tadoku.lab`. */
   webv3: process.env.WEBV3_BASE_URL,
-  /** `TADOKU_API_URL`: its Tadoku API, such as `https://<route>.tadoku.dev.lab/api/internal`, to compare pages with. */
+  /** `TADOKU_API_URL`: its Tadoku API, such as `https://<route>.tadoku.lab/api/internal`, to compare pages with. */
   api: process.env.TADOKU_API_URL,
   /** `E2E_READER_EMAIL` and `E2E_READER_PASSWORD`: Dev Reader in the branch tenant; account tests skip without them. */
   reader: { email: process.env.E2E_READER_EMAIL, password: process.env.E2E_READER_PASSWORD },

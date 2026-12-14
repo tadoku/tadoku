@@ -66,7 +66,7 @@ test('server function rejects foreign and absent Origin without creating activit
     const request = route.request()
     if (!isSaveRequest(request)) return route.continue()
     const attempts: Record<string, string>[] = [
-      { Origin: 'https://evil.tadoku.dev.lab', 'Sec-Fetch-Site': 'same-site' },
+      { Origin: 'https://evil.tadoku.lab', 'Sec-Fetch-Site': 'same-site' },
       { 'Sec-Fetch-Site': 'same-origin' },
     ]
     for (const headers of attempts) {

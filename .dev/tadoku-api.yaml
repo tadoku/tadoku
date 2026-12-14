@@ -35,9 +35,9 @@ spec:
         - name: API_FLIPT_STARTUP_TIMEOUT
           value: 3s
         - name: API_IDENTITY_COOKIE_DOMAIN
-          value: tadoku.dev.lab
+          value: tadoku.lab
         - name: API_IDENTITY_TRUSTED_PROXY_CIDRS
-          value: 10.53.0.0/24
+          value: 10.52.0.0/16
         - name: API_OATHKEEPER_AUTHZ_TOKEN
           valueFrom:
             secretKeyRef:

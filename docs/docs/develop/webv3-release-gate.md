@@ -18,7 +18,8 @@ yet can pass the gate.
 
 ## Runner and credentials
 
-The gate drives dev-cli on `homelab-talos-dev` and opens branch hosts that only
+The gate drives dev-cli in the Tadoku development namespaces of the shared
+homelab production cluster (`homelab-talos-prod`) and opens branch hosts that only
 the homelab reaches. The `tadoku-release-gate` runner set is defined in the
 homelab repository's runner runbook: it admits only this workflow's runs from
 `main`, runs no Docker daemon and has limited egress.

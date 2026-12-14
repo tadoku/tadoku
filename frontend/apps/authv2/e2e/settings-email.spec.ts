@@ -5,10 +5,10 @@ import { openSetting, settingRow, settingValue, stubAvatars, waitForHydration } 
 // Settings for imported addresses the API sends exactly as stored because net/mail can't read them. Email inputs
 // drop line breaks and surrounding ASCII whitespace from such an address, so the input can't hold it unchanged.
 // Native submissions only accept an https account origin, so the server runs like the registration fixture's:
-// TADOKU_WEB_URL=https://tadoku.dev.lab and TADOKU_API_URL pointing at the fixture below. Browser calls to that web
+// TADOKU_WEB_URL=https://tadoku.lab and TADOKU_API_URL pointing at the fixture below. Browser calls to that web
 // host's API are answered in the test and never leave it.
 const enabled = process.env.AUTHV2_SETTINGS_FIXTURE === 'true'
-const host = 'account.tadoku.dev.lab'
+const host = 'account.tadoku.lab'
 const unchanged = 'This is already your email address. Enter a different one to change it.'
 
 // Byte for byte what the API's generated session writer emits, with the email exactly as encoding/json escapes it.
@@ -76,7 +76,7 @@ test.beforeEach(async ({ page }) => {
 
 test.use({ actionTimeout: 10_000 })
 
-const destination = 'https://tadoku.dev.lab/pages/dev-welcome?w2=settings'
+const destination = 'https://tadoku.lab/pages/dev-welcome?w2=settings'
 
 /** A hydrated save lands where a native one redirects: the row collapsed, showing its confirmation. */
 async function expectSaved(page: Page, name: string, message: string, search: Record<string, string>) {
@@ -95,7 +95,7 @@ async function storedValue(page: Page, name: string) {
 }
 
 test('hydrated Settings shows stored addresses and only sends the fields a visitor changed', async ({ page, request }, testInfo) => {
-  await page.route('https://tadoku.dev.lab/api/internal/identity/settings/*', answerBrowser)
+  await page.route('https://tadoku.lab/api/internal/identity/settings/*', answerBrowser)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })

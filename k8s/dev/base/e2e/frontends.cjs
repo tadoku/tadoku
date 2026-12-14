@@ -41,7 +41,7 @@ function proveFrontends({ evidence, prefix, containers, report, run }, docs) {
               await new Promise(resolve => setTimeout(resolve, 500));
             }
             if (!health?.ok) throw new Error('authv2 Nitro server did not become healthy');
-            for (const host of ['account.tadoku.dev.lab', 'proof-0123abcd.account.tadoku.dev.lab']) {
+            for (const host of ['account.tadoku.lab', 'proof-0123abcd.account.tadoku.lab']) {
               const response = await new Promise((resolve, reject) => {
                 require('node:http').get(base + '/login', {headers: {Host: host}}, response => {
                   let html = '';
@@ -84,14 +84,14 @@ function proveFrontends({ evidence, prefix, containers, report, run }, docs) {
               await new Promise(resolve => setTimeout(resolve, 500));
             }
             if (!health?.ok || await health.text() !== 'ok\n') throw new Error('Native Nitro server did not become healthy');
-            for (const [host, product] of [['tadoku.dev.lab', 'tadoku.dev.lab'], ['next.tadoku.dev.lab', 'tadoku.dev.lab'], ['proof-0123abcd.next.tadoku.dev.lab', 'proof-0123abcd.tadoku.dev.lab']]) {
+            for (const [host, product] of [['tadoku.lab', 'tadoku.lab'], ['next.tadoku.lab', 'tadoku.lab'], ['proof-0123abcd.next.tadoku.lab', 'proof-0123abcd.tadoku.lab']]) {
               const response = await readHtml('/pages/manual', host);
               if (response.status !== 200) throw new Error('Webv3 SSR failed for ' + host);
               const html = response.html;
               // Guide links stay on Webv3; the canonical <link> is absolute by design. The account login proves Host still
               // selects the matching lab sibling.
               // Guests no longer get a header Log activity link, so the guide's SSR has no /logs/new after that parity change.
-              const account = product === 'tadoku.dev.lab' ? 'account.tadoku.dev.lab' : product.replace('.tadoku.dev.lab', '.account.tadoku.dev.lab');
+              const account = product === 'tadoku.lab' ? 'account.tadoku.lab' : product.replace('.tadoku.lab', '.account.tadoku.lab');
               const login = 'https://' + account + '/login?return_to=' + encodeURIComponent('https://' + host + '/pages/manual');
               if (!html.includes('<title>Guide · Tadoku</title>') || !html.includes('href="' + login + '"') || /href="https:\/\/tadoku\.app/.test(html)) throw new Error('Webv3 SSR development product links are incorrect for ' + host);
               if (!html.includes('href="/pages/manual"') || /<a\b[^>]*\bhref="https?:\/\/[^"]*\/pages\/manual"/.test(html)) throw new Error('Webv3 SSR guide link must stay on the Webv3 host for ' + host);
@@ -100,10 +100,10 @@ function proveFrontends({ evidence, prefix, containers, report, run }, docs) {
               for (const asset of assets) if (!(await fetch(new URL(asset, base), {signal: AbortSignal.timeout(5000)})).ok) throw new Error('Missing compiled Webv3 asset: ' + asset);
               console.log(JSON.stringify({host, product, assets: assets.length}));
             }
-            const outage = await readHtml('/', 'next.tadoku.dev.lab');
+            const outage = await readHtml('/', 'next.tadoku.lab');
             if (!outage.html.includes('The board could not be loaded')) throw new Error('API outage must remain visible on the homepage');
             // Homepage hero still offers same-host Log activity when the contest board is unavailable.
-            if (!outage.html.includes('href="/logs/new"') || /href="https?:\/\/[^"]*\/logs\/new"/.test(outage.html)) throw new Error('Webv3 SSR activity link must stay on the Webv3 host for next.tadoku.dev.lab');
+            if (!outage.html.includes('href="/logs/new"') || /href="https?:\/\/[^"]*\/logs\/new"/.test(outage.html)) throw new Error('Webv3 SSR activity link must stay on the Webv3 host for next.tadoku.lab');
             const after = await fetch(base + '/healthz', {signal: AbortSignal.timeout(2000)});
             if (after.status !== 200) throw new Error('API outage broke Webv3 health');
             console.log(JSON.stringify({api: process.env.TADOKU_API_URL, outage: 'visible', health: after.status}));

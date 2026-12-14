@@ -22,6 +22,9 @@ import { Route as ActionsThemeRouteImport } from './routes/actions.theme'
 import { Route as AppsIndexRouteImport } from './routes/apps.index'
 import { Route as AppsIdRouteImport } from './routes/apps.$id'
 import { Route as AppsNewRouteImport } from './routes/apps.new'
+import { Route as OauthAuthorizeRouteImport } from './routes/oauth.authorize'
+import { Route as OauthCodeRouteImport } from './routes/oauth.code'
+import { Route as OauthErrorRouteImport } from './routes/oauth.error'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +91,21 @@ const AppsNewRoute = AppsNewRouteImport.update({
   path: '/apps/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthAuthorizeRoute = OauthAuthorizeRouteImport.update({
+  id: '/oauth/authorize',
+  path: '/oauth/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthCodeRoute = OauthCodeRouteImport.update({
+  id: '/oauth/code',
+  path: '/oauth/code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthErrorRoute = OauthErrorRouteImport.update({
+  id: '/oauth/error',
+  path: '/oauth/error',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -102,6 +120,9 @@ export interface FileRoutesByFullPath {
   '/actions/theme': typeof ActionsThemeRoute
   '/apps/$id': typeof AppsIdRoute
   '/apps/new': typeof AppsNewRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/code': typeof OauthCodeRoute
+  '/oauth/error': typeof OauthErrorRoute
   '/apps/': typeof AppsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -117,6 +138,9 @@ export interface FileRoutesByTo {
   '/actions/theme': typeof ActionsThemeRoute
   '/apps/$id': typeof AppsIdRoute
   '/apps/new': typeof AppsNewRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/code': typeof OauthCodeRoute
+  '/oauth/error': typeof OauthErrorRoute
   '/apps': typeof AppsIndexRoute
 }
 export interface FileRoutesById {
@@ -133,6 +157,9 @@ export interface FileRoutesById {
   '/actions/theme': typeof ActionsThemeRoute
   '/apps/$id': typeof AppsIdRoute
   '/apps/new': typeof AppsNewRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/code': typeof OauthCodeRoute
+  '/oauth/error': typeof OauthErrorRoute
   '/apps/': typeof AppsIndexRoute
 }
 export interface FileRouteTypes {
@@ -150,6 +177,9 @@ export interface FileRouteTypes {
     | '/actions/theme'
     | '/apps/$id'
     | '/apps/new'
+    | '/oauth/authorize'
+    | '/oauth/code'
+    | '/oauth/error'
     | '/apps/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -165,6 +195,9 @@ export interface FileRouteTypes {
     | '/actions/theme'
     | '/apps/$id'
     | '/apps/new'
+    | '/oauth/authorize'
+    | '/oauth/code'
+    | '/oauth/error'
     | '/apps'
   id:
     | '__root__'
@@ -180,6 +213,9 @@ export interface FileRouteTypes {
     | '/actions/theme'
     | '/apps/$id'
     | '/apps/new'
+    | '/oauth/authorize'
+    | '/oauth/code'
+    | '/oauth/error'
     | '/apps/'
   fileRoutesById: FileRoutesById
 }
@@ -196,6 +232,9 @@ export interface RootRouteChildren {
   ActionsThemeRoute: typeof ActionsThemeRoute
   AppsIdRoute: typeof AppsIdRoute
   AppsNewRoute: typeof AppsNewRoute
+  OauthAuthorizeRoute: typeof OauthAuthorizeRoute
+  OauthCodeRoute: typeof OauthCodeRoute
+  OauthErrorRoute: typeof OauthErrorRoute
   AppsIndexRoute: typeof AppsIndexRoute
 }
 
@@ -292,6 +331,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/authorize': {
+      id: '/oauth/authorize'
+      path: '/oauth/authorize'
+      fullPath: '/oauth/authorize'
+      preLoaderRoute: typeof OauthAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/code': {
+      id: '/oauth/code'
+      path: '/oauth/code'
+      fullPath: '/oauth/code'
+      preLoaderRoute: typeof OauthCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/error': {
+      id: '/oauth/error'
+      path: '/oauth/error'
+      fullPath: '/oauth/error'
+      preLoaderRoute: typeof OauthErrorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -308,6 +368,9 @@ const rootRouteChildren: RootRouteChildren = {
   ActionsThemeRoute: ActionsThemeRoute,
   AppsIdRoute: AppsIdRoute,
   AppsNewRoute: AppsNewRoute,
+  OauthAuthorizeRoute: OauthAuthorizeRoute,
+  OauthCodeRoute: OauthCodeRoute,
+  OauthErrorRoute: OauthErrorRoute,
   AppsIndexRoute: AppsIndexRoute,
 }
 export const routeTree = rootRouteImport

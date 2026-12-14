@@ -3,7 +3,7 @@ import { isThemeChoice, themeCookie } from 'paper-ui'
 import {
   continuation, deleteAccountLogin, isOperation, operations, problemFor, sendIdentity, withReturnTo, type Operation,
 } from './identity'
-import { secretCookie } from './oauth.server'
+import { codeCookie, secretCookie } from './oauth.server'
 import { requestUrls } from './urls.server'
 
 async function readForm(request: Request) {
@@ -43,7 +43,7 @@ function success(operation: Operation, next: string | undefined, values: Record<
     case 'password':
       return next ?? '/?saved=password'
     case 'logout':
-      return '/login'
+      return withReturnTo('/login', next)
     case 'delete-account':
       return '/deleted'
     case 'app-create':
@@ -56,6 +56,8 @@ function success(operation: Operation, next: string | undefined, values: Record<
       return '/apps'
     case 'connection-delete':
       return '/connected-apps'
+    case 'oauth-decide':
+      return (data as { location: string }).location
   }
 }
 
@@ -118,12 +120,21 @@ export async function handleNativeAction(request: Request, name: string) {
     if (name === 'delete-account' && problemFor(result.code, name).reauthenticate) {
       return redirect(deleteAccountLogin(urls.origin, next, true))
     }
+    if (name === 'oauth-decide') {
+      // Consent comes back to the request: after a fresh login, or to show that the app is now full.
+      if (result.code === 'stale_session') return redirect(withReturnTo('/login?reauth=1', next))
+      if (result.code === 'unauthorized') return redirect(withReturnTo('/login', next))
+      if (result.code === 'app_full' && next) return redirect(next)
+    }
     return failure(result.code, result.line)
   }
   for (const cookie of result.response.headers.getSetCookie()) headers.append('Set-Cookie', cookie)
   const secret = newSecret(name, values, result.data)
   if (secret) headers.append('Set-Cookie', secretCookie(secret.id, secret.secret))
-  return redirect(success(name, next, values, result.data))
+  const location = success(name, next, values, result.data)
+  const code = name === 'oauth-decide' && codeCookie(location, urls.origin, values.app_name ?? '', values.more === '1')
+  if (code) headers.append('Set-Cookie', code)
+  return redirect(location)
 }
 
 /**

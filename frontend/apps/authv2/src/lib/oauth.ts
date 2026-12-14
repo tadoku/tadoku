@@ -1,6 +1,6 @@
 import { useLocation } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import type { IdentityOAuthApp, IdentityOAuthScope } from 'api-client'
+import type { IdentityOAuthApp, IdentityOAuthConsent, IdentityOAuthScope } from 'api-client'
 import { continuation, isCode, isOperation, withReturnTo, type Code, type Operation } from './identity'
 import { useIdentity } from './session'
 
@@ -27,6 +27,28 @@ export const getApp = createServerFn({ method: 'GET' })
     const { readApp } = await import('./oauth.server')
     return readApp(data)
   })
+
+/** The authorize page's next step. `decided` marks a refused approval of a request the user had already allowed. */
+export type Authorization =
+  | { readonly status: 'hidden' | 'unavailable' | 'guest' }
+  | { readonly status: 'refused'; readonly code?: Code; readonly decided?: true }
+  | { readonly status: 'redirect'; readonly location: string }
+  | { readonly status: 'consent'; readonly consent: IdentityOAuthConsent }
+
+export const getAuthorization = createServerFn({ method: 'GET' })
+  .inputValidator((guest: boolean) => guest)
+  .handler(async ({ data }) => {
+    const { readAuthorization } = await import('./oauth.server')
+    return readAuthorization(data)
+  })
+
+/** What the code page knows about the approval that sent it the code: the app, whether it asked for more, and when the code expires. */
+export type CodeHandOff = { readonly app: string; readonly more: boolean; readonly expires_at: number }
+
+export const getCodePage = createServerFn({ method: 'GET' }).handler(async () => {
+  const { readCodePage } = await import('./oauth.server')
+  return readCodePage()
+})
 
 export const isAppId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
 
@@ -126,4 +148,42 @@ export function useLoginAgain() {
   const { origin } = useIdentity()
   const here = `${origin}${useLocation({ select: location => location.pathname })}`
   return continuation(here, origin) ? withReturnTo('/login', here) : '/login'
+}
+
+const requestCodes = {
+  unknown_client: 'We couldn’t find this app.',
+  invalid_redirect_uri: 'This app’s return address isn’t registered with Tadoku. Contact the app developer.',
+  app_not_active: 'This app isn’t available',
+} as const
+
+/**
+ * Why an authorize request stopped on Tadoku. A request the API refused names its fault or is a broken link; an
+ * approval that failed names its reason or says nothing changed, which trying again may fix.
+ */
+export function oauthProblem(code: Code | undefined, decided: boolean, app = 'This app') {
+  if (code && code in requestCodes) return { message: requestCodes[code as keyof typeof requestCodes] }
+  if (!decided) return { message: 'This link doesn’t work. Open a new one from the app.' }
+  switch (code) {
+    case 'banned_account':
+      return { message: 'Your account is banned, so you can’t connect or create apps.' }
+    case 'app_full':
+      return { message: `${app} can’t accept more than 25 users until Tadoku approves it. Nothing was shared with it.` }
+    case 'unconfirmed':
+      return { message: 'Something went wrong on our side. Try again in a moment.', retry: true }
+    default:
+      return { message: 'We couldn’t connect the app. Nothing changed. Try again.', retry: true }
+  }
+}
+
+/** What the app still can't do once approved, from the permissions it would then have. */
+export function consentLimits(scopes: readonly IdentityOAuthScope[]) {
+  const read = scopes.includes('logs:read')
+  const write = scopes.includes('logs:write')
+  return [
+    !read && !write && 'It can’t read or change your logs.',
+    read && !write && 'It can’t add, edit or delete logs.',
+    write && !read && 'It can’t read or export your logs.',
+    write && 'It can’t join contests for you.',
+    'It can’t see your email or password, change your settings or delete your account.',
+  ].filter(line => typeof line === 'string')
 }

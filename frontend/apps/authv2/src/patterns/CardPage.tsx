@@ -6,7 +6,7 @@ export function CardPage({ title, lead, footer, children }: {
   readonly title: string
   readonly lead?: ReactNode
   readonly footer?: ReactNode
-  readonly children: ReactNode
+  readonly children?: ReactNode
 }) {
   return (
     <div className="mx-auto w-card">

@@ -6,6 +6,7 @@ import {
   identityOAuthAppDelete,
   identityOAuthAppSecretRegenerate,
   identityOAuthAppUpdate,
+  identityOAuthAuthorizationDecide,
   identityOAuthConnectionDelete,
   identityPasswordUpdate,
   identityProfileUpdate,
@@ -124,6 +125,10 @@ export const operations = {
   'connection-delete': {
     page: v => `/connected-apps?remove=${encodeURIComponent(v.app_id ?? '')}`,
     send: (request, v) => identityOAuthConnectionDelete({ ...request, path: { app_id: v.app_id ?? '' } }),
+  },
+  'oauth-decide': {
+    page: '/oauth/error',
+    send: (request, v) => identityOAuthAuthorizationDecide({ ...request, body: { query: v.query ?? '', allow: v.allow === 'true' } }),
   },
 } satisfies Record<string, { page: string | ((values: Values) => string); send: Send }>
 

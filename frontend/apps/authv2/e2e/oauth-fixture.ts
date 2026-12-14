@@ -84,10 +84,26 @@ export const state = {
   refuse: undefined as { status: number; body?: unknown } | undefined,
   writes: [] as Write[],
   guest: false,
+  /** The authorize page's find answer, and the query strings it was asked about. */
+  find: { status: 200, body: { consent: seedConsent() } } as Answer,
+  finds: [] as string[],
+  /** The authorize page's decide answer. */
+  decide: { status: 200, body: { location: 'http://127.0.0.1:8765/callback?code=c0de&state=s&iss=https%3A%2F%2Faccount.tadoku.lab' } } as Answer,
+}
+
+/** What Find answers for Reading Tracker CLI's first sign-in with profile and log reading. */
+export function seedConsent() {
+  return {
+    app_id: id(2), app_name: 'Reading Tracker CLI', owner_display_name: 'kana_dev', reviewed: false,
+    scopes: ['profile:read', 'logs:read'] as Scope[], granted_scopes: [] as Scope[], code_page: false, granted: false, full: false,
+  }
 }
 
 function reset() {
   state.guest = false
+  state.find = { status: 200, body: { consent: seedConsent() } }
+  state.finds = []
+  state.decide = { status: 200, body: { location: 'http://127.0.0.1:8765/callback?code=c0de&state=s&iss=https%3A%2F%2Faccount.tadoku.lab' } }
   state.flag = true
   state.apps = seedApps()
   state.connections = seedConnections(Date.now())
@@ -95,14 +111,19 @@ function reset() {
   state.writes = []
 }
 
-type Answer = { status: number; body?: unknown }
+export type Answer = { status: number; body?: unknown }
 
 /** The identity OAuth operations as the API answers them, for the server's reads and writes and the browser's writes. */
-function answer(method: string, path: string, body: unknown, headers: { origin?: string; cookie?: string }): Answer {
+function answer(method: string, url: string, body: unknown, headers: { origin?: string; cookie?: string }): Answer {
   const notFound = { status: 404, body: { message: 'not found' } }
   if (!state.flag) return notFound
   // With the flag on for everyone, a guest is asked to log in.
   if (state.guest) return { status: 401, body: { message: 'unauthorized' } }
+  const [path, search = ''] = url.split('?')
+  if (path === '/identity/oauth/authorization' && method === 'GET') {
+    state.finds.push(new URLSearchParams(search).get('query') ?? '')
+    return state.find
+  }
   if (method !== 'GET') {
     state.writes.push({ method, path, ...headers, ...(body === undefined ? {} : { body }) })
     if (state.refuse) {
@@ -111,6 +132,8 @@ function answer(method: string, path: string, body: unknown, headers: { origin?:
       return refusal
     }
   }
+  if (path === '/identity/oauth/authorization') return state.decide
+  if (path === '/identity/logout') return { status: 204 }
   if (path === '/identity/oauth/connections') return { status: 200, body: { connections: state.connections } }
   const connection = /^\/identity\/oauth\/connections\/([^/]+)$/.exec(path)
   if (connection && method === 'DELETE') {
@@ -203,13 +226,23 @@ export const forwarded = (method: string, path: string, body?: unknown): Write =
   method, path, origin: `https://${host}`, cookie: 'tadoku_session_fixture=visitor', ...(body === undefined ? {} : { body }),
 })
 
+/** Loads the page's documents as the account host, so links and forms that carry this host's URLs render them. */
+export async function asAccountHost(page: Page) {
+  await page.route(url => !url.pathname.startsWith('/actions/'), async route => {
+    if (route.request().resourceType() !== 'document') return route.fallback()
+    const response = await route.fetch({ headers: { ...route.request().headers(), host, cookie: 'tadoku_session_fixture=visitor' }, maxRedirects: 0 })
+    return route.fulfill({ response })
+  })
+}
+
 /**
- * A page without JavaScript whose native form posts the test captures and replays as the account host, so the
+ * A page without JavaScript, loaded as the account host, whose native form posts the test captures and replays as the account host, so the
  * server's Origin check applies. `submit` answers the redirect's path and query and the cookies it set.
  */
 export async function nativePage(browser: Browser, testInfo: TestInfo) {
   const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, javaScriptEnabled: false })
   const page = await context.newPage()
+  await asAccountHost(page)
   let posted: { path: string; type?: string; body: string } | undefined
   await page.route('**/actions/*', async route => {
     const submitted = route.request()
@@ -229,9 +262,10 @@ export async function nativePage(browser: Browser, testInfo: TestInfo) {
     expect.soft(response.status()).toBe(303)
     expect.soft(response.headers()['cache-control']).toBe('private, no-store')
     const location = new URL(response.headers().location)
-    expect.soft(location.host).toBe(host)
     const cookies = response.headersArray().filter(each => each.name.toLowerCase() === 'set-cookie').map(each => each.value)
-    return { to: `${location.pathname}${location.search}`, posted: new URLSearchParams(posted!.body), cookies }
+    // A redirect away from the account host, such as back to an app, keeps its whole URL.
+    const to = location.host === host ? `${location.pathname}${location.search}` : location.href
+    return { to, posted: new URLSearchParams(posted!.body), cookies }
   }
   return { page, context, submit }
 }

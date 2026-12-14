@@ -2,9 +2,11 @@ import { test, expect, type Page } from '@playwright/test'
 import { waitForHydration } from './support'
 import { id, serveOAuthFixture, state } from './oauth-fixture'
 
-// A client secret is shown once, so an identity API outage around a create or regenerate must not lose it.
+// A client secret is shown once: an identity API outage must not lose it, and leaving it must not keep it.
 // Failure modes: a hydrated create or regenerate whose follow-up session read fails and replaces the secret with the
-// outage page; a native create that lands during an outage and spends the secret's cookie on a page that can't show it.
+// outage page; a native create that lands during an outage and spends the secret's cookie on a page that can't show it;
+// a regenerated secret that Back or Done leaves on the app page, that Forward shows again, or that opening Done in a
+// new tab wipes from the page still showing it.
 serveOAuthFixture()
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 })
@@ -45,4 +47,29 @@ test('a native create that lands during an outage keeps its secret for the page 
   await page.reload()
   await expect(heading(page)).toHaveText('Shiori created.')
   await expect(page.getByRole('main')).toContainText('tdk_secret_landed')
+})
+
+test('a regenerated secret stays until the page is left, and only there', async ({ page }) => {
+  const regenerate = async () => {
+    await expect(heading(page)).toHaveText('Regenerate the client secret for Shiori?')
+    await page.getByRole('button', { name: 'Regenerate secret' }).click()
+    await expect(heading(page)).toHaveText('New client secret')
+  }
+  await page.goto(`/apps/${id(1)}`)
+  await waitForHydration(page)
+  await page.getByRole('link', { name: 'Regenerate secret…' }).click()
+  await regenerate()
+  await page.goBack()
+  await expect(heading(page)).toHaveText('Shiori')
+  await expect(page.getByRole('main')).not.toContainText('tdk_secret_regenerated')
+  await page.goForward()
+  await regenerate()
+  // Opening Done in a new tab leaves this one showing the secret.
+  const [opened] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('link', { name: 'Done' }).click({ modifiers: ['ControlOrMeta'] })])
+  await opened.close()
+  await expect(heading(page)).toHaveText('New client secret')
+  await expect(page.getByRole('main')).toContainText('tdk_secret_regenerated')
+  await page.getByRole('link', { name: 'Done' }).click()
+  await expect(heading(page)).toHaveText('Shiori')
+  await expect(page.getByRole('main')).not.toContainText('tdk_secret_regenerated')
 })

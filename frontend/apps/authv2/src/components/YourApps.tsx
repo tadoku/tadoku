@@ -89,11 +89,10 @@ const clientId = (app: IdentityOAuthApp) => (
 )
 
 /** The one-time display of a new app's credentials or a replaced secret. */
-function Credentials({ app, secret, title, onDone }: {
+function Credentials({ app, secret, title }: {
   readonly app: IdentityOAuthApp
   readonly secret?: string
   readonly title: string
-  readonly onDone?: () => void
 }) {
   return (
     <div className="mx-auto w-settings">
@@ -114,7 +113,7 @@ function Credentials({ app, secret, title, onDone }: {
           Copy your client secret now. You won’t see it again. Keep it on your server. Don’t include it in your app’s source code.
         </Flash>
       ) : null}
-      <Link to="/apps/$id" params={{ id: app.id }} search={{}} className={buttonClassName({ className: 'mt-8' })} onClick={onDone}>Done</Link>
+      <Link to="/apps/$id" params={{ id: app.id }} search={{}} className={buttonClassName({ className: 'mt-8' })}>Done</Link>
     </div>
   )
 }
@@ -310,6 +309,29 @@ function statusMessage(app: IdentityOAuthApp, readAt: number) {
   }
 }
 
+/**
+ * Regenerate's confirmation, then the new secret, shown straight away like a create's, without a navigation that could
+ * fail. The secret lives only as long as this view, so leaving it, by Done or Back, drops it.
+ */
+function RegenerateSecret({ app, search }: { readonly app: IdentityOAuthApp; readonly search: AppSearch }) {
+  const [replaced, setReplaced] = useState<string>()
+  if (replaced) return <Credentials app={app} secret={replaced} title="New client secret" />
+  return (
+    <Confirm
+      app={app}
+      search={search}
+      operation="app-secret"
+      title={`Regenerate the client secret for ${app.name}?`}
+      confirm="Regenerate secret"
+      pendingLabel="Regenerating…"
+      onSuccess={data => setReplaced((data as IdentityOAuthAppSecret).client_secret)}
+    >
+      <p>The old secret will stop working right away. Update your server with the new one.</p>
+      <p>Users will stay connected.</p>
+    </Confirm>
+  )
+}
+
 /** An app's page, one of its views, or the credentials a native create or regenerate landed on. */
 export function AppPage({ app, secret: landed, readAt, search }: {
   readonly app: IdentityOAuthApp
@@ -319,33 +341,13 @@ export function AppPage({ app, secret: landed, readAt, search }: {
 }) {
   const router = useRouter()
   const toast = useToast()
-  const [replaced, setReplaced] = useState<string>()
   const active = isActive(app.status)
   const users = app.connected_users
 
   if (search.created && (landed || !app.has_secret)) return <Credentials app={app} secret={landed} title={`${app.name} created.`} />
-  // A hydrated regenerate shows its secret straight away, like a create, without a navigation that could fail.
-  if (replaced || (search.regenerated && landed)) {
-    return <Credentials app={app} secret={replaced ?? landed} title="New client secret" onDone={() => setReplaced(undefined)} />
-  }
+  if (search.regenerated && landed) return <Credentials app={app} secret={landed} title="New client secret" />
   if (search.view === 'edit' && active) return <AppForm app={app} search={search} />
-  if (search.view === 'regenerate' && active && app.has_secret) {
-    return (
-      <Confirm
-        key="app-secret"
-        app={app}
-        search={search}
-        operation="app-secret"
-        title={`Regenerate the client secret for ${app.name}?`}
-        confirm="Regenerate secret"
-        pendingLabel="Regenerating…"
-        onSuccess={data => setReplaced((data as IdentityOAuthAppSecret).client_secret)}
-      >
-        <p>The old secret will stop working right away. Update your server with the new one.</p>
-        <p>Users will stay connected.</p>
-      </Confirm>
-    )
-  }
+  if (search.view === 'regenerate' && active && app.has_secret) return <RegenerateSecret key="app-secret" app={app} search={search} />
   if (search.view === 'delete') {
     return (
       <Confirm

@@ -200,6 +200,10 @@ test('the profile fits at 390px and its calendar scrolls within its region', asy
   await page.screenshot({ path: testInfo.outputPath('owner-390.png'), fullPage: true })
 })
 
+/** Resolves once `popup` has finished opening, so its boxes are final. */
+const opened = (popup: Locator) =>
+  popup.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)))
+
 /** Each filter value's label and box in the open filter menu or sheet, in order, as if nothing had scrolled. */
 const filterLayout = (values: Locator) => values.evaluateAll(items => items.map(item => {
   const { x, y, width, height } = item.getBoundingClientRect()
@@ -229,6 +233,7 @@ test('personal logs count across periods and filters survive switching years and
   await expect(page.getByRole('group', { name: /Points per month/ })).toBeVisible()
   await page.getByRole('button', { name: 'Filters' }).click()
   await expect(page.getByRole('menuitemcheckbox')).toHaveCount(8)
+  await opened(page.getByRole('menu'))
   const layout = await filterLayout(page.getByRole('menuitemcheckbox'))
   await page.screenshot({ path: testInfo.outputPath('filters-before.png'), animations: 'disabled' })
   // Values the choices rule out stay in place, disabled: novel is reading only, kor has no Japanese log, and Reading
@@ -258,8 +263,10 @@ test('personal logs count across periods and filters survive switching years and
   await expect(sheet.getByRole('button', { name: `Show ${matching.log_count} log` })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('profile-sheet.png'), animations: 'disabled' })
   // Unticking the last tag removes the section's Clear and re-enables Reading, still without moving a value.
+  await opened(sheet)
   const sheetLayout = await filterLayout(sheet.getByRole('checkbox'))
-  await sheet.getByRole('checkbox', { name: /^podcast/ }).uncheck()
+  await sheet.getByRole('checkbox', { name: /^podcast/ }).click()
+  await expect(sheet.getByRole('checkbox', { name: /^podcast/ })).not.toBeChecked()
   await expect(sheet.getByRole('checkbox', { name: /^Reading/ })).toBeEnabled()
   expect(await filterLayout(sheet.getByRole('checkbox'))).toEqual(sheetLayout)
   await page.getByRole('button', { name: 'Clear all' }).click()

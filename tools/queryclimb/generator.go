@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -16,8 +17,9 @@ func seed(ctx context.Context, args []string) error {
 	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
-	if *scale != 1 && *scale != 10 {
-		return fmt.Errorf("scale must be 1 or 10")
+	inserts, err := seedTransaction(*scale)
+	if err != nil {
+		return err
 	}
 	owner, err := connect(ctx, localDSN, *database, "tadoku_owner")
 	if err != nil {
@@ -25,7 +27,67 @@ func seed(ctx context.Context, args []string) error {
 	}
 	defer owner.Close(ctx)
 
-	statements := []string{
+	tx, err := owner.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	for i, statement := range inserts {
+		if _, err := tx.Exec(ctx, statement); err != nil {
+			return fmt.Errorf("seed statement %d: %w", i+1, err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	for _, statement := range seedFinish {
+		if _, err := owner.Exec(ctx, statement); err != nil {
+			return err
+		}
+	}
+
+	var bytes int64
+	if err := owner.QueryRow(ctx, "select pg_database_size(current_database())").Scan(&bytes); err != nil {
+		return err
+	}
+	return output(map[string]any{"database": *database, "scale": *scale, "seed": 1, "bytes": bytes})
+}
+
+func printSeedScript(args []string) error {
+	flags := flag.NewFlagSet("seed-sql", flag.ContinueOnError)
+	scale := flags.Int("scale", 1, "1 or 10")
+	if err := parseFlags(flags, args); err != nil {
+		return err
+	}
+	script, err := seedScript(*scale)
+	if err != nil {
+		return err
+	}
+	_, err = os.Stdout.WriteString(script)
+	return err
+}
+
+// seedScript renders the statements seed runs as one psql script, for building the same dataset where queryclimb
+// cannot connect, such as inside the perf lab.
+func seedScript(scale int) (string, error) {
+	inserts, err := seedTransaction(scale)
+	if err != nil {
+		return "", err
+	}
+
+	statements := append([]string{"begin"}, inserts...)
+	statements = append(statements, "commit")
+	statements = append(statements, seedFinish...)
+	return strings.Join(statements, ";\n") + ";\n", nil
+}
+
+// seedTransaction returns the statements that insert the dataset at scale, to run in one transaction.
+func seedTransaction(scale int) ([]string, error) {
+	if scale != 1 && scale != 10 {
+		return nil, fmt.Errorf("scale must be 1 or 10")
+	}
+
+	inserts := []string{
 		`insert into tenants (key, kind) values ('climb/other', 'test')`,
 		`insert into languages (code, name) values
           ('ace', 'Achinese'),
@@ -272,71 +334,36 @@ func seed(ctx context.Context, args []string) error {
          ) t(tag)
          where id = md5('fractional-1')::uuid`,
 	}
-	tx, err := owner.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	if _, err := tx.Exec(ctx, "select set_config('tadoku.tenant', $1, true)", "tadoku/prod"); err != nil {
-		return err
-	}
-	if err := setLeaderboardVersionTriggers(ctx, tx, false); err != nil {
-		return err
-	}
-	for i, statement := range statements {
-		sql := strings.ReplaceAll(statement, "SCALE", fmt.Sprint(*scale))
-		if _, err := tx.Exec(ctx, sql); err != nil {
-			return fmt.Errorf("seed statement %d: %w", i+1, err)
-		}
-	}
-	if _, err := tx.Exec(ctx, seedLeaderboardVersionsSQL); err != nil {
-		return fmt.Errorf("seed leaderboard versions: %w", err)
-	}
-	if err := setLeaderboardVersionTriggers(ctx, tx, true); err != nil {
-		return err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return err
-	}
 
-	rows, err := owner.Query(ctx, `select c.relname, a.attname
-  from pg_class c
-  join pg_namespace n on n.oid = c.relnamespace
-  join pg_attribute a on a.attrelid = c.oid
-  where n.nspname = 'public' and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
-   and a.attname in ('tenant', 'user_id', 'contest_id', 'log_id', 'language_code',
-    'log_activity_id', 'deleted_at', 'year', 'created_at', 'state', 'task_type')
-  order by c.relname, a.attname`)
-	if err != nil {
-		return err
+	transaction := []string{"select set_config('tadoku.tenant', 'tadoku/prod', true)"}
+	transaction = append(transaction, leaderboardVersionTriggers("disable")...)
+	for _, statement := range inserts {
+		transaction = append(transaction, strings.ReplaceAll(statement, "SCALE", fmt.Sprint(scale)))
 	}
-	var alters []string
-	for rows.Next() {
-		var table, column string
-		if err := rows.Scan(&table, &column); err != nil {
-			rows.Close()
-			return err
-		}
-		alters = append(alters, "alter table "+pgx.Identifier{table}.Sanitize()+
-			" alter column "+pgx.Identifier{column}.Sanitize()+" set statistics 1000")
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	for _, sql := range alters {
-		if _, err := owner.Exec(ctx, sql); err != nil {
-			return err
-		}
-	}
-	if _, err := owner.Exec(ctx, "vacuum (analyze)"); err != nil {
-		return err
-	}
-	var bytes int64
-	if err := owner.QueryRow(ctx, "select pg_database_size(current_database())").Scan(&bytes); err != nil {
-		return err
-	}
-	return output(map[string]any{"database": *database, "scale": *scale, "seed": 1, "bytes": bytes})
+	transaction = append(transaction, seedLeaderboardVersionsSQL)
+	return append(transaction, leaderboardVersionTriggers("enable")...), nil
+}
+
+var seedFinish = []string{
+	`do $$
+declare
+  target record;
+begin
+  for target in
+    select c.relname, a.attname
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    join pg_attribute a on a.attrelid = c.oid
+    where n.nspname = 'public' and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
+      and a.attname in ('tenant', 'user_id', 'contest_id', 'log_id', 'language_code',
+        'log_activity_id', 'deleted_at', 'year', 'created_at', 'state', 'task_type')
+    order by c.relname, a.attname
+  loop
+    execute format('alter table %I alter column %I set statistics 1000', target.relname, target.attname);
+  end loop;
+end
+$$`,
+	"vacuum (analyze)",
 }
 
 var leaderboardVersionTriggerTables = []string{"logs", "contest_logs", "contest_registrations", "users", "contests"}
@@ -355,19 +382,11 @@ const seedLeaderboardVersionsSQL = `insert into leaderboard_versions (tenant, bo
     select tenant, 'contest:' || contest_id from contest_registrations where deleted_at is null
   ) boards (tenant, board)`
 
-func setLeaderboardVersionTriggers(ctx context.Context, tx pgx.Tx, enabled bool) error {
-	action := "disable"
-	if enabled {
-		action = "enable"
-	}
-
+func leaderboardVersionTriggers(action string) []string {
+	statements := make([]string, 0, len(leaderboardVersionTriggerTables))
 	for _, table := range leaderboardVersionTriggerTables {
-		sql := "alter table " + pgx.Identifier{table}.Sanitize() + " " + action + " trigger " +
-			pgx.Identifier{"leaderboard_versions_" + table}.Sanitize()
-		if _, err := tx.Exec(ctx, sql); err != nil {
-			return fmt.Errorf("%s leaderboard version trigger on %s: %w", action, table, err)
-		}
+		statements = append(statements, "alter table "+pgx.Identifier{table}.Sanitize()+" "+action+" trigger "+
+			pgx.Identifier{"leaderboard_versions_" + table}.Sanitize())
 	}
-
-	return nil
+	return statements
 }

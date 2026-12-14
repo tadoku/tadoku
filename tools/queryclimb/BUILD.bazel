@@ -41,6 +41,7 @@ go_test(
     srcs = [
         "guards_test.go",
         "noise_test.go",
+        "seed_test.go",
     ],
     data = glob(["testdata/**"]),
     embed = [":queryclimb_lib"],

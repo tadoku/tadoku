@@ -29,14 +29,19 @@ func run(ctx context.Context, args []string) error {
 	}
 	if flags.NArg() < 1 {
 		return errors.New("command required: inventory, init, clone, seed, inspect, baseline, gate, " +
-			"page-evidence, isolation, selfcheck, sqlc, attempt, record, dashboard, fidelity or exec")
+			"page-evidence, isolation, selfcheck, sqlc, attempt, record, dashboard, fidelity, seed-sql or exec")
 	}
 	rootPath, err := filepath.Abs(*root)
 	if err != nil {
 		return err
 	}
 	command := flags.Arg(0)
-	if !map[string]bool{"exec": true, "inventory": true, "selfcheck": true, "sqlc": true, "dashboard": true}[command] {
+	if command == "seed-sql" {
+		return printSeedScript(flags.Args()[1:])
+	}
+	if !map[string]bool{
+		"exec": true, "inventory": true, "selfcheck": true, "sqlc": true, "dashboard": true,
+	}[command] {
 		if err := frozenBinary(rootPath); err != nil {
 			return err
 		}

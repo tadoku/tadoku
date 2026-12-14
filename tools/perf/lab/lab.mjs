@@ -83,7 +83,9 @@ function checkNamespace() {
   if (quota.status !== 0) {
     throw new Error(`${lab.namespace} has no resourcequota/perf-lab, so it is not a perf lab namespace`)
   }
-  return /m$/.test(quota.stdout) ? Number(quota.stdout.slice(0, -1)) / 1000 : Number(quota.stdout)
+  const cores = /m$/.test(quota.stdout) ? Number(quota.stdout.slice(0, -1)) / 1000 : Number(quota.stdout)
+  if (!quota.stdout || !(cores > 0)) throw new Error(`resourcequota/perf-lab has no usable limits.cpu: ${quota.stdout}`)
+  return cores
 }
 
 // The run's Pod as the kubelet left it: each container's state, the Pod's events, and each container's last log
@@ -91,9 +93,16 @@ function checkNamespace() {
 function failureReport(runId) {
   const run = args => {
     const result = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, ...args], { encoding: 'utf8' })
-    return `${result.stdout}${result.stderr}`
+    return `${result.stdout ?? ''}${result.stderr ?? ''}`
   }
-  const pods = JSON.parse(run(['get', 'pods', '-l', `tadoku.app/perf-run=${runId}`, '-o', 'json']) || '{}').items ?? []
+  const list = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'get', 'pods', '-l',
+    `tadoku.app/perf-run=${runId}`, '-o', 'json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  let pods
+  try {
+    pods = JSON.parse(list.stdout).items
+  } catch {
+    return `Could not list the run's Pod: ${list.stderr ?? list.error?.message}\n`
+  }
   if (!pods.length) return 'The run\'s Pod is gone.\n'
   return pods.map(pod => {
     const statuses = [...(pod.status.initContainerStatuses ?? []), ...(pod.status.containerStatuses ?? [])]
@@ -162,27 +171,30 @@ export async function runInLab({ name, pod, files, results, out, deadlineSeconds
   const outcome = { runId, dir, finished: false, reason: '', files: [], sweep: [], leftovers: [] }
   let job
   let window
-  // Interrupted, the driver still stops the Job and closes the window before it gives up the Lease.
-  const trap = () => {
+  let closeWindow
+  let cleaned = false
+  // Closes the window while the Lease is still there: deleting the Job lets garbage collection delete the Lease.
+  const cleanup = wait => {
+    if (cleaned) return
+    cleaned = true
+    closeWindow?.()
     if (job) {
       spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'delete', 'job', runId,
-        '--cascade=background', '--ignore-not-found', '--wait=false'], { stdio: 'ignore' })
+        '--cascade=background', '--ignore-not-found', `--wait=${wait}`], { stdio: 'ignore' })
     }
-    window?.close()
     releaseLease(runId)
   }
-  const onSignal = signal => {
-    trap()
-    process.exit(128 + ({ SIGHUP: 1, SIGINT: 2, SIGTERM: 15 })[signal])
-  }
+  const trap = () => cleanup(false)
+  const onSignal = signal => process.exit(128 + ({ SIGHUP: 1, SIGINT: 2, SIGTERM: 15 })[signal])
   process.on('exit', trap)
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, onSignal)
   try {
-    window = await openQuietWindow(lab, {
-      waitSeconds: lab.quietWaitSeconds, needCpu, holdsLease: () => holdsLease(runId), log,
-    })
     outcome.sweep = sweep()
     if (outcome.sweep.length) log(`swept ${outcome.sweep.join(', ')}`)
+    window = await openQuietWindow(lab, {
+      waitSeconds: lab.quietWaitSeconds, needCpu, holdsLease: () => holdsLease(runId),
+      onOpen: close => { closeWindow = close }, log,
+    })
     job = createJob(runId, pod, deadlineSeconds)
     log(`created Job ${runId}`)
     kubectl(['create', '-f', '-'], JSON.stringify({
@@ -194,15 +206,14 @@ export async function runInLab({ name, pod, files, results, out, deadlineSeconds
     outcome.reason = error.message
   } finally {
     if (!outcome.finished && job) {
-      writeFileSync(join(dir, 'lab-failure.log'), failureReport(runId))
-      outcome.reason += '; the Pod\'s state, events and last logs are in lab-failure.log'
+      try {
+        writeFileSync(join(dir, 'lab-failure.log'), failureReport(runId))
+        outcome.reason += '; the Pod\'s state, events and last logs are in lab-failure.log'
+      } catch (error) {
+        outcome.reason += `; could not write lab-failure.log: ${error.message}`
+      }
     }
-    window?.close()
-    if (job) {
-      spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'delete', 'job', runId,
-        '--cascade=background', '--ignore-not-found'], { stdio: 'ignore' })
-    }
-    releaseLease(runId)
+    cleanup(true)
     process.off('exit', trap)
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.off(signal, onSignal)
     outcome.leftovers = await leftoverCheck(runId)
@@ -234,18 +245,31 @@ function createJob(runId, pod, deadlineSeconds) {
   })))
 }
 
+// A finished run counts only once a window check after its results were written succeeded and found nothing.
 async function collect(runId, results, out, window) {
+  const discarded = disturbed => ({ reason: `discarded: ${disturbed.join(', ')} ran on the perf lab worker` })
+  let failures = 0
   for (;;) {
     await sleep(POLL_MS)
     const disturbed = window.check()
-    if (disturbed.length) return { reason: `discarded: ${disturbed.join(', ')} ran on the perf lab worker` }
-    const job = kubectlJSON(['get', 'job', runId])
+    if (disturbed?.length) return discarded(disturbed)
+    let job
+    try {
+      job = kubectlJSON(['get', 'job', runId])
+      failures = 0
+    } catch (error) {
+      if (++failures > 3) throw error
+      continue
+    }
     const ended = (job.status.conditions ?? []).find(c => ['Failed', 'Complete'].includes(c.type) && c.status === 'True')
     if (ended?.type === 'Failed') return { reason: `Job failed: ${ended.reason} ${ended.message ?? ''}`.trim() }
     if (ended) return { reason: 'the main container exited before writing its results' }
     const done = spawnSync('kubectl', ['--context', lab.context, '-n', lab.namespace, 'exec', `job/${runId}`, '-c',
       'main', '--', 'test', '-f', '/results/done'], { stdio: 'ignore' })
     if (done.status !== 0) continue
+    const final = window.check()
+    if (final === null) continue
+    if (final.length) return discarded(final)
 
     const files = []
     for (const file of results) {

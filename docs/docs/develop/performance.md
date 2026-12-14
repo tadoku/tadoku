@@ -93,29 +93,28 @@ The `api`, `board` and `capacity` suites run in the perf lab: namespace
 
 - A run takes the Lease `tdk-perf/perf-lab`, so one run goes at a time. A Lease
   past its duration can be taken over.
-- It then opens the worker's quiet window, following the homelab runbook's
-  perf-window procedure in the homelab repository's GitHub runner runbook: it
-  labels the worker `homelab.io/perf-quiet=true`, which keeps
-  new CI runners, media and maintenance jobs and development pods off it, and
-  waits for the busy ones to leave. Only an idle runner of a warm pool may
-  stay. `PERF_QUIET_WAIT_SECONDS` bounds the wait, 900 by default; a run that
-  is still waiting then, or finds less unrequested CPU on the worker than its
-  quota, measures nothing. `tools/perf/lab/quiet.mjs` implements the window.
+- It deletes what an earlier run left in the namespace and names it in the
+  report, refusing a namespace without `resourcequota/perf-lab`.
+- It then opens the worker's quiet window, following the perf-window procedure
+  in the homelab repository's GitHub runner runbook. It labels the worker
+  `homelab.io/perf-quiet=true`, which keeps new CI runners, media and
+  maintenance jobs and development pods off it, and waits for the busy ones to
+  leave. Only an idle runner of a warm pool may stay. `PERF_QUIET_WAIT_SECONDS`
+  bounds the wait, 900 by default; a run that is still waiting then, or finds
+  less unrequested CPU on the worker than its quota, measures nothing.
+  `tools/perf/lab/quiet.mjs` implements the window.
+- It creates one Job. The Job's single pod holds PostgreSQL, Valkey, a JWKS
+  server and the API containers as native sidecars, at production limits for
+  the API, and builds queryclimb's 10x dataset inside the pod.
 - A run is discarded if, while it measures, an idle runner takes a job or
   leaves, or a runner, listed workload or development pod that was not on the
   worker when it went quiet binds to it. The driver watches the worker's pods
   for the whole window, so a runner that starts and finishes between two
   checks still counts.
-- On exit, including after a signal, the driver deletes the Job, removes the
-  label while it still holds an unexpired Lease, and only then releases the
-  Lease. A
-  driver that dies without that leaves the label; remove it by hand once the
+- On exit, including after a signal, the driver removes the label while it
+  still holds an unexpired Lease, then deletes the Job and releases the Lease.
+  A driver that dies without that leaves the label; remove it by hand once the
   Lease has expired.
-- It deletes what an earlier run left in the namespace and names it in the
-  report, refusing a namespace without `resourcequota/perf-lab`, then creates
-  one Job. The Job's single pod holds PostgreSQL, Valkey,
-  a JWKS server and the API containers as native sidecars, at production
-  limits for the API, and builds queryclimb's 10x dataset inside the pod.
 - The Job owns the ConfigMap it reads and the Lease. Once the results are
   copied, or the run fails, is killed or passes its deadline, the driver
   deletes the Job, and garbage collection removes everything it owns. If the

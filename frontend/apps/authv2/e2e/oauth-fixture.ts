@@ -83,9 +83,11 @@ export const state = {
   /** The next write's answer instead of the fixture's own, once. */
   refuse: undefined as { status: number; body?: unknown } | undefined,
   writes: [] as Write[],
+  guest: false,
 }
 
 function reset() {
+  state.guest = false
   state.flag = true
   state.apps = seedApps()
   state.connections = seedConnections(Date.now())
@@ -99,6 +101,8 @@ type Answer = { status: number; body?: unknown }
 function answer(method: string, path: string, body: unknown, headers: { origin?: string; cookie?: string }): Answer {
   const notFound = { status: 404, body: { message: 'not found' } }
   if (!state.flag) return notFound
+  // With the flag on for everyone, a guest is asked to log in.
+  if (state.guest) return { status: 401, body: { message: 'unauthorized' } }
   if (method !== 'GET') {
     state.writes.push({ method, path, ...headers, ...(body === undefined ? {} : { body }) })
     if (state.refuse) {
@@ -136,6 +140,7 @@ function answer(method: string, path: string, body: unknown, headers: { origin?:
   return { status: 204 }
 }
 
+const guest = JSON.stringify({ account: null, recent_login: false })
 const session = JSON.stringify({
   account: {
     id: '00000000-0000-4000-8000-000000000001', email: 'reader@example.test', display_name: 'Reader',
@@ -149,7 +154,7 @@ const header = (headers: IncomingHttpHeaders, name: string) => headers[name]?.to
 const fixture = createServer((request, response) => {
   const path = (request.url ?? '').replace(/^\/api\/internal/, '')
   if (path === '/identity/session') {
-    response.writeHead(200, { 'Content-Type': 'application/json' }).end(session)
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(state.guest ? guest : session)
     return
   }
   const chunks: Buffer[] = []

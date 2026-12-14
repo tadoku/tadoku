@@ -12,6 +12,19 @@ import {
 // a removed app still listed; a screen that overflows 390px or logs hydration errors.
 serveOAuthFixture()
 
+test('a guest gets 404 on every Apps page while the API hides them, and logs in once it shows them', async ({ request }) => {
+  state.guest = true
+  const paths = ['/connected-apps', '/apps', '/apps/new', `/apps/${id(1)}`]
+  for (const flag of [false, true]) {
+    state.flag = flag
+    for (const path of paths) {
+      const response = await request.get(path, { headers: { Host: host }, maxRedirects: 0 })
+      if (!flag) expect.soft(response.status(), path).toBe(404)
+      else expect.soft(new URL(response.headers().location ?? '/', `https://${host}`).pathname, path).toBe('/login')
+    }
+  }
+})
+
 test('the API hiding the operations hides the Apps tab and every Apps page', async ({ page, request }) => {
   state.flag = false
   await open(page, '/settings?tab=apps')

@@ -2,12 +2,12 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { LoadFailed } from '../components/Apps'
 import { AppForm } from '../components/YourApps'
 import { appSearch, getApps } from '../lib/oauth'
-import { settingsRoute } from '../lib/settings-route'
+import { appsBeforeLoad } from '../lib/settings-route'
 
 export const Route = createFileRoute('/apps/new')({
   validateSearch: appSearch,
   head: () => ({ meta: [{ title: 'New app · Tadoku' }] }),
-  beforeLoad: settingsRoute.beforeLoad,
+  beforeLoad: appsBeforeLoad,
   // Your apps' read tells whether the account has Apps at all.
   loader: async () => {
     const apps = await getApps()

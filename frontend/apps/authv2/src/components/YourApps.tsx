@@ -72,7 +72,7 @@ function CopyButton({ value, label, copied, failed }: {
       <Button variant="outline" onClick={() => void copy()} onBlur={() => setState(now => now === 'copied' ? 'idle' : now)}>
         {state === 'copied' ? 'Copied' : label}
       </Button>
-      <p role="status" className={state === 'failed' ? 'm-0 basis-full text-metadata text-danger' : 'sr-only'}>
+      <p role="status" className={state === 'failed' ? 'm-0 col-span-full basis-full text-metadata text-danger' : 'sr-only'}>
         {state === 'copied' ? copied : state === 'failed' ? failed : ''}
       </p>
     </>
@@ -150,7 +150,11 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
       redirect_uris: values.redirect_uris,
     }),
     onSuccess: async (_, data) => {
-      if (!app) return setCreated(data as IdentityOAuthAppCreated)
+      if (!app) {
+        setCreated(data as IdentityOAuthAppCreated)
+        // A list preloaded before the create must not leave the new app out.
+        return router.invalidate()
+      }
       await router.invalidate()
       await router.navigate({ to: '/apps/$id', params: { id: app.id }, search: { saved: 1 } })
     },

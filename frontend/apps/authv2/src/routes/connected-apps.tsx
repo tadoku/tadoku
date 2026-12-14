@@ -1,12 +1,12 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { ConnectedApps, LoadFailed } from '../components/Apps'
 import { appSearch, getConnections, settingsBack } from '../lib/oauth'
-import { settingsRoute } from '../lib/settings-route'
+import { appsBeforeLoad } from '../lib/settings-route'
 
 export const Route = createFileRoute('/connected-apps')({
   validateSearch: appSearch,
   head: () => ({ meta: [{ title: 'Connected apps · Tadoku' }] }),
-  beforeLoad: settingsRoute.beforeLoad,
+  beforeLoad: appsBeforeLoad,
   loader: async () => {
     const connections = await getConnections()
     if (connections.status === 'hidden') throw notFound()

@@ -77,7 +77,7 @@ const units = [['year', 525_600], ['month', 43_200], ['day', 1_440], ['hour', 60
 
 /** How long ago, such as `2 hours ago` or `yesterday`, in whole units of the largest that fits. */
 export function ago(timestamp: string, now: number) {
-  const minutes = (now - Date.parse(timestamp)) / 60_000
+  const minutes = Math.max(0, (now - Date.parse(timestamp)) / 60_000)
   const [unit, size] = units.find(([, length]) => minutes >= length) ?? ['second', 1 / 60]
   return relative.format(-Math.trunc(minutes / size), unit)
 }

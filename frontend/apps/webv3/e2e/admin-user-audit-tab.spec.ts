@@ -1,3 +1,4 @@
+import type { Request } from '@playwright/test'
 import { adminHydrated, account, tab, audit, auditFilters, auditFilter, readerId } from './admin-user-audit-helpers'
 import { accountId, admin, expect, reader, test, viewerRead, webv3 } from './logging-fixtures'
 
@@ -121,16 +122,23 @@ test('a refused Audit log read closes the admin pages once the session is no lon
   // The first read fails, so the tab offers Try again; by then Dev Reader is signed in instead.
   const auditRead = (url: URL) => url.pathname.includes('/_serverFn/') && decodeURIComponent(url.search).includes('category')
   await page.route(auditRead, route => route.fulfill({ status: 500, body: 'outage' }))
-  // Moving to the tab re-checks access alongside its read; Dev Admin's answer must be in before the session changes.
-  const rechecked = page.waitForResponse(response => viewerRead(response.url()))
+  // Hovering and moving to the tab re-check access alongside its read; every check must answer as Dev Admin before
+  // the session changes, or one sent afterwards closes the page before Try again.
+  const checks = new Set<Request>()
+  page.on('request', request => { if (viewerRead(request.url())) checks.add(request) })
+  page.on('requestfinished', request => checks.delete(request))
+  page.on('requestfailed', request => checks.delete(request))
   await tab(page, 'Audit log').click()
   const alert = audit(page).getByRole('alert')
   await expect(alert).toContainText('Couldn’t load this user’s audit log.')
-  await rechecked
+  await expect.poll(() => checks.size, { message: 'no access check is in flight' }).toBe(0)
   await page.unroute(auditRead)
   await context.addCookies(readerCookies)
 
+  // Try again is what the API refuses.
+  const retried = page.waitForResponse(response => auditRead(new URL(response.url())))
   await alert.getByRole('button', { name: 'Try again' }).click()
+  expect((await retried).status()).toBe(403)
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible({ timeout: 15_000 })
   await expect(audit(page)).toHaveCount(0)
   await context.close()

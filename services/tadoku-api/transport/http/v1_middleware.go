@@ -29,6 +29,7 @@ func (s v1Server) admitV1(next v1.StrictHandlerFunc, operation string) v1.Strict
 	scope := v1Scopes[operation]
 	return func(ctx context.Context, w stdhttp.ResponseWriter, r *stdhttp.Request, request any) (any, error) {
 		if err := s.application.AdmitAccessToken(ctx, scope); err != nil {
+			s.logOperationError(ctx, "admit v1 request", err)
 			return nil, err
 		}
 		return next(ctx, w, r, request)

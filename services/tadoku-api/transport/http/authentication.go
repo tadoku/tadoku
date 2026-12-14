@@ -183,7 +183,7 @@ func (c *userClaims) accessToken(actor identity.Actor) (*identity.AccessToken, b
 	tokenID, tokenErr := uuid.Parse(c.OAuth.TokenID)
 	appID, appErr := uuid.Parse(c.OAuth.AppID)
 	_, account := actor.AccountID()
-	if tokenErr != nil || appErr != nil || !account {
+	if tokenErr != nil || appErr != nil || tokenID == uuid.Nil || appID == uuid.Nil || !account {
 		return nil, false
 	}
 

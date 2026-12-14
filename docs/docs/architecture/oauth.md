@@ -130,11 +130,16 @@ sequenceDiagram
   unknown, expired or revoked token, or one whose grant or app has ended,
   answers as a guest, and the API then refuses it with 401 and
   `WWW-Authenticate: Bearer`.
-- The API refuses a JWT carrying a token on every route outside `/v1/`.
+- `separateAccessTokens` in `transport/http/router.go` refuses, with 401, a
+  JWT carrying a token on every route outside `/v1/` and a `/v1/` request
+  without one, before any parameter is decoded.
 - Before each v1 operation, `admitV1` in `transport/http/v1_middleware.go` and
-  `AdmitAccessToken` in `app/api/oauth.go` check, in order: a token is present,
-  `oauth-apps` is on for its user (404 otherwise), the token's 60 requests a
-  minute and its app's 600 a minute (429 with `Retry-After`), and the scope.
+  `AdmitAccessToken` in `app/api/oauth.go` check, in order: `oauth-apps` is on
+  for the token's user (404 otherwise), the token's 60 requests a minute and
+  then its app's 600 a minute (429 with `Retry-After`), and the scope. A
+  request over the token's budget never counts against the app's, so one
+  runaway token cannot lock out the app's other users. Without Valkey the
+  limits cannot be checked and v1 answers 503.
   The scope table in `v1_middleware.go` names each v1 operation's scope; an operation
   missing from it is 403 `insufficient_scope` for every token.
 - A token's effective scopes are those it was issued with that its grant and

@@ -109,6 +109,8 @@
     - handler: bearer_token
   authorizer:
     handler: allow
+  errors:
+    - handler: json
   mutators:
     - handler: id_token
       config:

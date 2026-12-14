@@ -132,7 +132,7 @@ func NewHandler(
 	}
 	applicationHandler := stdhttp.Handler(protectedRoutes)
 	applicationHandler = rejectBanned(applicationHandler)
-	applicationHandler = refuseAccessTokens(applicationHandler)
+	applicationHandler = separateAccessTokens(applicationHandler)
 	applicationHandler = authenticate(applicationHandler)
 	applicationHandler = withPanicRecovery(logger, applicationHandler)
 	protectedRoutes.handler = withRequestBodyLimit(observe(
@@ -246,13 +246,19 @@ func NewHandler(
 	return router, nil
 }
 
-// refuseAccessTokens keeps OAuth access tokens to /api/v1: the website's routes accept only browser sessions. The
-// pattern the root mux matched names the route, so an unclean path cannot pass for a v1 one.
-func refuseAccessTokens(next stdhttp.Handler) stdhttp.Handler {
+// separateAccessTokens keeps OAuth access tokens and browser sessions apart: a route under /v1/ admits only a JWT that
+// carries an access token, answering anything else with the v1 contract's 401 before any parameter is decoded, and
+// every other route refuses such a JWT. The pattern the root mux matched names the route, so an unclean path cannot
+// pass for another.
+func separateAccessTokens(next stdhttp.Handler) stdhttp.Handler {
 	return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		_, route, _ := strings.Cut(r.Pattern, " ")
 		user := identity.FromContext(r.Context())
-		if user != nil && user.Token != nil && !strings.HasPrefix(route, "/v1/") {
+		token := user != nil && user.Token != nil
+		if v1Route := strings.HasPrefix(route, "/v1/"); v1Route != token {
+			if v1Route {
+				w.Header().Set("WWW-Authenticate", "Bearer")
+			}
 			w.WriteHeader(stdhttp.StatusUnauthorized)
 			return
 		}

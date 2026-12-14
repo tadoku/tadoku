@@ -28,17 +28,17 @@ func NewService(repository *Repository, throttle *Throttle) *Service {
 	return &Service{repository: repository, throttle: throttle}
 }
 
-// ChargeRequest counts one API request against its token's budget of 60 a minute and its app's budget of 600 a
-// minute, across all of the app's users.
+// ChargeRequest counts one API request against its token's budget of 60 a minute, then its app's budget of 600 a
+// minute across all of the app's users. A request over its token's budget leaves the app's untouched.
 func (s *Service) ChargeRequest(ctx context.Context, tokenID, appID uuid.UUID) error {
-	wait, err := s.throttle.charge(ctx,
+	throttled, wait, err := s.throttle.charge(ctx,
 		budget{name: "token:" + tokenID.String(), limit: 60, window: time.Minute},
 		budget{name: "app:" + appID.String(), limit: 600, window: time.Minute},
 	)
 	if err != nil {
 		return err
 	}
-	if wait > 0 {
+	if throttled {
 		return errx.NewThrottledErrorAfter("rate limit reached", wait)
 	}
 	return nil

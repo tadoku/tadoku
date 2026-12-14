@@ -2,7 +2,6 @@ package e2e_test
 
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	valkeygo "github.com/valkey-io/valkey-go"
 )
 
@@ -15,12 +14,6 @@ type routerEndpoints struct {
 	permissions    *pgxpool.Pool
 	identityValkey valkeygo.Client
 	avatarValkey   valkeygo.Client
-	featureFlags   featureflags.BooleanProvider
-}
-
-// withFeatureFlags evaluates flags with provider instead of the Flipt fixture, which knows only its synthetic flag.
-func withFeatureFlags(provider featureflags.BooleanProvider) routerOption {
-	return func(endpoints *routerEndpoints) { endpoints.featureFlags = provider }
 }
 
 func withIdentityValkey(client valkeygo.Client) routerOption {

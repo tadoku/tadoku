@@ -278,7 +278,6 @@ func newTestRouterWithLeaderboardService(
 		jwks:           authenticationJWKS.URL,
 		identityValkey: leaderboardValkey.client,
 		avatarValkey:   leaderboardValkey.client,
-		featureFlags:   flipt,
 	}
 	for _, option := range options {
 		option(&endpoints)
@@ -318,7 +317,7 @@ func newTestRouterWithLeaderboardService(
 		featureprofile.NewAvatarCache(endpoints.avatarValkey, time.Second),
 		featureprofile.NewGravatar(gravatar.server.URL, &http.Client{Timeout: gravatarTimeout}),
 	)
-	featureFlagsService := featureflags.NewEvaluator(endpoints.featureFlags, nil)
+	featureFlagsService := featureflags.NewEvaluator(flipt, nil)
 
 	registry := prometheus.NewRegistry()
 	scoringObserver := observability.NewScoringObserver(registry, logger, scoringEngineEnabled)

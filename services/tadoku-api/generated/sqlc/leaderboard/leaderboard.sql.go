@@ -22,21 +22,6 @@ func (q *Queries) BoardVersion(ctx context.Context, board string) (int64, error)
 	return version, err
 }
 
-const contestBoard = `-- name: ContestBoard :one
-select contests.contest_end
-from contests
-inner join users on users.id = contests.owner_user_id
-where contests.id = $1
-  and contests.deleted_at is null
-`
-
-func (q *Queries) ContestBoard(ctx context.Context, id pgtype.UUID) (pgtype.Date, error) {
-	row := q.db.QueryRow(ctx, contestBoard, id)
-	var contest_end pgtype.Date
-	err := row.Scan(&contest_end)
-	return contest_end, err
-}
-
 const contestLeaderboard = `-- name: ContestLeaderboard :many
 with scores as (
   select logs.user_id, sum(coalesce(contest_logs.computed_score, contest_logs.score)) as score

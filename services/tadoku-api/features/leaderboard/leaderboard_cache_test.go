@@ -267,7 +267,7 @@ func (hangingValkey) Do(ctx context.Context, _ valkeygo.Completed) valkeygo.Valk
 
 func TestLeaderboardWithoutTenantDoesNotWriteCache(t *testing.T) {
 	client := newLeaderboardTestClient(t)
-	service := NewService(nil, NewCache(client, time.Second), prometheus.NewRegistry())
+	service := NewService(nil, NewCache(client, time.Second), nil, prometheus.NewRegistry())
 	contestID := uuid.New()
 	key := "leaderboard:contest:" + contestID.String()
 	cleanupLeaderboardKeys(t, client, key)

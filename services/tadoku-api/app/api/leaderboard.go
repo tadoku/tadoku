@@ -75,7 +75,10 @@ func (a *Application) FetchYearlyLeaderboardFacets(
 	return a.leaderboard.FetchYearlyFacets(ctx, request)
 }
 
-func (a *Application) FetchGlobalLeaderboardFacets(ctx context.Context, filters LeaderboardFilters) (*LeaderboardFacets, error) {
+func (a *Application) FetchGlobalLeaderboardFacets(
+	ctx context.Context,
+	filters LeaderboardFilters,
+) (*LeaderboardFacets, error) {
 	return a.leaderboard.FetchGlobalFacets(ctx, filters)
 }
 

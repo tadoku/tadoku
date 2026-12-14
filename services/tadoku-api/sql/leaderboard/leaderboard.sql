@@ -17,13 +17,6 @@ left join scores on scores.user_id = contest_registrations.user_id
 where contest_registrations.contest_id = sqlc.arg('contest_id')
   and contest_registrations.deleted_at is null;
 
--- name: ContestBoard :one
-select contests.contest_end
-from contests
-inner join users on users.id = contests.owner_user_id
-where contests.id = sqlc.arg('id')
-  and contests.deleted_at is null;
-
 -- name: YearlyLeaderboard :many
 select logs.user_id, sum(coalesce(logs.computed_score, logs.score))::real as score
 from logs

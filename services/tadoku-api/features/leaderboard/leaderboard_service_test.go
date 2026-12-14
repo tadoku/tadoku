@@ -43,7 +43,11 @@ func TestFiltersParseRejectsInvalidValues(t *testing.T) {
 			filters: Filters{LanguageCodes: slices.Repeat([]string{"jpn"}, 11)},
 			want:    "language must have at most 10 values",
 		},
-		{name: "empty language", filters: Filters{LanguageCodes: []string{""}}, want: "language must be 1 to 10 characters"},
+		{
+			name:    "empty language",
+			filters: Filters{LanguageCodes: []string{""}},
+			want:    "language must be 1 to 10 characters",
+		},
 		{
 			name:    "long language",
 			filters: Filters{LanguageCodes: []string{"abcdefghijk"}},
@@ -71,7 +75,11 @@ func TestFiltersParseRejectsInvalidValues(t *testing.T) {
 			filters: Filters{ActivityIDs: []int{1<<32 + 1}},
 			want:    "activity 4294967297 is not valid",
 		},
-		{name: "21 tags", filters: Filters{Tags: slices.Repeat([]string{"book"}, 21)}, want: "tag must have at most 20 values"},
+		{
+			name:    "21 tags",
+			filters: Filters{Tags: slices.Repeat([]string{"book"}, 21)},
+			want:    "tag must have at most 20 values",
+		},
 		{name: "blank tag", filters: Filters{Tags: []string{"  "}}, want: "tag must be 1 to 50 characters"},
 		{
 			name:    "long tag",

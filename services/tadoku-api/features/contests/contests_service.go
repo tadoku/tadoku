@@ -375,6 +375,16 @@ func (s *Service) FindContestByID(ctx context.Context, id uuid.UUID, includeDele
 	return hydrateContest(item)
 }
 
+// ContestEnd returns the last day of a contest that is not deleted and whose organizer exists, or
+// ErrContestNotFound.
+func (s *Service) ContestEnd(ctx context.Context, id uuid.UUID) (time.Time, error) {
+	item, err := s.contests.FindContestByID(ctx, findParameters{ID: id})
+	if err != nil {
+		return time.Time{}, err
+	}
+	return item.ContestEnd, nil
+}
+
 // FindLatestOfficialContest returns the contest with the codes of its allowed
 // languages; the languages feature names them.
 func (s *Service) FindLatestOfficialContest(ctx context.Context) (*ContestView, error) {

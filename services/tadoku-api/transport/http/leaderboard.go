@@ -186,10 +186,16 @@ func responseLeaderboardFacets(facets *api.LeaderboardFacets) openapi.ImmersionL
 		Tags:       make([]openapi.ImmersionLeaderboardTagFacet, len(facets.Tags)),
 	}
 	for i, facet := range facets.Languages {
-		response.Languages[i] = openapi.ImmersionLeaderboardLanguageFacet{Code: facet.Code, Participants: facet.Participants}
+		response.Languages[i] = openapi.ImmersionLeaderboardLanguageFacet{
+			Code:         facet.Code,
+			Participants: facet.Participants,
+		}
 	}
 	for i, facet := range facets.Activities {
-		response.Activities[i] = openapi.ImmersionLeaderboardActivityFacet{Id: facet.ID, Participants: facet.Participants}
+		response.Activities[i] = openapi.ImmersionLeaderboardActivityFacet{
+			Id:           facet.ID,
+			Participants: facet.Participants,
+		}
 	}
 	for i, facet := range facets.Tags {
 		response.Tags[i] = openapi.ImmersionLeaderboardTagFacet{Tag: facet.Tag, Participants: facet.Participants}

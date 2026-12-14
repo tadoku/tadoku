@@ -6,6 +6,7 @@ import (
 	"context"
 	"log/slog"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
@@ -25,14 +26,24 @@ const (
 	readFallback readOutcome = "fallback"
 )
 
+// ContestEnd returns the last day of a contest, or a not-found error when it is deleted or missing. The contests
+// feature owns contests and answers it.
+type ContestEnd func(ctx context.Context, contestID uuid.UUID) (time.Time, error)
+
 type Service struct {
 	repository *Repository
 	cache      *Cache
+	contestEnd ContestEnd
 	reads      *prometheus.CounterVec
 }
 
 // NewService registers tadoku_api_leaderboard_reads_total with registerer and panics if it is already registered.
-func NewService(repository *Repository, cache *Cache, registerer prometheus.Registerer) *Service {
+func NewService(
+	repository *Repository,
+	cache *Cache,
+	contestEnd ContestEnd,
+	registerer prometheus.Registerer,
+) *Service {
 	reads := prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "tadoku_api_leaderboard_reads_total",
 		Help: "Successful leaderboard reads by how they were served.",
@@ -45,6 +56,7 @@ func NewService(repository *Repository, cache *Cache, registerer prometheus.Regi
 	return &Service{
 		repository: repository,
 		cache:      cache,
+		contestEnd: contestEnd,
 		reads:      reads,
 	}
 }
@@ -125,12 +137,9 @@ func (s *Service) loadContest(contestID uuid.UUID) func(context.Context) ([]scor
 // openContest reports whether the contest has ended. It returns a not-found error for a missing contest, and rejects a
 // tag filter on an ended one: tags on its logs can still change, so a tag-filtered board would not stay final.
 func (s *Service) openContest(ctx context.Context, contestID uuid.UUID, filter filter) (bool, error) {
-	end, found, err := s.repository.contestEnd(ctx, contestID)
+	end, err := s.contestEnd(ctx, contestID)
 	if err != nil {
 		return false, err
-	}
-	if !found {
-		return false, errx.NewNotFoundError("contest not found")
 	}
 
 	ended := !contestwindow.Unfinished(end, timex.Now(ctx))

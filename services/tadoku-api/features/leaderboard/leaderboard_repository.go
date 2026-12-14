@@ -3,14 +3,11 @@ package leaderboard
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strconv"
-	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/leaderboard"
@@ -42,22 +39,6 @@ func (r *Repository) boardVersion(ctx context.Context, b board) (int64, error) {
 	return version, nil
 }
 
-// contestEnd reports found as false for a deleted contest or one whose organizer no longer exists.
-func (r *Repository) contestEnd(ctx context.Context, id uuid.UUID) (end time.Time, found bool, err error) {
-	q, err := r.queries(ctx)
-	if err != nil {
-		return time.Time{}, false, err
-	}
-	date, err := q.ContestBoard(ctx, postgres.UUID(id))
-	if errors.Is(err, pgx.ErrNoRows) {
-		return time.Time{}, false, nil
-	}
-	if err != nil {
-		return time.Time{}, false, fmt.Errorf("check contest: %w", err)
-	}
-	return date.Time, true, nil
-}
-
 func (r *Repository) contestScores(ctx context.Context, contestID uuid.UUID) ([]score, error) {
 	q, err := r.queries(ctx)
 	if err != nil {
@@ -67,7 +48,9 @@ func (r *Repository) contestScores(ctx context.Context, contestID uuid.UUID) ([]
 	if err != nil {
 		return nil, fmt.Errorf("fetch contest leaderboard: %w", err)
 	}
-	return scores(rows, func(row queries.ContestLeaderboardRow) (pgtype.UUID, float32) { return row.UserID, row.Score }), nil
+	return scores(rows, func(row queries.ContestLeaderboardRow) (pgtype.UUID, float32) {
+		return row.UserID, row.Score
+	}), nil
 }
 
 func (r *Repository) filteredContestScores(ctx context.Context, contestID uuid.UUID, f filter) ([]score, error) {
@@ -115,7 +98,9 @@ func (r *Repository) yearlyScores(ctx context.Context, year int16) ([]score, err
 	if err != nil {
 		return nil, fmt.Errorf("fetch yearly leaderboard: %w", err)
 	}
-	return scores(rows, func(row queries.YearlyLeaderboardRow) (pgtype.UUID, float32) { return row.UserID, row.Score }), nil
+	return scores(rows, func(row queries.YearlyLeaderboardRow) (pgtype.UUID, float32) {
+		return row.UserID, row.Score
+	}), nil
 }
 
 func (r *Repository) filteredYearlyScores(ctx context.Context, year int16, f filter) ([]score, error) {
@@ -163,7 +148,9 @@ func (r *Repository) globalScores(ctx context.Context) ([]score, error) {
 	if err != nil {
 		return nil, fmt.Errorf("fetch global leaderboard: %w", err)
 	}
-	return scores(rows, func(row queries.GlobalLeaderboardRow) (pgtype.UUID, float32) { return row.UserID, row.Score }), nil
+	return scores(rows, func(row queries.GlobalLeaderboardRow) (pgtype.UUID, float32) {
+		return row.UserID, row.Score
+	}), nil
 }
 
 func (r *Repository) filteredGlobalScores(ctx context.Context, f filter) ([]score, error) {

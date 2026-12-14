@@ -182,6 +182,7 @@ func newTestAPI(ctx context.Context) (_ *suite, err error) {
 	leaderboardService := leaderboard.NewService(
 		leaderboard.NewRepository(db.AppPool),
 		leaderboard.NewCache(leaderboardValkey.client, time.Second),
+		contests.NewService(contests.NewContestsRepository(db.AppPool)).ContestEnd,
 		prometheus.NewRegistry(),
 	)
 	handler, profileService, err := newTestRouterWithLeaderboardService(
@@ -251,6 +252,7 @@ func newTestRouterWithLeaderboard(
 	leaderboardService := leaderboard.NewService(
 		leaderboard.NewRepository(pool),
 		leaderboard.NewCache(valkeyClient, valkeyTimeout),
+		contests.NewService(contests.NewContestsRepository(pool)).ContestEnd,
 		prometheus.NewRegistry(),
 	)
 	return newTestRouterWithLeaderboardService(

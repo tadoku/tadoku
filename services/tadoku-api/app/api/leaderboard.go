@@ -8,12 +8,16 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/leaderboard"
 )
 
+type LeaderboardFilters = leaderboard.Filters
 type LeaderboardRequest = leaderboard.Request
 type ContestLeaderboardRequest = leaderboard.ContestRequest
 type YearlyLeaderboardRequest = leaderboard.YearlyRequest
 type ContestLeaderboardEntryRequest = leaderboard.ContestEntryRequest
 type Leaderboard = leaderboard.Leaderboard
 type LeaderboardEntry = leaderboard.Entry
+type ContestLeaderboardFacetsRequest = leaderboard.ContestFacetsRequest
+type YearlyLeaderboardFacetsRequest = leaderboard.YearlyFacetsRequest
+type LeaderboardFacets = leaderboard.Facets
 
 var ErrLeaderboardEntryNotFound = leaderboard.ErrEntryNotFound
 
@@ -55,6 +59,27 @@ func (a *Application) FetchGlobalLeaderboard(ctx context.Context, request Leader
 		return nil, err
 	}
 	return a.hydrateLeaderboard(ctx, board)
+}
+
+func (a *Application) FetchContestLeaderboardFacets(
+	ctx context.Context,
+	request ContestLeaderboardFacetsRequest,
+) (*LeaderboardFacets, error) {
+	return a.leaderboard.FetchContestFacets(ctx, request)
+}
+
+func (a *Application) FetchYearlyLeaderboardFacets(
+	ctx context.Context,
+	request YearlyLeaderboardFacetsRequest,
+) (*LeaderboardFacets, error) {
+	return a.leaderboard.FetchYearlyFacets(ctx, request)
+}
+
+func (a *Application) FetchGlobalLeaderboardFacets(
+	ctx context.Context,
+	filters LeaderboardFilters,
+) (*LeaderboardFacets, error) {
+	return a.leaderboard.FetchGlobalFacets(ctx, filters)
 }
 
 func (a *Application) hydrateLeaderboard(ctx context.Context, board *Leaderboard) (*Leaderboard, error) {

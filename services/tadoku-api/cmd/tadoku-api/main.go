@@ -234,6 +234,7 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 	leaderboardService := leaderboard.NewService(
 		leaderboardRepository,
 		leaderboard.NewCache(valkeyClient, cfg.ValkeyTimeout),
+		contestsService.ContestEnd,
 		metrics,
 	)
 	logsService := logs.NewService(logsRepository, cfg.ScoringEngineEnabled)

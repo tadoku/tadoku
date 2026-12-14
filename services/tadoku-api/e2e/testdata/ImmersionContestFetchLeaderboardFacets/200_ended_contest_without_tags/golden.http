@@ -1,0 +1,6 @@
+>>> GET /immersion/contests/f5555555-5555-4555-8555-555555555555/leaderboard/facets
+HTTP/1.1 200 OK
+Content-Length: 131
+Content-Type: application/json; charset=UTF-8
+
+{"activities":[{"id":2,"participants":2}],"languages":[{"code":"eng","participants":1},{"code":"jpn","participants":1}],"tags":[]}

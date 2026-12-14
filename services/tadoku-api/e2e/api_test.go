@@ -179,11 +179,8 @@ func newTestAPI(ctx context.Context) (_ *suite, err error) {
 			err = errors.Join(err, db.Close())
 		}
 	}()
-	leaderboardService := leaderboard.NewService(
-		leaderboard.NewRepository(db.AppPool),
-		leaderboard.NewCache(leaderboardValkey.client, time.Second),
-		prometheus.NewRegistry(),
-	)
+	registry := prometheus.NewRegistry()
+	leaderboardService := newLeaderboardService(db.AppPool, leaderboardValkey.client, time.Second, registry)
 	handler, profileService, err := newTestRouterWithLeaderboardService(
 		ctx,
 		db.AppPool,
@@ -248,11 +245,7 @@ func newTestRouterWithLeaderboard(
 	valkeyTimeout time.Duration,
 	options ...routerOption,
 ) (*transport.Router, *featureprofile.Service, error) {
-	leaderboardService := leaderboard.NewService(
-		leaderboard.NewRepository(pool),
-		leaderboard.NewCache(valkeyClient, valkeyTimeout),
-		prometheus.NewRegistry(),
-	)
+	leaderboardService := newLeaderboardService(pool, valkeyClient, valkeyTimeout, prometheus.NewRegistry())
 	return newTestRouterWithLeaderboardService(
 		ctx,
 		pool,

@@ -128,7 +128,8 @@ PageScript(r) ==
             /\ UNCHANGED <<staleServe, memo>>
     /\ UNCHANGED <<pg, data, marker, faults>>
 
-\* ContestLeaderboard or OfficialLeaderboard.
+\* ContestLeaderboard, YearlyLeaderboard or GlobalLeaderboard. Filtered boards
+\* never touch the cache: they read PostgreSQL on every request.
 Load(r) ==
     /\ req[r].pc = "load"
     /\ Set(r, [req[r] EXCEPT !.pc = "rebuild", !.load = pg])

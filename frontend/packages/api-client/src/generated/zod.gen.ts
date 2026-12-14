@@ -264,6 +264,27 @@ export const zImmersionLeaderboardEntry = z.object({
     is_tie: z.boolean()
 });
 
+export const zImmersionLeaderboardLanguageFacet = z.object({
+    code: z.string(),
+    participants: z.int()
+});
+
+export const zImmersionLeaderboardActivityFacet = z.object({
+    id: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+    participants: z.int()
+});
+
+export const zImmersionLeaderboardTagFacet = z.object({
+    tag: z.string(),
+    participants: z.int()
+});
+
+export const zImmersionLeaderboardFacets = z.object({
+    languages: z.array(zImmersionLeaderboardLanguageFacet),
+    activities: z.array(zImmersionLeaderboardActivityFacet),
+    tags: z.array(zImmersionLeaderboardTagFacet).max(20)
+});
+
 export const zImmersionContestProfileSummaryBestDay = z.object({
     date: z.iso.date(),
     score: z.number()
@@ -1197,22 +1218,6 @@ export const zImmersionContestRegistrationUpsertPath = z.object({
     id: z.string().guid()
 });
 
-export const zImmersionContestFetchLeaderboardPath = z.object({
-    id: z.string().guid()
-});
-
-export const zImmersionContestFetchLeaderboardQuery = z.object({
-    page_size: z.int().optional(),
-    page: z.int().optional(),
-    language_code: z.string().optional(),
-    activity_id: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional()
-});
-
-/**
- * successful operation
- */
-export const zImmersionContestFetchLeaderboardResponse = zImmersionLeaderboard;
-
 export const zImmersionContestFetchSummaryPath = z.object({
     id: z.string().guid()
 });
@@ -1540,6 +1545,9 @@ export const zImmersionFetchLeaderboardForYearPath = z.object({
 export const zImmersionFetchLeaderboardForYearQuery = z.object({
     page_size: z.int().optional(),
     page: z.int().optional(),
+    language: z.array(z.string().regex(/^[\s\S]{1,10}$/u)).max(10).optional(),
+    activity: z.array(z.int().gte(1).lte(32767)).max(10).optional(),
+    tag: z.array(z.string().regex(/^[\s\S]{1,50}$/u)).max(20).optional(),
     language_code: z.string().optional(),
     activity_id: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional()
 });
@@ -1552,6 +1560,9 @@ export const zImmersionFetchLeaderboardForYearResponse = zImmersionLeaderboard;
 export const zImmersionFetchLeaderboardGlobalQuery = z.object({
     page_size: z.int().optional(),
     page: z.int().optional(),
+    language: z.array(z.string().regex(/^[\s\S]{1,10}$/u)).max(10).optional(),
+    activity: z.array(z.int().gte(1).lte(32767)).max(10).optional(),
+    tag: z.array(z.string().regex(/^[\s\S]{1,50}$/u)).max(20).optional(),
     language_code: z.string().optional(),
     activity_id: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional()
 });
@@ -1560,6 +1571,66 @@ export const zImmersionFetchLeaderboardGlobalQuery = z.object({
  * successful operation
  */
 export const zImmersionFetchLeaderboardGlobalResponse = zImmersionLeaderboard;
+
+export const zImmersionFetchLeaderboardFacetsForYearPath = z.object({
+    year: z.int()
+});
+
+export const zImmersionFetchLeaderboardFacetsForYearQuery = z.object({
+    language: z.array(z.string().regex(/^[\s\S]{1,10}$/u)).max(10).optional(),
+    activity: z.array(z.int().gte(1).lte(32767)).max(10).optional(),
+    tag: z.array(z.string().regex(/^[\s\S]{1,50}$/u)).max(20).optional()
+});
+
+/**
+ * successful operation
+ */
+export const zImmersionFetchLeaderboardFacetsForYearResponse = zImmersionLeaderboardFacets;
+
+export const zImmersionFetchLeaderboardFacetsGlobalQuery = z.object({
+    language: z.array(z.string().regex(/^[\s\S]{1,10}$/u)).max(10).optional(),
+    activity: z.array(z.int().gte(1).lte(32767)).max(10).optional(),
+    tag: z.array(z.string().regex(/^[\s\S]{1,50}$/u)).max(20).optional()
+});
+
+/**
+ * successful operation
+ */
+export const zImmersionFetchLeaderboardFacetsGlobalResponse = zImmersionLeaderboardFacets;
+
+export const zImmersionContestFetchLeaderboardPath = z.object({
+    id: z.string().guid()
+});
+
+export const zImmersionContestFetchLeaderboardQuery = z.object({
+    page_size: z.int().optional(),
+    page: z.int().optional(),
+    language: z.array(z.string().regex(/^[\s\S]{1,10}$/u)).max(10).optional(),
+    activity: z.array(z.int().gte(1).lte(32767)).max(10).optional(),
+    tag: z.array(z.string().regex(/^[\s\S]{1,50}$/u)).max(20).optional(),
+    language_code: z.string().optional(),
+    activity_id: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional()
+});
+
+/**
+ * successful operation
+ */
+export const zImmersionContestFetchLeaderboardResponse = zImmersionLeaderboard;
+
+export const zImmersionContestFetchLeaderboardFacetsPath = z.object({
+    id: z.string().guid()
+});
+
+export const zImmersionContestFetchLeaderboardFacetsQuery = z.object({
+    language: z.array(z.string().regex(/^[\s\S]{1,10}$/u)).max(10).optional(),
+    activity: z.array(z.int().gte(1).lte(32767)).max(10).optional(),
+    tag: z.array(z.string().regex(/^[\s\S]{1,50}$/u)).max(20).optional()
+});
+
+/**
+ * successful operation
+ */
+export const zImmersionContestFetchLeaderboardFacetsResponse = zImmersionLeaderboardFacets;
 
 export const zImmersionContestFetchLeaderboardEntryPath = z.object({
     id: z.string().guid(),

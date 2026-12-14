@@ -5,7 +5,6 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
-	"github.com/tadoku/tadoku/services/tadoku-api/features/leaderboard"
 	featureprofile "github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 )
 
@@ -19,9 +18,10 @@ func (s *suite) resetServices() {
 		)
 	}
 	if s.leaderboard != nil {
-		*s.leaderboard = *leaderboard.NewService(
-			leaderboard.NewRepository(s.db.AppPool),
-			leaderboard.NewCache(leaderboardValkey.client, time.Second),
+		*s.leaderboard = *newLeaderboardService(
+			s.db.AppPool,
+			leaderboardValkey.client,
+			time.Second,
 			prometheus.NewRegistry(),
 		)
 	}

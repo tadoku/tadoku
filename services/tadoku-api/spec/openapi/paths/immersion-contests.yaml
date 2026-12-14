@@ -254,59 +254,6 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /contests/{id}/registration
       x-legacy-operation-id: contestRegistrationUpsert
-  "/immersion/contests/{id}/leaderboard":
-    get:
-      summary: Fetches the leaderboard for a contest
-      operationId: ImmersionContestFetchLeaderboard
-      tags:
-        - contests
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: integer
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-        - name: language_code
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: activity_id
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-      responses:
-        "200":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ImmersionLeaderboard"
-        "400":
-          description: >-
-            contest ID is not a valid UUID; a query parameter is malformed or repeated; page or page_size is negative;
-            activity_id is unknown; or language_code is not valid UTF-8 or contains a NUL character
-        "404":
-          description: not found
-        "500":
-          description: leaderboard read failed
-      x-tadoku-source: Immersion
-      x-tadoku-exposure: public
-      x-legacy-path: /contests/{id}/leaderboard
-      x-legacy-operation-id: contestFetchLeaderboard
   "/immersion/contests/{id}/summary":
     get:
       summary: Fetches the summary for a contest

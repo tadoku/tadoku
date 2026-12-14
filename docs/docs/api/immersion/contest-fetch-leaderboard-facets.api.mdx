@@ -1,0 +1,70 @@
+---
+id: contest-fetch-leaderboard-facets
+title: "Counts the participants behind each filter value of a contest leaderboard"
+description: "For each language, activity and tag, the number of registered participants with a matching undeleted log in the contest, counted under the other filters. Tags list the 20 values with the most participants. Once the contest has ended, tags are empty and a tag filter is rejected."
+sidebar_label: "Counts the participants behind each filter value of a contest leaderboard"
+hide_title: true
+hide_table_of_contents: true
+api: eJztV0tv3EYM/isDnlpAWW02SVMoJyO2i0XdBEjsk2EUXIkrTSzNKDOUk8VC/73g6LFPO65rFD30tFoNh4+P5EdqDRn51OmatTWQwLl1ijAtVIkmbzCnSGHK+k7zSqHJFGMeKS5ImaZakFN2qRzl2jM5ylSNjnWqazTs1TfNhUJVIaeFNrlqTEYlMWWqtLnSJqhJrWHyHKnUNkbORMqFI8sFObXUJZPzE3WJuVel9hwOZ1N1h2VDvRl5VVnPOx5M1EeT0rYZVaBXZDLKIonEK3SkqKr74FBe9haV9srRF0qZsglEYGtyKCDNM0ig13dOnBYXhBm5hUWXnWNK7CECUQ7J9SDn4SaCGh1WJMFAcr0GgxVBAjqDCLRAXyMXEIGjr412lEHCrqEIfFpQhZCsgVe13PDstMkhgqV1FTIk0DQ6g7aNRqVD8gbVXxtyqx3dSyw9RXvJ/2jKlSTHS3asIckuF+RprAY/UZ+oJuySMEakltYpT3fksOzzIph5XpXijjgKEdD3urQZ3RsYOofiZYXf50yVh+TlNALdPR6GX2lzQSbnApKX4dL4byq2sKqD8S+1gXYbnKGenwyOXe6CMzbI/PQ/gI82TDm5DiBdNdUAT/f8avb2l7c7eDDmT4ai63Gz2oAhlf9oEN4pVKmtKpRuk9bt9XQ0YywrVJ5EA1v3LIjNnlRRb6Zt294ILr62xlO4PZtO5WcXGt+kKXm/bEo1MgZEHQ8YFnms61Kn4SD+4uXS+tBxuxDm2cnE9djVQjB9zWka2UYYxonN8DJZb4kfArKXT5cF+l6sdhlcpMhk2nScb1RqM5I07CN41F0RhkB7o8ZDJ4PQQSravWuH1d22EbDmUAxbBHzRxxyIOAhtAfVsMMxPHw1CoPeHIdDZ0e4d2V0bfjV7OiQnPTttIOmG0w/AOOFuoM6mkbKPBYYxn/yw3Y7i1JHQw0CJzPOVyiXmAyTHBfph3obz18eafdgq5qfCXx1d3WGpM3V1NT8VctvsEhWWklHKlHVhDWFrVSXUOVKh2UwS7VVjbo39ZkTL0MlyVTYU7bulJQpKSmt6suxtX56/+FVExT3UxitUH64uVFqgw5TJvZPD/V2n8eKaCYTcRcUFbi1MEEB4fQiCGF7axgSJN8dgKjeYKkeYqSXqksLGAhVxYWWjyolDAQjdQjzsTfFaZ228pSBeDiuWJ3c37FKNKyGBgrn2SRwzZva2mWBdx1jrWOrAGSxjXVXkvPAuCJl7ShunefVZyHdgI3ur6aQRJzb9UevfadwWOhGINtNTjP3pyYvmEJM2Sxvu9zU12n2BtYYISp2S8YH2eiV/zC8h2osi11w0i0lqqz6g4WdR2kVcoTbxxfz92YfPZwL8XWcBEphNppNpaAvruUKzZea97Nh+mMqbPl5QoU3W7f19RYSilGm8qYetLOyzxXoz4P7/grjvC6IvJ6bvHNclaiNJCjlf93W/9b0QQRJGxy7offHfRFBYz3JhvV6gpytXtq287hY4aYlMe1yU961w2wl77q3/aJy3tNr9LgnykADIJvoUZ59tC3/A361PhX/s77+9Kj8QVjdsNxHdyB+nJaS/WTs/fepn+M/qPpMDi5odFAdX5MP1po2gCHUerHcHJ2lKNW9dOdibxe1xfPx2dglt+xfq9NNZ
+sidebar_class_name: "get api-method"
+info_path: api/immersion/immersion-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Counts the participants behind each filter value of a contest leaderboard"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/contests/{id}/leaderboard/facets"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+For each language, activity and tag, the number of registered participants with a matching undeleted log in the contest, counted under the other filters. Tags list the 20 values with the most participants. Once the contest has ended, tags are empty and a tag filter is rejected.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./contest-fetch-leaderboard-facets.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./contest-fetch-leaderboard-facets.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./contest-fetch-leaderboard-facets.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

@@ -2,7 +2,6 @@ package oauth
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -49,7 +48,7 @@ func (t *Throttle) charge(ctx context.Context, budgets ...budget) (bool, time.Du
 	}
 	key, ok := tenant.FromContext(ctx)
 	if !ok {
-		return false, 0, errors.New("tenant is required for OAuth throttling")
+		return false, 0, errx.NewUnavailableError("tenant is required for OAuth throttling", nil)
 	}
 
 	keys := make([]string, 0, len(budgets))

@@ -5,10 +5,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { countLabel, formatDate, formatPeriod, numberFormat } from '../lib/format'
 import { latestBoardQuery, leaderboardHref, standingsQuery, contestPhase, readDay, type ContestBoard, type ContestPhase } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
+import { filterCount, type ProfileFilters } from '../lib/contest-filters'
+import { stringifySearch } from '../lib/search'
 import { useParticipation } from '../lib/registration'
 import { Avatar } from './Avatar'
 import { LeaderboardFrame } from './LeaderboardPage'
-import { Standings } from './Standings'
+import { StandingsBoard } from './StandingsBoard'
 import { AppLink } from './router-link'
 import { PageActions } from './PageActions'
 export function RoundStatus({ phase }: { phase: ContestPhase }) {
@@ -17,12 +19,12 @@ export function RoundStatus({ phase }: { phase: ContestPhase }) {
 }
 
 /** The latest official contest's board, or why there is none. */
-export function LatestLeaderboard({ page }: { page: number }) {
+export function LatestLeaderboard({ page, filters }: { page: number; filters: ProfileFilters }) {
   const latest = useQuery(latestBoardQuery())
   const today = readDay(latest.dataUpdatedAt)
   const currentYear = Number(today.slice(0, 4))
 
-  if (latest.data?.kind === 'board') return <LatestBoard board={latest.data.board} readAt={latest.dataUpdatedAt} page={page} />
+  if (latest.data?.kind === 'board') return <LatestBoard board={latest.data.board} readAt={latest.dataUpdatedAt} page={page} filters={filters} />
   return (
     <LeaderboardFrame period="latest" currentYear={currentYear}>
       {latest.data?.kind === 'none' ? (
@@ -43,7 +45,7 @@ export function LatestLeaderboard({ page }: { page: number }) {
 }
 
 /** The latest contest's board, offering to join while registration is open. */
-function LatestBoard({ board, readAt, page }: { board: ContestBoard; readAt: number; page: number }) {
+function LatestBoard({ board, readAt, page, filters }: { board: ContestBoard; readAt: number; page: number; filters: ProfileFilters }) {
   const links = useLinks()
   const { contest } = board
   const today = readDay(readAt)
@@ -61,7 +63,8 @@ function LatestBoard({ board, readAt, page }: { board: ContestBoard; readAt: num
         phase={phase}
         readAt={readAt}
         page={page}
-        pageHref={leaderboardHref.latest}
+        filters={filters}
+        href={(next, applied) => `${leaderboardHref.latest(next)}${stringifySearch(applied)}`}
         title={contest.title}
         status={<RoundStatus phase={phase} />}
         asideLink={<AppLink className="mt-4 inline-block text-link hover:text-link-hover" href={links.contest(contest.id)}>Contest details</AppLink>}
@@ -70,14 +73,16 @@ function LatestBoard({ board, readAt, page }: { board: ContestBoard; readAt: num
   )
 }
 
-/** A contest's notices, standings and conditions. */
-export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, status, asideLink }: {
+/** A contest's notices, standings under the address's filters and conditions. */
+export function ContestBoardBody({ board, phase, readAt, page, filters, href, title, status, asideLink }: {
   board: ContestBoard
   phase: ContestPhase
   /** When the board was read, which starts the countdown so the server and hydration render the same time. */
   readAt: number
   page: number
-  pageHref: (page: number) => string
+  filters: ProfileFilters
+  /** The board's page under some filters. */
+  href: (page: number, filters: ProfileFilters) => string
   /** The standings sheet's visible heading; without one the page's tab names the standings. */
   title?: string
   status?: ReactNode
@@ -86,7 +91,8 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
 }) {
   const links = useLinks()
   const { contest } = board
-  const standings = useQuery(standingsQuery({ kind: 'contest', contestId: contest.id }, page))
+  // The conditions count the whole field, which the unfiltered board's first page already holds.
+  const standings = useQuery(standingsQuery({ kind: 'contest', contestId: contest.id }, filterCount(filters) ? 1 : page))
 
   return (
     <>
@@ -97,33 +103,30 @@ export function ContestBoardBody({ board, phase, readAt, page, pageHref, title, 
       ) : null}
       <div className="mt-5 grid grid-cols-workspace items-start gap-8 *:min-w-0 max-lg:grid-cols-workspace-narrow max-lg:gap-6 max-tablet:grid-cols-single">
         <div>
-          <section className="min-w-0 border border-rule bg-paper" aria-labelledby={title ? 'standings-title' : undefined} aria-label={title ? undefined : 'Standings'}>
-            {title ? (
-              <div className="p-5 max-md:px-4 max-md:pb-4 max-md:pt-5">
-                <SectionHeading
-                  level={2}
-                  id="standings-title"
-                  className="m-0 gap-y-0"
-                  classNames={{ title: 'text-heading max-md:text-lg' }}
-                  title={title}
-                  status={status}
-                />
-              </div>
+          <StandingsBoard
+            scope={{ kind: 'contest', contestId: contest.id }}
+            page={page}
+            filters={filters}
+            label={title ?? 'Standings'}
+            heading={title ? (
+              <SectionHeading
+                level={2}
+                className="m-0 gap-y-0"
+                classNames={{ title: 'text-heading max-md:text-lg' }}
+                title={title}
+                status={status}
+              />
             ) : null}
-            <Standings
-              result={standings.data}
-              page={page}
-              caption={`Standings in ${contest.title}`}
-              pageHref={pageHref}
-              profileHref={userId => links.contestProfile(contest.id, userId)}
-              empty={{
-                title: 'No participants yet',
-                description: phase.started ? undefined : 'Scores begin when the round starts.',
-              }}
-              retrying={standings.isFetching}
-              onRetry={() => void standings.refetch()}
-            />
-          </section>
+            caption={`Standings in ${contest.title}`}
+            href={href}
+            profileHref={(userId, applied) => `${links.contestProfile(contest.id, userId)}${stringifySearch(applied)}`}
+            count="participants"
+            empty={{
+              title: 'No participants yet',
+              description: phase.started ? undefined : 'Scores begin when the round starts.',
+            }}
+            tags={!phase.ended}
+          />
         </div>
         <aside className="min-w-0 pt-1 text-sm leading-170 wrap-anywhere [&_p]:mb-4 [&_p]:mt-0 [&>p]:text-muted [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-rule [&>section+section]:pt-6 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-component [&_h2]:leading-component [&_h2]:font-bold">
           <section aria-labelledby="standings-conditions">

@@ -60,3 +60,8 @@ export function contestDescription(contest: { title: string; description?: strin
   const fallback = `${contest.title}, a Tadoku reading contest, ${contest.contest_start} to ${contest.contest_end}.`
   return markdownDescription(contest.description ?? '', fallback)
 }
+
+/** A leaderboard's title; a filtered board says so, so tabs and shared links do too, and stays out of search results. */
+export const boardMeta = (name: string, filtered = false) => filtered
+  ? [{ title: `${name} (filtered) · Tadoku` }, noindex]
+  : [{ title: `${name} · Tadoku` }]

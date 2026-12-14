@@ -1,7 +1,7 @@
-import { Link } from '@tanstack/react-router'
 import { Button, buttonClassName } from 'paper-ui'
 import { ChevronLeftIcon, ChevronRightIcon, iconClassName } from 'paper-ui/icons'
 import type { ReactNode } from 'react'
+import { AppLink } from './router-link'
 
 /**
  * A year with previous and next steps, from the account's first year to the current one. A year outside that range
@@ -11,6 +11,7 @@ export function YearStepper({ year, first, current, href, label, compact = false
   year: number
   first: number
   current: number
+  /** The year's address, which may carry a search. */
   href: (year: number) => string
   /** Names the group, for example `Profile year`. */
   label: string
@@ -22,9 +23,9 @@ export function YearStepper({ year, first, current, href, label, compact = false
   const step = (target: number | undefined, name: string, icon: ReactNode, before: boolean) => target === undefined
     ? <Button variant="ghost" aria-label={name} disabled>{icon}</Button>
     : (
-      <Link className={buttonClassName({ variant: 'ghost' })} aria-label={`${name}, ${target}`} to={href(target)}>
+      <AppLink className={buttonClassName({ variant: 'ghost' })} aria-label={`${name}, ${target}`} href={href(target)}>
         {compact && !before ? target : null}{icon}{compact && before ? target : null}
-      </Link>
+      </AppLink>
     )
 
   return (

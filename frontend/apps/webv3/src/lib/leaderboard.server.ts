@@ -1,14 +1,19 @@
 import {
   immersionContestFetchLeaderboard,
   immersionContestFetchLeaderboardEntry,
+  immersionContestFetchLeaderboardFacets,
   immersionContestFindById,
   immersionContestFindLatestOfficial,
+  immersionFetchLeaderboardFacetsForYear,
+  immersionFetchLeaderboardFacetsGlobal,
   immersionFetchLeaderboardForYear,
   immersionFetchLeaderboardGlobal,
   type ImmersionContestView,
   type ImmersionLeaderboard,
   type ImmersionLeaderboardEntry,
+  type ImmersionLeaderboardFacets,
 } from 'api-client'
+import { filterQuery, type LogFilters } from './contest-filters'
 import type { BoardRead, StandingsScope } from './leaderboard'
 import type { Read } from './result'
 import { standingsPageSize } from './leaderboard'
@@ -20,8 +25,8 @@ async function read<T>(request: Promise<{ data?: T }>): Promise<Read<T>> {
 }
 
 /** Standings are public, so they are read anonymously. */
-export function readStandings(scope: StandingsScope, page: number): Promise<Read<ImmersionLeaderboard>> {
-  const query = { page_size: standingsPageSize, page: page - 1 }
+export function readStandings(scope: StandingsScope, page: number, filters: LogFilters): Promise<Read<ImmersionLeaderboard>> {
+  const query = { ...filterQuery(filters), page_size: standingsPageSize, page: page - 1 }
   switch (scope.kind) {
     case 'contest':
       return read(immersionContestFetchLeaderboard({ ...publicReadRequest('immersionContestFetchLeaderboard'), path: { id: scope.contestId }, query }))
@@ -29,6 +34,23 @@ export function readStandings(scope: StandingsScope, page: number): Promise<Read
       return read(immersionFetchLeaderboardForYear({ ...publicReadRequest('immersionFetchLeaderboardForYear'), path: { year: scope.year }, query }))
     case 'all-time':
       return read(immersionFetchLeaderboardGlobal({ ...publicReadRequest('immersionFetchLeaderboardGlobal'), query }))
+    default: {
+      const exhaustive: never = scope
+      return exhaustive
+    }
+  }
+}
+
+/** A board's filter values with how many people each would still match, read anonymously like the board. */
+export function readFacets(scope: StandingsScope, filters: LogFilters): Promise<Read<ImmersionLeaderboardFacets>> {
+  const query = filterQuery(filters)
+  switch (scope.kind) {
+    case 'contest':
+      return read(immersionContestFetchLeaderboardFacets({ ...publicReadRequest('immersionContestFetchLeaderboardFacets'), path: { id: scope.contestId }, query }))
+    case 'year':
+      return read(immersionFetchLeaderboardFacetsForYear({ ...publicReadRequest('immersionFetchLeaderboardFacetsForYear'), path: { year: scope.year }, query }))
+    case 'all-time':
+      return read(immersionFetchLeaderboardFacetsGlobal({ ...publicReadRequest('immersionFetchLeaderboardFacetsGlobal'), query }))
     default: {
       const exhaustive: never = scope
       return exhaustive

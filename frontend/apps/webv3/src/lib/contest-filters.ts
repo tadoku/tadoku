@@ -27,13 +27,14 @@ const distinct = (items: string[], limit: number) => [...new Set(items)].slice(0
 
 /**
  * Reads the filters from an address's search, dropping what the API would refuse or can't match: malformed language
- * codes, unknown activities, empty or overlong tags, repeats and values past each filter's limit.
+ * codes, unknown activities, empty or overlong tags, repeats and values past each filter's limit. Tags are trimmed and
+ * lower-cased, as the API stores them.
  */
 export function parseFilters(search: Record<string, unknown>): ProfileFilters {
   return {
     language: distinct(values(search.language).filter(code => /^[\w-]{1,10}$/.test(code)), 10),
     activity: distinct(values(search.activity).filter(name => activityId(name) !== undefined), 10) as ActivitySlug[],
-    tag: distinct(values(search.tag).filter(tag => tag.length > 0 && [...tag].length <= 50), 20),
+    tag: distinct(values(search.tag).map(tag => tag.toLowerCase()).filter(tag => tag.length > 0 && [...tag].length <= 50), 20),
   }
 }
 

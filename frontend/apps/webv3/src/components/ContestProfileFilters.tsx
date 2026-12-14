@@ -35,10 +35,7 @@ export function ProfileFilterMenu({ menu, sections, action, resultLabel, onChang
   }
 
   const count = sections.reduce((total, section) => total + section.selected.length, 0)
-  const listed = sections.map(section => ({
-    ...section,
-    values: section.values.filter(value => value.points > 0 || section.selected.includes(value.value)),
-  })).filter(section => section.values.length)
+  const listed = sections.filter(section => section.values.length)
   return (
     <details className="relative">
       <summary className={buttonClassName({ variant: 'ghost', className: 'list-none [&::-webkit-details-marker]:hidden' })}>
@@ -57,12 +54,13 @@ export function ProfileFilterMenu({ menu, sections, action, resultLabel, onChang
           <fieldset key={section.id} className="m-0 border-0 border-b border-rule-subtle p-0 py-2">
             <legend className="mb-1 p-0 text-xs font-bold uppercase tracking-label text-muted">{section.label}</legend>
             {section.values.map(value => (
-              <label key={value.value} className="flex min-h-control cursor-pointer items-center gap-inline text-ui">
+              <label key={value.value} className="flex min-h-control cursor-pointer items-center gap-inline text-ui has-disabled:cursor-default has-disabled:opacity-faded">
                 <input
                   type="checkbox"
                   name={section.id}
                   value={value.value}
                   defaultChecked={section.selected.includes(value.value)}
+                  disabled={value.points <= 0 && !section.selected.includes(value.value)}
                   className="size-check flex-none accent-action"
                 />
                 <span className="min-w-0 flex-auto wrap-anywhere">{value.label}</span>

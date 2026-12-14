@@ -112,14 +112,20 @@ describe("FilterMenu on desktop", () => {
     expect(menuTrigger()).toHaveFocus();
   });
 
-  it("names each value with its points and hides values without points", async () => {
+  it("names each value with its points and disables values without points in place", async () => {
     const user = userEvent.setup();
-    render(<Controlled />);
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} />);
 
     await user.click(menuTrigger());
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByRole("menuitemcheckbox", { name: /Reading/ })).toHaveTextContent("1,240.5");
-    expect(within(menu).queryByRole("menuitemcheckbox", { name: /Speaking/ })).not.toBeInTheDocument();
+    const names = within(menu).getAllByRole("menuitemcheckbox").map((item) => item.textContent);
+    expect(names.slice(0, 3)).toEqual(["Reading1,240.5", "Listening830", "Speaking0"]);
+    const speaking = within(menu).getByRole("menuitemcheckbox", { name: /Speaking/ });
+    expect(speaking).toHaveAttribute("aria-disabled", "true");
+    await user.click(speaking);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("keeps a chosen value listed and checked when it has no points", async () => {
@@ -228,6 +234,17 @@ describe("FilterMenu on a phone", () => {
       await user.tab();
       await waitFor(() => expect(sheet).toContainElement(document.activeElement as HTMLElement));
     }
+  });
+
+  it("disables values without points in place", async () => {
+    const user = userEvent.setup();
+    render(<Controlled sections={[baseSections[0]]} />);
+
+    await user.click(sheetTrigger());
+    const sheet = await screen.findByRole("dialog", { name: "Filters" });
+    expect(within(sheet).getAllByRole("checkbox").map((box) => box.closest("label")?.textContent))
+      .toEqual(["Reading1,240.5", "Listening830", "Speaking0"]);
+    expect(within(sheet).getByRole("checkbox", { name: /Speaking/ })).toBeDisabled();
   });
 
   it("lists more values before Show all than the desktop menu", async () => {

@@ -41,7 +41,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
     search: { ...filters, ...next },
     resetScroll: false,
   })
-  const sections = filterSections(data, filters, whole?.languages ?? data?.languages ?? [], true)
+  const sections = filterSections(data, filters, whole?.languages ?? data?.languages ?? [], true, whole)
     .sort((a, b) => Number(b.id === 'activity') - Number(a.id === 'activity'))
   const labels = sections.flatMap(section => section.selected.map(value => {
     const label = section.values.find(item => item.value === value)?.label ?? value

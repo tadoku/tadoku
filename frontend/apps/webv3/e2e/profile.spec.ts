@@ -200,11 +200,19 @@ test('the profile fits at 390px and its calendar scrolls within its region', asy
   await page.screenshot({ path: testInfo.outputPath('owner-390.png'), fullPage: true })
 })
 
+/** Each filter value's label and box in the open filter menu, in order. */
+const filterLayout = (page: Page) => page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => {
+  const { x, y, width, height } = item.getBoundingClientRect()
+  return { label: item.textContent?.replace(/[\d,.]+$/, ''), x, y, width, height }
+}))
+
 test('personal logs count across periods and filters survive switching years and reloading', async ({ learner, page }, testInfo) => {
-  for (const language of ['jpn', 'kor']) {
-    const response = await learner.context.request.post(`${api}/immersion/logs`, {
-      data: { language_code: language, activity_id: 2, duration_seconds: 600, tags: ['podcast', language], registration_ids: [] },
-    })
+  for (const data of [
+    { language_code: 'jpn', activity_id: 2, duration_seconds: 900, tags: ['podcast', 'jpn'] },
+    { language_code: 'kor', activity_id: 2, duration_seconds: 600, tags: ['podcast', 'kor'] },
+    { language_code: 'jpn', activity_id: 1, duration_seconds: 300, tags: ['novel'] },
+  ]) {
+    const response = await learner.context.request.post(`${api}/immersion/logs`, { data: { ...data, registration_ids: [] } })
     expect(response.status(), await response.text()).toBe(200)
   }
   const path = `/profile/${learner.id}/statistics`
@@ -218,11 +226,20 @@ test('personal logs count across periods and filters survive switching years and
   await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
   await expect(page.getByRole('group', { name: /Points per month/ })).toBeVisible()
   await page.getByRole('button', { name: 'Filters' }).click()
-  for (const name of [/^Listening/, /^Japanese/, /^podcast/]) {
+  await expect(page.getByRole('menuitemcheckbox')).toHaveCount(8)
+  const layout = await filterLayout(page)
+  await page.screenshot({ path: testInfo.outputPath('filters-before.png'), animations: 'disabled' })
+  // Values the choices rule out stay in place, disabled: novel is reading only, kor has no Japanese log, and Reading
+  // has no podcast log.
+  for (const [name, ruledOut] of [[/^Listening/, /^novel/], [/^Japanese/, /^kor/], [/^podcast/, /^Reading/]] as const) {
     const item = page.getByRole('menuitemcheckbox', { name })
     await item.click()
     await expect(item).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('menuitemcheckbox', { name: ruledOut })).toHaveAttribute('aria-disabled', 'true')
+    expect(await filterLayout(page)).toEqual(layout)
   }
+  for (const name of [/^Korean/, /^jpn/]) await expect(page.getByRole('menuitemcheckbox', { name })).not.toHaveAttribute('aria-disabled')
+  await page.screenshot({ path: testInfo.outputPath('filters-after.png'), animations: 'disabled' })
   await page.keyboard.press('Escape')
   await expect(statValue(page, 'Logs')).toContainText(`${matching.log_count} of ${all.log_count}`)
   await page.getByRole('link', { name: String(year), exact: true }).click()

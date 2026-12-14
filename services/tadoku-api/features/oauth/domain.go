@@ -208,7 +208,8 @@ func parseRedirectURIs(raw []string) ([]string, error) {
 
 func validRedirectURI(value string) bool {
 	unprintable := func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }
-	if len(value) > 2048 || strings.ContainsFunc(value, unprintable) || strings.Contains(value, "#") {
+	if len(value) > 2048 || !utf8.ValidString(value) || strings.ContainsFunc(value, unprintable) ||
+		strings.Contains(value, "#") {
 		return false
 	}
 	parsed, err := url.Parse(value)
@@ -225,4 +226,9 @@ func validRedirectURI(value string) bool {
 		return strings.Contains(parsed.Scheme, ".") && !slices.Contains(strings.Split(parsed.Scheme, "."), "") &&
 			parsed.Opaque == "" && (parsed.Host != "" || parsed.Path != "")
 	}
+}
+
+// readable is whether text is valid UTF-8 without a NUL byte, which a Postgres text value cannot hold.
+func readable(text string) bool {
+	return utf8.ValidString(text) && !strings.ContainsRune(text, 0)
 }

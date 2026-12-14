@@ -36,7 +36,7 @@ type issuedToken struct {
 // hide the endpoint from that owner first.
 func (s *Service) AuthenticateClient(ctx context.Context, credentials ClientCredentials) (Client, error) {
 	presented, parseErr := parseClient(credentials)
-	if presented.id == "" {
+	if presented.id == "" || !readable(presented.id) {
 		return Client{}, firstError(parseErr, errInvalidClient)
 	}
 	row, found, err := s.repository.findClient(ctx, presented.id)

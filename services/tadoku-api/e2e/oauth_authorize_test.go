@@ -91,6 +91,10 @@ func TestOAuthAuthorizeRequests(t *testing.T) {
 	}
 	errorPage("rule 8: unknown app", authorizeQuery("tdk_app_unknown", "https://bot.example/cb", "logs:read"),
 		"unknown_client")
+	for _, clientID := range []string{"\x00", "\xff"} {
+		errorPage(fmt.Sprintf("rule 8: client_id %q", clientID), authorizeQuery(clientID, "https://bot.example/cb",
+			"logs:read"), "unknown_client")
+	}
 	errorPage("rule 8: no client_id", authorizeQuery(bot, "https://bot.example/cb", "logs:read", "client_id="),
 		"unknown_client")
 	errorPage("rule 8: repeated client_id", authorizeQuery(bot, "https://bot.example/cb", "logs:read",
@@ -105,7 +109,7 @@ func TestOAuthAuthorizeRequests(t *testing.T) {
 	}
 	for _, redirect := range []string{
 		"http://localhost/cb", "http://127.0.0.1:1/cb#x", "http://u@127.0.0.1/cb", "http://127.0.0.1:1/c b",
-		"http://127.0.0.1:1/c\u3000b", "http://127.0.0.1:1/" + strings.Repeat("a", 2048),
+		"http://127.0.0.1:1/c\u3000b", "http://127.0.0.1:1/" + strings.Repeat("a", 2048), "http://127.0.0.1:1/\xff",
 	} {
 		errorPage("rule 2 without a secret: "+redirect, authorizeQuery(cli, redirect, "logs:read"),
 			"invalid_redirect_uri")

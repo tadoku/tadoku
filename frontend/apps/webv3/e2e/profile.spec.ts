@@ -1,6 +1,6 @@
 import type { ImmersionProfileSummary } from 'api-client'
 import { randomUUID } from 'node:crypto'
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 import {
   accountId,
   createLog,
@@ -200,11 +200,25 @@ test('the profile fits at 390px and its calendar scrolls within its region', asy
   await page.screenshot({ path: testInfo.outputPath('owner-390.png'), fullPage: true })
 })
 
+/** Resolves once `popup` has finished opening, so its boxes are final. */
+const opened = (popup: Locator) =>
+  popup.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)))
+
+/** Each filter value's label and box in the open filter menu or sheet, in order, as if nothing had scrolled. */
+const filterLayout = (values: Locator) => values.evaluateAll(items => items.map(item => {
+  const { x, y, width, height } = item.getBoundingClientRect()
+  let scrolled = 0
+  for (let parent = item.parentElement; parent; parent = parent.parentElement) scrolled += parent.scrollTop
+  return { label: item.closest('label, [role=menuitemcheckbox]')?.textContent?.replace(/[\d,.]+$/, ''), x, y: y + scrolled, width, height }
+}))
+
 test('personal logs count across periods and filters survive switching years and reloading', async ({ learner, page }, testInfo) => {
-  for (const language of ['jpn', 'kor']) {
-    const response = await learner.context.request.post(`${api}/immersion/logs`, {
-      data: { language_code: language, activity_id: 2, duration_seconds: 600, tags: ['podcast', language], registration_ids: [] },
-    })
+  for (const data of [
+    { language_code: 'jpn', activity_id: 2, duration_seconds: 900, tags: ['podcast', 'jpn'] },
+    { language_code: 'kor', activity_id: 2, duration_seconds: 600, tags: ['podcast', 'kor'] },
+    { language_code: 'jpn', activity_id: 1, duration_seconds: 300, tags: ['novel'] },
+  ]) {
+    const response = await learner.context.request.post(`${api}/immersion/logs`, { data: { ...data, registration_ids: [] } })
     expect(response.status(), await response.text()).toBe(200)
   }
   const path = `/profile/${learner.id}/statistics`
@@ -218,11 +232,21 @@ test('personal logs count across periods and filters survive switching years and
   await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
   await expect(page.getByRole('group', { name: /Points per month/ })).toBeVisible()
   await page.getByRole('button', { name: 'Filters' }).click()
-  for (const name of [/^Listening/, /^Japanese/, /^podcast/]) {
+  await expect(page.getByRole('menuitemcheckbox')).toHaveCount(8)
+  await opened(page.getByRole('menu'))
+  const layout = await filterLayout(page.getByRole('menuitemcheckbox'))
+  await page.screenshot({ path: testInfo.outputPath('filters-before.png'), animations: 'disabled' })
+  // Values the choices rule out stay in place, disabled: novel is reading only, kor has no Japanese log, and Reading
+  // has no podcast log.
+  for (const [name, ruledOut] of [[/^Listening/, /^novel/], [/^Japanese/, /^kor/], [/^podcast/, /^Reading/]] as const) {
     const item = page.getByRole('menuitemcheckbox', { name })
     await item.click()
     await expect(item).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('menuitemcheckbox', { name: ruledOut })).toHaveAttribute('aria-disabled', 'true')
+    expect(await filterLayout(page.getByRole('menuitemcheckbox'))).toEqual(layout)
   }
+  for (const name of [/^Korean/, /^jpn/]) await expect(page.getByRole('menuitemcheckbox', { name })).not.toHaveAttribute('aria-disabled')
+  await page.screenshot({ path: testInfo.outputPath('filters-after.png'), animations: 'disabled' })
   await page.keyboard.press('Escape')
   await expect(statValue(page, 'Logs')).toContainText(`${matching.log_count} of ${all.log_count}`)
   await page.getByRole('link', { name: String(year), exact: true }).click()
@@ -238,6 +262,13 @@ test('personal logs count across periods and filters survive switching years and
   const sheet = page.getByRole('dialog', { name: /^Filters/ })
   await expect(sheet.getByRole('button', { name: `Show ${matching.log_count} log` })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('profile-sheet.png'), animations: 'disabled' })
+  // Unticking the last tag removes the section's Clear and re-enables Reading, still without moving a value.
+  await opened(sheet)
+  const sheetLayout = await filterLayout(sheet.getByRole('checkbox'))
+  await sheet.getByRole('checkbox', { name: /^podcast/ }).click()
+  await expect(sheet.getByRole('checkbox', { name: /^podcast/ })).not.toBeChecked()
+  await expect(sheet.getByRole('checkbox', { name: /^Reading/ })).toBeEnabled()
+  expect(await filterLayout(sheet.getByRole('checkbox'))).toEqual(sheetLayout)
   await page.getByRole('button', { name: 'Clear all' }).click()
   await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
   await page.goto(`${path}/all?tag=missing`)

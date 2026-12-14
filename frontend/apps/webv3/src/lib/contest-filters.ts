@@ -47,32 +47,42 @@ export const filterCount = (filters: ProfileFilters) => filters.language.length 
 
 /**
  * Personal profiles always offer Language. Contest profiles only need it for multilingual registrations.
- * Each value carries its points under the other filters; a chosen value the breakdown no longer lists stays, at 0.
+ * Each value carries its points under the other filters. Given the unfiltered `whole`, values keep its order and a
+ * value the filters rule out stays at 0, so choosing one never moves the others; a chosen value stays listed too.
  */
-export function filterSections(summary: Pick<ImmersionContestProfileSummary, 'languages' | 'activities' | 'tags'> | undefined, filters: ProfileFilters, languages: { code: string; name: string }[], showLanguage = languages.length > 1): FilterMenuSection[] {
+export function filterSections(summary: Breakdown | undefined, filters: ProfileFilters, languages: { code: string; name: string }[], showLanguage = languages.length > 1, whole = summary): FilterMenuSection[] {
   const languageName = (code: string) => languages.find(language => language.code === code)?.name ?? code
-  const section = (id: keyof ProfileFilters, label: string, values: FilterMenuValue[], name = (value: string) => value): FilterMenuSection => ({
-    id,
-    label,
-    selected: filters[id],
-    values: [
-      ...values,
-      ...filters[id].filter(value => !values.some(item => item.value === value)).map(value => ({ value, label: name(value), points: 0 })),
-    ],
+  const breakdown = (from: Breakdown | undefined): Record<keyof ProfileFilters, FilterMenuValue[]> => ({
+    language: (from?.languages ?? []).map(item => ({ value: item.code, label: languageName(item.code), points: item.score })),
+    activity: (from?.activities ?? []).flatMap(item => {
+      const slug = activitySlug(item.id)
+      return slug ? [{ value: slug, label: item.name, points: item.score }] : []
+    }),
+    tag: (from?.tags ?? []).map(item => ({ value: item.tag, label: item.tag, points: item.score })),
   })
-  const activities = (summary?.activities ?? []).flatMap(item => {
-    const slug = activitySlug(item.id)
-    return slug ? [{ value: slug, label: item.name, points: item.score }] : []
-  })
+  const current = breakdown(summary)
+  const listing = breakdown(whole)
+  const section = (id: keyof ProfileFilters, label: string, name = (value: string) => value): FilterMenuSection => {
+    const points = new Map(current[id].map(item => [item.value, item.points]))
+    const values = [...listing[id], ...current[id], ...filters[id].map(value => ({ value, label: name(value), points: 0 }))]
+    return {
+      id,
+      label,
+      selected: filters[id],
+      values: values
+        .filter((item, index) => values.findIndex(other => other.value === item.value) === index)
+        .map(item => ({ ...item, points: points.get(item.value) ?? 0 })),
+    }
+  }
 
   return [
-    ...(showLanguage
-      ? [section('language', 'Language', (summary?.languages ?? []).map(item => ({ value: item.code, label: languageName(item.code), points: item.score })), languageName)]
-      : []),
-    section('activity', 'Activity', activities, capitalized),
-    section('tag', 'Tag', (summary?.tags ?? []).map(item => ({ value: item.tag, label: item.tag, points: item.score }))),
+    ...(showLanguage ? [section('language', 'Language', languageName)] : []),
+    section('activity', 'Activity', capitalized),
+    section('tag', 'Tag'),
   ]
 }
+
+type Breakdown = Pick<ImmersionContestProfileSummary, 'languages' | 'activities' | 'tags'>
 
 const capitalized = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
 

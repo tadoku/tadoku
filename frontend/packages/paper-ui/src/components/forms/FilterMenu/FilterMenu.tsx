@@ -18,7 +18,7 @@ const filterMenu = tv({
       motion({ enter: "pop" }),
     ],
     section: "paper-filter-menu__section border-b border-rule-subtle py-1.5",
-    header: "paper-filter-menu__header flex items-baseline justify-between gap-inline px-field-x pb-1 pt-1.5",
+    header: "paper-filter-menu__header flex items-center justify-between gap-inline px-field-x pb-1 pt-1.5",
     label: "paper-filter-menu__label m-0 text-xs font-bold uppercase tracking-label text-muted",
     clear: [
       "paper-filter-menu__clear cursor-pointer border-0 bg-transparent p-0 text-fine font-semibold text-link",
@@ -28,7 +28,7 @@ const filterMenu = tv({
     ],
     item: [
       "paper-filter-menu__item flex min-h-control cursor-default select-none items-center gap-inline",
-      "px-field-x py-1.5 text-ui outline-none data-highlighted:bg-action-soft",
+      "px-field-x py-1.5 text-ui outline-none data-highlighted:bg-action-soft data-disabled:opacity-faded",
     ],
     box: [
       "paper-filter-menu__box grid size-check flex-none place-items-center border border-field-edge bg-field",
@@ -45,6 +45,7 @@ const filterMenu = tv({
     sheetSection: "paper-filter-menu__sheet-section border-b border-rule-subtle py-3 first:pt-0 last:border-b-0",
     sheetItem: [
       "paper-filter-menu__sheet-item flex min-h-12 cursor-pointer items-center gap-inline text-base",
+      "has-disabled:cursor-default has-disabled:opacity-faded",
     ],
     sheetInput: "size-check flex-none accent-action focus-visible:outline-ring focus-visible:outline-offset-ring",
     sheetFooter: "flex w-full items-center justify-between gap-inline",
@@ -58,7 +59,10 @@ const pointsFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 export interface FilterMenuValue {
   readonly value: string;
   readonly label: string;
-  /** Points the value would still match under the other filters. Values without points are hidden unless chosen. */
+  /**
+   * Points the value would still match under the other filters. Values without points stay in place, disabled unless
+   * chosen, so choosing a value never moves the others.
+   */
   readonly points: number;
 }
 
@@ -89,23 +93,13 @@ export interface FilterMenuHandle {
   readonly focus: () => void;
 }
 
-interface ListedSection extends FilterMenuSection {
-  readonly listed: readonly FilterMenuValue[];
+function shown(section: FilterMenuSection, count: number, expanded: boolean) {
+  if (expanded) return section.values;
+  return section.values.filter((value, index) => index < count || section.selected.includes(value.value));
 }
 
-function listed(sections: readonly FilterMenuSection[]): ListedSection[] {
-  return sections
-    .map((section) => ({
-      ...section,
-      listed: section.values.filter((value) => value.points > 0 || section.selected.includes(value.value)),
-    }))
-    .filter((section) => section.listed.length > 0);
-}
-
-function shown(section: ListedSection, count: number, expanded: boolean) {
-  if (expanded) return section.listed;
-  return section.listed.filter((value, index) => index < count || section.selected.includes(value.value));
-}
+const inapplicable = (section: FilterMenuSection, value: FilterMenuValue) =>
+  value.points <= 0 && !section.selected.includes(value.value);
 
 function toggled(section: FilterMenuSection, value: string, checked: boolean) {
   const rest = section.selected.filter((item) => item !== value);
@@ -166,7 +160,7 @@ export const FilterMenu = forwardRef<FilterMenuHandle, FilterMenuProps>(function
       <ChevronDownIcon className={iconClassName("compact")} aria-hidden="true" />
     </>
   ) : <TriggerContent label={label} count={count} />;
-  const shared = { sections: listed(sections), onChange, onClear, resultLabel, count };
+  const shared = { sections: sections.filter((section) => section.values.length > 0), onChange, onClear, resultLabel, count };
 
   return (
     <span ref={root} className={slots.root({ className: selectionLabels ? "min-w-0 tablet:max-w-filter-trigger" : undefined })}>
@@ -193,7 +187,7 @@ export const FilterMenu = forwardRef<FilterMenuHandle, FilterMenuProps>(function
 });
 
 interface PresentationProps {
-  readonly sections: readonly ListedSection[];
+  readonly sections: readonly FilterMenuSection[];
   readonly onChange: FilterMenuProps["onChange"];
   readonly onClear: FilterMenuProps["onClear"];
   readonly resultLabel: string;
@@ -251,6 +245,7 @@ function DesktopMenu({
                         key={value.value}
                         className={slots.item()}
                         checked={checked}
+                        disabled={inapplicable(section, value)}
                         onCheckedChange={(next) => onChange(section.id, toggled(section, value.value, next))}
                       >
                         <span className={slots.box({ className: checked ? slots.boxChecked() : undefined })}>
@@ -263,13 +258,13 @@ function DesktopMenu({
                       </Menu.CheckboxItem>
                     );
                   })}
-                  {values.length < section.listed.length ? (
+                  {values.length < section.values.length ? (
                     <Menu.Item
                       className={slots.item({ className: slots.more() })}
                       closeOnClick={false}
                       onClick={() => expand(section.id)}
                     >
-                      Show all {section.listed.length}
+                      Show all {section.values.length}
                     </Menu.Item>
                   ) : null}
                 </Menu.Group>
@@ -336,7 +331,7 @@ function PhoneSheet({
         const labelId = `${id}-${section.id}`;
         return (
           <div key={section.id} role="group" aria-labelledby={labelId} className={slots.sheetSection()}>
-            <div className={slots.header({ className: "px-0" })}>
+            <div className={slots.header({ className: "box-content min-h-target px-0" })}>
               <p id={labelId} className={slots.label()}>{section.label}</p>
               {section.selected.length ? (
                 <button
@@ -355,15 +350,16 @@ function PhoneSheet({
                   type="checkbox"
                   className={slots.sheetInput()}
                   checked={section.selected.includes(value.value)}
+                  disabled={inapplicable(section, value)}
                   onChange={(event) => onChange(section.id, toggled(section, value.value, event.target.checked))}
                 />
                 <span className={slots.value()}>{value.label}</span>
                 <span className={slots.points()}>{pointsFormat.format(value.points)}</span>
               </label>
             ))}
-            {values.length < section.listed.length ? (
+            {values.length < section.values.length ? (
               <Button variant="link" className="min-h-12" onClick={() => expand(section.id)}>
-                Show all {section.listed.length}
+                Show all {section.values.length}
               </Button>
             ) : null}
           </div>

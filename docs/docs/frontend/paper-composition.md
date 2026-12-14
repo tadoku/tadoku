@@ -89,7 +89,7 @@ The Filter bar catalogue pattern, in `frontend/packages/paper-ui/src/catalog/exa
 
 - The entry point is `FilterMenu` in the actions of the heading of the section it filters. When nothing is applied, its Filters button is the only trace. Applied values sit under the heading as removable chips with the result count.
 - Values within a filter combine with "or", and filters combine with "and".
-- Menus list only values that still have results under the other filters. A chosen value stays listed even when it has none.
+- Menus keep every value in place so choosing one never moves the others. Pass values in a stable order, such as the unfiltered breakdown's; a value with no results under the other filters shows disabled at 0, and a chosen value stays enabled even when it has none.
 - Removing a value can still leave nothing to show, as can an address with stale filters. Show a plain `EmptyState` that explains the filters, with a Clear filters action.
 - There is one Clear all action, which resets every filter and returns focus to the Filters trigger. After clearing from the chips, focus it through the `FilterMenu` ref.
 - Filters are URL search parameters, so a filtered view can be shared and reloaded. Pagination resets when a filter changes.

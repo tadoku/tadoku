@@ -68,6 +68,9 @@ function checkPolicies({ root, report }, docs) {
     if (route.startsWith('/identity/') && [...matching('tadoku.dev.lab'), ...matching('oathkeeper-proxy.tdk-dev-oathkeeper:4455')].some(rule => rule.authenticators.map(a => a.handler).join() !== 'anonymous')) throw new Error(`Identity gateway rules for ${route} must use only the anonymous authenticator so banned accounts reach session and logout`)
   }
 
+  for (const rule of rules.filter(rule => rule.authenticators.some(a => a.handler === 'bearer_token') || /\/api\/v1\//.test(rule.match.url))) {
+    if (rule.authenticators.map(a => a.handler).join() !== 'bearer_token' || !/\/api\/v1\/<\*\*>$/.test(rule.match.url) || rule.upstream.strip_path !== '/api') throw new Error(`OAuth rule ${rule.id} must serve only /api/v1 and authenticate only with bearer_token, so a cookie never reaches /api/v1 and an access token never reaches /api/internal`)
+  }
   const audiences = new Set()
   for (const rule of rules.filter(rule => rule.id.startsWith('s2s:'))) {
     const [, target, caller] = rule.match.url.match(/\/token-exchange\/([^/]+)\/([^/]+)$/) ?? []

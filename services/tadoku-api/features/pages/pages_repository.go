@@ -209,7 +209,7 @@ func (r *PagesRepository) ListNamespaces(ctx context.Context) ([]NamespaceCount,
 
 // LockPage holds a row lock until the caller's transaction ends, so call it inside one before reading the
 // page it changes.
-func (r *PagesRepository) LockPage(ctx context.Context, namespace string, id uuid.UUID) error {
+func (r *PagesRepository) LockPage(ctx postgres.TxContext, namespace string, id uuid.UUID) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return err
@@ -229,7 +229,7 @@ func (r *PagesRepository) LockPage(ctx context.Context, namespace string, id uui
 	return nil
 }
 
-func (r *PagesRepository) UpdatePage(ctx context.Context, item *Page, contentID *uuid.UUID) error {
+func (r *PagesRepository) UpdatePage(ctx postgres.TxContext, item *Page, contentID *uuid.UUID) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return err

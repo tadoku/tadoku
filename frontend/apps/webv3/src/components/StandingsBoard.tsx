@@ -71,14 +71,15 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
   const sections = filterSections(counts, filters, languageList, true, breakdown(wholeFacets.data))
     .filter(section => tags || section.id !== 'tag')
   const change = (next: Partial<ProfileFilters>) => void navigate({ href: href(1, { ...filters, ...next }), resetScroll: false })
-  // Links that leave the filters remove themselves, so focus moves to the Filters trigger, which stays.
+  // Links that leave the filters remove themselves, so focus moves to the Filters trigger, which stays and keeps it
+  // when the page path changes.
   const focusFilters = () => menu.current?.focus()
 
   return (
     <section className="min-w-0 border border-rule bg-paper" aria-label={label}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule px-5 py-2 max-md:px-4">
         <div className="min-w-0">{heading}</div>
-        <div className="ms-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2" data-keeps-focus>
           {filtered ? <StatusTag>Filtered</StatusTag> : null}
           <ProfileFilterMenu
             selection="count"

@@ -57,12 +57,13 @@ function cspNonce() {
 
 /**
  * After a client navigation, moves focus to the new page's title, or its main region without one, and announces the
- * page title, as a full page load would for keyboard and screen reader users. The first load keeps the browser's focus.
+ * page title, as a full page load would for keyboard and screen reader users. The first load keeps the browser's focus,
+ * and so does a control inside `data-keeps-focus` that stays on the page, such as a leaderboard's Filters trigger.
  */
 function arrive() {
   const target = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main')
   if (target && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
-  target?.focus({ preventScroll: true })
+  if (!document.activeElement?.closest('[data-keeps-focus]')) target?.focus({ preventScroll: true })
   const announcer = document.getElementById(routeAnnouncerId)
   if (announcer) announcer.textContent = document.title
 }

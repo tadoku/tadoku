@@ -712,7 +712,7 @@ components:
           nullable: true
     LogOptions:
       type: object
-      required: [languages, activities, units, user_language_codes]
+      required: [languages, activities, units]
       properties:
         languages:
           type: array
@@ -746,11 +746,6 @@ components:
                 description: The only language this unit applies to, or null for every language.
                 type: string
                 nullable: true
-        user_language_codes:
-          description: Languages the user has logged before; empty unless the token has logs:read or logs:write.
-          type: array
-          items:
-            type: string
     ContestRegistrations:
       type: object
       required: [registrations]

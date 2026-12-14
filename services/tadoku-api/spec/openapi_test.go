@@ -13,36 +13,18 @@ import (
 )
 
 const (
-	v1Contract       = "services/tadoku-api/spec/v1/openapi.yaml"
-	oauthContract    = "services/tadoku-api/spec/oauth/openapi.yaml"
-	v1SecurityScheme = "tadokuOAuth"
+	canonicalContract = "services/tadoku-api/spec/openapi.yaml"
+	v1Contract        = "services/tadoku-api/spec/v1/openapi.yaml"
+	oauthContract     = "services/tadoku-api/spec/oauth/openapi.yaml"
+	v1SecurityScheme  = "tadokuOAuth"
 )
-
-func TestMergedContractIsValidOpenAPI(t *testing.T) {
-	path, err := bazel.Runfile("services/tadoku-api/spec/openapi.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	contract, err := openapi3.NewLoader().LoadFromFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := contract.Validate(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-}
 
 // TestFeatureFlagOperationsAreReadOnly keeps flag targeting in the Flipt operator interface: Tadoku API may only read
 // flag decisions.
 func TestFeatureFlagOperationsAreReadOnly(t *testing.T) {
-	path, err := bazel.Runfile("services/tadoku-api/spec/openapi.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	contract, err := openapi3.NewLoader().LoadFromFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	t.Parallel()
+
+	contract := loadContract(t, canonicalContract)
 	for route, item := range contract.Paths.Map() {
 		if !strings.Contains(strings.ToLower(route), "flag") {
 			continue
@@ -60,10 +42,10 @@ func TestFeatureFlagOperationsAreReadOnly(t *testing.T) {
 	}
 }
 
-func TestPublicContractsAreValidOpenAPI(t *testing.T) {
+func TestContractsAreValidOpenAPI(t *testing.T) {
 	t.Parallel()
 
-	for _, runfile := range []string{v1Contract, oauthContract} {
+	for _, runfile := range []string{canonicalContract, v1Contract, oauthContract} {
 		t.Run(runfile, func(t *testing.T) {
 			t.Parallel()
 

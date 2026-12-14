@@ -56,36 +56,19 @@ personal access tokens.
 
 The vocabulary is the `Scope` enum in the OAuth document, and the
 `tadokuOAuth` scheme's scopes in v1 must equal it; the contract test enforces
-both.
-
-| Scope | Allows |
-| --- | --- |
-| `profile:read` | The user's ID and display name |
-| `logs:read` | Reading and exporting the user's logs |
-| `logs:write` | Adding, changing and deleting the user's logs, and choosing which count toward contests the user joined |
+both. The OAuth document describes each scope and the lifetime of every code
+and token. Client secrets never expire; regenerating one replaces it.
 
 - `contests:join` is reserved and never issued. `email:read` belongs to tenant
   email-reader tokens; never reuse it.
 - Deny by default: a token reaches only operations in the v1 contract, each
-  with the scope its security requirement names. The log options read accepts
-  any token but lists the user's languages only with `logs:read` or
-  `logs:write`. Admin, moderation, account
+  with the scope its security requirement names. Admin, moderation, account
   settings, identity, roles and content writes are never reachable with a
   token.
 - An app's registered scopes are the most it may request. A grant carries only
   scopes the user approved that the app is still allowed; asking for more
   shows consent again, and a scope removed from the app stops working on the
   next request.
-
-### Lifetimes
-
-| Credential | Lifetime |
-| --- | --- |
-| Authorization code | 60 seconds, or 5 minutes for the Tadoku code page; single use |
-| Device code and user code | 10 minutes; poll every 5 seconds |
-| Access token | 1 hour |
-| Refresh token | 90 days unused; rotates on use with a 30-second grace for a retried request |
-| Client secret | No expiry; regenerating replaces it |
 
 Codes, tokens and client secrets are random opaque values of which only the
 SHA-256 hash is stored, as for sessions and email access tokens.

@@ -165,9 +165,7 @@ paths:
           description: Tokens for the grant.
           headers:
             Cache-Control:
-              description: no-store
-              schema:
-                type: string
+              $ref: "#/components/headers/NoStore"
           content:
             application/json:
               schema:
@@ -212,9 +210,7 @@ paths:
           description: The codes for this sign-in.
           headers:
             Cache-Control:
-              description: no-store
-              schema:
-                type: string
+              $ref: "#/components/headers/NoStore"
           content:
             application/json:
               schema:
@@ -262,9 +258,7 @@ paths:
           description: The token is no longer usable.
           headers:
             Cache-Control:
-              description: no-store
-              schema:
-                type: string
+              $ref: "#/components/headers/NoStore"
         "400":
           $ref: "#/components/responses/ProtocolError"
         "401":
@@ -283,6 +277,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuthorizationServerMetadata"
 components:
+  headers:
+    NoStore:
+      description: no-store
+      schema:
+        type: string
   securitySchemes:
     clientSecretBasic:
       type: http
@@ -298,9 +297,7 @@ components:
         requests for that device code.
       headers:
         Cache-Control:
-          description: no-store
-          schema:
-            type: string
+          $ref: "#/components/headers/NoStore"
       content:
         application/json:
           schema:
@@ -311,9 +308,7 @@ components:
         suspended or rejected. With HTTP Basic, WWW-Authenticate names the Basic scheme.
       headers:
         Cache-Control:
-          description: no-store
-          schema:
-            type: string
+          $ref: "#/components/headers/NoStore"
         WWW-Authenticate:
           schema:
             type: string
@@ -325,9 +320,7 @@ components:
       description: A rate limit was reached; error is temporarily_unavailable.
       headers:
         Cache-Control:
-          description: no-store
-          schema:
-            type: string
+          $ref: "#/components/headers/NoStore"
         Retry-After:
           description: Seconds to wait before retrying.
           schema:

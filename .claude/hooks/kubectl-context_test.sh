@@ -81,5 +81,45 @@ expect deny "another kubeconfig from the environment" 'KUBECONFIG=/x kubectl --c
 expect deny "admission policies" 'kubectl --context homelab-talos-prod -n tdk-dev-data get validatingadmissionpolicy protect-data'
 expect deny "admission policy bindings" 'kubectl --context homelab-talos-prod -n tdk-dev-data get validatingadmissionpolicybindings'
 expect deny "cluster-wide Cilium policies" 'kubectl --context homelab-talos-prod -n tdk-dev-data get ciliumclusterwidenetworkpolicies'
+# Arguments after -- are still resources for every verb except exec, run, attach and debug.
+expect deny "nodes after --" 'kubectl --context homelab-talos-prod -n tdk-dev-data get -- nodes'
+expect deny "a namespace deleted after --" 'kubectl --context homelab-talos-prod -n tdk-dev-data delete -- ns kube-system'
+expect deny "cp from another namespace after --" 'kubectl --context homelab-talos-prod -n tdk-dev-data cp -- kube-system/coredns-0:/etc/hosts /tmp/h'
+expect deny "kubectl substituted into exec's command" 'kubectl --context homelab-talos-prod -n tdk-dev-data exec pod/x -- $(kubectl get secrets -n kube-system)'
+expect deny "kubectl substituted into an argument" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pod $(kubectl get secrets)'
+expect deny "kubectl in backticks" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pod `kubectl get secrets`'
+# Short flags: -s is --server, and pflag lets boolean letters precede -n.
+expect deny "the short server flag" 'kubectl --context homelab-talos-prod -n tdk-dev-data -s https://x:6443 get pods'
+expect deny "a namespace after -f in logs" 'kubectl --context homelab-talos-prod -n tdk-dev-data logs -fn kube-system pod/coredns'
+expect deny "a namespace after -w" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pods -wn kube-system'
+expect deny "a namespace flag taken as -L's value" 'kubectl --context homelab-talos-prod get secrets -L -n=tdk-dev-data'
+expect deny "a namespace flag taken as --field-manager's value" 'kubectl --context homelab-talos-prod apply -f x.yaml --field-manager -n=tdk-dev-data'
+expect deny "another kuberc" 'kubectl --context homelab-talos-prod -n tdk-dev-data --kuberc /tmp/rc get pods'
+expect deny "another user" 'kubectl --context homelab-talos-prod -n tdk-dev-data --user other get pods'
+# Line continuations and quoting.
+expect allow "a namespace on a continued line" $'kubectl --context homelab-talos-prod \\\n  -n tdk-dev-data get pods'
+expect deny "a second namespace on a continued line" $'kubectl --context homelab-talos-prod -n tdk-dev-data \\\n  -n kube-system get secrets'
+expect deny "nodes on a continued line" $'kubectl --context homelab-talos-prod -n tdk-dev-data get \\\n  nodes'
+expect deny "-A after a quoted #" 'kubectl --context homelab-talos-prod -n tdk-dev-data get secrets -L " # " -A'
+expect allow "a quoted # in a value" 'kubectl --context homelab-talos-prod annotate pod/x note="a # b" -n tdk-dev-data'
+expect allow "a quoted context" 'kubectl --context "homelab-talos-prod" -n tdk-dev-data get pods'
+expect allow "a quoted context with =" "kubectl --context='homelab-talos-prod' -n tdk-dev-data get pods"
+expect allow "a container named proxy" 'kubectl --context homelab-talos-prod -n tdk-dev-oathkeeper logs deploy/oathkeeper -c proxy'
+expect allow "a file named proxy" 'kubectl --context homelab-talos-prod -n tdk-dev-oathkeeper apply -f proxy.yaml'
+expect allow "an output format" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pods -ojsonpath={.items[*].metadata.name}'
+expect allow "interactive exec" 'kubectl --context homelab-talos-prod -n tdk-dev-data exec -it deploy/valkey -- valkey-cli'
+expect allow "the hook's own tests" 'bash .claude/hooks/kubectl-context_test.sh'
+expect allow "searching for kubectl" 'rg -n kubectl scripts/dev'
+# KUBECONFIG anywhere in the command, more cluster-scoped kinds, and wrappers with their own options.
+expect deny "an exported kubeconfig" 'export KUBECONFIG=/x; kubectl --context homelab-talos-prod -n tdk-dev-data get pods'
+expect deny "priority classes by short name" 'kubectl --context homelab-talos-prod -n tdk-dev-data get pc'
+expect deny "admission policies by short name" 'kubectl --context homelab-talos-prod -n tdk-dev-data get vap'
+expect deny "Cilium nodes" 'kubectl --context homelab-talos-prod -n tdk-dev-data get ciliumnodes'
+expect deny "approving a certificate request" 'kubectl --context homelab-talos-prod -n tdk-dev-data certificate approve csr-1'
+expect deny "kubectl under env with options" 'env -u FOO kubectl get pods'
+expect deny "kubectl under xargs -I" 'echo a | xargs -I {} kubectl get pods {}'
+expect deny "kubectl in sh -eu -c" 'sh -eu -c "kubectl get pods"'
+expect deny "kubectl in bash -lc" "bash -lc 'kubectl get pods'"
+expect deny "kubectl under eval" 'eval kubectl get pods -n kube-system'
 ((failures == 0)) && echo "kubectl-context hook: all cases pass"
 exit "$failures"

@@ -101,7 +101,16 @@ func (s *Service) Authenticate(ctx context.Context, raw string, at time.Time) (A
 		return AccessToken{}, false, nil
 	}
 
-	return s.repository.findLiveAccessToken(ctx, tokenHash(raw), at)
+	live, found, err := s.repository.findLiveAccessToken(ctx, tokenHash(raw), at)
+	if err != nil || !found {
+		return AccessToken{}, false, err
+	}
+
+	token := live.token
+	token.Scopes = slices.DeleteFunc(token.Scopes, func(scope Scope) bool {
+		return !slices.Contains(live.grantScopes, scope) || !slices.Contains(live.appScopes, scope)
+	})
+	return token, true, nil
 }
 
 // RevokeDevelopmentToken ends the token's whole grant, as revoking any token of a grant does.

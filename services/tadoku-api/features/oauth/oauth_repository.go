@@ -3,7 +3,6 @@ package oauth
 import (
 	"context"
 	"errors"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -182,10 +181,10 @@ func (r *Repository) revokeGrant(ctx postgres.TxContext, id uuid.UUID, at time.T
 
 // findLiveAccessToken reads without a lock: a revocation that commits after the read ends the token on the next
 // request, and no write depends on the result.
-func (r *Repository) findLiveAccessToken(ctx context.Context, hash string, at time.Time) (AccessToken, bool, error) {
+func (r *Repository) findLiveAccessToken(ctx context.Context, hash string, at time.Time) (liveToken, bool, error) {
 	db, err := postgres.Executor(ctx, r.pool)
 	if err != nil {
-		return AccessToken{}, false, err
+		return liveToken{}, false, err
 	}
 
 	row, err := queries.New(db).FindLiveAccessToken(ctx, queries.FindLiveAccessTokenParams{
@@ -193,20 +192,29 @@ func (r *Repository) findLiveAccessToken(ctx context.Context, hash string, at ti
 		Now:       postgres.Timestamptz(at),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return AccessToken{}, false, nil
+		return liveToken{}, false, nil
 	}
 	if err != nil {
-		return AccessToken{}, false, err
+		return liveToken{}, false, err
 	}
 
-	var scopes []Scope
-	for _, scope := range scopesFromStrings(row.Scopes) {
-		if slices.Contains(row.GrantScopes, string(scope)) && slices.Contains(row.AppScopes, string(scope)) {
-			scopes = append(scopes, scope)
-		}
-	}
+	return liveToken{
+		token: AccessToken{
+			ID:     row.ID.Bytes,
+			UserID: row.UserID.Bytes,
+			AppID:  row.AppID.Bytes,
+			Scopes: scopesFromStrings(row.Scopes),
+		},
+		grantScopes: scopesFromStrings(row.GrantScopes),
+		appScopes:   scopesFromStrings(row.AppScopes),
+	}, true, nil
+}
 
-	return AccessToken{ID: row.ID.Bytes, UserID: row.UserID.Bytes, AppID: row.AppID.Bytes, Scopes: scopes}, true, nil
+// liveToken is a live access token with the scopes its grant and its app allow now.
+type liveToken struct {
+	token       AccessToken
+	grantScopes []Scope
+	appScopes   []Scope
 }
 
 func scopeStrings(scopes []Scope) []string {

@@ -69,7 +69,8 @@ go_library(
         "router.go",
         "scoring.go",
         "token_authentication.go",
-        "v1.go",
+        "v1_me.go",
+        "v1_middleware.go",
     ],
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/transport/http",
     visibility = [

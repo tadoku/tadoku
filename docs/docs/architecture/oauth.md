@@ -131,11 +131,11 @@ sequenceDiagram
   answers as a guest, and the API then refuses it with 401 and
   `WWW-Authenticate: Bearer`.
 - The API refuses a JWT carrying a token on every route outside `/v1/`.
-- Before each v1 operation, `admitV1` in `transport/http/v1.go` and
+- Before each v1 operation, `admitV1` in `transport/http/v1_middleware.go` and
   `AdmitAccessToken` in `app/api/oauth.go` check, in order: a token is present,
   `oauth-apps` is on for its user (404 otherwise), the token's 60 requests a
   minute and its app's 600 a minute (429 with `Retry-After`), and the scope.
-  The scope table in `v1.go` names each v1 operation's scope; an operation
+  The scope table in `v1_middleware.go` names each v1 operation's scope; an operation
   missing from it is 403 `insufficient_scope` for every token.
 - A token's effective scopes are those it was issued with that its grant and
   its app still allow.

@@ -35,15 +35,6 @@ func (s v1Server) admitV1(next v1.StrictHandlerFunc, operation string) v1.Strict
 	}
 }
 
-func (s v1Server) MeGet(ctx context.Context, _ v1.MeGetRequestObject) (v1.MeGetResponseObject, error) {
-	id, displayName, err := s.application.Me(ctx)
-	if err != nil {
-		s.logOperationError(ctx, "get v1 me", err)
-		return nil, err
-	}
-	return v1.MeGet200JSONResponse{Id: id, DisplayName: displayName}, nil
-}
-
 // writeV1Error answers with the v1 contract's error codes. A 401 carries no body.
 func writeV1Error(w stdhttp.ResponseWriter, request *stdhttp.Request, err error) {
 	status := errorStatus(request.Context(), err)

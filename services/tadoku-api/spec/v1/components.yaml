@@ -42,7 +42,7 @@ components:
     Forbidden:
       description: >-
         error is insufficient_scope when the token lacks the operation's scope, or app_suspended
-        while Tadoku has suspended the app. A change to a log in a contest that has ended is also
+        while Tadoku has suspended the app. Deleting a log in a contest that has ended is also
         refused with 403.
       headers:
         WWW-Authenticate:

@@ -67,6 +67,7 @@ paths:
           description: BASE64URL(SHA256(code_verifier)) without padding.
           schema:
             type: string
+            maxLength: 43
             pattern: "^[A-Za-z0-9_-]{43}$"
         - name: code_challenge_method
           in: query
@@ -142,6 +143,7 @@ paths:
                   maxLength: 2048
                 code_verifier:
                   type: string
+                  maxLength: 128
                   pattern: "^[A-Za-z0-9._~-]{43,128}$"
                 refresh_token:
                   type: string
@@ -258,6 +260,11 @@ paths:
       responses:
         "200":
           description: The token is no longer usable.
+          headers:
+            Cache-Control:
+              description: no-store
+              schema:
+                type: string
         "400":
           $ref: "#/components/responses/ProtocolError"
         "401":

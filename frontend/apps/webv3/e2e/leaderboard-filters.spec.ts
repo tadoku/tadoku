@@ -168,9 +168,16 @@ test('while a filter change loads, the board shows no rows ranked under other fi
   await expect(page.getByText('Loading standings…')).toBeVisible()
   await expect(page.getByRole('table')).toHaveCount(0)
   release()
-  await page.unroute('**/_serverFn/**')
+  await page.unrouteAll({ behavior: 'wait' })
   const filtered = await filteredBoard(request, contestBoard(contest.id), { activity: [2] })
   await expectRows(page, filtered.entries, userId => `/contests/${contest.id}/profile/${userId}/1?activity=listening`)
+
+  // No one listened in Korean, so Korean stays in the menu, disabled at 0, instead of disappearing.
+  await filtersButton(page).click()
+  const korean = page.getByRole('menuitemcheckbox', { name: /^Korean/ })
+  await expect(korean).toHaveText(/^Korean\s*0$/)
+  await expect(korean).toBeDisabled()
+  await page.keyboard.press('Escape')
 
   await notice(page).getByRole('link', { name: /Overall standings/ }).click()
   await expect(page).toHaveURL(new RegExp(`/contests/${contest.id}/leaderboard/1$`))

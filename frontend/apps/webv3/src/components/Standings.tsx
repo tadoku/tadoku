@@ -31,7 +31,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
 
   if (result && !result.ok) {
     return (
-      <div className="border-t border-rule px-5 max-md:px-4">
+      <div className="px-5 max-md:px-4">
         <EmptyState
           variant="plain"
           headingLevel={3}
@@ -41,12 +41,12 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
       </div>
     )
   }
-  if (!result) return <p className="m-0 border-t border-rule px-5 py-6 max-md:px-4" role="status">Loading standings…</p>
+  if (!result) return <p className="m-0 px-5 py-6 max-md:px-4" role="status">Loading standings…</p>
 
   const { entries, total_size: total } = result.data
   if (entries.length === 0) {
     return total > 0 ? (
-      <div className="border-t border-rule px-5 max-md:px-4">
+      <div className="px-5 max-md:px-4">
         <EmptyState
           variant="plain"
           headingLevel={3}
@@ -55,7 +55,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
           actions={<AppLink className="text-link hover:text-link-hover" href={pageHref(1)}>Go to the first page</AppLink>}
         />
       </div>
-    ) : <div className="border-t border-rule px-5 max-md:px-4"><EmptyState variant="plain" headingLevel={3} {...empty} /></div>
+    ) : <div className="px-5 max-md:px-4"><EmptyState variant="plain" headingLevel={3} {...empty} /></div>
   }
 
   const columns: TableColumn<ImmersionLeaderboardEntry>[] = [

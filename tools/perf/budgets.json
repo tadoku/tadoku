@@ -1,0 +1,61 @@
+{
+  "field": {
+    "windowDays": 7,
+    "minSamples": 100,
+    "latency": {
+      "anonymous-read": {
+        "p95": 0.21,
+        "p99": 0.35
+      },
+      "signed-in-read": {
+        "p95": 0.04,
+        "p99": 0.07
+      },
+      "write": {
+        "p95": 0.33,
+        "p99": 0.37
+      },
+      "identity": {
+        "p95": 0.01,
+        "p99": 0.02
+      },
+      "export": {
+        "p95": 0.5,
+        "p99": 1
+      }
+    },
+    "memory": {
+      "tadoku-api": {
+        "limit": 134217728,
+        "max": 69206016
+      },
+      "tadoku-worker": {
+        "limit": 134217728,
+        "max": 39845888
+      }
+    },
+    "jobWait": {
+      "max": 300
+    }
+  },
+  "sql": {
+    "floor": 0.02,
+    "cases": "tools/perf/sql/cases-{scale}x.json"
+  },
+  "web": {
+    "bundle": {
+      "apps": [
+        "webv3",
+        "authv2"
+      ],
+      "learnerJsMax": {
+        "webv3": 361472,
+        "authv2": 282624
+      },
+      "increase": {
+        "ratio": 0.05,
+        "abs": 10240
+      }
+    }
+  }
+}

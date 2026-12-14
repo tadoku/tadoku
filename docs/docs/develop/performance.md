@@ -1,0 +1,69 @@
+---
+title: Performance measurements
+description: How to run the tools/perf suites, what their verdicts mean, where budgets live and what each suite needs.
+---
+
+# Performance measurements
+
+Read this before you measure Tadoku's performance, change a budget or add a
+perf measure.
+
+`tools/perf/run.sh <suite>... --out <dir>` runs one or more suites and writes
+`perf-result.json` and `report.html` to the output directory, which must be new
+or empty and outside the checkouts. `tools/perf/perf.mjs` documents the
+options. The exit status is 0 only when every suite ran and every measure
+passes.
+
+## Verdicts
+
+Every measure is `pass`, `regress` or `inconclusive`. An inconclusive measure is
+never reported as green. `tools/perf/verdict.mjs` holds the only rule; suites
+pass it raw samples and never judge a measure themselves.
+
+- **Timed** measures are paired, alternating baseline and candidate samples.
+  One regresses when the paired median ratio is worse than
+  `max(floor, 2 × noise)`, and is inconclusive when noise exceeds 10% or the run
+  did not finish. Noise is the largest of the A/A noise, the A/B interval
+  half-width, the A/A noise of each probe the collector took before a run and
+  each run's median drift per batch. Missing or invalid samples are inconclusive.
+- **Exact** measures, such as bytes, are compared with the baseline's value and
+  an absolute budget.
+- **Field** measures read a trailing window of production telemetry and are
+  compared with an absolute budget. A window without enough requests is
+  inconclusive.
+
+Without `--baseline <checkout of main>`, timed suites run A/A only: the
+checkout is measured against itself.
+
+## Budgets
+
+`tools/perf/budgets.json` holds every budget and floor. Change a budget only in
+a reviewed pull request that states the measured value it is based on. Budgets
+start at a measured baseline plus a margin: ×1.5 for field latency, because the
+API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
+5% or 10 KiB, whichever is larger.
+
+## Suites
+
+| Suite | Measures | Needs |
+| --- | --- | --- |
+| `field` | API latency per route class (A1), peak memory (E1), job wait (G1) | The homelab Prometheus; `--prometheus` or `PERF_PROMETHEUS_URL` when not in the cluster |
+| `sql` | Query latency per case (B1) through queryclimb | queryclimb's loopback PostgreSQL and its `qc_t1` or `qc_t10` template |
+| `web` | Compressed JavaScript and CSS each route loads (D1) | `pnpm build` of each app `budgets.json` names, in this checkout and in the `--baseline` checkout |
+
+- `field` reads production telemetry only and sends nothing to production. It
+  sorts routes into five classes: identity, export, write, signed-in read and
+  anonymous read. A signed-in read is a `GET` the API contract marks with a
+  session cookie, read from the generated client in
+  `frontend/packages/api-client/`. Test tenants are excluded.
+- `sql` follows [SQL performance measurements](query-climb.md). Its cases are
+  `tools/perf/sql/cases-<scale>x.json`, and `--sql-scale` picks the dataset.
+  Create the template once with `queryclimb init` and `queryclimb seed`. The
+  suite builds queryclimb from the baseline checkout, or this one without
+  `--baseline`, and freezes the binary in
+  the output directory; a case that stops before its last batch is
+  inconclusive.
+- `web` sums the gzip size of every script and stylesheet each route preloads,
+  from the TanStack Start manifest in the build output.
+
+The verdict rule has its own test: `node --test tools/perf/verdict.test.mjs`.

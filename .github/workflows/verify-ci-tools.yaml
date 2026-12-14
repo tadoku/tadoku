@@ -54,6 +54,7 @@ jobs:
           tools/ci/check_repo_rules_test.py
           tools/ci/check_fixture_tokens_test.py
           node --test tools/ci/commands.test.mjs
+          node --test tools/perf/verdict.test.mjs
           python3 tools/ci/configcontract/self_check.py
           scripts/generate-feature-flags_test.sh
           tools/ci/check_migration_edits_test.sh

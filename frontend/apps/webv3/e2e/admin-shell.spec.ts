@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { findAdminServerFunctions } from '../admin-server-functions.mjs'
 import { serverFunctionId } from '../server-function-id.mjs'
-import { admin, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
+import { admin, expect, hydrated, reader, test, viewerRead, webv3 } from './logging-fixtures'
 
 /** The headers TanStack Start's client sends with every server function call. */
 const clientHeaders = { 'x-tsr-serverFn': 'true', accept: 'application/x-tss-framed, application/x-ndjson, application/json' }
@@ -267,13 +267,6 @@ async function holdServerFunctions(page: Page) {
   return { started, release }
 }
 
-/** The viewer read, by its built ID or the development server's encoded source location. */
-const viewerRead = (url: string) => [
-  serverFunctionId('src/lib/session.ts', 'getViewer'),
-  Buffer.from(JSON.stringify({ file: '/src/lib/session.ts?tss-serverfn-split', export: 'getViewer_createServerFn_handler' }))
-    .toString('base64url'),
-].some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
-
 /** The header's progress bar, which shows while a page loads. */
 const progressBar = (page: Page) => page.getByRole('status').filter({ hasText: 'Loading navigation' })
 
@@ -325,7 +318,7 @@ test('opening a user on a phone dims the list until their page is ready', async 
   await expect(main).toHaveAttribute('inert', '')
   await expect(progressBar(page)).toBeVisible()
   release()
-  await expect(page).toHaveURL(url => /^\/admin\/users\/[0-9a-f-]{36}$/.test(url.pathname))
-  await expect(main.getByRole('region', { name: 'Profile' }), 'the user’s page opens').toBeVisible({ timeout: 20_000 })
+  await expect(page).toHaveURL(url => /^\/admin\/users\/[0-9a-f-]{36}\/contests$/.test(url.pathname))
+  await expect(main.getByRole('heading', { level: 2, name: 'Contests' }), 'the user’s page opens').toBeVisible({ timeout: 20_000 })
   await expect(main).toHaveCSS('opacity', '1')
 })

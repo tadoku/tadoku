@@ -128,7 +128,7 @@ export type ImmersionErrorResponse = {
 };
 
 export type ImmersionFeatureFlagDecisions = {
-    [key: string]: never;
+    'oauth-apps': boolean;
 };
 
 export type ImmersionFeatureFlagDecisionsResponse = {

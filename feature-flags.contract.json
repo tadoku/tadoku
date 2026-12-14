@@ -1,3 +1,7 @@
 {
-  "booleanFlags": {}
+  "booleanFlags": {
+    "oauth-apps": {
+      "safeDefault": false
+    }
+  }
 }

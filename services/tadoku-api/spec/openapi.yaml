@@ -4449,7 +4449,11 @@ components:
     ImmersionFeatureFlagDecisions:
       type: object
       additionalProperties: false
-      properties: {}
+      required:
+        - oauth-apps
+      properties:
+        oauth-apps:
+          type: boolean
     ImmersionFeatureFlagDecisionsResponse:
       type: object
       additionalProperties: false

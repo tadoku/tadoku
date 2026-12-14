@@ -15,6 +15,10 @@ type BooleanFlag struct {
 	safeDefault bool
 }
 
+var (
+	OauthApps = BooleanFlag{key: "oauth-apps", safeDefault: false}
+)
+
 func (f BooleanFlag) Key() string {
 	return f.key
 }
@@ -24,8 +28,12 @@ func (f BooleanFlag) SafeDefault() bool {
 }
 
 // PublicDecisions holds every flag's decision for clients; transport converts it to the OpenAPI schema's type.
-type PublicDecisions map[string]any
+type PublicDecisions struct {
+	OauthApps bool
+}
 
 func (e *Evaluator) EvaluatePublic(ctx context.Context, actor identity.Actor) PublicDecisions {
-	return PublicDecisions{}
+	return PublicDecisions{
+		OauthApps: e.Boolean(ctx, OauthApps, actor),
+	}
 }

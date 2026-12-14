@@ -1258,7 +1258,9 @@ type ImmersionErrorResponse struct {
 type ImmersionErrorResponseError string
 
 // ImmersionFeatureFlagDecisions defines model for ImmersionFeatureFlagDecisions.
-type ImmersionFeatureFlagDecisions = map[string]interface{}
+type ImmersionFeatureFlagDecisions struct {
+	OauthApps bool `json:"oauth-apps"`
+}
 
 // ImmersionFeatureFlagDecisionsResponse defines model for ImmersionFeatureFlagDecisionsResponse.
 type ImmersionFeatureFlagDecisionsResponse struct {

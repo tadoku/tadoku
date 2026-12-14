@@ -124,7 +124,7 @@ STEPS = {
         "tools/check_test.sh", "tools/check_parity_test.py",
         "tools/ci/check_file_sizes_test.sh", "tools/ci/summarize_test_failures_test.py",
         "tools/ci/check_race_tags_test.sh", "tools/ci/check_api_compat_test.sh"],
-    "verify-dev-base.yaml verify: Classify changes for digest-only bumps and authv2 rebuild @b41a7866":
+    "verify-dev-base.yaml verify: Classify changes for digest-only bumps and authv2 rebuild @717eba70":
         "ci-only: selects base proof scope",
     "verify-dev-base.yaml verify: Install locked YAML parser dependencies @ec5cf318": "ci-only: part of the base image proof",
     "verify-dev-base.yaml verify: Run real-image migration, ownership and frontend E2E in parallel @84b8d265": "ci-only: image build",

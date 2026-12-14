@@ -31,5 +31,7 @@ Webv3 sessions are described in
 ## Paper applications
 
 webv3, authv2, paper-styleguide and `paper-ui` follow
-[Paper composition](paper-composition.md), which also describes
-`pnpm check:paper-boundaries`.
+[Paper composition](paper-composition.md). `pnpm check:paper-boundaries`
+(`frontend/scripts/check-paper-boundaries.mjs`, configured by
+`frontend/paper-boundaries.json`) enforces their import, dependency and
+stylesheet boundaries.

@@ -67,7 +67,7 @@ each one's `--help` is its procedure.
 
 ## Retained email maintenance
 
-Email retention periods are in
+Email retention periods are constants in `email.Service.Retain`; see
 [Retained email](./email.md#retention-and-operations). Never inspect production
 email content with unaudited operator SQL as a substitute for its read API.
 

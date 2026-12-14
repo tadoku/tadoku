@@ -13,8 +13,10 @@ Read this before collecting SQL measurements or judging a candidate with querycl
   and `--batches` (default `35`, minimum `15`) instead of passing one global
   `--iterations` across mixed-latency cases.
 - Noise is recomputed from raw paired samples (exact 95% sign-test CI on the
-  initial probe and paired batches, plus median bracketing probe drift); the 10%
-  ceiling and `2×` noise acceptance threshold still apply unchanged.
+  initial probe and paired batches, plus the median deviation of the in-run probe
+  batches from their own median); the 10% ceiling and `2×` noise acceptance
+  threshold still apply unchanged. Probe and batch series need at least 6 pairs,
+  the fewest that reach 95% coverage.
 - A failed noise, equivalence, interface or global-work gate cannot authorize a
   performance change.
 - Keep unshipped candidate patches in a durable location (such as a non-merged

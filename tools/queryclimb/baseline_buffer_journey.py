@@ -47,7 +47,7 @@ def run(name, original=a, candidate=b, identity=proof, mode='determinism', expec
                '--buffer-proof', str(folder / 'proof.json'), '--output', str(folder / 'gate.json')]
     if mode == 'candidate':
         latency = dict(query=query, case=case, baseline_ms=[100] * 15, candidate_ms=[90] * 15,
-                       probe_ms=[[100] * 5, [100] * 5], batch_noise=[0] * 30, aa_control=False)
+                       probe_ms=[[100] * 6, [100] * 6], batch_noise=[0] * 30, aa_control=False)
         (folder / 'latency.json').write_text(json.dumps([latency]))
         (folder / 'aa.json').write_text(json.dumps([dict(latency, aa_control=True, candidate_ms=[100] * 15)]))
         command += ['--latency', str(folder / 'latency.json'), '--aa-calibration', str(folder / 'aa.json')]

@@ -31,8 +31,8 @@ func attempt(ctx context.Context, root string, args []string) error {
 	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
-	if *batches < 15 || *iterations < 0 || *batchMS <= 0 {
-		return errors.New("need at least 15 batches; iterations must be nonnegative and batch-ms positive")
+	if err := validateTiming(*batches, *iterations, *batchMS); err != nil {
+		return err
 	}
 	if *candidate == "" || *target == "" || *dir == "" || *aaFiles == "" {
 		return errors.New("attempt requires candidate-root, target, output and aa-calibration")

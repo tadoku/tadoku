@@ -118,14 +118,14 @@ func gate(args []string) error {
 				if !exists || original.Query != sample.Query {
 					return fmt.Errorf("latency has no baseline: %s", key)
 				}
-				if len(sample.Baseline) < 15 || len(sample.Candidate) < 15 {
+				if len(sample.Baseline) < minBatches || len(sample.Candidate) < minBatches {
 					return errors.New("fewer than 15 batches")
 				}
 				noise, err := measuredNoise(sample)
 				if err != nil {
 					return fmt.Errorf("%s: %w", key, err)
 				}
-				if noise > 0.1 {
+				if noise > noiseCeiling {
 					failures = append(failures, key+": noise exceeds ceiling")
 				}
 				threshold := math.Max(0.02, 2*math.Max(noise, aaNoise[key]))
@@ -197,8 +197,8 @@ func metricFiles(paths string) (map[string]metrics, error) {
 }
 
 func measuredNoise(sample latency) (float64, error) {
-	if len(sample.Probe[0]) < 5 || len(sample.Probe[0]) != len(sample.Probe[1]) ||
-		len(sample.Baseline) == 0 || len(sample.Baseline) != len(sample.Candidate) {
+	if len(sample.Probe[0]) < minNoisePairs || len(sample.Probe[0]) != len(sample.Probe[1]) ||
+		len(sample.Baseline) < minNoisePairs || len(sample.Baseline) != len(sample.Candidate) {
 		return 0, errors.New("missing raw noise samples")
 	}
 	pairBatches := len(sample.BatchNoise) == len(sample.Baseline)
@@ -244,14 +244,14 @@ func aaCalibration(paths, target string, baseline map[string]metrics) (map[strin
 			if !exists || original.Query != target || sample.Query != target || !sample.AA {
 				return nil, fmt.Errorf("A/A calibration does not match a target baseline case: %s", key)
 			}
-			if len(sample.Baseline) < 15 || len(sample.Candidate) < 15 {
+			if len(sample.Baseline) < minBatches || len(sample.Candidate) < minBatches {
 				return nil, fmt.Errorf("A/A calibration has fewer than 15 batches per side: %s", key)
 			}
 			value, err := measuredNoise(sample)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", key, err)
 			}
-			if value > 0.1 {
+			if value > noiseCeiling {
 				return nil, fmt.Errorf("A/A calibration noise exceeds ceiling: %s", key)
 			}
 			noise[key] = value

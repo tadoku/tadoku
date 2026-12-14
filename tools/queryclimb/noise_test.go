@@ -1,14 +1,16 @@
 package main
 
 import (
+	"context"
 	"math"
 	"testing"
 )
 
 // Test safety: the failure modes are a single transient spike aborting an otherwise quiet probe or A/A run,
 // sustained jitter, bias or mid-run A/B corruption slipping past the 10% noise gate, slow shared drift
-// skewing the paired ratio, automatic batch sizing under-sizing medium queries or jumping at 1 ms, and
-// machineQuiet self-matching an ancestor shell or missing Linux Bazel processes.
+// skewing the paired ratio, a probe too short for a 95% interval passing with lower coverage, automatic batch
+// sizing under-sizing medium queries or jumping at 1 ms, a non-finite --batch-ms passing validation, and
+// machineQuiet self-matching an ancestor shell or missing Linux Bazel and rules_go processes.
 
 func TestPairedAANoiseToleratesIsolatedSpikeAndRejectsSustainedNoise(t *testing.T) {
 	t.Parallel()
@@ -56,7 +58,7 @@ func TestPairedAANoiseToleratesIsolatedSpikeAndRejectsSustainedNoise(t *testing.
 func TestMeasuredNoiseCatchesMidRunABCorruptionAndIgnoresStoredClaims(t *testing.T) {
 	t.Parallel()
 
-	cleanProbe := [2][]float64{{100, 100, 100, 100, 100}, {100, 100, 100, 100, 100}}
+	cleanProbe := [2][]float64{{100, 100, 100, 100, 100, 100}, {100, 100, 100, 100, 100, 100}}
 	corrupted := latency{
 		Query:      "logs.ListLogsForContest",
 		Case:       "midrun",
@@ -150,7 +152,9 @@ func TestChooseIterationsIsSmoothAndTargetsBatchDuration(t *testing.T) {
 		{name: "just above 1ms", elapsed: 1.01, batchMS: 150, want: 149},
 		{name: "just below 1ms", elapsed: 0.99, batchMS: 150, want: 152},
 		{name: "fast 0.5ms query", elapsed: 0.5, batchMS: 150, want: 300},
-		{name: "ultra fast clamped", elapsed: 0.01, batchMS: 150, want: maxAutoIterations},
+		{name: "per-execution floor", elapsed: 0.01, batchMS: 50, want: 1667},
+		{name: "missing plan time uses floor", elapsed: 0, batchMS: 50, want: 1667},
+		{name: "iteration cap", elapsed: 0.1, batchMS: 1000, want: maxAutoIterations},
 		{name: "slow 10x query", elapsed: 250, batchMS: 150, want: 1},
 	}
 
@@ -174,8 +178,14 @@ func TestHeavyProcessMatcherIgnoresSelfAndCatchesLinuxBazel(t *testing.T) {
 	for _, argv := range [][]string{
 		{"/cache/xdg/bazelisk/bin/bazel", "build", "--config=agent", "//services/..."},
 		{"/usr/bin/bazel", "--output_base=/tmp/x", "test", "//services/..."},
-		{"java", "-cp", "BazelServer"},
-		{"/usr/bin/compilepkg", "-o", "out.a"},
+		{
+			"bazel-out/k8-opt-exec/bin/external/rules_go++go_sdk+tadoku_go_sdk/builder_reset/builder",
+			"compilepkg",
+			"-sdk",
+			"external/rules_go++go_sdk+tadoku_go_sdk",
+			"-src",
+			"tools/queryclimb/attempt.go",
+		},
 		{"/usr/bin/link", "-o", "out"},
 		{"pnpm", "build"},
 		{"sqlc", "generate"},
@@ -190,9 +200,81 @@ func TestHeavyProcessMatcherIgnoresSelfAndCatchesLinuxBazel(t *testing.T) {
 		{"bazel(homelab)", "-jar", "/cache/bazel/install/abc/A-server.jar", "--max_idle_secs=300"},
 		{"/bin/bash", "-c", "pgrep -af BazelServer; bazel test //..."},
 		{"flock", "/var/tmp/bazel-slots/1", "/usr/bin/bazel", "test", "//..."},
+		{"/usr/local/bin/builder", "--help"},
 	} {
 		if match := blockingProcess(999, argv, ancestors); match != "" {
 			t.Errorf("idle, shell or waiting process %v falsely matched %q", argv, match)
 		}
 	}
+}
+
+func TestMeasuredNoiseRefusesProbesTooShortForA95PercentInterval(t *testing.T) {
+	t.Parallel()
+
+	sample := func(pairs int) latency {
+		probe := make([]float64, pairs)
+		for i := range probe {
+			probe[i] = 100
+		}
+
+		return latency{
+			Baseline:   make15(100),
+			Candidate:  make15(90),
+			Probe:      [2][]float64{probe, probe},
+			BatchNoise: make([]float64, 15),
+		}
+	}
+
+	if _, err := measuredNoise(sample(5)); err == nil {
+		t.Fatal("5-pair probe accepted; its widest sign-test interval covers the median only 93.75% of the time")
+	}
+	if _, err := measuredNoise(sample(6)); err != nil {
+		t.Fatalf("6-pair probe refused: %v", err)
+	}
+
+	previous := 0
+	for n := 6; n <= 64; n++ {
+		k := medianTailIndex(n)
+		tail := 0.0
+		for i := 0; i <= k; i++ {
+			tail += math.Exp(logChoose(n, i) - float64(n)*math.Ln2)
+		}
+
+		if coverage := 1 - 2*tail; coverage < 0.95 {
+			t.Errorf("n=%d: interval [d[%d], d[%d]] covers %.4f; want >= 0.95", n, k, n-1-k, coverage)
+		}
+		if k < previous {
+			t.Errorf("n=%d trims %d per tail, fewer than n=%d trims (%d)", n, k, n-1, previous)
+		}
+		previous = k
+	}
+}
+
+func TestTimingCommandsRefuseNonFiniteBatchDuration(t *testing.T) {
+	t.Parallel()
+
+	for _, value := range []string{"NaN", "Inf", "-Inf", "0"} {
+		err := baseline(context.Background(), t.TempDir(), []string{"--batch-ms", value})
+		refused(t, err, "batch-ms")
+
+		err = attempt(context.Background(), t.TempDir(), []string{"--batch-ms", value})
+		refused(t, err, "batch-ms")
+	}
+}
+
+func make15(value float64) []float64 {
+	series := make([]float64, 15)
+	for i := range series {
+		series[i] = value
+	}
+
+	return series
+}
+
+func logChoose(n, k int) float64 {
+	lgN, _ := math.Lgamma(float64(n + 1))
+	lgK, _ := math.Lgamma(float64(k + 1))
+	lgNK, _ := math.Lgamma(float64(n - k + 1))
+
+	return lgN - lgK - lgNK
 }

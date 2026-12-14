@@ -14,7 +14,9 @@ own OAuth 2.1 authorization server. The issuer is `https://account.tadoku.app`.
 Tadoku API implements the protocol by hand, without an OAuth library, and
 authv2 hosts the sign-in, consent and code screens. Everything this feature
 serves sits behind the `oauth-apps` feature flag: with it off, its routes
-answer 404 and no screen links to them.
+answer 404 and no screen links to them. The one exception is the RFC 8414
+metadata document, which names no user or app and answers everyone; Anton
+decided "oauth metadata open".
 
 Out of scope, each to keep an attack surface closed: OpenID Connect and ID
 tokens; the implicit, password and client-credentials grants; JWT access tokens
@@ -136,6 +138,32 @@ Both need a session; authv2 sends a guest to log in first.
   lives 60 seconds, or five minutes on the code page. Each answer writes an
   audit record in the same transaction.
 
+## Token endpoint
+
+`POST /oauth/token` and `GET /.well-known/oauth-authorization-server` live at
+the issuer. Oathkeeper's `tadoku:oauth:protocol` rule passes them to Tadoku API
+with a JWT of type `client` that has no subject, which the API treats as a
+guest. The rule authenticates nobody, so the app's own `Authorization` header
+can carry HTTP Basic; the rule forwards it as `X-Client-Authorization` and
+drops cookies. Every public HTTPRoute removes a client's own
+`X-Client-Authorization`, and the API drops the header unless the request's
+JWT is a client JWT, so no other route can deliver app credentials.
+
+- The API finds the app from Basic or the form's `client_id` and answers 404
+  while `oauth-apps` is off for the app's owner, or, when no app is named, for
+  guests. Only then does it report `invalid_client` or anything else.
+- A parameter that repeats or arrives in the URL query is `invalid_request`.
+  Every response, errors included, is `Cache-Control: no-store` (rule 13).
+- `exchangeCode` in `features/oauth/token_service.go` reads the code without a
+  lock to find its grant, locks the grant and reads the code again before it
+  decides, as `spec/tla/OAuthGrant.tla` checks. A request whose app, redirect
+  URI or verifier does not match fails before it uses the code. A used code
+  revokes the tokens it issued; the refusal is sent after that commits.
+- A code issues a one-hour `tdk_oat_` access token and a `tdk_ort_` refresh
+  token, with the scopes the code, the grant and the app still share.
+- The metadata document answers everyone, with the issuer of the branch's
+  account origin. It lists only the grants and endpoints that exist.
+
 ## Threat model
 
 Each rule comes from OAuth 2.1, the Security BCP (RFC 9700) or the grant's own
@@ -168,8 +196,8 @@ password recovery removes every grant, and a suspended app's requests get 403
 
 Access tokens are opaque `tdk_oat_` values; Tadoku stores only their SHA-256
 hash and checks each request against the database, so revocation takes effect
-on the next request. Until the authorization endpoints ship, the only way to
-get one is the development command in
+on the next request. Apps get them from the token endpoint; tests and
+development can also use the command in
 [Tenant lifecycle](../tadoku-api/tenant-lifecycle.md).
 
 ```mermaid

@@ -174,6 +174,10 @@ paths:
           $ref: "#/components/responses/ProtocolError"
         "401":
           $ref: "#/components/responses/InvalidClient"
+        "404":
+          description: >-
+            The oauth-apps feature flag is off for the app's owner, or the request names no app
+            and the flag is off for guests.
         "429":
           $ref: "#/components/responses/TooManyRequests"
   /oauth/device_authorization:
@@ -388,14 +392,11 @@ components:
         - issuer
         - authorization_endpoint
         - token_endpoint
-        - device_authorization_endpoint
-        - revocation_endpoint
         - scopes_supported
         - response_types_supported
         - response_modes_supported
         - grant_types_supported
         - token_endpoint_auth_methods_supported
-        - revocation_endpoint_auth_methods_supported
         - code_challenge_methods_supported
         - authorization_response_iss_parameter_supported
       properties:
@@ -406,8 +407,10 @@ components:
         token_endpoint:
           type: string
         device_authorization_endpoint:
+          description: Present once the device authorization grant is available.
           type: string
         revocation_endpoint:
+          description: Present once token revocation is available.
           type: string
         scopes_supported:
           type: array
@@ -430,6 +433,7 @@ components:
           items:
             type: string
         revocation_endpoint_auth_methods_supported:
+          description: Present with revocation_endpoint.
           type: array
           items:
             type: string

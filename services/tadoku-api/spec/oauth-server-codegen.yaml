@@ -1,0 +1,10 @@
+package: oauthserver
+generate:
+  models: true
+  std-http-server: true
+  strict-server: true
+output-options:
+  include-operation-ids:
+    - OAuthMetadata
+    - OAuthToken
+  nullable-type: true

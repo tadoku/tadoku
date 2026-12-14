@@ -19,8 +19,8 @@ const (
 	jsonAmp = "\\u0026"
 )
 
-// authorizeQuery builds an authorize request for the S256 challenge of RFC 7636's example verifier with state s1.
-// Each change is key=value to set, key= to drop, or +key=value to repeat a parameter.
+// authorizeQuery builds an authorize request for the S256 challenge of RFC 7636's example verifier with state s1,
+// with changes applied.
 func authorizeQuery(clientID, redirectURI, scope string, changes ...string) string {
 	values := url.Values{
 		"response_type":         {"code"},
@@ -31,6 +31,11 @@ func authorizeQuery(clientID, redirectURI, scope string, changes ...string) stri
 		"code_challenge":        {rfc7636Challenge},
 		"code_challenge_method": {"S256"},
 	}
+	return changed(values, changes...).Encode()
+}
+
+// changed applies each change to values: key=value to set, key= to drop, or +key=value to repeat a parameter.
+func changed(values url.Values, changes ...string) url.Values {
 	for _, change := range changes {
 		key, value, _ := strings.Cut(change, "=")
 		switch {
@@ -42,7 +47,7 @@ func authorizeQuery(clientID, redirectURI, scope string, changes ...string) stri
 			values.Set(key, value)
 		}
 	}
-	return values.Encode()
+	return values
 }
 
 func (g *oauthGateway) clientID(name string) (string, string) {

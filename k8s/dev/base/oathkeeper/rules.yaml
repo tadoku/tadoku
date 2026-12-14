@@ -52,6 +52,36 @@
     handler: allow
   mutators:
     - handler: id_token
+- id: tadoku:oauth:protocol
+  upstream:
+    preserve_host: false
+    url: http://tadoku-cli-api.tdk-dev-oathkeeper.svc.cluster.local
+  match:
+    url: http://<{account.tadoku.lab,*.account.tadoku.lab}>/<{oauth/token,.well-known/oauth-authorization-server}>
+    methods:
+      - GET
+      - POST
+  authenticators:
+    - handler: noop
+  authorizer:
+    handler: allow
+  errors:
+    - handler: json
+      config:
+        verbose: false
+  mutators:
+    - handler: id_token
+      config:
+        claims: |
+          {
+            "type": "client",
+            "tenant": {{ if .MatchContext.Header.Get "X-Dev-Branch" }}{{ printf "tadoku/%s" (.MatchContext.Header.Get "X-Dev-Branch") | toJson }}{{ else }}"tadoku/prod"{{ end }}
+          }
+    - handler: header
+      config:
+        headers:
+          X-Client-Authorization: '{{ .MatchContext.Header.Get "Authorization" }}'
+          Cookie: ""
 - id: tadoku:content:api
   upstream:
     preserve_host: false

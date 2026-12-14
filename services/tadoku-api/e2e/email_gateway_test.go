@@ -462,6 +462,7 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 		}
 
 		if strings.Contains(logs.String(), "tdk_at_") || strings.Contains(logs.String(), "tdk_oat_") ||
+			strings.Contains(logs.String(), "tdk_ort_") || strings.Contains(logs.String(), "tdk_secret_") ||
 			(*cookie != "" && strings.Contains(logs.String(), *cookie)) ||
 			strings.Contains(logs.String(), callbackToken) {
 			t.Error("Oathkeeper logs exposed token or session cookie material")

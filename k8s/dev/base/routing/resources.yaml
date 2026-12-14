@@ -76,11 +76,18 @@ spec:
         - path:
             type: PathPrefix
             value: /api/v1
+        - path:
+            type: Exact
+            value: /oauth/token
+        - path:
+            type: Exact
+            value: /.well-known/oauth-authorization-server
       filters:
         - type: RequestHeaderModifier
           requestHeaderModifier:
             remove:
               - x-dev-branch
+              - x-client-authorization
         - type: ResponseHeaderModifier
           responseHeaderModifier:
             set:
@@ -129,6 +136,7 @@ spec:
           requestHeaderModifier:
             remove:
               - x-dev-branch
+              - x-client-authorization
         - type: ResponseHeaderModifier
           responseHeaderModifier:
             set:
@@ -196,6 +204,7 @@ spec:
           requestHeaderModifier:
             remove:
               - x-dev-branch
+              - x-client-authorization
         - type: ResponseHeaderModifier
           responseHeaderModifier:
             set:
@@ -243,6 +252,7 @@ spec:
           requestHeaderModifier:
             remove:
               - x-dev-branch
+              - x-client-authorization
         - type: ResponseHeaderModifier
           responseHeaderModifier:
             set:

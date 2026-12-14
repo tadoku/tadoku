@@ -8,6 +8,7 @@ go_library(
         "db.go",
         "models.go",
         "oauth.sql.go",
+        "token.sql.go",
     ],
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/oauth",
     visibility = ["//services/tadoku-api/features/oauth:__pkg__"],

@@ -3,10 +3,10 @@
 `OAuthGrant.tla` models one OAuth grant at the token endpoint: authorization
 codes, refresh-token rotation with a 30 s grace window, and the user revoking
 the grant, under two concurrent requests that may present any code or token
-issued so far. It is the Phase 0 design model of the OAuth plan; the token
-endpoint does not exist yet, so the model's `Sources:` header names this note.
-The Phase 1 pull request that writes the endpoint replaces it with its Go and
-SQL files and renames the actions after its functions and sqlc queries.
+issued so far. Code exchange is named after the code that implements it, in
+`features/oauth/token_service.go` and `sql/oauth/token.sql`; refresh rotation
+and revocation are still the design the endpoint must keep to, and take their
+names from their code when it lands.
 
 Run it with `bazel test //services/tadoku-api/spec/tla:oauthgrant_test`.
 
@@ -18,8 +18,8 @@ The endpoint must keep to these for the invariants to hold:
   grant row (`SELECT ... FOR UPDATE`), re-reads the credential and decides in
   that transaction. Revoking the grant takes the same lock. Deciding on the
   unlocked lookup breaks single use and revocation. To judge a code's expiry
-  or a grace window, use `clock_timestamp()` or `time.Now()` after the lock,
-  not `now()`, which is the time the transaction started.
+  or a grace window, read the time after the lock, with `clock_timestamp()` or
+  `time.Now()`, not `now()`, which is the time the transaction started.
 - A used code keeps its row until after it expires, so a replay is recognised.
   The endpoint checks for a replay before it checks expiry, and a replay
   revokes every token of the lineage the code started.
@@ -43,8 +43,13 @@ The endpoint must keep to these for the invariants to hold:
 | `RevokedGrantIssuesNothing` | A revoked grant has no live token, so it never yields a new one, whatever requests were in flight. | 12 |
 | `OneLiveRefreshPerLineage` | Outside its grace window a lineage has at most one refresh token the endpoint accepts, so two clients cannot both keep one; inside it, only the token used last is accepted again. | 5 |
 
-CI runs the model and one mutant, `OAuthGrant_retry_keeps_sibling.sed`, which
-TLC must catch as a `OneLiveRefreshPerLineage` violation.
+CI runs the model, `OAuthGrant_codes.cfg` with two requests racing for one
+code, and a mutant for each that TLC must catch:
+
+| Mutant | Bug | Violates |
+| --- | --- | --- |
+| `OAuthGrant_retry_keeps_sibling.sed` | A rotation inside the grace window keeps the pair the first request got. | `OneLiveRefreshPerLineage` |
+| `OAuthGrant_prelock_read.sed`, on `OAuthGrant_codes.cfg` | `exchangeCode` decides on the code it read before taking the grant lock. | `CodeSingleUse` |
 
 ## Not modelled
 

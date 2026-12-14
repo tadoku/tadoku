@@ -61,3 +61,9 @@ test('build publishes every reference page and no other API page', async () => {
   const expected = ['index.html', ...pages.map(page => join(dirname(page.file), page.id, 'index.html'))];
   assertSamePages(built, expected);
 });
+
+test('llms.txt indexes no generated reference page', async () => {
+  const llms = await readFile('build/llms.txt', 'utf8');
+  const generated = pages.map(page => `docs/docs/api/${page.file}`).filter(source => llms.includes(`\`${source}\``));
+  assert.deepEqual(generated, []);
+});

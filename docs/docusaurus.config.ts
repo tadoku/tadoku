@@ -25,9 +25,7 @@ function llmsTxt(): Plugin {
     name: 'llms-txt',
     allContentLoaded({allContent}) {
       const content = allContent['docusaurus-plugin-content-docs'].default as LoadedContent;
-      docs = content.loadedVersions[0].docs.filter(
-        doc => !/^api\/(immersion|content|profile|authorization|identity|email)\//.test(doc.id),
-      );
+      docs = content.loadedVersions[0].docs.filter(doc => !/\.(api|info|tag|schema)\.mdx$/.test(doc.source));
     },
     async postBuild({outDir, siteConfig}) {
       const sections = llmsSections.map(([title, key]) => {

@@ -42,6 +42,8 @@ export function sourceView(contract, sourceName) {
   return view;
 }
 
+const httpMethods = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);
+
 // The public API v1 document as published: without Tadoku's own extensions or the tag list, which would generate tag
 // pages the other references do not have, and with a table of every operation an OAuth access token can call and the
 // scopes that admit it.
@@ -54,7 +56,7 @@ export function v1View(contract) {
   };
   const {tags: _tags, ...view} = strip(contract);
   const rows = Object.entries(contract.paths).flatMap(([path, item]) => Object.entries(item)
-    .filter(([method]) => method !== 'parameters')
+    .filter(([method]) => httpMethods.has(method))
     .map(([method, operation]) => {
       const alternatives = operation.security.map(requirement => requirement.tadokuOAuth);
       const admits = alternatives.some(scopes => scopes.length === 0)

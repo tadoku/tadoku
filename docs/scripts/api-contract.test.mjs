@@ -78,6 +78,10 @@ test('v1 reference lists every token-callable operation with the scopes that adm
   assert.deepEqual(rows.sort(), expected.sort());
   assert.ok(rows.includes('| `GET /api/v1/contest-registrations` | ContestRegistrationList | `logs:read` or `logs:write` |'));
   assert.ok(rows.includes('| `GET /api/v1/logs/options` | LogOptionsGet | any access token |'));
+  assert.ok(rows.includes('| `DELETE /api/v1/logs/{log_id}` | LogDelete | `logs:write` |'));
+  const both = v1View({...v1Contract, paths: {'/x': {summary: 'path summary', get: {operationId: 'Both',
+    security: [{tadokuOAuth: ['logs:read', 'profile:read']}]}}}});
+  assert.match(both.info.description, /\| `GET \/api\/v1\/x` \| Both \| `logs:read` and `profile:read` \|/);
   assert.doesNotMatch(JSON.stringify(view), /x-tadoku-/);
 });
 

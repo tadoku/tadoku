@@ -180,6 +180,42 @@ func seedEveryTenantTable(t *testing.T, db *testpostgres.Database, key string) {
 		}
 	}
 
+	var hasOAuth bool
+	if err := tx.QueryRow(t.Context(), "select to_regclass('oauth_apps') is not null").Scan(&hasOAuth); err != nil {
+		t.Fatal(err)
+	}
+	if hasOAuth {
+		_, err := tx.Exec(t.Context(), `
+			insert into oauth_apps (tenant, id, owner_user_id, name, client_id, scopes)
+			values ($1, uuid_generate_v5(uuid_nil(), $1 || '/app'), uuid_generate_v5(uuid_nil(), $1 || '/user'),
+				'Lifecycle app', 'tdk_app_lifecycle', array['logs:read']);
+			insert into oauth_grants (tenant, id, user_id, app_id, scopes)
+			values ($1, uuid_generate_v5(uuid_nil(), $1 || '/grant'), uuid_generate_v5(uuid_nil(), $1 || '/user'),
+				uuid_generate_v5(uuid_nil(), $1 || '/app'), array['logs:read']);
+			insert into oauth_tokens (tenant, grant_id, lineage_id, kind, token_hash, scopes, expires_at)
+			values ($1, uuid_generate_v5(uuid_nil(), $1 || '/grant'), uuid_generate_v5(uuid_nil(), $1 || '/lineage'),
+				'refresh', encode(sha256(convert_to($1 || '/token', 'utf8')), 'hex'), array['logs:read'],
+				now() + interval '1 day');
+			insert into oauth_authorization_codes (tenant, code_hash, grant_id, redirect_uri, code_challenge, scopes,
+				expires_at)
+			values ($1, encode(sha256(convert_to($1 || '/code', 'utf8')), 'hex'),
+				uuid_generate_v5(uuid_nil(), $1 || '/grant'), 'http://127.0.0.1/callback', repeat('A', 43),
+				array['logs:read'], now() + interval '1 minute');
+			insert into oauth_device_codes (tenant, device_code_hash, user_code, app_id, scopes, expires_at)
+			values ($1, encode(sha256(convert_to($1 || '/device', 'utf8')), 'hex'), 'BCDFGHJK',
+				uuid_generate_v5(uuid_nil(), $1 || '/app'), array['logs:read'], now() + interval '10 minutes');
+			update logs
+			set app_id = uuid_generate_v5(uuid_nil(), $1 || '/app')
+			where tenant = $1;
+		`,
+			pgx.QueryExecModeSimpleProtocol,
+			key,
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	if err := tx.Commit(t.Context()); err != nil {
 		t.Fatal(err)
 	}

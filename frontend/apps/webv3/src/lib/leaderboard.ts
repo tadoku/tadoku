@@ -1,7 +1,8 @@
 import { queryOptions } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
-import type { ImmersionContestView, ImmersionLeaderboard, ImmersionLeaderboardEntry } from 'api-client'
+import type { ImmersionContestView, ImmersionLeaderboard, ImmersionLeaderboardEntry, ImmersionLeaderboardFacets } from 'api-client'
 import { z } from './zod'
+import { logFiltersSchema, noFilters, toLogFilters, type LogFilters } from './contest-filters'
 import type { Identified } from './home'
 import type { Read } from './result'
 import { perViewer } from './session'
@@ -31,20 +32,26 @@ export interface ContestBoard {
 /** A contest's board, or `none` when the contest doesn't exist: no official contest yet, or an unknown ID. */
 export type BoardRead = { kind: 'board'; board: ContestBoard } | { kind: 'none' } | { kind: 'unavailable' }
 
-const standingsInput = z.object({
-  scope: z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('contest'), contestId: z.guid() }),
-    z.object({ kind: z.literal('year'), year: z.int() }),
-    z.object({ kind: z.literal('all-time') }),
-  ]),
-  page: z.int().min(1),
-})
+const scopeSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('contest'), contestId: z.guid() }),
+  z.object({ kind: z.literal('year'), year: z.int() }),
+  z.object({ kind: z.literal('all-time') }),
+])
+
+const standingsInput = z.object({ scope: scopeSchema, page: z.int().min(1), filters: logFiltersSchema })
 
 const getStandings = createServerFn({ method: 'GET' })
   .inputValidator(standingsInput)
   .handler(async ({ data }) => {
     const { readStandings } = await import('./leaderboard.server')
-    return readStandings(data.scope, data.page)
+    return readStandings(data.scope, data.page, data.filters)
+  })
+
+const getFacets = createServerFn({ method: 'GET' })
+  .inputValidator(z.object({ scope: scopeSchema, filters: logFiltersSchema }))
+  .handler(async ({ data }) => {
+    const { readFacets } = await import('./leaderboard.server')
+    return readFacets(data.scope, data.filters)
   })
 
 const getContestEntry = createServerFn({ method: 'GET' })
@@ -75,13 +82,34 @@ export const leaderboardKeys = {
   contestEntries: (contestId: string) => [...leaderboardKeys.entries, contestId],
 }
 
-/** One page of standings, counted from 1. */
-export const standingsQuery = (scope: StandingsScope, page: number) => queryOptions({
-  queryKey: [...leaderboardKeys.standings, scope, page],
-  queryFn: (): Promise<Read<ImmersionLeaderboard>> => getStandings({ data: { scope, page } }),
+const unfiltered = toLogFilters(noFilters)
+
+/**
+ * One page of standings, counted from 1, optionally ranked by the logs the filters match. While another page of the same
+ * board and filters loads, the board keeps showing the previous answer; other filters never show it, so no row appears
+ * under markers for a ranking it doesn't belong to.
+ */
+export const standingsQuery = (scope: StandingsScope, page: number, filters: LogFilters = unfiltered) => queryOptions({
+  queryKey: [...leaderboardKeys.standings, scope, page, filters],
+  queryFn: (): Promise<Read<ImmersionLeaderboard>> => getStandings({ data: { scope, page, filters } }),
+  placeholderData: (previous, query) => (same(query?.queryKey[1], scope) && same(query?.queryKey[3], filters) ? previous : undefined),
   staleTime: 30_000,
   retry: false,
 })
+
+/**
+ * How many people each language, activity and tag would still match under the other filters; read when Filters opens.
+ * While other filters' counts load, the open menu keeps the previous ones.
+ */
+export const facetsQuery = (scope: StandingsScope, filters: LogFilters) => queryOptions({
+  queryKey: [...leaderboardKeys.standings, scope, 'facets', filters],
+  queryFn: (): Promise<Read<ImmersionLeaderboardFacets>> => getFacets({ data: { scope, filters } }),
+  placeholderData: (previous, query) => (same(query?.queryKey[1], scope) ? previous : undefined),
+  staleTime: 30_000,
+  retry: false,
+})
+
+const same = (key: unknown, value: unknown) => JSON.stringify(key) === JSON.stringify(value)
 
 /** A participant's place on a contest's board at any rank, or null when they aren't on it. */
 export const contestEntryQuery = (contestId: string, userId: string) => queryOptions({

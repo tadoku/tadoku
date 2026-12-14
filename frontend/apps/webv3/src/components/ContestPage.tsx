@@ -5,6 +5,8 @@ import { contestsHref } from '../lib/contests'
 import { formatDate, formatPeriod } from '../lib/format'
 import { contestBoardQuery, contestPhase, readDay, type ContestBoard } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
+import { noFilters, type ProfileFilters } from '../lib/contest-filters'
+import { stringifySearch } from '../lib/search'
 import { useParticipation } from '../lib/registration'
 import { ContestBoardBody, RoundStatus } from './ContestLeaderboard'
 import { ContestUpdates } from './ContestUpdates'
@@ -13,13 +15,13 @@ import { PendingView } from './StatusViews'
 import { renderLink } from './router-link'
 export type ContestView = 'standings' | 'updates'
 
-/** A contest's page: its standings or its updates, with the actions this viewer may take. */
-export function ContestPage({ contestId, view, page }: { contestId: string; view: ContestView; page: number }) {
+/** A contest's page: its standings or its updates, with the actions this viewer may take. Filters narrow the standings. */
+export function ContestPage({ contestId, view, page, filters = noFilters }: { contestId: string; view: ContestView; page: number; filters?: ProfileFilters }) {
   const board = useQuery(contestBoardQuery(contestId))
 
   if (board.isPending) return <PendingView />
   if (board.data?.kind === 'board') {
-    return <ContestBoardPage board={board.data.board} readAt={board.dataUpdatedAt} view={view} page={page} />
+    return <ContestBoardPage board={board.data.board} readAt={board.dataUpdatedAt} view={view} page={page} filters={filters} />
   }
   if (board.data?.kind === 'none') return <ContestNotFound />
   return (
@@ -47,7 +49,7 @@ export function ContestNotFound() {
  * administrators. Joining is the primary action; `PageActions` moves the rest into the Contest
  * options menu when the header is too narrow for them. Anonymous visitors who join are sent to log in first.
  */
-function ContestBoardPage({ board, readAt, view, page }: { board: ContestBoard; readAt: number; view: ContestView; page: number }) {
+function ContestBoardPage({ board, readAt, view, page, filters }: { board: ContestBoard; readAt: number; view: ContestView; page: number; filters: ProfileFilters }) {
   const links = useLinks()
   const { contest } = board
   const phase = contestPhase(contest, readDay(readAt))
@@ -98,7 +100,8 @@ function ContestBoardPage({ board, readAt, view, page }: { board: ContestBoard; 
           phase={phase}
           readAt={readAt}
           page={page}
-          pageHref={next => links.contest(contest.id, next)}
+          filters={filters}
+          href={(next, applied) => `${links.contest(contest.id, next)}${stringifySearch(applied)}`}
         />
       ) : <ContestUpdates contest={contest} page={page} />}
     </div>

@@ -1,18 +1,27 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { GlobalLeaderboard } from '../../../../../components/LeaderboardPage'
+import { filterCount, parseFilters, toLogFilters, type ProfileFilters } from '../../../../../lib/contest-filters'
 import { pageNumber, pathNumber, standingsQuery } from '../../../../../lib/leaderboard'
+import { contestLanguagesQuery } from '../../../../../lib/registration'
+import { boardMeta } from '../../../../../lib/page-meta'
 
 export const Route = createFileRoute('/_site/leaderboard/yearly/$year/$')({
+  validateSearch: (search: Record<string, unknown>): ProfileFilters => parseFilters(search),
+  loaderDeps: ({ search }) => ({ filters: search }),
   // A year segment without a leading integer shows the current UTC year.
-  loader: async ({ context, params }) => {
-    const year = pathNumber(params.year, new Date().getUTCFullYear())
-    await context.queryClient.ensureQueryData(standingsQuery({ kind: 'year', year }, pageNumber(params._splat)))
-    return { year }
+  loader: async ({ context: { queryClient }, params, deps: { filters }, cause }) => {
+    const currentYear = new Date().getUTCFullYear()
+    const year = pathNumber(params.year, currentYear)
+    await Promise.all([
+      filters.language.length ? queryClient.ensureQueryData(contestLanguagesQuery()) : null,
+      cause === 'stay' ? null : queryClient.ensureQueryData(standingsQuery({ kind: 'year', year }, pageNumber(params._splat), toLogFilters(filters))),
+    ])
+    return { year, currentYear, filtered: filterCount(filters) > 0 }
   },
-  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.year ?? 'Yearly'} leaderboard · Tadoku` }] }),
+  head: ({ loaderData }) => ({ meta: boardMeta(`${loaderData?.year ?? 'Yearly'} leaderboard`, loaderData?.filtered) }),
   component: function YearlyRoute() {
-    const { year } = Route.useLoaderData()
+    const { year, currentYear } = Route.useLoaderData()
     const params = Route.useParams()
-    return <GlobalLeaderboard scope={{ kind: 'year', year }} page={pageNumber(params._splat)} />
+    return <GlobalLeaderboard scope={{ kind: 'year', year }} page={pageNumber(params._splat)} filters={Route.useSearch()} currentYear={currentYear} />
   },
 })

@@ -193,6 +193,9 @@ func (s *Service) FindLogForViewer(ctx context.Context, id uuid.UUID, viewer Vie
 	if err != nil {
 		return nil, err
 	}
+	if owner, ok := viewer.(OwnerViewer); ok && owner.UserID != log.UserID {
+		return nil, ErrLogNotFound
+	}
 
 	if mayViewRegistrations(viewer, log.UserID) {
 		registrations, err := s.logs.AttachedRegistrations(ctx, []uuid.UUID{id})
@@ -208,6 +211,9 @@ func (s *Service) FindLogForViewer(ctx context.Context, id uuid.UUID, viewer Vie
 }
 
 func (s *Service) ListUserLogs(ctx context.Context, parameters UserLogsParameters, viewer Viewer) (*LogList, error) {
+	if owner, ok := viewer.(OwnerViewer); ok && owner.UserID != parameters.UserID {
+		return nil, errx.NewForbiddenError("an app lists only its user's logs")
+	}
 	result, err := s.logs.ListUserLogs(ctx, parameters)
 	if err != nil {
 		return nil, err

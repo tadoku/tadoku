@@ -69,6 +69,7 @@ go_library(
         "router.go",
         "scoring.go",
         "token_authentication.go",
+        "v1_contest_registrations.go",
         "v1_log_options.go",
         "v1_log_reads.go",
         "v1_me.go",

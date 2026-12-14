@@ -154,5 +154,7 @@ sequenceDiagram
 - A token never acts as an administrator: `authz.RequireAdmin` refuses it and
   `authz.IsAdmin` is false, so a v1 operation shared with an internal one
   never takes the admin path.
+- A token reads logs as `logs.OwnerViewer`: its user's active logs only, so
+  another user's log, even a public one, is not found.
 - A token's effective scopes are those it was issued with that its grant and
   its app still allow.

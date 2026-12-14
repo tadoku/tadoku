@@ -32,6 +32,8 @@ func (a *Application) ListUserLogs(ctx context.Context, parameters UserLogsParam
 func (a *Application) logViewer(ctx context.Context) logs.Viewer {
 	actorID, hasActor := identity.ActorID(ctx)
 	switch {
+	case hasActor && identity.FromContext(ctx).Token != nil:
+		return logs.OwnerViewer{UserID: actorID}
 	case hasActor && a.roles.IsAdminOrFalse(ctx):
 		return logs.AdminViewer{}
 	case hasActor:

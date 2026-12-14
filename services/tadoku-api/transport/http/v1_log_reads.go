@@ -48,19 +48,12 @@ func (s v1Server) LogList(ctx context.Context, request v1.LogListRequestObject) 
 	return response, nil
 }
 
-// LogGet shares ImmersionLogFindByID, answering 404 for a log that is not the token user's own or is deleted.
+// LogGet shares ImmersionLogFindByID; a token reads only its user's active logs.
 func (s v1Server) LogGet(ctx context.Context, request v1.LogGetRequestObject) (v1.LogGetResponseObject, error) {
-	userID, err := identity.RequireActorID(ctx)
-	if err != nil {
-		return nil, err
-	}
 	log, err := s.application.FindLog(ctx, request.LogId)
 	if err != nil {
 		s.logOperationError(ctx, "get v1 log", err)
 		return nil, err
-	}
-	if log.UserID != userID || log.Deleted {
-		return nil, errx.NewNotFoundError("log not found")
 	}
 	return v1.LogGet200JSONResponse(v1Log(*log)), nil
 }

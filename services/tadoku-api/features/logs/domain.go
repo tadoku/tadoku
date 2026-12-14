@@ -231,6 +231,13 @@ type AdminViewer struct{}
 
 func (AdminViewer) isViewer() {}
 
+// OwnerViewer is a user acting through an OAuth app: it sees its own active logs and none of anyone else's.
+type OwnerViewer struct {
+	UserID uuid.UUID
+}
+
+func (OwnerViewer) isViewer() {}
+
 func mayViewDeleted(viewer Viewer) bool {
 	_, isAdmin := viewer.(AdminViewer)
 	return isAdmin
@@ -241,6 +248,8 @@ func mayViewRegistrations(viewer Viewer, ownerID uuid.UUID) bool {
 	case AdminViewer:
 		return true
 	case UserViewer:
+		return viewer.UserID == ownerID
+	case OwnerViewer:
 		return viewer.UserID == ownerID
 	default:
 		return false

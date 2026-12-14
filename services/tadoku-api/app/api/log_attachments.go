@@ -31,7 +31,7 @@ func (a *Application) UpdateLogContestRegistrations(
 	if err != nil {
 		return nil, err
 	}
-	if err := a.requireOwnerOrAdmin(ctx, log.UserID); err != nil {
+	if err := a.requireLogOwnerOrAdmin(ctx, log.UserID); err != nil {
 		return nil, err
 	}
 	if registrationIDs == nil {
@@ -102,7 +102,7 @@ func (a *Application) DeleteLog(ctx context.Context, logID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	if err := a.requireOwnerOrAdmin(ctx, log.UserID); err != nil {
+	if err := a.requireLogOwnerOrAdmin(ctx, log.UserID); err != nil {
 		return err
 	}
 

@@ -1,0 +1,187 @@
+package e2e_test
+
+import (
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	valkeygo "github.com/valkey-io/valkey-go"
+)
+
+// TestOAuthV1Writes is the Phase 1 gate: through Oathkeeper, a development token writes, changes and deletes its user's
+// logs and records its app on what it creates, while revocation, scopes, bans, the oauth-apps flag, account deletion
+// and the per-user budget of 60 log writes an hour across apps each refuse it.
+func TestOAuthV1Writes(t *testing.T) {
+	g := startOAuthGateway(t)
+	writer, admin, other := g.user(true), g.user(true), g.user(true)
+	banned, flagOff, leaving := g.user(true), g.user(false), g.user(true)
+	g.relate("admins", admin)
+	g.relate("banned", banned)
+
+	others, ruleSet, contest, writerRegistration, otherRegistration := uuid.New(), uuid.New(), uuid.New(), uuid.New(),
+		uuid.New()
+	key := g.key.String()
+	seed := func(statement string, arguments ...any) {
+		t.Helper()
+		if _, err := api.db.Pool.Exec(t.Context(), statement, append([]any{key}, arguments...)...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seed(`insert into logs (tenant, id, user_id, language_code, log_activity_id, unit_key, amount, modifier,
+			computed_score, eligible_official_leaderboard, created_at, updated_at)
+		values ($1, $2, $3, 'jpn', 1, 'pages', 2, 1, 2, false, now(), now())`, others, other)
+	seed(`insert into scoring_rule_sets (tenant, id, scope, version, status, created_at, published_at)
+		values ($1, $2, 'platform', 1, 'published', now(), now())`, ruleSet)
+	seed(`insert into scoring_rules (tenant, id, rule_set_id, priority, stackable, activity_id, unit_key, score_source,
+			rate)
+		values ($1, gen_random_uuid(), $2, 10, false, 1, 'pages', 'amount', 1)`, ruleSet)
+	seed(`insert into platform_scoring_config (tenant, singleton, active_rule_set_id) values ($1, true, $2)`, ruleSet)
+	seed(`insert into contests (tenant, id, owner_user_id, owner_user_display_name, "private", contest_start,
+			contest_end, registration_end, title, language_code_allow_list, activity_type_id_allow_list, official,
+			created_at, updated_at)
+		values ($1, $2, $3, 'Owner', false, current_date - 1, current_date + 7, current_date + 7, 'Gate contest',
+			'{jpn}', '{1}', false, now(), now())`, contest, other)
+	seed(`insert into contest_registrations (tenant, id, contest_id, user_id, language_codes)
+		values
+			($1, $2, $3, $4, '{jpn}'),
+			($1, $5, $3, $6, '{jpn}')`,
+		writerRegistration, contest, writer, otherRegistration, other)
+
+	write, otherAppWrite := g.issue(writer, "logs:write"), g.issue(writer, "logs:write")
+	read := g.issue(writer, "logs:read")
+	adminWrite := g.issue(admin, "logs:write")
+	check := func(name, method, path string, token string, body string, want int, wantBody string) string {
+		t.Helper()
+		_, response := g.check(name, method, path, token, "", body, want, wantBody)
+		return response
+	}
+	const newLog = `{"language_code":"jpn","activity_id":1,"amount":3,"unit_key":"pages","tags":["Novel"]}`
+	budgetKey := "tenant:" + g.key.String() + ":oauth:user:" + writer.String() + ":log-writes"
+	writes := func() string {
+		t.Helper()
+		client := leaderboardValkey.client
+		count, err := client.Do(t.Context(), client.B().Get().Key(budgetKey).Build()).ToString()
+		if errors.Is(err, valkeygo.Nil) {
+			return "none"
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+
+	check("create without logs:write", "POST", "/api/v1/logs", bearer(read), newLog, 403, `"insufficient_scope"`)
+	if got := writes(); got != "none" {
+		t.Errorf("a refused scope spent the user's log writes: %s", got)
+	}
+
+	registrations := check("own ongoing registrations", "GET", "/api/v1/contest-registrations", bearer(write), "", 200,
+		`"title":"Gate contest"`)
+	if !strings.Contains(registrations, writerRegistration.String()) ||
+		strings.Contains(registrations, otherRegistration.String()) {
+		t.Errorf("registrations %s, want the writer's and not another user's", registrations)
+	}
+
+	seed(`update users set updated_at = now() - interval '1 hour' where tenant = $1 and id = $2`, writer)
+	withOthers := strings.TrimSuffix(newLog, "}") + `,"registration_ids":["` + otherRegistration.String() + `"]}`
+	check("create in another user's registration", "POST", "/api/v1/logs", bearer(write), withOthers, 400,
+		`"invalid_request"`)
+
+	var created struct {
+		ID uuid.UUID `json:"id"`
+	}
+	withContest := strings.TrimSuffix(newLog, "}") + `,"registration_ids":["` + writerRegistration.String() + `"]}`
+	body := check("create", "POST", "/api/v1/logs", bearer(write), withContest, 201, `"contest_title":"Gate contest"`)
+	if err := json.Unmarshal([]byte(body), &created); err != nil || created.ID == uuid.Nil {
+		t.Fatalf("created log %s: %v", body, err)
+	}
+	var appID uuid.UUID
+	err := api.db.Pool.QueryRow(t.Context(), `select app_id from logs where id = $1`, created.ID).Scan(&appID)
+	if err != nil || appID != write.AppID {
+		t.Errorf("created log app_id=%s err=%v, want the token's app %s", appID, err, write.AppID)
+	}
+	var displayName string
+	err = api.db.Pool.QueryRow(t.Context(), `select display_name from users where id = $1`, writer).Scan(&displayName)
+	if err != nil || displayName != "Token Reader" {
+		t.Errorf("display name after a token write=%q err=%v, want it kept", displayName, err)
+	}
+
+	logPath := "/api/v1/logs/" + created.ID.String()
+	check("created log with its contest", "GET", logPath, bearer(read), "", 200, writerRegistration.String())
+	check("update", "PUT", logPath, bearer(write), `{"amount":5,"unit_key":"pages","tags":[]}`, 200, `"amount":5`)
+	check("score preview", "POST", "/api/v1/logs/score-preview", bearer(write),
+		`{"language_code":"jpn","activity_id":1,"amount":3,"unit_key":"pages","tags":[]}`, 200, `"score":3`)
+	if got := writes(); got != "3" {
+		t.Errorf("log writes after a refused create, a create, an update and a preview=%s, want 3", got)
+	}
+	check("choose no contests", "PUT", logPath+"/contest-registrations", bearer(write), `{"registration_ids":[]}`,
+		200, `"registrations":[]`)
+	check("update from another app of the same user", "PUT", logPath, bearer(otherAppWrite),
+		`{"duration_seconds":60,"tags":[]}`, 200, `"duration_seconds":60`)
+	err = api.db.Pool.QueryRow(t.Context(), `select app_id from logs where id = $1`, created.ID).Scan(&appID)
+	if err != nil || appID != write.AppID {
+		t.Errorf("updated log app_id=%s err=%v, want the creating app %s", appID, err, write.AppID)
+	}
+
+	othersPath := "/api/v1/logs/" + others.String()
+	for _, token := range []string{bearer(write), bearer(adminWrite)} {
+		check("update another user's log", "PUT", othersPath, token, `{"duration_seconds":60,"tags":[]}`, 404,
+			`"not_found"`)
+		check("choose contests for another user's log", "PUT", othersPath+"/contest-registrations", token,
+			`{"registration_ids":[]}`, 404, `"not_found"`)
+		check("delete another user's log", "DELETE", othersPath, token, "", 404, `"not_found"`)
+	}
+	var deletedAt *time.Time
+	err = api.db.Pool.QueryRow(t.Context(), `select deleted_at from logs where id = $1`, others).Scan(&deletedAt)
+	if err != nil || deletedAt != nil {
+		t.Errorf("another user's log deleted_at=%v err=%v, want untouched", deletedAt, err)
+	}
+
+	check("delete", "DELETE", logPath, bearer(write), "", 204, "")
+	check("deleted log", "GET", logPath, bearer(read), "", 404, `"not_found"`)
+	check("update a deleted log", "PUT", logPath, bearer(write), `{"duration_seconds":60,"tags":[]}`, 404,
+		`"not_found"`)
+
+	check("banned user's token", "POST", "/api/v1/logs", bearer(g.issue(banned, "logs:write")), newLog, 403, "")
+	check("flag off for the token's user", "POST", "/api/v1/logs", bearer(g.issue(flagOff, "logs:write")), newLog,
+		404, `"not_found"`)
+	leavingToken := g.issue(leaving, "logs:write")
+	_, err = api.db.Pool.Exec(t.Context(), `update users set deletion_locked_at = now() where id = $1`, leaving)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("account being deleted", "POST", "/api/v1/logs", bearer(leavingToken), newLog, 409,
+		`"account_deletion_in_progress"`)
+
+	err = leaderboardValkey.client.Do(t.Context(),
+		leaderboardValkey.client.B().Set().Key(budgetKey).Value("60").Px(time.Hour).Build()).Error()
+	if err != nil {
+		t.Fatal(err)
+	}
+	limited, _ := g.check("61st log write in an hour", "POST", "/api/v1/logs", bearer(write), "", newLog, 429,
+		`"rate_limited"`)
+	if limited.Header.Get("Retry-After") == "" {
+		t.Error("log write limit answered without Retry-After")
+	}
+	check("61st log write from another app", "POST", "/api/v1/logs", bearer(otherAppWrite), newLog, 429,
+		`"rate_limited"`)
+	check("reads stay open past the write budget", "GET", "/api/v1/logs", bearer(read), "", 200, `"logs"`)
+	check("score previews stay open past the write budget", "POST", "/api/v1/logs/score-preview", bearer(write),
+		`{"language_code":"jpn","activity_id":1,"amount":3,"unit_key":"pages","tags":[]}`, 200, `"score":3`)
+
+	check("settings with a token", "PATCH", "/api/internal/identity/settings/profile", bearer(write),
+		`{"display_name":"Renamed"}`, 401, "")
+	check("administration with an administrator's token", "GET", "/api/internal/profile/users", bearer(adminWrite), "",
+		401, "")
+
+	g.revoke(write)
+	check("revoked token", "POST", "/api/v1/logs", bearer(write), newLog, 401, "")
+	var count int
+	err = api.db.Pool.QueryRow(t.Context(), `select count(*) from logs where app_id = $1`, write.AppID).Scan(&count)
+	if err != nil || count != 1 {
+		t.Errorf("logs attributed to the revoked app=%d err=%v, want only the one it created", count, err)
+	}
+}

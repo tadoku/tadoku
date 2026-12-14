@@ -145,6 +145,11 @@ sequenceDiagram
   request over the token's budget never counts against the app's, so one
   runaway token cannot lock out the app's other users. Without Valkey the
   limits cannot be checked and v1 answers 503.
+- A route that changes a log (create, update, delete, contest choice; listed
+  in `v1LogWrites`) then spends one of its user's 60 log writes an hour,
+  shared by all of the user's apps. It is charged only after the scope
+  admits the request, so an app without `logs:write` cannot use up the
+  budget. Reads and score previews never spend it.
 - The scope table in `v1_middleware.go` lists, by route pattern, the scopes
   that admit each v1 route, any one of them sufficing; an empty list admits
   any token, and a route missing from the table is 403 `insufficient_scope`
@@ -155,6 +160,11 @@ sequenceDiagram
   `authz.IsAdmin` is false, so a v1 operation shared with an internal one
   never takes the admin path.
 - A token reads logs as `logs.OwnerViewer`: its user's active logs only, so
-  another user's log, even a public one, is not found.
+  another user's log, even a public one, is not found. Changing another
+  user's log through a token is not found either, for an administrator too
+  (`requireLogOwnerOrAdmin` in `app/api/actor.go`).
+- A log created through a token records its app in `logs.app_id`; a later
+  change through another app keeps the creating app. Deleting the app
+  clears the column and keeps the log.
 - A token's effective scopes are those it was issued with that its grant and
   its app still allow.

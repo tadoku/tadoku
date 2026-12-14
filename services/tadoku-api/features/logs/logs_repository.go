@@ -59,6 +59,7 @@ func (r *LogsRepository) CreateLog(ctx context.Context, mutation logMutation) er
 		Description:                 postgres.NullableText(mutation.Description),
 		CreatedAt:                   postgres.Timestamp(mutation.Now),
 		UpdatedAt:                   postgres.Timestamp(mutation.Now),
+		AppID:                       postgres.NullableUUID(mutation.AppID),
 	}
 	if mutation.Idempotency != nil {
 		params.IdempotencyKey = postgres.UUID(mutation.Idempotency.key)

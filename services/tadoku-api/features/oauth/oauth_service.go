@@ -44,6 +44,20 @@ func (s *Service) ChargeRequest(ctx context.Context, tokenID, appID uuid.UUID) e
 	return nil
 }
 
+// ChargeLogWrite counts one log write against its user's budget of 60 an hour across all of the user's apps.
+func (s *Service) ChargeLogWrite(ctx context.Context, userID uuid.UUID) error {
+	throttled, wait, err := s.throttle.charge(ctx,
+		budget{name: "user:" + userID.String() + ":log-writes", limit: 60, window: time.Hour},
+	)
+	if err != nil {
+		return err
+	}
+	if throttled {
+		return errx.NewThrottledErrorAfter("log write limit reached", wait)
+	}
+	return nil
+}
+
 // IssueDevelopmentToken publishes nothing itself: show Secret only after the transaction commits.
 func (s *Service) IssueDevelopmentToken(
 	ctx postgres.TxContext,

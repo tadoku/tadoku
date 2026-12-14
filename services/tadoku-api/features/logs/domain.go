@@ -178,6 +178,7 @@ type logMutation struct {
 	ContestTrackings            []logscore.ContestTracking
 	EligibleOfficialLeaderboard bool
 	Idempotency                 *Idempotency
+	AppID                       *uuid.UUID
 	Now                         time.Time
 }
 

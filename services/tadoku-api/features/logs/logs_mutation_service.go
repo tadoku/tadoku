@@ -197,9 +197,11 @@ func (s *Service) FindCreated(
 
 // Create stores idempotency, when the request has one, with the log. A second live log of userID with the same
 // key is refused by the logs_tenant_user_id_idempotency_key index.
+// Create records appID, the OAuth app creating the log through the API, or nil for the website.
 func (s *Service) Create(
 	ctx context.Context,
 	userID uuid.UUID,
+	appID *uuid.UUID,
 	now time.Time,
 	description *string,
 	scored logscore.Result,
@@ -227,6 +229,7 @@ func (s *Service) Create(
 		ContestTrackings:            scored.ContestTrackings,
 		EligibleOfficialLeaderboard: scored.EligibleOfficial,
 		Idempotency:                 idempotency,
+		AppID:                       appID,
 		Now:                         now,
 	}
 	created, err := s.create(ctx, mutation)

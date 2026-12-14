@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test as base, type Browser, type BrowserContext, type Cookie, type Page, type Request } from '@playwright/test'
+import { serverFunctionId } from '../server-function-id.mjs'
 import { env } from './env'
 
 export const webv3 = env.webv3
@@ -24,6 +25,13 @@ export const admin: Account = { ...env.admin, name: 'Dev Admin' }
  */
 export const hydrated = (page: Page) =>
   expect(page.getByRole('button', { name: /^(Open|Close) menu$/, includeHidden: true })).toBeAttached({ timeout: 15_000 })
+
+/** The viewer read, by its built ID or the development server's encoded source location. */
+export const viewerRead = (url: string) => [
+  serverFunctionId('src/lib/session.ts', 'getViewer'),
+  Buffer.from(JSON.stringify({ file: '/src/lib/session.ts?tss-serverfn-split', export: 'getViewer_createServerFn_handler' }))
+    .toString('base64url'),
+].some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
 
 /** Submits authv2's login form once the page has hydrated, when React has attached its props to the Email field. */
 export async function authenticate(page: Page, account = reader) {

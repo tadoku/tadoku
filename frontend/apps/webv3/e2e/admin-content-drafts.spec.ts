@@ -109,6 +109,10 @@ test('an editor keeps unsaved changes until the administrator discards them, and
   await page.reload()
   await adminHydrated(page)
   await expect(page.getByText('The latest copy of this post couldn’t be loaded.')).toBeHidden()
+  // The reloaded editor reads its versions too; on a slow machine that read can still be due when the next reads fail.
+  await page.getByRole('tab', { name: 'Versions' }).click()
+  await expect(page.getByRole('region', { name: 'Version history' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Edit' }).click()
   // So does a refresh whose request fails outright.
   await page.route('**/_serverFn/**', route => contentRead(route.request()) ? route.abort('failed') : route.continue())
   await titleBox(page).fill(`Webv3 other ${run} saved again`)

@@ -1,5 +1,5 @@
 import { adminHydrated, account, tab, audit, auditFilters, auditFilter, readerId } from './admin-user-audit-helpers'
-import { accountId, admin, expect, reader, test, webv3 } from './logging-fixtures'
+import { accountId, admin, expect, reader, test, viewerRead, webv3 } from './logging-fixtures'
 
 test('the Audit log tab falls back to All for an unknown filter, opens a picked filter at its first page, keeps it across a reload and fits a phone', async ({ adminContext }) => {
   test.skip(!webv3 || !admin.email || !reader.email, 'Set development fixture credentials')
@@ -121,9 +121,12 @@ test('a refused Audit log read closes the admin pages once the session is no lon
   // The first read fails, so the tab offers Try again; by then Dev Reader is signed in instead.
   const auditRead = (url: URL) => url.pathname.includes('/_serverFn/') && decodeURIComponent(url.search).includes('category')
   await page.route(auditRead, route => route.fulfill({ status: 500, body: 'outage' }))
+  // Moving to the tab re-checks access alongside its read; Dev Admin's answer must be in before the session changes.
+  const rechecked = page.waitForResponse(response => viewerRead(response.url()))
   await tab(page, 'Audit log').click()
   const alert = audit(page).getByRole('alert')
   await expect(alert).toContainText('Couldn’t load this user’s audit log.')
+  await rechecked
   await page.unroute(auditRead)
   await context.addCookies(readerCookies)
 

@@ -31,7 +31,8 @@ async function openUser(page: Page, query: string, name: string) {
   await search(page, query)
   await userLink(page, name).click()
   await expect(page).toHaveURL(url => /^\/admin\/users\/[0-9a-f-]{36}\/contests$/.test(url.pathname) && url.searchParams.get('q') === query)
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  // The list stays on screen until every read of the user's page is in, which a busy development cluster can stretch.
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 15_000 })
   return new URL(page.url()).pathname.split('/').at(-2)!
 }
 

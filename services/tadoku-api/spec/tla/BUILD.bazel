@@ -155,3 +155,12 @@ tlc_test(
     config = "LogEvents_eligibility.cfg",
     spec = "LogEvents.tla",
 )
+
+# Code redemption, refresh rotation with its grace window and grant revocation, under two concurrent requests.
+tlc_test(
+    name = "oauthgrant_test",
+    config = "OAuthGrant.cfg",
+    mutant = "OAuthGrant_retry_keeps_sibling.sed",
+    mutant_violates = "OneLiveRefreshPerLineage",
+    spec = "OAuthGrant.tla",
+)

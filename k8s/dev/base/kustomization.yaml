@@ -77,7 +77,7 @@ images:
   - name: tadoku-worker-image
     newName: ghcr.io/tadoku/tadoku/tadoku-worker
     newTag: latest
-    digest: sha256:4a9078b1adfb9b1c3430ba1c7a00663e6bf0f1a9d89f8c3c65afac5c1ce2fdfe
+    digest: sha256:c53a55a9c33de87a05ba5d7938fd9af275a8fb96c50a1f33e4737662b9a28e00
   - name: token-reflector-image
     newName: ghcr.io/tadoku/tadoku/token-reflector
     newTag: latest

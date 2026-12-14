@@ -734,7 +734,8 @@ export const zIdentityOAuthErrorResponse = z.object({
         'wildcard_redirect_uri',
         'app_limit_reached',
         'app_not_active',
-        'banned_account'
+        'banned_account',
+        'invalid_origin'
     ]).optional(),
     line: z.int().gte(1).optional(),
     message: z.string().regex(/^[\s\S]{0,1000}$/u)

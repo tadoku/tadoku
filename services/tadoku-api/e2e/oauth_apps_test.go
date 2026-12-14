@@ -54,7 +54,8 @@ func TestOAuthAccountApps(t *testing.T) {
 	shiori := appID("Shiori")
 	publicCreated := check("app without a secret", "POST", apps, ownerCookie,
 		`{"name":"Public CLI","scopes":["logs:read"],"server":false,`+
-			`"redirect_uris":["https://example.com/cb","http://127.0.0.1:8080/cb","http://[::1]/cb","com.example.app:/cb"]}`,
+			`"redirect_uris":["https://example.com/cb","http://127.0.0.1:8080/cb","http://[::1]/cb",`+
+			`"com.example.app:/cb"]}`,
 		201, `"has_secret":false`)
 	if strings.Contains(publicCreated, "client_secret") {
 		t.Errorf("app without a secret got one: %s", publicCreated)
@@ -80,10 +81,15 @@ func TestOAuthAccountApps(t *testing.T) {
 	for _, uri := range []string{
 		"http://example.com/cb", "http://localhost/cb", "https://example.com/cb#x", "https://user@example.com/cb",
 		"javascript:alert(1)", "/relative", "https:///cb", "https://example.com/a b",
+		"a.b:opaque", "a.:/cb", "com.example.app:", "https://example.com/\u0080",
 	} {
 		body := fmt.Sprintf(`{"name":"Reader","scopes":["logs:read"],"server":false,"redirect_uris":[%q]}`, uri)
 		check("redirect "+uri, "POST", apps, ownerCookie, body, 400, `"code":"invalid_redirect_uri","line":1`)
 	}
+	tooMany := strings.TrimSuffix(strings.Repeat(`"https://example.com/cb",`, 11), ",")
+	check("eleven redirect URLs", "POST", apps, ownerCookie,
+		`{"name":"Reader","scopes":["logs:read"],"server":false,"redirect_uris":[`+tooMany+`]}`, 400,
+		`"code":"invalid_redirect_uri","line":11`)
 	check("write from another origin", "POST", apps, ownerCookie+"|origin=https://evil.example", server, 403,
 		`"code":"invalid_origin"`)
 
@@ -151,9 +157,11 @@ func TestOAuthAccountApps(t *testing.T) {
 	check("removed again", "DELETE", connections+"/"+shiori, readerCookie, "", 404, "")
 	check("no connections", "GET", connections, readerCookie, "", 200, `{"connections":[]}`)
 
+	check("clear redirect URLs with null", "PUT", apps+"/"+public, ownerCookie,
+		`{"scopes":["logs:read"],"redirect_uris":null}`, 200, `"redirect_uris":[]`)
 	for i := range 3 {
-		check(fmt.Sprintf("app %d of 5", i+3), "POST", apps, ownerCookie,
-			`{"name":"Extra app","scopes":["logs:read"],"server":false,"redirect_uris":[]}`, 201, "")
+		check(fmt.Sprintf("app %d of 5 without redirect URLs", i+3), "POST", apps, ownerCookie,
+			`{"name":"Extra app","scopes":["logs:read"],"server":false}`, 201, `"redirect_uris":[]`)
 	}
 	check("sixth app", "POST", apps, ownerCookie, server, 409, `"code":"app_limit_reached"`)
 

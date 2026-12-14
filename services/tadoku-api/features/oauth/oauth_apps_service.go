@@ -14,6 +14,7 @@ import (
 
 const (
 	maxOwnedApps       = 5
+	maxRedirectURIs    = 10
 	clientIDPrefix     = "tdk_app_"
 	clientSecretPrefix = "tdk_secret_"
 )

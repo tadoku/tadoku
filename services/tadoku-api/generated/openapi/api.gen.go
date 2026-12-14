@@ -235,6 +235,7 @@ const (
 	IdentityOAuthErrorResponseCodeAppNotActive        IdentityOAuthErrorResponseCode = "app_not_active"
 	IdentityOAuthErrorResponseCodeBannedAccount       IdentityOAuthErrorResponseCode = "banned_account"
 	IdentityOAuthErrorResponseCodeInvalidAppName      IdentityOAuthErrorResponseCode = "invalid_app_name"
+	IdentityOAuthErrorResponseCodeInvalidOrigin       IdentityOAuthErrorResponseCode = "invalid_origin"
 	IdentityOAuthErrorResponseCodeInvalidRedirectUri  IdentityOAuthErrorResponseCode = "invalid_redirect_uri"
 	IdentityOAuthErrorResponseCodeScopesRequired      IdentityOAuthErrorResponseCode = "scopes_required"
 	IdentityOAuthErrorResponseCodeWildcardRedirectUri IdentityOAuthErrorResponseCode = "wildcard_redirect_uri"
@@ -254,6 +255,8 @@ func (e IdentityOAuthErrorResponseCode) Valid() bool {
 	case IdentityOAuthErrorResponseCodeBannedAccount:
 		return true
 	case IdentityOAuthErrorResponseCodeInvalidAppName:
+		return true
+	case IdentityOAuthErrorResponseCodeInvalidOrigin:
 		return true
 	case IdentityOAuthErrorResponseCodeInvalidRedirectUri:
 		return true
@@ -1074,13 +1077,13 @@ type IdentityOAuthConnectionList struct {
 
 // IdentityOAuthErrorResponse defines model for IdentityOAuthErrorResponse.
 type IdentityOAuthErrorResponse struct {
-	// Code app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps.
+	// Code app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site.
 	Code    *IdentityOAuthErrorResponseCode `json:"code,omitempty"`
 	Line    *int                            `json:"line,omitempty"`
 	Message string                          `json:"message"`
 }
 
-// IdentityOAuthErrorResponseCode app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps.
+// IdentityOAuthErrorResponseCode app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site.
 type IdentityOAuthErrorResponseCode string
 
 // IdentityOAuthModeration When and why Tadoku suspended or rejected the app.
@@ -8146,9 +8149,23 @@ func (response IdentityOAuthAppDelete204Response) VisitIdentityOAuthAppDeleteRes
 	return nil
 }
 
-type IdentityOAuthAppDelete401JSONResponse struct {
+type IdentityOAuthAppDelete400JSONResponse struct {
 	IdentityOAuthRejectedJSONResponse
 }
+
+func (response IdentityOAuthAppDelete400JSONResponse) VisitIdentityOAuthAppDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppDelete401JSONResponse IdentityOAuthErrorResponse
 
 func (response IdentityOAuthAppDelete401JSONResponse) VisitIdentityOAuthAppDeleteResponse(w http.ResponseWriter) error {
 
@@ -8158,6 +8175,20 @@ func (response IdentityOAuthAppDelete401JSONResponse) VisitIdentityOAuthAppDelet
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppDelete403JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthAppDelete403JSONResponse) VisitIdentityOAuthAppDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -8212,9 +8243,23 @@ func (response IdentityOAuthAppFind200JSONResponse) VisitIdentityOAuthAppFindRes
 	return err
 }
 
-type IdentityOAuthAppFind401JSONResponse struct {
+type IdentityOAuthAppFind400JSONResponse struct {
 	IdentityOAuthRejectedJSONResponse
 }
+
+func (response IdentityOAuthAppFind400JSONResponse) VisitIdentityOAuthAppFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppFind401JSONResponse IdentityOAuthErrorResponse
 
 func (response IdentityOAuthAppFind401JSONResponse) VisitIdentityOAuthAppFindResponse(w http.ResponseWriter) error {
 
@@ -8387,9 +8432,23 @@ func (response IdentityOAuthAppSecretRegenerate200JSONResponse) VisitIdentityOAu
 	return err
 }
 
-type IdentityOAuthAppSecretRegenerate401JSONResponse struct {
+type IdentityOAuthAppSecretRegenerate400JSONResponse struct {
 	IdentityOAuthRejectedJSONResponse
 }
+
+func (response IdentityOAuthAppSecretRegenerate400JSONResponse) VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthAppSecretRegenerate401JSONResponse IdentityOAuthErrorResponse
 
 func (response IdentityOAuthAppSecretRegenerate401JSONResponse) VisitIdentityOAuthAppSecretRegenerateResponse(w http.ResponseWriter) error {
 
@@ -8540,9 +8599,23 @@ func (response IdentityOAuthConnectionDelete204Response) VisitIdentityOAuthConne
 	return nil
 }
 
-type IdentityOAuthConnectionDelete401JSONResponse struct {
+type IdentityOAuthConnectionDelete400JSONResponse struct {
 	IdentityOAuthRejectedJSONResponse
 }
+
+func (response IdentityOAuthConnectionDelete400JSONResponse) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionDelete401JSONResponse IdentityOAuthErrorResponse
 
 func (response IdentityOAuthConnectionDelete401JSONResponse) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
 
@@ -8552,6 +8625,20 @@ func (response IdentityOAuthConnectionDelete401JSONResponse) VisitIdentityOAuthC
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionDelete403JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionDelete403JSONResponse) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }

@@ -192,6 +192,10 @@ func parseAppScopes(raw []string) ([]Scope, error) {
 // or a private-use scheme with a dot in it (RFC 8252). Authorize compares them byte for byte, so they are kept as
 // written.
 func parseRedirectURIs(raw []string) ([]string, error) {
+	if len(raw) > maxRedirectURIs {
+		return nil, errx.NewInvalidInputError("an app can list at most 10 redirect URLs").
+			WithCode("invalid_redirect_uri", maxRedirectURIs+1)
+	}
 	for i, value := range raw {
 		if strings.Contains(value, "*") {
 			return nil, errx.NewInvalidInputError("redirect URLs cannot contain wildcards").
@@ -201,11 +205,12 @@ func parseRedirectURIs(raw []string) ([]string, error) {
 			return nil, errx.NewInvalidInputError("redirect URL is not valid").WithCode("invalid_redirect_uri", i+1)
 		}
 	}
-	return slices.Clone(raw), nil
+	return append([]string{}, raw...), nil
 }
 
 func validRedirectURI(value string) bool {
-	if len(value) > 2048 || strings.ContainsFunc(value, unicode.IsSpace) || strings.Contains(value, "#") {
+	unprintable := func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }
+	if len(value) > 2048 || strings.ContainsFunc(value, unprintable) || strings.Contains(value, "#") {
 		return false
 	}
 	parsed, err := url.Parse(value)
@@ -219,6 +224,7 @@ func validRedirectURI(value string) bool {
 	case "http":
 		return parsed.Opaque == "" && (parsed.Hostname() == "127.0.0.1" || parsed.Hostname() == "::1")
 	default:
-		return strings.Contains(parsed.Scheme, ".")
+		return strings.Contains(parsed.Scheme, ".") && !slices.Contains(strings.Split(parsed.Scheme, "."), "") &&
+			parsed.Opaque == "" && (parsed.Host != "" || parsed.Path != "")
 	}
 }

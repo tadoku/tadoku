@@ -11,7 +11,8 @@ import (
 // on for Reader One. TestOAuthAccountApps covers the refusals through Oathkeeper.
 func TestOAuthAccountAppsJourney(t *testing.T) {
 	runScenarioJourneyWithSetup(t, api.handler, "OAuthAccountApps", func(t *testing.T, s *fixtureScenario) {
-		err := flipt.Grant(s.tenant(t, primaryRole).Key(), featureflags.OauthApps, "11111111-1111-4111-8111-111111111111")
+		err := flipt.Grant(s.tenant(t, primaryRole).Key(), featureflags.OauthApps,
+			"11111111-1111-4111-8111-111111111111")
 		if err != nil {
 			t.Fatal(err)
 		}

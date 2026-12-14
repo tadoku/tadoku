@@ -894,9 +894,9 @@ export type IdentityAccountDeletion = {
 
 export type IdentityOAuthErrorResponse = {
     /**
-     * app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps.
+     * app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site.
      */
-    code?: 'app_name_required' | 'invalid_app_name' | 'app_name_format' | 'scopes_required' | 'invalid_redirect_uri' | 'wildcard_redirect_uri' | 'app_limit_reached' | 'app_not_active' | 'banned_account';
+    code?: 'app_name_required' | 'invalid_app_name' | 'app_name_format' | 'scopes_required' | 'invalid_redirect_uri' | 'wildcard_redirect_uri' | 'app_limit_reached' | 'app_not_active' | 'banned_account' | 'invalid_origin';
     line?: number;
     message: string;
 };
@@ -4329,7 +4329,15 @@ export type IdentityOAuthAppDeleteErrors = {
     /**
      * Request rejected
      */
+    400: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
     401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    403: IdentityOAuthErrorResponse;
     /**
      * Request rejected
      */
@@ -4361,6 +4369,10 @@ export type IdentityOAuthAppFindData = {
 };
 
 export type IdentityOAuthAppFindErrors = {
+    /**
+     * Request rejected
+     */
+    400: IdentityOAuthErrorResponse;
     /**
      * Request rejected
      */
@@ -4446,6 +4458,10 @@ export type IdentityOAuthAppSecretRegenerateErrors = {
     /**
      * Request rejected
      */
+    400: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
     401: IdentityOAuthErrorResponse;
     /**
      * Request rejected
@@ -4522,7 +4538,15 @@ export type IdentityOAuthConnectionDeleteErrors = {
     /**
      * Request rejected
      */
+    400: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
     401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    403: IdentityOAuthErrorResponse;
     /**
      * Request rejected
      */

@@ -53,7 +53,8 @@ func TestCode(t *testing.T) {
 	plain := errx.NewInvalidInputError("redirect URL is not valid")
 	coded := plain.WithCode("invalid_redirect_uri", 2)
 
-	if code, item, ok := errx.Code(fmt.Errorf("create app: %w", coded)); !ok || code != "invalid_redirect_uri" || item != 2 {
+	code, item, ok := errx.Code(fmt.Errorf("create app: %w", coded))
+	if !ok || code != "invalid_redirect_uri" || item != 2 {
 		t.Errorf("Code(wrapped)=%q, %d, %v, want invalid_redirect_uri, 2, true", code, item, ok)
 	}
 	if _, _, ok := errx.Code(plain); ok {

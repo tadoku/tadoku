@@ -4035,6 +4035,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/IdentityOAuthApp'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
         '401':
           $ref: '#/components/responses/IdentityOAuthRejected'
         '404':
@@ -4113,7 +4115,11 @@ paths:
       responses:
         '204':
           description: Success
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
         '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
           $ref: '#/components/responses/IdentityOAuthRejected'
         '404':
           $ref: '#/components/responses/IdentityOAuthRejected'
@@ -4149,6 +4155,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/IdentityOAuthAppSecret'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
         '401':
           $ref: '#/components/responses/IdentityOAuthRejected'
         '403':
@@ -4213,7 +4221,11 @@ paths:
       responses:
         '204':
           description: Success
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
         '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
           $ref: '#/components/responses/IdentityOAuthRejected'
         '404':
           $ref: '#/components/responses/IdentityOAuthRejected'
@@ -6523,6 +6535,7 @@ components:
             counted from 1. app_limit_reached: the account already owns 5 apps.
             app_not_active: the app is suspended or rejected, or has no client secret to
             replace. banned_account: a banned account cannot create or change apps.
+            invalid_origin: a write came from another site.
           type: string
           maxLength: 64
           enum:
@@ -6535,6 +6548,7 @@ components:
           - app_limit_reached
           - app_not_active
           - banned_account
+          - invalid_origin
         line:
           type: integer
           minimum: 1

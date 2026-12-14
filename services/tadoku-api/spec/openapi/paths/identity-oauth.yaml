@@ -96,6 +96,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/IdentityOAuthApp'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
         '401':
           $ref: '#/components/responses/IdentityOAuthRejected'
         '404':
@@ -174,7 +176,11 @@ paths:
       responses:
         '204':
           description: Success
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
         '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
           $ref: '#/components/responses/IdentityOAuthRejected'
         '404':
           $ref: '#/components/responses/IdentityOAuthRejected'
@@ -210,6 +216,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/IdentityOAuthAppSecret'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
         '401':
           $ref: '#/components/responses/IdentityOAuthRejected'
         '403':
@@ -274,7 +282,11 @@ paths:
       responses:
         '204':
           description: Success
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
         '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
           $ref: '#/components/responses/IdentityOAuthRejected'
         '404':
           $ref: '#/components/responses/IdentityOAuthRejected'

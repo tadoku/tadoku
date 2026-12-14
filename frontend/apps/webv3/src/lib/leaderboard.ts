@@ -85,27 +85,31 @@ export const leaderboardKeys = {
 const unfiltered = toLogFilters(noFilters)
 
 /**
- * One page of standings, counted from 1, optionally ranked by the logs the filters match. While another page or other
- * filters of the same board load, the board keeps showing the previous answer.
+ * One page of standings, counted from 1, optionally ranked by the logs the filters match. While another page of the same
+ * board and filters loads, the board keeps showing the previous answer; other filters never show it, so no row appears
+ * under markers for a ranking it doesn't belong to.
  */
 export const standingsQuery = (scope: StandingsScope, page: number, filters: LogFilters = unfiltered) => queryOptions({
   queryKey: [...leaderboardKeys.standings, scope, page, filters],
   queryFn: (): Promise<Read<ImmersionLeaderboard>> => getStandings({ data: { scope, page, filters } }),
-  placeholderData: (previous, query) => (sameScope(query?.queryKey[1], scope) ? previous : undefined),
+  placeholderData: (previous, query) => (same(query?.queryKey[1], scope) && same(query?.queryKey[3], filters) ? previous : undefined),
   staleTime: 30_000,
   retry: false,
 })
 
-/** How many people each language, activity and tag would still match under the other filters; read when Filters opens. */
+/**
+ * How many people each language, activity and tag would still match under the other filters; read when Filters opens.
+ * While other filters' counts load, the open menu keeps the previous ones.
+ */
 export const facetsQuery = (scope: StandingsScope, filters: LogFilters) => queryOptions({
   queryKey: [...leaderboardKeys.standings, scope, 'facets', filters],
   queryFn: (): Promise<Read<ImmersionLeaderboardFacets>> => getFacets({ data: { scope, filters } }),
-  placeholderData: (previous, query) => (sameScope(query?.queryKey[1], scope) ? previous : undefined),
+  placeholderData: (previous, query) => (same(query?.queryKey[1], scope) ? previous : undefined),
   staleTime: 30_000,
   retry: false,
 })
 
-const sameScope = (key: unknown, scope: StandingsScope) => JSON.stringify(key) === JSON.stringify(scope)
+const same = (key: unknown, value: unknown) => JSON.stringify(key) === JSON.stringify(value)
 
 /** A participant's place on a contest's board at any rank, or null when they aren't on it. */
 export const contestEntryQuery = (contestId: string, userId: string) => queryOptions({

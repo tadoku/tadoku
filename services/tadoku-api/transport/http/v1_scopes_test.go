@@ -84,7 +84,13 @@ func TestV1LogWritesAreTheRoutesThatChangeALog(t *testing.T) {
 		}
 	}
 	slices.Sort(changing)
-	if got := slices.Sorted(maps.Keys(v1LogWrites)); !slices.Equal(got, changing) {
+	var got []string
+	for pattern, logWrite := range v1LogWrites {
+		if logWrite {
+			got = append(got, pattern)
+		}
+	}
+	if slices.Sort(got); !slices.Equal(got, changing) {
 		t.Errorf("v1LogWrites=%v, the routes that change a log are %v", got, changing)
 	}
 }

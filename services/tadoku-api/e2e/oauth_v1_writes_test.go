@@ -85,6 +85,11 @@ func TestOAuthV1Writes(t *testing.T) {
 		t.Errorf("registrations %s, want the writer's and not another user's", registrations)
 	}
 
+	seed(`update users set updated_at = now() - interval '1 hour' where tenant = $1 and id = $2`, writer)
+	withOthers := strings.TrimSuffix(newLog, "}") + `,"registration_ids":["` + otherRegistration.String() + `"]}`
+	check("create in another user's registration", "POST", "/api/v1/logs", bearer(write), withOthers, 400,
+		`"invalid_request"`)
+
 	var created struct {
 		ID uuid.UUID `json:"id"`
 	}
@@ -98,8 +103,10 @@ func TestOAuthV1Writes(t *testing.T) {
 	if err != nil || appID != write.AppID {
 		t.Errorf("created log app_id=%s err=%v, want the token's app %s", appID, err, write.AppID)
 	}
-	if got := writes(); got != "1" {
-		t.Errorf("log writes after one create=%s, want 1", got)
+	var displayName string
+	err = api.db.Pool.QueryRow(t.Context(), `select display_name from users where id = $1`, writer).Scan(&displayName)
+	if err != nil || displayName != "Token Reader" {
+		t.Errorf("display name after a token write=%q err=%v, want it kept", displayName, err)
 	}
 
 	logPath := "/api/v1/logs/" + created.ID.String()
@@ -107,6 +114,9 @@ func TestOAuthV1Writes(t *testing.T) {
 	check("update", "PUT", logPath, bearer(write), `{"amount":5,"unit_key":"pages","tags":[]}`, 200, `"amount":5`)
 	check("score preview", "POST", "/api/v1/logs/score-preview", bearer(write),
 		`{"language_code":"jpn","activity_id":1,"amount":3,"unit_key":"pages","tags":[]}`, 200, `"score":3`)
+	if got := writes(); got != "3" {
+		t.Errorf("log writes after a refused create, a create, an update and a preview=%s, want 3", got)
+	}
 	check("choose no contests", "PUT", logPath+"/contest-registrations", bearer(write), `{"registration_ids":[]}`,
 		200, `"registrations":[]`)
 	check("update from another app of the same user", "PUT", logPath, bearer(otherAppWrite),
@@ -151,7 +161,11 @@ func TestOAuthV1Writes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	check("61st log write in an hour", "POST", "/api/v1/logs", bearer(write), newLog, 429, `"rate_limited"`)
+	limited, _ := g.check("61st log write in an hour", "POST", "/api/v1/logs", bearer(write), "", newLog, 429,
+		`"rate_limited"`)
+	if limited.Header.Get("Retry-After") == "" {
+		t.Error("log write limit answered without Retry-After")
+	}
 	check("61st log write from another app", "POST", "/api/v1/logs", bearer(otherAppWrite), newLog, 429,
 		`"rate_limited"`)
 	check("reads stay open past the write budget", "GET", "/api/v1/logs", bearer(read), "", 200, `"logs"`)

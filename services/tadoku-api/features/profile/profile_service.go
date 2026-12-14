@@ -24,10 +24,15 @@ func NewService(repository *Repository, identities *identity.ReadService) *Servi
 	return &Service{repository: repository, identities: identities}
 }
 
+// SynchronizeUser copies the session's display name onto the user. A request made with an OAuth access token carries no
+// session traits and changes nothing: its user already exists, as the owner of the token's grant.
 func (s *Service) SynchronizeUser(ctx context.Context, user *requestidentity.User, now time.Time) (uuid.UUID, error) {
 	userID, err := requestidentity.RequireActorID(ctx)
 	if err != nil {
 		return uuid.Nil, err
+	}
+	if user != nil && user.Token != nil {
+		return userID, nil
 	}
 	if !storableText(user.DisplayName) {
 		return uuid.Nil, errx.NewInvalidInputError("display_name must be valid UTF-8 without a NUL character")

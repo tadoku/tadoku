@@ -43,7 +43,7 @@ var _ v1.StrictServerInterface = v1Server{}
 // route missing from v1Scopes. A route in v1LogWrites changes a log and also spends one of its user's log writes.
 func (s v1Server) admitV1(pattern string, next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 	anyOf, listed := v1Scopes[pattern]
-	logWrite := v1LogWrites[pattern]
+	logWrite := listed && v1LogWrites[pattern]
 	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		err := s.application.AdmitAccessToken(r.Context(), anyOf, logWrite)
 		if err == nil && !listed {

@@ -33,5 +33,6 @@ func creatingApp(user *identity.User) *uuid.UUID {
 	if user == nil || user.Token == nil {
 		return nil
 	}
-	return &user.Token.AppID
+	appID := user.Token.AppID
+	return &appID
 }

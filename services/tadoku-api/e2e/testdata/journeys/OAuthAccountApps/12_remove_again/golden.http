@@ -1,0 +1,5 @@
+>>> DELETE /identity/oauth/connections/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+HTTP/1.1 404 Not Found
+Cache-Control: private, no-store
+Content-Length: 0
+

@@ -25,24 +25,15 @@ func (q *Queries) CountOwnedApps(ctx context.Context, ownerUserID pgtype.UUID) (
 	return count, err
 }
 
-const deleteOwnedApp = `-- name: DeleteOwnedApp :one
+const deleteApp = `-- name: DeleteApp :exec
 delete from oauth_apps
 where tenant = current_setting('tadoku.tenant')
-  and owner_user_id = $1
-  and id = $2
-returning name
+  and id = $1
 `
 
-type DeleteOwnedAppParams struct {
-	OwnerUserID pgtype.UUID
-	ID          pgtype.UUID
-}
-
-func (q *Queries) DeleteOwnedApp(ctx context.Context, arg DeleteOwnedAppParams) (string, error) {
-	row := q.db.QueryRow(ctx, deleteOwnedApp, arg.OwnerUserID, arg.ID)
-	var name string
-	err := row.Scan(&name)
-	return name, err
+func (q *Queries) DeleteApp(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteApp, id)
+	return err
 }
 
 const insertApp = `-- name: InsertApp :exec
@@ -241,7 +232,7 @@ func (q *Queries) LockAppOwner(ctx context.Context, ownerUserID pgtype.UUID) err
 }
 
 const lockOwnedApp = `-- name: LockOwnedApp :one
-select status, (client_secret_hash is not null)::boolean as has_secret
+select name, status, status_reason, status_changed_at, (client_secret_hash is not null)::boolean as has_secret
 from oauth_apps
 where tenant = current_setting('tadoku.tenant')
   and owner_user_id = $1
@@ -255,14 +246,23 @@ type LockOwnedAppParams struct {
 }
 
 type LockOwnedAppRow struct {
-	Status    string
-	HasSecret bool
+	Name            string
+	Status          string
+	StatusReason    pgtype.Text
+	StatusChangedAt pgtype.Timestamptz
+	HasSecret       bool
 }
 
 func (q *Queries) LockOwnedApp(ctx context.Context, arg LockOwnedAppParams) (LockOwnedAppRow, error) {
 	row := q.db.QueryRow(ctx, lockOwnedApp, arg.OwnerUserID, arg.ID)
 	var i LockOwnedAppRow
-	err := row.Scan(&i.Status, &i.HasSecret)
+	err := row.Scan(
+		&i.Name,
+		&i.Status,
+		&i.StatusReason,
+		&i.StatusChangedAt,
+		&i.HasSecret,
+	)
 	return i, err
 }
 

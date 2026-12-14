@@ -112,6 +112,7 @@ go_test(
         "log_single_reads_test.go",
         "log_tag_suggestions_test.go",
         "log_user_reads_test.go",
+        "oauth_account_journey_test.go",
         "oauth_apps_test.go",
         "oauth_gateway_fixture_test.go",
         "oauth_gateway_test.go",

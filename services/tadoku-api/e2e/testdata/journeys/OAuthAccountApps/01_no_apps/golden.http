@@ -1,0 +1,7 @@
+>>> GET /identity/oauth/apps
+HTTP/1.1 200 OK
+Content-Length: 12
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"apps":[]}

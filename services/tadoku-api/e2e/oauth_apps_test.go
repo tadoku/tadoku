@@ -1,7 +1,6 @@
 package e2e_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -16,19 +15,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type oauthAppView struct {
-	ID             string   `json:"id"`
-	ClientID       string   `json:"client_id"`
-	HasSecret      bool     `json:"has_secret"`
-	Scopes         []string `json:"scopes"`
-	RedirectURIs   []string `json:"redirect_uris"`
-	Status         string   `json:"status"`
-	ConnectedUsers int      `json:"connected_users"`
-	Moderation     *struct {
-		Reason string `json:"reason"`
-	} `json:"moderation"`
-}
-
 // TestOAuthAccountApps drives Your apps and Connected apps through Oathkeeper's identity rule in a branch tenant.
 func TestOAuthAccountApps(t *testing.T) {
 	g := startOAuthGateway(t)
@@ -42,20 +28,17 @@ func TestOAuthAccountApps(t *testing.T) {
 		_, got := g.account(name, method, path, cookie, body, want, wantBody...)
 		return got
 	}
-	app := func(raw string) oauthAppView {
+	appID := func(name string) string {
 		t.Helper()
-		var view struct {
-			oauthAppView
-			App          *oauthAppView `json:"app"`
-			ClientSecret string        `json:"client_secret"`
+		var id string
+		err := api.db.Pool.QueryRow(t.Context(), `select id
+			from oauth_apps
+			where tenant = $1
+				and name = $2`, g.key.String(), name).Scan(&id)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if err := json.Unmarshal([]byte(raw), &view); err != nil {
-			t.Fatalf("decode %q: %v", raw, err)
-		}
-		if view.App != nil {
-			return *view.App
-		}
-		return view.oauthAppView
+		return id
 	}
 	const apps = "/api/internal/identity/oauth/apps"
 	server := `{"name":" Shiori ","scopes":["logs:write","profile:read"],"server":true,"redirect_uris":[]}`
@@ -66,20 +49,17 @@ func TestOAuthAccountApps(t *testing.T) {
 	check("guest", "GET", "/api/internal/identity/oauth/connections", "", "", 404, "")
 	check("no apps yet", "GET", apps, ownerCookie, "", 200, `{"apps":[]}`)
 
-	created := check("server app", "POST", apps, ownerCookie, server, 201, `"client_secret":"tdk_secret_`)
-	shiori := app(created)
-	if !strings.HasPrefix(shiori.ClientID, "tdk_app_") || !shiori.HasSecret || shiori.Status != "needs_review" ||
-		shiori.ConnectedUsers != 0 || strings.Join(shiori.Scopes, " ") != "logs:write profile:read" {
-		t.Errorf("server app = %+v", shiori)
-	}
+	check("server app", "POST", apps, ownerCookie, server, 201, `"client_secret":"tdk_secret_`, `"has_secret":true`,
+		`"name":"Shiori"`)
+	shiori := appID("Shiori")
 	publicCreated := check("app without a secret", "POST", apps, ownerCookie,
-		`{"name":"Reading CLI","scopes":["logs:read"],"server":false,`+
+		`{"name":"Public CLI","scopes":["logs:read"],"server":false,`+
 			`"redirect_uris":["https://example.com/cb","http://127.0.0.1:8080/cb","http://[::1]/cb","com.example.app:/cb"]}`,
 		201, `"has_secret":false`)
 	if strings.Contains(publicCreated, "client_secret") {
 		t.Errorf("app without a secret got one: %s", publicCreated)
 	}
-	public := app(publicCreated)
+	public := appID("Public CLI")
 
 	for _, test := range []struct{ name, body, code string }{
 		{"blank name", `{"name":"  ","scopes":["logs:read"],"server":false,"redirect_uris":[]}`,
@@ -107,33 +87,33 @@ func TestOAuthAccountApps(t *testing.T) {
 	check("write from another origin", "POST", apps, ownerCookie+"|origin=https://evil.example", server, 403,
 		`"code":"invalid_origin"`)
 
-	check("another owner's app", "GET", apps+"/"+shiori.ID, otherCookie, "", 404, "")
-	check("another owner's edit", "PUT", apps+"/"+shiori.ID, otherCookie,
+	check("another owner's app", "GET", apps+"/"+shiori, otherCookie, "", 404, "")
+	check("another owner's edit", "PUT", apps+"/"+shiori, otherCookie,
 		`{"scopes":["logs:read"],"redirect_uris":[]}`, 404, "")
-	check("another owner's secret", "POST", apps+"/"+shiori.ID+"/secret", otherCookie, "", 404, "")
-	check("another owner's delete", "DELETE", apps+"/"+shiori.ID, otherCookie, "", 404, "")
+	check("another owner's secret", "POST", apps+"/"+shiori+"/secret", otherCookie, "", 404, "")
+	check("another owner's delete", "DELETE", apps+"/"+shiori, otherCookie, "", 404, "")
 	check("banned account creates", "POST", apps, bannedCookie, server, 403, `"code":"banned_account"`)
-	check("banned account edits", "PUT", apps+"/"+shiori.ID, bannedCookie,
+	check("banned account edits", "PUT", apps+"/"+shiori, bannedCookie,
 		`{"scopes":["logs:read"],"redirect_uris":[]}`, 403, `"code":"banned_account"`)
 	check("banned account lists", "GET", apps, bannedCookie, "", 200, `{"apps":[]}`)
 
 	var oldHash string
 	if err := api.db.Pool.QueryRow(t.Context(), "select client_secret_hash from oauth_apps where id = $1",
-		shiori.ID).Scan(&oldHash); err != nil {
+		shiori).Scan(&oldHash); err != nil {
 		t.Fatal(err)
 	}
-	check("regenerate", "POST", apps+"/"+shiori.ID+"/secret", ownerCookie, "", 200, `"client_secret":"tdk_secret_`)
+	check("regenerate", "POST", apps+"/"+shiori+"/secret", ownerCookie, "", 200, `"client_secret":"tdk_secret_`)
 	var newHash string
 	if err := api.db.Pool.QueryRow(t.Context(), "select client_secret_hash from oauth_apps where id = $1",
-		shiori.ID).Scan(&newHash); err != nil || newHash == oldHash {
+		shiori).Scan(&newHash); err != nil || newHash == oldHash {
 		t.Errorf("regenerate kept the old secret hash: err=%v", err)
 	}
-	check("regenerate without a secret", "POST", apps+"/"+public.ID+"/secret", ownerCookie, "", 409,
+	check("regenerate without a secret", "POST", apps+"/"+public+"/secret", ownerCookie, "", 409,
 		`"code":"app_not_active"`)
 
 	reader := g.user(true)
 	readerCookie := g.signIn(reader)
-	token := g.issueFor(reader, shiori.ID, "logs:write", "profile:read")
+	token := g.issueFor(reader, shiori, "logs:write", "profile:read")
 	connections := "/api/internal/identity/oauth/connections"
 	check("connection before use", "GET", connections, readerCookie, "", 200, `"app_name":"Shiori"`,
 		`"owner_display_name":"Token Reader"`, `"scopes":["logs:write","profile:read"]`, `"status":"needs_review"`)
@@ -143,38 +123,32 @@ func TestOAuthAccountApps(t *testing.T) {
 	}
 	g.check("token use", "GET", "/api/v1/me", bearer(token), "", "", 200, "")
 	check("connection after use", "GET", connections, readerCookie, "", 200, `"last_used_at":"`)
-	check("owner sees the connection", "GET", apps+"/"+shiori.ID, ownerCookie, "", 200, `"connected_users":1`)
+	check("owner sees the connection", "GET", apps+"/"+shiori, ownerCookie, "", 200, `"connected_users":1`)
 
-	edited := app(check("narrow scopes", "PUT", apps+"/"+shiori.ID, ownerCookie,
-		`{"scopes":["profile:read"],"redirect_uris":["https://bot.example/cb"]}`, 200, `"redirect_uris":["https://bot.example/cb"]`))
-	if strings.Join(edited.Scopes, " ") != "profile:read" {
-		t.Errorf("edited scopes = %v", edited.Scopes)
-	}
+	check("narrow scopes", "PUT", apps+"/"+shiori, ownerCookie,
+		`{"scopes":["profile:read"],"redirect_uris":["https://bot.example/cb"]}`, 200, `"scopes":["profile:read"]`)
 	check("connection loses the removed scope", "GET", connections, readerCookie, "", 200,
 		`"scopes":["profile:read"]`)
 
-	moderate(t, shiori.ID, "suspended", "Duplicate logs")
+	moderate(t, shiori, "suspended", "Duplicate logs")
 	check("suspended app keeps its connection", "GET", connections, readerCookie, "", 200, `"status":"suspended"`)
 	if got := check("suspension reason stays private", "GET", connections, readerCookie, "", 200, ""); strings.
 		Contains(got, "Duplicate logs") {
 		t.Errorf("connection shows the suspension reason: %s", got)
 	}
-	suspended := app(check("owner sees the suspension", "GET", apps+"/"+shiori.ID, ownerCookie, "", 200,
-		`"status":"suspended"`))
-	if suspended.Moderation == nil || suspended.Moderation.Reason != "Duplicate logs" {
-		t.Errorf("suspended app moderation = %+v", suspended.Moderation)
-	}
-	check("edit a suspended app", "PUT", apps+"/"+shiori.ID, ownerCookie,
+	check("owner sees the suspension", "GET", apps+"/"+shiori, ownerCookie, "", 200,
+		`"moderation":{"at":"`, `"reason":"Duplicate logs"}`, `"status":"suspended"`)
+	check("edit a suspended app", "PUT", apps+"/"+shiori, ownerCookie,
 		`{"scopes":["profile:read"],"redirect_uris":[]}`, 409, `"code":"app_not_active"`)
-	check("regenerate a suspended app's secret", "POST", apps+"/"+shiori.ID+"/secret", ownerCookie, "", 409,
+	check("regenerate a suspended app's secret", "POST", apps+"/"+shiori+"/secret", ownerCookie, "", 409,
 		`"code":"app_not_active"`)
-	moderate(t, shiori.ID, "rejected", "Spam")
+	moderate(t, shiori, "rejected", "Spam")
 	check("rejected app leaves Connected apps", "GET", connections, readerCookie, "", 200, `{"connections":[]}`)
-	moderate(t, shiori.ID, "approved", "")
+	moderate(t, shiori, "approved", "")
 
-	check("remove access", "DELETE", connections+"/"+shiori.ID, readerCookie, "", 204, "")
+	check("remove access", "DELETE", connections+"/"+shiori, readerCookie, "", 204, "")
 	g.check("token after removal", "GET", "/api/v1/me", bearer(token), "", "", 401, "")
-	check("removed again", "DELETE", connections+"/"+shiori.ID, readerCookie, "", 404, "")
+	check("removed again", "DELETE", connections+"/"+shiori, readerCookie, "", 404, "")
 	check("no connections", "GET", connections, readerCookie, "", 200, `{"connections":[]}`)
 
 	for i := range 3 {
@@ -183,9 +157,9 @@ func TestOAuthAccountApps(t *testing.T) {
 	}
 	check("sixth app", "POST", apps, ownerCookie, server, 409, `"code":"app_limit_reached"`)
 
-	logged := g.issueFor(reader, public.ID, "logs:read")
-	check("delete app", "DELETE", apps+"/"+public.ID, ownerCookie, "", 204, "")
-	check("deleted app", "GET", apps+"/"+public.ID, ownerCookie, "", 404, "")
+	logged := g.issueFor(reader, public, "logs:read")
+	check("delete app", "DELETE", apps+"/"+public, ownerCookie, "", 204, "")
+	check("deleted app", "GET", apps+"/"+public, ownerCookie, "", 404, "")
 	g.check("token of a deleted app", "GET", "/api/v1/me", bearer(logged), "", "", 401, "")
 	check("app after deletion", "POST", apps, ownerCookie, server, 201, "")
 

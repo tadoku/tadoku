@@ -13,17 +13,12 @@ import (
 )
 
 var journeylessOperations = map[string]string{
-	"AuthzProxyProxyAdminCheck":        "gateway callback that only reads; POST carries the forwarded request",
-	"IdentityLogout":                   "cookie-session flow in TestIdentityV2SessionJourney",
-	"IdentityOAuthAppCreate":           "account flow in TestOAuthAccountApps",
-	"IdentityOAuthAppDelete":           "account flow in TestOAuthAccountApps",
-	"IdentityOAuthAppSecretRegenerate": "account flow in TestOAuthAccountApps",
-	"IdentityOAuthAppUpdate":           "account flow in TestOAuthAccountApps",
-	"IdentityOAuthConnectionDelete":    "account flow in TestOAuthAccountApps",
-	"IdentityPasswordUpdate":           "recovery flow in TestIdentityGeneratedRecoveryJourney",
-	"IdentityProfileUpdate":            "settings flows in identity_settings_test.go",
-	"IdentityRecoveryCreate":           "recovery flow in TestIdentityGeneratedRecoveryJourney",
-	"IdentityRegistrationCreate":       "cookie-session flow in TestIdentityV2SessionJourney",
+	"AuthzProxyProxyAdminCheck":  "gateway callback that only reads; POST carries the forwarded request",
+	"IdentityLogout":             "cookie-session flow in TestIdentityV2SessionJourney",
+	"IdentityPasswordUpdate":     "recovery flow in TestIdentityGeneratedRecoveryJourney",
+	"IdentityProfileUpdate":      "settings flows in identity_settings_test.go",
+	"IdentityRecoveryCreate":     "recovery flow in TestIdentityGeneratedRecoveryJourney",
+	"IdentityRegistrationCreate": "cookie-session flow in TestIdentityV2SessionJourney",
 }
 
 // TestMutatingOperationsHaveJourneys requires every mutating operation in the contract to be sent by at least one

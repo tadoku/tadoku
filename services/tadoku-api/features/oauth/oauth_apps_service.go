@@ -2,6 +2,7 @@ package oauth
 
 import (
 	"context"
+	"encoding/base64"
 	"slices"
 	"time"
 
@@ -41,10 +42,11 @@ func (s *Service) CreateApp(ctx postgres.TxContext, ownerID uuid.UUID, form NewA
 		return CreatedApp{}, errAppLimitReached
 	}
 
+	clientID := uuidx.New(ctx)
 	created := CreatedApp{App: App{
 		ID:           uuidx.New(ctx),
 		Name:         name,
-		ClientID:     clientIDPrefix + randomText(12),
+		ClientID:     clientIDPrefix + base64.RawURLEncoding.EncodeToString(clientID[:]),
 		HasSecret:    form.Server,
 		Scopes:       scopes,
 		RedirectURIs: redirectURIs,
@@ -95,7 +97,7 @@ func (s *Service) UpdateApp(ctx postgres.TxContext, ownerID, appID uuid.UUID, ch
 	if err != nil {
 		return App{}, err
 	}
-	if !locked.active {
+	if !appActive(locked.status) {
 		return App{}, errAppNotActive
 	}
 
@@ -112,7 +114,7 @@ func (s *Service) RegenerateSecret(ctx postgres.TxContext, ownerID, appID uuid.U
 	if err != nil {
 		return "", err
 	}
-	if !locked.active || !locked.hasSecret {
+	if !appActive(locked.status) || !locked.hasSecret {
 		return "", errAppNotActive
 	}
 
@@ -123,10 +125,14 @@ func (s *Service) RegenerateSecret(ctx postgres.TxContext, ownerID, appID uuid.U
 	return secret, nil
 }
 
-// DeleteApp deletes an app in any state with its grants, codes and tokens. Logs it added keep their data and lose the
-// app. It returns the deleted app's name.
+// DeleteApp deletes the owner's app in any state with its grants, codes and tokens. Logs it added keep their data and
+// lose the app. It returns the deleted app's name.
 func (s *Service) DeleteApp(ctx postgres.TxContext, ownerID, appID uuid.UUID) (string, error) {
-	return s.repository.deleteOwnedApp(ctx, ownerID, appID)
+	locked, err := s.repository.lockOwnedApp(ctx, ownerID, appID)
+	if err != nil {
+		return "", err
+	}
+	return locked.name, s.repository.deleteApp(ctx, appID)
 }
 
 func (s *Service) Connections(ctx context.Context, userID uuid.UUID) ([]Connection, error) {

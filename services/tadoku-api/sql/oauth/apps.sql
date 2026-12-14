@@ -49,7 +49,7 @@ where oauth_apps.tenant = current_setting('tadoku.tenant')
 order by oauth_apps.created_at desc, oauth_apps.id;
 
 -- name: LockOwnedApp :one
-select status, (client_secret_hash is not null)::boolean as has_secret
+select name, status, status_reason, status_changed_at, (client_secret_hash is not null)::boolean as has_secret
 from oauth_apps
 where tenant = current_setting('tadoku.tenant')
   and owner_user_id = @owner_user_id
@@ -69,12 +69,10 @@ set client_secret_hash = @client_secret_hash
 where tenant = current_setting('tadoku.tenant')
   and id = @id;
 
--- name: DeleteOwnedApp :one
+-- name: DeleteApp :exec
 delete from oauth_apps
 where tenant = current_setting('tadoku.tenant')
-  and owner_user_id = @owner_user_id
-  and id = @id
-returning name;
+  and id = @id;
 
 -- name: ListConnections :many
 select

@@ -1,0 +1,35 @@
+package e2e_test
+
+import (
+	"net/http"
+	"testing"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
+)
+
+// TestOAuthAccountAppsJourney manages an app in Your apps and removes a connection in Connected apps with oauth-apps
+// on for Reader One. TestOAuthAccountApps covers the refusals through Oathkeeper.
+func TestOAuthAccountAppsJourney(t *testing.T) {
+	runScenarioJourneyWithSetup(t, api.handler, "OAuthAccountApps", func(t *testing.T, s *fixtureScenario) {
+		err := flipt.Grant(s.tenant(t, primaryRole).Key(), featureflags.OauthApps, "11111111-1111-4111-8111-111111111111")
+		if err != nil {
+			t.Fatal(err)
+		}
+	}, nil, []step{
+		{request: "no_apps", as: guest, want: http.StatusOK},
+		{request: "create_without_scopes", as: guest, want: http.StatusBadRequest},
+		{request: "create", as: guest, want: http.StatusCreated},
+		{request: "find", as: guest, want: http.StatusOK},
+		{request: "update_wildcard", as: guest, want: http.StatusBadRequest},
+		{request: "update", as: guest, want: http.StatusOK},
+		{request: "secret_without_one", as: guest, want: http.StatusConflict},
+		{request: "list", as: guest, want: http.StatusOK},
+		{request: "connections", as: guest, want: http.StatusOK},
+		{request: "remove_connection", as: guest, want: http.StatusNoContent},
+		{request: "connections_after_removal", as: guest, want: http.StatusOK},
+		{request: "remove_again", as: guest, want: http.StatusNotFound},
+		{request: "delete", as: guest, want: http.StatusNoContent},
+		{request: "deleted", as: guest, want: http.StatusNotFound},
+		{request: "someone_elses_app", as: guest, want: http.StatusNotFound},
+	})
+}

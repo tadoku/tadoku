@@ -13,7 +13,8 @@ import (
 )
 
 type lockedApp struct {
-	active    bool
+	name      string
+	status    AppStatus
 	hasSecret bool
 }
 
@@ -100,8 +101,11 @@ func (r *Repository) lockOwnedApp(ctx postgres.TxContext, ownerID, appID uuid.UU
 	if err != nil {
 		return lockedApp{}, err
 	}
-	active := row.Status == "needs_review" || row.Status == "approved"
-	return lockedApp{active: active, hasSecret: row.HasSecret}, nil
+	status, err := appStatus(row.Status, row.StatusChangedAt.Time, row.StatusReason.String)
+	if err != nil {
+		return lockedApp{}, err
+	}
+	return lockedApp{name: row.Name, status: status, hasSecret: row.HasSecret}, nil
 }
 
 func (r *Repository) updateAppSettings(
@@ -134,20 +138,12 @@ func (r *Repository) updateAppSecret(ctx postgres.TxContext, appID uuid.UUID, ha
 	})
 }
 
-func (r *Repository) deleteOwnedApp(ctx postgres.TxContext, ownerID, appID uuid.UUID) (string, error) {
+func (r *Repository) deleteApp(ctx postgres.TxContext, appID uuid.UUID) error {
 	q, err := r.queries(ctx)
 	if err != nil {
-		return "", err
+		return err
 	}
-
-	name, err := q.DeleteOwnedApp(ctx, queries.DeleteOwnedAppParams{
-		OwnerUserID: postgres.UUID(ownerID),
-		ID:          postgres.UUID(appID),
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", errAppNotFound
-	}
-	return name, err
+	return q.DeleteApp(ctx, postgres.UUID(appID))
 }
 
 func (r *Repository) connections(ctx context.Context, userID uuid.UUID) ([]Connection, error) {

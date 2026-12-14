@@ -107,6 +107,15 @@ type AppRejected struct {
 	Reason string
 }
 
+// appActive is true for an app that may be edited, connected and used: one that is neither suspended nor rejected.
+func appActive(status AppStatus) bool {
+	switch status.(type) {
+	case AppNeedsReview, AppApproved:
+		return true
+	}
+	return false
+}
+
 func (AppNeedsReview) appStatus() {}
 func (AppApproved) appStatus()    {}
 func (AppSuspended) appStatus()   {}

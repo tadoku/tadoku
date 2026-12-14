@@ -1,0 +1,7 @@
+>>> GET /identity/oauth/connections
+HTTP/1.1 200 OK
+Content-Length: 256
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"connections":[{"app_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","app_name":"Shiori","connected_at":"2026-09-02T00:00:00Z","last_used_at":"2026-09-10T08:00:00Z","owner_display_name":"Admin One","scopes":["logs:write","profile:read"],"status":"approved"}]}

@@ -86,6 +86,10 @@ export interface FilterMenuProps {
   /** Show the count alongside separate applied filters, or supply labels for a self-contained menu. */
   readonly selection?: "count" | readonly string[];
   readonly label?: string;
+  /** Called when the menu or the phone sheet opens or closes, for example to load the values' points on demand. */
+  readonly onOpenChange?: (open: boolean) => void;
+  /** The values' points are still loading: the menu says so above the sections. */
+  readonly loading?: boolean;
 }
 
 /** Focuses the visible trigger, for example after Clear all in AppliedFilters removes the focused control. */
@@ -128,7 +132,7 @@ function TriggerContent({ label, count }: { readonly label: string; readonly cou
  * below it. It reports selections; the screen filters, keeps the selection in the address and resets pagination.
  */
 export const FilterMenu = forwardRef<FilterMenuHandle, FilterMenuProps>(function FilterMenu(
-  { sections, onChange, onClear, resultLabel, visibleCount, selection = "count", label = "Filters" },
+  { sections, onChange, onClear, resultLabel, visibleCount, selection = "count", label = "Filters", onOpenChange, loading = false },
   ref,
 ) {
   const selectionLabels = selection === "count" ? undefined : selection;
@@ -160,7 +164,7 @@ export const FilterMenu = forwardRef<FilterMenuHandle, FilterMenuProps>(function
       <ChevronDownIcon className={iconClassName("compact")} aria-hidden="true" />
     </>
   ) : <TriggerContent label={label} count={count} />;
-  const shared = { sections: sections.filter((section) => section.values.length > 0), onChange, onClear, resultLabel, count };
+  const shared = { sections: sections.filter((section) => section.values.length > 0), onChange, onClear, resultLabel, count, onOpenChange, loading };
 
   return (
     <span ref={root} className={slots.root({ className: selectionLabels ? "min-w-0 tablet:max-w-filter-trigger" : undefined })}>
@@ -193,6 +197,12 @@ interface PresentationProps {
   readonly resultLabel: string;
   readonly count: number;
   readonly visibleCount: number;
+  readonly onOpenChange: FilterMenuProps["onOpenChange"];
+  readonly loading: boolean;
+}
+
+function Loading({ className }: { readonly className?: string }) {
+  return <p role="status" className={cn("m-0 py-2 text-sm text-muted", className)}>Loading…</p>;
 }
 
 function DesktopMenu({
@@ -202,6 +212,8 @@ function DesktopMenu({
   resultLabel,
   count,
   visibleCount,
+  onOpenChange,
+  loading,
   trigger,
   triggerClassName,
 }: PresentationProps & { readonly trigger: ReactNode; readonly triggerClassName: string }) {
@@ -209,7 +221,7 @@ function DesktopMenu({
   const { isExpanded, expand } = useExpanded();
 
   return (
-    <Menu.Root>
+    <Menu.Root onOpenChange={(open) => onOpenChange?.(open)}>
       <Menu.Trigger
         ref={(node: HTMLElement | null) => {
           if (node && node.ownerDocument.body !== portalContainer) setPortalContainer(node.ownerDocument.body);
@@ -221,6 +233,7 @@ function DesktopMenu({
       <Menu.Portal container={portalContainer}>
         <Menu.Positioner className={slots.positioner()} sideOffset={6} align="end">
           <Menu.Popup className={popupClassName}>
+            {loading ? <Loading className="px-field-x" /> : null}
             {sections.map((section) => {
               const values = shown(section, visibleCount, isExpanded(section.id));
               return (
@@ -292,11 +305,17 @@ function PhoneSheet({
   resultLabel,
   count,
   visibleCount,
+  onOpenChange,
+  loading,
   title,
   bottom,
   trigger,
 }: PresentationProps & { readonly title: string; readonly bottom: boolean; readonly trigger: ReactElement }) {
   const [open, setOpen] = useState(false);
+  const change = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
   const { isExpanded, expand } = useExpanded();
   const id = useId();
 
@@ -305,7 +324,7 @@ function PhoneSheet({
       placement={bottom ? "bottom" : "end"}
       size={bottom ? "default" : "full"}
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={change}
       trigger={trigger}
       title={bottom && count ? <>{title} <small className="text-sm text-muted">{count} selected</small></> : title}
       closeLabel={`Close ${title.toLocaleLowerCase()}`}
@@ -316,16 +335,17 @@ function PhoneSheet({
               variant="link"
               onClick={() => {
                 onClear();
-                setOpen(false);
+                change(false);
               }}
             >
               Clear all
             </Button>
           ) : <span />}
-          <Button onClick={() => setOpen(false)}>Show {resultLabel}</Button>
+          <Button onClick={() => change(false)}>Show {resultLabel}</Button>
         </div>
       }
     >
+      {loading ? <Loading /> : null}
       {sections.map((section) => {
         const values = shown(section, visibleCount, isExpanded(section.id));
         const labelId = `${id}-${section.id}`;

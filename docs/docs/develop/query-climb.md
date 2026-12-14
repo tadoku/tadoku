@@ -16,7 +16,7 @@ Read this before collecting SQL measurements or judging a candidate with querycl
   initial probe and paired batches, plus the median deviation of the in-run probe
   batches from their own median); the 10% ceiling and `2×` noise acceptance
   threshold still apply unchanged. The initial probe needs at least 6 pairs, the
-  fewest that reach 95% coverage, so recollect evidence with shorter probes.
+  fewest that reach 95% coverage; recollect evidence whose probe is shorter.
 - A failed noise, equivalence, interface or global-work gate cannot authorize a
   performance change.
 - Keep unshipped candidate patches in a durable location (such as a non-merged

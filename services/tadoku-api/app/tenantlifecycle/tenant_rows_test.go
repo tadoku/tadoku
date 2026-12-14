@@ -207,7 +207,10 @@ func seedEveryTenantTable(t *testing.T, db *testpostgres.Database, key string) {
 			update logs
 			set app_id = uuid_generate_v5(uuid_nil(), $1 || '/app')
 			where tenant = $1;
-		`, pgx.QueryExecModeSimpleProtocol, key)
+		`,
+			pgx.QueryExecModeSimpleProtocol,
+			key,
+		)
 		if err != nil {
 			t.Fatal(err)
 		}

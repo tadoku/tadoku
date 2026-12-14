@@ -125,16 +125,20 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     let stderr = ''
     watch.stderr.on('data', chunk => { stderr = `${stderr}${chunk}`.slice(-2000) })
     let lost = false
+    let events = 0
     createInterface({ input: watch.stdout }).on('line', line => {
       let event
       try {
         event = JSON.parse(line)
-      } catch {
+      } catch {}
+      if (event?.type !== 'ERROR' && !event?.object?.metadata?.resourceVersion) {
         event = { type: 'ERROR', object: { message: `unreadable event: ${line.slice(0, 200)}` } }
       }
       const { type, object } = event
+      events++
       failedStarts = 0
       if (type === 'ERROR') {
+        watch.kill()
         lost = true
         disturbed.add(`the Pod watch on ${node} (${object.message})`)
         return
@@ -145,18 +149,22 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
       if (!baseline.has(uid) && watched(namespace, name)) disturbed.add(`${namespace}/${name}`)
       else if (type === 'DELETED' && idleRunners.has(uid)) disturbed.add(`${namespace}/${name} (left)`)
     })
+    // A stream that ended normally after events resumes at once; one that failed or ended empty counts as a failure.
     let ended = false
     const restart = code => {
       if (ended || !open || lost) return
       ended = true
-      if (code !== 0 && ++failedStarts > WATCH_RESTARTS) {
+      if ((code !== 0 || events === 0) && ++failedStarts > WATCH_RESTARTS) {
         disturbed.add(`the Pod watch on ${node} (it kept failing: ${stderr.trim()})`)
         return
       }
-      restartTimer = setTimeout(() => open && watchFrom(resourceVersion), WATCH_BACKOFF_MS * failedStarts)
+      restartTimer = setTimeout(() => open && !lost && watchFrom(resourceVersion), WATCH_BACKOFF_MS * failedStarts)
     }
-    watch.on('error', () => restart(null))
-    watch.on('exit', restart)
+    watch.on('error', error => {
+      stderr += error.message
+      restart(null)
+    })
+    watch.on('close', restart)
   }
 
   try {
@@ -172,8 +180,6 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     if (busy.length) throw new Error(`${node} did not go quiet within ${waitSeconds} s: ${busy.join(', ')}`)
     baseline = new Set(pods.map(pod => pod.uid))
     idleRunners = new Map(pods.filter(pod => pod.idleRunner).map(pod => [pod.uid, pod.name]))
-    watchFrom(pods.resourceVersion)
-
     const requested = pods.filter(({ pod }) => !['Succeeded', 'Failed'].includes(pod.status.phase))
       .reduce((sum, { pod }) => sum + podMillicores(pod), 0)
     const free = allocatable - requested
@@ -181,6 +187,7 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
       throw new Error(`${node} has ${free / 1000} CPU unrequested in the quiet window; a run needs ${needCpu}`)
     }
     log(`${node} is quiet with ${free / 1000} CPU unrequested and ${idleRunners.size} idle runners`)
+    watchFrom(pods.resourceVersion)
   } catch (error) {
     close()
     throw error

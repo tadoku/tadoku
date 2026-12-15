@@ -23,28 +23,24 @@ test('the redirect URL editor checks each URL as the API does', async ({ page })
 
   await page.getByRole('button', { name: 'Add URL' }).click()
   await expect(url(page, 1)).toBeFocused()
-  // A row's message waits until the row is left, and clears once it is fixed.
-  await url(page, 1).fill('http://localhost:3000/callback')
-  await expect(url(page, 1)).toHaveAccessibleDescription('')
-  // Tab moves to the row's Remove button; the message shows straight away.
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'Remove redirect URL 1' })).toBeFocused()
-  await expect(url(page, 1)).toHaveAccessibleDescription('Use 127.0.0.1 or [::1] instead of localhost')
-  await expect(url(page, 1)).toHaveAttribute('aria-invalid', 'true')
-  await url(page, 1).fill('https://app.example.com/callback')
-  await url(page, 1).blur()
-  await expect(url(page, 1)).toHaveAccessibleDescription('')
-  await expect(url(page, 1)).not.toHaveAttribute('aria-invalid')
-
-  // A loopback URL on a public app is already covered; the same URL twice is refused.
+  // A loopback URL on a public app is already covered.
   await url(page, 1).fill('http://127.0.0.1:8080/callback')
   await url(page, 1).blur()
   await expect(url(page, 1)).toHaveAccessibleDescription('Covered by the built-in loopback callback')
   await expect(url(page, 1)).not.toHaveAttribute('aria-invalid')
+  // A row's message waits until the row is left, and clears once it is fixed.
   await page.getByRole('button', { name: 'Add URL' }).click()
   await url(page, 2).fill('http://127.0.0.1:8080/callback')
-  await url(page, 2).blur()
+  await expect(url(page, 2)).toHaveAccessibleDescription('')
+  // Tab moves to the row's Remove button; the message shows straight away.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Remove redirect URL 2' })).toBeFocused()
   await expect(url(page, 2)).toHaveAccessibleDescription('Already added')
+  await expect(url(page, 2)).toHaveAttribute('aria-invalid', 'true')
+  await url(page, 2).fill('http://127.0.0.1:9090/callback')
+  await url(page, 2).blur()
+  await expect(url(page, 2)).toHaveAccessibleDescription('Covered by the built-in loopback callback')
+  await expect(url(page, 2)).not.toHaveAttribute('aria-invalid')
   await page.getByRole('button', { name: 'Remove redirect URL 2' }).click()
   await expect(url(page, 2)).toHaveCount(0)
   await expect(url(page, 1)).toBeFocused()

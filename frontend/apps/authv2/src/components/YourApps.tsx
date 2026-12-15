@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import type { IdentityOAuthApp, IdentityOAuthAppSecret } from 'api-client'
-import { Button, Flash, Surface, buttonClassName, useToast } from 'paper-ui'
+import { Button, Flash, SectionHeading, Surface, buttonClassName, useToast } from 'paper-ui'
 import { CheckCircleIcon, ExclamationTriangleIcon, iconClassName } from 'paper-ui/icons'
 import { useState, type ReactNode } from 'react'
 import {
@@ -39,10 +39,7 @@ export function CopyButton({ value, label, copied, failed }: {
 function Section({ id, title, action, children }: { readonly id: string; readonly title: string; readonly action?: ReactNode; readonly children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 id={id} className="m-0 font-display text-section leading-section">{title}</h2>
-        {action}
-      </div>
+      <SectionHeading level={2} id={id} title={title} actions={action} className="mb-0" />
       <Surface elevation="floating" className="grid gap-4 p-5 max-sm:p-4">{children}</Surface>
     </section>
   )

@@ -6,9 +6,10 @@ import { useState, type ReactNode } from 'react'
 import {
   allScopes, appsHref, clientType, connectedUsers, isActive, nativeError, scopeAccess, shortDate, statusLabels, unreviewedLimit, type AppSearch,
 } from '../lib/oauth'
+import type { Code } from '../lib/identity'
 import { AppForm } from './AppForm'
-import { AppsPage, DeleteApp, ScopeName, Standing } from './Apps'
-import { ConfirmWrite, useConfirmation, useHydrated } from './Confirm'
+import { AppsPage, DeleteApp, ScopeName, Standing, appDelete } from './Apps'
+import { ConfirmWrite, useConfirmWrite, useConfirmation, useHydrated } from './Confirm'
 import { BuiltInCallbacks } from './RedirectUris'
 
 /** Copies a value once hydrated; without JavaScript the value stays selectable on its own. */
@@ -73,6 +74,43 @@ function statusMessage(app: IdentityOAuthApp, readAt?: number) {
 
 type View = 'regenerate' | 'delete'
 
+type PageConfirmation = {
+  readonly app: IdentityOAuthApp
+  readonly nativeError?: Code
+  readonly cancelHref: string
+  readonly onCancel: () => void
+}
+
+function RegenerateSecret({ app, nativeError, cancelHref, onCancel, onSuccess }: PageConfirmation & {
+  readonly onSuccess: (secret: IdentityOAuthAppSecret) => void
+}) {
+  const write = useConfirmWrite({
+    operation: 'app-secret',
+    values: { id: app.id },
+    messageValues: { app_name: app.name },
+    nativeError,
+    onSuccess: data => onSuccess(data as IdentityOAuthAppSecret),
+  })
+  return (
+    <ConfirmWrite
+      write={write}
+      title={`Regenerate the client secret for ${app.name}?`}
+      confirm="Regenerate secret"
+      pendingLabel="Regenerating…"
+      cancelHref={cancelHref}
+      onCancel={onCancel}
+    >
+      <p>The old secret will stop working right away. Update your server with the new one.</p>
+      <p>Users will stay connected.</p>
+    </ConfirmWrite>
+  )
+}
+
+function DeleteAppFromPage({ app, nativeError, cancelHref, onCancel, onSuccess }: PageConfirmation & { readonly onSuccess: () => unknown }) {
+  const write = useConfirmWrite(appDelete(app, nativeError, onSuccess))
+  return <DeleteApp app={app} write={write} cancelHref={cancelHref} onCancel={onCancel} />
+}
+
 /**
  * The app's page. A new or regenerated secret lives only as long as this view, so leaving it, to Edit or away, drops it.
  * Regenerate and Delete confirm in a modal over it once hydrated, and are their own page until then.
@@ -97,27 +135,19 @@ export function AppDetails({ app, secret: shown, notice: given, readAt, search =
   const view = (name: 'edit' | View) => `${appHref}?view=${name}`
 
   const confirmation = confirming.target === 'regenerate' ? (
-    <ConfirmWrite
-      operation="app-secret"
-      title={`Regenerate the client secret for ${app.name}?`}
-      values={{ id: app.id }}
-      messageValues={{ app_name: app.name }}
+    <RegenerateSecret
+      app={app}
       nativeError={nativeError(search, 'app-secret')}
-      confirm="Regenerate secret"
-      pendingLabel="Regenerating…"
       cancelHref={appHref}
       onCancel={confirming.close}
       onSuccess={data => {
-        setSecret((data as IdentityOAuthAppSecret).client_secret)
+        setSecret(data.client_secret)
         setNotice('Client secret regenerated')
         confirming.dismiss()
       }}
-    >
-      <p>The old secret will stop working right away. Update your server with the new one.</p>
-      <p>Users will stay connected.</p>
-    </ConfirmWrite>
+    />
   ) : confirming.target === 'delete' ? (
-    <DeleteApp
+    <DeleteAppFromPage
       app={app}
       nativeError={nativeError(search, 'app-delete')}
       cancelHref={appHref}

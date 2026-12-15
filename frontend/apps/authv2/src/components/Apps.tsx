@@ -5,7 +5,7 @@ import { PlusIcon, iconClassName } from 'paper-ui/icons'
 import type { MouseEvent, ReactNode } from 'react'
 import { ago, allScopes, appsHref, clientType, connectedUsers, isActive, type Read } from '../lib/oauth'
 import type { AccountSearch } from '../lib/search'
-import { ConfirmWrite, useConfirmation } from './Confirm'
+import { ConfirmWrite, useConfirmWrite, useConfirmation, type ConfirmedWrite } from './Confirm'
 
 export type Connections = IdentityOAuthConnectionList
 export type Apps = IdentityOAuthAppList
@@ -149,76 +149,82 @@ function appColumns(remove: (id: string) => (event: MouseEvent<HTMLAnchorElement
   ]
 }
 
-/** The confirmation Settings → Apps opens: removing a connection's access, or deleting one of the account's apps. */
-function AppsConfirmation({ connection, app, search, onCancel, onDone }: {
-  readonly connection?: IdentityOAuthConnection
-  readonly app?: IdentityOAuthApp
+type ConfirmationProps = {
   readonly search: AccountSearch
   readonly onCancel: () => void
   readonly onDone: (message: string, heading: string) => Promise<void>
+}
+
+/** The confirmation Settings → Apps opens: removing a connection's access, or deleting one of the account's apps. */
+function AppsConfirmation({ connection, app, ...props }: ConfirmationProps & {
+  readonly connection?: IdentityOAuthConnection
+  readonly app?: IdentityOAuthApp
 }) {
-  if (connection) {
-    const { app_name: name, scopes } = connection
-    return (
-      <ConfirmWrite
-        key={connection.app_id}
-        operation="connection-delete"
-        title={`Remove access for ${name}?`}
-        values={{ app_id: connection.app_id }}
-        messageValues={{ app_name: name }}
-        nativeError={search.form === 'connection-delete' ? search.error : undefined}
-        confirm="Remove access"
-        pendingLabel="Removing…"
-        destructive
-        cancelHref={appsHref}
-        onCancel={onCancel}
-        onSuccess={() => onDone(`You’ve removed access for ${name}.`, 'connected-apps-heading')}
-      >
-        <p>
-          {connection.status === 'suspended'
-            ? `${name} is suspended. If you remove it now, it won’t regain access when the suspension ends.`
-            : `${name} will lose access to your account right away.`}
-        </p>
-        {scopes.includes('logs:write') ? <p>You’ll keep the logs it added.</p> : null}
-        {scopes.includes('logs:read') ? <p>This won’t delete any copies the app has saved.</p> : null}
-      </ConfirmWrite>
-    )
-  }
-  if (!app) return null
+  if (connection) return <RemoveAccess key={connection.app_id} connection={connection} {...props} />
+  return app ? <DeleteAppFromList key={app.id} app={app} {...props} /> : null
+}
+
+function RemoveAccess({ connection, search, onCancel, onDone }: ConfirmationProps & { readonly connection: IdentityOAuthConnection }) {
+  const { app_name: name, scopes } = connection
+  const write = useConfirmWrite({
+    operation: 'connection-delete',
+    values: { app_id: connection.app_id },
+    messageValues: { app_name: name },
+    nativeError: search.form === 'connection-delete' ? search.error : undefined,
+    onSuccess: () => onDone(`You’ve removed access for ${name}.`, 'connected-apps-heading'),
+  })
   return (
-    <DeleteApp
-      app={app}
-      nativeError={search.form === 'app-delete' ? search.error : undefined}
+    <ConfirmWrite
+      write={write}
+      title={`Remove access for ${name}?`}
+      confirm="Remove access"
+      pendingLabel="Removing…"
+      destructive
       cancelHref={appsHref}
       onCancel={onCancel}
-      onSuccess={() => onDone(`${app.name} deleted.`, 'your-apps-heading')}
-    />
+    >
+      <p>
+        {connection.status === 'suspended'
+          ? `${name} is suspended. If you remove it now, it won’t regain access when the suspension ends.`
+          : `${name} will lose access to your account right away.`}
+      </p>
+      {scopes.includes('logs:write') ? <p>You’ll keep the logs it added.</p> : null}
+      {scopes.includes('logs:read') ? <p>This won’t delete any copies the app has saved.</p> : null}
+    </ConfirmWrite>
   )
 }
 
+function DeleteAppFromList({ app, search, onCancel, onDone }: ConfirmationProps & { readonly app: IdentityOAuthApp }) {
+  const write = useConfirmWrite(appDelete(app, search.form === 'app-delete' ? search.error : undefined, () => onDone(`${app.name} deleted.`, 'your-apps-heading')))
+  return <DeleteApp app={app} write={write} cancelHref={appsHref} onCancel={onCancel} />
+}
+
+/** The write that deletes an app. */
+export const appDelete = (app: IdentityOAuthApp, nativeError: AccountSearch['error'], onSuccess: () => unknown) => ({
+  operation: 'app-delete' as const,
+  values: { id: app.id },
+  messageValues: { app_name: app.name },
+  nativeError,
+  onSuccess,
+})
+
 /** Delete's confirmation, with the lines the app's users and permissions call for. */
-export function DeleteApp({ app, nativeError, cancelHref, onCancel, onSuccess }: {
+export function DeleteApp({ app, write, cancelHref, onCancel }: {
   readonly app: IdentityOAuthApp
-  readonly nativeError?: AccountSearch['error']
+  readonly write: ConfirmedWrite
   readonly cancelHref: string
   readonly onCancel: () => void
-  readonly onSuccess: () => unknown
 }) {
   const users = app.connected_users
   return (
     <ConfirmWrite
-      key={app.id}
-      operation="app-delete"
+      write={write}
       title={`Delete ${app.name}?`}
-      values={{ id: app.id }}
-      messageValues={{ app_name: app.name }}
-      nativeError={nativeError}
       confirm="Delete app"
       pendingLabel="Deleting…"
       destructive
       cancelHref={cancelHref}
       onCancel={onCancel}
-      onSuccess={onSuccess}
     >
       {users ? <p>{users === 1 ? 'This will disconnect 1 user.' : `This will disconnect ${users} users.`}</p> : null}
       {app.scopes.includes('logs:write') ? <p>Deleting the app won’t delete the logs it added.</p> : null}

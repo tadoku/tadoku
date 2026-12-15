@@ -35,29 +35,15 @@ export function useConfirmation<T extends string>(fromUrl: T | undefined, closeU
   }
 }
 
-/**
- * A confirmation of an account write that posts the given values and nothing else. Once hydrated it opens as a modal
- * over the page, with focus on Cancel; until then, and without JavaScript, it is its own page with a Cancel link.
- */
-export function ConfirmWrite({
-  operation, title, values, messageValues, nativeError, confirm, pendingLabel, destructive, cancelHref, onCancel, onSuccess, children,
-}: {
+/** The write a confirmation sends: the given values to the operation, and nothing else. */
+export function useConfirmWrite({ operation, values, messageValues, nativeError, onSuccess }: {
   readonly operation: Operation
-  readonly title: string
   readonly values: Record<string, string>
   readonly messageValues?: Record<string, string>
   readonly nativeError?: Code
-  readonly confirm: string
-  readonly pendingLabel: string
-  readonly destructive?: boolean
-  readonly cancelHref: string
-  readonly onCancel: () => void
   readonly onSuccess: (data: unknown) => unknown
-  readonly children: ReactNode
 }) {
-  const hydrated = useHydrated()
-  const cancel = useRef<HTMLButtonElement>(null)
-  const { form, formProps, pending, problem } = useAccountForm({
+  const write = useAccountForm({
     operation,
     id: operation,
     defaultValues: values,
@@ -66,8 +52,30 @@ export function ConfirmWrite({
     reauthenticate: useLoginAgain(),
     onSuccess: (_, data) => onSuccess(data),
   })
+  return { ...write, values }
+}
+
+export type ConfirmedWrite = ReturnType<typeof useConfirmWrite>
+
+/**
+ * A confirmation of the given write. Once hydrated it opens as a modal over the page, with focus on Cancel; until
+ * then, and without JavaScript, it is its own page with a Cancel link.
+ */
+export function ConfirmWrite({ write, title, confirm, pendingLabel, destructive, cancelHref, onCancel, children }: {
+  readonly write: ConfirmedWrite
+  readonly title: string
+  readonly confirm: string
+  readonly pendingLabel: string
+  readonly destructive?: boolean
+  readonly cancelHref: string
+  readonly onCancel: () => void
+  readonly children: ReactNode
+}) {
+  const hydrated = useHydrated()
+  const cancel = useRef<HTMLButtonElement>(null)
+  const { form, formProps, pending, problem, values } = write
   const submit = (
-    <Button type="submit" form={operation} variant={destructive ? 'destructive' : 'default'} loading={pending} loadingLabel={pendingLabel}>
+    <Button type="submit" form={formProps.id} variant={destructive ? 'destructive' : 'default'} loading={pending} loadingLabel={pendingLabel}>
       {confirm}
     </Button>
   )

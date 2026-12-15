@@ -1,4 +1,4 @@
-FROM docker.io/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS build
+FROM docker.io/node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS build
 
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
@@ -15,7 +15,7 @@ ENV NODE_OPTIONS=--max-old-space-size=3072
 ARG VITE_BUILD_ID=dev
 RUN pnpm --filter paper-ui build && pnpm --filter webv3 build
 
-FROM docker.io/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS release
+FROM docker.io/node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS release
 LABEL org.opencontainers.image.source="https://github.com/tadoku/tadoku"
 # srvx drains in-flight requests on SIGTERM for this many seconds; keep it above the 8-second upstream deadline.
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 SERVER_SHUTDOWN_TIMEOUT=15 TADOKU_WEB_URL=https://tadoku.app TADOKU_API_URL=https://tadoku.app/api/internal

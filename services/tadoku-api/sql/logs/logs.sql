@@ -386,7 +386,7 @@ insert into logs (
   sqlc.narg('app_id'), sqlc.arg('tags')::text[]
 );
 
--- name: CreateContestLog :exec
+-- name: CreateContestLog :execrows
 insert into contest_logs (
   contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score,
   score_rule_set_id, score_rule_ids, score_rates, score_source,

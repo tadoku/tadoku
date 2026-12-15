@@ -65,7 +65,7 @@ func (q *Queries) ActivityPerLanguageForContestProfile(ctx context.Context, arg 
 	return items, nil
 }
 
-const createContestLog = `-- name: CreateContestLog :exec
+const createContestLog = `-- name: CreateContestLog :execrows
 insert into contest_logs (
   contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score,
   score_rule_set_id, score_rule_ids, score_rates, score_source,
@@ -100,8 +100,8 @@ type CreateContestLogParams struct {
 	LogID           pgtype.UUID
 }
 
-func (q *Queries) CreateContestLog(ctx context.Context, arg CreateContestLogParams) error {
-	_, err := q.db.Exec(ctx, createContestLog,
+func (q *Queries) CreateContestLog(ctx context.Context, arg CreateContestLogParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createContestLog,
 		arg.RegistrationID,
 		arg.UnitKey,
 		arg.Amount,
@@ -114,7 +114,10 @@ func (q *Queries) CreateContestLog(ctx context.Context, arg CreateContestLogPara
 		arg.ScoreSource,
 		arg.LogID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const createLog = `-- name: CreateLog :exec

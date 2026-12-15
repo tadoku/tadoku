@@ -2,13 +2,11 @@
   {
     "log_id": "d0000000-0000-4000-8000-000000000001",
     "contest_id": "f0000000-0000-4000-8000-000000000002",
-    "log_deleted": true,
-    "deletion_copied": true
+    "log_deleted_at": "2026-09-12T12:00:17"
   },
   {
     "log_id": "d0000000-0000-4000-8000-000000000002",
     "contest_id": "f0000000-0000-4000-8000-000000000001",
-    "log_deleted": true,
-    "deletion_copied": true
+    "log_deleted_at": "2026-09-12T12:00:14"
   }
 ]

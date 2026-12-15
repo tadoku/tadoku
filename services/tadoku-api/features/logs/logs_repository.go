@@ -108,13 +108,15 @@ func (r *LogsRepository) ReleaseLogIdempotencyKey(ctx context.Context, id uuid.U
 	return queries.New(executor).ReleaseLogIdempotencyKey(ctx, postgres.UUID(id))
 }
 
+// CreateContestLog inserts the contest row with copies of the log's owner, language, activity and tags. It returns
+// ErrLogNotFound when the log is missing, since the row is selected from the log and would otherwise insert nothing.
 func (r *LogsRepository) CreateContestLog(ctx context.Context, logID uuid.UUID, tracking logscore.ContestTracking) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return err
 	}
 	p := trackingParams(tracking.Tracking)
-	return queries.New(executor).CreateContestLog(ctx, queries.CreateContestLogParams{
+	created, err := queries.New(executor).CreateContestLog(ctx, queries.CreateContestLogParams{
 		RegistrationID:  postgres.UUID(tracking.RegistrationID),
 		LogID:           postgres.UUID(logID),
 		UnitKey:         p.unitKey,
@@ -127,6 +129,13 @@ func (r *LogsRepository) CreateContestLog(ctx context.Context, logID uuid.UUID, 
 		ScoreRates:      p.rates,
 		ScoreSource:     p.source,
 	})
+	if err != nil {
+		return err
+	}
+	if created == 0 {
+		return ErrLogNotFound
+	}
+	return nil
 }
 
 func (r *LogsRepository) InsertTag(ctx context.Context, logID, userID uuid.UUID, tag string) error {

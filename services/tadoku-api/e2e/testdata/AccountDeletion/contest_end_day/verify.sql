@@ -10,8 +10,6 @@ select
       'tags', logs.tags,
       'contests', (select json_agg(json_build_object(
           'contest_id', contest_logs.contest_id,
-          'duration_seconds', contest_logs.duration_seconds,
-          'computed_score', contest_logs.computed_score,
           'user_id', contest_logs.user_id,
           'language_code', contest_logs.language_code,
           'log_activity_id', contest_logs.log_activity_id,

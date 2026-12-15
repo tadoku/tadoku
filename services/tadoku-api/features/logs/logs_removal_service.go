@@ -26,6 +26,9 @@ func (s *Service) RemoveUser(ctx context.Context, userID uuid.UUID, now time.Tim
 	if err != nil {
 		return RemovalResult{}, err
 	}
+	if err := s.logs.ClearUserContestTags(ctx, userID); err != nil {
+		return RemovalResult{}, err
+	}
 	if err := s.logs.DeleteUserTags(ctx, userID); err != nil {
 		return RemovalResult{}, err
 	}

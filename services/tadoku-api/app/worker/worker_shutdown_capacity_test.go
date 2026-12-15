@@ -87,6 +87,108 @@ func TestWorkerShutdownCancelsActiveJob(t *testing.T) {
 	}
 }
 
+// Force-shutdown cancellation must leave the row running for lease reclaim, like lease loss: no Retry/Fail
+// transition, so the claim's attempt is not recorded as a handler failure.
+func TestWorkerForceShutdownLeavesJobForLeaseReclaim(t *testing.T) {
+	t.Parallel()
+
+	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
+	f, fixtureErr := newWorkerFixture(tenantCtx)
+	if fixtureErr != nil {
+		t.Fatal(fixtureErr)
+	}
+	tenantCtx = tenant.WithKey(t.Context(), f.key)
+	t.Cleanup(func() {
+		if err := f.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	release := make(chan struct{})
+	var released sync.Once
+	releaseAll := func() { released.Do(func() { close(release) }) }
+	t.Cleanup(releaseAll)
+	blocked := &blockingHandler{
+		started:  make(chan struct{}, 1),
+		release:  release,
+		canceled: make(chan struct{}, 1),
+	}
+	runner := f.runner(t, blockingJob[jobs.InvalidateContestLeaderboardV1](blocked), 100*time.Millisecond)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { defer close(done); runner.Run(ctx) }()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			t.Error("worker did not stop during cleanup")
+		}
+	})
+
+	if err := waitFor(tenantCtx, func() (bool, error) {
+		return runner.Ready(), nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	id, err := insertJob(
+		tenantCtx,
+		f.db,
+		string(jobs.LeaderboardInvalidateContestV1),
+		fmt.Sprintf(`{"contest_id":%q}`, uuid.NewString()),
+		false,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-blocked.started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("contest handler did not start")
+	}
+
+	var attemptsBefore int
+	err = f.db.QueryRow(tenantCtx, `select attempts from jobs where id = $1`, id).Scan(&attemptsBefore)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if attemptsBefore != 1 {
+		t.Fatalf("claimed attempts=%d; want 1", attemptsBefore)
+	}
+
+	cancel()
+	select {
+	case <-blocked.canceled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("handler was not force-canceled after ShutdownTimeout")
+	}
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("worker did not stop after force-cancel")
+	}
+
+	var state string
+	var attempts int
+	var lastError *string
+	err = f.db.QueryRow(tenantCtx, `select state, attempts, last_error from jobs where id = $1`, id).
+		Scan(&state, &attempts, &lastError)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state != "running" {
+		t.Fatalf("force-canceled job state=%q last_error=%v; want running for reclaim", state, lastError)
+	}
+	if attempts != attemptsBefore {
+		t.Fatalf("force-canceled job attempts=%d; want %d (unchanged)", attempts, attemptsBefore)
+	}
+	if lastError != nil {
+		t.Fatalf("force-canceled job last_error=%q; want null", *lastError)
+	}
+}
+
 func TestWorkerFairClaimsWithoutPrefetch(t *testing.T) {
 	t.Parallel()
 

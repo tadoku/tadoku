@@ -125,13 +125,23 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     const query = new URLSearchParams({ watch: 'true', allowWatchBookmarks: 'true',
       fieldSelector: `spec.nodeName=${node}`, resourceVersion })
     reconnecting = true
-    watch = spawn('kubectl', ['--context', lab.context, 'get', '--raw', `/api/v1/pods?${query}`],
+    const child = spawn('kubectl', ['--context', lab.context, 'get', '--raw', `/api/v1/pods?${query}`],
       { stdio: ['ignore', 'pipe', 'pipe'] })
+    watch = child
     let stderr = ''
-    watch.stderr.on('data', chunk => { stderr = `${stderr}${chunk}`.slice(-2000) })
+    child.stderr.on('data', chunk => { stderr = `${stderr}${chunk}`.slice(-2000) })
     let lost = false
+    let ended = false
     let events = 0
-    createInterface({ input: watch.stdout }).on('line', line => {
+    let settled = false
+    // A connection is trusted once it has stayed up long enough to replay what it missed and has delivered an event;
+    // a quiet watch still gets a bookmark about once a minute.
+    const trust = () => {
+      if (!settled || events === 0 || ended || lost || watch !== child) return
+      reconnecting = false
+      failedStarts = 0
+    }
+    createInterface({ input: child.stdout }).on('line', line => {
       if (lost) return
       let event
       try {
@@ -143,12 +153,14 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
       const { type, object } = event
       events++
       if (type === 'ERROR') {
-        watch.kill()
+        clearTimeout(settleTimer)
+        child.kill()
         lost = true
         disturbed.add(`the Pod watch on ${node} (${object?.message ?? 'error'})`)
         return
       }
       resourceVersion = object.metadata.resourceVersion
+      trust()
       if (type === 'BOOKMARK') return
       const { uid, namespace, name } = object.metadata
       if (!baseline.has(uid) && watched(namespace, name)) disturbed.add(`${namespace}/${name}`)
@@ -156,10 +168,10 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     })
     // The server ends a healthy watch after a while, so that resumes at once; a stream that failed, was empty or ended
     // before it settled backs off, so a broken connection cannot spin.
-    let ended = false
     const restart = code => {
       if (ended || !open || lost) return
       ended = true
+      clearTimeout(settleTimer)
       if ((code !== 0 || events === 0 || reconnecting) && ++failedStarts > WATCH_RESTARTS) {
         disturbed.add(`the Pod watch on ${node} (it kept failing: ${stderr.trim() || 'no output'})`)
         return
@@ -167,21 +179,18 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
       reconnecting = true
       restartTimer = setTimeout(() => open && !lost && watchFrom(resourceVersion), WATCH_BACKOFF_MS * failedStarts)
     }
-    // A new connection replays what it missed straight away; until it has had time to, the window cannot vouch.
-    watch.on('spawn', () => {
+    child.on('spawn', () => {
       if (!open || ended || lost) return
-      const current = watch
       settleTimer = setTimeout(() => {
-        if (watch !== current || ended || lost) return
-        reconnecting = false
-        failedStarts = 0
+        settled = true
+        trust()
       }, WATCH_SETTLE_MS)
     })
-    watch.on('error', error => {
+    child.on('error', error => {
       stderr += error.message
       restart(null)
     })
-    watch.on('close', restart)
+    child.on('close', restart)
   }
 
   try {
@@ -215,7 +224,7 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     // returns everything seen since the window opened.
     check() {
       const pods = tryScan()
-      if (!pods) return null
+      if (!pods) return disturbed.size ? [...disturbed] : null
       const now = new Map(pods.map(pod => [pod.uid, pod]))
       for (const [uid, name] of idleRunners) {
         if (!ACTIVE.has(now.get(uid)?.pod.status.phase)) disturbed.add(`${name} (left)`)

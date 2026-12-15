@@ -3,17 +3,21 @@
 # normalized <dump>: a pg_dump --schema-only file without comments, settings, blank and session-specific lines.
 # Migrations manage privileges only for PUBLIC (such as 0050's revoke execute); grants to roles and default
 # privileges belong to each environment's infrastructure, so only PUBLIC's are compared.
-# Production's grants hook (tadoku-argocd) publishes whole tables to tadoku_replica with the default options, so
-# exactly those lines are dropped; any other publication, option, row filter or column list stays and differs.
+# Production's grants hook (tadoku-argocd) publishes whole tables in schema data to tadoku_replica with the default
+# options, so exactly those lines are dropped; any other publication, option, schema, row filter or column list stays.
 # PostgreSQL 18 names a column's not-null constraint after the table at creation and keeps that name through a
-# rename, while 17 has no name to dump; only the name is dropped, so a column's nullability is still compared.
+# rename, while 17 has no name to dump. So only on a column line of CREATE TABLE, and only when the not-null ends the
+# line, the name is dropped: nullability is still compared, and every other named not-null keeps its name.
 normalized() {
-  awk -v q="'" '
+  LC_ALL=C awk -v q="'" '
     /^(--|SET |SELECT pg_catalog\.set_config|\\(un)?restrict |[[:space:]]*$)/ { next }
     /^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) / && !/ (TO|FROM) PUBLIC;$/ { next }
     $0 == "CREATE PUBLICATION tadoku_replica WITH (publish = " q "insert, update, delete, truncate" q ");" { next }
-    /^ALTER PUBLICATION tadoku_replica ADD TABLE ONLY [a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*;$/ { next }
-    /^    / { gsub(/ CONSTRAINT [a-z_][a-z0-9_]* NOT NULL/, " NOT NULL") }
+    /^ALTER PUBLICATION tadoku_replica ADD TABLE ONLY (data|public)\.[a-z_][a-z0-9_]*;$/ { next }
+    /^[^ ]/ { table = /^CREATE (UNLOGGED )?TABLE / }
+    table && /^    / && !/^    CONSTRAINT / && match($0, / CONSTRAINT [a-z_][a-z0-9_]* NOT NULL,?$/) {
+      $0 = substr($0, 1, RSTART - 1) " NOT NULL" (/,$/ ? "," : "")
+    }
     { print }' "$1"
 }
 

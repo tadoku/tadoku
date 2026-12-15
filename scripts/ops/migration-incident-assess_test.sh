@@ -99,5 +99,30 @@ check "a disagreeing collect does not unlock later commands" says 'collect has n
 mv "$STUB/job-ok.json" "$STUB/cluster/jobs/tadoku-api-migrate.json"
 check "collect when they agree" prod collect --execute
 check "collect discards the assessment" test ! -e "$incident/assessment"
+# normalized on pg_dump 18 output: inline not-null names go, so a 17 and an 18 build compare equal; every other
+# not-null form, publication variant and schema keeps its text, so it still differs.
+# shellcheck source=scripts/ops/migration-incident-assess.sh
+source "$root/scripts/ops/migration-incident-assess.sh"
+normalizes() { [[ $(normalized <(printf '%s\n' "$1")) == "$2" ]]; }
+keeps() { normalizes "$1" "$1"; }
+check "normalized drops a column's not-null name" normalizes $'CREATE TABLE data.jobs (\n    id bigint CONSTRAINT async_outbox_id_not_null NOT NULL,\n    state text DEFAULT \'pending\'::text CONSTRAINT async_outbox_state_not_null NOT NULL\n);' \
+  $'CREATE TABLE data.jobs (\n    id bigint NOT NULL,\n    state text DEFAULT \'pending\'::text NOT NULL\n);'
+check "normalized keeps a no-inherit column not-null" keeps $'CREATE TABLE data.t (\n    id bigint CONSTRAINT t_id_not_null NOT NULL NO INHERIT\n);'
+check "normalized keeps a table constraint" keeps $'CREATE TABLE data.t (\n    id bigint,\n    CONSTRAINT t_check NOT NULL id\n);'
+check "normalized keeps a not-valid not-null added later" keeps $'ALTER TABLE data.t\n    ADD CONSTRAINT t_id_nn NOT NULL id NOT VALID;'
+check "normalized keeps not-null text in a function body" keeps $'CREATE FUNCTION data.f() RETURNS text\n    AS $$ select \'x CONSTRAINT y NOT NULL\' $$;'
+check "normalized drops the grants hook's publication" normalizes $'CREATE PUBLICATION tadoku_replica WITH (publish = \'insert, update, delete, truncate\');\nALTER PUBLICATION tadoku_replica ADD TABLE ONLY data.logs;' ''
+for line in "CREATE PUBLICATION tadoku_replica FOR ALL TABLES WITH (publish = 'insert, update, delete, truncate');" \
+  "CREATE PUBLICATION tadoku_replica WITH (publish = 'insert, update, delete, truncate', publish_via_partition_root = true);" \
+  "CREATE PUBLICATION tadoku_replica WITH (publish = 'insert, update, delete, truncate', publish_generated_columns = stored);" \
+  "ALTER PUBLICATION tadoku_replica ADD TABLES IN SCHEMA data;" \
+  "ALTER PUBLICATION tadoku_replica ADD TABLE ONLY data.logs WHERE ((id IS NOT NULL));" \
+  "ALTER PUBLICATION tadoku_replica ADD TABLE ONLY data.logs (id);" \
+  "ALTER PUBLICATION tadoku_replica ADD TABLE ONLY other.logs;" \
+  "ALTER PUBLICATION tadoku_replica ADD TABLE ONLY data.\"user\";" \
+  "CREATE PUBLICATION stray WITH (publish = 'insert, update, delete, truncate');"; do
+  check "normalized keeps: $line" keeps "$line"
+done
+
 [[ $failures -eq 0 ]] && echo "migration-incident assess: all cases pass"
 exit "$failures"

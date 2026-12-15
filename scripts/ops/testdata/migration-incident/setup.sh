@@ -3,7 +3,7 @@
 # migrations image and the psql image with docker. Kubernetes, Argo CD and PlanetScale are stand-ins in bin/.
 root=$(git rev-parse --show-toplevel)
 tool=$root/scripts/ops/migration-incident
-psql_image=postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+psql_image=postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
 failed_image=ghcr.io/tadoku/tadoku/tadoku-api-migrations@sha256:1f69f93e682ee0f949122093839ca3041e19c04fb7a1f84e1b4065e218ef53b3
 owned=false
 if [[ -z ${TADOKU_TEST_POSTGRES_URL:-} ]]; then

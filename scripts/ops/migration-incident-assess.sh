@@ -32,15 +32,18 @@ scratch_url() {
 }
 
 # build_schema <name> <max version>: applies the failed image's up migrations up to the version to a new scratch
-# database and dumps its schema to $src/<name>.sql.
+# database whose search_path is the migrator's schema, as production's is, and dumps its schema to $src/<name>.sql.
 build_schema() {
-  local db=assess_$(cat "$dir/id")_$1 files=() file number
+  local db=assess_$(cat "$dir/id")_$1 files=() file number schema
+  schema=$(migration_schema)
   for file in "$src"/migrations/*.up.sql; do
     number=$(basename "$file")
     ((10#${number%%_*} <= $2)) && files+=("/work/migrations/$(basename "$file")")
   done
   read_ docker run --rm --network host "$psql_image" psql -X -q -v ON_ERROR_STOP=1 "$scratch" \
-    -c "drop database if exists \"$db\"" -c "create database \"$db\"" >/dev/null
+    -c "drop database if exists \"$db\"" -c "create database \"$db\"" -c "alter database \"$db\" set search_path = \"$schema\"" >/dev/null
+  read_ docker run --rm --network host "$psql_image" psql -X -q -v ON_ERROR_STOP=1 "$(scratch_url "$db")" \
+    -c "create schema if not exists \"$schema\"" >/dev/null
   read_ docker run --rm --network host -v "$src:/work:ro" -e URL="$(scratch_url "$db")" -e PGOPTIONS='-c client_min_messages=warning' "$psql_image" \
     sh -ec 'for f; do psql -X -q -v ON_ERROR_STOP=1 -d "$URL" -f "$f" >/dev/null; done' sh "${files[@]}" ||
     die "migrations up to $2 do not apply to an empty database; see $dir/commands.log"
@@ -66,7 +69,10 @@ assess() {
   fi
   rm -f "$dir/assessment"
   run_job inspect
-  [[ $(cat "$last_log") =~ version=([0-9]+)\ dirty=true ]] || die "inspect does not show a dirty version; nothing to assess"
+  local inspected=$last_log
+  run_job metadata
+  cross_check
+  [[ $(cat "$inspected") =~ version=([0-9]+)\ dirty=true ]] || die "inspect does not show a dirty version; nothing to assess"
   local version=${BASH_REMATCH[1]} previous=-1 file number image id state targets
   run_job schema
   cp "$last_log" "$dir/schema-actual.sql"
@@ -132,6 +138,10 @@ reviewed() {
 no_migration_lock() {
   run_job locks
   $execute || return 0
+  local schema
+  schema=$(migration_schema)
+  grep -qx "migration-lock-schema=$schema" "$last_log" ||
+    die "the lock check's session is not in the migrator's schema $schema, so it cannot see the migrator's lock; stop and check the search_path (see $last_log)"
   grep -qx 'migration-lock-holders=0' "$last_log" ||
     die "another migration or recovery process holds the migration lock; stop it first (see $last_log)"
 }
@@ -145,4 +155,17 @@ cross_check() {
   row=$(grep -oE '^ *[0-9]+ \| [tf]$' "$metadata" | tail -n1 | tr -d ' ') || true
   [[ -n $row ]] && row="version=${row%|*} dirty=$([[ ${row#*|} == t ]] && echo true || echo false)" || row='version=nil dirty=false'
   grep -qx "$row" "$inspect" || die "inspect ($(cat "$inspect")) and schema_migrations ($row) disagree; stop and check the database URL, search_path and migration table configuration"
+  grep -qxE 'migration-schema=[a-z_][a-z0-9_]*' "$metadata" ||
+    die "cannot establish the migrator's schema: golang-migrate uses current_schema(), and in the migrator's session schema_migrations does not resolve there (see $metadata); stop and check the search_path"
+  local schema
+  schema=$(grep -xE 'migration-schema=[a-z_][a-z0-9_]*' "$metadata" | tail -n1 | cut -d= -f2)
+  [[ ! -s $dir/migration-schema || $(cat "$dir/migration-schema") == "$schema" ]] ||
+    die "the migrator's schema changed from $(cat "$dir/migration-schema") to $schema during the incident; stop and check the search_path"
+  echo "$schema" >"$dir/migration-schema"
+}
+
+# migration_schema: the migrator's schema, which the latest cross-check established.
+migration_schema() {
+  [[ -s $dir/migration-schema ]] || die "cannot establish the migrator's schema: no cross-check has recorded it; run inspect --execute"
+  cat "$dir/migration-schema"
 }

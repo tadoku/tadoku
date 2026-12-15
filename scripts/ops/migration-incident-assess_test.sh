@@ -10,6 +10,7 @@ prod contain --execute >/dev/null 2>&1
 prod collect --execute >/dev/null 2>&1
 prod backup --database tadoku --pscale-branch main --org tadoku --execute >/dev/null 2>&1
 check "setup collected the incident" test -f "$incident/collected"
+check "collect recorded the migrator's default schema" test "$(cat "$incident/migration-schema" 2>/dev/null)" = public
 force() { prod force --expected-version 78 --target-version "$1" --confirm-target-version "$1" --backup-id b1 "${@:2}"; }
 state() { grep -q "state=$1 targets=$2 " "$incident/assessment"; }
 

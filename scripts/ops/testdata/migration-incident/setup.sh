@@ -45,6 +45,13 @@ mkdir -p "$STUB/cluster/jobs" "$STUB/cluster/logs"
 touch "$STUB/calls"
 sql "create database $database" postgres >/dev/null
 created+=("$database")
+# MIGRATION_SCHEMA=data lays the database out as production does: every object, schema_migrations included, in a
+# schema the connection's default search_path names.
+schema=${MIGRATION_SCHEMA:-public}
+if [[ $schema != public ]]; then
+  sql "create schema $schema" >/dev/null
+  sql "alter database $database set search_path = $schema" >/dev/null
+fi
 # The database is physically at 77 from the failed image's migrations, and migration 78 failed before changing it.
 id=$(docker create --platform linux/amd64 "$failed_image" /migrate) && mkdir "$STUB/migrations" &&
   docker cp -q "$id:/migrations/." "$STUB/migrations/" && docker rm "$id" >/dev/null

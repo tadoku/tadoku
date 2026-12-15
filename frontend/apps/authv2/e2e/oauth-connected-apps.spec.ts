@@ -92,7 +92,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.getByRole('link', { name: 'Remove access for Shiori' })).toHaveAttribute('href', `${page_}&remove=${id(1)}`)
 
       const yours = (app: string) => tableRow(page, 'Your apps', app)
-      await expect(page.getByRole('heading', { name: 'Your apps' })).toContainText('4 of 5')
+      await expect(page.getByText('4 of 5', { exact: true })).toBeVisible()
       const create = page.getByRole('link', { name: 'Create app' })
       await expect(create).toHaveAttribute('href', '/apps/new')
       expect((await create.boundingBox())!.y).toBeLessThan((await table(page, 'Your apps').boundingBox())!.y)
@@ -111,7 +111,7 @@ for (const javaScriptEnabled of [true, false]) {
 
       state.apps = [...state.apps, { ...seedApps()[1], id: id(5), name: 'Fifth' }]
       await load(page)
-      await expect(page.getByRole('heading', { name: 'Your apps' })).toContainText('5 of 5')
+      await expect(page.getByText('5 of 5', { exact: true })).toBeVisible()
       await expect(page.getByRole('link', { name: 'Create app' })).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Create app' })).toBeDisabled()
 

@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
 import type { IdentityOAuthApp, IdentityOAuthAppList, IdentityOAuthConnection, IdentityOAuthConnectionList } from 'api-client'
-import { Button, EmptyState, PageHeader, Surface, buttonClassName, cn, useToast, type NavigationLinkProps } from 'paper-ui'
+import { Button, EmptyState, PageHeader, SectionHeading, Surface, buttonClassName, cn, useToast, type NavigationLinkProps } from 'paper-ui'
 import { PlusIcon, iconClassName } from 'paper-ui/icons'
 import type { MouseEvent, ReactNode } from 'react'
 import { ago, allScopes, appsHref, clientType, connectedUsers, isActive, type Read } from '../lib/oauth'
@@ -239,15 +239,19 @@ export function AppsTab({ connections, apps, search, readAt }: {
     await closeUrl()
     toast.add({ variant: 'success', description: message })
     // oxlint-disable-next-line paper/no-effect -- Move focus to the list after the closing modal has restored it to its trigger.
-    requestAnimationFrame(() => document.getElementById(heading)?.focus())
+    requestAnimationFrame(() => {
+      const target = document.getElementById(heading)
+      if (!target) return
+      target.tabIndex = -1
+      target.focus()
+    })
   }
   const close = () => { removing.close(); deleting.close() }
-  const heading = cn('m-0 font-display text-section leading-section focus:outline-none')
 
   return (
     <div className="grid gap-10">
       <section aria-labelledby="connected-apps-heading" className="grid gap-3">
-        <h2 id="connected-apps-heading" tabIndex={-1} className={heading}>Connected apps</h2>
+        <SectionHeading level={2} id="connected-apps-heading" title="Connected apps" className="mb-0" />
         <AppsTable label="connected-apps-heading" headers={['App', 'Access', 'Last used']} empty="No connected apps">
           {connections.map(connection => (
             <ConnectionRow key={connection.app_id} connection={connection} readAt={readAt} remove={removing.opener(connection.app_id)} />
@@ -255,14 +259,16 @@ export function AppsTab({ connections, apps, search, readAt }: {
         </AppsTable>
       </section>
       <section aria-labelledby="your-apps-heading" className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h2 id="your-apps-heading" tabIndex={-1} className={heading}>
-            Your apps{apps.status === 'ready' ? <span className="ms-2 font-body text-metadata font-regular text-muted">{own.length} of {appLimit}</span> : null}
-          </h2>
-          {full || apps.status !== 'ready'
+        <SectionHeading
+          level={2}
+          id="your-apps-heading"
+          title="Your apps"
+          className="mb-0"
+          status={apps.status === 'ready' ? <span className="text-metadata text-muted">{own.length} of {appLimit}</span> : null}
+          actions={full || apps.status !== 'ready'
             ? <Button disabled leadingIcon={<PlusIcon className={iconClassName('compact')} aria-hidden="true" />}>Create app</Button>
             : <Link to="/apps/new" className={buttonClassName()}><PlusIcon className={iconClassName('compact')} aria-hidden="true" />Create app</Link>}
-        </div>
+        />
         {apps.status === 'ready' ? (
           <AppsTable label="your-apps-heading" headers={['App', 'Users']} empty="No apps yet">
             {own.map(app => <AppRow key={app.id} app={app} remove={deleting.opener(app.id)} />)}

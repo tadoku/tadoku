@@ -13,8 +13,9 @@ const filterMenu = tv({
     trigger: "paper-filter-menu__trigger",
     selected: "bg-action-soft border-action not-disabled:hover:border-action data-popup-open:border-action",
     positioner: "paper-filter-menu__positioner z-menu outline-none",
+    // The scroll padding keeps a focused value clear of the pinned footer.
     popup: [
-      "paper-filter-menu__popup max-h-(--available-height) w-filter-menu overflow-y-auto",
+      "paper-filter-menu__popup max-h-(--available-height) w-filter-menu scroll-pb-12 overflow-y-auto",
       motion({ enter: "pop" }),
     ],
     section: "paper-filter-menu__section border-b border-rule-subtle py-1.5",
@@ -39,7 +40,8 @@ const filterMenu = tv({
     points: "paper-filter-menu__points flex-none text-sm tabular-nums text-muted",
     more: "paper-filter-menu__more text-sm font-semibold text-link",
     footer: [
-      "paper-filter-menu__footer flex items-center justify-between gap-inline px-field-x py-2",
+      "paper-filter-menu__footer sticky bottom-0 -mt-px flex items-center justify-between gap-inline",
+      "border-t border-rule-subtle bg-overlay px-field-x py-2",
       "text-sm text-muted",
     ],
     sheetSection: "paper-filter-menu__sheet-section border-b border-rule-subtle py-3 first:pt-0 last:border-b-0",
@@ -333,6 +335,7 @@ function PhoneSheet({
           {count ? (
             <Button
               variant="link"
+              className="min-h-target"
               onClick={() => {
                 onClear();
                 change(false);

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, EmptyState, Pagination, Table, cn, listFooter, type TableColumn } from 'paper-ui'
+import { Button, EmptyState, Pagination, Table, listFooter, type TableColumn } from 'paper-ui'
 import type { ImmersionLeaderboard, ImmersionLeaderboardEntry } from 'api-client'
 import type { ReactNode } from 'react'
 import { countLabel, numberFormat, scoreFormat } from '../lib/format'
@@ -15,7 +15,7 @@ interface StandingsProps {
   page: number
   /** Names the scope for assistive technology, for example `Official contests in 2026`. */
   caption: string
-  /** Ranked by filtered scores: the headings and caption say so, ranks are outlined and rows scroll clear of the pinned notice. */
+  /** A filtered board's ranks carry no podium marks, which stay the mark of the overall result. */
   filtered?: boolean
   pageHref: (page: number) => string
   profileHref: (userId: string) => string
@@ -61,8 +61,9 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
   const columns: TableColumn<ImmersionLeaderboardEntry>[] = [
     {
       id: 'rank',
-      header: filtered ? 'Rank in filter' : 'Rank',
-      width: filtered ? '6rem' : '4.5rem',
+      header: 'Rank',
+      headerClassName: 'w-18 ps-5 max-md:w-14 max-md:ps-4 max-md:pe-2',
+      cellClassName: 'ps-5 max-md:ps-4 max-md:pe-2',
       cell: row => (
         <Rank rank={row.rank} filtered={filtered}>{row.is_tie ? <abbr title="Tied rank">T</abbr> : null}{row.rank}</Rank>
       ),
@@ -71,13 +72,22 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
       id: 'participant',
       header: 'Participant',
       rowHeader: true,
+      headerClassName: 'max-md:px-2',
+      cellClassName: 'max-md:px-2',
       cell: row => (
         <Person you={row.user_id === viewerId}>
-          <AppLink className="text-ink no-underline wrap-break-word hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" href={profileHref(row.user_id)}>{row.user_display_name}</AppLink>
+          <AppLink className="text-ink no-underline wrap-anywhere hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" href={profileHref(row.user_id)}>{row.user_display_name}</AppLink>
         </Person>
       ),
     },
-    { id: 'score', header: filtered ? 'Filtered score' : 'Score', align: 'end', width: '7rem', cell: row => scoreFormat.format(row.score) },
+    {
+      id: 'score',
+      header: 'Score',
+      align: 'end',
+      headerClassName: 'w-28 pe-5 max-md:w-20 max-md:ps-2 max-md:pe-4',
+      cellClassName: 'pe-5 max-md:ps-2 max-md:pe-4',
+      cell: row => scoreFormat.format(row.score),
+    },
   ]
   const first = (page - 1) * standingsPageSize + 1
   const totalPages = Math.max(page, Math.ceil(total / standingsPageSize))
@@ -85,7 +95,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
   return (
     <>
       <Table
-        caption={filtered ? `${caption}, by rank in filter and filtered score` : caption}
+        caption={caption}
         captionVisibility="screen-reader"
         columns={columns}
         rows={entries}
@@ -93,10 +103,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
         getRowProps={row => (row.user_id === viewerId ? { 'aria-current': 'true', className: 'bg-action-soft hover:bg-current-row-hover' } : {})}
         minWidth="17rem"
         linkedRows
-        tableClassName={cn(
-          'tabular-nums border-y-0 [&_tbody_tr:last-child>*]:border-b-0 [&_td]:px-5 [&_th]:px-5 max-md:[&_td]:px-4 max-md:[&_th]:px-4',
-          filtered && 'max-md:[&_tbody_tr]:scroll-mt-24',
-        )}
+        tableClassName="tabular-nums border-y-0 [&_tbody_tr:last-child>*]:border-b-0"
       />
       {totalPages > 1 ? (
         <div className={listFooter().root({className: 'border-t border-rule px-5 py-3 max-md:px-4'})}>

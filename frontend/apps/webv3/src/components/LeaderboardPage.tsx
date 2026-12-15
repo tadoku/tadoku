@@ -60,7 +60,7 @@ export function GlobalLeaderboard({ scope, page, filters, currentYear }: {
               <span className="text-metadata text-muted">Year</span>
               <YearStepper year={scope.year} first={firstYear} current={currentYear} href={year => `${leaderboardHref.yearly(year)}${stringifySearch(filters)}`} label="Standings year" />
             </div>
-          ) : <span className="text-metadata text-muted">All time</span>}
+          ) : null}
           caption={`Official contest standings ${yearly ? `in ${scope.year}` : 'of all time'}`}
           href={href}
           profileHref={(userId, applied) => (filterCount(applied)

@@ -1,15 +1,15 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import type { ImmersionLeaderboard } from 'api-client'
 import { useNavigate } from '@tanstack/react-router'
-import { StatusTag, cn, type FilterMenuHandle } from 'paper-ui'
+import type { FilterMenuHandle } from 'paper-ui'
 import { useRef, useState, type ReactNode } from 'react'
 import { activitySlug } from '../lib/activity'
 import { filterCount, filterSections, noFilters, toLogFilters, type ProfileFilters } from '../lib/contest-filters'
-import { numberFormat } from '../lib/format'
+import { countLabel, numberFormat } from '../lib/format'
 import { facetsQuery, standingsQuery, type StandingsScope } from '../lib/leaderboard'
 import { contestLanguagesQuery } from '../lib/registration'
 import type { Read } from '../lib/result'
-import { ProfileAppliedFilters, ProfileFilterMenu } from './ContestProfileFilters'
+import { ProfileFilterMenu } from './ContestProfileFilters'
 import { AppLink } from './router-link'
 import { Standings } from './Standings'
 
@@ -20,7 +20,7 @@ interface StandingsBoardProps {
   filters: ProfileFilters
   /** The board region's accessible name. */
   label: string
-  /** The bar's start: the contest title, the year picker or "All time". */
+  /** The header's start, where the page's tabs don't already name the board: the contest title or the year picker. */
   heading?: ReactNode
   /** Names the unfiltered scope for assistive technology, for example `Official contests in 2026`. */
   caption: string
@@ -31,15 +31,15 @@ interface StandingsBoardProps {
   /** Contest boards count participants out of the whole field; official boards count people. */
   count: 'participants' | 'people'
   empty: { title: string; description?: string }
-  /** False on an ended contest, whose tag filters arrive in a later release: tags are dropped and not offered. */
+  /** Ended contests omit tag filters. */
   tags?: boolean
 }
 
 /**
- * A board's standings with its filters: the bar with the Filters menu, the applied filters and, once filtered, the
- * markers that keep a filtered rank from passing for the overall ranking: the Filtered label, a notice that links to
- * the unfiltered board, filtered column headings and outlined ranks. The menu's counts load only when it opens, so
- * without JavaScript the Filters form lists only the values already chosen, at 0; filtered links still work.
+ * A board's standings under one header: its heading, and how many it ranks beside the Filters menu, the one place that
+ * lists, removes and clears the filters. The menu's active count, the board's share of the whole field and ranks without
+ * podium marks keep a filtered rank from passing for the overall ranking. The menu's counts load only when it opens, so without JavaScript the Filters form lists only the
+ * values already chosen, at 0; filtered links still work.
  */
 export function StandingsBoard({ scope, page, filters: requested, label, heading, caption, href, profileHref, count, empty, tags = true }: StandingsBoardProps) {
   const navigate = useNavigate()
@@ -58,10 +58,15 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
   const wholeFacets = useQuery({ ...facetsQuery(scope, toLogFilters(noFilters)), enabled: opened && filtered })
   const languages = useQuery({ ...contestLanguagesQuery(), enabled: opened || filters.language.length > 0 })
 
-  const result = shown(standings, total => (count === 'people' ? people(total) : `${numberFormat.format(total)} participant${total === 1 ? '' : 's'}`))
-  const share = [shown(standings, numberFormat.format), shown(whole, numberFormat.format)]
+  const result = shown(standings, total => (count === 'people' ? people(total) : countLabel(total, 'participant')))
+  // A failed read shows no count: the standings below say what failed.
+  const tally = result === unavailable ? null
+    : filtered && count === 'participants' && standings.data?.ok && whole.data?.ok
+      ? `${numberFormat.format(standings.data.data.total_size)} of ${countLabel(whole.data.data.total_size, 'participant')}`
+      : result
   const languageList = languages.data?.ok ? languages.data.data : []
   const languageName = (code: string) => languageList.find(language => language.code === code)?.name ?? code
+  const applied = [...filters.language.map(languageName), ...filters.activity.map(activityName), ...filters.tag].join(', ')
   const breakdown = (read: typeof facets.data) => read?.ok ? {
     languages: read.data.languages.map(item => ({ code: item.code, name: languageName(item.code), score: item.participants })),
     activities: read.data.activities.map(item => ({ id: item.id, name: activityName(activitySlug(item.id) ?? String(item.id)), score: item.participants })),
@@ -77,69 +82,36 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
 
   return (
     <section className="min-w-0 border border-rule bg-paper" aria-label={label}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule px-5 py-2 max-md:px-4">
-        <div className="min-w-0">{heading}</div>
-        <div className="ms-auto flex items-center gap-2" data-keeps-focus>
-          {filtered ? <StatusTag>Filtered</StatusTag> : null}
-          <ProfileFilterMenu
-            selection="count"
-            menu={menu}
-            sections={sections}
-            action={href(1, noFilters)}
-            resultLabel={result}
-            onChange={change}
-            onOpenChange={open => {
-              if (!open) return
-              setOpenedOn(board)
-              // A failed read isn't kept: opening the menu again asks once more.
-              for (const read of filtered ? [facets, wholeFacets, languages] : [facets, languages]) {
-                if (read.isError || (read.data && !read.data.ok)) void read.refetch()
-              }
-            }}
-            loading={opened && (facets.isPending || (facets.isFetching && !counts))}
-          />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule px-5 py-2 max-md:px-4">
+        {heading ? <div className="min-w-0">{heading}</div> : null}
+        {/* The fixed basis decides whether this group fits beside the heading, so a count that changes or loads never moves it. */}
+        <div className="flex min-w-0 grow basis-60 items-center gap-2" data-keeps-focus>
+          <p className="m-0 min-w-0 flex-auto text-fine leading-130 text-muted tabular-nums max-2xs:text-xs" aria-live="polite">{tally}</p>
+          <div className="flex-none">
+            <ProfileFilterMenu
+              selection="count"
+              menu={menu}
+              sections={sections}
+              action={href(1, noFilters)}
+              resultLabel={result}
+              onChange={change}
+              onOpenChange={open => {
+                if (!open) return
+                setOpenedOn(board)
+                // A failed read isn't kept: opening the menu again asks once more.
+                for (const read of filtered ? [facets, wholeFacets, languages] : [facets, languages]) {
+                  if (read.isError || (read.data && !read.data.ok)) void read.refetch()
+                }
+              }}
+              loading={opened && (facets.isPending || (facets.isFetching && !counts))}
+            />
+          </div>
         </div>
-      </div>
-      {filtered || !tags ? (
-        <div className="px-5 pt-3 max-md:px-4 [&>p]:mb-3 [&>p]:mt-0 [&>p]:text-metadata [&>p]:text-muted">
-          <ProfileAppliedFilters
-            filters={filters}
-            labels={{ language: languageName, activity: activityName }}
-            resultLabel={count === 'people' ? result : share.includes(unavailable) ? unavailable : `${share[0]} of ${share[1]} participants`}
-            onChange={change}
-            onEmptied={focusFilters}
-          />
-          {tags ? null : <p>Tag filters on finished contests arrive later.</p>}
-          {filters.tag.length ? (
-            <p>Tag boards overlap: a log tagged manga and book counts in full on both boards, and once on “manga or book”.</p>
-          ) : null}
-        </div>
-      ) : null}
-      <div
-        role="status"
-        aria-live="polite"
-        className={cn(filtered && [
-          'flex flex-wrap items-baseline gap-x-2 border-t border-rule bg-paper px-5 py-3 text-sm max-md:px-4',
-          'max-md:sticky max-md:top-admin-header max-md:z-lift max-md:flex-nowrap max-md:py-2 max-md:text-xs',
-        ])}
-      >
-        {filtered ? (
-          <>
-            {/* On phones the pinned line keeps its warning and link; the chips above name the filters, and screen readers still hear them. */}
-            <span className="max-md:sr-only">{describe(filters, languageName)}</span>
-            <strong className="flex-none">
-              <span className="max-md:hidden">This is not</span><span className="md:hidden">Not</span> the overall ranking.
-            </strong>
-            <AppLink className="flex-none text-link hover:text-link-hover max-md:ms-auto" href={href(1, noFilters)} onClick={focusFilters}>
-              Overall standings<span aria-hidden="true"> →</span>
-            </AppLink>
-          </>
-        ) : null}
       </div>
       <Standings
         result={standings.data}
         page={page}
-        caption={caption}
+        caption={filtered ? `${caption}, filtered by ${applied}` : caption}
         filtered={filtered}
         pageHref={next => href(next, filters)}
         profileHref={userId => profileHref(userId, filters)}
@@ -162,12 +134,3 @@ const shown = (read: UseQueryResult<Read<ImmersionLeaderboard>>, format: (total:
 const people = (total: number) => `${numberFormat.format(total)} ${total === 1 ? 'person' : 'people'}`
 
 const activityName = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1)
-
-/** For example `Ranked by Listening logs in Japanese tagged #podcast or #audiobook only.` */
-function describe(filters: ProfileFilters, languageName: (code: string) => string) {
-  const or = (items: string[]) => items.join(' or ')
-  const activities = filters.activity.length ? `${or(filters.activity.map(activityName))} logs` : 'logs'
-  const languages = filters.language.length ? ` in ${or(filters.language.map(languageName))}` : ''
-  const tags = filters.tag.length ? ` tagged ${or(filters.tag.map(tag => `#${tag}`))}` : ''
-  return `Ranked by ${activities}${languages}${tags} only.`
-}

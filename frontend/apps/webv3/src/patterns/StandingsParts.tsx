@@ -7,8 +7,8 @@ const podium = {
 } as const
 
 /**
- * A participant's rank; the top three sit on gold, silver and bronze marks. A rank under filters is outlined and never
- * on a podium mark, which stays the mark of the overall result.
+ * A participant's rank; the top three sit on gold, silver and bronze marks. A rank under filters never does: the podium
+ * stays the mark of the overall result.
  */
 export function Rank({ rank, filtered = false, children }: { rank: number; filtered?: boolean; children?: ReactNode }) {
   const medal = !filtered && rank >= 1 && rank <= 3 ? podium[rank as 1 | 2 | 3] : null
@@ -16,10 +16,9 @@ export function Rank({ rank, filtered = false, children }: { rank: number; filte
     <span
       className={cn(
         "inline-flex h-7 min-w-7 items-center justify-center rounded-chip px-1 tabular-nums whitespace-nowrap [&_abbr]:no-underline",
-        filtered ? 'border border-field-edge px-1.5 text-ink' : medal ? cn('font-bold', medal) : 'text-muted',
+        medal ? cn('font-bold', medal) : 'text-muted',
       )}
       data-podium={medal ? rank : undefined}
-      data-rank={filtered ? 'filtered' : undefined}
     >
       {children ?? rank}
     </span>

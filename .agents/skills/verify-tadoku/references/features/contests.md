@@ -19,6 +19,16 @@ API and write in the selected tenant.
   **Activity** tabs, then follow a participant to their contest profile;
   **Scoring rules** is a contest option for administrators only. Test pagination only if the data has multiple
   pages; don't manufacture a pagination pass from a single page.
+- Every board's header counts who it ranks beside **Filters**. On filtered
+  boards, check that the count reads as a share of the field on contest boards,
+  **Filters (n)** counts the chosen values, the table's accessible name lists
+  them, the column headings stay Rank, Participant and Score, and no rank has a
+  podium mark. Nothing below the header repeats the filters: choose, remove and
+  clear them in the Filters menu, or in its sheet on phones. **Clear all**
+  returns to page 1 with focus on **Filters**. Repeat at 320px: the count and
+  Filters share a line, and neither the headings wrap nor the table scrolls
+  sideways. Without JavaScript, unticking a value and **Apply** removes it.
+  On ended contests, verify the board omits the tag filter and its rollout notice.
 - For participant activity charts, check a long contest at phone, tablet and
   desktop widths. The page never scrolls horizontally: the chart scales to show
   the full date range and both score axes, with a narrower drawing below tablet

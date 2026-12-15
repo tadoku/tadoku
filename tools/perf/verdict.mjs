@@ -11,7 +11,7 @@
 // verdict({ kind: 'field', value, samples, budget })     budget: { max, minSamples? }
 // Returns { verdict, reason, ...numbers used }.
 
-// The A/A margin a measure may have, and the per-batch dispersion any series may have, before it is inconclusive.
+// The A/A noise a measure may have, and the per-batch dispersion any series may have, before it is inconclusive.
 export const NOISE_CEILING = 0.10
 export const SPREAD_CEILING = 0.15
 const MARGIN_FLOOR = 0.02
@@ -27,8 +27,8 @@ export function verdict(measure) {
 }
 
 // The margin is the larger end of the A/A run's 95% paired interval. A measure regresses when the A/B interval lies
-// wholly above 1 + margin, or when its total time, without the pair that most favors each side, is above the
-// interval's top by more than the margin, which catches a candidate slow in a minority of pairs.
+// wholly above 1 + margin, or when its total time, without the pair that most favors each side, is above both the
+// baseline's and the interval's top by more than the margin, which catches a candidate slow in a minority of pairs.
 function timed({ aa, ab = aa, floor, probes = [], budget, finished = true }) {
   if (!(Number.isFinite(floor) && floor >= 0)) throw new Error(`timed floor must be a fraction, got ${floor}`)
   if (!finished) return { verdict: 'inconclusive', reason: 'run did not finish' }
@@ -37,12 +37,12 @@ function timed({ aa, ab = aa, floor, probes = [], budget, finished = true }) {
 
   const calibration = interval(aa)
   const judged = ab === aa ? calibration : interval(ab)
-  const margin = Math.max(floor, MARGIN_FLOOR, Math.expm1(Math.max(...[calibration.low, calibration.high]
-    .map(bound => Math.abs(Math.log(bound))))))
+  const noise = Math.expm1(Math.max(...[calibration.low, calibration.high].map(bound => Math.abs(Math.log(bound)))))
+  const margin = Math.max(floor, MARGIN_FLOOR, noise)
   const value = median(ab.candidate)
   const numbers = {
     value, baselineValue: median(ab.baseline), ratio: judged.ratio, low: judged.low, high: judged.high,
-    total: judged.total, noise: margin,
+    total: judged.total, noise, margin,
   }
 
   const spreads = [
@@ -55,14 +55,14 @@ function timed({ aa, ab = aa, floor, probes = [], budget, finished = true }) {
   if (worst > SPREAD_CEILING) {
     return { verdict: 'inconclusive', reason: `${name} spread ${pct(worst)} over ${pct(SPREAD_CEILING)}`, ...numbers }
   }
-  if (margin > NOISE_CEILING) {
-    return { verdict: 'inconclusive', reason: `A/A margin ${pct(margin)} over ${pct(NOISE_CEILING)}`, ...numbers }
+  if (noise > NOISE_CEILING) {
+    return { verdict: 'inconclusive', reason: `A/A noise ${pct(noise)} over ${pct(NOISE_CEILING)}`, ...numbers }
   }
   if (judged.low > 1 + margin) {
     return { verdict: 'regress', reason: `${pct(judged.ratio - 1)} slower, at least ${pct(judged.low - 1)}, past ${pct(margin)}`,
       ...numbers }
   }
-  if (judged.total > judged.high * (1 + margin)) {
+  if (judged.total > Math.max(1, judged.high) * (1 + margin)) {
     return { verdict: 'regress', reason: `total time ${pct(judged.total - 1)} slower: slow in some pairs`, ...numbers }
   }
   if (budget?.max !== undefined && value > budget.max) return { verdict: 'regress', reason: `median over budget ${budget.max}`, ...numbers }

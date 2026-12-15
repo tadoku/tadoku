@@ -73,6 +73,18 @@ test('a candidate slow in a minority of pairs regresses on total time', () => {
   assert.ok(result.total > 1)
 })
 
+test('a candidate faster in every pair passes, however uneven the gain', () => {
+  // Twice as fast in 30 of 35 pairs, 40% faster in the other 5: total time is above the interval, yet far below 1.
+  const result = timed(Array.from({ length: 35 }, (_, i) => (i % 7 === 3 ? 60 : 50)), { floor: 0.02 })
+  assert.ok(result.total > result.high * 1.02)
+  assert.equal(result.verdict, 'pass')
+})
+
+test('a floor over 10% is not mistaken for A/A noise', () => {
+  assert.equal(timed(flat(110), { floor: 0.15 }).verdict, 'pass')
+  assert.equal(timed(flat(120), { floor: 0.15 }).verdict, 'regress')
+})
+
 test('one spike on either side does not decide total time', () => {
   assert.equal(timed([1000, ...flat(100, 34)]).verdict, 'pass')
   assert.equal(timed(flat(100), { ab: { baseline: [1000, ...flat(100, 34)], candidate: flat(100) } }).verdict, 'pass')

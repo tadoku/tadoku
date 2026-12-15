@@ -21,15 +21,17 @@ never reported as green. `tools/perf/verdict.mjs` holds the only rule; suites
 pass it raw samples and never judge a measure themselves.
 
 - **Timed** measures are paired, alternating baseline and candidate samples,
-  judged as [SQL performance measurements](query-climb.md) judge a case. The
-  margin is the larger end of the A/A run's 95% paired interval, at least the
-  floor and 2%. A measure regresses when the A/B interval lies wholly above
+  judged with the paired interval of
+  [SQL performance measurements](query-climb.md). Noise is the larger end of the
+  A/A run's 95% paired interval, and the margin is the noise, at least the floor
+  and 2%. A measure regresses when the A/B interval lies wholly above
   `1 + margin`, or when its total time, without the pair that most favors each
-  side, exceeds the interval's top by more than the margin. It is inconclusive
-  when the margin exceeds 10%, when any series' per-batch spread exceeds 15%, or
-  when the run did not finish. The series are the A/A and A/B pairs, each probe
-  the collector took before a run, and, where samples carry an in-run probe,
-  that probe against its own pair. Missing or invalid samples are inconclusive.
+  side, exceeds both the baseline's and the interval's top by more than the
+  margin. It is inconclusive when noise exceeds 10%, when any series' per-batch
+  spread exceeds 15%, or when the run did not finish. The series are the A/A and
+  A/B pairs, each probe the collector took before a run, and, where samples
+  carry an in-run probe, that probe against its own pair. Missing or invalid
+  samples are inconclusive.
 - **Exact** measures, such as bytes, are compared with the baseline's value and
   an absolute budget.
 - **Field** measures read a trailing window of production telemetry and are

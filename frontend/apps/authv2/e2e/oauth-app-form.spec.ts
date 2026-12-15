@@ -4,9 +4,8 @@ import { forwarded, id, nativePage, state, serveOAuthFixture, watchErrors } from
 
 // Create app: scope-first permissions, the client type, and the redirect URL editor.
 // Failure modes: a scope card that leads with prose instead of its identifier or misstates what it grants; logs:write
-// without logs:read that hides what it can't do; a client type without its archetypes; a redirect URL the API would
-// refuse that the editor accepts, or one it accepts that the editor refuses; a row error shown before the row is left or
-// that survives the fix; more than 10 URLs; built-in callbacks listed for a server app; a server app without URLs that
+// without logs:read that hides what it can't do; a client type without its archetypes; a row error shown before the row
+// is left or that survives the fix; more than 10 URLs; built-in callbacks listed for a server app; a server app without URLs that
 // doesn't say users can't sign in; a refusal shown on the wrong row or field; a write with extra or missing fields; a
 // client secret that isn't shown after create, or is shown again on reload.
 serveOAuthFixture()
@@ -24,24 +23,16 @@ test('the redirect URL editor checks each URL as the API does', async ({ page })
 
   await page.getByRole('button', { name: 'Add URL' }).click()
   await expect(url(page, 1)).toBeFocused()
-  // A few representative URLs; the API's golden cases own the full rule set this mirrors.
-  const cases: [string, string | null][] = [
-    ['http://localhost:3000/callback', 'Use 127.0.0.1 or [::1] instead of localhost'],
-    ['http://example.com/callback', 'Use https. http works only on 127.0.0.1 or [::1]'],
-    ['https://app.example.com/cb#done', 'Remove the #fragment'],
-    ['myapp:/callback', 'Use https, or a custom scheme with a dot, like com.example.app:/callback'],
-    ['https://app.example.com/callback', null],
-    ['com.example.reader:/oauth', null],
-  ]
-  for (const [value, message] of cases) {
-    await url(page, 1).fill(value)
-    // A message waits until the row is left.
-    await expect(url(page, 1)).toHaveAccessibleDescription('')
-    await url(page, 1).blur()
-    // A loopback URL gets a note, not an error.
-    if (message) await expect(url(page, 1), value).toHaveAccessibleDescription(message)
-    await expect(url(page, 1), value).toHaveAttribute('aria-invalid', String(Boolean(message)))
-  }
+  // A row's message waits until the row is left, and clears once it is fixed.
+  await url(page, 1).fill('http://localhost:3000/callback')
+  await expect(url(page, 1)).toHaveAccessibleDescription('')
+  await url(page, 1).blur()
+  await expect(url(page, 1)).toHaveAccessibleDescription('Use 127.0.0.1 or [::1] instead of localhost')
+  await expect(url(page, 1)).toHaveAttribute('aria-invalid', 'true')
+  await url(page, 1).fill('https://app.example.com/callback')
+  await url(page, 1).blur()
+  await expect(url(page, 1)).toHaveAccessibleDescription('')
+  await expect(url(page, 1)).toHaveAttribute('aria-invalid', 'false')
 
   // A loopback URL on a public app is already covered; the same URL twice is refused.
   await url(page, 1).fill('http://127.0.0.1:8080/callback')

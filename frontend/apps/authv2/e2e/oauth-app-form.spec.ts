@@ -108,15 +108,16 @@ for (const javaScriptEnabled of [true, false]) {
         expect(state.writes).toEqual([])
         await fill(page)
         await page.getByRole('button', { name: 'Add URL' }).click()
-        await url(page, 1).fill('https://bot.example.test/callback#x')
+        await url(page, 1).fill('https://bot.example.test/callback')
+        await page.getByRole('button', { name: 'Add URL' }).click()
+        await url(page, 2).fill('https://bot.example.test/callback')
+        // A row the editor refuses stops the submit and gets focus.
         await page.getByRole('button', { name: 'Create app' }).click()
-        await expect(url(page, 1)).toHaveAccessibleDescription('Remove the #fragment')
-        await expect(url(page, 1)).toBeFocused()
+        await expect(url(page, 2)).toHaveAccessibleDescription('Already added')
+        await expect(url(page, 2)).toBeFocused()
         expect(state.writes).toEqual([])
         // A blank row before the URL: the API counts only the URLs it was sent, and its refusal still lands on the row.
         await url(page, 1).fill('')
-        await page.getByRole('button', { name: 'Add URL' }).click()
-        await url(page, 2).fill('https://bot.example.test/callback')
         state.refuse = { status: 400, body: { code: 'invalid_redirect_uri', line: 1, message: 'invalid' } }
         await page.getByRole('button', { name: 'Create app' }).click()
         await expect(url(page, 2)).toHaveAccessibleDescription('Enter a valid redirect URL. Nothing changed.')

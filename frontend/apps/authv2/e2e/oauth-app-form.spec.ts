@@ -26,7 +26,9 @@ test('the redirect URL editor checks each URL as the API does', async ({ page })
   // A row's message waits until the row is left, and clears once it is fixed.
   await url(page, 1).fill('http://localhost:3000/callback')
   await expect(url(page, 1)).toHaveAccessibleDescription('')
-  await url(page, 1).blur()
+  // Tab moves to the row's Remove button; the message shows straight away.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Remove redirect URL 1' })).toBeFocused()
   await expect(url(page, 1)).toHaveAccessibleDescription('Use 127.0.0.1 or [::1] instead of localhost')
   await expect(url(page, 1)).toHaveAttribute('aria-invalid', 'true')
   await url(page, 1).fill('https://app.example.com/callback')
@@ -102,6 +104,7 @@ for (const javaScriptEnabled of [true, false]) {
         await page.getByRole('button', { name: 'Create app' }).click()
         await expect(page.getByText('Enter an app name.')).toBeVisible()
         await expect(page.getByText('Choose at least one permission.')).toBeVisible()
+        await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused()
         expect(state.writes).toEqual([])
         await fill(page)
         await page.getByRole('button', { name: 'Add URL' }).click()
@@ -110,15 +113,19 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(url(page, 1)).toHaveAccessibleDescription('Remove the #fragment')
         await expect(url(page, 1)).toBeFocused()
         expect(state.writes).toEqual([])
-        await url(page, 1).fill('https://bot.example.test/callback')
+        // A blank row before the URL: the API counts only the URLs it was sent, and its refusal still lands on the row.
+        await url(page, 1).fill('')
         await page.getByRole('button', { name: 'Add URL' }).click()
+        await url(page, 2).fill('https://bot.example.test/callback')
         state.refuse = { status: 400, body: { code: 'invalid_redirect_uri', line: 1, message: 'invalid' } }
         await page.getByRole('button', { name: 'Create app' }).click()
-        await expect(url(page, 1)).toHaveAccessibleDescription('Enter a valid redirect URL. Nothing changed.')
-        // A refusal stands until its row changes.
-        await url(page, 1).fill('https://bot.example.test/callbac')
-        await url(page, 1).fill('https://bot.example.test/callback')
+        await expect(url(page, 2)).toHaveAccessibleDescription('Enter a valid redirect URL. Nothing changed.')
+        await expect(url(page, 2)).toBeFocused()
         await expect(url(page, 1)).toHaveAccessibleDescription('')
+        // A refusal stands until its row changes.
+        await url(page, 2).fill('https://bot.example.test/callbac')
+        await url(page, 2).fill('https://bot.example.test/callback')
+        await expect(url(page, 2)).toHaveAccessibleDescription('')
         state.refuse = { status: 403, body: { code: 'banned_account', message: 'banned' } }
         await page.getByRole('button', { name: 'Create app' }).click()
         await expect(page.getByRole('alert')).toHaveText('Your account is banned, so you can’t connect or create apps. Nothing changed.')

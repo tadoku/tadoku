@@ -196,7 +196,7 @@ export function AppDetails({ app, secret: shown, notice: given, readAt, search =
             : null}
           {app.redirect_uris.length ? (
             <div className="grid gap-1.5">
-              <h3 id="custom-callbacks" className="m-0 font-body text-metadata font-semibold text-muted">Custom</h3>
+              <p id="custom-callbacks" className="m-0 text-metadata font-semibold text-muted">Custom</p>
               <ul aria-labelledby="custom-callbacks" className="m-0 grid list-none gap-1 p-0">
                 {app.redirect_uris.map(uri => <li key={uri}><code className="font-mono text-metadata wrap-anywhere">{uri}</code></li>)}
               </ul>

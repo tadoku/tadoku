@@ -1,4 +1,4 @@
-import { buttonClassName, cn } from 'paper-ui'
+import { Button, cn } from 'paper-ui'
 import { PlusIcon, TrashIcon, iconClassName } from 'paper-ui/icons'
 import { useRef, useState } from 'react'
 import { isLoopback, maxRedirectUris, redirectUriProblem } from '../lib/redirect-uris'
@@ -33,7 +33,7 @@ export function BuiltInCallbacks() {
   ] as const
   return (
     <div className="grid gap-1.5">
-      <h3 id="built-in-callbacks" className="m-0 font-body text-metadata font-semibold text-muted">Built-in</h3>
+      <p id="built-in-callbacks" className="m-0 text-metadata font-semibold text-muted">Built-in</p>
       <ul aria-labelledby="built-in-callbacks" className="m-0 list-none divide-y divide-dashed divide-rule-subtle border border-dashed border-rule p-0">
         {callbacks.map(([url, use], index) => (
           <li key={index} className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 px-3 py-2">
@@ -83,7 +83,9 @@ export function RedirectUris({ formId, value, onChange, server, refusal, submitt
   const values = rows.map(row => row.value.trim())
   const problems = rowProblems(values)
   const refusedLine = Number(/line (\d+)/.exec(refusal ?? '')?.[1])
-  const firstRefused = problems.findIndex(Boolean)
+  const matched = refusedLine >= 1 && refusedLine <= rows.length
+  // The row a submit focuses: the one the API refused, else the first the editor refuses.
+  const firstRefused = matched ? refusedLine - 1 : problems.findIndex(Boolean)
   const listed = values.filter(Boolean).length
 
   return (
@@ -93,7 +95,7 @@ export function RedirectUris({ formId, value, onChange, server, refusal, submitt
         <span className="text-metadata font-regular text-muted">{listed} of {maxRedirectUris}</span>
       </legend>
       <div className="grid gap-2">
-        {server ? null : <h3 className="m-0 font-body text-metadata font-semibold text-muted">Custom</h3>}
+        {server ? null : <p className="m-0 text-metadata font-semibold text-muted">Custom</p>}
         {rows.length ? rows.map((row, index) => {
           const n = index + 1
           const message = (refusedLine === n && refusal ? `${refusal.replace(/ on line \d+/, '')} Nothing changed.` : undefined)
@@ -128,18 +130,16 @@ export function RedirectUris({ formId, value, onChange, server, refusal, submitt
                 onBlur={event => {
                   const leave = () => setLeft(current => new Set(current).add(row.key))
                   const next = event.relatedTarget
-                  if (!(next instanceof HTMLButtonElement)) return leave()
-                  // Shown at once, the message would move the button from under the pointer before its click lands.
-                  // oxlint-disable-next-line paper/no-effect -- Show a row's message only after the button's own click.
-                  const later = () => setTimeout(leave)
-                  next.addEventListener('click', later, { once: true })
-                  next.addEventListener('blur', later, { once: true })
+                  if (!(next instanceof HTMLButtonElement && next.matches(':active'))) return leave()
+                  // A button pressed with the pointer: shown at once, the message would move the button from under the
+                  // pointer before its click lands, so it waits until the press ends and the click is handled.
+                  // oxlint-disable-next-line paper/no-effect -- Show a row's message only after the pressed button's click.
+                  window.addEventListener('pointerup', () => setTimeout(leave), { once: true })
                 }}
               />
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 aria-label={`Remove redirect URL ${n}`}
-                className={buttonClassName({ variant: 'ghost', className: 'px-2.5' })}
                 onClick={() => {
                   const remaining = rows.filter(each => each.key !== row.key)
                   focus.current = remaining[Math.max(0, index - 1)]?.key
@@ -148,9 +148,9 @@ export function RedirectUris({ formId, value, onChange, server, refusal, submitt
                 }}
               >
                 <TrashIcon className={iconClassName()} aria-hidden="true" />
-              </button>
+              </Button>
               {message || covered ? (
-                <p id={messageId} className={`col-span-full m-0 text-metadata ${message ? 'font-semibold text-danger' : 'text-muted'}`}>
+                <p id={messageId} role={message ? 'alert' : undefined} className={`col-span-full m-0 text-metadata ${message ? 'font-semibold text-danger' : 'text-muted'}`}>
                   {message ?? 'Covered by the built-in loopback callback'}
                 </p>
               ) : null}
@@ -162,10 +162,9 @@ export function RedirectUris({ formId, value, onChange, server, refusal, submitt
           </p>
         )}
         <div>
-          <button
+          <Button
             ref={add}
-            type="button"
-            className={buttonClassName({ variant: 'outline' })}
+            variant="outline"
             disabled={rows.length >= maxRedirectUris}
             onClick={() => {
               const row = { key: Math.max(-1, ...rows.map(each => each.key)) + 1, value: '' }
@@ -175,9 +174,10 @@ export function RedirectUris({ formId, value, onChange, server, refusal, submitt
           >
             <PlusIcon className={iconClassName('compact')} aria-hidden="true" />
             Add URL
-          </button>
+          </Button>
         </div>
       </div>
+      {refusal && !matched ? <p role="alert" className="m-0 text-metadata font-semibold text-danger">{refusal} Nothing changed.</p> : null}
       {server ? null : <BuiltInCallbacks />}
     </fieldset>
   )

@@ -23,7 +23,7 @@ export const clientTypes = {
   on: { label: 'Runs on your server', description: 'Web app with a backend, or a bot you host. Client secret stays on your server. Your exact redirect URLs only.' },
 } as const
 
-/** What a scope grants and, struck through in muted text, what it doesn't. */
+/** What a scope grants and, in muted text, what it doesn't. */
 function ScopeAccess({ scope, missingRead }: { readonly scope: IdentityOAuthScope; readonly missingRead: boolean }) {
   const { grants, limits } = scopeAccess[scope]
   const lacks = [...limits, ...(scope === 'logs:write' && missingRead ? ['Read or export logs'] : [])]
@@ -41,6 +41,13 @@ function ScopeAccess({ scope, missingRead }: { readonly scope: IdentityOAuthScop
       ))}
     </ul>
   )
+}
+
+/** The group's check: an app asks for at least one permission. Shown once the form was sent. */
+function noPermission({ fieldApi }: { fieldApi: { form: { state: { values: Record<string, unknown>; submissionAttempts: number } } } }) {
+  const { values, submissionAttempts } = fieldApi.form.state
+  if (!submissionAttempts || permissions.some(([field]) => values[field])) return undefined
+  return 'Choose at least one permission.'
 }
 
 /** What saving an edit changes, and for how many users. */
@@ -61,7 +68,6 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
   const router = useRouter()
   const hydrated = useHydrated()
   const [created, setCreated] = useState<IdentityOAuthAppCreated>()
-  const [scopeRefused, setScopeRefused] = useState(false)
   const operation = app ? 'app-update' : 'app-create'
   const { form, formProps, fieldId, pending, problem } = useAccountForm({
     operation,
@@ -82,7 +88,8 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
       name: values.name,
       ...Object.fromEntries(permissions.map(([field]) => [field, values[field] ? 'on' : ''])),
       server: values.server,
-      redirect_uris: redirectUriList(values.redirect_uris).join('\n'),
+      // Raw lines, so a refusal's line number is its row.
+      redirect_uris: values.redirect_uris,
     }),
     onSuccess: async (_, data) => {
       if (!app) {
@@ -102,7 +109,6 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
   const chosen = permissions.filter(([field]) => values[field]).map(([, scope]) => scope)
   const server = app ? app.has_secret : values.server === 'on'
   const changes = app ? changesOf(app, chosen, redirectUriList(values.redirect_uris)) : []
-  const cancel = app ? `/apps/${app.id}` : appsHref
   return (
     <AppsPage title={app ? `Edit ${app.name}` : 'Create app'} back={app ? { href: `/apps/${app.id}`, label: app.name } : { href: appsHref, label: 'Apps' }}>
       <form.AppForm>
@@ -116,16 +122,18 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
                 </form.AppField>
               </div>
             )}
-            <div><fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0" aria-describedby={scopeRefused && !chosen.length ? `${operation}-scopes-error` : undefined}>
+            <div><fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
               <legend className="mb-2 p-0 font-semibold">Choose only the permissions your app needs.</legend>
               {permissions.map(([name, scope]) => (
-                <form.AppField key={name} name={name}>
+                <form.AppField
+                  key={name}
+                  name={name}
+                  // The first card carries the group's check, so a submit without any permission focuses it.
+                  validators={name === 'scope_profile' ? { onSubmit: noPermission, onChange: noPermission, onChangeListenTo: ['scope_read', 'scope_write'] } : undefined}
+                >
                   {field => <field.Checkbox id={fieldId(name)} variant="card" label={scope} description={<ScopeAccess scope={scope} missingRead={!values.scope_read} />} />}
                 </form.AppField>
               ))}
-              {scopeRefused && !chosen.length
-                ? <p id={`${operation}-scopes-error`} className="m-0 text-metadata font-semibold text-danger">Choose at least one permission.</p>
-                : null}
             </fieldset></div>
             {app ? (
               <div className="grid gap-2">
@@ -164,18 +172,14 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
               </ul>
             ) : <span />}
             <div className="ms-auto flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
-              <Link to={cancel} className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>
+              {app
+                ? <Link to="/apps/$id" params={{ id: app.id }} className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>
+                : <Link to="/settings" search={{ tab: 'apps' }} className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>}
               <Button
                 type="submit"
                 loading={pending}
                 loadingLabel={app ? 'Saving' : 'Creating'}
                 disabled={Boolean(app && hydrated && !changes.length)}
-                onClick={event => {
-                  if (!hydrated || chosen.length) return
-                  event.preventDefault()
-                  setScopeRefused(true)
-                  void form.validateField('name', 'submit')
-                }}
               >
                 {app ? 'Save changes' : 'Create app'}
               </Button>

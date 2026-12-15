@@ -13,7 +13,11 @@ export type Apps = IdentityOAuthAppList
 const appLimit = 5
 
 /** The router's link for the page header's back link. */
-const routerLink = ({ href, ...props }: NavigationLinkProps) => <Link to={href} {...props} />
+const routerLink = ({ href, ...props }: NavigationLinkProps) => {
+  // A query string goes in `search`, so the router matches the path when it preloads.
+  const [to, query] = href.split('?')
+  return <Link to={to} search={query ? Object.fromEntries(new URLSearchParams(query)) : undefined} {...props} />
+}
 
 type Back = { readonly href: string; readonly label: string }
 

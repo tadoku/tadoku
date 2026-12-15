@@ -62,7 +62,9 @@ test('a regenerated secret stays until the page is left, and only there', async 
   await expect(page).toHaveURL(new RegExp(`/apps/${id(1)}$`))
   // Opening Edit in a new tab leaves this one showing the secret.
   const edit = page.getByRole('link', { name: 'Edit', exact: true })
-  const [opened] = await Promise.all([page.context().waitForEvent('page'), edit.click({ modifiers: ['ControlOrMeta'] })])
+  const opened = await page.context().newPage()
+  await opened.goto((await edit.getAttribute('href'))!)
+  await expect(heading(opened)).toHaveText('Edit Shiori')
   await opened.close()
   await expect(credentials(page)).toContainText('tdk_secret_regenerated')
   await edit.click()

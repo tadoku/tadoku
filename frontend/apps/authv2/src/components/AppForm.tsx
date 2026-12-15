@@ -129,7 +129,8 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
                   key={name}
                   name={name}
                   // The first card carries the group's check, so a submit without any permission focuses it.
-                  validators={name === 'scope_profile' ? { onSubmit: noPermission, onChange: noPermission, onChangeListenTo: ['scope_read', 'scope_write'] } : undefined}
+                  // Only an onChange check: it also runs on submit, and any listened change clears it.
+                  validators={name === 'scope_profile' ? { onChange: noPermission, onChangeListenTo: ['scope_read', 'scope_write'] } : undefined}
                 >
                   {field => <field.Checkbox id={fieldId(name)} variant="card" label={scope} description={<ScopeAccess scope={scope} missingRead={!values.scope_read} />} />}
                 </form.AppField>

@@ -260,7 +260,7 @@ export function AppsTab({ connections, apps, search, readAt }: {
             Your apps{apps.status === 'ready' ? <span className="ms-2 font-body text-metadata font-regular text-muted">{own.length} of {appLimit}</span> : null}
           </h2>
           {full || apps.status !== 'ready'
-            ? <Button disabled><PlusIcon className={iconClassName('compact')} aria-hidden="true" />Create app</Button>
+            ? <Button disabled leadingIcon={<PlusIcon className={iconClassName('compact')} aria-hidden="true" />}>Create app</Button>
             : <Link to="/apps/new" className={buttonClassName()}><PlusIcon className={iconClassName('compact')} aria-hidden="true" />Create app</Link>}
         </div>
         {apps.status === 'ready' ? (

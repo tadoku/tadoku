@@ -27,7 +27,7 @@ export function useConfirmation<T extends string>(fromUrl: T | undefined, closeU
     },
     /** Closes it; one the URL opened also leaves the URL, so a reload doesn't open it again. */
     close: () => {
-      setOpen(current => ({ fromUrl: current.fromUrl }))
+      setOpen({ fromUrl: false })
       if (open.fromUrl) void closeUrl()
     },
     /** Closes it without touching the URL, for a write whose page must not reload. */

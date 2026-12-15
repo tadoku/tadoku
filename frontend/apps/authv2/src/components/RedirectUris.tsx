@@ -7,7 +7,7 @@ import { useIdentity } from '../lib/session'
 /** The redirect URL field's own check, standing in for the rows' messages; never shown. */
 export const rowsRefused = 'rows'
 
-const trimmedRows = (value: string) => value.split('\n').map(line => line.trim())
+const trimmedRows = (value: string) => value.split(/\r?\n/).map(line => line.trim())
 
 /** Each row's problem, the API's or a repeat of an earlier row. */
 function rowProblems(values: readonly string[]) {
@@ -71,7 +71,7 @@ export function RedirectUris({ formId, value, onChange, server, refusal, submitt
   readonly refusal?: string
   readonly submitted: boolean
 }) {
-  const [rows, setRows] = useState<readonly Row[]>(() => (value ? value.split('\n') : []).map((line, key) => ({ key, value: line })))
+  const [rows, setRows] = useState<readonly Row[]>(() => (value ? value.split(/\r?\n/) : []).map((line, key) => ({ key, value: line })))
   const [left, setLeft] = useState<ReadonlySet<number>>(() => new Set())
   const focus = useRef<number | undefined>(undefined)
   const add = useRef<HTMLButtonElement>(null)
@@ -130,11 +130,14 @@ export function RedirectUris({ formId, value, onChange, server, refusal, submitt
                 onBlur={event => {
                   const leave = () => setLeft(current => new Set(current).add(row.key))
                   const next = event.relatedTarget
-                  if (!(next instanceof HTMLButtonElement && next.matches(':active'))) return leave()
+                  if (!((next instanceof HTMLButtonElement || next instanceof HTMLAnchorElement) && next.matches(':active'))) return leave()
                   // A button pressed with the pointer: shown at once, the message would move the button from under the
                   // pointer before its click lands, so it waits until the press ends and the click is handled.
+                  const pressed = new AbortController()
                   // oxlint-disable-next-line paper/no-effect -- Show a row's message only after the pressed button's click.
-                  window.addEventListener('pointerup', () => setTimeout(leave), { once: true })
+                  const release = () => { pressed.abort(); setTimeout(leave) }
+                  window.addEventListener('pointerup', release, { signal: pressed.signal })
+                  window.addEventListener('pointercancel', release, { signal: pressed.signal })
                 }}
               />
               <Button
@@ -165,6 +168,7 @@ export function RedirectUris({ formId, value, onChange, server, refusal, submitt
           <Button
             ref={add}
             variant="outline"
+            leadingIcon={<PlusIcon className={iconClassName('compact')} aria-hidden="true" />}
             disabled={rows.length >= maxRedirectUris}
             onClick={() => {
               const row = { key: Math.max(-1, ...rows.map(each => each.key)) + 1, value: '' }
@@ -172,7 +176,6 @@ export function RedirectUris({ formId, value, onChange, server, refusal, submitt
               change([...rows, row])
             }}
           >
-            <PlusIcon className={iconClassName('compact')} aria-hidden="true" />
             Add URL
           </Button>
         </div>

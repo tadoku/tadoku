@@ -105,6 +105,10 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(page.getByText('Enter an app name.')).toBeVisible()
         await expect(page.getByText('Choose at least one permission.')).toBeVisible()
         await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused()
+        // Any permission clears the group's check, not only the card that shows it.
+        await page.getByRole('checkbox', { name: 'logs:read' }).check()
+        await expect(page.getByText('Choose at least one permission.')).toHaveCount(0)
+        await expect(page.getByRole('checkbox', { name: 'profile:read' })).not.toHaveAttribute('aria-invalid', 'true')
         expect(state.writes).toEqual([])
         await fill(page)
         await page.getByRole('button', { name: 'Add URL' }).click()

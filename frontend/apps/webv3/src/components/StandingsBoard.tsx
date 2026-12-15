@@ -9,7 +9,7 @@ import { countLabel, numberFormat } from '../lib/format'
 import { facetsQuery, standingsQuery, type StandingsScope } from '../lib/leaderboard'
 import { contestLanguagesQuery } from '../lib/registration'
 import type { Read } from '../lib/result'
-import { ProfileAppliedFilters, ProfileFilterMenu } from './ContestProfileFilters'
+import { ProfileFilterMenu } from './ContestProfileFilters'
 import { AppLink } from './router-link'
 import { Standings } from './Standings'
 
@@ -36,9 +36,9 @@ interface StandingsBoardProps {
 }
 
 /**
- * A board's standings under one header: its heading, how many it ranks beside the Filters menu, and the applied filters.
- * Those chips, the count's share of the whole field and ranks without podium marks keep a filtered rank from passing for
- * the overall ranking. The menu's counts load only when it opens, so without JavaScript the Filters form lists only the
+ * A board's standings under one header: its heading, and how many it ranks beside the Filters menu, the one place that
+ * lists, removes and clears the filters. The menu's active count, the board's share of the whole field and ranks without
+ * podium marks keep a filtered rank from passing for the overall ranking. The menu's counts load only when it opens, so without JavaScript the Filters form lists only the
  * values already chosen, at 0; filtered links still work.
  */
 export function StandingsBoard({ scope, page, filters: requested, label, heading, caption, href, profileHref, count, empty, tags = true }: StandingsBoardProps) {
@@ -82,45 +82,31 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
 
   return (
     <section className="min-w-0 border border-rule bg-paper" aria-label={label}>
-      <div className="border-b border-rule px-5 py-2 max-md:px-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {heading ? <div className="min-w-0">{heading}</div> : null}
-          {/* The fixed basis decides whether this group fits beside the heading, so a count that changes or loads never moves it. */}
-          <div className="flex min-w-0 grow basis-60 items-center gap-2" data-keeps-focus>
-            <p className="m-0 min-w-0 flex-auto text-fine leading-130 text-muted tabular-nums max-2xs:text-xs" aria-live="polite">{tally}</p>
-            <div className="flex-none">
-              <ProfileFilterMenu
-                selection="count"
-                menu={menu}
-                sections={sections}
-                action={href(1, noFilters)}
-                resultLabel={result}
-                onChange={change}
-                onOpenChange={open => {
-                  if (!open) return
-                  setOpenedOn(board)
-                  // A failed read isn't kept: opening the menu again asks once more.
-                  for (const read of filtered ? [facets, wholeFacets, languages] : [facets, languages]) {
-                    if (read.isError || (read.data && !read.data.ok)) void read.refetch()
-                  }
-                }}
-                loading={opened && (facets.isPending || (facets.isFetching && !counts))}
-              />
-            </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule px-5 py-2 max-md:px-4">
+        {heading ? <div className="min-w-0">{heading}</div> : null}
+        {/* The fixed basis decides whether this group fits beside the heading, so a count that changes or loads never moves it. */}
+        <div className="flex min-w-0 grow basis-60 items-center gap-2" data-keeps-focus>
+          <p className="m-0 min-w-0 flex-auto text-fine leading-130 text-muted tabular-nums max-2xs:text-xs" aria-live="polite">{tally}</p>
+          <div className="flex-none">
+            <ProfileFilterMenu
+              selection="count"
+              menu={menu}
+              sections={sections}
+              action={href(1, noFilters)}
+              resultLabel={result}
+              onChange={change}
+              onOpenChange={open => {
+                if (!open) return
+                setOpenedOn(board)
+                // A failed read isn't kept: opening the menu again asks once more.
+                for (const read of filtered ? [facets, wholeFacets, languages] : [facets, languages]) {
+                  if (read.isError || (read.data && !read.data.ok)) void read.refetch()
+                }
+              }}
+              loading={opened && (facets.isPending || (facets.isFetching && !counts))}
+            />
           </div>
         </div>
-        <div aria-live="polite" data-keeps-focus>
-          <ProfileAppliedFilters
-            className="pb-1.5 pt-2"
-            filters={filters}
-            labels={{ language: languageName, activity: activityName }}
-            onChange={change}
-            onEmptied={focusFilters}
-          />
-        </div>
-        {filters.tag.length ? (
-          <p className="mb-1.5 mt-0 text-metadata text-muted">Tag boards overlap: a log tagged manga and book counts in full on both boards, and once on “manga or book”.</p>
-        ) : null}
       </div>
       <Standings
         result={standings.data}

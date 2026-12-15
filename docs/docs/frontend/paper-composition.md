@@ -87,7 +87,7 @@ behavior and focus return while preserving its ref. Do not combine it with
 
 The Filter bar catalogue pattern, in `frontend/packages/paper-ui/src/catalog/examples/pattern.filter-bar.tsx`, shows the composition. The screen owns the selection and the filtering; `FilterMenu` and `AppliedFilters` only report choices.
 
-- The entry point is `FilterMenu` in the actions of the heading of the section it filters. When nothing is applied, its Filters button is the only trace. Applied values sit under the heading as removable chips with the result count, unless the heading already carries that count, as a leaderboard's does.
+- The entry point is `FilterMenu` in the actions of the heading of the section it filters. When nothing is applied, its Filters button is the only trace. Applied values sit under the heading as removable chips with the result count. A leaderboard has no chips: its heading carries the count, and the menu alone lists, removes and clears the values.
 - Values within a filter combine with "or", and filters combine with "and".
 - Menus keep every value in place so choosing one never moves the others. Pass values in a stable order, such as the unfiltered breakdown's; a value with no results under the other filters shows disabled at 0, and a chosen value stays enabled even when it has none.
 - Removing a value can still leave nothing to show, as can an address with stale filters. Show a plain `EmptyState` that explains the filters, with a Clear filters action.

@@ -21,12 +21,13 @@ API and write in the selected tenant.
   pages; don't manufacture a pagination pass from a single page.
 - Every board's header counts who it ranks beside **Filters**. On filtered
   boards, check that the count reads as a share of the field on contest boards,
-  each filter has a chip under it, the table's accessible name lists the
-  filters, the column headings stay Rank, Participant and Score, and no rank
-  has a podium mark. Remove one of two chips and focus moves to the other;
-  **Clear all** returns to page 1 with focus on **Filters**. Repeat at 320px:
-  the count and Filters share a line, and neither the headings wrap nor the
-  table scrolls sideways.
+  **Filters (n)** counts the chosen values, the table's accessible name lists
+  them, the column headings stay Rank, Participant and Score, and no rank has a
+  podium mark. Nothing below the header repeats the filters: choose, remove and
+  clear them in the Filters menu, or in its sheet on phones. **Clear all**
+  returns to page 1 with focus on **Filters**. Repeat at 320px: the count and
+  Filters share a line, and neither the headings wrap nor the table scrolls
+  sideways. Without JavaScript, unticking a value and **Apply** removes it.
   On ended contests, verify the board omits the tag filter and its rollout notice.
 - For participant activity charts, check a long contest at phone, tablet and
   desktop widths. The page never scrolls horizontally: the chart scales to show

@@ -15,7 +15,7 @@ const appliedFilters = tv({
       "pointer-coarse:min-h-8",
     ],
     remove: "paper-applied-filters__remove size-icon-sm flex-none text-muted",
-    clear: "min-h-chip-target flex-none text-em pointer-coarse:min-h-8",
+    clear: "flex-none text-em",
     count: "paper-applied-filters__count m-0 ms-auto text-muted tabular-nums",
   },
 });

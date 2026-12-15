@@ -73,11 +73,11 @@ images:
   - name: tadoku-api-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api
     newTag: latest
-    digest: sha256:238ed0261da71cc9098d536cdbfa8c0aadf8918f07325e8fa8dd1e069870a921
+    digest: sha256:fdc4b91f70c639c5727397bbcfe3bb6cf0336447e68853b4044844fc79f4f27f
   - name: tadoku-worker-image
     newName: ghcr.io/tadoku/tadoku/tadoku-worker
     newTag: latest
-    digest: sha256:985dcda352fa992db6b7c752eac1bf876e6734ad3bfc579e17620f0129ab9c9c
+    digest: sha256:aebd7cbe4656750a5e6eb41d88a114c2388a1b28029ee2b3e8834f36bd385a9a
   - name: token-reflector-image
     newName: ghcr.io/tadoku/tadoku/token-reflector
     newTag: latest

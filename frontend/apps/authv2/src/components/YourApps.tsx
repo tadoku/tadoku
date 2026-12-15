@@ -4,7 +4,7 @@ import { Button, Flash, Surface, buttonClassName, useToast } from 'paper-ui'
 import { CheckCircleIcon, ExclamationTriangleIcon, iconClassName } from 'paper-ui/icons'
 import { useState, type ReactNode } from 'react'
 import {
-  appsHref, clientType, connectedUsers, isActive, nativeError, scopeAccess, shortDate, statusLabels, unreviewedLimit, type AppSearch,
+  allScopes, appsHref, clientType, connectedUsers, isActive, nativeError, scopeAccess, shortDate, statusLabels, unreviewedLimit, type AppSearch,
 } from '../lib/oauth'
 import { AppForm } from './AppForm'
 import { AppsPage, DeleteApp, ScopeName, Standing } from './Apps'
@@ -183,7 +183,7 @@ export function AppDetails({ app, secret: shown, notice: given, readAt, search =
         </Section>
         <Section id="permissions" title="Permissions" action={edit('permissions')}>
           <ul className="m-0 grid list-none gap-2 p-0">
-            {app.scopes.map(scope => (
+            {allScopes.filter(scope => app.scopes.includes(scope)).map(scope => (
               <li key={scope} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                 <ScopeName scope={scope} /> <span className="text-metadata">{scopeAccess[scope].summary}</span>
               </li>

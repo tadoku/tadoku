@@ -3,7 +3,7 @@ import type { IdentityOAuthApp, IdentityOAuthAppList, IdentityOAuthConnection, I
 import { Button, EmptyState, PageHeader, Surface, buttonClassName, cn, useToast, type NavigationLinkProps } from 'paper-ui'
 import { PlusIcon, iconClassName } from 'paper-ui/icons'
 import type { MouseEvent, ReactNode } from 'react'
-import { ago, appsHref, clientType, connectedUsers, isActive, type Read } from '../lib/oauth'
+import { ago, allScopes, appsHref, clientType, connectedUsers, isActive, type Read } from '../lib/oauth'
 import type { AccountSearch } from '../lib/search'
 import { ConfirmWrite, useConfirmation } from './Confirm'
 
@@ -89,7 +89,7 @@ function ConnectionRow({ connection, readAt, remove }: {
         <span className="block font-semibold wrap-anywhere">{connection.app_name}</span>
         <span className="block text-metadata text-muted">by {connection.owner_display_name}<Standing status={connection.status} /></span>
       </td>
-      <td className={cell}>{mobileLabel('Access')}<span className="inline-flex flex-wrap gap-1 align-middle">{connection.scopes.map(scope => <ScopeName key={scope} scope={scope} />)}</span></td>
+      <td className={cell}>{mobileLabel('Access')}<span className="inline-flex flex-wrap gap-1 align-middle">{allScopes.filter(scope => connection.scopes.includes(scope)).map(scope => <ScopeName key={scope} scope={scope} />)}</span></td>
       <td className={`${cell} whitespace-nowrap`}>{mobileLabel('Last used')}{used.charAt(0).toUpperCase() + used.slice(1)}</td>
       <td className={actions}>
         <a href={`${appsHref}&remove=${connection.app_id}`} onClick={remove} className={buttonClassName({ variant: 'destructive-ghost', className: 'max-tablet:-ms-3' })}>

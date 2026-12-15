@@ -279,6 +279,9 @@ func (r *runner) process(ctx context.Context, task jobqueue.ClaimedJob, spec han
 		r.logger.WarnContext(ctx, "job lease lost", attrs...)
 		return renewErr
 	}
+	if errors.Is(handlerErr, context.Canceled) && ctx.Err() != nil {
+		return handlerErr
+	}
 
 	r.metrics.duration.WithLabelValues(string(task.Type), tenant.MetricKind(ctx)).Observe(
 		max(0, (limit - time.Until(maximum)).Seconds()),

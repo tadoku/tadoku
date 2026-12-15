@@ -64,11 +64,13 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
   const disturbed = new Set()
   let watch
   let restartTimer
+  let settleTimer
   let open = true
   const close = () => {
     if (!open) return
     open = false
     clearTimeout(restartTimer)
+    clearTimeout(settleTimer)
     watch?.kill()
     if (!holdsLease()) {
       log(`left ${LABEL} on ${node} because this run no longer holds the Lease; once no run holds it, remove the ` +
@@ -123,13 +125,23 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     const query = new URLSearchParams({ watch: 'true', allowWatchBookmarks: 'true',
       fieldSelector: `spec.nodeName=${node}`, resourceVersion })
     reconnecting = true
-    watch = spawn('kubectl', ['--context', lab.context, 'get', '--raw', `/api/v1/pods?${query}`],
+    const child = spawn('kubectl', ['--context', lab.context, 'get', '--raw', `/api/v1/pods?${query}`],
       { stdio: ['ignore', 'pipe', 'pipe'] })
+    watch = child
     let stderr = ''
-    watch.stderr.on('data', chunk => { stderr = `${stderr}${chunk}`.slice(-2000) })
+    child.stderr.on('data', chunk => { stderr = `${stderr}${chunk}`.slice(-2000) })
     let lost = false
+    let ended = false
     let events = 0
-    createInterface({ input: watch.stdout }).on('line', line => {
+    let settled = false
+    // A connection is trusted once it has stayed up long enough to replay what it missed and has delivered an event;
+    // a quiet watch still gets a bookmark about once a minute.
+    const trust = () => {
+      if (!settled || events === 0 || ended || lost || watch !== child) return
+      reconnecting = false
+      failedStarts = 0
+    }
+    createInterface({ input: child.stdout }).on('line', line => {
       if (lost) return
       let event
       try {
@@ -140,42 +152,45 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
       }
       const { type, object } = event
       events++
-      failedStarts = 0
       if (type === 'ERROR') {
-        watch.kill()
+        clearTimeout(settleTimer)
+        child.kill()
         lost = true
         disturbed.add(`the Pod watch on ${node} (${object?.message ?? 'error'})`)
         return
       }
       resourceVersion = object.metadata.resourceVersion
+      trust()
       if (type === 'BOOKMARK') return
       const { uid, namespace, name } = object.metadata
       if (!baseline.has(uid) && watched(namespace, name)) disturbed.add(`${namespace}/${name}`)
       else if (type === 'DELETED' && idleRunners.has(uid)) disturbed.add(`${namespace}/${name} (left)`)
     })
-    // The server ends a healthy watch after a while, so that resumes at once; an empty or failed stream backs off, so
-    // a broken connection cannot spin.
-    let ended = false
+    // The server ends a healthy watch after a while, so that resumes at once; a stream that failed, was empty or ended
+    // before it settled backs off, so a broken connection cannot spin.
     const restart = code => {
       if (ended || !open || lost) return
       ended = true
-      if ((code !== 0 || events === 0) && ++failedStarts > WATCH_RESTARTS) {
+      clearTimeout(settleTimer)
+      if ((code !== 0 || events === 0 || reconnecting) && ++failedStarts > WATCH_RESTARTS) {
         disturbed.add(`the Pod watch on ${node} (it kept failing: ${stderr.trim() || 'no output'})`)
         return
       }
       reconnecting = true
       restartTimer = setTimeout(() => open && !lost && watchFrom(resourceVersion), WATCH_BACKOFF_MS * failedStarts)
     }
-    // A new connection replays what it missed straight away; until it has had time to, the window cannot vouch.
-    watch.on('spawn', () => {
-      const current = watch
-      setTimeout(() => { if (watch === current && !ended) reconnecting = false }, WATCH_SETTLE_MS)
+    child.on('spawn', () => {
+      if (!open || ended || lost) return
+      settleTimer = setTimeout(() => {
+        settled = true
+        trust()
+      }, WATCH_SETTLE_MS)
     })
-    watch.on('error', error => {
+    child.on('error', error => {
       stderr += error.message
       restart(null)
     })
-    watch.on('close', restart)
+    child.on('close', restart)
   }
 
   try {
@@ -209,7 +224,7 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
     // returns everything seen since the window opened.
     check() {
       const pods = tryScan()
-      if (!pods || (reconnecting && !disturbed.size)) return null
+      if (!pods) return disturbed.size ? [...disturbed] : null
       const now = new Map(pods.map(pod => [pod.uid, pod]))
       for (const [uid, name] of idleRunners) {
         if (!ACTIVE.has(now.get(uid)?.pod.status.phase)) disturbed.add(`${name} (left)`)
@@ -218,6 +233,7 @@ export async function openQuietWindow(lab, { waitSeconds, needCpu, holdsLease, o
       for (const pod of now.values()) {
         if (!baseline.has(pod.uid) && watched(...pod.name.split('/'))) disturbed.add(pod.name)
       }
+      if (reconnecting && !disturbed.size) return null
       return [...disturbed]
     },
     close,

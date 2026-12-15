@@ -38,15 +38,26 @@ never rendered.
 
 ## Apps
 
-Settings → Apps, Connected apps (`/connected-apps`) and Your apps (`/apps`)
-read the identity OAuth operations. The API answers them with 404 while the
+Settings → Apps (`/settings?tab=apps`) lists the account's connected apps and
+its own apps, each in a table; an app's page (`/apps/<id>`), its Edit
+(`?view=edit`) and Create app (`/apps/new`) sit under it. The old
+`/connected-apps` and `/apps` links redirect to the tab. These pages read the
+identity OAuth operations. The API answers them with 404 while the
 `oauth-apps` flag is off for the account, so the tab is hidden and the pages
 answer 404; no screen reads the flag itself.
 
-Their writes are account forms like any other. A client secret never enters a
-URL: a hydrated form shows it from the API's answer, and a native create or
-regenerate hands it to the app's page in a cookie scoped to that page, which
-expires after a minute and is cleared by the page's first load.
+Their writes are account forms like any other. Remove access, Delete app and
+Regenerate secret confirm in a modal over the page once hydrated; their links
+(`&remove=`, `&delete=`, `?view=delete`, `?view=regenerate`) open the same
+confirmation, and without JavaScript it is its own page. The redirect URL
+editor checks each URL as the API does (`src/lib/redirect-uris.ts` mirrors the
+API's rules); without JavaScript it is a textarea. An app's name is fixed once
+created, and a suspended or rejected app can only be deleted.
+
+A client secret never enters a URL: a hydrated form shows it from the API's
+answer, and a native create or regenerate hands it to the app's page in a
+cookie scoped to that page, which expires after a minute and is cleared by the
+page's first load.
 
 An app's sign-in opens `/oauth/authorize` with a full page load. The server
 reads its query string from the request, because the router's location

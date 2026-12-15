@@ -60,7 +60,7 @@ export function Consent({ consent, query }: { readonly consent: IdentityOAuthCon
           <Button type="submit" name="allow" value="false" variant="outline">Deny</Button>
           <Button type="submit" name="allow" value="true">Allow</Button>
         </div>
-        <p className="m-0 text-ui text-muted">You can remove access in <a href="/connected-apps">Connected apps</a>.</p>
+        <p className="m-0 text-ui text-muted">You can remove access in <a href="/settings?tab=apps">Connected apps</a>.</p>
       </form>
     </CardPage>
   )

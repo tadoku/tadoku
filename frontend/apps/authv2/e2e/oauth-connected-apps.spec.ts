@@ -1,16 +1,22 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { expectContained, waitForHydration } from './support'
 import {
-  apps, forwarded, host, id, nativePage, open, row, seedConnections, state, serveOAuthFixture, watchErrors,
+  forwarded, host, id, nativePage, open, seedApps, seedConnections, state, serveOAuthFixture, watchErrors,
 } from './oauth-fixture'
 
-// Settings → Apps and Connected apps, behind the oauth-apps flag, which the API enforces by answering 404.
-// Failure modes: an Apps tab, page or native write that shows or acts while the API hides the operations; a count,
-// owner, date or permission line that doesn't follow the copy; a suspended app that hides Remove access, shows the
-// review notice or the admin's reason; a confirmation without the line its permissions call for; a removal sent to the
-// wrong connection or (native) without the account Origin; a refusal that is dropped or worded as an unknown result;
-// a removed app still listed; a screen that overflows 390px or logs hydration errors.
+// Settings → Apps: one page with a Connected apps table and a Your apps table, behind the oauth-apps flag, which the
+// API enforces by answering 404.
+// Failure modes: an Apps tab, page or native write that shows or acts while the API hides the operations; an old
+// Connected apps or Your apps link that no longer lands on the page; a Manage link or landing page left over; a row
+// without its owner, scopes, last use, client type, users or suspension; Create app missing, after the table or offered
+// at the limit; Edit offered for an app that can't change; a removal or deletion that leaves the page, skips its
+// confirmation, keeps focus nowhere, is sent to the wrong app or (native) without the account Origin; a refusal that is
+// dropped or doesn't say nothing changed; a removed app still listed; a screen that overflows 390px or logs errors.
 serveOAuthFixture()
+
+const page_ = '/settings?tab=apps'
+const table = (page: Page, name: string) => page.getByRole('table', { name })
+const tableRow = (page: Page, name: string, app: string) => table(page, name).getByRole('row').filter({ has: page.getByText(app, { exact: true }) })
 
 test('a guest gets 404 on every Apps page while the API hides them, and logs in once it shows them', async ({ request }) => {
   state.guest = true
@@ -27,7 +33,7 @@ test('a guest gets 404 on every Apps page while the API hides them, and logs in 
 
 test('the API hiding the operations hides the Apps tab and every Apps page', async ({ page, request }) => {
   state.flag = false
-  await open(page, '/settings?tab=apps')
+  await open(page, page_)
   await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link')).toHaveText(['Profile', 'Appearance', 'Sign-in and security'])
   await expect(page.getByRole('link', { name: 'Profile', exact: true })).toHaveAttribute('aria-current', 'page')
   for (const path of ['/connected-apps', '/apps', '/apps/new', `/apps/${id(1)}`, `/apps/${id(1)}?view=edit`]) {
@@ -43,111 +49,200 @@ test('the API hiding the operations hides the Apps tab and every Apps page', asy
   expect(state.apps.map(app => app.name)).not.toContain('Hidden')
 })
 
+test('the old Connected apps and Your apps links land on Settings → Apps', async ({ request }) => {
+  const headers = { Host: host, Cookie: 'tadoku_session_fixture=visitor' }
+  for (const [path, to] of [
+    ['/apps', page_], ['/connected-apps', page_], [`/connected-apps?remove=${id(2)}`, `${page_}&remove=${id(2)}`],
+  ]) {
+    const response = await request.get(path, { headers, maxRedirects: 0 })
+    expect.soft(response.status(), path).toBeGreaterThanOrEqual(300)
+    expect.soft(response.status(), path).toBeLessThan(400)
+    const location = new URL(response.headers().location ?? '/', `https://${host}`)
+    expect.soft(`${location.pathname}${location.search}`, path).toBe(to)
+  }
+})
+
 for (const javaScriptEnabled of [true, false]) {
   test.describe(javaScriptEnabled ? 'hydrated' : 'without JavaScript', () => {
     test.use({ javaScriptEnabled })
 
-    test('the Apps tab counts connections and leads to both pages', async ({ page }) => {
+    const load = async (page: Page, path = page_) => {
+      await page.goto(path)
+      if (javaScriptEnabled) await waitForHydration(page)
+    }
+
+    test('Apps shows connected apps and your apps as two tables', async ({ page }, testInfo) => {
       const errors = watchErrors(page)
-      const counts = [[3, '3 apps connected'], [1, '1 app connected'], [0, 'You haven’t connected any apps.']] as const
-      for (const [count, text] of counts) {
-        state.connections = seedConnections(Date.now()).slice(0, count)
-        await page.goto('/settings')
-        if (javaScriptEnabled) await waitForHydration(page)
-        await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Apps', exact: true }).click()
-        await expect(page.getByRole('link', { name: 'Apps', exact: true })).toHaveAttribute('aria-current', 'page')
-        await expect(page.getByRole('region', { name: 'Connected apps' })).toContainText(text)
-      }
-      await expect(page.getByRole('region', { name: 'Your apps' })).toContainText('Create an app or manage one you’ve built.')
-      await expect(page.getByRole('link', { name: 'Manage connected apps' })).toHaveAttribute('href', '/connected-apps')
-      await expect(page.getByRole('link', { name: 'Manage your apps' })).toHaveAttribute('href', '/apps')
-      await page.getByRole('link', { name: 'Manage connected apps' }).click()
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connected apps')
-      await expect(page.getByRole('link', { name: 'Back to account settings' })).toHaveAttribute('href', '/settings?tab=apps')
+      await page.goto('/settings')
+      if (javaScriptEnabled) await waitForHydration(page)
+      await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Apps', exact: true }).click()
+      await expect(page.getByRole('link', { name: 'Apps', exact: true })).toHaveAttribute('aria-current', 'page')
+      await expect(page.getByText('Manage')).toHaveCount(0)
+
+      const connected = (app: string) => tableRow(page, 'Connected apps', app)
+      await expect(connected('Reading Tracker CLI')).toContainText('by kana_dev')
+      await expect(connected('Reading Tracker CLI').getByRole('cell').nth(1)).toHaveText(/profile:read\s*logs:read/)
+      await expect(connected('Reading Tracker CLI')).toContainText('2 hours ago')
+      await expect(connected('Reading Tracker CLI')).not.toContainText('Not reviewed')
+      await expect(connected('Shiori')).toContainText('by Anton')
+      await expect(connected('Shiori')).toContainText('Yesterday')
+      await expect(connected('Log Spammer')).toContainText('by spam · Suspended')
+      await expect(connected('Log Spammer')).toContainText('Not used yet')
+      await expect(page.getByRole('link', { name: /^Remove access for / })).toHaveCount(3)
+      await expect(page.getByRole('link', { name: 'Remove access for Shiori' })).toHaveAttribute('href', `${page_}&remove=${id(1)}`)
+
+      const yours = (app: string) => tableRow(page, 'Your apps', app)
+      await expect(page.getByRole('heading', { name: 'Your apps' })).toContainText('4 of 5')
+      const create = page.getByRole('link', { name: 'Create app' })
+      await expect(create).toHaveAttribute('href', '/apps/new')
+      expect((await create.boundingBox())!.y).toBeLessThan((await table(page, 'Your apps').boundingBox())!.y)
+      await expect(yours('Shiori')).toContainText('Server client')
+      await expect(yours('Shiori')).toContainText('3 of 25 users')
+      await expect(yours('Reading Tracker CLI')).toContainText('Public client')
+      await expect(yours('Reading Tracker CLI')).toContainText('1 user')
+      await expect(yours('Log Spammer')).toContainText('Server client · Suspended')
+      await expect(yours('Full House')).toContainText('25 of 25 users')
+      await expect(page.getByRole('link', { name: 'Shiori', exact: true })).toHaveAttribute('href', `/apps/${id(1)}`)
+      await expect(page.getByRole('link', { name: 'Edit Shiori' })).toHaveAttribute('href', `/apps/${id(1)}?view=edit`)
+      await expect(page.getByRole('link', { name: 'Edit Log Spammer' })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'Delete Log Spammer' })).toHaveAttribute('href', `${page_}&delete=${id(3)}`)
+      await expect(page.getByRole('link', { name: 'Developer documentation' })).toHaveAttribute('href', 'https://tadoku.github.io/tadoku/api/')
+      await page.screenshot({ path: testInfo.outputPath('apps.png'), fullPage: true })
+
+      state.apps = [...state.apps, { ...seedApps()[1], id: id(5), name: 'Fifth' }]
+      await load(page)
+      await expect(page.getByRole('heading', { name: 'Your apps' })).toContainText('5 of 5')
+      await expect(page.getByRole('link', { name: 'Create app' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Create app' })).toBeDisabled()
+
+      state.apps = []
+      state.connections = []
+      await load(page)
+      await expect(table(page, 'Connected apps')).toContainText('No connected apps')
+      await expect(table(page, 'Your apps')).toContainText('No apps yet')
+      await expect(page.getByRole('link', { name: 'Create app' })).toBeVisible()
+      await expect(page.getByText('Manage')).toHaveCount(0)
+      await page.screenshot({ path: testInfo.outputPath('apps-empty.png'), fullPage: true })
+      await expectContained(page)
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expectContained(page)
       expect(errors).toEqual([])
     })
 
-    test('Connected apps lists what each app may do and removes access after confirmation', async ({ page, browser }, testInfo) => {
+    test('Remove access confirms on the page and then removes the connection', async ({ page, browser }, testInfo) => {
       const errors = watchErrors(page)
-      await page.goto('/connected-apps')
-      if (javaScriptEnabled) await waitForHydration(page)
-      await expect(apps(page).getByRole('heading')).toHaveText(['Reading Tracker CLI', 'Shiori', 'Log Spammer'])
-      const tracker = row(page, 'Reading Tracker CLI')
-      await expect(tracker).toContainText('By kana_dev · Not reviewed by Tadoku')
-      await expect(tracker).toContainText('See your display name and user ID · Read and export your logs')
-      await expect(tracker).toContainText('Connected 3 Dec · Last used 2 hours ago')
-      const shiori = row(page, 'Shiori')
-      await expect(shiori).toContainText('By Anton')
-      await expect(shiori).not.toContainText('Not reviewed')
-      await expect(shiori).toContainText('Add, edit and delete any of your logs, including ones you added yourself')
-      await expect(shiori).toContainText('Last used yesterday')
-      const spammer = row(page, 'Log Spammer')
-      await expect(spammer).toContainText('Suspended by Tadoku')
-      await expect(spammer).toContainText('It can’t access your account right now.')
-      await expect(spammer).not.toContainText('Not reviewed')
-      await expect(spammer).toContainText('Not used yet')
-      await expect(spammer).not.toContainText('Duplicate logs')
-      await expect(page.getByRole('link', { name: /^Remove access for / })).toHaveCount(3)
-      await page.screenshot({ path: testInfo.outputPath('connected-apps.png'), fullPage: true })
-
-      // A suspended app's confirmation says it won't come back; a write-only app's keeps its logs but has no copies.
-      await page.getByRole('link', { name: 'Remove access for Log Spammer' }).click()
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Remove access for Log Spammer?')
-      await expect(page.getByRole('main')).toContainText('Log Spammer is suspended. If you remove it now, it won’t regain access when the suspension ends.')
-      await expect(page.getByRole('main')).toContainText('You’ll keep the logs it added.')
-      await expect(page.getByRole('main')).not.toContainText('copies')
-      await page.getByRole('link', { name: 'Cancel', exact: true }).click()
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connected apps')
-
-      await page.getByRole('link', { name: 'Remove access for Reading Tracker CLI' }).click()
-      await expect(page.getByRole('main')).toContainText('Reading Tracker CLI will lose access to your account right away.')
-      await expect(page.getByRole('main')).toContainText('This won’t delete any copies the app has saved.')
-      await expect(page.getByRole('main')).not.toContainText('keep the logs')
-      await page.screenshot({ path: testInfo.outputPath('remove-access.png'), fullPage: true })
-
-      if (javaScriptEnabled) {
+      if (!javaScriptEnabled) {
+        const native = await nativePage(browser, testInfo)
+        await native.page.goto(`${page_}&remove=${id(3)}`)
+        await expect(native.page.getByRole('heading', { level: 1 })).toHaveText('Remove access for Log Spammer?')
+        await expect(native.page.getByRole('main')).toContainText('Log Spammer is suspended. If you remove it now, it won’t regain access when the suspension ends.')
+        await expect(native.page.getByRole('main')).toContainText('You’ll keep the logs it added.')
+        await expect(native.page.getByRole('link', { name: 'Cancel', exact: true })).toHaveAttribute('href', page_)
+        await native.page.goto(`${page_}&remove=${id(2)}`)
+        const removed = await native.submit('Remove access')
+        expect(removed.to).toBe(page_)
+        expect(state.writes).toEqual([forwarded('DELETE', `/identity/oauth/connections/${id(2)}`)])
         state.refuse = { status: 503, body: { message: 'unavailable' } }
-        await page.getByRole('button', { name: 'Remove access', exact: true }).click()
-        await expect(page.getByRole('alert')).toHaveText('We couldn’t disconnect Reading Tracker CLI. Nothing changed.')
-        await page.getByRole('button', { name: 'Remove access', exact: true }).click()
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connected apps')
-        await expect(page.getByText('You’ve removed access for Reading Tracker CLI.')).toBeVisible()
-        await expect(apps(page).getByRole('heading')).toHaveText(['Shiori', 'Log Spammer'])
-        expect(state.writes).toEqual([
-          { method: 'DELETE', path: `/identity/oauth/connections/${id(2)}` },
-          { method: 'DELETE', path: `/identity/oauth/connections/${id(2)}` },
-        ])
-        await expectContained(page)
-        await page.setViewportSize({ width: 390, height: 844 })
-        await expectContained(page)
-        expect(errors).toEqual([])
+        await native.page.goto(`${page_}&remove=${id(1)}`)
+        const refused = await native.submit('Remove access')
+        await native.page.goto(refused.to)
+        await expect(native.page.getByRole('alert')).toHaveText('We couldn’t disconnect Shiori. Nothing changed.')
+        await native.context.close()
         return
       }
 
-      const native = await nativePage(browser, testInfo)
-      await native.page.goto(`/connected-apps?remove=${id(2)}`)
-      const removed = await native.submit('Remove access')
-      expect(removed.to).toBe('/connected-apps')
-      expect(state.writes).toEqual([forwarded('DELETE', `/identity/oauth/connections/${id(2)}`)])
+      await load(page)
+      // Paper's toasts are dialogs too; the confirmation is the one with a heading.
+      const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading') })
+      const spammer = page.getByRole('link', { name: 'Remove access for Log Spammer' })
+      await spammer.click()
+      await expect(dialog.getByRole('heading', { name: 'Remove access for Log Spammer?' })).toBeVisible()
+      await expect(dialog).toContainText('Log Spammer is suspended. If you remove it now, it won’t regain access when the suspension ends.')
+      await expect(dialog).toContainText('You’ll keep the logs it added.')
+      await expect(dialog).not.toContainText('copies')
+      // The modal hides the page from assistive technology but leaves it in place.
+      await expect(page.getByRole('heading', { level: 1, includeHidden: true })).toHaveText('Account settings')
+      await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await expect(spammer).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(dialog).toBeVisible()
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(spammer).toBeFocused()
+      expect(state.writes).toEqual([])
+
+      await page.getByRole('link', { name: 'Remove access for Reading Tracker CLI' }).click()
+      await expect(dialog).toContainText('Reading Tracker CLI will lose access to your account right away.')
+      await expect(dialog).toContainText('This won’t delete any copies the app has saved.')
+      await page.screenshot({ path: testInfo.outputPath('remove-access.png') })
       state.refuse = { status: 503, body: { message: 'unavailable' } }
-      await native.page.goto(`/connected-apps?remove=${id(1)}`)
-      const refused = await native.submit('Remove access')
-      await native.page.goto(refused.to)
-      await expect(native.page.getByRole('alert')).toHaveText('We couldn’t disconnect Shiori. Nothing changed.')
-      await native.context.close()
+      await dialog.getByRole('button', { name: 'Remove access' }).click()
+      await expect(dialog.getByRole('alert')).toHaveText('We couldn’t disconnect Reading Tracker CLI. Nothing changed.')
+      await dialog.getByRole('button', { name: 'Remove access' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(page.getByText('You’ve removed access for Reading Tracker CLI.')).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Remove access for Reading Tracker CLI' })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Connected apps' })).toBeFocused()
+      await expect(page).toHaveURL(new RegExp(`${page_.replace('?', '\\?')}$`))
+      expect(state.writes).toEqual([
+        { method: 'DELETE', path: `/identity/oauth/connections/${id(2)}` },
+        { method: 'DELETE', path: `/identity/oauth/connections/${id(2)}` },
+      ])
+
+      // A direct link opens the confirmation over the page once hydrated.
+      await load(page, `${page_}&remove=${id(1)}`)
+      await expect(dialog.getByRole('heading', { name: 'Remove access for Shiori?' })).toBeVisible()
+      await page.setViewportSize({ width: 390, height: 844 })
+      const box = (await dialog.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(390)
+      expect(errors).toEqual([])
+    })
+
+    test('Delete from Your apps confirms on the page and then deletes the app', async ({ page, browser }, testInfo) => {
+      if (!javaScriptEnabled) {
+        const native = await nativePage(browser, testInfo)
+        await native.page.goto(`${page_}&delete=${id(1)}`)
+        await expect(native.page.getByRole('heading', { level: 1 })).toHaveText('Delete Shiori?')
+        await expect(native.page.getByRole('main')).toContainText('This will disconnect 3 users.')
+        const deleted = await native.submit('Delete app')
+        expect(deleted.to).toBe(page_)
+        expect(state.writes).toEqual([forwarded('DELETE', `/identity/oauth/apps/${id(1)}`)])
+        await native.context.close()
+        return
+      }
+      const errors = watchErrors(page)
+      await load(page)
+      // Paper's toasts are dialogs too; the confirmation is the one with a heading.
+      const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading') })
+      await page.getByRole('link', { name: 'Delete Shiori' }).click()
+      await expect(dialog.getByRole('heading', { name: 'Delete Shiori?' })).toBeVisible()
+      await expect(dialog).toContainText('This will disconnect 3 users.')
+      await expect(dialog).toContainText('Deleting the app won’t delete the logs it added.')
+      await expect(dialog).toContainText('You can’t undo this.')
+      await dialog.getByRole('button', { name: 'Delete app' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(page.getByText('Shiori deleted.')).toBeVisible()
+      await expect(table(page, 'Your apps').getByText('Shiori', { exact: true })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Your apps' })).toBeFocused()
+      expect(state.writes).toEqual([{ method: 'DELETE', path: `/identity/oauth/apps/${id(1)}` }])
+      expect(errors).toEqual([])
     })
   })
 }
 
 test('the main screens in light and dark at desktop and mobile width', async ({ page }, testInfo) => {
+  state.connections = seedConnections(Date.now())
   for (const colorScheme of ['light', 'dark'] as const) {
     for (const [width, height] of [[1280, 900], [390, 844]]) {
       await page.emulateMedia({ colorScheme })
       await page.setViewportSize({ width, height })
       for (const [name, path] of [
-        ['settings-apps', '/settings?tab=apps'], ['connected-apps', '/connected-apps'], ['remove-access', `/connected-apps?remove=${id(2)}`],
-        ['your-apps', '/apps'], ['new-app', '/apps/new'], ['app-detail', `/apps/${id(1)}`], ['app-edit', `/apps/${id(1)}?view=edit`],
-        ['app-suspended', `/apps/${id(3)}`], ['regenerate', `/apps/${id(1)}?view=regenerate`], ['delete', `/apps/${id(1)}?view=delete`],
+        ['apps', page_], ['remove-access', `${page_}&remove=${id(2)}`], ['new-app', '/apps/new'], ['app-detail', `/apps/${id(1)}`],
+        ['app-public', `/apps/${id(2)}`], ['app-edit', `/apps/${id(1)}?view=edit`], ['app-suspended', `/apps/${id(3)}`],
+        ['regenerate', `/apps/${id(1)}?view=regenerate`], ['delete', `/apps/${id(1)}?view=delete`],
       ]) {
         await open(page, path)
         await expectContained(page)

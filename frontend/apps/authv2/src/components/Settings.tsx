@@ -13,7 +13,8 @@ import { useIdentity } from '../lib/session'
 import type { Read } from '../lib/oauth'
 import { FormProblem, ReturnTo } from './AccountForm'
 import { Appearance } from './Appearance'
-import { AppsTab, type Connections } from './Apps'
+import { AppsConfirmationPage, AppsTab, type Apps, type Connections } from './Apps'
+import { useHydrated } from './Confirm'
 import { passwordHint } from './Credentials'
 type Account = { readonly id: string; readonly email: string; readonly display_name: string }
 
@@ -341,8 +342,14 @@ function PasswordForm({ account, next, error, reauthenticate }: EditorProps) {
   )
 }
 
-export function Settings({ search, connections }: { readonly search: AccountSearch; readonly connections: Read<Connections> }) {
+export function Settings({ search, connections, apps, readAt }: {
+  readonly search: AccountSearch
+  readonly connections: Read<Connections>
+  readonly apps: Read<Apps>
+  readonly readAt: number
+}) {
   const { origin, session } = useIdentity()
+  const hydrated = useHydrated()
   const pathname = useLocation({ select: location => location.pathname })
   const account = session.account
   if (!account) return null
@@ -360,6 +367,10 @@ export function Settings({ search, connections }: { readonly search: AccountSear
     reauthenticate: continuation(here, origin) ? withReturnTo('/login', here) : '/login',
   }
   const row = { view, next }
+  const confirming = view.tab === 'apps' && connections.status === 'ready' && !hydrated && (
+    connections.data.connections.some(each => each.app_id === search.remove)
+    || (apps.status === 'ready' && apps.data.apps.some(each => each.id === search.delete)))
+  if (confirming) return <AppsConfirmationPage connections={connections.data.connections} apps={apps} search={search} />
   return (
     <div className="mx-auto w-settings">
       <PageHeader
@@ -395,7 +406,7 @@ export function Settings({ search, connections }: { readonly search: AccountSear
         </Surface>
       ) : null}
       {view.tab === 'appearance' ? <Appearance next={next} /> : null}
-      {view.tab === 'apps' && connections.status === 'ready' ? <AppsTab connections={connections.data.connections} /> : null}
+      {view.tab === 'apps' && connections.status === 'ready' ? <AppsTab connections={connections.data.connections} apps={apps} search={search} readAt={readAt} /> : null}
       {view.tab === 'security' ? (
         <Surface className="p-0">
           <SettingRow

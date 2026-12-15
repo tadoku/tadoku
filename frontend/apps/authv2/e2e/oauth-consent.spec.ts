@@ -132,7 +132,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(main(page)).toContainText('It can’t add, edit or delete logs.')
       await expect(main(page)).toContainText('It can’t see your email or password, change your settings or delete your account.')
       await expect(main(page)).not.toContainText('Only continue if')
-      await expect(page.getByRole('link', { name: 'Connected apps' })).toHaveAttribute('href', '/connected-apps')
+      await expect(page.getByRole('link', { name: 'Connected apps' })).toHaveAttribute('href', '/settings?tab=apps')
       await expect(page.getByRole('button', { name: 'Deny' })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Allow' })).toBeVisible()
       for (const colorScheme of ['light', 'dark'] as const) {

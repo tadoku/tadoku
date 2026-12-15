@@ -53,9 +53,8 @@ function success(operation: Operation, next: string | undefined, values: Record<
     case 'app-secret':
       return `/apps/${app}?regenerated=1`
     case 'app-delete':
-      return '/apps'
     case 'connection-delete':
-      return '/connected-apps'
+      return '/settings?tab=apps'
     case 'oauth-decide':
       return (data as { location: string }).location
   }

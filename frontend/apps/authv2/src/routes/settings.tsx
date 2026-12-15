@@ -8,5 +8,6 @@ export const Route = createFileRoute('/settings')({
 })
 
 function RouteComponent() {
-  return <Settings search={Route.useSearch()} connections={Route.useLoaderData()} />
+  const { connections, apps, readAt } = Route.useLoaderData()
+  return <Settings search={Route.useSearch()} connections={connections} apps={apps} readAt={readAt} />
 }

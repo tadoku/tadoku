@@ -1,59 +1,15 @@
-import { Link, useRouter } from '@tanstack/react-router'
-import type { IdentityOAuthApp, IdentityOAuthAppCreated, IdentityOAuthAppSecret, IdentityOAuthScope } from 'api-client'
-import { Button, EmptyState, Flash, PageHeader, StatusTag, Surface, buttonClassName, useStore, useToast } from 'paper-ui'
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
-import { useAccountForm } from '../lib/account-form'
-import { appNameProblem, scopeFields } from '../lib/identity'
+import { Link, useNavigate, useRouter } from '@tanstack/react-router'
+import type { IdentityOAuthApp, IdentityOAuthAppSecret } from 'api-client'
+import { Button, Flash, Surface, buttonClassName, useToast } from 'paper-ui'
+import { CheckCircleIcon, ExclamationTriangleIcon, iconClassName } from 'paper-ui/icons'
+import { useState, type ReactNode } from 'react'
 import {
-  connectedUsers, formScopes, isActive, nativeError, settingsBack, shortDate, statusLabels, unreviewedLimit, useLoginAgain,
-  type AppSearch, type AppStatus,
+  appsHref, clientType, connectedUsers, isActive, nativeError, scopeAccess, shortDate, statusLabels, unreviewedLimit, type AppSearch,
 } from '../lib/oauth'
-import { CardPage } from '../patterns/CardPage'
-import { FormProblem } from './AccountForm'
-import { AppsPage, Row } from './Apps'
-
-const appsBack = { href: '/apps', label: 'Back to your apps' }
-const appLimit = 5
-const tones: Record<AppStatus, 'neutral' | 'success' | 'warning' | 'danger'> = {
-  needs_review: 'neutral',
-  approved: 'success',
-  suspended: 'warning',
-  rejected: 'danger',
-}
-const subscribeNever = () => () => {}
-
-const Status = ({ status }: { readonly status: AppStatus }) => <StatusTag tone={tones[status]}>{statusLabels[status]}</StatusTag>
-
-export function YourApps({ apps, readAt }: { readonly apps: readonly IdentityOAuthApp[]; readonly readAt: number }) {
-  const full = apps.length >= appLimit
-  return (
-    <AppsPage
-      title="Your apps"
-      back={settingsBack}
-      actions={full ? null : <Link to="/apps/new" className={buttonClassName()}>New app</Link>}
-    >
-      {full ? <p className="mb-5 mt-0">You’ve reached the limit of {appLimit} apps per account.</p> : null}
-      {apps.length ? (
-        <Surface className="p-0">
-          <ul className="m-0 list-none p-0">
-            {apps.map(app => (
-              <li key={app.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 [&+&]:border-t [&+&]:border-rule-subtle">
-                <div className="grid min-w-0 gap-1 *:m-0 wrap-anywhere">
-                  <h2 className="font-body text-body leading-body font-semibold">
-                    <Link to="/apps/$id" params={{ id: app.id }}>{app.name}</Link>
-                  </h2>
-                  <p className="text-metadata leading-metadata text-muted">{connectedUsers(app)} · Created {shortDate(app.created_at, readAt)}</p>
-                </div>
-                <Status status={app.status} />
-              </li>
-            ))}
-          </ul>
-        </Surface>
-      ) : <EmptyState headingLevel={2} variant="surface" title="You haven’t created any apps yet" />}
-      <p className="mb-0 mt-10"><a href="https://tadoku.github.io/tadoku/api/">Developer documentation</a></p>
-    </AppsPage>
-  )
-}
+import { AppForm } from './AppForm'
+import { AppsPage, DeleteApp, ScopeName, Standing } from './Apps'
+import { ConfirmWrite, useConfirmation, useHydrated } from './Confirm'
+import { BuiltInCallbacks } from './RedirectUris'
 
 /** Copies a value once hydrated; without JavaScript the value stays selectable on its own. */
 export function CopyButton({ value, label, copied, failed }: {
@@ -62,7 +18,7 @@ export function CopyButton({ value, label, copied, failed }: {
   readonly copied: string
   readonly failed: string
 }) {
-  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false)
+  const hydrated = useHydrated()
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   if (!hydrated) return null
   // Without a clipboard (an insecure page) writeText isn't there to call, so the call itself sits in the promise.
@@ -72,236 +28,45 @@ export function CopyButton({ value, label, copied, failed }: {
       <Button variant="outline" onClick={() => void copy()} onBlur={() => setState(now => now === 'copied' ? 'idle' : now)}>
         {state === 'copied' ? 'Copied' : label}
       </Button>
-      <p role="status" className={state === 'failed' ? 'm-0 col-span-full basis-full text-metadata text-danger' : 'sr-only'}>
+      <p role="status" className={state === 'failed' ? 'm-0 basis-full text-metadata text-danger' : 'sr-only'}>
         {state === 'copied' ? copied : state === 'failed' ? failed : ''}
       </p>
     </>
   )
 }
 
-const clientId = (app: IdentityOAuthApp) => (
-  <Row
-    label="Client ID"
-    action={<CopyButton value={app.client_id} label="Copy client ID" copied="Client ID copied" failed="Couldn’t copy. Select the client ID and copy it yourself." />}
-  >
-    <code>{app.client_id}</code>
-  </Row>
-)
-
-/** The one-time display of a new app's credentials or a replaced secret. */
-function Credentials({ app, secret, title }: {
-  readonly app: IdentityOAuthApp
-  readonly secret?: string
-  readonly title: string
-}) {
+/** A titled section of the app's page, with an optional action beside its heading. */
+function Section({ id, title, action, children }: { readonly id: string; readonly title: string; readonly action?: ReactNode; readonly children: ReactNode }) {
   return (
-    <div className="mx-auto w-settings">
-      <PageHeader title={title} />
-      <Surface className="p-0">
-        {clientId(app)}
-        {secret ? (
-          <Row
-            label="Client secret"
-            action={<CopyButton value={secret} label="Copy client secret" copied="Client secret copied" failed="Couldn’t copy. Select the secret and copy it before you leave." />}
-          >
-            <code>{secret}</code>
-          </Row>
-        ) : null}
-      </Surface>
-      {secret ? (
-        <Flash variant="warning" className="mt-5">
-          Copy your client secret now. You won’t see it again. Keep it on your server. Don’t include it in your app’s source code.
-        </Flash>
-      ) : null}
-      <Link to="/apps/$id" params={{ id: app.id }} search={{}} className={buttonClassName({ className: 'mt-8' })}>Done</Link>
+    <section aria-labelledby={id} className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 id={id} className="m-0 font-display text-section leading-section">{title}</h2>
+        {action}
+      </div>
+      <Surface elevation="floating" className="grid gap-4 p-5 max-sm:p-4">{children}</Surface>
+    </section>
+  )
+}
+
+function Item({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <span className="min-w-28 text-metadata font-semibold text-muted">{label}</span>
+      {children}
     </div>
   )
 }
 
-type FormValues = { name: string; scope_profile: boolean; scope_read: boolean; scope_write: boolean; server: boolean; redirect_uris: string }
-
-const permissions = Object.entries(scopeFields) as [keyof typeof scopeFields, IdentityOAuthScope][]
-
-/** New app, or with `app` its Edit: the permissions it may request and its redirect URLs. */
-export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; readonly search: AppSearch }) {
-  const router = useRouter()
-  const [created, setCreated] = useState<IdentityOAuthAppCreated>()
-  const operation = app ? 'app-update' : 'app-create'
-  const { form, formProps, fieldId, pending, problem } = useAccountForm({
-    operation,
-    id: operation,
-    defaultValues: {
-      name: '',
-      scope_profile: Boolean(app?.scopes.includes('profile:read')),
-      scope_read: Boolean(app?.scopes.includes('logs:read')),
-      scope_write: Boolean(app?.scopes.includes('logs:write')),
-      server: false,
-      redirect_uris: app?.redirect_uris.join('\n') ?? '',
-    } satisfies FormValues,
-    nativeError: nativeError(search, operation),
-    messageValues: { line: String(search.line ?? '') },
-    reauthenticate: useLoginAgain(),
-    body: values => ({
-      id: app?.id ?? '',
-      name: values.name,
-      ...Object.fromEntries(permissions.map(([field]) => [field, values[field] ? 'on' : ''])),
-      server: values.server ? 'on' : '',
-      redirect_uris: values.redirect_uris,
-    }),
-    onSuccess: async (_, data) => {
-      if (!app) {
-        setCreated(data as IdentityOAuthAppCreated)
-        // A list preloaded before the create must not leave the new app out. Nothing on this page reloads, so a
-        // failed session read can't replace the one-time credentials.
-        return router.clearCache()
-      }
-      await router.invalidate()
-      await router.navigate({ to: '/apps/$id', params: { id: app.id }, search: { saved: 1 } })
-    },
-  })
-  const values = useStore(form.store, state => state.values)
-  if (created) return <Credentials app={created.app} secret={created.client_secret} title={`${created.app.name} created.`} />
-
-  const chosen = permissions.filter(([field]) => values[field]).map(([, scope]) => scope)
-  const added = app ? chosen.filter(scope => !app.scopes.includes(scope)) : []
-  const removed = app ? app.scopes.filter(scope => !chosen.includes(scope)) : []
-  const server = app ? app.has_secret : values.server
-  return (
-    <AppsPage title={app ? `Edit ${app.name}` : 'New app'} back={appsBack}>
-      <form.AppForm>
-        <form.Form {...formProps} className="grid min-w-0 gap-6">
-          <FormProblem problem={problem} />
-          {app ? <input type="hidden" name="id" value={app.id} /> : (
-            <form.AppField name="name" validators={{ onChange: ({ value }) => appNameProblem(value) }}>
-              {field => (
-                <field.Input
-                  id={fieldId('name')}
-                  label="App name"
-                  hint="People see this name and your display name when they connect your app."
-                  required
-                  maxLength={200}
-                  autoFocus
-                />
-              )}
-            </form.AppField>
-          )}
-          <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0" aria-describedby="permissions-help">
-            <legend className="mb-1 p-0 font-semibold">Permissions</legend>
-            <p id="permissions-help" className="m-0 text-metadata leading-metadata text-muted">
-              Choose which permissions your app can request. It doesn’t have to ask for all of them.
-            </p>
-            {permissions.map(([name, scope]) => (
-              <form.AppField key={name} name={name}>
-                {field => (
-                  <field.Checkbox
-                    id={fieldId(name)}
-                    label={formScopes[scope]}
-                    hint={scope === 'logs:write' ? 'Your app can also choose which logs count toward contests the user has joined.' : undefined}
-                  />
-                )}
-              </form.AppField>
-            ))}
-          </fieldset>
-          {added.length ? <p className="m-0">Users will see the new permissions the next time your app asks for them.</p> : null}
-          {removed.length ? (
-            <div className="grid gap-1 *:m-0">
-              <p>As soon as you save, your app loses these permissions for all users.</p>
-              <p className="text-muted">{removed.map(scope => formScopes[scope]).join(' · ')}</p>
-            </div>
-          ) : null}
-          {app ? null : (
-            <form.AppField name="server">
-              {field => (
-                <field.Checkbox
-                  id={fieldId('server')}
-                  label="Runs on a server"
-                  hint="Check this if your app can keep a client secret on a server. Leave it unchecked for desktop, mobile, command-line or browser-only apps."
-                />
-              )}
-            </form.AppField>
-          )}
-          <form.AppField name="redirect_uris">
-            {field => (
-              <field.TextArea
-                id={fieldId('redirect_uris')}
-                label="Redirect URLs"
-                rows={4}
-                spellCheck={false}
-                autoCapitalize="none"
-                hint={`Enter one URL per line. Use the exact URLs your app sends to Tadoku. ${server
-                  ? 'Leave this blank if your app only uses device codes.'
-                  : 'Leave this blank if your app only uses local redirects, the Tadoku code page or device codes.'}`}
-              />
-            )}
-          </form.AppField>
-          {app ? null : (
-            <p className="m-0">
-              Up to {unreviewedLimit} people can connect your app before Tadoku approves it. Until then, they’ll see “Not reviewed by
-              Tadoku” when they connect.
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
-            {app
-              ? <Link to="/apps/$id" params={{ id: app.id }} search={{}} className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>
-              : <Link to="/apps" className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>}
-            {app
-              ? <Button type="submit" loading={pending} loadingLabel="Saving">Save changes</Button>
-              : <Button type="submit" loading={pending} loadingLabel="Creating">Create app</Button>}
-          </div>
-        </form.Form>
-      </form.AppForm>
-    </AppsPage>
-  )
-}
-
-/** A confirmation that posts the app's ID and nothing else. */
-function Confirm({ app, search, operation, title, confirm, pendingLabel, onSuccess, children }: {
-  readonly app: IdentityOAuthApp
-  readonly search: AppSearch
-  readonly operation: 'app-secret' | 'app-delete'
-  readonly title: string
-  readonly confirm: string
-  readonly pendingLabel: string
-  readonly onSuccess: (data: unknown) => unknown
-  readonly children: ReactNode
-}) {
-  const { form, formProps, pending, problem } = useAccountForm({
-    operation,
-    id: operation,
-    defaultValues: { id: app.id },
-    nativeError: nativeError(search, operation),
-    messageValues: { app_name: app.name },
-    reauthenticate: useLoginAgain(),
-    onSuccess: (_, data) => onSuccess(data),
-  })
-  return (
-    <CardPage title={title}>
-      <div className="mb-7 grid gap-4 *:m-0 *:leading-170">{children}</div>
-      <form.AppForm>
-        <form.Form {...formProps} className="grid min-w-0 gap-5">
-          <FormProblem problem={problem} />
-          <input type="hidden" name="id" value={app.id} />
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
-            <Link to="/apps/$id" params={{ id: app.id }} search={{}} className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>
-            <Button type="submit" variant={operation === 'app-delete' ? 'destructive' : 'default'} loading={pending} loadingLabel={pendingLabel}>
-              {confirm}
-            </Button>
-          </div>
-        </form.Form>
-      </form.AppForm>
-    </CardPage>
-  )
-}
-
-function statusMessage(app: IdentityOAuthApp, readAt: number) {
-  const on = app.moderation ? shortDate(app.moderation.at, readAt) : ''
+/** Why the app is restricted, or full; nothing while it works as it should. */
+function statusMessage(app: IdentityOAuthApp, readAt?: number) {
+  const on = app.moderation ? shortDate(app.moderation.at, readAt ?? Date.parse(app.moderation.at)) : ''
   switch (app.status) {
     case 'needs_review':
       return app.connected_users >= unreviewedLimit
         ? `Your app has ${unreviewedLimit} users. No one else can connect until someone disconnects or Tadoku approves your app.`
-        : `Tadoku hasn’t reviewed your app yet. Up to ${unreviewedLimit} people can connect it.`
+        : undefined
     case 'approved':
-      return `Tadoku has approved your app. The ${unreviewedLimit}-user limit no longer applies.`
+      return undefined
     case 'suspended':
       return `Tadoku suspended your app on ${on}. It can’t access connected accounts or accept new users until the suspension ends.`
     case 'rejected':
@@ -309,97 +74,155 @@ function statusMessage(app: IdentityOAuthApp, readAt: number) {
   }
 }
 
+type View = 'regenerate' | 'delete'
+
 /**
- * Regenerate's confirmation, then the new secret, shown straight away like a create's, without a navigation that could
- * fail. The secret lives only as long as this view, so leaving it, by Done or Back, drops it.
+ * The app's page. A new or regenerated secret lives only as long as this view, so leaving it, to Edit or away, drops it.
+ * Regenerate and Delete confirm in a modal over it once hydrated, and are their own page until then.
  */
-function RegenerateSecret({ app, search }: { readonly app: IdentityOAuthApp; readonly search: AppSearch }) {
-  const [replaced, setReplaced] = useState<string>()
-  if (replaced) return <Credentials app={app} secret={replaced} title="New client secret" />
-  return (
-    <Confirm
-      app={app}
-      search={search}
+export function AppDetails({ app, secret: shown, notice: given, readAt, search = {} }: {
+  readonly app: IdentityOAuthApp
+  readonly secret?: string
+  readonly notice?: string
+  readonly readAt?: number
+  readonly search?: AppSearch
+}) {
+  const router = useRouter()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const hydrated = useHydrated()
+  const [secret, setSecret] = useState(shown)
+  const [notice, setNotice] = useState(given)
+  const active = isActive(app.status)
+  const from = search.view === 'regenerate' && active && app.has_secret ? 'regenerate' : search.view === 'delete' ? 'delete' : undefined
+  const confirming = useConfirmation<View>(from, () => navigate({ to: '/apps/$id', params: { id: app.id }, search: {}, replace: true }))
+  const appHref = `/apps/${app.id}`
+  const view = (name: 'edit' | View) => `${appHref}?view=${name}`
+
+  const confirmation = confirming.target === 'regenerate' ? (
+    <ConfirmWrite
       operation="app-secret"
       title={`Regenerate the client secret for ${app.name}?`}
+      values={{ id: app.id }}
+      messageValues={{ app_name: app.name }}
+      nativeError={nativeError(search, 'app-secret')}
       confirm="Regenerate secret"
       pendingLabel="Regenerating…"
-      onSuccess={data => setReplaced((data as IdentityOAuthAppSecret).client_secret)}
+      cancelHref={appHref}
+      onCancel={confirming.close}
+      onSuccess={data => {
+        setSecret((data as IdentityOAuthAppSecret).client_secret)
+        setNotice('Client secret regenerated')
+        confirming.dismiss()
+      }}
     >
       <p>The old secret will stop working right away. Update your server with the new one.</p>
       <p>Users will stay connected.</p>
-    </Confirm>
+    </ConfirmWrite>
+  ) : confirming.target === 'delete' ? (
+    <DeleteApp
+      app={app}
+      nativeError={nativeError(search, 'app-delete')}
+      cancelHref={appHref}
+      onCancel={confirming.close}
+      onSuccess={async () => {
+        // The deleted app's own page can't reload, so Apps reloads once it shows.
+        await router.navigate({ href: appsHref })
+        await router.invalidate()
+        toast.add({ variant: 'success', description: `${app.name} deleted.` })
+      }}
+    />
+  ) : null
+  if (confirmation && !hydrated) return confirmation
+
+  const warning = search.view === 'edit' && !active ? `${statusLabels[app.status]} apps can’t be edited.` : undefined
+  const status = statusMessage(app, readAt)
+  const edit = (what: string) => active
+    ? <Link to="/apps/$id" params={{ id: app.id }} search={{ view: 'edit' }} className={buttonClassName({ variant: 'ghost' })}>Edit<span className="sr-only"> {what}</span></Link>
+    : null
+  return (
+    <AppsPage
+      title={app.name}
+      back={{ href: appsHref, label: 'Apps' }}
+      lead={<>{clientType(app)} · {connectedUsers(app)}<Standing status={app.status} /></>}
+      actions={active ? <Link to="/apps/$id" params={{ id: app.id }} search={{ view: 'edit' }} className={buttonClassName({ variant: 'outline' })}>Edit</Link> : null}
+    >
+      <div className="grid gap-8">
+        {notice ? <Flash variant="success" icon={<CheckCircleIcon className={iconClassName()} />}>{notice}</Flash> : null}
+        {warning || status ? (
+          <Flash variant="warning" icon={<ExclamationTriangleIcon className={iconClassName()} />}>
+            <div className="grid gap-1 *:m-0">
+              {warning ? <p className="font-semibold">{warning}</p> : null}
+              {status ? <p>{status}</p> : null}
+              {app.moderation && !active ? <p>Reason: {app.moderation.reason}</p> : null}
+            </div>
+          </Flash>
+        ) : null}
+        <Section id="credentials" title="Credentials">
+          <Item label="Client ID">
+            <code className="font-mono wrap-anywhere">{app.client_id}</code>
+            <CopyButton value={app.client_id} label="Copy client ID" copied="Client ID copied" failed="Couldn’t copy. Select the client ID and copy it yourself." />
+          </Item>
+          <Item label="Client secret">
+            {app.has_secret ? <span>Set</span> : <span>None. Uses PKCE.</span>}
+            {app.has_secret && active
+              ? <a href={view('regenerate')} onClick={confirming.opener('regenerate')} className={buttonClassName({ variant: 'ghost' })}>Regenerate</a>
+              : null}
+          </Item>
+          {secret ? (
+            <Flash variant="warning" icon={<ExclamationTriangleIcon className={iconClassName()} />}>
+              <div className="grid gap-3">
+                <p className="m-0 font-semibold">Copy the client secret now. You won’t see it again.</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <code className="font-mono wrap-anywhere">{secret}</code>
+                  <CopyButton value={secret} label="Copy client secret" copied="Client secret copied" failed="Couldn’t copy. Select the secret and copy it before you leave." />
+                </div>
+              </div>
+            </Flash>
+          ) : null}
+        </Section>
+        <Section id="permissions" title="Permissions" action={edit('permissions')}>
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {app.scopes.map(scope => (
+              <li key={scope} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <ScopeName scope={scope} /> <span className="text-metadata">{scopeAccess[scope].summary}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+        <Section id="redirect-urls" title="Redirect URLs" action={edit('redirect URLs')}>
+          {app.has_secret && active && !app.redirect_uris.length
+            ? <p className="m-0 font-semibold text-danger">Can’t sign in. Add a redirect URL.</p>
+            : null}
+          {app.redirect_uris.length ? (
+            <div className="grid gap-1.5">
+              <h3 id="custom-callbacks" className="m-0 font-body text-metadata font-semibold text-muted">Custom</h3>
+              <ul aria-labelledby="custom-callbacks" className="m-0 grid list-none gap-1 p-0">
+                {app.redirect_uris.map(uri => <li key={uri}><code className="font-mono text-metadata wrap-anywhere">{uri}</code></li>)}
+              </ul>
+            </div>
+          ) : app.has_secret && active ? null : <p className="m-0 text-muted">No custom redirect URLs</p>}
+          {app.has_secret ? null : <BuiltInCallbacks />}
+        </Section>
+        <p className="m-0">
+          <a href={view('delete')} onClick={confirming.opener('delete')} className="text-danger">Delete app</a>
+        </p>
+      </div>
+      {confirmation}
+    </AppsPage>
   )
 }
 
-/** An app's page, one of its views, or the credentials a native create or regenerate landed on. */
+/** An app's page, its Edit, or the credentials a native create or regenerate landed on. */
 export function AppPage({ app, secret: landed, readAt, search }: {
   readonly app: IdentityOAuthApp
   readonly secret?: string
   readonly readAt: number
   readonly search: AppSearch
 }) {
-  const router = useRouter()
-  const toast = useToast()
-  const active = isActive(app.status)
-  const users = app.connected_users
-
-  if (search.created && (landed || !app.has_secret)) return <Credentials app={app} secret={landed} title={`${app.name} created.`} />
-  if (search.regenerated && landed) return <Credentials app={app} secret={landed} title="New client secret" />
-  if (search.view === 'edit' && active) return <AppForm app={app} search={search} />
-  if (search.view === 'regenerate' && active && app.has_secret) return <RegenerateSecret key="app-secret" app={app} search={search} />
-  if (search.view === 'delete') {
-    return (
-      <Confirm
-        key="app-delete"
-        app={app}
-        search={search}
-        operation="app-delete"
-        title={`Delete ${app.name}?`}
-        confirm="Delete app"
-        pendingLabel="Deleting…"
-        onSuccess={async () => {
-          // The deleted app's own page can't reload, so Your apps reloads once it shows.
-          await router.navigate({ to: '/apps' })
-          await router.invalidate()
-          toast.add({ variant: 'success', description: `${app.name} deleted.` })
-        }}
-      >
-        {users ? <p>{users === 1 ? 'This will disconnect 1 user.' : `This will disconnect ${users} users.`}</p> : null}
-        {app.scopes.includes('logs:write') ? <p>Deleting the app won’t delete the logs it added.</p> : null}
-        <p>You can’t undo this.</p>
-      </Confirm>
-    )
-  }
-
-  const view = (name: 'edit' | 'regenerate' | 'delete') => ({ to: '/apps/$id', params: { id: app.id }, search: { view: name } }) as const
-  return (
-    <AppsPage title={app.name} back={appsBack} status={<Status status={app.status} />} lead={`${connectedUsers(app)} · Created ${shortDate(app.created_at, readAt)}`}>
-      {search.saved ? <p role="status" className="mb-5 mt-0 text-success">Changes saved.</p> : null}
-      <div className="mb-6 grid gap-1 *:m-0">
-        <p>{statusMessage(app, readAt)}</p>
-        {app.moderation && !active ? <p>Reason: {app.moderation.reason}</p> : null}
-      </div>
-      <Surface className="p-0">
-        {clientId(app)}
-        {app.has_secret ? (
-          <Row label="Client secret" action={active ? <Link {...view('regenerate')} className={buttonClassName({ variant: 'outline' })}>Regenerate secret…</Link> : undefined}>
-            <span aria-hidden="true">••••••••••</span><span className="sr-only">Hidden</span>
-          </Row>
-        ) : null}
-        <Row
-          label="Permissions"
-          action={active ? <Link {...view('edit')} className={buttonClassName({ variant: 'outline' })}>Edit<span className="sr-only"> permissions and redirect URLs</span></Link> : undefined}
-        >
-          {app.scopes.map(scope => formScopes[scope]).join(' · ')}
-        </Row>
-        <Row label="Redirect URLs">
-          {app.redirect_uris.length
-            ? <ul className="m-0 grid list-none gap-1 p-0">{app.redirect_uris.map(uri => <li key={uri}><code>{uri}</code></li>)}</ul>
-            : 'None'}
-        </Row>
-      </Surface>
-      <p className="mb-0 mt-10"><Link {...view('delete')} className="text-danger">Delete app…</Link></p>
-    </AppsPage>
-  )
+  if (search.view === 'edit' && isActive(app.status)) return <AppForm app={app} search={search} />
+  const created = search.created && (landed || !app.has_secret)
+  const regenerated = search.regenerated && landed
+  const notice = created ? 'App created' : regenerated ? 'Client secret regenerated' : search.saved ? 'Changes saved.' : undefined
+  return <AppDetails app={app} secret={created || regenerated ? landed : undefined} notice={notice} readAt={readAt} search={search} />
 }

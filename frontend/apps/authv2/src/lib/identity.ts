@@ -123,7 +123,7 @@ export const operations = {
     send: (request, v) => identityOAuthAppDelete({ ...request, path: { id: v.id ?? '' } }),
   },
   'connection-delete': {
-    page: v => `/connected-apps?remove=${encodeURIComponent(v.app_id ?? '')}`,
+    page: v => `/settings?tab=apps&remove=${encodeURIComponent(v.app_id ?? '')}`,
     send: (request, v) => identityOAuthConnectionDelete({ ...request, path: { app_id: v.app_id ?? '' } }),
   },
   'oauth-decide': {

@@ -61,10 +61,6 @@ func (s *Service) CreatePost(ctx context.Context, parameters CreatePostParameter
 }
 
 func (s *Service) DeletePost(ctx context.Context, namespace string, id uuid.UUID) error {
-	if !storableText(namespace) {
-		return nil
-	}
-
 	return s.posts.DeletePost(ctx, namespace, id, timex.Now(ctx))
 }
 
@@ -75,10 +71,6 @@ func (s *Service) FindPostBySlug(ctx context.Context, namespace, slug string) (*
 	if slug == "" {
 		return nil, errx.NewInvalidInputError("slug is required")
 	}
-	if !storableText(namespace) || !storableText(slug) {
-		return nil, ErrPostNotFound
-	}
-
 	post, err := s.posts.FindPostBySlug(ctx, namespace, slug)
 	if err != nil {
 		return nil, err
@@ -91,10 +83,6 @@ func (s *Service) FindPostBySlug(ctx context.Context, namespace, slug string) (*
 }
 
 func (s *Service) FindPostByID(ctx context.Context, namespace string, id uuid.UUID) (*Post, error) {
-	if !storableText(namespace) {
-		return nil, ErrPostNotFound
-	}
-
 	return s.posts.FindPostByID(ctx, namespace, id)
 }
 
@@ -107,10 +95,6 @@ func (s *Service) ListPosts(
 	if namespace == "" {
 		return nil, errx.NewInvalidInputError("namespace is required")
 	}
-	if !storableText(namespace) {
-		return &PostList{}, nil
-	}
-
 	posts, totalSize, err := s.posts.ListPosts(
 		ctx,
 		namespace,
@@ -187,10 +171,6 @@ func (s *Service) GetPostVersion(
 	namespace string,
 	postID, contentID uuid.UUID,
 ) (*PostVersion, error) {
-	if !storableText(namespace) {
-		return nil, ErrPostNotFound
-	}
-
 	content, position, err := s.posts.GetPostVersion(ctx, namespace, postID, contentID)
 	if err != nil {
 		return nil, err
@@ -200,10 +180,6 @@ func (s *Service) GetPostVersion(
 }
 
 func (s *Service) ListPostVersions(ctx context.Context, namespace string, id uuid.UUID) ([]PostVersion, error) {
-	if !storableText(namespace) {
-		return nil, nil
-	}
-
 	contents, err := s.posts.ListPostVersions(ctx, namespace, id)
 	if err != nil {
 		return nil, err

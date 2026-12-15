@@ -61,10 +61,6 @@ var defaultTagSuggestions = []string{
 }
 
 func (s *Service) TagSuggestions(ctx context.Context, userID uuid.UUID, query string) ([]TagSuggestion, error) {
-	if !validText(query) {
-		return nil, errx.NewInvalidInputError("query must be valid UTF-8 without a NUL character")
-	}
-
 	suggestions, err := s.logs.ListTagSuggestions(ctx, userID, query)
 	if err != nil {
 		return nil, err

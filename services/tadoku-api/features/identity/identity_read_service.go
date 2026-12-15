@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -45,9 +43,6 @@ type readCursor struct {
 }
 
 func (s *ReadService) ListAccounts(ctx context.Context, query ListAccounts) (AccountPage, error) {
-	if err := validateAccountQuery(query.Query); err != nil {
-		return AccountPage{}, err
-	}
 	if query.Limit <= 0 {
 		query.Limit = 100
 	}
@@ -100,19 +95,9 @@ func (s *ReadService) ListAccountsNewestFirst(
 	query string,
 	page paging.Page,
 ) (AccountList, error) {
-	if err := validateAccountQuery(query); err != nil {
-		return AccountList{}, err
-	}
 	if _, ok := tenant.FromContext(ctx); !ok {
 		return AccountList{}, errx.NewUnavailableError("identity accounts require a tenant", postgres.ErrNoTenant)
 	}
 
 	return s.repository.listNewestFirst(ctx, query, page)
-}
-
-func validateAccountQuery(query string) error {
-	if !utf8.ValidString(query) || strings.ContainsRune(query, 0) {
-		return errx.NewInvalidInputError("account query must be valid UTF-8 without a NUL character")
-	}
-	return nil
 }

@@ -25,30 +25,11 @@ func TestValidateDescription(t *testing.T) {
 		t.Errorf("valid description changed to %q", valid)
 	}
 
-	const wantText = "description must be valid UTF-8 without a NUL character"
-	for _, test := range []struct {
-		name  string
-		value string
-		want  string
-	}{
-		{
-			name:  "too long",
-			value: strings.Repeat("あ", descriptionMaxLength+1),
-			want:  "description must be at most 255 characters",
-		},
-		{name: "NUL", value: "hi\x00", want: wantText},
-		{name: "invalid UTF-8", value: "hi\xff", want: wantText},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			value := test.value
-			err := validateDescription(&value)
-			if errx.KindOf(err) != errx.InvalidInput {
-				t.Errorf("error kind = %v, want invalid input", errx.KindOf(err))
-			}
-			if err == nil || err.Error() != test.want {
-				t.Errorf("error = %v, want %q", err, test.want)
-			}
-		})
+	tooLong := strings.Repeat("あ", descriptionMaxLength+1)
+	const want = "description must be at most 255 characters"
+	err := validateDescription(&tooLong)
+	if errx.KindOf(err) != errx.InvalidInput || err.Error() != want {
+		t.Errorf("too long: error = %v, want invalid input %q", err, want)
 	}
 }
 

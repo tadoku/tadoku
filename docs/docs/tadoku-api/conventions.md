@@ -162,6 +162,10 @@ The following rules decide where each check belongs.
 - Return specific validation errors: one validation condition per branch and a
   direct call to `errx.NewInvalidInputError`. Combine conditions only when they
   intentionally share one message.
+- Do not check request text for NUL characters or invalid UTF-8: the HTTP
+  boundary refuses it, and `infra/postgres` maps PostgreSQL's own refusal to
+  invalid input. Check only text the boundary cannot see, such as a header or a
+  query string nested in a value.
 - Reserve `Prepare` for the
   first half of a [Prepare → Write pair](#write-workflows).
 

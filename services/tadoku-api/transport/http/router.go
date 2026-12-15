@@ -149,7 +149,7 @@ func NewHandler(
 		rootMux: router.rootMux,
 		mux:     stdhttp.NewServeMux(),
 	}
-	callbackHandler := authenticateCallback(stdhttp.Handler(callbackRoutes))
+	callbackHandler := authenticateCallback(withStorableText(writeResponseError, callbackRoutes.ServeHTTP))
 	callbackHandler = withPanicRecovery(logger, callbackHandler)
 	callbackRoutes.handler = withRequestBodyLimit(observe(
 		patternRouteLabel,
@@ -262,14 +262,14 @@ func NewHandler(
 }
 
 // v1Routes registers every /api/v1 route behind admitV1, so admission runs before the generated wrapper decodes the
-// route's parameters or body.
+// route's parameters or body, and refuses unstorable text after it.
 type v1Routes struct {
 	*routeRegistrar
 	server v1Server
 }
 
 func (r v1Routes) HandleFunc(pattern string, handler func(stdhttp.ResponseWriter, *stdhttp.Request)) {
-	r.routeRegistrar.HandleFunc(pattern, r.server.admitV1(pattern, handler))
+	r.routeRegistrar.HandleFunc(pattern, r.server.admitV1(pattern, withStorableText(writeV1Error, handler)))
 }
 
 // separateAccessTokens keeps OAuth access tokens and browser sessions apart: a route under /v1/ admits only a JWT that
@@ -342,13 +342,14 @@ func writeJSON(w stdhttp.ResponseWriter, status int, value any) {
 }
 
 // oauthAccountRoutes registers every /identity/oauth/ route behind api.AdmitOAuthAccount, so a request for a hidden
-// route answers 404 before its parameters or body are decoded.
+// route answers 404 before its parameters or body are decoded. It refuses unstorable text on every route.
 type oauthAccountRoutes struct {
 	*routeRegistrar
 	server *server
 }
 
 func (r oauthAccountRoutes) HandleFunc(pattern string, handler func(stdhttp.ResponseWriter, *stdhttp.Request)) {
+	handler = withStorableText(writeResponseError, handler)
 	if _, route, _ := strings.Cut(pattern, " "); !strings.HasPrefix(route, "/identity/oauth/") {
 		r.routeRegistrar.HandleFunc(pattern, handler)
 		return

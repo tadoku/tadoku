@@ -34,9 +34,6 @@ func (s *Service) SynchronizeUser(ctx context.Context, user *requestidentity.Use
 	if user != nil && user.Token != nil {
 		return userID, nil
 	}
-	if !storableText(user.DisplayName) {
-		return uuid.Nil, errx.NewInvalidInputError("display_name must be valid UTF-8 without a NUL character")
-	}
 	if err := s.repository.SynchronizeUser(ctx, userID, user.DisplayName, user.IssuedAt, now); err != nil {
 		return uuid.Nil, err
 	}

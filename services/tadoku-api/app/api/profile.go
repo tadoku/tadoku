@@ -91,9 +91,6 @@ func (a *Application) RenameUser(ctx context.Context, rename UserRename) error {
 	if utf8.RuneCountInString(reason) > 1000 {
 		return errx.NewInvalidInputError("reason must be at most 1000 characters")
 	}
-	if !utf8.ValidString(reason) || strings.ContainsRune(reason, 0) {
-		return errx.NewInvalidInputError("reason must be valid UTF-8 without a NUL character")
-	}
 
 	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, rename.UserID); err != nil {

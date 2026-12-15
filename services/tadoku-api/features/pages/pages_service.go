@@ -54,10 +54,6 @@ func (s *Service) CreatePage(ctx context.Context, parameters CreatePageParameter
 }
 
 func (s *Service) DeletePage(ctx context.Context, namespace string, id uuid.UUID) error {
-	if !storableText(namespace) {
-		return nil
-	}
-
 	return s.pages.DeletePage(ctx, namespace, id, timex.Now(ctx))
 }
 
@@ -68,10 +64,6 @@ func (s *Service) FindPageBySlug(ctx context.Context, namespace, slug string) (*
 	if slug == "" {
 		return nil, errx.NewInvalidInputError("slug is required")
 	}
-	if !storableText(namespace) || !storableText(slug) {
-		return nil, ErrPageNotFound
-	}
-
 	page, err := s.pages.FindPageBySlug(ctx, namespace, slug)
 	if err != nil {
 		return nil, err
@@ -84,10 +76,6 @@ func (s *Service) FindPageBySlug(ctx context.Context, namespace, slug string) (*
 }
 
 func (s *Service) FindPageByID(ctx context.Context, namespace string, id uuid.UUID) (*Page, error) {
-	if !storableText(namespace) {
-		return nil, ErrPageNotFound
-	}
-
 	return s.pages.FindPageByID(ctx, namespace, id)
 }
 
@@ -100,10 +88,6 @@ func (s *Service) ListPages(
 	if namespace == "" {
 		return nil, errx.NewInvalidInputError("namespace is required")
 	}
-	if !storableText(namespace) {
-		return &PageList{}, nil
-	}
-
 	pages, totalSize, err := s.pages.ListPages(
 		ctx,
 		namespace,
@@ -169,10 +153,6 @@ func (s *Service) GetPageVersion(
 	namespace string,
 	pageID, contentID uuid.UUID,
 ) (*PageVersion, error) {
-	if !storableText(namespace) {
-		return nil, ErrPageNotFound
-	}
-
 	content, position, err := s.pages.GetPageVersion(ctx, namespace, pageID, contentID)
 	if err != nil {
 		return nil, err
@@ -182,10 +162,6 @@ func (s *Service) GetPageVersion(
 }
 
 func (s *Service) ListPageVersions(ctx context.Context, namespace string, id uuid.UUID) ([]PageVersion, error) {
-	if !storableText(namespace) {
-		return []PageVersion{}, nil
-	}
-
 	contents, err := s.pages.ListPageVersions(ctx, namespace, id)
 	if err != nil {
 		return nil, err

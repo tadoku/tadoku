@@ -33,7 +33,7 @@ func TestListPosts(t *testing.T) {
 		{description: []string{"tied", "timestamps", "first", "page"}, want: http.StatusOK},
 		{description: []string{"tied", "timestamps", "final", "page"}, want: http.StatusOK},
 		{description: []string{"scheduled", "posts", "hidden"}, want: http.StatusOK},
-		{description: []string{"nul", "namespace"}, want: http.StatusOK},
+		{description: []string{"nul", "namespace"}, want: http.StatusBadRequest},
 	}
 
 	for _, test := range tests {

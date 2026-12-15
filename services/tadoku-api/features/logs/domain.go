@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -138,9 +137,6 @@ func validateDescription(description *string) error {
 	}
 	if utf8.RuneCountInString(*description) > descriptionMaxLength {
 		return errx.NewInvalidInputError("description must be at most 255 characters")
-	}
-	if !validText(*description) {
-		return errx.NewInvalidInputError("description must be valid UTF-8 without a NUL character")
 	}
 	return nil
 }
@@ -290,9 +286,6 @@ func (f Filters) Validate() error {
 		if length < 1 || length > logfilters.MaxLanguageLength {
 			return errx.NewInvalidInputError("language must be 1 to 10 characters")
 		}
-		if !validText(code) {
-			return errx.NewInvalidInputError("language must be valid UTF-8 without a NUL character")
-		}
 	}
 
 	if len(f.ActivityIDs) > logfilters.MaxActivityValues {
@@ -312,15 +305,8 @@ func (f Filters) Validate() error {
 		if length < 1 || length > logfilters.MaxTagLength {
 			return errx.NewInvalidInputError("tag must be 1 to 50 characters")
 		}
-		if !validText(tag) {
-			return errx.NewInvalidInputError("tag must be valid UTF-8 without a NUL character")
-		}
 	}
 	return nil
-}
-
-func validText(value string) bool {
-	return utf8.ValidString(value) && !strings.ContainsRune(value, 0)
 }
 
 type queryFilters struct {

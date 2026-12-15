@@ -19,10 +19,19 @@ func classify(err error) error {
 	if err == nil || errx.KindOf(err) != errx.Unknown {
 		return err
 	}
+	if unstorableText(err) {
+		return errx.NewInvalidInputError("text must be valid UTF-8 without a NUL character")
+	}
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || !unavailable(err) {
 		return err
 	}
 	return errx.NewUnavailableError("", err)
+}
+
+func unstorableText(err error) bool {
+	var pgError *pgconn.PgError
+	return errors.As(err, &pgError) &&
+		(pgError.Code == pgerrcode.CharacterNotInRepertoire || pgError.Code == pgerrcode.UntranslatableCharacter)
 }
 
 func unavailable(err error) bool {

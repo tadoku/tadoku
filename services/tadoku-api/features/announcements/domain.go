@@ -109,29 +109,17 @@ func validateAnnouncementFields(
 	if utf8.RuneCountInString(namespace) > contentlimits.NamespaceMaxLength {
 		return errx.NewInvalidInputError("namespace must be at most 50 characters")
 	}
-	if !storableText(namespace) {
-		return errx.NewInvalidInputError("namespace must be valid UTF-8 without a NUL character")
-	}
 	if title == "" {
 		return errx.NewInvalidInputError("title is required")
 	}
-	if !storableText(title) {
-		return errx.NewInvalidInputError("title must be valid UTF-8 without a NUL character")
-	}
 	if content == "" {
 		return errx.NewInvalidInputError("content is required")
-	}
-	if !storableText(content) {
-		return errx.NewInvalidInputError("content must be valid UTF-8 without a NUL character")
 	}
 	if !isValidAnnouncementStyle(style) {
 		return errx.NewInvalidInputError("style must be one of success, warning, error or info")
 	}
 	if href != nil && utf8.RuneCountInString(*href) > announcementHrefMaxLength {
 		return errx.NewInvalidInputError("href must be at most 2048 characters")
-	}
-	if href != nil && *href != "" && !storableText(*href) {
-		return errx.NewInvalidInputError("href must be valid UTF-8 without a NUL character")
 	}
 	if href != nil && *href != "" && !isValidAnnouncementHref(*href) {
 		return errx.NewInvalidInputError("href must be an http(s) URL or a root-relative path")
@@ -146,9 +134,4 @@ func validateAnnouncementFields(
 		return errx.NewInvalidInputError("ends_at must be after starts_at")
 	}
 	return nil
-}
-
-// storableText reports whether PostgreSQL text can hold s, which excludes NUL and invalid UTF-8.
-func storableText(s string) bool {
-	return utf8.ValidString(s) && strings.IndexByte(s, 0) < 0
 }

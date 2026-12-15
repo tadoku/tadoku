@@ -48,9 +48,6 @@ func (f Filters) parse() (filter, error) {
 		return filter{}, errx.NewInvalidInputError("language must have at most 10 values")
 	}
 	for _, code := range f.LanguageCodes {
-		if !validText(code) {
-			return filter{}, errx.NewInvalidInputError("language must be valid UTF-8 without a NUL character")
-		}
 		if length := utf8.RuneCountInString(code); length < 1 || length > logfilters.MaxLanguageLength {
 			return filter{}, errx.NewInvalidInputError("language must be 1 to 10 characters")
 		}
@@ -71,9 +68,6 @@ func (f Filters) parse() (filter, error) {
 		return filter{}, errx.NewInvalidInputError("tag must have at most 20 values")
 	}
 	for _, tag := range f.Tags {
-		if !validText(tag) {
-			return filter{}, errx.NewInvalidInputError("tag must be valid UTF-8 without a NUL character")
-		}
 		tag = strings.ToLower(strings.TrimSpace(tag))
 		if length := utf8.RuneCountInString(tag); length < 1 || length > logfilters.MaxTagLength {
 			return filter{}, errx.NewInvalidInputError("tag must be 1 to 50 characters")
@@ -92,10 +86,6 @@ func appendNew[T comparable](values []T, value T) []T {
 		return values
 	}
 	return append(values, value)
-}
-
-func validText(value string) bool {
-	return utf8.ValidString(value) && !strings.ContainsRune(value, 0)
 }
 
 type Request struct {

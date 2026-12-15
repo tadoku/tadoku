@@ -11,6 +11,7 @@ import (
 	"github.com/kelseyhightower/envconfig"
 	"github.com/tadoku/tadoku/services/common/postgresconfig"
 	fliptclient "github.com/tadoku/tadoku/services/tadoku-api/infra/flipt"
+	valkeyinfra "github.com/tadoku/tadoku/services/tadoku-api/infra/valkey"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
@@ -71,6 +72,9 @@ func loadConfig() (config, error) {
 	cfg.ServiceAccountTokenPath = strings.TrimSpace(cfg.ServiceAccountTokenPath)
 	if err := cfg.validate(); err != nil {
 		return config{}, fmt.Errorf("validate config: %w", err)
+	}
+	if err := valkeyinfra.ValidateURL(cfg.ValkeyURL); err != nil {
+		return config{}, fmt.Errorf("validate config: API_VALKEY_URL: %w", err)
 	}
 	if cfg.JWTIssuer != "" {
 		cfg.JWTIssuer = strings.TrimSpace(cfg.JWTIssuer)

@@ -92,10 +92,13 @@ func retainOrDiscardInitial(
 	return nil, ctx.Err()
 }
 
-func clientOption(rawURL string, timeout time.Duration) (valkeygo.ClientOption, error) {
-	if timeout <= 0 {
-		return valkeygo.ClientOption{}, errors.New("valkey timeout must be positive")
-	}
+// ValidateURL reports whether rawURL is a supported standalone Valkey TCP URL.
+func ValidateURL(rawURL string) error {
+	_, err := parseURL(rawURL)
+	return err
+}
+
+func parseURL(rawURL string) (valkeygo.ClientOption, error) {
 	option, err := valkeygo.ParseURL(rawURL)
 	if err != nil {
 		return valkeygo.ClientOption{}, errors.New("invalid valkey URL")
@@ -108,6 +111,17 @@ func clientOption(rawURL string, timeout time.Duration) (valkeygo.ClientOption, 
 	}
 	if option.SelectDB < 0 {
 		return valkeygo.ClientOption{}, errors.New("valkey URL database must not be negative")
+	}
+	return option, nil
+}
+
+func clientOption(rawURL string, timeout time.Duration) (valkeygo.ClientOption, error) {
+	if timeout <= 0 {
+		return valkeygo.ClientOption{}, errors.New("valkey timeout must be positive")
+	}
+	option, err := parseURL(rawURL)
+	if err != nil {
+		return valkeygo.ClientOption{}, err
 	}
 
 	option.Dialer.Timeout = timeout

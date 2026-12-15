@@ -1,4 +1,4 @@
--- Validates the check from migration 0098 in its own transaction, so the scan
+-- Validates the check from migration 0099 in its own transaction, so the scan
 -- holds only a lock that lets reads and writes continue.
 begin;
 

@@ -1,4 +1,4 @@
--- Returns logs.tags to the state migration 0099 leaves it in: nullable, with
+-- Returns logs.tags to the state migration 0100 leaves it in: nullable, with
 -- no default, and a valid check that it is set.
 begin;
 

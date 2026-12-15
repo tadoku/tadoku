@@ -1,4 +1,4 @@
--- Returns the check to the unvalidated state migration 0098 leaves it in.
+-- Returns the check to the unvalidated state migration 0099 leaves it in.
 begin;
 
 set local lock_timeout = '5s';

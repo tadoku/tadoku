@@ -69,7 +69,9 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
   suite builds queryclimb from the baseline checkout, or this one without
   `--baseline`, and freezes the binary in
   the output directory; a case that stops before its last batch is
-  inconclusive.
+  inconclusive. On a machine with `fleet`, `tools/perf/run.sh` first takes an
+  exclusive `perf-sql` Fleet claim for any run that includes `sql`, so the
+  build and every timed batch run with the machine to themselves.
 - `web` sums the gzip size of every script and stylesheet each route preloads,
   from the TanStack Start manifest in the build output.
 

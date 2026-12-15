@@ -5,7 +5,6 @@ import {
   useId,
   useRef,
   useState,
-  type CSSProperties,
   type HTMLAttributes,
   type Key,
   type ReactNode,
@@ -78,7 +77,7 @@ const table = tv({
     stacked: {
       true: {
         region: "max-tablet:overflow-x-visible",
-        table: "paper-table--stacked max-tablet:block tablet:min-w-(--paper-table-min-width)",
+        table: "paper-table--stacked max-tablet:block max-tablet:min-w-0!",
         head: "max-tablet:sr-only",
         body: "max-tablet:block",
         row: "max-tablet:block max-tablet:border-b max-tablet:border-rule max-tablet:px-field-x max-tablet:py-field-y",
@@ -176,7 +175,7 @@ export function Table<Row>({
         {...role("table")}
         aria-labelledby={stacked ? captionId : undefined}
         className={slots.table({ className: tableClassName })}
-        style={stacked ? { "--paper-table-min-width": minWidth } as CSSProperties : { minInlineSize: minWidth }}
+        style={{ minInlineSize: minWidth }}
       >
         <caption id={captionId} className={slots.caption()}>
           {caption}

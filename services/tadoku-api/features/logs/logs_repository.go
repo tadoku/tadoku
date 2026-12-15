@@ -331,6 +331,24 @@ func (r *LogsRepository) SoftDelete(ctx context.Context, logID uuid.UUID, now ti
 	})
 }
 
+// MarkOngoingContestLogsDeleted copies a soft-deleted log's deletion time to its contest_logs rows in contests that
+// have not ended. Delete refuses once any attached contest has ended, so the bound only repeats that rule.
+func (r *LogsRepository) MarkOngoingContestLogsDeleted(
+	ctx context.Context,
+	logID uuid.UUID,
+	earliestUnfinishedContestEnd time.Time,
+) error {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return err
+	}
+
+	return queries.New(executor).MarkOngoingContestLogsDeleted(ctx, queries.MarkOngoingContestLogsDeletedParams{
+		LogID:                        postgres.UUID(logID),
+		EarliestUnfinishedContestEnd: pgtype.Date{Time: earliestUnfinishedContestEnd, Valid: true},
+	})
+}
+
 func (r *LogsRepository) AttachedRegistrations(
 	ctx context.Context,
 	logIDs []uuid.UUID,

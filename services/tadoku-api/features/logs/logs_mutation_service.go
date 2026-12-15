@@ -138,6 +138,11 @@ func (s *Service) Delete(ctx context.Context, logID uuid.UUID, now time.Time) (M
 	if err := s.logs.SoftDelete(ctx, logID, now); err != nil {
 		return MutationResult{}, err
 	}
+	if err := s.logs.MarkOngoingContestLogsDeleted(
+		ctx, logID, contestwindow.EarliestUnfinishedContestEnd(now),
+	); err != nil {
+		return MutationResult{}, err
+	}
 
 	result := MutationResult{}
 	for _, contest := range contests {

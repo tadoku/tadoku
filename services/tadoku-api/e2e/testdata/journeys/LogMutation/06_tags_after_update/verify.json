@@ -2,6 +2,28 @@
   {
     "log_id": "52fdfc07-2182-454f-963f-5f0f9a621d72",
     "tags": "duration",
-    "log_tags": "duration"
+    "log_tags": "duration",
+    "contest_copies": [
+      {
+        "contest_id": "f0000000-0000-4000-8000-000000000001",
+        "user_id": "11111111-1111-4111-8111-111111111111",
+        "language_code": "eng",
+        "log_activity_id": 1,
+        "tags": [
+          "duration"
+        ],
+        "log_deleted_at": null
+      },
+      {
+        "contest_id": "f0000000-0000-4000-8000-000000000004",
+        "user_id": "11111111-1111-4111-8111-111111111111",
+        "language_code": "eng",
+        "log_activity_id": 1,
+        "tags": [
+          "duration"
+        ],
+        "log_deleted_at": null
+      }
+    ]
   }
 ]

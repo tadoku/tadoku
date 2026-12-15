@@ -74,6 +74,7 @@ func TestContestEventWithdrawalsJourney(t *testing.T) {
 		{request: "delete_remaining_log", as: user, want: http.StatusOK},
 		{request: "other_contest_withdrawal", as: guest, want: http.StatusOK},
 		{request: "unattached_delete_does_not_repeat_withdrawal", as: guest, want: http.StatusOK},
+		{verify: "deleted_logs_marked_in_contests"},
 	}
 	for index := range steps {
 		steps[index].at = fixtureInstant.Add(time.Duration(index) * time.Second)

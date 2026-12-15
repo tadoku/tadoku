@@ -61,15 +61,10 @@ check "assess finds another publication uncertain" assessed uncertain ''
 sql 'drop publication stray' >/dev/null
 check "assess after the publications are gone" assessed rolled-back 77
 
-key=$(python3 -c 'import sys, zlib; print(zlib.crc32(b"public\0schema_migrations\0" + sys.argv[1].encode()) * 1486364155 % 2**32)' "$database")
-check "the lock key matches golang-migrate's" test "$(python3 -c 'import zlib; print(zlib.crc32(b"public\0schema_migrations\0tadoku") * 1486364155 % 2**32)')" = 894755172
-holder=$(docker run -d --rm --network host "$psql_image" psql -X "postgresql://postgres:postgres@127.0.0.1:$port/$database" \
-  -c "select pg_advisory_lock($key)" -c 'select pg_sleep(600)')
-for _ in $(seq 30); do [[ $(sql "select count(*) from pg_locks where locktype = 'advisory' and objid = $key") == 1 ]] && break; sleep 1; done
+check "the failed image's migrator holds the migration lock" hold_migration_lock
 check "force refuses while a migration holds the lock" says 'holds the migration lock' force 77 --reviewed-by ops --execute
 check "repair refuses while a migration holds the lock" says 'holds the migration lock' prod repair --sql "$STUB/good.sql" --backup-id b1 --reviewed-by ops --execute
-sql "select pg_terminate_backend(pid) from pg_locks where locktype = 'advisory' and objid = $key" >/dev/null
-docker rm -f "$holder" >/dev/null 2>&1 || true
+release_migration_lock
 check "the refused commands changed nothing" test "$(version)$(sql "select to_regclass('repaired') is null")" = '78|tt'
 
 sql 'create table stray (id int)' >/dev/null

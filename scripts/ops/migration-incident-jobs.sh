@@ -41,9 +41,10 @@ render_job() {
     check) script="{ echo 'set transaction read only;'; printf '%s\\n' \"\$INCIDENT_SQL\"; } | psql -X -v ON_ERROR_STOP=1 --single-transaction \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -f -" ;;
     repair) script="printf '%s\\n' \"\$INCIDENT_SQL\" | psql -X -v ON_ERROR_STOP=1 $([[ ${opt[non-transactional]:-} == true ]] || echo --single-transaction) \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -f -" ;;
     schema) script="pg_dump --schema-only --no-owner --exclude-table=schema_migrations \${POSTGRES_URL:+-d \"\$POSTGRES_URL\"}" ;;
-    locks) # golang-migrate's advisory lock key: crc32("<current_schema()>\0schema_migrations\0<database>") * 1486364155
-      # mod 2^32, from this Job's own session; no_migration_lock refuses unless that schema is the migrator's.
-      script="db=\$(psql -XAt \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -c 'select current_database()'); schema=\$(psql -XAt \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -c 'select current_schema()'); echo \"migration-lock-schema=\$schema\"; crc=\$(printf '%s\\000schema_migrations\\000%s' \"\$schema\" \"\$db\" | gzip -c | tail -c8 | od -An -tu4 -N4 | tr -d ' '); psql -XAt -v ON_ERROR_STOP=1 \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -c \"select 'migration-lock-holders=' || count(*) from pg_locks where locktype = 'advisory' and classid = 0 and objid = \$((crc * 1486364155 % 4294967296)) and objsubid = 1 and database = (select oid from pg_database where datname = current_database()) and pid <> pg_backend_pid()\"" ;;
+    locks) # golang-migrate's advisory lock key: crc32("<current_schema()>\0schema_migrations\0/<database>") * 1486364155
+      # mod 2^32, from this Job's own session. The database name keeps the leading / because golang-migrate takes it
+      # from the URL path. no_migration_lock refuses unless that schema is the migrator's.
+      script="db=\$(psql -XAt \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -c 'select current_database()'); schema=\$(psql -XAt \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -c 'select current_schema()'); echo \"migration-lock-schema=\$schema\"; crc=\$(printf '%s\\000schema_migrations\\000/%s' \"\$schema\" \"\$db\" | gzip -c | tail -c8 | od -An -tu4 -N4 | tr -d ' '); psql -XAt -v ON_ERROR_STOP=1 \${POSTGRES_URL:+\"\$POSTGRES_URL\"} -c \"select 'migration-lock-holders=' || count(*) from pg_locks where locktype = 'advisory' and classid = 0 and objid = \$((crc * 1486364155 % 4294967296)) and objsubid = 1 and database = (select oid from pg_database where datname = current_database()) and pid <> pg_backend_pid()\"" ;;
     *) die "render-job needs inspect, force, migrate, repair, check, metadata, schema or locks" ;;
   esac
   jq --arg kind "$1" --arg image "$image" --arg psql "$psql_image" --arg script "$script" --arg sql "${incident_sql:-}" \

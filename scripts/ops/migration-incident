@@ -292,9 +292,7 @@ collect() {
     [[ ${opt[accept-missing-evidence]:-} == true ]] ||
       die "missing evidence: ${missing[*]}. Record why in the incident, then rerun with --accept-missing-evidence"
   fi
-  run_job inspect
-  run_job metadata
-  cross_check
+  checked_inspect
   if $execute; then touch "$dir/collected"; fi
 }
 
@@ -308,7 +306,7 @@ repair() {
   reviewed "sql=$(tail -n1 "$dir/repair.sha256" | cut -d' ' -f1)"
   if $execute; then rm -f "$dir/manual-sync-finished" "$dir/assessment"; fi
   run_job repair
-  run_job inspect
+  checked_inspect
   echo "Repeat every data check and assess again before force." >&2
 }
 
@@ -324,7 +322,7 @@ force() {
   if $execute; then rm -f "$dir/manual-sync-finished"; fi
   run_job force
   $execute || return 0
-  run_job inspect
+  checked_inspect
   local want=${opt[target-version]}
   [[ $want != -1 ]] || want=nil
   grep -qx "version=$want dirty=false" "$last_log" || die "inspect does not show version=$want dirty=false; see $last_log"
@@ -335,9 +333,7 @@ case $command in
   inspect)
     require_collected
     require_contained
-    run_job inspect
-    run_job metadata
-    cross_check
+    checked_inspect
     ;;
   render-job)
     case $kind in

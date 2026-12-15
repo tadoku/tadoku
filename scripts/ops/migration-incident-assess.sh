@@ -68,11 +68,8 @@ assess() {
     return 0
   fi
   rm -f "$dir/assessment"
-  run_job inspect
-  local inspected=$last_log
-  run_job metadata
-  cross_check
-  [[ $(cat "$inspected") =~ version=([0-9]+)\ dirty=true ]] || die "inspect does not show a dirty version; nothing to assess"
+  checked_inspect
+  [[ $(cat "$last_log") =~ version=([0-9]+)\ dirty=true ]] || die "inspect does not show a dirty version; nothing to assess"
   local version=${BASH_REMATCH[1]} previous=-1 file number image id state targets
   run_job schema
   cp "$last_log" "$dir/schema-actual.sql"
@@ -136,14 +133,37 @@ reviewed() {
 
 # no_migration_lock: refuses while another session holds golang-migrate's advisory lock on the database.
 no_migration_lock() {
-  run_job locks
-  $execute || return 0
   local schema
   schema=$(migration_schema)
+  run_job locks
+  $execute || return 0
   grep -qx "migration-lock-schema=$schema" "$last_log" ||
     die "the lock check's session is not in the migrator's schema $schema, so it cannot see the migrator's lock; stop and check the search_path (see $last_log)"
   grep -qx 'migration-lock-holders=0' "$last_log" ||
     die "another migration or recovery process holds the migration lock; stop it first (see $last_log)"
+}
+
+# checked_inspect: runs inspect, leaving its log in $last_log, only in the migrator's established schema.
+# golang-migrate creates schema_migrations in current_schema() when it is missing there, so the read-only metadata
+# Job establishes the schema first.
+checked_inspect() {
+  run_job metadata
+  schema_check
+  run_job inspect
+  cross_check
+}
+
+# schema_check: the latest metadata Job must find schema_migrations in its session's current_schema(), where
+# golang-migrate looks, and that schema must be the one recorded for the incident.
+schema_check() {
+  $execute || return 0
+  local schema
+  grep -qxE 'migration-schema=[a-z_][a-z0-9_]*' "$last_log" ||
+    die "cannot establish the migrator's schema: golang-migrate uses current_schema(), and in the migrator's session schema_migrations does not resolve there (see $last_log); stop and check the search_path"
+  schema=$(grep -xE 'migration-schema=[a-z_][a-z0-9_]*' "$last_log" | tail -n1 | cut -d= -f2)
+  [[ ! -s $dir/migration-schema || $(cat "$dir/migration-schema") == "$schema" ]] ||
+    die "the migrator's schema changed from $(cat "$dir/migration-schema") to $schema during the incident; stop and check the search_path"
+  echo "$schema" >"$dir/migration-schema"
 }
 
 # cross_check: inspect and a direct read of schema_migrations must agree.
@@ -155,13 +175,6 @@ cross_check() {
   row=$(grep -oE '^ *[0-9]+ \| [tf]$' "$metadata" | tail -n1 | tr -d ' ') || true
   [[ -n $row ]] && row="version=${row%|*} dirty=$([[ ${row#*|} == t ]] && echo true || echo false)" || row='version=nil dirty=false'
   grep -qx "$row" "$inspect" || die "inspect ($(cat "$inspect")) and schema_migrations ($row) disagree; stop and check the database URL, search_path and migration table configuration"
-  grep -qxE 'migration-schema=[a-z_][a-z0-9_]*' "$metadata" ||
-    die "cannot establish the migrator's schema: golang-migrate uses current_schema(), and in the migrator's session schema_migrations does not resolve there (see $metadata); stop and check the search_path"
-  local schema
-  schema=$(grep -xE 'migration-schema=[a-z_][a-z0-9_]*' "$metadata" | tail -n1 | cut -d= -f2)
-  [[ ! -s $dir/migration-schema || $(cat "$dir/migration-schema") == "$schema" ]] ||
-    die "the migrator's schema changed from $(cat "$dir/migration-schema") to $schema during the incident; stop and check the search_path"
-  echo "$schema" >"$dir/migration-schema"
 }
 
 # migration_schema: the migrator's schema, which the latest cross-check established.

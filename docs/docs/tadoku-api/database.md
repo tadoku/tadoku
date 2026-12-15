@@ -17,6 +17,9 @@ sidebar_position: 4
 
   Write trigger functions in PL/pgSQL. A `security definer` function pins
   `search_path`.
+- Give every new table a primary key. If it can't have one, name a unique index
+  on `not null` columns with `alter table … replica identity using index …`.
+  The read-only copy of production leaves out a table that has neither.
 
 ## Paginated query enrichment
 

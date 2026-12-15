@@ -154,6 +154,7 @@ go_test(
         "profile_users_list_test.go",
         "relationships_test.go",
         "request_body_limit_test.go",
+        "request_text_test.go",
         "reset_services_test.go",
         "router_options_test.go",
         "routing_test.go",

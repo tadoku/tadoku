@@ -3,8 +3,6 @@ package scoring
 import (
 	"context"
 	"errors"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
@@ -135,13 +133,6 @@ func (s *Service) NormalizeLogInput(input logscore.Input) (logscore.Input, error
 	tags, err := normalizeTags(input.Tags)
 	if err != nil {
 		return logscore.Input{}, err
-	}
-	for _, tag := range tags {
-		if !utf8.ValidString(tag) || strings.ContainsRune(tag, 0) {
-			return logscore.Input{}, errx.NewInvalidInputError(
-				"tag must be valid UTF-8 without a NUL character",
-			)
-		}
 	}
 	input.Tags = tags
 	return input, nil

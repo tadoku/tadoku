@@ -3,8 +3,6 @@ package api
 import (
 	"context"
 	"errors"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
@@ -139,9 +137,6 @@ func (a *Application) DetachContestLog(ctx context.Context, contestID, logID uui
 	if err != nil {
 		return err
 	}
-	if err := validateDetachReason(reason); err != nil {
-		return err
-	}
 
 	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		if err := a.profile.LockUser(ctx, log.UserID); err != nil {
@@ -166,11 +161,4 @@ func (a *Application) DetachContestLog(ctx context.Context, contestID, logID uui
 		}
 		return a.contestEvents.Append(ctx, result.Events, now)
 	})
-}
-
-func validateDetachReason(reason string) error {
-	if !utf8.ValidString(reason) || strings.ContainsRune(reason, 0) {
-		return errx.NewInvalidInputError("reason must be valid UTF-8 without a NUL character")
-	}
-	return nil
 }

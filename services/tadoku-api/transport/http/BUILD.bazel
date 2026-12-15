@@ -71,6 +71,7 @@ go_library(
         "profile_user_sign_ins.go",
         "profile_users_list.go",
         "request_body_limit.go",
+        "request_text.go",
         "router.go",
         "scoring.go",
         "token_authentication.go",

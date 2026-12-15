@@ -39,6 +39,18 @@ func (b *wholeBody) Read(p []byte) (int, error) {
 	return b.unread.Read(p)
 }
 
+// peekRequestBody returns the whole body and leaves it unread. After an error, such as an oversized body, the next
+// reader gets the same error.
+func peekRequestBody(r *stdhttp.Request) ([]byte, error) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	return body, nil
+}
+
 func requestBodyLimit(pattern string) int64 {
 	_, path, _ := strings.Cut(pattern, " ")
 

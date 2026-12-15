@@ -48,21 +48,16 @@ func ParseDisplayName(raw string) (DisplayName, error) {
 			"invalid_display_name", errx.NewInvalidInputError("display name must contain a visible character"),
 		}
 	}
-	if !utf8.ValidString(value) || utf8.RuneCountInString(value) < 2 || utf8.RuneCountInString(value) > 32 {
+	if utf8.RuneCountInString(value) < 2 || utf8.RuneCountInString(value) > 32 {
 		return DisplayName{}, &Error{
 			"invalid_display_name", errx.NewInvalidInputError("display name must contain 2–32 characters"),
-		}
-	}
-	if strings.ContainsRune(value, 0) {
-		return DisplayName{}, &Error{
-			"invalid_display_name", errx.NewInvalidInputError("display name must not contain a NUL character"),
 		}
 	}
 	return DisplayName{value}, nil
 }
 
 func ParsePassword(raw string, email Email) (Password, error) {
-	if !utf8.ValidString(raw) || utf8.RuneCountInString(raw) < 8 {
+	if utf8.RuneCountInString(raw) < 8 {
 		return Password{}, &Error{
 			"invalid_password", errx.NewInvalidInputError("password must contain at least 8 characters"),
 		}

@@ -19,7 +19,7 @@ func TestFindAnnouncementByID(t *testing.T) {
 		{description: []string{"non", "admin"}, want: http.StatusForbidden},
 		{description: []string{"not", "found"}, want: http.StatusNotFound},
 		{description: []string{"wrong", "namespace"}, want: http.StatusNotFound},
-		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusNotFound},
+		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusBadRequest},
 		{description: []string{"deleted"}, want: http.StatusNotFound},
 	}
 
@@ -76,8 +76,8 @@ func TestListActiveAnnouncements(t *testing.T) {
 		{description: []string{"unicode", "namespace"}, want: http.StatusOK},
 		{description: []string{"without", "announcements"}, want: http.StatusOK},
 		{description: []string{"active", "undeleted", "newest", "ten"}, want: http.StatusOK},
-		{description: []string{"nul", "namespace"}, want: http.StatusOK},
-		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusOK},
+		{description: []string{"nul", "namespace"}, want: http.StatusBadRequest},
+		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusBadRequest},
 	}
 
 	for _, test := range tests {

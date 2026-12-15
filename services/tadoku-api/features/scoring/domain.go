@@ -136,16 +136,6 @@ func normalizeDraftRules(rules []Rule, languages []domainlanguages.Language) ([]
 	priorities := make(map[int32]struct{}, len(rules))
 	for i := range rules {
 		rule := &rules[i]
-		if !storableText(rule.Tag) {
-			return nil, errx.NewInvalidInputError(
-				"tag must be valid UTF-8 without a NUL character",
-			)
-		}
-		if !storableText(rule.LanguageCode) {
-			return nil, errx.NewInvalidInputError(
-				"language_code must be valid UTF-8 without a NUL character",
-			)
-		}
 		rule.Tag = strings.ToLower(strings.TrimSpace(rule.Tag))
 		rule.LanguageCode = strings.ToLower(strings.TrimSpace(rule.LanguageCode))
 		if rule.Priority < 0 {
@@ -366,11 +356,6 @@ func normalizeTags(tags []string) ([]string, error) {
 	seen := make(map[string]struct{}, len(tags))
 	result := make([]string, 0, len(tags))
 	for _, tag := range tags {
-		if !storableText(tag) {
-			return nil, errx.NewInvalidInputError(
-				"tag must be valid UTF-8 without a NUL character",
-			)
-		}
 		tag = strings.ToLower(strings.TrimSpace(tag))
 		if tag == "" {
 			continue
@@ -390,11 +375,6 @@ func normalizeTags(tags []string) ([]string, error) {
 	return result, nil
 }
 
-// storableText reports whether PostgreSQL text can hold s, which excludes NUL and invalid UTF-8.
-func storableText(s string) bool {
-	return utf8.ValidString(s) && strings.IndexByte(s, 0) < 0
-}
-
 // validateLanguageCode applies the same language_code checks for log create and score preview.
 func validateLanguageCode(code string) error {
 	if code == "" {
@@ -403,11 +383,6 @@ func validateLanguageCode(code string) error {
 	length := utf8.RuneCountInString(code)
 	if length < 1 || length > 10 {
 		return errx.NewInvalidInputError("language_code must be 1 to 10 characters")
-	}
-	if !storableText(code) {
-		return errx.NewInvalidInputError(
-			"language_code must be valid UTF-8 without a NUL character",
-		)
 	}
 	return nil
 }

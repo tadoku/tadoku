@@ -18,7 +18,6 @@ go_test(
         ":announcements",
         "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/internal/errx",
-        "//services/tadoku-api/internal/paging",
         "//services/tadoku-api/internal/tenant",
         "//services/tadoku-api/internal/testpostgres",
         "//services/tadoku-api/internal/timex",

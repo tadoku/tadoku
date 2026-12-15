@@ -21,10 +21,6 @@ func NewService(announcements *AnnouncementsRepository) *Service {
 }
 
 func (s *Service) FindAnnouncementByID(ctx context.Context, namespace string, id uuid.UUID) (*Announcement, error) {
-	if !storableText(namespace) {
-		return nil, ErrAnnouncementNotFound
-	}
-
 	return s.announcements.FindAnnouncementByID(ctx, namespace, id)
 }
 
@@ -32,10 +28,6 @@ func (s *Service) ListActiveAnnouncements(ctx context.Context, namespace string)
 	if namespace == "" {
 		return nil, errx.NewInvalidInputError("namespace is required")
 	}
-	if !storableText(namespace) {
-		return []Announcement{}, nil
-	}
-
 	return s.announcements.ListActiveAnnouncements(ctx, namespace, timex.Now(ctx), 10)
 }
 
@@ -47,10 +39,6 @@ func (s *Service) ListAnnouncements(
 	if namespace == "" {
 		return nil, errx.NewInvalidInputError("namespace is required")
 	}
-	if !storableText(namespace) {
-		return &AnnouncementList{}, nil
-	}
-
 	announcements, totalSize, err := s.announcements.ListAnnouncements(
 		ctx,
 		namespace,
@@ -103,10 +91,6 @@ func (s *Service) CreateAnnouncement(
 }
 
 func (s *Service) DeleteAnnouncement(ctx context.Context, namespace string, id uuid.UUID) error {
-	if !storableText(namespace) {
-		return nil
-	}
-
 	return s.announcements.DeleteAnnouncement(ctx, namespace, id, timex.Now(ctx))
 }
 

@@ -1,4 +1,4 @@
 >>> GET /content/posts/ma%FFin/welcome
-HTTP/1.1 404 Not Found
+HTTP/1.1 400 Bad Request
 Content-Length: 0
 

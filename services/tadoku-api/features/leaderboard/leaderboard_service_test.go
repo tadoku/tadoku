@@ -54,16 +54,6 @@ func TestFiltersParseRejectsInvalidValues(t *testing.T) {
 			want:    "language must be 1 to 10 characters",
 		},
 		{
-			name:    "NUL language",
-			filters: Filters{LanguageCodes: []string{"jp\x00n"}},
-			want:    "language must be valid UTF-8 without a NUL character",
-		},
-		{
-			name:    "invalid UTF-8 language",
-			filters: Filters{LanguageCodes: []string{"\xff"}},
-			want:    "language must be valid UTF-8 without a NUL character",
-		},
-		{
 			name:    "eleven activities",
 			filters: Filters{ActivityIDs: []int{1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1}},
 			want:    "activity must have at most 10 values",
@@ -89,16 +79,6 @@ func TestFiltersParseRejectsInvalidValues(t *testing.T) {
 			name:    "long tag",
 			filters: Filters{Tags: []string{" " + strings.Repeat("あ", 51) + " "}},
 			want:    "tag must be 1 to 50 characters",
-		},
-		{
-			name:    "NUL tag",
-			filters: Filters{Tags: []string{"bo\x00ok"}},
-			want:    "tag must be valid UTF-8 without a NUL character",
-		},
-		{
-			name:    "invalid UTF-8 tag",
-			filters: Filters{Tags: []string{"\xff"}},
-			want:    "tag must be valid UTF-8 without a NUL character",
 		},
 	}
 	for _, test := range tests {

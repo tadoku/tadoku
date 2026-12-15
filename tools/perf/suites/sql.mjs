@@ -26,7 +26,7 @@ export async function sql({ root, out, budgets, baseline, scale }) {
     run(binary, ['--root', climbRoot, 'baseline', '--name', `qc_t${scale}`, '--cases', cases, '--batches', `${BATCHES}`,
       '--output', output, ...extra], climbRoot, false)
     // A case that stopped early is written with partial or no samples; only complete cases count. A baseline
-    // checkout older than raw in-run probes reports batch_noise instead.
+    // checkout older than raw in-run probes reports batch_noise instead, so its runs have no host check.
     const samples = existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : []
     return samples.filter(s => s.baseline_ms?.length === BATCHES && (s.in_run_probe_ms ?? s.batch_noise)?.length === BATCHES)
   }
@@ -38,22 +38,14 @@ export async function sql({ root, out, budgets, baseline, scale }) {
   const measures = JSON.parse(readFileSync(cases, 'utf8')).map(({ query, name }) => {
     const find = samples => samples?.find(s => s.query === query && s.case === name)
     const runs = [find(aa), find(ab)].filter(Boolean)
-    const pairs = s => s && { baseline: s.baseline_ms, candidate: s.candidate_ms }
+    const pairs = s => s && { baseline: s.baseline_ms, candidate: s.candidate_ms,
+      ...(s.in_run_probe_ms ? { probe: s.in_run_probe_ms } : {}) }
     return { id: 'B1', name: `${query} ${name}`, unit: 'ms',
       ...verdict({ kind: 'timed', floor, aa: pairs(find(aa)), ab: pairs(find(ab)), finished: runs.length === (ab ? 2 : 1),
-        probes: runs.map(s => ({ baseline: s.probe_ms[0], candidate: s.probe_ms[1] })),
-        batchNoises: runs.map(s => s.in_run_probe_ms ? drift(s.in_run_probe_ms) : s.batch_noise) }) }
+        probes: runs.map(s => ({ baseline: s.probe_ms[0], candidate: s.probe_ms[1] })) }) }
   })
   return { environment: 'queryclimb loopback PostgreSQL 17 on the runner', dataset: `queryclimb generator, ${scale}x`, measures,
     limits: ['Generated data on a loopback PostgreSQL, not PlanetScale with production data.'] }
-}
-
-// Each in-run probe's relative distance from the run's median probe, the per-batch drift verdict() expects.
-function drift(probes) {
-  const sorted = [...probes].sort((a, b) => a - b)
-  const middle = sorted.length >> 1
-  const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
-  return probes.map(p => Math.expm1(Math.abs(Math.log(p / median))))
 }
 
 function run(command, args, cwd, required = true) {

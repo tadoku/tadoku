@@ -20,12 +20,18 @@ Every measure is `pass`, `regress` or `inconclusive`. An inconclusive measure is
 never reported as green. `tools/perf/verdict.mjs` holds the only rule; suites
 pass it raw samples and never judge a measure themselves.
 
-- **Timed** measures are paired, alternating baseline and candidate samples.
-  One regresses when the paired median ratio is worse than
-  `max(floor, 2 × noise)`, and is inconclusive when noise exceeds 10% or the run
-  did not finish. Noise is the largest of the A/A noise, the A/B interval
-  half-width, the A/A noise of each probe the collector took before a run and
-  each run's median drift per batch. Missing or invalid samples are inconclusive.
+- **Timed** measures are paired, alternating baseline and candidate samples,
+  judged with the paired interval of
+  [SQL performance measurements](query-climb.md). Noise is the larger end of the
+  A/A run's 95% paired interval, and the margin is the noise, at least the floor
+  and 2%. A measure regresses when the A/B interval lies wholly above
+  `1 + margin`, or when its total time, without the pair that most favors each
+  side, exceeds both the baseline's and the interval's top by more than the
+  margin. It is inconclusive when noise exceeds 10%, when any series' per-batch
+  spread exceeds 15%, or when the run did not finish. The series are the A/A and
+  A/B pairs, each probe the collector took before a run, and, where samples
+  carry an in-run probe, that probe against its own pair. Missing or invalid
+  samples are inconclusive.
 - **Exact** measures, such as bytes, are compared with the baseline's value and
   an absolute budget.
 - **Field** measures read a trailing window of production telemetry and are
@@ -65,7 +71,9 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
   suite builds queryclimb from the baseline checkout, or this one without
   `--baseline`, and freezes the binary in
   the output directory; a case that stops before its last batch is
-  inconclusive.
+  inconclusive. On a machine with `fleet`, `tools/perf/run.sh` first takes an
+  exclusive `perf-sql` Fleet claim for any run that includes `sql`, so the
+  build and every timed batch run with the machine to themselves.
 - `web` sums the gzip size of every script and stylesheet each route preloads,
   from the TanStack Start manifest in the build output.
 

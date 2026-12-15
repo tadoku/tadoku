@@ -134,7 +134,7 @@ func gate(args []string) error {
 				if t.Low > 1+margins[key] {
 					failures = append(failures, key+": case latency regressed")
 				}
-				if t.Total > t.High*(1+margins[key]) {
+				if t.Total > max(1, t.High)*(1+margins[key]) {
 					failures = append(failures, key+": case total time exceeds its paired interval")
 				}
 				cases = append(cases, t)

@@ -34,10 +34,11 @@ Read this before collecting SQL measurements or judging a candidate with querycl
   quadrature, so one case pools to exactly its own interval and one strongly
   improved case can carry unchanged ones.
 - A case fails when the lower end of its interval exceeds `1 + its margin`, or
-  when its total-time ratio exceeds the upper end of its interval by more than
-  its margin. That second check catches a candidate that is slow in a minority
-  of batches. Total time leaves out two distinct pairs, the one that most favors each side,
-  so a single transient spike does not decide it.
+  when its total-time ratio exceeds both 1 and the upper end of its interval by
+  more than its margin. That second check catches a candidate whose slow
+  minority of batches costs more time than the rest save. Total time leaves out
+  two distinct pairs, the one that most favors each side, so a single transient
+  spike does not decide it.
 - More batches narrow the interval: on a noisy host, rerun with `--batches 70`
   instead of retrying at the default.
 - A failed noise, equivalence, interface or global-work gate cannot authorize a

@@ -82,11 +82,12 @@ export function ProfileFilterMenu({ menu, sections, action, resultLabel, onChang
   )
 }
 
-/** The applied values as removable chips with Clear all and the filtered count, under the Activity heading. */
-export function ProfileAppliedFilters({ filters, labels, resultLabel, onChange, onEmptied }: {
+/** The applied values as removable chips with Clear all, and the filtered count unless the screen shows it elsewhere. */
+export function ProfileAppliedFilters({ className = 'mb-4', filters, labels, resultLabel, onChange, onEmptied }: {
+  className?: string
   filters: ProfileFilters
   labels: { language: (code: string) => string; activity: (slug: ActivitySlug) => string }
-  resultLabel: string
+  resultLabel?: string
   onChange: (next: Partial<ProfileFilters>) => void
   /** Called once no filter is left, to return focus to the Filters trigger. */
   onEmptied: () => void
@@ -101,7 +102,7 @@ export function ProfileAppliedFilters({ filters, labels, resultLabel, onChange, 
   return (
     <AppliedFilters
       variant="removable"
-      className="mb-4"
+      className={className}
       filters={(['language', 'activity', 'tag'] as const).flatMap(dimension =>
         filters[dimension].map(value => ({ id: `${dimension}:${value}`, label: label(dimension, value), onRemove: () => remove(dimension, value) })))}
       onClear={() => {

@@ -19,8 +19,14 @@ API and write in the selected tenant.
   **Activity** tabs, then follow a participant to their contest profile;
   **Scoring rules** is a contest option for administrators only. Test pagination only if the data has multiple
   pages; don't manufacture a pagination pass from a single page.
-- On filtered boards, check the applied chips and filtered column headings.
-  Follow **Overall standings** to clear the filters and return to page 1.
+- Every board's header counts who it ranks beside **Filters**. On filtered
+  boards, check that the count reads as a share of the field on contest boards,
+  each filter has a chip under it, the table's accessible name lists the
+  filters, the column headings stay Rank, Participant and Score, and no rank
+  has a podium mark. Remove one of two chips and focus moves to the other;
+  **Clear all** returns to page 1 with focus on **Filters**. Repeat at 320px:
+  the count and Filters share a line, and neither the headings wrap nor the
+  table scrolls sideways.
   On ended contests, verify the board omits the tag filter and its rollout notice.
 - For participant activity charts, check a long contest at phone, tablet and
   desktop widths. The page never scrolls horizontally: the chart scales to show

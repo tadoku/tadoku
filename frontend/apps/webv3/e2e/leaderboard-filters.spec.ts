@@ -47,31 +47,38 @@ const facets = (request: APIRequestContext, path: string, filters: Filters = {})
 
 const contestBoard = (id: string) => `/immersion/contests/${id}/leaderboard`
 const filtersButton = (page: Page) => page.getByRole('button', { name: /^Filters/ }).filter({ visible: true })
-const overallLink = (page: Page) => page.getByRole('link', { name: 'Overall standings', exact: true })
 const appliedFilters = (page: Page) => page.getByRole('group', { name: 'Applied filters' })
 
-/** Applied filters identify the ranking alongside its headings, caption, outlined ranks and link back. */
-async function expectFilteredMarkers(page: Page, { board, names, overall, title }: { board: string; names: string[]; overall: string; title: string }) {
+/** The browser lays each column heading out on one line. */
+const headingLines = (page: Page) => page.getByRole('table').getByRole('columnheader').evaluateAll(cells => cells.map(cell => {
+  const text = document.createRange()
+  text.selectNodeContents(cell)
+  return text.getClientRects().length
+}))
+
+/** The chips, the table's name and ranks off the podium identify a filtered ranking, with one way to clear it. */
+async function expectFilteredMarkers(page: Page, { board, names, title }: { board: string; names: string[]; title: string }) {
   await expect(page).toHaveTitle(`${title} (filtered) · Tadoku`)
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
-  await expect(page.getByRole('region', { name: board }).getByText('Filtered', { exact: true })).toBeVisible()
+  const region = page.getByRole('region', { name: board, exact: true })
+  await expect(region.getByText('Filtered', { exact: true })).toHaveCount(0)
   const liveFilters = page.locator('[aria-live="polite"]').filter({ has: appliedFilters(page) })
   for (const name of names) await expect(liveFilters).toContainText(name)
   await expect(page.getByText(/Ranked by .* only\.|not the overall ranking/i)).toHaveCount(0)
-  await expect(overallLink(page)).toHaveAttribute('href', overall)
+  await expect(region.getByRole('link', { name: 'Overall standings' })).toHaveCount(0)
+  await expect(region.getByRole('button', { name: 'Clear all' })).toHaveCount(1)
   const table = page.getByRole('table')
-  await expect(table.getByRole('columnheader')).toHaveText(['Rank in filter', 'Participant', 'Filtered score'])
-  await expect(table).toHaveAccessibleName(/rank in filter and filtered score/i)
+  await expect(table.getByRole('columnheader')).toHaveText(['Rank', 'Participant', 'Score'])
+  await expect(table).toHaveAccessibleName(new RegExp(`, filtered by ${names.join(', ')}$`))
   await expect(table.locator('[data-podium]')).toHaveCount(0)
-  await expect(table.locator('[data-rank="filtered"]')).toHaveCount(await standingRows(page).count())
 }
 
 /** None of the markers remain on an unfiltered board. */
 async function expectUnfiltered(page: Page, board: string, title: string) {
   await expect(page).toHaveTitle(`${title} · Tadoku`)
-  await expect(page.getByRole('region', { name: board }).getByText('Filtered', { exact: true })).toHaveCount(0)
-  await expect(overallLink(page)).toHaveCount(0)
+  await expect(page.getByRole('region', { name: board, exact: true })).toBeVisible()
   await expect(page.getByRole('table').getByRole('columnheader')).toHaveText(['Rank', 'Participant', 'Score'])
+  await expect(page.getByRole('table')).not.toHaveAccessibleName(/filtered by/)
   await expect(appliedFilters(page)).toHaveCount(0)
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
 }
@@ -88,18 +95,38 @@ test('a filtered contest board shows its filters, the API\'s filtered ranks and 
   expect(filtered.entries.map(entry => entry.is_tie)).toEqual([true, true])
 
   await page.goto(`/contests/${contest.id}/leaderboard?activity=listening`)
-  await expectFilteredMarkers(page, { board: 'Standings', names: ['Listening'], overall: `/contests/${contest.id}/leaderboard/1`, title: contest.title })
+  await expectFilteredMarkers(page, { board: 'Standings', names: ['Listening'], title: contest.title })
   await expectRows(page, filtered.entries, userId => `/contests/${contest.id}/profile/${userId}/1?activity=listening`)
-  // Ties keep their T, drawn outlined like every other filtered rank.
+  // Ties keep their T.
   await expect(standingRows(page).first().getByRole('cell').first()).toHaveText('T1')
-  await expect(appliedFilters(page)).toContainText(`${filtered.total_size} of ${whole.total_size} participants`)
+  const tally = page.getByText(`${filtered.total_size} of ${whole.total_size} participants`, { exact: true })
+  await expect(tally).toBeVisible()
   await expect(page.getByText(/counts in full on both boards/)).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('contest-filtered-desktop.png'), fullPage: true })
 
-  await page.setViewportSize({ width: 390, height: 844 })
-  await expect(overallLink(page)).toBeInViewport()
-  await expect(appliedFilters(page)).toContainText('Listening')
-  await page.screenshot({ path: testInfo.outputPath('contest-filtered-phone.png'), fullPage: true })
+  // Hydration replaces the server's Filters control with a wider button, and fonts change text widths.
+  await hydrated(page)
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    // The count shares a line with Filters, the chip with Clear all, and the table fits without scrolling sideways.
+    for (const [start, end] of [
+      [tally, filtersButton(page)],
+      [appliedFilters(page).getByRole('button', { name: 'Remove Listening' }), appliedFilters(page).getByRole('button', { name: 'Clear all' })],
+    ]) {
+      await expect(start).toBeVisible()
+      // The two boxes are separate reads, so measure again if the layout moved between them.
+      await expect(async () => {
+        const [left, right] = [(await start.boundingBox())!, (await end.boundingBox())!]
+        expect(left.x + left.width).toBeLessThanOrEqual(right.x)
+        expect(Math.abs(left.y + left.height / 2 - right.y - right.height / 2)).toBeLessThanOrEqual(2)
+      }).toPass({ timeout: 5_000 })
+    }
+    expect(await headingLines(page)).toEqual([1, 1, 1])
+    expect(await page.getByRole('region', { name: /filtered by Listening$/ }).evaluate(table => table.scrollWidth - table.clientWidth)).toBe(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    await page.screenshot({ path: testInfo.outputPath(`contest-filtered-${width}.png`), fullPage: true })
+  }
 })
 
 test('the Filters menu loads its counts when it opens, and a filter change returns to page 1', async ({ page, request, seeded }) => {
@@ -162,7 +189,7 @@ test('while a filter change loads, the board shows no rows ranked under other fi
   await expect(korean).toBeDisabled()
   await page.keyboard.press('Escape')
 
-  await overallLink(page).click()
+  await appliedFilters(page).getByRole('button', { name: 'Clear all' }).click()
   await expect(page).toHaveURL(new RegExp(`/contests/${contest.id}/leaderboard/1$`))
   await expect(filtersButton(page)).toBeFocused()
 })
@@ -171,9 +198,14 @@ test('Clear all restores the unfiltered contest board, and a filter nothing matc
   const { contest } = seeded
   const whole = await filteredBoard(request, contestBoard(contest.id))
 
-  await page.goto(`/contests/${contest.id}/leaderboard?tag=podcast`)
+  // Removing one of two chips leaves focus on the other, also when the first page's address replaces the bare one.
+  await page.goto(`/contests/${contest.id}/leaderboard?language=jpn&tag=podcast`)
   await hydrated(page)
-  await expect(appliedFilters(page)).toBeVisible()
+  await appliedFilters(page).getByRole('button', { name: 'Remove Japanese' }).click()
+  await expect(page).toHaveURL(new RegExp(`/contests/${contest.id}/leaderboard/1\\?tag=podcast$`))
+  const podcast = await filteredBoard(request, contestBoard(contest.id), { tag: ['podcast'] })
+  await expectRows(page, podcast.entries, userId => `/contests/${contest.id}/profile/${userId}/1?tag=podcast`)
+  await expect(appliedFilters(page).getByRole('button', { name: 'Remove podcast' })).toBeFocused()
   // Tag boards say how they overlap.
   await expect(page.getByText(/counts in full on both boards, and once on “manga or book”/)).toBeVisible()
   await appliedFilters(page).getByRole('button', { name: 'Clear all' }).click()
@@ -196,7 +228,8 @@ test('an all-time board nothing matches offers Clear filters, which restores the
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/leaderboard/all-time?tag=nothing-${randomUUID().slice(0, 8)}`)
   await expect(page).toHaveTitle('All time leaderboard (filtered) · Tadoku')
-  await expect(page.getByRole('region', { name: 'All-time official standings' }).getByText('Filtered', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'All-time official standings' }).getByText('0 people', { exact: true })).toBeVisible()
+  await expect(appliedFilters(page).getByRole('button', { name: 'Clear all' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'No one matches these filters' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('all-time-empty-phone.png'), fullPage: true })
 

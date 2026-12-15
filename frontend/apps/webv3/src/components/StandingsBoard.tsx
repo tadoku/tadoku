@@ -1,11 +1,11 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import type { ImmersionLeaderboard } from 'api-client'
 import { useNavigate } from '@tanstack/react-router'
-import { StatusTag, type FilterMenuHandle } from 'paper-ui'
+import type { FilterMenuHandle } from 'paper-ui'
 import { useRef, useState, type ReactNode } from 'react'
 import { activitySlug } from '../lib/activity'
 import { filterCount, filterSections, noFilters, toLogFilters, type ProfileFilters } from '../lib/contest-filters'
-import { numberFormat } from '../lib/format'
+import { countLabel, numberFormat } from '../lib/format'
 import { facetsQuery, standingsQuery, type StandingsScope } from '../lib/leaderboard'
 import { contestLanguagesQuery } from '../lib/registration'
 import type { Read } from '../lib/result'
@@ -20,7 +20,7 @@ interface StandingsBoardProps {
   filters: ProfileFilters
   /** The board region's accessible name. */
   label: string
-  /** The bar's start: the contest title, the year picker or "All time". */
+  /** The header's start, where the page's tabs don't already name the board: the contest title or the year picker. */
   heading?: ReactNode
   /** Names the unfiltered scope for assistive technology, for example `Official contests in 2026`. */
   caption: string
@@ -36,10 +36,10 @@ interface StandingsBoardProps {
 }
 
 /**
- * A board's standings with its filters: the bar with the Filters menu, the applied filters and, once filtered, the
- * markers that keep a filtered rank from passing for the overall ranking: the Filtered label, a link to
- * the unfiltered board, filtered column headings and outlined ranks. The menu's counts load only when it opens, so
- * without JavaScript the Filters form lists only the values already chosen, at 0; filtered links still work.
+ * A board's standings under one header: its heading, how many it ranks beside the Filters menu, and the applied filters.
+ * Those chips, the count's share of the whole field and ranks without podium marks keep a filtered rank from passing for
+ * the overall ranking. The menu's counts load only when it opens, so without JavaScript the Filters form lists only the
+ * values already chosen, at 0; filtered links still work.
  */
 export function StandingsBoard({ scope, page, filters: requested, label, heading, caption, href, profileHref, count, empty, tags = true }: StandingsBoardProps) {
   const navigate = useNavigate()
@@ -58,10 +58,15 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
   const wholeFacets = useQuery({ ...facetsQuery(scope, toLogFilters(noFilters)), enabled: opened && filtered })
   const languages = useQuery({ ...contestLanguagesQuery(), enabled: opened || filters.language.length > 0 })
 
-  const result = shown(standings, total => (count === 'people' ? people(total) : `${numberFormat.format(total)} participant${total === 1 ? '' : 's'}`))
-  const share = [shown(standings, numberFormat.format), shown(whole, numberFormat.format)]
+  const result = shown(standings, total => (count === 'people' ? people(total) : countLabel(total, 'participant')))
+  // A failed read shows no count: the standings below say what failed.
+  const tally = result === unavailable ? null
+    : filtered && count === 'participants' && standings.data?.ok && whole.data?.ok
+      ? `${numberFormat.format(standings.data.data.total_size)} of ${countLabel(whole.data.data.total_size, 'participant')}`
+      : result
   const languageList = languages.data?.ok ? languages.data.data : []
   const languageName = (code: string) => languageList.find(language => language.code === code)?.name ?? code
+  const applied = [...filters.language.map(languageName), ...filters.activity.map(activityName), ...filters.tag].join(', ')
   const breakdown = (read: typeof facets.data) => read?.ok ? {
     languages: read.data.languages.map(item => ({ code: item.code, name: languageName(item.code), score: item.participants })),
     activities: read.data.activities.map(item => ({ id: item.id, name: activityName(activitySlug(item.id) ?? String(item.id)), score: item.participants })),
@@ -77,50 +82,50 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
 
   return (
     <section className="min-w-0 border border-rule bg-paper" aria-label={label}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule px-5 py-2 max-md:px-4">
-        <div className="min-w-0">{heading}</div>
-        <div className="ms-auto flex items-center gap-2" data-keeps-focus>
-          {filtered ? <StatusTag>Filtered</StatusTag> : null}
-          <ProfileFilterMenu
-            selection="count"
-            menu={menu}
-            sections={sections}
-            action={href(1, noFilters)}
-            resultLabel={result}
+      <div className="border-b border-rule px-5 py-2 max-md:px-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {heading ? <div className="min-w-0">{heading}</div> : null}
+          {/* The fixed basis decides whether this group fits beside the heading, so a count that changes or loads never moves it. */}
+          <div className="flex min-w-0 grow basis-60 items-center gap-2" data-keeps-focus>
+            <p className="m-0 min-w-0 flex-auto text-fine leading-130 text-muted tabular-nums max-2xs:text-xs" aria-live="polite">{tally}</p>
+            <div className="flex-none">
+              <ProfileFilterMenu
+                selection="count"
+                menu={menu}
+                sections={sections}
+                action={href(1, noFilters)}
+                resultLabel={result}
+                onChange={change}
+                onOpenChange={open => {
+                  if (!open) return
+                  setOpenedOn(board)
+                  // A failed read isn't kept: opening the menu again asks once more.
+                  for (const read of filtered ? [facets, wholeFacets, languages] : [facets, languages]) {
+                    if (read.isError || (read.data && !read.data.ok)) void read.refetch()
+                  }
+                }}
+                loading={opened && (facets.isPending || (facets.isFetching && !counts))}
+              />
+            </div>
+          </div>
+        </div>
+        <div aria-live="polite" data-keeps-focus>
+          <ProfileAppliedFilters
+            className="pb-1.5 pt-2"
+            filters={filters}
+            labels={{ language: languageName, activity: activityName }}
             onChange={change}
-            onOpenChange={open => {
-              if (!open) return
-              setOpenedOn(board)
-              // A failed read isn't kept: opening the menu again asks once more.
-              for (const read of filtered ? [facets, wholeFacets, languages] : [facets, languages]) {
-                if (read.isError || (read.data && !read.data.ok)) void read.refetch()
-              }
-            }}
-            loading={opened && (facets.isPending || (facets.isFetching && !counts))}
+            onEmptied={focusFilters}
           />
         </div>
-      </div>
-      <div aria-live="polite" className="flex flex-wrap items-center justify-between gap-x-4 px-5 pt-3 empty:pt-0 max-md:px-4">
-        <ProfileAppliedFilters
-          filters={filters}
-          labels={{ language: languageName, activity: activityName }}
-          resultLabel={count === 'people' ? result : share.includes(unavailable) ? unavailable : `${share[0]} of ${share[1]} participants`}
-          onChange={change}
-          onEmptied={focusFilters}
-        />
-        {filtered ? (
-          <AppLink className="mb-4 text-sm text-link hover:text-link-hover" href={href(1, noFilters)} onClick={focusFilters}>
-            Overall standings<span aria-hidden="true"> →</span>
-          </AppLink>
+        {filters.tag.length ? (
+          <p className="mb-1.5 mt-0 text-metadata text-muted">Tag boards overlap: a log tagged manga and book counts in full on both boards, and once on “manga or book”.</p>
         ) : null}
       </div>
-      {filters.tag.length ? (
-        <p className="mb-3 mt-0 px-5 text-metadata text-muted max-md:px-4">Tag boards overlap: a log tagged manga and book counts in full on both boards, and once on “manga or book”.</p>
-      ) : null}
       <Standings
         result={standings.data}
         page={page}
-        caption={caption}
+        caption={filtered ? `${caption}, filtered by ${applied}` : caption}
         filtered={filtered}
         pageHref={next => href(next, filters)}
         profileHref={userId => profileHref(userId, filters)}

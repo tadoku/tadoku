@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
 import type { IdentityOAuthApp, IdentityOAuthAppList, IdentityOAuthConnection, IdentityOAuthConnectionList } from 'api-client'
-import { Button, EmptyState, PageHeader, SectionHeading, Surface, buttonClassName, cn, useToast, type NavigationLinkProps } from 'paper-ui'
+import { Button, EmptyState, PageHeader, SectionHeading, Surface, Table, buttonClassName, useToast, type NavigationLinkProps, type TableColumn } from 'paper-ui'
 import { PlusIcon, iconClassName } from 'paper-ui/icons'
 import type { MouseEvent, ReactNode } from 'react'
 import { ago, allScopes, appsHref, clientType, connectedUsers, isActive, type Read } from '../lib/oauth'
@@ -49,81 +49,104 @@ export function Standing({ status }: { readonly status: IdentityOAuthApp['status
   return <span className="whitespace-nowrap"><span aria-hidden="true"> · </span><strong className="font-semibold text-danger">{status === 'suspended' ? 'Suspended' : 'Rejected'}</strong></span>
 }
 
-const cell = cn('px-5 py-4 align-middle max-tablet:block max-tablet:p-0 max-tablet:py-0.5')
-const mobileLabel = (label: string) => <span className="me-2 inline-block min-w-20 text-metadata text-muted tablet:hidden">{label}</span>
-
-/** A table that stacks each row on a phone, labelling its cells there instead of in a header. */
-function AppsTable({ label, headers, empty, children }: {
-  readonly label: string
-  readonly headers: readonly string[]
+/** A table of a few records on a card, stacked on a phone. */
+function AppsTable<Row>({ caption, columns, rows, getRowKey, empty }: {
+  readonly caption: string
+  readonly columns: readonly TableColumn<Row>[]
+  readonly rows: readonly Row[]
+  readonly getRowKey: (row: Row) => string
   readonly empty: string
-  readonly children: ReactNode[]
 }) {
   return (
     <Surface elevation="floating" className="p-0">
-      <table aria-labelledby={label} className="w-full border-collapse text-start max-tablet:block">
-        <thead className="max-tablet:sr-only">
-          <tr className="border-b border-rule">
-            {headers.map(header => <th key={header} scope="col" className="px-5 py-2.5 text-start text-metadata font-semibold text-muted">{header}</th>)}
-            <th scope="col" className="px-5 py-2.5"><span className="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody className="max-tablet:block">
-          {children.length ? children : (
-            <tr className="max-tablet:block"><td colSpan={headers.length + 1} className="px-5 py-5 text-muted max-tablet:block">{empty}</td></tr>
-          )}
-        </tbody>
-      </table>
+      <Table
+        caption={caption}
+        captionVisibility="screen-reader"
+        columns={columns}
+        rows={rows}
+        getRowKey={getRowKey}
+        emptyMessage={empty}
+        stacked
+        // The card draws the outer edges.
+        tableClassName="border-y-0 [&_tbody_tr:last-child]:border-b-0 [&_tbody_tr:last-child>*]:border-b-0"
+      />
     </Surface>
   )
 }
 
-const row = cn('border-t border-rule-subtle first:border-t-0 max-tablet:block max-tablet:px-5 max-tablet:py-3.5')
-const actions = `${cell} w-px whitespace-nowrap text-end max-tablet:w-auto max-tablet:pt-2.5 max-tablet:text-start`
+/** The actions column: its header names it for assistive tech only. */
+const actionsColumn = <Row,>(cell: TableColumn<Row>['cell']): TableColumn<Row> => ({
+  id: 'actions',
+  header: <span className="sr-only">Actions</span>,
+  align: 'end',
+  stackedLabel: false,
+  cellClassName: 'w-px whitespace-nowrap',
+  cell,
+})
 
-function ConnectionRow({ connection, readAt, remove }: {
-  readonly connection: IdentityOAuthConnection
-  readonly readAt: number
-  readonly remove: (event: MouseEvent<HTMLAnchorElement>) => void
-}) {
-  const used = connection.last_used_at ? ago(connection.last_used_at, readAt) : 'Not used yet'
-  return (
-    <tr className={row}>
-      <td className={`${cell} tablet:min-w-48`}>
-        <span className="block font-semibold wrap-anywhere">{connection.app_name}</span>
-        <span className="block text-metadata text-muted">by {connection.owner_display_name}<Standing status={connection.status} /></span>
-      </td>
-      <td className={cell}>{mobileLabel('Access')}<span className="inline-flex flex-wrap gap-1 align-middle">{allScopes.filter(scope => connection.scopes.includes(scope)).map(scope => <ScopeName key={scope} scope={scope} />)}</span></td>
-      <td className={`${cell} whitespace-nowrap`}>{mobileLabel('Last used')}{used.charAt(0).toUpperCase() + used.slice(1)}</td>
-      <td className={actions}>
-        <a href={`${appsHref}&remove=${connection.app_id}`} onClick={remove} className={buttonClassName({ variant: 'destructive-ghost', className: 'max-tablet:-ms-3' })}>
-          Remove access<span className="sr-only"> for {connection.app_name}</span>
-        </a>
-      </td>
-    </tr>
-  )
+function connectionColumns(readAt: number, remove: (id: string) => (event: MouseEvent<HTMLAnchorElement>) => void): readonly TableColumn<IdentityOAuthConnection>[] {
+  return [
+    {
+      id: 'app',
+      header: 'App',
+      rowHeader: true,
+      cellClassName: 'tablet:min-w-48',
+      cell: connection => (
+        <>
+          <span className="block wrap-anywhere">{connection.app_name}</span>
+          <span className="block text-metadata font-regular text-muted">by {connection.owner_display_name}<Standing status={connection.status} /></span>
+        </>
+      ),
+    },
+    {
+      id: 'access',
+      header: 'Access',
+      cell: connection => <span className="inline-flex flex-wrap gap-1 align-middle">{allScopes.filter(scope => connection.scopes.includes(scope)).map(scope => <ScopeName key={scope} scope={scope} />)}</span>,
+    },
+    {
+      id: 'used',
+      header: 'Last used',
+      cellClassName: 'whitespace-nowrap',
+      cell: connection => {
+        const used = connection.last_used_at ? ago(connection.last_used_at, readAt) : 'Not used yet'
+        return used.charAt(0).toUpperCase() + used.slice(1)
+      },
+    },
+    actionsColumn(connection => (
+      <a href={`${appsHref}&remove=${connection.app_id}`} onClick={remove(connection.app_id)} className={buttonClassName({ variant: 'destructive-ghost', className: 'max-tablet:-ms-3' })}>
+        Remove access<span className="sr-only"> for {connection.app_name}</span>
+      </a>
+    )),
+  ]
 }
 
-function AppRow({ app, remove }: { readonly app: IdentityOAuthApp; readonly remove: (event: MouseEvent<HTMLAnchorElement>) => void }) {
-  return (
-    <tr className={row}>
-      <td className={cell}>
-        <Link to="/apps/$id" params={{ id: app.id }} className="block font-semibold wrap-anywhere">{app.name}</Link>
-        <span className="block text-metadata text-muted">{clientType(app)}<Standing status={app.status} /></span>
-      </td>
-      <td className={`${cell} whitespace-nowrap`}>{mobileLabel('Users')}{connectedUsers(app)}</td>
-      <td className={actions}>
+function appColumns(remove: (id: string) => (event: MouseEvent<HTMLAnchorElement>) => void): readonly TableColumn<IdentityOAuthApp>[] {
+  return [
+    {
+      id: 'app',
+      header: 'App',
+      rowHeader: true,
+      cell: app => (
+        <>
+          <Link to="/apps/$id" params={{ id: app.id }} className="block wrap-anywhere">{app.name}</Link>
+          <span className="block text-metadata font-regular text-muted">{clientType(app)}<Standing status={app.status} /></span>
+        </>
+      ),
+    },
+    { id: 'users', header: 'Users', cellClassName: 'whitespace-nowrap', cell: connectedUsers },
+    actionsColumn(app => (
+      <>
         {isActive(app.status) ? (
           <Link to="/apps/$id" params={{ id: app.id }} search={{ view: 'edit' }} className={buttonClassName({ variant: 'ghost', className: 'max-tablet:-ms-3' })}>
             Edit<span className="sr-only"> {app.name}</span>
           </Link>
         ) : null}
-        <a href={`${appsHref}&delete=${app.id}`} onClick={remove} className={buttonClassName({ variant: 'destructive-ghost', className: isActive(app.status) ? '' : 'max-tablet:-ms-3' })}>
+        <a href={`${appsHref}&delete=${app.id}`} onClick={remove(app.id)} className={buttonClassName({ variant: 'destructive-ghost', className: isActive(app.status) ? '' : 'max-tablet:-ms-3' })}>
           Delete<span className="sr-only"> {app.name}</span>
         </a>
-      </td>
-    </tr>
-  )
+      </>
+    )),
+  ]
 }
 
 /** The confirmation Settings → Apps opens: removing a connection's access, or deleting one of the account's apps. */
@@ -252,11 +275,7 @@ export function AppsTab({ connections, apps, search, readAt }: {
     <div className="grid gap-10">
       <section aria-labelledby="connected-apps-heading" className="grid gap-3">
         <SectionHeading level={2} id="connected-apps-heading" title="Connected apps" className="mb-0" />
-        <AppsTable label="connected-apps-heading" headers={['App', 'Access', 'Last used']} empty="No connected apps">
-          {connections.map(connection => (
-            <ConnectionRow key={connection.app_id} connection={connection} readAt={readAt} remove={removing.opener(connection.app_id)} />
-          ))}
-        </AppsTable>
+        <AppsTable caption="Connected apps" columns={connectionColumns(readAt, removing.opener)} rows={connections} getRowKey={connection => connection.app_id} empty="No connected apps" />
       </section>
       <section aria-labelledby="your-apps-heading" className="grid gap-3">
         <SectionHeading
@@ -270,9 +289,7 @@ export function AppsTab({ connections, apps, search, readAt }: {
             : <Link to="/apps/new" className={buttonClassName()}><PlusIcon className={iconClassName('compact')} aria-hidden="true" />Create app</Link>}
         />
         {apps.status === 'ready' ? (
-          <AppsTable label="your-apps-heading" headers={['App', 'Users']} empty="No apps yet">
-            {own.map(app => <AppRow key={app.id} app={app} remove={deleting.opener(app.id)} />)}
-          </AppsTable>
+          <AppsTable caption="Your apps" columns={appColumns(deleting.opener)} rows={own} getRowKey={app => app.id} empty="No apps yet" />
         ) : <AppsUnavailable />}
         <p className="m-0"><a href="https://tadoku.github.io/tadoku/api/">Developer documentation</a></p>
       </section>

@@ -81,7 +81,7 @@ for (const javaScriptEnabled of [true, false]) {
 
       const connected = (app: string) => tableRow(page, 'Connected apps', app)
       await expect(connected('Reading Tracker CLI')).toContainText('by kana_dev')
-      await expect(connected('Reading Tracker CLI').getByRole('cell').nth(1)).toHaveText(/profile:read\s*logs:read/)
+      await expect(connected('Reading Tracker CLI').getByRole('cell').first()).toHaveAccessibleName(/^profile:read\s*logs:read$/)
       await expect(connected('Reading Tracker CLI')).toContainText('2 hours ago')
       await expect(connected('Reading Tracker CLI')).not.toContainText('Not reviewed')
       await expect(connected('Shiori')).toContainText('by Anton')

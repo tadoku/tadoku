@@ -1,5 +1,5 @@
 -- At the fixture instant, 2026-09-12 12:00 UTC, the first contest ends that day and is unfinished; the second
--- ended the day before and is finished. The reader has a registration and one log in each.
+-- ended the day before and is finished. The reader has a registration and one tagged log in each.
 insert into users (tenant, id, display_name, created_at, updated_at) values
   ('tadoku/prod', '99999999-9999-4999-8999-999999999999', 'Other Owner', '2026-01-01', '2026-01-01');
 
@@ -23,12 +23,17 @@ insert into contest_registrations (tenant, id, contest_id, user_id, language_cod
 
 insert into logs (
   tenant, id, user_id, language_code, log_activity_id, duration_seconds, computed_score,
-  eligible_official_leaderboard, description, created_at, updated_at
+  eligible_official_leaderboard, description, tags, created_at, updated_at
 ) values
   ('tadoku/prod', 'd0000000-0000-4000-8000-0000000000e1', '11111111-1111-4111-8111-111111111111', 'eng', 1,
-   300, 5, false, 'Ends today', '2026-09-05', '2026-09-05'),
+   300, 5, false, 'Ends today', '{manga}', '2026-09-05', '2026-09-05'),
   ('tadoku/prod', 'd0000000-0000-4000-8000-0000000000e2', '11111111-1111-4111-8111-111111111111', 'eng', 1,
-   600, 10, false, 'Ended yesterday', '2026-09-05', '2026-09-05');
+   600, 10, false, 'Ended yesterday', '{anime,manga}', '2026-09-05', '2026-09-05');
+
+insert into log_tags (tenant, log_id, user_id, tag) values
+  ('tadoku/prod', 'd0000000-0000-4000-8000-0000000000e1', '11111111-1111-4111-8111-111111111111', 'manga'),
+  ('tadoku/prod', 'd0000000-0000-4000-8000-0000000000e2', '11111111-1111-4111-8111-111111111111', 'anime'),
+  ('tadoku/prod', 'd0000000-0000-4000-8000-0000000000e2', '11111111-1111-4111-8111-111111111111', 'manga');
 
 insert into contest_logs (tenant, contest_id, log_id, duration_seconds, computed_score) values
   ('tadoku/prod', 'f0000000-0000-4000-8000-0000000000c1', 'd0000000-0000-4000-8000-0000000000e1', 300, 5),

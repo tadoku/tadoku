@@ -43,18 +43,23 @@ export function BuiltInCallbacks() {
 }
 
 /**
- * Leaving a row by pressing a button or link with the pointer: its message would show at once and move what's below
- * it from under the pointer before the click lands, so the row counts as left once the press ends.
+ * Marks a row left when its input loses focus. Left by pressing a button or link with the pointer, its message would
+ * show at once and move what's below it from under the pointer before the click lands, so it waits until the press
+ * ends; a press that removed a row leaves the rest as they were.
  */
-function leaveAfterPress(leave: () => void) {
+function leaveRow(leave: () => void, rowCount: () => number) {
   return (event: FocusEvent<HTMLDivElement>) => {
-    const next = event.relatedTarget
     if (!(event.target instanceof HTMLInputElement)) return
-    if (!((next instanceof HTMLButtonElement || next instanceof HTMLAnchorElement) && next.matches(':active'))) return
     event.stopPropagation()
+    const next = event.relatedTarget
+    if (!((next instanceof HTMLButtonElement || next instanceof HTMLAnchorElement) && next.matches(':active'))) return leave()
+    const count = rowCount()
     const pressed = new AbortController()
-    // oxlint-disable-next-line paper/no-effect -- Show a row's message only after the pressed button's click.
-    const release = () => { pressed.abort(); setTimeout(leave) }
+    const release = () => {
+      pressed.abort()
+      // oxlint-disable-next-line paper/no-effect -- Show a row's message only after the pressed button's click.
+      setTimeout(() => { if (rowCount() >= count) leave() })
+    }
     window.addEventListener('pointerup', release, { signal: pressed.signal })
     window.addEventListener('pointercancel', release, { signal: pressed.signal })
   }
@@ -65,13 +70,11 @@ function leaveAfterPress(leave: () => void) {
  * form is sent. An app without a secret also lists the built-in callbacks; a server app without a URL says no one can
  * sign in.
  */
-export function RedirectUris({ form, formId, server, submitted, refusal }: {
+export function RedirectUris({ form, formId, server, submitted }: {
   readonly form: AppFormApi
   readonly formId: string
   readonly server: boolean
   readonly submitted: boolean
-  /** The API's refusal of a line the rows don't have. */
-  readonly refusal?: string
 }) {
   const focus = useRef<number | undefined>(undefined)
   const add = useRef<HTMLButtonElement>(null)
@@ -89,12 +92,30 @@ export function RedirectUris({ form, formId, server, submitted, refusal }: {
             <div className="grid gap-2">
               {server ? null : <p className="m-0 text-metadata font-semibold text-muted">Custom</p>}
               {values.length ? values.map((_, index) => (
-                <form.AppField key={index} name={`redirect_rows[${index}]`} validators={{ onBlur: ({ fieldApi }) => rowProblem(fieldApi.form.getFieldValue('redirect_rows'), index) }}>
+                <form.AppField
+                  key={index}
+                  name={`redirect_rows[${index}]`}
+                  validators={{
+                    // A row is checked once it's left, until it's typed in again, or once the form was sent. Any
+                    // row's change rechecks the others, for repeats.
+                    onChange: ({ fieldApi }) => fieldApi.state.meta.isBlurred || fieldApi.form.state.submissionAttempts
+                      ? rowProblem(fieldApi.form.getFieldValue('redirect_rows'), index)
+                      : undefined,
+                    onChangeListenTo: values.flatMap((_, other) => other === index ? [] : [`redirect_rows[${other}]` as const]),
+                    // Checks nothing; Paper shows a touched field's message only when it has a blur check.
+                    onBlur: () => undefined,
+                  }}
+                  listeners={{ onChange: ({ fieldApi }) => fieldApi.setMeta(meta => ({ ...meta, isBlurred: false })) }}
+                >
                   {field => {
                     const left = submitted || field.state.meta.isBlurred
                     const covered = left && !server && !field.state.meta.errors.length && isLoopback(field.state.value.trim())
+                    const leave = () => {
+                      field.handleBlur()
+                      field.validate('change')
+                    }
                     return (
-                      <div onBlurCapture={leaveAfterPress(field.handleBlur)}>
+                      <div onBlurCapture={leaveRow(leave, () => form.getFieldValue('redirect_rows').length)}>
                         <field.Input
                           ref={element => {
                             if (element && focus.current === index) {
@@ -147,7 +168,6 @@ export function RedirectUris({ form, formId, server, submitted, refusal }: {
                 </Button>
               </div>
             </div>
-            {refusal ? <p role="alert" className="m-0 text-metadata font-semibold text-danger">{refusal} Nothing changed.</p> : null}
             {server ? null : <BuiltInCallbacks />}
           </fieldset>
         )

@@ -96,9 +96,11 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
       // Every row, blank ones too, so a refusal's line number is its row.
       redirect_uris: values.redirect_rows.join('\n'),
     }),
+    // A refused redirect URL shows on its row; one the rows don't have, on the form.
     problemFields: (problem, values) => {
+      if (problem.field !== 'redirect_uris') return problem.field ? { [problem.field]: problem.message } : undefined
       const line = Number(/ on line (\d+)/.exec(problem.message)?.[1])
-      if (problem.field !== 'redirect_uris' || !(line <= values.redirect_rows.length)) return undefined
+      if (!(line >= 1 && line <= values.redirect_rows.length)) return undefined
       return { [`redirect_rows[${line - 1}]`]: `${problem.message.replace(/ on line \d+/, '')} Nothing changed.` }
     },
     onSuccess: async (_, data) => {
@@ -160,13 +162,11 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
               </div>
             )}
             <div>
-              <form.AppField name="redirect_uris">
-                {field => hydrated ? (
-                  <RedirectUris form={form} formId={operation} server={server} submitted={submitted} refusal={field.state.meta.errors.map(String)[0]} />
-                ) : (
-                  <field.TextArea id={fieldId('redirect_uris')} label="Redirect URLs" hint="One URL per line." rows={4} spellCheck={false} autoCapitalize="none" />
-                )}
-              </form.AppField>
+              {hydrated ? <RedirectUris form={form} formId={operation} server={server} submitted={submitted} /> : (
+                <form.AppField name="redirect_uris">
+                  {field => <field.TextArea id={fieldId('redirect_uris')} label="Redirect URLs" hint="One URL per line." rows={4} spellCheck={false} autoCapitalize="none" />}
+                </form.AppField>
+              )}
             </div>
           </Surface>
           <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">

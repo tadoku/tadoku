@@ -77,6 +77,49 @@ test('Create app leads each permission with its scope and each client type with 
   await expect(page.getByText('Same permissions, PKCE and refresh tokens for both.')).toBeVisible()
 })
 
+test('a row message follows its current value, and a fixed form sends at once', async ({ page }) => {
+  const errors = watchErrors(page)
+  state.apps = state.apps.slice(0, 2)
+  await page.goto('/apps/new')
+  await waitForHydration(page)
+  await page.getByRole('textbox', { name: 'Name' }).fill('Shiori Two')
+  await page.getByRole('checkbox', { name: 'profile:read' }).check()
+  const loopback = 'http://127.0.0.1:8080/callback'
+
+  // Removing the row being typed in leaves nothing behind for the next row.
+  await page.getByRole('button', { name: 'Add URL' }).click()
+  await url(page, 1).fill(loopback)
+  await page.getByRole('button', { name: 'Remove redirect URL 1' }).click()
+  await page.getByRole('button', { name: 'Add URL' }).click()
+  await url(page, 1).fill(loopback)
+  await expect(url(page, 1)).toHaveAccessibleDescription('')
+
+  // Removing the first of two equal rows clears the repeat.
+  await page.getByRole('button', { name: 'Add URL' }).click()
+  await url(page, 2).fill(loopback)
+  await page.keyboard.press('Tab')
+  await expect(url(page, 2)).toHaveAccessibleDescription('Already added')
+  await page.getByRole('button', { name: 'Remove redirect URL 1' }).click()
+  await expect(url(page, 1)).toHaveAccessibleDescription('Covered by the built-in loopback callback')
+  await expect(url(page, 1)).not.toHaveAttribute('aria-invalid')
+
+  // A row fixed without leaving it sends on the first try.
+  await page.getByRole('button', { name: 'Add URL' }).click()
+  await url(page, 2).fill(loopback)
+  await page.keyboard.press('Tab')
+  await expect(url(page, 2)).toHaveAccessibleDescription('Already added')
+  await url(page, 2).fill('https://app.example.test/callback')
+  // A refusal of a line the rows don't have shows on the form, and the next send goes through.
+  state.refuse = { status: 400, body: { code: 'invalid_redirect_uri', line: 5, message: 'invalid' } }
+  await url(page, 2).press('Enter')
+  await expect(page.getByText('Enter a valid redirect URL on line 5.')).toBeVisible()
+  await page.getByRole('button', { name: 'Create app' }).click()
+  await expect(heading(page)).toHaveText('Shiori Two')
+  const sent = { name: 'Shiori Two', scopes: ['profile:read'], server: false, redirect_uris: [loopback, 'https://app.example.test/callback'] }
+  expect(state.writes.map(write => write.body)).toEqual([sent, sent])
+  expect(errors).toEqual([])
+})
+
 for (const javaScriptEnabled of [true, false]) {
   test.describe(javaScriptEnabled ? 'hydrated' : 'without JavaScript', () => {
     test.use({ javaScriptEnabled })

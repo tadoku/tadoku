@@ -51,7 +51,7 @@ export function useAccountForm<V extends FormValues>({
   readonly reauthenticate?: string
   /** The values to send; required when the form has checkboxes. */
   readonly body?: (values: V) => Values
-  /** Where a field's problem shows instead, such as on the one row of a list it names. */
+  /** Where a field's problem shows, such as on the one row of a list it names; without fields, on the form. */
   readonly problemFields?: (problem: Problem, values: V) => Record<string, string> | undefined
   /** Receives the API's answer, already checked by the generated client. */
   readonly onSuccess: (values: V, data: unknown) => unknown
@@ -77,8 +77,8 @@ export function useAccountForm<V extends FormValues>({
         }
         const problem = problemFor(result.code, operation, { ...values, ...messageValues, line: String(result.line ?? '') })
         if (problem.reauthenticate && reauthenticate) return navigate(reauthenticate)
-        if (!problem.field) return { form: problem, fields: {} }
-        return { fields: problemFields?.(problem, value) ?? { [problem.field]: problem.message } }
+        const fields = problem.field && (problemFields ? problemFields(problem, value) : { [problem.field]: problem.message })
+        return fields ? { fields } : { form: problem, fields: {} }
       },
     },
     onSubmit: ({ value }) => onSuccess(value, answer.current),

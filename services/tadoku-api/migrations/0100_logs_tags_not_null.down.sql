@@ -5,8 +5,8 @@ begin;
 set local lock_timeout = '5s';
 
 alter table logs
-  add constraint logs_tags_not_null check (tags is not null) not valid;
-alter table logs validate constraint logs_tags_not_null;
+  add constraint logs_tags_not_null_check check (tags is not null) not valid;
+alter table logs validate constraint logs_tags_not_null_check;
 alter table logs alter column tags drop not null;
 alter table logs alter column tags drop default;
 

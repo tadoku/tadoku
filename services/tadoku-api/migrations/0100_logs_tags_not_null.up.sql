@@ -7,6 +7,6 @@ set local lock_timeout = '5s';
 
 alter table logs alter column tags set default '{}';
 alter table logs alter column tags set not null;
-alter table logs drop constraint logs_tags_not_null;
+alter table logs drop constraint logs_tags_not_null_check;
 
 commit;

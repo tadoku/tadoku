@@ -10,7 +10,7 @@
 -- The file is a single do block, so golang-migrate sends it as one statement
 -- and the block can commit between batches. Run it as the owner of logs and
 -- log_tags; their tenant_isolation policies accept only tadoku.tenant, so a
--- role they restrict would update one tenant or nothing.
+-- role they restrict would update one tenant or fail.
 do $$
 declare
   batch_tenants text[];
@@ -33,34 +33,35 @@ begin
 
     if batch_ids is null then
       exit when not exists (select 1 from logs where logs.tags is null);
-      -- Every remaining row is held by an edit that sets its tags anyway.
+      -- Every remaining null row is locked by another transaction; retry until
+      -- it is released.
       idle_rounds := idle_rounds + 1;
       if idle_rounds > 60 then
         raise exception 'logs.tags backfill: rows stayed locked for 60 seconds';
       end if;
-      perform pg_sleep(1);
-      continue;
-    end if;
-    idle_rounds := 0;
+    else
+      idle_rounds := 0;
 
-    update logs
-    set tags = coalesce(
-      (
-        select array_agg(log_tags.tag order by log_tags.tag collate "C")
-        from log_tags
-        where log_tags.tenant = logs.tenant
-          and log_tags.log_id = logs.id
-      ),
-      '{}'
-    )
-    from unnest(batch_tenants, batch_ids) as batch (tenant, id)
-    where logs.tenant = batch.tenant
-      and logs.id = batch.id
-      and logs.tags is null;
+      update logs
+      set tags = coalesce(
+        (
+          select array_agg(log_tags.tag order by log_tags.tag collate "C")
+          from log_tags
+          where log_tags.tenant = logs.tenant
+            and log_tags.log_id = logs.id
+        ),
+        '{}'
+      )
+      from unnest(batch_tenants, batch_ids) as batch (tenant, id)
+      where logs.tenant = batch.tenant
+        and logs.id = batch.id
+        and logs.tags is null;
+    end if;
 
     commit;
-    -- Paces the write-ahead log for the single-node archiver.
-    perform pg_sleep(0.1);
+    -- Paces the write-ahead log for the single-node archiver, and waits longer
+    -- when every remaining row was locked.
+    perform pg_sleep(case when batch_ids is null then 1 else 0.1 end);
   end loop;
 end
 $$;

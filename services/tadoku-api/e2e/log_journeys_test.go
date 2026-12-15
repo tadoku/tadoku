@@ -10,11 +10,14 @@ func TestLogMutationJourney(t *testing.T) {
 	end := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
 	runScenarioJourney(t, scoringEnabledHandler, "LogMutation", nil, []step{
 		{request: "create", as: user, want: http.StatusOK, others: cast{guest: http.StatusUnauthorized, banned: http.StatusForbidden}},
+		{verify: "tags_after_create"},
 		{request: "read_created", as: user, want: http.StatusOK},
 		{request: "update_at_contest_end", as: user, want: http.StatusOK, others: cast{user2: http.StatusForbidden, banned: http.StatusForbidden}, at: end},
 		{request: "read_exact_end_update", as: user, want: http.StatusOK, at: end},
+		{verify: "tags_after_update"},
 		{request: "update_after_contest_end", as: admin, want: http.StatusOK, at: end.AddDate(0, 0, 1)},
 		{request: "read_after_end", as: user, want: http.StatusOK, at: end.AddDate(0, 0, 1)},
+		{verify: "tags_after_update_after_end"},
 		{verify: "provenance_and_jobs"},
 	})
 }

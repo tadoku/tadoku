@@ -375,7 +375,7 @@ insert into logs (
   id, user_id, language_code, log_activity_id, unit_key, amount, modifier,
   duration_seconds, computed_score, score_rule_set_id, score_rule_ids, score_rates,
   score_source, eligible_official_leaderboard, description, created_at, updated_at,
-  idempotency_key, idempotency_fingerprint, app_id
+  idempotency_key, idempotency_fingerprint, app_id, tags
 ) values (
   sqlc.arg('id'), sqlc.arg('user_id'), sqlc.arg('language_code'), sqlc.arg('activity_id'),
   sqlc.arg('unit_key'), sqlc.arg('amount'), sqlc.arg('modifier'),
@@ -383,7 +383,7 @@ insert into logs (
   sqlc.arg('score_rule_ids'), sqlc.arg('score_rates'), sqlc.arg('score_source'),
   sqlc.arg('eligible_official_leaderboard'), sqlc.arg('description'), sqlc.arg('created_at'),
   sqlc.arg('updated_at'), sqlc.narg('idempotency_key'), sqlc.narg('idempotency_fingerprint'),
-  sqlc.narg('app_id')
+  sqlc.narg('app_id'), sqlc.arg('tags')::text[]
 );
 
 -- name: CreateContestLog :exec
@@ -411,7 +411,7 @@ set
   computed_score = sqlc.arg('computed_score'), score_rule_set_id = sqlc.arg('score_rule_set_id'),
   score_rule_ids = sqlc.arg('score_rule_ids'), score_rates = sqlc.arg('score_rates'),
   score_source = sqlc.arg('score_source'), description = sqlc.arg('description'),
-  updated_at = sqlc.arg('updated_at')
+  tags = sqlc.arg('tags')::text[], updated_at = sqlc.arg('updated_at')
 where id = sqlc.arg('log_id')
   and deleted_at is null
   and frozen_at is null;

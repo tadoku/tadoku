@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -60,6 +61,7 @@ func (r *LogsRepository) CreateLog(ctx context.Context, mutation logMutation) er
 		CreatedAt:                   postgres.Timestamp(mutation.Now),
 		UpdatedAt:                   postgres.Timestamp(mutation.Now),
 		AppID:                       postgres.NullableUUID(mutation.AppID),
+		Tags:                        sortedTags(mutation.Tags),
 	}
 	if mutation.Idempotency != nil {
 		params.IdempotencyKey = postgres.UUID(mutation.Idempotency.key)
@@ -164,10 +166,20 @@ func (r *LogsRepository) UpdateLog(ctx context.Context, mutation logMutation) er
 		ScoreRates:      p.rates,
 		ScoreSource:     p.source,
 		Description:     postgres.NullableText(mutation.Description),
+		Tags:            sortedTags(mutation.Tags),
 		UpdatedAt:       postgres.Timestamp(mutation.Now),
 		LogID:           postgres.UUID(mutation.ID),
 	})
 }
+
+// sortedTags returns the log's tags as logs.tags stores them: byte order, as collate "C" sorts, and an empty array
+// rather than null.
+func sortedTags(tags []string) []string {
+	sorted := append([]string{}, tags...)
+	slices.Sort(sorted)
+	return sorted
+}
+
 func (r *LogsRepository) UpdateContestLog(
 	ctx context.Context,
 	logID uuid.UUID,

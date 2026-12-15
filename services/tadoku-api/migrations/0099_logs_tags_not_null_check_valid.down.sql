@@ -1,0 +1,10 @@
+-- Returns the check to the unvalidated state migration 0098 leaves it in.
+begin;
+
+set local lock_timeout = '5s';
+
+alter table logs drop constraint logs_tags_not_null;
+alter table logs
+  add constraint logs_tags_not_null check (tags is not null) not valid;
+
+commit;

@@ -80,7 +80,7 @@ const actionsColumn = <Row,>(cell: TableColumn<Row>['cell']): TableColumn<Row> =
   header: <span className="sr-only">Actions</span>,
   align: 'end',
   stackedLabel: false,
-  cellClassName: 'w-px whitespace-nowrap',
+  cellClassName: 'whitespace-nowrap tablet:w-px',
   cell,
 })
 

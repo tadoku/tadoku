@@ -143,9 +143,11 @@ export function Table<Row>({
     const region = regionRef.current;
     if (!region) return;
     const measure = () => {
+      // A stacked table on a phone doesn't scroll, so it has no edges to fade.
+      const scrolls = getComputedStyle(region).overflowX !== "visible";
       const scrolled = Math.abs(region.scrollLeft);
-      const start = scrolled > 1;
-      const end = region.scrollWidth - region.clientWidth - scrolled > 1;
+      const start = scrolls && scrolled > 1;
+      const end = scrolls && region.scrollWidth - region.clientWidth - scrolled > 1;
       setOverflow((current) => current.start === start && current.end === end ? current : { start, end });
     };
     measure();
@@ -197,7 +199,7 @@ export function Table<Row>({
         </thead>
         <tbody {...role("rowgroup")} className={slots.body() || undefined}>
           {rows.length === 0 ? (
-            <tr {...role("row")}>
+            <tr {...role("row")} className={stacked ? "max-tablet:block" : undefined}>
               <td {...role("cell")} className={slots.empty()} colSpan={columns.length}>
                 {emptyMessage}
               </td>

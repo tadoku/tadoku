@@ -42,6 +42,23 @@ sql 'revoke execute on function copy_production_platform_scoring(text) from publ
 sql "do \$\$ begin create role tadoku_tenant_lifecycle; exception when duplicate_object then null; end \$\$" >/dev/null
 sql 'grant execute on function copy_production_platform_scoring(text) to tadoku_tenant_lifecycle' >/dev/null
 check "assess ignores an environment's grants to its own roles" assessed rolled-back 77
+# Production's grants hook publishes every keyed table to tadoku_replica for the homelab copy; that is not migration
+# drift. Any other publication, publish option, row filter or column list still is.
+sql 'create publication tadoku_replica' >/dev/null
+sql 'alter publication tadoku_replica set table users, contests' >/dev/null
+check "assess ignores the grants hook's replica publication" assessed rolled-back 77
+sql 'alter publication tadoku_replica set table users where (id is not null), contests' >/dev/null
+check "assess finds a row-filtered replica publication uncertain" assessed uncertain ''
+sql 'alter publication tadoku_replica set table users (id), contests' >/dev/null
+check "assess finds a replica publication with a column list uncertain" assessed uncertain ''
+sql 'alter publication tadoku_replica set table users, contests' >/dev/null
+sql "alter publication tadoku_replica set (publish = 'insert')" >/dev/null
+check "assess finds a replica publication with other options uncertain" assessed uncertain ''
+sql 'drop publication tadoku_replica' >/dev/null
+sql 'create publication stray for table users' >/dev/null
+check "assess finds another publication uncertain" assessed uncertain ''
+sql 'drop publication stray' >/dev/null
+check "assess after the publications are gone" assessed rolled-back 77
 
 key=$(python3 -c 'import sys, zlib; print(zlib.crc32(b"public\0schema_migrations\0" + sys.argv[1].encode()) * 1486364155 % 2**32)' "$database")
 check "the lock key matches golang-migrate's" test "$(python3 -c 'import zlib; print(zlib.crc32(b"public\0schema_migrations\0tadoku") * 1486364155 % 2**32)')" = 894755172

@@ -3,9 +3,18 @@
 # normalized <dump>: a pg_dump --schema-only file without comments, settings, blank and session-specific lines.
 # Migrations manage privileges only for PUBLIC (such as 0050's revoke execute); grants to roles and default
 # privileges belong to each environment's infrastructure, so only PUBLIC's are compared.
+# Production's grants hook (tadoku-argocd) publishes whole tables to tadoku_replica with the default options, so
+# exactly those lines are dropped; any other publication, option, row filter or column list stays and differs.
+# PostgreSQL 18 names a column's not-null constraint after the table at creation and keeps that name through a
+# rename, while 17 has no name to dump; only the name is dropped, so a column's nullability is still compared.
 normalized() {
-  awk '!/^(--|SET |SELECT pg_catalog\.set_config|\\(un)?restrict |[[:space:]]*$)/ &&
-    !(/^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) / && !/ (TO|FROM) PUBLIC;$/)' "$1"
+  awk -v q="'" '
+    /^(--|SET |SELECT pg_catalog\.set_config|\\(un)?restrict |[[:space:]]*$)/ { next }
+    /^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) / && !/ (TO|FROM) PUBLIC;$/ { next }
+    $0 == "CREATE PUBLICATION tadoku_replica WITH (publish = " q "insert, update, delete, truncate" q ");" { next }
+    /^ALTER PUBLICATION tadoku_replica ADD TABLE ONLY [a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*;$/ { next }
+    /^    / { gsub(/ CONSTRAINT [a-z_][a-z0-9_]* NOT NULL/, " NOT NULL") }
+    { print }' "$1"
 }
 
 # schema_hash <dump>: the hash of a normalized dump, which the assessment records and force compares.
@@ -40,7 +49,7 @@ assess() {
   require_collected
   require_contained
   scratch=${opt[scratch-url]:-${TADOKU_TEST_POSTGRES_URL:-}}
-  [[ -n $scratch ]] || die "assess needs --scratch-url <url> of a disposable PostgreSQL 17 on this machine, such as eval \"\$(tools/test-services.sh up)\" provides as TADOKU_TEST_POSTGRES_URL"
+  [[ -n $scratch ]] || die "assess needs --scratch-url <url> of a disposable PostgreSQL 17 or 18 on this machine, such as eval \"\$(tools/test-services.sh up)\" provides as TADOKU_TEST_POSTGRES_URL"
   [[ $scratch =~ ^postgres(ql)?://([^@/]*@)?(127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?(/|$) ]] ||
     die "the scratch server must be on this machine (127.0.0.1, localhost or [::1]); assess drops databases there"
   [[ ${BASH_REMATCH[0]} == */ && ${scratch:${#BASH_REMATCH[0]}} =~ ^[^/?]+(\?|$) ]] ||

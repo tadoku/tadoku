@@ -147,6 +147,29 @@ describe("Table", () => {
     );
   });
 
+  it("stacks rows on a phone only when asked, labelling each cell and keeping the table's semantics", () => {
+    const withAction: readonly TableColumn<ReadingRow>[] = [
+      ...columns,
+      { id: "open", header: <span className="sr-only">Actions</span>, stackedLabel: false, cell: (row) => <a href={`#${row.id}`}>Open</a> },
+    ];
+    const { container, rerender } = render(<Table caption="Recent reading" columns={withAction} rows={rows} />);
+    // Off by default: the markup carries no stacked labels or explicit roles.
+    expect(container.querySelector(".paper-table__stacked-label")).toBeNull();
+    expect(container.querySelector("[role]:not([role=region])")).toBeNull();
+
+    rerender(<Table caption="Recent reading" columns={withAction} rows={rows} stacked />);
+    // A block layout drops native table semantics, so they're explicit.
+    const table = screen.getByRole("table", { name: "Recent reading" });
+    expect(table).toHaveAttribute("role", "table");
+    expect(within(table).getAllByRole("columnheader")).toHaveLength(3);
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    // Each cell repeats its header for sighted readers only; a row header, and a column that opts out, repeat none.
+    const pages = within(table).getByRole("cell", { name: "73" });
+    expect(within(pages).getByText("Pages")).toHaveAttribute("aria-hidden", "true");
+    expect(within(table).getByRole("rowheader", { name: "Convenience Store Woman" }).querySelector(".paper-table__stacked-label")).toBeNull();
+    expect(within(table).getAllByRole("cell", { name: "Open" })[0].querySelector(".paper-table__stacked-label")).toBeNull();
+  });
+
   it("rejects a table without columns instead of emitting invalid structure", () => {
     expect(() =>
       renderToStaticMarkup(<Table caption="Invalid" columns={[]} rows={rows} />),

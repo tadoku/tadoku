@@ -323,6 +323,18 @@ export const tableAndHeatmapChartDocuments = [
     "defaultValue": "max(30, columns.length × 9) rem"
   },
   {
+    "name": "stacked",
+    "type": "boolean",
+    "description": "On a phone, stacks each row instead of scrolling the table, with each cell after its column's header. Use for a few records with actions, not for data compared down a column.",
+    "defaultValue": "false"
+  },
+  {
+    "name": "columns[].stackedLabel",
+    "type": "boolean",
+    "description": "In a stacked table, whether a phone shows the column's header before each cell. Turn it off for an actions column; row headers never show one.",
+    "defaultValue": "true"
+  },
+  {
     "name": "tableClassName",
     "type": "string",
     "description": "Optional class on the native table; `className` applies to the outer region."

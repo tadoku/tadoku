@@ -5,6 +5,7 @@ import {
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type HTMLAttributes,
   type Key,
   type ReactNode,
@@ -26,6 +27,8 @@ export interface TableColumn<Row> {
   readonly headerClassName?: string;
   /** Classes for this column's body cells, merged over Paper's. */
   readonly cellClassName?: string;
+  /** In a `stacked` table, whether a phone shows the header before each cell. Off for actions; row headers never do. */
+  readonly stackedLabel?: boolean;
 }
 
 export interface TableProps<Row>
@@ -43,6 +46,8 @@ export interface TableProps<Row>
   readonly tableClassName?: string;
   /** Let the link in each row's header cover its whole row, so a click anywhere on the row opens the record. */
   readonly linkedRows?: boolean;
+  /** On a phone, stack each row instead of scrolling, with each cell after its column's header. */
+  readonly stacked?: boolean;
 }
 
 const table = tv({
@@ -62,14 +67,29 @@ const table = tv({
     cell: "paper-table__cell border-b border-rule px-field-x py-field-y text-start align-top",
     row: "",
     empty: "paper-table__empty px-field-x py-6 text-center text-muted",
+    head: "",
+    body: "",
   },
   variants: {
     captionVisibility: { visible: {}, "screen-reader": { caption: "paper-table__caption--screen-reader sr-only" } },
     linkedRows: {
       true: { table: "paper-table--linked-rows", row: "relative hover:bg-neutral-hover" },
     },
+    stacked: {
+      true: {
+        region: "max-tablet:overflow-x-visible",
+        table: "paper-table--stacked max-tablet:block tablet:min-w-(--paper-table-min-width)",
+        head: "max-tablet:sr-only",
+        body: "max-tablet:block",
+        row: "max-tablet:block max-tablet:border-b max-tablet:border-rule max-tablet:px-field-x max-tablet:py-field-y",
+        cell: "max-tablet:block max-tablet:border-b-0 max-tablet:p-0 max-tablet:py-0.5 max-tablet:text-start",
+        empty: "max-tablet:block",
+      },
+    },
   },
 });
+
+const stackedLabelClassName = "paper-table__stacked-label me-2 inline-block min-w-20 text-metadata leading-label text-muted tablet:hidden";
 
 const alignments = {
   start: "paper-table__cell--start text-start",
@@ -103,6 +123,7 @@ export function Table<Row>({
   minWidth = `${Math.max(30, columns.length * 9)}rem`,
   tableClassName,
   linkedRows = false,
+  stacked = false,
   className,
   style,
   ...regionProps
@@ -112,7 +133,9 @@ export function Table<Row>({
   }
   const reactId = useId();
   const captionId = `paper-table-caption-${reactId.replace(/:/gu, "")}`;
-  const slots = table({ captionVisibility, linkedRows });
+  const slots = table({ captionVisibility, linkedRows, stacked });
+  // A stacked table's block layout drops its native semantics on a phone, so it states them.
+  const role = (name: string) => (stacked ? { role: name } : {});
   const regionRef = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState({ start: false, end: false });
 
@@ -149,14 +172,20 @@ export function Table<Row>({
       aria-labelledby={captionId}
       tabIndex={0}
     >
-      <table className={slots.table({ className: tableClassName })} style={{ minInlineSize: minWidth }}>
+      <table
+        {...role("table")}
+        aria-labelledby={stacked ? captionId : undefined}
+        className={slots.table({ className: tableClassName })}
+        style={stacked ? { "--paper-table-min-width": minWidth } as CSSProperties : { minInlineSize: minWidth }}
+      >
         <caption id={captionId} className={slots.caption()}>
           {caption}
         </caption>
-        <thead>
-          <tr>
+        <thead {...role("rowgroup")} className={slots.head() || undefined}>
+          <tr {...role("row")}>
             {columns.map((column) => (
               <th
+                {...role("columnheader")}
                 key={column.id}
                 scope="col"
                 className={slots.header({ className: [alignments[column.align ?? "start"], column.headerClassName] })}
@@ -167,10 +196,10 @@ export function Table<Row>({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody {...role("rowgroup")} className={slots.body() || undefined}>
           {rows.length === 0 ? (
-            <tr>
-              <td className={slots.empty()} colSpan={columns.length}>
+            <tr {...role("row")}>
+              <td {...role("cell")} className={slots.empty()} colSpan={columns.length}>
                 {emptyMessage}
               </td>
             </tr>
@@ -179,6 +208,7 @@ export function Table<Row>({
               const rowProps = getRowProps?.(row, rowIndex);
               return (
               <tr
+                {...role("row")}
                 {...rowProps}
                 className={slots.row({ className: rowProps?.className })}
                 key={getRowKey?.(row, rowIndex) ?? rowIndex}
@@ -187,6 +217,7 @@ export function Table<Row>({
                   const Cell = column.rowHeader ? "th" : "td";
                   return (
                     <Cell
+                      {...role(column.rowHeader ? "rowheader" : "cell")}
                       key={column.id}
                       {...(column.rowHeader ? { scope: "row" as const } : {})}
                       className={slots.cell({
@@ -197,6 +228,9 @@ export function Table<Row>({
                         ],
                       })}
                     >
+                      {stacked && !column.rowHeader && column.stackedLabel !== false ? (
+                        <span className={stackedLabelClassName} aria-hidden="true">{column.header}</span>
+                      ) : null}
                       {column.cell(row, rowIndex)}
                     </Cell>
                   );

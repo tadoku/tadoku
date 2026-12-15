@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,7 +11,8 @@ import (
 
 // Test safety: the failure modes are evidence written into a Git checkout, a binary built inside the measured
 // checkout, a template built before origin/main gained a migration, rows kept in timed cases
-// without page evidence, and a raw A/A failure overwritten by a rerun.
+// without page evidence, a raw A/A failure overwritten by a rerun, and a tail guard that rejects a candidate faster
+// in every batch or accepts one whose slow minority costs more time than it saves.
 
 func write(t *testing.T, path, body string) string {
 	t.Helper()
@@ -52,6 +54,63 @@ func TestGateRefusesFilesInsideGit(t *testing.T) {
 	if err := gate([]string{"--baseline", outside, "--candidate", outside,
 		"--output", filepath.Join(t.TempDir(), "gate.json")}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestGateTailGuardJudgesTotalTimeAgainstTheBaseline(t *testing.T) {
+	const tailFailure = "case total time exceeds its paired interval"
+
+	for _, test := range []struct {
+		name       string
+		ratio      float64
+		slowRatio  float64
+		wantFailed bool
+	}{
+		{name: "faster in every batch but unevenly", ratio: 0.5, slowRatio: 0.7},
+		{name: "slow minority outweighs the gain", ratio: 0.9, slowRatio: 3, wantFailed: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			aa := quietSample(35, 1)
+			aa.Query, aa.Case, aa.AA = "q.Read", "c", true
+			candidate := quietSample(35, test.ratio)
+			candidate.Query, candidate.Case = "q.Read", "c"
+			for i := 0; i < 5; i++ {
+				candidate.Candidate[i*7] = candidate.Baseline[i*7] * test.slowRatio
+			}
+
+			dir := t.TempDir()
+			metrics := write(t, filepath.Join(dir, "metrics.json"), metric)
+			evidence := func(name string, sample latency) string {
+				body, err := json.Marshal([]latency{sample})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return write(t, filepath.Join(dir, name), string(body))
+			}
+			result := filepath.Join(dir, "gate.json")
+			err := gate([]string{
+				"--mode", "candidate",
+				"--target", "q.Read",
+				"--baseline", metrics,
+				"--candidate", metrics,
+				"--aa-calibration", evidence("aa.json", aa),
+				"--latency", evidence("latency.json", candidate),
+				"--output", result,
+			})
+
+			var got struct {
+				Failures []string `json:"failures"`
+			}
+			if readErr := readJSON(result, &got); readErr != nil {
+				t.Fatalf("gate wrote no result: %v (gate: %v)", readErr, err)
+			}
+			if (err != nil) != test.wantFailed {
+				t.Fatalf("gate error %v with failures %q; want failed %t", err, got.Failures, test.wantFailed)
+			}
+			if strings.Contains(strings.Join(got.Failures, "\n"), tailFailure) != test.wantFailed {
+				t.Fatalf("failures %q; want tail failure %t", got.Failures, test.wantFailed)
+			}
+		})
 	}
 }
 

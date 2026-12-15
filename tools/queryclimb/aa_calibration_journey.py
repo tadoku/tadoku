@@ -127,6 +127,8 @@ run('slow-minority-candidate-rejected', timing=collect(15, ratio=0.90, slow_cand
     reason='case total time exceeds its paired interval')
 run('slow-minority-probes-rejected', timing=collect(16, ratio=0.90, slow_probe=set(range(0, 35, 3))),
     reason='host spread')
+# A candidate faster in every batch passes however uneven the gain, though its total is above its interval.
+run('uneven-speedup-accepted', timing=collect(36, ratio=lambda n: 0.7 if n % 7 == 0 else 0.5), expected=True)
 # Intervals stay one-sided: a gain in half the batches is not proven, an A/A that reached 0.88 sets a 12%+ margin,
 # and equal per-batch differences still trim two distinct pairs from the total.
 run('half-batch-gain-not-proven', timing=collect(17, ratio=lambda n: 0.94 if n < 18 else 1.0, sigma=0.002),

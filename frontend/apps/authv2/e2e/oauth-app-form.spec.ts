@@ -112,7 +112,7 @@ test('a row message follows its current value, and a fixed form sends at once', 
   // A refusal of a line the rows don't have shows on the form, and the next send goes through.
   state.refuse = { status: 400, body: { code: 'invalid_redirect_uri', line: 5, message: 'invalid' } }
   await url(page, 2).press('Enter')
-  await expect(page.getByText('Enter a valid redirect URL on line 5.')).toBeVisible()
+  await expect(page.getByText('Enter a valid redirect URL on line 5. Nothing changed.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Create app' }).click()
   await expect(heading(page)).toHaveText('Shiori Two')
   const sent = { name: 'Shiori Two', scopes: ['profile:read'], server: false, redirect_uris: [loopback, 'https://app.example.test/callback'] }

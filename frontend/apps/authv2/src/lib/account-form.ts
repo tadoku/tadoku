@@ -36,7 +36,7 @@ export function navigate(url: string) {
  * they concern or onto the form.
  */
 export function useAccountForm<V extends FormValues>({
-  operation, id, defaultValues, adopt, nativeError, messageValues, reauthenticate, body, problemFields, onSuccess,
+  operation, id, defaultValues, adopt, nativeError, messageValues, reauthenticate, body, placeProblem, onSuccess,
 }: {
   readonly operation: Operation
   readonly id: string
@@ -51,8 +51,8 @@ export function useAccountForm<V extends FormValues>({
   readonly reauthenticate?: string
   /** The values to send; required when the form has checkboxes. */
   readonly body?: (values: V) => Values
-  /** Where a field's problem shows, such as on the one row of a list it names; without fields, on the form. */
-  readonly problemFields?: (problem: Problem, values: V) => Record<string, string> | undefined
+  /** Where the API's problem shows instead of on the field it names, or on the form; undefined keeps that default. */
+  readonly placeProblem?: (problem: Problem, values: V) => { form?: Problem; fields: Record<string, string> } | undefined
   /** Receives the API's answer, already checked by the generated client. */
   readonly onSuccess: (values: V, data: unknown) => unknown
 }) {
@@ -77,8 +77,9 @@ export function useAccountForm<V extends FormValues>({
         }
         const problem = problemFor(result.code, operation, { ...values, ...messageValues, line: String(result.line ?? '') })
         if (problem.reauthenticate && reauthenticate) return navigate(reauthenticate)
-        const fields = problem.field && (problemFields ? problemFields(problem, value) : { [problem.field]: problem.message })
-        return fields ? { fields } : { form: problem, fields: {} }
+        const placed = placeProblem?.(problem, value)
+        if (placed) return placed
+        return problem.field ? { fields: { [problem.field]: problem.message } } : { form: problem, fields: {} }
       },
     },
     onSubmit: ({ value }) => onSuccess(value, answer.current),

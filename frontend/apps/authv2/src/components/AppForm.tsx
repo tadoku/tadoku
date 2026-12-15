@@ -97,11 +97,11 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
       redirect_uris: values.redirect_rows.join('\n'),
     }),
     // A refused redirect URL shows on its row; one the rows don't have, on the form.
-    problemFields: (problem, values) => {
-      if (problem.field !== 'redirect_uris') return problem.field ? { [problem.field]: problem.message } : undefined
+    placeProblem: (problem, values) => {
+      if (problem.field !== 'redirect_uris') return undefined
       const line = Number(/ on line (\d+)/.exec(problem.message)?.[1])
-      if (!(line >= 1 && line <= values.redirect_rows.length)) return undefined
-      return { [`redirect_rows[${line - 1}]`]: `${problem.message.replace(/ on line \d+/, '')} Nothing changed.` }
+      if (!(line >= 1 && line <= values.redirect_rows.length)) return { form: { ...problem, message: `${problem.message} Nothing changed.` }, fields: {} }
+      return { fields: { [`redirect_rows[${line - 1}]`]: `${problem.message.replace(/ on line \d+/, '')} Nothing changed.` } }
     },
     onSuccess: async (_, data) => {
       if (!app) {

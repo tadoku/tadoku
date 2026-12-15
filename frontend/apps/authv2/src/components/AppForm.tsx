@@ -10,9 +10,11 @@ import { FormProblem } from './AccountForm'
 import { AppsPage } from './Apps'
 import { AppDetails } from './YourApps'
 import { useHydrated } from './Confirm'
-import { RedirectUris, redirectUriList, redirectUrisRefused, rowsRefused } from './RedirectUris'
+import { RedirectUris, redirectRows, redirectUriList } from './RedirectUris'
 
-type FormValues = { name: string; scope_profile: boolean; scope_read: boolean; scope_write: boolean; server: '' | 'on'; redirect_uris: string }
+type FormValues = { name: string; scope_profile: boolean; scope_read: boolean; scope_write: boolean; server: '' | 'on'; redirect_uris: string; redirect_rows: string[] }
+
+export type AppFormApi = ReturnType<typeof useAccountForm<FormValues>>['form']
 
 const permissions = Object.entries(scopeFields) as [keyof typeof scopeFields, IdentityOAuthScope][]
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
@@ -79,7 +81,10 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
       scope_write: Boolean(app?.scopes.includes('logs:write')),
       server: '',
       redirect_uris: app?.redirect_uris.join('\n') ?? '',
+      redirect_rows: [],
     } satisfies FormValues as FormValues,
+    // Without JavaScript the URLs are a field's lines; once hydrated, each is a row.
+    adopt: values => ({ ...values, redirect_rows: redirectRows(values.redirect_uris) }),
     nativeError: nativeError(search, operation),
     messageValues: { line: String(search.line ?? '') },
     reauthenticate: useLoginAgain(),
@@ -88,9 +93,14 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
       name: values.name,
       ...Object.fromEntries(permissions.map(([field]) => [field, values[field] ? 'on' : ''])),
       server: values.server,
-      // Raw lines, so a refusal's line number is its row.
-      redirect_uris: values.redirect_uris,
+      // Every row, blank ones too, so a refusal's line number is its row.
+      redirect_uris: values.redirect_rows.join('\n'),
     }),
+    problemFields: (problem, values) => {
+      const line = Number(/ on line (\d+)/.exec(problem.message)?.[1])
+      if (problem.field !== 'redirect_uris' || !(line <= values.redirect_rows.length)) return undefined
+      return { [`redirect_rows[${line - 1}]`]: `${problem.message.replace(/ on line \d+/, '')} Nothing changed.` }
+    },
     onSuccess: async (_, data) => {
       if (!app) {
         setCreated(data as IdentityOAuthAppCreated)
@@ -108,7 +118,7 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
 
   const chosen = permissions.filter(([field]) => values[field]).map(([, scope]) => scope)
   const server = app ? app.has_secret : values.server === 'on'
-  const changes = app ? changesOf(app, chosen, redirectUriList(values.redirect_uris)) : []
+  const changes = app ? changesOf(app, chosen, redirectUriList(values.redirect_rows)) : []
   return (
     <AppsPage title={app ? `Edit ${app.name}` : 'Create app'} back={app ? { href: `/apps/${app.id}`, label: app.name } : { href: appsHref, label: 'Apps' }}>
       <form.AppForm>
@@ -150,16 +160,9 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
               </div>
             )}
             <div>
-              <form.AppField name="redirect_uris" validators={{ onSubmit: ({ value }) => redirectUrisRefused(value) ? rowsRefused : undefined }}>
+              <form.AppField name="redirect_uris">
                 {field => hydrated ? (
-                  <RedirectUris
-                    formId={operation}
-                    value={field.state.value}
-                    onChange={value => field.handleChange(value)}
-                    server={server}
-                    refusal={field.state.meta.errors.map(String).find(error => error !== rowsRefused)}
-                    submitted={submitted}
-                  />
+                  <RedirectUris form={form} formId={operation} server={server} submitted={submitted} refusal={field.state.meta.errors.map(String)[0]} />
                 ) : (
                   <field.TextArea id={fieldId('redirect_uris')} label="Redirect URLs" hint="One URL per line." rows={4} spellCheck={false} autoCapitalize="none" />
                 )}

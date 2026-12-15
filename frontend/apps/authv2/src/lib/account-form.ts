@@ -4,12 +4,13 @@ import { problemFor, sendIdentity, type Code, type Operation, type Problem } fro
 import { useIdentity } from './session'
 
 type Values = Record<string, string>
-/** Text fields hold strings; checkboxes hold whether they are checked. */
-type FormValues = Record<string, string | boolean>
+/** Text fields hold strings; checkboxes hold whether they are checked; a list of rows holds each row's text. */
+type FormValues = Record<string, string | boolean | string[]>
 
 /** A control's value in the form data: a checkbox is checked when the data has its name. */
-function valueIn(data: FormData, name: string, fallback: string | boolean) {
+function valueIn(data: FormData, name: string, fallback: FormValues[string]) {
   if (typeof fallback === 'boolean') return data.has(name)
+  if (Array.isArray(fallback)) return fallback
   const value = data.get(name)
   return typeof value === 'string' ? value : fallback
 }
@@ -35,11 +36,13 @@ export function navigate(url: string) {
  * they concern or onto the form.
  */
 export function useAccountForm<V extends FormValues>({
-  operation, id, defaultValues, nativeError, messageValues, reauthenticate, body, onSuccess,
+  operation, id, defaultValues, adopt, nativeError, messageValues, reauthenticate, body, problemFields, onSuccess,
 }: {
   readonly operation: Operation
   readonly id: string
   readonly defaultValues: V
+  /** Derives values from the adopted ones, such as a list's rows from the text typed before hydration. */
+  readonly adopt?: (values: V) => V
   /** An error code returned to this page by a native submission. */
   readonly nativeError?: Code
   /** Values that problem messages name but the form doesn't hold, such as the app's name or a native error's line. */
@@ -48,11 +51,16 @@ export function useAccountForm<V extends FormValues>({
   readonly reauthenticate?: string
   /** The values to send; required when the form has checkboxes. */
   readonly body?: (values: V) => Values
+  /** Where a field's problem shows instead, such as on the one row of a list it names. */
+  readonly problemFields?: (problem: Problem, values: V) => Record<string, string> | undefined
   /** Receives the API's answer, already checked by the generated client. */
   readonly onSuccess: (values: V, data: unknown) => unknown
 }) {
   const { api } = useIdentity()
-  const [initialValues] = useState(() => typedValues(id, defaultValues))
+  const [initialValues] = useState(() => {
+    const typed = typedValues(id, defaultValues)
+    return adopt ? adopt(typed) : typed
+  })
   const answer = useRef<unknown>(undefined)
   const names = Object.keys(defaultValues)
   const form = usePaperForm({
@@ -69,7 +77,8 @@ export function useAccountForm<V extends FormValues>({
         }
         const problem = problemFor(result.code, operation, { ...values, ...messageValues, line: String(result.line ?? '') })
         if (problem.reauthenticate && reauthenticate) return navigate(reauthenticate)
-        return problem.field ? { fields: { [problem.field]: problem.message } } : { form: problem, fields: {} }
+        if (!problem.field) return { form: problem, fields: {} }
+        return { fields: problemFields?.(problem, value) ?? { [problem.field]: problem.message } }
       },
     },
     onSubmit: ({ value }) => onSuccess(value, answer.current),
@@ -90,7 +99,7 @@ export function useAccountForm<V extends FormValues>({
   const adoptTypedValues = (event: FormEvent<HTMLFormElement>) => {
     const data = new FormData(event.currentTarget)
     for (const name of names) {
-      const current = form.getFieldValue(name as never) as unknown as string | boolean
+      const current = form.getFieldValue(name as never) as unknown as FormValues[string]
       const value = valueIn(data, name, current)
       if (value !== current) form.setFieldValue(name as never, value as never)
     }

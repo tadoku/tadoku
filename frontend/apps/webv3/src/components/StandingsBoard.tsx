@@ -1,7 +1,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import type { ImmersionLeaderboard } from 'api-client'
 import { useNavigate } from '@tanstack/react-router'
-import { StatusTag, cn, type FilterMenuHandle } from 'paper-ui'
+import { StatusTag, type FilterMenuHandle } from 'paper-ui'
 import { useRef, useState, type ReactNode } from 'react'
 import { activitySlug } from '../lib/activity'
 import { filterCount, filterSections, noFilters, toLogFilters, type ProfileFilters } from '../lib/contest-filters'
@@ -31,13 +31,13 @@ interface StandingsBoardProps {
   /** Contest boards count participants out of the whole field; official boards count people. */
   count: 'participants' | 'people'
   empty: { title: string; description?: string }
-  /** False on an ended contest, whose tag filters arrive in a later release: tags are dropped and not offered. */
+  /** Ended contests omit tag filters. */
   tags?: boolean
 }
 
 /**
  * A board's standings with its filters: the bar with the Filters menu, the applied filters and, once filtered, the
- * markers that keep a filtered rank from passing for the overall ranking: the Filtered label, a notice that links to
+ * markers that keep a filtered rank from passing for the overall ranking: the Filtered label, a link to
  * the unfiltered board, filtered column headings and outlined ranks. The menu's counts load only when it opens, so
  * without JavaScript the Filters form lists only the values already chosen, at 0; filtered links still work.
  */
@@ -100,42 +100,23 @@ export function StandingsBoard({ scope, page, filters: requested, label, heading
           />
         </div>
       </div>
-      {filtered || !tags ? (
-        <div className="px-5 pt-3 max-md:px-4 [&>p]:mb-3 [&>p]:mt-0 [&>p]:text-metadata [&>p]:text-muted">
-          <ProfileAppliedFilters
-            filters={filters}
-            labels={{ language: languageName, activity: activityName }}
-            resultLabel={count === 'people' ? result : share.includes(unavailable) ? unavailable : `${share[0]} of ${share[1]} participants`}
-            onChange={change}
-            onEmptied={focusFilters}
-          />
-          {tags ? null : <p>Tag filters on finished contests arrive later.</p>}
-          {filters.tag.length ? (
-            <p>Tag boards overlap: a log tagged manga and book counts in full on both boards, and once on “manga or book”.</p>
-          ) : null}
-        </div>
-      ) : null}
-      <div
-        role="status"
-        aria-live="polite"
-        className={cn(filtered && [
-          'flex flex-wrap items-baseline gap-x-2 border-t border-rule bg-paper px-5 py-3 text-sm max-md:px-4',
-          'max-md:sticky max-md:top-admin-header max-md:z-lift max-md:flex-nowrap max-md:py-2 max-md:text-xs',
-        ])}
-      >
+      <div aria-live="polite" className="flex flex-wrap items-center justify-between gap-x-4 px-5 pt-3 empty:pt-0 max-md:px-4">
+        <ProfileAppliedFilters
+          filters={filters}
+          labels={{ language: languageName, activity: activityName }}
+          resultLabel={count === 'people' ? result : share.includes(unavailable) ? unavailable : `${share[0]} of ${share[1]} participants`}
+          onChange={change}
+          onEmptied={focusFilters}
+        />
         {filtered ? (
-          <>
-            {/* On phones the pinned line keeps its warning and link; the chips above name the filters, and screen readers still hear them. */}
-            <span className="max-md:sr-only">{describe(filters, languageName)}</span>
-            <strong className="flex-none">
-              <span className="max-md:hidden">This is not</span><span className="md:hidden">Not</span> the overall ranking.
-            </strong>
-            <AppLink className="flex-none text-link hover:text-link-hover max-md:ms-auto" href={href(1, noFilters)} onClick={focusFilters}>
-              Overall standings<span aria-hidden="true"> →</span>
-            </AppLink>
-          </>
+          <AppLink className="mb-4 text-sm text-link hover:text-link-hover" href={href(1, noFilters)} onClick={focusFilters}>
+            Overall standings<span aria-hidden="true"> →</span>
+          </AppLink>
         ) : null}
       </div>
+      {filters.tag.length ? (
+        <p className="mb-3 mt-0 px-5 text-metadata text-muted max-md:px-4">Tag boards overlap: a log tagged manga and book counts in full on both boards, and once on “manga or book”.</p>
+      ) : null}
       <Standings
         result={standings.data}
         page={page}
@@ -162,12 +143,3 @@ const shown = (read: UseQueryResult<Read<ImmersionLeaderboard>>, format: (total:
 const people = (total: number) => `${numberFormat.format(total)} ${total === 1 ? 'person' : 'people'}`
 
 const activityName = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1)
-
-/** For example `Ranked by Listening logs in Japanese tagged #podcast or #audiobook only.` */
-function describe(filters: ProfileFilters, languageName: (code: string) => string) {
-  const or = (items: string[]) => items.join(' or ')
-  const activities = filters.activity.length ? `${or(filters.activity.map(activityName))} logs` : 'logs'
-  const languages = filters.language.length ? ` in ${or(filters.language.map(languageName))}` : ''
-  const tags = filters.tag.length ? ` tagged ${or(filters.tag.map(tag => `#${tag}`))}` : ''
-  return `Ranked by ${activities}${languages}${tags} only.`
-}

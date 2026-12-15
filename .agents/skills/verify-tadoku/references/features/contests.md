@@ -19,6 +19,9 @@ API and write in the selected tenant.
   **Activity** tabs, then follow a participant to their contest profile;
   **Scoring rules** is a contest option for administrators only. Test pagination only if the data has multiple
   pages; don't manufacture a pagination pass from a single page.
+- On filtered boards, check the applied chips and filtered column headings.
+  Follow **Overall standings** to clear the filters and return to page 1.
+  On ended contests, verify the board omits the tag filter and its rollout notice.
 - For participant activity charts, check a long contest at phone, tablet and
   desktop widths. The page never scrolls horizontally: the chart scales to show
   the full date range and both score axes, with a narrower drawing below tablet

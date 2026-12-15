@@ -47,22 +47,18 @@ const facets = (request: APIRequestContext, path: string, filters: Filters = {})
 
 const contestBoard = (id: string) => `/immersion/contests/${id}/leaderboard`
 const filtersButton = (page: Page) => page.getByRole('button', { name: /^Filters/ }).filter({ visible: true })
-const notice = (page: Page) => page.getByRole('status').filter({ hasText: 'the overall ranking' })
+const overallLink = (page: Page) => page.getByRole('link', { name: 'Overall standings', exact: true })
 const appliedFilters = (page: Page) => page.getByRole('group', { name: 'Applied filters' })
 
-/**
- * The four filtered-rank markers: the Filtered label in the board's bar, the notice naming the filters with its link to
- * the unfiltered board, the filtered column headings and caption, and outlined ranks without podium colours. The page
- * title says it too, and the page stays out of search results.
- */
+/** Applied filters identify the ranking alongside its headings, caption, outlined ranks and link back. */
 async function expectFilteredMarkers(page: Page, { board, names, overall, title }: { board: string; names: string[]; overall: string; title: string }) {
   await expect(page).toHaveTitle(`${title} (filtered) · Tadoku`)
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
   await expect(page.getByRole('region', { name: board }).getByText('Filtered', { exact: true })).toBeVisible()
-  await expect(notice(page)).toHaveAttribute('aria-live', 'polite')
-  await expect(notice(page).locator('strong')).toHaveText('This is not the overall ranking.', { useInnerText: true })
-  for (const name of names) await expect(notice(page)).toContainText(name)
-  await expect(notice(page).getByRole('link', { name: /Overall standings/ })).toHaveAttribute('href', overall)
+  const liveFilters = page.locator('[aria-live="polite"]').filter({ has: appliedFilters(page) })
+  for (const name of names) await expect(liveFilters).toContainText(name)
+  await expect(page.getByText(/Ranked by .* only\.|not the overall ranking/i)).toHaveCount(0)
+  await expect(overallLink(page)).toHaveAttribute('href', overall)
   const table = page.getByRole('table')
   await expect(table.getByRole('columnheader')).toHaveText(['Rank in filter', 'Participant', 'Filtered score'])
   await expect(table).toHaveAccessibleName(/rank in filter and filtered score/i)
@@ -74,7 +70,7 @@ async function expectFilteredMarkers(page: Page, { board, names, overall, title 
 async function expectUnfiltered(page: Page, board: string, title: string) {
   await expect(page).toHaveTitle(`${title} · Tadoku`)
   await expect(page.getByRole('region', { name: board }).getByText('Filtered', { exact: true })).toHaveCount(0)
-  await expect(notice(page)).toHaveCount(0)
+  await expect(overallLink(page)).toHaveCount(0)
   await expect(page.getByRole('table').getByRole('columnheader')).toHaveText(['Rank', 'Participant', 'Score'])
   await expect(appliedFilters(page)).toHaveCount(0)
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
@@ -85,7 +81,7 @@ test.beforeEach(() => {
   test.skip(!webv3 || !api || !reader.email || !admin.email, 'Set development URLs and both fixture identities')
 })
 
-test('a filtered contest board carries all four markers, the API\'s filtered ranks and filtered profile links', async ({ page, request, seeded }, testInfo) => {
+test('a filtered contest board shows its filters, the API\'s filtered ranks and filtered profile links', async ({ page, request, seeded }, testInfo) => {
   const { contest } = seeded
   const filters = { activity: [2] }
   const [filtered, whole] = await Promise.all([filteredBoard(request, contestBoard(contest.id), filters), filteredBoard(request, contestBoard(contest.id))])
@@ -100,19 +96,9 @@ test('a filtered contest board carries all four markers, the API\'s filtered ran
   await expect(page.getByText(/counts in full on both boards/)).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('contest-filtered-desktop.png'), fullPage: true })
 
-  // On phones the notice is one pinned line, and rows scroll clear of it.
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(notice(page)).toHaveCSS('position', 'sticky')
-  const line = await notice(page).evaluate(element => element.getBoundingClientRect().height)
-  expect(line).toBeLessThan(60)
-  // The pinned line always says it isn't the overall ranking, in full and inside the screen, before its link.
-  await expect(notice(page).locator('strong')).toHaveText('Not the overall ranking.', { useInnerText: true })
-  expect(await notice(page).evaluate(element => {
-    const marker = element.querySelector('strong')!.getBoundingClientRect()
-    const link = element.querySelector('a')!.getBoundingClientRect()
-    return marker.left >= element.getBoundingClientRect().left && marker.right <= link.left && link.right <= innerWidth
-  })).toBe(true)
-  expect(await standingRows(page).first().evaluate(row => Number.parseFloat(getComputedStyle(row).scrollMarginTop))).toBeGreaterThan(0)
+  await expect(overallLink(page)).toBeInViewport()
+  await expect(appliedFilters(page)).toContainText('Listening')
   await page.screenshot({ path: testInfo.outputPath('contest-filtered-phone.png'), fullPage: true })
 })
 
@@ -132,8 +118,8 @@ test('the Filters menu loads its counts when it opens, and a filter change retur
   await expect(page).toHaveURL(new RegExp(`/contests/${contest.id}/leaderboard/1\\?language=jpn&activity=reading$`))
   const filtered = await filteredBoard(request, contestBoard(contest.id), { language: ['jpn'], activity: [1] })
   await expectRows(page, filtered.entries, userId => `/contests/${contest.id}/profile/${userId}/1?language=jpn&activity=reading`)
-  await expect(notice(page)).toContainText('Japanese')
-  await expect(notice(page)).toContainText('Reading')
+  await expect(appliedFilters(page)).toContainText('Japanese')
+  await expect(appliedFilters(page)).toContainText('Reading')
 
   // A filtered page past the end leads back to the first page of the same filters.
   await page.goto(`/contests/${contest.id}/leaderboard/2?language=jpn&activity=reading`)
@@ -176,7 +162,7 @@ test('while a filter change loads, the board shows no rows ranked under other fi
   await expect(korean).toBeDisabled()
   await page.keyboard.press('Escape')
 
-  await notice(page).getByRole('link', { name: /Overall standings/ }).click()
+  await overallLink(page).click()
   await expect(page).toHaveURL(new RegExp(`/contests/${contest.id}/leaderboard/1$`))
   await expect(filtersButton(page)).toBeFocused()
 })

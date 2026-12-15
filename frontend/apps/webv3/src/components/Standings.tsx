@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, EmptyState, Pagination, Table, cn, listFooter, type TableColumn } from 'paper-ui'
+import { Button, EmptyState, Pagination, Table, listFooter, type TableColumn } from 'paper-ui'
 import type { ImmersionLeaderboard, ImmersionLeaderboardEntry } from 'api-client'
 import type { ReactNode } from 'react'
 import { countLabel, numberFormat, scoreFormat } from '../lib/format'
@@ -15,7 +15,7 @@ interface StandingsProps {
   page: number
   /** Names the scope for assistive technology, for example `Official contests in 2026`. */
   caption: string
-  /** Ranked by filtered scores: the headings and caption say so, ranks are outlined and rows scroll clear of the pinned notice. */
+  /** Filtered boards label their headings and caption and outline the ranks. */
   filtered?: boolean
   pageHref: (page: number) => string
   profileHref: (userId: string) => string
@@ -93,10 +93,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
         getRowProps={row => (row.user_id === viewerId ? { 'aria-current': 'true', className: 'bg-action-soft hover:bg-current-row-hover' } : {})}
         minWidth="17rem"
         linkedRows
-        tableClassName={cn(
-          'tabular-nums border-y-0 [&_tbody_tr:last-child>*]:border-b-0 [&_td]:px-5 [&_th]:px-5 max-md:[&_td]:px-4 max-md:[&_th]:px-4',
-          filtered && 'max-md:[&_tbody_tr]:scroll-mt-24',
-        )}
+        tableClassName="tabular-nums border-y-0 [&_tbody_tr:last-child>*]:border-b-0 [&_td]:px-5 [&_th]:px-5 max-md:[&_td]:px-4 max-md:[&_th]:px-4"
       />
       {totalPages > 1 ? (
         <div className={listFooter().root({className: 'border-t border-rule px-5 py-3 max-md:px-4'})}>

@@ -41,6 +41,7 @@ go_test(
         "contest_find_test.go",
         "contest_latest_official_test.go",
         "contest_list_test.go",
+        "contest_log_copies_sql_test.go",
         "contest_log_copies_test.go",
         "contest_profile_activity_test.go",
         "contest_profile_scores_test.go",

@@ -276,14 +276,18 @@ func copyWrite(kind string, node map[string]any) (copyWriter, []string, bool) {
 	}
 	table, _ := relation["relname"].(string)
 
+	where := node["whereClause"]
+	conflict, _ := node["onConflictClause"].(map[string]any)
 	var set []string
-	for _, field := range []string{"cols", "targetList"} {
-		targets, _ := node[field].([]any)
+	for _, targets := range [][]any{asList(node["cols"]), asList(node["targetList"]), asList(conflict["targetList"])} {
 		for _, target := range targets {
 			if resTarget, ok := target.(map[string]any)["ResTarget"].(map[string]any); ok {
 				set = append(set, resTarget["name"].(string))
 			}
 		}
+	}
+	if conflict["action"] == "ONCONFLICT_UPDATE" {
+		verb, where = "update", conflict["whereClause"]
 	}
 	slices.Sort(set)
 
@@ -303,32 +307,9 @@ func copyWrite(kind string, node map[string]any) (copyWriter, []string, bool) {
 				writer.copies = append(writer.copies, column)
 			}
 		}
-		walkTree(node["whereClause"], func(kind string, expression map[string]any) {
-			encoded, _ := json.Marshal(expression)
-			writer.guarded = writer.guarded || kind == "A_Expr" &&
-				strings.Contains(string(encoded), `"sval":"\u003e="`) &&
-				strings.Contains(string(encoded), `"contest_end"`) &&
-				strings.Contains(string(encoded), "earliest_unfinished_contest_end")
-		})
+		writer.guarded = guardedByContestEnd(where)
 	}
 	return writer, set, true
-}
-
-// walkTree calls visit with each node of a pg_query JSON tree that is wrapped in its kind, such as {"UpdateStmt": …}.
-func walkTree(node any, visit func(kind string, node map[string]any)) {
-	switch node := node.(type) {
-	case map[string]any:
-		for key, child := range node {
-			if inner, ok := child.(map[string]any); ok && key != "" && key[0] >= 'A' && key[0] <= 'Z' {
-				visit(key, inner)
-			}
-			walkTree(child, visit)
-		}
-	case []any:
-		for _, child := range node {
-			walkTree(child, visit)
-		}
-	}
 }
 
 const (

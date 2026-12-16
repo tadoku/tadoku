@@ -1,10 +1,12 @@
 -- Lists each contest_logs row whose copies drifted from its log, with what drifted; no rows means no drift. Boards and
 -- contest views read these copies instead of the log (leaderboard filters design, Phase 2). It reads ids only.
 --
--- Run it after every deploy that touches a log write path, and whenever in doubt, in a read-only session as the
--- application role:
---   PGOPTIONS='-c tadoku.all_tenants=on -c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 \
+-- Run it after every deploy that touches a log write path, and whenever in doubt, in a read-only session. Row
+-- security limits the application role to one tenant, so check every tenant as the table owner or another role that
+-- bypasses row security:
+--   PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 \
 --     -f services/tadoku-api/sql/leaderboard/contest_logs_drift.sql
+-- As the application role, check one tenant by adding -c tadoku.tenant=<tenant> to PGOPTIONS.
 -- tadoku.drift_as_of, a date, replaces today (UTC) in the contest window; tests set it to their business day.
 --
 -- Every row's owner, language, activity and deletion copies match its log, which must exist, and the log's tags
@@ -45,7 +47,7 @@ with window_bound as (
       end,
       case
         when logs.frozen_at is not null
-          and contest_logs.tags <> '{}'
+          and contest_logs.tags is distinct from '{}'
           then 'deleted account tags'
       end
     ], null) as drifted

@@ -46,7 +46,7 @@ export async function api({ root, out, budgets, baseline }) {
 
 function analyze(run, out, budget) {
   const environment = `perf lab ${lab.context}/${lab.namespace}, run ${run.runId}; API at 250m CPU and 128 Mi; ` +
-    'PostgreSQL 17 and Valkey 9 in the pod'
+    'PostgreSQL 18 and Valkey 9 in the pod'
   const limits = [
     'Lab PostgreSQL and Valkey run on the lab worker\'s local disk and loopback, not PlanetScale and Upstash.',
     'Tokens are signed by a per-run key; Oathkeeper and the gateway are not in the path (see A4).',

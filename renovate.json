@@ -47,6 +47,20 @@
       "dependencyDashboardApproval": true
     },
     {
+      // tools/ci/check_repo_rules.py fails unless every PostgreSQL pin changes together.
+      "description": "PostgreSQL: one grouped digest PR; the version follows production (PlanetScale) by hand",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres", "docker.io/library/postgres", "index.docker.io/library/postgres", "mirror.gcr.io/library/postgres"],
+      "groupName": "postgres"
+    },
+    {
+      "description": "PostgreSQL versions follow production (PlanetScale), not the latest release",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres", "docker.io/library/postgres", "index.docker.io/library/postgres", "mirror.gcr.io/library/postgres"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "enabled": false
+    },
+    {
       "description": "Never bump Next.js — migrating to TanStack Start",
       "matchPackageNames": ["next", "eslint-config-next", "@next/*"],
       "enabled": false

@@ -32,7 +32,7 @@ up() {
   trap 'down; exit 1' ERR
   docker network create "$name" >/dev/null
   docker run -d --name "$name-postgres" --network "$name" -p 127.0.0.1::5432 \
-    -e POSTGRES_PASSWORD=postgres "$(image 'postgres:17')" \
+    -e POSTGRES_PASSWORD=postgres "$(image 'postgres:[^@]+')" \
     -c fsync=off -c full_page_writes=off -c synchronous_commit=off -c max_connections=400 >/dev/null
   docker run -d --name "$name-valkey" -p 127.0.0.1::6379 "$(image 'valkey/valkey:9')" >/dev/null
   ready "$name-postgres" pg_isready -h 127.0.0.1 -U postgres

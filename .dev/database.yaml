@@ -12,7 +12,7 @@ spec:
       containers:
         - name: create-database
           # Client only: the database stays in the existing shared Postgres pod.
-          image: docker.io/library/postgres@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+          image: mirror.gcr.io/library/postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
           command: ["/bin/sh", "-ec"]
           args:
             - |

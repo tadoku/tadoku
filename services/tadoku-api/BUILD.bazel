@@ -51,6 +51,13 @@ package_group(
     ],
 )
 
+# Every query in sql/, which the write manifest test in e2e scans.
+filegroup(
+    name = "queries",
+    srcs = glob(["sql/**/*.sql"]) + ["//services/tadoku-api/sql/leaderboard:queries"],
+    visibility = ["//services/tadoku-api/e2e:__pkg__"],
+)
+
 pkg_tar(
     name = "app_layer",
     srcs = ["//services/tadoku-api/cmd/tadoku-api"],

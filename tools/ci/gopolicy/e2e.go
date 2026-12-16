@@ -17,11 +17,12 @@ var directoryReaders = map[string][]string{
 var directoryListings = []string{"ReadDir", "Readdir", "Readdirnames"}
 
 var e2eFixtureCheckers = map[string]string{
-	"access_level_test.go":     "requireAccessFixture",
-	"api_test.go":              "checkKnownCaseFiles",
-	"fixture_lint_test.go":     "walkFixtures lintJourneyRegistrations lintSourceBaselineSubjects testSources",
-	"fixture_scenario_test.go": "roleSetups",
-	"journey_test.go":          "checkJourneyFiles checkStepFiles",
+	"access_level_test.go":       "requireAccessFixture",
+	"api_test.go":                "checkKnownCaseFiles",
+	"contest_log_copies_test.go": "TestContestLogCopyWritersMatchTheManifest",
+	"fixture_lint_test.go":       "walkFixtures lintJourneyRegistrations lintSourceBaselineSubjects testSources",
+	"fixture_scenario_test.go":   "roleSetups",
+	"journey_test.go":            "checkJourneyFiles checkStepFiles",
 }
 
 // analyzeE2E refuses directory listings (directoryReaders, and directoryListings on any package or value) in

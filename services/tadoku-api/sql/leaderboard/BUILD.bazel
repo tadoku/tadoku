@@ -2,3 +2,9 @@ exports_files(
     ["leaderboard.sql"],
     visibility = ["//services/tadoku-api/features/leaderboard:__pkg__"],
 )
+
+filegroup(
+    name = "queries",
+    srcs = glob(["*.sql"]),
+    visibility = ["//services/tadoku-api:__pkg__"],
+)

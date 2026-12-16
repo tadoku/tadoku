@@ -87,7 +87,7 @@ permissions:
 
 concurrency:
   group: build-bazel-${{ github.event.pull_request.number || github.ref }}-${{ inputs.runner || 'default' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

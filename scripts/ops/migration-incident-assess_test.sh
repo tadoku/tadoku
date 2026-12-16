@@ -10,6 +10,7 @@ prod contain --execute >/dev/null 2>&1
 prod collect --execute >/dev/null 2>&1
 prod backup --database tadoku --pscale-branch main --org tadoku --execute >/dev/null 2>&1
 check "setup collected the incident" test -f "$incident/collected"
+check "collect recorded the migrator's default schema" test "$(cat "$incident/migration-schema" 2>/dev/null)" = public
 force() { prod force --expected-version 78 --target-version "$1" --confirm-target-version "$1" --backup-id b1 "${@:2}"; }
 state() { grep -q "state=$1 targets=$2 " "$incident/assessment"; }
 
@@ -42,16 +43,28 @@ sql 'revoke execute on function copy_production_platform_scoring(text) from publ
 sql "do \$\$ begin create role tadoku_tenant_lifecycle; exception when duplicate_object then null; end \$\$" >/dev/null
 sql 'grant execute on function copy_production_platform_scoring(text) to tadoku_tenant_lifecycle' >/dev/null
 check "assess ignores an environment's grants to its own roles" assessed rolled-back 77
+# Production's grants hook publishes every keyed table to tadoku_replica for the homelab copy; that is not migration
+# drift. Any other publication, publish option, row filter or column list still is.
+sql 'create publication tadoku_replica' >/dev/null
+sql 'alter publication tadoku_replica set table users, contests' >/dev/null
+check "assess ignores the grants hook's replica publication" assessed rolled-back 77
+sql 'alter publication tadoku_replica set table users where (id is not null), contests' >/dev/null
+check "assess finds a row-filtered replica publication uncertain" assessed uncertain ''
+sql 'alter publication tadoku_replica set table users (id), contests' >/dev/null
+check "assess finds a replica publication with a column list uncertain" assessed uncertain ''
+sql 'alter publication tadoku_replica set table users, contests' >/dev/null
+sql "alter publication tadoku_replica set (publish = 'insert')" >/dev/null
+check "assess finds a replica publication with other options uncertain" assessed uncertain ''
+sql 'drop publication tadoku_replica' >/dev/null
+sql 'create publication stray for table users' >/dev/null
+check "assess finds another publication uncertain" assessed uncertain ''
+sql 'drop publication stray' >/dev/null
+check "assess after the publications are gone" assessed rolled-back 77
 
-key=$(python3 -c 'import sys, zlib; print(zlib.crc32(b"public\0schema_migrations\0" + sys.argv[1].encode()) * 1486364155 % 2**32)' "$database")
-check "the lock key matches golang-migrate's" test "$(python3 -c 'import zlib; print(zlib.crc32(b"public\0schema_migrations\0tadoku") * 1486364155 % 2**32)')" = 894755172
-holder=$(docker run -d --rm --network host "$psql_image" psql -X "postgresql://postgres:postgres@127.0.0.1:$port/$database" \
-  -c "select pg_advisory_lock($key)" -c 'select pg_sleep(600)')
-for _ in $(seq 30); do [[ $(sql "select count(*) from pg_locks where locktype = 'advisory' and objid = $key") == 1 ]] && break; sleep 1; done
+check "the failed image's migrator holds the migration lock" hold_migration_lock
 check "force refuses while a migration holds the lock" says 'holds the migration lock' force 77 --reviewed-by ops --execute
 check "repair refuses while a migration holds the lock" says 'holds the migration lock' prod repair --sql "$STUB/good.sql" --backup-id b1 --reviewed-by ops --execute
-sql "select pg_terminate_backend(pid) from pg_locks where locktype = 'advisory' and objid = $key" >/dev/null
-docker rm -f "$holder" >/dev/null 2>&1 || true
+release_migration_lock
 check "the refused commands changed nothing" test "$(version)$(sql "select to_regclass('repaired') is null")" = '78|tt'
 
 sql 'create table stray (id int)' >/dev/null
@@ -82,5 +95,30 @@ check "a disagreeing collect does not unlock later commands" says 'collect has n
 mv "$STUB/job-ok.json" "$STUB/cluster/jobs/tadoku-api-migrate.json"
 check "collect when they agree" prod collect --execute
 check "collect discards the assessment" test ! -e "$incident/assessment"
+# normalized on pg_dump 18 output: inline not-null names go, so a 17 and an 18 build compare equal; every other
+# not-null form, publication variant and schema keeps its text, so it still differs.
+# shellcheck source=scripts/ops/migration-incident-assess.sh
+source "$root/scripts/ops/migration-incident-assess.sh"
+normalizes() { [[ $(normalized <(printf '%s\n' "$1")) == "$2" ]]; }
+keeps() { normalizes "$1" "$1"; }
+check "normalized drops a column's not-null name" normalizes $'CREATE TABLE data.jobs (\n    id bigint CONSTRAINT async_outbox_id_not_null NOT NULL,\n    state text DEFAULT \'pending\'::text CONSTRAINT async_outbox_state_not_null NOT NULL\n);' \
+  $'CREATE TABLE data.jobs (\n    id bigint NOT NULL,\n    state text DEFAULT \'pending\'::text NOT NULL\n);'
+check "normalized keeps a no-inherit column not-null" keeps $'CREATE TABLE data.t (\n    id bigint CONSTRAINT t_id_not_null NOT NULL NO INHERIT\n);'
+check "normalized keeps a table constraint" keeps $'CREATE TABLE data.t (\n    id bigint,\n    CONSTRAINT t_check NOT NULL id\n);'
+check "normalized keeps a not-valid not-null added later" keeps $'ALTER TABLE data.t\n    ADD CONSTRAINT t_id_nn NOT NULL id NOT VALID;'
+check "normalized keeps not-null text in a function body" keeps $'CREATE FUNCTION data.f() RETURNS text\n    AS $$ select \'x CONSTRAINT y NOT NULL\' $$;'
+check "normalized drops the grants hook's publication" normalizes $'CREATE PUBLICATION tadoku_replica WITH (publish = \'insert, update, delete, truncate\');\nALTER PUBLICATION tadoku_replica ADD TABLE ONLY data.logs;' ''
+for line in "CREATE PUBLICATION tadoku_replica FOR ALL TABLES WITH (publish = 'insert, update, delete, truncate');" \
+  "CREATE PUBLICATION tadoku_replica WITH (publish = 'insert, update, delete, truncate', publish_via_partition_root = true);" \
+  "CREATE PUBLICATION tadoku_replica WITH (publish = 'insert, update, delete, truncate', publish_generated_columns = stored);" \
+  "ALTER PUBLICATION tadoku_replica ADD TABLES IN SCHEMA data;" \
+  "ALTER PUBLICATION tadoku_replica ADD TABLE ONLY data.logs WHERE ((id IS NOT NULL));" \
+  "ALTER PUBLICATION tadoku_replica ADD TABLE ONLY data.logs (id);" \
+  "ALTER PUBLICATION tadoku_replica ADD TABLE ONLY other.logs;" \
+  "ALTER PUBLICATION tadoku_replica ADD TABLE ONLY data.\"user\";" \
+  "CREATE PUBLICATION stray WITH (publish = 'insert, update, delete, truncate');"; do
+  check "normalized keeps: $line" keeps "$line"
+done
+
 [[ $failures -eq 0 ]] && echo "migration-incident assess: all cases pass"
 exit "$failures"

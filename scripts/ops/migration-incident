@@ -38,7 +38,7 @@
 #                and migration table configuration.
 #   assess [--scratch-url <url>]
 #                Dumps the database schema with a Job and compares it with the failed image's migrations built up
-#                to V and up to the version before it on a disposable PostgreSQL 17 on this machine (default
+#                to V and up to the version before it on a disposable PostgreSQL 17 or 18 on this machine (default
 #                TADOKU_TEST_POSTGRES_URL from tools/test-services.sh up; needs docker): rolled-back, completed,
 #                schema-unchanged (V changes no schema) or uncertain. Writes <dir>/assessment and the diffs.
 #                A dirty V does not show how much of it ran: a multi-statement file runs in one implicit
@@ -77,7 +77,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-psql_image=docker.io/library/postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+psql_image=docker.io/library/postgres@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
 die() {
   echo "migration-incident: $*" >&2
   exit 1
@@ -292,9 +292,7 @@ collect() {
     [[ ${opt[accept-missing-evidence]:-} == true ]] ||
       die "missing evidence: ${missing[*]}. Record why in the incident, then rerun with --accept-missing-evidence"
   fi
-  run_job inspect
-  run_job metadata
-  cross_check
+  checked_inspect
   if $execute; then touch "$dir/collected"; fi
 }
 
@@ -308,7 +306,7 @@ repair() {
   reviewed "sql=$(tail -n1 "$dir/repair.sha256" | cut -d' ' -f1)"
   if $execute; then rm -f "$dir/manual-sync-finished" "$dir/assessment"; fi
   run_job repair
-  run_job inspect
+  checked_inspect
   echo "Repeat every data check and assess again before force." >&2
 }
 
@@ -324,7 +322,7 @@ force() {
   if $execute; then rm -f "$dir/manual-sync-finished"; fi
   run_job force
   $execute || return 0
-  run_job inspect
+  checked_inspect
   local want=${opt[target-version]}
   [[ $want != -1 ]] || want=nil
   grep -qx "version=$want dirty=false" "$last_log" || die "inspect does not show version=$want dirty=false; see $last_log"
@@ -335,9 +333,7 @@ case $command in
   inspect)
     require_collected
     require_contained
-    run_job inspect
-    run_job metadata
-    cross_check
+    checked_inspect
     ;;
   render-job)
     case $kind in

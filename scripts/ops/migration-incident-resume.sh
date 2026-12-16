@@ -29,7 +29,7 @@ manual_sync() {
   jq -e --arg job "$job" '.status.operationState.phase == "Succeeded" and (.status.operationState.syncResult.resources // [] | any(
       .kind == "Job" and .name == $job and .hookPhase == "Succeeded") and any(.kind == "Deployment" and .status == "Synced"))' \
     "$dir/application-after.json" >/dev/null || die "the sync, its migration hook or its Deployment rollout did not succeed; see $dir/application-after.json"
-  run_job inspect
+  checked_inspect
   grep -q ' dirty=false$' "$last_log" || die "the database is still dirty; see $last_log"
   check_available
   read_ curl -fsS -o /dev/null "${opt[smoke-url]}" || die "smoke check ${opt[smoke-url]} failed"

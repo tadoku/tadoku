@@ -63,9 +63,10 @@ func seedEveryTenantTable(t *testing.T, db *testpostgres.Database, key string) {
 			amount, modifier, computed_score, eligible_official_leaderboard)
 		values ($1, uuid_generate_v5(uuid_nil(), $1 || '/log'), uuid_generate_v5(uuid_nil(), $1 || '/user'),
 			'jpn', 1, 'pages', 10, 1, 10, true);
-		insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, computed_score)
+		insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, computed_score,
+			user_id, language_code, log_activity_id, tags)
 		values ($1, uuid_generate_v5(uuid_nil(), $1 || '/contest'), uuid_generate_v5(uuid_nil(), $1 || '/log'),
-			'pages', 10, 1, 10);
+			'pages', 10, 1, 10, uuid_generate_v5(uuid_nil(), $1 || '/user'), 'jpn', 1, '{}');
 		insert into log_tags (tenant, log_id, user_id, tag)
 		values ($1, uuid_generate_v5(uuid_nil(), $1 || '/log'), uuid_generate_v5(uuid_nil(), $1 || '/user'), 'lifecycle');
 		insert into pages (tenant, id, namespace, slug, current_content_id)

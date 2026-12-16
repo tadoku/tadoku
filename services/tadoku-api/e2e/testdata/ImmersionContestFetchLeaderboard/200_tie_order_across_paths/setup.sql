@@ -23,10 +23,15 @@ insert into logs (id, user_id, language_code, log_activity_id, amount, modifier,
   ('a5555555-5555-4555-8555-000000000001', '55555555-5555-4555-8555-555555555555', 'jpn', 1, 10, 1, null, 60, true, '2026-02-05', '2026-02-05', null),
   ('a1111111-1111-4111-8111-000000000003', '11111111-1111-4111-8111-111111111111', 'jpn', 1, 1000, 1, null, 60, true, '2026-02-07', '2026-02-07', '2026-02-08');
 
-insert into contest_logs (contest_id, log_id, amount, modifier, duration_seconds, computed_score) values
+insert into contest_logs (contest_id, log_id, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+select v.contest_id::uuid, v.log_id::uuid, v.amount::real, v.modifier::real, v.duration_seconds::integer, v.computed_score::real,
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+from (values
   ('f1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-000000000001', 10, 1, 60, null),
   ('f1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-000000000002', 99, 1, 60, 20),
   ('f1111111-1111-4111-8111-111111111111', 'a3333333-3333-4333-8333-000000000001', 20, 1, 60, null),
   ('f1111111-1111-4111-8111-111111111111', 'a2222222-2222-4222-8222-000000000001', 20, 1, 60, null),
   ('f1111111-1111-4111-8111-111111111111', 'a5555555-5555-4555-8555-000000000001', 10, 1, 60, null),
-  ('f1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-000000000003', 1000, 1, 60, null);
+  ('f1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-000000000003', 1000, 1, 60, null)
+) as v (contest_id, log_id, amount, modifier, duration_seconds, computed_score)
+inner join logs on logs.id = v.log_id::uuid;

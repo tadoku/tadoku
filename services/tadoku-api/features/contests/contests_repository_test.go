@@ -383,10 +383,13 @@ func TestContestsRepositoryRegistrationPersistenceAndTransaction(t *testing.T) {
 			 '11111111-1111-4111-8111-111111111111', 'eng', 1, 60, 1, true, '2026-09-01', '2026-09-01'),
 			('tadoku/prod', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2',
 			 '11111111-1111-4111-8111-111111111111', 'jpn', 1, 60, 1, true, '2026-09-01', '2026-09-01');
-		insert into contest_logs (tenant, contest_id, log_id, duration_seconds, computed_score)
-		values
-			('tadoku/prod', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 60, 1),
-			('tadoku/prod', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', 60, 1);
+		insert into contest_logs (
+			tenant, contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags
+		) values
+			('tadoku/prod', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 60, 1,
+			 '11111111-1111-4111-8111-111111111111', 'eng', 1, '{}'),
+			('tadoku/prod', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', 60, 1,
+			 '11111111-1111-4111-8111-111111111111', 'jpn', 1, '{}');
 	`)
 	if err != nil {
 		t.Fatal(err)

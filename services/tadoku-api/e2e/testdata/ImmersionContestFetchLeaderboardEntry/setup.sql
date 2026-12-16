@@ -51,13 +51,22 @@ select
 from generate_series(1, 60) as i
 cross join lateral (select case when i = 59 then 3 else 61 - i end as value) as scores;
 
-insert into contest_logs (contest_id, log_id, amount, modifier, duration_seconds, computed_score)
+insert into contest_logs (
+  contest_id, log_id, amount, modifier, duration_seconds, computed_score,
+  user_id, language_code, log_activity_id, tags, log_deleted_at
+)
 select
   'f4444444-4444-4444-8444-444444444444',
-  ('a0000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid,
+  logs.id,
   scores.value,
   1,
   60,
-  scores.value
+  scores.value,
+  logs.user_id,
+  logs.language_code,
+  logs.log_activity_id,
+  logs.tags,
+  logs.deleted_at
 from generate_series(1, 60) as i
-cross join lateral (select case when i = 59 then 3 else 61 - i end as value) as scores;
+cross join lateral (select case when i = 59 then 3 else 61 - i end as value) as scores
+inner join logs on logs.id = ('a0000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid;

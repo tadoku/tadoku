@@ -17,13 +17,24 @@ insert into logs (id,user_id,language_code,log_activity_id,amount,modifier,compu
 ('aaaaaaaa-aaaa-4aaa-8aaa-000000000008', '11111111-1111-4111-8111-111111111111', 'fra', 4, 4, 1, null, 60, false, '2026-02-01', '2026-02-01', null),
 ('aaaaaaaa-aaaa-4aaa-8aaa-000000000009', '11111111-1111-4111-8111-111111111111', 'deu', 5, 2, 1, null, 60, false, '2026-02-02', '2026-02-02', null);
 insert into logs (id,user_id,language_code,log_activity_id,amount,modifier,duration_seconds,eligible_official_leaderboard,created_at,updated_at) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','44444444-4444-4444-8444-444444444444','jpn',1,555,1,60,false,'2026-01-01','2026-01-01');
-insert into contest_logs (contest_id,log_id,amount,modifier,duration_seconds,computed_score) values
-('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001', 1, 2, 60, null),
-('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002', 2, 2, 60, 0),
-('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003', 3, 2, 60, 11.5),
-('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000004', 4, 2, 60, 3),
-('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000005', 5, 2, 60, null),
-('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000006', 6, 2, 60, null),
-('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000007', 7, 2, 60, 999);
-insert into contest_logs (contest_id,log_id,duration_seconds,computed_score) values ('f1111111-1111-4111-8111-111111111111','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',60,1000);
+insert into contest_logs (contest_id, log_id, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+select v.contest_id::uuid, v.log_id::uuid, v.amount::real, v.modifier::real, v.duration_seconds::integer, v.computed_score::real,
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+from (values
+  ('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001', 1, 2, 60, null),
+  ('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002', 2, 2, 60, 0),
+  ('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003', 3, 2, 60, 11.5),
+  ('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000004', 4, 2, 60, 3),
+  ('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000005', 5, 2, 60, null),
+  ('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000006', 6, 2, 60, null),
+  ('f1111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000007', 7, 2, 60, 999)
+) as v (contest_id, log_id, amount, modifier, duration_seconds, computed_score)
+inner join logs on logs.id = v.log_id::uuid;
+insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+select v.contest_id::uuid, v.log_id::uuid, v.duration_seconds::integer, v.computed_score::real,
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+from (values
+  ('f1111111-1111-4111-8111-111111111111','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',60,1000)
+) as v (contest_id, log_id, duration_seconds, computed_score)
+inner join logs on logs.id = v.log_id::uuid;
 update contests set deleted_at='2026-09-12';

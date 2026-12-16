@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Drawer } from "./Drawer";
+import { DRAWER_PLACEMENTS, Drawer } from "./Drawer";
 
 function ControlledDrawer({ onChange = vi.fn() }: { onChange?: (open: boolean) => void }) {
   const [open, setOpen] = useState(false);
@@ -93,6 +93,33 @@ describe("Drawer", () => {
 
     unmount();
     frame.remove();
+  });
+  it("opens as a bottom sheet from a list row's own link, with no trigger, and returns focus to that link", async () => {
+    const user = userEvent.setup();
+    function Rows() {
+      const [open, setOpen] = useState<string | null>(null);
+      return (
+        <>
+          {["Shiori", "Log Spammer"].map((name) => (
+            <a key={name} href={`?app=${name}`} onClick={(event) => { event.preventDefault(); setOpen(name); }}>{name}</a>
+          ))}
+          <Drawer placement="bottom" open={open !== null} onOpenChange={(next) => { if (!next) setOpen(null); }} title={open ?? ""}>
+            <p>Details</p>
+          </Drawer>
+        </>
+      );
+    }
+    render(<Rows />);
+
+    expect(DRAWER_PLACEMENTS).toContain("bottom");
+    const row = screen.getByRole("link", { name: "Log Spammer" });
+    await user.click(row);
+    const sheet = screen.getByRole("dialog", { name: "Log Spammer" });
+    expect(sheet).toHaveAttribute("data-placement", "bottom");
+
+    await user.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(row).toHaveFocus();
   });
 });
 

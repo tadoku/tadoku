@@ -205,6 +205,7 @@ func TestContestLogCopyWritersMatchTheManifest(t *testing.T) {
 			}
 		}
 	}
+
 	for _, name := range slices.Sorted(maps.Keys(scanned)) {
 		if _, listed := copyWriters[name]; !listed {
 			t.Errorf("%s writes the copied fields (%s) but is not in copyWriters; add it with how its contest_logs "+

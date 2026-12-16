@@ -4,19 +4,17 @@
 -- Run it after every deploy that touches a log write path, and whenever in doubt, in a read-only session. Row
 -- security limits the application role to one tenant, so check every tenant as the table owner or another role that
 -- bypasses row security:
---   PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 \
+--   PGOPTIONS="-c default_transaction_read_only=on -c tadoku.drift_as_of=$(date -u +%F)" psql -X -v ON_ERROR_STOP=1 \
 --     -f services/tadoku-api/sql/leaderboard/contest_logs_drift.sql
 -- As the application role, check one tenant by adding -c tadoku.tenant=<tenant> to PGOPTIONS.
--- tadoku.drift_as_of, a date, replaces today (UTC) in the contest window; tests set it to their business day.
+-- tadoku.drift_as_of is the business day (UTC) that decides which contests are still running; it is required, so
+-- the caller binds the day as the application does, and tests bind their own.
 --
 -- Every row's owner, language, activity and deletion copies match its log, which must exist, and the log's tags
 -- match its log_tags. A running contest's row carries its log's current tags. A deleted account's rows carry no tags
 -- (decision 13). An ended contest keeps the tags it had at its end, so they are never compared.
 with window_bound as (
-  select coalesce(
-    nullif(current_setting('tadoku.drift_as_of', true), '')::date,
-    (now() at time zone 'utc')::date
-  ) as earliest_unfinished_contest_end
+  select current_setting('tadoku.drift_as_of')::date as earliest_unfinished_contest_end
 ), compared as (
   select
     contest_logs.tenant,

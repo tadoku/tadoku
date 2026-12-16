@@ -178,6 +178,7 @@ func checkContestFiltersAgree(t *testing.T, directory, contest string, filters [
 					TotalSize int `json:"total_size"`
 				}
 				get(t, contest+"/logs?page_size=100&user_id="+participant.UserID+"&"+filters, &list)
+
 				listScore := 0.0
 				for _, log := range list.Logs {
 					listScore += log.Score

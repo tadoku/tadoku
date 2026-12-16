@@ -31,6 +31,8 @@ interface StandingsBoardProps {
   /** Contest boards count participants out of the whole field; official boards count people. */
   count: 'participants' | 'people'
   empty: { title: string; description?: string }
+  /** Ended contests omit tag filters. */
+  tags?: boolean
 }
 
 /**
@@ -39,13 +41,14 @@ interface StandingsBoardProps {
  * podium marks keep a filtered rank from passing for the overall ranking. The menu's counts load only when it opens, so without JavaScript the Filters form lists only the
  * values already chosen, at 0; filtered links still work.
  */
-export function StandingsBoard({ scope, page, filters, label, heading, caption, href, profileHref, count, empty }: StandingsBoardProps) {
+export function StandingsBoard({ scope, page, filters: requested, label, heading, caption, href, profileHref, count, empty, tags = true }: StandingsBoardProps) {
   const navigate = useNavigate()
   const menu = useRef<FilterMenuHandle>(null)
   // The board whose Filters menu has opened: counts load from then on, and a new year or contest waits for its own.
   const board = JSON.stringify(scope)
   const [openedOn, setOpenedOn] = useState<string>()
   const opened = openedOn === board
+  const filters = tags ? requested : { ...requested, tag: [] }
   const filtered = filterCount(filters) > 0
   const query = toLogFilters(filters)
   const standings = useQuery(standingsQuery(scope, page, query))
@@ -71,6 +74,7 @@ export function StandingsBoard({ scope, page, filters, label, heading, caption, 
   } : undefined
   const counts = breakdown(facets.data)
   const sections = filterSections(counts, filters, languageList, true, breakdown(wholeFacets.data))
+    .filter(section => tags || section.id !== 'tag')
   const change = (next: Partial<ProfileFilters>) => void navigate({ href: href(1, { ...filters, ...next }), resetScroll: false })
   // Links that leave the filters remove themselves, so focus moves to the Filters trigger, which stays and keeps it
   // when the page path changes.

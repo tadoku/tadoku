@@ -28,7 +28,8 @@ API and write in the selected tenant.
   returns to page 1 with focus on **Filters**. Repeat at 320px: the count and
   Filters share a line, and neither the headings wrap nor the table scrolls
   sideways. Without JavaScript, unticking a value and **Apply** removes it.
-  On ended contests, verify the board omits the tag filter and its rollout notice.
+  On ended contests, verify the tag filter stays in the address and Filters lists the Tag section, counting the
+  tags each log had when the contest ended.
 - For participant activity charts, check a long contest at phone, tablet and
   desktop widths. The page never scrolls horizontally: the chart scales to show
   the full date range and both score axes, with a narrower drawing below tablet

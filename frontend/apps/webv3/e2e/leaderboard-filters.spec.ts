@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { contestBoard, expectFilteredMarkers, expectNoFilterRow, expectUnfiltered, facets, filteredBoard, filtersButton, headingLines, menuValue, sheet, test } from './board-filters'
-import type { Filters } from './contest-profile'
+import { day, type Filters } from './contest-profile'
 import { admin, api, expect, hydrated, reader, webv3 } from './logging-fixtures'
 import { expectRows, standingRows } from './standings'
 
@@ -238,4 +238,35 @@ test('an all-time board nothing matches offers Clear filters, which restores the
   await expect(page).toHaveURL(/\/leaderboard\/all-time\/1$/)
   await expectUnfiltered(page, 'All-time official standings', 'All time leaderboard')
   await expectRows(page, whole.entries, userId => `/profile/${userId}/statistics`)
+})
+
+test('an ended contest keeps a tag filter, and a tag nothing matches offers Clear filters', async ({ page, adminContext }) => {
+  const created = await adminContext.request.post(`${api}/immersion/contests`, {
+    data: {
+      title: `Webv3 ended board ${randomUUID().slice(0, 8)}`,
+      description: 'Created by the Webv3 leaderboard filter journeys.',
+      contest_start: day(-10),
+      contest_end: day(-3),
+      registration_end: day(-3),
+      private: false,
+      official: false,
+      language_code_allow_list: null,
+      activity_type_id_allow_list: [1, 2],
+    },
+  })
+  expect(created.ok(), `contest creation answered ${created.status()}`).toBeTruthy()
+  const { id: contestId } = await created.json() as { id: string }
+  const tag = `nothing-${randomUUID().slice(0, 8)}`
+  await page.goto(`/contests/${contestId}/leaderboard?tag=${tag}`)
+  await expect(page).toHaveURL(new RegExp(`/contests/${contestId}/leaderboard\\?tag=${tag}$`))
+  await expect(page.getByText('Ended', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No one matches these filters' })).toBeVisible()
+  await hydrated(page)
+  await filtersButton(page).click()
+  await expect(menuValue(page, tag)).toBeChecked()
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'Clear filters' }).click()
+  await expect(page).toHaveURL(new RegExp(`/contests/${contestId}/leaderboard/1$`))
+  await expect(filtersButton(page)).toBeFocused()
+  await expect(filtersButton(page)).toHaveText('Filters')
 })

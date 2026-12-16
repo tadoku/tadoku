@@ -1,6 +1,7 @@
 package logs
 
 import (
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -30,6 +31,35 @@ func TestValidateDescription(t *testing.T) {
 	err := validateDescription(&tooLong)
 	if errx.KindOf(err) != errx.InvalidInput || err.Error() != want {
 		t.Errorf("too long: error = %v, want invalid input %q", err, want)
+	}
+}
+
+func TestFiltersValidateRejectsBlankTagAfterTrim(t *testing.T) {
+	t.Parallel()
+
+	err := Filters{Tags: []string{"  "}}.Validate()
+	const want = "tag must be 1 to 50 characters"
+	if errx.KindOf(err) != errx.InvalidInput || err.Error() != want {
+		t.Errorf("Validate() error = %v, want invalid input %q", err, want)
+	}
+}
+
+func TestFiltersQueryNormalizesTagsLikeLogWrites(t *testing.T) {
+	t.Parallel()
+
+	filters := Filters{
+		Tags: []string{" Podcast ", "podcast", "BOOK", strings.Repeat("A", 50)},
+	}
+	if err := filters.Validate(); err != nil {
+		t.Fatal(err)
+	}
+
+	got := filters.query()
+	want := queryFilters{
+		tags: []string{"podcast", "book", strings.Repeat("a", 50)},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("query() = %+v, want %+v", got, want)
 	}
 }
 

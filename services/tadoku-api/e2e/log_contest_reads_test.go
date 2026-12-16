@@ -63,6 +63,7 @@ func TestImmersionContestListLogs(t *testing.T) {
 		{description: []string{"filter", "activity"}, want: http.StatusOK},
 		{description: []string{"filter", "two", "activities"}, want: http.StatusOK},
 		{description: []string{"filter", "tag"}, want: http.StatusOK},
+		{description: []string{"filter", "tag", "case", "and", "whitespace"}, want: http.StatusOK},
 		{description: []string{"filter", "two", "tags"}, want: http.StatusOK},
 		{description: []string{"filter", "tags", "matching", "one", "log"}, want: http.StatusOK},
 		{description: []string{"filter", "activity", "and", "tag"}, want: http.StatusOK},

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -301,8 +303,8 @@ func (f Filters) Validate() error {
 		return errx.NewInvalidInputError("tag must have at most 20 values")
 	}
 	for _, tag := range f.Tags {
-		length := utf8.RuneCountInString(tag)
-		if length < 1 || length > logfilters.MaxTagLength {
+		tag = strings.ToLower(strings.TrimSpace(tag))
+		if length := utf8.RuneCountInString(tag); length < 1 || length > logfilters.MaxTagLength {
 			return errx.NewInvalidInputError("tag must be 1 to 50 characters")
 		}
 	}
@@ -316,14 +318,18 @@ type queryFilters struct {
 }
 
 // query must follow a successful Validate. An empty field becomes nil, which
-// the queries read as no filter.
+// the queries read as no filter. Tags are trimmed, lower-cased and deduplicated
+// the same way leaderboard filters and log writes store them.
 func (f Filters) query() queryFilters {
 	result := queryFilters{}
 	if len(f.LanguageCodes) > 0 {
 		result.languageCodes = f.LanguageCodes
 	}
-	if len(f.Tags) > 0 {
-		result.tags = f.Tags
+	for _, tag := range f.Tags {
+		tag = strings.ToLower(strings.TrimSpace(tag))
+		if !slices.Contains(result.tags, tag) {
+			result.tags = append(result.tags, tag)
+		}
 	}
 	for _, id := range f.ActivityIDs {
 		result.activityIDs = append(result.activityIDs, int16(id))

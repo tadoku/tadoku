@@ -1,0 +1,2 @@
+-- No-op: the backfilled values match what the application writes, and
+-- migration 0096's down drops the columns.

@@ -130,11 +130,6 @@ jobs:
 
       - if: steps.scope.outputs.skip != 'true' && steps.scope.outputs.build_authv2 == 'true'
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-        with:
-          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
-          buildkitd-config-inline: |
-            [registry."docker.io"]
-              mirrors = ["mirror.gcr.io"]
 
       - name: Build authv2 from the tested revision for isolated E2E
         if: steps.scope.outputs.skip != 'true' && steps.scope.outputs.build_authv2 == 'true'

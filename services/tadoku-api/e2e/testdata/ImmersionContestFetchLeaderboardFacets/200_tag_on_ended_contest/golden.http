@@ -1,0 +1,6 @@
+>>> GET /immersion/contests/f5555555-5555-4555-8555-555555555555/leaderboard/facets?tag=podcast
+HTTP/1.1 200 OK
+Content-Length: 257
+Content-Type: application/json; charset=UTF-8
+
+{"activities":[{"id":1,"participants":1},{"id":2,"participants":1}],"languages":[{"code":"jpn","participants":2}],"tags":[{"participants":2,"tag":"podcast"},{"participants":1,"tag":"anime"},{"participants":1,"tag":"book"},{"participants":1,"tag":"manga"}]}

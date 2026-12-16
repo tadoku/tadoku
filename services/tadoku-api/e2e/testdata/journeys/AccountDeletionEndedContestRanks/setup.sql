@@ -1,6 +1,7 @@
 -- Reader One (11111111-…) deletes their account. In the ended contest they rank second overall, second on the eng and
 -- activity 1 boards, and are absent from the jpn and activity 2 boards. User Two (44444444-…) and Other Owner
--- (99999999-…) rank around them, so every board shows whether a rank or score moved.
+-- (99999999-…) rank around them, so every board shows whether a rank or score moved. Reader One and Other Owner
+-- both have a log tagged alpha, so the alpha board shows Reader One leave it while Other Owner stays.
 insert into users (id, display_name, created_at, updated_at) values
   ('11111111-1111-4111-8111-111111111111', 'Reader One', '2025-01-01 00:00:00Z', '2025-01-01 00:00:00Z'),
   ('99999999-9999-4999-8999-999999999999', 'Other Owner', '2026-01-01', '2026-01-01');
@@ -44,7 +45,7 @@ insert into logs (
   ('d0000000-0000-4000-8000-000000000012', '44444444-4444-4444-8444-444444444444', 'jpn', 2,
    480, 8, true, null, '2026-08-11', '2026-08-11', '{}'),
   ('d0000000-0000-4000-8000-000000000021', '99999999-9999-4999-8999-999999999999', 'eng', 2,
-   1080, 18, true, null, '2026-08-12', '2026-08-12', '{}'),
+   1080, 18, true, null, '2026-08-12', '2026-08-12', '{alpha}'),
   ('d0000000-0000-4000-8000-000000000022', '99999999-9999-4999-8999-999999999999', 'jpn', 1,
    300, 5, true, null, '2026-08-13', '2026-08-13', '{}');
 
@@ -56,4 +57,5 @@ select 'f0000000-0000-4000-8000-0000000000a1', id, duration_seconds, computed_sc
 from logs;
 
 insert into log_tags (log_id, user_id, tag) values
-  ('d0000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'alpha');
+  ('d0000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'alpha'),
+  ('d0000000-0000-4000-8000-000000000021', '99999999-9999-4999-8999-999999999999', 'alpha');

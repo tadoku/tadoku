@@ -125,7 +125,6 @@ export function ContestBoardBody({ board, phase, readAt, page, filters, href, ti
               title: 'No participants yet',
               description: phase.started ? undefined : 'Scores begin when the round starts.',
             }}
-            tags={!phase.ended}
           />
         </div>
         <aside className="min-w-0 pt-1 text-sm leading-170 wrap-anywhere [&_p]:mb-4 [&_p]:mt-0 [&>p]:text-muted [&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-rule [&>section+section]:pt-6 [&_h2]:mb-3 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:text-component [&_h2]:leading-component [&_h2]:font-bold">

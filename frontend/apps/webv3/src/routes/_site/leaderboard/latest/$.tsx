@@ -1,7 +1,7 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { LatestLeaderboard } from '../../../../components/ContestLeaderboard'
 import { filterCount, parseFilters, toLogFilters, type ProfileFilters } from '../../../../lib/contest-filters'
-import { contestPhase, latestBoardQuery, pageNumber, readDay, standingsQuery } from '../../../../lib/leaderboard'
+import { latestBoardQuery, pageNumber, standingsQuery } from '../../../../lib/leaderboard'
 import { boardMeta } from '../../../../lib/page-meta'
 import { contestLanguagesQuery, registrationQuery } from '../../../../lib/registration'
 import { viewerQueryOptions } from '../../../../lib/session'
@@ -11,14 +11,8 @@ export const Route = createFileRoute('/_site/leaderboard/latest/$')({
   loaderDeps: ({ search }) => ({ filters: search }),
   loader: async ({ context: { queryClient }, params, deps: { filters }, cause }) => {
     const viewerRead = queryClient.ensureQueryData(viewerQueryOptions())
-    const contestRead = queryClient.ensureQueryData(latestBoardQuery()).then(latest => {
-      if (latest.kind !== 'board') return null
-      // The API refuses tag filters on an ended contest, so its address drops them.
-      if (filters.tag.length && contestPhase(latest.board.contest, readDay(Date.now())).ended) {
-        throw redirect({ to: '/leaderboard/latest/$', params, search: { ...filters, tag: [] }, replace: true })
-      }
-      return latest.board.contest.id
-    })
+    const contestRead = queryClient.ensureQueryData(latestBoardQuery())
+      .then(latest => (latest.kind === 'board' ? latest.board.contest.id : null))
     await Promise.all([
       filters.language.length ? queryClient.ensureQueryData(contestLanguagesQuery()) : null,
       contestRead.then(contestId => (contestId && cause !== 'stay'

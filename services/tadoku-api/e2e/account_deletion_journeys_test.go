@@ -42,7 +42,7 @@ func TestAccountDeletionRefusalsJourney(t *testing.T) {
 
 // TestAccountDeletionEndedContestRanksJourney proves decision 13 of the leaderboard filters design: deleting an
 // account that ranks mid-board in an ended contest leaves every score and rank on its unfiltered, language and
-// activity boards unchanged.
+// activity boards unchanged. The account leaves only the contest's tag-filtered boards, since deletion clears its tags.
 func TestAccountDeletionEndedContestRanksJourney(t *testing.T) {
 	runScenarioJourney(t, api.handler, "AccountDeletionEndedContestRanks", nil, []step{
 		{request: "finished_board_before", as: guest, want: http.StatusOK},
@@ -50,6 +50,7 @@ func TestAccountDeletionEndedContestRanksJourney(t *testing.T) {
 		{request: "jpn_board_before", as: guest, want: http.StatusOK},
 		{request: "activity_1_board_before", as: guest, want: http.StatusOK},
 		{request: "activity_2_board_before", as: guest, want: http.StatusOK},
+		{request: "tag_board_before", as: guest, want: http.StatusOK},
 		{request: "delete_account", as: guest, want: http.StatusAccepted},
 		{job: "run_worker"},
 		{request: "finished_board_after", as: guest, want: http.StatusOK},
@@ -57,5 +58,6 @@ func TestAccountDeletionEndedContestRanksJourney(t *testing.T) {
 		{request: "jpn_board_after", as: guest, want: http.StatusOK},
 		{request: "activity_1_board_after", as: guest, want: http.StatusOK},
 		{request: "activity_2_board_after", as: guest, want: http.StatusOK},
+		{request: "tag_board_after", as: guest, want: http.StatusOK},
 	})
 }

@@ -3388,7 +3388,7 @@ export type ImmersionContestFetchLeaderboardData = {
 
 export type ImmersionContestFetchLeaderboardErrors = {
     /**
-     * contest ID is not a valid UUID; a query parameter is malformed, or a single-value parameter is repeated; page or page_size is negative; a filter has too many values; an activity is unknown; a language or tag is empty, too long, not valid UTF-8 or contains a NUL character; or a tag filter is used on a contest that has ended
+     * contest ID is not a valid UUID; a query parameter is malformed, or a single-value parameter is repeated; page or page_size is negative; a filter has too many values; an activity is unknown; a language or tag is empty, too long, not valid UTF-8 or contains a NUL character
      */
     400: unknown;
     /**
@@ -3434,7 +3434,7 @@ export type ImmersionContestFetchLeaderboardFacetsData = {
 
 export type ImmersionContestFetchLeaderboardFacetsErrors = {
     /**
-     * contest ID is not a valid UUID; a filter is malformed or has too many values; an activity is unknown; a language or tag is empty, too long, not valid UTF-8 or contains a NUL character; or a tag filter is used on a contest that has ended
+     * contest ID is not a valid UUID; a filter is malformed or has too many values; an activity is unknown; a language or tag is empty, too long, not valid UTF-8 or contains a NUL character
      */
     400: unknown;
     /**

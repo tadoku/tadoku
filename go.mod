@@ -1,6 +1,6 @@
 module github.com/tadoku/tadoku
 
-go 1.26.10
+go 1.26.12
 
 require (
 	github.com/MicahParks/keyfunc v1.8.0

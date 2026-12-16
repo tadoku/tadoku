@@ -954,7 +954,7 @@ export const immersionFetchLeaderboardFacetsGlobal = <ThrowOnError extends boole
 /**
  * Fetches the leaderboard for a contest
  *
- * Without filters, every registered participant is ranked, with a score of 0 before their first log. With filters, only registered participants with a matching undeleted log are listed, ranked by the summed contest score of their matching logs, which is not the overall ranking. Filters combine with "and"; several values of one filter combine with "or". Tags are trimmed and lower-cased before matching. Once the contest has ended, a tag filter is rejected.
+ * Without filters, every registered participant is ranked, with a score of 0 before their first log. With filters, only registered participants with a matching undeleted log are listed, ranked by the summed contest score of their matching logs, which is not the overall ranking. Filters combine with "and"; several values of one filter combine with "or". Tags are trimmed and lower-cased before matching. Filters match each log's tags as they were when the contest ended.
  */
 export const immersionContestFetchLeaderboard = <ThrowOnError extends boolean = false>(options: Options<ImmersionContestFetchLeaderboardData, ThrowOnError>): RequestResult<ImmersionContestFetchLeaderboardResponses, ImmersionContestFetchLeaderboardErrors, ThrowOnError> => (options.client ?? client).get<ImmersionContestFetchLeaderboardResponses, ImmersionContestFetchLeaderboardErrors, ThrowOnError>({
     responseValidator: async (data) => await zImmersionContestFetchLeaderboardResponse.parseAsync(data),
@@ -965,7 +965,7 @@ export const immersionContestFetchLeaderboard = <ThrowOnError extends boolean = 
 /**
  * Counts the participants behind each filter value of a contest leaderboard
  *
- * For each language, activity and tag, the number of registered participants with a matching undeleted log in the contest, counted under the other filters. Tags list the 20 values with the most participants. Once the contest has ended, tags are empty and a tag filter is rejected.
+ * For each language, activity and tag, the number of registered participants with a matching undeleted log in the contest, counted under the other filters. Tags list the 20 values with the most participants, using each log's tags as they were when the contest ended.
  */
 export const immersionContestFetchLeaderboardFacets = <ThrowOnError extends boolean = false>(options: Options<ImmersionContestFetchLeaderboardFacetsData, ThrowOnError>): RequestResult<ImmersionContestFetchLeaderboardFacetsResponses, ImmersionContestFetchLeaderboardFacetsErrors, ThrowOnError> => (options.client ?? client).get<ImmersionContestFetchLeaderboardFacetsResponses, ImmersionContestFetchLeaderboardFacetsErrors, ThrowOnError>({
     responseValidator: async (data) => await zImmersionContestFetchLeaderboardFacetsResponse.parseAsync(data),

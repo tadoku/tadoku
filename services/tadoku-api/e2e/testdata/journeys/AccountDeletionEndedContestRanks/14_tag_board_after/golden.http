@@ -1,0 +1,6 @@
+>>> GET /immersion/contests/f0000000-0000-4000-8000-0000000000a1/leaderboard?tag=alpha
+HTTP/1.1 200 OK
+Content-Length: 170
+Content-Type: application/json; charset=UTF-8
+
+{"entries":[{"is_tie":false,"rank":1,"score":18,"user_display_name":"Other Owner","user_id":"99999999-9999-4999-8999-999999999999"}],"next_page_token":"","total_size":1}

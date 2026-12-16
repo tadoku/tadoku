@@ -2659,8 +2659,8 @@ paths:
         Without filters, every registered participant is ranked, with a score of 0 before their first log. With
         filters, only registered participants with a matching undeleted log are listed, ranked by the summed contest
         score of their matching logs, which is not the overall ranking. Filters combine with "and"; several values of
-        one filter combine with "or". Tags are trimmed and lower-cased before matching. Once the contest has ended, a
-        tag filter is rejected.
+        one filter combine with "or". Tags are trimmed and lower-cased before matching. Filters match each log's tags as
+        they were when the contest ended.
       operationId: ImmersionContestFetchLeaderboard
       tags:
         - contests
@@ -2710,7 +2710,7 @@ paths:
           description: >-
             contest ID is not a valid UUID; a query parameter is malformed, or a single-value parameter is repeated; page
             or page_size is negative; a filter has too many values; an activity is unknown; a language or tag is empty,
-            too long, not valid UTF-8 or contains a NUL character; or a tag filter is used on a contest that has ended
+            too long, not valid UTF-8 or contains a NUL character
         "404":
           description: not found
         "500":
@@ -2724,8 +2724,8 @@ paths:
       summary: Counts the participants behind each filter value of a contest leaderboard
       description: >-
         For each language, activity and tag, the number of registered participants with a matching undeleted log in
-        the contest, counted under the other filters. Tags list the 20 values with the most participants. Once the
-        contest has ended, tags are empty and a tag filter is rejected.
+        the contest, counted under the other filters. Tags list the 20 values with the most participants, using each
+        log's tags as they were when the contest ended.
       operationId: ImmersionContestFetchLeaderboardFacets
       tags:
         - contests
@@ -2749,8 +2749,7 @@ paths:
         "400":
           description: >-
             contest ID is not a valid UUID; a filter is malformed or has too many values; an activity is unknown; a
-            language or tag is empty, too long, not valid UTF-8 or contains a NUL character; or a tag filter is used on a
-            contest that has ended
+            language or tag is empty, too long, not valid UTF-8 or contains a NUL character
         "404":
           description: not found
         "500":

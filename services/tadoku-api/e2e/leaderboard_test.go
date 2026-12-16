@@ -119,7 +119,7 @@ func TestImmersionContestFetchLeaderboard(t *testing.T) {
 		{description: []string{"filters", "with", "several", "values"}, want: http.StatusOK},
 		{description: []string{"filter", "no", "match"}, want: http.StatusOK},
 		{description: []string{"ended", "contest", "activity", "filtered"}, want: http.StatusOK},
-		{description: []string{"tag", "on", "ended", "contest"}, want: http.StatusBadRequest},
+		{description: []string{"tag", "on", "ended", "contest"}, want: http.StatusOK},
 		{description: []string{"too", "many", "tags"}, want: http.StatusBadRequest},
 		{description: []string{"blank", "tag"}, want: http.StatusBadRequest},
 		{description: []string{"unknown", "activity", "filter"}, want: http.StatusBadRequest},

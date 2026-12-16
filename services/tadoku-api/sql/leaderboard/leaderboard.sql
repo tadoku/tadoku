@@ -3,12 +3,11 @@ select coalesce((select version from leaderboard_versions where board = sqlc.arg
 
 -- name: ContestLeaderboard :many
 with scores as (
-  select logs.user_id, sum(coalesce(contest_logs.computed_score, contest_logs.score)) as score
+  select contest_logs.user_id, sum(coalesce(contest_logs.computed_score, contest_logs.score)) as score
   from contest_logs
-  inner join logs on logs.id = contest_logs.log_id
   where contest_logs.contest_id = sqlc.arg('contest_id')
-    and logs.deleted_at is null
-  group by logs.user_id
+    and contest_logs.log_deleted_at is null
+  group by contest_logs.user_id
 )
 select contest_registrations.user_id, coalesce(scores.score, 0)::real as score
 from contest_registrations

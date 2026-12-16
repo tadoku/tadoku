@@ -169,6 +169,26 @@ func TestLeaderboardVersionsRaiseExactlyTheBoardsAWriteChanges(t *testing.T) {
 			want: map[string]bool{contestC: true},
 		},
 		{
+			name: "copying another owner to a contest log",
+			sql:  `update contest_logs set user_id = $1 where log_id = $2`,
+			args: []any{versionsOwner, versionsLog1},
+			want: map[string]bool{contestC: true},
+		},
+		{
+			name: "copying a deletion to a contest log",
+			sql:  `update contest_logs set log_deleted_at = now() where log_id = $1`,
+			args: []any{versionsLog2},
+			want: map[string]bool{contestC: true},
+		},
+		{
+			name: "copying a language, activity and tags to a contest log",
+			sql: `update contest_logs
+				set language_code = 'kor', log_activity_id = 2, tags = array['manga']
+				where log_id = $1`,
+			args: []any{versionsLog3},
+			want: map[string]bool{},
+		},
+		{
 			name: "rescoring several logs in one statement",
 			sql:  `update logs set computed_score = 15 where id = any($1)`,
 			args: []any{[]uuid.UUID{versionsLog1, versionsLog2, versionsLog3}},

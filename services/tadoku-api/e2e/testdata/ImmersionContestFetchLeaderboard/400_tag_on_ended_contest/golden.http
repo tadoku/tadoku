@@ -1,4 +1,0 @@
->>> GET /immersion/contests/f5555555-5555-4555-8555-555555555555/leaderboard?tag=podcast
-HTTP/1.1 400 Bad Request
-Content-Length: 0
-

@@ -1,0 +1,6 @@
+PUT /immersion/logs/d0000000-0000-4000-8000-0000000000c1 HTTP/1.1
+Host: api.test
+Content-Type: application/json
+Content-Length: 41
+
+{"duration_seconds":600,"tags":["anime"]}

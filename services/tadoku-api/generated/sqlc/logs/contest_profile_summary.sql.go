@@ -29,16 +29,7 @@ where
   and logs.user_id = $2
   and logs.deleted_at is null
   and (filters.language_codes is null or logs.language_code = any(filters.language_codes))
-  and (
-    filters.tag_filter is null
-    or exists (
-      select 1
-      from log_tags
-      where
-        log_tags.log_id = logs.id
-        and log_tags.tag = any(filters.tag_filter)
-    )
-  )
+  and (filters.tag_filter is null or contest_logs.tags && filters.tag_filter)
 group by logs.log_activity_id
 order by total_score desc, activity_id asc
 limit 100
@@ -103,16 +94,7 @@ where
   and logs.deleted_at is null
   and (filters.language_codes is null or logs.language_code = any(filters.language_codes))
   and (filters.activity_ids is null or logs.log_activity_id = any(filters.activity_ids))
-  and (
-    filters.tag_filter is null
-    or exists (
-      select 1
-      from log_tags
-      where
-        log_tags.log_id = logs.id
-        and log_tags.tag = any(filters.tag_filter)
-    )
-  )
+  and (filters.tag_filter is null or contest_logs.tags && filters.tag_filter)
 group by logs.created_at::date, logs.log_activity_id
 order by "date" asc, activity_id asc
 `
@@ -181,16 +163,7 @@ with filters as not materialized (
     and logs.user_id = $4
     and logs.deleted_at is null
     and (filters.activity_ids is null or logs.log_activity_id = any(filters.activity_ids))
-    and (
-      filters.tag_filter is null
-      or exists (
-        select 1
-        from log_tags
-        where
-          log_tags.log_id = logs.id
-          and log_tags.tag = any(filters.tag_filter)
-      )
-    )
+    and (filters.tag_filter is null or contest_logs.tags && filters.tag_filter)
   group by logs.language_code
   order by total_score desc, logs.language_code asc
   limit 100
@@ -254,14 +227,13 @@ with filters as not materialized (
     $4::smallint[] as activity_ids
 )
 select
-  log_tags.tag,
+  tags.tag::text as tag,
   sum(coalesce(contest_logs.computed_score, contest_logs.score))::real as total_score,
   count(*) as log_count
 from contest_logs
 inner join logs
   on logs.id = contest_logs.log_id
-inner join log_tags
-  on log_tags.log_id = logs.id
+cross join unnest(contest_logs.tags) as tags (tag)
 cross join filters
 where
   contest_logs.contest_id = $1
@@ -269,8 +241,8 @@ where
   and logs.deleted_at is null
   and (filters.language_codes is null or logs.language_code = any(filters.language_codes))
   and (filters.activity_ids is null or logs.log_activity_id = any(filters.activity_ids))
-group by log_tags.tag
-order by total_score desc, log_tags.tag asc
+group by tags.tag
+order by total_score desc, tags.tag asc
 limit 200
 `
 

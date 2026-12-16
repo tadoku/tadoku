@@ -6,6 +6,30 @@ import (
 	"time"
 )
 
+// TestContestTagsFreezeAtTheEndJourney proves the leaderboard filters design's Phase 2 freeze: while a contest runs,
+// retagging a log moves its tag-filtered contest board; after the contest ends, retagging the log and changing its
+// duration leaves every contest board as it was, filtered and unfiltered, while the yearly board follows the edit.
+func TestContestTagsFreezeAtTheEndJourney(t *testing.T) {
+	ended := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
+	runScenarioJourney(t, api.handler, "ContestTagsFreeze", nil, []step{
+		{request: "running_manga_board", as: guest, want: http.StatusOK},
+		{request: "retag_while_running", as: user, want: http.StatusOK},
+		{request: "running_manga_board_after", as: guest, want: http.StatusOK},
+		{request: "running_anime_board_after", as: guest, want: http.StatusOK},
+		{request: "ended_board", as: guest, want: http.StatusOK, at: ended},
+		{request: "ended_anime_board", as: guest, want: http.StatusOK, at: ended},
+		{request: "yearly_board", as: guest, want: http.StatusOK, at: ended},
+		{request: "yearly_anime_board", as: guest, want: http.StatusOK, at: ended},
+		{request: "edit_after_end", as: user, want: http.StatusOK, at: ended},
+		{request: "ended_board_after_edit", as: guest, want: http.StatusOK, at: ended},
+		{request: "ended_anime_board_after_edit", as: guest, want: http.StatusOK, at: ended},
+		{request: "ended_book_board_after_edit", as: guest, want: http.StatusOK, at: ended},
+		{request: "yearly_board_after_edit", as: guest, want: http.StatusOK, at: ended},
+		{request: "yearly_anime_board_after_edit", as: guest, want: http.StatusOK, at: ended},
+		{request: "yearly_book_board_after_edit", as: guest, want: http.StatusOK, at: ended},
+	})
+}
+
 func TestLogMutationJourney(t *testing.T) {
 	end := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
 	runScenarioJourney(t, scoringEnabledHandler, "LogMutation", nil, []step{

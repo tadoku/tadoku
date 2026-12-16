@@ -10,11 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestwindow"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 type readOutcome string
@@ -75,7 +72,7 @@ func (s *Service) FetchContest(ctx context.Context, request ContestRequest) (*Le
 		return s.fetchCached(ctx, request.Page, contestBoard(request.ContestID), s.loadContest(request.ContestID))
 	}
 	return s.fetchFiltered(ctx, request.Page, func(ctx context.Context) ([]score, error) {
-		if _, err := s.openContest(ctx, request.ContestID, filter); err != nil {
+		if _, err := s.contestEnd(ctx, request.ContestID); err != nil {
 			return nil, err
 		}
 		return s.repository.filteredContestScores(ctx, request.ContestID, filter)
@@ -104,49 +101,25 @@ func (s *Service) FetchContestEntry(ctx context.Context, request ContestEntryReq
 	return &entries[0], nil
 }
 
-// FetchContestFacets leaves tags out once the contest has ended.
 func (s *Service) FetchContestFacets(ctx context.Context, request ContestFacetsRequest) (*Facets, error) {
 	filter, err := request.Filters.parse()
 	if err != nil {
 		return nil, err
 	}
 
-	ended, err := s.openContest(ctx, request.ContestID, filter)
-	if err != nil {
+	if _, err := s.contestEnd(ctx, request.ContestID); err != nil {
 		return nil, err
 	}
-	facets, err := s.repository.contestFacets(ctx, request.ContestID, filter)
-	if err != nil {
-		return nil, err
-	}
-	if ended {
-		facets.Tags = []TagFacet{}
-	}
-	return facets, nil
+	return s.repository.contestFacets(ctx, request.ContestID, filter)
 }
 
 func (s *Service) loadContest(contestID uuid.UUID) func(context.Context) ([]score, error) {
 	return func(ctx context.Context) ([]score, error) {
-		if _, err := s.openContest(ctx, contestID, filter{}); err != nil {
+		if _, err := s.contestEnd(ctx, contestID); err != nil {
 			return nil, err
 		}
 		return s.repository.contestScores(ctx, contestID)
 	}
-}
-
-// openContest reports whether the contest has ended. It returns a not-found error for a missing contest, and rejects a
-// tag filter on an ended one: tags on its logs can still change, so a tag-filtered board would not stay final.
-func (s *Service) openContest(ctx context.Context, contestID uuid.UUID, filter filter) (bool, error) {
-	end, err := s.contestEnd(ctx, contestID)
-	if err != nil {
-		return false, err
-	}
-
-	ended := !contestwindow.Unfinished(end, timex.Now(ctx))
-	if ended && len(filter.tags) > 0 {
-		return false, errx.NewInvalidInputError("tag filters are not available on a contest that has ended")
-	}
-	return ended, nil
 }
 
 func (s *Service) FetchYearly(ctx context.Context, request YearlyRequest) (*Leaderboard, error) {

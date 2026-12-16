@@ -57,6 +57,16 @@ func (r *LogsRepository) FreezeUserContestHistory(ctx context.Context, userID uu
 	return int(frozen), err
 }
 
+// ClearUserContestTags empties the tag copies on the user's remaining contest_logs rows. It writes no other
+// contest_logs column, so no score or unfiltered board changes.
+func (r *LogsRepository) ClearUserContestTags(ctx context.Context, userID uuid.UUID) error {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	return queries.New(executor).ClearUserContestLogTags(ctx, postgres.UUID(userID))
+}
+
 func (r *LogsRepository) DeleteUserTags(ctx context.Context, userID uuid.UUID) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {

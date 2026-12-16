@@ -108,13 +108,15 @@ func (r *LogsRepository) ReleaseLogIdempotencyKey(ctx context.Context, id uuid.U
 	return queries.New(executor).ReleaseLogIdempotencyKey(ctx, postgres.UUID(id))
 }
 
+// CreateContestLog inserts the contest row with copies of the log's owner, language, activity and tags. It fails when
+// the log is missing, since the row is selected from the log and would otherwise insert nothing.
 func (r *LogsRepository) CreateContestLog(ctx context.Context, logID uuid.UUID, tracking logscore.ContestTracking) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return err
 	}
 	p := trackingParams(tracking.Tracking)
-	return queries.New(executor).CreateContestLog(ctx, queries.CreateContestLogParams{
+	created, err := queries.New(executor).CreateContestLog(ctx, queries.CreateContestLogParams{
 		RegistrationID:  postgres.UUID(tracking.RegistrationID),
 		LogID:           postgres.UUID(logID),
 		UnitKey:         p.unitKey,
@@ -127,6 +129,13 @@ func (r *LogsRepository) CreateContestLog(ctx context.Context, logID uuid.UUID, 
 		ScoreRates:      p.rates,
 		ScoreSource:     p.source,
 	})
+	if err != nil {
+		return err
+	}
+	if created == 0 {
+		return fmt.Errorf("create contest log: log %s not found", logID)
+	}
+	return nil
 }
 
 func (r *LogsRepository) InsertTag(ctx context.Context, logID, userID uuid.UUID, tag string) error {
@@ -328,6 +337,24 @@ func (r *LogsRepository) SoftDelete(ctx context.Context, logID uuid.UUID, now ti
 	return queries.New(executor).SoftDeleteLog(ctx, queries.SoftDeleteLogParams{
 		LogID:     postgres.UUID(logID),
 		DeletedAt: postgres.Timestamp(now),
+	})
+}
+
+// MarkOngoingContestLogsDeleted copies a soft-deleted log's deletion time to its contest_logs rows in contests that
+// have not ended. Delete refuses once any attached contest has ended, so the bound only repeats that rule.
+func (r *LogsRepository) MarkOngoingContestLogsDeleted(
+	ctx context.Context,
+	logID uuid.UUID,
+	earliestUnfinishedContestEnd time.Time,
+) error {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return err
+	}
+
+	return queries.New(executor).MarkOngoingContestLogsDeleted(ctx, queries.MarkOngoingContestLogsDeletedParams{
+		LogID:                        postgres.UUID(logID),
+		EarliestUnfinishedContestEnd: pgtype.Date{Time: earliestUnfinishedContestEnd, Valid: true},
 	})
 }
 

@@ -8,7 +8,13 @@ select
       'description', logs.description,
       'frozen', logs.frozen_at is not null,
       'tags', logs.tags,
-      'contests', (select json_agg(contest_logs.contest_id order by contest_logs.contest_id)
+      'contests', (select json_agg(json_build_object(
+          'contest_id', contest_logs.contest_id,
+          'user_id', contest_logs.user_id,
+          'language_code', contest_logs.language_code,
+          'log_activity_id', contest_logs.log_activity_id,
+          'tags', contest_logs.tags
+        ) order by contest_logs.contest_id)
         from contest_logs
         where contest_logs.log_id = logs.id)
     ) order by logs.id)

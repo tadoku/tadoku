@@ -386,17 +386,25 @@ insert into logs (
   sqlc.narg('app_id'), sqlc.arg('tags')::text[]
 );
 
--- name: CreateContestLog :exec
+-- name: CreateContestLog :execrows
 insert into contest_logs (
   contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score,
-  score_rule_set_id, score_rule_ids, score_rates, score_source
-) values (
-  (select contest_id from contest_registrations where id = sqlc.arg('registration_id')),
-  sqlc.arg('log_id'), sqlc.arg('unit_key'), sqlc.arg('amount'),
+  score_rule_set_id, score_rule_ids, score_rates, score_source,
+  user_id, language_code, log_activity_id, tags
+)
+select
+  (
+    select contest_registrations.contest_id
+    from contest_registrations
+    where contest_registrations.id = sqlc.arg('registration_id')
+  ),
+  logs.id, sqlc.arg('unit_key'), sqlc.arg('amount'),
   sqlc.arg('modifier'), sqlc.arg('duration_seconds'), sqlc.arg('computed_score'),
   sqlc.arg('score_rule_set_id'), sqlc.arg('score_rule_ids'), sqlc.arg('score_rates'),
-  sqlc.arg('score_source')
-);
+  sqlc.arg('score_source'),
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags
+from logs
+where logs.id = sqlc.arg('log_id');
 
 -- name: InsertLogTag :exec
 insert into log_tags (log_id, user_id, tag)
@@ -422,7 +430,9 @@ set
   unit_key = sqlc.arg('unit_key'), amount = sqlc.arg('amount'), modifier = sqlc.arg('modifier'),
   duration_seconds = sqlc.arg('duration_seconds'), computed_score = sqlc.arg('computed_score'),
   score_rule_set_id = sqlc.arg('score_rule_set_id'), score_rule_ids = sqlc.arg('score_rule_ids'),
-  score_rates = sqlc.arg('score_rates'), score_source = sqlc.arg('score_source')
+  score_rates = sqlc.arg('score_rates'), score_source = sqlc.arg('score_source'),
+  user_id = logs.user_id, language_code = logs.language_code, log_activity_id = logs.log_activity_id,
+  tags = logs.tags
 from contests, logs
 where contest_logs.log_id = sqlc.arg('log_id')
   and logs.id = contest_logs.log_id
@@ -437,7 +447,9 @@ set
   unit_key = sqlc.arg('unit_key'), amount = sqlc.arg('amount'), modifier = sqlc.arg('modifier'),
   duration_seconds = sqlc.arg('duration_seconds'), computed_score = sqlc.arg('computed_score'),
   score_rule_set_id = sqlc.arg('score_rule_set_id'), score_rule_ids = sqlc.arg('score_rule_ids'),
-  score_rates = sqlc.arg('score_rates'), score_source = sqlc.arg('score_source')
+  score_rates = sqlc.arg('score_rates'), score_source = sqlc.arg('score_source'),
+  user_id = logs.user_id, language_code = logs.language_code, log_activity_id = logs.log_activity_id,
+  tags = logs.tags
 from contests, logs
 where contest_logs.log_id = sqlc.arg('log_id')
   and logs.id = contest_logs.log_id
@@ -479,6 +491,16 @@ set deleted_at = sqlc.arg('deleted_at')
 where id = sqlc.arg('log_id')
   and deleted_at is null
   and frozen_at is null;
+
+-- name: MarkOngoingContestLogsDeleted :exec
+update contest_logs
+set log_deleted_at = logs.deleted_at
+from contests, logs
+where contest_logs.log_id = sqlc.arg('log_id')
+  and logs.id = contest_logs.log_id
+  and logs.deleted_at is not null
+  and contest_logs.contest_id = contests.id
+  and contests.contest_end >= sqlc.arg('earliest_unfinished_contest_end');
 
 -- name: ListActiveLogsForUserAfter :many
 select

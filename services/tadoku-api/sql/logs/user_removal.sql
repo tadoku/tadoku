@@ -45,6 +45,13 @@ set
 where logs.user_id = sqlc.arg(user_id)
   and exists (select 1 from contest_logs where contest_logs.log_id = logs.id);
 
+-- name: ClearUserContestLogTags :exec
+update contest_logs
+set tags = '{}'
+from logs
+where logs.id = contest_logs.log_id
+  and logs.user_id = sqlc.arg(user_id);
+
 -- name: DeleteUserLogTags :exec
 delete from log_tags where user_id = sqlc.arg(user_id);
 

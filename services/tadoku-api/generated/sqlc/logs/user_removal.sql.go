@@ -11,6 +11,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearUserContestLogTags = `-- name: ClearUserContestLogTags :exec
+update contest_logs
+set tags = '{}'
+from logs
+where logs.id = contest_logs.log_id
+  and logs.user_id = $1
+`
+
+func (q *Queries) ClearUserContestLogTags(ctx context.Context, userID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, clearUserContestLogTags, userID)
+	return err
+}
+
 const deleteUserContestLogsOutsideFinishedContests = `-- name: DeleteUserContestLogsOutsideFinishedContests :exec
 delete from contest_logs
 using logs, contests

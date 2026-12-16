@@ -65,22 +65,29 @@ func (q *Queries) ActivityPerLanguageForContestProfile(ctx context.Context, arg 
 	return items, nil
 }
 
-const createContestLog = `-- name: CreateContestLog :exec
+const createContestLog = `-- name: CreateContestLog :execrows
 insert into contest_logs (
   contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score,
-  score_rule_set_id, score_rule_ids, score_rates, score_source
-) values (
-  (select contest_id from contest_registrations where id = $1),
-  $2, $3, $4,
-  $5, $6, $7,
-  $8, $9, $10,
-  $11
+  score_rule_set_id, score_rule_ids, score_rates, score_source,
+  user_id, language_code, log_activity_id, tags
 )
+select
+  (
+    select contest_registrations.contest_id
+    from contest_registrations
+    where contest_registrations.id = $1
+  ),
+  logs.id, $2, $3,
+  $4, $5, $6,
+  $7, $8, $9,
+  $10,
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags
+from logs
+where logs.id = $11
 `
 
 type CreateContestLogParams struct {
 	RegistrationID  pgtype.UUID
-	LogID           pgtype.UUID
 	UnitKey         pgtype.Text
 	Amount          pgtype.Float4
 	Modifier        pgtype.Float4
@@ -90,12 +97,12 @@ type CreateContestLogParams struct {
 	ScoreRuleIds    []pgtype.UUID
 	ScoreRates      []float32
 	ScoreSource     pgtype.Text
+	LogID           pgtype.UUID
 }
 
-func (q *Queries) CreateContestLog(ctx context.Context, arg CreateContestLogParams) error {
-	_, err := q.db.Exec(ctx, createContestLog,
+func (q *Queries) CreateContestLog(ctx context.Context, arg CreateContestLogParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createContestLog,
 		arg.RegistrationID,
-		arg.LogID,
 		arg.UnitKey,
 		arg.Amount,
 		arg.Modifier,
@@ -105,8 +112,12 @@ func (q *Queries) CreateContestLog(ctx context.Context, arg CreateContestLogPara
 		arg.ScoreRuleIds,
 		arg.ScoreRates,
 		arg.ScoreSource,
+		arg.LogID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const createLog = `-- name: CreateLog :exec
@@ -1105,6 +1116,27 @@ func (q *Queries) LockLogForMutation(ctx context.Context, logID pgtype.UUID) (Lo
 	return i, err
 }
 
+const markOngoingContestLogsDeleted = `-- name: MarkOngoingContestLogsDeleted :exec
+update contest_logs
+set log_deleted_at = logs.deleted_at
+from contests, logs
+where contest_logs.log_id = $1
+  and logs.id = contest_logs.log_id
+  and logs.deleted_at is not null
+  and contest_logs.contest_id = contests.id
+  and contests.contest_end >= $2
+`
+
+type MarkOngoingContestLogsDeletedParams struct {
+	LogID                        pgtype.UUID
+	EarliestUnfinishedContestEnd pgtype.Date
+}
+
+func (q *Queries) MarkOngoingContestLogsDeleted(ctx context.Context, arg MarkOngoingContestLogsDeletedParams) error {
+	_, err := q.db.Exec(ctx, markOngoingContestLogsDeleted, arg.LogID, arg.EarliestUnfinishedContestEnd)
+	return err
+}
+
 const releaseLogIdempotencyKey = `-- name: ReleaseLogIdempotencyKey :exec
 update logs
 set idempotency_key = null, idempotency_fingerprint = null
@@ -1211,7 +1243,9 @@ set
   unit_key = $1, amount = $2, modifier = $3,
   duration_seconds = $4, computed_score = $5,
   score_rule_set_id = $6, score_rule_ids = $7,
-  score_rates = $8, score_source = $9
+  score_rates = $8, score_source = $9,
+  user_id = logs.user_id, language_code = logs.language_code, log_activity_id = logs.log_activity_id,
+  tags = logs.tags
 from contests, logs
 where contest_logs.log_id = $10
   and logs.id = contest_logs.log_id
@@ -1260,7 +1294,9 @@ set
   unit_key = $1, amount = $2, modifier = $3,
   duration_seconds = $4, computed_score = $5,
   score_rule_set_id = $6, score_rule_ids = $7,
-  score_rates = $8, score_source = $9
+  score_rates = $8, score_source = $9,
+  user_id = logs.user_id, language_code = logs.language_code, log_activity_id = logs.log_activity_id,
+  tags = logs.tags
 from contests, logs
 where contest_logs.log_id = $10
   and logs.id = contest_logs.log_id

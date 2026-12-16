@@ -85,4 +85,6 @@ def more_cases(TLA, RAPID_TEST, BASE):
         ("fail", "the tenant image on another PostgreSQL", {"MODULE.bazel": BASE["MODULE.bazel"] +
          'oci.pull(\n    digest = "sha256:aa",\n    image = "index.docker.io/library/postgres",\n    tag = "18",\n)\n'},
          "PostgreSQL"),
+        ("pass", "the tenant image on CI's PostgreSQL under its major tag", {"MODULE.bazel": BASE["MODULE.bazel"] +
+         'oci.pull(\n    digest = "sha256:aa",\n    image = "index.docker.io/library/postgres",\n    tag = "17",\n)\n'}, ""),
     ]

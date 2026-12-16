@@ -178,7 +178,7 @@ oci.pull(
     digest = "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
     image = "index.docker.io/library/postgres",
     platforms = ["linux/amd64"],
-    tag = "18.7",
+    tag = "18",
 )
 use_repo(oci, "tadoku_dev_postgres", "tadoku_dev_postgres_linux_amd64")
 

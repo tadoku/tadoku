@@ -22,7 +22,8 @@ Checks rules that hold for the whole tree, tracked and untracked files alike:
   own action so TLC tries it at every point.
 - race-bazel.yaml's service images equal build-bazel.yaml's, which the runner Pods pre-pull.
 - Every PostgreSQL image (CI, tools/test-services.sh, perf, the dev Jobs and their E2E, migration-incident, the dev
-  tenant image in MODULE.bazel) is build-bazel.yaml's, pinned by digest to the version production runs.
+  tenant image in MODULE.bazel, under its major tag only) is build-bazel.yaml's, pinned by digest to the version
+  production runs.
 - OpenAPI fragments are named paths/<source>[-<area>].yaml and schemas/<source>[-<area>].yaml after a key of root.yaml's
   x-tadoku-sources in kebab case: every operation in a paths fragment has that x-tadoku-source, and every schema in a
   schemas fragment carries that source's prefix. scripts/generate-openapi.sh lists them and their headers.
@@ -250,12 +251,14 @@ def main():
         found = [m.removeprefix("docker.io/library/") for m in re.findall(
             r"(?<![\w.-])(?:docker\.io/library/)?postgres(?::[\w.-]+)?@sha256:\w+|(?<![\w./-])postgres:\d[\w.-]*(?!@)",
             text)]
-        if path == "MODULE.bazel":  # the tenant image's base
+        want = postgres[0]
+        if path == "MODULE.bazel":  # the tenant image's base; gopolicy's dev-image-pin wants a major-version tag
+            want = re.sub(r":(\d+)[^@]*@", r":\1@", want)
             pulls = [dict(re.findall(r'(\w+) = "([^"]*)"', pull)) for pull in re.findall(r"oci\.pull\(([^)]*)\)", text)]
             found += [f"postgres:{p.get('tag')}@{p.get('digest')}" for p in pulls
                       if p.get("image", "").endswith("/library/postgres")]
-        errors += [f"{path}: pins {image}; every PostgreSQL image is build-bazel.yaml's {postgres[0]}, the version "
-                   "production runs. Change them together." for image in found if image != postgres[0]]
+        errors += [f"{path}: pins {image}; every PostgreSQL image is build-bazel.yaml's {want}, the version "
+                   "production runs. Change them together." for image in found if image != want]
 
     def env(node):  # every env entry in a parsed YAML document
         if isinstance(node, dict):

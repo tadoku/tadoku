@@ -67,8 +67,8 @@ function AppsTable<Row>({ caption, columns, rows, getRowKey, empty }: {
         getRowKey={getRowKey}
         emptyMessage={empty}
         stacked
-        // The card draws the outer edges.
-        tableClassName="border-y-0 [&_tbody_tr:last-child]:border-b-0 [&_tbody_tr:last-child>*]:border-b-0"
+        // The card draws the outer edges; from tablet up every cell sits in the row's middle.
+        tableClassName="border-y-0 tablet:[&_tbody>tr>*]:align-middle [&_tbody_tr:last-child]:border-b-0 [&_tbody_tr:last-child>*]:border-b-0"
       />
     </Surface>
   )
@@ -101,7 +101,7 @@ function connectionColumns(readAt: number, remove: (id: string) => (event: Mouse
     {
       id: 'access',
       header: 'Access',
-      cell: connection => <span className="inline-flex flex-wrap gap-1 align-middle">{allScopes.filter(scope => connection.scopes.includes(scope)).map(scope => <ScopeName key={scope} scope={scope} />)}</span>,
+      cell: connection => <span className="inline-flex flex-wrap gap-1 align-middle tablet:flex">{allScopes.filter(scope => connection.scopes.includes(scope)).map(scope => <ScopeName key={scope} scope={scope} />)}</span>,
     },
     {
       id: 'used',

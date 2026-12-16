@@ -17,6 +17,15 @@ serveOAuthFixture()
 const page_ = '/settings?tab=apps'
 const table = (page: Page, name: string) => page.getByRole('table', { name })
 const tableRow = (page: Page, name: string, app: string) => table(page, name).getByRole('row').filter({ has: page.getByText(app, { exact: true }) })
+// How far each body cell's content sits from the cell's vertical middle, and how many rows of chips or lines its leaf elements span.
+const offCentre = (page: Page, name: string) => table(page, name).evaluate(element => [...element.querySelectorAll('tbody tr')].flatMap(row => [...row.children].map((cell, column) => {
+  const range = document.createRange()
+  range.selectNodeContents(cell)
+  const content = range.getBoundingClientRect()
+  const box = cell.getBoundingClientRect()
+  const tops = new Set([...cell.querySelectorAll('*')].filter(leaf => !leaf.children.length).map(leaf => leaf.getBoundingClientRect()).filter(rect => rect.height > 1).map(rect => Math.round(rect.top)))
+  return { column, cell: `${row.firstElementChild?.textContent?.slice(0, 20)} / ${cell.textContent?.slice(0, 20)}`, off: Math.round(Math.abs((content.top + content.bottom) / 2 - (box.top + box.bottom) / 2) * 10) / 10, lines: tops.size }
+})))
 
 test('a guest gets 404 on every Apps page while the API hides them, and logs in once it shows them', async ({ request }) => {
   state.guest = true
@@ -108,6 +117,16 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.getByRole('link', { name: 'Delete Log Spammer' })).toHaveAttribute('href', `${page_}&delete=${id(3)}`)
       await expect(page.getByRole('link', { name: 'Developer documentation' })).toHaveAttribute('href', 'https://tadoku.github.io/tadoku/api/')
       await page.screenshot({ path: testInfo.outputPath('apps.png'), fullPage: true })
+      for (const width of [1280, 800]) {
+        await page.setViewportSize({ width, height: 900 })
+        for (const caption of ['Connected apps', 'Your apps']) {
+          const cells = await offCentre(page, caption)
+          await testInfo.attach(`centres-${caption}-${width}`, { body: JSON.stringify(cells, null, 1), contentType: 'application/json' })
+          expect(cells.filter(cell => cell.off > 1), `${caption} at ${width}px`).toEqual([])
+        }
+      }
+      expect((await offCentre(page, 'Connected apps')).some(cell => cell.column === 1 && cell.lines > 1), 'scopes wrap at 800px').toBe(true)
+      await page.setViewportSize({ width: 1280, height: 720 })
 
       state.apps = [...state.apps, { ...seedApps()[1], id: id(5), name: 'Fifth' }]
       await load(page)

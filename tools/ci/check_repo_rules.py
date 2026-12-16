@@ -42,6 +42,8 @@ import sys
 
 import yaml
 
+from check_repo_rules_postgres import postgres_pins
+
 
 SERVICES = {"common", "image-webhook-gateway", "tadoku-api", "tadoku-email", "token-reflector"}
 BINARIES = {"services/common/migrate-recovery", "services/common/migrate-runner", "services/image-webhook-gateway",
@@ -244,21 +246,7 @@ def main():
                       "identical, since the runner Pods pre-pull those.")
 
     postgres = [image for image in images(".github/workflows/build-bazel.yaml") if image.startswith("postgres:")]
-    for path in files if postgres else []:
-        if path.startswith("tools/ci/check_repo_rules"):  # its fixtures
-            continue
-        text = read(path)
-        found = [m.removeprefix("docker.io/library/") for m in re.findall(
-            r"(?<![\w.-])(?:docker\.io/library/)?postgres(?::[\w.-]+)?@sha256:\w+|(?<![\w./-])postgres:\d[\w.-]*(?!@)",
-            text)]
-        want = postgres[0]
-        if path == "MODULE.bazel":  # the tenant image's base; gopolicy's dev-image-pin wants a major-version tag
-            want = re.sub(r":(\d+)[^@]*@", r":\1@", want)
-            pulls = [dict(re.findall(r'(\w+) = "([^"]*)"', pull)) for pull in re.findall(r"oci\.pull\(([^)]*)\)", text)]
-            found += [f"postgres:{p.get('tag')}@{p.get('digest')}" for p in pulls
-                      if p.get("image", "").endswith("/library/postgres")]
-        errors += [f"{path}: pins {image}; every PostgreSQL image is build-bazel.yaml's {want}, the version "
-                   "production runs. Change them together." for image in found if image != want]
+    errors += postgres_pins(files, read, postgres[0]) if postgres else []
 
     def env(node):  # every env entry in a parsed YAML document
         if isinstance(node, dict):

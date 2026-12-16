@@ -85,6 +85,9 @@ def more_cases(TLA, RAPID_TEST, BASE):
         ("fail", "the tenant image on another PostgreSQL", {"MODULE.bazel": BASE["MODULE.bazel"] +
          'oci.pull(\n    digest = "sha256:aa",\n    image = "index.docker.io/library/postgres",\n    tag = "18",\n)\n'},
          "PostgreSQL"),
+        ("fail", "an unpinned PostgreSQL tag behind a registry",
+         {".dev/x.yaml": "image: mirror.gcr.io/library/postgres:18\n"}, "PostgreSQL"),
+        ("pass", "a PostgreSQL host and port", {"x.sh": "url=postgres://u:p@postgres:5432/db host=postgres:5432\n"}, ""),
         ("pass", "the tenant image on CI's PostgreSQL under its major tag", {"MODULE.bazel": BASE["MODULE.bazel"] +
          'oci.pull(\n    digest = "sha256:aa",\n    image = "index.docker.io/library/postgres",\n    tag = "17",\n)\n'}, ""),
     ]

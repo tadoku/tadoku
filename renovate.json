@@ -47,17 +47,11 @@
       "dependencyDashboardApproval": true
     },
     {
-      // tools/ci/check_repo_rules.py fails unless every PostgreSQL pin changes together.
-      "description": "PostgreSQL: one grouped digest PR; the version follows production (PlanetScale) by hand",
+      // Renovate reaches only some of the pins (not .dev/, k8s/ or scripts), and MODULE.bazel's major tag would
+      // float to the next minor; tools/ci/check_repo_rules.py fails unless every pin changes together.
+      "description": "Never bump PostgreSQL: its pins follow production (PlanetScale) by hand, all at once",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["postgres", "docker.io/library/postgres", "index.docker.io/library/postgres", "mirror.gcr.io/library/postgres"],
-      "groupName": "postgres"
-    },
-    {
-      "description": "PostgreSQL versions follow production (PlanetScale), not the latest release",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["postgres", "docker.io/library/postgres", "index.docker.io/library/postgres", "mirror.gcr.io/library/postgres"],
-      "matchUpdateTypes": ["major", "minor", "patch"],
       "enabled": false
     },
     {

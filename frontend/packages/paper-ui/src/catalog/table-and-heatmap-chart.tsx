@@ -184,7 +184,7 @@ const tableSections = completeSections({
   anatomy: { heading: "Anatomy", content: ["A labelled scroll region contains a native caption, column-header row, body rows, optional row headers, and an explicit empty state."] },
   recommendedExample: { heading: "Recommended example", content: ["The reading log identifies each row by title, aligns pages to the end, and uses stable IDs. Switch to Empty reading log to compare the preserved headers and empty message. On a phone, focus the labelled table region and scroll horizontally to inspect all columns."] },
   variants: { heading: "Variants", content: ["Captions may be visible or screen-reader-only; columns may align start, center, or end and one identifying column may become row headers."] },
-  statesAndAdaptation: { heading: "States and adaptation", content: ["Empty data retains the table structure. Narrow viewports preserve native semantics and expose horizontal keyboard scrolling instead of converting cells into ambiguous cards. A `stacked` table, meant for a few records with actions, instead stacks each row on a phone, with each cell after its column's header and the table's roles stated explicitly."] },
+  statesAndAdaptation: { heading: "States and adaptation", content: ["Empty data retains the table structure. Narrow viewports preserve native semantics and expose horizontal keyboard scrolling instead of converting cells into ambiguous cards."] },
   behavior: { heading: "Behavior", content: ["The region receives focus for keyboard scrolling; Table does not own sorting, selection, pagination, loading, or data fetching."] },
   contentGuidance: { heading: "Content guidance", content: ["Write concise noun headers, use a caption that names the data set, format values consistently, and state an actionable empty message."] },
   accessibility: { heading: "Accessibility", content: ["Always provide a meaningful caption, mark the identifying column with `rowHeader` when rows need names, and never communicate state with alignment or color alone."] },
@@ -321,18 +321,6 @@ export const tableAndHeatmapChartDocuments = [
     "type": "string",
     "description": "Minimum table width before its own region scrolls; choose for the data.",
     "defaultValue": "max(30, columns.length × 9) rem"
-  },
-  {
-    "name": "stacked",
-    "type": "boolean",
-    "description": "On a phone, stacks each row instead of scrolling the table, with each cell after its column's header. Use for a few records with actions, not for data compared down a column.",
-    "defaultValue": "false"
-  },
-  {
-    "name": "columns[].stackedLabel",
-    "type": "boolean",
-    "description": "In a stacked table, whether a phone shows the column's header before each cell. Turn it off for an actions column; row headers never show one.",
-    "defaultValue": "true"
   },
   {
     "name": "tableClassName",

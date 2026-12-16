@@ -14,10 +14,7 @@ select
   contest_logs.duration_seconds,
   coalesce(contest_logs.computed_score, contest_logs.score, 0)::real as score,
   logs.created_at,
-  coalesce(
-    (select array_agg(tag order by tag) from log_tags where log_id = logs.id),
-    array[]::text[]
-  )::text[] as tags
+  contest_logs.tags
 from contest_logs
 inner join logs on logs.id = contest_logs.log_id
 inner join users on users.id = logs.user_id

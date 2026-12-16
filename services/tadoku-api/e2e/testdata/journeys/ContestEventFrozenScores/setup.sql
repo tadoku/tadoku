@@ -64,14 +64,45 @@ insert into logs (
    'pages', 3, 1, 6, false,
    'Other user log', '2026-09-12', '2026-09-12');
 
-insert into contest_logs (contest_id, log_id, unit_key, amount, modifier, computed_score) values
+insert into contest_logs (contest_id, log_id, unit_key, amount, modifier, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+select v.contest_id::uuid, v.log_id::uuid, v.unit_key::text, v.amount::real, v.modifier::real, v.computed_score::real,
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+from (values
   ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'pages', 10, 1, 40),
   ('f0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000001', 'pages', 10, 1, 20),
   ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000002', 'pages', 5, 1, 20),
-  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000003', 'pages', 3, 1, 12);
+  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000003', 'pages', 3, 1, 12)
+) as v (contest_id, log_id, unit_key, amount, modifier, computed_score)
+inner join logs on logs.id = v.log_id::uuid;
 
 insert into log_tags (log_id, user_id, tag) values
   ('d0000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'book');
 
 update contests set contest_end = '2026-09-10', registration_end = '2026-09-01'
 where id = 'f0000000-0000-4000-8000-000000000001';
+
+-- Like the application, logs.tags carries each log's tags, sorted.
+update logs
+set tags = log_tag_sets.tags
+from (
+  select log_tags.tenant, log_tags.log_id, array_agg(log_tags.tag::text order by log_tags.tag collate "C") as tags
+  from log_tags
+  group by log_tags.tenant, log_tags.log_id
+) as log_tag_sets
+where logs.tenant = log_tag_sets.tenant
+  and logs.id = log_tag_sets.log_id
+  and logs.tags is distinct from log_tag_sets.tags;
+
+-- Like the application, the contest_logs copies match their log.
+update contest_logs
+set
+  user_id = logs.user_id,
+  language_code = logs.language_code,
+  log_activity_id = logs.log_activity_id,
+  tags = logs.tags,
+  log_deleted_at = logs.deleted_at
+from logs
+where logs.tenant = contest_logs.tenant
+  and logs.id = contest_logs.log_id
+  and (contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags, contest_logs.log_deleted_at)
+    is distinct from (logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at);

@@ -158,10 +158,14 @@ func TestOAuthV1Writes(t *testing.T) {
 			'{jpn}', '{1}', false, now(), now())`, endedContest, other)
 	seed(`insert into contest_registrations (tenant, id, contest_id, user_id, language_codes)
 		values ($1, $2, $3, $4, '{jpn}')`, endedRegistration, endedContest, writer)
-	seed(`insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, computed_score)
-		values
-			($1, $2, $3, 'pages', 2, 1, 2),
-			($1, $4, $5, 'pages', 2, 1, 2)`, endedContest, ended, contest, frozen)
+	seed(`insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, computed_score,
+			user_id, language_code, log_activity_id, tags, log_deleted_at)
+		select logs.tenant, v.contest_id, logs.id, 'pages', 2, 1, 2,
+			logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+		from (values ($2::uuid, $3::uuid), ($4::uuid, $5::uuid)) as v (contest_id, log_id)
+		inner join logs
+			on logs.tenant = $1
+			and logs.id = v.log_id`, endedContest, ended, contest, frozen)
 	frozenPath := "/api/v1/logs/" + frozen.String()
 	check("update a frozen log", "PUT", frozenPath, bearer(write), `{"amount":5,"unit_key":"pages","tags":[]}`, 409,
 		`"conflict"`)

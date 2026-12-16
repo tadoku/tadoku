@@ -45,9 +45,14 @@ insert into logs (id,user_id,language_code,log_activity_id,unit_key,amount,modif
  ('d1000000-0000-4000-8000-000000000002','11111111-1111-4111-8111-111111111111','eng',1,'pages',4,1,120,4,false,'frozen','2026-01-01','2026-01-01'),
  ('d1000000-0000-4000-8000-000000000003','11111111-1111-4111-8111-111111111111','eng',1,'pages',4,1,120,4,false,'locked owner','2026-01-01','2026-01-01');
 update logs set frozen_at='2026-09-01' where id='d1000000-0000-4000-8000-000000000002';
-insert into contest_logs (contest_id,log_id,unit_key,amount,modifier,duration_seconds,computed_score) values
- ('f0000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001','pages',4,1,120,4),
- ('f0000000-0000-4000-8000-000000000005','d1000000-0000-4000-8000-000000000001','pages',4,1,120,4);
+insert into contest_logs (contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+select v.contest_id::uuid, v.log_id::uuid, v.unit_key::text, v.amount::real, v.modifier::real, v.duration_seconds::integer, v.computed_score::real,
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+from (values
+  ('f0000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001','pages',4,1,120,4),
+  ('f0000000-0000-4000-8000-000000000005','d1000000-0000-4000-8000-000000000001','pages',4,1,120,4)
+) as v (contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score)
+inner join logs on logs.id = v.log_id::uuid;
 insert into log_tags(log_id,user_id,tag) values ('d1000000-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111','old');
 
 insert into users (id,display_name,created_at,updated_at) values ('44444444-4444-4444-8444-444444444444','User Two','2026-01-01','2026-01-01');
@@ -56,9 +61,14 @@ insert into logs (id,user_id,language_code,log_activity_id,unit_key,amount,modif
  ('d3000000-0000-4000-8000-000000000003','11111111-1111-4111-8111-111111111111','eng',1,null,null,null,60,1,null,null,null,null,false,'missing tracking no-op','2025-12-31','2026-01-01'),
  ('d4000000-0000-4000-8000-000000000004','11111111-1111-4111-8111-111111111111','eng',1,null,null,null,60,1,null,null,null,null,false,'missing tracking detach','2025-12-31','2026-01-01'),
  ('d5000000-0000-4000-8000-000000000005','11111111-1111-4111-8111-111111111111','eng',5,null,null,null,600,17,'aaaaaaaa-aaaa-4aaa-8aaa-000000000001','{bbbbbbbb-bbbb-4bbb-8bbb-000000000003}','{1.7}','duration_minutes',false,'duration baseline','2025-12-31','2026-01-01');
-insert into contest_logs(contest_id,log_id,duration_seconds,computed_score) values
- ('f0000000-0000-4000-8000-000000000004','d3000000-0000-4000-8000-000000000003',60,17),
- ('f0000000-0000-4000-8000-000000000004','d4000000-0000-4000-8000-000000000004',60,17);
+insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+select v.contest_id::uuid, v.log_id::uuid, v.duration_seconds::integer, v.computed_score::real,
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+from (values
+  ('f0000000-0000-4000-8000-000000000004','d3000000-0000-4000-8000-000000000003',60,17),
+  ('f0000000-0000-4000-8000-000000000004','d4000000-0000-4000-8000-000000000004',60,17)
+) as v (contest_id, log_id, duration_seconds, computed_score)
+inner join logs on logs.id = v.log_id::uuid;
 insert into contests (id,owner_user_id,owner_user_display_name,"private",contest_start,contest_end,registration_end,title,language_code_allow_list,activity_type_id_allow_list,official,created_at,updated_at) values
  ('f6000000-0000-4000-8000-000000000006','11111111-1111-4111-8111-111111111111','Reader One',false,'2026-09-01','2026-09-11','2026-09-01','Grace boundary','{eng}','{1}',false,'2026-01-01','2026-01-01'),
  ('f7000000-0000-4000-8000-000000000007','11111111-1111-4111-8111-111111111111','Reader One',false,'2026-09-01','2026-09-30','2026-09-01','Wrong language','{jpn}','{1}',false,'2026-01-01','2026-01-01'),
@@ -69,3 +79,29 @@ insert into contest_registrations(id,contest_id,user_id,language_codes) values
  ('e8000000-0000-4000-8000-000000000008','f8000000-0000-4000-8000-000000000008','11111111-1111-4111-8111-111111111111','{eng}');
 
 update users set deletion_locked_at='2026-09-01' where id='11111111-1111-4111-8111-111111111111';
+
+-- Like the application, logs.tags carries each log's tags, sorted.
+update logs
+set tags = log_tag_sets.tags
+from (
+  select log_tags.tenant, log_tags.log_id, array_agg(log_tags.tag::text order by log_tags.tag collate "C") as tags
+  from log_tags
+  group by log_tags.tenant, log_tags.log_id
+) as log_tag_sets
+where logs.tenant = log_tag_sets.tenant
+  and logs.id = log_tag_sets.log_id
+  and logs.tags is distinct from log_tag_sets.tags;
+
+-- Like the application, the contest_logs copies match their log.
+update contest_logs
+set
+  user_id = logs.user_id,
+  language_code = logs.language_code,
+  log_activity_id = logs.log_activity_id,
+  tags = logs.tags,
+  log_deleted_at = logs.deleted_at
+from logs
+where logs.tenant = contest_logs.tenant
+  and logs.id = contest_logs.log_id
+  and (contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags, contest_logs.log_deleted_at)
+    is distinct from (logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at);

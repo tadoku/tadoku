@@ -20,5 +20,10 @@ insert into logs (
   ('d0000000-0000-4000-8000-0000000000c1', '11111111-1111-4111-8111-111111111111', 'eng', 1, 600, 10, false,
    'Running reading', '2026-09-05', '2026-09-05');
 
-insert into contest_logs (contest_id, log_id, duration_seconds, computed_score) values
-  ('f0000000-0000-4000-8000-0000000000c1', 'd0000000-0000-4000-8000-0000000000c1', 600, 10);
+insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+select v.contest_id::uuid, v.log_id::uuid, v.duration_seconds::integer, v.computed_score::real,
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+from (values
+  ('f0000000-0000-4000-8000-0000000000c1', 'd0000000-0000-4000-8000-0000000000c1', 600, 10)
+) as v (contest_id, log_id, duration_seconds, computed_score)
+inner join logs on logs.id = v.log_id::uuid;

@@ -223,48 +223,52 @@ set
   updated_at = now()
 where logs.user_id is distinct from excluded.user_id;
 
-insert into contest_logs (
-  tenant,
-  contest_id,
-  log_id,
-  unit_key,
-  amount,
-  modifier,
-  duration_seconds,
-  computed_score
-)
-values
+insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+select v.tenant::text, v.contest_id::uuid, v.log_id::uuid, v.unit_key::text, v.amount::real, v.modifier::real, v.duration_seconds::integer, v.computed_score::real,
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+from (values
   (
-    :'tenant',
-    :'public_contest_id'::uuid,
-    :'reading_log_id'::uuid,
-    (select unit_key from logs where tenant = :'tenant' and id = :'reading_log_id'::uuid),
-    42,
-    1,
-    null,
-    42
+  :'tenant',
+  :'public_contest_id'::uuid,
+  :'reading_log_id'::uuid,
+  (select unit_key from logs where tenant = :'tenant' and id = :'reading_log_id'::uuid),
+  42,
+  1,
+  null,
+  42
   ),
   (
-    :'tenant',
-    :'public_contest_id'::uuid,
-    :'listening_log_id'::uuid,
-    (select unit_key from logs where tenant = :'tenant' and id = :'listening_log_id'::uuid),
-    null,
-    null,
-    3600,
-    30
+  :'tenant',
+  :'public_contest_id'::uuid,
+  :'listening_log_id'::uuid,
+  (select unit_key from logs where tenant = :'tenant' and id = :'listening_log_id'::uuid),
+  null,
+  null,
+  3600,
+  30
   ),
   (
-    :'tenant',
-    :'public_contest_id'::uuid,
-    :'spanish_log_id'::uuid,
-    (select unit_key from logs where tenant = :'tenant' and id = :'spanish_log_id'::uuid),
-    18,
-    1,
-    null,
-    18
+  :'tenant',
+  :'public_contest_id'::uuid,
+  :'spanish_log_id'::uuid,
+  (select unit_key from logs where tenant = :'tenant' and id = :'spanish_log_id'::uuid),
+  18,
+  1,
+  null,
+  18
   )
-on conflict (tenant, contest_id, log_id) do nothing;
+) as v (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score)
+inner join logs
+  on logs.tenant = v.tenant
+  and logs.id = v.log_id::uuid
+on conflict (tenant, contest_id, log_id) do update
+set
+  user_id = excluded.user_id,
+  language_code = excluded.language_code,
+  log_activity_id = excluded.log_activity_id,
+  log_deleted_at = excluded.log_deleted_at
+where (contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.log_deleted_at)
+  is distinct from (excluded.user_id, excluded.language_code, excluded.log_activity_id, excluded.log_deleted_at);
 
 insert into log_tags (tenant, log_id, user_id, tag, created_at)
 values
@@ -274,5 +278,26 @@ values
 on conflict (tenant, log_id, tag) do update
 set user_id = excluded.user_id
 where log_tags.user_id is distinct from excluded.user_id;
+
+-- Like the application, logs.tags and the contest_logs copies carry each log's tags, sorted.
+update logs
+set tags = log_tag_sets.tags
+from (
+  select log_tags.log_id, array_agg(log_tags.tag::text order by log_tags.tag collate "C") as tags
+  from log_tags
+  where log_tags.tenant = :'tenant'
+  group by log_tags.log_id
+) as log_tag_sets
+where logs.tenant = :'tenant'
+  and log_tag_sets.log_id = logs.id
+  and logs.tags is distinct from log_tag_sets.tags;
+
+update contest_logs
+set tags = logs.tags
+from logs
+where contest_logs.tenant = :'tenant'
+  and logs.tenant = contest_logs.tenant
+  and logs.id = contest_logs.log_id
+  and contest_logs.tags is distinct from logs.tags;
 
 commit;

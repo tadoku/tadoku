@@ -58,8 +58,11 @@ with field as (
   from field
   on conflict (tenant, id) do nothing
 )
-insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score)
-select :'tenant', contest_id, log_id, 'pages', 1000 + n, 1, null, 1000 + n
+insert into contest_logs (
+  tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score,
+  user_id, language_code, log_activity_id, tags
+)
+select :'tenant', contest_id, log_id, 'pages', 1000 + n, 1, null, 1000 + n, user_id, 'jpn', 1, '{}'
 from field
 on conflict (tenant, contest_id, log_id) do nothing;
 
@@ -113,8 +116,15 @@ values (
 )
 on conflict (tenant, id) do nothing;
 
-insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score)
-values (:'tenant', :'finished_contest_id'::uuid, :'finished_log_id'::uuid, 'pages', 10, 1, null, 10)
+insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+select v.tenant::text, v.contest_id::uuid, v.log_id::uuid, v.unit_key::text, v.amount::real, v.modifier::real, v.duration_seconds::integer, v.computed_score::real,
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+from (values
+  (:'tenant', :'finished_contest_id'::uuid, :'finished_log_id'::uuid, 'pages', 10, 1, null, 10)
+) as v (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score)
+inner join logs
+  on logs.tenant = v.tenant
+  and logs.id = v.log_id::uuid
 on conflict (tenant, contest_id, log_id) do nothing;
 
 -- Reading scores three points a page, doubled when tagged webv3-bonus; every other input falls back to the platform

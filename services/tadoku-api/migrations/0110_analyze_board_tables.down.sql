@@ -1,0 +1,1 @@
+-- No-op: statistics need no undoing.

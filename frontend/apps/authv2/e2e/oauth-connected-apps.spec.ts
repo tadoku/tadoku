@@ -4,16 +4,14 @@ import {
   forwarded, host, id, nativePage, open, seedApps, seedConnections, state, serveOAuthFixture, watchErrors,
 } from './oauth-fixture'
 
-// Settings → Apps: one page with a Connected apps table and a Your apps table (on a phone, two lists), behind the
-// oauth-apps flag, which the API enforces by answering 404.
+// Settings → Apps: one page with a Connected apps table and a Your apps table (on a phone, two lists: see
+// oauth-apps-phone.spec.ts), behind the oauth-apps flag, which the API enforces by answering 404.
 // Failure modes: an Apps tab, page or native write that shows or acts while the API hides the operations; an old
 // Connected apps or Your apps link that no longer lands on the page; a Manage link or landing page left over; a row
 // without its owner, scopes, last use, client type, users or suspension; Create app missing, after the table or offered
 // at the limit; Edit offered for an app that can't change; a removal or deletion that leaves the page, skips its
 // confirmation, keeps focus nowhere, is sent to the wrong app or (native) without the account Origin; a refusal that is
-// dropped or doesn't say nothing changed; a removed app still listed; a phone row that doesn't open its details or
-// page, a sheet left under its confirmation or focus lost after either closes; a screen that overflows 390px or logs
-// errors.
+// dropped or doesn't say nothing changed; a removed app still listed; a screen that overflows 390px or logs errors.
 serveOAuthFixture()
 
 const page_ = '/settings?tab=apps'
@@ -147,101 +145,6 @@ for (const javaScriptEnabled of [true, false]) {
       await expectContained(page)
       await page.setViewportSize({ width: 390, height: 844 })
       await expectContained(page)
-      expect(errors).toEqual([])
-    })
-
-    test('a phone lists each app as one row: a connected app opens its details and Remove access, your app its page', async ({ page }, testInfo) => {
-      const errors = watchErrors(page)
-      await page.setViewportSize({ width: 390, height: 844 })
-      await load(page)
-      const connected = page.getByRole('region', { name: 'Connected apps' })
-      const yours = page.getByRole('region', { name: 'Your apps' })
-      const row = (region: typeof connected, name: string) => region.getByRole('link', { name: new RegExp(`^${name}\\b`) })
-      await expect(page.getByRole('table')).toHaveCount(0)
-      await expect(connected.getByRole('link')).toHaveText(['Reading Tracker CLI2 hours ago', 'ShioriYesterday', 'Log SpammerSuspended'])
-      await expect(yours.getByRole('link', { name: /^(?!Create app|Developer)/ })).toHaveText(['Shiori3 of 25 users', 'Reading Tracker CLI1 user', 'Log SpammerSuspended', 'Full House25 of 25 users'])
-      await expect(yours.getByText('4 of 5', { exact: true })).toBeVisible()
-      await expect(row(yours, 'Log Spammer')).toHaveAttribute('href', `/apps/${id(3)}`)
-      await expectContained(page)
-      await page.screenshot({ path: testInfo.outputPath('phone-list.png'), fullPage: true })
-
-      if (!javaScriptEnabled) {
-        await expect(row(connected, 'Shiori')).toHaveAttribute('href', `${page_}&app=${id(1)}`)
-        await row(connected, 'Shiori').click()
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shiori')
-        const main = page.getByRole('main')
-        await expect(main).toContainText('by Anton')
-        await expect(main.getByRole('definition')).toHaveText(['Read', 'Read and edit', 'Yesterday'])
-        await expect(main.getByRole('link', { name: 'Close' })).toHaveAttribute('href', page_)
-        await main.getByRole('link', { name: 'Remove access' }).click()
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Remove access for Shiori?')
-        await load(page)
-        await row(yours, 'Shiori').click()
-        await expect(page.getByRole('main').getByRole('link', { name: 'Edit', exact: true })).toBeVisible()
-        await expect(page.getByRole('main').getByRole('link', { name: 'Delete app' })).toBeVisible()
-        expect(state.writes).toEqual([])
-        return
-      }
-
-      // Paper's toasts are dialogs too; a sheet or confirmation is one with a heading.
-      const dialogs = page.getByRole('dialog').filter({ has: page.getByRole('heading') })
-      const sheet = (name: string) => page.getByRole('dialog', { name, exact: true })
-      // Once it has slid in, a sheet spans the foot of the screen.
-      const settled = (name: string) => expect.poll(async () => {
-        const box = (await sheet(name).boundingBox())!
-        return [box.x, box.width, Math.round(box.y + box.height)]
-      }).toEqual([0, 390, 844])
-      await row(connected, 'Shiori').click()
-      await expect(sheet('Shiori')).toHaveAccessibleDescription('by Anton')
-      await expect(sheet('Shiori').getByRole('term')).toHaveText(['Profile', 'Logs', 'Last used'])
-      await expect(sheet('Shiori').getByRole('definition')).toHaveText(['Read', 'Read and edit', 'Yesterday'])
-      await settled('Shiori')
-      await page.screenshot({ path: testInfo.outputPath('phone-sheet.png') })
-      await page.keyboard.press('Escape')
-      await expect(dialogs).toHaveCount(0)
-      await expect(row(connected, 'Shiori')).toBeFocused()
-
-      await row(connected, 'Log Spammer').focus()
-      await page.keyboard.press('Enter')
-      await expect(sheet('Log Spammer')).toHaveAccessibleDescription(/^by spam\s*, Suspended$/)
-      await expect(sheet('Log Spammer').getByRole('definition')).toHaveText(['Edit', 'Not used yet'])
-      await settled('Log Spammer')
-      await page.screenshot({ path: testInfo.outputPath('phone-sheet-suspended.png') })
-      await sheet('Log Spammer').getByRole('link', { name: 'Remove access' }).click()
-      await expect(dialogs).toHaveCount(1)
-      await expect(dialogs.getByRole('heading', { name: 'Remove access for Log Spammer?' })).toBeVisible()
-      await dialogs.getByRole('button', { name: 'Cancel' }).click()
-      await expect(dialogs).toHaveCount(0)
-      await expect(row(connected, 'Log Spammer')).toBeFocused()
-
-      await row(connected, 'Reading Tracker CLI').click()
-      await sheet('Reading Tracker CLI').getByRole('link', { name: 'Remove access' }).click()
-      await dialogs.getByRole('button', { name: 'Remove access' }).click()
-      await expect(dialogs).toHaveCount(0)
-      await expect(page.getByText('You’ve removed access for Reading Tracker CLI.')).toBeVisible()
-      await expect(row(connected, 'Reading Tracker CLI')).toHaveCount(0)
-      await expect(page.getByRole('heading', { name: 'Connected apps' })).toBeFocused()
-      expect(state.writes).toEqual([{ method: 'DELETE', path: `/identity/oauth/connections/${id(2)}` }])
-
-      // A direct link opens the sheet over the page once hydrated, and closing it leaves the URL.
-      await load(page, `${page_}&app=${id(1)}`)
-      await expect(sheet('Shiori')).toBeVisible()
-      await sheet('Shiori').getByRole('button', { name: 'Close' }).click()
-      await expect(dialogs).toHaveCount(0)
-      await expect(page).toHaveURL(new RegExp(`${page_.replace('?', '\\?')}$`))
-
-      await row(yours, 'Full House').click()
-      await expect(page).toHaveURL(new RegExp(`/apps/${id(4)}$`))
-      await expect(page.getByRole('main').getByRole('link', { name: 'Edit', exact: true })).toBeVisible()
-      await expect(page.getByRole('main').getByRole('link', { name: 'Delete app' })).toBeVisible()
-
-      state.apps = []
-      state.connections = []
-      await load(page)
-      await expect(connected).toContainText('No connected apps')
-      await expect(yours).toContainText('No apps yet')
-      await expectContained(page)
-      await page.screenshot({ path: testInfo.outputPath('phone-empty.png'), fullPage: true })
       expect(errors).toEqual([])
     })
 
